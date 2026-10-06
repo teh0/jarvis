@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Releve, Projet, Candidat, Editeur } from '../partage/types.js'
+import type { Releve, Projet, Candidat, Editeur, EtatGh, LienGitHub } from '../partage/types.js'
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
 const atelier = {
@@ -9,6 +9,8 @@ const atelier = {
   ajouter: (chemin: string, slug: string, nom: string): Promise<Projet | null> =>
     ipcRenderer.invoke('projets:ajouter', chemin, slug, nom),
   retirer: (chemin: string): Promise<void> => ipcRenderer.invoke('projets:retirer', chemin),
+  gh: (): Promise<EtatGh> => ipcRenderer.invoke('github:etat'),
+  liens: (slugs: string[]): Promise<LienGitHub[]> => ipcRenderer.invoke('github:liens', slugs),
   editeurs: (): Promise<Editeur[]> => ipcRenderer.invoke('ouvrir:editeurs'),
   finder: (chemin: string): void => ipcRenderer.send('ouvrir:finder', chemin),
   ouvrirDans: (chemin: string, app: string): void => ipcRenderer.send('ouvrir:dans', chemin, app),

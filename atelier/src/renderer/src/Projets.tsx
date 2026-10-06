@@ -1,4 +1,4 @@
-import type { Projet, Perimetre } from '../../partage/types'
+import type { Projet, Perimetre, LienGitHub, EtatGh } from '../../partage/types'
 import Logo from './Logo'
 import Chemin from './Chemin'
 
@@ -20,6 +20,47 @@ function Etat({ p }: { p: Projet }): React.JSX.Element {
           className="rounded-chip border border-alerte-bord bg-alerte-fond px-2 py-1 font-mono text-[11px] leading-none text-alerte-texte"
         >
           {b}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function Lien({ l }: { l: LienGitHub | undefined }): React.JSX.Element {
+  if (!l) return <span className="font-mono text-[13px] text-trait">vérification…</span>
+
+  if (!l.accessible)
+    return (
+      <span
+        title={l.motif ?? ''}
+        className="inline-flex items-center gap-1.5 rounded-chip border border-alerte-bord bg-alerte-fond px-2 py-1 text-[11px] font-medium leading-none text-alerte-texte"
+      >
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" className="shrink-0">
+          <path d="M12 8v5M12 17h.01" /><circle cx="12" cy="12" r="9" />
+        </svg>
+        injoignable
+      </span>
+    )
+
+  const soucis = [
+    l.archive ? 'archivé' : null,
+    l.issuesActives === false ? 'issues désactivées' : null,
+  ].filter(Boolean) as string[]
+
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="font-mono text-[11px] text-discret tabular-nums">
+        {l.issuesOuvertes} issue{(l.issuesOuvertes ?? 0) > 1 ? 's' : ''}
+        {l.prOuvertes ? ` · ${l.prOuvertes} PR` : ''}
+      </span>
+      {l.prive && (
+        <span className="rounded-chip border border-bordure bg-creux px-2 py-0.5 text-[11px] leading-none text-discret">
+          privé
+        </span>
+      )}
+      {soucis.map((m) => (
+        <span key={m} className="rounded-chip border border-alerte-bord bg-alerte-fond px-2 py-0.5 text-[11px] font-medium leading-none text-alerte-texte">
+          {m}
         </span>
       ))}
     </span>
@@ -63,10 +104,14 @@ export default function Projets({
   projets,
   ouvrirAjout,
   retirer,
+  liens,
+  gh,
 }: {
   projets: Projet[]
   ouvrirAjout: () => void
   retirer: (chemin: string) => void
+  liens: Map<string, LienGitHub>
+  gh: EtatGh | null
 }): React.JSX.Element {
   const perimetres = projets.reduce((n, p) => n + p.perimetres.length, 0)
 
@@ -114,6 +159,17 @@ export default function Projets({
         </button>
       </div>
 
+      {gh && (!gh.installe || !gh.connecte) && (
+        <div className="mt-5 flex items-start gap-2.5 rounded-carte border border-alerte-bord bg-alerte-fond px-4 py-3">
+          <span className="mt-1.5 size-[7px] shrink-0 rounded-full bg-alerte" />
+          <p className="text-[13px] leading-relaxed text-alerte-texte">
+            {!gh.installe
+              ? "GitHub CLI n'est pas installé. Sans lui, aucun ticket ne peut être lu : installe-le avec « brew install gh »."
+              : "GitHub CLI n'est pas connecté. Lance « gh auth login » : sans accès, les dépôts privés restent injoignables."}
+          </p>
+        </div>
+      )}
+
       <div className="mt-6 flex flex-col gap-3.5">
         {projets.map((p) => (
           <article key={p.chemin} className="rounded-carte border border-bordure bg-surface px-6 py-5 shadow-carte">
@@ -142,7 +198,10 @@ export default function Projets({
             <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-2.5">
               <div className="min-w-0">
                 <dt className="mb-1 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">Dépôt</dt>
-                <dd className="font-mono text-[13px] text-second">{p.slug}</dd>
+                <dd className="flex flex-wrap items-center gap-2.5">
+                  <span className="font-mono text-[13px] text-second">{p.slug}</span>
+                  <Lien l={liens.get(p.slug)} />
+                </dd>
               </div>
               <div className="min-w-0">
                 <dt className="mb-1 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">Local</dt>

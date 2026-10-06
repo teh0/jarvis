@@ -60,6 +60,25 @@ export type Projet = {
   monorepo: boolean
 }
 
+/** L'état de l'outil `gh` sur la machine. */
+export type EtatGh = { installe: boolean; connecte: boolean; compte: string | null }
+
+/** Ce que GitHub répond sur le dépôt d'un projet. */
+export type LienGitHub = {
+  slug: string
+  accessible: boolean
+  /** pourquoi ce n'est pas accessible, en une phrase lisible */
+  motif: string | null
+  prive: boolean | null
+  archive: boolean | null
+  brancheDefaut: string | null
+  /** les issues sont-elles activées sur ce dépôt ? sans elles, pas de tickets */
+  issuesActives: boolean | null
+  issuesOuvertes: number | null
+  prOuvertes: number | null
+  majLe: string | null
+}
+
 /** Un éditeur installé sur la machine. */
 export type Editeur = { id: string; nom: string; chemin: string }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Releve, Projet } from '../../partage/types'
+import type { Releve, Projet, LienGitHub, EtatGh } from '../../partage/types'
 import { enClair } from '../../partage/types'
 import Rail, { type Page } from './Rail'
 import Projets from './Projets'
@@ -13,6 +13,8 @@ export default function App(): React.JSX.Element {
   const [erreur, setErreur] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [ajout, setAjout] = useState(false)
+  const [gh, setGh] = useState<EtatGh | null>(null)
+  const [liens, setLiens] = useState<Map<string, LienGitHub>>(new Map())
 
   const relire = (): void => {
     setOccupe(true)
@@ -24,9 +26,19 @@ export default function App(): React.JSX.Element {
       })
       .catch((e: Error) => setErreur(e.message))
       .finally(() => setOccupe(false))
+
+    // GitHub est interrogé à part : c'est du réseau, le disque n'attend pas.
+    window.atelier.gh().then(setGh)
   }
 
   useEffect(relire, [])
+
+  // Les liens suivent la liste des projets, sans la bloquer.
+  useEffect(() => {
+    const slugs = (projets ?? []).map((p) => p.slug)
+    if (slugs.length === 0) return
+    window.atelier.liens(slugs).then((l) => setLiens(new Map(l.map((x) => [x.slug, x]))))
+  }, [projets])
 
   const souci = releve ? releve.projets.flatMap((p) => p.serveurs).filter(enClair).length : 0
 
@@ -70,6 +82,8 @@ export default function App(): React.JSX.Element {
               <Projets
                 projets={projets}
                 ouvrirAjout={() => setAjout(true)}
+                liens={liens}
+                gh={gh}
                 retirer={(chemin) => {
                   setProjets((l) => (l ?? []).filter((p) => p.chemin !== chemin))
                   window.atelier.retirer(chemin)
