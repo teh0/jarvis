@@ -102,6 +102,17 @@ autonome à chaque run.
 
 ## Ce qui a été vérifié, et comment
 
+- **Un sous-agent démarre d'une fenêtre vide** : vérifié. Interrogé sur le contenu de la session
+  qui l'a lancé, il répond « je ne sais pas » — il ignorait jusqu'à l'existence d'une
+  conversation. Le seul type qui hérite du contexte parent est `fork`, et la chaîne ne l'utilise
+  pas. C'est ce qui remplace le `/clear`, sans code.
+- **Ce qui traverse la frontière est étroit, dans les deux sens** : en descendant, le prompt que
+  l'orchestrateur écrit et la définition du rôle ; en remontant, le rapport final seul, jamais
+  les appels d'outils ni les tours intermédiaires. Un implémenteur peut lire quarante fichiers
+  sans que l'orchestrateur grossisse de plus de deux lignes. D'où la règle des pointeurs
+  (`implement-spec` : *« communicate primarily through context pointers »*) : un pointeur que le
+  sous-agent résout lui-même ne coûte rien, un résumé recopié coûte la fenêtre du parent et perd
+  de l'information.
 - **Un sous-agent peut en lancer un autre** : vérifié sur un niveau d'imbrication, sans erreur.
   C'est l'hypothèse qui porte toute l'architecture — sans elle, le `cadreur` devrait répondre à
   ses propres questions, et le cadrage perdrait son seul garde-fou.
