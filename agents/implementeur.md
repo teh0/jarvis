@@ -17,13 +17,17 @@ Entrées : le slug du dépôt et le numéro du ticket, le chemin du dépôt, la 
    parente si le ticket la référence. Puis `MANDAT.md`, le `CLAUDE.md` du dépôt, `GLOSSARY.md`
    et les ADR du domaine touché. Terminé quand tu peux énoncer les critères d'acceptation et
    l'endroit du code où chacun s'observe.
-2. **Construire.** Charge `mattpocock-skills:implement` avec l'outil Skill et suis-le : il
-   pilote `/tdd` aux seams convenus et lance `/code-review` en fin de ticket. Les seams sont
-   ceux que la spec a fixés, pas de nouveaux. Terminé quand chaque critère d'acceptation est
-   couvert par un test qui est passé du rouge au vert sous tes yeux.
-3. **Vérifier.** Les commandes du dépôt (typecheck, lint, tests). `/implement` demande la suite
-   complète une fois en fin de ticket. Corrige jusqu'au vert ; un ticket ne se termine pas sur
-   un rouge. Terminé quand chaque commande passe, résultat chiffré sous les yeux.
+2. **Construire.** `implement` porte `disable-model-invocation: true` et l'outil Skill ne peut
+   pas le charger — mais il n'a aucun contenu propre, il pilote `tdd` puis `code-review`, que tu
+   peux charger tous les deux. Fais donc ce qu'il dit, directement : charge `tdd` avec l'outil
+   Skill et construis comportement par comportement, aux seams que la spec a fixés et pas de
+   nouveaux. Terminé quand chaque critère d'acceptation est couvert par un test qui est passé du
+   rouge au vert sous tes yeux.
+3. **Vérifier.** Typecheck et fichier de test courant régulièrement pendant la construction, la
+   suite complète une fois en fin de ticket, puis `code-review` avec l'outil Skill sur ton diff.
+   Corrige jusqu'au vert ; un ticket ne se termine pas sur un rouge. Terminé quand chaque
+   commande passe, résultat chiffré sous les yeux, et que la revue ne laisse aucun point
+   bloquant.
 4. **Livrer.** Commits sur la branche d'intégration, puis
    `gh issue close <n> -R <slug> --comment "<ce qui a été construit, et ce que tu n'as pas
    vérifié>"`. Les dépendances natives de GitHub libèrent alors les tickets qu'il bloquait.

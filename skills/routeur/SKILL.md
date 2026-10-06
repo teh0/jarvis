@@ -20,14 +20,20 @@ Lis l'état, prends la **première** ligne qui s'applique, rends-la. Rien d'autr
 | Si | Alors |
 |---|---|
 | `MANDAT.md` manque à la racine du dépôt | `/mandat` — sans lui, le répondeur escalade tout |
-| `docs/agents/issue-tracker.md` manque | `mattpocock-skills:setup-matt-pocock-skills` |
+| `docs/agents/issue-tracker.md` manque | **arrêt** : `setup-matt-pocock-skills` est réservé à l'humain, il doit le taper une fois |
 | la demande n'est pas encore classée | va en partie 2, choisis la voie |
 | voie FEATURE, aucun ticket publié | sous-agent `cadreur` |
 | des tickets existent, la frontière n'est pas vide | sous-agent `implementeur` sur le premier ticket prenable |
 | des tickets restent ouverts, la frontière est vide | **arrêt** : cycle ou bloquant orphelin dans le graphe |
 | tous les tickets sont fermés, la branche n'est pas relue | `mattpocock-skills:code-review` sur la branche |
-| la revue est passée, pas de retro | `mattpocock-skills:retro` |
+| la revue est passée, pas de retro | `retro`, lu sur le disque (voir la note ci-dessous) |
 | la retro est faite, pas de PR | `mattpocock-skills:pr`, puis ouvrir la PR |
+
+Attention, et c'est ce qui fait échouer une chaîne naïve : la moitié des skills de Matt portent
+`disable-model-invocation: true` et **l'outil Skill ne peut pas les charger**. `code-review` et
+`pr` passent ; `retro` non, il se lit sur le disque.
+[`docs/atteindre-les-skills-de-matt.md`](../../docs/atteindre-les-skills-de-matt.md) dit lequel
+est dans quel cas et comment atteindre les autres.
 
 La **frontière** est l'ensemble des tickets ouverts dont tous les bloquants sont fermés.
 Sur GitHub, elle se lit sans parser de Markdown :

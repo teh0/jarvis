@@ -34,18 +34,30 @@ continues. Un verdict `ESCALADE` arrête ton travail : tu rends la main immédia
 Un répondeur neuf par tour de questions : sa valeur vient de ce qu'il ne voit pas ton
 raisonnement. Note ses décisions au fil de l'eau, tu en auras besoin à l'étape 4.
 
+## Atteindre les skills
+`grill-with-docs`, `to-spec` et `to-tickets` portent `disable-model-invocation: true` : l'outil
+Skill **ne peut pas les charger**. Lis
+[`docs/atteindre-les-skills-de-matt.md`](../docs/atteindre-les-skills-de-matt.md) de ce plugin
+avant de commencer : il dit lequel se remplace par ses primitives et lequel se lit sur le
+disque. Sans ça, tu escalades au premier tour pour rien.
+
 ## Étapes
-1. **Interviewer.** Charge `mattpocock-skills:grill-with-docs` avec l'outil Skill et déroule-le
-   sur la demande. Chaque tour de questions part au répondeur. Terminé quand la frontière du
-   skill est vide et qu'il annonce une compréhension partagée.
-2. **Spécifier.** Charge `mattpocock-skills:to-spec`. Il te demandera de confirmer les seams
-   de test : cette confirmation part au répondeur comme le reste. La spec est publiée sur le
-   tracker du dépôt (`docs/agents/issue-tracker.md`). Terminé quand tu as son numéro d'issue.
-3. **Découper.** Charge `mattpocock-skills:to-tickets`. Il présente un découpage et demande
-   si la granularité et les arêtes bloquantes conviennent, **en boucle jusqu'à approbation** :
-   chaque tour part au répondeur, y compris les refus. Les tickets sont publiés dans l'ordre
-   des dépendances, avec les liens bloquants natifs de GitHub (`gh api .../dependencies`).
-   Terminé quand chaque ticket existe et que ses bloquants sont posés.
+1. **Interviewer.** `grill-with-docs` n'a aucun contenu propre : il charge `grilling` et
+   `domain-modeling`. Charge donc ces deux-là avec l'outil Skill — c'est strictement
+   équivalent — et déroule l'interview sur la demande. Chaque tour de questions part au
+   répondeur. Terminé quand la frontière de `grilling` est vide et qu'il annonce une
+   compréhension partagée.
+2. **Spécifier.** Lis le `SKILL.md` de `to-spec` sur le disque (le chemin est dans la
+   référence) et applique son corps comme si le skill avait été chargé. Sa demande de
+   confirmer les seams de test est une porte : elle part au répondeur comme le reste. La spec
+   est publiée sur le tracker du dépôt (`docs/agents/issue-tracker.md`). Terminé quand tu as
+   son numéro d'issue.
+3. **Découper.** Même chose avec le `SKILL.md` de `to-tickets`. Il présente un découpage et
+   demande si la granularité et les arêtes bloquantes conviennent, **en boucle jusqu'à
+   approbation** : chaque tour part au répondeur, y compris les refus. Les tickets sont publiés
+   dans l'ordre des dépendances, avec les liens bloquants natifs de GitHub
+   (`gh api .../dependencies`). Terminé quand chaque ticket existe et que ses bloquants sont
+   posés.
 4. **Déposer la trace.** Commente la spec avec `gh issue comment` : un bloc
    `## Décisions du mandataire`, une ligne par décision du répondeur, au format
    `décision — la clause du mandat qui la porte`. C'est ce qu'un humain relira avec la PR,

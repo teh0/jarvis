@@ -102,6 +102,13 @@ autonome à chaque run.
 
 ## Ce qui a été vérifié, et comment
 
+- **La moitié des skills de Matt sont réservés à l'humain** (`disable-model-invocation: true`),
+  dont les trois du cadrage. L'outil Skill ne peut pas les charger : une chaîne qui les appelle
+  escalade au premier tour, par construction. C'est le premier run réel qui l'a trouvé.
+  `grill-with-docs` et `implement` sont de pures enveloppes et tombent gratuitement ;
+  `to-spec`, `to-tickets` et `retro` ont du contenu propre et se lisent sur le disque. Le détail
+  est dans [`atteindre-les-skills-de-matt.md`](atteindre-les-skills-de-matt.md), et c'est la
+  première chose que lisent le cadreur et l'implémenteur.
 - **Un sous-agent démarre d'une fenêtre vide** : vérifié. Interrogé sur le contenu de la session
   qui l'a lancé, il répond « je ne sais pas » — il ignorait jusqu'à l'existence d'une
   conversation. Le seul type qui hérite du contexte parent est `fork`, et la chaîne ne l'utilise
