@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Releve, Projet, Candidat, Editeur, EtatGh, LienGitHub } from '../partage/types.js'
+import type {
+  Releve, Projet, Candidat, Editeur, EtatGh, LienGitHub, Ticket, Colonne,
+} from '../partage/types.js'
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
 const atelier = {
@@ -12,6 +14,9 @@ const atelier = {
   racines: (): Promise<string[]> => ipcRenderer.invoke('reglages:racines'),
   poserRacines: (l: string[]): Promise<string[]> => ipcRenderer.invoke('reglages:poserRacines', l),
   skillsPoses: (): Promise<{ nom: string; ou: string }[]> => ipcRenderer.invoke('reglages:skills'),
+  tickets: (): Promise<Ticket[]> => ipcRenderer.invoke('tickets:lister'),
+  colonnes: (): Promise<{ id: Colonne; titre: string; teinte: string }[]> =>
+    ipcRenderer.invoke('tickets:colonnes'),
   gh: (): Promise<EtatGh> => ipcRenderer.invoke('github:etat'),
   ghScopes: (): Promise<{ nom: string; pourquoi: string; requis: boolean }[]> =>
     ipcRenderer.invoke('github:scopes'),

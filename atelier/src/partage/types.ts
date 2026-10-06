@@ -60,6 +60,25 @@ export type Projet = {
   monorepo: boolean
 }
 
+export type Colonne = 'a-trier' | 'infos' | 'pour-agent' | 'en-revue' | 'pour-toi'
+
+/** Une issue GitHub, lue telle quelle. Rien n'est inventé ici. */
+export type Ticket = {
+  numero: number
+  titre: string
+  slug: string
+  projet: string
+  url: string
+  majLe: string
+  labels: string[]
+  /** une spec produite par to-spec : un plan, pas une tranche de travail */
+  spec: boolean
+  assigne: string | null
+  pr: number | null
+  colonne: Colonne
+  extrait: string | null
+}
+
 /** L'état de l'outil `gh` sur la machine. */
 export type EtatGh = {
   installe: boolean

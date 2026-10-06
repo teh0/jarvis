@@ -6,6 +6,7 @@ import Projets from './Projets'
 import Connexions from './Connexions'
 import AjoutProjet from './AjoutProjet'
 import Reglages from './Reglages'
+import Tickets from './Tickets'
 
 export default function App(): React.JSX.Element {
   const [page, setPage] = useState<Page>('projets')
@@ -116,12 +117,7 @@ export default function App(): React.JSX.Element {
               <Attente quoi="Relevé des connexions…" />
             ))}
 
-          {page === 'tickets' && (
-            <Vide
-              titre="Les tickets"
-              texte="Pas encore branché sur GitHub Issues. C'est la prochaine tranche : lire les issues de chaque projet et les ranger par état de la chaîne."
-            />
-          )}
+          {page === 'tickets' && <Tickets projets={projets ?? []} />}
 
           {page === 'decisions' && (
             <Vide
