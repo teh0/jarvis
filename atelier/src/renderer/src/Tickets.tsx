@@ -275,6 +275,12 @@ function resume(total: number, libres: number, attente: number): string {
   return bouts.join(' · ')
 }
 
+/**
+ * Le panneau d'un chantier est un classeur : ses tranches sont des
+ * intercalaires le long du bord gauche, pas une liste qui mange la hauteur.
+ * Ce qui reste — la quasi-totalité du panneau — revient au détail, et demain à
+ * la console de la session.
+ */
 function Peek({
   t,
   tous,
@@ -291,8 +297,10 @@ function Peek({
   choisir: (c: string) => void
 }): React.JSX.Element {
   const [glisse, setGlisse] = useState(false)
-  const parent = t.parent === null ? null : tous.find((x) => x.slug === t.slug && x.numero === t.parent) ?? null
-  const tranches = t.chantier ? tranchesDe(tous, t) : []
+
+  const racine = t.chantier ? t : (tous.find((x) => x.slug === t.slug && x.numero === t.parent) ?? null)
+  const tranches = racine ? tranchesDe(tous, racine) : []
+  const onglets = racine ? [racine, ...tranches] : [t]
   const debloque = tous.filter((x) => x.slug === t.slug && x.bloquePar.includes(t.numero))
 
   return (
@@ -313,29 +321,15 @@ function Peek({
           e.currentTarget.releasePointerCapture(e.pointerId)
           setGlisse(false)
         }}
-        className={`absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize ${
+        className={`absolute inset-y-0 -left-1 z-30 w-2 cursor-col-resize ${
           glisse ? 'bg-primaire/30' : 'hover:bg-primaire/20'
         }`}
       />
-      <div className="flex items-center justify-between gap-3 border-b border-creux px-5 py-3.5">
-        {parent ? (
-          <button
-            type="button"
-            onClick={() => choisir(cle(parent))}
-            className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-discret hover:text-second"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-            <span className="truncate">
-              #{parent.numero} / #{t.numero}
-            </span>
-          </button>
-        ) : (
-          <span className="truncate font-mono text-xs text-discret">
-            {t.projet} / #{t.numero}
-          </span>
-        )}
+
+      <div className="flex items-center justify-between gap-3 border-b border-bordure px-5 py-3.5">
+        <span className="truncate font-mono text-xs text-discret">
+          {t.projet} / {racine && racine.numero !== t.numero ? `#${racine.numero} › ` : ''}#{t.numero}
+        </span>
         <span className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
@@ -352,120 +346,125 @@ function Peek({
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 py-6">
-        <span
-          className={`rounded-chip px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] ${
-            t.chantier ? 'bg-primaire-fond text-primaire' : 'bg-creux text-discret'
+      <div className="flex min-h-0 flex-1">
+        {onglets.length > 1 && (
+          <nav aria-label="Les tranches du chantier" className="flex w-[138px] shrink-0 flex-col gap-1 overflow-y-auto bg-creux py-2 pl-2">
+            {onglets.map((o) => (
+              <Intercalaire
+                key={cle(o)}
+                o={o}
+                actif={o.numero === t.numero}
+                aller={() => choisir(cle(o))}
+              />
+            ))}
+          </nav>
+        )}
+
+        <div
+          className={`min-h-0 flex-1 overflow-y-auto px-7 py-6 ${
+            onglets.length > 1 ? 'border-l border-bordure' : ''
           }`}
         >
-          {t.chantier ? 'chantier' : 'ticket'}
-        </span>
-        <h2 className="mt-3 text-[22px] font-semibold leading-snug">{t.titre}</h2>
+          <span
+            className={`rounded-chip px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] ${
+              t.chantier ? 'bg-primaire-fond text-primaire' : 'bg-creux text-discret'
+            }`}
+          >
+            {t.chantier ? 'chantier' : 'ticket'}
+          </span>
+          <h2 className="mt-3 text-[22px] font-semibold leading-snug">{t.titre}</h2>
 
-        {t.bloque && (
-          <p className="mt-4 rounded-carte border border-bordure bg-creux px-4 py-3 text-[13px] leading-relaxed text-second">
-            Ce ticket ne peut pas démarrer : il attend #{t.bloquePar.join(', #')}.
-          </p>
-        )}
-
-        {t.chantier && (
-          <div className="mt-5">
-            <div className="mb-2.5 flex items-center justify-between gap-3">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">
-                Les tranches{tranches.length > 0 && ` — ${tranches.length} ouverte${tranches.length > 1 ? 's' : ''}`}
-              </span>
-              {t.avancement && (
-                <span className="font-mono text-[11px] tabular-nums text-discret">
-                  {t.avancement.faits}/{t.avancement.total} faites
-                </span>
-              )}
-            </div>
-
-            {tranches.length === 0 ? (
-              <p className="rounded-carte border border-bordure bg-creux px-4 py-3 text-[13px] leading-relaxed text-discret">
-                {t.avancement && t.avancement.total > 0
-                  ? `Les ${t.avancement.total} tranches sont faites. Il reste à fermer ce chantier.`
-                  : 'Pas encore découpé en tickets. C’est to-tickets qui écrit les tranches et leurs arêtes bloquantes.'}
-              </p>
-            ) : (
-              <div className="flex flex-col gap-1.5">
-                {tranches.map((x) => (
-                  <button
-                    key={cle(x)}
-                    type="button"
-                    onClick={() => choisir(cle(x))}
-                    className={`flex w-full flex-col items-start gap-1.5 rounded-bouton border p-2.5 text-left hover:border-primaire ${
-                      x.bloque ? 'border-dashed border-bordure' : 'border-bordure bg-surface'
-                    }`}
-                  >
-                    <span className="flex w-full flex-wrap items-center gap-1.5">
-                      <code className="font-mono text-[11px] leading-none text-discret">#{x.numero}</code>
-                      {x.bloque ? (
-                        <span className="rounded-chip bg-creux px-1.5 py-1 font-mono text-[10px] leading-none text-discret">
-                          après #{x.bloquePar.join(', #')}
-                        </span>
-                      ) : (
-                        <span className="rounded-chip bg-primaire-fond px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-primaire">
-                          à prendre
-                        </span>
-                      )}
-                      {x.pr && (
-                        <span className="rounded-chip bg-succes-fond px-1.5 py-1 font-mono text-[10px] leading-none text-succes-texte">
-                          PR #{x.pr}
-                        </span>
-                      )}
-                    </span>
-                    <span className={`text-[13px] leading-snug ${x.bloque ? 'text-discret' : 'text-encre'}`}>
-                      {x.titre}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        <dl className="mt-6 flex flex-col gap-0.5 border-t border-creux pt-4">
-          <Prop label="Projet" valeur={t.projet} />
-          <Prop label="Dépôt" valeur={t.slug} mono />
-          <Prop label="Labels" valeur={t.labels.join(', ') || '—'} mono />
-          <Prop label="Assigné à" valeur={t.assigne ?? '—'} />
-          <Prop label="Pull request" valeur={t.pr ? `#${t.pr}` : '—'} mono />
-          {t.criteres && (
-            <Prop
-              label="Critères"
-              valeur={`${t.criteres.faits} cochés sur ${t.criteres.total}`}
-            />
+          {t.bloque && (
+            <p className="mt-4 rounded-carte border border-bordure bg-creux px-4 py-3 text-[13px] leading-relaxed text-second">
+              Ce ticket ne peut pas démarrer : il attend #{t.bloquePar.join(', #')}.
+            </p>
           )}
-          <Prop label="Mis à jour" valeur={new Date(t.majLe).toLocaleString('fr-FR')} />
-        </dl>
 
-        {debloque.length > 0 && (
-          <div className="mt-6 border-t border-creux pt-4">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">
-              Débloque, une fois fini
+          {t.chantier && t.avancement && (
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="w-40">
+                <Jauge faits={t.avancement.faits} total={t.avancement.total} />
+              </span>
+              <span className="text-[13px] text-discret">
+                {t.avancement.total === 0
+                  ? 'Pas encore découpé en tickets. C’est to-tickets qui écrit les tranches et leurs arêtes bloquantes.'
+                  : tranches.length === 0
+                    ? 'Toutes les tranches sont faites. Il reste à fermer ce chantier.'
+                    : `${tranches.filter((x) => !x.bloque).length} tranche${
+                        tranches.filter((x) => !x.bloque).length > 1 ? 's' : ''
+                      } à prendre, ${tranches.filter((x) => x.bloque).length} en attente`}
+              </span>
             </div>
-            <p className="font-mono text-[13px] text-second">{debloque.map((x) => `#${x.numero}`).join(', ')}</p>
-          </div>
-        )}
+          )}
 
-        {t.extrait && (
-          <div className="mt-6 border-t border-creux pt-4">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">Extrait</div>
-            <p className="text-[13px] leading-relaxed text-second">{t.extrait}…</p>
-          </div>
-        )}
+          <dl className="mt-6 flex flex-col gap-0.5 border-t border-creux pt-4">
+            <Prop label="Projet" valeur={t.projet} />
+            <Prop label="Dépôt" valeur={t.slug} mono />
+            <Prop label="Labels" valeur={t.labels.join(', ') || '—'} mono />
+            <Prop label="Assigné à" valeur={t.assigne ?? '—'} />
+            <Prop label="Pull request" valeur={t.pr ? `#${t.pr}` : '—'} mono />
+            {t.criteres && <Prop label="Critères" valeur={`${t.criteres.faits} cochés sur ${t.criteres.total}`} />}
+            <Prop label="Mis à jour" valeur={new Date(t.majLe).toLocaleString('fr-FR')} />
+          </dl>
 
-        <div className="mt-6 rounded-carte border border-bordure bg-creux px-4 py-3.5">
-          <p className="text-[13px] leading-relaxed text-discret">
-            Aucune session n&apos;a encore tourné sur ce {t.chantier ? 'chantier' : 'ticket'}. Le terminal et
-            l&apos;arbre des sous-agents arrivent ici quand l&apos;app saura lancer un agent.
-          </p>
+          {debloque.length > 0 && (
+            <div className="mt-6 border-t border-creux pt-4">
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">
+                Débloque, une fois fini
+              </div>
+              <p className="font-mono text-[13px] text-second">{debloque.map((x) => `#${x.numero}`).join(', ')}</p>
+            </div>
+          )}
+
+          {t.extrait && (
+            <div className="mt-6 border-t border-creux pt-4">
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">Extrait</div>
+              <p className="text-[13px] leading-relaxed text-second">{t.extrait}…</p>
+            </div>
+          )}
+
+          <div className="mt-6 rounded-carte border border-bordure bg-creux px-4 py-3.5">
+            <p className="text-[13px] leading-relaxed text-discret">
+              Aucune session n&apos;a encore tourné sur ce {t.chantier ? 'chantier' : 'ticket'}. Le terminal et
+              l&apos;arbre des sous-agents arrivent ici quand l&apos;app saura lancer un agent.
+            </p>
+          </div>
         </div>
       </div>
     </aside>
   )
 }
+
+/** Un intercalaire : il se glisse sous le bord du panneau quand il est actif. */
+function Intercalaire({ o, actif, aller }: { o: Ticket; actif: boolean; aller: () => void }): React.JSX.Element {
+  const teinte = o.chantier ? 'bg-primaire' : o.pr ? 'bg-succes' : o.bloque ? 'bg-trait' : 'bg-primaire-clair'
+  return (
+    <button
+      type="button"
+      onClick={aller}
+      aria-current={actif ? 'true' : undefined}
+      title={`#${o.numero} — ${o.titre}`}
+      className={`flex flex-col items-start gap-1 rounded-l-bouton py-2 pl-2.5 pr-2 text-left ${
+        actif ? 'relative z-10 -mr-px bg-surface' : 'mr-1.5 rounded-bouton hover:bg-bordure/60'
+      }`}
+    >
+      <span className="flex items-center gap-1.5">
+        <span className={`size-[7px] shrink-0 rounded-full ${teinte}`} />
+        <code className={`font-mono text-[11px] leading-none ${actif ? 'text-encre' : 'text-discret'}`}>
+          {o.chantier ? 'chantier' : `#${o.numero}`}
+        </code>
+      </span>
+      <span
+        className={`line-clamp-2 text-[11px] leading-snug ${
+          actif ? 'text-second' : o.bloque ? 'text-trait' : 'text-discret'
+        }`}
+      >
+        {o.chantier ? `#${o.numero} — ${o.titre}` : o.titre}
+      </span>
+    </button>
+  )
+}
+
 
 function Prop({ label, valeur, mono }: { label: string; valeur: string; mono?: boolean }): React.JSX.Element {
   return (
