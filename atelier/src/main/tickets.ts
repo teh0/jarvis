@@ -130,7 +130,14 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
         assigne: b.assignees?.[0]?.login ?? null,
         pr: prs[0]?.number ?? null,
         colonne: colonneDe(labels, prs.length),
-        extrait: corps.replace(/\s+/g, ' ').trim().slice(0, 280) || null,
+        // Un extrait se lit : les marqueurs de titre et de gras n'ont rien à y faire.
+        extrait:
+          corps
+            .replace(/^#{1,6}\s+/gm, '')
+            .replace(/\*\*/g, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 280) || null,
       }
     })
 }
