@@ -94,6 +94,23 @@ Chaque escalade est un trou dans le mandat. Quand tu tranches, redescends la dé
 | `agents/repondeur.md` | le mandataire : répond aux skills à la place de l'humain |
 | `templates/MANDAT.md` | le gabarit du mandat |
 | `docs/conception.md` | les cinq portes, le découpage du contexte, ce qui a été mesuré |
+| `docs/atteindre-les-skills-de-matt.md` | quels skills de Matt un agent peut charger, et comment atteindre les autres |
+
+## Faire évoluer ce plugin
+
+La source du marketplace est ce dépôt GitHub, donc une modification se propage en deux temps :
+
+```bash
+git push                                        # depuis ce dépôt
+claude plugin update ignobles-ia-workflow       # sur chaque machine
+```
+
+Puis une nouvelle session : skills et agents sont lus au démarrage. Monte la `version` de
+`.claude-plugin/plugin.json` à chaque changement — c'est elle qui nomme le dossier en cache, et
+sans elle la copie installée peut rester figée sur l'ancienne.
+
+Pendant la mise au point, `claude --plugin-dir <chemin de ce dépôt>` lit le plugin en direct
+depuis le disque, sans copie ni réinstallation.
 
 ## Conventions
 
