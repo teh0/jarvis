@@ -1,0 +1,81 @@
+import { DatabaseSync } from 'node:sqlite'
+import { mkdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import type { Inventaire } from '../partage/types.js'
+
+/**
+ * Ce que la base garde : ce que l'app OBSERVE.
+ * Ce qu'elle ne garde pas : ce que le monde possède déjà — les tickets sont sur
+ * GitHub, la config MCP dans les dépôts, les secrets dans le trousseau. Si la base
+ * disparaît, on perd l'historique, jamais la vérité.
+ */
+let db: DatabaseSync | null = null
+
+export function ouvre(chemin: string): DatabaseSync {
+  if (db) return db
+  mkdirSync(dirname(chemin), { recursive: true })
+  db = new DatabaseSync(chemin)
+  db.exec(`
+    pragma journal_mode = wal;
+
+    create table if not exists releve (
+      id        integer primary key,
+      fait_le   text    not null,
+      projets   integer not null,
+      serveurs  integer not null,
+      en_clair  integer not null
+    );
+
+    create table if not exists releve_serveur (
+      releve_id integer not null references releve(id) on delete cascade,
+      projet    text    not null,
+      chemin    text    not null,
+      serveur   text    not null,
+      portee    text    not null,
+      commite   integer,
+      secret    text    not null
+    );
+
+    create index if not exists idx_releve_serveur on releve_serveur(releve_id);
+  `)
+  return db
+}
+
+const enClair = (s: string): boolean => s === 'en-dur' || s === 'argv'
+
+/** Range un relevé et rend ce qui a changé depuis le précédent. */
+export function enregistre(inv: Inventaire): { avant: number | null; apres: number } {
+  const d = ouvre(cheminBase())
+  const serveurs = inv.projets.flatMap((p) => p.serveurs)
+  const apres = serveurs.filter((s) => enClair(s.secret)).length
+
+  const precedent = d
+    .prepare('select en_clair from releve order by id desc limit 1')
+    .get() as { en_clair: number } | undefined
+
+  const { lastInsertRowid } = d
+    .prepare('insert into releve (fait_le, projets, serveurs, en_clair) values (?, ?, ?, ?)')
+    .run(inv.releveLe, inv.projets.length, serveurs.length, apres)
+
+  const ligne = d.prepare(
+    'insert into releve_serveur (releve_id, projet, chemin, serveur, portee, commite, secret) values (?, ?, ?, ?, ?, ?, ?)',
+  )
+  for (const p of inv.projets)
+    for (const s of p.serveurs)
+      ligne.run(
+        lastInsertRowid as number,
+        p.nom,
+        p.chemin,
+        s.nom,
+        s.portee,
+        s.commite === null ? null : s.commite ? 1 : 0,
+        s.secret,
+      )
+
+  return { avant: precedent?.en_clair ?? null, apres }
+}
+
+export function cheminBase(): string {
+  // posé par le processus principal au démarrage (app.getPath('userData'))
+  return process.env['ATELIER_BASE'] ?? join(process.cwd(), 'atelier.db')
+}

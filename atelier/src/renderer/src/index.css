@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/* Les tokens d'AppWin — échelle Slate de Tailwind, primaire Indigo.
+   Relevés dans Figma, page « ❖ Design System ». Voir docs/tokens-appwin.md
+   du dépôt ignobles-ia-workflow. */
+@theme {
+  --color-fond: #f9fafc;        /* slate-50  */
+  --color-surface: #ffffff;
+  --color-creux: #f1f5f9;       /* slate-100 */
+  --color-bordure: #e2e8f0;     /* slate-200 */
+  --color-trait: #94a3b8;       /* slate-400 — icônes et contours, jamais du texte */
+  --color-discret: #64748b;     /* slate-500 — le plus clair qui reste lisible */
+  --color-second: #334156;      /* slate-700 */
+  --color-encre: #0e172a;       /* slate-900 */
+
+  --color-primaire: #4f46e5;    /* indigo-600 */
+  --color-primaire-clair: #6366f1;
+  --color-primaire-fond: #e0e7ff;
+  --color-primaire-bord: #c7d2fe;
+
+  --color-succes: #0d9488;      /* teal-600  */
+  --color-succes-texte: #0f766e;
+  --color-succes-fond: #ccfbf1;
+
+  --color-alerte: #d97706;      /* amber-600 */
+  --color-alerte-texte: #854d0e;
+  --color-alerte-fond: #fef3c7;
+  --color-alerte-bord: #fde68a;
+
+  --color-danger: #be123c;      /* rose-700  */
+  --color-danger-fond: #ffe4e6;
+
+  --font-sans: "Inter Tight", system-ui, sans-serif;
+  --font-mono: "Google Sans Code", ui-monospace, monospace;
+
+  --radius-chip: 5px;
+  --radius-bouton: 8px;
+  --radius-carte: 12px;
+
+  --shadow-carte: 0 4px 8px rgb(2 6 23 / 0.05);
+  --shadow-haute: 0 4px 8px rgb(2 6 23 / 0.1);
+}
+
+html, body, #racine { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-fond);
+  color: var(--color-encre);
+  font-family: var(--font-sans);
+  /* Inter Tight est déjà resserrée : le système ne met aucun interlettrage. */
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
