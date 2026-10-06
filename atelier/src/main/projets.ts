@@ -2,6 +2,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
+import { skillInstalle } from './skills.js'
 import type { Perimetre, Projet, EtatGit, Candidat } from '../partage/types.js'
 
 /** Lance une commande en lecture seule. Rend null plutôt que de jeter. */
@@ -29,7 +30,7 @@ function lisJson(chemin: string): Record<string, unknown> | null {
  * Reconnaît la stack d'un dossier d'après ce qu'il contient.
  * On ne devine rien : chaque verdict nomme le fichier qui l'a produit.
  */
-function reconnais(dossier: string): Omit<Perimetre, 'chemin'> | null {
+function reconnais(dossier: string): Omit<Perimetre, 'chemin' | 'skillInstalle'> | null {
   const pubspec = join(dossier, 'pubspec.yaml')
   if (existsSync(pubspec)) {
     // Une bibliothèque Dart n'a pas de point d'entrée : un ticket la touche en
@@ -56,10 +57,20 @@ function reconnais(dossier: string): Omit<Perimetre, 'chemin'> | null {
       return { stack: 'NestJS', skill: 'dev-nestjs', preuve: '@nestjs/core dans package.json', bibliotheque: false }
   }
 
+  // Un projet Supabase se reconnaît à sa configuration, ou à défaut à ses
+  // Edge Functions — le dossier EST le projet, il n'en contient pas un.
+  for (const [chemin, preuve] of [
+    ['config.toml', 'config.toml'],
+    ['supabase/config.toml', 'supabase/config.toml'],
+    ['functions', 'functions/ (Edge Functions)'],
+  ] as const)
+    if (existsSync(join(dossier, chemin)) && basename(dossier) === 'supabase')
+      return { stack: 'Supabase', skill: 'dev-supabase', preuve, bibliotheque: false }
   if (existsSync(join(dossier, 'supabase', 'config.toml')))
     return { stack: 'Supabase', skill: 'dev-supabase', preuve: 'supabase/config.toml', bibliotheque: false }
+
   if (existsSync(join(dossier, 'firebase.json')))
-    return { stack: 'Firebase', skill: 'dev-supabase', preuve: 'firebase.json', bibliotheque: false }
+    return { stack: 'Firebase', skill: 'dev-firebase', preuve: 'firebase.json', bibliotheque: false }
 
   if (pkg) return { stack: 'TypeScript', skill: '—', preuve: 'package.json', bibliotheque: false }
   return null
@@ -69,7 +80,7 @@ function reconnais(dossier: string): Omit<Perimetre, 'chemin'> | null {
 function perimetres(depot: string): Perimetre[] {
   const trouves: Perimetre[] = []
   const racine = reconnais(depot)
-  if (racine) trouves.push({ chemin: '.', ...racine })
+  if (racine) trouves.push({ chemin: '.', ...racine, skillInstalle: skillInstalle(racine.skill) })
 
   const explore = (relatif: string, profondeur: number): void => {
     if (profondeur === 0) return
@@ -92,7 +103,7 @@ function perimetres(depot: string): Perimetre[] {
       }
       if (!estDossier) continue
       const r = reconnais(join(depot, sous))
-      if (r) trouves.push({ chemin: `${sous}/`, ...r })
+      if (r) trouves.push({ chemin: `${sous}/`, ...r, skillInstalle: skillInstalle(r.skill) })
       else explore(sous, profondeur - 1)
     }
   }

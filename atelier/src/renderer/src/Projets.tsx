@@ -29,7 +29,21 @@ function Ligne({ s }: { s: Perimetre }): React.JSX.Element {
     <div className={`flex flex-wrap items-center gap-x-3.5 gap-y-1 ${s.bibliotheque ? 'opacity-60' : ''}`}>
       <code className="rounded-chip bg-creux px-2 py-0.5 font-mono text-[13px] text-encre">{s.chemin}</code>
       <span className="text-[13px] text-discret">{s.stack}</span>
-      <code className="font-mono text-xs text-discret">{s.skill}</code>
+      {s.skill !== '—' &&
+        (s.skillInstalle ? (
+          <code className="font-mono text-xs text-discret">{s.skill}</code>
+        ) : (
+          <span
+            title="Ce skill n'est posé nulle part sur cette machine : un agent ne pourra pas le charger."
+            className="inline-flex items-center gap-1.5 rounded-chip border border-alerte-bord bg-alerte-fond px-2 py-0.5 font-mono text-[11px] leading-none text-alerte-texte"
+          >
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" className="shrink-0">
+              <path d="M12 8v5M12 17h.01" />
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+            {s.skill} manquant
+          </span>
+        ))}
       <span className="font-mono text-[11px] text-trait">d'après {s.preuve}</span>
       {s.bibliotheque && (
         <span className="rounded-chip border border-bordure px-2 py-0.5 text-[11px] leading-none text-discret">

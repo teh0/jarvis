@@ -47,6 +47,8 @@ export type Perimetre = {
   preuve: string
   /** une bibliothèque n'a pas de point d'entrée : un ticket la touche, il ne la vise pas */
   bibliotheque: boolean
+  /** le skill est-il réellement posé sur cette machine ? on ne promet pas un outil absent */
+  skillInstalle: boolean
 }
 
 export type Projet = {
