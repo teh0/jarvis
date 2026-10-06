@@ -107,11 +107,14 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
   }
 
   return lu
-    .filter((l) => l.b.state === 'OPEN')
+    // Les tranches fermées d'un chantier encore ouvert sont gardées : le
+    // panneau les montre. Tout le reste du passé est laissé où il est.
+    .filter((l) => l.b.state === 'OPEN' || (l.parent !== null && ouverte.get(l.parent) === true))
     .map(({ b, corps, parent, bloquePar }) => {
       const labels = (b.labels ?? []).map((l) => l.name)
       const prs = b.closedByPullRequestsReferences ?? []
       const spec = /^spec\s*:/i.test(b.title)
+      const ferme = b.state !== 'OPEN'
       const chantier = spec || porte.has(b.number)
       return {
         numero: b.number,
@@ -124,7 +127,8 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
         chantier,
         parent,
         bloquePar,
-        bloque: bloquePar.some((n) => ouverte.get(n) === true),
+        bloque: !ferme && bloquePar.some((n) => ouverte.get(n) === true),
+        ferme,
         avancement: chantier ? (porte.get(b.number) ?? { faits: 0, total: 0 }) : null,
         criteres: cases(corps),
         assigne: b.assignees?.[0]?.login ?? null,

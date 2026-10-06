@@ -83,6 +83,12 @@ export type Ticket = {
   bloquePar: number[]
   /** au moins un de ces tickets est encore ouvert : celui-ci ne peut pas démarrer */
   bloque: boolean
+  /**
+   * Une tranche déjà faite. Elle n'apparaît jamais sur le tableau, mais elle a
+   * sa place dans le classeur de son chantier : c'est elle qui explique la
+   * jauge, et c'est souvent là qu'on va relire ce qui a été décidé.
+   */
+  ferme: boolean
   /** pour un chantier seulement : ses tranches terminées sur le total */
   avancement: { faits: number; total: number } | null
   /**

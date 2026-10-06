@@ -13,13 +13,15 @@ const cle = (t: Ticket): string => `${t.slug}#${t.numero}`
  */
 function dessus(tickets: Ticket[]): Ticket[] {
   const chantiers = new Set(tickets.filter((t) => t.chantier).map(cle))
-  return tickets.filter((t) => t.chantier || t.parent === null || !chantiers.has(`${t.slug}#${t.parent}`))
+  return tickets.filter(
+    (t) => !t.ferme && (t.chantier || t.parent === null || !chantiers.has(`${t.slug}#${t.parent}`)),
+  )
 }
 
 const tranchesDe = (tickets: Ticket[], c: Ticket): Ticket[] =>
-  tickets
-    .filter((t) => t.slug === c.slug && t.parent === c.numero)
-    .sort((a, b) => Number(a.bloque) - Number(b.bloque) || a.numero - b.numero)
+  tickets.filter((t) => t.slug === c.slug && t.parent === c.numero).sort((a, b) => a.numero - b.numero)
+
+const ouvertes = (tranches: Ticket[]): Ticket[] => tranches.filter((t) => !t.ferme)
 
 /**
  * Un chantier n'a pas d'état propre tant qu'il a des tranches ouvertes : son
@@ -28,8 +30,9 @@ const tranchesDe = (tickets: Ticket[], c: Ticket): Ticket[] =>
  */
 const RANG: Colonne[] = ['en-revue', 'pour-toi', 'pour-agent', 'infos', 'a-trier']
 
-function colonneDe(t: Ticket, tranches: Ticket[]): Colonne {
+function colonneDe(t: Ticket, toutes: Ticket[]): Colonne {
   if (!t.chantier) return t.colonne
+  const tranches = ouvertes(toutes)
   if (tranches.length > 0) return RANG.find((c) => tranches.some((x) => x.colonne === c)) ?? t.colonne
   // Plus une seule tranche ouverte, mais le chantier l'est encore : ce qui reste
   // à faire — le fermer — n'est pas le travail d'un agent, c'est le tien.
@@ -75,7 +78,7 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
   const cartes = useMemo(() => dessus(visibles), [visibles])
   const retenu = visibles.find((t) => cle(t) === choisi) ?? null
   const chantiers = cartes.filter((t) => t.chantier).length
-  const prets = visibles.filter((t) => !t.chantier && t.colonne === 'pour-agent' && !t.bloque).length
+  const prets = visibles.filter((t) => !t.chantier && !t.ferme && t.colonne === 'pour-agent' && !t.bloque).length
 
   if (projets.length === 0)
     return <Vide titre="Les tickets" texte="Ajoute d'abord un projet : les tickets viennent des issues de son dépôt." />
@@ -186,8 +189,9 @@ function Carte({
   choisir: () => void
 }): React.JSX.Element {
   const av = t.avancement
-  const attente = tranches.filter((x) => x.bloque).length
-  const libres = tranches.length - attente
+  const restantes = ouvertes(tranches)
+  const attente = restantes.filter((x) => x.bloque).length
+  const libres = restantes.length - attente
 
   return (
     <button
@@ -300,6 +304,7 @@ function Peek({
 
   const racine = t.chantier ? t : (tous.find((x) => x.slug === t.slug && x.numero === t.parent) ?? null)
   const tranches = racine ? tranchesDe(tous, racine) : []
+  const restantes = ouvertes(tranches)
   const onglets = racine ? [racine, ...tranches] : [t]
   const debloque = tous.filter((x) => x.slug === t.slug && x.bloquePar.includes(t.numero))
 
@@ -372,6 +377,11 @@ function Peek({
           >
             {t.chantier ? 'chantier' : 'ticket'}
           </span>
+          {t.ferme && (
+            <span className="ml-1.5 rounded-chip bg-succes-fond px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-succes-texte">
+              fait
+            </span>
+          )}
           <h2 className="mt-3 text-[22px] font-semibold leading-snug">{t.titre}</h2>
 
           {t.bloque && (
@@ -388,11 +398,11 @@ function Peek({
               <span className="text-[13px] text-discret">
                 {t.avancement.total === 0
                   ? 'Pas encore découpé en tickets. C’est to-tickets qui écrit les tranches et leurs arêtes bloquantes.'
-                  : tranches.length === 0
+                  : restantes.length === 0
                     ? 'Toutes les tranches sont faites. Il reste à fermer ce chantier.'
-                    : `${tranches.filter((x) => !x.bloque).length} tranche${
-                        tranches.filter((x) => !x.bloque).length > 1 ? 's' : ''
-                      } à prendre, ${tranches.filter((x) => x.bloque).length} en attente`}
+                    : `${restantes.filter((x) => !x.bloque).length} tranche${
+                        restantes.filter((x) => !x.bloque).length > 1 ? 's' : ''
+                      } à prendre, ${restantes.filter((x) => x.bloque).length} en attente`}
               </span>
             </div>
           )}
@@ -437,13 +447,19 @@ function Peek({
 
 /** Un intercalaire : il se glisse sous le bord du panneau quand il est actif. */
 function Intercalaire({ o, actif, aller }: { o: Ticket; actif: boolean; aller: () => void }): React.JSX.Element {
-  const teinte = o.chantier ? 'bg-primaire' : o.pr ? 'bg-succes' : o.bloque ? 'bg-trait' : 'bg-primaire-clair'
+  const teinte = o.chantier
+    ? 'bg-primaire'
+    : o.ferme || o.pr
+      ? 'bg-succes'
+      : o.bloque
+        ? 'bg-trait'
+        : 'bg-primaire-clair'
   return (
     <button
       type="button"
       onClick={aller}
       aria-current={actif ? 'true' : undefined}
-      title={`#${o.numero} — ${o.titre}`}
+      title={`#${o.numero}${o.ferme ? ' (fait)' : ''} — ${o.titre}`}
       className={`flex flex-col items-start gap-1 rounded-l-bouton py-2 pl-2.5 pr-2 text-left ${
         actif ? 'relative z-10 -mr-px bg-surface' : 'mr-1.5 rounded-bouton hover:bg-bordure/60'
       }`}
@@ -456,7 +472,7 @@ function Intercalaire({ o, actif, aller }: { o: Ticket; actif: boolean; aller: (
       </span>
       <span
         className={`line-clamp-2 text-[11px] leading-snug ${
-          actif ? 'text-second' : o.bloque ? 'text-trait' : 'text-discret'
+          actif ? 'text-second' : o.bloque || o.ferme ? 'text-trait' : 'text-discret'
         }`}
       >
         {o.chantier ? `#${o.numero} — ${o.titre}` : o.titre}
