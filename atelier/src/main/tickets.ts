@@ -55,6 +55,13 @@ function section(corps: string, titre: string): string | null {
   return m ? m[1] : null
 }
 
+/** Les cases à cocher d'un corps d'issue, cochées et total. */
+function cases(corps: string): { faits: number; total: number } | null {
+  const toutes = [...corps.matchAll(/^[ \t]*[-*][ \t]+\[([ xX])\]/gm)]
+  if (toutes.length === 0) return null
+  return { faits: toutes.filter((m) => m[1] !== ' ').length, total: toutes.length }
+}
+
 function numeros(bloc: string | null): number[] {
   if (!bloc) return []
   return [...bloc.matchAll(/#(\d+)/g)].map((m) => Number(m[1]))
@@ -82,6 +89,7 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
     const corps = b.body ?? ''
     return {
       b,
+      corps,
       parent: numeros(section(corps, 'Parent'))[0] ?? null,
       bloquePar: numeros(section(corps, 'Blocked by')),
     }
@@ -100,7 +108,7 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
 
   return lu
     .filter((l) => l.b.state === 'OPEN')
-    .map(({ b, parent, bloquePar }) => {
+    .map(({ b, corps, parent, bloquePar }) => {
       const labels = (b.labels ?? []).map((l) => l.name)
       const prs = b.closedByPullRequestsReferences ?? []
       const spec = /^spec\s*:/i.test(b.title)
@@ -118,10 +126,11 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
         bloquePar,
         bloque: bloquePar.some((n) => ouverte.get(n) === true),
         avancement: chantier ? (porte.get(b.number) ?? { faits: 0, total: 0 }) : null,
+        criteres: cases(corps),
         assigne: b.assignees?.[0]?.login ?? null,
         pr: prs[0]?.number ?? null,
         colonne: colonneDe(labels, prs.length),
-        extrait: (b.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 280) || null,
+        extrait: corps.replace(/\s+/g, ' ').trim().slice(0, 280) || null,
       }
     })
 }

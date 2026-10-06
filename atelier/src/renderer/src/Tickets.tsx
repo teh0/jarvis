@@ -110,13 +110,13 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
           ))}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-start gap-3">
+        <div className="-mx-1 mt-5 flex items-start gap-3 overflow-x-auto px-1 pb-3">
           {colonnes.map((c) => {
             const dedans = cartes
               .filter((t) => colonneDe(t, tranchesDe(visibles, t)) === c.id)
               .sort((a, b) => Number(a.bloque) - Number(b.bloque) || b.numero - a.numero)
             return (
-              <section key={c.id} className="flex min-w-0 flex-1 basis-[200px] flex-col gap-2.5">
+              <section key={c.id} className="flex w-[296px] shrink-0 flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2 px-0.5">
                   <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-second">
                     <span className="size-[7px] shrink-0 rounded-full" style={{ background: c.teinte }} />
@@ -190,18 +190,23 @@ function Carte({
 
       {t.chantier && av && (
         <span className="flex w-full flex-col gap-1.5">
-          <span className="flex items-center gap-2">
-            <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-bordure">
-              <span
-                className="block h-full rounded-full bg-succes"
-                style={{ width: `${av.total === 0 ? 0 : (av.faits / av.total) * 100}%` }}
-              />
-            </span>
-            <span className="shrink-0 font-mono text-[11px] tabular-nums text-discret">
-              {av.faits}/{av.total}
-            </span>
-          </span>
+          <Jauge faits={av.faits} total={av.total} />
           <span className="text-[11px] leading-snug text-discret">{resume(av.total, libres, attente)}</span>
+        </span>
+      )}
+
+      {/* Un ticket n'a pas de tranches : ses sous-tâches sont ses critères
+          d'acceptation. La jauge n'apparaît que si quelqu'un les coche — sinon
+          elle afficherait 0 % sur tout, y compris sur un ticket terminé. */}
+      {!t.chantier && t.criteres && (
+        <span className="w-full">
+          {t.criteres.faits > 0 ? (
+            <Jauge faits={t.criteres.faits} total={t.criteres.total} />
+          ) : (
+            <span className="text-[11px] leading-none text-discret">
+              {t.criteres.total} critère{t.criteres.total > 1 ? 's' : ''} d&apos;acceptation
+            </span>
+          )}
         </span>
       )}
 
@@ -214,6 +219,22 @@ function Carte({
         )}
       </span>
     </button>
+  )
+}
+
+function Jauge({ faits, total }: { faits: number; total: number }): React.JSX.Element {
+  return (
+    <span className="flex w-full items-center gap-2">
+      <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-bordure">
+        <span
+          className="block h-full rounded-full bg-succes"
+          style={{ width: `${total === 0 ? 0 : (faits / total) * 100}%` }}
+        />
+      </span>
+      <span className="shrink-0 font-mono text-[11px] tabular-nums text-discret">
+        {faits}/{total}
+      </span>
+    </span>
   )
 }
 
@@ -357,6 +378,12 @@ function Peek({
           <Prop label="Labels" valeur={t.labels.join(', ') || '—'} mono />
           <Prop label="Assigné à" valeur={t.assigne ?? '—'} />
           <Prop label="Pull request" valeur={t.pr ? `#${t.pr}` : '—'} mono />
+          {t.criteres && (
+            <Prop
+              label="Critères"
+              valeur={`${t.criteres.faits} cochés sur ${t.criteres.total}`}
+            />
+          )}
           <Prop label="Mis à jour" valeur={new Date(t.majLe).toLocaleString('fr-FR')} />
         </dl>
 

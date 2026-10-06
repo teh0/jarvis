@@ -85,6 +85,13 @@ export type Ticket = {
   bloque: boolean
   /** pour un chantier seulement : ses tranches terminées sur le total */
   avancement: { faits: number; total: number } | null
+  /**
+   * Les cases à cocher du corps — les critères d'acceptation écrits par
+   * to-tickets. Elles disent la taille d'un ticket, et sa progression seulement
+   * si quelqu'un les coche : sur basta, aucune ne l'est jamais, pas même sur
+   * les tickets fermés.
+   */
+  criteres: { faits: number; total: number } | null
   assigne: string | null
   pr: number | null
   colonne: Colonne
