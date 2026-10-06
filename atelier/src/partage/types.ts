@@ -58,4 +58,12 @@ export type Projet = {
   monorepo: boolean
 }
 
+/** Un dépôt trouvé sur la machine, proposé à l'ajout. */
+export type Candidat = {
+  nom: string
+  chemin: string
+  slug: string
+  branche: string
+}
+
 export const enClair = (s: Serveur): boolean => s.secret === 'en-dur' || s.secret === 'argv'

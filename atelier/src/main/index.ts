@@ -2,8 +2,8 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { releve, racinesParDefaut } from './inventaire.js'
-import { enregistre } from './base.js'
-import { listeProjets } from './projets.js'
+import { enregistre, projetsDeclares, declare, retire } from './base.js'
+import { lis, candidats } from './projets.js'
 
 function creeFenetre(): void {
   const fenetre = new BrowserWindow({
@@ -41,7 +41,27 @@ app.whenReady().then(() => {
 
   // Le relevé est lu à la demande : la vérité est sur le disque, la base n'en
   // garde que l'historique.
-  ipcMain.handle('projets:lister', () => listeProjets(racinesParDefaut()))
+  // Ce que l'utilisateur a déclaré, relu sur le disque à chaque appel.
+  ipcMain.handle('projets:lister', () =>
+    projetsDeclares()
+      .map((d) => lis(d.chemin))
+      .filter((p) => p !== null),
+  )
+
+  // Le réservoir : les dépôts trouvables, moins ceux déjà déclarés.
+  ipcMain.handle('projets:candidats', () => {
+    const pris = new Set(projetsDeclares().map((d) => d.chemin))
+    return candidats(racinesParDefaut()).filter((c) => !pris.has(c.chemin))
+  })
+
+  ipcMain.handle('projets:ajouter', (_e, chemin: string, slug: string, nom: string) => {
+    declare(chemin, slug, nom)
+    return lis(chemin)
+  })
+
+  ipcMain.handle('projets:retirer', (_e, chemin: string) => {
+    retire(chemin)
+  })
 
   ipcMain.handle('inventaire:relever', () => {
     const inv = releve(racinesParDefaut())

@@ -2,7 +2,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
-import type { Perimetre, Projet, EtatGit } from '../partage/types.js'
+import type { Perimetre, Projet, EtatGit, Candidat } from '../partage/types.js'
 
 /** Lance une commande en lecture seule. Rend null plutôt que de jeter. */
 function git(dossier: string, ...args: string[]): string | null {
@@ -140,20 +140,36 @@ function depots(racine: string, profondeur: number, trouves: string[] = []): str
   return trouves
 }
 
-export function listeProjets(racines: string[]): Projet[] {
-  const sortie: Projet[] = []
+/** Lit un dépôt sur le disque. Tout est frais : rien n'est pris en base. */
+export function lis(chemin: string): Projet | null {
+  const slug = slugGitHub(chemin)
+  if (!slug) return null
+  const p = perimetres(chemin)
+  return {
+    nom: basename(chemin),
+    chemin,
+    slug,
+    git: etatGit(chemin),
+    perimetres: p,
+    monorepo: p.length > 1 || (p.length === 1 && p[0].chemin !== '.'),
+  }
+}
+
+/**
+ * Les dépôts trouvables sur la machine. Ce n'est PAS ce que l'app affiche :
+ * c'est le réservoir dans lequel on choisit quand on ajoute un projet.
+ */
+export function candidats(racines: string[]): Candidat[] {
+  const sortie: Candidat[] = []
   for (const racine of racines)
     for (const depot of depots(racine, 3)) {
       const slug = slugGitHub(depot)
       if (!slug) continue // sans remote GitHub, pas de tickets : hors périmètre
-      const p = perimetres(depot)
       sortie.push({
         nom: basename(depot),
         chemin: depot,
         slug,
-        git: etatGit(depot),
-        perimetres: p,
-        monorepo: p.length > 1 || (p.length === 1 && p[0].chemin !== '.'),
+        branche: git(depot, 'rev-parse', '--abbrev-ref', 'HEAD') ?? '—',
       })
     }
   return sortie.sort((a, b) => a.nom.localeCompare(b.nom))

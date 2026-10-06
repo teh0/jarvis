@@ -37,6 +37,15 @@ export function ouvre(chemin: string): DatabaseSync {
     );
 
     create index if not exists idx_releve_serveur on releve_serveur(releve_id);
+
+    -- Ce que l'utilisateur a DÉCLARÉ. Juste l'identité : l'état git et les
+    -- périmètres sont relus sur le disque à chaque fois, pour ne jamais mentir.
+    create table if not exists projet (
+      chemin    text primary key,
+      slug      text not null,
+      nom       text not null,
+      ajoute_le text not null
+    );
   `)
   return db
 }
@@ -78,4 +87,20 @@ export function enregistre(inv: Inventaire): { avant: number | null; apres: numb
 export function cheminBase(): string {
   // posé par le processus principal au démarrage (app.getPath('userData'))
   return process.env['ATELIER_BASE'] ?? join(process.cwd(), 'atelier.db')
+}
+
+export function projetsDeclares(): { chemin: string; slug: string; nom: string }[] {
+  return ouvre(cheminBase())
+    .prepare('select chemin, slug, nom from projet order by nom')
+    .all() as { chemin: string; slug: string; nom: string }[]
+}
+
+export function declare(chemin: string, slug: string, nom: string): void {
+  ouvre(cheminBase())
+    .prepare('insert or replace into projet (chemin, slug, nom, ajoute_le) values (?, ?, ?, ?)')
+    .run(chemin, slug, nom, new Date().toISOString())
+}
+
+export function retire(chemin: string): void {
+  ouvre(cheminBase()).prepare('delete from projet where chemin = ?').run(chemin)
 }

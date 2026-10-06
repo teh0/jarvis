@@ -40,15 +40,60 @@ function Ligne({ s }: { s: Perimetre }): React.JSX.Element {
   )
 }
 
-export default function Projets({ projets }: { projets: Projet[] }): React.JSX.Element {
+export default function Projets({
+  projets,
+  ouvrirAjout,
+  retirer,
+}: {
+  projets: Projet[]
+  ouvrirAjout: () => void
+  retirer: (chemin: string) => void
+}): React.JSX.Element {
   const perimetres = projets.reduce((n, p) => n + p.perimetres.length, 0)
+
+  if (projets.length === 0)
+    return (
+      <div className="mx-auto flex h-full max-w-[560px] flex-col justify-center px-8">
+        <h1 className="text-[30px] font-medium leading-tight">Aucun projet pour l'instant</h1>
+        <p className="mt-3.5 max-w-[54ch] text-[15px] leading-relaxed text-discret">
+          Un projet, c'est un dépôt GitHub et son dossier sur cette machine. Les tickets viendront des issues du
+          dépôt, le travail se fera dans le dossier.
+        </p>
+        <button
+          type="button"
+          onClick={ouvrirAjout}
+          className="mt-7 inline-flex min-h-11 w-fit items-center gap-2 rounded-bouton bg-primaire px-5 text-[15px] font-semibold text-white shadow-haute"
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Ajouter mon premier projet
+        </button>
+      </div>
+    )
+
   return (
     <div className="mx-auto max-w-5xl px-8 py-7">
-      <h1 className="text-[32px] font-medium leading-tight">Les projets</h1>
-      <p className="mt-2 max-w-[72ch] text-sm leading-relaxed text-discret">
-        {projets.length} dépôts avec un remote GitHub, {perimetres} périmètres. Les périmètres sont lus sur le
-        disque, pas saisis : chaque verdict nomme le fichier qui l'a produit.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[32px] font-medium leading-tight">Les projets</h1>
+          <p className="mt-2 max-w-[72ch] text-sm leading-relaxed text-discret">
+            {projets.length} projet{projets.length > 1 ? 's' : ''}, {perimetres} périmètre
+            {perimetres > 1 ? 's' : ''}. Les périmètres sont lus sur le disque, pas saisis : chaque verdict nomme le
+            fichier qui l'a produit.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={ouvrirAjout}
+          className="inline-flex min-h-11 items-center gap-2 rounded-bouton bg-primaire px-4 text-sm font-semibold text-white shadow-haute"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Ajouter un projet
+        </button>
+      </div>
 
       <div className="mt-6 flex flex-col gap-3.5">
         {projets.map((p) => (
@@ -62,7 +107,17 @@ export default function Projets({ projets }: { projets: Projet[] }): React.JSX.E
                   </span>
                 )}
               </div>
-              <Etat p={p} />
+              <div className="flex items-center gap-3">
+                <Etat p={p} />
+                <button
+                  type="button"
+                  onClick={() => retirer(p.chemin)}
+                  title="Retirer de l'atelier — le dépôt n'est pas touché"
+                  className="min-h-8 rounded-bouton border border-bordure px-2.5 text-xs text-discret hover:bg-creux hover:text-second"
+                >
+                  Retirer
+                </button>
+              </div>
             </div>
 
             <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-2.5">

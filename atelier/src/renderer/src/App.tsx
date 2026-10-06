@@ -4,6 +4,7 @@ import { enClair } from '../../partage/types'
 import Rail, { type Page } from './Rail'
 import Projets from './Projets'
 import Connexions from './Connexions'
+import AjoutProjet from './AjoutProjet'
 
 export default function App(): React.JSX.Element {
   const [page, setPage] = useState<Page>('projets')
@@ -11,6 +12,7 @@ export default function App(): React.JSX.Element {
   const [projets, setProjets] = useState<Projet[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
+  const [ajout, setAjout] = useState(false)
 
   const relire = (): void => {
     setOccupe(true)
@@ -64,7 +66,18 @@ export default function App(): React.JSX.Element {
           )}
 
           {page === 'projets' &&
-            (projets ? <Projets projets={projets} /> : <Attente quoi="Lecture des dépôts…" />)}
+            (projets ? (
+              <Projets
+                projets={projets}
+                ouvrirAjout={() => setAjout(true)}
+                retirer={(chemin) => {
+                  setProjets((l) => (l ?? []).filter((p) => p.chemin !== chemin))
+                  window.atelier.retirer(chemin)
+                }}
+              />
+            ) : (
+              <Attente quoi="Lecture des dépôts…" />
+            ))}
 
           {page === 'connexions' &&
             (releve ? <Connexions inv={releve} /> : <Attente quoi="Relevé des connexions…" />)}
@@ -84,6 +97,18 @@ export default function App(): React.JSX.Element {
           )}
         </main>
       </div>
+
+      {ajout && (
+        <AjoutProjet
+          fermer={() => setAjout(false)}
+          ajoute={(c) => {
+            setAjout(false)
+            window.atelier.ajouter(c.chemin, c.slug, c.nom).then((p) => {
+              if (p) setProjets((l) => [...(l ?? []), p].sort((a, b) => a.nom.localeCompare(b.nom)))
+            })
+          }}
+        />
+      )}
     </div>
   )
 }
