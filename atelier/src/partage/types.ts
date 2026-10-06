@@ -60,6 +60,9 @@ export type Projet = {
   monorepo: boolean
 }
 
+/** Un éditeur installé sur la machine. */
+export type Editeur = { id: string; nom: string; chemin: string }
+
 /** Un dépôt trouvé sur la machine, proposé à l'ajout. */
 export type Candidat = {
   nom: string

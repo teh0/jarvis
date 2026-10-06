@@ -4,6 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { releve, racinesParDefaut } from './inventaire.js'
 import { enregistre, projetsDeclares, declare, retire } from './base.js'
 import { lis, candidats } from './projets.js'
+import { editeurs, revele, ouvreDans, copie } from './ouvrir.js'
 
 function creeFenetre(): void {
   const fenetre = new BrowserWindow({
@@ -62,6 +63,11 @@ app.whenReady().then(() => {
   ipcMain.handle('projets:retirer', (_e, chemin: string) => {
     retire(chemin)
   })
+
+  ipcMain.handle('ouvrir:editeurs', () => editeurs())
+  ipcMain.on('ouvrir:finder', (_e, chemin: string) => revele(chemin))
+  ipcMain.on('ouvrir:dans', (_e, chemin: string, app: string) => ouvreDans(chemin, app))
+  ipcMain.on('ouvrir:copier', (_e, texte: string) => copie(texte))
 
   ipcMain.handle('inventaire:relever', () => {
     const inv = releve(racinesParDefaut())

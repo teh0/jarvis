@@ -1,4 +1,6 @@
 import type { Projet, Perimetre } from '../../partage/types'
+import Logo from './Logo'
+import Chemin from './Chemin'
 
 function Etat({ p }: { p: Projet }): React.JSX.Element {
   const { branche, sale, derriere, devant } = p.git
@@ -24,11 +26,14 @@ function Etat({ p }: { p: Projet }): React.JSX.Element {
   )
 }
 
-function Ligne({ s }: { s: Perimetre }): React.JSX.Element {
+function Ligne({ s, depot }: { s: Perimetre; depot: string }): React.JSX.Element {
   return (
     <div className={`flex flex-wrap items-center gap-x-3.5 gap-y-1 ${s.bibliotheque ? 'opacity-60' : ''}`}>
-      <code className="rounded-chip bg-creux px-2 py-0.5 font-mono text-[13px] text-encre">{s.chemin}</code>
-      <span className="text-[13px] text-discret">{s.stack}</span>
+      <Chemin chemin={depot + (s.chemin === '.' ? '' : '/' + s.chemin.replace(/\/$/, ''))} libelle={s.chemin} />
+      <span className="flex items-center gap-2 text-[13px] text-second">
+        <Logo stack={s.stack} />
+        {s.stack}
+      </span>
       {s.skill !== '—' &&
         (s.skillInstalle ? (
           <code className="font-mono text-xs text-discret">{s.skill}</code>
@@ -141,7 +146,7 @@ export default function Projets({
               </div>
               <div className="min-w-0">
                 <dt className="mb-1 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">Local</dt>
-                <dd className="break-all font-mono text-[13px] text-second">{p.chemin.replace(/^\/Users\/[^/]+/, '~')}</dd>
+                <dd><Chemin chemin={p.chemin} /></dd>
               </div>
             </dl>
 
@@ -152,7 +157,7 @@ export default function Projets({
                 </div>
                 <div className="flex flex-col gap-2.5">
                   {p.perimetres.map((s) => (
-                    <Ligne key={s.chemin} s={s} />
+                    <Ligne key={s.chemin} s={s} depot={p.chemin} />
                   ))}
                 </div>
               </div>

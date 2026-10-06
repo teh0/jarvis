@@ -3,6 +3,7 @@ import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { skillInstalle } from './skills.js'
+import { skillDe } from '../partage/stacks.js'
 import type { Perimetre, Projet, EtatGit, Candidat } from '../partage/types.js'
 
 /** Lance une commande en lecture seule. Rend null plutôt que de jeter. */
@@ -30,7 +31,7 @@ function lisJson(chemin: string): Record<string, unknown> | null {
  * Reconnaît la stack d'un dossier d'après ce qu'il contient.
  * On ne devine rien : chaque verdict nomme le fichier qui l'a produit.
  */
-function reconnais(dossier: string): Omit<Perimetre, 'chemin' | 'skillInstalle'> | null {
+function reconnais(dossier: string): Omit<Perimetre, 'chemin' | 'skill' | 'skillInstalle'> | null {
   const pubspec = join(dossier, 'pubspec.yaml')
   if (existsSync(pubspec)) {
     // Une bibliothèque Dart n'a pas de point d'entrée : un ticket la touche en
@@ -38,7 +39,6 @@ function reconnais(dossier: string): Omit<Perimetre, 'chemin' | 'skillInstalle'>
     const application = existsSync(join(dossier, 'lib', 'main.dart'))
     return {
       stack: 'Flutter',
-      skill: 'dev-flutter',
       preuve: 'pubspec.yaml',
       bibliotheque: !application,
     }
@@ -52,9 +52,9 @@ function reconnais(dossier: string): Omit<Perimetre, 'chemin' | 'skillInstalle'>
       ...((pkg.devDependencies as object) ?? {}),
     } as Record<string, string>
     if ('next' in deps)
-      return { stack: 'Next.js', skill: 'dev-nextjs', preuve: 'next dans package.json', bibliotheque: false }
+      return { stack: 'Next.js', preuve: 'next dans package.json', bibliotheque: false }
     if ('@nestjs/core' in deps)
-      return { stack: 'NestJS', skill: 'dev-nestjs', preuve: '@nestjs/core dans package.json', bibliotheque: false }
+      return { stack: 'NestJS', preuve: '@nestjs/core dans package.json', bibliotheque: false }
   }
 
   // Un projet Supabase se reconnaît à sa configuration, ou à défaut à ses
@@ -65,50 +65,64 @@ function reconnais(dossier: string): Omit<Perimetre, 'chemin' | 'skillInstalle'>
     ['functions', 'functions/ (Edge Functions)'],
   ] as const)
     if (existsSync(join(dossier, chemin)) && basename(dossier) === 'supabase')
-      return { stack: 'Supabase', skill: 'dev-supabase', preuve, bibliotheque: false }
+      return { stack: 'Supabase', preuve, bibliotheque: false }
   if (existsSync(join(dossier, 'supabase', 'config.toml')))
-    return { stack: 'Supabase', skill: 'dev-supabase', preuve: 'supabase/config.toml', bibliotheque: false }
+    return { stack: 'Supabase', preuve: 'supabase/config.toml', bibliotheque: false }
 
   if (existsSync(join(dossier, 'firebase.json')))
-    return { stack: 'Firebase', skill: 'dev-firebase', preuve: 'firebase.json', bibliotheque: false }
+    return { stack: 'Firebase', preuve: 'firebase.json', bibliotheque: false }
 
-  if (pkg) return { stack: 'TypeScript', skill: '—', preuve: 'package.json', bibliotheque: false }
+  if (pkg) return { stack: 'TypeScript', preuve: 'package.json', bibliotheque: false }
   return null
 }
 
-/** Cherche les périmètres : la racine, puis ses sous-dossiers sur deux niveaux. */
+/**
+ * Cherche les périmètres : la racine ET ses sous-dossiers.
+ *
+ * On explore toujours, même quand la racine matche : un monorepo pnpm porte
+ * souvent un package.json d'outillage (turbo, typescript) qui masquerait les
+ * vraies applications. Si des sous-dossiers sont trouvés, la racine n'est
+ * gardée que si elle est autre chose qu'un simple assemblage.
+ */
 function perimetres(depot: string): Perimetre[] {
-  const trouves: Perimetre[] = []
-  const racine = reconnais(depot)
-  if (racine) trouves.push({ chemin: '.', ...racine, skillInstalle: skillInstalle(racine.skill) })
+  const avecSkill = (
+    chemin: string,
+    r: Omit<Perimetre, 'chemin' | 'skill' | 'skillInstalle'>,
+  ): Perimetre => {
+    const skill = skillDe(r.stack)
+    return { chemin, ...r, skill, skillInstalle: skillInstalle(skill) }
+  }
 
+  const sous: Perimetre[] = []
   const explore = (relatif: string, profondeur: number): void => {
     if (profondeur === 0) return
-    const absolu = join(depot, relatif)
     let entrees: string[]
     try {
-      entrees = readdirSync(absolu)
+      entrees = readdirSync(join(depot, relatif))
     } catch {
       return
     }
     for (const e of entrees) {
       if (e.startsWith('.') || ['node_modules', 'build', 'out', 'dist', 'ios', 'android'].includes(e))
         continue
-      const sous = relatif === '' ? e : `${relatif}/${e}`
-      let estDossier = false
+      const chemin = relatif === '' ? e : `${relatif}/${e}`
       try {
-        estDossier = statSync(join(depot, sous)).isDirectory()
+        if (!statSync(join(depot, chemin)).isDirectory()) continue
       } catch {
         continue
       }
-      if (!estDossier) continue
-      const r = reconnais(join(depot, sous))
-      if (r) trouves.push({ chemin: `${sous}/`, ...r, skillInstalle: skillInstalle(r.skill) })
-      else explore(sous, profondeur - 1)
+      const r = reconnais(join(depot, chemin))
+      if (r) sous.push(avecSkill(`${chemin}/`, r))
+      else explore(chemin, profondeur - 1)
     }
   }
-  if (!racine) explore('', 2)
-  return trouves
+  explore('', 3)
+
+  const racine = reconnais(depot)
+  // Une racine qui n'est que de l'outillage ne vaut pas un périmètre : ce qui
+  // compte est en dessous.
+  const racineUtile = racine && (sous.length === 0 || racine.stack !== 'TypeScript')
+  return racineUtile ? [avecSkill('.', racine), ...sous] : sous
 }
 
 function etatGit(depot: string): EtatGit {
