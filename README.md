@@ -95,6 +95,7 @@ Chaque escalade est un trou dans le mandat. Quand tu tranches, redescends la dé
 | `templates/MANDAT.md` | le gabarit du mandat |
 | `docs/conception.md` | les cinq portes, le découpage du contexte, ce qui a été mesuré |
 | `docs/atteindre-les-skills-de-matt.md` | quels skills de Matt un agent peut charger, et comment atteindre les autres |
+| `docs/sdk-agent.md` | notes de recherche sur le SDK Agent : permissions, approbations, sessions |
 
 ## Faire évoluer ce plugin
 
