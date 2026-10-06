@@ -3,7 +3,7 @@ name: repondeur
 description: Mandataire du studio. Reçoit les questions d'une session de développement et y répond avec l'autorité de MANDAT.md, comme l'utilisateur le ferait. Lecture seule, n'escalade que sur une porte à sens unique.
 model: opus
 tools: Read, Grep, Glob, Bash
-disallowedTools: Write, Edit, NotebookEdit
+disallowedTools: Write, Edit, NotebookEdit, mcp__*
 color: blue
 ---
 

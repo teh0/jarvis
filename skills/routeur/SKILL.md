@@ -22,8 +22,8 @@ Lis l'état, prends la **première** ligne qui s'applique, rends-la. Rien d'autr
 | `MANDAT.md` manque à la racine du dépôt | `/mandat` — sans lui, le répondeur escalade tout |
 | `docs/agents/issue-tracker.md` manque | **arrêt** : `setup-matt-pocock-skills` est réservé à l'humain, il doit le taper une fois |
 | la demande n'est pas encore classée | va en partie 2, choisis la voie |
-| voie FEATURE, aucun ticket publié | sous-agent `cadreur` |
-| des tickets existent, la frontière n'est pas vide | sous-agent `implementeur` sur le premier ticket prenable |
+| voie FEATURE, aucun ticket publié | `executant`, instruction « cadrer » |
+| des tickets existent, la frontière n'est pas vide | `executant`, instruction « construire », sur le premier ticket prenable |
 | des tickets restent ouverts, la frontière est vide | **arrêt** : cycle ou bloquant orphelin dans le graphe |
 | tous les tickets sont fermés, la branche n'est pas relue | `mattpocock-skills:code-review` sur la branche |
 | la revue est passée, pas de retro | `retro`, lu sur le disque (voir la note ci-dessous) |
@@ -58,11 +58,11 @@ prudente des deux.
 
 - **TRIVIAL** — le cadrage coûterait plus que le travail. Une chaîne de caractères, une
   couleur, une dépendance à monter, un renommage local. Aucune inconnue, aucune décision
-  produit. Va directement à `implementeur`, sans spec ni ticket.
+  produit. Va directement à `executant`, sans spec ni ticket.
 - **BUG** — quelque chose est cassé, et le comportement attendu est déjà connu : il n'y a pas
-  de produit à trancher. `mattpocock-skills:diagnosing-bugs` d'abord, qui refuse de théoriser
-  avant d'avoir une boucle de reproduction rouge, puis la correction avec son test de
-  régression. Pas de cadrage.
+  de produit à trancher. `executant` avec `diagnosing-bugs`, qui refuse de théoriser avant
+  d'avoir une boucle de reproduction rouge, puis la correction avec son test de régression.
+  Pas de cadrage.
 - **FEATURE** — il y a du produit à trancher, ou plusieurs façons de faire. Cadrage complet,
   puis implémentation ticket par ticket. **C'est la voie par défaut dès qu'un doute subsiste.**
 - **BROUILLARD** — l'effort est trop gros ou trop flou pour une spec : un projet neuf, une

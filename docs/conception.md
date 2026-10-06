@@ -53,14 +53,28 @@ rôles *est* le découpage du contexte.
 ```
 /igw  ── orchestrateur, ne tient que des pointeurs, reste petit
   │
-  ├─▶ cadreur          fenêtre neuve ── interview → spec → tickets   ← ne jamais couper ici
-  │     └─▶ repondeur  fenêtre neuve, une par tour de questions
+  ├─▶ executant « cadrer »      fenêtre neuve ── interview → spec → tickets  ← ne pas couper
+  │     └─▶ repondeur           fenêtre neuve, une par tour de questions
   │
-  ├─▶ implementeur     fenêtre neuve ── ticket 01
-  ├─▶ implementeur     fenêtre neuve ── ticket 02        …frontière du graphe…
+  ├─▶ executant « construire »  fenêtre neuve ── ticket 01
+  ├─▶ executant « construire »  fenêtre neuve ── ticket 02   …frontière du graphe…
   │
   └─▶ code-review, retro, pr
 ```
+
+**Un sous-agent est une frontière de contexte, pas un personnage.** `cadreur` et `implementeur`
+étaient deux fichiers dont le corps était identique à trois lignes près : ils ont fusionné en un
+`executant` qui reçoit son instruction au lieu de la porter. Le nom du rôle est une étiquette
+d'affichage, écrite dans le prompt.
+
+Seul le `repondeur` garde un fichier, parce que sa valeur **est** une contrainte : lecture seule,
+`disallowedTools: mcp__*`, et il ne voit jamais le raisonnement de celui qui l'interroge. Ça,
+un prompt écrit à la volée ne le garantit pas.
+
+Et le SDK Agent va plus loin : `AgentDefinition` accepte `tools`, `disallowedTools`, `mcpServers`,
+`skills`, `model` et `maxTurns` **par agent, composés au lancement**. Une app qui pilote la chaîne
+n'a donc aucun fichier de rôle à tenir — elle fabrique la définition dont elle a besoin pour ce
+ticket-là. Les fichiers restent le repli pour les sessions lancées à la main.
 
 Une frontière ne se coupe pas : `ask-matt` dit *« Keep steps 1–3 in one unbroken context window
 (don't compact or clear until after `/to-tickets`) »*, et `/to-spec` dit *« Do NOT interview the

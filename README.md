@@ -15,11 +15,11 @@ fenêtre de contexte — c'est tout, et c'est ce qui manquait pour le laisser to
 ```
 /igw  ── orchestrateur, ne tient que des pointeurs, reste petit
   │
-  ├─▶ cadreur          fenêtre neuve ── interview → spec → tickets   ← ne jamais couper ici
-  │     └─▶ repondeur  fenêtre neuve, une par tour de questions
+  ├─▶ executant « cadrer »      fenêtre neuve ── interview → spec → tickets  ← ne pas couper
+  │     └─▶ repondeur           fenêtre neuve, une par tour de questions
   │
-  ├─▶ implementeur     fenêtre neuve ── un ticket, test-first
-  ├─▶ implementeur     fenêtre neuve ── le suivant     …frontière du graphe…
+  ├─▶ executant « construire »  fenêtre neuve ── un ticket, test-first
+  ├─▶ executant « construire »  fenêtre neuve ── le suivant  …frontière du graphe…
   │
   └─▶ code-review, retro, pr
 ```
@@ -28,8 +28,9 @@ Les skills de Matt posent des questions. Ici, c'est le **répondeur** qui y rép
 l'autorité de `MANDAT.md`. Il est neuf à chaque tour, parce que sa seule qualité est de ne pas
 voir le raisonnement de celui qui l'interroge.
 
-Les frontières de contexte sont des **frontières de sous-agents** : chaque rôle démarre d'une
-fenêtre vide et la sienne meurt avec lui. Rien à `/clear`, rien à relancer. Une seule frontière
+Les frontières de contexte sont des **frontières de sous-agents** : chaque délégation démarre
+d'une fenêtre vide et la sienne meurt avec elle. Un sous-agent est une frontière, pas un
+personnage : il reçoit son instruction, il ne la porte pas. Rien à `/clear`, rien à relancer. Une seule frontière
 ne se coupe pas, celle du cadrage : la spec est la synthèse de l'interview, la couper en deux
 l'écrirait à vide.
 
@@ -89,8 +90,7 @@ Chaque escalade est un trou dans le mandat. Quand tu tranches, redescends la dé
 | `skills/igw/` | l'orchestrateur : lit l'état, demande au routeur, délègue, note |
 | `skills/routeur/` | quoi lancer maintenant. `ask-matt` en fonction de décision |
 | `skills/mandat/` | écrit et entretient `MANDAT.md` |
-| `agents/cadreur.md` | interview, spec et tickets dans une seule fenêtre |
-| `agents/implementeur.md` | un ticket, test-first, dans une fenêtre neuve |
+| `agents/executant.md` | exécute l'étape qu'on lui donne, dans une fenêtre neuve |
 | `agents/repondeur.md` | le mandataire : répond aux skills à la place de l'humain |
 | `templates/MANDAT.md` | le gabarit du mandat |
 | `docs/conception.md` | les cinq portes, le découpage du contexte, ce qui a été mesuré |

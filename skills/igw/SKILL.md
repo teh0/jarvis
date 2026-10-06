@@ -21,8 +21,8 @@ se vide, et c'est gratuit : aucun `/clear` à déclencher, aucune session à rel
 découpage en sous-agents **est** le découpage du contexte.
 
 Une seule frontière ne se coupe pas : interview, spec et tickets vivent dans la même fenêtre,
-celle du `cadreur`, parce que la spec est la synthèse de l'interview. C'est pour cette raison
-que le cadrage est un seul sous-agent et non trois.
+celle d'un seul `executant`, parce que la spec est la synthèse de l'interview. C'est pour
+cette raison que le cadrage est une seule délégation et non trois.
 
 ## 1. Situer
 - Sans argument : lis `.igw/run.md` et reprends où il s'arrête. S'il n'existe pas, dis-le et
@@ -44,23 +44,25 @@ Terminé quand `.igw/run.md` existe et que tu peux nommer la demande, le dépôt
 2. **Déléguer.** Appelle le sous-agent avec l'outil Agent, en lui donnant **exactement** ce que
    son rôle attend : des pointeurs, le chemin du dépôt, le slug, la branche. Jamais le contenu
    de ce qu'il peut lire lui-même.
-   - `cadreur` : la demande. Rend `SPEC: <n>` et une ligne `TICKET: <n>` par ticket.
-   - `implementeur` : le slug, le numéro du ticket, la branche. Un ticket par appel.
+   - `executant` pour toute étape de travail. Tu lui donnes **l'instruction**, le skill à
+     charger et le périmètre — pas un rôle. Cadrer une demande, construire un ticket,
+     diagnostiquer un bug : c'est le même agent, trois instructions différentes.
    - Les étapes de revue, de retro et de PR sont des skills de Matt, que tu charges
      directement : elles n'ont pas de question à poser.
+   - Un nom de rôle (« cadreur », « implémenteur ») est une **étiquette d'affichage** que tu
+     écris dans l'instruction, jamais un fichier à maintenir.
 3. **Noter.** La dernière ligne du rapport est le verdict. Écris dans `.igw/run.md` l'étape, le
    verdict, et ce qui a changé d'état. Rien de plus.
 4. **Enchaîner** sur le verdict :
 
 | Verdict | Ce que tu fais |
 |---|---|
-| `CADRE` | enregistre la spec et les tickets, puis boucle |
-| `FAIT` | marque le ticket fermé, puis boucle — fermer un ticket libère ceux qu'il bloquait |
-| `TICKET_INVALIDE` | rappelle le `cadreur` avec la raison. À la troisième fois, arrête-toi |
+| `FAIT` | enregistre ce qu'il rapporte (`SPEC:`, `TICKET:`, un ticket fermé), puis boucle — fermer un ticket libère ceux qu'il bloquait |
+| `INVALIDE` | relance une étape de cadrage en transmettant la raison. À la troisième fois, arrête-toi |
 | `ESCALADE` | **arrête-toi** et va en 3 |
 | rien de reconnaissable | relance une fois avec « termine par ton verdict ». Au second échec, arrête-toi |
 
-Avant la première délégation à `implementeur`, crée la branche d'intégration depuis la branche
+Avant la première étape qui écrit du code, crée la branche d'intégration depuis la branche
 par défaut : `igw/<trois-mots>`. Tous les tickets atterrissent dessus.
 
 Terminé quand le routeur rend la PR, ou sur une escalade.

@@ -139,7 +139,7 @@ l'interface peut interrompre un agent en cours, ou durcir ses permissions à cha
 ## Deux limites à connaître
 
 **`AskUserQuestion` ne marche pas dans un sous-agent** lancé via l'outil Agent. Notre chaîne
-n'en dépend pas — le `cadreur` interroge le `repondeur`, pas l'humain — mais il ne faut pas
+n'en dépend pas — l'`executant` interroge le `repondeur`, pas l'humain — mais il ne faut pas
 bâtir dessus.
 
 **L'authentification.** La doc est nette : *« Unless previously approved, Anthropic does not
@@ -150,6 +150,27 @@ pratique est à vérifier avant de s'engager : une app sur le SDK facturée à l
 le même modèle économique qu'un abonnement. Orca annonce pourtant « run any coding agent with
 your own subscription » tout en dépendant du SDK — **à éclaircir avant de construire**, c'est
 peut-être le facteur décisif.
+
+## Des agents composés au lancement, pas des fichiers
+
+`Options.agents` est un `Record<string, AgentDefinition>`, et `AgentDefinition` porte
+`description`, `prompt`, `tools`, `disallowedTools`, **`mcpServers`**, **`skills`**, `model`,
+`maxTurns`, `permissionMode`, `effort` et `omitClaudeMd`.
+
+Deux conséquences qui ont changé la conception :
+
+- **Aucun casting de rôles à maintenir.** Une app qui pilote la chaîne fabrique la définition
+  dont elle a besoin pour ce ticket-là : un ticket Flutter donne `skills: ['dev-flutter','tdd']`
+  et aucun MCP ; un ticket backoffice donne `mcpServers: [supabase]`. Les fichiers d'agents
+  restent le repli pour les sessions lancées à la main.
+- **La portée MCP par agent est réelle**, pas un simple filtre d'outils : `mcpServers` est un
+  champ de la définition. Un répondeur composé avec `disallowedTools: ['mcp__*']` ne peut
+  appeler aucun serveur, quoi qu'il arrive.
+
+À ne pas confondre avec le `tools` d'un fichier d'agent, qui accepte `mcp__<serveur>` et
+`mcp__<serveur>__*` mais ne fait que **filtrer** : le serveur est démarré par la session de toute
+façon, et ses définitions restent dans le contexte de l'orchestrateur. L'économie de contexte se
+joue au niveau de la session (`--strict-mcp-config`), la permission au niveau de l'agent.
 
 ## Ce que ça implique pour notre interface
 
