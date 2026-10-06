@@ -1,0 +1,17 @@
+{
+  "name": "ignobles",
+  "owner": {
+    "name": "Les Ignobles",
+    "url": "https://github.com/Les-Ignobles"
+  },
+  "description": "Les skills du studio Les Ignobles, en plugin Claude Code installable.",
+  "plugins": [
+    {
+      "name": "ignobles-ia-workflow",
+      "source": "./",
+      "description": "Le flow mattpocock-skills sans intervention humaine : routeur, mandataire, et frontières de contexte en sous-agents.",
+      "category": "engineering",
+      "keywords": ["autonomous", "orchestration", "router", "mattpocock"]
+    }
+  ]
+}

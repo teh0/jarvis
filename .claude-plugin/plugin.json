@@ -1,0 +1,23 @@
+{
+  "name": "ignobles-ia-workflow",
+  "version": "0.1.0",
+  "description": "Fait tourner le flow mattpocock-skills sans intervention humaine : un routeur qui dit quoi lancer, un mandataire qui répond aux questions des skills, et des frontières de sous-agents qui tiennent la fenêtre de contexte.",
+  "author": {
+    "name": "Les Ignobles",
+    "url": "https://github.com/Les-Ignobles"
+  },
+  "repository": "https://github.com/Les-Ignobles/ignobles-ia-workflow",
+  "license": "MIT",
+  "keywords": [
+    "autonomous",
+    "orchestration",
+    "context-window",
+    "router",
+    "mattpocock"
+  ],
+  "skills": [
+    "./skills/igw",
+    "./skills/routeur",
+    "./skills/mandat"
+  ]
+}

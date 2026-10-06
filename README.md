@@ -1,0 +1,107 @@
+# ignobles-ia-workflow
+
+Le flow de [mattpocock/skills](https://github.com/mattpocock/skills), sans intervention
+humaine. Une demande entre, une PR relue sort.
+
+Ce plugin ne réécrit aucun skill de Matt. Il lui enlève ses cinq portes humaines et gère sa
+fenêtre de contexte — c'est tout, et c'est ce qui manquait pour le laisser tourner seul.
+
+```
+/igw le filtre historique perd sa sélection après un pull-to-refresh
+```
+
+## Comment ça marche
+
+```
+/igw  ── orchestrateur, ne tient que des pointeurs, reste petit
+  │
+  ├─▶ cadreur          fenêtre neuve ── interview → spec → tickets   ← ne jamais couper ici
+  │     └─▶ repondeur  fenêtre neuve, une par tour de questions
+  │
+  ├─▶ implementeur     fenêtre neuve ── un ticket, test-first
+  ├─▶ implementeur     fenêtre neuve ── le suivant     …frontière du graphe…
+  │
+  └─▶ code-review, retro, pr
+```
+
+Les skills de Matt posent des questions. Ici, c'est le **répondeur** qui y répond, avec
+l'autorité de `MANDAT.md`. Il est neuf à chaque tour, parce que sa seule qualité est de ne pas
+voir le raisonnement de celui qui l'interroge.
+
+Les frontières de contexte sont des **frontières de sous-agents** : chaque rôle démarre d'une
+fenêtre vide et la sienne meurt avec lui. Rien à `/clear`, rien à relancer. Une seule frontière
+ne se coupe pas, celle du cadrage : la spec est la synthèse de l'interview, la couper en deux
+l'écrirait à vide.
+
+Le détail, et ce qui a été mesuré plutôt que supposé, est dans [`docs/conception.md`](docs/conception.md).
+
+## Installation
+
+Il faut `mattpocock-skills` installé, et `gh` authentifié.
+
+```bash
+/plugin marketplace add mattpocock/skills
+/plugin install mattpocock-skills@mattpocock
+
+/plugin marketplace add Les-Ignobles/ignobles-ia-workflow
+/plugin install ignobles-ia-workflow@ignobles
+```
+
+Puis, une fois par dépôt :
+
+```bash
+/setup-matt-pocock-skills   # le tracker, les labels de triage, la place des docs
+/mandat                     # l'autorité produit du studio sur ce dépôt
+```
+
+`/mandat` lit le dépôt d'abord et ne te demande que ce que le code ne dit pas. C'est le seul
+moment où tu es interviewé.
+
+## Au quotidien
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `/igw <demande>` | mène la demande jusqu'à la PR |
+| `/igw` | reprend le run en cours, après un `/clear` ou une interruption |
+| `/mandat` | écrit ou fait évoluer le mandat |
+| `/mandat <section>` | n'en reprend qu'une section |
+| `/routeur` | dit ce qui vient, sans le lancer |
+
+La chaîne s'arrête d'elle-même sur une **escalade** : une porte à sens unique que le mandat ne
+couvre pas (migration, API publique, dépense, prix, nommage visible). Elle te dit la décision
+attendue et l'état exact à reprendre.
+
+## Relire ce qui a été fait sans toi
+
+Deux endroits, et deux seulement :
+
+- le commentaire **`## Décisions du mandataire`** sur l'issue de la spec : une ligne par
+  décision, avec la clause du mandat qui la porte ;
+- la section **« Non vérifié »** de la PR.
+
+Chaque escalade est un trou dans le mandat. Quand tu tranches, redescends la décision avec
+`/mandat` : elle ne remontera plus. C'est ce qui rend la chaîne plus autonome à chaque run.
+
+## Contenu
+
+| Chemin | Rôle |
+|---|---|
+| `skills/igw/` | l'orchestrateur : lit l'état, demande au routeur, délègue, note |
+| `skills/routeur/` | quoi lancer maintenant. `ask-matt` en fonction de décision |
+| `skills/mandat/` | écrit et entretient `MANDAT.md` |
+| `agents/cadreur.md` | interview, spec et tickets dans une seule fenêtre |
+| `agents/implementeur.md` | un ticket, test-first, dans une fenêtre neuve |
+| `agents/repondeur.md` | le mandataire : répond aux skills à la place de l'humain |
+| `templates/MANDAT.md` | le gabarit du mandat |
+| `docs/conception.md` | les cinq portes, le découpage du contexte, ce qui a été mesuré |
+
+## Conventions
+
+- Le graphe de tâches vit sur GitHub Issues, avec les dépendances natives (`blocked by`). La
+  frontière se lit par `gh api`, jamais en parsant du Markdown.
+- Les skills et agents sont écrits selon
+  [`writing-for-agents`](https://github.com/mattpocock/skills) : courts, des étapes avec un
+  critère de fin, des pointeurs vers ce qui n'est lu que parfois, rien qui recopie ce que le
+  dépôt dit déjà.
+- Fusionner, pousser sur la branche par défaut, déployer, poser un tag, toucher à un secret ou
+  à la production : hors de portée de la chaîne, toujours.
