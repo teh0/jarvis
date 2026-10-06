@@ -94,7 +94,11 @@ export default function App(): React.JSX.Element {
             ))}
 
           {page === 'connexions' &&
-            (releve ? <Connexions inv={releve} /> : <Attente quoi="Relevé des connexions…" />)}
+            (releve ? (
+              <Connexions inv={releve} gh={gh} rechargerGh={() => window.atelier.gh().then(setGh)} />
+            ) : (
+              <Attente quoi="Relevé des connexions…" />
+            ))}
 
           {page === 'tickets' && (
             <Vide

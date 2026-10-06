@@ -1,4 +1,5 @@
-import { enClair, type Releve, type ProjetConnexions, type Serveur } from '../../partage/types'
+import { enClair, type Releve, type ProjetConnexions, type Serveur, type EtatGh } from '../../partage/types'
+import CompteGitHub from './CompteGitHub'
 
 const MOTIF: Record<Serveur['secret'], string> = {
   'en-dur': 'en dur dans le fichier',
@@ -65,7 +66,15 @@ function Ligne({ p }: { p: ProjetConnexions }): React.JSX.Element {
   )
 }
 
-export default function Connexions({ inv }: { inv: Releve }): React.JSX.Element {
+export default function Connexions({
+  inv,
+  gh,
+  rechargerGh,
+}: {
+  inv: Releve
+  gh: EtatGh | null
+  rechargerGh: () => void
+}): React.JSX.Element {
   const tous = inv.projets.flatMap((p) => p.serveurs)
   const distincts = new Set(tous.map((s) => s.nom)).size
   const nbEnClair = tous.filter(enClair).length
@@ -81,7 +90,11 @@ export default function Connexions({ inv }: { inv: Releve }): React.JSX.Element 
         <code className="font-mono text-[13px]">.mcp.json</code> des dépôts et dans la configuration de la machine.
       </p>
 
-      <div className="mt-5 flex flex-wrap gap-3">
+      <h2 className="mb-3 mt-7 text-[22px] font-medium leading-tight">Le compte GitHub</h2>
+      <CompteGitHub gh={gh} recharger={rechargerGh} />
+
+      <h2 className="mb-3 mt-8 text-[22px] font-medium leading-tight">Les serveurs MCP</h2>
+      <div className="flex flex-wrap gap-3">
         <Chiffre n={inv.projets.length} quoi="projets avec au moins un serveur" />
         <Chiffre n={distincts} quoi="serveurs distincts" />
         <Chiffre n={nbEnClair} quoi="identifiants en clair" alerte={nbEnClair > 0} />

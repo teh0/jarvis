@@ -10,6 +10,10 @@ const atelier = {
     ipcRenderer.invoke('projets:ajouter', chemin, slug, nom),
   retirer: (chemin: string): Promise<void> => ipcRenderer.invoke('projets:retirer', chemin),
   gh: (): Promise<EtatGh> => ipcRenderer.invoke('github:etat'),
+  ghScopes: (): Promise<{ nom: string; pourquoi: string; requis: boolean }[]> =>
+    ipcRenderer.invoke('github:scopes'),
+  ghConnecter: (jeton: string): Promise<{ ok: boolean; motif: string | null }> =>
+    ipcRenderer.invoke('github:connecter', jeton),
   liens: (slugs: string[]): Promise<LienGitHub[]> => ipcRenderer.invoke('github:liens', slugs),
   editeurs: (): Promise<Editeur[]> => ipcRenderer.invoke('ouvrir:editeurs'),
   finder: (chemin: string): void => ipcRenderer.send('ouvrir:finder', chemin),

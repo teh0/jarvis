@@ -5,7 +5,7 @@ import { releve, racinesParDefaut } from './inventaire.js'
 import { enregistre, projetsDeclares, declare, retire } from './base.js'
 import { lis, candidats } from './projets.js'
 import { editeurs, revele, ouvreDans, copie } from './ouvrir.js'
-import { etatGh, liens } from './github.js'
+import { etatGh, liens, connecteAvecJeton, SCOPES } from './github.js'
 
 function creeFenetre(): void {
   const fenetre = new BrowserWindow({
@@ -66,6 +66,8 @@ app.whenReady().then(() => {
   })
 
   ipcMain.handle('github:etat', () => etatGh())
+  ipcMain.handle('github:scopes', () => SCOPES)
+  ipcMain.handle('github:connecter', (_e, jeton: string) => connecteAvecJeton(jeton))
   ipcMain.handle('github:liens', (_e, slugs: string[]) => liens(slugs))
 
   ipcMain.handle('ouvrir:editeurs', () => editeurs())

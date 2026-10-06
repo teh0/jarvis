@@ -61,7 +61,17 @@ export type Projet = {
 }
 
 /** L'état de l'outil `gh` sur la machine. */
-export type EtatGh = { installe: boolean; connecte: boolean; compte: string | null }
+export type EtatGh = {
+  installe: boolean
+  connecte: boolean
+  compte: string | null
+  /** les droits accordés, implications comprises */
+  scopes: string[]
+  /** les droits requis qui manquent — ce sont eux qui feront échouer un agent */
+  manquants: string[]
+  /** où `gh` range le jeton : keyring, ou un fichier */
+  rangement: string | null
+}
 
 /** Ce que GitHub répond sur le dépôt d'un projet. */
 export type LienGitHub = {
