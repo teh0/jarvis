@@ -3,43 +3,38 @@ import type { Ticket, Colonne, Projet } from '../../partage/types'
 
 type Entete = { id: Colonne; titre: string; teinte: string }
 
-/** Un chantier et ses tranches. Sans chantier, les tickets isolés d'un projet. */
-type Groupe = { cle: string; chantier: Ticket | null; projet: string; tranches: Ticket[] }
-
 const cle = (t: Ticket): string => `${t.slug}#${t.numero}`
 
 /**
- * Deux niveaux, parce que le travail en a deux : un chantier porte des tranches.
- * Les afficher au même rang laissait croire qu'un chantier était une tâche, et
- * comptait ses tranches deux fois.
+ * Le tableau ne porte que les unités de premier rang : les chantiers et les
+ * tickets qui ne descendent d'aucune spec. Une tranche n'y a pas sa place — la
+ * montrer à côté de son chantier revenait à compter le même travail deux fois.
+ * Les tranches vivent dans le panneau, à l'intérieur de leur chantier.
  */
-function grouper(tickets: Ticket[]): Groupe[] {
-  const parCle = new Map<string, Groupe>()
-  for (const c of tickets.filter((t) => t.chantier))
-    parCle.set(cle(c), { cle: cle(c), chantier: c, projet: c.projet, tranches: [] })
+function dessus(tickets: Ticket[]): Ticket[] {
+  const chantiers = new Set(tickets.filter((t) => t.chantier).map(cle))
+  return tickets.filter((t) => t.chantier || t.parent === null || !chantiers.has(`${t.slug}#${t.parent}`))
+}
 
-  const isoles = new Map<string, Ticket[]>()
-  for (const t of tickets) {
-    if (t.chantier) continue
-    const g = t.parent === null ? undefined : parCle.get(`${t.slug}#${t.parent}`)
-    if (g) g.tranches.push(t)
-    else isoles.set(t.projet, [...(isoles.get(t.projet) ?? []), t])
-  }
+const tranchesDe = (tickets: Ticket[], c: Ticket): Ticket[] =>
+  tickets
+    .filter((t) => t.slug === c.slug && t.parent === c.numero)
+    .sort((a, b) => Number(a.bloque) - Number(b.bloque) || a.numero - b.numero)
 
-  for (const g of parCle.values())
-    // Ce qui peut démarrer passe devant ce qui attend : c'est la seule question
-    // qu'on pose à ce tableau.
-    g.tranches.sort((a, b) => Number(a.bloque) - Number(b.bloque) || a.numero - b.numero)
+/**
+ * Un chantier n'a pas d'état propre tant qu'il a des tranches ouvertes : son
+ * état, c'est celui du travail qu'il reste à faire. On prend donc la colonne la
+ * plus avancée parmi ses tranches — c'est là que la prochaine main se pose.
+ */
+const RANG: Colonne[] = ['en-revue', 'pour-toi', 'pour-agent', 'infos', 'a-trier']
 
-  return [
-    ...[...parCle.values()].sort((a, b) => b.tranches.length - a.tranches.length),
-    ...[...isoles.entries()].map(([projet, tranches]) => ({
-      cle: `isoles:${projet}`,
-      chantier: null,
-      projet,
-      tranches: tranches.sort((a, b) => b.numero - a.numero),
-    })),
-  ]
+function colonneDe(t: Ticket, tranches: Ticket[]): Colonne {
+  if (!t.chantier) return t.colonne
+  if (tranches.length > 0) return RANG.find((c) => tranches.some((x) => x.colonne === c)) ?? t.colonne
+  // Plus une seule tranche ouverte, mais le chantier l'est encore : ce qui reste
+  // à faire — le fermer — n'est pas le travail d'un agent, c'est le tien.
+  if ((t.avancement?.total ?? 0) > 0) return 'pour-toi'
+  return t.colonne
 }
 
 export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.Element {
@@ -65,10 +60,9 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
     () => (tickets ?? []).filter((t) => filtre === 'Tous' || t.projet === filtre),
     [tickets, filtre],
   )
-  const groupes = useMemo(() => grouper(visibles), [visibles])
+  const cartes = useMemo(() => dessus(visibles), [visibles])
   const retenu = visibles.find((t) => cle(t) === choisi) ?? null
-  const chantiers = visibles.filter((t) => t.chantier).length
-  const tranches = visibles.length - chantiers
+  const chantiers = cartes.filter((t) => t.chantier).length
   const prets = visibles.filter((t) => !t.chantier && t.colonne === 'pour-agent' && !t.bloque).length
 
   if (projets.length === 0)
@@ -83,9 +77,9 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
           <div>
             <h1 className="text-[32px] font-medium leading-tight">Les tickets</h1>
             <p className="mt-2 max-w-[78ch] text-sm leading-snug text-discret">
-              {chantiers} chantier{chantiers > 1 ? 's' : ''} et {tranches} ticket{tranches > 1 ? 's' : ''} ouvert
-              {tranches > 1 ? 's' : ''}. {prets} peu{prets > 1 ? 'vent' : 't'} démarrer tout de suite : les autres
-              attendent une tranche qui n'est pas finie.
+              {chantiers} chantier{chantiers > 1 ? 's' : ''} et {cartes.length - chantiers} ticket
+              {cartes.length - chantiers > 1 ? 's' : ''} isolé{cartes.length - chantiers > 1 ? 's' : ''}. Un chantier
+              s&apos;ouvre sur ses tranches ; {prets} peu{prets > 1 ? 'vent' : 't'} démarrer tout de suite.
             </p>
           </div>
           <button
@@ -116,136 +110,72 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
           ))}
         </div>
 
-        <div className="sticky top-0 z-10 -mx-1 mt-5 grid grid-cols-5 gap-3 bg-fond px-1 pb-2 pt-1">
-          {colonnes.map((c) => (
-            <span
-              key={c.id}
-              className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-second"
-            >
-              <span className="size-[7px] shrink-0 rounded-full" style={{ background: c.teinte }} />
-              <span className="truncate">{c.titre}</span>
-            </span>
-          ))}
+        <div className="mt-5 flex flex-wrap items-start gap-3">
+          {colonnes.map((c) => {
+            const dedans = cartes
+              .filter((t) => colonneDe(t, tranchesDe(visibles, t)) === c.id)
+              .sort((a, b) => Number(a.bloque) - Number(b.bloque) || b.numero - a.numero)
+            return (
+              <section key={c.id} className="flex min-w-0 flex-1 basis-[200px] flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-second">
+                    <span className="size-[7px] shrink-0 rounded-full" style={{ background: c.teinte }} />
+                    <span className="truncate">{c.titre}</span>
+                  </span>
+                  <span className="text-[11px] tabular-nums text-discret">{dedans.length}</span>
+                </div>
+                <div className="flex min-h-[80px] flex-col gap-2 rounded-carte bg-creux p-2">
+                  {dedans.map((t) => (
+                    <Carte
+                      key={cle(t)}
+                      t={t}
+                      tranches={tranchesDe(visibles, t)}
+                      actif={cle(t) === choisi}
+                      choisir={() => setChoisi(cle(t))}
+                    />
+                  ))}
+                </div>
+              </section>
+            )
+          })}
         </div>
-
-        {groupes.map((g) => (
-          <Couloir key={g.cle} g={g} colonnes={colonnes} choisi={choisi} choisir={setChoisi} />
-        ))}
-
-        {groupes.length === 0 && (
-          <p className="mt-6 text-sm text-discret">Aucune issue ouverte sur ce périmètre.</p>
-        )}
       </div>
 
-      {retenu && (
-        <Peek t={retenu} tous={visibles} fermer={() => setChoisi(null)} choisir={setChoisi} />
-      )}
+      {retenu && <Peek t={retenu} tous={visibles} fermer={() => setChoisi(null)} choisir={setChoisi} />}
     </div>
   )
 }
 
-function Couloir({
-  g,
-  colonnes,
-  choisi,
+function Carte({
+  t,
+  tranches,
+  actif,
   choisir,
 }: {
-  g: Groupe
-  colonnes: Entete[]
-  choisi: string | null
-  choisir: (c: string) => void
+  t: Ticket
+  tranches: Ticket[]
+  actif: boolean
+  choisir: () => void
 }): React.JSX.Element {
-  const c = g.chantier
-  const av = c?.avancement ?? null
-  const bloques = g.tranches.filter((t) => t.bloque).length
+  const av = t.avancement
+  const attente = tranches.filter((x) => x.bloque).length
+  const libres = tranches.length - attente
 
-  return (
-    <section className="mt-3.5">
-      {c ? (
-        <button
-          type="button"
-          onClick={() => choisir(cle(c))}
-          aria-pressed={choisi === cle(c)}
-          className={`flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-t-carte border border-b-0 px-3.5 py-2.5 text-left ${
-            choisi === cle(c) ? 'border-primaire bg-primaire-fond/40' : 'border-bordure bg-surface'
-          }`}
-        >
-          <span className="rounded-chip bg-primaire-fond px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-primaire">
-            chantier
-          </span>
-          <code className="font-mono text-[11px] leading-none text-discret">#{c.numero}</code>
-          <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-encre">{c.titre}</span>
-          {bloques > 0 && (
-            <span className="shrink-0 text-[11px] text-discret">
-              {bloques} en attente d&apos;une autre tranche
-            </span>
-          )}
-          {av && <Avancement faits={av.faits} total={av.total} />}
-          <span className="shrink-0 text-[11px] font-medium text-second">{c.projet}</span>
-        </button>
-      ) : (
-        <div className="flex items-center gap-3 rounded-t-carte border border-b-0 border-bordure bg-surface px-3.5 py-2.5">
-          <span className="rounded-chip bg-creux px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-discret">
-            hors chantier
-          </span>
-          <span className="min-w-0 flex-1 truncate text-[13px] text-second">
-            {g.tranches.length} ticket{g.tranches.length > 1 ? 's' : ''} qui ne descend
-            {g.tranches.length > 1 ? 'ent' : ''} d&apos;aucune spec
-          </span>
-          <span className="shrink-0 text-[11px] font-medium text-second">{g.projet}</span>
-        </div>
-      )}
-
-      {g.tranches.length === 0 ? (
-        <p className="rounded-b-carte border border-bordure bg-creux px-3.5 py-3 text-[13px] leading-relaxed text-discret">
-          {av && av.total > 0
-            ? `Les ${av.total} tranches de ce chantier sont faites. Il reste à le fermer.`
-            : 'Pas encore découpé en tickets. C’est to-tickets qui écrit les tranches et leurs arêtes bloquantes.'}
-        </p>
-      ) : (
-        <div className="grid grid-cols-5 gap-3 rounded-b-carte border border-bordure bg-creux p-2">
-          {colonnes.map((col) => (
-            <div key={col.id} className="flex min-h-[56px] min-w-0 flex-col gap-2">
-              {g.tranches
-                .filter((t) => t.colonne === col.id)
-                .map((t) => (
-                  <Carte key={cle(t)} t={t} actif={cle(t) === choisi} choisir={() => choisir(cle(t))} />
-                ))}
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
-  )
-}
-
-function Avancement({ faits, total }: { faits: number; total: number }): React.JSX.Element {
-  return (
-    <span className="flex shrink-0 items-center gap-2">
-      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-bordure">
-        <span
-          className="block h-full rounded-full bg-succes"
-          style={{ width: `${total === 0 ? 0 : (faits / total) * 100}%` }}
-        />
-      </span>
-      <span className="font-mono text-[11px] tabular-nums text-discret">
-        {faits}/{total}
-      </span>
-    </span>
-  )
-}
-
-function Carte({ t, actif, choisir }: { t: Ticket; actif: boolean; choisir: () => void }): React.JSX.Element {
   return (
     <button
       type="button"
       onClick={choisir}
       aria-pressed={actif}
-      className={`flex w-full flex-col items-start gap-2 rounded-bouton border p-3 text-left ${
-        actif ? 'border-primaire bg-surface shadow-haute' : 'border-bordure bg-surface'
+      className={`flex w-full flex-col items-start gap-2 rounded-bouton border bg-surface p-3 text-left ${
+        actif ? 'border-primaire shadow-haute' : 'border-bordure'
       } ${t.bloque ? 'border-dashed bg-transparent' : ''}`}
     >
       <span className="flex w-full flex-wrap items-center gap-1.5">
+        {t.chantier && (
+          <span className="rounded-chip bg-primaire-fond px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-primaire">
+            chantier
+          </span>
+        )}
         <code className="font-mono text-[11px] leading-none text-discret">#{t.numero}</code>
         {t.bloque && (
           <span className="rounded-chip bg-creux px-1.5 py-1 font-mono text-[10px] leading-none text-discret">
@@ -253,21 +183,47 @@ function Carte({ t, actif, choisir }: { t: Ticket; actif: boolean; choisir: () =
           </span>
         )}
       </span>
+
       <span className={`text-[13px] font-medium leading-snug ${t.bloque ? 'text-discret' : 'text-encre'}`}>
         {t.titre}
       </span>
-      {(t.pr || t.assigne) && (
-        <span className="flex flex-wrap items-center gap-1.5">
-          {t.pr && (
-            <span className="rounded-chip bg-succes-fond px-1.5 py-1 font-mono text-[10px] leading-none text-succes-texte">
-              PR #{t.pr}
+
+      {t.chantier && av && (
+        <span className="flex w-full flex-col gap-1.5">
+          <span className="flex items-center gap-2">
+            <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-bordure">
+              <span
+                className="block h-full rounded-full bg-succes"
+                style={{ width: `${av.total === 0 ? 0 : (av.faits / av.total) * 100}%` }}
+              />
             </span>
-          )}
-          {t.assigne && <span className="text-[11px] leading-none text-second">{t.assigne}</span>}
+            <span className="shrink-0 font-mono text-[11px] tabular-nums text-discret">
+              {av.faits}/{av.total}
+            </span>
+          </span>
+          <span className="text-[11px] leading-snug text-discret">{resume(av.total, libres, attente)}</span>
         </span>
       )}
+
+      <span className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-medium leading-none text-second">{t.projet}</span>
+        {t.pr && (
+          <span className="rounded-chip bg-succes-fond px-1.5 py-1 font-mono text-[10px] leading-none text-succes-texte">
+            PR #{t.pr}
+          </span>
+        )}
+      </span>
     </button>
   )
+}
+
+function resume(total: number, libres: number, attente: number): string {
+  if (total === 0) return 'Pas encore découpé en tickets'
+  if (libres + attente === 0) return 'Toutes les tranches sont faites, il reste à le fermer'
+  const bouts: string[] = []
+  if (libres > 0) bouts.push(`${libres} tranche${libres > 1 ? 's' : ''} à prendre`)
+  if (attente > 0) bouts.push(`${attente} en attente`)
+  return bouts.join(' · ')
 }
 
 function Peek({
@@ -282,15 +238,30 @@ function Peek({
   choisir: (c: string) => void
 }): React.JSX.Element {
   const parent = t.parent === null ? null : tous.find((x) => x.slug === t.slug && x.numero === t.parent) ?? null
-  const tranches = t.chantier ? tous.filter((x) => x.slug === t.slug && x.parent === t.numero) : []
-  const bloque = tous.filter((x) => x.slug === t.slug && x.bloquePar.includes(t.numero))
+  const tranches = t.chantier ? tranchesDe(tous, t) : []
+  const debloque = tous.filter((x) => x.slug === t.slug && x.bloquePar.includes(t.numero))
 
   return (
     <aside className="flex w-[480px] shrink-0 flex-col border-l border-bordure bg-surface">
       <div className="flex items-center justify-between gap-3 border-b border-creux px-5 py-3.5">
-        <span className="truncate font-mono text-xs text-discret">
-          {t.projet} / #{t.numero}
-        </span>
+        {parent ? (
+          <button
+            type="button"
+            onClick={() => choisir(cle(parent))}
+            className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-discret hover:text-second"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            <span className="truncate">
+              #{parent.numero} / #{t.numero}
+            </span>
+          </button>
+        ) : (
+          <span className="truncate font-mono text-xs text-discret">
+            {t.projet} / #{t.numero}
+          </span>
+        )}
         <span className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
@@ -308,7 +279,11 @@ function Peek({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-        <span className="rounded-chip bg-creux px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-discret">
+        <span
+          className={`rounded-chip px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] ${
+            t.chantier ? 'bg-primaire-fond text-primaire' : 'bg-creux text-discret'
+          }`}
+        >
           {t.chantier ? 'chantier' : 'ticket'}
         </span>
         <h2 className="mt-3 text-[22px] font-semibold leading-snug">{t.titre}</h2>
@@ -319,49 +294,78 @@ function Peek({
           </p>
         )}
 
-        <dl className="mt-5 flex flex-col gap-0.5">
+        {t.chantier && (
+          <div className="mt-5">
+            <div className="mb-2.5 flex items-center justify-between gap-3">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">
+                Les tranches{tranches.length > 0 && ` — ${tranches.length} ouverte${tranches.length > 1 ? 's' : ''}`}
+              </span>
+              {t.avancement && (
+                <span className="font-mono text-[11px] tabular-nums text-discret">
+                  {t.avancement.faits}/{t.avancement.total} faites
+                </span>
+              )}
+            </div>
+
+            {tranches.length === 0 ? (
+              <p className="rounded-carte border border-bordure bg-creux px-4 py-3 text-[13px] leading-relaxed text-discret">
+                {t.avancement && t.avancement.total > 0
+                  ? `Les ${t.avancement.total} tranches sont faites. Il reste à fermer ce chantier.`
+                  : 'Pas encore découpé en tickets. C’est to-tickets qui écrit les tranches et leurs arêtes bloquantes.'}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                {tranches.map((x) => (
+                  <button
+                    key={cle(x)}
+                    type="button"
+                    onClick={() => choisir(cle(x))}
+                    className={`flex w-full flex-col items-start gap-1.5 rounded-bouton border p-2.5 text-left hover:border-primaire ${
+                      x.bloque ? 'border-dashed border-bordure' : 'border-bordure bg-surface'
+                    }`}
+                  >
+                    <span className="flex w-full flex-wrap items-center gap-1.5">
+                      <code className="font-mono text-[11px] leading-none text-discret">#{x.numero}</code>
+                      {x.bloque ? (
+                        <span className="rounded-chip bg-creux px-1.5 py-1 font-mono text-[10px] leading-none text-discret">
+                          après #{x.bloquePar.join(', #')}
+                        </span>
+                      ) : (
+                        <span className="rounded-chip bg-primaire-fond px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-primaire">
+                          à prendre
+                        </span>
+                      )}
+                      {x.pr && (
+                        <span className="rounded-chip bg-succes-fond px-1.5 py-1 font-mono text-[10px] leading-none text-succes-texte">
+                          PR #{x.pr}
+                        </span>
+                      )}
+                    </span>
+                    <span className={`text-[13px] leading-snug ${x.bloque ? 'text-discret' : 'text-encre'}`}>
+                      {x.titre}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <dl className="mt-6 flex flex-col gap-0.5 border-t border-creux pt-4">
           <Prop label="Projet" valeur={t.projet} />
           <Prop label="Dépôt" valeur={t.slug} mono />
-          {parent && (
-            <Lien label="Chantier" texte={`#${parent.numero} — ${parent.titre}`} aller={() => choisir(cle(parent))} />
-          )}
-          {t.avancement && (
-            <Prop label="Tranches" valeur={`${t.avancement.faits} faites sur ${t.avancement.total}`} />
-          )}
           <Prop label="Labels" valeur={t.labels.join(', ') || '—'} mono />
           <Prop label="Assigné à" valeur={t.assigne ?? '—'} />
           <Prop label="Pull request" valeur={t.pr ? `#${t.pr}` : '—'} mono />
           <Prop label="Mis à jour" valeur={new Date(t.majLe).toLocaleString('fr-FR')} />
         </dl>
 
-        {tranches.length > 0 && (
-          <div className="mt-6 border-t border-creux pt-4">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">
-              Les tranches ouvertes
-            </div>
-            <div className="flex flex-col gap-1">
-              {tranches.map((x) => (
-                <button
-                  key={cle(x)}
-                  type="button"
-                  onClick={() => choisir(cle(x))}
-                  className="flex items-center gap-2.5 rounded-bouton px-2 py-1.5 text-left hover:bg-creux"
-                >
-                  <code className="shrink-0 font-mono text-[11px] text-discret">#{x.numero}</code>
-                  <span className="min-w-0 flex-1 truncate text-[13px] text-second">{x.titre}</span>
-                  <span className="shrink-0 text-[11px] text-discret">{x.bloque ? 'en attente' : 'peut démarrer'}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {bloque.length > 0 && (
+        {debloque.length > 0 && (
           <div className="mt-6 border-t border-creux pt-4">
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">
               Débloque, une fois fini
             </div>
-            <p className="font-mono text-[13px] text-second">{bloque.map((x) => `#${x.numero}`).join(', ')}</p>
+            <p className="font-mono text-[13px] text-second">{debloque.map((x) => `#${x.numero}`).join(', ')}</p>
           </div>
         )}
 
@@ -374,8 +378,8 @@ function Peek({
 
         <div className="mt-6 rounded-carte border border-bordure bg-creux px-4 py-3.5">
           <p className="text-[13px] leading-relaxed text-discret">
-            Aucune session n&apos;a encore tourné sur ce ticket. Le terminal et l&apos;arbre des sous-agents arrivent
-            ici quand l&apos;app saura lancer un agent.
+            Aucune session n&apos;a encore tourné sur ce {t.chantier ? 'chantier' : 'ticket'}. Le terminal et
+            l&apos;arbre des sous-agents arrivent ici quand l&apos;app saura lancer un agent.
           </p>
         </div>
       </div>
@@ -388,19 +392,6 @@ function Prop({ label, valeur, mono }: { label: string; valeur: string; mono?: b
     <div className="flex min-h-7 flex-wrap items-center gap-2.5 py-1">
       <dt className="w-[116px] shrink-0 text-[13px] text-discret">{label}</dt>
       <dd className={`min-w-0 break-words text-[13px] text-encre ${mono ? 'font-mono text-xs' : ''}`}>{valeur}</dd>
-    </div>
-  )
-}
-
-function Lien({ label, texte, aller }: { label: string; texte: string; aller: () => void }): React.JSX.Element {
-  return (
-    <div className="flex min-h-7 flex-wrap items-center gap-2.5 py-1">
-      <dt className="w-[116px] shrink-0 text-[13px] text-discret">{label}</dt>
-      <dd className="min-w-0">
-        <button type="button" onClick={aller} className="text-left text-[13px] text-primaire hover:underline">
-          {texte}
-        </button>
-      </dd>
     </div>
   )
 }
