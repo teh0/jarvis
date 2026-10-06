@@ -5,6 +5,7 @@ import Rail, { type Page } from './Rail'
 import Projets from './Projets'
 import Connexions from './Connexions'
 import AjoutProjet from './AjoutProjet'
+import Reglages from './Reglages'
 
 export default function App(): React.JSX.Element {
   const [page, setPage] = useState<Page>('projets')
@@ -13,6 +14,7 @@ export default function App(): React.JSX.Element {
   const [erreur, setErreur] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [ajout, setAjout] = useState(false)
+  const [reglages, setReglages] = useState(false)
   const [gh, setGh] = useState<EtatGh | null>(null)
   const [liens, setLiens] = useState<Map<string, LienGitHub>>(new Map())
 
@@ -68,7 +70,21 @@ export default function App(): React.JSX.Element {
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <Rail page={page} aller={setPage} alertes={{ connexions: souci }} />
+        {reglages ? (
+          <Reglages
+            fermer={() => setReglages(false)}
+            gh={gh}
+            rechargerGh={() => window.atelier.gh().then(setGh)}
+            rechargerProjets={relire}
+          />
+        ) : (
+          <>
+        <Rail
+          page={page}
+          aller={setPage}
+          alertes={{ connexions: souci }}
+          ouvrirReglages={() => setReglages(true)}
+        />
 
         <main className="min-h-0 flex-1 overflow-y-auto">
           {erreur && (
@@ -114,6 +130,8 @@ export default function App(): React.JSX.Element {
             />
           )}
         </main>
+          </>
+        )}
       </div>
 
       {ajout && (

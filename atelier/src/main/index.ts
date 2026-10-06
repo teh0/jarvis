@@ -1,11 +1,23 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { releve, racinesParDefaut } from './inventaire.js'
-import { enregistre, projetsDeclares, declare, retire } from './base.js'
-import { lis, candidats } from './projets.js'
+import { releve } from './inventaire.js'
+import { enregistre, projetsDeclares, declare, retire, reglage, poseReglage } from './base.js'
+import { lis, candidats, RACINE_PAR_DEFAUT } from './projets.js'
+import { skillsPoses } from './skills.js'
 import { editeurs, revele, ouvreDans, copie } from './ouvrir.js'
 import { etatGh, liens, connecteAvecJeton, SCOPES } from './github.js'
+
+/** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
+function racines(): string[] {
+  try {
+    const l = JSON.parse(reglage('racines', '[]')) as string[]
+    if (Array.isArray(l) && l.length > 0) return l
+  } catch {
+    /* réglage abîmé : on retombe sur le défaut */
+  }
+  return [RACINE_PAR_DEFAUT]
+}
 
 function creeFenetre(): void {
   const fenetre = new BrowserWindow({
@@ -53,7 +65,7 @@ app.whenReady().then(() => {
   // Le réservoir : les dépôts trouvables, moins ceux déjà déclarés.
   ipcMain.handle('projets:candidats', () => {
     const pris = new Set(projetsDeclares().map((d) => d.chemin))
-    return candidats(racinesParDefaut()).filter((c) => !pris.has(c.chemin))
+    return candidats(racines()).filter((c) => !pris.has(c.chemin))
   })
 
   ipcMain.handle('projets:ajouter', (_e, chemin: string, slug: string, nom: string) => {
@@ -64,6 +76,13 @@ app.whenReady().then(() => {
   ipcMain.handle('projets:retirer', (_e, chemin: string) => {
     retire(chemin)
   })
+
+  ipcMain.handle('reglages:racines', () => racines())
+  ipcMain.handle('reglages:poserRacines', (_e, liste: string[]) => {
+    poseReglage('racines', JSON.stringify(liste.filter(Boolean)))
+    return racines()
+  })
+  ipcMain.handle('reglages:skills', () => skillsPoses())
 
   ipcMain.handle('github:etat', () => etatGh())
   ipcMain.handle('github:scopes', () => SCOPES)
@@ -76,7 +95,7 @@ app.whenReady().then(() => {
   ipcMain.on('ouvrir:copier', (_e, texte: string) => copie(texte))
 
   ipcMain.handle('inventaire:relever', () => {
-    const inv = releve(racinesParDefaut())
+    const inv = releve(racines())
     const { avant, apres } = enregistre(inv)
     return { ...inv, enClairAvant: avant, enClairApres: apres }
   })

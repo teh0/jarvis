@@ -200,4 +200,4 @@ export function candidats(racines: string[]): Candidat[] {
   return sortie.sort((a, b) => a.nom.localeCompare(b.nom))
 }
 
-export const racinesParDefaut = (): string[] => [join(homedir(), 'Sites', 'les-ignobles')]
+export const RACINE_PAR_DEFAUT = join(homedir(), 'Sites')

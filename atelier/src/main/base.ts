@@ -40,6 +40,13 @@ export function ouvre(chemin: string): DatabaseSync {
 
     -- Ce que l'utilisateur a DÉCLARÉ. Juste l'identité : l'état git et les
     -- périmètres sont relus sur le disque à chaque fois, pour ne jamais mentir.
+    -- Les réglages de l'app. Clé/valeur : on ne fige pas un schéma pour
+    -- des préférences qui bougeront.
+    create table if not exists reglage (
+      cle    text primary key,
+      valeur text not null
+    );
+
     create table if not exists projet (
       chemin    text primary key,
       slug      text not null,
@@ -103,4 +110,17 @@ export function declare(chemin: string, slug: string, nom: string): void {
 
 export function retire(chemin: string): void {
   ouvre(cheminBase()).prepare('delete from projet where chemin = ?').run(chemin)
+}
+
+export function reglage(cle: string, defaut: string): string {
+  const r = ouvre(cheminBase()).prepare('select valeur from reglage where cle = ?').get(cle) as
+    | { valeur: string }
+    | undefined
+  return r?.valeur ?? defaut
+}
+
+export function poseReglage(cle: string, valeur: string): void {
+  ouvre(cheminBase())
+    .prepare('insert or replace into reglage (cle, valeur) values (?, ?)')
+    .run(cle, valeur)
 }

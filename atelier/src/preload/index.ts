@@ -9,6 +9,9 @@ const atelier = {
   ajouter: (chemin: string, slug: string, nom: string): Promise<Projet | null> =>
     ipcRenderer.invoke('projets:ajouter', chemin, slug, nom),
   retirer: (chemin: string): Promise<void> => ipcRenderer.invoke('projets:retirer', chemin),
+  racines: (): Promise<string[]> => ipcRenderer.invoke('reglages:racines'),
+  poserRacines: (l: string[]): Promise<string[]> => ipcRenderer.invoke('reglages:poserRacines', l),
+  skillsPoses: (): Promise<{ nom: string; ou: string }[]> => ipcRenderer.invoke('reglages:skills'),
   gh: (): Promise<EtatGh> => ipcRenderer.invoke('github:etat'),
   ghScopes: (): Promise<{ nom: string; pourquoi: string; requis: boolean }[]> =>
     ipcRenderer.invoke('github:scopes'),
