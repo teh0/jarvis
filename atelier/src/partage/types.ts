@@ -71,8 +71,20 @@ export type Ticket = {
   url: string
   majLe: string
   labels: string[]
-  /** une spec produite par to-spec : un plan, pas une tranche de travail */
-  spec: boolean
+  /**
+   * Un chantier : la demande devenue spec, qui porte des tranches. Ce n'est pas
+   * une unité de travail, c'est leur contenant. Reconnu au préfixe « Spec : »
+   * posé par to-spec, ou au simple fait que des tickets le déclarent en parent.
+   */
+  chantier: boolean
+  /** le chantier dont ce ticket est une tranche, tel qu'écrit dans « ## Parent » */
+  parent: number | null
+  /** les tickets qui doivent passer avant, tels qu'écrits dans « ## Blocked by » */
+  bloquePar: number[]
+  /** au moins un de ces tickets est encore ouvert : celui-ci ne peut pas démarrer */
+  bloque: boolean
+  /** pour un chantier seulement : ses tranches terminées sur le total */
+  avancement: { faits: number; total: number } | null
   assigne: string | null
   pr: number | null
   colonne: Colonne

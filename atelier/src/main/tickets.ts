@@ -43,10 +43,29 @@ type Brute = {
   closedByPullRequestsReferences?: { number: number; state?: string }[]
 }
 
+/**
+ * Le lien parent → tranche n'existe pas dans les champs de GitHub : to-tickets
+ * l'écrit dans le corps de l'issue, sous « ## Parent » et « ## Blocked by ».
+ * C'est donc là qu'on le lit, et nulle part ailleurs.
+ */
+function section(corps: string, titre: string): string | null {
+  const m = corps.match(
+    new RegExp(`(?:^|\\n)##[ \\t]*${titre}[ \\t\\r]*\\n([\\s\\S]*?)(?=\\n##[ \\t]|$)`, 'i'),
+  )
+  return m ? m[1] : null
+}
+
+function numeros(bloc: string | null): number[] {
+  if (!bloc) return []
+  return [...bloc.matchAll(/#(\d+)/g)].map((m) => Number(m[1]))
+}
+
 export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]> {
+  // On lit aussi les issues fermées : sans elles, impossible de dire qu'un
+  // ticket n'est plus bloqué, ni où en est un chantier.
   const r = await gh([
     'issue', 'list', '-R', slug,
-    '--state', 'open', '--limit', '100',
+    '--state', 'all', '--limit', '150',
     '--json', 'number,title,state,labels,assignees,updatedAt,url,closedByPullRequestsReferences,body',
   ])
   if (!r.ok) return []
@@ -58,27 +77,53 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
     return []
   }
 
-  return brutes.map((b) => {
-    const labels = (b.labels ?? []).map((l) => l.name)
-    const prs = b.closedByPullRequestsReferences ?? []
-    // Le préfixe « Spec : » est la trace de to-spec : une spec n'est pas une
-    // tranche de travail, c'est le plan dont les tranches descendent.
-    const spec = /^spec\s*:/i.test(b.title)
+  const ouverte = new Map(brutes.map((b) => [b.number, b.state === 'OPEN']))
+  const lu = brutes.map((b) => {
+    const corps = b.body ?? ''
     return {
-      numero: b.number,
-      titre: b.title.replace(/^spec\s*:\s*/i, ''),
-      slug,
-      projet,
-      url: b.url,
-      majLe: b.updatedAt,
-      labels,
-      spec,
-      assigne: b.assignees?.[0]?.login ?? null,
-      pr: prs[0]?.number ?? null,
-      colonne: colonneDe(labels, prs.length),
-      extrait: (b.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 280) || null,
+      b,
+      parent: numeros(section(corps, 'Parent'))[0] ?? null,
+      bloquePar: numeros(section(corps, 'Blocked by')),
     }
   })
+
+  // Un chantier porte des tranches, ou s'annonce comme spec. Les deux suffisent,
+  // aucune n'est obligatoire : une spec sans ticket attend d'être découpée.
+  const porte = new Map<number, { faits: number; total: number }>()
+  for (const l of lu) {
+    if (l.parent === null) continue
+    const a = porte.get(l.parent) ?? { faits: 0, total: 0 }
+    a.total += 1
+    if (!ouverte.get(l.b.number)) a.faits += 1
+    porte.set(l.parent, a)
+  }
+
+  return lu
+    .filter((l) => l.b.state === 'OPEN')
+    .map(({ b, parent, bloquePar }) => {
+      const labels = (b.labels ?? []).map((l) => l.name)
+      const prs = b.closedByPullRequestsReferences ?? []
+      const spec = /^spec\s*:/i.test(b.title)
+      const chantier = spec || porte.has(b.number)
+      return {
+        numero: b.number,
+        titre: b.title.replace(/^spec\s*:\s*/i, ''),
+        slug,
+        projet,
+        url: b.url,
+        majLe: b.updatedAt,
+        labels,
+        chantier,
+        parent,
+        bloquePar,
+        bloque: bloquePar.some((n) => ouverte.get(n) === true),
+        avancement: chantier ? (porte.get(b.number) ?? { faits: 0, total: 0 }) : null,
+        assigne: b.assignees?.[0]?.login ?? null,
+        pr: prs[0]?.number ?? null,
+        colonne: colonneDe(labels, prs.length),
+        extrait: (b.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 280) || null,
+      }
+    })
 }
 
 /** Les tickets de plusieurs projets, par lots pour ménager l'API. */
