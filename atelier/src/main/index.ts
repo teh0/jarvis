@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { releve, racinesParDefaut } from './inventaire.js'
 import { enregistre } from './base.js'
+import { listeProjets } from './projets.js'
 
 function creeFenetre(): void {
   const fenetre = new BrowserWindow({
@@ -40,6 +41,8 @@ app.whenReady().then(() => {
 
   // Le relevé est lu à la demande : la vérité est sur le disque, la base n'en
   // garde que l'historique.
+  ipcMain.handle('projets:lister', () => listeProjets(racinesParDefaut()))
+
   ipcMain.handle('inventaire:relever', () => {
     const inv = releve(racinesParDefaut())
     const { avant, apres } = enregistre(inv)

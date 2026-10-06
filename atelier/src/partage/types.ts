@@ -13,14 +13,14 @@ export type Serveur = {
   secret: 'aucun' | 'variable' | 'en-dur' | 'argv'
 }
 
-export type Projet = {
+export type ProjetConnexions = {
   nom: string
   chemin: string
   serveurs: Serveur[]
 }
 
 export type Inventaire = {
-  projets: Projet[]
+  projets: ProjetConnexions[]
   releveLe: string
 }
 
@@ -28,6 +28,34 @@ export type Inventaire = {
 export type Releve = Inventaire & {
   enClairAvant: number | null
   enClairApres: number
+}
+
+export type EtatGit = {
+  branche: string
+  /** fichiers modifiés ou non suivis */
+  sale: number
+  devant: number
+  derriere: number
+}
+
+export type Perimetre = {
+  /** relatif au dépôt, '.' pour la racine */
+  chemin: string
+  stack: string
+  skill: string
+  /** le fichier qui a produit ce verdict — on ne devine rien */
+  preuve: string
+  /** une bibliothèque n'a pas de point d'entrée : un ticket la touche, il ne la vise pas */
+  bibliotheque: boolean
+}
+
+export type Projet = {
+  nom: string
+  chemin: string
+  slug: string
+  git: EtatGit
+  perimetres: Perimetre[]
+  monorepo: boolean
 }
 
 export const enClair = (s: Serveur): boolean => s.secret === 'en-dur' || s.secret === 'argv'

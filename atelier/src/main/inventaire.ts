@@ -3,8 +3,8 @@ import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 
-import type { Serveur, Projet, Inventaire } from '../partage/types.js'
-export type { Serveur, Projet, Inventaire }
+import type { Serveur, ProjetConnexions, Inventaire } from '../partage/types.js'
+export type { Serveur, ProjetConnexions, Inventaire }
 
 /** Un secret en clair : jetons connus, ou JWT. */
 const SECRET = /(sbp_|figd_|sk-[A-Za-z0-9]|ghp_|github_pat_|pat_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{10})/
@@ -53,7 +53,7 @@ function cherche(racine: string, profondeur: number, trouves: string[] = []): st
 }
 
 export function releve(racines: string[]): Inventaire {
-  const projets = new Map<string, Projet>()
+  const projets = new Map<string, ProjetConnexions>()
   const ajoute = (chemin: string, nom: string, s: Serveur): void => {
     const p = projets.get(chemin) ?? { nom, chemin, serveurs: [] }
     p.serveurs.push(s)

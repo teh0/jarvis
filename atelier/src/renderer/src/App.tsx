@@ -1,24 +1,35 @@
 import { useEffect, useState } from 'react'
-import type { Releve } from '../../partage/types'
+import type { Releve, Projet } from '../../partage/types'
+import { enClair } from '../../partage/types'
+import Rail, { type Page } from './Rail'
+import Projets from './Projets'
 import Connexions from './Connexions'
 
 export default function App(): React.JSX.Element {
-  const [inv, setInv] = useState<Releve | null>(null)
+  const [page, setPage] = useState<Page>('projets')
+  const [releve, setReleve] = useState<Releve | null>(null)
+  const [projets, setProjets] = useState<Projet[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [occupe, setOccupe] = useState(false)
 
-  const relever = (): void => {
+  const relire = (): void => {
+    setOccupe(true)
     setErreur(null)
-    window.atelier
-      .relever()
-      .then(setInv)
+    Promise.all([window.atelier.relever(), window.atelier.projets()])
+      .then(([r, p]) => {
+        setReleve(r)
+        setProjets(p)
+      })
       .catch((e: Error) => setErreur(e.message))
+      .finally(() => setOccupe(false))
   }
 
-  useEffect(relever, [])
+  useEffect(relire, [])
+
+  const souci = releve ? releve.projets.flatMap((p) => p.serveurs).filter(enClair).length : 0
 
   return (
     <div className="flex h-full flex-col">
-      {/* la barre de titre macOS est masquée : on lui laisse sa place */}
       <header
         className="flex shrink-0 items-center justify-between gap-4 border-b border-bordure bg-surface px-5 pb-3 pt-10"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
@@ -33,25 +44,59 @@ export default function App(): React.JSX.Element {
         </div>
         <button
           type="button"
-          onClick={relever}
+          onClick={relire}
+          disabled={occupe}
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-          className="min-h-8 rounded-bouton border border-bordure px-3 text-xs font-medium text-second hover:bg-creux"
+          className="min-h-8 rounded-bouton border border-bordure px-3 text-xs font-medium text-second hover:bg-creux disabled:opacity-50"
         >
-          Relever à nouveau
+          {occupe ? 'Lecture…' : 'Relire le disque'}
         </button>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto">
-        {erreur && (
-          <p className="m-6 rounded-carte border border-alerte-bord bg-alerte-fond px-4 py-3 text-sm text-alerte-texte">
-            Le relevé a échoué : {erreur}
-          </p>
-        )}
-        {!inv && !erreur && (
-          <p className="m-6 text-sm text-discret">Lecture des dépôts…</p>
-        )}
-        {inv && <Connexions inv={inv} />}
-      </main>
+      <div className="flex min-h-0 flex-1">
+        <Rail page={page} aller={setPage} alertes={{ connexions: souci }} />
+
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          {erreur && (
+            <p className="m-6 rounded-carte border border-alerte-bord bg-alerte-fond px-4 py-3 text-sm text-alerte-texte">
+              La lecture a échoué : {erreur}
+            </p>
+          )}
+
+          {page === 'projets' &&
+            (projets ? <Projets projets={projets} /> : <Attente quoi="Lecture des dépôts…" />)}
+
+          {page === 'connexions' &&
+            (releve ? <Connexions inv={releve} /> : <Attente quoi="Relevé des connexions…" />)}
+
+          {page === 'tickets' && (
+            <Vide
+              titre="Les tickets"
+              texte="Pas encore branché sur GitHub Issues. C'est la prochaine tranche : lire les issues de chaque projet et les ranger par état de la chaîne."
+            />
+          )}
+
+          {page === 'decisions' && (
+            <Vide
+              titre="Les décisions"
+              texte="Rien ne t'attend, parce qu'aucune session d'agent ne tourne encore. Cet écran se remplira quand l'app saura lancer une session et recevoir son flux."
+            />
+          )}
+        </main>
+      </div>
+    </div>
+  )
+}
+
+function Attente({ quoi }: { quoi: string }): React.JSX.Element {
+  return <p className="m-8 text-sm text-discret">{quoi}</p>
+}
+
+function Vide({ titre, texte }: { titre: string; texte: string }): React.JSX.Element {
+  return (
+    <div className="mx-auto max-w-5xl px-8 py-7">
+      <h1 className="text-[32px] font-medium leading-tight">{titre}</h1>
+      <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-discret">{texte}</p>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { enClair, type Releve, type Projet, type Serveur } from '../../partage/types'
+import { enClair, type Releve, type ProjetConnexions, type Serveur } from '../../partage/types'
 
 const MOTIF: Record<Serveur['secret'], string> = {
   'en-dur': 'en dur dans le fichier',
@@ -40,7 +40,7 @@ function Chiffre({ n, quoi, alerte }: { n: number; quoi: string; alerte?: boolea
   )
 }
 
-function Ligne({ p }: { p: Projet }): React.JSX.Element {
+function Ligne({ p }: { p: ProjetConnexions }): React.JSX.Element {
   const souci = p.serveurs.some(enClair)
   const portee = [...new Set(p.serveurs.map((s) => s.portee))].join(' + ')
   const commite = p.serveurs.some((s) => s.commite === true)
