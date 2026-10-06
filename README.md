@@ -36,6 +36,13 @@ l'écrirait à vide.
 
 Le détail, et ce qui a été mesuré plutôt que supposé, est dans [`docs/conception.md`](docs/conception.md).
 
+## L'app qui le pilote
+
+Ce plugin marche seul, en ligne de commande. Il est aussi piloté par **l'atelier**, une app
+desktop qui voit les projets, les tickets et les décisions au même endroit :
+`~/Sites/les-ignobles/internal/ignobles-atelier`. Les décisions qui cadrent les deux sont dans
+[`docs/decisions/`](docs/decisions/).
+
 ## Installation
 
 Il faut `mattpocock-skills` installé, et `gh` authentifié.
