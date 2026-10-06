@@ -7,7 +7,7 @@ import { lis, candidats, RACINE_PAR_DEFAUT } from './projets.js'
 import { skillsPoses } from './skills.js'
 import { editeurs, revele, ouvreDans, copie } from './ouvrir.js'
 import { etatGh, liens, connecteAvecJeton, SCOPES } from './github.js'
-import { tickets, COLONNES } from './tickets.js'
+import { tickets, creer as creerTicket, COLONNES } from './tickets.js'
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
 function racines(): string[] {
@@ -86,6 +86,7 @@ app.whenReady().then(() => {
   ipcMain.handle('reglages:skills', () => skillsPoses())
 
   ipcMain.handle('tickets:colonnes', () => COLONNES)
+  ipcMain.handle('tickets:creer', (_e, d) => creerTicket(d))
   ipcMain.handle('tickets:lister', () =>
     tickets(projetsDeclares().map((p) => ({ slug: p.slug, nom: p.nom }))),
   )

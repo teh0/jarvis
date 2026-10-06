@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type {
   Releve, Projet, Candidat, Editeur, EtatGh, LienGitHub, Ticket, Colonne,
 } from '../partage/types.js'
+import type { TypeTicket } from '../partage/modeles.js'
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
 const atelier = {
@@ -17,6 +18,13 @@ const atelier = {
   tickets: (): Promise<Ticket[]> => ipcRenderer.invoke('tickets:lister'),
   colonnes: (): Promise<{ id: Colonne; titre: string; teinte: string }[]> =>
     ipcRenderer.invoke('tickets:colonnes'),
+  creerTicket: (d: {
+    slug: string
+    type: TypeTicket
+    titre: string
+    corps: string
+    pret: boolean
+  }): Promise<{ ok: boolean; url: string; erreur: string }> => ipcRenderer.invoke('tickets:creer', d),
   gh: (): Promise<EtatGh> => ipcRenderer.invoke('github:etat'),
   ghScopes: (): Promise<{ nom: string; pourquoi: string; requis: boolean }[]> =>
     ipcRenderer.invoke('github:scopes'),

@@ -60,6 +60,8 @@ export type Projet = {
   monorepo: boolean
 }
 
+import type { TypeTicket } from './modeles.js'
+
 export type Colonne = 'a-trier' | 'infos' | 'pour-agent' | 'en-revue' | 'pour-toi'
 
 /** Une issue GitHub, lue telle quelle. Rien n'est inventé ici. */
@@ -83,12 +85,8 @@ export type Ticket = {
   bloquePar: number[]
   /** au moins un de ces tickets est encore ouvert : celui-ci ne peut pas démarrer */
   bloque: boolean
-  /**
-   * Une tranche déjà faite. Elle n'apparaît jamais sur le tableau, mais elle a
-   * sa place dans le classeur de son chantier : c'est elle qui explique la
-   * jauge, et c'est souvent là qu'on va relire ce qui a été décidé.
-   */
-  ferme: boolean
+  /** feature ou bug, lu sur les labels ; nul sur les tickets d'avant nos gabarits */
+  type: TypeTicket | null
   /** pour un chantier seulement : ses tranches terminées sur le total */
   avancement: { faits: number; total: number } | null
   /**

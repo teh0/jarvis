@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import type { Ticket, Colonne } from '../partage/types.js'
+import { typeDe, modele, type TypeTicket } from '../partage/modeles.js'
 
 function gh(args: string[], ms = 15000): Promise<{ ok: boolean; sortie: string; erreur: string }> {
   return new Promise((resoudre) => {
@@ -106,15 +107,11 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
     porte.set(l.parent, a)
   }
 
-  return lu
-    // Les tranches fermées d'un chantier encore ouvert sont gardées : le
-    // panneau les montre. Tout le reste du passé est laissé où il est.
-    .filter((l) => l.b.state === 'OPEN' || (l.parent !== null && ouverte.get(l.parent) === true))
+  return lu.filter((l) => l.b.state === 'OPEN')
     .map(({ b, corps, parent, bloquePar }) => {
       const labels = (b.labels ?? []).map((l) => l.name)
       const prs = b.closedByPullRequestsReferences ?? []
       const spec = /^spec\s*:/i.test(b.title)
-      const ferme = b.state !== 'OPEN'
       const chantier = spec || porte.has(b.number)
       return {
         numero: b.number,
@@ -127,8 +124,8 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
         chantier,
         parent,
         bloquePar,
-        bloque: !ferme && bloquePar.some((n) => ouverte.get(n) === true),
-        ferme,
+        bloque: bloquePar.some((n) => ouverte.get(n) === true),
+        type: typeDe(labels),
         avancement: chantier ? (porte.get(b.number) ?? { faits: 0, total: 0 }) : null,
         criteres: cases(corps),
         assigne: b.assignees?.[0]?.login ?? null,
@@ -155,4 +152,37 @@ export async function tickets(projets: { slug: string; nom: string }[]): Promise
     sortie.push(...paquet.flat())
   }
   return sortie.sort((a, b) => (a.majLe < b.majLe ? 1 : -1))
+}
+
+/**
+ * Crée l'issue sur GitHub. Le corps passe par l'entrée standard : il contient
+ * des sauts de ligne, des guillemets et des dièses, et la ligne de commande
+ * n'est pas l'endroit où faire voyager ça.
+ */
+export function creer(d: {
+  slug: string
+  type: TypeTicket
+  titre: string
+  corps: string
+  pret: boolean
+}): Promise<{ ok: boolean; url: string; erreur: string }> {
+  const m = modele(d.type)
+  const args = [
+    'issue', 'create', '-R', d.slug,
+    '--title', d.titre,
+    '--body-file', '-',
+    '--label', m.label,
+    '--label', d.pret ? 'ready-for-agent' : 'needs-triage',
+  ]
+  return new Promise((resoudre) => {
+    const fils = execFile('gh', args, { timeout: 20000, encoding: 'utf8' }, (e, out, err) => {
+      const url = (out ?? '').trim().split('\n').pop() ?? ''
+      resoudre({
+        ok: !e && url.startsWith('http'),
+        url,
+        erreur: ((err ?? '') + (e?.message ?? '')).trim(),
+      })
+    })
+    fils.stdin?.end(d.corps)
+  })
 }
