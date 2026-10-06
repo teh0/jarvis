@@ -1,6 +1,6 @@
 {
   "name": "ignobles-ia-workflow",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Fait tourner le flow mattpocock-skills sans intervention humaine : un routeur qui dit quoi lancer, un mandataire qui répond aux questions des skills, et des frontières de sous-agents qui tiennent la fenêtre de contexte.",
   "author": {
     "name": "Les Ignobles",

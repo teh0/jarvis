@@ -30,10 +30,16 @@ Lis l'état, prends la **première** ligne qui s'applique, rends-la. Rien d'autr
 | la retro est faite, pas de PR | `mattpocock-skills:pr`, puis ouvrir la PR |
 
 Attention, et c'est ce qui fait échouer une chaîne naïve : la moitié des skills de Matt portent
-`disable-model-invocation: true` et **l'outil Skill ne peut pas les charger**. `code-review` et
-`pr` passent ; `retro` non, il se lit sur le disque.
-[`docs/atteindre-les-skills-de-matt.md`](../../docs/atteindre-les-skills-de-matt.md) dit lequel
-est dans quel cas et comment atteindre les autres.
+`disable-model-invocation: true` et **l'outil Skill ne peut pas les charger**. Chargeables :
+`grilling`, `domain-modeling`, `tdd`, `code-review`, `pr`, `diagnosing-bugs`, `prototype`,
+`research`. Réservés à l'humain, dont `to-spec`, `to-tickets`, `implement`, `retro` et
+`grill-with-docs` : les rôles qui en ont besoin savent les atteindre, soit par leurs primitives,
+soit en lisant leur `SKILL.md` installé.
+
+```bash
+ls -d ~/.claude/plugins/cache/mattpocock/mattpocock-skills/*/skills/engineering/<nom>/SKILL.md \
+  | sort -V | tail -1
+```
 
 La **frontière** est l'ensemble des tickets ouverts dont tous les bloquants sont fermés.
 Sur GitHub, elle se lit sans parser de Markdown :

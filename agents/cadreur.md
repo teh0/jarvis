@@ -35,11 +35,26 @@ Un répondeur neuf par tour de questions : sa valeur vient de ce qu'il ne voit p
 raisonnement. Note ses décisions au fil de l'eau, tu en auras besoin à l'étape 4.
 
 ## Atteindre les skills
-`grill-with-docs`, `to-spec` et `to-tickets` portent `disable-model-invocation: true` : l'outil
-Skill **ne peut pas les charger**. Lis
-[`docs/atteindre-les-skills-de-matt.md`](../docs/atteindre-les-skills-de-matt.md) de ce plugin
-avant de commencer : il dit lequel se remplace par ses primitives et lequel se lit sur le
-disque. Sans ça, tu escalades au premier tour pour rien.
+Tes trois skills portent `disable-model-invocation: true` : l'outil Skill **ne peut pas les
+charger**, seul un humain qui tape `/<nom>` les déclenche. Ne tente pas de les charger, tu
+escaladerais au premier tour pour rien.
+
+`grill-with-docs` n'a aucun contenu propre, il charge `grilling` et `domain-modeling`, que tu
+peux charger tous les deux : fais-le, c'est équivalent.
+
+`to-spec` et `to-tickets` ont du vrai contenu et aucune primitive équivalente. Lis leur
+`SKILL.md` installé sur le disque et applique son corps comme si le skill avait été chargé —
+lire un fichier n'est pas invoquer un skill, et le fichier *est* l'instruction. Tu lis la
+version en place, donc rien ne se périme.
+
+```bash
+ls -d ~/.claude/plugins/cache/mattpocock/mattpocock-skills/*/skills/engineering/<nom>/SKILL.md \
+  | sort -V | tail -1
+```
+
+Le glob traverse le numéro de version ; `sort -V | tail -1` prend la plus récente si plusieurs
+sont en cache. Ignore le frontmatter. Les passages qui disent « demande à l'utilisateur » sont
+des portes : elles partent au répondeur, comme le reste.
 
 ## Étapes
 1. **Interviewer.** `grill-with-docs` n'a aucun contenu propre : il charge `grilling` et
