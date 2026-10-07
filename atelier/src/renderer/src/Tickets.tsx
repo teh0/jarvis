@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ExternalLink, Plus, RefreshCw, X } from 'lucide-react'
 import type { Ticket, Colonne, Projet } from '../../partage/types'
 import { modele, type TypeTicket } from '../../partage/modeles'
+import type { LigneTicket } from '../../partage/entites'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -26,17 +27,6 @@ const cle = (t: Ticket): string => `${t.slug}#${t.numero}`
  */
 const dessus = (tickets: Ticket[]): Ticket[] => tickets.filter((t) => t.parent === null)
 
-type Brouillon = {
-  id: string
-  projet: string
-  slug: string
-  type: string
-  titre: string
-  etat: string
-  session: string
-  maj_le: string
-}
-
 export default function Tickets({
   projets,
   ouvrirNouveau,
@@ -46,7 +36,7 @@ export default function Tickets({
   ouvrirNouveau: () => void
   reprendre: (t: { id: string; type: TypeTicket; projet: string; session?: string }) => void
 }): React.JSX.Element {
-  const [brouillons, setBrouillons] = useState<Brouillon[]>([])
+  const [brouillons, setBrouillons] = useState<LigneTicket[]>([])
   const [tournent, setTournent] = useState<string[]>([])
   const [tickets, setTickets] = useState<Ticket[] | null>(null)
   const [colonnes, setColonnes] = useState<Entete[]>([])
@@ -65,7 +55,7 @@ export default function Tickets({
 
   const charger = (): void => {
     setOccupe(true)
-    void window.atelier.ticketsLocaux().then((l) => setBrouillons(l as Brouillon[]))
+    void window.atelier.ticketsLocaux().then((l) => setBrouillons(l as LigneTicket[]))
     void window.atelier.terminauxVivants().then(setTournent)
     Promise.all([window.atelier.tickets(), window.atelier.colonnes()])
       .then(([t, c]) => {
@@ -81,7 +71,7 @@ export default function Tickets({
   useEffect(() => {
     const t = setInterval(() => {
       void window.atelier.terminauxVivants().then(setTournent)
-      void window.atelier.ticketsLocaux().then((l) => setBrouillons(l as Brouillon[]))
+      void window.atelier.ticketsLocaux().then((l) => setBrouillons(l as LigneTicket[]))
     }, 3000)
     return () => clearInterval(t)
   }, [])
@@ -168,7 +158,7 @@ export default function Tickets({
                   ouvrir={() =>
                     reprendre({
                       id: b.id,
-                      type: b.type as TypeTicket,
+                      type: b.type,
                       projet: b.projet,
                       session: b.session || undefined,
                     })
@@ -241,11 +231,11 @@ function CarteBrouillon({
   tourne,
   ouvrir,
 }: {
-  b: Brouillon
+  b: LigneTicket
   tourne: boolean
   ouvrir: () => void
 }): React.JSX.Element {
-  const m = modele(b.type as TypeTicket)
+  const m = modele(b.type)
   return (
     <Card
       role="button"

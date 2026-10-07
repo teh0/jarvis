@@ -2,6 +2,11 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import type { Inventaire } from '../partage/types.js'
+import type {
+  LigneProjet,
+  LigneTicket,
+  TicketAPoser,
+} from '../partage/entites.js'
 
 /**
  * Ce que la base garde : ce que l'app OBSERVE, et depuis le 2026-10-07 ce qu'elle
@@ -14,72 +19,108 @@ import type { Inventaire } from '../partage/types.js'
  */
 let db: DatabaseSync | null = null
 
+/**
+ * Le schéma avance par pas numérotés, et SQLite retient où il en est dans
+ * `pragma user_version`. Chaque pas ne tourne qu'une fois, dans une
+ * transaction : une base à moitié migrée n'existe pas.
+ *
+ * Pour ajouter une colonne demain : un pas de plus au bout de la liste. Jamais
+ * de modification d'un pas déjà livré — les bases qui l'ont passé ne le
+ * repasseront pas.
+ */
+const PAS: { nom: string; applique: (d: DatabaseSync) => void }[] = [
+  {
+    nom: 'le socle — relevés, réglages, projets, tickets',
+    applique: (d) => {
+      d.exec(`
+        create table if not exists releve (
+          id        integer primary key,
+          fait_le   text    not null,
+          projets   integer not null,
+          serveurs  integer not null,
+          en_clair  integer not null
+        );
+
+        create table if not exists releve_serveur (
+          releve_id integer not null references releve(id) on delete cascade,
+          projet    text    not null,
+          chemin    text    not null,
+          serveur   text    not null,
+          portee    text    not null,
+          commite   integer,
+          secret    text    not null
+        );
+
+        create index if not exists idx_releve_serveur on releve_serveur(releve_id);
+
+        -- Les réglages de l'app. Clé/valeur : on ne fige pas un schéma pour des
+        -- préférences qui bougeront.
+        create table if not exists reglage (
+          cle    text primary key,
+          valeur text not null
+        );
+
+        -- Ce que l'utilisateur a DÉCLARÉ. Juste l'identité : l'état git et les
+        -- périmètres sont relus sur le disque à chaque fois, pour ne jamais mentir.
+        create table if not exists projet (
+          chemin    text primary key,
+          slug      text not null,
+          nom       text not null,
+          ajoute_le text not null
+        );
+
+        -- Un ticket naît ici et n'arrive sur GitHub qu'à la fin, comme trace.
+        -- La base ne porte que son identité et son état : son texte vit dans
+        -- son fichier, là où un agent l'écrit avec ses propres outils.
+        create table if not exists ticket (
+          id      text primary key,
+          projet  text not null,
+          slug    text not null,
+          type    text not null,
+          titre   text not null default '',
+          etat    text not null default 'brouillon',
+          cree_le text not null,
+          maj_le  text not null
+        );
+      `)
+    },
+  },
+  {
+    nom: "l'identifiant de session, gardé sur le ticket",
+    applique: (d) => ajouteColonne(d, 'ticket', 'session', "text not null default ''"),
+  },
+]
+
+/** Ajoute une colonne si elle manque. Vérifié, pas tenté puis rattrapé. */
+function ajouteColonne(d: DatabaseSync, table: string, colonne: string, type: string): void {
+  const colonnes = d.prepare(`pragma table_info(${table})`).all() as { name: string }[]
+  if (colonnes.some((c) => c.name === colonne)) return
+  d.exec(`alter table ${table} add column ${colonne} ${type}`)
+}
+
+function migre(d: DatabaseSync): void {
+  const [{ user_version: depuis }] = d.prepare('pragma user_version').all() as {
+    user_version: number
+  }[]
+  for (let i = depuis; i < PAS.length; i += 1) {
+    d.exec('begin')
+    try {
+      PAS[i].applique(d)
+      d.exec(`pragma user_version = ${i + 1}`)
+      d.exec('commit')
+    } catch (e) {
+      d.exec('rollback')
+      throw new Error(`Migration ${i + 1} (${PAS[i].nom}) a échoué : ${(e as Error).message}`)
+    }
+  }
+}
+
 export function ouvre(chemin: string): DatabaseSync {
   if (db) return db
   mkdirSync(dirname(chemin), { recursive: true })
   db = new DatabaseSync(chemin)
-  db.exec(`
-    pragma journal_mode = wal;
-
-    create table if not exists releve (
-      id        integer primary key,
-      fait_le   text    not null,
-      projets   integer not null,
-      serveurs  integer not null,
-      en_clair  integer not null
-    );
-
-    create table if not exists releve_serveur (
-      releve_id integer not null references releve(id) on delete cascade,
-      projet    text    not null,
-      chemin    text    not null,
-      serveur   text    not null,
-      portee    text    not null,
-      commite   integer,
-      secret    text    not null
-    );
-
-    create index if not exists idx_releve_serveur on releve_serveur(releve_id);
-
-    -- Ce que l'utilisateur a DÉCLARÉ. Juste l'identité : l'état git et les
-    -- périmètres sont relus sur le disque à chaque fois, pour ne jamais mentir.
-    -- Les réglages de l'app. Clé/valeur : on ne fige pas un schéma pour
-    -- des préférences qui bougeront.
-    create table if not exists reglage (
-      cle    text primary key,
-      valeur text not null
-    );
-
-    -- Un ticket naît ici et n'arrive sur GitHub qu'à la fin, comme trace. La base
-    -- ne porte que son identité et son état : son texte vit dans son fichier.
-    create table if not exists ticket (
-      id      text primary key,
-      projet  text not null,
-      slug    text not null,
-      type    text not null,
-      titre   text not null default '',
-      etat    text not null default 'brouillon',
-      session text not null default '',
-      cree_le text not null,
-      maj_le  text not null
-    );
-
-    -- Ajoutée après coup : une base déjà créée n'a pas la colonne.
-    
-
-    create table if not exists projet (
-      chemin    text primary key,
-      slug      text not null,
-      nom       text not null,
-      ajoute_le text not null
-    );
-  `)
-  // La colonne est arrivée après les premières bases : on l'ajoute si besoin.
-  try {
-    db.exec('alter table ticket add column session text not null default \'\'')
-  } catch {
-    /* elle existe déjà */
-  }
+  db.exec('pragma journal_mode = wal')
+  migre(db)
   return db
 }
 
@@ -122,10 +163,10 @@ export function cheminBase(): string {
   return process.env['ATELIER_BASE'] ?? join(process.cwd(), 'atelier.db')
 }
 
-export function projetsDeclares(): { chemin: string; slug: string; nom: string }[] {
+export function projetsDeclares(): Pick<LigneProjet, 'chemin' | 'slug' | 'nom'>[] {
   return ouvre(cheminBase())
     .prepare('select chemin, slug, nom from projet order by nom')
-    .all() as { chemin: string; slug: string; nom: string }[]
+    .all() as Pick<LigneProjet, 'chemin' | 'slug' | 'nom'>[]
 }
 
 export function declare(chemin: string, slug: string, nom: string): void {
@@ -151,26 +192,7 @@ export function poseReglage(cle: string, valeur: string): void {
     .run(cle, valeur)
 }
 
-/** Un ticket vit ici du jour où il est capturé jusqu'à sa PR. */
-export type TicketLocal = {
-  id: string
-  projet: string
-  slug: string
-  type: string
-  titre: string
-  etat: string
-  /**
-   * L'identifiant de la session Claude, imposé par l'atelier avant le lancement
-   * plutôt que deviné après. Il ouvre deux portes : `claude --resume <id>` pour
-   * reprendre la conversation, et la transcription sur le disque, nommée
-   * d'après lui sous ~/.claude/projects/<dossier>/<id>.jsonl.
-   */
-  session: string
-  cree_le: string
-  maj_le: string
-}
-
-export function poseTicket(t: Omit<TicketLocal, 'cree_le' | 'maj_le' | 'session'>): void {
+export function poseTicket(t: TicketAPoser): void {
   const maintenant = new Date().toISOString()
   ouvre(cheminBase())
     .prepare(
@@ -189,10 +211,10 @@ export function poseSession(id: string, session: string): void {
     .run(session, new Date().toISOString(), id)
 }
 
-export function ticketsLocaux(): TicketLocal[] {
+export function ticketsLocaux(): LigneTicket[] {
   return ouvre(cheminBase())
     .prepare('select * from ticket order by maj_le desc')
-    .all() as TicketLocal[]
+    .all() as LigneTicket[]
 }
 
 export function oublieTicket(id: string): void {

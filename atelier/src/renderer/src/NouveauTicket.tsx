@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Projet } from '../../partage/types'
 import { MODELES, modele, decoupe, type TypeTicket } from '../../partage/modeles'
+import type { EtatTicket } from '../../partage/entites'
 import Terminal from './Terminal'
 import Ticket from './Ticket'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -117,7 +118,7 @@ export default function NouveauTicket({
     void poser('redaction')
   }
 
-  const poser = (etat: string): Promise<void> => {
+  const poser = (etat: EtatTicket): Promise<void> => {
     if (!id || !projet) return Promise.resolve()
     return window.atelier.poserTicketLocal({
       id,

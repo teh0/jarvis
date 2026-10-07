@@ -4,8 +4,9 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { releve } from './inventaire.js'
 import {
   enregistre, projetsDeclares, declare, retire, reglage, poseReglage,
-  poseTicket, ticketsLocaux, oublieTicket, poseSession, type TicketLocal,
+  poseTicket, ticketsLocaux, oublieTicket, poseSession,
 } from './base.js'
+import type { TicketAPoser } from '../partage/entites.js'
 import { randomUUID } from 'node:crypto'
 import { lis, candidats, RACINE_PAR_DEFAUT } from './projets.js'
 import { skillsPoses } from './skills.js'
@@ -160,7 +161,7 @@ app.whenReady().then(() => {
   ipcMain.handle('session:arrete', (_e, id: string) => session.arrete(id))
   ipcMain.handle('session:tourne', (_e, id: string) => session.tourne(id))
   ipcMain.handle('brouillon:neuf', () => brouillon.neuf())
-  ipcMain.handle('ticket:pose', (_e, t: Omit<TicketLocal, 'cree_le' | 'maj_le'>) => poseTicket(t))
+  ipcMain.handle('ticket:pose', (_e, t: TicketAPoser) => poseTicket(t))
   ipcMain.handle('ticket:locaux', () => ticketsLocaux())
   ipcMain.handle('ticket:oublie', (_e, id: string) => oublieTicket(id))
 

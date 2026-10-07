@@ -5,18 +5,7 @@ import type {
 import type { TypeTicket } from '../partage/modeles.js'
 import type { Bloc, Evenement } from '../partage/session.js'
 
-/** Un ticket tel qu'il vit dans l'atelier, avant d'exister sur GitHub. */
-export type TicketLocal = {
-  id: string
-  projet: string
-  slug: string
-  type: TypeTicket
-  titre: string
-  etat: string
-}
-
-/** Ce que la base rend en plus de ce qu'on lui pose. */
-export type TicketLu = TicketLocal & { session: string; cree_le: string; maj_le: string }
+import type { LigneTicket, TicketAPoser } from '../partage/entites.js'
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
 const atelier = {
@@ -68,8 +57,8 @@ const atelier = {
     return () => ipcRenderer.off('session:evenement', h)
   },
 
-  poserTicketLocal: (t: TicketLocal): Promise<void> => ipcRenderer.invoke('ticket:pose', t),
-  ticketsLocaux: (): Promise<TicketLu[]> => ipcRenderer.invoke('ticket:locaux'),
+  poserTicketLocal: (t: TicketAPoser): Promise<void> => ipcRenderer.invoke('ticket:pose', t),
+  ticketsLocaux: (): Promise<LigneTicket[]> => ipcRenderer.invoke('ticket:locaux'),
   oublierTicketLocal: (id: string): Promise<void> => ipcRenderer.invoke('ticket:oublie', id),
 
   // Le vrai terminal : un pseudo-terminal avec la TUI complète de Claude Code.
