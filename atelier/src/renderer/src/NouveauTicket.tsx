@@ -41,7 +41,7 @@ export default function NouveauTicket({
 }: {
   projets: Projet[]
   /** un ticket déjà commencé, dont la session tourne peut-être encore */
-  reprendre?: { id: string; type: TypeTicket; projet: string } | null
+  reprendre?: { id: string; type: TypeTicket; projet: string; session?: string } | null
   fermer: () => void
   cree: (id: string) => void
 }): React.JSX.Element {
@@ -58,6 +58,7 @@ export default function NouveauTicket({
   // « ça vient d'arriver » de « je suis en train de taper ».
   const [versionAgent, setVersionAgent] = useState(0)
   const [ecrit, setEcrit] = useState(false)
+  const [session, setSession] = useState(reprendre?.session ?? '')
   const [demarree, setDemarree] = useState(false)
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
   const sien = useRef('')
@@ -218,6 +219,7 @@ export default function NouveauTicket({
             ) : (
               <span className="font-mono text-[11px] text-muted-foreground">
                 gabarit {m.nom.toLowerCase()} · {projet?.slug}
+                {session && ` · session ${session.slice(0, 8)}`}
               </span>
             )}
           </div>
@@ -290,6 +292,8 @@ export default function NouveauTicket({
                 slug={projet?.slug ?? ''}
                 type={type}
                 actif={demarree && !!projet}
+                session={session || undefined}
+                surSession={setSession}
               />
             )}
           </ResizablePanel>

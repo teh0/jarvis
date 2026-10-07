@@ -26,7 +26,7 @@ export default function App(): React.JSX.Element {
   const [reglages, setReglages] = useState(false)
   // null = fermé ; objet vide = nouveau ; objet rempli = reprise d'un ticket.
   const [capture, setCapture] = useState<
-    null | { id: string; type: TypeTicket; projet: string } | Record<string, never>
+    null | { id: string; type: TypeTicket; projet: string; session?: string } | Record<string, never>
   >(null)
   const [gh, setGh] = useState<EtatGh | null>(null)
   const [liens, setLiens] = useState<Map<string, LienGitHub>>(new Map())
@@ -171,7 +171,11 @@ export default function App(): React.JSX.Element {
         <NouveauTicket
           key={'id' in capture ? capture.id : 'neuf'}
           projets={projets ?? []}
-          reprendre={'id' in capture ? (capture as { id: string; type: TypeTicket; projet: string }) : null}
+          reprendre={
+            'id' in capture
+              ? (capture as { id: string; type: TypeTicket; projet: string; session?: string })
+              : null
+          }
           fermer={() => setCapture(null)}
           cree={() => {
             setCapture(null)

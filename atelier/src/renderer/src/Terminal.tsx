@@ -26,12 +26,17 @@ export default function Terminal({
   slug,
   type,
   actif,
+  session,
+  surSession,
 }: {
   id: string
   cwd: string
   slug: string
   type: TypeTicket
   actif: boolean
+  /** l'identifiant d'une session déjà connue, pour la reprendre à l'identique */
+  session?: string
+  surSession?: (session: string) => void
 }): React.JSX.Element {
   const hote = useRef<HTMLDivElement>(null)
   const terme = useRef<XTerm | null>(null)
@@ -71,7 +76,9 @@ export default function Terminal({
         window.atelier.tailleTerminal(id, t.cols, t.rows)
         return
       }
-      window.atelier.ouvrirTerminal(id, { cwd, slug, type, colonnes: t.cols, lignes: t.rows })
+      void window.atelier
+        .ouvrirTerminal(id, { cwd, slug, type, colonnes: t.cols, lignes: t.rows, session })
+        .then((s) => surSession?.(s))
     })
 
     const auRedimensionnement = new ResizeObserver(() => {
@@ -99,7 +106,7 @@ export default function Terminal({
       t.dispose()
       terme.current = null
     }
-  }, [id, cwd, slug, type, actif])
+  }, [id, cwd, slug, type, actif, session, surSession])
 
   if (!actif)
     return (

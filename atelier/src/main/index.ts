@@ -4,8 +4,9 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { releve } from './inventaire.js'
 import {
   enregistre, projetsDeclares, declare, retire, reglage, poseReglage,
-  poseTicket, ticketsLocaux, oublieTicket, type TicketLocal,
+  poseTicket, ticketsLocaux, oublieTicket, poseSession, type TicketLocal,
 } from './base.js'
+import { randomUUID } from 'node:crypto'
 import { lis, candidats, RACINE_PAR_DEFAUT } from './projets.js'
 import { skillsPoses } from './skills.js'
 import { editeurs, revele, ouvreDans, copie } from './ouvrir.js'
@@ -169,7 +170,14 @@ app.whenReady().then(() => {
     (
       e,
       id: string,
-      d: { cwd: string; slug: string; type: TypeTicket; colonnes: number; lignes: number },
+      d: {
+        cwd: string
+        slug: string
+        type: TypeTicket
+        colonnes: number
+        lignes: number
+        session?: string
+      },
     ) => {
       const chemin = brouillon.cheminDe(id)
       const m = modele(d.type)
@@ -199,12 +207,18 @@ app.whenReady().then(() => {
         "plutôt que d'inventer pour pouvoir finir.",
       ].join('\n')
 
+      const session = d.session && d.session.length === 36 ? d.session : randomUUID()
+      poseSession(id, session)
+
       terminal.ouvre(
         id,
         {
           cwd: d.cwd,
           commande: 'claude',
           args: [
+            // L'identifiant est imposé, pas deviné : il ouvre `claude --resume`
+            // et nomme la transcription sur le disque.
+            '--session-id', session,
             '--append-system-prompt', role,
             '--allowedTools', 'Read,Grep,Glob,Write,Edit',
             '--add-dir', brouillon.dossierDe(id),
@@ -219,6 +233,7 @@ app.whenReady().then(() => {
         (texte) => e.sender.send('term:sortie', id, texte),
         (code) => e.sender.send('term:fin', id, code),
       )
+      return session
     },
   )
   // Se rebrancher sur une session qui a continué sans écran.

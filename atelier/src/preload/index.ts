@@ -15,6 +15,9 @@ export type TicketLocal = {
   etat: string
 }
 
+/** Ce que la base rend en plus de ce qu'on lui pose. */
+export type TicketLu = TicketLocal & { session: string; cree_le: string; maj_le: string }
+
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
 const atelier = {
   relever: (): Promise<Releve> => ipcRenderer.invoke('inventaire:relever'),
@@ -66,15 +69,21 @@ const atelier = {
   },
 
   poserTicketLocal: (t: TicketLocal): Promise<void> => ipcRenderer.invoke('ticket:pose', t),
-  ticketsLocaux: (): Promise<(TicketLocal & { cree_le: string; maj_le: string })[]> =>
-    ipcRenderer.invoke('ticket:locaux'),
+  ticketsLocaux: (): Promise<TicketLu[]> => ipcRenderer.invoke('ticket:locaux'),
   oublierTicketLocal: (id: string): Promise<void> => ipcRenderer.invoke('ticket:oublie', id),
 
   // Le vrai terminal : un pseudo-terminal avec la TUI complète de Claude Code.
   ouvrirTerminal: (
     id: string,
-    d: { cwd: string; slug: string; type: TypeTicket; colonnes: number; lignes: number },
-  ): Promise<void> => ipcRenderer.invoke('term:ouvre', id, d),
+    d: {
+      cwd: string
+      slug: string
+      type: TypeTicket
+      colonnes: number
+      lignes: number
+      session?: string
+    },
+  ): Promise<string> => ipcRenderer.invoke('term:ouvre', id, d),
   ecrireAuTerminal: (id: string, texte: string): void => ipcRenderer.send('term:ecris', id, texte),
   tailleTerminal: (id: string, colonnes: number, lignes: number): void =>
     ipcRenderer.send('term:taille', id, colonnes, lignes),

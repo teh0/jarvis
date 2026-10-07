@@ -33,6 +33,7 @@ type Brouillon = {
   type: string
   titre: string
   etat: string
+  session: string
   maj_le: string
 }
 
@@ -43,7 +44,7 @@ export default function Tickets({
 }: {
   projets: Projet[]
   ouvrirNouveau: () => void
-  reprendre: (t: { id: string; type: TypeTicket; projet: string }) => void
+  reprendre: (t: { id: string; type: TypeTicket; projet: string; session?: string }) => void
 }): React.JSX.Element {
   const [brouillons, setBrouillons] = useState<Brouillon[]>([])
   const [tournent, setTournent] = useState<string[]>([])
@@ -165,7 +166,12 @@ export default function Tickets({
                   b={b}
                   tourne={tournent.includes(b.id)}
                   ouvrir={() =>
-                    reprendre({ id: b.id, type: b.type as TypeTicket, projet: b.projet })
+                    reprendre({
+                      id: b.id,
+                      type: b.type as TypeTicket,
+                      projet: b.projet,
+                      session: b.session || undefined,
+                    })
                   }
                 />
               ))}

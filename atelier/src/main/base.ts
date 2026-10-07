@@ -59,9 +59,13 @@ export function ouvre(chemin: string): DatabaseSync {
       type    text not null,
       titre   text not null default '',
       etat    text not null default 'brouillon',
+      session text not null default '',
       cree_le text not null,
       maj_le  text not null
     );
+
+    -- Ajoutée après coup : une base déjà créée n'a pas la colonne.
+    
 
     create table if not exists projet (
       chemin    text primary key,
@@ -70,6 +74,12 @@ export function ouvre(chemin: string): DatabaseSync {
       ajoute_le text not null
     );
   `)
+  // La colonne est arrivée après les premières bases : on l'ajoute si besoin.
+  try {
+    db.exec('alter table ticket add column session text not null default \'\'')
+  } catch {
+    /* elle existe déjà */
+  }
   return db
 }
 
@@ -149,11 +159,18 @@ export type TicketLocal = {
   type: string
   titre: string
   etat: string
+  /**
+   * L'identifiant de la session Claude, imposé par l'atelier avant le lancement
+   * plutôt que deviné après. Il ouvre deux portes : `claude --resume <id>` pour
+   * reprendre la conversation, et la transcription sur le disque, nommée
+   * d'après lui sous ~/.claude/projects/<dossier>/<id>.jsonl.
+   */
+  session: string
   cree_le: string
   maj_le: string
 }
 
-export function poseTicket(t: Omit<TicketLocal, 'cree_le' | 'maj_le'>): void {
+export function poseTicket(t: Omit<TicketLocal, 'cree_le' | 'maj_le' | 'session'>): void {
   const maintenant = new Date().toISOString()
   ouvre(cheminBase())
     .prepare(
@@ -163,6 +180,13 @@ export function poseTicket(t: Omit<TicketLocal, 'cree_le' | 'maj_le'>): void {
          type=excluded.type, titre=excluded.titre, etat=excluded.etat, maj_le=excluded.maj_le`,
     )
     .run(t.id, t.projet, t.slug, t.type, t.titre, t.etat, maintenant, maintenant)
+}
+
+/** La session rattachée à un ticket. Posée au lancement, gardée après coup. */
+export function poseSession(id: string, session: string): void {
+  ouvre(cheminBase())
+    .prepare('update ticket set session = ?, maj_le = ? where id = ?')
+    .run(session, new Date().toISOString(), id)
 }
 
 export function ticketsLocaux(): TicketLocal[] {
