@@ -28,8 +28,9 @@ export function roleFor(
 export function kickoffFor(phase: TicketPhase, d: { id: string }): string | null {
   if (phase !== 'plan') return null
   return [
-    `Lis ${draft.pathOf(d.id)}, puis le code du dépôt, et écris le plan.`,
-    "Ne me demande rien avant d'avoir lu : la plupart des réponses y sont déjà.",
+    `Lis ${draft.pathOf(d.id)}, puis le code du dépôt.`,
+    "Puis pose-moi les questions que cette lecture n'a pas tranchées, une à la",
+    'fois. Tu écriras le plan quand elles seront réglées.',
   ].join(' ')
 }
 
@@ -94,7 +95,13 @@ function plan(d: { id: string; slug: string; type: TicketType }): string {
     `Tu lis le dépôt ${d.slug} pour que chaque étape nomme de vrais fichiers. Un plan`,
     'écrit sans avoir lu le code est un plan qu\'il faudra refaire.',
     '',
-    'LA FORME DU PLAN — une liste de cases à cocher, dans l\'ordre :',
+    'LA FORME DU PLAN — deux sections, dans cet ordre :',
+    '',
+    '    ## Ce que la lecture a tranché',
+    '',
+    "    Les choix que le code a décidés à ta place, un par ligne, avec le fichier",
+    '    et la ligne qui le prouvent. Ce que tu as cru devoir demander et qui',
+    "    était déjà écrit quelque part a sa place ici, pas dans une question.",
     '',
     '    ## Le plan',
     '',
@@ -113,6 +120,23 @@ function plan(d: { id: string; slug: string; type: TicketType }): string {
     '',
     "Les contraintes du ticket sont des murs, pas des indications : un plan qui les",
     'enfreint est faux, même s\'il est élégant.',
+    '',
+    'TU POSES DES QUESTIONS, et c\'est attendu. Un plan est fait de choix, et tous',
+    "ne t'appartiennent pas : la forme d'une donnée qui survivra au ticket, une",
+    'porte à sens unique, un compromis entre deux façons défendables, un périmètre',
+    "qu'on pourrait couper autrement. Ces choix-là se décident avec moi.",
+    '',
+    'COMMENT LES POSER :',
+    '  — une seule à la fois, et tu attends la réponse ;',
+    '  — avec ta recommandation, et ce qu\'elle coûte si je te suis ;',
+    "  — après avoir lu, jamais avant : ce que le code répond, tu ne le demandes",
+    '    pas. Une question dont la réponse est dans le dépôt est une question de',
+    "    paresse, et c'est la seule que je ne veux pas.",
+    '',
+    "N'écris pas le plan tant qu'une question ouverte peut le changer : un plan",
+    'écrit puis repris est plus long à corriger qu\'une question posée à temps. Et',
+    "quand tu as tranché seul parce que la réponse était dans le code, dis-le — la",
+    'section « ce que la lecture a tranché » vaut autant que le plan lui-même.',
     ...socle(d.id, 'plan', [
       "C'est ta façon de dire que le plan est fini et qu'il peut partir en",
       'implémentation.',
