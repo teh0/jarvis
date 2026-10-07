@@ -8,6 +8,7 @@ export default defineConfig({
   preload: { plugins: [externalizeDepsPlugin()] },
   renderer: {
     root: resolve('src/renderer'),
+    resolve: { alias: { '@': resolve('src/renderer/src') } },
     build: { rollupOptions: { input: resolve('src/renderer/index.html') } },
     plugins: [react(), tailwindcss()],
   },

@@ -4,10 +4,13 @@ import { join, dirname } from 'node:path'
 import type { Inventaire } from '../partage/types.js'
 
 /**
- * Ce que la base garde : ce que l'app OBSERVE.
- * Ce qu'elle ne garde pas : ce que le monde possède déjà — les tickets sont sur
- * GitHub, la config MCP dans les dépôts, les secrets dans le trousseau. Si la base
- * disparaît, on perd l'historique, jamais la vérité.
+ * Ce que la base garde : ce que l'app OBSERVE, et depuis le 2026-10-07 ce qu'elle
+ * POSSÈDE — la vie d'un ticket avant qu'il n'arrive sur GitHub.
+ *
+ * Ce qu'elle ne garde pas : ce que le monde possède déjà — la config MCP dans les
+ * dépôts, les secrets dans le trousseau, et le contenu d'un ticket, qui vit dans
+ * son fichier. La base tient l'identité et l'état ; le texte est sur le disque,
+ * là où un agent l'écrit avec ses propres outils.
  */
 let db: DatabaseSync | null = null
 
@@ -45,6 +48,19 @@ export function ouvre(chemin: string): DatabaseSync {
     create table if not exists reglage (
       cle    text primary key,
       valeur text not null
+    );
+
+    -- Un ticket naît ici et n'arrive sur GitHub qu'à la fin, comme trace. La base
+    -- ne porte que son identité et son état : son texte vit dans son fichier.
+    create table if not exists ticket (
+      id      text primary key,
+      projet  text not null,
+      slug    text not null,
+      type    text not null,
+      titre   text not null default '',
+      etat    text not null default 'brouillon',
+      cree_le text not null,
+      maj_le  text not null
     );
 
     create table if not exists projet (
