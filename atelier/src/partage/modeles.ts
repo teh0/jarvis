@@ -29,7 +29,9 @@ export type Modele = {
  * Une section qu'on ne sait pas remplir se marque « non établi ». Un trou nommé
  * vaut mieux qu'une réponse inventée pour pouvoir s'arrêter.
  */
-const FEATURE = `## Ce qu'on construit
+const FEATURE = `# 
+
+## Ce qu'on construit
 
 Du point de vue de l'utilisateur, une ligne par comportement observable.
 
@@ -57,7 +59,9 @@ Ce qu'on regarde pour dire que c'est fait : un écran, un test, une requête en
 base. Nommer le compte ou la donnée de test quand il en faut un.
 `
 
-const BUG = `## Ce qu'on observe
+const BUG = `# 
+
+## Ce qu'on observe
 
 Le symptôme vu de l'utilisateur : ce qu'il fait, ce qu'il voit, ce qu'il
 devrait voir.
@@ -113,3 +117,17 @@ export function typeDe(labels: string[]): TypeTicket | null {
   if (labels.includes('enhancement')) return 'feature'
   return null
 }
+
+/**
+ * Le titre vit dans le fichier, en première ligne, au format markdown. C'est ce
+ * qui permet à l'agent de le rédiger avec les mêmes outils que le reste : s'il
+ * était un champ de l'interface, lui seul lui serait inaccessible.
+ */
+export function decoupe(texte: string): { titre: string; corps: string } {
+  const m = texte.match(/^#[ \t]*(.*?)\r?\n/)
+  if (!m) return { titre: '', corps: texte }
+  return { titre: m[1].trim(), corps: texte.slice(m[0].length).replace(/^\s*\n/, '') }
+}
+
+export const assemble = (titre: string, corps: string): string =>
+  `# ${titre}\n\n${corps.replace(/^\s*\n/, '')}`

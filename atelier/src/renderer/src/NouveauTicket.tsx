@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert } from 'lucide-react'
 import type { Projet } from '../../partage/types'
-import { MODELES, modele, type TypeTicket } from '../../partage/modeles'
+import { MODELES, modele, decoupe, assemble, type TypeTicket } from '../../partage/modeles'
 import Terminal from './Terminal'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -46,8 +46,8 @@ export default function NouveauTicket({
   const [id, setId] = useState<string | null>(null)
   const [type, setType] = useState<TypeTicket>('feature')
   const [projet, setProjet] = useState<Projet | null>(projets[0] ?? null)
-  const [titre, setTitre] = useState('')
-  const [corps, setCorps] = useState('')
+  // Le fichier entier. Titre et corps en sont extraits : l'agent écrit les deux.
+  const [fichier, setFichier] = useState('')
   const [panne, setPanne] = useState<string | null>(null)
   const [demarree, setDemarree] = useState(false)
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
@@ -61,7 +61,7 @@ export default function NouveauTicket({
       const { texte } = await window.atelier.ouvrirBrouillon(neuf, type)
       if (!vivant) return
       sien.current = texte
-      setCorps(texte)
+      setFichier(texte)
       setId(neuf)
     })
     return () => {
@@ -75,7 +75,7 @@ export default function NouveauTicket({
     return window.atelier.surBrouillon((quel, texte) => {
       if (quel !== id || texte === sien.current) return
       sien.current = texte
-      setCorps(texte)
+      setFichier(texte)
     })
   }, [id])
 
@@ -85,9 +85,11 @@ export default function NouveauTicket({
     setDemarree(true)
   }
 
+  const { titre, corps } = decoupe(fichier)
+
   const ecrire = (texte: string): void => {
     sien.current = texte
-    setCorps(texte)
+    setFichier(texte)
     if (id) window.atelier.ecrireBrouillon(id, texte)
   }
 
@@ -201,7 +203,7 @@ export default function NouveauTicket({
                 <Input
                   id="titre"
                   value={titre}
-                  onChange={(e) => setTitre(e.target.value)}
+                  onChange={(e) => ecrire(assemble(e.target.value, corps))}
                   placeholder={m.amorce}
                 />
               </div>
@@ -212,7 +214,7 @@ export default function NouveauTicket({
               <Textarea
                 id="corps"
                 value={corps}
-                onChange={(e) => ecrire(e.target.value)}
+                onChange={(e) => ecrire(assemble(titre, e.target.value))}
                 spellCheck={false}
                 className="min-h-0 flex-1 resize-none font-mono text-[12px] leading-relaxed"
               />
