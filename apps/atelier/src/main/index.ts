@@ -261,7 +261,11 @@ app.whenReady().then(() => {
             // et nomme la transcription sur le disque.
             ...(reprise ? ['--resume', session] : ['--session-id', session]),
             '--append-system-prompt', role,
-            '--allowedTools', 'Read,Grep,Glob,Write,Edit',
+            // Task : une recherche large part en sous-agent, pour que la
+            // fenêtre de la session ne se remplisse pas de ce qu'elle aura lu en
+            // vain. Elle doit survivre à tout un entretien. Le dépôt reste
+            // protégé : la règle de refus des réglages vaut pour les sous-agents.
+            '--allowedTools', 'Read,Grep,Glob,Write,Edit,Task',
             '--add-dir', draft.folderOf(id),
             '--settings', draft.settingsFile(id),
             // La source de confiance est le dépôt, pas la machine. « Only use
