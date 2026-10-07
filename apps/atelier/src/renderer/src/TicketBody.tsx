@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -62,8 +62,38 @@ export default function Issue({
     return last > 0 && p?.end?.line === last
   }
 
-  const cl = (node: unknown, base: string): string =>
-    `${base}${newId(node) ? ' writing-maintenant' : ''}${hasCaret(node) ? ' curseur-agent' : ''}`
+  /**
+   * L'agent écrit le fichier d'un seul coup : toutes les lignes neuves
+   * arrivent au même instant. On les décale pour que le ticket se déroule au
+   * lieu de surgir — chaque ligne part un cran après la précédente.
+   */
+  const rank = useMemo(() => {
+    const m = new Map<number, number>()
+    ;[...fresh].sort((a, b) => a - b).forEach((l, i) => m.set(l, i))
+    return m
+  }, [fresh])
+
+  const delayOf = (node: unknown): React.CSSProperties | undefined => {
+    const p = (node as { position?: { start?: { line?: number }; end?: { line?: number } } })
+      ?.position
+    if (!p?.start?.line) return undefined
+    let first: number | undefined
+    for (let l = p.start.line; l <= (p.end?.line ?? p.start.line); l += 1) {
+      const r = rank.get(l)
+      if (r !== undefined && (first === undefined || r < first)) first = r
+    }
+    // Plafonné : une grosse écriture ne doit pas se dérouler pendant dix secondes.
+    return first === undefined ? undefined : { animationDelay: `${Math.min(first, 26) * 55}ms` }
+  }
+
+  /** Les props d'animation d'un élément : sa classe et son décalage. */
+  const w = (
+    node: unknown,
+    base: string,
+  ): { className: string; style?: React.CSSProperties } => ({
+    className: `${base}${newId(node) ? ' ecrit-maintenant' : ''}${hasCaret(node) ? ' curseur-agent' : ''}`,
+    style: delayOf(node),
+  })
 
   return (
     <div className="text-[13px] leading-relaxed">
@@ -71,22 +101,17 @@ export default function Issue({
         remarkPlugins={[remarkGfm]}
         components={{
           h1: ({ children, node }) => (
-            <h1 className={cl(node, 'mb-4 text-[22px] font-semibold leading-snug')}>{children}</h1>
+            <h1 {...w(node, 'mb-4 text-[22px] font-semibold leading-snug')}>{children}</h1>
           ),
           h2: ({ children, node }) => (
-            <h2
-              className={cl(
-                node,
-                'mb-2 mt-8 text-[16px] font-semibold leading-snug first:mt-0',
-              )}
-            >
+            <h2 {...w(node, 'mb-2 mt-8 text-[16px] font-semibold leading-snug first:mt-0')}>
               {children}
             </h2>
           ),
           h3: ({ children, node }) => (
-            <h3 className={cl(node, 'mb-1.5 mt-5 font-semibold')}>{children}</h3>
+            <h3 {...w(node, 'mb-1.5 mt-5 font-semibold')}>{children}</h3>
           ),
-          p: ({ children, node }) => <p className={cl(node, 'my-2.5')}>{children}</p>,
+          p: ({ children, node }) => <p {...w(node, 'my-2.5')}>{children}</p>,
           ul: ({ children, className }) =>
             className?.includes('contains-task-list') ? (
               <ul className="my-2.5 flex flex-col divide-y rounded-lg border">{children}</ul>
@@ -96,10 +121,10 @@ export default function Issue({
           ol: ({ children }) => <ol className="my-2.5 flex list-decimal flex-col gap-1.5 pl-5">{children}</ol>,
           li: ({ children, className, node }) =>
             className?.includes('task-list-item') ? (
-              <li className={cl(node, 'flex items-start gap-2.5 px-3 py-2.5')}>{children}</li>
+              <li {...w(node, 'flex items-start gap-2.5 px-3 py-2.5')}>{children}</li>
             ) : (
               <li
-                className={cl(
+                {...w(
                   node,
                   "flex gap-2.5 before:shrink-0 before:text-muted-foreground before:content-['—']",
                 )}

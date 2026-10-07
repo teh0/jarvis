@@ -184,7 +184,7 @@ export default function TicketCapture({
 
         <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="52" minSize="30">
-            <div className={`flex h-full min-h-0 flex-col ${writing ? 'volet-writing' : ''}`}>
+            <div className={`flex h-full min-h-0 flex-col ${writing ? 'volet-ecrit' : ''}`}>
               <ScrollArea className="min-h-0 flex-1">
                 <div className="px-7 py-6">
                   {/* L'agent écrit tout, titre compris. On le regarde faire et on

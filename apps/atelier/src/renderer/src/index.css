@@ -194,7 +194,7 @@
    qui bouge entièrement à chaque frappe est illisible.
    ─────────────────────────────────────────────────────────────────────────── */
 @keyframes apparait {
-  from { opacity: 0; transform: translateY(3px); }
+  from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 }
 
@@ -207,7 +207,6 @@
 }
 
 .ecrit-maintenant {
-  animation: apparait 0.3s cubic-bezier(0.2, 0, 0, 1);
   background-image: linear-gradient(
     100deg,
     transparent 20%,
@@ -218,9 +217,13 @@
   background-size: 260% 100%;
   background-repeat: no-repeat;
   border-radius: 4px;
+  /* « backwards » garde la ligne invisible jusqu'à son tour : c'est ce qui fait
+     le déroulé plutôt qu'une apparition groupée. L'agent écrit le fichier d'un
+     seul coup, donc le décalage est posé ligne par ligne, en style, depuis le
+     rang de la ligne dans l'écriture. */
   animation:
-    apparait 0.3s cubic-bezier(0.2, 0, 0, 1),
-    balayage 1.1s cubic-bezier(0.3, 0, 0.2, 1);
+    apparait 0.32s cubic-bezier(0.2, 0, 0, 1) backwards,
+    balayage 0.95s cubic-bezier(0.3, 0, 0.2, 1) backwards;
 }
 
 /* Le curseur qui suit la dernière ligne écrite : c'est lui qui dit « ça tape ». */
