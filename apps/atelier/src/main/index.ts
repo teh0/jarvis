@@ -14,7 +14,7 @@ import { editors, reveal, openWith, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
 import { tickets, create as createIssue, COLUMNS } from './tickets.js'
 import * as draft from './draft.js'
-import * as session from './session.js'
+import * as agent from './session.js'
 import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
 import { model, type TicketType } from '../shared/templates.js'
@@ -115,7 +115,7 @@ app.whenReady().then(() => {
   ipcMain.handle('draft:close', (_e, id: string) => {
     watchers.get(id)?.close()
     watchers.delete(id)
-    session.stop(id)
+    agent.stop(id)
   })
 
   ipcMain.handle(
@@ -143,7 +143,7 @@ app.whenReady().then(() => {
         'plutôt que d\'inventer pour can finir.',
       ].join('\n')
 
-      session.start(
+      agent.start(
         id,
         {
           cwd: d.cwd,
@@ -156,11 +156,11 @@ app.whenReady().then(() => {
     },
   )
 
-  ipcMain.handle('session:send', (_e, id: string, blocs: session.Block[]) =>
-    session.send(id, blocs),
+  ipcMain.handle('session:send', (_e, id: string, blocs: agent.Block[]) =>
+    agent.send(id, blocs),
   )
-  ipcMain.handle('session:stop', (_e, id: string) => session.stop(id))
-  ipcMain.handle('session:isRunning', (_e, id: string) => session.isRunning(id))
+  ipcMain.handle('session:stop', (_e, id: string) => agent.stop(id))
+  ipcMain.handle('session:isRunning', (_e, id: string) => agent.isRunning(id))
   ipcMain.handle('draft:newId', () => draft.newId())
   ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
   ipcMain.handle('ticket:list', () => localTickets())
@@ -222,8 +222,16 @@ app.whenReady().then(() => {
         "plutôt que d'inventer pour can finir.",
       ].join('\n')
 
-      const session = d.session && d.session.length === 36 ? d.session : randomUUID()
+      const known = d.session && d.session.length === 36 ? d.session : null
+      const session = known ?? randomUUID()
       setTicketSession(id, session)
+
+      // Electron redémarre, le pseudo-terminal meurt avec lui — mais la session
+      // de Claude, elle, est sur le disque. Si sa transcription existe, on la
+      // REPREND au lieu d'en ouvrir une seconde à côté. Le prompt système n'est
+      // pas rejoué (`systemPrompt.snapshot`), ce qui tombe bien : c'est le même
+      // rôle, enregistré au premier lancement.
+      const reprise = known !== null && agent.transcriptExists(known)
 
       terminal.open(
         id,
@@ -233,7 +241,7 @@ app.whenReady().then(() => {
           args: [
             // L'identifiant est imposé, pas deviné : il ouvre `claude --resume`
             // et nomme la transcription sur le disque.
-            '--session-id', session,
+            ...(reprise ? ['--resume', session] : ['--session-id', session]),
             '--append-system-prompt', role,
             '--allowedTools', 'Read,Grep,Glob,Write,Edit',
             '--add-dir', draft.folderOf(id),
@@ -304,7 +312,7 @@ app.whenReady().then(() => {
 
 // Une session laissée derrière continuerait de consommer le quota.
 app.on('before-quit', () => {
-  session.stopAll()
+  agent.stopAll()
   terminal.closeAll()
 })
 

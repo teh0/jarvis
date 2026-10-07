@@ -1,4 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { existsSync, readdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import type { Block, Event } from '../shared/session.js'
 
 export type { Block, Event }
@@ -194,3 +197,21 @@ export function stop(id: string): void {
 
 export const isRunning = (id: string): boolean => sessions.has(id)
 export const stopAll = (): void => [...sessions.keys()].forEach(stop)
+
+/**
+ * La transcription d'une session existe-t-elle sur le disque ? C'est la seule
+ * façon de savoir si `--resume` a quelque chose à reprendre : un identifiant
+ * frappé puis jamais utilisé — session tuée avant son premier tour — ferait
+ * échouer la reprise.
+ *
+ * Claude Code range les transcriptions sous ~/.claude/projects/<cwd aplati>/,
+ * nommées d'après l'identifiant.
+ */
+export function transcriptExists(id: string): boolean {
+  const racine = join(homedir(), '.claude', 'projects')
+  try {
+    return readdirSync(racine).some((d) => existsSync(join(racine, d, `${id}.jsonl`)))
+  } catch {
+    return false
+  }
+}
