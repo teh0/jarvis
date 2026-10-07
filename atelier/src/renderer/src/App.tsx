@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react'
 import type { Releve, Projet, LienGitHub, EtatGh } from '../../partage/types'
 import { enClair } from '../../partage/types'
 import Rail, { type Page } from './Rail'
+import { BasculeTheme } from '@/components/theme'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { Toaster } from '@/components/ui/sonner'
+import { AlertTriangle, RefreshCw } from 'lucide-react'
 import Projets from './Projets'
 import Connexions from './Connexions'
 import AjoutProjet from './AjoutProjet'
@@ -48,26 +54,27 @@ export default function App(): React.JSX.Element {
   return (
     <div className="flex h-full flex-col">
       <header
-        className="flex shrink-0 items-center justify-between gap-4 border-b border-bordure bg-surface px-5 pb-3 pt-10"
+        className="flex shrink-0 items-center justify-between gap-4 border-b bg-card px-5 pb-3 pt-10"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
         <div className="flex items-center gap-2.5 pl-16">
-          <span className="flex size-6 items-center justify-center rounded-lg bg-primaire">
+          <span className="flex size-6 items-center justify-center rounded-lg bg-primary">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
               <path d="M4 7h16M4 12h10M4 17h6" />
             </svg>
           </span>
           <span className="text-[15px] font-semibold">L'atelier</span>
         </div>
-        <button
-          type="button"
-          onClick={relire}
-          disabled={occupe}
+        <div
+          className="flex items-center gap-1.5"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-          className="min-h-8 rounded-bouton border border-bordure px-3 text-xs font-medium text-second hover:bg-creux disabled:opacity-50"
         >
-          {occupe ? 'Lecture…' : 'Relire le disque'}
-        </button>
+          <Button variant="outline" size="sm" onClick={relire} disabled={occupe}>
+            <RefreshCw className={occupe ? 'animate-spin' : undefined} />
+            {occupe ? 'Lecture…' : 'Relire le disque'}
+          </Button>
+          <BasculeTheme />
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
@@ -79,20 +86,22 @@ export default function App(): React.JSX.Element {
             rechargerProjets={relire}
           />
         ) : (
-          <>
-        <Rail
-          page={page}
-          aller={setPage}
-          alertes={{ connexions: souci }}
-          ouvrirReglages={() => setReglages(true)}
-        />
+          <SidebarProvider className="min-h-0 flex-1">
+            <Rail
+              page={page}
+              aller={setPage}
+              alertes={{ connexions: souci }}
+              ouvrirReglages={() => setReglages(true)}
+            />
 
-        <main className="min-h-0 flex-1 overflow-y-auto">
-          {erreur && (
-            <p className="m-6 rounded-carte border border-alerte-bord bg-alerte-fond px-4 py-3 text-sm text-alerte-texte">
-              La lecture a échoué : {erreur}
-            </p>
-          )}
+            <SidebarInset className="min-h-0 overflow-y-auto">
+              {erreur && (
+                <Alert variant="destructive" className="m-6 w-auto">
+                  <AlertTriangle />
+                  <AlertTitle>La lecture a échoué</AlertTitle>
+                  <AlertDescription>{erreur}</AlertDescription>
+                </Alert>
+              )}
 
           {page === 'projets' &&
             (projets ? (
@@ -125,10 +134,12 @@ export default function App(): React.JSX.Element {
               texte="Rien ne t'attend, parce qu'aucune session d'agent ne tourne encore. Cet écran se remplira quand l'app saura lancer une session et recevoir son flux."
             />
           )}
-        </main>
-          </>
+            </SidebarInset>
+          </SidebarProvider>
         )}
       </div>
+
+      <Toaster />
 
       {ajout && (
         <AjoutProjet
@@ -146,14 +157,14 @@ export default function App(): React.JSX.Element {
 }
 
 function Attente({ quoi }: { quoi: string }): React.JSX.Element {
-  return <p className="m-8 text-sm text-discret">{quoi}</p>
+  return <p className="m-8 text-sm text-muted-foreground">{quoi}</p>
 }
 
 function Vide({ titre, texte }: { titre: string; texte: string }): React.JSX.Element {
   return (
     <div className="mx-auto max-w-5xl px-8 py-7">
       <h1 className="text-[32px] font-medium leading-tight">{titre}</h1>
-      <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-discret">{texte}</p>
+      <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-muted-foreground">{texte}</p>
     </div>
   )
 }
