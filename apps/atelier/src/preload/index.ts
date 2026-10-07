@@ -127,6 +127,17 @@ const atelier = {
       running: boolean
     }[]
     done: TicketRow[]
+    waiting: {
+      ticket: string
+      qid: string
+      count: number
+      header: string
+      title: string
+      slug: string
+      project: string
+      type: TicketType
+      phase: TicketPhase
+    }[]
   }> => ipcRenderer.invoke('sessions:live'),
 
   /** La session de CETTE phase, s'il y en a une. Jamais celle d'une autre. */

@@ -350,13 +350,28 @@ app.whenReady().then(() => {
     const alive = new Set(terminal.alive())
     const since = new Date()
     since.setHours(0, 0, 0, 0)
-    return {
-      sessions: openSessions().map((s) => ({
-        ...s,
-        running: alive.has(`${s.ticket}:${s.phase}`),
-      })),
-      done: doneSince(since.toISOString()),
-    }
+    const sessions = openSessions().map((s) => ({
+      ...s,
+      running: alive.has(`${s.ticket}:${s.phase}`),
+    }))
+    // Une question en attente bloque un agent. Elle doit se voir d'où qu'on
+    // soit, pas seulement quand l'écran de son ticket est ouvert — sinon on
+    // laisse une session attendre une heure sans le savoir.
+    const waiting = [...new Set(sessions.map((x) => x.ticket))].flatMap((t) => {
+      const owner = sessions.find((x) => x.ticket === t)
+      return draft.pendingAsks(t).map((a) => ({
+        ticket: t,
+        qid: a.qid,
+        count: a.questions.length,
+        header: a.questions[0]?.header ?? '',
+        title: owner?.title ?? '',
+        slug: owner?.slug ?? '',
+        project: owner?.project ?? '',
+        type: owner?.type ?? 'feature',
+        phase: owner?.phase ?? 'normalize',
+      }))
+    })
+    return { sessions, done: doneSince(since.toISOString()), waiting }
   })
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
   ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: TicketPhase) =>

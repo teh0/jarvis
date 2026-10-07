@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { PanelRight, LoaderCircle, PauseCircle, CheckCircle2 } from 'lucide-react'
+import { PanelRight, LoaderCircle, PauseCircle, CheckCircle2, MessageCircleQuestion } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PHASES, type TicketPhase, type TicketRow } from '../../shared/entities'
 import type { TicketType } from '../../shared/templates'
@@ -49,6 +49,10 @@ export default function LiveDrawer({
 }): React.JSX.Element {
   const [sessions, setSessions] = useState<Live[]>([])
   const [done, setDone] = useState<TicketRow[]>([])
+  const [waiting, setWaiting] = useState<
+    { ticket: string; qid: string; count: number; header: string; title: string; slug: string
+      project: string; type: TicketType; phase: TicketPhase }[]
+  >([])
 
   // Un battement régulier : rien ne nous prévient qu'une session s'est arrêtée,
   // et une durée qui ne bouge pas ment au bout de dix secondes.
@@ -59,6 +63,7 @@ export default function LiveDrawer({
         if (!vivant) return
         setSessions(d.sessions)
         setDone(d.done)
+        setWaiting(d.waiting)
       })
     }
     lire()
@@ -78,10 +83,16 @@ export default function LiveDrawer({
         <Button variant="ghost" size="icon" onClick={onToggle} title="Ouvrir le panneau">
           <PanelRight className="size-4" />
         </Button>
-        {running.length > 0 && (
-          <span className="flex size-6 items-center justify-center rounded-full bg-primary text-[11px] font-medium text-primary-foreground">
-            {running.length}
+        {waiting.length > 0 ? (
+          <span className="flex size-6 items-center justify-center rounded-full bg-amber-500 text-[11px] font-medium text-white">
+            {waiting.length}
           </span>
+        ) : (
+          running.length > 0 && (
+            <span className="flex size-6 items-center justify-center rounded-full bg-primary text-[11px] font-medium text-primary-foreground">
+              {running.length}
+            </span>
+          )
         )}
       </aside>
     )
@@ -96,6 +107,25 @@ export default function LiveDrawer({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+        {/* Ce qui bloque quelqu'un passe en premier. L'ambre garde son seul rôle :
+            ce qui attend une décision de toi. */}
+        {waiting.length > 0 && (
+          <Section title="On t'attend" vide="">
+            {waiting.map((w) => (
+              <Row
+                key={w.qid}
+                title={w.title || 'Sans titre'}
+                detail={w.count > 1 ? `${w.count} questions · ${w.header}` : w.header || 'une question'}
+                slug={w.slug}
+                icon={<MessageCircleQuestion className="size-3.5 shrink-0 text-amber-500" />}
+                onClick={() =>
+                  onOpenTicket({ id: w.ticket, type: w.type, project: w.project, phase: w.phase })
+                }
+              />
+            ))}
+          </Section>
+        )}
+
         <Section title="En cours" vide="Aucune session.">
           {running.map((s) => (
             <Row

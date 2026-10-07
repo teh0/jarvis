@@ -96,7 +96,12 @@ export function settingsFile(id: string): string {
         PreToolUse: [
           {
             matcher: 'AskUserQuestion',
-            hooks: [{ type: 'command', command: hookFile(id), timeout: 3600 }],
+            // Le chemin est ENTRE GUILLEMETS : la commande d'un hook passe par
+            // un shell, et notre dossier de données s'appelle « Application
+            // Support ». Sans protection, l'espace coupe la commande en deux et
+            // le hook échoue SANS RIEN DIRE — la question part alors dans le
+            // terminal comme si de rien n'était. Mesuré le 2026-10-08.
+            hooks: [{ type: 'command', command: `"${hookFile(id)}"`, timeout: 3600 }],
           },
         ],
       },

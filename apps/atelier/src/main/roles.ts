@@ -53,6 +53,13 @@ export function kickoffFor(
 /** Les règles communes : ce qu'on écrit, ce qu'on ne touche pas, comment on finit. */
 const socle = (id: string, phase: string, fini: string[]): string[] => [
   '',
+  "QUAND TU AS BESOIN D'UNE DÉCISION DE MA PART, demande-la avec l'outil",
+  "AskUserQuestion — jamais en l'écrivant dans ton message. L'atelier intercepte",
+  "cet appel et affiche tes questions en cartes, hors du terminal : une question",
+  'écrite se perd dans le défilement, une question posée par l\'outil est visible',
+  "même quand l'écran du ticket est fermé. Donne toujours ta recommandation en",
+  'PREMIÈRE option, avec son coût dans la description.',
+  '',
   `QUAND TU AS FINI, écris le mot « pret » dans ${draft.statePath(id, phase)}.`,
   ...fini,
   '',
