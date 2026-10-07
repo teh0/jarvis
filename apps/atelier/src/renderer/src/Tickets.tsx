@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { LoaderCircle, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import { model, type TicketType } from '../../shared/templates'
 import {
@@ -85,7 +85,8 @@ export default function Tickets({
 
   if (!tickets) return <p className="m-8 text-sm text-muted-foreground">Lecture…</p>
 
-  const doing = visible.filter((t) => running.includes(t.id)).length
+  const doing = visible.filter((t) => boardColumn(t, running.includes(t.id)) === 'doing').length
+  const writing = visible.filter((t) => t.phase === 'capture' && running.includes(t.id)).length
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -95,6 +96,7 @@ export default function Tickets({
             <h1 className="text-[32px] font-medium leading-tight">Les tickets</h1>
             <p className="mt-2 max-w-[78ch] text-sm leading-snug text-muted-foreground">
               {visible.length} ticket{visible.length > 1 ? 's' : ''}
+              {writing > 0 && ` · ${writing} en cours de rédaction`}
               {doing > 0 && ` · ${doing} en cours`}. Ils vivent ici jusqu&apos;à leur pull request.
             </p>
           </div>
@@ -223,7 +225,7 @@ function TicketCard({
           </Badge>
           {running && (
             <Badge variant="outline" className="gap-1.5">
-              <span className="size-1.5 animate-pulse rounded-full bg-primary" />
+              <LoaderCircle className="animate-spin" />
               {PHASES[t.phase]}
             </Badge>
           )}

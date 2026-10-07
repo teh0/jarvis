@@ -89,6 +89,11 @@ export const PHASES: Record<TicketPhase, string> = {
 export function boardColumn(t: TicketRow, running: boolean): BoardColumn {
   if (t.phase === 'done') return 'done'
   if (t.pr !== null || t.phase === 'review') return 'review'
+  // Un ticket qu'on est en train d'écrire n'est pas « en cours » : il n'est pas
+  // encore prêt à partir. « En cours » commence au plan, quand le travail
+  // démarre vraiment. La session de rédaction se signale par un rouet sur la
+  // carte, sans la déplacer.
+  if (t.phase === 'capture') return 'todo'
   if (running) return 'doing'
   return 'todo'
 }
