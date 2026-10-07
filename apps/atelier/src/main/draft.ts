@@ -7,7 +7,7 @@ import {
   type FSWatcher,
 } from 'node:fs'
 import { join } from 'node:path'
-import { model, type TicketType } from '../shared/templates.js'
+
 
 /**
  * Le draft d'un ticket est un FICHIER, pas une ligne de base ni un état de
@@ -28,10 +28,15 @@ export const pathOf = (id: string): string => join(root, id, 'ticket.md')
 /** Un identifiant court, trié par naissance, qui ne ressemble pas à un numéro GitHub. */
 export const newId = (): string => `t${Date.now().toString(36)}`
 
-export function create(id: string, type: TicketType): string {
+/**
+ * Un brouillon naît VIDE. Le gabarit n'y est plus posé : il décrivait à l'agent
+ * ce qu'il devait écrire, et l'utilisateur lisait ce mode d'emploi à la place du
+ * ticket. Les sections vivent maintenant dans le prompt système.
+ */
+export function create(id: string): string {
   mkdirSync(folderOf(id), { recursive: true })
   const path = pathOf(id)
-  if (!existsSync(path)) writeFileSync(path, model(type).body, 'utf8')
+  if (!existsSync(path)) writeFileSync(path, '# \n', 'utf8')
   return path
 }
 

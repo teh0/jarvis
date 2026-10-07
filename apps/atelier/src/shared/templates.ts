@@ -17,78 +17,60 @@ export type Template = {
   label: string
   tint: string
   hint: string
-  body: string
+  /** les sections que l'agent doit écrire, dans l'ordre */
+  sections: Section[]
 }
 
 /**
- * Les gabarits ne portent QUE les sections de la phase de normalisation : ce
- * qu'on veut, où, et comment on saura que c'est fait. Le « comment on s'y
- * prend » appartient à la phase de plan, et il vit dans son propre file,
- * pas dans le body de l'issue.
+ * Un gabarit ne pose plus de texte dans le fichier : il décrit les sections que
+ * l'agent doit écrire. Le texte d'un gabarit était une consigne adressée à lui,
+ * et elle s'affichait à l'utilisateur — qui lisait le mode d'emploi au lieu du
+ * ticket. Elle part donc où elle devait être : dans le prompt système.
  *
- * Une section qu'on ne sait pas fill se marque « non établi ». Un trou nommé
- * vaut mieux qu'une réponse inventée pour can s'arrêter.
+ * Le ticket est écrit à 100 % par l'agent. L'écran montre les sections attendues
+ * en attente, et chacune apparaît quand elle est écrite.
+ *
+ * Les sections ne portent que ce dont la phase de plan a besoin. « Pourquoi
+ * maintenant » et « Comment on vérifie » sont tombées : la première sert à
+ * décider s'il faut faire le ticket, pas comment ; la seconde recouvrait les
+ * critères. Une section qui serait toujours remplie de la même phrase ne mérite
+ * pas d'exister.
  */
-const FEATURE = `# 
+export type Section = { title: string; hint: string }
 
-## Ce qu'on construit
+const FEATURE: Section[] = [
+  {
+    title: 'Le besoin',
+    hint: "Du point de vue de l'utilisateur, une ligne par comportement observable. Ce qu'il peut faire après, qu'il ne pouvait pas avant.",
+  },
+  {
+    title: 'Les contraintes',
+    hint: "Ce qu'on ne fait pas, ce qu'on ne casse pas, ce qui est déjà fragile. Les bibliothèques qu'on n'ajoute pas, les migrations qu'on ne lance pas, le code dont on se méfie. C'est ce que l'agent ne peut pas deviner en lisant le dépôt.",
+  },
+  {
+    title: 'Fini quand',
+    hint: 'Des critères cochables, vérifiables un par un. Pas « ça marche » : ce qu\'on regarde pour le dire.',
+  },
+]
 
-Du point de vue de l'utilisateur, une ligne par comportement observable.
-
-- je …
-- je …
-
-## Pourquoi maintenant
-
-Le constat qui justifie ce travail : une mesure, une plainte, une dette qui
-coûte. Si rien ne le justifie aujourd'hui, ce ticket peut attendre.
-
-## Ce qu'on ne fait pas
-
-Ce qui est proche, et volontairement laissé de côté. Cette section évite la
-moitié des dérives.
-
-## Critères d'acceptation
-
-- [ ] …
-- [ ] …
-
-## Comment on vérifie
-
-Ce qu'on regarde pour dire que c'est fait : un écran, un test, une requête en
-base. Nommer le compte ou la donnée de test quand il en faut un.
-`
-
-const BUG = `# 
-
-## Ce qu'on observe
-
-Le symptôme vu de l'utilisateur : ce qu'il fait, ce qu'il voit, ce qu'il
-devrait voir.
-
-## Où ça se produit
-
-Le fichier et la ligne, et le mécanisme. Lu dans le code, pas supposé.
-
-## Depuis quand
-
-Ce qui l'a introduit, ou la preuve que ça préexiste. « Non établi » est une
-réponse acceptable : tout n'est pas datable.
-
-## Piste
-
-Si le correctif est évident sans avoir à concevoir quoi que ce soit, l'écrire
-ici. Sinon laisser vide — c'est le travail de la phase de plan.
-
-## Critères d'acceptation
-
-- [ ] …
-- [ ] …
-
-## Comment on vérifie
-
-Comment on constate que c'est réparé, et qu'on n'a rien cassé à côté.
-`
+const BUG: Section[] = [
+  {
+    title: 'Le symptôme',
+    hint: "Ce que l'utilisateur fait, ce qu'il voit, ce qu'il devrait voir.",
+  },
+  {
+    title: 'Où ça se produit',
+    hint: 'Le fichier et la ligne, et le mécanisme. Lu dans le code, jamais supposé. Si ce n\'est pas trouvable, écrire « non établi » plutôt qu\'une hypothèse.',
+  },
+  {
+    title: 'Les contraintes',
+    hint: "Ce qu'on ne touche pas, et ce qui est fragile autour.",
+  },
+  {
+    title: 'Fini quand',
+    hint: 'Des critères cochables : le symptôme a disparu, et rien à côté n\'a bougé.',
+  },
+]
 
 export const TEMPLATES: Template[] = [
   {
@@ -97,7 +79,7 @@ export const TEMPLATES: Template[] = [
     label: 'enhancement',
     tint: '#4F46E5',
     hint: 'Ce qu’on veut construire, en une phrase',
-    body: FEATURE,
+    sections: FEATURE,
   },
   {
     id: 'bug',
@@ -105,7 +87,7 @@ export const TEMPLATES: Template[] = [
     label: 'bug',
     tint: '#BE123C',
     hint: 'Ce qui ne marche pas, en une phrase',
-    body: BUG,
+    sections: BUG,
   },
 ]
 

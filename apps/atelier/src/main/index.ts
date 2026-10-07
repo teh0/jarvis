@@ -102,8 +102,8 @@ app.whenReady().then(() => {
   // ── Le draft d'un ticket, et la session qui l'écrit ────────────────────
   const watchers = new Map<string, { close: () => void }>()
 
-  ipcMain.handle('draft:open', (e, id: string, type: TicketType) => {
-    draft.create(id, type)
+  ipcMain.handle('draft:open', (e, id: string) => {
+    draft.create(id)
     watchers.get(id)?.close()
     const w = draft.watch(id, (text) => e.sender.send('draft:change', id, text))
     if (w) watchers.set(id, w)
@@ -197,9 +197,17 @@ app.whenReady().then(() => {
         "et à mesure de ce que tu apprends — l'utilisateur te regarde le fill.",
         "C'est le SEUL file que tu écris. Le dépôt est en lecture seule pour toi.",
         '',
-        "Sa PREMIÈRE LIGNE est le title du ticket, au format « # mon title ». Elle fait partie",
-        'de ton travail : un bon title dit ce qui se passe, pas ce dont ça parle. Ne la',
-        'supprime jamais et garde-la en première row.',
+        'Sa PREMIÈRE LIGNE est le titre du ticket, au format « # mon titre ». Elle fait',
+        "partie de ton travail : un bon titre dit ce qui se passe, pas ce dont ça parle.",
+        'Ne la supprime jamais et garde-la en première ligne.',
+        '',
+        'Le fichier est VIDE au départ. Tu écris le ticket entier — titre et sections.',
+        "L'utilisateur ne le modifie pas : il te regarde l'écrire et te corrige en te",
+        'parlant. Écris au fur et à mesure de ce que tu apprends, section par section,',
+        "plutôt que d'attendre d'avoir tout pour tout poser d'un coup.",
+        '',
+        'LES SECTIONS À ÉCRIRE, dans cet ordre, en titre de niveau 2 :',
+        ...m.sections.flatMap((x) => [`## ${x.title}`, `   ${x.hint}`]),
         '',
         `Tu read le dépôt ${d.slug} avec Read, Grep et Glob pour nommer le bon périmètre et les`,
         'bons fichiers : un ticket écrit sans avoir lu le code est un ticket à réécrire. Mais tu',

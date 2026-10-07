@@ -9,22 +9,17 @@ import { Separator } from '@/components/ui/separator'
  * qu'un terminal donnerait en markdown raw, mais lisible.
  *
  * Les checkboxes à cocher sont sessions — les cocher réécrit le fichier. C'est la
- * même mécanique que partout : un seul file, deux mains topLevel.
+ * L'agent est seul à écrire : l'écran le regarde faire.
  */
 export default function Issue({
   text,
-  edit,
   agentVersion = 0,
 }: {
   text: string
-  edit: (text: string) => void
   /** incrémenté à chaque écriture de l'agent — c'est ce qui déclenche l'animation */
   agentVersion?: number
 }): React.JSX.Element {
-  // La n-ième case du document, dans l'ordre où elle apparaît.
-  let index = -1
-
-  // Les rows que l'agent vient d'écrire, par numéro. Vidé après l'animation :
+  // Les lignes que l'agent vient d'écrire, par numéro. Vidé après l'animation :
   // une ligne neuve ne l'est qu'une fois.
   const previous = useRef(text)
   const [fresh, setNeuves] = useState<Set<number>>(new Set())
@@ -70,16 +65,6 @@ export default function Issue({
   const cl = (node: unknown, base: string): string =>
     `${base}${newId(node) ? ' writing-maintenant' : ''}${hasCaret(node) ? ' curseur-agent' : ''}`
 
-  const toggle = (n: number): void => {
-    let seen = -1
-    edit(
-      text.replace(/^(\s*[-*]\s+\[)([ xX])(\])/gm, (tout, avant, state, apres) => {
-        seen += 1
-        return seen === n ? `${avant}${state === ' ' ? 'x' : ' '}${apres}` : tout
-      }),
-    )
-  }
-
   return (
     <div className="text-[13px] leading-relaxed">
       <Markdown
@@ -92,10 +77,10 @@ export default function Issue({
             <h2
               className={cl(
                 node,
-                'mb-2.5 mt-8 flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground first:mt-0 before:h-px before:w-3 before:bg-border after:h-px after:flex-1 after:bg-border',
+                'mb-2 mt-8 text-[16px] font-semibold leading-snug first:mt-0',
               )}
             >
-              <span className="shrink-0">{children}</span>
+              {children}
             </h2>
           ),
           h3: ({ children, node }) => (
@@ -122,17 +107,15 @@ export default function Issue({
                 <span className="min-w-0 flex-1">{children}</span>
               </li>
             ),
-          input: ({ checked }) => {
-            index += 1
-            const n = index
-            return (
-              <Checkbox
-                checked={checked === true}
-                onCheckedChange={() => toggle(n)}
-                className="mt-0.5 shrink-0"
-              />
-            )
-          },
+          // Les cases se lisent, elles ne se cochent pas ici : c'est l'agent
+          // qui écrit le ticket, et c'est la phase de build qui les cochera.
+          input: ({ checked }) => (
+            <Checkbox
+              checked={checked === true}
+              disabled
+              className="mt-0.5 shrink-0 opacity-100 disabled:cursor-default"
+            />
+          ),
           code: ({ children }) => (
             <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{children}</code>
           ),

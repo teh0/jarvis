@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Project } from '../../shared/types'
-import { TEMPLATES, model, split, join, type TicketType } from '../../shared/templates'
+import { TEMPLATES, model, split, type TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
@@ -24,7 +24,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 /**
@@ -133,11 +132,6 @@ export default function TicketCapture({
 
   const { title, body } = split(file)
 
-  const edit = (text: string): void => {
-    ours.current = text
-    setFichier(text)
-    if (id) window.atelier.writeDraft(id, text)
-  }
 
   // Terminer, c'est arrêter la session : le ticket est prêt.
   const finish = (): void => {
@@ -154,6 +148,12 @@ export default function TicketCapture({
   }
 
   const m = model(type)
+
+  // Les sections que l'agent n'a pas encore écrites. Elles s'affichent en
+  // attente, et disparaissent une à une à mesure qu'il les pose.
+  const attendues = m.sections.filter(
+    (x) => !new RegExp(`^##\\s*${x.title}\\s*$`, 'im').test(body),
+  )
 
   return (
     <Dialog open onOpenChange={(o) => !o && leave()}>
@@ -193,15 +193,13 @@ export default function TicketCapture({
             <div className={`flex h-full min-h-0 flex-col ${writing ? 'volet-writing' : ''}`}>
               <ScrollArea className="min-h-0 flex-1">
                 <div className="px-7 py-6">
-                  {/* Le titre est la première ligne du fichier : l'agent l'écrit
-                      comme le reste, et on le corrige ici sans changer d'outil. */}
-                  <input
-                    value={title}
-                    onChange={(e) => edit(join(e.target.value, body))}
-                    placeholder={m.hint}
-                    aria-label="Titre du ticket"
-                    className="w-full border-0 bg-transparent p-0 text-[24px] font-semibold leading-snug outline-none placeholder:text-muted-foreground/60"
-                  />
+                  {/* L'agent écrit tout, titre compris. On le regarde faire et on
+                      le corrige en lui parlant, pas en tapant par-dessus. */}
+                  <h2 className="text-[24px] font-semibold leading-snug">
+                    {title.trim() || (
+                      <span className="text-muted-foreground/60">{m.hint}</span>
+                    )}
+                  </h2>
 
                   <dl className="mt-5 flex flex-col gap-1.5">
                     <Prop label="Type">
@@ -263,21 +261,23 @@ export default function TicketCapture({
                   <Separator className="my-6" />
 
                   {view === 'lu' ? (
-                    body.trim() === '' ? (
-                      <p className="text-sm text-muted-foreground">
-                        Le gabarit {m.name.toLowerCase()} s&apos;écrira ici.
-                      </p>
-                    ) : (
-                      <Issue text={body} edit={(t) => edit(join(title, t))} agentVersion={agentVersion} />
-                    )
+                    <>
+                      {body.trim() !== '' && <Issue text={body} agentVersion={agentVersion} />}
+                      {attendues.map((x) => (
+                        <section key={x.title} className="mt-8 first:mt-0">
+                          <h2 className="text-[16px] font-semibold leading-snug text-muted-foreground/50">
+                            {x.title}
+                          </h2>
+                          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground/40">
+                            {started ? 'en attente' : x.hint}
+                          </p>
+                        </section>
+                      ))}
+                    </>
                   ) : (
-                    <Textarea
-                      value={file}
-                      onChange={(e) => edit(e.target.value)}
-                      spellCheck={false}
-                      rows={28}
-                      className="resize-none font-mono text-[12px] leading-relaxed"
-                    />
+                    <pre className="whitespace-pre-wrap font-mono text-[12px] leading-relaxed">
+                      {file}
+                    </pre>
                   )}
                 </div>
               </ScrollArea>
