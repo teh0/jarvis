@@ -61,6 +61,8 @@ const atelier = {
   },
 
   putTicket: (t: TicketInput): Promise<void> => ipcRenderer.invoke('ticket:put', t),
+  touchTicket: (id: string, title: string, done: number, total: number): Promise<void> =>
+    ipcRenderer.invoke('ticket:touch', id, title, done, total),
   localTickets: (): Promise<TicketRow[]> => ipcRenderer.invoke('ticket:list'),
   deleteTicket: (id: string): Promise<void> => ipcRenderer.invoke('ticket:delete', id),
 

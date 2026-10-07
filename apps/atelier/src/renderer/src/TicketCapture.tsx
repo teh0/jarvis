@@ -161,15 +161,23 @@ export default function TicketCapture({
   const complete = readyToPlan(file, type)
   const ready = declared === 'pret' && complete
 
-  // La phase suit le fichier. L'agent peut annoncer qu'il a fini ; le ticket ne
-  // l'est que si ses sections y sont. On range donc ce qu'on constate, pas ce
-  // qu'on nous dit — et le ticket passe « prêt pour le plan » tout seul.
+  // Le brouillon change : on range ce qui s'y lit — titre et critères — SANS
+  // toucher à la phase. Une écriture de l'agent ne doit jamais faire reculer un
+  // ticket déjà promu : c'est ce qui écrasait « plan » par « capture » une
+  // fraction de seconde après le clic.
   const counted = criteria(file)
   useEffect(() => {
-    if (!id || !project) return
-    void persist(ready ? 'plan' : 'capture')
+    if (!id) return
+    void window.atelier.touchTicket(id, title, counted.done, counted.total)
+  }, [id, title, counted.done, counted.total])
+
+  // La promotion, elle, est à sens unique : quand l'agent déclare avoir fini et
+  // que ses sections y sont, le ticket passe « prêt pour le plan » tout seul.
+  useEffect(() => {
+    if (!id || !project || !ready) return
+    void persist('plan')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, id, title, counted.done, counted.total])
+  }, [ready, id])
 
 
   // Terminer, c'est arrêter la session et dire que le ticket est prêt. Le
@@ -183,9 +191,10 @@ export default function TicketCapture({
     })
   }
 
-  // Quitter n'arrête rien. La session continue, le ticket reste en rédaction.
+  // Quitter n'arrête rien : la session continue, et la phase ne bouge pas.
   const leave = (): void => {
-    void persist(started ? 'capture' : 'capture').then(onClose)
+    if (id) void window.atelier.touchTicket(id, title, counted.done, counted.total)
+    onClose()
   }
 
 

@@ -294,6 +294,24 @@ export function putTicket(t: TicketInput): void {
     )
 }
 
+/**
+ * Met à jour ce qui se lit dans le brouillon — titre et critères — SANS toucher
+ * à la phase. Une écriture de l'agent ne doit jamais faire reculer un ticket
+ * qu'on a déjà promu.
+ */
+export function touchTicket(
+  id: string,
+  title: string,
+  done: number,
+  total: number,
+): void {
+  open(dbPath())
+    .prepare(
+      'update ticket set title = ?, criteria_done = ?, criteria_total = ?, updated_at = ? where id = ?',
+    )
+    .run(title, done, total, new Date().toISOString(), id)
+}
+
 /** La session rattachée à un ticket. Posée au lancement, gardée après coup. */
 export function setTicketSession(id: string, session: string): void {
   open(dbPath())

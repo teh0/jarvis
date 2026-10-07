@@ -4,7 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey } from './inventory.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
-  putTicket, localTickets, deleteTicket, setTicketSession,
+  putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
 } from './db.js'
 import type { TicketInput } from '../shared/entities.js'
 import { randomUUID } from 'node:crypto'
@@ -167,6 +167,11 @@ app.whenReady().then(() => {
   ipcMain.handle('session:canResume', (_e, s: string) => agent.transcriptExists(s))
   ipcMain.handle('draft:newId', () => draft.newId())
   ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
+  ipcMain.handle(
+    'ticket:touch',
+    (_e, id: string, title: string, done: number, total: number) =>
+      touchTicket(id, title, done, total),
+  )
   ipcMain.handle('ticket:list', () => localTickets())
   ipcMain.handle('ticket:delete', (_e, id: string) => {
     // Le dossier du brouillon part avec : sans ça, treize dossiers orphelins
