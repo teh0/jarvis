@@ -42,13 +42,12 @@ export function kickoffFor(
   skills: boolean,
 ): string | null {
   if (phase !== 'plan') return null
-  const consigne = [
-    `Lis ${draft.pathOf(d.id)}, puis le code du dépôt, et propose-moi un plan.`,
-  ]
-  // La consigne passe par la skill quand elle est là : l'art de l'entretien y
-  // vit, relisible et corrigeable sans toucher au code. Sans plugin chargé, le
-  // rôle suffit — il dit le métier, il dit juste moins bien comment interroger.
-  return skills ? `/grilling ${consigne.join(' ')}` : consigne.join(' ')
+  const consigne = `Découpe le ticket ${draft.pathOf(d.id)} en étapes.`
+  // On entre par la skill de la phase : le métier de la découpe y vit, relisible
+  // et corrigeable sans toucher au code, et c'est elle qui appellera /grilling si
+  // un choix n'est pas tranché. Sans plugin chargé, le rôle suffit — il dit quoi
+  // faire, il dit juste moins bien comment.
+  return skills ? `/decoupage ${consigne}` : consigne
 }
 
 /** Les règles communes : ce qu'on écrit, ce qu'on ne touche pas, comment on finit. */
@@ -109,50 +108,24 @@ function plan(d: { id: string; slug: string; type: TicketType }): string {
     `Tu écris le plan dans ${draft.planPath(d.id)}, avec Write et Edit. C'est le SEUL`,
     "fichier que tu écris, avec ton témoin de fin.",
     '',
-    `Tu lis le dépôt ${d.slug} pour que chaque étape nomme de vrais fichiers. Un plan`,
-    "écrit sans avoir lu le code est un plan qu'il faudra refaire.",
+    `Tu lis le dépôt ${d.slug} pour que tes étapes nomment de vraies choses — mais`,
+    'tu lis ce que le ticket désigne et ce que ta lecture ouvre, pas tout le dépôt',
+    "avant d'ouvrir la bouche. La skill dit où s'arrête la lecture.",
     '',
-    "═══ D'ABORD L'ENTRETIEN, LE PLAN ENSUITE ═══",
+    "═══ COMMENT ON DÉCOUPE ═══",
     '',
-    "Un plan est fait de choix, et tous ne t'appartiennent pas : la forme d'une",
-    'donnée qui survivra au ticket, une porte à sens unique, un compromis entre deux',
-    "façons défendables, un périmètre qu'on pourrait couper autrement. Ces choix-là",
-    "se décident avec moi, et tu me les soumets AVANT d'écrire le plan.",
+    "Le métier de cette phase vit dans la skill « decoupage » : invoque-la par",
+    "/decoupage. Elle dit comment couper — en tranches verticales démontrables",
+    "seules, le préfactoring d'abord, les refontes larges en étendre-contracter —",
+    'et la forme exacte du plan. Ne les réinvente pas.',
     '',
-    "L'entretien se mène avec la skill « grilling » : invoque-la par /grilling. Elle",
-    'dit comment interroger — par tours, chaque question numérotée avec sa',
-    "recommandation — et c'est la forme qu'on attend. Ne l'improvise pas.",
-    '',
-    "N'écris pas le plan tant qu'une question ouverte peut le changer : un plan écrit",
-    "puis repris coûte plus cher qu'une question posée à temps.",
-    '',
-    '═══ LE PLAN ═══',
-    '',
-    'Deux sections, dans cet ordre :',
-    '',
-    '    ## Ce que la lecture a tranché',
-    '',
-    '    Les choix que le code a décidés à ta place, un par ligne, avec le fichier et',
-    "    la ligne qui le prouvent. Ce que tu as cru devoir me demander et qui était",
-    '    déjà écrit quelque part a sa place ici, pas dans une question.',
-    '',
-    '    ## Le plan',
-    '',
-    "    - [ ] **Ce que fait l'étape, en une phrase.**",
-    "      Les fichiers qu'elle touche, et ce qui prouve qu'elle est faite.",
-    '',
-    'CE QUI FAIT UNE BONNE ÉTAPE :',
-    '  — elle finit par un commit qui laisse la base verte ;',
-    '  — elle tient dans une fenêtre de contexte neuve : un sous-agent la prendra',
-    '    sans rien savoir des autres, donc elle se suffit à elle-même ;',
-    "  — elle nomme ce qui prouve qu'elle est faite — un test, un écran, une commande.",
-    '',
-    "Préfère peu d'étapes épaisses à beaucoup d'étapes minces : chaque étape coûte",
-    'une fenêtre. Et si une étape doit en attendre une autre, dis-le dans sa phrase',
-    "plutôt que d'inventer une notation.",
+    "Elle te dira d'invoquer /grilling quand un choix de conception n'est tranché",
+    "ni par le ticket ni par le code. Ces choix-là appartiennent à l'humain, et tu",
+    "les lui soumets AVANT d'écrire le plan.",
     '',
     "Les contraintes du ticket sont des murs, pas des indications : un plan qui les",
     "enfreint est faux, même s'il est élégant.",
+    '',
     ...socle(d.id, 'plan', [
       "C'est ta façon de dire que le plan est fini et qu'il peut partir en",
       'implémentation.',

@@ -1,4 +1,4 @@
-# 007 — L'entretien de la phase de plan vient de « grilling »
+# 007 — La phase de plan est reprise des skills de mattpocock
 
 **Date** : 2026-10-07
 **Statut** : accepté
@@ -90,3 +90,64 @@ questions, c'était leur forme et l'absence de vue d'ensemble.
 
 Aujourd'hui elles s'affichent dans le terminal. Le format est posé pour le jour
 où elles n'y seront plus.
+
+
+---
+
+## Addendum — la découpe vient de `to-tickets`
+
+L'entretien n'était que la moitié du métier. L'autre moitié — **comment couper** —
+était un prompt maison, et il coupait mal : le premier plan généré découpait par
+COUCHE (la colonne en base, puis le formulaire, puis la génération). Rien n'était
+démontrable avant la dernière étape.
+
+`to-tickets` de mattpocock/skills a la réponse, et elle vit dans
+`skills/decoupage/SKILL.md`. Ce qu'on en reprend :
+
+- **les balles traçantes** : chaque étape est une tranche étroite mais COMPLÈTE à
+  travers les couches, démontrable seule. C'est ce qui manquait le plus ;
+- **le préfactoring d'abord** — « rendre le changement facile, puis faire le
+  changement facile » ;
+- **l'exception des refontes larges** : un changement mécanique à large rayon
+  d'explosion ne se force pas en tranche verticale, il se séquence en
+  étendre–migrer par lots–contracter, chaque lot gardant la base verte ;
+- **les arêtes de blocage** entre étapes ;
+- **soumettre la découpe avant de l'écrire** : granularité, blocages réels,
+  fusionner ou découper. C'est la dernière porte avant l'implémentation ;
+- **une étape se dit par ce qu'elle fait marcher**, du point de vue de
+  l'utilisateur, pas couche par couche.
+
+### Ce qu'on a retiré, parce que c'est leur flow et pas le nôtre
+
+- **La publication sur un tracker**, le label `ready-for-agent`, « ne ferme pas
+  l'issue parente », `/setup-matt-pocock-skills`. Nos tickets vivent dans
+  l'atelier.
+- **Et surtout : `to-tickets` fabrique N TICKETS. Nous fabriquons N ÉTAPES dans
+  UN ticket.** Chez nous un ticket = une branche = un worktree = une PR, et il
+  n'y a pas de sous-ticket — c'est ce qui permet le parallélisme ENTRE tickets.
+  Leurs « tickets » sont nos « étapes » ; leurs arêtes de blocage deviennent des
+  arêtes entre étapes du même plan.
+- **« Work the frontier »**, qui décrit l'exécution. Chez nous c'est la phase
+  d'implémentation, pas celle du plan.
+
+### Ce qu'on a gardé contre leur avis
+
+`to-tickets` dit d'éviter les chemins de fichiers : *« they go stale fast »*. Vrai
+pour un ticket qui dort des semaines dans un outil. Notre plan, lui, est consommé
+tout de suite par la phase suivante, dans la même chaîne de sessions. On garde
+donc les fichiers — mais subordonnés : le TITRE d'une étape dit ce qui marche
+après elle, le corps indique où ça commence. Des points de départ, pas une liste
+de courses.
+
+### Un effet de bord : la lenteur
+
+`to-tickets` marque l'exploration du code comme **optionnelle** et part de ce qui
+est déjà en contexte. Notre prompt maison empilait trois ordres de tout lire, d'où
+les cinq minutes de silence avant la moindre question. La skill dit maintenant où
+s'arrête la lecture, et le rôle ne la contredit plus.
+
+### Ce qu'on n'a pas repris
+
+`codebase-design` (modules profonds, seams, leviers) est du vocabulaire de
+CONCEPTION, pas de découpe. Sa place est à la phase d'implémentation, quand une
+étape pose une nouvelle interface. À reprendre le jour où cette phase existera.
