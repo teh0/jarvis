@@ -5,7 +5,7 @@ import type {
 import type { TicketType } from '../shared/templates.js'
 import type { Block, Event } from '../shared/session.js'
 
-import type { TicketRow, TicketInput } from '../shared/entities.js'
+import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
@@ -73,6 +73,7 @@ const atelier = {
       cwd: string
       slug: string
       type: TicketType
+      phase?: TicketPhase
       cols: number
       rows: number
       session?: string
@@ -88,6 +89,10 @@ const atelier = {
     ipcRenderer.invoke('term:attach', id),
   detachTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:detach', id),
   liveTerminals: (): Promise<string[]> => ipcRenderer.invoke('term:alive'),
+  ticketSessions: (
+    ticket: string,
+  ): Promise<{ id: string; phase: string; started_at: string; ended_at: string | null }[]> =>
+    ipcRenderer.invoke('ticket:sessions', ticket),
   onTerminal: (
     f: (id: string, text: string) => void,
     onExit: (id: string, code: number) => void,

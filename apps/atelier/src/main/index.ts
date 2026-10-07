@@ -5,8 +5,9 @@ import { survey } from './inventory.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
+  openSession, closeSession, sessionsOf, sessionFor,
 } from './db.js'
-import type { TicketInput } from '../shared/entities.js'
+import type { TicketInput, TicketPhase } from '../shared/entities.js'
 import { randomUUID } from 'node:crypto'
 import { read, candidates, DEFAULT_ROOT } from './projects.js'
 import { installedSkills } from './skills.js'
@@ -198,6 +199,7 @@ app.whenReady().then(() => {
         cwd: string
         slug: string
         type: TicketType
+        phase?: TicketPhase
         cols: number
         rows: number
         session?: string
@@ -244,9 +246,13 @@ app.whenReady().then(() => {
         "plutôt que d'inventer pour can finir.",
       ].join('\n')
 
-      const known = d.session && d.session.length === 36 ? d.session : null
+      // La session de CETTE phase, pas celle d'une autre : un rôle enregistré
+      // ne change plus (`systemPrompt.snapshot`), donc chaque phase a la sienne.
+      const own = sessionFor(id, d.phase ?? 'normalize')
+      const known = own?.id ?? (d.session && d.session.length === 36 ? d.session : null)
       const session = known ?? randomUUID()
       setTicketSession(id, session)
+      openSession(session, id, d.phase ?? 'normalize')
 
       // Electron redémarre, le pseudo-terminal meurt avec lui — mais la session
       // de Claude, elle, est sur le disque. Si sa transcription existe, on la
@@ -305,7 +311,12 @@ app.whenReady().then(() => {
   ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
     terminal.resize(id, c, l),
   )
-  ipcMain.handle('term:close', (_e, id: string) => terminal.close(id))
+  ipcMain.handle('term:close', (_e, id: string) => {
+    const s = sessionsOf(id).at(-1)
+    if (s) closeSession(s.id)
+    terminal.close(id)
+  })
+  ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
   ipcMain.handle('tickets:list', () =>
     tickets(declaredProjects().map((p) => ({ slug: p.slug, name: p.name }))),
   )

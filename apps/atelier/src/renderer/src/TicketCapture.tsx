@@ -49,7 +49,13 @@ export default function TicketCapture({
 }: {
   projects: Project[]
   /** un ticket déjà commencé, dont la session tourne peut-être encore */
-  onResume?: { id: string; type: TicketType; project: string; session?: string } | null
+  onResume?: {
+    id: string
+    type: TicketType
+    project: string
+    session?: string
+    phase?: TicketPhase
+  } | null
   onClose: () => void
   create: (id: string) => void
 }): React.JSX.Element {
@@ -70,6 +76,10 @@ export default function TicketCapture({
   const [writing, setEcrit] = useState(false)
   const [session, setSession] = useState(onResume?.session ?? '')
   const [started, setDemarree] = useState(false)
+  // La normalisation est finie : cet écran ne sert plus qu'à relire. Reprendre
+  // sa session y écrirait encore le ticket, et son rôle est enregistré — une
+  // session reprise ne change pas de métier.
+  const done = (onResume?.phase ?? 'normalize') !== 'normalize'
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
   const ours = useRef('')
 
@@ -87,8 +97,9 @@ export default function TicketCapture({
       const running = await window.atelier.liveTerminals()
       if (vivant && running.includes(quel)) setDemarree(true)
       // Une conversation sur le disque reprend d'elle-même : rouvrir un ticket,
-      // c'est vouloir continuer, pas regarder un bouton.
-      const s = onResume?.session
+      // c'est vouloir continuer, pas regarder un bouton. Sauf si la phase est
+      // passée : on relit, on ne réécrit pas.
+      const s = done ? null : onResume?.session
       if (s && vivant && !running.includes(quel))
         void window.atelier.canResumeSession(s).then((ok) => {
           if (vivant && ok) setDemarree(true)
@@ -107,7 +118,7 @@ export default function TicketCapture({
             slug: project.slug,
             type,
             title: '',
-            phase: 'capture',
+            phase: 'normalize',
           })
       })
     return () => {
@@ -134,7 +145,7 @@ export default function TicketCapture({
     if (!id || !project) return
     setPanne(null)
     setDemarree(true)
-    void persist('capture')
+    void persist('normalize')
   }
 
   const persist = (phase: TicketPhase): Promise<void> => {
@@ -175,7 +186,7 @@ export default function TicketCapture({
   // que ses sections y sont, le ticket passe « prêt pour le plan » tout seul.
   useEffect(() => {
     if (!id || !project || !ready) return
-    void persist('plan')
+    void persist('plan').then(() => window.atelier.closeTerminal(id))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, id])
 
@@ -217,9 +228,11 @@ export default function TicketCapture({
               <Button variant="ghost" onClick={leave}>
                 {started ? 'Laisser tourner' : 'Fermer'}
               </Button>
-              <Button onClick={finish} disabled={!id || !project || title.trim().length === 0}>
-                Le ticket est prêt
-              </Button>
+              {!done && (
+                <Button onClick={finish} disabled={!id || !project || title.trim().length === 0}>
+                  Le ticket est prêt
+                </Button>
+              )}
             </div>
           </div>
 
@@ -356,12 +369,15 @@ export default function TicketCapture({
             {id && !started && (
               <div className="flex h-full flex-col items-center justify-center gap-4 bg-card p-6 text-center">
                 <p className="max-w-[42ch] text-sm text-muted-foreground">
-                  Choisis un dépôt, puis démarre la session : c&apos;est le dossier qui lui donne
-                  son contexte.
+                  {done
+                    ? "Ce ticket est écrit. La phase suivante — le plan — n'existe pas encore : elle ouvrira sa propre session, avec son propre rôle."
+                    : "Choisis un dépôt, puis démarre la session : c'est le dossier qui lui donne son contexte."}
                 </p>
-                <Button onClick={launch} disabled={!project}>
-                  Démarrer la session
-                </Button>
+                {!done && (
+                  <Button onClick={launch} disabled={!project}>
+                    Démarrer la session
+                  </Button>
+                )}
               </div>
             )}
             {id && started && (
@@ -370,6 +386,7 @@ export default function TicketCapture({
                 cwd={project?.path ?? ''}
                 slug={project?.slug ?? ''}
                 type={type}
+                phase={onResume?.phase ?? 'normalize'}
                 active={started && !!project}
                 session={session || undefined}
                 onSession={setSession}

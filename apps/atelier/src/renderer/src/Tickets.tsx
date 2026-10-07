@@ -15,6 +15,7 @@ import {
   PHASES,
   boardColumn,
   type TicketRow,
+  type TicketPhase,
 } from '../../shared/entities'
 import {
   AlertDialog,
@@ -52,7 +53,13 @@ export default function Tickets({
 }: {
   projects: Project[]
   onCapture: () => void
-  onResume: (t: { id: string; type: TicketType; project: string; session?: string }) => void
+  onResume: (t: {
+    id: string
+    type: TicketType
+    project: string
+    session?: string
+    phase?: TicketPhase
+  }) => void
   onSettings: () => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[] | null>(null)
@@ -101,7 +108,7 @@ export default function Tickets({
   if (!tickets) return <p className="m-8 text-sm text-muted-foreground">Lecture…</p>
 
   const doing = visible.filter((t) => boardColumn(t, running.includes(t.id)) === 'doing').length
-  const writing = visible.filter((t) => t.phase === 'capture' && running.includes(t.id)).length
+  const writing = visible.filter((t) => t.phase === 'normalize' && running.includes(t.id)).length
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -175,6 +182,7 @@ export default function Tickets({
                           type: t.type,
                           project: t.project,
                           session: t.session || undefined,
+                          phase: t.phase,
                         })
                       }
                       remove={() => setDoomed(t)}

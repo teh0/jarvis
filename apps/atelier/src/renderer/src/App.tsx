@@ -14,6 +14,7 @@ import Settings from './Settings'
 import Tickets from './Tickets'
 import TicketCapture from './TicketCapture'
 import type { TicketType } from '../../shared/templates'
+import type { TicketPhase } from '../../shared/entities'
 
 export default function App(): React.JSX.Element {
   const [page, setPage] = useState<Page>('tickets')
@@ -25,7 +26,9 @@ export default function App(): React.JSX.Element {
   const [settingsFile, setReglages] = useState(false)
   // null = fermé ; objet Empty = capture ; objet rempli = reprise d'un ticket.
   const [capture, setCapture] = useState<
-    null | { id: string; type: TicketType; project: string; session?: string } | Record<string, never>
+    | null
+    | { id: string; type: TicketType; project: string; session?: string; phase?: TicketPhase }
+    | Record<string, never>
   >(null)
   const [gh, setGh] = useState<GhState | null>(null)
   const [repoLinks, setLiens] = useState<Map<string, RepoLink>>(new Map())
@@ -165,7 +168,13 @@ export default function App(): React.JSX.Element {
           projects={projects ?? []}
           onResume={
             'id' in capture
-              ? (capture as { id: string; type: TicketType; project: string; session?: string })
+              ? (capture as {
+                  id: string
+                  type: TicketType
+                  project: string
+                  session?: string
+                  phase?: TicketPhase
+                })
               : null
           }
           onClose={() => setCapture(null)}

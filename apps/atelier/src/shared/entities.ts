@@ -60,7 +60,11 @@ export type TicketRow = {
   updated_at: string
 }
 
-export type TicketPhase = 'capture' | 'plan' | 'build' | 'review' | 'done'
+/**
+ * Les phases de la vie d'un ticket. Chacune a sa session, parce qu'on ne
+ * réinstruit pas une session reprise : son rôle est enregistré au lancement.
+ */
+export type TicketPhase = 'normalize' | 'plan' | 'implement' | 'review' | 'done'
 
 /**
  * Les quatre états de gestion de projet — ceux du tableau. Ils ne sont jamais
@@ -78,12 +82,15 @@ export const BOARD: { id: BoardColumn; title: string; tint: string }[] = [
 
 /** Ce que la phase technique dit, en clair. */
 export const PHASES: Record<TicketPhase, string> = {
-  capture: 'en cours de rédaction',
+  normalize: 'en cours de rédaction',
   plan: 'prêt pour le plan',
-  build: 'construction',
-  review: 'relecture',
+  implement: 'en implémentation',
+  review: 'en relecture',
   done: 'fini',
 }
+
+/** Ce que chaque phase produit, pour l'écran d'un ticket. */
+export const PHASE_ORDER: TicketPhase[] = ['normalize', 'plan', 'implement', 'review', 'done']
 
 /**
  * La colonne d'un ticket, déduite de trois faits : une session tourne-t-elle,
@@ -96,7 +103,7 @@ export function boardColumn(t: TicketRow, running: boolean): BoardColumn {
   // encore prêt à partir. « En cours » commence au plan, quand le travail
   // démarre vraiment. La session de rédaction se signale par un rouet sur la
   // carte, sans la déplacer.
-  if (t.phase === 'capture') return 'todo'
+  if (t.phase === 'normalize') return 'todo'
   if (running) return 'doing'
   return 'todo'
 }

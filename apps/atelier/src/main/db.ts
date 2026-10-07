@@ -149,6 +149,41 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'ticket', 'criteria_total', 'integer not null default 0')
     },
   },
+  {
+    // Une session par phase, parce qu'on ne réinstruit pas une session reprise :
+    // `systemPrompt.snapshot` lui rejoue son rôle d'origine. Les garder toutes
+    // permet de rouvrir n'importe quelle phase, de relire ce qui a été dit, et
+    // plus tard de montrer ce que chacune a coûté.
+    name: 'une session par phase, gardées toutes',
+    run: (d) => {
+      d.exec(`
+        create table if not exists session (
+          id         text primary key,
+          ticket     text not null references ticket(id) on delete cascade,
+          phase      text not null,
+          started_at text not null,
+          ended_at   text
+        );
+        create index if not exists idx_session_ticket on session(ticket, started_at);
+      `)
+      // La session déjà rattachée au ticket était celle de la normalisation.
+      d.exec(`
+        insert or ignore into session (id, ticket, phase, started_at)
+        select session, id, 'capture', created_at from ticket where session <> ''
+      `)
+    },
+  },
+  {
+    // Le vocabulaire des phases prend les mots de Theo : normalisation, plan,
+    // implémentation, relecture.
+    name: 'les phases prennent leurs noms',
+    run: (d) => {
+      d.exec("update ticket set phase = 'normalize' where phase = 'capture'")
+      d.exec("update ticket set phase = 'implement' where phase = 'build'")
+      d.exec("update session set phase = 'normalize' where phase = 'capture'")
+      d.exec("update session set phase = 'implement' where phase = 'build'")
+    },
+  },
 ]
 
 const tableNames = (d: DatabaseSync): string[] =>
@@ -310,6 +345,44 @@ export function touchTicket(
       'update ticket set title = ?, criteria_done = ?, criteria_total = ?, updated_at = ? where id = ?',
     )
     .run(title, done, total, new Date().toISOString(), id)
+}
+
+export type SessionRow = {
+  id: string
+  ticket: string
+  phase: string
+  started_at: string
+  ended_at: string | null
+}
+
+/** Enregistre une session au moment où elle démarre, sous sa phase. */
+export function openSession(id: string, ticket: string, phase: string): void {
+  open(dbPath())
+    .prepare(
+      `insert into session (id, ticket, phase, started_at) values (?, ?, ?, ?)
+       on conflict(id) do update set phase = excluded.phase`,
+    )
+    .run(id, ticket, phase, new Date().toISOString())
+}
+
+export function closeSession(id: string): void {
+  open(dbPath())
+    .prepare('update session set ended_at = ? where id = ? and ended_at is null')
+    .run(new Date().toISOString(), id)
+}
+
+/** Les sessions d'un ticket, de la plus ancienne à la plus récente. */
+export function sessionsOf(ticket: string): SessionRow[] {
+  return open(dbPath())
+    .prepare('select * from session where ticket = ? order by started_at')
+    .all(ticket) as SessionRow[]
+}
+
+/** La dernière session d'une phase donnée, s'il y en a une. */
+export function sessionFor(ticket: string, phase: string): SessionRow | null {
+  return (open(dbPath())
+    .prepare('select * from session where ticket = ? and phase = ? order by started_at desc limit 1')
+    .get(ticket, phase) ?? null) as SessionRow | null
 }
 
 /** La session rattachée à un ticket. Posée au lancement, gardée après coup. */
