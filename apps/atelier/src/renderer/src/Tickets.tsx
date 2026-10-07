@@ -67,9 +67,15 @@ export default function Tickets({
 
   useEffect(load, [])
 
-  // Une session qui démarre ou s'arrête change la colonne d'un ticket.
+  // Le tableau se relit tout seul : une session qui démarre ou s'arrête change
+  // la colonne d'un ticket, et un agent qui finit sa rédaction change sa phase
+  // — sans que personne touche à cet écran. Deux lectures locales, pas de
+  // réseau : c'est une base SQLite et une liste en mémoire.
   useEffect(() => {
-    const t = setInterval(() => void window.atelier.liveTerminals().then(setRunning), 2000)
+    const t = setInterval(() => {
+      void window.atelier.liveTerminals().then(setRunning)
+      void window.atelier.localTickets().then(setTickets)
+    }, 1500)
     return () => clearInterval(t)
   }, [])
 

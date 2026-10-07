@@ -172,10 +172,12 @@ export default function TicketCapture({
   }, [ready, id, title, counted.done, counted.total])
 
 
-  // Terminer, c'est arrêter la session. La phase, elle, a déjà suivi le fichier.
+  // Terminer, c'est arrêter la session et dire que le ticket est prêt. Le
+  // jugement est à l'humain : on ne lui refuse pas de promouvoir un ticket
+  // parce que ses sections ne collent plus au gabarit du jour.
   const finish = (): void => {
     if (!id) return
-    void persist(complete ? 'plan' : 'capture').then(() => {
+    void persist('plan').then(() => {
       window.atelier.closeTerminal(id)
       create(id)
     })
@@ -207,7 +209,7 @@ export default function TicketCapture({
                 {started ? 'Laisser tourner' : 'Fermer'}
               </Button>
               <Button onClick={finish} disabled={!id || !project || title.trim().length === 0}>
-                {complete ? 'Le ticket est prêt' : 'Arrêter là'}
+                Le ticket est prêt
               </Button>
             </div>
           </div>

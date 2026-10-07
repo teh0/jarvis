@@ -72,14 +72,15 @@ export default function App(): React.JSX.Element {
 
   return (
     <div className="flex h-full flex-col">
-      {/* La bande de glissement est gérée par le système : tout ce qui la
-          recouvre perd ses clics. On la garde donc, mais les surfaces en
-          portail la neutralisent (voir index.css). */}
-      <header
-        className="flex shrink-0 items-center justify-between gap-4 border-b bg-card px-5 pb-3 pt-10"
-        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-      >
-        <div className="flex items-center gap-2.5 pl-16">
+      {/* La bande de glissement est gérée par le système, pas par le DOM : tout
+          ce qui la recouvre perd ses clics, même peint par-dessus. Elle ne
+          couvre donc que le bloc du titre — une boîte de dialogue centrée ne
+          peut plus se retrouver dessus et y perdre la moitié d'un bouton. */}
+      <header className="flex shrink-0 items-center justify-between gap-4 border-b bg-card px-5 pb-3 pt-10">
+        <div
+          className="flex items-center gap-2.5 pl-16"
+          style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+        >
           <span className="flex size-6 items-center justify-center rounded-lg bg-primary">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
               <path d="M4 7h16M4 12h10M4 17h6" />
@@ -87,10 +88,7 @@ export default function App(): React.JSX.Element {
           </span>
           <span className="text-[15px] font-semibold">L'atelier</span>
         </div>
-        <div
-          className="flex items-center gap-1.5"
-          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-        >
+        <div className="flex items-center gap-1.5">
           <Button variant="outline" size="sm" onClick={reload} disabled={busy}>
             <RefreshCw className={busy ? 'animate-spin' : undefined} />
             {busy ? 'Lecture…' : 'Relire le disque'}
