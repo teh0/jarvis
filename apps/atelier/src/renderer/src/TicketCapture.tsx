@@ -60,11 +60,6 @@ export default function TicketCapture({
   const [agentVersion, setVersionAgent] = useState(0)
   const [writing, setEcrit] = useState(false)
   const [session, setSession] = useState(onResume?.session ?? '')
-  // Une conversation existe-t-elle sur le disque ? Si oui, on la reprend au lieu
-  // d'en ouvrir une neuve à côté — mais on ne la reprend pas tout seul : une
-  // reprise recharge toute la fenêtre, et ça ne doit pas arriver parce qu'on a
-  // simplement ouvert un ticket pour le relire.
-  const [resumable, setResumable] = useState(false)
   const [started, setDemarree] = useState(false)
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
   const ours = useRef('')
@@ -81,9 +76,13 @@ export default function TicketCapture({
       setId(quel)
       const running = await window.atelier.liveTerminals()
       if (vivant && running.includes(quel)) setDemarree(true)
+      // Une conversation sur le disque reprend d'elle-même : rouvrir un ticket,
+      // c'est vouloir continuer, pas regarder un bouton.
       const s = onResume?.session
       if (s && vivant && !running.includes(quel))
-        void window.atelier.canResumeSession(s).then((ok) => vivant && setResumable(ok))
+        void window.atelier.canResumeSession(s).then((ok) => {
+          if (vivant && ok) setDemarree(true)
+        })
     }
     if (onResume) void openPanel(onResume.id)
     else
@@ -315,12 +314,11 @@ export default function TicketCapture({
             {id && !started && (
               <div className="flex h-full flex-col items-center justify-center gap-4 bg-card p-6 text-center">
                 <p className="max-w-[42ch] text-sm text-muted-foreground">
-                  {resumable
-                    ? 'La conversation est sur le disque. La reprendre recharge tout ce qui a déjà été dit — elle ne redémarre pas toute seule.'
-                    : "Choisis un dépôt, puis démarre la session : c'est le dossier qui lui donne son contexte."}
+                  Choisis un dépôt, puis démarre la session : c&apos;est le dossier qui lui donne
+                  son contexte.
                 </p>
                 <Button onClick={launch} disabled={!project}>
-                  {resumable ? 'Reprendre la session' : 'Démarrer la session'}
+                  Démarrer la session
                 </Button>
               </div>
             )}
