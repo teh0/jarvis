@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, CircleAlert } from 'lucide-react'
-import type { GhState, Editor } from '../../shared/types'
+import type { GhState, Editor, Project, RepoLink } from '../../shared/types'
 import { STACKS } from '../../shared/stacks'
 import GitHubAccount from './GitHubAccount'
+import Projects from './Projects'
 import StackLogo from './StackLogo'
 import PathChip from './PathChip'
 import { useTheme, type Theme as TypeTheme } from '@/components/theme'
@@ -27,11 +28,12 @@ import {
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
-type SectionId = 'apparence' | 'github' | 'skills' | 'dossiers' | 'editors'
+type SectionId = 'projets' | 'apparence' | 'github' | 'skills' | 'dossiers' | 'editors'
 
 const SECTIONS: { id: SectionId; title: string; groupe: string }[] = [
-  { id: 'apparence', title: 'AppearanceSection', groupe: "L'atelier" },
-  { id: 'github', title: 'Compte GitHub', groupe: 'Connections' },
+  { id: 'projets', title: 'Les projets', groupe: "L'atelier" },
+  { id: 'apparence', title: 'Apparence', groupe: "L'atelier" },
+  { id: 'github', title: 'Compte GitHub', groupe: 'Connexions' },
   { id: 'skills', title: 'Les skills', groupe: 'Les agents' },
   { id: 'dossiers', title: 'Où chercher les dépôts', groupe: 'La machine' },
   { id: 'editors', title: 'Les éditeurs', groupe: 'La machine' },
@@ -42,13 +44,21 @@ export default function Settings({
   gh,
   rechargerGh,
   rechargerProjets,
+  projects,
+  repoLinks,
+  openAdd,
+  removeProject,
 }: {
   onClose: () => void
   gh: GhState | null
   rechargerGh: () => void
   rechargerProjets: () => void
+  projects: Project[]
+  repoLinks: Map<string, RepoLink>
+  openAdd: () => void
+  removeProject: (path: string) => void
 }): React.JSX.Element {
-  const [section, setSection] = useState<SectionId>('apparence')
+  const [section, setSection] = useState<SectionId>('projets')
   const groups = [...new Set(SECTIONS.map((s) => s.groupe))]
 
   return (
@@ -82,6 +92,15 @@ export default function Settings({
 
       <SidebarInset className="min-h-0 overflow-y-auto">
         <div className="mx-auto w-full max-w-3xl px-8 py-7">
+          {section === 'projets' && (
+            <Projects
+              projects={projects}
+              ouvrirAjout={openAdd}
+              repoLinks={repoLinks}
+              gh={gh}
+              remove={removeProject}
+            />
+          )}
           {section === 'apparence' && <AppearanceSection />}
           {section === 'github' && (
             <Block

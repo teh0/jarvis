@@ -39,10 +39,12 @@ export default function Tickets({
   projects,
   onCapture,
   onResume,
+  onSettings,
 }: {
   projects: Project[]
   onCapture: () => void
   onResume: (t: { id: string; type: TicketType; project: string; session?: string }) => void
+  onSettings: () => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[] | null>(null)
   const [running, setRunning] = useState<string[]>([])
@@ -69,10 +71,16 @@ export default function Tickets({
 
   if (projects.length === 0)
     return (
-      <Empty
-        title="Les tickets"
-        text="Ajoute d'abord un projet : un ticket appartient à un dépôt."
-      />
+      <div className="mx-auto flex h-full max-w-[560px] flex-col justify-center px-8">
+        <h1 className="text-[30px] font-medium leading-tight">Aucun projet déclaré</h1>
+        <p className="mt-3.5 max-w-[54ch] text-[15px] leading-relaxed text-muted-foreground">
+          Un ticket appartient à un dépôt : c&apos;est lui qui donne à la session son contexte et
+          ses connexions. Déclare-en un dans les réglages.
+        </p>
+        <Button size="lg" onClick={onSettings} className="mt-7 w-fit">
+          Ouvrir les réglages
+        </Button>
+      </div>
     )
 
   if (!tickets) return <p className="m-8 text-sm text-muted-foreground">Lecture…</p>
@@ -260,11 +268,3 @@ function TicketCard({
   )
 }
 
-function Empty({ title, text }: { title: string; text: string }): React.JSX.Element {
-  return (
-    <div className="mx-auto max-w-5xl px-8 py-7">
-      <h1 className="text-[32px] font-medium leading-tight">{title}</h1>
-      <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-muted-foreground">{text}</p>
-    </div>
-  )
-}

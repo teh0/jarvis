@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
-import Projects from './Projects'
 import Connections from './Connections'
 import AddProject from './AddProject'
 import Settings from './Settings'
@@ -17,7 +16,7 @@ import TicketCapture from './TicketCapture'
 import type { TicketType } from '../../shared/templates'
 
 export default function App(): React.JSX.Element {
-  const [page, setPage] = useState<Page>('projects')
+  const [page, setPage] = useState<Page>('tickets')
   const [survey, setReleve] = useState<Survey | null>(null)
   const [projects, setProjets] = useState<Project[] | null>(null)
   const [error, setErreur] = useState<string | null>(null)
@@ -104,6 +103,13 @@ export default function App(): React.JSX.Element {
             gh={gh}
             rechargerGh={() => window.atelier.gh().then(setGh)}
             rechargerProjets={reload}
+            projects={projects ?? []}
+            repoLinks={repoLinks}
+            openAdd={() => setAjout(true)}
+            removeProject={(path) => {
+              setProjets((l) => (l ?? []).filter((p) => p.path !== path))
+              window.atelier.remove(path)
+            }}
           />
         ) : (
           <SidebarProvider className="min-h-0 flex-1">
@@ -123,22 +129,6 @@ export default function App(): React.JSX.Element {
                 </Alert>
               )}
 
-          {page === 'projects' &&
-            (projects ? (
-              <Projects
-                projects={projects}
-                ouvrirAjout={() => setAjout(true)}
-                repoLinks={repoLinks}
-                gh={gh}
-                remove={(path) => {
-                  setProjets((l) => (l ?? []).filter((p) => p.path !== path))
-                  window.atelier.remove(path)
-                }}
-              />
-            ) : (
-              <Loading kind="Lecture des dépôts…" />
-            ))}
-
           {page === 'connexions' &&
             (survey ? (
               <Connections inv={survey} gh={gh} rechargerGh={() => window.atelier.gh().then(setGh)} />
@@ -151,6 +141,7 @@ export default function App(): React.JSX.Element {
               projects={projects ?? []}
               onCapture={() => setCapture({})}
               onResume={(t) => setCapture(t)}
+              onSettings={() => setReglages(true)}
             />
           )}
 

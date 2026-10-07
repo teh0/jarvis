@@ -1,4 +1,4 @@
-import { FolderGit2, KanbanSquare, Settings, Sparkles, Unplug } from 'lucide-react'
+import { KanbanSquare, Settings, Sparkles, Unplug } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -11,13 +11,14 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 
-export type Page = 'projects' | 'tickets' | 'decisions' | 'connexions'
+export type Page = 'tickets' | 'decisions' | 'connexions'
 
-const ITEMS: { id: Page; label: string; Icone: typeof FolderGit2 }[] = [
-  { id: 'projects', label: 'Les projects', Icone: FolderGit2 },
-  { id: 'tickets', label: 'Les tickets', Icone: KanbanSquare },
-  { id: 'decisions', label: 'Les décisions', Icone: Sparkles },
-  { id: 'connexions', label: 'Les connexions', Icone: Unplug },
+/** Les projets sont de la configuration : ils vivent dans les réglages. Ce rail
+ *  ne porte que le travail. */
+const ITEMS: { id: Page; label: string; Icon: typeof KanbanSquare }[] = [
+  { id: 'tickets', label: 'Les tickets', Icon: KanbanSquare },
+  { id: 'decisions', label: 'Les décisions', Icon: Sparkles },
+  { id: 'connexions', label: 'Les connexions', Icon: Unplug },
 ]
 
 export default function AppSidebar({
@@ -37,10 +38,10 @@ export default function AppSidebar({
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {ITEMS.map(({ id, label, Icone }) => (
+              {ITEMS.map(({ id, label, Icon }) => (
                 <SidebarMenuItem key={id}>
                   <SidebarMenuButton isActive={id === page} onClick={() => go(id)}>
-                    <Icone />
+                    <Icon />
                     <span>{label}</span>
                   </SidebarMenuButton>
                   {badges[id] ? <SidebarMenuBadge>{badges[id]}</SidebarMenuBadge> : null}
