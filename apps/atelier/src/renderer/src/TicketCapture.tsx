@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Project } from '../../shared/types'
-import { TEMPLATES, model, split, type TicketType } from '../../shared/templates'
+import { TEMPLATES, split, type TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
@@ -147,13 +147,6 @@ export default function TicketCapture({
     void persist(started ? 'capture' : 'capture').then(onClose)
   }
 
-  const m = model(type)
-
-  // Les sections que l'agent n'a pas encore écrites. Elles s'affichent en
-  // attente, et disparaissent une à une à mesure qu'il les pose.
-  const attendues = m.sections.filter(
-    (x) => !new RegExp(`^##\\s*${x.title}\\s*$`, 'im').test(body),
-  )
 
   return (
     <Dialog open onOpenChange={(o) => !o && leave()}>
@@ -165,9 +158,9 @@ export default function TicketCapture({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <DialogTitle>Un nouveau ticket</DialogTitle>
-              <DialogDescription>
-                Dépose la demande brute à droite. Claude lit le dépôt, te questionne, et remplit le
-                ticket à gauche — que tu peux écrire toi-même à tout moment.
+              {/* Radix exige une description ; elle n'a rien à dire à l'écran. */}
+              <DialogDescription className="sr-only">
+                Capture d&apos;un ticket, écrit par la session.
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -195,11 +188,7 @@ export default function TicketCapture({
                 <div className="px-7 py-6">
                   {/* L'agent écrit tout, titre compris. On le regarde faire et on
                       le corrige en lui parlant, pas en tapant par-dessus. */}
-                  <h2 className="text-[24px] font-semibold leading-snug">
-                    {title.trim() || (
-                      <span className="text-muted-foreground/60">{m.hint}</span>
-                    )}
-                  </h2>
+                  <h2 className="min-h-9 text-[24px] font-semibold leading-snug">{title}</h2>
 
                   <dl className="mt-5 flex flex-col gap-1.5">
                     <Prop label="Type">
@@ -260,20 +249,10 @@ export default function TicketCapture({
 
                   <Separator className="my-6" />
 
+                  {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
+                      le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
                   {view === 'lu' ? (
-                    <>
-                      {body.trim() !== '' && <Issue text={body} agentVersion={agentVersion} />}
-                      {attendues.map((x) => (
-                        <section key={x.title} className="mt-8 first:mt-0">
-                          <h2 className="text-[16px] font-semibold leading-snug text-muted-foreground/50">
-                            {x.title}
-                          </h2>
-                          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground/40">
-                            {started ? 'en attente' : x.hint}
-                          </p>
-                        </section>
-                      ))}
-                    </>
+                    <Issue text={body} agentVersion={agentVersion} />
                   ) : (
                     <pre className="whitespace-pre-wrap font-mono text-[12px] leading-relaxed">
                       {file}
