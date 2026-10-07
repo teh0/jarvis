@@ -260,7 +260,7 @@ function DraftCard({
       </span>
       <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
         <span className="font-medium text-foreground">{b.slug.split('/').pop()}</span>
-        {b.state === 'pret' ? 'prêt' : isRunning ? '' : 'en pause'}
+        {b.state === 'ready' ? 'prêt' : isRunning ? '' : 'en pause'}
       </span>
     </Card>
   )

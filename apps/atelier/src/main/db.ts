@@ -30,22 +30,25 @@ let db: DatabaseSync | null = null
  */
 const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   {
-    name: 'le socle — relevés, réglages, projects, tickets',
+    // ⚠ Ce pas est LIVRÉ. Son SQL décrit ce que les bases existantes
+    // contiennent, en français comme à l'époque. Le modifier ferait diverger
+    // une base installée hier d'une base installée demain. Le pas 3 traduit.
+    name: 'le socle — relevés, réglages, projets, tickets',
     run: (d) => {
       d.exec(`
-        create table if not exists survey (
+        create table if not exists releve (
           id        integer primary key,
           fait_le   text    not null,
-          projects   integer not null,
-          servers  integer not null,
+          projets   integer not null,
+          serveurs  integer not null,
           en_clair  integer not null
         );
 
         create table if not exists releve_serveur (
-          releve_id integer not null references survey(id) on delete cascade,
-          project    text    not null,
-          path    text    not null,
-          server   text    not null,
+          releve_id integer not null references releve(id) on delete cascade,
+          projet    text    not null,
+          chemin    text    not null,
+          serveur   text    not null,
           portee    text    not null,
           commite   integer,
           secret    text    not null
@@ -53,32 +56,25 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
 
         create index if not exists idx_releve_serveur on releve_serveur(releve_id);
 
-        -- Les réglages de l'app. Clé/value : on ne fige pas un schéma pour des
-        -- préférences qui bougeront.
-        create table if not exists setting (
-          key    text primary key,
-          value text not null
+        create table if not exists reglage (
+          cle    text primary key,
+          valeur text not null
         );
 
-        -- Ce que l'user a DÉCLARÉ. Juste l'identité : l'état git et les
-        -- périmètres sont relus sur le disque à chaque fois, pour ne jamais mentir.
-        create table if not exists project (
-          path    text primary key,
+        create table if not exists projet (
+          chemin    text primary key,
           slug      text not null,
-          name       text not null,
+          nom       text not null,
           ajoute_le text not null
         );
 
-        -- Un ticket naît ici et n'arrive sur GitHub qu'à la onExit, comme trace.
-        -- La base ne children que son identité et son état : son text vit dans
-        -- son file, là où un agent l'écrit avec ses propres outils.
         create table if not exists ticket (
           id      text primary key,
-          project  text not null,
+          projet  text not null,
           slug    text not null,
           type    text not null,
-          title   text not null default '',
-          state    text not null default 'draft',
+          titre   text not null default '',
+          etat    text not null default 'brouillon',
           cree_le text not null,
           maj_le  text not null
         );
@@ -89,7 +85,73 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: "l'identifiant de session, gardé sur le ticket",
     run: (d) => addColumn(d, 'ticket', 'session', "text not null default ''"),
   },
+  {
+    // Le code est passé à l'anglais ; le schéma suit, sans perdre une ligne.
+    name: "le schéma passe à l'anglais",
+    run: (d) => {
+      renameTable(d, 'releve', 'survey')
+      renameColumns(d, 'survey', {
+        fait_le: 'made_at',
+        projets: 'projects',
+        serveurs: 'servers',
+        en_clair: 'exposed',
+      })
+
+      renameTable(d, 'releve_serveur', 'survey_server')
+      renameColumns(d, 'survey_server', {
+        releve_id: 'survey_id',
+        projet: 'project',
+        chemin: 'path',
+        serveur: 'server',
+        portee: 'scope',
+        commite: 'committed',
+      })
+      d.exec('drop index if exists idx_releve_serveur')
+      d.exec('create index if not exists idx_survey_server on survey_server(survey_id)')
+
+      renameTable(d, 'reglage', 'setting')
+      renameColumns(d, 'setting', { cle: 'key', valeur: 'value' })
+
+      renameTable(d, 'projet', 'project')
+      renameColumns(d, 'project', { chemin: 'path', nom: 'name', ajoute_le: 'added_at' })
+
+      renameColumns(d, 'ticket', {
+        projet: 'project',
+        titre: 'title',
+        etat: 'state',
+        cree_le: 'created_at',
+        maj_le: 'updated_at',
+      })
+      d.exec("update ticket set state = 'draft'   where state = 'brouillon'")
+      d.exec("update ticket set state = 'writing' where state = 'redaction'")
+      d.exec("update ticket set state = 'ready'   where state = 'pret'")
+    },
+  },
 ]
+
+const tableNames = (d: DatabaseSync): string[] =>
+  (d.prepare("select name from sqlite_master where type='table'").all() as { name: string }[]).map(
+    (t) => t.name,
+  )
+
+const columnNames = (d: DatabaseSync, table: string): string[] =>
+  (d.prepare(`pragma table_info(${table})`).all() as { name: string }[]).map((c) => c.name)
+
+/** Renomme une table si elle porte encore l'ancien nom. */
+function renameTable(d: DatabaseSync, from: string, to: string): void {
+  const present = tableNames(d)
+  if (!present.includes(from) || present.includes(to)) return
+  d.exec(`alter table ${from} rename to ${to}`)
+}
+
+/** Renomme des colonnes, en sautant celles qui sont déjà au bon nom. */
+function renameColumns(d: DatabaseSync, table: string, pairs: Record<string, string>): void {
+  if (!tableNames(d).includes(table)) return
+  const present = columnNames(d, table)
+  for (const [from, to] of Object.entries(pairs))
+    if (present.includes(from) && !present.includes(to))
+      d.exec(`alter table ${table} rename column ${from} to ${to}`)
+}
 
 /** Ajoute une column si elle manque. Vérifié, pas tenté puis rattrapé. */
 function addColumn(d: DatabaseSync, table: string, column: string, type: string): void {
@@ -133,15 +195,15 @@ export function record(inv: Inventory): { avant: number | null; apres: number } 
   const apres = servers.filter((s) => isExposed(s.secret)).length
 
   const previous = d
-    .prepare('select en_clair from survey order by id desc limit 1')
-    .get() as { en_clair: number } | undefined
+    .prepare('select exposed from survey order by id desc limit 1')
+    .get() as { exposed: number } | undefined
 
   const { lastInsertRowid } = d
-    .prepare('insert into survey (fait_le, projects, servers, en_clair) values (?, ?, ?, ?)')
+    .prepare('insert into survey (made_at, projects, servers, exposed) values (?, ?, ?, ?)')
     .run(inv.releveLe, inv.projects.length, servers.length, apres)
 
   const row = d.prepare(
-    'insert into releve_serveur (releve_id, project, path, server, portee, commite, secret) values (?, ?, ?, ?, ?, ?, ?)',
+    'insert into survey_server (survey_id, project, path, server, scope, committed, secret) values (?, ?, ?, ?, ?, ?, ?)',
   )
   for (const p of inv.projects)
     for (const s of p.servers)
@@ -155,7 +217,7 @@ export function record(inv: Inventory): { avant: number | null; apres: number } 
         s.secret,
       )
 
-  return { avant: previous?.en_clair ?? null, apres }
+  return { avant: previous?.exposed ?? null, apres }
 }
 
 export function dbPath(): string {
@@ -196,10 +258,10 @@ export function putTicket(t: TicketInput): void {
   const maintenant = new Date().toISOString()
   open(dbPath())
     .prepare(
-      `insert into ticket (id, project, slug, type, title, state, cree_le, maj_le)
+      `insert into ticket (id, project, slug, type, title, state, created_at, updated_at)
        values (?, ?, ?, ?, ?, ?, ?, ?)
        on conflict(id) do update set project=excluded.project, slug=excluded.slug,
-         type=excluded.type, title=excluded.title, state=excluded.state, maj_le=excluded.maj_le`,
+         type=excluded.type, title=excluded.title, state=excluded.state, updated_at=excluded.updated_at`,
     )
     .run(t.id, t.project, t.slug, t.type, t.title, t.state, maintenant, maintenant)
 }
@@ -207,13 +269,13 @@ export function putTicket(t: TicketInput): void {
 /** La session rattachée à un ticket. Posée au lancement, gardée après coup. */
 export function setTicketSession(id: string, session: string): void {
   open(dbPath())
-    .prepare('update ticket set session = ?, maj_le = ? where id = ?')
+    .prepare('update ticket set session = ?, updated_at = ? where id = ?')
     .run(session, new Date().toISOString(), id)
 }
 
 export function localTickets(): TicketRow[] {
   return open(dbPath())
-    .prepare('select * from ticket order by maj_le desc')
+    .prepare('select * from ticket order by updated_at desc')
     .all() as TicketRow[]
 }
 

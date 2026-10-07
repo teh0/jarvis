@@ -49,7 +49,7 @@ export type TicketRow = {
   maj_le: string
 }
 
-export type TicketState = 'draft' | 'redaction' | 'pret'
+export type TicketState = 'draft' | 'writing' | 'ready'
 
 /** Ce qu'on fournit pour persist un ticket : le buffer est tenu par la base. */
 export type TicketInput = Pick<TicketRow, 'id' | 'project' | 'slug' | 'type' | 'title' | 'state'>

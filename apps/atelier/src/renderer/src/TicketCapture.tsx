@@ -115,7 +115,7 @@ export default function TicketCapture({
     if (!id || !project) return
     setPanne(null)
     setDemarree(true)
-    void persist('redaction')
+    void persist('writing')
   }
 
   const persist = (state: TicketState): Promise<void> => {
@@ -141,7 +141,7 @@ export default function TicketCapture({
   // Terminer, c'est arrêter la session : le ticket est prêt.
   const finish = (): void => {
     if (!id) return
-    void persist('pret').then(() => {
+    void persist('ready').then(() => {
       window.atelier.closeTerminal(id)
       create(id)
     })
@@ -149,7 +149,7 @@ export default function TicketCapture({
 
   // Quitter n'arrête rien. La session continue, le ticket buffer en rédaction.
   const leave = (): void => {
-    void persist(started ? 'redaction' : 'draft').then(onClose)
+    void persist(started ? 'writing' : 'draft').then(onClose)
   }
 
   const m = model(type)
