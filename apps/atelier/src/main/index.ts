@@ -8,6 +8,7 @@ import {
   openSession, closeSession, sessionsOf, sessionFor,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
+import { termTicket, termPhase } from '../shared/entities.js'
 import { randomUUID } from 'node:crypto'
 import { read, candidates, DEFAULT_ROOT } from './projects.js'
 import { installedSkills } from './skills.js'
@@ -208,7 +209,7 @@ app.whenReady().then(() => {
     'term:open',
     (
       e,
-      id: string,
+      key: string,
       d: {
         cwd: string
         slug: string
@@ -219,17 +220,23 @@ app.whenReady().then(() => {
         session?: string
       },
     ) => {
+      // La clé porte la phase ; le ticket et la phase s'en déduisent, et une
+      // phase n'ouvre jamais le terminal d'une autre.
+      const id = termTicket(key)
+      const phase = termPhase(key)
+
       // Le rôle passe par le prompt système : il agit sans s'afficher comme un
       // message. Vérifié en interactif, le drapeau n'est pas réservé à --print.
-      const role = roleFor(d.phase ?? 'normalize', { id, slug: d.slug, type: d.type })
+      const role = roleFor(phase, { id, slug: d.slug, type: d.type })
 
-      // La session de CETTE phase, pas celle d'une autre : un rôle enregistré
-      // ne change plus (`systemPrompt.snapshot`), donc chaque phase a la sienne.
-      const own = sessionFor(id, d.phase ?? 'normalize')
-      const known = own?.id ?? (d.session && d.session.length === 36 ? d.session : null)
+      // La session de CETTE phase, et d'aucune autre. Pas de repli sur la
+      // colonne `session` du ticket : elle garde la DERNIÈRE session, donc
+      // reprendre dessus ferait continuer la normalisation en pleine phase de
+      // plan — avec son rôle d'origine, puisqu'un rôle enregistré ne change pas.
+      const known = sessionFor(id, phase)?.id ?? null
       const session = known ?? randomUUID()
       setTicketSession(id, session)
-      openSession(session, id, d.phase ?? 'normalize')
+      openSession(session, id, phase)
 
       // Electron redémarre, le pseudo-terminal meurt avec lui — mais la session
       // de Claude, elle, est sur le disque. Si sa transcription existe, on la
@@ -239,7 +246,7 @@ app.whenReady().then(() => {
       const reprise = known !== null && agent.transcriptExists(known)
 
       terminal.open(
-        id,
+        key,
         {
           cwd: d.cwd,
           command: 'claude',
@@ -267,8 +274,8 @@ app.whenReady().then(() => {
           cols: d.cols,
           rows: d.rows,
         },
-        (text) => e.sender.send('term:onData', id, text),
-        (code) => e.sender.send('term:onExit', id, code),
+        (text) => e.sender.send('term:onData', key, text),
+        (code) => e.sender.send('term:onExit', key, code),
       )
       return session
     },
@@ -288,12 +295,15 @@ app.whenReady().then(() => {
   ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
     terminal.resize(id, c, l),
   )
-  ipcMain.handle('term:close', (_e, id: string) => {
-    const s = sessionsOf(id).at(-1)
+  ipcMain.handle('term:close', (_e, key: string) => {
+    const s = sessionFor(termTicket(key), termPhase(key))
     if (s) closeSession(s.id)
-    terminal.close(id)
+    terminal.close(key)
   })
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
+  ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: TicketPhase) =>
+    sessionFor(ticket, phase),
+  )
   ipcMain.handle('tickets:list', () =>
     tickets(declaredProjects().map((p) => ({ slug: p.slug, name: p.name }))),
   )

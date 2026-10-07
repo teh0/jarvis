@@ -14,6 +14,7 @@ import {
   BOARD,
   PHASES,
   boardColumn,
+  termKey,
   type TicketRow,
   type TicketPhase,
 } from '../../shared/entities'
@@ -63,7 +64,13 @@ export default function Tickets({
   onSettings: () => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[] | null>(null)
+  // Les clés vivantes sont « ticket:phase ». Un ticket ne tourne que si le
+  // terminal de SA phase tourne : un terminal de normalisation resté vivant
+  // après le passage au plan est un reliquat, et faire tourner un rond pour lui
+  // ferait croire à un travail en cours alors que plus personne ne travaille.
   const [running, setRunning] = useState<string[]>([])
+  const live = useMemo(() => new Set(running), [running])
+  const works = (t: TicketRow): boolean => live.has(termKey(t.id, t.phase))
   const [filter, setFilter] = useState('Tous')
   const [doomed, setDoomed] = useState<TicketRow | null>(null)
 
@@ -107,8 +114,8 @@ export default function Tickets({
 
   if (!tickets) return <p className="m-8 text-sm text-muted-foreground">Lecture…</p>
 
-  const doing = visible.filter((t) => boardColumn(t, running.includes(t.id)) === 'doing').length
-  const writing = visible.filter((t) => t.phase === 'normalize' && running.includes(t.id)).length
+  const doing = visible.filter((t) => boardColumn(t, works(t)) === 'doing').length
+  const writing = visible.filter((t) => t.phase === 'normalize' && works(t)).length
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -157,7 +164,7 @@ export default function Tickets({
       <div className="min-h-0 flex-1 overflow-auto px-7 py-5">
         <div className="flex min-h-full items-stretch gap-3">
           {BOARD.map((c) => {
-            const inside = visible.filter((t) => boardColumn(t, running.includes(t.id)) === c.id)
+            const inside = visible.filter((t) => boardColumn(t, works(t)) === c.id)
             return (
               <section key={c.id} className="flex w-[296px] shrink-0 flex-col gap-2.5">
                 <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-background px-0.5 pb-1">
@@ -175,7 +182,7 @@ export default function Tickets({
                       key={t.id}
                       t={t}
                       project={projects.find((p) => p.path === t.project)}
-                      running={running.includes(t.id)}
+                      running={works(t)}
                       open={() =>
                         onResume({
                           id: t.id,

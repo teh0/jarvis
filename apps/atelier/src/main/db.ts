@@ -359,8 +359,14 @@ export type SessionRow = {
 export function openSession(id: string, ticket: string, phase: string): void {
   open(dbPath())
     .prepare(
+      // La phase d'une session ne change JAMAIS : son rôle est enregistré au
+      // premier lancement (`systemPrompt.snapshot`), donc une session de
+      // normalisation reste une session de normalisation même si on l'ouvre
+      // depuis l'écran de plan. La réétiqueter la ferait reprendre sous une
+      // phase qui n'est pas la sienne, et continuer son ancien métier.
+      // Rouvrir une session close la remet en vie, en revanche.
       `insert into session (id, ticket, phase, started_at) values (?, ?, ?, ?)
-       on conflict(id) do update set phase = excluded.phase`,
+       on conflict(id) do update set ended_at = null`,
     )
     .run(id, ticket, phase, new Date().toISOString())
 }

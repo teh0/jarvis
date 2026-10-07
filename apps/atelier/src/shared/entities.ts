@@ -116,3 +116,21 @@ export type TicketInput = Pick<
   Partial<Pick<TicketRow, 'criteria_done' | 'criteria_total'>>
 
 export type SettingRow = { key: string; value: string }
+
+/**
+ * La clé d'un terminal est « ticket:phase », jamais le ticket seul.
+ *
+ * Un rôle est enregistré au premier lancement (`systemPrompt.snapshot`) : la
+ * session de normalisation restera une rédactrice de ticket pour toujours. Si
+ * deux phases partageaient une clé, rouvrir un ticket passé au plan rebrancherait
+ * sur le terminal de la normalisation resté vivant — on verrait son ancienne
+ * conversation, et le rond tournerait pour un travail qui n'a plus lieu.
+ */
+export const termKey = (ticket: string, phase: TicketPhase): string => `${ticket}:${phase}`
+
+/** Le ticket d'une clé de terminal. */
+export const termTicket = (key: string): string => key.split(':')[0]
+
+/** La phase d'une clé de terminal. */
+export const termPhase = (key: string): TicketPhase =>
+  (key.split(':')[1] as TicketPhase) || 'normalize'

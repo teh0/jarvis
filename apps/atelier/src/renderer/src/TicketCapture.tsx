@@ -9,7 +9,7 @@ import {
   criteria,
   type TicketType,
 } from '../../shared/templates'
-import { PHASES, type TicketPhase } from '../../shared/entities'
+import { PHASES, termKey, type TicketPhase } from '../../shared/entities'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -102,15 +102,22 @@ export default function TicketCapture({
       setDeclared({ normalize: d.normalize, plan_state: d.plan_state })
       setId(quel)
       const running = await window.atelier.liveTerminals()
-      if (vivant && running.includes(quel)) setDemarree(true)
+      const sienne = onResume?.phase ?? 'normalize'
+      const mine = termKey(quel, sienne)
+      if (vivant && running.includes(mine)) setDemarree(true)
       // Une conversation sur le disque reprend d'elle-même : rouvrir un ticket,
-      // c'est vouloir continuer, pas regarder un bouton. Sauf si la phase est
-      // passée : on relit, on ne réécrit pas.
-      const s = done ? null : onResume?.session
-      if (s && vivant && !running.includes(quel))
-        void window.atelier.canResumeSession(s).then((ok) => {
-          if (vivant && ok) setDemarree(true)
-        })
+      // c'est vouloir continuer, pas regarder un bouton. Mais on ne reprend que
+      // la session de CETTE phase : celle d'une autre a un autre métier, et son
+      // rôle ne change plus. Si la phase n'a pas encore de session, le bouton
+      // reste — c'est à toi de lancer le plan.
+      if (!vivant || running.includes(mine)) return
+      const passee = await window.atelier.sessionForPhase(quel, sienne)
+      if (!passee || !vivant) return
+      const ok = await window.atelier.canResumeSession(passee.id)
+      if (vivant && ok) {
+        setSession(passee.id)
+        setDemarree(true)
+      }
     }
     if (onResume) void openPanel(onResume.id)
     else
@@ -196,10 +203,14 @@ export default function TicketCapture({
   // La promotion, elle, est à sens unique : quand l'agent déclare avoir fini et
   // que ses sections y sont, le ticket passe « prêt pour le plan » tout seul.
   const next: TicketPhase = phase === 'plan' ? 'implement' : 'plan'
+  // Un terminal par phase, pas par ticket. Sinon rouvrir un ticket rebranche sur
+  // la session de la phase précédente, restée vivante — et son rôle, enregistré,
+  // lui fait continuer le métier d'avant.
+  const term = id ? termKey(id, phase) : ''
 
   useEffect(() => {
     if (!id || !project || !ready) return
-    void persist(next).then(() => window.atelier.closeTerminal(id))
+    void persist(next).then(() => window.atelier.closeTerminal(term))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, id])
 
@@ -210,7 +221,7 @@ export default function TicketCapture({
   const finish = (): void => {
     if (!id) return
     void persist(next).then(() => {
-      window.atelier.closeTerminal(id)
+      window.atelier.closeTerminal(term)
       create(id)
     })
   }
@@ -424,7 +435,7 @@ export default function TicketCapture({
             )}
             {id && started && (
               <Terminal
-                id={id}
+                id={term}
                 cwd={project?.path ?? ''}
                 slug={project?.slug ?? ''}
                 type={type}
