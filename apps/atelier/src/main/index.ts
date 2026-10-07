@@ -18,6 +18,7 @@ import * as draft from './draft.js'
 import * as agent from './session.js'
 import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
+import { roleFor } from './roles.js'
 import { model, type TicketType } from '../shared/templates.js'
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
@@ -106,11 +107,24 @@ app.whenReady().then(() => {
   ipcMain.handle('draft:open', (e, id: string) => {
     draft.create(id)
     watchers.get(id)?.close()
-    const w = draft.watch(id, (text) =>
-      e.sender.send('draft:change', id, text, draft.readState(id)),
+    // Le dossier porte le ticket, le plan et les témoins de phase : une seule
+    // surveillance, et l'écran reçoit tout ce qui a pu changer.
+    const w = draft.watch(id, () =>
+      e.sender.send('draft:change', id, {
+        ticket: draft.read(id),
+        plan: draft.readPlan(id),
+        normalize: draft.readState(id, 'normalize'),
+        plan_state: draft.readState(id, 'plan'),
+      }),
     )
     if (w) watchers.set(id, w)
-    return { path: draft.pathOf(id), text: draft.read(id), state: draft.readState(id) }
+    return {
+      path: draft.pathOf(id),
+      ticket: draft.read(id),
+      plan: draft.readPlan(id),
+      normalize: draft.readState(id, 'normalize'),
+      plan_state: draft.readState(id, 'plan'),
+    }
   })
 
   ipcMain.handle('draft:write', (_e, id: string, text: string) => draft.write(id, text))
@@ -205,46 +219,9 @@ app.whenReady().then(() => {
         session?: string
       },
     ) => {
-      const path = draft.pathOf(id)
-      const m = model(d.type)
       // Le rôle passe par le prompt système : il agit sans s'afficher comme un
       // message. Vérifié en interactif, le drapeau n'est pas réservé à --print.
-      const role = [
-        `Tu normalises une demande brute en ticket ${m.name.toLowerCase()}. C'est ton seul métier.`,
-        '',
-        `Le draft du ticket est le fichier ${path}. Tu l'écris avec Write et Edit, au fur`,
-        "et à mesure de ce que tu apprends — l'utilisateur te regarde le fill.",
-        "C'est le SEUL file que tu écris. Le dépôt est en lecture seule pour toi.",
-        '',
-        'Sa PREMIÈRE LIGNE est le titre du ticket, au format « # mon titre ». Elle fait',
-        "partie de ton travail : un bon titre dit ce qui se passe, pas ce dont ça parle.",
-        'Ne la supprime jamais et garde-la en première ligne.',
-        '',
-        'Le fichier est VIDE au départ. Tu écris le ticket entier — titre et sections.',
-        "L'utilisateur ne le modifie pas : il te regarde l'écrire et te corrige en te",
-        'parlant. Écris au fur et à mesure de ce que tu apprends, section par section,',
-        "plutôt que d'attendre d'avoir tout pour tout poser d'un coup.",
-        '',
-        `QUAND TU AS FINI, écris le mot « pret » dans ${draft.statePath(id)}.`,
-        "C'est ta façon de dire que la normalisation est terminée : le ticket passe",
-        "alors « prêt pour le plan ». N'écris ce mot que lorsque chaque section est",
-        'remplie — pas quand tu as posé les titres.',
-        '',
-        'LES SECTIONS À ÉCRIRE, dans cet ordre, en titre de niveau 2 :',
-        ...m.sections.flatMap((x) => [`## ${x.title}`, `   ${x.hint}`]),
-        '',
-        `Tu read le dépôt ${d.slug} avec Read, Grep et Glob pour nommer le bon périmètre et les`,
-        'bons fichiers : un ticket écrit sans avoir lu le code est un ticket à réécrire. Mais tu',
-        "ne conçois pas la solution — le « comment » appartient à la phase de plan, qui vient",
-        'après, et tu ne la fais pas.',
-        '',
-        "Interroge l'utilisateur tant qu'il te manque de kind fill une section du gabarit.",
-        'Une question à la fois, avec ta recommandation. Quand toutes les sections sont',
-        "remplies, tu t'arrêtes et tu le dis.",
-        '',
-        '« Je ne sais pas » est une réponse acceptable : écris « non établi » dans la section',
-        "plutôt que d'inventer pour can finir.",
-      ].join('\n')
+      const role = roleFor(d.phase ?? 'normalize', { id, slug: d.slug, type: d.type })
 
       // La session de CETTE phase, pas celle d'une autre : un rôle enregistré
       // ne change plus (`systemPrompt.snapshot`), donc chaque phase a la sienne.

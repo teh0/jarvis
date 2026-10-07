@@ -37,13 +37,26 @@ const atelier = {
   repoLinks: (slugs: string[]): Promise<RepoLink[]> => ipcRenderer.invoke('github:repoLinks', slugs),
   // Le draft d'un ticket, et la session qui l'écrit avec toi.
   newDraftId: (): Promise<string> => ipcRenderer.invoke('draft:newId'),
-  openDraft: (id: string): Promise<{ path: string; text: string; state: string }> =>
-    ipcRenderer.invoke('draft:open', id),
+  openDraft: (
+    id: string,
+  ): Promise<{
+    path: string
+    ticket: string
+    plan: string
+    normalize: string
+    plan_state: string
+  }> => ipcRenderer.invoke('draft:open', id),
   writeDraft: (id: string, text: string): Promise<void> =>
     ipcRenderer.invoke('draft:write', id, text),
   closeDraft: (id: string): Promise<void> => ipcRenderer.invoke('draft:close', id),
-  onDraftChange: (f: (id: string, text: string, state: string) => void): (() => void) => {
-    const h = (_e: unknown, id: string, text: string, state: string): void => f(id, text, state)
+  onDraftChange: (
+    f: (id: string, d: { ticket: string; plan: string; normalize: string; plan_state: string }) => void,
+  ): (() => void) => {
+    const h = (
+      _e: unknown,
+      id: string,
+      d: { ticket: string; plan: string; normalize: string; plan_state: string },
+    ): void => f(id, d)
     ipcRenderer.on('draft:change', h)
     return () => ipcRenderer.off('draft:change', h)
   },

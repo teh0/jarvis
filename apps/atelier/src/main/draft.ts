@@ -114,11 +114,23 @@ export function mcpConfig(id: string, repo: string): string {
  * écrit déjà le ticket. L'atelier vérifie quand même que les sections y sont :
  * une déclaration ne promeut pas un ticket vide.
  */
-export const statePath = (id: string): string => join(folderOf(id), 'etat.txt')
+export const statePath = (id: string, phase: string): string =>
+  join(folderOf(id), `etat-${phase}.txt`)
 
-export function readState(id: string): string {
+export function readState(id: string, phase: string): string {
   try {
-    return readFileSync(statePath(id), 'utf8').trim()
+    return readFileSync(statePath(id, phase), 'utf8').trim()
+  } catch {
+    return ''
+  }
+}
+
+/** Le plan d'un ticket : des étapes ordonnées, écrites par la phase de plan. */
+export const planPath = (id: string): string => join(folderOf(id), 'plan.md')
+
+export const readPlan = (id: string): string => {
+  try {
+    return readFileSync(planPath(id), 'utf8')
   } catch {
     return ''
   }

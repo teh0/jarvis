@@ -9,7 +9,7 @@ import {
   criteria,
   type TicketType,
 } from '../../shared/templates'
-import type { TicketPhase } from '../../shared/entities'
+import { PHASES, type TicketPhase } from '../../shared/entities'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -66,10 +66,14 @@ export default function TicketCapture({
   )
   // Le fichier entier. Titre et corps en sont extraits : l'agent écrit les deux.
   const [file, setFichier] = useState('')
-  // Le témoin écrit par l'agent quand il estime avoir fini.
-  const [declared, setDeclared] = useState('')
+  const [plan, setPlan] = useState('')
+  // Les témoins écrits par l'agent quand il estime avoir fini, un par phase.
+  const [declared, setDeclared] = useState({ normalize: '', plan_state: '' })
   const [failure, setPanne] = useState<string | null>(null)
   const [view, setVue] = useState<'lu' | 'raw'>('lu')
+  const [onglet, setOnglet] = useState<'ticket' | 'plan'>(
+    (onResume?.phase ?? 'normalize') === 'normalize' ? 'ticket' : 'plan',
+  )
   // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
   // « ça vient d'arriver » de « je suis en train de taper ».
   const [agentVersion, setVersionAgent] = useState(0)
@@ -79,7 +83,9 @@ export default function TicketCapture({
   // La normalisation est finie : cet écran ne sert plus qu'à relire. Reprendre
   // sa session y écrirait encore le ticket, et son rôle est enregistré — une
   // session reprise ne change pas de métier.
-  const done = (onResume?.phase ?? 'normalize') !== 'normalize'
+  const phase: TicketPhase = onResume?.phase ?? 'normalize'
+  // Ce que cette phase a fini de produire : on relit, on ne réécrit pas.
+  const done = phase !== 'normalize' && phase !== 'plan'
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
   const ours = useRef('')
 
@@ -88,11 +94,12 @@ export default function TicketCapture({
   useEffect(() => {
     let vivant = true
     const openPanel = async (quel: string): Promise<void> => {
-      const { text, state } = await window.atelier.openDraft(quel)
+      const d = await window.atelier.openDraft(quel)
       if (!vivant) return
-      ours.current = text
-      setFichier(text)
-      setDeclared(state)
+      ours.current = d.ticket
+      setFichier(d.ticket)
+      setPlan(d.plan)
+      setDeclared({ normalize: d.normalize, plan_state: d.plan_state })
       setId(quel)
       const running = await window.atelier.liveTerminals()
       if (vivant && running.includes(quel)) setDemarree(true)
@@ -129,12 +136,13 @@ export default function TicketCapture({
 
   // Le fichier change — parce que Claude l'a écrit — l'écran suit.
   useEffect(() => {
-    return window.atelier.onDraftChange((quel, text, state) => {
+    return window.atelier.onDraftChange((quel, d) => {
       if (quel !== id) return
-      setDeclared(state)
-      if (text === ours.current) return
-      ours.current = text
-      setFichier(text)
+      setDeclared({ normalize: d.normalize, plan_state: d.plan_state })
+      setPlan(d.plan)
+      if (d.ticket === ours.current) return
+      ours.current = d.ticket
+      setFichier(d.ticket)
       setVersionAgent((n) => n + 1)
       setEcrit(true)
       setTimeout(() => setEcrit(false), 1600)
@@ -170,7 +178,10 @@ export default function TicketCapture({
   // tranche. Une session reprise n'entend pas les nouvelles consignes
   // (`systemPrompt.snapshot`) : la déclaration ne peut pas être la seule voie.
   const complete = readyToPlan(file, type)
-  const ready = declared === 'pret' && complete
+  const ready =
+    phase === 'plan'
+      ? declared.plan_state === 'pret' && plan.trim().length > 0
+      : declared.normalize === 'pret' && complete
 
   // Le brouillon change : on range ce qui s'y lit — titre et critères — SANS
   // toucher à la phase. Une écriture de l'agent ne doit jamais faire reculer un
@@ -184,9 +195,11 @@ export default function TicketCapture({
 
   // La promotion, elle, est à sens unique : quand l'agent déclare avoir fini et
   // que ses sections y sont, le ticket passe « prêt pour le plan » tout seul.
+  const next: TicketPhase = phase === 'plan' ? 'implement' : 'plan'
+
   useEffect(() => {
     if (!id || !project || !ready) return
-    void persist('plan').then(() => window.atelier.closeTerminal(id))
+    void persist(next).then(() => window.atelier.closeTerminal(id))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, id])
 
@@ -196,7 +209,7 @@ export default function TicketCapture({
   // parce que ses sections ne collent plus au gabarit du jour.
   const finish = (): void => {
     if (!id) return
-    void persist('plan').then(() => {
+    void persist(next).then(() => {
       window.atelier.closeTerminal(id)
       create(id)
     })
@@ -230,7 +243,7 @@ export default function TicketCapture({
               </Button>
               {!done && (
                 <Button onClick={finish} disabled={!id || !project || title.trim().length === 0}>
-                  Le ticket est prêt
+                  {phase === 'plan' ? 'Le plan est prêt' : 'Le ticket est prêt'}
                 </Button>
               )}
             </div>
@@ -316,7 +329,17 @@ export default function TicketCapture({
 
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
                       le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
-                  {view === 'lu' ? (
+                  {onglet === 'plan' ? (
+                    plan.trim() === '' ? (
+                      <p className="text-[13px] leading-relaxed text-muted-foreground/50">
+                        {started
+                          ? 'Il lit le ticket et le dépôt. Les étapes apparaîtront ici.'
+                          : 'Lance la session de plan : elle découpera ce ticket en étapes.'}
+                      </p>
+                    ) : (
+                      <Issue text={plan} agentVersion={agentVersion} />
+                    )
+                  ) : view === 'lu' ? (
                     body.trim() === '' ? (
                       <p className="text-[13px] leading-relaxed text-muted-foreground/50">
                         {started
@@ -335,6 +358,22 @@ export default function TicketCapture({
               </ScrollArea>
 
               <div className="flex shrink-0 items-center justify-between gap-3 border-t px-5 py-2">
+                {phase !== 'normalize' ? (
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    value={onglet}
+                    onValueChange={(v) => v && setOnglet(v as 'ticket' | 'plan')}
+                  >
+                    <ToggleGroupItem value="ticket" className="px-3">
+                      Le ticket
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="plan" className="px-3">
+                      Le plan
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                ) : (
                 <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
                   {writing ? (
                     <span className="flex items-center gap-1.5 text-primary">
@@ -345,6 +384,7 @@ export default function TicketCapture({
                     'écrit par vous deux'
                   )}
                 </span>
+                )}
                 <ToggleGroup
                   type="single"
                   variant="outline"
@@ -370,12 +410,14 @@ export default function TicketCapture({
               <div className="flex h-full flex-col items-center justify-center gap-4 bg-card p-6 text-center">
                 <p className="max-w-[42ch] text-sm text-muted-foreground">
                   {done
-                    ? "Ce ticket est écrit. La phase suivante — le plan — n'existe pas encore : elle ouvrira sa propre session, avec son propre rôle."
-                    : "Choisis un dépôt, puis démarre la session : c'est le dossier qui lui donne son contexte."}
+                    ? `Ce ticket est en phase « ${PHASES[phase]} ». Cette phase n'a pas encore son écran.`
+                    : phase === 'plan'
+                      ? 'Le ticket est écrit. Cette session le découpera en étapes — elle lit, elle ne touche pas au code.'
+                      : "Choisis un dépôt, puis démarre la session : c'est le dossier qui lui donne son contexte."}
                 </p>
                 {!done && (
                   <Button onClick={launch} disabled={!project}>
-                    Démarrer la session
+                    {phase === 'plan' ? 'Lancer le plan' : 'Démarrer la session'}
                   </Button>
                 )}
               </div>
