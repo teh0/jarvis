@@ -3,11 +3,14 @@ import {
   readFileSync,
   writeFileSync,
   existsSync,
+  readdirSync,
   rmSync,
+  chmodSync,
   watch as watchFs,
   type FSWatcher,
 } from 'node:fs'
 import { join } from 'node:path'
+import type { Ask } from '../shared/entities.js'
 
 
 /**
@@ -84,7 +87,20 @@ export function settingsFile(id: string): string {
     // Une seule règle : pour les fichiers, Claude Code ne regarde que
     // « Edit(chemin) », et elle couvre déjà Write et NotebookEdit. Les deux
     // autres ne servaient à rien et il le disait à chaque lancement.
-    JSON.stringify({ permissions: { deny: ['Edit(./**)'] } }),
+    JSON.stringify({
+      permissions: { deny: ['Edit(./**)'] },
+      // L'appel d'`AskUserQuestion` est détourné vers l'interface. Le délai est
+      // long parce qu'il attend un humain ; passé ce délai le hook rend la main
+      // et la question s'affiche dans le terminal.
+      hooks: {
+        PreToolUse: [
+          {
+            matcher: 'AskUserQuestion',
+            hooks: [{ type: 'command', command: hookFile(id), timeout: 3600 }],
+          },
+        ],
+      },
+    }),
     'utf8',
   )
   return path
@@ -143,4 +159,112 @@ export function remove(id: string): void {
   } catch {
     /* déjà parti */
   }
+}
+
+
+// ── Les questions de l'agent ────────────────────────────────────────────────
+//
+// L'agent appelle `AskUserQuestion`. Un hook `PreToolUse` intercepte l'appel
+// AVANT qu'il n'atteigne le terminal, dépose la question ici, et ATTEND. L'écran
+// l'affiche en carte, la réponse revient par un second fichier, et le hook la
+// rend à l'agent comme résultat de son outil.
+//
+// Le rendez-vous est un fichier et pas un socket, pour la même raison que le
+// ticket est un fichier : aucun protocole, aucun port, rien à rétablir après un
+// redémarrage. Et les noms sont À PLAT, pas dans un sous-dossier, parce que la
+// surveillance du dossier n'est pas récursive.
+//
+// Mesuré le 2026-10-08 : la charge utile du hook porte les questions en
+// structure complète (question, header, options[label, description],
+// multiSelect) et le `session_id`, et une réponse rendue par le motif de refus
+// est bien reprise par l'agent comme la réponse à SA question.
+
+const askPath = (id: string, qid: string): string => join(folderOf(id), `ask-${qid}.json`)
+const replyPath = (id: string, qid: string): string => join(folderOf(id), `ask-${qid}.reply`)
+
+/** Les questions posées et pas encore répondues, les plus anciennes d'abord. */
+export function pendingAsks(id: string): Ask[] {
+  let names: string[]
+  try {
+    names = readdirSync(folderOf(id))
+  } catch {
+    return []
+  }
+  return names
+    .filter((n) => n.startsWith('ask-') && n.endsWith('.json'))
+    .map((n) => n.slice(4, -5))
+    .sort()
+    .flatMap((qid) => {
+      try {
+        const d = JSON.parse(readFileSync(askPath(id, qid), 'utf8'))
+        const questions = d?.tool_input?.questions
+        return Array.isArray(questions) ? [{ qid, questions }] : []
+      } catch {
+        // Écrit à moitié : la prochaine notification le relira entier.
+        return []
+      }
+    })
+}
+
+/**
+ * Répondre, c'est poser le fichier que le hook attend.
+ *
+ * On REFUSE l'outil et on met la réponse dans le motif : c'est le seul canal
+ * qu'un hook ait pour parler à l'agent. Vérifié le 2026-10-08, il la reprend —
+ * mais seulement parce qu'elle répond à une question qu'il a posée. La même
+ * phrase injectée sans question a été rejetée comme une tentative d'injection,
+ * à juste titre. Ce canal ne vaut donc qu'ici.
+ */
+export function replyAsk(id: string, qid: string, answer: string): void {
+  writeFileSync(
+    replyPath(id, qid),
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: `Réponse de l'utilisateur, recueillie par l'atelier dans son interface : ${answer}`,
+      },
+    }),
+    'utf8',
+  )
+}
+
+/**
+ * Le hook, écrit à côté du brouillon qu'il sert.
+ *
+ * Il attend jusqu'à une heure. S'il n'a rien reçu, il sort SANS rien dire : la
+ * question suit alors son cours normal et s'affiche dans le terminal. L'interface
+ * est le chemin confortable, le terminal reste la sortie de secours — on ne perd
+ * jamais une question parce que l'écran était fermé.
+ */
+export function hookFile(id: string): string {
+  const path = join(folderOf(id), 'hook-ask.sh')
+  writeFileSync(
+    path,
+    [
+      '#!/usr/bin/env bash',
+      "# Écrit par l'atelier. L'agent demande ici, l'interface répond là.",
+      'd="$(cd "$(dirname "$0")" && pwd)"',
+      'qid="$(date +%s)-$$"',
+      'q="$d/ask-$qid.json"',
+      'r="$d/ask-$qid.reply"',
+      'cat > "$q"',
+      'for _ in $(seq 1 7200); do',
+      '  if [ -f "$r" ]; then',
+      '    rep="$(cat "$r")"',
+      '    rm -f "$q" "$r"',
+      '    printf %s "$rep"',
+      '    exit 0',
+      '  fi',
+      '  sleep 0.5',
+      'done',
+      '# Personne n\'a répondu : on rend la main au terminal.',
+      'rm -f "$q"',
+      'exit 0',
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+  chmodSync(path, 0o755)
+  return path
 }

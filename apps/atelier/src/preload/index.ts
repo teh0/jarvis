@@ -7,6 +7,16 @@ import type { Block, Event } from '../shared/session.js'
 
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
+import type { Ask } from '../shared/entities.js'
+
+/** Ce que l'atelier sait d'un brouillon à un instant donné. */
+type Draft = {
+  ticket: string
+  plan: string
+  normalize: string
+  plan_state: string
+  asks: Ask[]
+}
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
 const atelier = {
@@ -45,18 +55,15 @@ const atelier = {
     plan: string
     normalize: string
     plan_state: string
+    asks: Ask[]
   }> => ipcRenderer.invoke('draft:open', id),
   writeDraft: (id: string, text: string): Promise<void> =>
     ipcRenderer.invoke('draft:write', id, text),
   closeDraft: (id: string): Promise<void> => ipcRenderer.invoke('draft:close', id),
   onDraftChange: (
-    f: (id: string, d: { ticket: string; plan: string; normalize: string; plan_state: string }) => void,
+    f: (id: string, d: Draft) => void,
   ): (() => void) => {
-    const h = (
-      _e: unknown,
-      id: string,
-      d: { ticket: string; plan: string; normalize: string; plan_state: string },
-    ): void => f(id, d)
+    const h = (_e: unknown, id: string, d: Draft): void => f(id, d)
     ipcRenderer.on('draft:change', h)
     return () => ipcRenderer.off('draft:change', h)
   },
@@ -102,6 +109,10 @@ const atelier = {
     ipcRenderer.invoke('term:attach', id),
   detachTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:detach', id),
   liveTerminals: (): Promise<string[]> => ipcRenderer.invoke('term:alive'),
+  /** Répondre à une question de l'agent, depuis l'interface. */
+  replyAsk: (id: string, qid: string, answer: string): Promise<void> =>
+    ipcRenderer.invoke('ask:reply', id, qid, answer),
+
   /** Ce qui tourne, tous tickets confondus, et ce qui est sorti aujourd'hui. */
   liveSessions: (): Promise<{
     sessions: {

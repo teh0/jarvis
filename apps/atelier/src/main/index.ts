@@ -134,6 +134,7 @@ app.whenReady().then(() => {
         plan: draft.readPlan(id),
         normalize: draft.readState(id, 'normalize'),
         plan_state: draft.readState(id, 'plan'),
+        asks: draft.pendingAsks(id),
       }),
     )
     if (w) watchers.set(id, w)
@@ -143,8 +144,14 @@ app.whenReady().then(() => {
       plan: draft.readPlan(id),
       normalize: draft.readState(id, 'normalize'),
       plan_state: draft.readState(id, 'plan'),
+      asks: draft.pendingAsks(id),
     }
   })
+
+  // Répondre à une question posée par l'agent : le hook attend ce fichier.
+  ipcMain.handle('ask:reply', (_e, id: string, qid: string, answer: string) =>
+    draft.replyAsk(id, qid, answer),
+  )
 
   ipcMain.handle('draft:write', (_e, id: string, text: string) => draft.write(id, text))
 
@@ -284,7 +291,10 @@ app.whenReady().then(() => {
             // fenêtre de la session ne se remplisse pas de ce qu'elle aura lu en
             // vain. Elle doit survivre à tout un entretien. Le dépôt reste
             // protégé : la règle de refus des réglages vaut pour les sous-agents.
-            '--allowedTools', 'Read,Grep,Glob,Write,Edit,Task,Skill',
+            // AskUserQuestion : c'est par cet outil que les questions passent, et
+            // un hook les détourne vers l'interface avant qu'elles n'atteignent
+            // le terminal.
+            '--allowedTools', 'Read,Grep,Glob,Write,Edit,Task,Skill,AskUserQuestion',
             '--add-dir', draft.folderOf(id),
             '--settings', draft.settingsFile(id),
             // La source de confiance est le dépôt, pas la machine. « Only use

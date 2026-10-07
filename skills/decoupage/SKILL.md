@@ -85,7 +85,7 @@ Présente la découpe proposée, numérotée. Pour chaque étape :
 - **ce qu'elle livre** : le comportement de bout en bout qu'elle fait marcher,
   du point de vue de l'utilisateur — pas une liste couche par couche.
 
-Puis demande, au format d'un tour de `/grilling` (`❓ **Q1** …` / `➡️ …`) :
+Puis demande, avec l'outil `AskUserQuestion` comme un tour de `/grilling` :
 
 - la granularité est-elle juste — trop grosse, trop fine ?
 - les blocages sont-ils réels : chaque étape ne dépend-elle que de ce qui la

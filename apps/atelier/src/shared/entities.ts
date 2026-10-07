@@ -140,3 +140,21 @@ export const termTicket = (key: string): string => key.split(':')[0]
 /** La phase d'une clé de terminal. */
 export const termPhase = (key: string): TicketPhase =>
   (key.split(':')[1] as TicketPhase) || 'normalize'
+
+
+/**
+ * Une question posée par l'agent, interceptée avant le terminal.
+ *
+ * C'est la forme exacte de `tool_input` d'`AskUserQuestion`, telle que le hook
+ * la reçoit. On ne la retraduit pas : ce que l'agent a demandé est ce que
+ * l'écran affiche.
+ */
+export type Ask = {
+  qid: string
+  questions: {
+    question: string
+    header: string
+    multiSelect?: boolean
+    options: { label: string; description?: string }[]
+  }[]
+}

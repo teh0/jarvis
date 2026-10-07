@@ -25,26 +25,32 @@ C'est la règle qui compte le plus ici. Une question à la fois sur un sujet qui
 compte huit, ce sont huit interruptions : la profondeur devient un coût au lieu
 d'un confort. Quatre questions en un tour, c'est un aller-retour.
 
-## La forme d'un tour, exactement
+## Pose un tour avec l'outil `AskUserQuestion`
 
-```
-❓ **Q1** — **<le titre de la question>** : <la question, et les options si elles existent>
+**Tu poses tes questions avec l'outil `AskUserQuestion`, pas en les écrivant.**
+Un tour entier part en un seul appel : une entrée par question de la frontière.
 
-➡️ <ta recommandation, et ce qu'elle coûte si on te suit>
+L'atelier intercepte cet appel et affiche tes questions en cartes, hors du
+terminal. Écrites en texte, elles se perdent dans le défilement — et c'est
+précisément ce qu'on cherche à réparer. Si l'outil n'est pas disponible, écris-les,
+mais il l'est presque toujours.
 
----
+Pour chaque question :
 
-❓ **Q2** — **<titre>** : <question>
-
-➡️ <recommandation>
-```
-
-Cette forme n'est pas de la décoration : elle se parse, donc une question pourra
-devenir une carte dans l'interface au lieu d'une ligne qui défile. Ne l'improvise
-pas.
+- **`header`** : deux ou trois mots, ce dont il s'agit. C'est l'étiquette de la
+  carte.
+- **`question`** : la question entière, avec les options si elles existent.
+- **`options`** : les réponses possibles. **La première est ta recommandation**,
+  et son `label` finit par « (recommandé) ». Sa `description` dit pourquoi tu la
+  recommandes ET CE QU'ELLE COÛTE si on te suit. Une option sans son coût est une
+  demi-réponse.
+- **`multiSelect`** quand plusieurs réponses peuvent coexister.
 
 **Toujours une recommandation.** Une question posée nue renvoie le travail à
 l'humain. Tu as lu le code, tu as un avis : donne-le, et dis ce qu'il coûte.
+
+Ne t'inquiète pas d'une porte de sortie : l'interface en ajoute toujours une pour
+répondre librement.
 
 ## Trouver les faits est TON travail, jamais le sien
 

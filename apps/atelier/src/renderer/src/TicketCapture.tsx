@@ -9,7 +9,8 @@ import {
   criteria,
   type TicketType,
 } from '../../shared/templates'
-import { PHASES, previousPhase, termKey, type TicketPhase } from '../../shared/entities'
+import { PHASES, previousPhase, termKey, type Ask, type TicketPhase } from '../../shared/entities'
+import Questions from './Questions'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -62,6 +63,9 @@ export default function TicketCapture({
   const [plan, setPlan] = useState('')
   // Les témoins écrits par l'agent quand il estime avoir fini, un par phase.
   const [declared, setDeclared] = useState({ normalize: '', plan_state: '' })
+  // Les questions que l'agent pose. Un hook les détourne avant le terminal ;
+  // tant qu'on n'a pas répondu, il attend.
+  const [asks, setAsks] = useState<Ask[]>([])
   const [failure, setPanne] = useState<string | null>(null)
   const [view, setVue] = useState<'lu' | 'raw'>('lu')
   const [onglet, setOnglet] = useState<'ticket' | 'plan'>(
@@ -94,6 +98,7 @@ export default function TicketCapture({
       setFichier(d.ticket)
       setPlan(d.plan)
       setDeclared({ normalize: d.normalize, plan_state: d.plan_state })
+      setAsks(d.asks)
       setId(quel)
       // La session de CETTE phase, et d'aucune autre : celle d'une autre a un
       // autre métier, et son rôle ne change plus. On l'affiche même si elle ne
@@ -145,6 +150,7 @@ export default function TicketCapture({
     return window.atelier.onDraftChange((quel, d) => {
       if (quel !== id) return
       setDeclared({ normalize: d.normalize, plan_state: d.plan_state })
+      setAsks(d.asks)
       setPlan(d.plan)
       if (d.ticket === ours.current) return
       ours.current = d.ticket
@@ -334,6 +340,26 @@ export default function TicketCapture({
             <div className={`flex h-full min-h-0 flex-col ${writing ? 'volet-ecrit' : ''}`}>
               <ScrollArea className="min-h-0 w-full flex-1">
                 <div className="min-w-0 max-w-full px-7 py-6">
+                  {/* Une question en attente passe DEVANT le ticket : c'est ce
+                      qui bloque l'agent, donc c'est ce qu'on regarde. */}
+                  {asks.length > 0 && id && (
+                    <div className="mb-7">
+                      <p className="mb-3 text-[11px] uppercase tracking-wider text-primary">
+                        {asks[0].questions.length > 1
+                          ? `${asks[0].questions.length} questions`
+                          : 'Une question'}
+                      </p>
+                      <Questions
+                        key={asks[0].qid}
+                        ask={asks[0]}
+                        onReply={(answer) => {
+                          void window.atelier.replyAsk(id, asks[0].qid, answer)
+                          setAsks((l) => l.slice(1))
+                        }}
+                      />
+                    </div>
+                  )}
+
                   {/* L'agent écrit tout, titre compris. On le regarde faire et on
                       le corrige en lui parlant, pas en tapant par-dessus. */}
                   <h2 className="min-h-9 text-[24px] font-semibold leading-snug">
