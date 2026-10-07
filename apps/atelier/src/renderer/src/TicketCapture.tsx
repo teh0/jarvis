@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Project } from '../../shared/types'
-import { TEMPLATES, split, type TicketType } from '../../shared/templates'
+import { TEMPLATES, model, split, type TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
@@ -131,6 +131,7 @@ export default function TicketCapture({
   }
 
   const { title, body } = split(file)
+  const m = model(type)
 
 
   // Terminer, c'est arrêter la session : le ticket est prêt.
@@ -188,7 +189,9 @@ export default function TicketCapture({
                 <div className="px-7 py-6">
                   {/* L'agent écrit tout, titre compris. On le regarde faire et on
                       le corrige en lui parlant, pas en tapant par-dessus. */}
-                  <h2 className="min-h-9 text-[24px] font-semibold leading-snug">{title}</h2>
+                  <h2 className="min-h-9 text-[24px] font-semibold leading-snug">
+                    {title.trim() || <span className="text-muted-foreground/50">{m.hint}</span>}
+                  </h2>
 
                   <dl className="mt-5 flex flex-col gap-1.5">
                     <Prop label="Type">
