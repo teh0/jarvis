@@ -54,6 +54,10 @@ export default function NouveauTicket({
   const [fichier, setFichier] = useState('')
   const [panne, setPanne] = useState<string | null>(null)
   const [vue, setVue] = useState<'lu' | 'brut'>('lu')
+  // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
+  // « ça vient d'arriver » de « je suis en train de taper ».
+  const [versionAgent, setVersionAgent] = useState(0)
+  const [ecrit, setEcrit] = useState(false)
   const [demarree, setDemarree] = useState(false)
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
   const sien = useRef('')
@@ -99,6 +103,9 @@ export default function NouveauTicket({
       if (quel !== id || texte === sien.current) return
       sien.current = texte
       setFichier(texte)
+      setVersionAgent((n) => n + 1)
+      setEcrit(true)
+      setTimeout(() => setEcrit(false), 1600)
     })
   }, [id])
 
@@ -225,10 +232,16 @@ export default function NouveauTicket({
 
         <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="52" minSize="30">
-            <div className="flex h-full min-h-0 flex-col">
+            <div className={`flex h-full min-h-0 flex-col ${ecrit ? 'volet-ecrit' : ''}`}>
               <div className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-2.5">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground">
+                <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground">
                   Le ticket — écrit par vous deux
+                  {ecrit && (
+                    <span className="flex items-center gap-1.5 text-primary">
+                      <span className="size-1.5 animate-pulse rounded-full bg-primary" />
+                      il écrit
+                    </span>
+                  )}
                 </span>
                 <ToggleGroup
                   type="single"
@@ -252,7 +265,7 @@ export default function NouveauTicket({
                     {titre.trim() === '' && corps.trim() === '' ? (
                       <p className="text-sm text-muted-foreground">{m.amorce}</p>
                     ) : (
-                      <Ticket texte={fichier} ecrire={ecrire} />
+                      <Ticket texte={fichier} ecrire={ecrire} versionAgent={versionAgent} />
                     )}
                   </div>
                 </ScrollArea>

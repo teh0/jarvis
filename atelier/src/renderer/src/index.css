@@ -188,3 +188,68 @@
   input[type="radio"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Ce que l'agent vient d'écrire. Seules les lignes neuves s'animent : une page
+   qui bouge entièrement à chaque frappe est illisible.
+   ─────────────────────────────────────────────────────────────────────────── */
+@keyframes apparait {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Un balayage clair passe sur le texte neuf, de gauche à droite. Ça donne la
+   sensation d'une frappe sans retaper le texte caractère par caractère —
+   ce qui saccaderait à chaque rendu. */
+@keyframes balayage {
+  from { background-position: -140% 0; }
+  to   { background-position: 240% 0; }
+}
+
+.ecrit-maintenant {
+  animation: apparait 0.3s cubic-bezier(0.2, 0, 0, 1);
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in oklab, var(--primary) 22%, transparent) 38%,
+    color-mix(in oklab, var(--primary) 22%, transparent) 50%,
+    transparent 68%
+  );
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  border-radius: 4px;
+  animation:
+    apparait 0.3s cubic-bezier(0.2, 0, 0, 1),
+    balayage 1.1s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+/* Le curseur qui suit la dernière ligne écrite : c'est lui qui dit « ça tape ». */
+.curseur-agent::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--primary);
+  border-radius: 1px;
+  animation: clignote 0.9s steps(2, start) infinite;
+}
+
+@keyframes clignote {
+  to { opacity: 0; }
+}
+
+/* Le volet respire quand l'agent écrit. Discret : une lueur, pas un clignotant. */
+@keyframes respire {
+  0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
+  50%      { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent); }
+}
+
+.volet-ecrit { animation: respire 1.6s ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ecrit-maintenant,
+  .volet-ecrit { animation: none; }
+  .curseur-agent::after { animation: none; }
+}
