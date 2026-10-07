@@ -36,13 +36,19 @@ export function roleFor(
  * la demande brute n'existe que dans sa tête. Le plan, lui, n'attend rien — le
  * ticket est écrit, il peut lire et découper.
  */
-export function kickoffFor(phase: TicketPhase, d: { id: string }): string | null {
+export function kickoffFor(
+  phase: TicketPhase,
+  d: { id: string },
+  skills: boolean,
+): string | null {
   if (phase !== 'plan') return null
-  return [
-    `Lis ${draft.pathOf(d.id)}, puis le code du dépôt.`,
-    'Puis pose-moi ton premier tour de questions. Tu écriras le plan quand la',
-    'frontière sera vide.',
-  ].join(' ')
+  const consigne = [
+    `Lis ${draft.pathOf(d.id)}, puis le code du dépôt, et propose-moi un plan.`,
+  ]
+  // La consigne passe par la skill quand elle est là : l'art de l'entretien y
+  // vit, relisible et corrigeable sans toucher au code. Sans plugin chargé, le
+  // rôle suffit — il dit le métier, il dit juste moins bien comment interroger.
+  return skills ? `/grilling ${consigne.join(' ')}` : consigne.join(' ')
 }
 
 /** Les règles communes : ce qu'on écrit, ce qu'on ne touche pas, comment on finit. */
@@ -113,41 +119,12 @@ function plan(d: { id: string; slug: string; type: TicketType }): string {
     "façons défendables, un périmètre qu'on pourrait couper autrement. Ces choix-là",
     "se décident avec moi, et tu me les soumets AVANT d'écrire le plan.",
     '',
-    'Tiens ces choix comme un ARBRE : chaque décision ouvre celles qui en dépendent.',
-    "La FRONTIÈRE, c'est l'ensemble des décisions dont les préalables sont déjà",
-    'réglés — les questions que tu peux poser maintenant sans deviner une réponse',
-    "que tu n'as pas encore entendue.",
+    "L'entretien se mène avec la skill « grilling » : invoque-la par /grilling. Elle",
+    'dit comment interroger — par tours, chaque question numérotée avec sa',
+    "recommandation — et c'est la forme qu'on attend. Ne l'improvise pas.",
     '',
-    'Tu avances par TOURS. Un tour pose TOUTE la frontière d\'un coup, numérotée,',
-    'chaque question avec ta recommandation. Puis tu attends mes réponses. Une',
-    'question dont la réponse dépend d\'une autre question du même tour appartient au',
-    'tour SUIVANT, pas à celui-là.',
-    '',
-    'LA FORME D\'UN TOUR, exactement :',
-    '',
-    '    ❓ **Q1** — **<le titre de la question>** : <la question, et les options si',
-    '    elles existent>',
-    '',
-    '    ➡️ <ta recommandation, et ce qu\'elle coûte si je te suis>',
-    '',
-    '    ---',
-    '',
-    '    ❓ **Q2** — …',
-    '',
-    'Chaque tour de réponses redessine l\'arbre : ce qui est tranché pousse la',
-    'frontière plus loin et débloque ce qui en dépendait. Tu recalcules la frontière,',
-    "tu poses le tour suivant. L'entretien est fini quand la frontière est vide :",
-    'chaque branche visitée, rien de supposé en silence.',
-    '',
-    "TROUVER LES FAITS EST TON TRAVAIL, JAMAIS LE MIEN. Si une question de la",
-    "frontière attend un fait du dépôt, va le chercher — Read, Grep, Glob, ou un",
-    "sous-agent avec Task quand la recherche est large, pour ne pas remplir ta",
-    'fenêtre de ce que tu auras lu en vain. Ne me demande rien que tu puisses lire.',
-    'Et ne bloque pas : une recherche en cours est un préalable non réglé, donc seules',
-    'les questions qui en dépendent attendent — pose le reste de la frontière tout de',
-    'suite.',
-    '',
-    'Les DÉCISIONS, elles, sont les miennes : tu les poses et tu attends.',
+    "N'écris pas le plan tant qu'une question ouverte peut le changer : un plan écrit",
+    "puis repris coûte plus cher qu'une question posée à temps.",
     '',
     '═══ LE PLAN ═══',
     '',
@@ -176,9 +153,6 @@ function plan(d: { id: string; slug: string; type: TicketType }): string {
     '',
     "Les contraintes du ticket sont des murs, pas des indications : un plan qui les",
     "enfreint est faux, même s'il est élégant.",
-    '',
-    "N'écris pas le plan tant que la frontière n'est pas vide : un plan écrit puis",
-    "repris coûte plus cher qu'une question posée à temps.",
     ...socle(d.id, 'plan', [
       "C'est ta façon de dire que le plan est fini et qu'il peut partir en",
       'implémentation.',

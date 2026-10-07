@@ -16,6 +16,7 @@
     "mattpocock"
   ],
   "skills": [
+    "./skills/grilling",
     "./skills/igw",
     "./skills/routeur",
     "./skills/mandat"
