@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Sans cette liste, pnpm saute les scripts d'installation : node-pty n'est pas
+# compilé, et le binaire d'Electron n'est même pas téléchargé.
+onlyBuiltDependencies:
+  - electron
+  - node-pty
+  - esbuild

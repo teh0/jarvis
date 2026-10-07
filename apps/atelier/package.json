@@ -49,11 +49,5 @@
     "tailwindcss": "^4.2.4",
     "typescript": "^5.9.0",
     "vite": "^7.0.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "node-pty",
-      "esbuild"
-    ]
   }
 }

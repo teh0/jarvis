@@ -2,3 +2,10 @@ firebase-debug.log
 __pycache__/
 *.pyc
 .igw/
+
+# monorepo
+node_modules/
+.turbo/
+out/
+dist/
+*.tsbuildinfo

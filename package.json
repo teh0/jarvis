@@ -1,0 +1,15 @@
+{
+  "name": "ignobles",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Le workflow des Ignobles : le flux en skills, et l'atelier qui le pilote.",
+  "packageManager": "pnpm@10.24.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "turbo": "^2.6.1"
+  }
+}
