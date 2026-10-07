@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { model, type TicketType } from '../shared/templates.js'
 
 /**
- * Le draft d'un ticket est un FICHIER, pas une row de base ni un état de
+ * Le draft d'un ticket est un FICHIER, pas une ligne de base ni un état de
  * l'interface. C'est ce qui permet à l'agent de l'écrire avec `Write` et `Edit`
  * — ses outils native — pendant que l'atelier le regarde changer. Aucun
  * protocole, aucun server MCP, une seule vérité.
@@ -49,7 +49,7 @@ export const write = (id: string, text: string): void => {
 }
 
 /**
- * Surveille le file. `fs.watch` tire plusieurs fois pour une seule écriture
+ * Surveille le fichier. `fs.watch` tire plusieurs fois pour une seule écriture
  * — un éditeur écrit souvent en deux temps — donc on temporise avant de prévenir.
  */
 export function watch(id: string, notify: (text: string) => void): FSWatcher | null {

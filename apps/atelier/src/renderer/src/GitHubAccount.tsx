@@ -133,7 +133,7 @@ export default function GitHubAccount({
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Le jeton est passé à <code className="font-mono">gh</code> sur son entrée standard, jamais en
                 argument de row de command — un argument serait lisible par{' '}
-                <code className="font-mono">ps</code>. Il onEnd dans le trousseau, pas dans un file de
+                <code className="font-mono">ps</code>. Il onEnd dans le trousseau, pas dans un fichier de
                 l&apos;atelier.
               </p>
               {reason && (

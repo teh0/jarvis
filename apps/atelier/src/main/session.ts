@@ -96,7 +96,7 @@ export function start(
   })
 }
 
-/** Traduit une row du flux en évènement, en ignorant ce qu'on ne sait pas lire. */
+/** Traduit une ligne du flux en évènement, en ignorant ce qu'on ne sait pas lire. */
 function read(row: string, emit: (e: Event) => void): void {
   let d: Record<string, unknown>
   try {

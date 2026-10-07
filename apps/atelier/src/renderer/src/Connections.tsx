@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 const REASONS: Record<Server['secret'], string> = {
-  'en-dur': 'en dur dans le file',
+  'en-dur': 'en dur dans le fichier',
   argv: 'en argument — visible par ps',
   variable: '${VAR}',
   aucun: '',

@@ -9,7 +9,7 @@
  */
 import type { TicketType } from './templates.js'
 
-/** Un project déclaré par l'user. Juste l'identité : le buffer est relu sur le disque. */
+/** Un project déclaré par l'utilisateur. Juste l'identité : le buffer est relu sur le disque. */
 export type ProjectRow = {
   path: string
   slug: string

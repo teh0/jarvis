@@ -67,7 +67,7 @@ app.whenReady().then(() => {
 
   // Le relevé est lu à la demande : la vérité est sur le disque, la base n'en
   // garde que l'historique.
-  // Ce que l'user a déclaré, relu sur le disque à chaque appel.
+  // Ce que l'utilisateur a déclaré, relu sur le disque à chaque appel.
   ipcMain.handle('projects:list', () =>
     declaredProjects()
       .map((d) => read(d.path))
@@ -126,7 +126,7 @@ app.whenReady().then(() => {
       const role = [
         "Tu normalises une demande brute en ticket. C'est ton seul métier.",
         '',
-        `Le draft du ticket est le file ${path}. Tu l'écris avec Write et Edit.`,
+        `Le draft du ticket est le fichier ${path}. Tu l'écris avec Write et Edit.`,
         "C'est le SEUL file que tu as le droit d'écrire. Tu ne modifies jamais le dépôt.",
         '',
         `Le dépôt est à ${d.cwd}. Tu le read — avec Read, Grep et Glob — pour nommer le bon`,
@@ -135,7 +135,7 @@ app.whenReady().then(() => {
         'phase de plan, qui vient après.',
         '',
         `Le gabarit ${m.name.toLowerCase()} donne les sections à fill. Tu interroges`,
-        "l'user tant qu'il manque de kind les fill, avec AskUserQuestion, en",
+        "l'utilisateur tant qu'il manque de kind les fill, avec AskUserQuestion, en",
         'proposant une recommandation en première option. Quand elles sont remplies, tu',
         "t'arrêtes.",
         '',
@@ -193,8 +193,8 @@ app.whenReady().then(() => {
       const role = [
         `Tu normalises une demande brute en ticket ${m.name.toLowerCase()}. C'est ton seul métier.`,
         '',
-        `Le draft du ticket est le file ${path}. Tu l'écris avec Write et Edit, au fur`,
-        "et à mesure de ce que tu apprends — l'user te regarde le fill.",
+        `Le draft du ticket est le fichier ${path}. Tu l'écris avec Write et Edit, au fur`,
+        "et à mesure de ce que tu apprends — l'utilisateur te regarde le fill.",
         "C'est le SEUL file que tu écris. Le dépôt est en lecture seule pour toi.",
         '',
         "Sa PREMIÈRE LIGNE est le title du ticket, au format « # mon title ». Elle fait partie",
@@ -206,7 +206,7 @@ app.whenReady().then(() => {
         "ne conçois pas la solution — le « comment » appartient à la phase de plan, qui vient",
         'après, et tu ne la fais pas.',
         '',
-        "Interroge l'user tant qu'il te manque de kind fill une section du gabarit.",
+        "Interroge l'utilisateur tant qu'il te manque de kind fill une section du gabarit.",
         'Une question à la fois, avec ta recommandation. Quand toutes les sections sont',
         "remplies, tu t'arrêtes et tu le dis.",
         '',
@@ -223,7 +223,7 @@ app.whenReady().then(() => {
           cwd: d.cwd,
           command: 'claude',
           args: [
-            // L'identifiant est imposé, pas deviné : il open `claude --resume`
+            // L'identifiant est imposé, pas deviné : il ouvre `claude --resume`
             // et nomme la transcription sur le disque.
             '--session-id', session,
             '--append-system-prompt', role,

@@ -29,12 +29,12 @@ function lisJson(path: string): Record<string, unknown> | null {
 
 /**
  * Reconnaît la stack d'un dossier d'après ce qu'il contient.
- * On ne devine rien : chaque verdict nomme le file qui l'a produit.
+ * On ne devine rien : chaque verdict nomme le fichier qui l'a produit.
  */
 function detect(dossier: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled'> | null {
   const pubspec = join(dossier, 'pubspec.yaml')
   if (existsSync(pubspec)) {
-    // Une bibliothèque Dart n'a pas de point d'entrée : un ticket la touched en
+    // Une bibliothèque Dart n'a pas de point d'entrée : un ticket la touche en
     // passant, il ne la vise pas.
     const application = existsSync(join(dossier, 'lib', 'main.dart'))
     return {
@@ -77,11 +77,11 @@ function detect(dossier: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled
 }
 
 /**
- * Cherche les périmètres : la root ET ses sous-dossiers.
+ * Cherche les périmètres : la racine ET ses sous-dossiers.
  *
- * On explore toujours, même quand la root matche : un monorepo pnpm children
+ * On explore toujours, même quand la racine matche : un monorepo pnpm children
  * souvent un package.json d'outillage (turbo, typescript) qui masquerait les
- * vraies applications. Si des sous-dossiers sont trouvés, la root n'est
+ * vraies applications. Si des sous-dossiers sont trouvés, la racine n'est
  * gardée que si elle est autre chose qu'un simple assemblage.
  */
 function scopes(repo: string): Scope[] {

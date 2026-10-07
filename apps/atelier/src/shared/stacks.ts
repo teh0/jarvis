@@ -1,7 +1,7 @@
 /**
  * Le catalogue des stacks. Une seule table qui dit, pour chaque stack :
  * son logo, sa couleur de marque, et le skill qu'un agent doit load
- * pour y travailler. Ajouter une stack, c'est addProject une row ici.
+ * pour y travailler. Ajouter une stack, c'est addProject une ligne ici.
  */
 export type Stack =
   | 'Flutter'

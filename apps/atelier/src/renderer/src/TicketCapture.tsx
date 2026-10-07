@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Project } from '../../shared/types'
-import { TEMPLATES, model, split, type TicketType } from '../../shared/templates'
+import { TEMPLATES, model, split, join, type TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
@@ -23,16 +23,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 /**
- * Un ticket se capture ici : son draft à gauche, la session qui le remplit
- * à droite. Les deux écrivent le MÊME file — Claude avec Write et Edit, toi
- * en tapant inside. C'est ce qui permet de show le ticket se fill sans
- * inventer de protocole.
+ * Un ticket se capture ici : son brouillon à gauche, la session qui le
+ * remplit à droite. Les deux écrivent le MÊME fichier — Claude avec Write et
+ * Edit, toi en tapant dedans. C'est ce qui permet de voir le ticket se remplir
+ * sans inventer de protocole.
  *
- * Le ticket buffer local. Il n'arrive sur GitHub qu'à la onExit, comme trace.
+ * Le ticket reste local. Il n'arrive sur GitHub qu'à la fin, comme trace.
  */
 export default function TicketCapture({
   projects,
@@ -41,7 +42,7 @@ export default function TicketCapture({
   create,
 }: {
   projects: Project[]
-  /** un ticket déjà commencé, dont la session isRunning peut-être encore */
+  /** un ticket déjà commencé, dont la session tourne peut-être encore */
   onResume?: { id: string; type: TicketType; project: string; session?: string } | null
   onClose: () => void
   create: (id: string) => void
@@ -51,7 +52,7 @@ export default function TicketCapture({
   const [project, setProjet] = useState<Project | null>(
     (onResume && projects.find((p) => p.path === onResume.project)) ?? projects[0] ?? null,
   )
-  // Le file entier. Titre et body en sont extraits : l'agent écrit les deux.
+  // Le fichier entier. Titre et corps en sont extraits : l'agent écrit les deux.
   const [file, setFichier] = useState('')
   const [failure, setPanne] = useState<string | null>(null)
   const [view, setVue] = useState<'lu' | 'raw'>('lu')
@@ -64,8 +65,8 @@ export default function TicketCapture({
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
   const ours = useRef('')
 
-  // Un identifiant, un dossier, un draft posé au gabarit — ou la reprise
-  // d'un ticket commencé, dont la session isRunning peut-être toujours.
+  // Un identifiant, un dossier, un brouillon posé au gabarit — ou la reprise
+  // d'un ticket commencé, dont la session tourne peut-être toujours.
   useEffect(() => {
     let vivant = true
     const openPanel = async (quel: string): Promise<void> => {
@@ -99,7 +100,7 @@ export default function TicketCapture({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Le file change — parce que Claude l'a écrit — l'écran suit.
+  // Le fichier change — parce que Claude l'a écrit — l'écran suit.
   useEffect(() => {
     return window.atelier.onDraftChange((quel, text) => {
       if (quel !== id || text === ours.current) return
@@ -147,7 +148,7 @@ export default function TicketCapture({
     })
   }
 
-  // Quitter n'arrête rien. La session continue, le ticket buffer en rédaction.
+  // Quitter n'arrête rien. La session continue, le ticket reste en rédaction.
   const leave = (): void => {
     void persist(started ? 'capture' : 'capture').then(onClose)
   }
@@ -163,7 +164,7 @@ export default function TicketCapture({
         <DialogHeader className="shrink-0 gap-3 border-b px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <DialogTitle>Un capture ticket</DialogTitle>
+              <DialogTitle>Un nouveau ticket</DialogTitle>
               <DialogDescription>
                 Dépose la demande brute à droite. Claude lit le dépôt, te questionne, et remplit le
                 ticket à gauche — que tu peux écrire toi-même à tout moment.
@@ -179,52 +180,6 @@ export default function TicketCapture({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
-              value={type}
-              onValueChange={(v) => v && !started && setType(v as TicketType)}
-              disabled={started}
-            >
-              {TEMPLATES.map((x) => (
-                <ToggleGroupItem key={x.id} value={x.id} className="gap-2 px-3">
-                  <span className="size-2 shrink-0 rounded-full" style={{ background: x.tint }} />
-                  {x.name}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-
-            <Select
-              value={project?.path ?? ''}
-              onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
-              disabled={started}
-            >
-              <SelectTrigger size="sm" className="w-[280px] font-mono">
-                <SelectValue placeholder="Choisis un dépôt" />
-              </SelectTrigger>
-              <SelectContent>
-                {projects.map((p) => (
-                  <SelectItem key={p.path} value={p.path} className="font-mono">
-                    {p.slug}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {!started ? (
-              <Button size="sm" onClick={launch} disabled={!id || !project}>
-                Démarrer la session
-              </Button>
-            ) : (
-              <span className="font-mono text-[11px] text-muted-foreground">
-                gabarit {m.name.toLowerCase()} · {project?.slug}
-                {session && ` · session ${session.slice(0, 8)}`}
-              </span>
-            )}
-          </div>
-
           {failure && (
             <Alert variant="destructive">
               <CircleAlert />
@@ -236,14 +191,106 @@ export default function TicketCapture({
         <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="52" minSize="30">
             <div className={`flex h-full min-h-0 flex-col ${writing ? 'volet-writing' : ''}`}>
-              <div className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-2.5">
-                <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground">
-                  Le ticket — écrit par vous deux
-                  {writing && (
+              <ScrollArea className="min-h-0 flex-1">
+                <div className="px-7 py-6">
+                  {/* Le titre est la première ligne du fichier : l'agent l'écrit
+                      comme le reste, et on le corrige ici sans changer d'outil. */}
+                  <input
+                    value={title}
+                    onChange={(e) => edit(join(e.target.value, body))}
+                    placeholder={m.hint}
+                    aria-label="Titre du ticket"
+                    className="w-full border-0 bg-transparent p-0 text-[24px] font-semibold leading-snug outline-none placeholder:text-muted-foreground/60"
+                  />
+
+                  <dl className="mt-5 flex flex-col gap-1.5">
+                    <Prop label="Type">
+                      <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        size="sm"
+                        value={type}
+                        onValueChange={(v) => v && !started && setType(v as TicketType)}
+                        disabled={started}
+                      >
+                        {TEMPLATES.map((x) => (
+                          <ToggleGroupItem key={x.id} value={x.id} className="gap-2 px-3">
+                            <span
+                              className="size-2 shrink-0 rounded-full"
+                              style={{ background: x.tint }}
+                            />
+                            {x.name}
+                          </ToggleGroupItem>
+                        ))}
+                      </ToggleGroup>
+                    </Prop>
+
+                    <Prop label="Dépôt">
+                      <Select
+                        value={project?.path ?? ''}
+                        onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
+                        disabled={started}
+                      >
+                        <SelectTrigger size="sm" className="w-[300px] font-mono">
+                          <SelectValue placeholder="Choisis un dépôt" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {projects.map((p) => (
+                            <SelectItem key={p.path} value={p.path} className="font-mono">
+                              {p.slug}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Prop>
+
+                    <Prop label="Session">
+                      {session ? (
+                        <code className="font-mono text-[12px] text-muted-foreground">
+                          {session.slice(0, 8)}
+                          {started && (
+                            <span className="ml-2 text-primary">· en cours</span>
+                          )}
+                        </code>
+                      ) : (
+                        <span className="text-[12px] text-muted-foreground">
+                          pas encore démarrée
+                        </span>
+                      )}
+                    </Prop>
+                  </dl>
+
+                  <Separator className="my-6" />
+
+                  {view === 'lu' ? (
+                    body.trim() === '' ? (
+                      <p className="text-sm text-muted-foreground">
+                        Le gabarit {m.name.toLowerCase()} s&apos;écrira ici.
+                      </p>
+                    ) : (
+                      <Issue text={body} edit={(t) => edit(join(title, t))} agentVersion={agentVersion} />
+                    )
+                  ) : (
+                    <Textarea
+                      value={file}
+                      onChange={(e) => edit(e.target.value)}
+                      spellCheck={false}
+                      rows={28}
+                      className="resize-none font-mono text-[12px] leading-relaxed"
+                    />
+                  )}
+                </div>
+              </ScrollArea>
+
+              <div className="flex shrink-0 items-center justify-between gap-3 border-t px-5 py-2">
+                <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  {writing ? (
                     <span className="flex items-center gap-1.5 text-primary">
                       <span className="size-1.5 animate-pulse rounded-full bg-primary" />
                       il écrit
                     </span>
+                  ) : (
+                    'écrit par vous deux'
                   )}
                 </span>
                 <ToggleGroup
@@ -253,40 +300,32 @@ export default function TicketCapture({
                   value={view}
                   onValueChange={(v) => v && setVue(v as 'lu' | 'raw')}
                 >
-                  <ToggleGroupItem value="lu" className="px-3">
+                  <ToggleGroupItem value="lu" className="px-3" aria-label="Lecture">
                     <Eye />
                   </ToggleGroupItem>
-                  <ToggleGroupItem value="raw" className="px-3">
+                  <ToggleGroupItem value="raw" className="px-3" aria-label="Markdown brut">
                     <Code2 />
                   </ToggleGroupItem>
                 </ToggleGroup>
               </div>
-
-              {view === 'lu' ? (
-                <ScrollArea className="min-h-0 flex-1">
-                  <div className="px-7 py-6">
-                    {title.trim() === '' && body.trim() === '' ? (
-                      <p className="text-sm text-muted-foreground">{m.hint}</p>
-                    ) : (
-                      <Issue text={file} edit={edit} agentVersion={agentVersion} />
-                    )}
-                  </div>
-                </ScrollArea>
-              ) : (
-                <Textarea
-                  value={file}
-                  onChange={(e) => edit(e.target.value)}
-                  spellCheck={false}
-                  className="min-h-0 flex-1 resize-none rounded-none border-0 font-mono text-[12px] leading-relaxed focus-visible:ring-0"
-                />
-              )}
             </div>
           </ResizablePanel>
 
           <ResizableHandle withHandle />
 
           <ResizablePanel defaultSize="48" minSize="25">
-            {id && (
+            {id && !started && (
+              <div className="flex h-full flex-col items-center justify-center gap-4 bg-card p-6 text-center">
+                <p className="max-w-[40ch] text-sm text-muted-foreground">
+                  Choisis un dépôt, puis démarre la session : c&apos;est le dossier qui lui donne
+                  son contexte.
+                </p>
+                <Button onClick={launch} disabled={!project}>
+                  Démarrer la session
+                </Button>
+              </div>
+            )}
+            {id && started && (
               <Terminal
                 id={id}
                 cwd={project?.path ?? ''}
@@ -301,5 +340,14 @@ export default function TicketCapture({
         </ResizablePanelGroup>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function Prop({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className="flex min-h-9 flex-wrap items-center gap-3">
+      <dt className="w-[92px] shrink-0 text-[12px] text-muted-foreground">{label}</dt>
+      <dd className="min-w-0">{children}</dd>
+    </div>
   )
 }

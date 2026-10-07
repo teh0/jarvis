@@ -50,7 +50,7 @@ type RawIssue = {
  * list --json » ne les propose pas) et celle que to-tickets écrivait dans le
  * body, sous « ## Parent ». La native l'emporte quand les deux existent.
  *
- * L'atelier n'shown jamais un enfant : seul le parent monte sur le tableau.
+ * L'atelier n'affiche jamais un enfant : seul le parent monte sur le tableau.
  */
 type RepoLink = { parent: number | null; childCount: number; done: number }
 
@@ -191,7 +191,7 @@ export async function tickets(projects: { slug: string; name: string }[]): Promi
 
 /**
  * Crée l'issue sur GitHub. Le body passe par l'entrée standard : il contient
- * des sauts de row, des guillemets et des dièses, et la row de command
+ * des sauts de row, des guillemets et des dièses, et la ligne de command
  * n'est pas l'endroit où faire voyager ça.
  */
 export function create(d: {

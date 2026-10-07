@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator'
  * Le ticket, rendu. C'est la raison d'être de l'interface : la même information
  * qu'un terminal donnerait en markdown raw, mais lisible.
  *
- * Les checkboxes à cocher sont sessions — les cocher réécrit le file. C'est la
+ * Les checkboxes à cocher sont sessions — les cocher réécrit le fichier. C'est la
  * même mécanique que partout : un seul file, deux mains topLevel.
  */
 export default function Issue({
@@ -25,7 +25,7 @@ export default function Issue({
   let index = -1
 
   // Les rows que l'agent vient d'écrire, par numéro. Vidé après l'animation :
-  // une row neuve ne l'est qu'une fois.
+  // une ligne neuve ne l'est qu'une fois.
   const previous = useRef(text)
   const [fresh, setNeuves] = useState<Set<number>>(new Set())
   const [last, setDerniere] = useState(0)
@@ -92,33 +92,34 @@ export default function Issue({
             <h2
               className={cl(
                 node,
-                'mb-2 mt-7 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground first:mt-0',
+                'mb-2.5 mt-8 flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground first:mt-0 before:h-px before:w-3 before:bg-border after:h-px after:flex-1 after:bg-border',
               )}
             >
-              {children}
+              <span className="shrink-0">{children}</span>
             </h2>
           ),
           h3: ({ children, node }) => (
             <h3 className={cl(node, 'mb-1.5 mt-5 font-semibold')}>{children}</h3>
           ),
           p: ({ children, node }) => <p className={cl(node, 'my-2.5')}>{children}</p>,
-          ul: ({ children, className }) => (
-            <ul className={className?.includes('contains-task-list') ? 'my-2.5 flex flex-col gap-2' : 'my-2.5 flex flex-col gap-1.5 pl-1'}>
-              {children}
-            </ul>
-          ),
+          ul: ({ children, className }) =>
+            className?.includes('contains-task-list') ? (
+              <ul className="my-2.5 flex flex-col divide-y rounded-lg border">{children}</ul>
+            ) : (
+              <ul className="my-2.5 flex flex-col gap-1.5 pl-1">{children}</ul>
+            ),
           ol: ({ children }) => <ol className="my-2.5 flex list-decimal flex-col gap-1.5 pl-5">{children}</ol>,
           li: ({ children, className, node }) =>
             className?.includes('task-list-item') ? (
-              <li className={cl(node, 'flex items-start gap-2.5')}>{children}</li>
+              <li className={cl(node, 'flex items-start gap-2.5 px-3 py-2.5')}>{children}</li>
             ) : (
               <li
                 className={cl(
                   node,
-                  "flex gap-2.5 before:text-muted-foreground before:content-['—']",
+                  "flex gap-2.5 before:shrink-0 before:text-muted-foreground before:content-['—']",
                 )}
               >
-                <span className="min-w-0">{children}</span>
+                <span className="min-w-0 flex-1">{children}</span>
               </li>
             ),
           input: ({ checked }) => {

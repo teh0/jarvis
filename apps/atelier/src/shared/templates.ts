@@ -33,7 +33,7 @@ const FEATURE = `#
 
 ## Ce qu'on construit
 
-Du point de view de l'user, une row par comportement observable.
+Du point de vue de l'utilisateur, une ligne par comportement observable.
 
 - je …
 - je …
@@ -56,29 +56,29 @@ moitié des dérives.
 ## Comment on vérifie
 
 Ce qu'on regarde pour dire que c'est fait : un écran, un test, une requête en
-base. Nommer le account ou la donnée de test quand il en faut un.
+base. Nommer le compte ou la donnée de test quand il en faut un.
 `
 
 const BUG = `# 
 
 ## Ce qu'on observe
 
-Le symptôme seen de l'user : ce qu'il fait, ce qu'il voit, ce qu'il
-devrait show.
+Le symptôme vu de l'utilisateur : ce qu'il fait, ce qu'il voit, ce qu'il
+devrait voir.
 
 ## Où ça se produit
 
-Le file et la row, et le mécanisme. Lu dans le code, pas supposé.
+Le fichier et la ligne, et le mécanisme. Lu dans le code, pas supposé.
 
 ## Depuis quand
 
-Ce qui l'a introduit, ou la evidence que ça préexiste. « Non établi » est une
+Ce qui l'a introduit, ou la preuve que ça préexiste. « Non établi » est une
 réponse acceptable : tout n'est pas datable.
 
 ## Piste
 
-Si le correctif est évident sans avoir à concevoir kind que ce soit, l'écrire
-ici. Sinon laisser Empty — c'est le travail de la phase de plan.
+Si le correctif est évident sans avoir à concevoir quoi que ce soit, l'écrire
+ici. Sinon laisser vide — c'est le travail de la phase de plan.
 
 ## Critères d'acceptation
 
@@ -119,7 +119,7 @@ export function typeFromLabels(labels: string[]): TicketType | null {
 }
 
 /**
- * Le title vit dans le file, en première row, au format markdown. C'est ce
+ * Le title vit dans le fichier, en première row, au format markdown. C'est ce
  * qui permet à l'agent de le rédiger avec les mêmes outils que le buffer : s'il
  * était un champ de l'interface, lui seul lui serait inaccessible.
  */

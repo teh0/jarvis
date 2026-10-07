@@ -39,15 +39,15 @@ export type GitState = {
 }
 
 export type Scope = {
-  /** relatif au dépôt, '.' pour la root */
+  /** relatif au dépôt, '.' pour la racine */
   path: string
   stack: string
   skill: string
-  /** le file qui a produit ce verdict — on ne devine rien */
+  /** le fichier qui a produit ce verdict — on ne devine rien */
   evidence: string
-  /** une bibliothèque n'a pas de point d'entrée : un ticket la touched, il ne la vise pas */
+  /** une bibliothèque n'a pas de point d'entrée : un ticket la touche, il ne la vise pas */
   isLibrary: boolean
-  /** le skill est-il réellement posé sur cette machine ? on ne promet pas un tool absent */
+  /** le skill est-il réellement posé sur cette machine ? on ne promet pas un outil absent */
   skillInstalled: boolean
 }
 
@@ -75,21 +75,21 @@ export type Issue = {
   labels: string[]
   /**
    * Le ticket dont celui-ci est un enfant — la sous-issue de GitHub, ou le
-   * « ## Parent » du body pour les anciens. L'atelier n'shown jamais un
+   * « ## Parent » du body pour les anciens. L'atelier n'affiche jamais un
    * enfant : il ne montre que des tickets sans parent.
    */
   parent: number | null
   /** les tickets qui doivent passer avant, tels qu'écrits dans « ## Blocked by » */
   blockedBy: number[]
-  /** au moins un de ces tickets est encore exists : celui-ci ne peut pas démarrer */
+  /** au moins un de ces tickets est encore ouvert : celui-ci ne peut pas démarrer */
   blocked: boolean
   /** feature ou bug, lu sur les labels ; nul sur les tickets d'avant nos gabarits */
   type: TicketType | null
-  /** s'il a des childCount : combien sont done sur le total */
+  /** s'il a des enfants : combien sont faits sur le total */
   progress: { done: number; total: number } | null
   /**
    * Les checkboxes à cocher du body — les critères d'acceptation écrits par
-   * to-tickets. Elles disent la size d'un ticket, et sa progression seulement
+   * to-tickets. Elles disent la taille d'un ticket, et sa progression seulement
    * si quelqu'un les coche : sur basta, aucune ne l'est jamais, pas même sur
    * les tickets fermés.
    */
@@ -100,7 +100,7 @@ export type Issue = {
   excerpt: string | null
 }
 
-/** L'état de l'tool `gh` sur la machine. */
+/** L'état de l'outil `gh` sur la machine. */
 export type GhState = {
   installed: boolean
   connected: boolean
@@ -109,7 +109,7 @@ export type GhState = {
   scopes: string[]
   /** les droits requis qui manquent — ce sont eux qui feront échouer un agent */
   missing: string[]
-  /** où `gh` range le jeton : keyring, ou un file */
+  /** où `gh` range le jeton : keyring, ou un fichier */
   storage: string | null
 }
 
