@@ -1,0 +1,255 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Les variables de shadcn, remplies avec les tokens AppWin relevés dans Figma
+   (échelle Slate, primaire Indigo). On reprend la structure de shadcn pour
+   avoir ses composants et son mode sombre ; les valeurs restent les nôtres.
+   Voir docs/tokens-appwin.md du dépôt ignobles-ia-workflow.
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  --radius: 0.5rem;              /* 8px — le rayon des boutons d'AppWin */
+
+  --background: #f9fafc;         /* slate-50  */
+  --foreground: #0e172a;         /* slate-900 */
+  --card: #ffffff;
+  --card-foreground: #0e172a;
+  --popover: #ffffff;
+  --popover-foreground: #0e172a;
+
+  --primary: #4f46e5;            /* indigo-600 */
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;          /* slate-100 */
+  --secondary-foreground: #334156;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;   /* slate-500 — le plus clair qui reste lisible */
+  --accent: #e0e7ff;             /* indigo-100 */
+  --accent-foreground: #4338ca;
+  --destructive: #be123c;        /* rose-700 */
+  --destructive-foreground: #ffffff;
+
+  --border: #e2e8f0;             /* slate-200 */
+  --input: #e2e8f0;
+  --ring: #4f46e5;
+  --trait: #94a3b8;              /* slate-400 — icônes et contours, jamais du texte */
+
+  --succes: #0d9488;             /* teal-600  */
+  --succes-fond: #ccfbf1;
+  --succes-texte: #0f766e;
+  --alerte: #d97706;             /* amber-600 */
+  --alerte-fond: #fef3c7;
+  --alerte-texte: #854d0e;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #334156;
+  --sidebar-primary: #4f46e5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e0e7ff;
+  --sidebar-accent-foreground: #4338ca;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #4f46e5;
+}
+
+/* Le sombre n'est pas dans le Figma : il est construit sur la même échelle
+   Slate, en remontant la primaire d'un cran pour tenir le contraste. */
+.dark {
+  --background: #020617;         /* slate-950 */
+  --foreground: #f1f5f9;         /* slate-100 */
+  --card: #0f172a;               /* slate-900 */
+  --card-foreground: #f1f5f9;
+  --popover: #0f172a;
+  --popover-foreground: #f1f5f9;
+
+  --primary: #6366f1;            /* indigo-500 */
+  --primary-foreground: #ffffff;
+  --secondary: #1e293b;          /* slate-800 */
+  --secondary-foreground: #e2e8f0;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;   /* slate-400 */
+  --accent: #312e81;             /* indigo-900 */
+  --accent-foreground: #c7d2fe;
+  --destructive: #f43f5e;        /* rose-500 */
+  --destructive-foreground: #ffffff;
+
+  --border: #1e293b;
+  --input: #1e293b;
+  --ring: #6366f1;
+  --trait: #64748b;
+
+  --succes: #2dd4bf;
+  --succes-fond: #134e4a;
+  --succes-texte: #99f6e4;
+  --alerte: #f59e0b;
+  --alerte-fond: #451a03;
+  --alerte-texte: #fcd34d;
+
+  --sidebar: #0f172a;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-primary: #6366f1;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #312e81;
+  --sidebar-accent-foreground: #c7d2fe;
+  --sidebar-border: #1e293b;
+  --sidebar-ring: #6366f1;
+}
+
+/* `inline` est indispensable : il laisse les utilitaires pointer vers les
+   variables au lieu d'en figer la valeur, donc le mode sombre bascule tout. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Les noms d'AppWin, gardés : les écrans déjà écrits continuent de marcher,
+     et ils suivent maintenant le mode sombre sans être retouchés. */
+  --color-fond: var(--background);
+  --color-surface: var(--card);
+  --color-creux: var(--muted);
+  --color-bordure: var(--border);
+  --color-trait: var(--trait);
+  --color-discret: var(--muted-foreground);
+  --color-second: var(--secondary-foreground);
+  --color-encre: var(--foreground);
+  --color-primaire: var(--primary);
+  --color-primaire-clair: var(--ring);
+  --color-primaire-fond: var(--accent);
+  --color-primaire-bord: var(--accent);
+  --color-succes: var(--succes);
+  --color-succes-texte: var(--succes-texte);
+  --color-succes-fond: var(--succes-fond);
+  --color-alerte: var(--alerte);
+  --color-alerte-texte: var(--alerte-texte);
+  --color-alerte-fond: var(--alerte-fond);
+  --color-alerte-bord: var(--alerte);
+  --color-danger: var(--destructive);
+  --color-danger-fond: var(--destructive);
+
+  --font-sans: "Inter Tight", system-ui, sans-serif;
+  --font-mono: "Google Sans Code", ui-monospace, monospace;
+
+  --radius-chip: 5px;
+  --radius-bouton: var(--radius);
+  --radius-carte: 12px;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
+
+  --shadow-carte: 0 4px 8px rgb(2 6 23 / 0.05);
+  --shadow-haute: 0 4px 8px rgb(2 6 23 / 0.1);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html, body, #racine { height: 100%; }
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    font-family: var(--font-sans);
+    /* Inter Tight est déjà resserrée : le système ne met aucun interlettrage. */
+    letter-spacing: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Le preflight de Tailwind pose « cursor: default » sur les boutons. Sur une
+     app de bureau ça donne une interface qui n'a l'air de rien de cliquable. */
+  button:not(:disabled),
+  summary,
+  select,
+  [role="button"]:not([aria-disabled="true"]),
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]),
+  input[type="checkbox"],
+  input[type="radio"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Ce que l'agent vient d'écrire. Seules les lignes neuves s'animent : une page
+   qui bouge entièrement à chaque frappe est illisible.
+   ─────────────────────────────────────────────────────────────────────────── */
+@keyframes apparait {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Un balayage clair passe sur le texte neuf, de gauche à droite. Ça donne la
+   sensation d'une frappe sans retaper le texte caractère par caractère —
+   ce qui saccaderait à chaque rendu. */
+@keyframes balayage {
+  from { background-position: -140% 0; }
+  to   { background-position: 240% 0; }
+}
+
+.ecrit-maintenant {
+  animation: apparait 0.3s cubic-bezier(0.2, 0, 0, 1);
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in oklab, var(--primary) 22%, transparent) 38%,
+    color-mix(in oklab, var(--primary) 22%, transparent) 50%,
+    transparent 68%
+  );
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  border-radius: 4px;
+  animation:
+    apparait 0.3s cubic-bezier(0.2, 0, 0, 1),
+    balayage 1.1s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+/* Le curseur qui suit la dernière ligne écrite : c'est lui qui dit « ça tape ». */
+.curseur-agent::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--primary);
+  border-radius: 1px;
+  animation: clignote 0.9s steps(2, start) infinite;
+}
+
+@keyframes clignote {
+  to { opacity: 0; }
+}
+
+/* Le volet respire quand l'agent écrit. Discret : une lueur, pas un clignotant. */
+@keyframes respire {
+  0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
+  50%      { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent); }
+}
+
+.volet-ecrit { animation: respire 1.6s ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ecrit-maintenant,
+  .volet-ecrit { animation: none; }
+  .curseur-agent::after { animation: none; }
+}
