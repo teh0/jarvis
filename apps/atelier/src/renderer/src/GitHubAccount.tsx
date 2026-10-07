@@ -50,7 +50,7 @@ export default function GitHubAccount({
       </Card>
     )
 
-  if (!gh.init)
+  if (!gh.installed)
     return (
       <Alert variant="destructive">
         <CircleAlert />
@@ -62,7 +62,7 @@ export default function GitHubAccount({
       </Alert>
     )
 
-  const state = !gh.connecte ? 'absent' : gh.manquants.length ? 'partiel' : 'ok'
+  const state = !gh.connected ? 'absent' : gh.missing.length ? 'partiel' : 'ok'
   const pastille =
     state === 'ok' ? 'bg-[--succes]' : state === 'partiel' ? 'bg-[--alerte]' : 'bg-destructive'
 
@@ -71,24 +71,24 @@ export default function GitHubAccount({
       <CardHeader>
         <CardTitle className="flex items-center gap-2.5">
           <span className={`size-2 shrink-0 rounded-full ${pastille}`} />
-          {gh.connecte ? `Connecté en ${gh.compte}` : 'Aucun compte connecté'}
+          {gh.connected ? `Connecté en ${gh.account}` : 'Aucun account connecté'}
         </CardTitle>
         <CardDescription>
-          {gh.connecte ? (
+          {gh.connected ? (
             <>
               Jeton rangé dans {gh.storage === 'keyring' ? 'le trousseau macOS' : gh.storage}.{' '}
               <strong className="font-medium text-foreground">
-                Tout agent qui lance gh hérite de ce compte
+                Tout agent qui lance gh hérite de ce account
               </strong>{' '}
               — c&apos;est lui qui lira les issues et ouvrira les PR.
             </>
           ) : (
-            "Les agents ne pourront ni lire les issues ni openPanel de PR tant qu'aucun compte n'est connecté."
+            "Les agents ne pourront ni lire les issues ni openPanel de PR tant qu'aucun account n'est connecté."
           )}
         </CardDescription>
         <div className="col-start-2 row-span-2 row-start-1 self-start justify-self-end">
           <Button variant="outline" size="sm" onClick={() => setSaisie((v) => !v)}>
-            {gh.connecte ? 'Changer de compte' : 'Connecter'}
+            {gh.connected ? 'Changer de account' : 'Connecter'}
           </Button>
         </div>
       </CardHeader>

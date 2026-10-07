@@ -80,3 +80,18 @@ export function settingsFile(id: string): string {
   )
   return path
 }
+
+/**
+ * Le fichier MCP passé à une session. Celui du dépôt s'il existe, sinon un
+ * fichier vide — parce qu'avec `--strict-mcp-config`, ne rien passer vaut
+ * tout refuser, et c'est exactement ce qu'on veut : un projet obtient ce
+ * qu'il déclare, et rien de la machine.
+ */
+export function mcpConfig(id: string, repo: string): string {
+  const own = join(repo, '.mcp.json')
+  if (existsSync(own)) return own
+  const fallback = join(folderOf(id), 'empty.mcp.json')
+  mkdirSync(folderOf(id), { recursive: true })
+  writeFileSync(fallback, JSON.stringify({ mcpServers: {} }), 'utf8')
+  return fallback
+}

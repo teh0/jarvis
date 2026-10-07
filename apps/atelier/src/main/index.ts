@@ -16,6 +16,7 @@ import { tickets, create as createIssue, COLUMNS } from './tickets.js'
 import * as draft from './draft.js'
 import * as session from './session.js'
 import * as terminal from './terminal.js'
+import * as mcp from './mcp.js'
 import { model, type TicketType } from '../shared/templates.js'
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
@@ -165,6 +166,11 @@ app.whenReady().then(() => {
   ipcMain.handle('ticket:list', () => localTickets())
   ipcMain.handle('ticket:delete', (_e, id: string) => deleteTicket(id))
 
+  // ── Les serveurs MCP d'un dépôt ───────────────────────────────────────────
+  ipcMain.handle('mcp:read', (_e, repo: string) => mcp.read(repo))
+  ipcMain.handle('mcp:preview', (_e, servers) => mcp.preview(servers))
+  ipcMain.handle('mcp:write', (_e, repo: string, servers) => mcp.write(repo, servers))
+
   // ── Le vrai terminal, avec la TUI complète ────────────────────────────────
   ipcMain.handle(
     'term:open',
@@ -224,6 +230,15 @@ app.whenReady().then(() => {
             '--allowedTools', 'Read,Grep,Glob,Write,Edit',
             '--add-dir', draft.folderOf(id),
             '--settings', draft.settingsFile(id),
+            // La source de confiance est le dépôt, pas la machine. « Only use
+            // MCP servers from --mcp-config, ignoring all other MCP
+            // configurations » : un projet obtient ce qu'il déclare, et rien
+            // d'autre. Mesuré le 2026-10-07 : avec les réglages du projet
+            // seuls, le prompt système passe de 31 131 à 16 542 jetons, et le
+            // tour de 0,22 $ à 0,04 $.
+            '--mcp-config', draft.mcpConfig(id, d.cwd),
+            '--strict-mcp-config',
+            '--setting-sources', 'project',
             // Aucune demande de permission ne vient couper l'échange ; la règle
             // de refus des réglages protège quand même le dépôt.
             '--dangerously-skip-permissions',
@@ -270,7 +285,7 @@ app.whenReady().then(() => {
   ipcMain.handle('inventory:survey', () => {
     const inv = survey(roots())
     const { avant, apres } = record(inv)
-    return { ...inv, enClairAvant: avant, enClairApres: apres }
+    return { ...inv, exposedBefore: avant, exposedAfter: apres }
   })
 
   creeFenetre()

@@ -80,7 +80,7 @@ export default function AddProject({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-mono text-[13px]">{c.slug}</span>
                       <span className="block font-mono text-[11px] text-muted-foreground">
-                        {c.path.replace(/^\/Users\/[^/]+/, '~')} · {c.branche}
+                        {c.path.replace(/^\/Users\/[^/]+/, '~')} · {c.branch}
                       </span>
                     </span>
                   </CommandItem>

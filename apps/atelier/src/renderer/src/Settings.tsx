@@ -86,7 +86,7 @@ export default function Settings({
           {section === 'github' && (
             <Block
               title="Compte GitHub"
-              kind="Les agents héritent de ce compte pour lire les issues et openPanel les PR."
+              kind="Les agents héritent de ce account pour lire les issues et openPanel les PR."
             >
               <GitHubAccount gh={gh} recharger={rechargerGh} />
             </Block>
@@ -156,22 +156,22 @@ function SkillsSection(): React.JSX.Element {
   }, [])
 
   const noms = new Set((poses ?? []).map((s) => s.name))
-  const manquants = Object.entries(STACKS).filter(([, f]) => f.skill !== '—' && !noms.has(f.skill))
+  const missing = Object.entries(STACKS).filter(([, f]) => f.skill !== '—' && !noms.has(f.skill))
 
   return (
     <Block
       title="Les skills"
       kind="Un agent charge le skill de la stack sur laquelle il travaille. Un skill absent, et il travaillera sans mode d'emploi."
     >
-      {manquants.length > 0 && (
+      {missing.length > 0 && (
         <Alert variant="destructive" className="mb-5">
           <CircleAlert />
           <AlertTitle>
-            {manquants.length} stack{manquants.length > 1 ? 's' : ''} sans skill
+            {missing.length} stack{missing.length > 1 ? 's' : ''} sans skill
           </AlertTitle>
           <AlertDescription>
             <div className="flex flex-col gap-1.5">
-              {manquants.map(([stack, f]) => (
+              {missing.map(([stack, f]) => (
                 <div key={stack} className="flex items-center gap-2.5 text-[13px]">
                   <StackLogo stack={stack} size={14} />
                   <span>{stack}</span>
@@ -226,7 +226,7 @@ function FoldersSection({ rechargerProjets }: { rechargerProjets: () => void }):
   return (
     <Block
       title="Où chercher les dépôts"
-      kind="Les dossiers parcourus quand tu ajoutes un project. L'app s'arrête au premier .git d'une branche : un dépôt n'en contient pas un autre."
+      kind="Les dossiers parcourus quand tu ajoutes un project. L'app s'arrête au premier .git d'une branch : un dépôt n'en contient pas un autre."
     >
       <Card className="overflow-hidden py-0">
         <Table>

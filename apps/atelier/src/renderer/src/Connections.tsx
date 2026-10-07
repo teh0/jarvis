@@ -26,7 +26,7 @@ function Chip({ s }: { s: Server }): React.JSX.Element {
           {s.name}
         </Badge>
       </TooltipTrigger>
-      <TooltipContent>{REASONS[s.secret] || s.portee}</TooltipContent>
+      <TooltipContent>{REASONS[s.secret] || s.scope}</TooltipContent>
     </Tooltip>
   )
 }
@@ -48,8 +48,8 @@ function Stat({ n, kind, alerte }: { n: number; kind: string; alerte?: boolean }
 
 function Row({ p }: { p: ProjectServers }): React.JSX.Element {
   const issue = p.servers.some(isExposed)
-  const portee = [...new Set(p.servers.map((s) => s.portee))].join(' + ')
-  const commite = p.servers.some((s) => s.commite === true)
+  const scope = [...new Set(p.servers.map((s) => s.scope))].join(' + ')
+  const committed = p.servers.some((s) => s.committed === true)
   return (
     <TableRow>
       <TableCell className="w-[240px] align-top">
@@ -58,14 +58,14 @@ function Row({ p }: { p: ProjectServers }): React.JSX.Element {
           <span className="truncate text-sm font-semibold">{p.name}</span>
         </div>
         <code className="font-mono text-[11px] text-muted-foreground">
-          {portee}
-          {commite && ' · commité'}
+          {scope}
+          {committed && ' · commité'}
         </code>
       </TableCell>
       <TableCell>
         <div className="flex flex-wrap gap-1.5">
           {p.servers.map((s) => (
-            <Chip key={s.name + s.portee} s={s} />
+            <Chip key={s.name + s.scope} s={s} />
           ))}
         </div>
       </TableCell>
@@ -98,7 +98,7 @@ export default function Connections({
         machine.
       </p>
 
-      <h2 className="mb-3 mt-7 text-[22px] font-medium leading-tight">Le compte GitHub</h2>
+      <h2 className="mb-3 mt-7 text-[22px] font-medium leading-tight">Le account GitHub</h2>
       <GitHubAccount gh={gh} recharger={rechargerGh} />
 
       <h2 className="mb-3 mt-8 text-[22px] font-medium leading-tight">Les servers MCP</h2>
@@ -147,7 +147,7 @@ export default function Connections({
       )}
 
       <p className="mt-6 font-mono text-[11px] text-muted-foreground">
-        relevé le {new Date(inv.releveLe).toLocaleString('fr-FR')}
+        relevé le {new Date(inv.surveyedAt).toLocaleString('fr-FR')}
       </p>
     </div>
   )

@@ -41,22 +41,22 @@ function accordes(bruts: string[]): Set<string> {
 export async function ghState(): Promise<GhState> {
   const v = await gh(['--version'], 4000)
   if (!v.ok)
-    return { init: false, connecte: false, compte: null, scopes: [], manquants: [], storage: null }
+    return { installed: false, connected: false, account: null, scopes: [], missing: [], storage: null }
 
   const s = await gh(['auth', 'status'], 8000)
   // `gh auth status` écrit sur stderr même quand tout va bien.
   const text = s.onData + s.error
-  const compte = text.match(/account (\S+)/)?.[1] ?? null
+  const account = text.match(/account (\S+)/)?.[1] ?? null
   const storage = text.match(/account \S+ \((\w+)\)/)?.[1] ?? null
   const bruts = [...text.matchAll(/'([a-z:_]+)'/g)].map((m) => m[1])
   const all = accordes(bruts)
-  const manquants = SCOPES.filter((x) => x.requis && !all.has(x.name)).map((x) => x.name)
+  const missing = SCOPES.filter((x) => x.requis && !all.has(x.name)).map((x) => x.name)
 
-  return { init: true, connecte: s.ok, compte, scopes: [...all].sort(), manquants, storage }
+  return { installed: true, connected: s.ok, account, scopes: [...all].sort(), missing, storage }
 }
 
 /**
- * Connecte un compte avec un jeton personnel, sans navigateur : `gh` le lit sur
+ * Connecte un account avec un jeton personnel, sans navigateur : `gh` le lit sur
  * stdin. Le jeton ne passe jamais par un argument de row de command, qui
  * serait lisible par `ps` pour tout process de la machine.
  */
@@ -89,10 +89,10 @@ export async function repoLink(slug: string): Promise<RepoLink> {
       slug,
       accessible: false,
       reason: refuse
-        ? "Dépôt introuvable, ou ce compte n'y a pas accès."
+        ? "Dépôt introuvable, ou ce account n'y a pas accès."
         : r.error.split('\n')[0]?.slice(0, 160) || 'gh a échoué',
-      prive: null, archive: null, brancheDefaut: null,
-      issuesActives: null, issuesOuvertes: null, prOuvertes: null, updatedAt: null,
+      private: null, archived: null, defaultBranch: null,
+      issuesEnabled: null, openIssues: null, openPrs: null, updatedAt: null,
     }
   }
 
@@ -102,19 +102,19 @@ export async function repoLink(slug: string): Promise<RepoLink> {
       slug: d.nameWithOwner ?? slug,
       accessible: true,
       reason: null,
-      prive: !!d.isPrivate,
-      archive: !!d.isArchived,
-      brancheDefaut: d.defaultBranchRef?.name ?? null,
-      issuesActives: !!d.hasIssuesEnabled,
-      issuesOuvertes: d.issues?.totalCount ?? null,
-      prOuvertes: d.pullRequests?.totalCount ?? null,
+      private: !!d.isPrivate,
+      archived: !!d.isArchived,
+      defaultBranch: d.defaultBranchRef?.name ?? null,
+      issuesEnabled: !!d.hasIssuesEnabled,
+      openIssues: d.issues?.totalCount ?? null,
+      openPrs: d.pullRequests?.totalCount ?? null,
       updatedAt: d.updatedAt ?? null,
     }
   } catch {
     return {
       slug, accessible: false, reason: 'réponse de gh illisible',
-      prive: null, archive: null, brancheDefaut: null,
-      issuesActives: null, issuesOuvertes: null, prOuvertes: null, updatedAt: null,
+      private: null, archived: null, defaultBranch: null,
+      issuesEnabled: null, openIssues: null, openPrs: null, updatedAt: null,
     }
   }
 }

@@ -68,16 +68,16 @@ export function survey(roots: string[]): Inventory {
       for (const [name, conf] of Object.entries(d.mcpServers ?? {}))
         onAdd('(all les projects)', '(all les projects)', {
           name,
-          portee: 'user',
-          commite: null,
+          scope: 'user',
+          committed: null,
           secret: classeSecret(conf),
         })
       for (const [path, v] of Object.entries<any>(d.projects ?? {}))
         for (const [name, conf] of Object.entries(v?.mcpServers ?? {}))
           onAdd(path, basename(path), {
             name,
-            portee: 'locale',
-            commite: null,
+            scope: 'locale',
+            committed: null,
             secret: classeSecret(conf),
           })
     } catch {
@@ -94,9 +94,9 @@ export function survey(roots: string[]): Inventory {
       } catch {
         continue
       }
-      const commite = suiviParGit(repo, '.mcp.json')
+      const committed = suiviParGit(repo, '.mcp.json')
       for (const [name, conf] of Object.entries(d.mcpServers ?? {}))
-        onAdd(repo, basename(repo), { name, portee: 'project', commite, secret: classeSecret(conf) })
+        onAdd(repo, basename(repo), { name, scope: 'project', committed, secret: classeSecret(conf) })
     }
 
   const list = [...projects.values()].sort((a, b) => {
@@ -104,7 +104,7 @@ export function survey(roots: string[]): Inventory {
     const pa = a.servers.filter((s) => s.secret === 'en-dur' || s.secret === 'argv').length
     return pb - pa || a.name.localeCompare(b.name)
   })
-  return { projects: list, releveLe: new Date().toISOString() }
+  return { projects: list, surveyedAt: new Date().toISOString() }
 }
 
 export const racinesParDefaut = (): string[] => [join(homedir(), 'Sites', 'les-ignobles')]

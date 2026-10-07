@@ -49,8 +49,8 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
           projet    text    not null,
           chemin    text    not null,
           serveur   text    not null,
-          portee    text    not null,
-          commite   integer,
+          scope    text    not null,
+          committed   integer,
           secret    text    not null
         );
 
@@ -103,8 +103,8 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         projet: 'project',
         chemin: 'path',
         serveur: 'server',
-        portee: 'scope',
-        commite: 'committed',
+        scope: 'scope',
+        committed: 'committed',
       })
       d.exec('drop index if exists idx_releve_serveur')
       d.exec('create index if not exists idx_survey_server on survey_server(survey_id)')
@@ -200,7 +200,7 @@ export function record(inv: Inventory): { avant: number | null; apres: number } 
 
   const { lastInsertRowid } = d
     .prepare('insert into survey (made_at, projects, servers, exposed) values (?, ?, ?, ?)')
-    .run(inv.releveLe, inv.projects.length, servers.length, apres)
+    .run(inv.surveyedAt, inv.projects.length, servers.length, apres)
 
   const row = d.prepare(
     'insert into survey_server (survey_id, project, path, server, scope, committed, secret) values (?, ?, ?, ?, ?, ?, ?)',
@@ -212,8 +212,8 @@ export function record(inv: Inventory): { avant: number | null; apres: number } 
         p.name,
         p.path,
         s.name,
-        s.portee,
-        s.commite === null ? null : s.commite ? 1 : 0,
+        s.scope,
+        s.committed === null ? null : s.committed ? 1 : 0,
         s.secret,
       )
 

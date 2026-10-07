@@ -39,8 +39,8 @@ function detect(dossier: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled
     const application = existsSync(join(dossier, 'lib', 'main.dart'))
     return {
       stack: 'Flutter',
-      preuve: 'pubspec.yaml',
-      bibliotheque: !application,
+      evidence: 'pubspec.yaml',
+      isLibrary: !application,
     }
   }
 
@@ -52,27 +52,27 @@ function detect(dossier: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled
       ...((pkg.devDependencies as object) ?? {}),
     } as Record<string, string>
     if ('next' in deps)
-      return { stack: 'Next.js', preuve: 'next dans package.json', bibliotheque: false }
+      return { stack: 'Next.js', evidence: 'next dans package.json', isLibrary: false }
     if ('@nestjs/core' in deps)
-      return { stack: 'NestJS', preuve: '@nestjs/core dans package.json', bibliotheque: false }
+      return { stack: 'NestJS', evidence: '@nestjs/core dans package.json', isLibrary: false }
   }
 
   // Un project Supabase se reconnaît à sa configuration, ou à défaut à ses
   // Edge Functions — le dossier EST le project, il n'en contient pas un.
-  for (const [path, preuve] of [
+  for (const [path, evidence] of [
     ['config.toml', 'config.toml'],
     ['supabase/config.toml', 'supabase/config.toml'],
     ['functions', 'functions/ (Edge Functions)'],
   ] as const)
     if (existsSync(join(dossier, path)) && basename(dossier) === 'supabase')
-      return { stack: 'Supabase', preuve, bibliotheque: false }
+      return { stack: 'Supabase', evidence, isLibrary: false }
   if (existsSync(join(dossier, 'supabase', 'config.toml')))
-    return { stack: 'Supabase', preuve: 'supabase/config.toml', bibliotheque: false }
+    return { stack: 'Supabase', evidence: 'supabase/config.toml', isLibrary: false }
 
   if (existsSync(join(dossier, 'firebase.json')))
-    return { stack: 'Firebase', preuve: 'firebase.json', bibliotheque: false }
+    return { stack: 'Firebase', evidence: 'firebase.json', isLibrary: false }
 
-  if (pkg) return { stack: 'TypeScript', preuve: 'package.json', bibliotheque: false }
+  if (pkg) return { stack: 'TypeScript', evidence: 'package.json', isLibrary: false }
   return null
 }
 
@@ -120,17 +120,17 @@ function scopes(repo: string): Scope[] {
 
   const root = detect(repo)
   // Une root qui n'est que de l'outillage ne vaut pas un périmètre : ce qui
-  // compte est en dessous.
+  // account est en dessous.
   const racineUtile = root && (sous.length === 0 || root.stack !== 'TypeScript')
   return racineUtile ? [avecSkill('.', root), ...sous] : sous
 }
 
 function gitState(repo: string): GitState {
-  const branche = git(repo, 'rev-parse', '--abbrev-ref', 'HEAD') ?? '—'
-  const sale = (git(repo, 'status', '--porcelain') ?? '').split('\n').filter(Boolean).length
-  const compte = git(repo, 'rev-list', '--left-right', '--count', `${branche}...@{u}`)
-  const [devant, derriere] = compte ? compte.split(/\s+/).map(Number) : [0, 0]
-  return { branche, sale, devant: devant || 0, derriere: derriere || 0 }
+  const branch = git(repo, 'rev-parse', '--abbrev-ref', 'HEAD') ?? '—'
+  const dirty = (git(repo, 'status', '--porcelain') ?? '').split('\n').filter(Boolean).length
+  const account = git(repo, 'rev-list', '--left-right', '--count', `${branch}...@{u}`)
+  const [ahead, behind] = account ? account.split(/\s+/).map(Number) : [0, 0]
+  return { branch, dirty, ahead: ahead || 0, behind: behind || 0 }
 }
 
 function githubSlug(repo: string): string | null {
@@ -194,7 +194,7 @@ export function candidates(roots: string[]): Candidate[] {
         name: basename(repo),
         path: repo,
         slug,
-        branche: git(repo, 'rev-parse', '--abbrev-ref', 'HEAD') ?? '—',
+        branch: git(repo, 'rev-parse', '--abbrev-ref', 'HEAD') ?? '—',
       })
     }
   return onData.sort((a, b) => a.name.localeCompare(b.name))

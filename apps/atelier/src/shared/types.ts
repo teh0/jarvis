@@ -6,9 +6,9 @@
 export type Server = {
   name: string
   /** 'project' = .mcp.json du dépôt · 'locale'/'user' = ~/.claude.json */
-  portee: 'project' | 'locale' | 'user'
+  scope: 'project' | 'locale' | 'user'
   /** le .mcp.json est-il suivi par git, donc partagé avec l'équipe ? */
-  commite: boolean | null
+  committed: boolean | null
   /** d'où vient l'identifiant, s'il y en a un */
   secret: 'aucun' | 'variable' | 'en-dur' | 'argv'
 }
@@ -21,21 +21,21 @@ export type ProjectServers = {
 
 export type Inventory = {
   projects: ProjectServers[]
-  releveLe: string
+  surveyedAt: string
 }
 
 /** Un relevé, plus ce que la base sait du précédent. */
 export type Survey = Inventory & {
-  enClairAvant: number | null
-  enClairApres: number
+  exposedBefore: number | null
+  exposedAfter: number
 }
 
 export type GitState = {
-  branche: string
+  branch: string
   /** fichiers modifiés ou non suivis */
-  sale: number
-  devant: number
-  derriere: number
+  dirty: number
+  ahead: number
+  behind: number
 }
 
 export type Scope = {
@@ -44,9 +44,9 @@ export type Scope = {
   stack: string
   skill: string
   /** le file qui a produit ce verdict — on ne devine rien */
-  preuve: string
+  evidence: string
   /** une bibliothèque n'a pas de point d'entrée : un ticket la touched, il ne la vise pas */
-  bibliotheque: boolean
+  isLibrary: boolean
   /** le skill est-il réellement posé sur cette machine ? on ne promet pas un tool absent */
   skillInstalled: boolean
 }
@@ -102,13 +102,13 @@ export type Issue = {
 
 /** L'état de l'tool `gh` sur la machine. */
 export type GhState = {
-  init: boolean
-  connecte: boolean
-  compte: string | null
+  installed: boolean
+  connected: boolean
+  account: string | null
   /** les droits accordés, implications comprises */
   scopes: string[]
   /** les droits requis qui manquent — ce sont eux qui feront échouer un agent */
-  manquants: string[]
+  missing: string[]
   /** où `gh` range le jeton : keyring, ou un file */
   storage: string | null
 }
@@ -119,13 +119,13 @@ export type RepoLink = {
   accessible: boolean
   /** pourquoi ce n'est pas accessible, en une phrase lisible */
   reason: string | null
-  prive: boolean | null
-  archive: boolean | null
-  brancheDefaut: string | null
+  private: boolean | null
+  archived: boolean | null
+  defaultBranch: string | null
   /** les issues sont-elles activées sur ce dépôt ? sans elles, pas de tickets */
-  issuesActives: boolean | null
-  issuesOuvertes: number | null
-  prOuvertes: number | null
+  issuesEnabled: boolean | null
+  openIssues: number | null
+  openPrs: number | null
   updatedAt: string | null
 }
 
@@ -137,7 +137,7 @@ export type Candidate = {
   name: string
   path: string
   slug: string
-  branche: string
+  branch: string
 }
 
 export const isExposed = (s: Server): boolean => s.secret === 'en-dur' || s.secret === 'argv'

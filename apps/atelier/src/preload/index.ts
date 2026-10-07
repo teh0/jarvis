@@ -6,6 +6,7 @@ import type { TicketType } from '../shared/templates.js'
 import type { Block, Event } from '../shared/session.js'
 
 import type { TicketRow, TicketInput } from '../shared/entities.js'
+import type { McpServer } from '../shared/mcp.js'
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
 const atelier = {
@@ -96,6 +97,13 @@ const atelier = {
       ipcRenderer.off('term:onExit', t)
     }
   },
+
+  readMcp: (repo: string): Promise<{ servers: Record<string, McpServer>; raw: string }> =>
+    ipcRenderer.invoke('mcp:read', repo),
+  previewMcp: (servers: Record<string, McpServer>): Promise<string> =>
+    ipcRenderer.invoke('mcp:preview', servers),
+  writeMcp: (repo: string, servers: Record<string, McpServer>): Promise<string> =>
+    ipcRenderer.invoke('mcp:write', repo, servers),
 
   editors: (): Promise<Editor[]> => ipcRenderer.invoke('openPanel:editors'),
   revealInFinder: (path: string): void => ipcRenderer.send('openPanel:revealInFinder', path),

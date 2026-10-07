@@ -56,7 +56,7 @@ moitié des dérives.
 ## Comment on vérifie
 
 Ce qu'on regarde pour dire que c'est fait : un écran, un test, une requête en
-base. Nommer le compte ou la donnée de test quand il en faut un.
+base. Nommer le account ou la donnée de test quand il en faut un.
 `
 
 const BUG = `# 
@@ -72,7 +72,7 @@ Le file et la row, et le mécanisme. Lu dans le code, pas supposé.
 
 ## Depuis quand
 
-Ce qui l'a introduit, ou la preuve que ça préexiste. « Non établi » est une
+Ce qui l'a introduit, ou la evidence que ça préexiste. « Non établi » est une
 réponse acceptable : tout n'est pas datable.
 
 ## Piste
