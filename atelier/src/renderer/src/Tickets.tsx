@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ExternalLink, Plus, RefreshCw, X } from 'lucide-react'
 import type { Ticket, Colonne, Projet } from '../../partage/types'
-import { modele } from '../../partage/modeles'
+import { modele, type TypeTicket } from '../../partage/modeles'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -26,13 +26,27 @@ const cle = (t: Ticket): string => `${t.slug}#${t.numero}`
  */
 const dessus = (tickets: Ticket[]): Ticket[] => tickets.filter((t) => t.parent === null)
 
+type Brouillon = {
+  id: string
+  projet: string
+  slug: string
+  type: string
+  titre: string
+  etat: string
+  maj_le: string
+}
+
 export default function Tickets({
   projets,
   ouvrirNouveau,
+  reprendre,
 }: {
   projets: Projet[]
   ouvrirNouveau: () => void
+  reprendre: (t: { id: string; type: TypeTicket; projet: string }) => void
 }): React.JSX.Element {
+  const [brouillons, setBrouillons] = useState<Brouillon[]>([])
+  const [tournent, setTournent] = useState<string[]>([])
   const [tickets, setTickets] = useState<Ticket[] | null>(null)
   const [colonnes, setColonnes] = useState<Entete[]>([])
   const [filtre, setFiltre] = useState<string>('Tous')
@@ -50,6 +64,8 @@ export default function Tickets({
 
   const charger = (): void => {
     setOccupe(true)
+    void window.atelier.ticketsLocaux().then((l) => setBrouillons(l as Brouillon[]))
+    void window.atelier.terminauxVivants().then(setTournent)
     Promise.all([window.atelier.tickets(), window.atelier.colonnes()])
       .then(([t, c]) => {
         setTickets(t)
@@ -59,6 +75,15 @@ export default function Tickets({
   }
 
   useEffect(charger, [])
+
+  // Une session qui démarre ou s'arrête doit se voir sans recharger la page.
+  useEffect(() => {
+    const t = setInterval(() => {
+      void window.atelier.terminauxVivants().then(setTournent)
+      void window.atelier.ticketsLocaux().then((l) => setBrouillons(l as Brouillon[]))
+    }, 3000)
+    return () => clearInterval(t)
+  }, [])
 
   const visibles = useMemo(
     () => (tickets ?? []).filter((t) => filtre === 'Tous' || t.projet === filtre),
@@ -123,6 +148,36 @@ export default function Tickets({
           horizontale se pose donc au bas de la fenêtre, pas sous les cartes. */}
       <div className="min-h-0 flex-1 overflow-auto px-7 py-5">
         <div className="flex min-h-full items-stretch gap-3">
+          <section className="flex w-[296px] shrink-0 flex-col gap-2.5">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-background px-0.5 pb-1">
+              <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.07em]">
+                <span className="size-[7px] shrink-0 rounded-full bg-muted-foreground" />
+                <span className="truncate">Brouillons</span>
+              </span>
+              <span className="text-[11px] tabular-nums text-muted-foreground">
+                {brouillons.length}
+              </span>
+            </div>
+            <div className="flex min-h-[80px] flex-1 flex-col gap-2 rounded-xl bg-muted p-2">
+              {brouillons.map((b) => (
+                <CarteBrouillon
+                  key={b.id}
+                  b={b}
+                  tourne={tournent.includes(b.id)}
+                  ouvrir={() =>
+                    reprendre({ id: b.id, type: b.type as TypeTicket, projet: b.projet })
+                  }
+                />
+              ))}
+              {brouillons.length === 0 && (
+                <p className="p-2 text-[12px] leading-relaxed text-muted-foreground">
+                  Les tickets capturés ici n&apos;existent pas encore sur GitHub. Ils y arriveront
+                  à l&apos;ouverture de leur PR.
+                </p>
+              )}
+            </div>
+          </section>
+
           {colonnes.map((c) => {
             const dedans = cartes
               .filter((t) => t.colonne === c.id)
@@ -172,6 +227,46 @@ export default function Tickets({
       )}
 
     </>
+  )
+}
+
+function CarteBrouillon({
+  b,
+  tourne,
+  ouvrir,
+}: {
+  b: Brouillon
+  tourne: boolean
+  ouvrir: () => void
+}): React.JSX.Element {
+  const m = modele(b.type as TypeTicket)
+  return (
+    <Card
+      role="button"
+      tabIndex={0}
+      onClick={ouvrir}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && ouvrir()}
+      className="gap-2 p-3"
+    >
+      <div className="flex w-full flex-wrap items-center gap-1.5">
+        <Badge style={{ color: m.teinte, background: `${m.teinte}1A` }} className="border-transparent">
+          {m.nom}
+        </Badge>
+        {tourne && (
+          <Badge variant="outline" className="gap-1.5">
+            <span className="size-1.5 animate-pulse rounded-full bg-primary" />
+            rédaction en cours
+          </Badge>
+        )}
+      </div>
+      <span className="text-[13px] font-medium leading-snug">
+        {b.titre.trim() || <span className="text-muted-foreground">sans titre pour l&apos;instant</span>}
+      </span>
+      <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span className="font-medium text-foreground">{b.slug.split('/').pop()}</span>
+        {b.etat === 'pret' ? 'prêt' : tourne ? '' : 'en pause'}
+      </span>
+    </Card>
   )
 }
 

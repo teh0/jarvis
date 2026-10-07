@@ -79,6 +79,12 @@ const atelier = {
   tailleTerminal: (id: string, colonnes: number, lignes: number): void =>
     ipcRenderer.send('term:taille', id, colonnes, lignes),
   fermerTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:ferme', id),
+  rattacherTerminal: (
+    id: string,
+  ): Promise<{ trouve: boolean; etat: string; vivant: boolean }> =>
+    ipcRenderer.invoke('term:rattache', id),
+  detacherTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:detache', id),
+  terminauxVivants: (): Promise<string[]> => ipcRenderer.invoke('term:vivants'),
   surTerminal: (
     f: (id: string, texte: string) => void,
     fin: (id: string, code: number) => void,

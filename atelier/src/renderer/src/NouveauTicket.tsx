@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Projet } from '../../partage/types'
-import { MODELES, modele, decoupe, assemble, type TypeTicket } from '../../partage/modeles'
+import { MODELES, modele, decoupe, type TypeTicket } from '../../partage/modeles'
 import Terminal from './Terminal'
+import Ticket from './Ticket'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,9 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Select,
   SelectContent,
@@ -22,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
@@ -36,34 +35,58 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
  */
 export default function NouveauTicket({
   projets,
+  reprendre,
   fermer,
   cree,
 }: {
   projets: Projet[]
+  /** un ticket déjà commencé, dont la session tourne peut-être encore */
+  reprendre?: { id: string; type: TypeTicket; projet: string } | null
   fermer: () => void
   cree: (id: string) => void
 }): React.JSX.Element {
-  const [id, setId] = useState<string | null>(null)
-  const [type, setType] = useState<TypeTicket>('feature')
-  const [projet, setProjet] = useState<Projet | null>(projets[0] ?? null)
+  const [id, setId] = useState<string | null>(reprendre?.id ?? null)
+  const [type, setType] = useState<TypeTicket>(reprendre?.type ?? 'feature')
+  const [projet, setProjet] = useState<Projet | null>(
+    (reprendre && projets.find((p) => p.chemin === reprendre.projet)) ?? projets[0] ?? null,
+  )
   // Le fichier entier. Titre et corps en sont extraits : l'agent écrit les deux.
   const [fichier, setFichier] = useState('')
   const [panne, setPanne] = useState<string | null>(null)
+  const [vue, setVue] = useState<'lu' | 'brut'>('lu')
   const [demarree, setDemarree] = useState(false)
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
   const sien = useRef('')
 
-  // Un identifiant, un dossier, un brouillon posé au gabarit.
+  // Un identifiant, un dossier, un brouillon posé au gabarit — ou la reprise
+  // d'un ticket commencé, dont la session tourne peut-être toujours.
   useEffect(() => {
     let vivant = true
-    window.atelier.idNeuf().then(async (neuf) => {
-      if (!vivant) return
-      const { texte } = await window.atelier.ouvrirBrouillon(neuf, type)
+    const ouvrir = async (quel: string): Promise<void> => {
+      const { texte } = await window.atelier.ouvrirBrouillon(quel, type)
       if (!vivant) return
       sien.current = texte
       setFichier(texte)
-      setId(neuf)
-    })
+      setId(quel)
+      const tournent = await window.atelier.terminauxVivants()
+      if (vivant && tournent.includes(quel)) setDemarree(true)
+    }
+    if (reprendre) void ouvrir(reprendre.id)
+    else
+      void window.atelier.idNeuf().then(async (neuf) => {
+        if (!vivant) return
+        await ouvrir(neuf)
+        // Le ticket existe sur le tableau dès sa capture, pas à l'enregistrement.
+        if (vivant && projet)
+          void window.atelier.poserTicketLocal({
+            id: neuf,
+            projet: projet.chemin,
+            slug: projet.slug,
+            type,
+            titre: '',
+            etat: 'brouillon',
+          })
+      })
     return () => {
       vivant = false
     }
@@ -83,6 +106,19 @@ export default function NouveauTicket({
     if (!id || !projet) return
     setPanne(null)
     setDemarree(true)
+    void poser('redaction')
+  }
+
+  const poser = (etat: string): Promise<void> => {
+    if (!id || !projet) return Promise.resolve()
+    return window.atelier.poserTicketLocal({
+      id,
+      projet: projet.chemin,
+      slug: projet.slug,
+      type,
+      titre: decoupe(fichier).titre,
+      etat,
+    })
   }
 
   const { titre, corps } = decoupe(fichier)
@@ -93,26 +129,18 @@ export default function NouveauTicket({
     if (id) window.atelier.ecrireBrouillon(id, texte)
   }
 
-  const enregistrer = (): void => {
-    if (!id || !projet) return
-    window.atelier
-      .poserTicketLocal({
-        id,
-        projet: projet.chemin,
-        slug: projet.slug,
-        type,
-        titre: titre.trim(),
-        etat: 'brouillon',
-      })
-      .then(() => {
-        window.atelier.fermerBrouillon(id)
-        cree(id)
-      })
+  // Terminer, c'est arrêter la session : le ticket est prêt.
+  const terminer = (): void => {
+    if (!id) return
+    void poser('pret').then(() => {
+      window.atelier.fermerTerminal(id)
+      cree(id)
+    })
   }
 
+  // Quitter n'arrête rien. La session continue, le ticket reste en rédaction.
   const quitter = (): void => {
-    if (id) window.atelier.fermerBrouillon(id)
-    fermer()
+    void poser(demarree ? 'redaction' : 'brouillon').then(fermer)
   }
 
   const m = modele(type)
@@ -134,10 +162,10 @@ export default function NouveauTicket({
             </div>
             <div className="flex items-center gap-2">
               <Button variant="ghost" onClick={quitter}>
-                Annuler
+                {demarree ? 'Laisser tourner' : 'Fermer'}
               </Button>
-              <Button onClick={enregistrer} disabled={!id || !projet || titre.trim().length === 0}>
-                Enregistrer le ticket
+              <Button onClick={terminer} disabled={!id || !projet || titre.trim().length === 0}>
+                Le ticket est prêt
               </Button>
             </div>
           </div>
@@ -197,27 +225,45 @@ export default function NouveauTicket({
 
         <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="52" minSize="30">
-            <div className="flex h-full min-h-0 flex-col gap-3 p-5">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="titre">Titre</Label>
-                <Input
-                  id="titre"
-                  value={titre}
-                  onChange={(e) => ecrire(assemble(e.target.value, corps))}
-                  placeholder={m.amorce}
-                />
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-2.5">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground">
+                  Le ticket — écrit par vous deux
+                </span>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  size="sm"
+                  value={vue}
+                  onValueChange={(v) => v && setVue(v as 'lu' | 'brut')}
+                >
+                  <ToggleGroupItem value="lu" className="px-3">
+                    <Eye />
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="brut" className="px-3">
+                    <Code2 />
+                  </ToggleGroupItem>
+                </ToggleGroup>
               </div>
-              <Separator />
-              <Label htmlFor="corps" className="text-muted-foreground">
-                Le ticket — écrit par vous deux
-              </Label>
-              <Textarea
-                id="corps"
-                value={corps}
-                onChange={(e) => ecrire(assemble(titre, e.target.value))}
-                spellCheck={false}
-                className="min-h-0 flex-1 resize-none font-mono text-[12px] leading-relaxed"
-              />
+
+              {vue === 'lu' ? (
+                <ScrollArea className="min-h-0 flex-1">
+                  <div className="px-7 py-6">
+                    {titre.trim() === '' && corps.trim() === '' ? (
+                      <p className="text-sm text-muted-foreground">{m.amorce}</p>
+                    ) : (
+                      <Ticket texte={fichier} ecrire={ecrire} />
+                    )}
+                  </div>
+                </ScrollArea>
+              ) : (
+                <Textarea
+                  value={fichier}
+                  onChange={(e) => ecrire(e.target.value)}
+                  spellCheck={false}
+                  className="min-h-0 flex-1 resize-none rounded-none border-0 font-mono text-[12px] leading-relaxed focus-visible:ring-0"
+                />
+              )}
             </div>
           </ResizablePanel>
 

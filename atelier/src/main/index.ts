@@ -221,6 +221,17 @@ app.whenReady().then(() => {
       )
     },
   )
+  // Se rebrancher sur une session qui a continué sans écran.
+  ipcMain.handle('term:rattache', (e, id: string) =>
+    terminal.rattache(
+      id,
+      (texte) => e.sender.send('term:sortie', id, texte),
+      (code) => e.sender.send('term:fin', id, code),
+    ),
+  )
+  ipcMain.handle('term:detache', (_e, id: string) => terminal.detache(id))
+  ipcMain.handle('term:vivants', () => terminal.vivants())
+
   ipcMain.on('term:ecris', (_e, id: string, texte: string) => terminal.ecris(id, texte))
   ipcMain.on('term:taille', (_e, id: string, c: number, l: number) =>
     terminal.redimensionne(id, c, l),

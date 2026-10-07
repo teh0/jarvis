@@ -62,7 +62,17 @@ export default function Terminal({
       (quel) => quel === id && t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n'),
     )
 
-    window.atelier.ouvrirTerminal(id, { cwd, slug, type, colonnes: t.cols, lignes: t.rows })
+    // Une session peut avoir continué sans écran : on se rebranche dessus et on
+    // réécrit l'état complet de l'affichage, au lieu d'en ouvrir une seconde.
+    void window.atelier.rattacherTerminal(id).then((r) => {
+      if (r.trouve) {
+        if (r.etat) t.write(r.etat)
+        if (!r.vivant) t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n')
+        window.atelier.tailleTerminal(id, t.cols, t.rows)
+        return
+      }
+      window.atelier.ouvrirTerminal(id, { cwd, slug, type, colonnes: t.cols, lignes: t.rows })
+    })
 
     const auRedimensionnement = new ResizeObserver(() => {
       try {
@@ -84,7 +94,8 @@ export default function Terminal({
       auRedimensionnement.disconnect()
       observateur.disconnect()
       detache()
-      window.atelier.fermerTerminal(id)
+      // On se détache, on ne tue pas : la session continue en arrière-plan.
+      window.atelier.detacherTerminal(id)
       t.dispose()
       terme.current = null
     }

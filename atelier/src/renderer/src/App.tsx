@@ -14,6 +14,7 @@ import AjoutProjet from './AjoutProjet'
 import Reglages from './Reglages'
 import Tickets from './Tickets'
 import NouveauTicket from './NouveauTicket'
+import type { TypeTicket } from '../../partage/modeles'
 
 export default function App(): React.JSX.Element {
   const [page, setPage] = useState<Page>('projets')
@@ -23,7 +24,10 @@ export default function App(): React.JSX.Element {
   const [occupe, setOccupe] = useState(false)
   const [ajout, setAjout] = useState(false)
   const [reglages, setReglages] = useState(false)
-  const [nouveau, setNouveau] = useState(false)
+  // null = fermé ; objet vide = nouveau ; objet rempli = reprise d'un ticket.
+  const [capture, setCapture] = useState<
+    null | { id: string; type: TypeTicket; projet: string } | Record<string, never>
+  >(null)
   const [gh, setGh] = useState<EtatGh | null>(null)
   const [liens, setLiens] = useState<Map<string, LienGitHub>>(new Map())
 
@@ -51,7 +55,7 @@ export default function App(): React.JSX.Element {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault()
         setPage('tickets')
-        setNouveau(true)
+        setCapture({})
       }
     }
     window.addEventListener('keydown', auClavier)
@@ -143,7 +147,11 @@ export default function App(): React.JSX.Element {
             ))}
 
           {page === 'tickets' && (
-            <Tickets projets={projets ?? []} ouvrirNouveau={() => setNouveau(true)} />
+            <Tickets
+              projets={projets ?? []}
+              ouvrirNouveau={() => setCapture({})}
+              reprendre={(t) => setCapture(t)}
+            />
           )}
 
           {page === 'decisions' && (
@@ -159,12 +167,14 @@ export default function App(): React.JSX.Element {
 
       <Toaster />
 
-      {nouveau && (
+      {capture && (
         <NouveauTicket
+          key={'id' in capture ? capture.id : 'neuf'}
           projets={projets ?? []}
-          fermer={() => setNouveau(false)}
+          reprendre={'id' in capture ? (capture as { id: string; type: TypeTicket; projet: string }) : null}
+          fermer={() => setCapture(null)}
           cree={() => {
-            setNouveau(false)
+            setCapture(null)
             setPage('tickets')
           }}
         />
