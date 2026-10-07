@@ -27,31 +27,73 @@ export type SurveyRow = {
 }
 
 /**
- * Un ticket, du jour de sa capture à sa pull request. Il naît dans l'atelier et
- * n'arrive sur GitHub qu'à la onExit, comme trace.
+ * Un ticket, du jour de sa capture à sa pull request. Il naît dans l'atelier
+ * et n'arrive sur GitHub qu'à la fin, comme trace.
  */
 export type TicketRow = {
   id: string
-  /** le path du project sur le disque */
+  /** le chemin du projet sur le disque */
   project: string
   slug: string
   type: TicketType
   title: string
-  /** draft → redaction → pret ; la suite viendra avec les phases */
-  state: TicketState
+  /**
+   * La phase technique. C'est ce que la machine fait, et c'est rangé en base
+   * parce que le flux le pose. La colonne du tableau, elle, se DÉDUIT —
+   * voir `boardColumn`.
+   */
+  phase: TicketPhase
+  /** le numéro de l'issue, une fois qu'elle existe — pas avant la PR */
+  issue: number | null
+  pr: number | null
+  branch: string
   /**
    * L'identifiant de la session Claude, imposé par l'atelier avant le
-   * lancement. Il open `claude --resume <id>` et nomme la transcription sous
+   * lancement. Il ouvre `claude --resume <id>` et nomme la transcription sous
    * ~/.claude/projects/<dossier>/<id>.jsonl.
    */
   session: string
-  cree_le: string
-  maj_le: string
+  created_at: string
+  updated_at: string
 }
 
-export type TicketState = 'draft' | 'writing' | 'ready'
+export type TicketPhase = 'capture' | 'plan' | 'build' | 'review' | 'done'
+
+/**
+ * Les quatre états de gestion de projet — ceux du tableau. Ils ne sont jamais
+ * stockés : chacun se lit sur un fait. Une colonne qui dépend de quelqu'un qui
+ * pense à changer une étiquette finit toujours par mentir.
+ */
+export type BoardColumn = 'todo' | 'doing' | 'review' | 'done'
+
+export const BOARD: { id: BoardColumn; title: string; tint: string }[] = [
+  { id: 'todo', title: 'À faire', tint: '#94A3B8' },
+  { id: 'doing', title: 'En cours', tint: '#4F46E5' },
+  { id: 'review', title: 'À relire', tint: '#D97706' },
+  { id: 'done', title: 'Fait', tint: '#0D9488' },
+]
+
+/** Ce que la phase technique dit, en clair. */
+export const PHASES: Record<TicketPhase, string> = {
+  capture: 'en cours de rédaction',
+  plan: 'plan à faire',
+  build: 'construction',
+  review: 'relecture',
+  done: 'fini',
+}
+
+/**
+ * La colonne d'un ticket, déduite de trois faits : une session tourne-t-elle,
+ * une PR existe-t-elle, et où en est la phase.
+ */
+export function boardColumn(t: TicketRow, running: boolean): BoardColumn {
+  if (t.phase === 'done') return 'done'
+  if (t.pr !== null || t.phase === 'review') return 'review'
+  if (running) return 'doing'
+  return 'todo'
+}
 
 /** Ce qu'on fournit pour persist un ticket : le buffer est tenu par la base. */
-export type TicketInput = Pick<TicketRow, 'id' | 'project' | 'slug' | 'type' | 'title' | 'state'>
+export type TicketInput = Pick<TicketRow, 'id' | 'project' | 'slug' | 'type' | 'title' | 'phase'>
 
 export type SettingRow = { key: string; value: string }

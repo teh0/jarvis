@@ -127,6 +127,21 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       d.exec("update ticket set state = 'ready'   where state = 'pret'")
     },
   },
+  {
+    // Les deux axes d'état, décidés le 2026-10-07 : la PHASE technique est
+    // rangée ici, la colonne du tableau s'en déduit. Un état qu'on stocke peut
+    // mentir ; un état qu'on déduit d'un fait ne le peut pas.
+    name: 'la phase du ticket, et ses attaches sur GitHub',
+    run: (d) => {
+      renameColumns(d, 'ticket', { state: 'phase' })
+      d.exec("update ticket set phase = 'capture' where phase in ('draft', 'writing')")
+      d.exec("update ticket set phase = 'plan'    where phase = 'ready'")
+      // Ce qu'un ticket finit par porter sur GitHub. Vide jusqu'à sa PR.
+      addColumn(d, 'ticket', 'issue', 'integer')
+      addColumn(d, 'ticket', 'pr', 'integer')
+      addColumn(d, 'ticket', 'branch', "text not null default ''")
+    },
+  },
 ]
 
 const tableNames = (d: DatabaseSync): string[] =>
@@ -258,12 +273,12 @@ export function putTicket(t: TicketInput): void {
   const maintenant = new Date().toISOString()
   open(dbPath())
     .prepare(
-      `insert into ticket (id, project, slug, type, title, state, created_at, updated_at)
+      `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at)
        values (?, ?, ?, ?, ?, ?, ?, ?)
        on conflict(id) do update set project=excluded.project, slug=excluded.slug,
-         type=excluded.type, title=excluded.title, state=excluded.state, updated_at=excluded.updated_at`,
+         type=excluded.type, title=excluded.title, phase=excluded.phase, updated_at=excluded.updated_at`,
     )
-    .run(t.id, t.project, t.slug, t.type, t.title, t.state, maintenant, maintenant)
+    .run(t.id, t.project, t.slug, t.type, t.title, t.phase, maintenant, maintenant)
 }
 
 /** La session rattachée à un ticket. Posée au lancement, gardée après coup. */

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import { TEMPLATES, model, split, type TicketType } from '../../shared/templates'
-import type { TicketState } from '../../shared/entities'
+import type { TicketPhase } from '../../shared/entities'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -90,7 +90,7 @@ export default function TicketCapture({
             slug: project.slug,
             type,
             title: '',
-            state: 'draft',
+            phase: 'capture',
           })
       })
     return () => {
@@ -115,10 +115,10 @@ export default function TicketCapture({
     if (!id || !project) return
     setPanne(null)
     setDemarree(true)
-    void persist('writing')
+    void persist('capture')
   }
 
-  const persist = (state: TicketState): Promise<void> => {
+  const persist = (phase: TicketPhase): Promise<void> => {
     if (!id || !project) return Promise.resolve()
     return window.atelier.putTicket({
       id,
@@ -126,7 +126,7 @@ export default function TicketCapture({
       slug: project.slug,
       type,
       title: split(file).title,
-      state,
+      phase,
     })
   }
 
@@ -141,7 +141,7 @@ export default function TicketCapture({
   // Terminer, c'est arrêter la session : le ticket est prêt.
   const finish = (): void => {
     if (!id) return
-    void persist('ready').then(() => {
+    void persist('plan').then(() => {
       window.atelier.closeTerminal(id)
       create(id)
     })
@@ -149,7 +149,7 @@ export default function TicketCapture({
 
   // Quitter n'arrête rien. La session continue, le ticket buffer en rédaction.
   const leave = (): void => {
-    void persist(started ? 'writing' : 'draft').then(onClose)
+    void persist(started ? 'capture' : 'capture').then(onClose)
   }
 
   const m = model(type)
@@ -158,7 +158,7 @@ export default function TicketCapture({
     <Dialog open onOpenChange={(o) => !o && leave()}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-[88vh] max-h-none w-[94vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
+        className="flex h-[min(760px,88vh)] max-h-none w-[min(1180px,94vw)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
       >
         <DialogHeader className="shrink-0 gap-3 border-b px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
