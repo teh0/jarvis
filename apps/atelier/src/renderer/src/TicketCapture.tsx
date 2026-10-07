@@ -9,7 +9,7 @@ import {
   criteria,
   type TicketType,
 } from '../../shared/templates'
-import { PHASES, termKey, type TicketPhase } from '../../shared/entities'
+import { PHASES, previousPhase, termKey, type TicketPhase } from '../../shared/entities'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -249,9 +249,30 @@ export default function TicketCapture({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, id])
 
-  // Le jugement est à l'humain : on ne lui refuse pas de promouvoir un ticket
-  // parce que ses sections ne collent plus au gabarit du jour.
-  const finish = (): void => advance(next)
+  // Le jugement est à l'humain sur la QUALITÉ : on ne lui refuse pas de promouvoir
+  // un ticket parce que ses sections ne collent plus au gabarit du jour. Mais une
+  // phase qui n'a RIEN produit n'a pas eu lieu, et la quitter n'a pas de sens —
+  // on se retrouve en implémentation avec un plan vide, sans écran et sans retour.
+  const produced = phase === 'plan' ? plan.trim().length > 0 : title.trim().length > 0
+  const finish = (): void => {
+    if (produced) advance(next)
+  }
+
+  // Avancer est à sens unique, mais pas irréversible : on doit pouvoir redescendre
+  // d'une phase. Sans ça, un clic de trop enferme le ticket dans une phase qui n'a
+  // pas encore d'écran. On ne touche à rien d'autre : les sessions de chaque phase
+  // restent en base, donc revenir, c'est retrouver la sienne.
+  const back = previousPhase(phase)
+  const goBack = (): void => {
+    if (!back) return
+    void persist(back).then(() => {
+      window.atelier.closeTerminal(term)
+      setSession('')
+      setDemarree(false)
+      setPhase(back)
+      setOnglet(back === 'normalize' ? 'ticket' : 'plan')
+    })
+  }
 
   // Quitter n'arrête rien : la session continue, et la phase ne bouge pas.
   const leave = (): void => {
@@ -280,7 +301,17 @@ export default function TicketCapture({
                 {started ? 'Laisser tourner' : 'Fermer'}
               </Button>
               {!done && (
-                <Button onClick={finish} disabled={!id || !project || title.trim().length === 0}>
+                <Button
+                  onClick={finish}
+                  disabled={!id || !project || !produced}
+                  title={
+                    produced
+                      ? undefined
+                      : phase === 'plan'
+                        ? "Le plan est vide : il n'y a rien à implémenter."
+                        : 'Le ticket est vide.'
+                  }
+                >
                   {phase === 'plan' ? 'Le plan est prêt' : 'Passer au plan'}
                 </Button>
               )}
@@ -456,6 +487,11 @@ export default function TicketCapture({
                 {!done && (
                   <Button onClick={launch} disabled={!project}>
                     {phase === 'plan' ? 'Lancer le plan' : 'Démarrer la session'}
+                  </Button>
+                )}
+                {back && (
+                  <Button variant="ghost" size="sm" onClick={goBack}>
+                    Revenir à « {PHASES[back]} »
                   </Button>
                 )}
               </div>

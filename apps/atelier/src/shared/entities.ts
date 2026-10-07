@@ -89,8 +89,14 @@ export const PHASES: Record<TicketPhase, string> = {
   done: 'fini',
 }
 
-/** Ce que chaque phase produit, pour l'écran d'un ticket. */
+/** L'ordre des phases, d'où se déduisent l'avant et l'après. */
 export const PHASE_ORDER: TicketPhase[] = ['normalize', 'plan', 'implement', 'review', 'done']
+
+/** La phase d'avant, ou null si on est au début. Avancer n'est pas irréversible. */
+export function previousPhase(p: TicketPhase): TicketPhase | null {
+  const i = PHASE_ORDER.indexOf(p)
+  return i > 0 ? PHASE_ORDER[i - 1] : null
+}
 
 /**
  * La colonne d'un ticket, déduite de trois faits : une session tourne-t-elle,
