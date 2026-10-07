@@ -11,25 +11,25 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 
-export type Page = 'projets' | 'tickets' | 'decisions' | 'connexions'
+export type Page = 'projects' | 'tickets' | 'decisions' | 'connexions'
 
-const ENTREES: { id: Page; libelle: string; Icone: typeof FolderGit2 }[] = [
-  { id: 'projets', libelle: 'Les projets', Icone: FolderGit2 },
-  { id: 'tickets', libelle: 'Les tickets', Icone: KanbanSquare },
-  { id: 'decisions', libelle: 'Les décisions', Icone: Sparkles },
-  { id: 'connexions', libelle: 'Les connexions', Icone: Unplug },
+const ITEMS: { id: Page; label: string; Icone: typeof FolderGit2 }[] = [
+  { id: 'projects', label: 'Les projects', Icone: FolderGit2 },
+  { id: 'tickets', label: 'Les tickets', Icone: KanbanSquare },
+  { id: 'decisions', label: 'Les décisions', Icone: Sparkles },
+  { id: 'connexions', label: 'Les connexions', Icone: Unplug },
 ]
 
-export default function Rail({
+export default function AppSidebar({
   page,
-  aller,
-  alertes,
-  ouvrirReglages,
+  go,
+  badges,
+  onSettings,
 }: {
   page: Page
-  aller: (p: Page) => void
-  alertes: Partial<Record<Page, number>>
-  ouvrirReglages: () => void
+  go: (p: Page) => void
+  badges: Partial<Record<Page, number>>
+  onSettings: () => void
 }): React.JSX.Element {
   return (
     <Sidebar collapsible="none" className="border-r">
@@ -37,13 +37,13 @@ export default function Rail({
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {ENTREES.map(({ id, libelle, Icone }) => (
+              {ITEMS.map(({ id, label, Icone }) => (
                 <SidebarMenuItem key={id}>
-                  <SidebarMenuButton isActive={id === page} onClick={() => aller(id)}>
+                  <SidebarMenuButton isActive={id === page} onClick={() => go(id)}>
                     <Icone />
-                    <span>{libelle}</span>
+                    <span>{label}</span>
                   </SidebarMenuButton>
-                  {alertes[id] ? <SidebarMenuBadge>{alertes[id]}</SidebarMenuBadge> : null}
+                  {badges[id] ? <SidebarMenuBadge>{badges[id]}</SidebarMenuBadge> : null}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -54,7 +54,7 @@ export default function Rail({
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={ouvrirReglages}>
+            <SidebarMenuButton onClick={onSettings}>
               <Settings />
               <span>Réglages</span>
             </SidebarMenuButton>

@@ -3,7 +3,7 @@
   "include": [
     "src/renderer/src/**/*",
     "src/preload/*.d.ts",
-    "src/partage/**/*"
+    "src/shared/**/*"
   ],
   "compilerOptions": {
     "composite": true,

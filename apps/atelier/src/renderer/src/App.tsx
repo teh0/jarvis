@@ -1,40 +1,40 @@
 import { useEffect, useState } from 'react'
-import type { Releve, Projet, LienGitHub, EtatGh } from '../../partage/types'
-import { enClair } from '../../partage/types'
-import Rail, { type Page } from './Rail'
-import { BasculeTheme } from '@/components/theme'
+import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
+import { isExposed } from '../../shared/types'
+import AppSidebar, { type Page } from './AppSidebar'
+import { ThemeToggle } from '@/components/theme'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
-import Projets from './Projets'
-import Connexions from './Connexions'
-import AjoutProjet from './AjoutProjet'
-import Reglages from './Reglages'
+import Projects from './Projects'
+import Connections from './Connections'
+import AddProject from './AddProject'
+import Settings from './Settings'
 import Tickets from './Tickets'
-import NouveauTicket from './NouveauTicket'
-import type { TypeTicket } from '../../partage/modeles'
+import TicketCapture from './TicketCapture'
+import type { TicketType } from '../../shared/templates'
 
 export default function App(): React.JSX.Element {
-  const [page, setPage] = useState<Page>('projets')
-  const [releve, setReleve] = useState<Releve | null>(null)
-  const [projets, setProjets] = useState<Projet[] | null>(null)
-  const [erreur, setErreur] = useState<string | null>(null)
-  const [occupe, setOccupe] = useState(false)
-  const [ajout, setAjout] = useState(false)
-  const [reglages, setReglages] = useState(false)
-  // null = fermé ; objet vide = nouveau ; objet rempli = reprise d'un ticket.
+  const [page, setPage] = useState<Page>('projects')
+  const [survey, setReleve] = useState<Survey | null>(null)
+  const [projects, setProjets] = useState<Project[] | null>(null)
+  const [error, setErreur] = useState<string | null>(null)
+  const [busy, setOccupe] = useState(false)
+  const [adding, setAjout] = useState(false)
+  const [settingsFile, setReglages] = useState(false)
+  // null = fermé ; objet Empty = capture ; objet rempli = reprise d'un ticket.
   const [capture, setCapture] = useState<
-    null | { id: string; type: TypeTicket; projet: string; session?: string } | Record<string, never>
+    null | { id: string; type: TicketType; project: string; session?: string } | Record<string, never>
   >(null)
-  const [gh, setGh] = useState<EtatGh | null>(null)
-  const [liens, setLiens] = useState<Map<string, LienGitHub>>(new Map())
+  const [gh, setGh] = useState<GhState | null>(null)
+  const [repoLinks, setLiens] = useState<Map<string, RepoLink>>(new Map())
 
-  const relire = (): void => {
+  const reload = (): void => {
     setOccupe(true)
     setErreur(null)
-    Promise.all([window.atelier.relever(), window.atelier.projets()])
+    Promise.all([window.atelier.survey(), window.atelier.projects()])
       .then(([r, p]) => {
         setReleve(r)
         setProjets(p)
@@ -46,30 +46,30 @@ export default function App(): React.JSX.Element {
     window.atelier.gh().then(setGh)
   }
 
-  useEffect(relire, [])
+  useEffect(reload, [])
 
-  // ⌘N ouvre la création d'un ticket depuis n'importe quel écran : une demande
+  // ⌘N open la création d'un ticket depuis n'importe quel écran : une demande
   // arrive quand elle arrive, pas quand on est sur la bonne page.
   useEffect(() => {
-    const auClavier = (e: KeyboardEvent): void => {
+    const onKey = (e: KeyboardEvent): void => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault()
         setPage('tickets')
         setCapture({})
       }
     }
-    window.addEventListener('keydown', auClavier)
-    return () => window.removeEventListener('keydown', auClavier)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // Les liens suivent la liste des projets, sans la bloquer.
+  // Les repoLinks suivent la list des projects, sans la bloquer.
   useEffect(() => {
-    const slugs = (projets ?? []).map((p) => p.slug)
+    const slugs = (projects ?? []).map((p) => p.slug)
     if (slugs.length === 0) return
-    window.atelier.liens(slugs).then((l) => setLiens(new Map(l.map((x) => [x.slug, x]))))
-  }, [projets])
+    window.atelier.repoLinks(slugs).then((l) => setLiens(new Map(l.map((x) => [x.slug, x]))))
+  }, [projects])
 
-  const souci = releve ? releve.projets.flatMap((p) => p.serveurs).filter(enClair).length : 0
+  const issue = survey ? survey.projects.flatMap((p) => p.servers).filter(isExposed).length : 0
 
   return (
     <div className="flex h-full flex-col">
@@ -89,75 +89,75 @@ export default function App(): React.JSX.Element {
           className="flex items-center gap-1.5"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
-          <Button variant="outline" size="sm" onClick={relire} disabled={occupe}>
-            <RefreshCw className={occupe ? 'animate-spin' : undefined} />
-            {occupe ? 'Lecture…' : 'Relire le disque'}
+          <Button variant="outline" size="sm" onClick={reload} disabled={busy}>
+            <RefreshCw className={busy ? 'animate-spin' : undefined} />
+            {busy ? 'Lecture…' : 'Relire le disque'}
           </Button>
-          <BasculeTheme />
+          <ThemeToggle />
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        {reglages ? (
-          <Reglages
-            fermer={() => setReglages(false)}
+        {settingsFile ? (
+          <Settings
+            onClose={() => setReglages(false)}
             gh={gh}
             rechargerGh={() => window.atelier.gh().then(setGh)}
-            rechargerProjets={relire}
+            rechargerProjets={reload}
           />
         ) : (
           <SidebarProvider className="min-h-0 flex-1">
-            <Rail
+            <AppSidebar
               page={page}
-              aller={setPage}
-              alertes={{ connexions: souci }}
-              ouvrirReglages={() => setReglages(true)}
+              go={setPage}
+              badges={{ connexions: issue }}
+              onSettings={() => setReglages(true)}
             />
 
             <SidebarInset className="min-h-0 overflow-y-auto">
-              {erreur && (
+              {error && (
                 <Alert variant="destructive" className="m-6 w-auto">
                   <AlertTriangle />
                   <AlertTitle>La lecture a échoué</AlertTitle>
-                  <AlertDescription>{erreur}</AlertDescription>
+                  <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
 
-          {page === 'projets' &&
-            (projets ? (
-              <Projets
-                projets={projets}
+          {page === 'projects' &&
+            (projects ? (
+              <Projects
+                projects={projects}
                 ouvrirAjout={() => setAjout(true)}
-                liens={liens}
+                repoLinks={repoLinks}
                 gh={gh}
-                retirer={(chemin) => {
-                  setProjets((l) => (l ?? []).filter((p) => p.chemin !== chemin))
-                  window.atelier.retirer(chemin)
+                remove={(path) => {
+                  setProjets((l) => (l ?? []).filter((p) => p.path !== path))
+                  window.atelier.remove(path)
                 }}
               />
             ) : (
-              <Attente quoi="Lecture des dépôts…" />
+              <Loading kind="Lecture des dépôts…" />
             ))}
 
           {page === 'connexions' &&
-            (releve ? (
-              <Connexions inv={releve} gh={gh} rechargerGh={() => window.atelier.gh().then(setGh)} />
+            (survey ? (
+              <Connections inv={survey} gh={gh} rechargerGh={() => window.atelier.gh().then(setGh)} />
             ) : (
-              <Attente quoi="Relevé des connexions…" />
+              <Loading kind="Relevé des connexions…" />
             ))}
 
           {page === 'tickets' && (
             <Tickets
-              projets={projets ?? []}
-              ouvrirNouveau={() => setCapture({})}
-              reprendre={(t) => setCapture(t)}
+              projects={projects ?? []}
+              onCapture={() => setCapture({})}
+              onResume={(t) => setCapture(t)}
             />
           )}
 
           {page === 'decisions' && (
             <Vide
-              titre="Les décisions"
-              texte="Rien ne t'attend, parce qu'aucune session d'agent ne tourne encore. Cet écran se remplira quand l'app saura lancer une session et recevoir son flux."
+              title="Les décisions"
+              text="Rien ne t'attend, parce qu'aucune session d'agent ne isRunning encore. Cet écran se remplira quand l'app saura lancer une session et recevoir son flux."
             />
           )}
             </SidebarInset>
@@ -168,29 +168,29 @@ export default function App(): React.JSX.Element {
       <Toaster />
 
       {capture && (
-        <NouveauTicket
-          key={'id' in capture ? capture.id : 'neuf'}
-          projets={projets ?? []}
-          reprendre={
+        <TicketCapture
+          key={'id' in capture ? capture.id : 'newId'}
+          projects={projects ?? []}
+          onResume={
             'id' in capture
-              ? (capture as { id: string; type: TypeTicket; projet: string; session?: string })
+              ? (capture as { id: string; type: TicketType; project: string; session?: string })
               : null
           }
-          fermer={() => setCapture(null)}
-          cree={() => {
+          onClose={() => setCapture(null)}
+          create={() => {
             setCapture(null)
             setPage('tickets')
           }}
         />
       )}
 
-      {ajout && (
-        <AjoutProjet
-          fermer={() => setAjout(false)}
-          ajoute={(c) => {
+      {adding && (
+        <AddProject
+          onClose={() => setAjout(false)}
+          onAdd={(c) => {
             setAjout(false)
-            window.atelier.ajouter(c.chemin, c.slug, c.nom).then((p) => {
-              if (p) setProjets((l) => [...(l ?? []), p].sort((a, b) => a.nom.localeCompare(b.nom)))
+            window.atelier.addProject(c.path, c.slug, c.name).then((p) => {
+              if (p) setProjets((l) => [...(l ?? []), p].sort((a, b) => a.name.localeCompare(b.name)))
             })
           }}
         />
@@ -199,15 +199,15 @@ export default function App(): React.JSX.Element {
   )
 }
 
-function Attente({ quoi }: { quoi: string }): React.JSX.Element {
-  return <p className="m-8 text-sm text-muted-foreground">{quoi}</p>
+function Loading({ kind }: { kind: string }): React.JSX.Element {
+  return <p className="m-8 text-sm text-muted-foreground">{kind}</p>
 }
 
-function Vide({ titre, texte }: { titre: string; texte: string }): React.JSX.Element {
+function Vide({ title, text }: { title: string; text: string }): React.JSX.Element {
   return (
     <div className="mx-auto max-w-5xl px-8 py-7">
-      <h1 className="text-[32px] font-medium leading-tight">{titre}</h1>
-      <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-muted-foreground">{texte}</p>
+      <h1 className="text-[32px] font-medium leading-tight">{title}</h1>
+      <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-muted-foreground">{text}</p>
     </div>
   )
 }

@@ -8,32 +8,32 @@
  * chaque étape du plan part en sous-agent avec une fenêtre de contexte neuve.
  * C'est la même garantie que des issues filles, sans l'arborescence.
  */
-export type TypeTicket = 'feature' | 'bug'
+export type TicketType = 'feature' | 'bug'
 
-export type Modele = {
-  id: TypeTicket
-  nom: string
-  /** le label GitHub qui le porte — ceux-là existent déjà sur tous nos dépôts */
+export type Template = {
+  id: TicketType
+  name: string
+  /** le label GitHub qui le children — ceux-là existent déjà sur all nos dépôts */
   label: string
-  teinte: string
-  amorce: string
-  corps: string
+  tint: string
+  hint: string
+  body: string
 }
 
 /**
  * Les gabarits ne portent QUE les sections de la phase de normalisation : ce
  * qu'on veut, où, et comment on saura que c'est fait. Le « comment on s'y
- * prend » appartient à la phase de plan, et il vit dans son propre fichier,
- * pas dans le corps de l'issue.
+ * prend » appartient à la phase de plan, et il vit dans son propre file,
+ * pas dans le body de l'issue.
  *
- * Une section qu'on ne sait pas remplir se marque « non établi ». Un trou nommé
- * vaut mieux qu'une réponse inventée pour pouvoir s'arrêter.
+ * Une section qu'on ne sait pas fill se marque « non établi ». Un trou nommé
+ * vaut mieux qu'une réponse inventée pour can s'arrêter.
  */
 const FEATURE = `# 
 
 ## Ce qu'on construit
 
-Du point de vue de l'utilisateur, une ligne par comportement observable.
+Du point de view de l'user, une row par comportement observable.
 
 - je …
 - je …
@@ -63,12 +63,12 @@ const BUG = `#
 
 ## Ce qu'on observe
 
-Le symptôme vu de l'utilisateur : ce qu'il fait, ce qu'il voit, ce qu'il
-devrait voir.
+Le symptôme seen de l'user : ce qu'il fait, ce qu'il voit, ce qu'il
+devrait show.
 
 ## Où ça se produit
 
-Le fichier et la ligne, et le mécanisme. Lu dans le code, pas supposé.
+Le file et la row, et le mécanisme. Lu dans le code, pas supposé.
 
 ## Depuis quand
 
@@ -77,8 +77,8 @@ réponse acceptable : tout n'est pas datable.
 
 ## Piste
 
-Si le correctif est évident sans avoir à concevoir quoi que ce soit, l'écrire
-ici. Sinon laisser vide — c'est le travail de la phase de plan.
+Si le correctif est évident sans avoir à concevoir kind que ce soit, l'écrire
+ici. Sinon laisser Empty — c'est le travail de la phase de plan.
 
 ## Critères d'acceptation
 
@@ -90,44 +90,44 @@ ici. Sinon laisser vide — c'est le travail de la phase de plan.
 Comment on constate que c'est réparé, et qu'on n'a rien cassé à côté.
 `
 
-export const MODELES: Modele[] = [
+export const TEMPLATES: Template[] = [
   {
     id: 'feature',
-    nom: 'Feature',
+    name: 'Feature',
     label: 'enhancement',
-    teinte: '#4F46E5',
-    amorce: 'Ce qu’on veut construire, en une phrase',
-    corps: FEATURE,
+    tint: '#4F46E5',
+    hint: 'Ce qu’on veut construire, en une phrase',
+    body: FEATURE,
   },
   {
     id: 'bug',
-    nom: 'Bug',
+    name: 'Bug',
     label: 'bug',
-    teinte: '#BE123C',
-    amorce: 'Ce qui ne marche pas, en une phrase',
-    corps: BUG,
+    tint: '#BE123C',
+    hint: 'Ce qui ne marche pas, en une phrase',
+    body: BUG,
   },
 ]
 
-export const modele = (id: TypeTicket): Modele => MODELES.find((m) => m.id === id) ?? MODELES[0]
+export const model = (id: TicketType): Template => TEMPLATES.find((m) => m.id === id) ?? TEMPLATES[0]
 
 /** Le type d'un ticket, lu sur ses labels. */
-export function typeDe(labels: string[]): TypeTicket | null {
+export function typeFromLabels(labels: string[]): TicketType | null {
   if (labels.includes('bug')) return 'bug'
   if (labels.includes('enhancement')) return 'feature'
   return null
 }
 
 /**
- * Le titre vit dans le fichier, en première ligne, au format markdown. C'est ce
- * qui permet à l'agent de le rédiger avec les mêmes outils que le reste : s'il
+ * Le title vit dans le file, en première row, au format markdown. C'est ce
+ * qui permet à l'agent de le rédiger avec les mêmes outils que le buffer : s'il
  * était un champ de l'interface, lui seul lui serait inaccessible.
  */
-export function decoupe(texte: string): { titre: string; corps: string } {
-  const m = texte.match(/^#[ \t]*(.*?)\r?\n/)
-  if (!m) return { titre: '', corps: texte }
-  return { titre: m[1].trim(), corps: texte.slice(m[0].length).replace(/^\s*\n/, '') }
+export function split(text: string): { title: string; body: string } {
+  const m = text.match(/^#[ \t]*(.*?)\r?\n/)
+  if (!m) return { title: '', body: text }
+  return { title: m[1].trim(), body: text.slice(m[0].length).replace(/^\s*\n/, '') }
 }
 
-export const assemble = (titre: string, corps: string): string =>
-  `# ${titre}\n\n${corps.replace(/^\s*\n/, '')}`
+export const join = (title: string, body: string): string =>
+  `# ${title}\n\n${body.replace(/^\s*\n/, '')}`

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, CircleAlert, Minus } from 'lucide-react'
-import type { EtatGh } from '../../partage/types'
+import type { GhState } from '../../shared/types'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -9,20 +9,20 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 
-type Scope = { nom: string; pourquoi: string; requis: boolean }
+type Scope = { name: string; pourquoi: string; requis: boolean }
 
-export default function CompteGitHub({
+export default function GitHubAccount({
   gh,
   recharger,
 }: {
-  gh: EtatGh | null
+  gh: GhState | null
   recharger: () => void
 }): React.JSX.Element {
   const [scopes, setScopes] = useState<Scope[]>([])
   const [jeton, setJeton] = useState('')
-  const [saisie, setSaisie] = useState(false)
-  const [occupe, setOccupe] = useState(false)
-  const [motif, setMotif] = useState<string | null>(null)
+  const [input, setSaisie] = useState(false)
+  const [busy, setOccupe] = useState(false)
+  const [reason, setMotif] = useState<string | null>(null)
 
   useEffect(() => {
     window.atelier.ghScopes().then(setScopes)
@@ -32,13 +32,13 @@ export default function CompteGitHub({
     setOccupe(true)
     setMotif(null)
     window.atelier
-      .ghConnecter(jeton)
+      .ghLogin(jeton)
       .then((r) => {
         if (r.ok) {
           setJeton('')
           setSaisie(false)
           recharger()
-        } else setMotif(r.motif ?? 'La connexion a échoué.')
+        } else setMotif(r.reason ?? 'La connexion a échoué.')
       })
       .finally(() => setOccupe(false))
   }
@@ -50,21 +50,21 @@ export default function CompteGitHub({
       </Card>
     )
 
-  if (!gh.installe)
+  if (!gh.init)
     return (
       <Alert variant="destructive">
         <CircleAlert />
         <AlertTitle>GitHub CLI n&apos;est pas installé</AlertTitle>
         <AlertDescription>
-          Sans lui, aucun ticket ne peut être lu et aucun agent ne saura ouvrir une PR. Installe-le avec{' '}
+          Sans lui, aucun ticket ne peut être lu et aucun agent ne saura openPanel une PR. Installe-le avec{' '}
           <code className="font-mono">brew install gh</code>, puis reviens.
         </AlertDescription>
       </Alert>
     )
 
-  const etat = !gh.connecte ? 'absent' : gh.manquants.length ? 'partiel' : 'ok'
+  const state = !gh.connecte ? 'absent' : gh.manquants.length ? 'partiel' : 'ok'
   const pastille =
-    etat === 'ok' ? 'bg-[--succes]' : etat === 'partiel' ? 'bg-[--alerte]' : 'bg-destructive'
+    state === 'ok' ? 'bg-[--succes]' : state === 'partiel' ? 'bg-[--alerte]' : 'bg-destructive'
 
   return (
     <Card>
@@ -76,14 +76,14 @@ export default function CompteGitHub({
         <CardDescription>
           {gh.connecte ? (
             <>
-              Jeton rangé dans {gh.rangement === 'keyring' ? 'le trousseau macOS' : gh.rangement}.{' '}
+              Jeton rangé dans {gh.storage === 'keyring' ? 'le trousseau macOS' : gh.storage}.{' '}
               <strong className="font-medium text-foreground">
                 Tout agent qui lance gh hérite de ce compte
               </strong>{' '}
               — c&apos;est lui qui lira les issues et ouvrira les PR.
             </>
           ) : (
-            "Les agents ne pourront ni lire les issues ni ouvrir de PR tant qu'aucun compte n'est connecté."
+            "Les agents ne pourront ni lire les issues ni openPanel de PR tant qu'aucun compte n'est connecté."
           )}
         </CardDescription>
         <div className="col-start-2 row-span-2 row-start-1 self-start justify-self-end">
@@ -97,12 +97,12 @@ export default function CompteGitHub({
         {scopes.length > 0 && (
           <div className="flex flex-col gap-2">
             {scopes.map((s) => {
-              const a = gh.scopes.includes(s.nom)
+              const a = gh.scopes.includes(s.name)
               return (
-                <div key={s.nom} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <div key={s.name} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                   <Badge variant={a ? 'default' : s.requis ? 'destructive' : 'secondary'} className="font-mono">
                     {a ? <Check /> : s.requis ? <CircleAlert /> : <Minus />}
-                    {s.nom}
+                    {s.name}
                   </Badge>
                   <span className="text-xs text-muted-foreground">{s.pourquoi}</span>
                   {!a && !s.requis && <span className="text-[11px] text-muted-foreground">facultatif</span>}
@@ -112,7 +112,7 @@ export default function CompteGitHub({
           </div>
         )}
 
-        {saisie && (
+        {input && (
           <>
             <Separator />
             <div className="flex flex-col gap-2">
@@ -126,20 +126,20 @@ export default function CompteGitHub({
                   placeholder="ghp_…"
                   className="min-w-0 flex-1 font-mono"
                 />
-                <Button disabled={!jeton.trim() || occupe} onClick={connecter}>
-                  {occupe ? 'Connexion…' : 'Connecter'}
+                <Button disabled={!jeton.trim() || busy} onClick={connecter}>
+                  {busy ? 'Connexion…' : 'Connecter'}
                 </Button>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Le jeton est passé à <code className="font-mono">gh</code> sur son entrée standard, jamais en
-                argument de ligne de commande — un argument serait lisible par{' '}
-                <code className="font-mono">ps</code>. Il finit dans le trousseau, pas dans un fichier de
+                argument de row de command — un argument serait lisible par{' '}
+                <code className="font-mono">ps</code>. Il onEnd dans le trousseau, pas dans un file de
                 l&apos;atelier.
               </p>
-              {motif && (
+              {reason && (
                 <Alert variant="destructive">
                   <CircleAlert />
-                  <AlertDescription>{motif}</AlertDescription>
+                  <AlertDescription>{reason}</AlertDescription>
                 </Alert>
               )}
             </div>

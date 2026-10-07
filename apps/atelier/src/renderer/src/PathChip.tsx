@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Clipboard, ClipboardCheck, FolderOpen, SquareArrowOutUpRight } from 'lucide-react'
-import type { Editeur } from '../../partage/types'
+import type { Editor } from '../../shared/types'
 import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu,
@@ -11,59 +11,59 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 /** Les éditeurs sont lus une fois pour toute la session. */
-let cache: Editeur[] | null = null
+let cache: Editor[] | null = null
 
 /**
- * Un chemin cliquable : ouvre un menu pour aller voir le dossier dans le
- * Finder, l'ouvrir dans un éditeur, ou copier le chemin.
+ * Un path cliquable : open un menu pour go show le dossier dans le
+ * Finder, l'openPanel dans un éditeur, ou copyToClipboard le path.
  */
-export default function Chemin({
-  chemin,
-  libelle,
+export default function PathChip({
+  path,
+  label,
   mono = true,
 }: {
-  chemin: string
-  libelle?: string
+  path: string
+  label?: string
   mono?: boolean
 }): React.JSX.Element {
-  const [ouvert, setOuvert] = useState(false)
-  const [editeurs, setEditeurs] = useState<Editeur[]>(cache ?? [])
-  const [copie, setCopie] = useState(false)
+  const [exists, setOuvert] = useState(false)
+  const [editors, setEditeurs] = useState<Editor[]>(cache ?? [])
+  const [copy, setCopie] = useState(false)
 
   useEffect(() => {
-    if (!ouvert || cache) return
-    window.atelier.editeurs().then((l) => {
+    if (!exists || cache) return
+    window.atelier.editors().then((l) => {
       cache = l
       setEditeurs(l)
     })
-  }, [ouvert])
+  }, [exists])
 
-  const affiche = libelle ?? chemin.replace(/^\/Users\/[^/]+/, '~')
+  const shown = label ?? path.replace(/^\/Users\/[^/]+/, '~')
 
   return (
-    <DropdownMenu open={ouvert} onOpenChange={setOuvert}>
+    <DropdownMenu open={exists} onOpenChange={setOuvert}>
       <DropdownMenuTrigger asChild>
         <Badge
           variant="secondary"
           title="Ouvrir ce dossier"
           className={mono ? 'cursor-pointer font-mono font-normal' : 'cursor-pointer font-normal'}
         >
-          {affiche}
+          {shown}
         </Badge>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="start" className="w-62">
-        <DropdownMenuItem onSelect={() => window.atelier.finder(chemin)}>
+        <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(path)}>
           <FolderOpen />
           Révéler dans le Finder
         </DropdownMenuItem>
 
-        {editeurs.length > 0 && <DropdownMenuSeparator />}
+        {editors.length > 0 && <DropdownMenuSeparator />}
 
-        {editeurs.map((e) => (
-          <DropdownMenuItem key={e.id} onSelect={() => window.atelier.ouvrirDans(chemin, e.chemin)}>
+        {editors.map((e) => (
+          <DropdownMenuItem key={e.id} onSelect={() => window.atelier.openWithEditor(path, e.path)}>
             <SquareArrowOutUpRight />
-            Ouvrir dans {e.nom}
+            Ouvrir dans {e.name}
           </DropdownMenuItem>
         ))}
 
@@ -71,9 +71,9 @@ export default function Chemin({
 
         <DropdownMenuItem
           onSelect={(e) => {
-            // Le menu reste ouvert le temps de montrer que c'est copié.
+            // Le menu buffer exists le temps de montrer que c'est copié.
             e.preventDefault()
-            window.atelier.copier(chemin)
+            window.atelier.copyToClipboard(path)
             setCopie(true)
             setTimeout(() => {
               setCopie(false)
@@ -81,8 +81,8 @@ export default function Chemin({
             }, 700)
           }}
         >
-          {copie ? <ClipboardCheck /> : <Clipboard />}
-          {copie ? 'Copié' : 'Copier le chemin'}
+          {copy ? <ClipboardCheck /> : <Clipboard />}
+          {copy ? 'Copié' : 'Copier le path'}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

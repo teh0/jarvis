@@ -1,24 +1,24 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import type { Bloc, Evenement } from '../partage/session.js'
+import type { Block, Event } from '../shared/session.js'
 
-export type { Bloc, Evenement }
+export type { Block, Event }
 
 /**
  * Une session Claude pilotée par l'atelier.
  *
- * On passe par le binaire `claude` en mode flux : entrée et sortie en JSON par
- * ligne. C'est ce qui permet de RENDRE ce que la session dit au lieu de le
- * laisser défiler dans un terminal — et ça tourne sur l'abonnement, vérifié le
+ * On passe par le binaire `claude` en mode flux : entrée et onData en JSON par
+ * row. C'est ce qui permet de RENDRE ce que la session dit au lieu de le
+ * laisser défiler dans un terminal — et ça isRunning sur l'subscription, vérifié le
  * 2026-10-07 (`apiKeySource: "none"`).
  */
 
 /**
- * Les sept variables qui prennent le pas sur le login d'abonnement. Si l'une
- * d'elles traîne dans l'environnement — un `.zshrc`, un autre outil — la
- * facturation bascule à la clé API. Le CLI prévient sur sa sortie d'erreur,
+ * Les sept variables qui prennent le pas sur le login d'subscription. Si l'une
+ * d'elles traîne dans l'environnement — un `.zshrc`, un autre tool — la
+ * facturation toggle à la clé API. Le CLI prévient sur sa onData d'error,
  * que personne ne lit. Constaté, pas supposé.
  */
-const IDENTIFIANTS = [
+const CREDENTIAL_VARS = [
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_AUTH_TOKEN',
   'CLAUDE_CODE_OAUTH_TOKEN',
@@ -28,31 +28,31 @@ const IDENTIFIANTS = [
   'ANTHROPIC_AWS_API_KEY',
 ]
 
-function environnementPropre(): NodeJS.ProcessEnv {
+function cleanEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env }
-  for (const k of IDENTIFIANTS) delete env[k]
+  for (const k of CREDENTIAL_VARS) delete env[k]
   return env
 }
 
 type Session = {
   fils: ChildProcessWithoutNullStreams
-  reste: string
-  arrete: boolean
+  buffer: string
+  stop: boolean
 }
 
-const vivantes = new Map<string, Session>()
+const sessions = new Map<string, Session>()
 
 /**
- * Démarre une session dans un dossier donné, avec un rôle et une liste d'outils
+ * Démarre une session dans un dossier donné, avec un rôle et une list d'outils
  * fermée. `--bare` n'est jamais passé : c'est le seul mode qui refuse
- * l'abonnement, et la doc annonce qu'il deviendra le défaut de `-p`.
+ * l'subscription, et la doc annonce qu'il deviendra le défaut de `-p`.
  */
-export function demarre(
+export function start(
   id: string,
   d: { cwd: string; role: string; outils: string[]; dossiersEnPlus?: string[] },
-  emettre: (e: Evenement) => void,
+  emit: (e: Event) => void,
 ): void {
-  arrete(id)
+  stop(id)
 
   const args = [
     '-p',
@@ -66,58 +66,58 @@ export function demarre(
 
   let fils: ChildProcessWithoutNullStreams
   try {
-    fils = spawn('claude', args, { cwd: d.cwd, env: environnementPropre() })
+    fils = spawn('claude', args, { cwd: d.cwd, env: cleanEnv() })
   } catch (e) {
-    emettre({ quoi: 'panne', motif: (e as Error).message })
+    emit({ kind: 'failure', reason: (e as Error).message })
     return
   }
 
-  const s: Session = { fils, reste: '', arrete: false }
-  vivantes.set(id, s)
+  const s: Session = { fils, buffer: '', stop: false }
+  sessions.set(id, s)
 
   fils.stdout.setEncoding('utf8')
   fils.stdout.on('data', (morceau: string) => {
-    s.reste += morceau
-    const lignes = s.reste.split('\n')
-    s.reste = lignes.pop() ?? ''
-    for (const l of lignes) if (l.trim()) lis(l, emettre)
+    s.buffer += morceau
+    const rows = s.buffer.split('\n')
+    s.buffer = rows.pop() ?? ''
+    for (const l of rows) if (l.trim()) read(l, emit)
   })
 
   fils.stderr.setEncoding('utf8')
   fils.stderr.on('data', (m: string) => {
-    // Le CLI avertit ici quand une clé API prend le pas sur l'abonnement.
-    if (/API_KEY|precedence/i.test(m)) emettre({ quoi: 'panne', motif: m.trim() })
+    // Le CLI avertit ici quand une clé API prend le pas sur l'subscription.
+    if (/API_KEY|precedence/i.test(m)) emit({ kind: 'failure', reason: m.trim() })
   })
 
-  fils.on('error', (e) => emettre({ quoi: 'panne', motif: e.message }))
+  fils.on('error', (e) => emit({ kind: 'failure', reason: e.message }))
   fils.on('close', (code) => {
-    vivantes.delete(id)
-    emettre({ quoi: 'fin', code })
+    sessions.delete(id)
+    emit({ kind: 'onExit', code })
   })
 }
 
-/** Traduit une ligne du flux en évènement, en ignorant ce qu'on ne sait pas lire. */
-function lis(ligne: string, emettre: (e: Evenement) => void): void {
+/** Traduit une row du flux en évènement, en ignorant ce qu'on ne sait pas lire. */
+function read(row: string, emit: (e: Event) => void): void {
   let d: Record<string, unknown>
   try {
-    d = JSON.parse(ligne)
+    d = JSON.parse(row)
   } catch {
     return
   }
 
   if (d.type === 'system' && d.subtype === 'init') {
     const source = String(d.apiKeySource ?? '')
-    emettre({
-      quoi: 'demarre',
+    emit({
+      kind: 'start',
       session: String(d.session_id ?? ''),
-      modele: String(d.model ?? ''),
+      model: String(d.model ?? ''),
       source,
     })
-    // Le troisième verrou : si ce n'est pas l'abonnement, on le dit tout de suite.
+    // Le troisième verrou : si ce n'est pas l'subscription, on le dit tout de suite.
     if (source !== 'none')
-      emettre({
-        quoi: 'panne',
-        motif: `Cette session ne tourne pas sur l'abonnement (apiKeySource : ${source || 'inconnu'}).`,
+      emit({
+        kind: 'failure',
+        reason: `Cette session ne isRunning pas sur l'subscription (apiKeySource : ${source || 'inconnu'}).`,
       })
     return
   }
@@ -126,14 +126,14 @@ function lis(ligne: string, emettre: (e: Evenement) => void): void {
     const m = d.message as { content?: Record<string, unknown>[] } | undefined
     for (const b of m?.content ?? []) {
       if (b.type === 'text' && String(b.text ?? '').trim())
-        emettre({ quoi: 'texte', texte: String(b.text) })
+        emit({ kind: 'text', text: String(b.text) })
       else if (b.type === 'thinking' && String(b.thinking ?? '').trim())
-        emettre({ quoi: 'reflexion', texte: String(b.thinking) })
+        emit({ kind: 'thinking', text: String(b.thinking) })
       else if (b.type === 'tool_use')
-        emettre(
+        emit(
           b.name === 'AskUserQuestion'
-            ? { quoi: 'question', id: String(b.id), entree: b.input }
-            : { quoi: 'outil', nom: String(b.name), entree: b.input, id: String(b.id) },
+            ? { kind: 'question', id: String(b.id), input: b.input }
+            : { kind: 'tool', name: String(b.name), input: b.input, id: String(b.id) },
         )
     }
     return
@@ -144,38 +144,38 @@ function lis(ligne: string, emettre: (e: Evenement) => void): void {
     for (const b of m?.content ?? []) {
       if (b.type !== 'tool_result') continue
       const c = b.content
-      const sortie =
+      const onData =
         typeof c === 'string'
           ? c
           : Array.isArray(c)
             ? c.map((x) => String((x as { text?: string }).text ?? '')).join('\n')
             : ''
-      emettre({
-        quoi: 'resultat',
+      emit({
+        kind: 'result',
         id: String(b.tool_use_id ?? ''),
-        sortie,
-        erreur: b.is_error === true,
+        onData,
+        error: b.is_error === true,
       })
     }
     return
   }
 
   if (d.type === 'result')
-    emettre({
-      quoi: 'tour',
-      cout: typeof d.total_cost_usd === 'number' ? d.total_cost_usd : null,
-      erreur: d.is_error === true,
+    emit({
+      kind: 'turn',
+      cost: typeof d.total_cost_usd === 'number' ? d.total_cost_usd : null,
+      error: d.is_error === true,
     })
 }
 
 /** Envoie un message à une session vivante. Les images partent en base64. */
-export function envoie(id: string, blocs: Bloc[]): boolean {
-  const s = vivantes.get(id)
-  if (!s || s.arrete) return false
+export function send(id: string, blocs: Block[]): boolean {
+  const s = sessions.get(id)
+  if (!s || s.stop) return false
   const contenu = blocs.map((b) =>
-    b.type === 'texte'
-      ? { type: 'text', text: b.texte }
-      : { type: 'image', source: { type: 'base64', media_type: b.media, data: b.donnees } },
+    b.type === 'text'
+      ? { type: 'text', text: b.text }
+      : { type: 'image', source: { type: 'base64', media_type: b.media, data: b.data } },
   )
   s.fils.stdin.write(
     JSON.stringify({ type: 'user', message: { role: 'user', content: contenu } }) + '\n',
@@ -183,14 +183,14 @@ export function envoie(id: string, blocs: Bloc[]): boolean {
   return true
 }
 
-export function arrete(id: string): void {
-  const s = vivantes.get(id)
+export function stop(id: string): void {
+  const s = sessions.get(id)
   if (!s) return
-  s.arrete = true
+  s.stop = true
   s.fils.stdin.end()
   s.fils.kill('SIGTERM')
-  vivantes.delete(id)
+  sessions.delete(id)
 }
 
-export const tourne = (id: string): boolean => vivantes.has(id)
-export const arreteTout = (): void => [...vivantes.keys()].forEach(arrete)
+export const isRunning = (id: string): boolean => sessions.has(id)
+export const stopAll = (): void => [...sessions.keys()].forEach(stop)

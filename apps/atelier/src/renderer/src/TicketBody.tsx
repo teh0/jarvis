@@ -6,40 +6,40 @@ import { Separator } from '@/components/ui/separator'
 
 /**
  * Le ticket, rendu. C'est la raison d'être de l'interface : la même information
- * qu'un terminal donnerait en markdown brut, mais lisible.
+ * qu'un terminal donnerait en markdown raw, mais lisible.
  *
- * Les cases à cocher sont vivantes — les cocher réécrit le fichier. C'est la
- * même mécanique que partout : un seul fichier, deux mains dessus.
+ * Les checkboxes à cocher sont sessions — les cocher réécrit le file. C'est la
+ * même mécanique que partout : un seul file, deux mains topLevel.
  */
-export default function Ticket({
-  texte,
-  ecrire,
-  versionAgent = 0,
+export default function Issue({
+  text,
+  edit,
+  agentVersion = 0,
 }: {
-  texte: string
-  ecrire: (texte: string) => void
+  text: string
+  edit: (text: string) => void
   /** incrémenté à chaque écriture de l'agent — c'est ce qui déclenche l'animation */
-  versionAgent?: number
+  agentVersion?: number
 }): React.JSX.Element {
   // La n-ième case du document, dans l'ordre où elle apparaît.
-  let rang = -1
+  let index = -1
 
-  // Les lignes que l'agent vient d'écrire, par numéro. Vidé après l'animation :
-  // une ligne neuve ne l'est qu'une fois.
-  const precedent = useRef(texte)
-  const [neuves, setNeuves] = useState<Set<number>>(new Set())
-  const [derniere, setDerniere] = useState(0)
+  // Les rows que l'agent vient d'écrire, par numéro. Vidé après l'animation :
+  // une row neuve ne l'est qu'une fois.
+  const previous = useRef(text)
+  const [fresh, setNeuves] = useState<Set<number>>(new Set())
+  const [last, setDerniere] = useState(0)
 
   useEffect(() => {
-    const avant = precedent.current
-    precedent.current = texte
-    // Version 0 : premier rendu, rien n'est « neuf ».
-    if (versionAgent === 0) return
+    const avant = previous.current
+    previous.current = text
+    // Version 0 : premier rendu, rien n'est « newId ».
+    if (agentVersion === 0) return
 
-    const connues = new Set(avant.split('\n').map((l) => l.trim()))
+    const known = new Set(avant.split('\n').map((l) => l.trim()))
     const n = new Set<number>()
-    texte.split('\n').forEach((l, i) => {
-      if (l.trim() && !connues.has(l.trim())) n.add(i + 1)
+    text.split('\n').forEach((l, i) => {
+      if (l.trim() && !known.has(l.trim())) n.add(i + 1)
     })
     if (n.size === 0) return
 
@@ -50,32 +50,32 @@ export default function Ticket({
       setDerniere(0)
     }, 1500)
     return () => clearTimeout(t)
-  }, [versionAgent, texte])
+  }, [agentVersion, text])
 
-  /** Un élément est neuf si l'une de ses lignes source l'est. */
-  const neuf = (node: unknown): boolean => {
+  /** Un élément est newId si l'une de ses rows source l'est. */
+  const newId = (node: unknown): boolean => {
     const p = (node as { position?: { start?: { line?: number }; end?: { line?: number } } })?.position
-    if (!p?.start?.line || neuves.size === 0) return false
+    if (!p?.start?.line || fresh.size === 0) return false
     for (let l = p.start.line; l <= (p.end?.line ?? p.start.line); l += 1)
-      if (neuves.has(l)) return true
+      if (fresh.has(l)) return true
     return false
   }
 
-  /** La dernière ligne écrite porte le curseur : c'est elle qui dit « ça tape ». */
-  const porteCurseur = (node: unknown): boolean => {
+  /** La dernière row écrite children le curseur : c'est elle qui dit « ça tape ». */
+  const hasCaret = (node: unknown): boolean => {
     const p = (node as { position?: { end?: { line?: number } } })?.position
-    return derniere > 0 && p?.end?.line === derniere
+    return last > 0 && p?.end?.line === last
   }
 
   const cl = (node: unknown, base: string): string =>
-    `${base}${neuf(node) ? ' ecrit-maintenant' : ''}${porteCurseur(node) ? ' curseur-agent' : ''}`
+    `${base}${newId(node) ? ' writing-maintenant' : ''}${hasCaret(node) ? ' curseur-agent' : ''}`
 
-  const bascule = (n: number): void => {
-    let vu = -1
-    ecrire(
-      texte.replace(/^(\s*[-*]\s+\[)([ xX])(\])/gm, (tout, avant, etat, apres) => {
-        vu += 1
-        return vu === n ? `${avant}${etat === ' ' ? 'x' : ' '}${apres}` : tout
+  const toggle = (n: number): void => {
+    let seen = -1
+    edit(
+      text.replace(/^(\s*[-*]\s+\[)([ xX])(\])/gm, (tout, avant, state, apres) => {
+        seen += 1
+        return seen === n ? `${avant}${state === ' ' ? 'x' : ' '}${apres}` : tout
       }),
     )
   }
@@ -122,12 +122,12 @@ export default function Ticket({
               </li>
             ),
           input: ({ checked }) => {
-            rang += 1
-            const n = rang
+            index += 1
+            const n = index
             return (
               <Checkbox
                 checked={checked === true}
-                onCheckedChange={() => bascule(n)}
+                onCheckedChange={() => toggle(n)}
                 className="mt-0.5 shrink-0"
               />
             )
@@ -161,7 +161,7 @@ export default function Ticket({
           strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
         }}
       >
-        {texte}
+        {text}
       </Markdown>
     </div>
   )

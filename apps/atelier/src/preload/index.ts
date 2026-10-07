@@ -1,106 +1,106 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
-  Releve, Projet, Candidat, Editeur, EtatGh, LienGitHub, Ticket, Colonne,
-} from '../partage/types.js'
-import type { TypeTicket } from '../partage/modeles.js'
-import type { Bloc, Evenement } from '../partage/session.js'
+  Survey, Project, Candidate, Editor, GhState, RepoLink, Issue, Column,
+} from '../shared/types.js'
+import type { TicketType } from '../shared/templates.js'
+import type { Block, Event } from '../shared/session.js'
 
-import type { LigneTicket, TicketAPoser } from '../partage/entites.js'
+import type { TicketRow, TicketInput } from '../shared/entities.js'
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
 const atelier = {
-  relever: (): Promise<Releve> => ipcRenderer.invoke('inventaire:relever'),
-  projets: (): Promise<Projet[]> => ipcRenderer.invoke('projets:lister'),
-  candidats: (): Promise<Candidat[]> => ipcRenderer.invoke('projets:candidats'),
-  ajouter: (chemin: string, slug: string, nom: string): Promise<Projet | null> =>
-    ipcRenderer.invoke('projets:ajouter', chemin, slug, nom),
-  retirer: (chemin: string): Promise<void> => ipcRenderer.invoke('projets:retirer', chemin),
-  racines: (): Promise<string[]> => ipcRenderer.invoke('reglages:racines'),
-  poserRacines: (l: string[]): Promise<string[]> => ipcRenderer.invoke('reglages:poserRacines', l),
-  skillsPoses: (): Promise<{ nom: string; ou: string }[]> => ipcRenderer.invoke('reglages:skills'),
-  tickets: (): Promise<Ticket[]> => ipcRenderer.invoke('tickets:lister'),
-  colonnes: (): Promise<{ id: Colonne; titre: string; teinte: string }[]> =>
-    ipcRenderer.invoke('tickets:colonnes'),
-  creerTicket: (d: {
+  survey: (): Promise<Survey> => ipcRenderer.invoke('inventory:survey'),
+  projects: (): Promise<Project[]> => ipcRenderer.invoke('projects:list'),
+  candidates: (): Promise<Candidate[]> => ipcRenderer.invoke('projects:candidates'),
+  addProject: (path: string, slug: string, name: string): Promise<Project | null> =>
+    ipcRenderer.invoke('projects:add', path, slug, name),
+  remove: (path: string): Promise<void> => ipcRenderer.invoke('projects:remove', path),
+  roots: (): Promise<string[]> => ipcRenderer.invoke('settingsFile:roots'),
+  setRoots: (l: string[]): Promise<string[]> => ipcRenderer.invoke('settingsFile:setRoots', l),
+  installedSkills: (): Promise<{ name: string; ou: string }[]> => ipcRenderer.invoke('settingsFile:skills'),
+  tickets: (): Promise<Issue[]> => ipcRenderer.invoke('tickets:list'),
+  ticketColumns: (): Promise<{ id: Column; title: string; tint: string }[]> =>
+    ipcRenderer.invoke('tickets:columns'),
+  createIssue: (d: {
     slug: string
-    type: TypeTicket
-    titre: string
-    corps: string
+    type: TicketType
+    title: string
+    body: string
     pret: boolean
-  }): Promise<{ ok: boolean; url: string; erreur: string }> => ipcRenderer.invoke('tickets:creer', d),
-  gh: (): Promise<EtatGh> => ipcRenderer.invoke('github:etat'),
-  ghScopes: (): Promise<{ nom: string; pourquoi: string; requis: boolean }[]> =>
+  }): Promise<{ ok: boolean; url: string; error: string }> => ipcRenderer.invoke('tickets:create', d),
+  gh: (): Promise<GhState> => ipcRenderer.invoke('github:state'),
+  ghScopes: (): Promise<{ name: string; pourquoi: string; requis: boolean }[]> =>
     ipcRenderer.invoke('github:scopes'),
-  ghConnecter: (jeton: string): Promise<{ ok: boolean; motif: string | null }> =>
-    ipcRenderer.invoke('github:connecter', jeton),
-  liens: (slugs: string[]): Promise<LienGitHub[]> => ipcRenderer.invoke('github:liens', slugs),
-  // Le brouillon d'un ticket, et la session qui l'écrit avec toi.
-  idNeuf: (): Promise<string> => ipcRenderer.invoke('brouillon:neuf'),
-  ouvrirBrouillon: (id: string, type: TypeTicket): Promise<{ chemin: string; texte: string }> =>
-    ipcRenderer.invoke('brouillon:ouvre', id, type),
-  ecrireBrouillon: (id: string, texte: string): Promise<void> =>
-    ipcRenderer.invoke('brouillon:ecris', id, texte),
-  fermerBrouillon: (id: string): Promise<void> => ipcRenderer.invoke('brouillon:ferme', id),
-  surBrouillon: (f: (id: string, texte: string) => void): (() => void) => {
-    const h = (_e: unknown, id: string, texte: string): void => f(id, texte)
-    ipcRenderer.on('brouillon:change', h)
-    return () => ipcRenderer.off('brouillon:change', h)
+  ghLogin: (jeton: string): Promise<{ ok: boolean; reason: string | null }> =>
+    ipcRenderer.invoke('github:login', jeton),
+  repoLinks: (slugs: string[]): Promise<RepoLink[]> => ipcRenderer.invoke('github:repoLinks', slugs),
+  // Le draft d'un ticket, et la session qui l'écrit avec toi.
+  newDraftId: (): Promise<string> => ipcRenderer.invoke('draft:newId'),
+  openDraft: (id: string, type: TicketType): Promise<{ path: string; text: string }> =>
+    ipcRenderer.invoke('draft:open', id, type),
+  writeDraft: (id: string, text: string): Promise<void> =>
+    ipcRenderer.invoke('draft:write', id, text),
+  closeDraft: (id: string): Promise<void> => ipcRenderer.invoke('draft:close', id),
+  onDraftChange: (f: (id: string, text: string) => void): (() => void) => {
+    const h = (_e: unknown, id: string, text: string): void => f(id, text)
+    ipcRenderer.on('draft:change', h)
+    return () => ipcRenderer.off('draft:change', h)
   },
-  demarrerSession: (id: string, d: { cwd: string; type: TypeTicket }): Promise<void> =>
-    ipcRenderer.invoke('session:demarre', id, d),
-  envoyerALaSession: (id: string, blocs: Bloc[]): Promise<boolean> =>
-    ipcRenderer.invoke('session:envoie', id, blocs),
-  arreterSession: (id: string): Promise<void> => ipcRenderer.invoke('session:arrete', id),
-  surSession: (f: (id: string, e: Evenement) => void): (() => void) => {
-    const h = (_e: unknown, id: string, ev: Evenement): void => f(id, ev)
-    ipcRenderer.on('session:evenement', h)
-    return () => ipcRenderer.off('session:evenement', h)
+  startSession: (id: string, d: { cwd: string; type: TicketType }): Promise<void> =>
+    ipcRenderer.invoke('session:start', id, d),
+  sendToSession: (id: string, blocs: Block[]): Promise<boolean> =>
+    ipcRenderer.invoke('session:send', id, blocs),
+  stopSession: (id: string): Promise<void> => ipcRenderer.invoke('session:stop', id),
+  onSession: (f: (id: string, e: Event) => void): (() => void) => {
+    const h = (_e: unknown, id: string, ev: Event): void => f(id, ev)
+    ipcRenderer.on('session:event', h)
+    return () => ipcRenderer.off('session:event', h)
   },
 
-  poserTicketLocal: (t: TicketAPoser): Promise<void> => ipcRenderer.invoke('ticket:pose', t),
-  ticketsLocaux: (): Promise<LigneTicket[]> => ipcRenderer.invoke('ticket:locaux'),
-  oublierTicketLocal: (id: string): Promise<void> => ipcRenderer.invoke('ticket:oublie', id),
+  putTicket: (t: TicketInput): Promise<void> => ipcRenderer.invoke('ticket:put', t),
+  localTickets: (): Promise<TicketRow[]> => ipcRenderer.invoke('ticket:list'),
+  deleteTicket: (id: string): Promise<void> => ipcRenderer.invoke('ticket:delete', id),
 
   // Le vrai terminal : un pseudo-terminal avec la TUI complète de Claude Code.
-  ouvrirTerminal: (
+  openTerminal: (
     id: string,
     d: {
       cwd: string
       slug: string
-      type: TypeTicket
-      colonnes: number
-      lignes: number
+      type: TicketType
+      cols: number
+      rows: number
       session?: string
     },
-  ): Promise<string> => ipcRenderer.invoke('term:ouvre', id, d),
-  ecrireAuTerminal: (id: string, texte: string): void => ipcRenderer.send('term:ecris', id, texte),
-  tailleTerminal: (id: string, colonnes: number, lignes: number): void =>
-    ipcRenderer.send('term:taille', id, colonnes, lignes),
-  fermerTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:ferme', id),
-  rattacherTerminal: (
+  ): Promise<string> => ipcRenderer.invoke('term:open', id, d),
+  writeTerminal: (id: string, text: string): void => ipcRenderer.send('term:write', id, text),
+  resizeTerminal: (id: string, cols: number, rows: number): void =>
+    ipcRenderer.send('term:resize', id, cols, rows),
+  closeTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:close', id),
+  attachTerminal: (
     id: string,
-  ): Promise<{ trouve: boolean; etat: string; vivant: boolean }> =>
-    ipcRenderer.invoke('term:rattache', id),
-  detacherTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:detache', id),
-  terminauxVivants: (): Promise<string[]> => ipcRenderer.invoke('term:vivants'),
-  surTerminal: (
-    f: (id: string, texte: string) => void,
-    fin: (id: string, code: number) => void,
+  ): Promise<{ trouve: boolean; state: string; vivant: boolean }> =>
+    ipcRenderer.invoke('term:attach', id),
+  detachTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:detach', id),
+  liveTerminals: (): Promise<string[]> => ipcRenderer.invoke('term:alive'),
+  onTerminal: (
+    f: (id: string, text: string) => void,
+    onExit: (id: string, code: number) => void,
   ): (() => void) => {
-    const s = (_e: unknown, id: string, texte: string): void => f(id, texte)
-    const t = (_e: unknown, id: string, code: number): void => fin(id, code)
-    ipcRenderer.on('term:sortie', s)
-    ipcRenderer.on('term:fin', t)
+    const s = (_e: unknown, id: string, text: string): void => f(id, text)
+    const t = (_e: unknown, id: string, code: number): void => onExit(id, code)
+    ipcRenderer.on('term:onData', s)
+    ipcRenderer.on('term:onExit', t)
     return () => {
-      ipcRenderer.off('term:sortie', s)
-      ipcRenderer.off('term:fin', t)
+      ipcRenderer.off('term:onData', s)
+      ipcRenderer.off('term:onExit', t)
     }
   },
 
-  editeurs: (): Promise<Editeur[]> => ipcRenderer.invoke('ouvrir:editeurs'),
-  finder: (chemin: string): void => ipcRenderer.send('ouvrir:finder', chemin),
-  ouvrirDans: (chemin: string, app: string): void => ipcRenderer.send('ouvrir:dans', chemin, app),
-  copier: (texte: string): void => ipcRenderer.send('ouvrir:copier', texte),
+  editors: (): Promise<Editor[]> => ipcRenderer.invoke('openPanel:editors'),
+  revealInFinder: (path: string): void => ipcRenderer.send('openPanel:revealInFinder', path),
+  openWithEditor: (path: string, app: string): void => ipcRenderer.send('openPanel:dans', path, app),
+  copyToClipboard: (text: string): void => ipcRenderer.send('openPanel:copyToClipboard', text),
 }
 
 contextBridge.exposeInMainWorld('atelier', atelier)

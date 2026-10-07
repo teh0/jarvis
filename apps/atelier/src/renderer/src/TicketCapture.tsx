@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, Code2, Eye } from 'lucide-react'
-import type { Projet } from '../../partage/types'
-import { MODELES, modele, decoupe, type TypeTicket } from '../../partage/modeles'
-import type { EtatTicket } from '../../partage/entites'
+import type { Project } from '../../shared/types'
+import { TEMPLATES, model, split, type TicketType } from '../../shared/templates'
+import type { TicketState } from '../../shared/entities'
 import Terminal from './Terminal'
-import Ticket from './Ticket'
+import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -27,70 +27,70 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 /**
- * Un ticket se capture ici : son brouillon à gauche, la session qui le remplit
- * à droite. Les deux écrivent le MÊME fichier — Claude avec Write et Edit, toi
- * en tapant dedans. C'est ce qui permet de voir le ticket se remplir sans
+ * Un ticket se capture ici : son draft à gauche, la session qui le remplit
+ * à droite. Les deux écrivent le MÊME file — Claude avec Write et Edit, toi
+ * en tapant inside. C'est ce qui permet de show le ticket se fill sans
  * inventer de protocole.
  *
- * Le ticket reste local. Il n'arrive sur GitHub qu'à la fin, comme trace.
+ * Le ticket buffer local. Il n'arrive sur GitHub qu'à la onExit, comme trace.
  */
-export default function NouveauTicket({
-  projets,
-  reprendre,
-  fermer,
-  cree,
+export default function TicketCapture({
+  projects,
+  onResume,
+  onClose,
+  create,
 }: {
-  projets: Projet[]
-  /** un ticket déjà commencé, dont la session tourne peut-être encore */
-  reprendre?: { id: string; type: TypeTicket; projet: string; session?: string } | null
-  fermer: () => void
-  cree: (id: string) => void
+  projects: Project[]
+  /** un ticket déjà commencé, dont la session isRunning peut-être encore */
+  onResume?: { id: string; type: TicketType; project: string; session?: string } | null
+  onClose: () => void
+  create: (id: string) => void
 }): React.JSX.Element {
-  const [id, setId] = useState<string | null>(reprendre?.id ?? null)
-  const [type, setType] = useState<TypeTicket>(reprendre?.type ?? 'feature')
-  const [projet, setProjet] = useState<Projet | null>(
-    (reprendre && projets.find((p) => p.chemin === reprendre.projet)) ?? projets[0] ?? null,
+  const [id, setId] = useState<string | null>(onResume?.id ?? null)
+  const [type, setType] = useState<TicketType>(onResume?.type ?? 'feature')
+  const [project, setProjet] = useState<Project | null>(
+    (onResume && projects.find((p) => p.path === onResume.project)) ?? projects[0] ?? null,
   )
-  // Le fichier entier. Titre et corps en sont extraits : l'agent écrit les deux.
-  const [fichier, setFichier] = useState('')
-  const [panne, setPanne] = useState<string | null>(null)
-  const [vue, setVue] = useState<'lu' | 'brut'>('lu')
+  // Le file entier. Titre et body en sont extraits : l'agent écrit les deux.
+  const [file, setFichier] = useState('')
+  const [failure, setPanne] = useState<string | null>(null)
+  const [view, setVue] = useState<'lu' | 'raw'>('lu')
   // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
   // « ça vient d'arriver » de « je suis en train de taper ».
-  const [versionAgent, setVersionAgent] = useState(0)
-  const [ecrit, setEcrit] = useState(false)
-  const [session, setSession] = useState(reprendre?.session ?? '')
-  const [demarree, setDemarree] = useState(false)
+  const [agentVersion, setVersionAgent] = useState(0)
+  const [writing, setEcrit] = useState(false)
+  const [session, setSession] = useState(onResume?.session ?? '')
+  const [started, setDemarree] = useState(false)
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
-  const sien = useRef('')
+  const ours = useRef('')
 
-  // Un identifiant, un dossier, un brouillon posé au gabarit — ou la reprise
-  // d'un ticket commencé, dont la session tourne peut-être toujours.
+  // Un identifiant, un dossier, un draft posé au gabarit — ou la reprise
+  // d'un ticket commencé, dont la session isRunning peut-être toujours.
   useEffect(() => {
     let vivant = true
-    const ouvrir = async (quel: string): Promise<void> => {
-      const { texte } = await window.atelier.ouvrirBrouillon(quel, type)
+    const openPanel = async (quel: string): Promise<void> => {
+      const { text } = await window.atelier.openDraft(quel, type)
       if (!vivant) return
-      sien.current = texte
-      setFichier(texte)
+      ours.current = text
+      setFichier(text)
       setId(quel)
-      const tournent = await window.atelier.terminauxVivants()
-      if (vivant && tournent.includes(quel)) setDemarree(true)
+      const running = await window.atelier.liveTerminals()
+      if (vivant && running.includes(quel)) setDemarree(true)
     }
-    if (reprendre) void ouvrir(reprendre.id)
+    if (onResume) void openPanel(onResume.id)
     else
-      void window.atelier.idNeuf().then(async (neuf) => {
+      void window.atelier.newDraftId().then(async (newId) => {
         if (!vivant) return
-        await ouvrir(neuf)
+        await openPanel(newId)
         // Le ticket existe sur le tableau dès sa capture, pas à l'enregistrement.
-        if (vivant && projet)
-          void window.atelier.poserTicketLocal({
-            id: neuf,
-            projet: projet.chemin,
-            slug: projet.slug,
+        if (vivant && project)
+          void window.atelier.putTicket({
+            id: newId,
+            project: project.path,
+            slug: project.slug,
             type,
-            titre: '',
-            etat: 'brouillon',
+            title: '',
+            state: 'draft',
           })
       })
     return () => {
@@ -99,63 +99,63 @@ export default function NouveauTicket({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Le fichier change — parce que Claude l'a écrit — l'écran suit.
+  // Le file change — parce que Claude l'a écrit — l'écran suit.
   useEffect(() => {
-    return window.atelier.surBrouillon((quel, texte) => {
-      if (quel !== id || texte === sien.current) return
-      sien.current = texte
-      setFichier(texte)
+    return window.atelier.onDraftChange((quel, text) => {
+      if (quel !== id || text === ours.current) return
+      ours.current = text
+      setFichier(text)
       setVersionAgent((n) => n + 1)
       setEcrit(true)
       setTimeout(() => setEcrit(false), 1600)
     })
   }, [id])
 
-  const demarrer = (): void => {
-    if (!id || !projet) return
+  const launch = (): void => {
+    if (!id || !project) return
     setPanne(null)
     setDemarree(true)
-    void poser('redaction')
+    void persist('redaction')
   }
 
-  const poser = (etat: EtatTicket): Promise<void> => {
-    if (!id || !projet) return Promise.resolve()
-    return window.atelier.poserTicketLocal({
+  const persist = (state: TicketState): Promise<void> => {
+    if (!id || !project) return Promise.resolve()
+    return window.atelier.putTicket({
       id,
-      projet: projet.chemin,
-      slug: projet.slug,
+      project: project.path,
+      slug: project.slug,
       type,
-      titre: decoupe(fichier).titre,
-      etat,
+      title: split(file).title,
+      state,
     })
   }
 
-  const { titre, corps } = decoupe(fichier)
+  const { title, body } = split(file)
 
-  const ecrire = (texte: string): void => {
-    sien.current = texte
-    setFichier(texte)
-    if (id) window.atelier.ecrireBrouillon(id, texte)
+  const edit = (text: string): void => {
+    ours.current = text
+    setFichier(text)
+    if (id) window.atelier.writeDraft(id, text)
   }
 
   // Terminer, c'est arrêter la session : le ticket est prêt.
-  const terminer = (): void => {
+  const finish = (): void => {
     if (!id) return
-    void poser('pret').then(() => {
-      window.atelier.fermerTerminal(id)
-      cree(id)
+    void persist('pret').then(() => {
+      window.atelier.closeTerminal(id)
+      create(id)
     })
   }
 
-  // Quitter n'arrête rien. La session continue, le ticket reste en rédaction.
-  const quitter = (): void => {
-    void poser(demarree ? 'redaction' : 'brouillon').then(fermer)
+  // Quitter n'arrête rien. La session continue, le ticket buffer en rédaction.
+  const leave = (): void => {
+    void persist(started ? 'redaction' : 'draft').then(onClose)
   }
 
-  const m = modele(type)
+  const m = model(type)
 
   return (
-    <Dialog open onOpenChange={(o) => !o && quitter()}>
+    <Dialog open onOpenChange={(o) => !o && leave()}>
       <DialogContent
         showCloseButton={false}
         className="flex h-[88vh] max-h-none w-[94vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
@@ -163,17 +163,17 @@ export default function NouveauTicket({
         <DialogHeader className="shrink-0 gap-3 border-b px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <DialogTitle>Un nouveau ticket</DialogTitle>
+              <DialogTitle>Un capture ticket</DialogTitle>
               <DialogDescription>
                 Dépose la demande brute à droite. Claude lit le dépôt, te questionne, et remplit le
                 ticket à gauche — que tu peux écrire toi-même à tout moment.
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" onClick={quitter}>
-                {demarree ? 'Laisser tourner' : 'Fermer'}
+              <Button variant="ghost" onClick={leave}>
+                {started ? 'Laisser tourner' : 'Fermer'}
               </Button>
-              <Button onClick={terminer} disabled={!id || !projet || titre.trim().length === 0}>
+              <Button onClick={finish} disabled={!id || !project || title.trim().length === 0}>
                 Le ticket est prêt
               </Button>
             </div>
@@ -185,61 +185,61 @@ export default function NouveauTicket({
               variant="outline"
               size="sm"
               value={type}
-              onValueChange={(v) => v && !demarree && setType(v as TypeTicket)}
-              disabled={demarree}
+              onValueChange={(v) => v && !started && setType(v as TicketType)}
+              disabled={started}
             >
-              {MODELES.map((x) => (
+              {TEMPLATES.map((x) => (
                 <ToggleGroupItem key={x.id} value={x.id} className="gap-2 px-3">
-                  <span className="size-2 shrink-0 rounded-full" style={{ background: x.teinte }} />
-                  {x.nom}
+                  <span className="size-2 shrink-0 rounded-full" style={{ background: x.tint }} />
+                  {x.name}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
 
             <Select
-              value={projet?.chemin ?? ''}
-              onValueChange={(v) => setProjet(projets.find((p) => p.chemin === v) ?? null)}
-              disabled={demarree}
+              value={project?.path ?? ''}
+              onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
+              disabled={started}
             >
               <SelectTrigger size="sm" className="w-[280px] font-mono">
                 <SelectValue placeholder="Choisis un dépôt" />
               </SelectTrigger>
               <SelectContent>
-                {projets.map((p) => (
-                  <SelectItem key={p.chemin} value={p.chemin} className="font-mono">
+                {projects.map((p) => (
+                  <SelectItem key={p.path} value={p.path} className="font-mono">
                     {p.slug}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
 
-            {!demarree ? (
-              <Button size="sm" onClick={demarrer} disabled={!id || !projet}>
+            {!started ? (
+              <Button size="sm" onClick={launch} disabled={!id || !project}>
                 Démarrer la session
               </Button>
             ) : (
               <span className="font-mono text-[11px] text-muted-foreground">
-                gabarit {m.nom.toLowerCase()} · {projet?.slug}
+                gabarit {m.name.toLowerCase()} · {project?.slug}
                 {session && ` · session ${session.slice(0, 8)}`}
               </span>
             )}
           </div>
 
-          {panne && (
+          {failure && (
             <Alert variant="destructive">
               <CircleAlert />
-              <AlertDescription>{panne}</AlertDescription>
+              <AlertDescription>{failure}</AlertDescription>
             </Alert>
           )}
         </DialogHeader>
 
         <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="52" minSize="30">
-            <div className={`flex h-full min-h-0 flex-col ${ecrit ? 'volet-ecrit' : ''}`}>
+            <div className={`flex h-full min-h-0 flex-col ${writing ? 'volet-writing' : ''}`}>
               <div className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-2.5">
                 <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground">
                   Le ticket — écrit par vous deux
-                  {ecrit && (
+                  {writing && (
                     <span className="flex items-center gap-1.5 text-primary">
                       <span className="size-1.5 animate-pulse rounded-full bg-primary" />
                       il écrit
@@ -250,32 +250,32 @@ export default function NouveauTicket({
                   type="single"
                   variant="outline"
                   size="sm"
-                  value={vue}
-                  onValueChange={(v) => v && setVue(v as 'lu' | 'brut')}
+                  value={view}
+                  onValueChange={(v) => v && setVue(v as 'lu' | 'raw')}
                 >
                   <ToggleGroupItem value="lu" className="px-3">
                     <Eye />
                   </ToggleGroupItem>
-                  <ToggleGroupItem value="brut" className="px-3">
+                  <ToggleGroupItem value="raw" className="px-3">
                     <Code2 />
                   </ToggleGroupItem>
                 </ToggleGroup>
               </div>
 
-              {vue === 'lu' ? (
+              {view === 'lu' ? (
                 <ScrollArea className="min-h-0 flex-1">
                   <div className="px-7 py-6">
-                    {titre.trim() === '' && corps.trim() === '' ? (
-                      <p className="text-sm text-muted-foreground">{m.amorce}</p>
+                    {title.trim() === '' && body.trim() === '' ? (
+                      <p className="text-sm text-muted-foreground">{m.hint}</p>
                     ) : (
-                      <Ticket texte={fichier} ecrire={ecrire} versionAgent={versionAgent} />
+                      <Issue text={file} edit={edit} agentVersion={agentVersion} />
                     )}
                   </div>
                 </ScrollArea>
               ) : (
                 <Textarea
-                  value={fichier}
-                  onChange={(e) => ecrire(e.target.value)}
+                  value={file}
+                  onChange={(e) => edit(e.target.value)}
                   spellCheck={false}
                   className="min-h-0 flex-1 resize-none rounded-none border-0 font-mono text-[12px] leading-relaxed focus-visible:ring-0"
                 />
@@ -289,12 +289,12 @@ export default function NouveauTicket({
             {id && (
               <Terminal
                 id={id}
-                cwd={projet?.chemin ?? ''}
-                slug={projet?.slug ?? ''}
+                cwd={project?.path ?? ''}
+                slug={project?.slug ?? ''}
                 type={type}
-                actif={demarree && !!projet}
+                active={started && !!project}
                 session={session || undefined}
-                surSession={setSession}
+                onSession={setSession}
               />
             )}
           </ResizablePanel>

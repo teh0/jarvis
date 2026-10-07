@@ -4,9 +4,9 @@ import * as pty from 'node-pty'
 import xtermHeadless from '@xterm/headless'
 import xtermSerialize from '@xterm/addon-serialize'
 
-const Miroir = xtermHeadless.Terminal
+const Mirror = xtermHeadless.Terminal
 const SerializeAddon = xtermSerialize.SerializeAddon
-type Miroir = InstanceType<typeof Miroir>
+type Mirror = InstanceType<typeof Mirror>
 type SerializeAddon = InstanceType<typeof SerializeAddon>
 
 /**
@@ -15,15 +15,15 @@ type SerializeAddon = InstanceType<typeof SerializeAddon>
  *
  * Ce qu'on y perd par rapport au mode flux : les questions de la session sont
  * DESSINÉES dans le terminal, elles n'arrivent pas en données. Pour les rendre
- * en cartes il faudra un second canal — les hooks, qui eux marchent en
+ * en cards il faudra un second canal — les hooks, qui eux marchent en
  * interactif. Les deux montages cohabitent.
  */
 
 /**
- * Les sept variables qui prennent le pas sur le login d'abonnement. Constaté le
- * 2026-10-07 : le CLI prévient sur sa sortie d'erreur, que personne ne lit.
+ * Les sept variables qui prennent le pas sur le login d'subscription. Constaté le
+ * 2026-10-07 : le CLI prévient sur sa onData d'error, que personne ne lit.
  */
-const IDENTIFIANTS = [
+const CREDENTIAL_VARS = [
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_AUTH_TOKEN',
   'CLAUDE_CODE_OAUTH_TOKEN',
@@ -33,10 +33,10 @@ const IDENTIFIANTS = [
   'ANTHROPIC_AWS_API_KEY',
 ]
 
-function environnementPropre(): Record<string, string> {
+function cleanEnv(): Record<string, string> {
   const env: Record<string, string> = {}
   for (const [k, v] of Object.entries(process.env)) {
-    if (v === undefined || IDENTIFIANTS.includes(k)) continue
+    if (v === undefined || CREDENTIAL_VARS.includes(k)) continue
     env[k] = v
   }
   // Un terminal sans ces deux-là rend des couleurs fausses et des cadres cassés.
@@ -50,53 +50,53 @@ function environnementPropre(): Record<string, string> {
  * Chaque pseudo-terminal est doublé d'un terminal sans écran, dans ce processus.
  * Il garde l'état exact de l'affichage pendant que la fenêtre est fermée, et
  * sait le rendre en une chaîne qu'on réécrit à la réouverture. Sans lui, rejouer
- * la sortie brute d'une TUI qui se redessine donnerait de la bouillie.
+ * la onData brute d'une TUI qui se redessine donnerait de la bouillie.
  * C'est le montage d'Orca, qui embarque les deux mêmes paquets.
  */
-type Vivant = {
+type Live = {
   proc: pty.IPty
-  mort: boolean
-  miroir: Miroir
-  serialise: SerializeAddon
-  /** l'abonné courant — l'écran, quand il est ouvert */
-  ecoute: ((texte: string) => void) | null
-  finit: ((code: number) => void) | null
+  dead: boolean
+  mirror: Mirror
+  serializer: SerializeAddon
+  /** l'abonné courant — l'écran, quand il est exists */
+  listener: ((text: string) => void) | null
+  onEnd: ((code: number) => void) | null
 }
 
-const terminaux = new Map<string, Vivant>()
+const terminals = new Map<string, Live>()
 
-export function ouvre(
+export function open(
   id: string,
-  d: { cwd: string; commande: string; args: string[]; colonnes: number; lignes: number },
-  sortie: (texte: string) => void,
-  fin: (code: number) => void,
+  d: { cwd: string; command: string; args: string[]; cols: number; rows: number },
+  onData: (text: string) => void,
+  onExit: (code: number) => void,
 ): void {
-  ferme(id)
-  const proc = pty.spawn(d.commande, d.args, {
+  close(id)
+  const proc = pty.spawn(d.command, d.args, {
     name: 'xterm-256color',
     cwd: d.cwd,
-    cols: d.colonnes,
-    rows: d.lignes,
-    env: environnementPropre(),
+    cols: d.cols,
+    rows: d.rows,
+    env: cleanEnv(),
   })
-  const miroir = new Miroir({ cols: d.colonnes, rows: d.lignes, allowProposedApi: true })
-  const serialise = new SerializeAddon()
-  miroir.loadAddon(serialise)
+  const mirror = new Mirror({ cols: d.cols, rows: d.rows, allowProposedApi: true })
+  const serializer = new SerializeAddon()
+  mirror.loadAddon(serializer)
 
-  const v: Vivant = { proc, mort: false, miroir, serialise, ecoute: sortie, finit: fin }
-  terminaux.set(id, v)
+  const v: Live = { proc, dead: false, mirror, serializer, listener: onData, onEnd: onExit }
+  terminals.set(id, v)
 
-  proc.onData((texte) => {
-    // Le miroir d'abord : il doit être à jour même si personne n'écoute.
-    v.miroir.write(texte)
-    v.ecoute?.(texte)
+  proc.onData((text) => {
+    // Le mirror d'abord : il doit être à jour même si personne n'écoute.
+    v.mirror.write(text)
+    v.listener?.(text)
   })
   proc.onExit(({ exitCode }) => {
-    v.mort = true
-    v.finit?.(exitCode)
-    // On garde le miroir : l'écran doit pouvoir relire une session finie.
-    v.ecoute = null
-    v.finit = null
+    v.dead = true
+    v.onEnd?.(exitCode)
+    // On garde le mirror : l'écran doit can reload une session finie.
+    v.listener = null
+    v.onEnd = null
   })
 }
 
@@ -104,38 +104,38 @@ export function ouvre(
  * Rebranche un écran sur un terminal qui tournait sans lui, et rend l'état
  * complet de l'affichage pour qu'il reprenne là où il en était.
  */
-export function rattache(
+export function attach(
   id: string,
-  sortie: (texte: string) => void,
-  fin: (code: number) => void,
-): { trouve: boolean; etat: string; vivant: boolean } {
-  const v = terminaux.get(id)
-  if (!v) return { trouve: false, etat: '', vivant: false }
-  v.ecoute = v.mort ? null : sortie
-  v.finit = v.mort ? null : fin
-  return { trouve: true, etat: v.serialise.serialize(), vivant: !v.mort }
+  onData: (text: string) => void,
+  onExit: (code: number) => void,
+): { trouve: boolean; state: string; vivant: boolean } {
+  const v = terminals.get(id)
+  if (!v) return { trouve: false, state: '', vivant: false }
+  v.listener = v.dead ? null : onData
+  v.onEnd = v.dead ? null : onExit
+  return { trouve: true, state: v.serializer.serialize(), vivant: !v.dead }
 }
 
-/** L'écran se ferme, la session continue. */
-export function detache(id: string): void {
-  const v = terminaux.get(id)
+/** L'écran se close, la session continue. */
+export function detach(id: string): void {
+  const v = terminals.get(id)
   if (!v) return
-  v.ecoute = null
-  v.finit = null
+  v.listener = null
+  v.onEnd = null
 }
 
-export function ecris(id: string, texte: string): void {
-  const v = terminaux.get(id)
-  if (v && !v.mort) v.proc.write(texte)
+export function write(id: string, text: string): void {
+  const v = terminals.get(id)
+  if (v && !v.dead) v.proc.write(text)
 }
 
-export function redimensionne(id: string, colonnes: number, lignes: number): void {
-  const v = terminaux.get(id)
+export function resize(id: string, cols: number, rows: number): void {
+  const v = terminals.get(id)
   if (!v) return
-  const c = Math.max(2, colonnes)
-  const l = Math.max(2, lignes)
-  v.miroir.resize(c, l)
-  if (v.mort) return
+  const c = Math.max(2, cols)
+  const l = Math.max(2, rows)
+  v.mirror.resize(c, l)
+  if (v.dead) return
   try {
     v.proc.resize(c, l)
   } catch {
@@ -144,24 +144,24 @@ export function redimensionne(id: string, colonnes: number, lignes: number): voi
 }
 
 /** Arrête vraiment la session. Fermer l'écran ne passe pas par ici. */
-export function ferme(id: string): void {
-  const v = terminaux.get(id)
+export function close(id: string): void {
+  const v = terminals.get(id)
   if (!v) return
-  v.mort = true
-  v.ecoute = null
-  v.finit = null
+  v.dead = true
+  v.listener = null
+  v.onEnd = null
   try {
     v.proc.kill()
   } catch {
-    /* déjà mort */
+    /* déjà dead */
   }
-  v.miroir.dispose()
-  terminaux.delete(id)
+  v.mirror.dispose()
+  terminals.delete(id)
 }
 
-export const ouvert = (id: string): boolean => terminaux.has(id)
-export const tourne = (id: string): boolean => terminaux.get(id)?.mort === false
-/** Les sessions vivantes, pour que le tableau sache lesquelles travaillent. */
-export const vivants = (): string[] =>
-  [...terminaux.entries()].filter(([, v]) => !v.mort).map(([k]) => k)
-export const fermeTout = (): void => [...terminaux.keys()].forEach(ferme)
+export const exists = (id: string): boolean => terminals.has(id)
+export const isRunning = (id: string): boolean => terminals.get(id)?.dead === false
+/** Les sessions sessions, pour que le tableau sache lesquelles travaillent. */
+export const alive = (): string[] =>
+  [...terminals.entries()].filter(([, v]) => !v.dead).map(([k]) => k)
+export const closeAll = (): void => [...terminals.keys()].forEach(close)

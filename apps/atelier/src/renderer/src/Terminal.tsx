@@ -2,22 +2,22 @@ import { useEffect, useRef } from 'react'
 import { Terminal as XTerm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import type { TypeTicket } from '../../partage/modeles'
+import type { TicketType } from '../../shared/templates'
 
 /** Les couleurs du terminal, prises sur le thème pour qu'il n'ait pas l'air posé là. */
 function palette(): Record<string, string> {
   const v = (n: string): string => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
-  const sombre = document.documentElement.classList.contains('dark')
+  const dark = document.documentElement.classList.contains('dark')
   return {
-    background: v('--card') || (sombre ? '#0f172a' : '#ffffff'),
-    foreground: v('--foreground') || (sombre ? '#f1f5f9' : '#0e172a'),
+    background: v('--card') || (dark ? '#0f172a' : '#ffffff'),
+    foreground: v('--foreground') || (dark ? '#f1f5f9' : '#0e172a'),
     cursor: v('--primary') || '#4f46e5',
-    selectionBackground: sombre ? '#312e81' : '#e0e7ff',
+    selectionBackground: dark ? '#312e81' : '#e0e7ff',
   }
 }
 
 /**
- * Un vrai terminal. Ce qui s'affiche ici est exactement ce que Claude Code
+ * Un vrai terminal. Ce qui s'shown ici est exactement ce que Claude Code
  * dessine : les commandes slash, shift+tab, les dialogues. Rien n'est réécrit.
  */
 export default function Terminal({
@@ -25,24 +25,24 @@ export default function Terminal({
   cwd,
   slug,
   type,
-  actif,
+  active,
   session,
-  surSession,
+  onSession,
 }: {
   id: string
   cwd: string
   slug: string
-  type: TypeTicket
-  actif: boolean
-  /** l'identifiant d'une session déjà connue, pour la reprendre à l'identique */
+  type: TicketType
+  active: boolean
+  /** l'identifiant d'une session déjà connue, pour la onResume à l'identique */
   session?: string
-  surSession?: (session: string) => void
+  onSession?: (session: string) => void
 }): React.JSX.Element {
-  const hote = useRef<HTMLDivElement>(null)
-  const terme = useRef<XTerm | null>(null)
+  const host = useRef<HTMLDivElement>(null)
+  const term = useRef<XTerm | null>(null)
 
   useEffect(() => {
-    if (!actif || !hote.current || terme.current) return
+    if (!active || !host.current || term.current) return
 
     const t = new XTerm({
       fontFamily: '"Google Sans Code", ui-monospace, monospace',
@@ -53,62 +53,62 @@ export default function Terminal({
       scrollback: 10000,
       theme: palette(),
     })
-    const ajuste = new FitAddon()
-    t.loadAddon(ajuste)
-    t.open(hote.current)
-    ajuste.fit()
-    terme.current = t
+    const fit = new FitAddon()
+    t.loadAddon(fit)
+    t.open(host.current)
+    fit.fit()
+    term.current = t
 
     // Tout ce qu'on tape part au pseudo-terminal, sans interprétation.
-    t.onData((d) => window.atelier.ecrireAuTerminal(id, d))
+    t.onData((d) => window.atelier.writeTerminal(id, d))
 
-    const detache = window.atelier.surTerminal(
-      (quel, texte) => quel === id && t.write(texte),
+    const detach = window.atelier.onTerminal(
+      (quel, text) => quel === id && t.write(text),
       (quel) => quel === id && t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n'),
     )
 
-    // Une session peut avoir continué sans écran : on se rebranche dessus et on
-    // réécrit l'état complet de l'affichage, au lieu d'en ouvrir une seconde.
-    void window.atelier.rattacherTerminal(id).then((r) => {
+    // Une session peut avoir continué sans écran : on se rebranche topLevel et on
+    // réécrit l'état complet de l'affichage, au lieu d'en openPanel une seconde.
+    void window.atelier.attachTerminal(id).then((r) => {
       if (r.trouve) {
-        if (r.etat) t.write(r.etat)
+        if (r.state) t.write(r.state)
         if (!r.vivant) t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n')
-        window.atelier.tailleTerminal(id, t.cols, t.rows)
+        window.atelier.resizeTerminal(id, t.cols, t.rows)
         return
       }
       void window.atelier
-        .ouvrirTerminal(id, { cwd, slug, type, colonnes: t.cols, lignes: t.rows, session })
-        .then((s) => surSession?.(s))
+        .openTerminal(id, { cwd, slug, type, cols: t.cols, rows: t.rows, session })
+        .then((s) => onSession?.(s))
     })
 
-    const auRedimensionnement = new ResizeObserver(() => {
+    const onResize = new ResizeObserver(() => {
       try {
-        ajuste.fit()
-        window.atelier.tailleTerminal(id, t.cols, t.rows)
+        fit.fit()
+        window.atelier.resizeTerminal(id, t.cols, t.rows)
       } catch {
         /* le conteneur est caché : rien à ajuster */
       }
     })
-    auRedimensionnement.observe(hote.current)
+    onResize.observe(host.current)
 
-    // Le thème peut basculer pendant que la session tourne.
-    const observateur = new MutationObserver(() => {
+    // Le thème peut basculer pendant que la session isRunning.
+    const observer = new MutationObserver(() => {
       t.options.theme = palette()
     })
-    observateur.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
     return () => {
-      auRedimensionnement.disconnect()
-      observateur.disconnect()
-      detache()
+      onResize.disconnect()
+      observer.disconnect()
+      detach()
       // On se détache, on ne tue pas : la session continue en arrière-plan.
-      window.atelier.detacherTerminal(id)
+      window.atelier.detachTerminal(id)
       t.dispose()
-      terme.current = null
+      term.current = null
     }
-  }, [id, cwd, slug, type, actif, session, surSession])
+  }, [id, cwd, slug, type, active, session, onSession])
 
-  if (!actif)
+  if (!active)
     return (
       <div className="flex h-full items-center justify-center bg-card p-6 text-center">
         <p className="max-w-[40ch] text-sm text-muted-foreground">
@@ -118,5 +118,5 @@ export default function Terminal({
       </div>
     )
 
-  return <div ref={hote} className="h-full w-full overflow-hidden bg-card p-2" />
+  return <div ref={host} className="h-full w-full overflow-hidden bg-card p-2" />
 }

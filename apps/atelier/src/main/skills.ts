@@ -8,9 +8,9 @@ import { homedir } from 'node:os'
  */
 const cache = new Map<string, boolean>()
 
-function cherche(nom: string): boolean {
-  if (nom === '—') return false
-  const perso = join(homedir(), '.claude', 'skills', nom)
+function cherche(name: string): boolean {
+  if (name === '—') return false
+  const perso = join(homedir(), '.claude', 'skills', name)
   if (existsSync(join(perso, 'SKILL.md'))) return true
 
   const plugins = join(homedir(), '.claude', 'plugins', 'cache')
@@ -29,25 +29,25 @@ function cherche(nom: string): boolean {
       continue
     }
     for (const e of entrees) {
-      if (e === nom && existsSync(join(d, e, 'SKILL.md'))) return true
+      if (e === name && existsSync(join(d, e, 'SKILL.md'))) return true
       pile.push(join(d, e))
     }
   }
   return false
 }
 
-export function skillInstalle(nom: string): boolean {
-  const vu = cache.get(nom)
-  if (vu !== undefined) return vu
-  const r = cherche(nom)
-  cache.set(nom, r)
+export function skillInstalled(name: string): boolean {
+  const seen = cache.get(name)
+  if (seen !== undefined) return seen
+  const r = cherche(name)
+  cache.set(name, r)
   return r
 }
 
-export type SkillPose = { nom: string; ou: string }
+export type SkillPose = { name: string; ou: string }
 
 /** Tous les skills posés sur la machine, avec d'où ils viennent. */
-export function skillsPoses(): SkillPose[] {
+export function installedSkills(): SkillPose[] {
   const trouves = new Map<string, string>()
 
   const perso = join(homedir(), '.claude', 'skills')
@@ -61,13 +61,13 @@ export function skillsPoses(): SkillPose[] {
     for (const marche of lisDossiers(plugins))
       for (const plugin of lisDossiers(join(plugins, marche)))
         for (const version of lisDossiers(join(plugins, marche, plugin))) {
-          const racine = join(plugins, marche, plugin, version, 'skills')
-          if (!existsSync(racine)) continue
-          for (const d of parcours(racine, 2))
+          const root = join(plugins, marche, plugin, version, 'skills')
+          if (!existsSync(root)) continue
+          for (const d of parcours(root, 2))
             if (existsSync(join(d, 'SKILL.md'))) trouves.set(basename(d), plugin)
         }
 
-  return [...trouves].map(([nom, ou]) => ({ nom, ou })).sort((a, b) => a.nom.localeCompare(b.nom))
+  return [...trouves].map(([name, ou]) => ({ name, ou })).sort((a, b) => a.name.localeCompare(b.name))
 }
 
 function lisDossiers(d: string): string[] {
@@ -80,12 +80,12 @@ function lisDossiers(d: string): string[] {
   }
 }
 
-function parcours(racine: string, profondeur: number, sortie: string[] = []): string[] {
-  if (profondeur < 0) return sortie
-  for (const d of lisDossiers(racine)) {
-    const chemin = join(racine, d)
-    sortie.push(chemin)
-    parcours(chemin, profondeur - 1, sortie)
+function parcours(root: string, depth: number, onData: string[] = []): string[] {
+  if (depth < 0) return onData
+  for (const d of lisDossiers(root)) {
+    const path = join(root, d)
+    onData.push(path)
+    parcours(path, depth - 1, onData)
   }
-  return sortie
+  return onData
 }

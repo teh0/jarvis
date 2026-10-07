@@ -1,32 +1,32 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { releve } from './inventaire.js'
+import { survey } from './inventory.js'
 import {
-  enregistre, projetsDeclares, declare, retire, reglage, poseReglage,
-  poseTicket, ticketsLocaux, oublieTicket, poseSession,
-} from './base.js'
-import type { TicketAPoser } from '../partage/entites.js'
+  record, declaredProjects, declareProject, forgetProject, setting, setSetting,
+  putTicket, localTickets, deleteTicket, setTicketSession,
+} from './db.js'
+import type { TicketInput } from '../shared/entities.js'
 import { randomUUID } from 'node:crypto'
-import { lis, candidats, RACINE_PAR_DEFAUT } from './projets.js'
-import { skillsPoses } from './skills.js'
-import { editeurs, revele, ouvreDans, copie } from './ouvrir.js'
-import { etatGh, liens, connecteAvecJeton, SCOPES } from './github.js'
-import { tickets, creer as creerTicket, COLONNES } from './tickets.js'
-import * as brouillon from './brouillon.js'
+import { read, candidates, DEFAULT_ROOT } from './projects.js'
+import { installedSkills } from './skills.js'
+import { editors, reveal, openWith, copy } from './opener.js'
+import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
+import { tickets, create as createIssue, COLUMNS } from './tickets.js'
+import * as draft from './draft.js'
 import * as session from './session.js'
 import * as terminal from './terminal.js'
-import { modele, type TypeTicket } from '../partage/modeles.js'
+import { model, type TicketType } from '../shared/templates.js'
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
-function racines(): string[] {
+function roots(): string[] {
   try {
-    const l = JSON.parse(reglage('racines', '[]')) as string[]
+    const l = JSON.parse(setting('roots', '[]')) as string[]
     if (Array.isArray(l) && l.length > 0) return l
   } catch {
     /* réglage abîmé : on retombe sur le défaut */
   }
-  return [RACINE_PAR_DEFAUT]
+  return [DEFAULT_ROOT]
 }
 
 function creeFenetre(): void {
@@ -62,214 +62,214 @@ app.whenReady().then(() => {
 
   // La base vit dans le dossier de données de l'app, pas dans le dépôt.
   process.env['ATELIER_BASE'] = join(app.getPath('userData'), 'atelier.db')
-  brouillon.installe(app.getPath('userData'))
+  draft.init(app.getPath('userData'))
 
   // Le relevé est lu à la demande : la vérité est sur le disque, la base n'en
   // garde que l'historique.
-  // Ce que l'utilisateur a déclaré, relu sur le disque à chaque appel.
-  ipcMain.handle('projets:lister', () =>
-    projetsDeclares()
-      .map((d) => lis(d.chemin))
+  // Ce que l'user a déclaré, relu sur le disque à chaque appel.
+  ipcMain.handle('projects:list', () =>
+    declaredProjects()
+      .map((d) => read(d.path))
       .filter((p) => p !== null),
   )
 
   // Le réservoir : les dépôts trouvables, moins ceux déjà déclarés.
-  ipcMain.handle('projets:candidats', () => {
-    const pris = new Set(projetsDeclares().map((d) => d.chemin))
-    return candidats(racines()).filter((c) => !pris.has(c.chemin))
+  ipcMain.handle('projects:candidates', () => {
+    const pris = new Set(declaredProjects().map((d) => d.path))
+    return candidates(roots()).filter((c) => !pris.has(c.path))
   })
 
-  ipcMain.handle('projets:ajouter', (_e, chemin: string, slug: string, nom: string) => {
-    declare(chemin, slug, nom)
-    return lis(chemin)
+  ipcMain.handle('projects:add', (_e, path: string, slug: string, name: string) => {
+    declareProject(path, slug, name)
+    return read(path)
   })
 
-  ipcMain.handle('projets:retirer', (_e, chemin: string) => {
-    retire(chemin)
+  ipcMain.handle('projects:remove', (_e, path: string) => {
+    forgetProject(path)
   })
 
-  ipcMain.handle('reglages:racines', () => racines())
-  ipcMain.handle('reglages:poserRacines', (_e, liste: string[]) => {
-    poseReglage('racines', JSON.stringify(liste.filter(Boolean)))
-    return racines()
+  ipcMain.handle('settingsFile:roots', () => roots())
+  ipcMain.handle('settingsFile:setRoots', (_e, list: string[]) => {
+    setSetting('roots', JSON.stringify(list.filter(Boolean)))
+    return roots()
   })
-  ipcMain.handle('reglages:skills', () => skillsPoses())
+  ipcMain.handle('settingsFile:skills', () => installedSkills())
 
-  ipcMain.handle('tickets:colonnes', () => COLONNES)
-  ipcMain.handle('tickets:creer', (_e, d) => creerTicket(d))
+  ipcMain.handle('tickets:columns', () => COLUMNS)
+  ipcMain.handle('tickets:create', (_e, d) => createIssue(d))
 
-  // ── Le brouillon d'un ticket, et la session qui l'écrit ────────────────────
-  const veilleurs = new Map<string, { close: () => void }>()
+  // ── Le draft d'un ticket, et la session qui l'écrit ────────────────────
+  const watchers = new Map<string, { close: () => void }>()
 
-  ipcMain.handle('brouillon:ouvre', (e, id: string, type: TypeTicket) => {
-    brouillon.cree(id, type)
-    veilleurs.get(id)?.close()
-    const w = brouillon.surveille(id, (texte) => e.sender.send('brouillon:change', id, texte))
-    if (w) veilleurs.set(id, w)
-    return { chemin: brouillon.cheminDe(id), texte: brouillon.lis(id) }
+  ipcMain.handle('draft:open', (e, id: string, type: TicketType) => {
+    draft.create(id, type)
+    watchers.get(id)?.close()
+    const w = draft.watch(id, (text) => e.sender.send('draft:change', id, text))
+    if (w) watchers.set(id, w)
+    return { path: draft.pathOf(id), text: draft.read(id) }
   })
 
-  ipcMain.handle('brouillon:ecris', (_e, id: string, texte: string) => brouillon.ecris(id, texte))
+  ipcMain.handle('draft:write', (_e, id: string, text: string) => draft.write(id, text))
 
-  ipcMain.handle('brouillon:ferme', (_e, id: string) => {
-    veilleurs.get(id)?.close()
-    veilleurs.delete(id)
-    session.arrete(id)
+  ipcMain.handle('draft:close', (_e, id: string) => {
+    watchers.get(id)?.close()
+    watchers.delete(id)
+    session.stop(id)
   })
 
   ipcMain.handle(
-    'session:demarre',
-    (e, id: string, d: { cwd: string; type: TypeTicket }) => {
-      const chemin = brouillon.cheminDe(id)
-      const m = modele(d.type)
+    'session:start',
+    (e, id: string, d: { cwd: string; type: TicketType }) => {
+      const path = draft.pathOf(id)
+      const m = model(d.type)
       const role = [
         "Tu normalises une demande brute en ticket. C'est ton seul métier.",
         '',
-        `Le brouillon du ticket est le fichier ${chemin}. Tu l'écris avec Write et Edit.`,
-        "C'est le SEUL fichier que tu as le droit d'écrire. Tu ne modifies jamais le dépôt.",
+        `Le draft du ticket est le file ${path}. Tu l'écris avec Write et Edit.`,
+        "C'est le SEUL file que tu as le droit d'écrire. Tu ne modifies jamais le dépôt.",
         '',
-        `Le dépôt est à ${d.cwd}. Tu le lis — avec Read, Grep et Glob — pour nommer le bon`,
+        `Le dépôt est à ${d.cwd}. Tu le read — avec Read, Grep et Glob — pour nommer le bon`,
         'périmètre et les bons fichiers. Un ticket écrit sans avoir lu le code est un ticket',
         'à réécrire. Mais tu ne conçois pas la solution : le « comment » appartient à la',
         'phase de plan, qui vient après.',
         '',
-        `Le gabarit ${m.nom.toLowerCase()} donne les sections à remplir. Tu interroges`,
-        "l'utilisateur tant qu'il manque de quoi les remplir, avec AskUserQuestion, en",
+        `Le gabarit ${m.name.toLowerCase()} donne les sections à fill. Tu interroges`,
+        "l'user tant qu'il manque de kind les fill, avec AskUserQuestion, en",
         'proposant une recommandation en première option. Quand elles sont remplies, tu',
         "t'arrêtes.",
         '',
         "« Je ne sais pas » est une réponse acceptable : écris « non établi » dans la section",
-        'plutôt que d\'inventer pour pouvoir finir.',
+        'plutôt que d\'inventer pour can finir.',
       ].join('\n')
 
-      session.demarre(
+      session.start(
         id,
         {
           cwd: d.cwd,
           role,
           outils: ['Read', 'Grep', 'Glob', 'Write', 'Edit'],
-          dossiersEnPlus: [brouillon.dossierDe(id)],
+          dossiersEnPlus: [draft.folderOf(id)],
         },
-        (ev) => e.sender.send('session:evenement', id, ev),
+        (ev) => e.sender.send('session:event', id, ev),
       )
     },
   )
 
-  ipcMain.handle('session:envoie', (_e, id: string, blocs: session.Bloc[]) =>
-    session.envoie(id, blocs),
+  ipcMain.handle('session:send', (_e, id: string, blocs: session.Block[]) =>
+    session.send(id, blocs),
   )
-  ipcMain.handle('session:arrete', (_e, id: string) => session.arrete(id))
-  ipcMain.handle('session:tourne', (_e, id: string) => session.tourne(id))
-  ipcMain.handle('brouillon:neuf', () => brouillon.neuf())
-  ipcMain.handle('ticket:pose', (_e, t: TicketAPoser) => poseTicket(t))
-  ipcMain.handle('ticket:locaux', () => ticketsLocaux())
-  ipcMain.handle('ticket:oublie', (_e, id: string) => oublieTicket(id))
+  ipcMain.handle('session:stop', (_e, id: string) => session.stop(id))
+  ipcMain.handle('session:isRunning', (_e, id: string) => session.isRunning(id))
+  ipcMain.handle('draft:newId', () => draft.newId())
+  ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
+  ipcMain.handle('ticket:list', () => localTickets())
+  ipcMain.handle('ticket:delete', (_e, id: string) => deleteTicket(id))
 
   // ── Le vrai terminal, avec la TUI complète ────────────────────────────────
   ipcMain.handle(
-    'term:ouvre',
+    'term:open',
     (
       e,
       id: string,
       d: {
         cwd: string
         slug: string
-        type: TypeTicket
-        colonnes: number
-        lignes: number
+        type: TicketType
+        cols: number
+        rows: number
         session?: string
       },
     ) => {
-      const chemin = brouillon.cheminDe(id)
-      const m = modele(d.type)
+      const path = draft.pathOf(id)
+      const m = model(d.type)
       // Le rôle passe par le prompt système : il agit sans s'afficher comme un
       // message. Vérifié en interactif, le drapeau n'est pas réservé à --print.
       const role = [
-        `Tu normalises une demande brute en ticket ${m.nom.toLowerCase()}. C'est ton seul métier.`,
+        `Tu normalises une demande brute en ticket ${m.name.toLowerCase()}. C'est ton seul métier.`,
         '',
-        `Le brouillon du ticket est le fichier ${chemin}. Tu l'écris avec Write et Edit, au fur`,
-        "et à mesure de ce que tu apprends — l'utilisateur te regarde le remplir.",
-        "C'est le SEUL fichier que tu écris. Le dépôt est en lecture seule pour toi.",
+        `Le draft du ticket est le file ${path}. Tu l'écris avec Write et Edit, au fur`,
+        "et à mesure de ce que tu apprends — l'user te regarde le fill.",
+        "C'est le SEUL file que tu écris. Le dépôt est en lecture seule pour toi.",
         '',
-        "Sa PREMIÈRE LIGNE est le titre du ticket, au format « # mon titre ». Elle fait partie",
-        'de ton travail : un bon titre dit ce qui se passe, pas ce dont ça parle. Ne la',
-        'supprime jamais et garde-la en première ligne.',
+        "Sa PREMIÈRE LIGNE est le title du ticket, au format « # mon title ». Elle fait partie",
+        'de ton travail : un bon title dit ce qui se passe, pas ce dont ça parle. Ne la',
+        'supprime jamais et garde-la en première row.',
         '',
-        `Tu lis le dépôt ${d.slug} avec Read, Grep et Glob pour nommer le bon périmètre et les`,
+        `Tu read le dépôt ${d.slug} avec Read, Grep et Glob pour nommer le bon périmètre et les`,
         'bons fichiers : un ticket écrit sans avoir lu le code est un ticket à réécrire. Mais tu',
         "ne conçois pas la solution — le « comment » appartient à la phase de plan, qui vient",
         'après, et tu ne la fais pas.',
         '',
-        "Interroge l'utilisateur tant qu'il te manque de quoi remplir une section du gabarit.",
+        "Interroge l'user tant qu'il te manque de kind fill une section du gabarit.",
         'Une question à la fois, avec ta recommandation. Quand toutes les sections sont',
         "remplies, tu t'arrêtes et tu le dis.",
         '',
         '« Je ne sais pas » est une réponse acceptable : écris « non établi » dans la section',
-        "plutôt que d'inventer pour pouvoir finir.",
+        "plutôt que d'inventer pour can finir.",
       ].join('\n')
 
       const session = d.session && d.session.length === 36 ? d.session : randomUUID()
-      poseSession(id, session)
+      setTicketSession(id, session)
 
-      terminal.ouvre(
+      terminal.open(
         id,
         {
           cwd: d.cwd,
-          commande: 'claude',
+          command: 'claude',
           args: [
-            // L'identifiant est imposé, pas deviné : il ouvre `claude --resume`
+            // L'identifiant est imposé, pas deviné : il open `claude --resume`
             // et nomme la transcription sur le disque.
             '--session-id', session,
             '--append-system-prompt', role,
             '--allowedTools', 'Read,Grep,Glob,Write,Edit',
-            '--add-dir', brouillon.dossierDe(id),
-            '--settings', brouillon.reglages(id),
+            '--add-dir', draft.folderOf(id),
+            '--settings', draft.settingsFile(id),
             // Aucune demande de permission ne vient couper l'échange ; la règle
             // de refus des réglages protège quand même le dépôt.
             '--dangerously-skip-permissions',
           ],
-          colonnes: d.colonnes,
-          lignes: d.lignes,
+          cols: d.cols,
+          rows: d.rows,
         },
-        (texte) => e.sender.send('term:sortie', id, texte),
-        (code) => e.sender.send('term:fin', id, code),
+        (text) => e.sender.send('term:onData', id, text),
+        (code) => e.sender.send('term:onExit', id, code),
       )
       return session
     },
   )
   // Se rebrancher sur une session qui a continué sans écran.
-  ipcMain.handle('term:rattache', (e, id: string) =>
-    terminal.rattache(
+  ipcMain.handle('term:attach', (e, id: string) =>
+    terminal.attach(
       id,
-      (texte) => e.sender.send('term:sortie', id, texte),
-      (code) => e.sender.send('term:fin', id, code),
+      (text) => e.sender.send('term:onData', id, text),
+      (code) => e.sender.send('term:onExit', id, code),
     ),
   )
-  ipcMain.handle('term:detache', (_e, id: string) => terminal.detache(id))
-  ipcMain.handle('term:vivants', () => terminal.vivants())
+  ipcMain.handle('term:detach', (_e, id: string) => terminal.detach(id))
+  ipcMain.handle('term:alive', () => terminal.alive())
 
-  ipcMain.on('term:ecris', (_e, id: string, texte: string) => terminal.ecris(id, texte))
-  ipcMain.on('term:taille', (_e, id: string, c: number, l: number) =>
-    terminal.redimensionne(id, c, l),
+  ipcMain.on('term:write', (_e, id: string, text: string) => terminal.write(id, text))
+  ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
+    terminal.resize(id, c, l),
   )
-  ipcMain.handle('term:ferme', (_e, id: string) => terminal.ferme(id))
-  ipcMain.handle('tickets:lister', () =>
-    tickets(projetsDeclares().map((p) => ({ slug: p.slug, nom: p.nom }))),
+  ipcMain.handle('term:close', (_e, id: string) => terminal.close(id))
+  ipcMain.handle('tickets:list', () =>
+    tickets(declaredProjects().map((p) => ({ slug: p.slug, name: p.name }))),
   )
 
-  ipcMain.handle('github:etat', () => etatGh())
+  ipcMain.handle('github:state', () => ghState())
   ipcMain.handle('github:scopes', () => SCOPES)
-  ipcMain.handle('github:connecter', (_e, jeton: string) => connecteAvecJeton(jeton))
-  ipcMain.handle('github:liens', (_e, slugs: string[]) => liens(slugs))
+  ipcMain.handle('github:login', (_e, jeton: string) => loginWithToken(jeton))
+  ipcMain.handle('github:repoLinks', (_e, slugs: string[]) => repoLinks(slugs))
 
-  ipcMain.handle('ouvrir:editeurs', () => editeurs())
-  ipcMain.on('ouvrir:finder', (_e, chemin: string) => revele(chemin))
-  ipcMain.on('ouvrir:dans', (_e, chemin: string, app: string) => ouvreDans(chemin, app))
-  ipcMain.on('ouvrir:copier', (_e, texte: string) => copie(texte))
+  ipcMain.handle('openPanel:editors', () => editors())
+  ipcMain.on('openPanel:revealInFinder', (_e, path: string) => reveal(path))
+  ipcMain.on('openPanel:dans', (_e, path: string, app: string) => openWith(path, app))
+  ipcMain.on('openPanel:copyToClipboard', (_e, text: string) => copy(text))
 
-  ipcMain.handle('inventaire:relever', () => {
-    const inv = releve(racines())
-    const { avant, apres } = enregistre(inv)
+  ipcMain.handle('inventory:survey', () => {
+    const inv = survey(roots())
+    const { avant, apres } = record(inv)
     return { ...inv, enClairAvant: avant, enClairApres: apres }
   })
 
@@ -281,8 +281,8 @@ app.whenReady().then(() => {
 
 // Une session laissée derrière continuerait de consommer le quota.
 app.on('before-quit', () => {
-  session.arreteTout()
-  terminal.fermeTout()
+  session.stopAll()
+  terminal.closeAll()
 })
 
 app.on('window-all-closed', () => {

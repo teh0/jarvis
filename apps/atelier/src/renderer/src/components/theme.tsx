@@ -8,14 +8,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-export type Theme = 'clair' | 'sombre' | 'systeme'
+export type Theme = 'light' | 'dark' | 'systeme'
 
-const Contexte = createContext<{ theme: Theme; poser: (t: Theme) => void }>({
+const Contexte = createContext<{ theme: Theme; persist: (t: Theme) => void }>({
   theme: 'systeme',
-  poser: () => {},
+  persist: () => {},
 })
 
-/** Le thème choisi, retenu d'un lancement à l'autre. « Système » suit le Mac. */
+/** Le thème picked, picked d'un lancement à l'autre. « Système » suit le Mac. */
 export function Theme({ children }: { children: React.ReactNode }): React.JSX.Element {
   const [theme, setTheme] = useState<Theme>(
     () => (localStorage.getItem('atelier:theme') as Theme | null) ?? 'systeme',
@@ -24,50 +24,50 @@ export function Theme({ children }: { children: React.ReactNode }): React.JSX.El
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const appliquer = (): void => {
-      const sombre = theme === 'sombre' || (theme === 'systeme' && media.matches)
-      document.documentElement.classList.toggle('dark', sombre)
+      const dark = theme === 'dark' || (theme === 'systeme' && media.matches)
+      document.documentElement.classList.toggle('dark', dark)
     }
     appliquer()
     media.addEventListener('change', appliquer)
     return () => media.removeEventListener('change', appliquer)
   }, [theme])
 
-  const poser = (t: Theme): void => {
+  const persist = (t: Theme): void => {
     localStorage.setItem('atelier:theme', t)
     setTheme(t)
   }
 
-  return <Contexte.Provider value={{ theme, poser }}>{children}</Contexte.Provider>
+  return <Contexte.Provider value={{ theme, persist }}>{children}</Contexte.Provider>
 }
 
-export const useTheme = (): { theme: Theme; poser: (t: Theme) => void } => useContext(Contexte)
+export const useTheme = (): { theme: Theme; persist: (t: Theme) => void } => useContext(Contexte)
 
-const ICONE: Record<Theme, React.JSX.Element> = {
-  clair: <Sun />,
-  sombre: <Moon />,
+const ICONS: Record<Theme, React.JSX.Element> = {
+  light: <Sun />,
+  dark: <Moon />,
   systeme: <Monitor />,
 }
 
-const LIBELLE: Record<Theme, string> = {
-  clair: 'Clair',
-  sombre: 'Sombre',
+const LABELS: Record<Theme, string> = {
+  light: 'Clair',
+  dark: 'Sombre',
   systeme: 'Celui du système',
 }
 
-export function BasculeTheme(): React.JSX.Element {
-  const { theme, poser } = useTheme()
+export function ThemeToggle(): React.JSX.Element {
+  const { theme, persist } = useTheme()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="Changer de thème">
-          {ICONE[theme]}
+          {ICONS[theme]}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {(Object.keys(LIBELLE) as Theme[]).map((t) => (
-          <DropdownMenuItem key={t} onSelect={() => poser(t)}>
-            {ICONE[t]}
-            {LIBELLE[t]}
+        {(Object.keys(LABELS) as Theme[]).map((t) => (
+          <DropdownMenuItem key={t} onSelect={() => persist(t)}>
+            {ICONS[t]}
+            {LABELS[t]}
             {theme === t && <span className="ml-auto text-xs text-muted-foreground">·</span>}
           </DropdownMenuItem>
         ))}

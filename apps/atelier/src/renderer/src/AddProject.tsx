@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
-import type { Candidat } from '../../partage/types'
+import type { Candidate } from '../../shared/types'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -19,68 +19,68 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 
-export default function AjoutProjet({
-  fermer,
-  ajoute,
+export default function AddProject({
+  onClose,
+  onAdd,
 }: {
-  fermer: () => void
-  ajoute: (c: Candidat) => void
+  onClose: () => void
+  onAdd: (c: Candidate) => void
 }): React.JSX.Element {
-  const [tous, setTous] = useState<Candidat[] | null>(null)
-  const [choisi, setChoisi] = useState<string | null>(null)
+  const [all, setTous] = useState<Candidate[] | null>(null)
+  const [pickedPath, setPickedPath] = useState<string | null>(null)
 
   useEffect(() => {
-    window.atelier.candidats().then(setTous)
+    window.atelier.candidates().then(setTous)
   }, [])
 
   // Groupés par organisation, la plus fournie en premier.
-  const groupes = useMemo(() => {
-    const par = new Map<string, Candidat[]>()
-    for (const c of tous ?? []) {
+  const groups = useMemo(() => {
+    const par = new Map<string, Candidate[]>()
+    for (const c of all ?? []) {
       const org = c.slug.split('/')[0]
       par.set(org, [...(par.get(org) ?? []), c])
     }
     return [...par.entries()].sort((a, b) => b[1].length - a[1].length)
-  }, [tous])
+  }, [all])
 
-  const retenu = tous?.find((c) => c.chemin === choisi) ?? null
+  const picked = all?.find((c) => c.path === pickedPath) ?? null
 
   return (
-    <Dialog open onOpenChange={(o) => !o && fermer()}>
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[80vh] flex-col gap-4 sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>Ajouter un projet</DialogTitle>
+          <DialogTitle>Ajouter un project</DialogTitle>
           <DialogDescription>
             Les dépôts trouvés sur cette machine qui ont un remote GitHub. Les périmètres seront lus au moment
-            de l&apos;ajout.
+            de l&apos;adding.
           </DialogDescription>
         </DialogHeader>
 
         <Command className="min-h-0 rounded-md border">
           <CommandInput
-            placeholder={tous ? `Chercher parmi ${tous.length} dépôts` : 'Lecture du disque…'}
+            placeholder={all ? `Chercher parmi ${all.length} dépôts` : 'Lecture du disque…'}
           />
           <CommandList className="max-h-[48vh]">
             <CommandEmpty>
-              {tous ? 'Aucun dépôt ne correspond.' : 'Lecture du disque…'}
+              {all ? 'Aucun dépôt ne correspond.' : 'Lecture du disque…'}
             </CommandEmpty>
-            {groupes.map(([org, liste]) => (
+            {groups.map(([org, list]) => (
               <CommandGroup key={org} heading={org}>
-                {liste.map((c) => (
+                {list.map((c) => (
                   <CommandItem
-                    key={c.chemin}
-                    value={`${c.slug} ${c.chemin}`}
-                    onSelect={() => setChoisi(c.chemin)}
+                    key={c.path}
+                    value={`${c.slug} ${c.path}`}
+                    onSelect={() => setPickedPath(c.path)}
                     className="gap-3"
                   >
                     <Check
-                      className={c.chemin === choisi ? 'opacity-100' : 'opacity-0'}
+                      className={c.path === pickedPath ? 'opacity-100' : 'opacity-0'}
                       aria-hidden
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-mono text-[13px]">{c.slug}</span>
                       <span className="block font-mono text-[11px] text-muted-foreground">
-                        {c.chemin.replace(/^\/Users\/[^/]+/, '~')} · {c.branche}
+                        {c.path.replace(/^\/Users\/[^/]+/, '~')} · {c.branche}
                       </span>
                     </span>
                   </CommandItem>
@@ -91,11 +91,11 @@ export default function AjoutProjet({
         </Command>
 
         <DialogFooter className="sm:justify-between">
-          <Button variant="outline" onClick={fermer}>
+          <Button variant="outline" onClick={onClose}>
             Annuler
           </Button>
-          <Button disabled={!retenu} onClick={() => retenu && ajoute(retenu)}>
-            {retenu ? `Ajouter ${retenu.nom}` : 'Choisis un dépôt'}
+          <Button disabled={!picked} onClick={() => picked && onAdd(picked)}>
+            {picked ? `Ajouter ${picked.name}` : 'Choisis un dépôt'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -4,7 +4,7 @@ import App from './App'
 import { Theme } from '@/components/theme'
 import './index.css'
 
-createRoot(document.getElementById('racine')!).render(
+createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Theme>
       <App />
