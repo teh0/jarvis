@@ -20,6 +20,15 @@ export type Modele = {
   corps: string
 }
 
+/**
+ * Les gabarits ne portent QUE les sections de la phase de normalisation : ce
+ * qu'on veut, où, et comment on saura que c'est fait. Le « comment on s'y
+ * prend » appartient à la phase de plan, et il vit dans son propre fichier,
+ * pas dans le corps de l'issue.
+ *
+ * Une section qu'on ne sait pas remplir se marque « non établi ». Un trou nommé
+ * vaut mieux qu'une réponse inventée pour pouvoir s'arrêter.
+ */
 const FEATURE = `## Ce qu'on construit
 
 Du point de vue de l'utilisateur, une ligne par comportement observable.
@@ -32,27 +41,20 @@ Du point de vue de l'utilisateur, une ligne par comportement observable.
 Le constat qui justifie ce travail : une mesure, une plainte, une dette qui
 coûte. Si rien ne le justifie aujourd'hui, ce ticket peut attendre.
 
-## Notes d'implémentation
+## Ce qu'on ne fait pas
 
-Les contraintes connues, le préfactoring à inclure — et surtout ce qu'on ne
-fait pas, quand la tentation est proche.
-
-## Le plan
-
-Les étapes, dans l'ordre. Chacune finit par un commit qui laisse la base verte,
-et chacune peut partir en sous-agent avec une fenêtre neuve.
-
-1. …
-2. …
+Ce qui est proche, et volontairement laissé de côté. Cette section évite la
+moitié des dérives.
 
 ## Critères d'acceptation
 
 - [ ] …
 - [ ] …
 
-## Vérification
+## Comment on vérifie
 
-Comment on constate que c'est fait : un test, un écran, une requête en base.
+Ce qu'on regarde pour dire que c'est fait : un écran, un test, une requête en
+base. Nommer le compte ou la donnée de test quand il en faut un.
 `
 
 const BUG = `## Ce qu'on observe
@@ -62,23 +64,24 @@ devrait voir.
 
 ## Où ça se produit
 
-Le fichier et la ligne, et le mécanisme exact. Pas une hypothèse : la lecture
-du code.
+Le fichier et la ligne, et le mécanisme. Lu dans le code, pas supposé.
 
 ## Depuis quand
 
-Ce qui l'a introduit, ou la preuve que ça préexiste.
+Ce qui l'a introduit, ou la preuve que ça préexiste. « Non établi » est une
+réponse acceptable : tout n'est pas datable.
 
-## Correctif attendu
+## Piste
 
-Ce qu'on change. Et ce qu'on ne change pas.
+Si le correctif est évident sans avoir à concevoir quoi que ce soit, l'écrire
+ici. Sinon laisser vide — c'est le travail de la phase de plan.
 
 ## Critères d'acceptation
 
 - [ ] …
 - [ ] …
 
-## Vérification
+## Comment on vérifie
 
 Comment on constate que c'est réparé, et qu'on n'a rien cassé à côté.
 `
