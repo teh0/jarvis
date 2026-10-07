@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Project } from '../../shared/types'
-import { TEMPLATES, model, split, type TicketType } from '../../shared/templates'
+import { TEMPLATES, model, split, readyToPlan, type TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
@@ -139,12 +139,22 @@ export default function TicketCapture({
 
   const { title, body } = split(file)
   const m = model(type)
+  const ready = readyToPlan(file, type)
+
+  // La phase suit le fichier. L'agent peut annoncer qu'il a fini ; le ticket ne
+  // l'est que si ses sections y sont. On range donc ce qu'on constate, pas ce
+  // qu'on nous dit — et le ticket passe « prêt pour le plan » tout seul.
+  useEffect(() => {
+    if (!id || !project) return
+    void persist(ready ? 'plan' : 'capture')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, id])
 
 
-  // Terminer, c'est arrêter la session : le ticket est prêt.
+  // Terminer, c'est arrêter la session. La phase, elle, a déjà suivi le fichier.
   const finish = (): void => {
     if (!id) return
-    void persist('plan').then(() => {
+    void persist(ready ? 'plan' : 'capture').then(() => {
       window.atelier.closeTerminal(id)
       create(id)
     })
@@ -160,7 +170,7 @@ export default function TicketCapture({
     <Dialog open onOpenChange={(o) => !o && leave()}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-[min(760px,88vh)] max-h-none w-[min(1180px,94vw)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
+        className="flex h-[min(900px,90vh)] max-h-none w-[min(1560px,92vw)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
       >
         <DialogHeader className="shrink-0 gap-3 border-b px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -176,7 +186,7 @@ export default function TicketCapture({
                 {started ? 'Laisser tourner' : 'Fermer'}
               </Button>
               <Button onClick={finish} disabled={!id || !project || title.trim().length === 0}>
-                Le ticket est prêt
+                {ready ? 'Le ticket est prêt' : 'Arrêter là'}
               </Button>
             </div>
           </div>
@@ -190,10 +200,10 @@ export default function TicketCapture({
         </DialogHeader>
 
         <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
-          <ResizablePanel defaultSize="52" minSize="30">
+          <ResizablePanel defaultSize="52" minSize="30" className="min-w-0 overflow-hidden">
             <div className={`flex h-full min-h-0 flex-col ${writing ? 'volet-ecrit' : ''}`}>
-              <ScrollArea className="min-h-0 flex-1">
-                <div className="px-7 py-6">
+              <ScrollArea className="min-h-0 w-full flex-1">
+                <div className="min-w-0 max-w-full px-7 py-6">
                   {/* L'agent écrit tout, titre compris. On le regarde faire et on
                       le corrige en lui parlant, pas en tapant par-dessus. */}
                   <h2 className="min-h-9 text-[24px] font-semibold leading-snug">
@@ -310,7 +320,7 @@ export default function TicketCapture({
 
           <ResizableHandle withHandle />
 
-          <ResizablePanel defaultSize="48" minSize="25">
+          <ResizablePanel defaultSize="48" minSize="25" className="min-w-0 overflow-hidden">
             {id && !started && (
               <div className="flex h-full flex-col items-center justify-center gap-4 bg-card p-6 text-center">
                 <p className="max-w-[42ch] text-sm text-muted-foreground">

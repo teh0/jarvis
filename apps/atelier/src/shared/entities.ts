@@ -76,7 +76,7 @@ export const BOARD: { id: BoardColumn; title: string; tint: string }[] = [
 /** Ce que la phase technique dit, en clair. */
 export const PHASES: Record<TicketPhase, string> = {
   capture: 'en cours de rédaction',
-  plan: 'plan à faire',
+  plan: 'prêt pour le plan',
   build: 'construction',
   review: 'relecture',
   done: 'fini',

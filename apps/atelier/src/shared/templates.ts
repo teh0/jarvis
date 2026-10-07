@@ -113,3 +113,20 @@ export function split(text: string): { title: string; body: string } {
 
 export const join = (title: string, body: string): string =>
   `# ${title}\n\n${body.replace(/^\s*\n/, '')}`
+
+/**
+ * Les sections du gabarit qui manquent encore au brouillon.
+ *
+ * C'est le FICHIER qui dit si la normalisation est finie, pas l'agent : il peut
+ * annoncer qu'il a terminé, le ticket ne l'est que si les sections y sont.
+ */
+export function missing(file: string, type: TicketType): Section[] {
+  const body = split(file).body
+  return model(type).sections.filter(
+    (s) => !new RegExp(`^##[ \\t]*${s.title}[ \\t]*$`, 'im').test(body),
+  )
+}
+
+/** Un ticket est prêt pour le plan quand il a un titre et toutes ses sections. */
+export const readyToPlan = (file: string, type: TicketType): boolean =>
+  split(file).title.trim().length > 0 && missing(file, type).length === 0
