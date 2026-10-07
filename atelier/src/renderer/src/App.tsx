@@ -13,6 +13,7 @@ import Connexions from './Connexions'
 import AjoutProjet from './AjoutProjet'
 import Reglages from './Reglages'
 import Tickets from './Tickets'
+import NouveauTicket from './NouveauTicket'
 
 export default function App(): React.JSX.Element {
   const [page, setPage] = useState<Page>('projets')
@@ -22,6 +23,7 @@ export default function App(): React.JSX.Element {
   const [occupe, setOccupe] = useState(false)
   const [ajout, setAjout] = useState(false)
   const [reglages, setReglages] = useState(false)
+  const [nouveau, setNouveau] = useState(false)
   const [gh, setGh] = useState<EtatGh | null>(null)
   const [liens, setLiens] = useState<Map<string, LienGitHub>>(new Map())
 
@@ -41,6 +43,20 @@ export default function App(): React.JSX.Element {
   }
 
   useEffect(relire, [])
+
+  // ⌘N ouvre la création d'un ticket depuis n'importe quel écran : une demande
+  // arrive quand elle arrive, pas quand on est sur la bonne page.
+  useEffect(() => {
+    const auClavier = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+        e.preventDefault()
+        setPage('tickets')
+        setNouveau(true)
+      }
+    }
+    window.addEventListener('keydown', auClavier)
+    return () => window.removeEventListener('keydown', auClavier)
+  }, [])
 
   // Les liens suivent la liste des projets, sans la bloquer.
   useEffect(() => {
@@ -126,7 +142,9 @@ export default function App(): React.JSX.Element {
               <Attente quoi="Relevé des connexions…" />
             ))}
 
-          {page === 'tickets' && <Tickets projets={projets ?? []} />}
+          {page === 'tickets' && (
+            <Tickets projets={projets ?? []} ouvrirNouveau={() => setNouveau(true)} />
+          )}
 
           {page === 'decisions' && (
             <Vide
@@ -140,6 +158,17 @@ export default function App(): React.JSX.Element {
       </div>
 
       <Toaster />
+
+      {nouveau && (
+        <NouveauTicket
+          projets={projets ?? []}
+          fermer={() => setNouveau(false)}
+          cree={() => {
+            setNouveau(false)
+            setPage('tickets')
+          }}
+        />
+      )}
 
       {ajout && (
         <AjoutProjet

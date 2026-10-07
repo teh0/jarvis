@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { ExternalLink, Plus, RefreshCw, X } from 'lucide-react'
 import type { Ticket, Colonne, Projet } from '../../partage/types'
 import { modele } from '../../partage/modeles'
-import NouveauTicket from './NouveauTicket'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -27,13 +26,18 @@ const cle = (t: Ticket): string => `${t.slug}#${t.numero}`
  */
 const dessus = (tickets: Ticket[]): Ticket[] => tickets.filter((t) => t.parent === null)
 
-export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.Element {
+export default function Tickets({
+  projets,
+  ouvrirNouveau,
+}: {
+  projets: Projet[]
+  ouvrirNouveau: () => void
+}): React.JSX.Element {
   const [tickets, setTickets] = useState<Ticket[] | null>(null)
   const [colonnes, setColonnes] = useState<Entete[]>([])
   const [filtre, setFiltre] = useState<string>('Tous')
   const [choisi, setChoisi] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
-  const [nouveau, setNouveau] = useState(false)
   // La largeur du panneau, en pourcentage, retenue d'une ouverture à l'autre.
   const [largeur, setLargeur] = useState<number>(() => {
     const garde = Number(localStorage.getItem('atelier:detail'))
@@ -90,9 +94,12 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
               <RefreshCw className={occupe ? 'animate-spin' : undefined} />
               {occupe ? 'Lecture…' : 'Relire GitHub'}
             </Button>
-            <Button size="sm" onClick={() => setNouveau(true)}>
+            <Button size="sm" onClick={ouvrirNouveau}>
               <Plus />
               Nouveau ticket
+              <kbd className="ml-1 rounded border bg-background/20 px-1 font-mono text-[10px] leading-none">
+                ⌘N
+              </kbd>
             </Button>
           </div>
         </div>
@@ -164,16 +171,6 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
         tableau
       )}
 
-      {nouveau && (
-        <NouveauTicket
-          projets={projets}
-          fermer={() => setNouveau(false)}
-          cree={() => {
-            setNouveau(false)
-            charger()
-          }}
-        />
-      )}
     </>
   )
 }

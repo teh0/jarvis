@@ -2,12 +2,18 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { releve } from './inventaire.js'
-import { enregistre, projetsDeclares, declare, retire, reglage, poseReglage } from './base.js'
+import {
+  enregistre, projetsDeclares, declare, retire, reglage, poseReglage,
+  poseTicket, ticketsLocaux, oublieTicket, type TicketLocal,
+} from './base.js'
 import { lis, candidats, RACINE_PAR_DEFAUT } from './projets.js'
 import { skillsPoses } from './skills.js'
 import { editeurs, revele, ouvreDans, copie } from './ouvrir.js'
 import { etatGh, liens, connecteAvecJeton, SCOPES } from './github.js'
 import { tickets, creer as creerTicket, COLONNES } from './tickets.js'
+import * as brouillon from './brouillon.js'
+import * as session from './session.js'
+import { modele, type TypeTicket } from '../partage/modeles.js'
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
 function racines(): string[] {
@@ -53,6 +59,7 @@ app.whenReady().then(() => {
 
   // La base vit dans le dossier de données de l'app, pas dans le dépôt.
   process.env['ATELIER_BASE'] = join(app.getPath('userData'), 'atelier.db')
+  brouillon.installe(app.getPath('userData'))
 
   // Le relevé est lu à la demande : la vérité est sur le disque, la base n'en
   // garde que l'historique.
@@ -87,6 +94,73 @@ app.whenReady().then(() => {
 
   ipcMain.handle('tickets:colonnes', () => COLONNES)
   ipcMain.handle('tickets:creer', (_e, d) => creerTicket(d))
+
+  // ── Le brouillon d'un ticket, et la session qui l'écrit ────────────────────
+  const veilleurs = new Map<string, { close: () => void }>()
+
+  ipcMain.handle('brouillon:ouvre', (e, id: string, type: TypeTicket) => {
+    brouillon.cree(id, type)
+    veilleurs.get(id)?.close()
+    const w = brouillon.surveille(id, (texte) => e.sender.send('brouillon:change', id, texte))
+    if (w) veilleurs.set(id, w)
+    return { chemin: brouillon.cheminDe(id), texte: brouillon.lis(id) }
+  })
+
+  ipcMain.handle('brouillon:ecris', (_e, id: string, texte: string) => brouillon.ecris(id, texte))
+
+  ipcMain.handle('brouillon:ferme', (_e, id: string) => {
+    veilleurs.get(id)?.close()
+    veilleurs.delete(id)
+    session.arrete(id)
+  })
+
+  ipcMain.handle(
+    'session:demarre',
+    (e, id: string, d: { cwd: string; type: TypeTicket }) => {
+      const chemin = brouillon.cheminDe(id)
+      const m = modele(d.type)
+      const role = [
+        "Tu normalises une demande brute en ticket. C'est ton seul métier.",
+        '',
+        `Le brouillon du ticket est le fichier ${chemin}. Tu l'écris avec Write et Edit.`,
+        "C'est le SEUL fichier que tu as le droit d'écrire. Tu ne modifies jamais le dépôt.",
+        '',
+        `Le dépôt est à ${d.cwd}. Tu le lis — avec Read, Grep et Glob — pour nommer le bon`,
+        'périmètre et les bons fichiers. Un ticket écrit sans avoir lu le code est un ticket',
+        'à réécrire. Mais tu ne conçois pas la solution : le « comment » appartient à la',
+        'phase de plan, qui vient après.',
+        '',
+        `Le gabarit ${m.nom.toLowerCase()} donne les sections à remplir. Tu interroges`,
+        "l'utilisateur tant qu'il manque de quoi les remplir, avec AskUserQuestion, en",
+        'proposant une recommandation en première option. Quand elles sont remplies, tu',
+        "t'arrêtes.",
+        '',
+        "« Je ne sais pas » est une réponse acceptable : écris « non établi » dans la section",
+        'plutôt que d\'inventer pour pouvoir finir.',
+      ].join('\n')
+
+      session.demarre(
+        id,
+        {
+          cwd: d.cwd,
+          role,
+          outils: ['Read', 'Grep', 'Glob', 'Write', 'Edit'],
+          dossiersEnPlus: [brouillon.dossierDe(id)],
+        },
+        (ev) => e.sender.send('session:evenement', id, ev),
+      )
+    },
+  )
+
+  ipcMain.handle('session:envoie', (_e, id: string, blocs: session.Bloc[]) =>
+    session.envoie(id, blocs),
+  )
+  ipcMain.handle('session:arrete', (_e, id: string) => session.arrete(id))
+  ipcMain.handle('session:tourne', (_e, id: string) => session.tourne(id))
+  ipcMain.handle('brouillon:neuf', () => brouillon.neuf())
+  ipcMain.handle('ticket:pose', (_e, t: Omit<TicketLocal, 'cree_le' | 'maj_le'>) => poseTicket(t))
+  ipcMain.handle('ticket:locaux', () => ticketsLocaux())
+  ipcMain.handle('ticket:oublie', (_e, id: string) => oublieTicket(id))
   ipcMain.handle('tickets:lister', () =>
     tickets(projetsDeclares().map((p) => ({ slug: p.slug, nom: p.nom }))),
   )
@@ -112,6 +186,9 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) creeFenetre()
   })
 })
+
+// Une session laissée derrière continuerait de consommer le quota.
+app.on('before-quit', () => session.arreteTout())
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

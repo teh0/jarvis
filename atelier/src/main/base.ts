@@ -140,3 +140,37 @@ export function poseReglage(cle: string, valeur: string): void {
     .prepare('insert or replace into reglage (cle, valeur) values (?, ?)')
     .run(cle, valeur)
 }
+
+/** Un ticket vit ici du jour où il est capturé jusqu'à sa PR. */
+export type TicketLocal = {
+  id: string
+  projet: string
+  slug: string
+  type: string
+  titre: string
+  etat: string
+  cree_le: string
+  maj_le: string
+}
+
+export function poseTicket(t: Omit<TicketLocal, 'cree_le' | 'maj_le'>): void {
+  const maintenant = new Date().toISOString()
+  ouvre(cheminBase())
+    .prepare(
+      `insert into ticket (id, projet, slug, type, titre, etat, cree_le, maj_le)
+       values (?, ?, ?, ?, ?, ?, ?, ?)
+       on conflict(id) do update set projet=excluded.projet, slug=excluded.slug,
+         type=excluded.type, titre=excluded.titre, etat=excluded.etat, maj_le=excluded.maj_le`,
+    )
+    .run(t.id, t.projet, t.slug, t.type, t.titre, t.etat, maintenant, maintenant)
+}
+
+export function ticketsLocaux(): TicketLocal[] {
+  return ouvre(cheminBase())
+    .prepare('select * from ticket order by maj_le desc')
+    .all() as TicketLocal[]
+}
+
+export function oublieTicket(id: string): void {
+  ouvre(cheminBase()).prepare('delete from ticket where id = ?').run(id)
+}
