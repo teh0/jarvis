@@ -72,6 +72,9 @@ export default function App(): React.JSX.Element {
 
   return (
     <div className="flex h-full flex-col">
+      {/* La bande de glissement est gérée par le système : tout ce qui la
+          recouvre perd ses clics. On la garde donc, mais les surfaces en
+          portail la neutralisent (voir index.css). */}
       <header
         className="flex shrink-0 items-center justify-between gap-4 border-b bg-card px-5 pb-3 pt-10"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}

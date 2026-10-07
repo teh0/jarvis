@@ -188,6 +188,24 @@
   input[type="checkbox"],
   input[type="radio"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
+
+  /* La bande de glissement de la fenêtre est gérée par le système, pas par le
+     DOM : tout ce qui la recouvre perd ses clics, même peint par-dessus. Les
+     surfaces qui sortent en portail — dialogues, menus, listes — passent donc
+     explicitement en « no-drag », sinon un bouton posé en haut d'une boîte de
+     dialogue n'est cliquable que sur la moitié qui dépasse de l'en-tête. */
+  [data-slot='dialog-content'],
+  [data-slot='dialog-overlay'],
+  [data-slot='alert-dialog-content'],
+  [data-slot='alert-dialog-overlay'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content'],
+  [data-slot='command'],
+  [data-slot='tooltip-content'],
+  [data-slot='sheet-content'] {
+    -webkit-app-region: no-drag;
+  }
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
