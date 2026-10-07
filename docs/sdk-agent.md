@@ -136,6 +136,33 @@ Le `Query` rendu par `query()` est un `AsyncGenerator<SDKMessage, void>` qui por
 `interrupt()`, `setPermissionMode()`, `setModel()`, `supportedCommands()` et `close()` — donc
 l'interface peut interrompre un agent en cours, ou durcir ses permissions à chaud.
 
+## Le piège qui décide de la forme d'une chaîne
+
+**On ne réinstruit pas une session reprise.** `systemPrompt.snapshot` vaut `true` par défaut :
+le prompt système est enregistré une fois dans la transcription et rejoué tel quel à chaque
+requête suivante, `resume` et `continue` compris. Un `append` ou un `prompt` différent passé
+au lancement suivant de la même session est **ignoré en silence**, jusqu'à compaction ou
+nouvelle session. On peut poser `snapshot: false`, au prix de la stabilité du cache.
+
+Conséquence directe pour nous : une chaîne qui veut instruire son agent différemment à chaque
+étape **ne peut pas être bâtie sur `resume`**. Chaque étape est une session neuve qui reçoit
+des pointeurs vers un état écrit ailleurs. `resume` et `forkSession` servent à **rejouer** une
+étape qui a dérapé, pas à enchaîner la suivante. La doc d'Anthropic recommande elle-même ce
+montage : *« Don't rely on session resume. Capture the results you need as application state
+and pass them into a fresh session's prompt. »*
+
+**Il n'existe aucune primitive de passage d'état** entre sessions dans le SDK. `SessionStore`
+est un miroir de transcription marqué `@alpha`, pas un bus d'état.
+
+**Ce qui est passé en option doit être repassé à chaque reprise** : `mcpServers`, `settings`,
+`plugins`. Les fichiers de configuration sont relus, les options ne le sont pas.
+
+Relevé le 2026-10-07 en dépaquetant `@anthropic-ai/claude-agent-sdk@0.3.292`. Le détail, les
+citations et les montages chiffrés sont dans la réponse de recherche de
+[l'issue 3](https://github.com/Les-Ignobles/ignobles-ia-workflow/issues/3) — qui liste aussi
+ce que cette page ne couvre pas encore : `deleteSession`, `forkSession`, `getSubagentMessages`,
+`listSubagents`, les 33 événements de hook, et les quatre champs de coût du hook `SessionStart`.
+
 ## Deux limites à connaître
 
 **`AskUserQuestion` ne marche pas dans un sous-agent** lancé via l'outil Agent. Notre chaîne
