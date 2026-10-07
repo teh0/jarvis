@@ -61,6 +61,22 @@ function creeFenetre(): void {
   else fenetre.loadFile(join(import.meta.dirname, '../renderer/index.html'))
 }
 
+// Une seule instance, et c'est structurel : toutes partagent le même dossier de
+// données, donc la même base SQLite et les mêmes brouillons. Deux ateliers
+// ouverts, ce sont deux écrans qui se contredisent sur l'état d'un ticket, et un
+// terminal vivant dans l'un qu'on cherche dans l'autre. Un second lancement rend
+// la main à celui qui tourne déjà.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    const [w] = BrowserWindow.getAllWindows()
+    if (!w) return
+    if (w.isMinimized()) w.restore()
+    w.focus()
+  })
+}
+
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('studio.lesignobles.atelier')
   app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))

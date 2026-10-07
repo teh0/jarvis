@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Relance l'atelier en tuant d'abord celui qui tourne.
+#
+# Sans ça on empile les instances : elles partagent toutes le même dossier de
+# données, donc la même base SQLite et les mêmes brouillons. On ne sait plus
+# laquelle on teste, et une vieille instance continue d'écrire avec du code d'il
+# y a une heure. Le verrou d'instance unique protège le lancement normal ; ce
+# script protège le développement, où chaque `pnpm dev` démarre son propre
+# serveur Vite et son propre Electron.
+set -euo pipefail
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+pkill -f "ignobles-ia-workflow.*electron" 2>/dev/null || true
+sleep 2
+pkill -9 -f "ignobles-ia-workflow.*electron" 2>/dev/null || true
+
+# `pgrep` sort en erreur quand il ne trouve rien, ce qui est le cas NORMAL ici :
+# sans le repli, `pipefail` tuerait le script au moment où il a réussi.
+reste=$(pgrep -f "ignobles-ia-workflow.*electron" | wc -l | tr -d ' ' || true)
+echo "instances restantes : ${reste:-0}"
+
+cd "$repo/apps/atelier"
+exec pnpm dev
