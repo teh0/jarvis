@@ -52,6 +52,8 @@ const atelier = {
   sendToSession: (id: string, blocs: Block[]): Promise<boolean> =>
     ipcRenderer.invoke('session:send', id, blocs),
   stopSession: (id: string): Promise<void> => ipcRenderer.invoke('session:stop', id),
+  canResumeSession: (session: string): Promise<boolean> =>
+    ipcRenderer.invoke('session:canResume', session),
   onSession: (f: (id: string, e: Event) => void): (() => void) => {
     const h = (_e: unknown, id: string, ev: Event): void => f(id, ev)
     ipcRenderer.on('session:event', h)

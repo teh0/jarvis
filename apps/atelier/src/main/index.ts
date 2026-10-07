@@ -161,6 +161,8 @@ app.whenReady().then(() => {
   )
   ipcMain.handle('session:stop', (_e, id: string) => agent.stop(id))
   ipcMain.handle('session:isRunning', (_e, id: string) => agent.isRunning(id))
+  // Y a-t-il une conversation à reprendre, ou faut-il en ouvrir une neuve ?
+  ipcMain.handle('session:canResume', (_e, s: string) => agent.transcriptExists(s))
   ipcMain.handle('draft:newId', () => draft.newId())
   ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
   ipcMain.handle('ticket:list', () => localTickets())
