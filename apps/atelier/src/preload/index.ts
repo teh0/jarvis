@@ -102,6 +102,22 @@ const atelier = {
     ipcRenderer.invoke('term:attach', id),
   detachTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:detach', id),
   liveTerminals: (): Promise<string[]> => ipcRenderer.invoke('term:alive'),
+  /** Ce qui tourne, tous tickets confondus, et ce qui est sorti aujourd'hui. */
+  liveSessions: (): Promise<{
+    sessions: {
+      id: string
+      ticket: string
+      phase: TicketPhase
+      started_at: string
+      title: string
+      slug: string
+      project: string
+      type: TicketType
+      running: boolean
+    }[]
+    done: TicketRow[]
+  }> => ipcRenderer.invoke('sessions:live'),
+
   /** La session de CETTE phase, s'il y en a une. Jamais celle d'une autre. */
   sessionForPhase: (
     ticket: string,

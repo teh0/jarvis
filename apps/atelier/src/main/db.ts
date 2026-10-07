@@ -407,3 +407,43 @@ export function localTickets(): TicketRow[] {
 export function deleteTicket(id: string): void {
   open(dbPath()).prepare('delete from ticket where id = ?').run(id)
 }
+
+/** Une session ouverte, avec de quoi la nommer à l'écran sans second appel. */
+export type LiveRow = {
+  id: string
+  ticket: string
+  phase: string
+  started_at: string
+  title: string
+  slug: string
+  project: string
+  type: string
+}
+
+/**
+ * Les sessions qu'aucune fin n'a closes, la plus récente d'abord.
+ *
+ * « Ouverte » ne veut pas dire « vivante » : si l'atelier a été tué, la ligne
+ * reste ouverte alors que le pseudo-terminal est mort. C'est l'appelant qui
+ * croise avec les terminaux vivants — et la différence est une information, pas
+ * une erreur : une session sans terminal est une session reprenable.
+ */
+export function openSessions(): LiveRow[] {
+  return open(dbPath())
+    .prepare(
+      `select s.id, s.ticket, s.phase, s.started_at,
+              t.title, t.slug, t.project, t.type
+         from session s
+         join ticket t on t.id = s.ticket
+        where s.ended_at is null
+        order by s.started_at desc`,
+    )
+    .all() as LiveRow[]
+}
+
+/** Les tickets finis depuis une date — pour dire ce qui est sorti aujourd'hui. */
+export function doneSince(iso: string): TicketRow[] {
+  return open(dbPath())
+    .prepare("select * from ticket where phase = 'done' and updated_at >= ? order by updated_at desc")
+    .all(iso) as TicketRow[]
+}

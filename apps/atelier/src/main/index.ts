@@ -5,6 +5,7 @@ import { survey } from './inventory.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
+  openSessions, doneSince,
   openSession, closeSession, sessionsOf, sessionFor,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
@@ -331,6 +332,21 @@ app.whenReady().then(() => {
     const s = sessionFor(termTicket(key), termPhase(key))
     if (s) closeSession(s.id)
     terminal.close(key)
+  })
+  // Ce qui tourne, tous tickets confondus — la vue de côté. Une session ouverte
+  // dont le terminal est mort n'est pas une erreur : c'est une session en pause,
+  // qu'un clic reprend. L'écran distingue les deux, il ne les confond pas.
+  ipcMain.handle('sessions:live', () => {
+    const alive = new Set(terminal.alive())
+    const since = new Date()
+    since.setHours(0, 0, 0, 0)
+    return {
+      sessions: openSessions().map((s) => ({
+        ...s,
+        running: alive.has(`${s.ticket}:${s.phase}`),
+      })),
+      done: doneSince(since.toISOString()),
+    }
   })
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
   ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: TicketPhase) =>

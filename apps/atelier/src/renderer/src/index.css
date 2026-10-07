@@ -275,3 +275,14 @@
   .volet-ecrit { animation: none; }
   .curseur-agent::after { animation: none; }
 }
+
+/* La feuille d'un ticket monte depuis le bas. Le mouvement dit d'où elle vient
+   et où elle retourne : elle couvre le travail, elle ne le remplace pas. */
+@keyframes monte {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}

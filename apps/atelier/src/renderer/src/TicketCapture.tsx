@@ -14,13 +14,6 @@ import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
@@ -281,20 +274,28 @@ export default function TicketCapture({
   }
 
 
+  // Échap referme, comme une boîte de dialogue — sans en être une.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') leave()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   return (
-    <Dialog open onOpenChange={(o) => !o && leave()}>
-      <DialogContent
-        showCloseButton={false}
-        className="flex h-[min(900px,90vh)] max-h-none w-[min(1560px,92vw)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
-      >
-        <DialogHeader className="shrink-0 gap-3 border-b px-5 py-4">
+    /* Une feuille qui monte par le bas et couvre le contenu, pas la fenêtre :
+       les panneaux de côté restent visibles, et c'est tout leur intérêt — on
+       travaille sur un ticket sans perdre de vue les autres. */
+    <div
+      role="dialog"
+      aria-label="Le ticket"
+      className="absolute inset-0 z-30 flex animate-[monte_.3s_cubic-bezier(.32,.72,0,1)] flex-col bg-background"
+    >
+      <div className="shrink-0 gap-3 border-b px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <DialogTitle>Un nouveau ticket</DialogTitle>
-              {/* Radix exige une description ; elle n'a rien à dire à l'écran. */}
-              <DialogDescription className="sr-only">
-                Capture d&apos;un ticket, écrit par la session.
-              </DialogDescription>
+              <p className="text-[15px] font-semibold">Un nouveau ticket</p>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="ghost" onClick={leave}>
@@ -319,15 +320,17 @@ export default function TicketCapture({
           </div>
 
           {failure && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" className="mt-3">
               <CircleAlert />
               <AlertDescription>{failure}</AlertDescription>
             </Alert>
           )}
-        </DialogHeader>
+      </div>
 
-        <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
-          <ResizablePanel defaultSize="52" minSize="30" className="min-w-0 overflow-hidden">
+        {/* Le ticket en haut, la session en bas. C'est la bande du bas qui
+            grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
+        <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
+          <ResizablePanel defaultSize="54" minSize="20" className="min-h-0 overflow-hidden">
             <div className={`flex h-full min-h-0 flex-col ${writing ? 'volet-ecrit' : ''}`}>
               <ScrollArea className="min-h-0 w-full flex-1">
                 <div className="min-w-0 max-w-full px-7 py-6">
@@ -474,7 +477,7 @@ export default function TicketCapture({
 
           <ResizableHandle withHandle />
 
-          <ResizablePanel defaultSize="48" minSize="25" className="min-w-0 overflow-hidden">
+          <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
             {id && !started && (
               <div className="flex h-full flex-col items-center justify-center gap-4 bg-card p-6 text-center">
                 <p className="max-w-[42ch] text-sm text-muted-foreground">
@@ -510,8 +513,7 @@ export default function TicketCapture({
             )}
           </ResizablePanel>
         </ResizablePanelGroup>
-      </DialogContent>
-    </Dialog>
+    </div>
   )
 }
 
