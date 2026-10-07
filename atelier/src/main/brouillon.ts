@@ -57,3 +57,19 @@ export function surveille(id: string, prevenir: (texte: string) => void): FSWatc
     return null
   }
 }
+
+/**
+ * Les réglages passés à la session : elle ne peut écrire que le brouillon.
+ * La règle de refus tient même avec --dangerously-skip-permissions — vérifié le
+ * 2026-10-07 — donc on peut supprimer toutes les demandes de permission sans
+ * ouvrir le dépôt à l'écriture.
+ */
+export function reglages(id: string): string {
+  const chemin = join(dossierDe(id), 'reglages.json')
+  writeFileSync(
+    chemin,
+    JSON.stringify({ permissions: { deny: ['Write(./**)', 'Edit(./**)', 'NotebookEdit(./**)'] } }),
+    'utf8',
+  )
+  return chemin
+}

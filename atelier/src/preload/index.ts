@@ -73,7 +73,7 @@ const atelier = {
   // Le vrai terminal : un pseudo-terminal avec la TUI complète de Claude Code.
   ouvrirTerminal: (
     id: string,
-    d: { cwd: string; invite: string; colonnes: number; lignes: number },
+    d: { cwd: string; slug: string; type: TypeTicket; colonnes: number; lignes: number },
   ): Promise<void> => ipcRenderer.invoke('term:ouvre', id, d),
   ecrireAuTerminal: (id: string, texte: string): void => ipcRenderer.send('term:ecris', id, texte),
   tailleTerminal: (id: string, colonnes: number, lignes: number): void =>

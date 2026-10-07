@@ -169,14 +169,49 @@ app.whenReady().then(() => {
     (
       e,
       id: string,
-      d: { cwd: string; invite: string; colonnes: number; lignes: number },
+      d: { cwd: string; slug: string; type: TypeTicket; colonnes: number; lignes: number },
     ) => {
-      // `claude` en interactif, sans --bare : c'est le seul mode qui refuse
-      // l'abonnement, et la doc annonce qu'il deviendra le défaut de -p.
-      const args = d.invite ? [d.invite] : []
+      const chemin = brouillon.cheminDe(id)
+      const m = modele(d.type)
+      // Le rôle passe par le prompt système : il agit sans s'afficher comme un
+      // message. Vérifié en interactif, le drapeau n'est pas réservé à --print.
+      const role = [
+        `Tu normalises une demande brute en ticket ${m.nom.toLowerCase()}. C'est ton seul métier.`,
+        '',
+        `Le brouillon du ticket est le fichier ${chemin}. Tu l'écris avec Write et Edit, au fur`,
+        "et à mesure de ce que tu apprends — l'utilisateur te regarde le remplir.",
+        "C'est le SEUL fichier que tu écris. Le dépôt est en lecture seule pour toi.",
+        '',
+        `Tu lis le dépôt ${d.slug} avec Read, Grep et Glob pour nommer le bon périmètre et les`,
+        'bons fichiers : un ticket écrit sans avoir lu le code est un ticket à réécrire. Mais tu',
+        "ne conçois pas la solution — le « comment » appartient à la phase de plan, qui vient",
+        'après, et tu ne la fais pas.',
+        '',
+        "Interroge l'utilisateur tant qu'il te manque de quoi remplir une section du gabarit.",
+        'Une question à la fois, avec ta recommandation. Quand toutes les sections sont',
+        "remplies, tu t'arrêtes et tu le dis.",
+        '',
+        '« Je ne sais pas » est une réponse acceptable : écris « non établi » dans la section',
+        "plutôt que d'inventer pour pouvoir finir.",
+      ].join('\n')
+
       terminal.ouvre(
         id,
-        { cwd: d.cwd, commande: 'claude', args, colonnes: d.colonnes, lignes: d.lignes },
+        {
+          cwd: d.cwd,
+          commande: 'claude',
+          args: [
+            '--append-system-prompt', role,
+            '--allowedTools', 'Read,Grep,Glob,Write,Edit',
+            '--add-dir', brouillon.dossierDe(id),
+            '--settings', brouillon.reglages(id),
+            // Aucune demande de permission ne vient couper l'échange ; la règle
+            // de refus des réglages protège quand même le dépôt.
+            '--dangerously-skip-permissions',
+          ],
+          colonnes: d.colonnes,
+          lignes: d.lignes,
+        },
         (texte) => e.sender.send('term:sortie', id, texte),
         (code) => e.sender.send('term:fin', id, code),
       )

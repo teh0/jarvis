@@ -49,7 +49,6 @@ export default function NouveauTicket({
   const [titre, setTitre] = useState('')
   const [corps, setCorps] = useState('')
   const [panne, setPanne] = useState<string | null>(null)
-  const [chemin, setChemin] = useState('')
   const [demarree, setDemarree] = useState(false)
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
   const sien = useRef('')
@@ -59,11 +58,10 @@ export default function NouveauTicket({
     let vivant = true
     window.atelier.idNeuf().then(async (neuf) => {
       if (!vivant) return
-      const { texte, chemin: ou } = await window.atelier.ouvrirBrouillon(neuf, type)
+      const { texte } = await window.atelier.ouvrirBrouillon(neuf, type)
       if (!vivant) return
       sien.current = texte
       setCorps(texte)
-      setChemin(ou)
       setId(neuf)
     })
     return () => {
@@ -80,24 +78,6 @@ export default function NouveauTicket({
       setCorps(texte)
     })
   }, [id])
-
-  // L'invite de départ : le rôle du normalisateur, posé une fois au lancement.
-  // La session reste ensuite un vrai terminal — on lui parle autant qu'on veut.
-  const invite =
-    id && projet
-      ? [
-          `Tu normalises une demande brute en ticket ${modele(type).nom.toLowerCase()}.`,
-          `Le brouillon est le fichier ${chemin}. Tu l'écris avec Write et Edit, et c'est le`,
-          "seul fichier que tu écris : tu ne modifies jamais le dépôt.",
-          `Tu lis le dépôt ${projet.slug} pour nommer le bon périmètre et les bons fichiers —`,
-          "un ticket écrit sans avoir lu le code est un ticket à réécrire. Mais tu ne conçois",
-          "pas la solution : le « comment » appartient à la phase de plan, qui vient après.",
-          "Interroge-moi tant qu'il manque de quoi remplir les sections du gabarit, une",
-          "question à la fois, en proposant ta recommandation. Quand elles sont remplies, tu",
-          "t'arrêtes. « Je ne sais pas » est une réponse : écris « non établi » plutôt que",
-          "d'inventer. Commence par me demander la demande brute.",
-        ].join(' ')
-      : ''
 
   const demarrer = (): void => {
     if (!id || !projet) return
@@ -246,7 +226,8 @@ export default function NouveauTicket({
               <Terminal
                 id={id}
                 cwd={projet?.chemin ?? ''}
-                invite={invite}
+                slug={projet?.slug ?? ''}
+                type={type}
                 actif={demarree && !!projet}
               />
             )}

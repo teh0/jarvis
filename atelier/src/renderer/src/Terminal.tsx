@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Terminal as XTerm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
+import type { TypeTicket } from '../../partage/modeles'
 
 /** Les couleurs du terminal, prises sur le thème pour qu'il n'ait pas l'air posé là. */
 function palette(): Record<string, string> {
@@ -22,12 +23,14 @@ function palette(): Record<string, string> {
 export default function Terminal({
   id,
   cwd,
-  invite,
+  slug,
+  type,
   actif,
 }: {
   id: string
   cwd: string
-  invite?: string
+  slug: string
+  type: TypeTicket
   actif: boolean
 }): React.JSX.Element {
   const hote = useRef<HTMLDivElement>(null)
@@ -59,12 +62,7 @@ export default function Terminal({
       (quel) => quel === id && t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n'),
     )
 
-    window.atelier.ouvrirTerminal(id, {
-      cwd,
-      invite: invite ?? '',
-      colonnes: t.cols,
-      lignes: t.rows,
-    })
+    window.atelier.ouvrirTerminal(id, { cwd, slug, type, colonnes: t.cols, lignes: t.rows })
 
     const auRedimensionnement = new ResizeObserver(() => {
       try {
@@ -90,7 +88,7 @@ export default function Terminal({
       t.dispose()
       terme.current = null
     }
-  }, [id, cwd, invite, actif])
+  }, [id, cwd, slug, type, actif])
 
   if (!actif)
     return (
