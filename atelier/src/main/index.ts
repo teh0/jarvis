@@ -13,6 +13,7 @@ import { etatGh, liens, connecteAvecJeton, SCOPES } from './github.js'
 import { tickets, creer as creerTicket, COLONNES } from './tickets.js'
 import * as brouillon from './brouillon.js'
 import * as session from './session.js'
+import * as terminal from './terminal.js'
 import { modele, type TypeTicket } from '../partage/modeles.js'
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
@@ -161,6 +162,31 @@ app.whenReady().then(() => {
   ipcMain.handle('ticket:pose', (_e, t: Omit<TicketLocal, 'cree_le' | 'maj_le'>) => poseTicket(t))
   ipcMain.handle('ticket:locaux', () => ticketsLocaux())
   ipcMain.handle('ticket:oublie', (_e, id: string) => oublieTicket(id))
+
+  // ── Le vrai terminal, avec la TUI complète ────────────────────────────────
+  ipcMain.handle(
+    'term:ouvre',
+    (
+      e,
+      id: string,
+      d: { cwd: string; invite: string; colonnes: number; lignes: number },
+    ) => {
+      // `claude` en interactif, sans --bare : c'est le seul mode qui refuse
+      // l'abonnement, et la doc annonce qu'il deviendra le défaut de -p.
+      const args = d.invite ? [d.invite] : []
+      terminal.ouvre(
+        id,
+        { cwd: d.cwd, commande: 'claude', args, colonnes: d.colonnes, lignes: d.lignes },
+        (texte) => e.sender.send('term:sortie', id, texte),
+        (code) => e.sender.send('term:fin', id, code),
+      )
+    },
+  )
+  ipcMain.on('term:ecris', (_e, id: string, texte: string) => terminal.ecris(id, texte))
+  ipcMain.on('term:taille', (_e, id: string, c: number, l: number) =>
+    terminal.redimensionne(id, c, l),
+  )
+  ipcMain.handle('term:ferme', (_e, id: string) => terminal.ferme(id))
   ipcMain.handle('tickets:lister', () =>
     tickets(projetsDeclares().map((p) => ({ slug: p.slug, nom: p.nom }))),
   )
@@ -188,7 +214,10 @@ app.whenReady().then(() => {
 })
 
 // Une session laissée derrière continuerait de consommer le quota.
-app.on('before-quit', () => session.arreteTout())
+app.on('before-quit', () => {
+  session.arreteTout()
+  terminal.fermeTout()
+})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

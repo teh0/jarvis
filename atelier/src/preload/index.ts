@@ -70,6 +70,29 @@ const atelier = {
     ipcRenderer.invoke('ticket:locaux'),
   oublierTicketLocal: (id: string): Promise<void> => ipcRenderer.invoke('ticket:oublie', id),
 
+  // Le vrai terminal : un pseudo-terminal avec la TUI complète de Claude Code.
+  ouvrirTerminal: (
+    id: string,
+    d: { cwd: string; invite: string; colonnes: number; lignes: number },
+  ): Promise<void> => ipcRenderer.invoke('term:ouvre', id, d),
+  ecrireAuTerminal: (id: string, texte: string): void => ipcRenderer.send('term:ecris', id, texte),
+  tailleTerminal: (id: string, colonnes: number, lignes: number): void =>
+    ipcRenderer.send('term:taille', id, colonnes, lignes),
+  fermerTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:ferme', id),
+  surTerminal: (
+    f: (id: string, texte: string) => void,
+    fin: (id: string, code: number) => void,
+  ): (() => void) => {
+    const s = (_e: unknown, id: string, texte: string): void => f(id, texte)
+    const t = (_e: unknown, id: string, code: number): void => fin(id, code)
+    ipcRenderer.on('term:sortie', s)
+    ipcRenderer.on('term:fin', t)
+    return () => {
+      ipcRenderer.off('term:sortie', s)
+      ipcRenderer.off('term:fin', t)
+    }
+  },
+
   editeurs: (): Promise<Editeur[]> => ipcRenderer.invoke('ouvrir:editeurs'),
   finder: (chemin: string): void => ipcRenderer.send('ouvrir:finder', chemin),
   ouvrirDans: (chemin: string, app: string): void => ipcRenderer.send('ouvrir:dans', chemin, app),

@@ -4,7 +4,8 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  main: { plugins: [externalizeDepsPlugin()] },
+  // node-pty est un module natif : il doit rester hors du bundle du main.
+  main: { plugins: [externalizeDepsPlugin({ exclude: [] })] },
   preload: { plugins: [externalizeDepsPlugin()] },
   renderer: {
     root: resolve('src/renderer'),
