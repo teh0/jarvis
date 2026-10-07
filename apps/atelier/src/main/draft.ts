@@ -103,3 +103,22 @@ export function mcpConfig(id: string, repo: string): string {
   writeFileSync(fallback, JSON.stringify({ mcpServers: {} }), 'utf8')
   return fallback
 }
+
+/**
+ * Le témoin de fin, écrit par l'agent lui-même dans le dossier du brouillon.
+ *
+ * On ne peut pas déduire la fin de la présence des sections : l'agent pose
+ * souvent ses titres d'abord et les complète ensuite. Et on ne peut pas lire une
+ * phrase dans un terminal. Il déclare donc par un fait — un fichier — comme il
+ * écrit déjà le ticket. L'atelier vérifie quand même que les sections y sont :
+ * une déclaration ne promeut pas un ticket vide.
+ */
+export const statePath = (id: string): string => join(folderOf(id), 'etat.txt')
+
+export function readState(id: string): string {
+  try {
+    return readFileSync(statePath(id), 'utf8').trim()
+  } catch {
+    return ''
+  }
+}

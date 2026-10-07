@@ -105,9 +105,11 @@ app.whenReady().then(() => {
   ipcMain.handle('draft:open', (e, id: string) => {
     draft.create(id)
     watchers.get(id)?.close()
-    const w = draft.watch(id, (text) => e.sender.send('draft:change', id, text))
+    const w = draft.watch(id, (text) =>
+      e.sender.send('draft:change', id, text, draft.readState(id)),
+    )
     if (w) watchers.set(id, w)
-    return { path: draft.pathOf(id), text: draft.read(id) }
+    return { path: draft.pathOf(id), text: draft.read(id), state: draft.readState(id) }
   })
 
   ipcMain.handle('draft:write', (_e, id: string, text: string) => draft.write(id, text))
@@ -207,6 +209,11 @@ app.whenReady().then(() => {
         "L'utilisateur ne le modifie pas : il te regarde l'écrire et te corrige en te",
         'parlant. Écris au fur et à mesure de ce que tu apprends, section par section,',
         "plutôt que d'attendre d'avoir tout pour tout poser d'un coup.",
+        '',
+        `QUAND TU AS FINI, écris le mot « pret » dans ${draft.statePath(id)}.`,
+        "C'est ta façon de dire que la normalisation est terminée : le ticket passe",
+        "alors « prêt pour le plan ». N'écris ce mot que lorsque chaque section est",
+        'remplie — pas quand tu as posé les titres.',
         '',
         'LES SECTIONS À ÉCRIRE, dans cet ordre, en titre de niveau 2 :',
         ...m.sections.flatMap((x) => [`## ${x.title}`, `   ${x.hint}`]),

@@ -53,6 +53,8 @@ export default function TicketCapture({
   )
   // Le fichier entier. Titre et corps en sont extraits : l'agent écrit les deux.
   const [file, setFichier] = useState('')
+  // Le témoin écrit par l'agent quand il estime avoir fini.
+  const [declared, setDeclared] = useState('')
   const [failure, setPanne] = useState<string | null>(null)
   const [view, setVue] = useState<'lu' | 'raw'>('lu')
   // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
@@ -69,10 +71,11 @@ export default function TicketCapture({
   useEffect(() => {
     let vivant = true
     const openPanel = async (quel: string): Promise<void> => {
-      const { text } = await window.atelier.openDraft(quel, type)
+      const { text, state } = await window.atelier.openDraft(quel)
       if (!vivant) return
       ours.current = text
       setFichier(text)
+      setDeclared(state)
       setId(quel)
       const running = await window.atelier.liveTerminals()
       if (vivant && running.includes(quel)) setDemarree(true)
@@ -108,8 +111,10 @@ export default function TicketCapture({
 
   // Le fichier change — parce que Claude l'a écrit — l'écran suit.
   useEffect(() => {
-    return window.atelier.onDraftChange((quel, text) => {
-      if (quel !== id || text === ours.current) return
+    return window.atelier.onDraftChange((quel, text, state) => {
+      if (quel !== id) return
+      setDeclared(state)
+      if (text === ours.current) return
       ours.current = text
       setFichier(text)
       setVersionAgent((n) => n + 1)
@@ -139,7 +144,9 @@ export default function TicketCapture({
 
   const { title, body } = split(file)
   const m = model(type)
-  const ready = readyToPlan(file, type)
+  // Deux conditions : l'agent déclare avoir fini, ET les sections y sont. Une
+  // déclaration ne promeut pas un ticket vide.
+  const ready = declared === 'pret' && readyToPlan(file, type)
 
   // La phase suit le fichier. L'agent peut annoncer qu'il a fini ; le ticket ne
   // l'est que si ses sections y sont. On range donc ce qu'on constate, pas ce
