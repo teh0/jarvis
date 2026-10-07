@@ -1,7 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ExternalLink, Plus, RefreshCw, X } from 'lucide-react'
 import type { Ticket, Colonne, Projet } from '../../partage/types'
 import { modele } from '../../partage/modeles'
 import NouveauTicket from './NouveauTicket'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from '@/components/ui/resizable'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Separator } from '@/components/ui/separator'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 type Entete = { id: Colonne; titre: string; teinte: string }
 
@@ -21,13 +34,10 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
   const [choisi, setChoisi] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [nouveau, setNouveau] = useState(false)
-  // Le panneau accueillera le terminal : sa largeur est une préférence, pas une
-  // constante. Elle vit dans le navigateur, elle n'intéresse pas la base.
+  // La largeur du panneau, en pourcentage, retenue d'une ouverture à l'autre.
   const [largeur, setLargeur] = useState<number>(() => {
     const garde = Number(localStorage.getItem('atelier:detail'))
-    return Number.isFinite(garde) && garde >= 420
-      ? garde
-      : Math.min(820, Math.max(620, Math.round(window.innerWidth * 0.44)))
+    return Number.isFinite(garde) && garde >= 25 && garde <= 75 ? garde : 44
   })
   const poserLargeur = (l: number): void => {
     setLargeur(l)
@@ -55,100 +65,103 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
   const prets = cartes.filter((t) => t.colonne === 'pour-agent' && !t.bloque).length
 
   if (projets.length === 0)
-    return <Vide titre="Les tickets" texte="Ajoute d'abord un projet : les tickets viennent des issues de son dépôt." />
+    return (
+      <Vide
+        titre="Les tickets"
+        texte="Ajoute d'abord un projet : les tickets viennent des issues de son dépôt."
+      />
+    )
 
-  if (!tickets) return <p className="m-8 text-sm text-discret">Lecture des issues…</p>
+  if (!tickets) return <p className="m-8 text-sm text-muted-foreground">Lecture des issues…</p>
 
-  return (
-    <div className="flex h-full">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="shrink-0 px-7 pt-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-[32px] font-medium leading-tight">Les tickets</h1>
-              <p className="mt-2 max-w-[78ch] text-sm leading-snug text-discret">
-                {cartes.length} ouvert{cartes.length > 1 ? 's' : ''}, dont {prets} qui peu
-                {prets > 1 ? 'vent' : 't'} partir tout de suite. Un ticket est une pull request.
-              </p>
-            </div>
-            <span className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={charger}
-                disabled={occupe}
-                className="min-h-9 rounded-bouton border border-bordure px-3 text-xs font-medium text-second hover:bg-creux disabled:opacity-50"
-              >
-                {occupe ? 'Lecture…' : 'Relire GitHub'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setNouveau(true)}
-                className="flex min-h-9 items-center gap-1.5 rounded-bouton bg-primaire px-3.5 text-xs font-semibold text-white"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                Nouveau ticket
-              </button>
-            </span>
+  const tableau = (
+    <div className="flex h-full min-h-0 min-w-0 flex-col">
+      <div className="shrink-0 px-7 pt-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-[32px] font-medium leading-tight">Les tickets</h1>
+            <p className="mt-2 max-w-[78ch] text-sm leading-snug text-muted-foreground">
+              {cartes.length} ouvert{cartes.length > 1 ? 's' : ''}, dont {prets} qui peu
+              {prets > 1 ? 'vent' : 't'} partir tout de suite. Un ticket est une pull request.
+            </p>
           </div>
-
-          <div className="mt-5 flex flex-wrap gap-2">
-            {['Tous', ...projets.map((p) => p.nom)].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setFiltre(n)}
-                aria-pressed={filtre === n}
-                className={`min-h-9 rounded-full border px-3.5 text-[13px] font-medium ${
-                  filtre === n
-                    ? 'border-encre bg-encre text-white'
-                    : 'border-bordure bg-surface text-second hover:bg-creux'
-                }`}
-              >
-                {n}
-              </button>
-            ))}
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={charger} disabled={occupe}>
+              <RefreshCw className={occupe ? 'animate-spin' : undefined} />
+              {occupe ? 'Lecture…' : 'Relire GitHub'}
+            </Button>
+            <Button size="sm" onClick={() => setNouveau(true)}>
+              <Plus />
+              Nouveau ticket
+            </Button>
           </div>
         </div>
 
-        {/* Le tableau prend toute la hauteur qui reste : sa barre de défilement
-            horizontale se pose donc au bas de la fenêtre, pas sous les cartes. */}
-        <div className="min-h-0 flex-1 overflow-auto px-7 py-5">
-          <div className="flex min-h-full items-stretch gap-3">
-            {colonnes.map((c) => {
-              const dedans = cartes
-                .filter((t) => t.colonne === c.id)
-                .sort((a, b) => Number(a.bloque) - Number(b.bloque) || b.numero - a.numero)
-              return (
-                <section key={c.id} className="flex w-[296px] shrink-0 flex-col gap-2.5">
-                  <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-fond px-0.5 pb-1">
-                    <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-second">
-                      <span className="size-[7px] shrink-0 rounded-full" style={{ background: c.teinte }} />
-                      <span className="truncate">{c.titre}</span>
-                    </span>
-                    <span className="text-[11px] tabular-nums text-discret">{dedans.length}</span>
-                  </div>
-                  <div className="flex min-h-[80px] flex-1 flex-col gap-2 rounded-carte bg-creux p-2">
-                    {dedans.map((t) => (
-                      <Carte key={cle(t)} t={t} actif={cle(t) === choisi} choisir={() => setChoisi(cle(t))} />
-                    ))}
-                  </div>
-                </section>
-              )
-            })}
-          </div>
-        </div>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          value={filtre}
+          onValueChange={(v) => v && setFiltre(v)}
+          className="mt-5 w-fit"
+        >
+          {['Tous', ...projets.map((p) => p.nom)].map((n) => (
+            <ToggleGroupItem key={n} value={n} className="px-4">
+              {n}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </div>
 
-      {retenu && (
-        <Peek
-          t={retenu}
-          tous={visibles}
-          largeur={largeur}
-          poserLargeur={poserLargeur}
-          fermer={() => setChoisi(null)}
-        />
+      {/* Le tableau prend toute la hauteur qui reste : sa barre de défilement
+          horizontale se pose donc au bas de la fenêtre, pas sous les cartes. */}
+      <div className="min-h-0 flex-1 overflow-auto px-7 py-5">
+        <div className="flex min-h-full items-stretch gap-3">
+          {colonnes.map((c) => {
+            const dedans = cartes
+              .filter((t) => t.colonne === c.id)
+              .sort((a, b) => Number(a.bloque) - Number(b.bloque) || b.numero - a.numero)
+            return (
+              <section key={c.id} className="flex w-[296px] shrink-0 flex-col gap-2.5">
+                <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-background px-0.5 pb-1">
+                  <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.07em]">
+                    <span className="size-[7px] shrink-0 rounded-full" style={{ background: c.teinte }} />
+                    <span className="truncate">{c.titre}</span>
+                  </span>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">{dedans.length}</span>
+                </div>
+                <div className="flex min-h-[80px] flex-1 flex-col gap-2 rounded-xl bg-muted p-2">
+                  {dedans.map((t) => (
+                    <Carte key={cle(t)} t={t} actif={cle(t) === choisi} choisir={() => setChoisi(cle(t))} />
+                  ))}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <>
+      {retenu ? (
+        <ResizablePanelGroup orientation="horizontal" className="h-full">
+          {/* Les tailles en chaîne sont des pourcentages ; en nombre, ce sont
+              des pixels. Le panneau garde sa largeur d'une ouverture à l'autre. */}
+          <ResizablePanel defaultSize={`${100 - largeur}`} minSize="25">
+            {tableau}
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+          <ResizablePanel
+            defaultSize={`${largeur}`}
+            minSize="25"
+            onResize={(t) => typeof t === 'number' && poserLargeur(Math.round(t))}
+          >
+            <Peek t={retenu} tous={visibles} fermer={() => setChoisi(null)} />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      ) : (
+        tableau
       )}
 
       {nouveau && (
@@ -161,7 +174,7 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
           }}
         />
       )}
-    </div>
+    </>
   )
 }
 
@@ -169,12 +182,9 @@ function Etiquette({ t }: { t: Ticket }): React.JSX.Element | null {
   if (!t.type) return null
   const m = modele(t.type)
   return (
-    <span
-      className="rounded-chip px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em]"
-      style={{ color: m.teinte, background: `${m.teinte}1A` }}
-    >
+    <Badge style={{ color: m.teinte, background: `${m.teinte}1A` }} className="border-transparent">
       {m.nom}
-    </span>
+    </Badge>
   )
 }
 
@@ -188,164 +198,145 @@ function Carte({
   choisir: () => void
 }): React.JSX.Element {
   return (
-    <button
-      type="button"
+    <Card
+      role="button"
+      tabIndex={0}
       onClick={choisir}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && choisir()}
       aria-pressed={actif}
-      className={`flex w-full flex-col items-start gap-2 rounded-bouton border bg-surface p-3 text-left ${
-        actif ? 'border-primaire shadow-haute' : 'border-bordure'
-      } ${t.bloque ? 'border-dashed bg-transparent' : ''}`}
+      className={`gap-2 p-3 ${actif ? 'border-primary shadow-md' : ''} ${
+        t.bloque ? 'border-dashed bg-transparent shadow-none' : ''
+      }`}
     >
-      <span className="flex w-full flex-wrap items-center gap-1.5">
+      <div className="flex w-full flex-wrap items-center gap-1.5">
         <Etiquette t={t} />
-        <code className="font-mono text-[11px] leading-none text-discret">#{t.numero}</code>
+        <code className="font-mono text-[11px] text-muted-foreground">#{t.numero}</code>
         {t.bloque && (
-          <span className="rounded-chip bg-creux px-1.5 py-1 font-mono text-[10px] leading-none text-discret">
+          <Badge variant="secondary" className="font-mono font-normal">
             après #{t.bloquePar.join(', #')}
-          </span>
+          </Badge>
         )}
-      </span>
+      </div>
 
-      <span className={`text-[13px] font-medium leading-snug ${t.bloque ? 'text-discret' : 'text-encre'}`}>
+      <span className={`text-[13px] font-medium leading-snug ${t.bloque ? 'text-muted-foreground' : ''}`}>
         {t.titre}
       </span>
 
       {t.avancement && t.avancement.total > 0 && (
-        <span className="flex w-full items-center gap-2">
-          <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-bordure">
-            <span
-              className="block h-full rounded-full bg-succes"
-              style={{ width: `${(t.avancement.faits / t.avancement.total) * 100}%` }}
-            />
-          </span>
-          <span className="shrink-0 font-mono text-[11px] tabular-nums text-discret">
+        <div className="flex w-full items-center gap-2">
+          <Progress value={(t.avancement.faits / t.avancement.total) * 100} className="h-1.5" />
+          <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
             {t.avancement.faits}/{t.avancement.total}
           </span>
-        </span>
+        </div>
       )}
 
-      <span className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-medium leading-none text-second">{t.projet}</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-medium">{t.projet}</span>
         {t.pr && (
-          <span className="rounded-chip bg-succes-fond px-1.5 py-1 font-mono text-[10px] leading-none text-succes-texte">
+          <Badge variant="secondary" className="font-mono font-normal">
             PR #{t.pr}
-          </span>
+          </Badge>
         )}
         {t.criteres && (
-          <span className="text-[11px] leading-none text-discret">
-            {t.criteres.faits > 0 ? `${t.criteres.faits}/${t.criteres.total} critères` : `${t.criteres.total} critères`}
+          <span className="text-[11px] text-muted-foreground">
+            {t.criteres.faits > 0
+              ? `${t.criteres.faits}/${t.criteres.total} critères`
+              : `${t.criteres.total} critères`}
           </span>
         )}
-      </span>
-    </button>
+      </div>
+    </Card>
   )
 }
 
 function Peek({
   t,
   tous,
-  largeur,
-  poserLargeur,
   fermer,
 }: {
   t: Ticket
   tous: Ticket[]
-  largeur: number
-  poserLargeur: (l: number) => void
   fermer: () => void
 }): React.JSX.Element {
-  const [glisse, setGlisse] = useState(false)
   const debloque = tous.filter((x) => x.slug === t.slug && x.bloquePar.includes(t.numero))
 
   return (
-    <aside style={{ width: largeur }} className="relative flex shrink-0 flex-col border-l border-bordure bg-surface">
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Largeur du panneau"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId)
-          setGlisse(true)
-        }}
-        onPointerMove={(e) => {
-          if (!glisse) return
-          poserLargeur(Math.min(window.innerWidth - 360, Math.max(420, window.innerWidth - e.clientX)))
-        }}
-        onPointerUp={(e) => {
-          e.currentTarget.releasePointerCapture(e.pointerId)
-          setGlisse(false)
-        }}
-        className={`absolute inset-y-0 -left-1 z-30 w-2 cursor-col-resize ${
-          glisse ? 'bg-primaire/30' : 'hover:bg-primaire/20'
-        }`}
-      />
-
-      <div className="flex items-center justify-between gap-3 border-b border-bordure px-5 py-3.5">
-        <span className="truncate font-mono text-xs text-discret">
+    <aside className="flex h-full flex-col bg-card">
+      <div className="flex items-center justify-between gap-3 border-b px-5 py-3.5">
+        <span className="truncate font-mono text-xs text-muted-foreground">
           {t.projet} / #{t.numero}
         </span>
-        <span className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => window.open(t.url)}
-            className="min-h-8 rounded-bouton border border-bordure px-2.5 text-xs font-medium text-second hover:bg-creux"
-          >
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button variant="outline" size="sm" onClick={() => window.open(t.url)}>
+            <ExternalLink />
             Sur GitHub
-          </button>
-          <button type="button" onClick={fermer} aria-label="Fermer" className="p-1.5 text-trait hover:text-second">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </span>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 py-6">
-        <Etiquette t={t} />
-        <h2 className="mt-3 text-[22px] font-semibold leading-snug">{t.titre}</h2>
-
-        {t.bloque && (
-          <p className="mt-4 rounded-carte border border-bordure bg-creux px-4 py-3 text-[13px] leading-relaxed text-second">
-            Ce ticket ne peut pas démarrer : il attend #{t.bloquePar.join(', #')}.
-          </p>
-        )}
-
-        <dl className="mt-6 flex flex-col gap-0.5 border-t border-creux pt-4">
-          <Prop label="Projet" valeur={t.projet} />
-          <Prop label="Dépôt" valeur={t.slug} mono />
-          {t.avancement && t.avancement.total > 0 && (
-            <Prop label="Sous-tickets" valeur={`${t.avancement.faits} faits sur ${t.avancement.total}`} />
-          )}
-          <Prop label="Labels" valeur={t.labels.join(', ') || '—'} mono />
-          <Prop label="Assigné à" valeur={t.assigne ?? '—'} />
-          <Prop label="Pull request" valeur={t.pr ? `#${t.pr}` : '—'} mono />
-          {t.criteres && <Prop label="Critères" valeur={`${t.criteres.faits} cochés sur ${t.criteres.total}`} />}
-          <Prop label="Mis à jour" valeur={new Date(t.majLe).toLocaleString('fr-FR')} />
-        </dl>
-
-        {debloque.length > 0 && (
-          <div className="mt-6 border-t border-creux pt-4">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">
-              Débloque, une fois fini
-            </div>
-            <p className="font-mono text-[13px] text-second">{debloque.map((x) => `#${x.numero}`).join(', ')}</p>
-          </div>
-        )}
-
-        {t.extrait && (
-          <div className="mt-6 border-t border-creux pt-4">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-discret">Extrait</div>
-            <p className="text-[13px] leading-relaxed text-second">{t.extrait}…</p>
-          </div>
-        )}
-
-        <div className="mt-6 rounded-carte border border-bordure bg-creux px-4 py-3.5">
-          <p className="text-[13px] leading-relaxed text-discret">
-            Aucune session n&apos;a encore tourné sur ce ticket. Le terminal et l&apos;arbre des sous-agents arrivent
-            ici quand l&apos;app saura lancer un agent.
-          </p>
+          </Button>
+          <Button variant="ghost" size="icon" onClick={fermer} aria-label="Fermer">
+            <X />
+          </Button>
         </div>
       </div>
+
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="px-7 py-6">
+          <Etiquette t={t} />
+          <h2 className="mt-3 text-[22px] font-semibold leading-snug">{t.titre}</h2>
+
+          {t.bloque && (
+            <p className="mt-4 rounded-xl border bg-muted px-4 py-3 text-[13px] leading-relaxed">
+              Ce ticket ne peut pas démarrer : il attend #{t.bloquePar.join(', #')}.
+            </p>
+          )}
+
+          <Separator className="my-6" />
+
+          <dl className="flex flex-col gap-0.5">
+            <Prop label="Projet" valeur={t.projet} />
+            <Prop label="Dépôt" valeur={t.slug} mono />
+            {t.avancement && t.avancement.total > 0 && (
+              <Prop
+                label="Sous-tickets"
+                valeur={`${t.avancement.faits} faits sur ${t.avancement.total}`}
+              />
+            )}
+            <Prop label="Labels" valeur={t.labels.join(', ') || '—'} mono />
+            <Prop label="Assigné à" valeur={t.assigne ?? '—'} />
+            <Prop label="Pull request" valeur={t.pr ? `#${t.pr}` : '—'} mono />
+            {t.criteres && (
+              <Prop label="Critères" valeur={`${t.criteres.faits} cochés sur ${t.criteres.total}`} />
+            )}
+            <Prop label="Mis à jour" valeur={new Date(t.majLe).toLocaleString('fr-FR')} />
+          </dl>
+
+          {debloque.length > 0 && (
+            <>
+              <Separator className="my-6" />
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground">
+                Débloque, une fois fini
+              </div>
+              <p className="font-mono text-[13px]">{debloque.map((x) => `#${x.numero}`).join(', ')}</p>
+            </>
+          )}
+
+          {t.extrait && (
+            <>
+              <Separator className="my-6" />
+              <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground">
+                Extrait
+              </div>
+              <p className="text-[13px] leading-relaxed">{t.extrait}…</p>
+            </>
+          )}
+
+          <Card className="mt-6 bg-muted p-4 shadow-none">
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
+              Aucune session n&apos;a encore tourné sur ce ticket. Le terminal et l&apos;arbre des
+              sous-agents arrivent ici quand l&apos;app saura lancer un agent.
+            </p>
+          </Card>
+        </div>
+      </ScrollArea>
     </aside>
   )
 }
@@ -353,8 +344,8 @@ function Peek({
 function Prop({ label, valeur, mono }: { label: string; valeur: string; mono?: boolean }): React.JSX.Element {
   return (
     <div className="flex min-h-7 flex-wrap items-center gap-2.5 py-1">
-      <dt className="w-[116px] shrink-0 text-[13px] text-discret">{label}</dt>
-      <dd className={`min-w-0 break-words text-[13px] text-encre ${mono ? 'font-mono text-xs' : ''}`}>{valeur}</dd>
+      <dt className="w-[116px] shrink-0 text-[13px] text-muted-foreground">{label}</dt>
+      <dd className={`min-w-0 break-words text-[13px] ${mono ? 'font-mono text-xs' : ''}`}>{valeur}</dd>
     </div>
   )
 }
@@ -363,7 +354,7 @@ function Vide({ titre, texte }: { titre: string; texte: string }): React.JSX.Ele
   return (
     <div className="mx-auto max-w-5xl px-8 py-7">
       <h1 className="text-[32px] font-medium leading-tight">{titre}</h1>
-      <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-discret">{texte}</p>
+      <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-muted-foreground">{texte}</p>
     </div>
   )
 }

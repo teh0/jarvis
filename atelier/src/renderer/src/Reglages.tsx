@@ -1,13 +1,36 @@
 import { useEffect, useState } from 'react'
+import { ArrowLeft, CircleAlert } from 'lucide-react'
 import type { EtatGh, Editeur } from '../../partage/types'
 import { STACKS } from '../../partage/stacks'
 import CompteGitHub from './CompteGitHub'
 import Logo from './Logo'
 import Chemin from './Chemin'
+import { useTheme, type Theme as TypeTheme } from '@/components/theme'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+} from '@/components/ui/sidebar'
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
-type Section = 'github' | 'skills' | 'dossiers' | 'editeurs'
+type Section = 'apparence' | 'github' | 'skills' | 'dossiers' | 'editeurs'
 
 const SECTIONS: { id: Section; titre: string; groupe: string }[] = [
+  { id: 'apparence', titre: 'Apparence', groupe: "L'atelier" },
   { id: 'github', titre: 'Compte GitHub', groupe: 'Connexions' },
   { id: 'skills', titre: 'Les skills', groupe: 'Les agents' },
   { id: 'dossiers', titre: 'Où chercher les dépôts', groupe: 'La machine' },
@@ -25,53 +48,46 @@ export default function Reglages({
   rechargerGh: () => void
   rechargerProjets: () => void
 }): React.JSX.Element {
-  const [section, setSection] = useState<Section>('github')
+  const [section, setSection] = useState<Section>('apparence')
   const groupes = [...new Set(SECTIONS.map((s) => s.groupe))]
 
   return (
-    <div className="flex h-full">
-      <nav className="flex w-[232px] shrink-0 flex-col border-r border-bordure bg-surface">
-        <button
-          type="button"
-          onClick={fermer}
-          className="flex min-h-11 items-center gap-2.5 border-b border-bordure px-4 text-[13px] text-second hover:bg-creux"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 12H5M11 18l-6-6 6-6" />
-          </svg>
-          Retour à l'atelier
-        </button>
-
-        <div className="flex flex-col gap-5 overflow-y-auto px-3 py-4">
+    <SidebarProvider className="min-h-0 flex-1">
+      <Sidebar collapsible="none" className="border-r">
+        <SidebarHeader className="p-0">
+          <Button variant="ghost" onClick={fermer} className="h-11 justify-start rounded-none border-b">
+            <ArrowLeft />
+            Retour à l&apos;atelier
+          </Button>
+        </SidebarHeader>
+        <SidebarContent>
           {groupes.map((g) => (
-            <div key={g}>
-              <div className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-trait">
-                {g}
-              </div>
-              <div className="flex flex-col gap-0.5">
-                {SECTIONS.filter((s) => s.groupe === g).map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setSection(s.id)}
-                    aria-current={s.id === section ? 'page' : undefined}
-                    className={`min-h-9 rounded-bouton px-2.5 text-left text-sm ${
-                      s.id === section ? 'bg-primaire-fond font-medium text-primaire' : 'text-second hover:bg-creux'
-                    }`}
-                  >
-                    {s.titre}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <SidebarGroup key={g}>
+              <SidebarGroupLabel>{g}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {SECTIONS.filter((s) => s.groupe === g).map((s) => (
+                    <SidebarMenuItem key={s.id}>
+                      <SidebarMenuButton isActive={s.id === section} onClick={() => setSection(s.id)}>
+                        {s.titre}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
           ))}
-        </div>
-      </nav>
+        </SidebarContent>
+      </Sidebar>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-8 py-7">
+      <SidebarInset className="min-h-0 overflow-y-auto">
+        <div className="mx-auto w-full max-w-3xl px-8 py-7">
+          {section === 'apparence' && <Apparence />}
           {section === 'github' && (
-            <Bloc titre="Compte GitHub" quoi="Les agents héritent de ce compte pour lire les issues et ouvrir les PR.">
+            <Bloc
+              titre="Compte GitHub"
+              quoi="Les agents héritent de ce compte pour lire les issues et ouvrir les PR."
+            >
               <CompteGitHub gh={gh} recharger={rechargerGh} />
             </Bloc>
           )}
@@ -79,8 +95,8 @@ export default function Reglages({
           {section === 'dossiers' && <Dossiers rechargerProjets={rechargerProjets} />}
           {section === 'editeurs' && <Editeurs />}
         </div>
-      </div>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }
 
@@ -96,9 +112,40 @@ function Bloc({
   return (
     <>
       <h1 className="text-[28px] font-medium leading-tight">{titre}</h1>
-      <p className="mb-6 mt-2 max-w-[68ch] text-sm leading-relaxed text-discret">{quoi}</p>
+      <p className="mb-6 mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{quoi}</p>
       {children}
     </>
+  )
+}
+
+function Apparence(): React.JSX.Element {
+  const { theme, poser } = useTheme()
+  return (
+    <Bloc
+      titre="Apparence"
+      quoi="« Celui du système » suit le réglage du Mac, et change avec lui au cours de la journée."
+    >
+      <div className="flex flex-col gap-2">
+        <Label>Thème</Label>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          value={theme}
+          onValueChange={(v) => v && poser(v as TypeTheme)}
+          className="w-fit"
+        >
+          <ToggleGroupItem value="clair" className="px-4">
+            Clair
+          </ToggleGroupItem>
+          <ToggleGroupItem value="sombre" className="px-4">
+            Sombre
+          </ToggleGroupItem>
+          <ToggleGroupItem value="systeme" className="px-4">
+            Celui du système
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </div>
+    </Bloc>
   )
 }
 
@@ -109,8 +156,7 @@ function Skills(): React.JSX.Element {
   }, [])
 
   const noms = new Set((poses ?? []).map((s) => s.nom))
-  const parStack = Object.entries(STACKS).filter(([, f]) => f.skill !== '—')
-  const manquants = parStack.filter(([, f]) => !noms.has(f.skill))
+  const manquants = Object.entries(STACKS).filter(([, f]) => f.skill !== '—' && !noms.has(f.skill))
 
   return (
     <Bloc
@@ -118,32 +164,47 @@ function Skills(): React.JSX.Element {
       quoi="Un agent charge le skill de la stack sur laquelle il travaille. Un skill absent, et il travaillera sans mode d'emploi."
     >
       {manquants.length > 0 && (
-        <div className="mb-5 rounded-carte border border-alerte-bord bg-alerte-fond px-4 py-3.5">
-          <p className="text-[13px] font-medium text-alerte-texte">
+        <Alert variant="destructive" className="mb-5">
+          <CircleAlert />
+          <AlertTitle>
             {manquants.length} stack{manquants.length > 1 ? 's' : ''} sans skill
-          </p>
-          <div className="mt-2.5 flex flex-col gap-1.5">
-            {manquants.map(([stack, f]) => (
-              <div key={stack} className="flex items-center gap-2.5 text-[13px] text-alerte-texte">
-                <Logo stack={stack} taille={14} />
-                <span>{stack}</span>
-                <code className="font-mono text-xs opacity-80">{f.skill}</code>
-              </div>
-            ))}
-          </div>
-        </div>
+          </AlertTitle>
+          <AlertDescription>
+            <div className="flex flex-col gap-1.5">
+              {manquants.map(([stack, f]) => (
+                <div key={stack} className="flex items-center gap-2.5 text-[13px]">
+                  <Logo stack={stack} taille={14} />
+                  <span>{stack}</span>
+                  <code className="font-mono text-xs opacity-80">{f.skill}</code>
+                </div>
+              ))}
+            </div>
+          </AlertDescription>
+        </Alert>
       )}
 
-      <div className="overflow-hidden rounded-carte border border-bordure bg-surface shadow-carte">
-        {(poses ?? []).map((s) => (
-          <div key={s.nom} className="flex items-center justify-between gap-3 border-b border-creux px-4 py-2.5">
-            <code className="font-mono text-[13px] text-encre">{s.nom}</code>
-            <span className="text-[11px] text-discret">{s.ou}</span>
-          </div>
-        ))}
-        {poses && poses.length === 0 && <p className="px-4 py-3 text-sm text-discret">Aucun skill posé.</p>}
-        {!poses && <p className="px-4 py-3 text-sm text-discret">Lecture…</p>}
-      </div>
+      <Card className="overflow-hidden py-0">
+        <Table>
+          <TableBody>
+            {(poses ?? []).map((s) => (
+              <TableRow key={s.nom}>
+                <TableCell className="font-mono text-[13px]">{s.nom}</TableCell>
+                <TableCell className="text-right text-[11px] text-muted-foreground">{s.ou}</TableCell>
+              </TableRow>
+            ))}
+            {poses && poses.length === 0 && (
+              <TableRow>
+                <TableCell className="text-sm text-muted-foreground">Aucun skill posé.</TableCell>
+              </TableRow>
+            )}
+            {!poses && (
+              <TableRow>
+                <TableCell className="text-sm text-muted-foreground">Lecture…</TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </Card>
     </Bloc>
   )
 }
@@ -167,40 +228,50 @@ function Dossiers({ rechargerProjets }: { rechargerProjets: () => void }): React
       titre="Où chercher les dépôts"
       quoi="Les dossiers parcourus quand tu ajoutes un projet. L'app s'arrête au premier .git d'une branche : un dépôt n'en contient pas un autre."
     >
-      <div className="overflow-hidden rounded-carte border border-bordure bg-surface shadow-carte">
-        {(racines ?? []).map((r) => (
-          <div key={r} className="flex items-center justify-between gap-3 border-b border-creux px-4 py-2.5">
-            <Chemin chemin={r} />
-            <button
-              type="button"
-              onClick={() => poser((racines ?? []).filter((x) => x !== r))}
-              className="min-h-8 rounded-bouton border border-bordure px-2.5 text-xs text-discret hover:bg-creux hover:text-second"
-            >
-              Retirer
-            </button>
-          </div>
-        ))}
-        {!racines && <p className="px-4 py-3 text-sm text-discret">Lecture…</p>}
-      </div>
+      <Card className="overflow-hidden py-0">
+        <Table>
+          <TableBody>
+            {(racines ?? []).map((r) => (
+              <TableRow key={r}>
+                <TableCell>
+                  <Chemin chemin={r} />
+                </TableCell>
+                <TableCell className="text-right">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => poser((racines ?? []).filter((x) => x !== r))}
+                  >
+                    Retirer
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+            {!racines && (
+              <TableRow>
+                <TableCell className="text-sm text-muted-foreground">Lecture…</TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </Card>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <input
+        <Input
           value={ajout}
           onChange={(e) => setAjout(e.target.value)}
           placeholder="/Users/…/un-dossier"
-          className="min-h-10 min-w-0 flex-1 rounded-bouton border border-bordure bg-surface px-3 font-mono text-[13px] outline-none focus:border-primaire"
+          className="min-w-0 flex-1 font-mono"
         />
-        <button
-          type="button"
+        <Button
           disabled={!ajout.trim()}
           onClick={() => {
             poser([...(racines ?? []), ajout.trim()])
             setAjout('')
           }}
-          className="min-h-10 rounded-bouton bg-primaire px-4 text-[13px] font-semibold text-white disabled:opacity-40"
         >
           Ajouter
-        </button>
+        </Button>
       </div>
     </Bloc>
   )
@@ -216,18 +287,32 @@ function Editeurs(): React.JSX.Element {
       titre="Les éditeurs"
       quoi="Ceux trouvés sur cette machine. Ils apparaissent dans le menu d'un chemin, pour ouvrir un dossier d'un clic."
     >
-      <div className="overflow-hidden rounded-carte border border-bordure bg-surface shadow-carte">
-        {(liste ?? []).map((e) => (
-          <div key={e.id} className="flex items-center justify-between gap-3 border-b border-creux px-4 py-2.5">
-            <span className="text-[13px] font-medium">{e.nom}</span>
-            <span className="font-mono text-[11px] text-discret">{e.chemin.replace('/Applications/', '')}</span>
-          </div>
-        ))}
-        {liste && liste.length === 0 && (
-          <p className="px-4 py-3 text-sm text-discret">Aucun éditeur connu n'est installé.</p>
-        )}
-        {!liste && <p className="px-4 py-3 text-sm text-discret">Lecture…</p>}
-      </div>
+      <Card className="overflow-hidden py-0">
+        <Table>
+          <TableBody>
+            {(liste ?? []).map((e) => (
+              <TableRow key={e.id}>
+                <TableCell className="text-[13px] font-medium">{e.nom}</TableCell>
+                <TableCell className="text-right font-mono text-[11px] text-muted-foreground">
+                  {e.chemin.replace('/Applications/', '')}
+                </TableCell>
+              </TableRow>
+            ))}
+            {liste && liste.length === 0 && (
+              <TableRow>
+                <TableCell className="text-sm text-muted-foreground">
+                  Aucun éditeur connu n&apos;est installé.
+                </TableCell>
+              </TableRow>
+            )}
+            {!liste && (
+              <TableRow>
+                <TableCell className="text-sm text-muted-foreground">Lecture…</TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </Card>
     </Bloc>
   )
 }
