@@ -3,6 +3,7 @@ import {
   readFileSync,
   writeFileSync,
   existsSync,
+  rmSync,
   watch as watchFs,
   type FSWatcher,
 } from 'node:fs'
@@ -120,5 +121,14 @@ export function readState(id: string): string {
     return readFileSync(statePath(id), 'utf8').trim()
   } catch {
     return ''
+  }
+}
+
+/** Efface le dossier d'un brouillon — appelé quand son ticket est supprimé. */
+export function remove(id: string): void {
+  try {
+    rmSync(folderOf(id), { recursive: true, force: true })
+  } catch {
+    /* déjà parti */
   }
 }

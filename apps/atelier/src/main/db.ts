@@ -142,6 +142,13 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'ticket', 'branch', "text not null default ''")
     },
   },
+  {
+    name: 'les critères comptés sur le ticket',
+    run: (d) => {
+      addColumn(d, 'ticket', 'criteria_done', 'integer not null default 0')
+      addColumn(d, 'ticket', 'criteria_total', 'integer not null default 0')
+    },
+  },
 ]
 
 const tableNames = (d: DatabaseSync): string[] =>
@@ -273,12 +280,18 @@ export function putTicket(t: TicketInput): void {
   const maintenant = new Date().toISOString()
   open(dbPath())
     .prepare(
-      `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at)
-       values (?, ?, ?, ?, ?, ?, ?, ?)
+      `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total,
+                           created_at, updated_at)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        on conflict(id) do update set project=excluded.project, slug=excluded.slug,
-         type=excluded.type, title=excluded.title, phase=excluded.phase, updated_at=excluded.updated_at`,
+         type=excluded.type, title=excluded.title, phase=excluded.phase,
+         criteria_done=excluded.criteria_done, criteria_total=excluded.criteria_total,
+         updated_at=excluded.updated_at`,
     )
-    .run(t.id, t.project, t.slug, t.type, t.title, t.phase, maintenant, maintenant)
+    .run(
+      t.id, t.project, t.slug, t.type, t.title, t.phase,
+      t.criteria_done ?? 0, t.criteria_total ?? 0, maintenant, maintenant,
+    )
 }
 
 /** La session rattachée à un ticket. Posée au lancement, gardée après coup. */

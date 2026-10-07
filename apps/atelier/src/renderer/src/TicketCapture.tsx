@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Project } from '../../shared/types'
-import { TEMPLATES, model, split, readyToPlan, type TicketType } from '../../shared/templates'
+import {
+  TEMPLATES,
+  model,
+  split,
+  readyToPlan,
+  criteria,
+  type TicketType,
+} from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
@@ -132,6 +139,7 @@ export default function TicketCapture({
 
   const persist = (phase: TicketPhase): Promise<void> => {
     if (!id || !project) return Promise.resolve()
+    const c = criteria(file)
     return window.atelier.putTicket({
       id,
       project: project.path,
@@ -139,29 +147,35 @@ export default function TicketCapture({
       type,
       title: split(file).title,
       phase,
+      criteria_done: c.done,
+      criteria_total: c.total,
     })
   }
 
   const { title, body } = split(file)
   const m = model(type)
-  // Deux conditions : l'agent déclare avoir fini, ET les sections y sont. Une
-  // déclaration ne promeut pas un ticket vide.
-  const ready = declared === 'pret' && readyToPlan(file, type)
+  // Le ticket est complet quand ses sections y sont. Il passe « prêt pour le
+  // plan » tout seul si l'agent l'a DÉCLARÉ en plus — sinon c'est le bouton qui
+  // tranche. Une session reprise n'entend pas les nouvelles consignes
+  // (`systemPrompt.snapshot`) : la déclaration ne peut pas être la seule voie.
+  const complete = readyToPlan(file, type)
+  const ready = declared === 'pret' && complete
 
   // La phase suit le fichier. L'agent peut annoncer qu'il a fini ; le ticket ne
   // l'est que si ses sections y sont. On range donc ce qu'on constate, pas ce
   // qu'on nous dit — et le ticket passe « prêt pour le plan » tout seul.
+  const counted = criteria(file)
   useEffect(() => {
     if (!id || !project) return
     void persist(ready ? 'plan' : 'capture')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, id])
+  }, [ready, id, title, counted.done, counted.total])
 
 
   // Terminer, c'est arrêter la session. La phase, elle, a déjà suivi le fichier.
   const finish = (): void => {
     if (!id) return
-    void persist(ready ? 'plan' : 'capture').then(() => {
+    void persist(complete ? 'plan' : 'capture').then(() => {
       window.atelier.closeTerminal(id)
       create(id)
     })
@@ -193,7 +207,7 @@ export default function TicketCapture({
                 {started ? 'Laisser tourner' : 'Fermer'}
               </Button>
               <Button onClick={finish} disabled={!id || !project || title.trim().length === 0}>
-                {ready ? 'Le ticket est prêt' : 'Arrêter là'}
+                {complete ? 'Le ticket est prêt' : 'Arrêter là'}
               </Button>
             </div>
           </div>

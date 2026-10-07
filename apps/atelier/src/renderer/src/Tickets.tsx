@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { LoaderCircle, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  CalendarDays,
+  Ellipsis,
+  ListChecks,
+  LoaderCircle,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react'
 import type { Project } from '../../shared/types'
 import { model, type TicketType } from '../../shared/templates'
 import {
@@ -18,6 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -152,6 +161,7 @@ export default function Tickets({
                     <TicketCard
                       key={t.id}
                       t={t}
+                      project={projects.find((p) => p.path === t.project)}
                       running={running.includes(t.id)}
                       open={() =>
                         onResume({
@@ -206,42 +216,43 @@ export default function Tickets({
 
 function TicketCard({
   t,
+  project,
   running,
   open,
   remove,
 }: {
   t: TicketRow
+  project: Project | undefined
   running: boolean
   open: () => void
   remove: () => void
 }): React.JSX.Element {
   const m = model(t.type)
+  const owner = t.slug.split('/')[0]
+
   return (
-    <Card className="group gap-2 p-3">
-      <div className="flex w-full items-start gap-1.5">
-        <button type="button" onClick={open} className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-left">
-          <Badge style={{ color: m.tint, background: `${m.tint}1A` }} className="border-transparent">
-            {m.name}
-          </Badge>
-          {running && (
-            <Badge variant="outline" className="gap-1.5">
-              <LoaderCircle className="animate-spin" />
-              {PHASES[t.phase]}
-            </Badge>
-          )}
-          {t.issue && (
-            <code className="font-mono text-[11px] text-muted-foreground">#{t.issue}</code>
-          )}
-        </button>
+    <Card className="group gap-0 overflow-hidden p-0">
+      {/* L'en-tête dit à qui appartient le ticket : on lit d'abord le projet. */}
+      <div className="flex items-center gap-2 border-b px-3 py-2">
+        <Avatar className="size-5 rounded-[5px]">
+          <AvatarImage src={`https://github.com/${owner}.png?size=64`} alt="" />
+          <AvatarFallback className="rounded-[5px] text-[9px]">
+            {owner.slice(0, 2).toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
+        <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
+          {project?.name ?? t.slug.split('/').pop()}
+        </span>
+        {running && <LoaderCircle className="size-3.5 shrink-0 animate-spin text-primary" />}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="size-6 opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100"
+              className="-mr-1 size-6 opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100"
               aria-label="Actions"
             >
-              <span className="text-muted-foreground">⋯</span>
+              <Ellipsis />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -254,19 +265,34 @@ function TicketCard({
         </DropdownMenu>
       </div>
 
-      <button type="button" onClick={open} className="w-full text-left">
+      <button type="button" onClick={open} className="flex flex-col items-start gap-2 p-3 text-left">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge style={{ color: m.tint, background: `${m.tint}1A` }} className="border-transparent">
+            {m.name}
+          </Badge>
+          <Badge variant="secondary">{PHASES[t.phase]}</Badge>
+        </div>
+
         <span className="text-[13px] font-medium leading-snug">
           {t.title.trim() || (
             <span className="text-muted-foreground">sans titre pour l&apos;instant</span>
           )}
         </span>
-      </button>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span className="font-medium text-foreground">{t.slug.split('/').pop()}</span>
-        {!running && <span>{PHASES[t.phase]}</span>}
-      </div>
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <CalendarDays className="size-3" />
+            {new Date(t.updated_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}
+          </span>
+          {t.criteria_total > 0 && (
+            <span className="flex items-center gap-1.5">
+              <ListChecks className="size-3" />
+              {t.criteria_done}/{t.criteria_total}
+            </span>
+          )}
+          {t.issue && <code className="font-mono">#{t.issue}</code>}
+        </div>
+      </button>
     </Card>
   )
 }
-

@@ -168,7 +168,15 @@ app.whenReady().then(() => {
   ipcMain.handle('draft:newId', () => draft.newId())
   ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
   ipcMain.handle('ticket:list', () => localTickets())
-  ipcMain.handle('ticket:delete', (_e, id: string) => deleteTicket(id))
+  ipcMain.handle('ticket:delete', (_e, id: string) => {
+    // Le dossier du brouillon part avec : sans ça, treize dossiers orphelins
+    // s'accumulent pour trois tickets.
+    watchers.get(id)?.close()
+    watchers.delete(id)
+    terminal.close(id)
+    draft.remove(id)
+    deleteTicket(id)
+  })
 
   // ── Les serveurs MCP d'un dépôt ───────────────────────────────────────────
   ipcMain.handle('mcp:read', (_e, repo: string) => mcp.read(repo))

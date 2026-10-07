@@ -130,3 +130,9 @@ export function missing(file: string, type: TicketType): Section[] {
 /** Un ticket est prêt pour le plan quand il a un titre et toutes ses sections. */
 export const readyToPlan = (file: string, type: TicketType): boolean =>
   split(file).title.trim().length > 0 && missing(file, type).length === 0
+
+/** Les cases à cocher d'un brouillon : cochées sur le total. */
+export function criteria(file: string): { done: number; total: number } {
+  const all = [...file.matchAll(/^[ \t]*[-*][ \t]+\[([ xX])\]/gm)]
+  return { done: all.filter((m) => m[1] !== ' ').length, total: all.length }
+}

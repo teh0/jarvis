@@ -47,6 +47,9 @@ export type TicketRow = {
   issue: number | null
   pr: number | null
   branch: string
+  /** les cases à cocher du brouillon : cochées sur le total */
+  criteria_done: number
+  criteria_total: number
   /**
    * L'identifiant de la session Claude, imposé par l'atelier avant le
    * lancement. Il ouvre `claude --resume <id>` et nomme la transcription sous
@@ -99,6 +102,10 @@ export function boardColumn(t: TicketRow, running: boolean): BoardColumn {
 }
 
 /** Ce qu'on fournit pour persist un ticket : le buffer est tenu par la base. */
-export type TicketInput = Pick<TicketRow, 'id' | 'project' | 'slug' | 'type' | 'title' | 'phase'>
+export type TicketInput = Pick<
+  TicketRow,
+  'id' | 'project' | 'slug' | 'type' | 'title' | 'phase'
+> &
+  Partial<Pick<TicketRow, 'criteria_done' | 'criteria_total'>>
 
 export type SettingRow = { key: string; value: string }
