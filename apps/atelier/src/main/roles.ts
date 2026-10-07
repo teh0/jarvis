@@ -16,6 +16,23 @@ export function roleFor(
   return phase === 'plan' ? plan(d) : normalize(d)
 }
 
+/**
+ * La première consigne d'une session, passée en argument à `claude` pour qu'elle
+ * se mette au travail sans qu'on ait à taper.
+ *
+ * Une phase n'en a une que si TOUT ce qu'il lui faut est déjà sur le disque. La
+ * normalisation n'en a pas : c'est l'utilisateur qui parle le premier, puisque
+ * la demande brute n'existe que dans sa tête. Le plan, lui, n'attend rien — le
+ * ticket est écrit, il peut lire et découper.
+ */
+export function kickoffFor(phase: TicketPhase, d: { id: string }): string | null {
+  if (phase !== 'plan') return null
+  return [
+    `Lis ${draft.pathOf(d.id)}, puis le code du dépôt, et écris le plan.`,
+    "Ne me demande rien avant d'avoir lu : la plupart des réponses y sont déjà.",
+  ].join(' ')
+}
+
 /** Les règles communes : ce qu'on écrit, ce qu'on ne touche pas, comment on finit. */
 const socle = (id: string, phase: string, fini: string[]): string[] => [
   '',

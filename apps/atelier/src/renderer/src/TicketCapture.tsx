@@ -80,10 +80,9 @@ export default function TicketCapture({
   const [writing, setEcrit] = useState(false)
   const [session, setSession] = useState(onResume?.session ?? '')
   const [started, setDemarree] = useState(false)
-  // La normalisation est finie : cet écran ne sert plus qu'à relire. Reprendre
-  // sa session y écrirait encore le ticket, et son rôle est enregistré — une
-  // session reprise ne change pas de métier.
-  const phase: TicketPhase = onResume?.phase ?? 'normalize'
+  // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
+  // de métier sous les yeux. On reste devant, la session suivante démarre.
+  const [phase, setPhase] = useState<TicketPhase>(onResume?.phase ?? 'normalize')
   // Ce que cette phase a fini de produire : on relit, on ne réécrit pas.
   const done = phase !== 'normalize' && phase !== 'plan'
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
@@ -208,23 +207,39 @@ export default function TicketCapture({
   // lui fait continuer le métier d'avant.
   const term = id ? termKey(id, phase) : ''
 
+  /**
+   * Passer à la phase suivante, sans quitter la carte.
+   *
+   * On arrête la session d'avant — son rôle est enregistré, elle ne saurait rien
+   * faire d'autre que son métier — et on ouvre celle de la phase suivante, qui
+   * part avec sa première consigne. Enchaîner ici plutôt que renvoyer au tableau
+   * évite d'avoir à rouvrir le ticket pour appuyer sur un second bouton.
+   */
+  const advance = (to: TicketPhase): void => {
+    if (!id) return
+    void persist(to).then(() => {
+      window.atelier.closeTerminal(term)
+      // La session de la phase suivante n'est pas celle d'avant : on repart d'un
+      // identifiant vide, c'est le processus principal qui en posera un neuf.
+      setSession('')
+      setPhase(to)
+      setOnglet(to === 'plan' ? 'plan' : 'ticket')
+      // Le terminal change de clé avec la phase : il se démonte et se remonte
+      // sur la nouvelle, où il n'a rien à reprendre — donc il ouvre.
+      if (to === 'plan') setDemarree(true)
+      else create(id)
+    })
+  }
+
   useEffect(() => {
     if (!id || !project || !ready) return
-    void persist(next).then(() => window.atelier.closeTerminal(term))
+    advance(next)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, id])
 
-
-  // Terminer, c'est arrêter la session et dire que le ticket est prêt. Le
-  // jugement est à l'humain : on ne lui refuse pas de promouvoir un ticket
+  // Le jugement est à l'humain : on ne lui refuse pas de promouvoir un ticket
   // parce que ses sections ne collent plus au gabarit du jour.
-  const finish = (): void => {
-    if (!id) return
-    void persist(next).then(() => {
-      window.atelier.closeTerminal(term)
-      create(id)
-    })
-  }
+  const finish = (): void => advance(next)
 
   // Quitter n'arrête rien : la session continue, et la phase ne bouge pas.
   const leave = (): void => {
@@ -254,7 +269,7 @@ export default function TicketCapture({
               </Button>
               {!done && (
                 <Button onClick={finish} disabled={!id || !project || title.trim().length === 0}>
-                  {phase === 'plan' ? 'Le plan est prêt' : 'Le ticket est prêt'}
+                  {phase === 'plan' ? 'Le plan est prêt' : 'Passer au plan'}
                 </Button>
               )}
             </div>

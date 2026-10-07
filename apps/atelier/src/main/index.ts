@@ -19,7 +19,7 @@ import * as draft from './draft.js'
 import * as agent from './session.js'
 import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
-import { roleFor } from './roles.js'
+import { roleFor, kickoffFor } from './roles.js'
 import { model, type TicketType } from '../shared/templates.js'
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
@@ -245,6 +245,12 @@ app.whenReady().then(() => {
       // rôle, enregistré au premier lancement.
       const reprise = known !== null && agent.transcriptExists(known)
 
+      // Une session neuve peut partir avec sa première consigne : `claude` prend
+      // un prompt en argument et l'exécute au démarrage, sans qu'on ait à viser
+      // le moment où la TUI accepte la frappe. À la reprise, non : elle a déjà
+      // eu la sienne, et la relancer la ferait recommencer son travail.
+      const kickoff = reprise ? null : kickoffFor(phase, { id })
+
       terminal.open(
         key,
         {
@@ -270,6 +276,7 @@ app.whenReady().then(() => {
             // Aucune demande de permission ne vient couper l'échange ; la règle
             // de refus des réglages protège quand même le dépôt.
             '--dangerously-skip-permissions',
+            ...(kickoff ? [kickoff] : []),
           ],
           cols: d.cols,
           rows: d.rows,
