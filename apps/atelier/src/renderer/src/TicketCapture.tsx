@@ -78,7 +78,9 @@ export default function TicketCapture({
   // « ça vient d'arriver » de « je suis en train de taper ».
   const [agentVersion, setVersionAgent] = useState(0)
   const [writing, setEcrit] = useState(false)
-  const [session, setSession] = useState(onResume?.session ?? '')
+  // L'identifiant de la session de la phase courante. Pas celui du ticket :
+  // cette colonne garde la DERNIÈRE session, qui peut être d'une autre phase.
+  const [session, setSession] = useState('')
   const [started, setDemarree] = useState(false)
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
@@ -100,23 +102,28 @@ export default function TicketCapture({
       setPlan(d.plan)
       setDeclared({ normalize: d.normalize, plan_state: d.plan_state })
       setId(quel)
-      const running = await window.atelier.liveTerminals()
+      // La session de CETTE phase, et d'aucune autre : celle d'une autre a un
+      // autre métier, et son rôle ne change plus. On l'affiche même si elle ne
+      // tourne plus, pour que le panneau dise la vérité.
       const sienne = onResume?.phase ?? 'normalize'
-      const mine = termKey(quel, sienne)
-      if (vivant && running.includes(mine)) setDemarree(true)
-      // Une conversation sur le disque reprend d'elle-même : rouvrir un ticket,
-      // c'est vouloir continuer, pas regarder un bouton. Mais on ne reprend que
-      // la session de CETTE phase : celle d'une autre a un autre métier, et son
-      // rôle ne change plus. Si la phase n'a pas encore de session, le bouton
-      // reste — c'est à toi de lancer le plan.
-      if (!vivant || running.includes(mine)) return
-      const passee = await window.atelier.sessionForPhase(quel, sienne)
-      if (!passee || !vivant) return
-      const ok = await window.atelier.canResumeSession(passee.id)
-      if (vivant && ok) {
-        setSession(passee.id)
+      const past = await window.atelier.sessionForPhase(quel, sienne)
+      if (!vivant) return
+      if (past) setSession(past.id)
+
+      // Son terminal tourne encore : on se rebranche.
+      const running = await window.atelier.liveTerminals()
+      if (!vivant) return
+      if (running.includes(termKey(quel, sienne))) {
         setDemarree(true)
+        return
       }
+
+      // Sinon, une conversation sur le disque reprend d'elle-même : rouvrir un
+      // ticket, c'est vouloir continuer, pas regarder un bouton. Si la phase n'a
+      // pas encore de session, le bouton reste — c'est à toi de la lancer.
+      if (!past) return
+      const ok = await window.atelier.canResumeSession(past.id)
+      if (vivant && ok) setDemarree(true)
     }
     if (onResume) void openPanel(onResume.id)
     else
@@ -155,11 +162,16 @@ export default function TicketCapture({
     })
   }, [id])
 
+  // Démarrer la session de la phase où l'on est. On réenregistre le ticket au
+  // passage — c'est ici qu'il gagne son dépôt et son type — mais SA phase, pas
+  // une phase en dur : écrire « normalize » depuis l'écran de plan ramenait le
+  // ticket dans « À faire », et la réouverture suivante reprenait la session de
+  // normalisation puisque la base disait qu'on en était là.
   const launch = (): void => {
     if (!id || !project) return
     setPanne(null)
     setDemarree(true)
-    void persist('normalize')
+    void persist(phase)
   }
 
   const persist = (phase: TicketPhase): Promise<void> => {
@@ -454,7 +466,7 @@ export default function TicketCapture({
                 cwd={project?.path ?? ''}
                 slug={project?.slug ?? ''}
                 type={type}
-                phase={onResume?.phase ?? 'normalize'}
+                phase={phase}
                 active={started && !!project}
                 session={session || undefined}
                 onSession={setSession}
