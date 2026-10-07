@@ -74,12 +74,10 @@ export type Ticket = {
   majLe: string
   labels: string[]
   /**
-   * Un chantier : la demande devenue spec, qui porte des tranches. Ce n'est pas
-   * une unité de travail, c'est leur contenant. Reconnu au préfixe « Spec : »
-   * posé par to-spec, ou au simple fait que des tickets le déclarent en parent.
+   * Le ticket dont celui-ci est un enfant — la sous-issue de GitHub, ou le
+   * « ## Parent » du corps pour les anciens. L'atelier n'affiche jamais un
+   * enfant : il ne montre que des tickets sans parent.
    */
-  chantier: boolean
-  /** le chantier dont ce ticket est une tranche, tel qu'écrit dans « ## Parent » */
   parent: number | null
   /** les tickets qui doivent passer avant, tels qu'écrits dans « ## Blocked by » */
   bloquePar: number[]
@@ -87,7 +85,7 @@ export type Ticket = {
   bloque: boolean
   /** feature ou bug, lu sur les labels ; nul sur les tickets d'avant nos gabarits */
   type: TypeTicket | null
-  /** pour un chantier seulement : ses tranches terminées sur le total */
+  /** s'il a des enfants : combien sont faits sur le total */
   avancement: { faits: number; total: number } | null
   /**
    * Les cases à cocher du corps — les critères d'acceptation écrits par

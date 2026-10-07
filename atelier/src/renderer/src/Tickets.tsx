@@ -7,26 +7,12 @@ type Entete = { id: Colonne; titre: string; teinte: string }
 
 const cle = (t: Ticket): string => `${t.slug}#${t.numero}`
 
-const tranchesDe = (tickets: Ticket[], c: Ticket): Ticket[] =>
-  tickets.filter((t) => t.slug === c.slug && t.parent === c.numero)
-
 /**
- * Le tableau porte ce sur quoi on peut agir. Un ticket est une unité de travail
- * et une unité de travail est une pull request : il n'y a pas de niveaux.
- *
- * Reste le passé : les specs écrites par to-spec sont des issues ouvertes qui
- * ne sont pas du travail, et que leurs tickets ne ferment jamais. Une spec
- * s'efface donc du tableau tant qu'il lui reste une tranche ouverte — elle
- * revient le jour où elle demande quelque chose : être découpée, ou fermée.
+ * Le tableau ne montre que des tickets sans parent. Un enfant n'y monte jamais,
+ * même ouvert, même prêt : son parent le porte, et c'est le parent qui est
+ * l'unité de travail. Un ticket est une pull request.
  */
-function dessus(tickets: Ticket[]): Ticket[] {
-  return tickets.filter((t) => !t.chantier || tranchesDe(tickets, t).length === 0)
-}
-
-function colonneDe(t: Ticket, tickets: Ticket[]): Colonne {
-  if (t.chantier && (t.avancement?.total ?? 0) > 0 && tranchesDe(tickets, t).length === 0) return 'pour-toi'
-  return t.colonne
-}
+const dessus = (tickets: Ticket[]): Ticket[] => tickets.filter((t) => t.parent === null)
 
 export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.Element {
   const [tickets, setTickets] = useState<Ticket[] | null>(null)
@@ -66,7 +52,7 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
   )
   const cartes = useMemo(() => dessus(visibles), [visibles])
   const retenu = visibles.find((t) => cle(t) === choisi) ?? null
-  const prets = cartes.filter((t) => t.colonne === 'pour-agent' && !t.bloque && !t.chantier).length
+  const prets = cartes.filter((t) => t.colonne === 'pour-agent' && !t.bloque).length
 
   if (projets.length === 0)
     return <Vide titre="Les tickets" texte="Ajoute d'abord un projet : les tickets viennent des issues de son dépôt." />
@@ -132,7 +118,7 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
           <div className="flex min-h-full items-stretch gap-3">
             {colonnes.map((c) => {
               const dedans = cartes
-                .filter((t) => colonneDe(t, visibles) === c.id)
+                .filter((t) => t.colonne === c.id)
                 .sort((a, b) => Number(a.bloque) - Number(b.bloque) || b.numero - a.numero)
               return (
                 <section key={c.id} className="flex w-[296px] shrink-0 flex-col gap-2.5">
@@ -145,13 +131,7 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
                   </div>
                   <div className="flex min-h-[80px] flex-1 flex-col gap-2 rounded-carte bg-creux p-2">
                     {dedans.map((t) => (
-                      <Carte
-                        key={cle(t)}
-                        t={t}
-                        tous={visibles}
-                        actif={cle(t) === choisi}
-                        choisir={() => setChoisi(cle(t))}
-                      />
+                      <Carte key={cle(t)} t={t} actif={cle(t) === choisi} choisir={() => setChoisi(cle(t))} />
                     ))}
                   </div>
                 </section>
@@ -168,7 +148,6 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
           largeur={largeur}
           poserLargeur={poserLargeur}
           fermer={() => setChoisi(null)}
-          choisir={setChoisi}
         />
       )}
 
@@ -187,12 +166,6 @@ export default function Tickets({ projets }: { projets: Projet[] }): React.JSX.E
 }
 
 function Etiquette({ t }: { t: Ticket }): React.JSX.Element | null {
-  if (t.chantier)
-    return (
-      <span className="rounded-chip bg-creux px-1.5 py-1 text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-discret">
-        spec
-      </span>
-    )
   if (!t.type) return null
   const m = modele(t.type)
   return (
@@ -207,17 +180,13 @@ function Etiquette({ t }: { t: Ticket }): React.JSX.Element | null {
 
 function Carte({
   t,
-  tous,
   actif,
   choisir,
 }: {
   t: Ticket
-  tous: Ticket[]
   actif: boolean
   choisir: () => void
 }): React.JSX.Element {
-  const parent = t.parent === null ? null : (tous.find((x) => x.slug === t.slug && x.numero === t.parent) ?? null)
-
   return (
     <button
       type="button"
@@ -241,16 +210,18 @@ function Carte({
         {t.titre}
       </span>
 
-      {t.chantier && t.avancement && (
-        <span className="text-[11px] leading-snug text-discret">
-          {t.avancement.total === 0
-            ? 'Une spec sans ticket — du temps où on découpait'
-            : `Ses ${t.avancement.total} tickets sont faits, il reste à la fermer`}
+      {t.avancement && t.avancement.total > 0 && (
+        <span className="flex w-full items-center gap-2">
+          <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-bordure">
+            <span
+              className="block h-full rounded-full bg-succes"
+              style={{ width: `${(t.avancement.faits / t.avancement.total) * 100}%` }}
+            />
+          </span>
+          <span className="shrink-0 font-mono text-[11px] tabular-nums text-discret">
+            {t.avancement.faits}/{t.avancement.total}
+          </span>
         </span>
-      )}
-
-      {parent && (
-        <span className="font-mono text-[11px] leading-none text-discret">spec #{parent.numero}</span>
       )}
 
       <span className="flex flex-wrap items-center gap-1.5">
@@ -276,17 +247,14 @@ function Peek({
   largeur,
   poserLargeur,
   fermer,
-  choisir,
 }: {
   t: Ticket
   tous: Ticket[]
   largeur: number
   poserLargeur: (l: number) => void
   fermer: () => void
-  choisir: (c: string) => void
 }): React.JSX.Element {
   const [glisse, setGlisse] = useState(false)
-  const parent = t.parent === null ? null : (tous.find((x) => x.slug === t.slug && x.numero === t.parent) ?? null)
   const debloque = tous.filter((x) => x.slug === t.slug && x.bloquePar.includes(t.numero))
 
   return (
@@ -345,19 +313,8 @@ function Peek({
         <dl className="mt-6 flex flex-col gap-0.5 border-t border-creux pt-4">
           <Prop label="Projet" valeur={t.projet} />
           <Prop label="Dépôt" valeur={t.slug} mono />
-          {parent && (
-            <div className="flex min-h-7 flex-wrap items-center gap-2.5 py-1">
-              <dt className="w-[116px] shrink-0 text-[13px] text-discret">Spec</dt>
-              <dd className="min-w-0">
-                <button
-                  type="button"
-                  onClick={() => choisir(cle(parent))}
-                  className="text-left text-[13px] text-primaire hover:underline"
-                >
-                  #{parent.numero} — {parent.titre}
-                </button>
-              </dd>
-            </div>
+          {t.avancement && t.avancement.total > 0 && (
+            <Prop label="Sous-tickets" valeur={`${t.avancement.faits} faits sur ${t.avancement.total}`} />
           )}
           <Prop label="Labels" valeur={t.labels.join(', ') || '—'} mono />
           <Prop label="Assigné à" valeur={t.assigne ?? '—'} />

@@ -45,10 +45,42 @@ type Brute = {
 }
 
 /**
- * Le lien parent → tranche n'existe pas dans les champs de GitHub : to-tickets
- * l'écrit dans le corps de l'issue, sous « ## Parent » et « ## Blocked by ».
- * C'est donc là qu'on le lit, et nulle part ailleurs.
+ * Le lien parent → enfant a deux écritures possibles, et on lit les deux :
+ * celle de GitHub (les sous-issues, exposées en GraphQL seulement — « gh issue
+ * list --json » ne les propose pas) et celle que to-tickets écrivait dans le
+ * corps, sous « ## Parent ». La native l'emporte quand les deux existent.
+ *
+ * L'atelier n'affiche jamais un enfant : seul le parent monte sur le tableau.
  */
+type Lien = { parent: number | null; enfants: number; faits: number }
+
+async function liens(slug: string): Promise<Map<number, Lien>> {
+  const [proprio, depot] = slug.split('/')
+  const r = await gh([
+    'api', 'graphql',
+    '-F', `o=${proprio}`, '-F', `n=${depot}`,
+    '-f', 'query=query($o:String!,$n:String!){repository(owner:$o,name:$n){issues(states:OPEN,first:100){nodes{number parent{number} subIssues(first:100){totalCount nodes{state}}}}}}',
+  ])
+  const sortie = new Map<number, Lien>()
+  if (!r.ok) return sortie
+  try {
+    const n = JSON.parse(r.sortie).data.repository.issues.nodes as {
+      number: number
+      parent: { number: number } | null
+      subIssues: { totalCount: number; nodes: { state: string }[] }
+    }[]
+    for (const x of n)
+      sortie.set(x.number, {
+        parent: x.parent?.number ?? null,
+        enfants: x.subIssues.totalCount,
+        faits: x.subIssues.nodes.filter((e) => e.state !== 'OPEN').length,
+      })
+  } catch {
+    /* le dépôt n'expose pas les sous-issues : on se rabat sur le corps */
+  }
+  return sortie
+}
+
 function section(corps: string, titre: string): string | null {
   const m = corps.match(
     new RegExp(`(?:^|\\n)##[ \\t]*${titre}[ \\t\\r]*\\n([\\s\\S]*?)(?=\\n##[ \\t]|$)`, 'i'),
@@ -69,8 +101,9 @@ function numeros(bloc: string | null): number[] {
 }
 
 export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]> {
+  const natifs = await liens(slug)
   // On lit aussi les issues fermées : sans elles, impossible de dire qu'un
-  // ticket n'est plus bloqué, ni où en est un chantier.
+  // ticket n'est plus bloqué, ni combien d'enfants d'un parent sont faits.
   const r = await gh([
     'issue', 'list', '-R', slug,
     '--state', 'all', '--limit', '150',
@@ -91,13 +124,12 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
     return {
       b,
       corps,
-      parent: numeros(section(corps, 'Parent'))[0] ?? null,
+      parent: natifs.get(b.number)?.parent ?? numeros(section(corps, 'Parent'))[0] ?? null,
       bloquePar: numeros(section(corps, 'Blocked by')),
     }
   })
 
-  // Un chantier porte des tranches, ou s'annonce comme spec. Les deux suffisent,
-  // aucune n'est obligatoire : une spec sans ticket attend d'être découpée.
+  // Les enfants déclarés dans le corps, pour les tickets d'avant les sous-issues.
   const porte = new Map<number, { faits: number; total: number }>()
   for (const l of lu) {
     if (l.parent === null) continue
@@ -111,22 +143,23 @@ export async function ticketsDe(slug: string, projet: string): Promise<Ticket[]>
     .map(({ b, corps, parent, bloquePar }) => {
       const labels = (b.labels ?? []).map((l) => l.name)
       const prs = b.closedByPullRequestsReferences ?? []
-      const spec = /^spec\s*:/i.test(b.title)
-      const chantier = spec || porte.has(b.number)
+      const natif = natifs.get(b.number)
+      const porte_ = porte.get(b.number)
+      const enfants =
+        natif && natif.enfants > 0 ? { faits: natif.faits, total: natif.enfants } : (porte_ ?? null)
       return {
         numero: b.number,
-        titre: b.title.replace(/^spec\s*:\s*/i, ''),
+        titre: b.title,
         slug,
         projet,
         url: b.url,
         majLe: b.updatedAt,
         labels,
-        chantier,
         parent,
         bloquePar,
         bloque: bloquePar.some((n) => ouverte.get(n) === true),
         type: typeDe(labels),
-        avancement: chantier ? (porte.get(b.number) ?? { faits: 0, total: 0 }) : null,
+        avancement: enfants,
         criteres: cases(corps),
         assigne: b.assignees?.[0]?.login ?? null,
         pr: prs[0]?.number ?? null,
