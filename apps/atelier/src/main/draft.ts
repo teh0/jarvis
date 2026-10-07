@@ -80,7 +80,10 @@ export function settingsFile(id: string): string {
   const path = join(folderOf(id), 'settingsFile.json')
   writeFileSync(
     path,
-    JSON.stringify({ permissions: { deny: ['Write(./**)', 'Edit(./**)', 'NotebookEdit(./**)'] } }),
+    // Une seule règle : pour les fichiers, Claude Code ne regarde que
+    // « Edit(chemin) », et elle couvre déjà Write et NotebookEdit. Les deux
+    // autres ne servaient à rien et il le disait à chaque lancement.
+    JSON.stringify({ permissions: { deny: ['Edit(./**)'] } }),
     'utf8',
   )
   return path
