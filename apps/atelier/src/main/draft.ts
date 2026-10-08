@@ -211,7 +211,12 @@ export function pendingAsks(id: string): Ask[] {
       try {
         const d = JSON.parse(readFileSync(askPath(id, qid), 'utf8'))
         const questions = d?.tool_input?.questions
-        return Array.isArray(questions) ? [{ qid, questions }] : []
+        // Le hook nous donne le `session_id` : une question appartient à la
+        // session qui l'a posée, donc à une phase. Sans lui, elle flotterait
+        // au-dessus du ticket sans qu'on sache qui attend.
+        return Array.isArray(questions)
+          ? [{ qid, session: String(d?.session_id ?? ''), questions }]
+          : []
       } catch {
         // Écrit à moitié : la prochaine notification le relira entier.
         return []

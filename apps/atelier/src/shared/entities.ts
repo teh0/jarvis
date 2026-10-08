@@ -147,6 +147,8 @@ export const termPhase = (key: string): TicketPhase =>
  */
 export type Ask = {
   qid: string
+  /** la session qui a posé la question — donc la phase à qui elle appartient */
+  session: string
   questions: {
     question: string
     header: string

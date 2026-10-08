@@ -26,9 +26,15 @@ dir="$root/$id"
 find "$dir" -name 'ask-stub-*' -delete 2>/dev/null || true
 if $clean; then echo "fausses questions effacées pour $id"; exit 0; fi
 
+# La vraie session de la phase courante : une fausse question doit appartenir à
+# quelqu'un, sinon on ne teste pas le rattachement qu'on vient d'écrire.
+db="$HOME/Library/Application Support/ignobles-atelier/atelier.db"
+sid="$(sqlite3 "$db" "select s.id from session s join ticket t on t.id = s.ticket where t.id = '$id' order by s.started_at desc limit 1" 2>/dev/null || true)"
+sid="${sid:-00000000-0000-0000-0000-000000000000}"
+
 cat > "$dir/ask-stub-1.json" <<'JSON'
 {
-  "session_id": "00000000-0000-0000-0000-000000000000",
+  "session_id": "SESSION_ID",
   "hook_event_name": "PreToolUse",
   "tool_name": "AskUserQuestion",
   "tool_input": {
@@ -76,7 +82,7 @@ JSON
 
 cat > "$dir/ask-stub-2.json" <<'JSON'
 {
-  "session_id": "00000000-0000-0000-0000-000000000000",
+  "session_id": "SESSION_ID",
   "hook_event_name": "PreToolUse",
   "tool_name": "AskUserQuestion",
   "tool_input": {
@@ -94,5 +100,9 @@ cat > "$dir/ask-stub-2.json" <<'JSON'
   }
 }
 JSON
-echo "deux lots de fausses questions posés sur $id (4 puis 1)"
+# Le heredoc reste QUOTÉ — le JSON contient des accents graves, qu'un heredoc
+# ouvert exécuterait comme des commandes. L'identifiant entre après coup.
+sed -i '' "s/SESSION_ID/$sid/" "$dir/ask-stub-1.json" "$dir/ask-stub-2.json"
+
+echo "deux lots de fausses questions posés sur $id (4 puis 1), session ${sid:0:8}"
 echo "pour les retirer : scripts/stub-questions --clean"

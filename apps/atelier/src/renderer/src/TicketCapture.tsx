@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
-  ChevronUp,
   CircleAlert,
+  MessageCircleQuestion,
   GitBranch,
   FolderTree,
   Info,
@@ -114,15 +114,12 @@ export default function TicketCapture({
   // La feuille redescend avant de disparaître. Sans ça elle s'évanouit d'un
   // coup, et on ne sait plus d'où elle venait ni où elle est repartie.
   const [closing, setFerme] = useState(false)
-  // Une question posée ne doit JAMAIS enfermer : elle se replie, et le terminal
-  // reprend toute la place. Ce qui bloque l'agent ne doit pas nous bloquer aussi.
-  const [replie, setReplie] = useState(false)
   // Les sessions du ticket, une par phase. Chacune a son terminal, son rôle et
   // sa transcription : les mélanger dans un seul écran effaçait le fait qu'une
   // session de normalisation et une session de plan ne font pas le même métier.
   const [sessions, setSessions] = useState<{ id: string; phase: TicketPhase }[]>([])
   const [vivants, setVivants] = useState<string[]>([])
-  const [ongletSession, setOngletSession] = useState<TicketPhase>(
+  const [ongletSession, setOngletSession] = useState<TicketPhase | 'questions'>(
     onResume?.phase ?? 'normalize',
   )
   const [cote, setCote] = useState<'bref' | 'modifs' | 'fichiers'>('bref')
@@ -350,10 +347,16 @@ export default function TicketCapture({
   // Les sessions d'une phase passée qu'on a explicitement demandé à reprendre :
   // sans ce geste, ouvrir leur onglet les relancerait toutes seules.
   const [reprises, setReprises] = useState<TicketPhase[]>([])
+  /** La phase de la session qui a posé une question, pour la marquer. */
+  const phaseQuiAttend = (a: Ask): TicketPhase | null =>
+    sessions.find((x) => x.id === a.session)?.phase ?? null
+
   const montreTerminal =
-    ongletSession === phase
-      ? started
-      : vivants.includes(termKey(id ?? '', ongletSession)) || reprises.includes(ongletSession)
+    ongletSession === 'questions'
+      ? false
+      : ongletSession === phase
+        ? started
+        : vivants.includes(termKey(id ?? '', ongletSession)) || reprises.includes(ongletSession)
 
   // Stable d'un rendu à l'autre : le terminal se remonte si ses props changent
   // d'identité, et une fonction en ligne en change à chaque fois.
@@ -550,26 +553,65 @@ export default function TicketCapture({
                   écran effaçait ça. On peut donc relire ce que la normalisation
                   a dit pendant qu'on découpe. */}
               <div className="flex shrink-0 items-center border-b">
-                {ongletsSession.map((p) => (
+                {ongletsSession.map((p) => {
+                  const attend = asks.some((a) => phaseQuiAttend(a) === p)
+                  return (
+                    <Onglet
+                      key={p}
+                      actif={ongletSession === p}
+                      sur={() => setOngletSession(p)}
+                      nom={ONGLETS_SESSION[p]}
+                      alerte={attend}
+                      icone={
+                        <span
+                          className={`size-1.5 shrink-0 rounded-full ${
+                            attend
+                              ? 'bg-amber-500'
+                              : vivants.includes(termKey(id ?? '', p))
+                                ? 'animate-pulse bg-primary'
+                                : 'bg-muted-foreground/30'
+                          }`}
+                        />
+                      }
+                      eteint={!sessions.some((x) => x.phase === p) && p !== phase}
+                    />
+                  )
+                })}
+
+                {/* Les questions ont leur propre page. Elles ne flottent plus
+                    au-dessus du terminal sans qu'on sache qui attend : l'onglet
+                    de la session qui a posé passe en ambre, et cette page dit
+                    laquelle c'est. */}
+                {asks.length > 0 && (
                   <Onglet
-                    key={p}
-                    actif={ongletSession === p}
-                    sur={() => setOngletSession(p)}
-                    nom={ONGLETS_SESSION[p]}
-                    icone={
-                      vivants.includes(termKey(id ?? '', p)) ? (
-                        <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary" />
-                      ) : (
-                        <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/30" />
-                      )
-                    }
-                    eteint={!sessions.some((x) => x.phase === p) && p !== phase}
+                    actif={ongletSession === 'questions'}
+                    sur={() => setOngletSession('questions')}
+                    nom="Questions"
+                    alerte
+                    icone={<MessageCircleQuestion className="size-3.5" />}
+                    marque={String(asks[0].questions.length)}
                   />
-                ))}
+                )}
               </div>
 
               <div className="min-h-0 flex-1">
-              {id && !montreTerminal && (
+              {id && ongletSession === 'questions' && asks.length > 0 && (
+                <Questions
+                  key={asks[0].qid}
+                  ask={asks[0]}
+                  depuis={
+                    phaseQuiAttend(asks[0])
+                      ? ONGLETS_SESSION[phaseQuiAttend(asks[0]) as TicketPhase]
+                      : null
+                  }
+                  onReply={(answer) => {
+                    void window.atelier.replyAsk(id, asks[0].qid, answer)
+                    setAsks((l) => l.slice(1))
+                    setOngletSession(phaseQuiAttend(asks[0]) ?? phase)
+                  }}
+                />
+              )}
+              {id && ongletSession !== 'questions' && !montreTerminal && (
                 <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
                   <p className="max-w-[42ch] text-sm text-muted-foreground">
                     {ongletSession !== phase
@@ -600,7 +642,7 @@ export default function TicketCapture({
                   )}
                 </div>
               )}
-              {id && montreTerminal && (
+              {id && montreTerminal && ongletSession !== 'questions' && (
                 <Terminal
                   id={termKey(id, ongletSession)}
                   cwd={project?.path ?? ''}
@@ -615,40 +657,6 @@ export default function TicketCapture({
 
               </div>
 
-              {/* La question se pose EN BAS de la session, comme le tour qui
-                  attend — pas par-dessus. Recouvrir le terminal enfermait : on ne
-                  pouvait plus lire ce que l'agent venait de dire, alors que c'est
-                  justement là qu'est le contexte de sa question. Elle se replie en
-                  une ligne, et le terminal reprend tout. */}
-              {asks.length > 0 && id && (
-                <div className="flex max-h-[62%] shrink-0 flex-col border-t">
-                  {replie ? (
-                    <button
-                      onClick={() => setReplie(false)}
-                      className="flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-accent"
-                    >
-                      <ChevronUp className="size-3.5 shrink-0 text-muted-foreground" />
-                      <span className="flex-1 text-[12px] font-medium text-amber-600 dark:text-amber-500">
-                        {asks[0].questions.length > 1
-                          ? `${asks[0].questions.length} questions en attente`
-                          : 'Une question en attente'}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">répondre</span>
-                    </button>
-                  ) : (
-                    <Questions
-                      key={asks[0].qid}
-                      ask={asks[0]}
-                      onReplie={() => setReplie(true)}
-                      onReply={(answer) => {
-                        void window.atelier.replyAsk(id, asks[0].qid, answer)
-                        setAsks((l) => l.slice(1))
-                        setReplie(false)
-                      }}
-                    />
-                  )}
-                </div>
-              )}
              </div>
             </ResizablePanel>
            </>

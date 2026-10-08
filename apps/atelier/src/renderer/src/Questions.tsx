@@ -31,12 +31,12 @@ function split(d: string): { why: string; cost: string } {
 export default function Questions({
   ask,
   onReply,
-  onReplie,
+  depuis,
 }: {
   ask: Ask
   onReply: (answer: string) => void
-  /** replier le panneau pour rendre le terminal entier */
-  onReplie: () => void
+  /** le nom de la phase dont la session a posé ces questions */
+  depuis: string | null
 }): React.JSX.Element {
   const [picked, setPicked] = useState<Record<number, string>>({})
   const [free, setFree] = useState<Record<number, string>>({})
@@ -70,19 +70,21 @@ export default function Questions({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-card">
-      <button
-        onClick={onReplie}
-        title="Replier — le terminal reprend toute la place"
-        className="flex w-full shrink-0 items-center gap-2 px-4 py-2.5 text-left hover:bg-accent"
-      >
-        <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+      <div className="flex w-full shrink-0 items-center gap-2 border-b px-4 py-2.5">
         <span className="flex-1 text-[12px] font-medium text-amber-600 dark:text-amber-500">
           {ask.questions.length > 1 ? `${ask.questions.length} questions` : 'Une question'}
+          {/* D'OÙ elle vient : une question appartient à la session qui l'a
+              posée, et savoir laquelle change la réponse. */}
+          {depuis && (
+            <span className="ml-2 font-normal text-muted-foreground">
+              posées par la session de {depuis.toLowerCase()}
+            </span>
+          )}
         </span>
         <span className="text-[11px] text-muted-foreground">
           {done} sur {ask.questions.length}
         </span>
-      </button>
+      </div>
 
       <ScrollArea className="min-h-0 w-full flex-1">
         <div className="mx-auto flex max-w-[760px] flex-col py-1">
