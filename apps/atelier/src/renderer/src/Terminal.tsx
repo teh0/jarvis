@@ -44,6 +44,14 @@ export default function Terminal({
   const host = useRef<HTMLDivElement>(null)
   const term = useRef<XTerm | null>(null)
 
+  // Le rappel passe par une référence et NE FIGURE PAS dans les dépendances.
+  // Un appelant qui écrit `onSession={(s) => …}` crée une fonction neuve à
+  // chaque rendu : l'effet se nettoyait et se rejouait à chaque battement, donc
+  // le terminal se détachait et se rebranchait toutes les secondes et demie. Il
+  // clignotait. Un terminal ne doit se remonter que si son IDENTITÉ change.
+  const rappel = useRef(onSession)
+  rappel.current = onSession
+
   useEffect(() => {
     if (!active || !host.current || term.current) return
 
@@ -81,7 +89,7 @@ export default function Terminal({
       }
       void window.atelier
         .openTerminal(id, { cwd, slug, type, phase, cols: t.cols, rows: t.rows, session })
-        .then((s) => onSession?.(s))
+        .then((s) => rappel.current?.(s))
     })
 
     const onResize = new ResizeObserver(() => {
@@ -109,7 +117,7 @@ export default function Terminal({
       t.dispose()
       term.current = null
     }
-  }, [id, cwd, slug, type, phase, active, session, onSession])
+  }, [id, cwd, slug, type, phase, active, session])
 
   if (!active)
     return (

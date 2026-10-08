@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
   ChevronUp,
@@ -355,6 +355,15 @@ export default function TicketCapture({
       ? started
       : vivants.includes(termKey(id ?? '', ongletSession)) || reprises.includes(ongletSession)
 
+  // Stable d'un rendu à l'autre : le terminal se remonte si ses props changent
+  // d'identité, et une fonction en ligne en change à chaque fois.
+  const retientSession = useCallback(
+    (s: string) => {
+      if (ongletSession === phase) setSession(s)
+    },
+    [ongletSession, phase],
+  )
+
   const back = previousPhase(phase)
   const goBack = (): void => {
     if (!back) return
@@ -600,7 +609,7 @@ export default function TicketCapture({
                   phase={ongletSession}
                   active={!!project}
                   session={ongletSession === phase ? session || undefined : undefined}
-                  onSession={(s) => ongletSession === phase && setSession(s)}
+                  onSession={retientSession}
                 />
               )}
 
