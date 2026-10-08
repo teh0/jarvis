@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
+  ChevronDown,
   ChevronRight,
+  Milestone,
+  Plus,
   CircleAlert,
   MessageCircleQuestion,
   GitBranch,
@@ -22,6 +25,7 @@ import {
 import {
   PHASES,
   PHASE_ORDER,
+  shellKey,
   termKey,
   type Ask,
   type TicketPhase,
@@ -118,12 +122,19 @@ export default function TicketCapture({
   // Les sessions du ticket, une par phase. Chacune a son terminal, son rôle et
   // sa transcription : les mélanger dans un seul écran effaçait le fait qu'une
   // session de normalisation et une session de plan ne font pas le même métier.
-  const [sessions, setSessions] = useState<{ id: string; phase: TicketPhase }[]>([])
+  const [sessions, setSessions] = useState<
+    { id: string; phase: TicketPhase; started_at: string }[]
+  >([])
   const [etats, setEtats] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
-  const [ongletSession, setOngletSession] = useState<TicketPhase>(
+  const [ongletSession, setOngletSession] = useState<TicketPhase | string>(
     onResume?.phase ?? 'normalize',
   )
-  const [cote, setCote] = useState<'modifs' | 'fichiers'>('modifs')
+  // Les terminaux libres ouverts sur ce ticket : des shells dans son worktree,
+  // pour tout ce qui se fait à la main.
+  const [shells, setShells] = useState<number[]>([])
+  const [cote, setCote] = useState<'phases' | 'modifs' | 'fichiers'>('phases')
+  // La phase dépliée dans l'onglet « Phases ». Celle où l'on est, au départ.
+  const [depliee, setDepliee] = useState<TicketPhase | null>(onResume?.phase ?? 'normalize')
   // Le panneau de questions, à droite du terminal. Repliable : on doit pouvoir
   // rendre toute la largeur au terminal sans perdre la question.
   const [questionsOuvertes, setQuestionsOuvertes] = useState(true)
@@ -287,7 +298,10 @@ export default function TicketCapture({
     let vivant = true
     const lire = (): void => {
       void window.atelier.ticketSessions(id).then((l) => {
-        if (vivant) setSessions(l.map((x) => ({ id: x.id, phase: x.phase as TicketPhase })))
+        if (vivant)
+          setSessions(
+            l.map((x) => ({ id: x.id, phase: x.phase as TicketPhase, started_at: x.started_at })),
+          )
       })
       void window.atelier.terminalStates().then((l) => vivant && setEtats(l))
     }
@@ -383,6 +397,12 @@ export default function TicketCapture({
   const phaseQuiAttend = (a: Ask): TicketPhase | null =>
     sessions.find((x) => x.id === a.session)?.phase ?? null
 
+  /** La clé du terminal affiché : celle d'une phase, ou celle d'un shell. */
+  const cle = (o: TicketPhase | string): string =>
+    typeof o === 'string' && o.startsWith('shell')
+      ? shellKey(id ?? '', Number(o.slice(5)))
+      : termKey(id ?? '', o as TicketPhase)
+
   /** Cette phase a-t-elle déjà eu une session ? Alors on peut la rouvrir. */
   const aSession = (p: TicketPhase): boolean => sessions.some((x) => x.phase === p)
 
@@ -390,8 +410,12 @@ export default function TicketCapture({
   // fait rien exécuter : elle rouvre sa conversation à son prompt, et la consigne
   // d'ouverture n'est posée que pour une session neuve. Un bouton de plus pour
   // ça ne protégeait de rien.
+  const estShell = typeof ongletSession === 'string' && ongletSession.startsWith('shell')
   const montreTerminal =
-    (ongletSession === phase && started) || vit(ongletSession) || aSession(ongletSession)
+    estShell ||
+    (ongletSession === phase && started) ||
+    vit(ongletSession as TicketPhase) ||
+    aSession(ongletSession as TicketPhase)
 
   // Stable d'un rendu à l'autre : le terminal se remonte si ses props changent
   // d'identité, et une fonction en ligne en change à chaque fois.
@@ -708,6 +732,44 @@ export default function TicketCapture({
                   )
                 })}
 
+                {shells.map((n) => (
+                  <div key={n} className="flex items-center">
+                    <Onglet
+                      actif={ongletSession === `shell${n}`}
+                      sur={() => setOngletSession(`shell${n}`)}
+                      nom={`Terminal ${n}`}
+                      icone={<TerminalIcon className="size-3.5" />}
+                    />
+                    <button
+                      onClick={() => {
+                        void window.atelier.closeTerminal(shellKey(id ?? '', n))
+                        setShells((l) => l.filter((x) => x !== n))
+                        if (ongletSession === `shell${n}`) setOngletSession(phase)
+                      }}
+                      title="Fermer ce terminal"
+                      className="-ml-1 mr-1 rounded p-1 text-muted-foreground/60 hover:bg-accent hover:text-foreground"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ))}
+
+                {/* Un shell dans le worktree du ticket. Dès qu'un ticket a son
+                    propre dossier, on veut y lancer des choses à la main — une
+                    installation, un test, un coup d'œil au git — sans aller
+                    retrouver le chemin dans un terminal d'ailleurs. */}
+                <button
+                  onClick={() => {
+                    const n = (shells.at(-1) ?? 0) + 1
+                    setShells((l) => [...l, n])
+                    setOngletSession(`shell${n}`)
+                  }}
+                  title="Ouvrir un terminal dans le dossier du ticket"
+                  className="rounded px-2 py-2 text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+                >
+                  <Plus className="size-3.5" />
+                </button>
+
                 <span className="flex-1" />
 
                 {/* Deux états, montrés tous les deux. Un bouton qui change de
@@ -779,12 +841,12 @@ export default function TicketCapture({
               )}
               {id && montreTerminal && (
                 <Terminal
-                  key={`${termKey(id, ongletSession)}:${relance}`}
-                  id={termKey(id, ongletSession)}
-                  cwd={project?.path ?? ''}
+                  key={`${cle(ongletSession)}:${relance}`}
+                  id={cle(ongletSession)}
+                  cwd={worktree?.path ?? project?.path ?? ''}
                   slug={project?.slug ?? ''}
                   type={type}
-                  phase={ongletSession}
+                  phase={estShell ? undefined : (ongletSession as TicketPhase)}
                   active={!!project}
                   session={ongletSession === phase ? session || undefined : undefined}
                   onSession={retientSession}
@@ -794,7 +856,7 @@ export default function TicketCapture({
                     on restait devant un écran figé sans savoir si l'agent
                     travaillait encore — c'est ce qui donnait l'impression que
                     l'atelier n'avait rien vu quand on coupait dans le terminal. */}
-                {id && montreTerminal && !vit(ongletSession) && (
+                {id && montreTerminal && !estShell && !vit(ongletSession as TicketPhase) && (
                   <div className="flex shrink-0 items-center gap-3 border-t bg-muted/40 px-4 py-2">
                     <span className="flex-1 text-[12px] text-muted-foreground">
                       La session s&apos;est arrêtée.
@@ -803,7 +865,7 @@ export default function TicketCapture({
                       size="sm"
                       variant="outline"
                       onClick={() => {
-                        void window.atelier.closeTerminal(termKey(id, ongletSession))
+                        void window.atelier.closeTerminal(cle(ongletSession))
                         setRelance((n) => n + 1)
                       }}
                     >
@@ -850,6 +912,12 @@ export default function TicketCapture({
              panneau de côté le type de la chose qu'on a sous les yeux. */}
          <div className="flex shrink-0 items-center border-b">
            <Onglet
+             actif={cote === 'phases'}
+             sur={() => setCote('phases')}
+             nom="Phases"
+             icone={<Milestone className="size-3.5" />}
+           />
+           <Onglet
              actif={cote === 'modifs'}
              sur={() => setCote('modifs')}
              nom="Modifs"
@@ -866,88 +934,123 @@ export default function TicketCapture({
          <div className="flex min-h-0 flex-1 flex-col">
            {/* On regarde le worktree du ticket quand il existe : c'est là que le
                travail se fait, et le dépôt d'origine ne dirait rien de ce ticket. */}
+           {/* Les phases ET leurs sessions, au même endroit. C'était flou parce
+               que la suite du ticket se lisait en bas à droite et ses sessions en
+               onglets sous le terminal : deux vues d'une même chose, qu'il
+               fallait recoudre de tête. Ici une phase se déplie sur ce qu'elle a
+               fait tourner. */}
+           {cote === 'phases' && (
+             <ScrollArea className="min-h-0 w-full flex-1">
+               <div className="flex flex-col py-1">
+                 {PHASE_ORDER.map((p, i) => {
+                   const rang = PHASE_ORDER.indexOf(phase)
+                   const passee = i < rang
+                   const courante = i === rang
+                   const suivante = i === rang + 1
+                   // On recule librement — rien n'est détruit. On n'avance que
+                   // d'un cran, et seulement si la phase courante a produit
+                   // quelque chose : une phase vide n'a pas eu lieu.
+                   const allable = passee || (suivante && produced)
+                   const siennes = sessions.filter((x) => x.phase === p)
+                   const ouverte = depliee === p
+                   return (
+                     <div key={p} className="border-b last:border-b-0">
+                       <div className="flex items-center">
+                         <button
+                           onClick={() => setDepliee(ouverte ? null : p)}
+                           className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left hover:bg-accent/40"
+                         >
+                           {ouverte ? (
+                             <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+                           ) : (
+                             <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
+                           )}
+                           <span
+                             className={`size-2 shrink-0 rounded-full ${
+                               travaille(p)
+                                 ? 'animate-pulse bg-primary'
+                                 : passee
+                                   ? 'bg-teal-500'
+                                   : courante
+                                     ? 'bg-primary'
+                                     : 'bg-muted-foreground/25'
+                             }`}
+                           />
+                           <span
+                             className={`min-w-0 flex-1 truncate text-[12.5px] ${
+                               courante ? 'font-medium' : 'text-muted-foreground'
+                             }`}
+                           >
+                             {ONGLETS_SESSION[p]}
+                           </span>
+                           {siennes.length > 0 && (
+                             <span className="shrink-0 text-[10.5px] tabular-nums text-muted-foreground/60">
+                               {siennes.length}
+                             </span>
+                           )}
+                         </button>
+                         {allable && (
+                           <button
+                             onClick={() => (passee ? reculerVers(p) : advance(p))}
+                             title={
+                               passee ? `Revenir à « ${PHASES[p]} »` : `Passer à « ${PHASES[p]} »`
+                             }
+                             className="mr-1.5 shrink-0 rounded px-2 py-1 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                           >
+                             {passee ? 'revenir' : 'passer'}
+                           </button>
+                         )}
+                       </div>
+
+                       {ouverte && (
+                         <div className="flex flex-col gap-0.5 px-3 pb-2 pl-8">
+                           {siennes.length === 0 ? (
+                             <span className="text-[11.5px] text-muted-foreground/50">
+                               Aucune session.
+                             </span>
+                           ) : (
+                             siennes.map((x) => (
+                               <button
+                                 key={x.id}
+                                 onClick={() => setOngletSession(p)}
+                                 className="flex items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-accent/40"
+                                 title={x.id}
+                               >
+                                 <code className="shrink-0 font-mono text-[10.5px] text-muted-foreground">
+                                   {x.id.slice(0, 8)}
+                                 </code>
+                                 <span className="min-w-0 flex-1 truncate text-[11.5px] text-muted-foreground">
+                                   {new Date(x.started_at).toLocaleString('fr-FR', {
+                                     day: '2-digit',
+                                     month: 'short',
+                                     hour: '2-digit',
+                                     minute: '2-digit',
+                                   })}
+                                 </span>
+                                 <span className="shrink-0 text-[10.5px]">
+                                   {travaille(p) && vit(p) ? (
+                                     <span className="text-primary">travaille</span>
+                                   ) : vit(p) ? (
+                                     <span className="text-muted-foreground">en attente</span>
+                                   ) : (
+                                     <span className="text-muted-foreground/50">arrêtée</span>
+                                   )}
+                                 </span>
+                               </button>
+                             ))
+                           )}
+                         </div>
+                       )}
+                     </div>
+                   )
+                 })}
+               </div>
+             </ScrollArea>
+           )}
            {cote === 'modifs' && <RepoPanel cwd={worktree?.path ?? project?.path ?? ''} />}
            {cote === 'fichiers' && <RepoTree cwd={worktree?.path ?? project?.path ?? ''} />}
          </div>
 
-         {/* Le suivi du ticket. Il manquait un endroit FIXE où passer d'une
-             phase à l'autre : le bouton changeait de nom selon la phase et ne
-             disait jamais où l'on en était ni ce qui restait. Ici la suite est
-             écrite en entier, et on s'y déplace. */}
-         <div className="shrink-0 border-t">
-           <div className="px-4 py-2.5 text-[11px] uppercase tracking-wide text-muted-foreground/70">
-             Le process
-           </div>
-           <div className="flex flex-col pb-2">
-             {PHASE_ORDER.map((p, i) => {
-               const rang = PHASE_ORDER.indexOf(phase)
-               const passee = i < rang
-               const courante = i === rang
-               const suivante = i === rang + 1
-               // On recule librement — rien n'est détruit, les sessions restent.
-               // On n'avance que vers la phase SUIVANTE, et seulement si celle
-               // d'aujourd'hui a produit quelque chose : une phase vide n'a pas
-               // eu lieu, et la quitter mène à un écran sans objet.
-               const allable = passee || (suivante && produced)
-               return (
-                 <button
-                   key={p}
-                   disabled={!allable}
-                   onClick={() => (passee ? reculerVers(p) : advance(p))}
-                   title={
-                     courante
-                       ? 'La phase en cours'
-                       : passee
-                         ? `Revenir à « ${PHASES[p]} »`
-                         : suivante
-                           ? produced
-                             ? `Passer à « ${PHASES[p]} »`
-                             : phase === 'plan'
-                               ? "Le plan est vide : il n'y a rien à implémenter."
-                               : 'Le ticket est vide.'
-                           : 'Pas encore atteignable'
-                   }
-                   className={`flex items-center gap-2.5 px-4 py-1.5 text-left text-[12.5px] transition-colors ${
-                     courante
-                       ? 'font-medium text-foreground'
-                       : allable
-                         ? 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
-                         : 'text-muted-foreground/35'
-                   }`}
-                 >
-                   {/* Le battement ne dit QUE « une session travaille ici ». La
-                       phase courante, elle, se marque en plein et en gras : « on
-                       en est là » et « ça tourne » sont deux faits différents, et
-                       les confondre faisait battre un rond devant un écran vide. */}
-                   <span
-                     className={`size-2 shrink-0 rounded-full ${
-                       travaille(p)
-                         ? 'animate-pulse bg-primary'
-                         : passee
-                           ? 'bg-teal-500'
-                           : courante
-                             ? 'bg-primary'
-                             : 'bg-muted-foreground/25'
-                     }`}
-                   />
-                   <span className="min-w-0 flex-1 truncate">{ONGLETS_SESSION[p]}</span>
-                   {travaille(p) ? (
-                     <span className="shrink-0 text-[10.5px] text-primary">travaille</span>
-                   ) : (
-                     vit(p) && (
-                       <span className="shrink-0 text-[10.5px] text-muted-foreground">
-                         en attente
-                       </span>
-                     )
-                   )}
-                   {suivante && produced && (
-                     <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-                   )}
-                 </button>
-               )
-             })}
-           </div>
-         </div>
        </aside>
        )}
     </div>

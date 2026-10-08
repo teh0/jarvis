@@ -139,6 +139,20 @@ export const termTicket = (key: string): string => key.split(':')[0]
 export const termPhase = (key: string): TicketPhase =>
   (key.split(':')[1] as TicketPhase) || 'normalize'
 
+/**
+ * Un terminal LIBRE : un shell ordinaire dans le worktree du ticket.
+ *
+ * Dès qu'un ticket a son propre dossier, on veut y lancer des choses à la main —
+ * une installation, un test, un coup d'œil au git. Sans ça il faut ouvrir un
+ * terminal ailleurs et retrouver le chemin soi-même.
+ *
+ * Ils partagent la mécanique des sessions — même pseudo-terminal, même miroir,
+ * même rebranchement — mais aucune session de Claude : pas de rôle, pas de ligne
+ * en base, rien à reprendre.
+ */
+export const shellKey = (ticket: string, n: number): string => `${ticket}:shell${n}`
+export const isShell = (key: string): boolean => key.split(':')[1]?.startsWith('shell') === true
+
 
 /**
  * Une question posée par l'agent, interceptée avant le terminal.

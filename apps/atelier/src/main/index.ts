@@ -9,7 +9,7 @@ import {
   openSession, closeSession, sessionsOf, sessionFor,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
-import { termTicket, termPhase } from '../shared/entities.js'
+import { termTicket, termPhase, isShell } from '../shared/entities.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 
@@ -306,6 +306,26 @@ app.whenReady().then(() => {
       // phase n'ouvre jamais le terminal d'une autre.
       const id = termTicket(key)
       const phase = termPhase(key)
+
+      // Un terminal libre : le shell de la machine, dans le dossier du ticket.
+      // Aucune session de Claude — donc aucun rôle, aucune ligne en base, rien à
+      // reprendre. C'est un terminal, pas un agent.
+      if (isShell(key)) {
+        const ou = localTicket(id)?.worktree || d.cwd
+        terminal.open(
+          key,
+          {
+            cwd: ou,
+            command: process.env['SHELL'] || '/bin/zsh',
+            args: ['-l'],
+            cols: d.cols,
+            rows: d.rows,
+          },
+          (text) => e.sender.send('term:onData', key, text),
+          (code) => e.sender.send('term:onExit', key, code),
+        )
+        return ''
+      }
 
       // Le rôle passe par le prompt système : il agit sans s'afficher comme un
       // message. Vérifié en interactif, le drapeau n'est pas réservé à --print.
