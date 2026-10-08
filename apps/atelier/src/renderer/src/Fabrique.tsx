@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { CornerDownLeft } from 'lucide-react'
+import { CornerDownLeft, ImagePlus, X } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -47,6 +47,9 @@ export default function Fabrique({
   const [type, setType] = useState<TicketType>('feature')
   const [project, setProjet] = useState<Project | null>(projects[0] ?? null)
   const [demande, setDemande] = useState('')
+  // Les captures jointes. Elles restent en mémoire tant que le ticket n'existe
+  // pas : on n'écrit rien sur le disque pour une demande qu'on peut abandonner.
+  const [images, setImages] = useState<{ nom: string; data: Uint8Array; apercu: string }[]>([])
   // L'identifiant n'existe qu'une fois la discussion ouverte : avant, il n'y a
   // rien à ranger nulle part.
   const [id, setId] = useState<string | null>(null)
@@ -72,6 +75,18 @@ export default function Fabrique({
     })
   }, [id])
 
+  /** Prendre une image du presse-papier ou d'un glisser-déposer. */
+  const joindre = async (fichiers: FileList | File[]): Promise<void> => {
+    for (const f of Array.from(fichiers)) {
+      if (!f.type.startsWith('image/')) continue
+      const data = new Uint8Array(await f.arrayBuffer())
+      setImages((l) => [
+        ...l,
+        { nom: f.name || 'capture.png', data, apercu: URL.createObjectURL(f) },
+      ])
+    }
+  }
+
   /** Ouvrir la discussion : le ticket naît ici, et la demande part avec. */
   const commencer = (): void => {
     if (!project || !demande.trim()) return
@@ -84,6 +99,19 @@ export default function Fabrique({
         title: '',
         phase: 'normalize',
       })
+      // Les captures s'écrivent dans le dossier du ticket, et la demande porte
+      // leurs CHEMINS : un agent ne reçoit pas de pièce jointe, il ouvre un
+      // fichier avec Read. Le dossier lui est déjà accessible.
+      const chemins: string[] = []
+      for (const img of images) {
+        chemins.push(await window.atelier.attachImage(neuf, img.nom, img.data))
+      }
+      if (chemins.length > 0) {
+        setDemande(
+          (d) =>
+            `${d}\n\nCaptures jointes, à lire avec Read :\n${chemins.map((c) => `- ${c}`).join('\n')}`,
+        )
+      }
       setId(neuf)
     })
   }
@@ -191,13 +219,56 @@ export default function Fabrique({
               rows={5}
               value={demande}
               onChange={(e) => setDemande(e.target.value)}
+              onPaste={(e) => {
+                if (e.clipboardData.files.length > 0) void joindre(e.clipboardData.files)
+              }}
+              onDrop={(e) => {
+                if (e.dataTransfer.files.length === 0) return
+                e.preventDefault()
+                void joindre(e.dataTransfer.files)
+              }}
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') commencer()
               }}
               placeholder="Les conseils de conservation devraient pouvoir être saisis à la main au back-office, au lieu d'être générés par l'IA à chaque session…"
               className="min-h-[120px] text-[14px]"
             />
-            <div className="flex items-center justify-end gap-3">
+            {/* Une capture vaut souvent mieux qu'un paragraphe : une conversation
+                client, une erreur à l'écran, une maquette. Collée ou déposée. */}
+            {images.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {images.map((img, i) => (
+                  <div key={i} className="group/img relative">
+                    <img
+                      src={img.apercu}
+                      alt={img.nom}
+                      className="size-16 rounded-md border object-cover"
+                    />
+                    <button
+                      onClick={() => setImages((l) => l.filter((_, k) => k !== i))}
+                      title="Retirer cette capture"
+                      className="absolute -right-1.5 -top-1.5 rounded-full border bg-background p-0.5 opacity-0 transition-opacity group-hover/img:opacity-100"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center gap-3">
+              <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-muted-foreground hover:text-foreground">
+                <ImagePlus className="size-3.5" />
+                Joindre une capture
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => e.target.files && void joindre(e.target.files)}
+                />
+              </label>
+              <span className="flex-1" />
               <span className="text-[11px] text-muted-foreground">⌘↵</span>
               <Button disabled={!project || !demande.trim()} onClick={commencer}>
                 <CornerDownLeft />

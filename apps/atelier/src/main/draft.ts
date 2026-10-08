@@ -332,6 +332,23 @@ export function clearAsks(id: string, session: string): void {
   }
 }
 
+/**
+ * Une image jointe à un ticket, écrite dans son dossier.
+ *
+ * L'agent ne reçoit pas de pièce jointe : il reçoit un CHEMIN, qu'il ouvre avec
+ * `Read` comme n'importe quel fichier. Le dossier du brouillon lui est déjà
+ * ouvert par `--add-dir`, donc il n'y a rien d'autre à autoriser.
+ */
+export function attachImage(id: string, nom: string, data: Uint8Array): string {
+  const dossier = join(folderOf(id), 'images')
+  mkdirSync(dossier, { recursive: true })
+  // Un nom de fichier venu du presse-papier peut contenir n'importe quoi.
+  const propre = nom.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+/, '') || 'image.png'
+  const chemin = join(dossier, `${Date.now().toString(36)}-${propre}`)
+  writeFileSync(chemin, data)
+  return chemin
+}
+
 /** Le témoin survit à une session tuée : on le retire quand elle meurt. */
 export function clearBusy(id: string, session: string): void {
   try {

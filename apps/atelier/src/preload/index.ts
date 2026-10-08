@@ -57,6 +57,9 @@ const atelier = {
     plan_state: string
     asks: Ask[]
   }> => ipcRenderer.invoke('draft:open', id),
+  /** Joindre une image à un ticket. Rend le chemin que l'agent pourra lire. */
+  attachImage: (id: string, nom: string, data: Uint8Array): Promise<string> =>
+    ipcRenderer.invoke('draft:image', id, nom, data),
   writeDraft: (id: string, text: string): Promise<void> =>
     ipcRenderer.invoke('draft:write', id, text),
   closeDraft: (id: string): Promise<void> => ipcRenderer.invoke('draft:close', id),

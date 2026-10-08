@@ -187,6 +187,9 @@ app.whenReady().then(() => {
   )
 
   ipcMain.handle('draft:write', (_e, id: string, text: string) => draft.write(id, text))
+  ipcMain.handle('draft:image', (_e, id: string, nom: string, data: Uint8Array) =>
+    draft.attachImage(id, nom, data),
+  )
 
   ipcMain.handle('draft:close', (_e, id: string) => {
     watchers.get(id)?.close()
