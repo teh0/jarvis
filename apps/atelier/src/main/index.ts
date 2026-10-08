@@ -16,6 +16,20 @@ import { homedir } from 'node:os'
 /** Le dépôt, en un segment de chemin : « Les-Ignobles/basta » → « basta ». */
 const slugDossier = (slug: string): string =>
   (slug.split('/').pop() || slug).replace(/[^A-Za-z0-9._-]+/g, '-')
+
+/**
+ * Où les worktrees se posent. Réglable, parce que c'est une question de machine
+ * et pas de produit : chacun range son code où il veut.
+ *
+ * Le défaut évite deux pièges — le dépôt lui-même, où un worktree se retrouverait
+ * dans les recherches et les builds de tout le monde, et le dossier de données de
+ * l'app, dont le chemin contient une espace. Un « ~ » en tête est développé : on
+ * le tape naturellement, et `join` ne le comprendrait pas.
+ */
+const racineWorktrees = (): string => {
+  const brut = setting('worktrees', '').trim() || join(homedir(), '.ignobles', 'worktrees')
+  return brut.startsWith('~') ? join(homedir(), brut.slice(1)) : brut
+}
 import { read, candidates, DEFAULT_ROOT } from './projects.js'
 import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, copy } from './opener.js'
@@ -125,6 +139,14 @@ app.whenReady().then(() => {
     return roots()
   })
   ipcMain.handle('settingsFile:skills', () => installedSkills())
+  ipcMain.handle('settingsFile:worktrees', () => ({
+    value: setting('worktrees', ''),
+    effectif: racineWorktrees(),
+  }))
+  ipcMain.handle('settingsFile:setWorktrees', (_e, v: string) => {
+    setSetting('worktrees', v.trim())
+    return racineWorktrees()
+  })
 
   ipcMain.handle('tickets:columns', () => COLUMNS)
   ipcMain.handle('tickets:create', (_e, d) => createIssue(d))
@@ -248,15 +270,7 @@ app.whenReady().then(() => {
     if (t.worktree) return { ok: true, path: t.worktree, branch: t.branch }
 
     const branch = repo.branchName(t.type, t.title, t.id)
-    // PAS dans les données de l'app : leur dossier s'appelle « Application
-    // Support », avec une espace. Pour des données c'est sans effet ; pour un
-    // dossier où l'on va compiler du Flutter, du gradle et du node, c'est un nid
-    // à problèmes — on en a déjà payé un ce soir avec un hook.
-    //
-    // Hors du dépôt quand même : un worktree posé dedans se retrouve dans les
-    // recherches, les builds et les .gitignore de tout le monde. Ni dedans, ni
-    // dans les données : à côté, dans un dossier à nous, sans espace.
-    const path = join(homedir(), '.ignobles', 'worktrees', slugDossier(t.slug), t.id)
+    const path = join(racineWorktrees(), slugDossier(t.slug), t.id)
     try {
       await repo.worktree(t.project, path, branch)
       setTicketWorktree(id, path, branch)

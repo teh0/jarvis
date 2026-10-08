@@ -111,7 +111,12 @@ export default function Settings({
             </Block>
           )}
           {section === 'skills' && <SkillsSection />}
-          {section === 'dossiers' && <FoldersSection rechargerProjets={rechargerProjets} />}
+          {section === 'dossiers' && (
+            <>
+              <FoldersSection rechargerProjets={rechargerProjets} />
+              <WorktreesSection />
+            </>
+          )}
           {section === 'editors' && <EditorsSection />}
         </div>
       </SidebarInset>
@@ -292,6 +297,56 @@ function FoldersSection({ rechargerProjets }: { rechargerProjets: () => void }):
           Ajouter
         </Button>
       </div>
+    </Block>
+  )
+}
+
+/**
+ * Où les worktrees se posent. C'est une question de machine, pas de produit :
+ * chacun range son code où il veut.
+ */
+function WorktreesSection(): React.JSX.Element {
+  const [value, setValeur] = useState('')
+  const [effectif, setEffectif] = useState('')
+  const [touche, setTouche] = useState(false)
+
+  useEffect(() => {
+    void window.atelier.worktreesRoot().then((r) => {
+      setValeur(r.value)
+      setEffectif(r.effectif)
+    })
+  }, [])
+
+  const enregistrer = (): void => {
+    void window.atelier.setWorktreesRoot(value).then((e) => {
+      setEffectif(e)
+      setTouche(false)
+    })
+  }
+
+  return (
+    <Block
+      title="Où poser les worktrees"
+      kind="Un ticket travaille dans son propre dossier, à partir de la phase de plan. Ni dans le dépôt — il se retrouverait dans les recherches et les builds — ni dans un chemin contenant une espace, qui fait trébucher les outils de compilation. Les tickets déjà créés gardent le leur."
+    >
+      <div className="flex flex-wrap gap-2">
+        <Input
+          value={value}
+          onChange={(e) => {
+            setValeur(e.target.value)
+            setTouche(true)
+          }}
+          placeholder="~/.ignobles/worktrees"
+          className="min-w-0 flex-1 font-mono"
+        />
+        <Button disabled={!touche} onClick={enregistrer}>
+          Enregistrer
+        </Button>
+      </div>
+      <p className="mt-2.5 text-[12px] text-muted-foreground">
+        Chemin utilisé : <span className="font-mono">{effectif}</span>
+        <span className="ml-1.5">/ &lt;dépôt&gt; / &lt;ticket&gt;</span>
+      </p>
     </Block>
   )
 }

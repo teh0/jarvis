@@ -125,6 +125,12 @@ const atelier = {
   repoTree: (cwd: string, sub: string): Promise<{ name: string; dir: boolean }[]> =>
     ipcRenderer.invoke('repo:tree', cwd, sub),
 
+  /** Où les worktrees se posent : ce qui est réglé, et ce qui s'applique. */
+  worktreesRoot: (): Promise<{ value: string; effectif: string }> =>
+    ipcRenderer.invoke('settingsFile:worktrees'),
+  setWorktreesRoot: (v: string): Promise<string> =>
+    ipcRenderer.invoke('settingsFile:setWorktrees', v),
+
   /** Un ticket tel qu'il est en base. */
   ticket: (id: string): Promise<TicketRow | null> => ipcRenderer.invoke('ticket:get', id),
 
