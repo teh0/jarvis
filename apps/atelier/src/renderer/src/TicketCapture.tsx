@@ -4,7 +4,6 @@ import {
   CircleAlert,
   FileText,
   ListChecks,
-  MessageCircleQuestion,
 } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import {
@@ -18,8 +17,9 @@ import {
 import { PHASES, previousPhase, termKey, type Ask, type TicketPhase } from '../../shared/entities'
 import Questions from './Questions'
 
-/** Les sections d'un ticket, dans l'ordre où elles se remplissent. */
-type Section = 'ticket' | 'plan' | 'questions'
+/** Les sections d'un ticket. Les questions n'en sont pas une : elles
+ *  appartiennent à la conversation, donc au bloc de la session. */
+type Section = 'ticket' | 'plan'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -217,13 +217,6 @@ export default function TicketCapture({
   // toucher à la phase. Une écriture de l'agent ne doit jamais faire reculer un
   // ticket déjà promu : c'est ce qui écrasait « plan » par « capture » une
   // fraction de seconde après le clic.
-  // Une question qui arrive prend la main : elle bloque l'agent, donc elle passe
-  // devant ce qu'on était en train de lire. On ne la range pas derrière un
-  // onglet qu'il faudrait penser à ouvrir.
-  useEffect(() => {
-    if (asks.length > 0) setOnglet('questions')
-  }, [asks.length])
-
   const counted = criteria(file)
   useEffect(() => {
     if (!id) return
@@ -386,15 +379,6 @@ export default function TicketCapture({
                 icone={<ListChecks className="size-3.5" />}
                 eteint={plan.trim() === ''}
               />
-              <Onglet
-                actif={onglet === 'questions'}
-                sur={() => setOnglet('questions')}
-                nom="Les questions"
-                icone={<MessageCircleQuestion className="size-3.5" />}
-                marque={asks.length > 0 ? String(asks[0].questions.length) : undefined}
-                alerte={asks.length > 0}
-                eteint={asks.length === 0}
-              />
             </div>
 
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
@@ -402,23 +386,7 @@ export default function TicketCapture({
                 <div className="min-w-0 max-w-full px-7 py-6">
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
                       le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
-                  {onglet === 'questions' ? (
-                    asks.length > 0 && id ? (
-                      <Questions
-                        key={asks[0].qid}
-                        ask={asks[0]}
-                        onReply={(answer) => {
-                          void window.atelier.replyAsk(id, asks[0].qid, answer)
-                          setAsks((l) => l.slice(1))
-                          setOnglet(phase === 'plan' ? 'plan' : 'ticket')
-                        }}
-                      />
-                    ) : (
-                      <p className="text-[13px] leading-relaxed text-muted-foreground/50">
-                        Rien ne t&apos;attend. Les questions de l&apos;agent apparaîtront ici.
-                      </p>
-                    )
-                  ) : onglet === 'plan' ? (
+                  {onglet === 'plan' ? (
                     plan.trim() === '' ? (
                       <p className="text-[13px] leading-relaxed text-muted-foreground/50">
                         {started
@@ -453,7 +421,7 @@ export default function TicketCapture({
           <ResizableHandle style={{ height: 20 }} className="border-0 bg-transparent" />
 
           <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
-           <div className="h-full overflow-hidden rounded-xl border bg-card shadow-lg">
+           <div className="relative h-full overflow-hidden rounded-xl border bg-card shadow-lg">
             {id && !started && (
               <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
                 <p className="max-w-[42ch] text-sm text-muted-foreground">
@@ -486,6 +454,23 @@ export default function TicketCapture({
                 session={session || undefined}
                 onSession={setSession}
               />
+            )}
+
+            {/* La question se pose SUR la session, pas à côté. C'est un tour de
+                la conversation : l'agent vient de parler et attend: le terminal
+                reste vivant dessous — on le recouvre, on ne le démonte pas,
+                sinon on détacherait le pseudo-terminal à chaque question. */}
+            {asks.length > 0 && id && (
+              <div className="absolute inset-0 z-10 flex animate-[voile_.18s_ease-out] flex-col bg-card">
+                <Questions
+                  key={asks[0].qid}
+                  ask={asks[0]}
+                  onReply={(answer) => {
+                    void window.atelier.replyAsk(id, asks[0].qid, answer)
+                    setAsks((l) => l.slice(1))
+                  }}
+                />
+              </div>
             )}
            </div>
           </ResizablePanel>
