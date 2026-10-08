@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, CircleAlert, Code2, Eye } from 'lucide-react'
+import { X, CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import {
   TEMPLATES,
@@ -314,19 +314,18 @@ export default function TicketCapture({
     >
       <div className="shrink-0 gap-3 border-b px-3 py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Fermer est à GAUCHE, comme un retour : on revient au tableau d'où
-                l'on vient. Et le titre de la feuille, c'est le ticket lui-même —
-                « Un nouveau ticket » ne se lit nulle part dans un outil de
-                gestion, et il mentait dès la deuxième ouverture. */}
+            {/* Fermer est à GAUCHE. Et le titre de la feuille, c'est le ticket
+                lui-même — « Un nouveau ticket » ne se lit nulle part dans un
+                outil de gestion, et il mentait dès la deuxième ouverture. */}
             <div className="flex min-w-0 items-center gap-2">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={leave}
-                title={started ? 'Revenir au tableau — la session continue' : 'Revenir au tableau'}
-                aria-label="Revenir au tableau"
+                title={started ? 'Fermer — la session continue' : 'Fermer'}
+                aria-label="Fermer"
               >
-                <ArrowDown />
+                <X />
               </Button>
               <span className="min-w-0 truncate text-[12px] text-muted-foreground">
                 {project?.name ?? ''}
