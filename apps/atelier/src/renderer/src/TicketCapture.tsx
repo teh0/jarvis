@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import {
   X,
   CircleAlert,
-  Code2,
-  Eye,
   FileText,
   ListChecks,
   MessageCircleQuestion,
@@ -78,7 +76,6 @@ export default function TicketCapture({
   // tant qu'on n'a pas répondu, il attend.
   const [asks, setAsks] = useState<Ask[]>([])
   const [failure, setPanne] = useState<string | null>(null)
-  const [view, setVue] = useState<'lu' | 'raw'>('lu')
   // Les sections du calque. Le rail les montre toutes d'un coup : on voit ce qui
   // existe avant de cliquer, là où deux onglets en bas de panneau cachaient
   // autant qu'ils montraient.
@@ -525,50 +522,18 @@ export default function TicketCapture({
                     ) : (
                       <Issue text={plan} agentVersion={agentVersion} />
                     )
-                  ) : view === 'lu' ? (
-                    body.trim() === '' ? (
+                  ) : body.trim() === '' ? (
                       <p className="text-[13px] leading-relaxed text-muted-foreground/50">
                         {started
                           ? 'Donne-lui la demande à droite — il lira le dépôt et écrira le ticket ici.'
                           : "Lance une session : c'est elle qui rédigera le ticket, ici même."}
                       </p>
-                    ) : (
-                      <Issue text={body} agentVersion={agentVersion} />
-                    )
                   ) : (
-                    <pre className="whitespace-pre-wrap font-mono text-[12px] leading-relaxed">
-                      {file}
-                    </pre>
+                    <Issue text={body} agentVersion={agentVersion} />
                   )}
                 </div>
               </ScrollArea>
 
-              <div className="flex shrink-0 items-center justify-between gap-3 border-t px-5 py-2">
-                <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                  {writing ? (
-                    <span className="flex items-center gap-1.5 text-primary">
-                      <span className="size-1.5 animate-pulse rounded-full bg-primary" />
-                      il écrit
-                    </span>
-                  ) : (
-                    'écrit par vous deux'
-                  )}
-                </span>
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  size="sm"
-                  value={view}
-                  onValueChange={(v) => v && setVue(v as 'lu' | 'raw')}
-                >
-                  <ToggleGroupItem value="lu" className="px-3" aria-label="Lecture">
-                    <Eye />
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="raw" className="px-3" aria-label="Markdown brut">
-                    <Code2 />
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </div>
             </div>
 
            </div>
