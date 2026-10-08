@@ -182,6 +182,11 @@ app.whenReady().then(() => {
     // Le dossier porte le ticket, le plan et les témoins de phase : une seule
     // surveillance, et l'écran reçoit tout ce qui a pu changer.
     const w = draft.watch(id, () =>
+      // La fenêtre peut être partie entre deux battements du surveillant : à
+      // l'extinction, le minuteur tire encore et Electron lève « Render frame
+      // was disposed ». On vérifie plutôt que de laisser une trace d'erreur à
+      // chaque fermeture.
+      if (e.sender.isDestroyed()) return
       e.sender.send('draft:change', id, {
         asks: draft.pendingAsks(id),
       }),

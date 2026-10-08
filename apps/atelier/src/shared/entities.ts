@@ -222,6 +222,8 @@ export type Tour =
   | {
       quoi: 'outil'
       nom: string
+      /** Le serveur MCP d'où vient l'outil. Vide pour les outils natifs. */
+      serveur: string
       resume: string
       /** Ce que l'outil a RENDU, pour qui veut vérifier sans ouvrir le terminal. */
       detail: string

@@ -10,14 +10,27 @@
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-pkill -f "ignobles-ia-workflow.*electron" 2>/dev/null || true
-sleep 2
-pkill -9 -f "ignobles-ia-workflow.*electron" 2>/dev/null || true
+# Les serveurs MCP des sessions en cours tournent SUR LE MÊME BINAIRE que l'app
+# (Electron en mode node), donc leur ligne de commande porte le même motif. Un
+# `pkill -f` les emportait avec l'atelier, et la session affichait « The
+# atelier's MCP server reloaded and dropped its tools » — en plein milieu d'une
+# question posée à l'humain, qui repartait alors en tâche de fond. On les épargne
+# explicitement : ils appartiennent aux sessions Claude, pas à nous.
+nos_pids() {
+  pgrep -f "ignobles-ia-workflow.*electron" 2>/dev/null | while read -r pid; do
+    case "$(ps -o command= -p "$pid" 2>/dev/null)" in
+      *mcp/server.mjs*) ;;
+      *) echo "$pid" ;;
+    esac
+  done
+}
 
-# `pgrep` sort en erreur quand il ne trouve rien, ce qui est le cas NORMAL ici :
-# sans le repli, `pipefail` tuerait le script au moment où il a réussi.
-reste=$(pgrep -f "ignobles-ia-workflow.*electron" | wc -l | tr -d ' ' || true)
-echo "instances restantes : ${reste:-0}"
+nos_pids | xargs -r kill 2>/dev/null || true
+sleep 2
+nos_pids | xargs -r kill -9 2>/dev/null || true
+
+reste=$(nos_pids | wc -l | tr -d ' ' || true)
+echo "instances restantes : ${reste:-0} · serveurs MCP épargnés : $(pgrep -f "mcp/server.mjs" 2>/dev/null | wc -l | tr -d ' ')"
 
 cd "$repo/apps/atelier"
 exec pnpm dev

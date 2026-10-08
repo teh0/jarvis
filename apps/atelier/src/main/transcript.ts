@@ -16,6 +16,46 @@ import { join } from 'node:path'
 export type { Tour } from '../shared/entities.js'
 import type { Tour } from '../shared/entities.js'
 
+/**
+ * Les fichiers d'une session, dans l'ordre.
+ *
+ * Une session qui se compacte ne continue PAS dans son fichier : Claude Code y
+ * écrit une ligne `continued-in` avec un nouvel identifiant, et la suite part
+ * ailleurs. On ne lisait que le premier, donc la conversation s'arrêtait net au
+ * compactage alors que le terminal, lui, continuait — c'est ça qui donnait
+ * l'impression que des messages manquaient.
+ */
+function chaine(session: string): string[] {
+  const vus = new Set<string>()
+  const out: string[] = []
+  let id: string | null = session
+  // Une borne, parce qu'un fichier abîmé ne doit pas tourner en rond.
+  while (id && !vus.has(id) && out.length < 50) {
+    vus.add(id)
+    const p: string | null = fichier(id)
+    if (!p) break
+    out.push(p)
+    id = suite(p)
+  }
+  return out
+}
+
+/** L'identifiant de la session où celle-ci a continué, s'il y en a une. */
+function suite(p: string): string | null {
+  try {
+    for (const ligne of readFileSync(p, 'utf8').split('\n')) {
+      if (!ligne.includes('continued-in')) continue
+      const d = JSON.parse(ligne) as Record<string, unknown>
+      if (d.type === 'continued-in' && typeof d.continuedInSessionId === 'string') {
+        return d.continuedInSessionId
+      }
+    }
+  } catch {
+    /* ligne illisible ou fichier parti : la chaîne s'arrête là */
+  }
+  return null
+}
+
 /** Le fichier d'une session, où qu'il soit rangé. */
 function fichier(session: string): string | null {
   const racine = join(homedir(), '.claude', 'projects')
@@ -87,6 +127,21 @@ function rendu(contenu: unknown): string {
 const REPONSE = /^(?:\[Request interrupted[^\]]*\]\s*)?R[ée]ponse de l'utilisateur[^:]*:\s*/
 
 /**
+ * Une tâche de fond qui rend son résultat.
+ *
+ * Quand un appel d'outil dure — et `demander` dure, puisqu'il attend un humain —
+ * Claude Code le passe en tâche de fond et réinjecte son résultat plus tard, sous
+ * la forme d'un message d'utilisateur enveloppé de XML. Laissé tel quel, ça
+ * s'affichait comme une phrase de l'humain contenant « </result> </task-notification> ».
+ */
+function tache(texte: string): { resume: string; resultat: string } | null {
+  if (!texte.includes('<task-notification>')) return null
+  const dedans = (balise: string): string =>
+    new RegExp(`<${balise}>([\\s\\S]*?)</${balise}>`).exec(texte)?.[1]?.trim() ?? ''
+  return { resume: dedans('summary'), resultat: dedans('result') }
+}
+
+/**
  * Ce que l'outil a fait, en français et en une ligne.
  *
  * À la PREMIÈRE PERSONNE : dans la conversation, c'est l'agent qui parle, et ce
@@ -118,14 +173,17 @@ const VERBES: Record<string, string> = {
 }
 
 export function conversation(session: string): Tour[] {
-  const p = fichier(session)
-  if (!p) return []
+  const fichiers = chaine(session)
+  if (fichiers.length === 0) return []
   let brut = ''
-  try {
-    brut = readFileSync(p, 'utf8')
-  } catch {
-    return []
+  for (const p of fichiers) {
+    try {
+      brut += `${readFileSync(p, 'utf8')}\n`
+    } catch {
+      /* un maillon illisible n'empêche pas de lire les autres */
+    }
   }
+  if (brut.trim() === '') return []
 
   /* Les résultats d'abord, rangés par appel : un outil n'a d'intérêt que si on
      peut voir ce qu'il a rendu, et le résultat arrive APRÈS dans le fichier. */
@@ -167,6 +225,23 @@ export function conversation(session: string): Tour[] {
     const message = d.message as { content?: unknown } | undefined
     const contenu = message?.content
     if (typeof contenu === 'string') {
+      const t = tache(contenu)
+      if (t) {
+        tours.push(
+          REPONSE.test(t.resultat)
+            ? { quoi: 'humain', texte: t.resultat.replace(REPONSE, '').trim(), quand }
+            : {
+                quoi: 'outil',
+                nom: 'tache',
+                serveur: '',
+                resume: t.resume || 'une tâche de fond a rendu son résultat',
+                detail: t.resultat.slice(0, 4000),
+                echec: false,
+                quand,
+              },
+        )
+        continue
+      }
       const dit = parole(contenu)
       if (dit !== '') tours.push({ quoi: 'humain', texte: dit, quand })
       continue
@@ -182,7 +257,12 @@ export function conversation(session: string): Tour[] {
         if (pensee !== '') tours.push({ quoi: 'pensee', texte: pensee, quand })
       } else if (b.type === 'tool_use') {
         const nom = String(b.name ?? '')
-        const court = nom.startsWith('mcp__') ? (nom.split('__').pop() ?? nom) : nom
+        // `mcp__<serveur>__<outil>` : le serveur a sa place à l'écran, c'est lui
+        // qui dit à QUI la session vient de parler.
+        const pieces = nom.split('__')
+        const mcp = nom.startsWith('mcp__') && pieces.length >= 3
+        const serveur = mcp ? pieces[1] : ''
+        const court = mcp ? pieces.slice(2).join('__') : nom
         const quoi = sujet(nom, (b.input ?? {}) as Record<string, unknown>)
         const r = resultats.get(String(b.id ?? ''))
         /* Une question posée par l'atelier n'est pas un appel d'outil à afficher
@@ -192,6 +272,7 @@ export function conversation(session: string): Tour[] {
         tours.push({
           quoi: 'outil',
           nom: court,
+          serveur,
           resume: `${VERBES[court] ?? VERBES[nom] ?? `j'ai utilisé ${court}`}${quoi ? ` ${quoi}` : ''}`,
           // Une sortie de commande peut peser des mégaoctets, et elle traverse
           // l'IPC toutes les secondes et demie. On en garde de quoi vérifier ;
@@ -212,11 +293,15 @@ export function conversation(session: string): Tour[] {
 
 /** Quand la transcription a changé pour la dernière fois, pour ne pas relire pour rien. */
 export function touche(session: string): number {
-  const p = fichier(session)
-  if (!p) return 0
-  try {
-    return statSync(p).mtimeMs
-  } catch {
-    return 0
+  // Le DERNIER maillon : c'est lui qui bouge quand la session continue ailleurs,
+  // et se fier au premier figeait la conversation au moment du compactage.
+  let dernier = 0
+  for (const p of chaine(session)) {
+    try {
+      dernier = Math.max(dernier, statSync(p).mtimeMs)
+    } catch {
+      /* maillon parti */
+    }
   }
+  return dernier
 }

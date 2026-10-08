@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import * as icons from 'simple-icons'
 import {
   ChevronDown,
   CircleAlert,
@@ -8,6 +7,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react'
+import ServiceMark from './ServiceMark'
 import {
   CATALOGUE,
   catalogueOf,
@@ -33,43 +33,6 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-type Brand = { path: string; hex: string; title: string }
-
-/** Le logo d'un service. Une marque inconnue rend un carré neutre, pas un trou. */
-function ServiceMark({
-  icon,
-  tint,
-  size = 18,
-}: {
-  icon?: string
-  tint?: string
-  size?: number
-}): React.JSX.Element {
-  const b = icon ? ((icons as unknown as Record<string, Brand>)[icon] ?? null) : null
-  if (!b)
-    return (
-      <span
-        aria-hidden
-        style={{ width: size, height: size }}
-        className="inline-block shrink-0 rounded-[3px] bg-muted-foreground/30"
-      />
-    )
-  const n = parseInt(b.hex, 16)
-  const dark = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255) < 60
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      role="img"
-      aria-label={b.title}
-      style={{ '--brand': tint ?? `#${b.hex}` } as React.CSSProperties}
-      className={`shrink-0 fill-[var(--brand)] ${dark ? 'dark:fill-foreground' : ''}`}
-    >
-      <path d={b.path} />
-    </svg>
-  )
-}
 
 const LABELS: Record<SecretKind, { text: string; variant: 'default' | 'secondary' | 'destructive' }> =
   {

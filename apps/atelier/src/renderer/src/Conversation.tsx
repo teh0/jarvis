@@ -9,6 +9,7 @@ import {
   FileText,
   FolderSearch,
   Globe,
+  Hammer,
   ListChecks,
   MessageCircleQuestion,
   Pencil,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Issue from './TicketBody'
+import ServiceMark, { marqueDe } from './ServiceMark'
 import type { Tour } from '../../shared/entities'
 
 /**
@@ -79,6 +81,25 @@ const heure = (quand: string): string => {
     : d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 }
 
+/** La marque d'un serveur MCP, posée à la place de l'icône d'outil. */
+function Marque({ serveur }: { serveur: string }): React.JSX.Element {
+  // Le nôtre n'est pas une marque du catalogue, et c'est le plus fréquent de
+  // tous : un carré gris anonyme pour l'atelier lui-même aurait été le pire des
+  // rendus. Il porte l'accent de l'app.
+  if (serveur === 'atelier')
+    return (
+      <span className="flex shrink-0 items-center" title="l'atelier lui-même">
+        <Hammer className="size-3 text-primary" />
+      </span>
+    )
+  const m = marqueDe(serveur)
+  return (
+    <span className="flex shrink-0 items-center" title={`serveur MCP « ${m.name} »`}>
+      <ServiceMark icon={m.icon} tint={m.tint} size={12} />
+    </span>
+  )
+}
+
 /**
  * Une ligne de geste, repliable.
  *
@@ -88,6 +109,7 @@ const heure = (quand: string): string => {
  */
 function Geste({
   icone: Icone,
+  serveur,
   titre,
   detail,
   echec,
@@ -95,6 +117,8 @@ function Geste({
   pensee,
 }: {
   icone: typeof Wrench
+  /** Le serveur MCP d'où vient l'outil, s'il en vient un. */
+  serveur?: string
   titre: string
   detail: string
   echec: boolean
@@ -114,12 +138,20 @@ function Geste({
           ouvrable && 'hover:bg-accent/50',
         )}
       >
-        <Icone
-          className={cn(
-            'size-3 shrink-0',
-            echec ? 'text-destructive' : 'text-muted-foreground/70',
-          )}
-        />
+        {/* Quand ça vient d'un serveur MCP, c'est SA marque qu'on pose : on
+            voit d'un coup d'œil à qui la session parle, et c'est là que la
+            transparence se gagne — un appel à Supabase et une lecture de
+            fichier n'engagent pas la même chose. */}
+        {serveur ? (
+          <Marque serveur={serveur} />
+        ) : (
+          <Icone
+            className={cn(
+              'size-3 shrink-0',
+              echec ? 'text-destructive' : 'text-muted-foreground/70',
+            )}
+          />
+        )}
         <span
           className={cn(
             'min-w-0 flex-1 truncate text-[12px]',
@@ -179,6 +211,11 @@ function Gestes({ tours }: { tours: Tour[] }): React.JSX.Element {
   const echec = tours.some((t) => t.quoi === 'outil' && t.echec)
   const Icone =
     dernier?.quoi === 'outil' ? (ICONES[dernier.nom] ?? Wrench) : Brain
+  const serveur = dernier?.quoi === 'outil' ? dernier.serveur : ''
+  // Les serveurs MCP sollicités dans la salve, pour les montrer sans l'ouvrir.
+  const serveurs = [
+    ...new Set(tours.flatMap((t) => (t.quoi === 'outil' && t.serveur ? [t.serveur] : []))),
+  ]
 
   return (
     <div className="-my-1 min-w-0">
@@ -186,9 +223,16 @@ function Gestes({ tours }: { tours: Tour[] }): React.JSX.Element {
         onClick={() => setOuvert((v) => !v)}
         className="flex w-full min-w-0 items-center gap-2 rounded px-1.5 py-1 text-left transition-colors hover:bg-accent/50"
       >
-        <Icone
-          className={cn('size-3 shrink-0', echec ? 'text-destructive' : 'text-muted-foreground/70')}
-        />
+        {serveur ? (
+          <Marque serveur={serveur} />
+        ) : (
+          <Icone
+            className={cn(
+              'size-3 shrink-0',
+              echec ? 'text-destructive' : 'text-muted-foreground/70',
+            )}
+          />
+        )}
         <span
           className={cn(
             'min-w-0 truncate text-[12px] text-muted-foreground',
@@ -203,6 +247,15 @@ function Gestes({ tours }: { tours: Tour[] }): React.JSX.Element {
           </span>
         )}
         <span className="flex-1" />
+        {/* Les serveurs MCP touchés dans la salve, replié compris : c'est
+            l'information qu'on veut sans ouvrir — à qui on a parlé. */}
+        {!ouvert && serveurs.length > 0 && (
+          <span className="flex shrink-0 items-center gap-1">
+            {serveurs.map((x) => (
+              <Marque key={x} serveur={x} />
+            ))}
+          </span>
+        )}
         <ChevronRight
           className={cn(
             'size-3 shrink-0 text-muted-foreground/40 transition-transform',
@@ -227,6 +280,7 @@ function Gestes({ tours }: { tours: Tour[] }): React.JSX.Element {
               <Geste
                 key={j}
                 icone={ICONES[t.nom] ?? Wrench}
+                serveur={t.serveur}
                 titre={t.resume}
                 detail={t.detail}
                 echec={t.echec}
