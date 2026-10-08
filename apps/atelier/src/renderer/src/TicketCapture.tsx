@@ -1073,7 +1073,7 @@ export default function TicketCapture({
                        {/* Une bande claire porte le groupe, et ce qu'il contient
                            se pose dessous à plat. Un cadre autour de chaque
                            groupe empilait des boîtes dans une boîte. */}
-                       <div className="flex items-center border-y bg-muted/40">
+                       <div className="flex items-center gap-1.5 border-y bg-muted/40 pr-3">
                          <button
                            onClick={() =>
                              setDepliees((l) => (deplie ? l.filter((x) => x !== p) : [...l, p]))
@@ -1151,16 +1151,19 @@ export default function TicketCapture({
                                      ? barree
                                      : "Cette phase n'a jamais eu de session : son terminal s'ouvrira quand le ticket y sera."
                            }
-                           className={`shrink-0 rounded p-1.5 transition-colors ${
+                           /* Un bouton doit se voir : posé à plat sur la bande,
+                              il se confondait avec elle. Il a son fond et son
+                              contour, et de l'air avant le bord du panneau. */
+                           className={`flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
                              session_visible && ongletSession === p
-                               ? 'bg-accent text-foreground'
+                               ? 'border-primary/40 bg-primary/10 text-primary'
                                : travaille(p)
-                                 ? 'text-primary hover:bg-accent'
+                                 ? 'border-primary/30 bg-background text-primary hover:bg-accent'
                                  : vit(p)
-                                   ? 'text-primary/60 hover:bg-accent hover:text-primary'
+                                   ? 'border-border bg-background text-primary/70 hover:bg-accent'
                                    : aSession(p) || p === phase
-                                     ? 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                                     : 'text-muted-foreground/25'
+                                     ? 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+                                     : 'border-transparent text-muted-foreground/25'
                            }`}
                          >
                            <TerminalIcon className="size-3.5" />
@@ -1177,7 +1180,7 @@ export default function TicketCapture({
                                  ? `Ramener le ticket à « ${PHASES[p]} »`
                                  : `Faire passer le ticket à « ${PHASES[p]} »`
                              }
-                             className="mr-1.5 shrink-0 rounded p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                             className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                            >
                              {passee ? (
                                <CornerUpLeft className="size-3.5" />
