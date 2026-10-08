@@ -37,6 +37,14 @@ function cleanEnv(): Record<string, string> {
   const env: Record<string, string> = {}
   for (const [k, v] of Object.entries(process.env)) {
     if (v === undefined || CREDENTIAL_VARS.includes(k)) continue
+    // Tout l'héritage de Claude Code est coupé. Lancé depuis une session —
+    // pendant le développement, ou depuis un terminal où Claude tourne —
+    // l'atelier transmettait son marqueur de session fille : ses propres
+    // sessions N'ENREGISTRAIENT ALORS PAS leur transcription, et « --resume »
+    // n'avait rien à reprendre. Constaté le 2026-10-08, le CLI le dit dans son
+    // bandeau : « Transcript saving is off — inherited CLAUDE_CODE_CHILD_SESSION
+    // marker ». Les sessions de l'atelier ne descendent de personne.
+    if (k.startsWith('CLAUDE_CODE')) continue
     env[k] = v
   }
   // Un terminal sans ces deux-là rend des couleurs fausses et des cadres cassés.
