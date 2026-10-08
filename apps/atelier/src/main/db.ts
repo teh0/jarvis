@@ -184,6 +184,14 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       d.exec("update session set phase = 'implement' where phase = 'build'")
     },
   },
+  {
+    name: "le worktree d'un ticket",
+    run: (d) => {
+      // Le dossier de travail isolé d'un ticket, créé au passage au plan. Vide
+      // tant qu'il n'existe pas : le ticket travaille alors dans le dépôt même.
+      addColumn(d, 'ticket', 'worktree', "text not null default ''")
+    },
+  },
 ]
 
 const tableNames = (d: DatabaseSync): string[] =>
@@ -392,10 +400,23 @@ export function sessionFor(ticket: string, phase: string): SessionRow | null {
 }
 
 /** La session rattachée à un ticket. Posée au lancement, gardée après coup. */
+/** Le worktree et la branche d'un ticket, posés au passage au plan. */
+export function setTicketWorktree(id: string, worktree: string, branch: string): void {
+  open(dbPath())
+    .prepare('update ticket set worktree = ?, branch = ?, updated_at = ? where id = ?')
+    .run(worktree, branch, new Date().toISOString(), id)
+}
+
 export function setTicketSession(id: string, session: string): void {
   open(dbPath())
     .prepare('update ticket set session = ?, updated_at = ? where id = ?')
     .run(session, new Date().toISOString(), id)
+}
+
+/** Un ticket, par son identifiant. */
+export function localTicket(id: string): TicketRow | null {
+  return (open(dbPath()).prepare('select * from ticket where id = ?').get(id) ??
+    null) as TicketRow | null
 }
 
 export function localTickets(): TicketRow[] {

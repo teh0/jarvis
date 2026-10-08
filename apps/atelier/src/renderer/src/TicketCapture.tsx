@@ -155,6 +155,10 @@ export default function TicketCapture({
       setDeclared({ normalize: d.normalize, plan_state: d.plan_state })
       setAsks(d.asks)
       setId(quel)
+      // Un ticket rouvert retrouve son worktree : il est en base, pas dans l'écran.
+      void window.atelier.ticket(quel).then((t) => {
+        if (vivant && t?.worktree) setWorktree({ path: t.worktree, branch: t.branch })
+      })
       // La session de CETTE phase, et d'aucune autre : celle d'une autre a un
       // autre métier, et son rôle ne change plus. On l'affiche même si elle ne
       // tourne plus, pour que le panneau dise la vérité.
@@ -319,7 +323,16 @@ export default function TicketCapture({
    */
   const advance = (to: TicketPhase): void => {
     if (!id) return
-    void persist(to).then(() => {
+    void persist(to).then(async () => {
+      // Le worktree naît au PLAN, pas à l'implémentation : l'agent du plan lit
+      // le dépôt, donc il voit tout ce qui traîne sur la branche courante. Un
+      // chantier sans rapport, en cours, se retrouvait dans son analyse.
+      if (to === 'plan') {
+        setPanne(null)
+        const r = await window.atelier.ticketWorktree(id)
+        if (!r.ok) setPanne(`Le worktree n'a pas pu être créé : ${r.raison}`)
+        else setWorktree({ path: r.path, branch: r.branch })
+      }
       window.atelier.closeTerminal(term)
       // La session de la phase suivante n'est pas celle d'avant : on repart d'un
       // identifiant vide, c'est le processus principal qui en posera un neuf.
@@ -358,6 +371,8 @@ export default function TicketCapture({
   // Incrémenté pour forcer le remontage du terminal : se rebrancher sur une
   // session morte rend son dernier écran, pas un processus neuf.
   const [relance, setRelance] = useState(0)
+  // Le dossier de travail isolé du ticket et sa branche, dès qu'ils existent.
+  const [worktree, setWorktree] = useState<{ path: string; branch: string } | null>(null)
   /** Le processus de cette phase vit-il ? Et travaille-t-il vraiment ? */
   const vit = (p: TicketPhase): boolean =>
     etats.some((e) => e.id === termKey(id ?? '', p) && e.alive)
@@ -547,6 +562,16 @@ export default function TicketCapture({
               )}
 
               <span className="text-[12px] text-muted-foreground">{PHASES[phase]}</span>
+
+              {worktree && (
+                <span
+                  className="flex items-center gap-1.5 font-mono text-[12px] text-muted-foreground"
+                  title={`Le ticket travaille dans ${worktree.path}`}
+                >
+                  <GitBranch className="size-3.5" />
+                  {worktree.branch}
+                </span>
+              )}
 
               {session && (
                 <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
@@ -839,8 +864,10 @@ export default function TicketCapture({
          </div>
 
          <div className="flex min-h-0 flex-1 flex-col">
-           {cote === 'modifs' && <RepoPanel cwd={project?.path ?? ''} />}
-           {cote === 'fichiers' && <RepoTree cwd={project?.path ?? ''} />}
+           {/* On regarde le worktree du ticket quand il existe : c'est là que le
+               travail se fait, et le dépôt d'origine ne dirait rien de ce ticket. */}
+           {cote === 'modifs' && <RepoPanel cwd={worktree?.path ?? project?.path ?? ''} />}
+           {cote === 'fichiers' && <RepoTree cwd={worktree?.path ?? project?.path ?? ''} />}
          </div>
 
          {/* Le suivi du ticket. Il manquait un endroit FIXE où passer d'une

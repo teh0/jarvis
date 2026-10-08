@@ -46,6 +46,8 @@ export type TicketRow = {
   issue: number | null
   pr: number | null
   branch: string
+  /** le dossier de travail isolé, vide tant qu'il n'existe pas */
+  worktree: string
   /** les cases à cocher du brouillon : cochées sur le total */
   criteria_done: number
   criteria_total: number

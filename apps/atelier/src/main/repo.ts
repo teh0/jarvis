@@ -91,3 +91,92 @@ export function tree(cwd: string, sub: string): Entry[] {
     return []
   }
 }
+
+// ── Le worktree d'un ticket ─────────────────────────────────────────────────
+//
+// Un ticket = une branche = un worktree = une PR. Le worktree est créé au
+// passage au PLAN, et pas à l'implémentation : l'agent du plan LIT le dépôt, donc
+// il voit tout ce qui traîne sur la branche courante. Un chantier sans rapport,
+// en cours sur `main`, se retrouvait dans son analyse.
+//
+// Le dossier vit hors du dépôt, dans les données de l'atelier : un worktree
+// dans le dépôt se retrouverait dans les recherches, les builds et les .gitignore
+// de tout le monde.
+
+/** La branche par défaut du dépôt, celle d'où partent les tickets. */
+export async function defaultBranch(cwd: string): Promise<string> {
+  for (const essai of [
+    ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'],
+    ['rev-parse', '--abbrev-ref', 'HEAD'],
+  ]) {
+    try {
+      const out = (await git(cwd, essai)).trim()
+      if (out) return out.replace(/^origin\//, '')
+    } catch {
+      /* on essaie le suivant */
+    }
+  }
+  return 'main'
+}
+
+/** Un nom de branche lisible, tiré du titre du ticket. */
+export function branchName(type: string, title: string, id: string): string {
+  const base = title
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
+    .replace(/-+$/g, '')
+  // L'identifiant du ticket ferme le nom : deux tickets au titre voisin ne se
+  // disputent pas la même branche, et on remonte au ticket depuis la PR.
+  return `${type === 'bug' ? 'fix' : 'feat'}/${base || 'ticket'}-${id}`
+}
+
+export type Worktree = { path: string; branch: string }
+
+/**
+ * Crée le worktree d'un ticket, ou rend celui qui existe déjà.
+ *
+ * La branche part de la branche par défaut À JOUR si une distante existe, pas
+ * de l'endroit où le dépôt se trouve en ce moment : un ticket ne doit pas hériter
+ * du chantier en cours de quelqu'un d'autre.
+ */
+export async function worktree(cwd: string, path: string, branch: string): Promise<Worktree> {
+  try {
+    // Déjà là : on le rend tel quel, sans rien recréer.
+    const liste = await git(cwd, ['worktree', 'list', '--porcelain'])
+    if (liste.includes(`worktree ${path}\n`)) return { path, branch }
+  } catch {
+    /* pas encore de worktree du tout */
+  }
+
+  const base = await defaultBranch(cwd)
+  let depart = base
+  try {
+    await git(cwd, ['fetch', '--quiet', 'origin', base])
+    depart = `origin/${base}`
+  } catch {
+    // Pas de distante, ou pas de réseau : on part du local, et c'est dit.
+  }
+
+  try {
+    await git(cwd, ['worktree', 'add', '-b', branch, path, depart])
+  } catch (e) {
+    // La branche existe déjà : on s'y rattache au lieu d'échouer.
+    const msg = e instanceof Error ? e.message : String(e)
+    if (!/already exists/i.test(msg)) throw e
+    await git(cwd, ['worktree', 'add', path, branch])
+  }
+  return { path, branch }
+}
+
+/** Retire le worktree d'un ticket. La branche, elle, reste. */
+export async function removeWorktree(cwd: string, path: string): Promise<void> {
+  try {
+    await git(cwd, ['worktree', 'remove', '--force', path])
+  } catch {
+    /* déjà parti */
+  }
+}

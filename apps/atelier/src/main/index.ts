@@ -5,7 +5,7 @@ import { survey } from './inventory.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
-  openSessions, doneSince,
+  openSessions, doneSince, setTicketWorktree, localTicket,
   openSession, closeSession, sessionsOf, sessionFor,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
@@ -230,6 +230,28 @@ app.whenReady().then(() => {
 
   // ── L'état d'un dépôt, pour vérifier ce que l'agent raconte ───────────────
   ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
+
+  /**
+   * Le worktree d'un ticket, créé au passage au plan.
+   *
+   * On le pose ici et pas dans l'écran : c'est une opération sur le disque, elle
+   * doit survivre à la fermeture de la fenêtre et être racontable en cas d'échec.
+   */
+  ipcMain.handle('ticket:worktree', async (_e, id: string) => {
+    const t = localTicket(id)
+    if (!t) return { ok: false, raison: 'Ticket introuvable.' }
+    if (t.worktree) return { ok: true, path: t.worktree, branch: t.branch }
+
+    const branch = repo.branchName(t.type, t.title, t.id)
+    const path = join(app.getPath('userData'), 'worktrees', t.id)
+    try {
+      await repo.worktree(t.project, path, branch)
+      setTicketWorktree(id, path, branch)
+      return { ok: true, path, branch }
+    } catch (e) {
+      return { ok: false, raison: e instanceof Error ? e.message : String(e) }
+    }
+  })
   ipcMain.handle('repo:tree', (_e, cwd: string, sub: string) => repo.tree(cwd, sub))
 
   // ── Les serveurs MCP d'un dépôt ───────────────────────────────────────────
@@ -284,10 +306,15 @@ app.whenReady().then(() => {
       const plugin = pluginDir()
       const kickoff = reprise ? null : kickoffFor(phase, { id }, plugin !== null)
 
+      // Une session travaille dans le worktree du ticket dès qu'il existe : c'est
+      // tout l'objet du worktree, que l'agent ne voie QUE ce ticket. Tant qu'il
+      // n'y en a pas — la normalisation — elle lit le dépôt tel quel.
+      const atelierDuTicket = localTicket(id)?.worktree || d.cwd
+
       terminal.open(
         key,
         {
-          cwd: d.cwd,
+          cwd: atelierDuTicket,
           command: 'claude',
           args: [
             // L'identifiant est imposé, pas deviné : il ouvre `claude --resume`
@@ -310,7 +337,7 @@ app.whenReady().then(() => {
             // d'autre. Mesuré le 2026-10-07 : avec les réglages du projet
             // seuls, le prompt système passe de 31 131 à 16 542 jetons, et le
             // tour de 0,22 $ à 0,04 $.
-            '--mcp-config', draft.mcpConfig(id, d.cwd),
+            '--mcp-config', draft.mcpConfig(id, atelierDuTicket),
             '--strict-mcp-config',
             '--setting-sources', 'project',
             // Nos skills, chargées explicitement : les réglages du projet ne les
@@ -414,6 +441,7 @@ app.whenReady().then(() => {
     })
     return { sessions, done: doneSince(since.toISOString()), waiting }
   })
+  ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
   ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: TicketPhase) =>
     sessionFor(ticket, phase),
