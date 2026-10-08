@@ -161,6 +161,9 @@ export default function TicketCapture({
   // Les terminaux libres ouverts sur ce ticket : des shells dans son worktree,
   // pour tout ce qui se fait à la main.
   const [shells, setShells] = useState<number[]>([])
+  // Les onglets retirés de la barre. La session continue : on range l'onglet, on
+  // ne tue rien — l'icône de la phase, dans le panneau, le ramène.
+  const [ranges, setRanges] = useState<TicketPhase[]>([])
   const [cote, setCote] = useState<'phases' | 'modifs' | 'fichiers'>('phases')
   // Les phases dépliées. Plusieurs à la fois : on compare ce que la
   // normalisation a conclu avec ce que le plan en a fait, et un accordéon qui
@@ -422,7 +425,7 @@ export default function TicketCapture({
   // restent en base, donc revenir, c'est retrouver la sienne.
   // Les onglets de session : les phases déjà traversées, plus celle d'aujourd'hui.
   const ongletsSession = PHASE_ORDER.filter(
-    (p) => p === phase || sessions.some((x) => x.phase === p),
+    (p) => !ranges.includes(p) && (p === phase || sessions.some((x) => x.phase === p)),
   )
 
   // Incrémenté pour forcer le remontage du terminal : se rebrancher sur une
@@ -743,8 +746,8 @@ export default function TicketCapture({
                 {ongletsSession.map((p) => {
                   const attend = asks.some((a) => phaseQuiAttend(a) === p)
                   return (
+                    <div key={p} className="group/onglet flex items-center">
                     <Onglet
-                      key={p}
                       actif={ongletSession === p}
                       sur={() => setOngletSession(p)}
                       nom={ONGLETS_SESSION[p]}
@@ -774,11 +777,27 @@ export default function TicketCapture({
                       }
                       eteint={!sessions.some((x) => x.phase === p) && p !== phase}
                     />
+                    {/* Ranger l'onglet, pas fermer la session : elle continue, et
+                        l'icône de sa phase dans le panneau la ramène. */}
+                    <button
+                      onClick={() => {
+                        setRanges((l) => [...l, p])
+                        if (ongletSession === p) {
+                          const autre = ongletsSession.find((x) => x !== p)
+                          setOngletSession(autre ?? phase)
+                        }
+                      }}
+                      title="Retirer cet onglet — la session continue"
+                      className="-ml-1.5 mr-1 rounded p-1 text-muted-foreground/50 opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover/onglet:opacity-100"
+                    >
+                      <X className="size-3" />
+                    </button>
+                    </div>
                   )
                 })}
 
                 {shells.map((n) => (
-                  <div key={n} className="flex items-center">
+                  <div key={n} className="group/onglet flex items-center">
                     <Onglet
                       actif={ongletSession === `shell${n}`}
                       sur={() => setOngletSession(`shell${n}`)}
@@ -792,7 +811,7 @@ export default function TicketCapture({
                         if (ongletSession === `shell${n}`) setOngletSession(phase)
                       }}
                       title="Fermer ce terminal"
-                      className="-ml-1 mr-1 rounded p-1 text-muted-foreground/60 hover:bg-accent hover:text-foreground"
+                      className="-ml-1.5 mr-1 rounded p-1 text-muted-foreground/50 opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover/onglet:opacity-100"
                     >
                       <X className="size-3" />
                     </button>
@@ -1007,6 +1026,7 @@ export default function TicketCapture({
                              // bouton de la barre d'onglets est parti.
                              if (session_visible && ongletSession === p) setSessionVisible(false)
                              else {
+                               setRanges((l) => l.filter((x) => x !== p))
                                setOngletSession(p)
                                setSessionVisible(true)
                              }
