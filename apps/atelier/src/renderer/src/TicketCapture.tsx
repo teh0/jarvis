@@ -979,8 +979,11 @@ export default function TicketCapture({
                    const siennes = sessions.filter((x) => x.phase === p)
                    const deplie = depliees.includes(p)
                    return (
-                     <div key={p} className="border-b last:border-b-0">
-                       <div className="flex items-center">
+                     <div key={p}>
+                       {/* Une bande claire porte le groupe, et ce qu'il contient
+                           se pose dessous à plat. Un cadre autour de chaque
+                           groupe empilait des boîtes dans une boîte. */}
+                       <div className="flex items-center border-y bg-muted/40">
                          <button
                            onClick={() =>
                              setDepliees((l) => (deplie ? l.filter((x) => x !== p) : [...l, p]))
@@ -1036,7 +1039,7 @@ export default function TicketCapture({
                        </div>
 
                        {deplie && (
-                         <div className="flex flex-col gap-1.5 px-3 pb-3 pl-8">
+                         <div className="flex flex-col">
                            {/* Ce qui t'attend d'abord : une question bloque un
                                agent, une session terminée n'attend personne. */}
                            {asks
@@ -1046,15 +1049,12 @@ export default function TicketCapture({
                                const faites = a.questions.filter((_, i) => r[i]).length
                                const toutes = faites === a.questions.length
                                return (
-                                 <div
-                                   key={a.qid}
-                                   className="mb-1 rounded-md border border-amber-500/30 bg-amber-500/5 p-1.5"
-                                 >
+                                 <div key={a.qid}>
                                    {a.questions.map((q, i) => (
                                      <button
                                        key={i}
                                        onClick={() => setOuverte({ qid: a.qid, i })}
-                                       className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-accent/40"
+                                       className="flex w-full items-center gap-2.5 border-b px-3 py-2 pl-9 text-left hover:bg-accent/40"
                                      >
                                        {r[i] ? (
                                          <CheckCircle2 className="size-3.5 shrink-0 text-teal-500" />
@@ -1070,20 +1070,22 @@ export default function TicketCapture({
                                        </span>
                                      </button>
                                    ))}
-                                   <Button
-                                     size="sm"
-                                     className="mt-1 w-full"
-                                     disabled={!toutes}
-                                     onClick={() => envoyer(a)}
-                                   >
-                                     Répondre {toutes ? '' : `(${faites}/${a.questions.length})`}
-                                   </Button>
+                                   <div className="border-b px-3 py-2 pl-9">
+                                     <Button
+                                       size="sm"
+                                       className="w-full"
+                                       disabled={!toutes}
+                                       onClick={() => envoyer(a)}
+                                     >
+                                       Répondre {toutes ? '' : `(${faites}/${a.questions.length})`}
+                                     </Button>
+                                   </div>
                                  </div>
                                )
                              })}
 
                            {siennes.length === 0 ? (
-                             <span className="text-[11.5px] text-muted-foreground/50">
+                             <span className="border-b px-3 py-2 pl-9 text-[11.5px] text-muted-foreground/50">
                                Aucune session.
                              </span>
                            ) : (
@@ -1096,10 +1098,8 @@ export default function TicketCapture({
                                    key={x.id}
                                    onClick={() => setOngletSession(p)}
                                    title={x.id}
-                                   className={`flex flex-col gap-1 rounded-md border px-2.5 py-2 text-left transition-colors ${
-                                     affichee
-                                       ? 'border-primary/40 bg-primary/5'
-                                       : 'hover:bg-accent/40'
+                                   className={`flex flex-col gap-1 border-b px-3 py-2.5 pl-9 text-left transition-colors ${
+                                     affichee ? 'bg-primary/5' : 'hover:bg-accent/40'
                                    }`}
                                  >
                                    <span className="flex items-center gap-1.5">
