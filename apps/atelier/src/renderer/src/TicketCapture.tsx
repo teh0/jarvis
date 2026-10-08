@@ -746,8 +746,8 @@ export default function TicketCapture({
                 {ongletsSession.map((p) => {
                   const attend = asks.some((a) => phaseQuiAttend(a) === p)
                   return (
-                    <div key={p} className="group/onglet flex items-center">
                     <Onglet
+                      key={p}
                       actif={ongletSession === p}
                       sur={() => setOngletSession(p)}
                       nom={ONGLETS_SESSION[p]}
@@ -776,46 +776,35 @@ export default function TicketCapture({
                         </span>
                       }
                       eteint={!sessions.some((x) => x.phase === p) && p !== phase}
-                    />
-                    {/* Ranger l'onglet, pas fermer la session : elle continue, et
-                        l'icône de sa phase dans le panneau la ramène. */}
-                    <button
-                      onClick={() => {
+                      fermerTitre="Retirer cet onglet — la session continue"
+                      fermer={() => {
+                        // On RANGE l'onglet, on ne ferme pas la session : elle
+                        // continue, et l'icône de sa phase dans le panneau la
+                        // ramène.
                         setRanges((l) => [...l, p])
                         if (ongletSession === p) {
                           const autre = ongletsSession.find((x) => x !== p)
                           setOngletSession(autre ?? phase)
                         }
                       }}
-                      title="Retirer cet onglet — la session continue"
-                      className="-ml-1.5 mr-1 rounded p-1 text-muted-foreground/50 opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover/onglet:opacity-100"
-                    >
-                      <X className="size-3" />
-                    </button>
-                    </div>
+                    />
                   )
                 })}
 
                 {shells.map((n) => (
-                  <div key={n} className="group/onglet flex items-center">
-                    <Onglet
-                      actif={ongletSession === `shell${n}`}
-                      sur={() => setOngletSession(`shell${n}`)}
-                      nom={`Terminal ${n}`}
-                      icone={<TerminalIcon className="size-3.5" />}
-                    />
-                    <button
-                      onClick={() => {
-                        void window.atelier.closeTerminal(shellKey(id ?? '', n))
-                        setShells((l) => l.filter((x) => x !== n))
-                        if (ongletSession === `shell${n}`) setOngletSession(phase)
-                      }}
-                      title="Fermer ce terminal"
-                      className="-ml-1.5 mr-1 rounded p-1 text-muted-foreground/50 opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover/onglet:opacity-100"
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </div>
+                  <Onglet
+                    key={n}
+                    actif={ongletSession === `shell${n}`}
+                    sur={() => setOngletSession(`shell${n}`)}
+                    nom={`Terminal ${n}`}
+                    icone={<TerminalIcon className="size-3.5" />}
+                    fermerTitre="Fermer ce terminal"
+                    fermer={() => {
+                      void window.atelier.closeTerminal(shellKey(id ?? '', n))
+                      setShells((l) => l.filter((x) => x !== n))
+                      if (ongletSession === `shell${n}`) setOngletSession(phase)
+                    }}
+                  />
                 ))}
 
                 {/* Un shell dans le worktree du ticket. Dès qu'un ticket a son
@@ -1187,6 +1176,8 @@ function Onglet({
   marque,
   alerte,
   eteint,
+  fermer,
+  fermerTitre,
 }: {
   actif: boolean
   sur: () => void
@@ -1195,31 +1186,52 @@ function Onglet({
   marque?: string
   alerte?: boolean
   eteint?: boolean
+  /** ranger cet onglet, si on en a le droit */
+  fermer?: () => void
+  fermerTitre?: string
 }): React.JSX.Element {
+  // Le filet de l'actif vit sur le CONTENEUR, pas sur le bouton : avec la croix
+  // à côté, un filet posé sur le seul bouton s'arrêtait avant elle et paraissait
+  // décalé.
   return (
-    <button
-      onClick={sur}
-      aria-current={actif}
-      className={`-mb-px flex items-center gap-2 border-b-2 px-3.5 py-2 text-[12.5px] transition-colors ${
-        actif
-          ? 'border-primary bg-accent/40 text-foreground'
-          : eteint
-            ? 'border-transparent text-muted-foreground/40 hover:bg-accent/40 hover:text-muted-foreground'
-            : 'border-transparent text-muted-foreground hover:bg-accent/40 hover:text-foreground'
-      } ${alerte ? 'text-amber-500' : ''}`}
+    <div
+      className={`group/onglet -mb-px flex items-center border-b-2 transition-colors ${
+        actif ? 'border-primary bg-accent/40' : 'border-transparent hover:bg-accent/40'
+      }`}
     >
-      {icone}
-      {nom}
-      {marque && (
-        <span
-          className={`min-w-4 rounded-full px-1 text-[10px] font-medium leading-4 ${
-            alerte ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground'
-          }`}
+      <button
+        onClick={sur}
+        aria-current={actif}
+        className={`flex items-center gap-2 py-2 pl-3.5 text-[12.5px] ${fermer ? 'pr-1.5' : 'pr-3.5'} ${
+          actif
+            ? 'text-foreground'
+            : eteint
+              ? 'text-muted-foreground/40'
+              : 'text-muted-foreground'
+        } ${alerte ? 'text-amber-500' : ''}`}
+      >
+        {icone}
+        {nom}
+        {marque && (
+          <span
+            className={`min-w-4 rounded-full px-1 text-[10px] font-medium leading-4 ${
+              alerte ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground'
+            }`}
+          >
+            {marque}
+          </span>
+        )}
+      </button>
+      {fermer && (
+        <button
+          onClick={fermer}
+          title={fermerTitre}
+          className="mr-2 rounded p-0.5 text-muted-foreground/50 opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover/onglet:opacity-100"
         >
-          {marque}
-        </span>
+          <X className="size-3" />
+        </button>
       )}
-    </button>
+    </div>
   )
 }
 
