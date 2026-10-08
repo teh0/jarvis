@@ -28,8 +28,8 @@ export function roleFor(
 }
 
 /**
- * La première consigne d'une session, passée en argument à `claude` pour qu'elle
- * se mette au travail sans qu'on ait à taper.
+ * La consigne posée dans le prompt d'une session neuve. Elle N'EST PAS ENVOYÉE :
+ * on la valide, on la reformule, ou on lance la phase avec une autre skill.
  *
  * Une phase n'en a une que si TOUT ce qu'il lui faut est déjà sur le disque. La
  * normalisation n'en a pas : c'est l'utilisateur qui parle le premier, puisque

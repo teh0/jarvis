@@ -278,10 +278,9 @@ app.whenReady().then(() => {
       // rôle, enregistré au premier lancement.
       const reprise = known !== null && agent.transcriptExists(known)
 
-      // Une session neuve peut partir avec sa première consigne : `claude` prend
-      // un prompt en argument et l'exécute au démarrage, sans qu'on ait à viser
-      // le moment où la TUI accepte la frappe. À la reprise, non : elle a déjà
-      // eu la sienne, et la relancer la ferait recommencer son travail.
+      // Une session neuve s'ouvre avec sa consigne DÉJÀ ÉCRITE dans le prompt.
+      // Elle ne part pas toute seule : on la valide, on la modifie, ou on tape
+      // autre chose. À la reprise, rien : elle a déjà eu la sienne.
       const plugin = pluginDir()
       const kickoff = reprise ? null : kickoffFor(phase, { id }, plugin !== null)
 
@@ -320,10 +319,12 @@ app.whenReady().then(() => {
             // Aucune demande de permission ne vient couper l'échange ; la règle
             // de refus des réglages protège quand même le dépôt.
             '--dangerously-skip-permissions',
-            ...(kickoff ? [kickoff] : []),
           ],
           cols: d.cols,
           rows: d.rows,
+          // Posée dans le prompt, pas envoyée : on reste libre de la changer, ou
+          // de lancer la phase avec une autre skill.
+          prefill: kickoff ?? undefined,
         },
         (text) => e.sender.send('term:onData', key, text),
         (code) => {
