@@ -408,7 +408,12 @@ app.whenReady().then(() => {
       // Elle ne part pas toute seule : on la valide, on la modifie, ou on tape
       // autre chose. À la reprise, rien : elle a déjà eu la sienne.
       const plugin = pluginDir()
-      const kickoff = reprise ? null : kickoffFor(phase, plugin !== null)
+      // Une session neuve reçoit la consigne de sa phase ; une session REPRISE
+      // qui attendait une réponse reçoit de quoi reprendre le fil. Les deux sont
+      // posées dans le prompt, pas envoyées.
+      const kickoff = reprise
+        ? draft.prendreRelance(id, session)
+        : kickoffFor(phase, plugin !== null)
 
       // Une session travaille dans le worktree du ticket dès qu'il existe : c'est
       // tout l'objet du worktree, que l'agent ne voie QUE ce ticket. Tant qu'il
@@ -599,7 +604,7 @@ app.on('before-quit', () => {
     closeSession(s.id)
     // Les questions de cette session meurent avec elle : leur hook est un
     // processus fils, il part aussi. Les laisser ferait répondre dans le vide.
-    draft.clearAsks(ticket, s.id)
+    draft.clearAsks(ticket, s.id, true)
     draft.clearBusy(ticket, s.id)
   }
   terminal.closeAll()

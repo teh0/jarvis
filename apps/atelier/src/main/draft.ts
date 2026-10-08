@@ -353,7 +353,7 @@ export function busySessions(id: string): string[] {
  * quand le pseudo-terminal meurt — un état ne vaut que si quelque chose le remet
  * d'aplomb.
  */
-export function clearAsks(id: string, session: string): void {
+export function clearAsks(id: string, session: string, noter = false): void {
   let names: string[]
   try {
     names = readdirSync(folderOf(id))
@@ -365,6 +365,7 @@ export function clearAsks(id: string, session: string): void {
     try {
       const d = JSON.parse(readFileSync(join(folderOf(id), n), 'utf8'))
       if (String(d?.session_id ?? '') !== session) continue
+      if (noter) noterRelance(id, join(folderOf(id), n))
       rmSync(join(folderOf(id), n), { force: true })
       rmSync(join(folderOf(id), `${n.slice(0, -5)}.reply`), { force: true })
     } catch {
@@ -400,10 +401,55 @@ export function sweepAsks(): void {
       continue
     }
     for (const n of names) {
-      if (n.startsWith('ask-') || n.startsWith('busy-')) {
-        rmSync(join(root, t, n), { force: true })
-      }
+      if (!n.startsWith('ask-') && !n.startsWith('busy-')) continue
+      // Avant d'effacer une question, on note qu'elle existait : la session qui
+      // reprendra ne sait pas qu'elle attendait une réponse, et resterait au
+      // prompt sans rien dire.
+      if (n.endsWith('.json')) noterRelance(t, join(root, t, n))
+      rmSync(join(root, t, n), { force: true })
     }
+  }
+}
+
+/** Le chemin de la consigne de relance d'une session. */
+const relancePath = (id: string, session: string): string =>
+  join(folderOf(id), `relance-${session}.txt`)
+
+/**
+ * Noter qu'une session a été coupée alors qu'elle attendait une réponse.
+ *
+ * Reprendre une session ne lui dit pas ce qui lui est arrivé : son appel d'outil
+ * n'a jamais rendu de réponse, et elle se retrouve au prompt sans savoir qu'elle
+ * attendait. La consigne lui est POSÉE au redémarrage, pas envoyée — on reste
+ * libre de lui demander autre chose.
+ */
+function noterRelance(ticket: string, fichier: string): void {
+  try {
+    const d = JSON.parse(readFileSync(fichier, 'utf8'))
+    const session = String(d?.session_id ?? '')
+    const combien = Array.isArray(d?.tool_input?.questions) ? d.tool_input.questions.length : 0
+    if (!session || combien === 0) return
+    writeFileSync(
+      relancePath(ticket, session),
+      combien > 1
+        ? `Tu m'avais posé ${combien} questions, et l'atelier a été relancé avant que j'y réponde. Repose-les.`
+        : "Tu m'avais posé une question, et l'atelier a été relancé avant que j'y réponde. Repose-la.",
+      'utf8',
+    )
+  } catch {
+    /* écrit à moitié : tant pis, on efface sans note */
+  }
+}
+
+/** La consigne de relance d'une session, consommée au passage. */
+export function prendreRelance(id: string, session: string): string | null {
+  const path = relancePath(id, session)
+  try {
+    const texte = readFileSync(path, 'utf8')
+    rmSync(path, { force: true })
+    return texte.trim() || null
+  } catch {
+    return null
   }
 }
 
