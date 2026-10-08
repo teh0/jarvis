@@ -11,6 +11,11 @@ import {
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
 import { termTicket, termPhase } from '../shared/entities.js'
 import { randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
+
+/** Le dépôt, en un segment de chemin : « Les-Ignobles/basta » → « basta ». */
+const slugDossier = (slug: string): string =>
+  (slug.split('/').pop() || slug).replace(/[^A-Za-z0-9._-]+/g, '-')
 import { read, candidates, DEFAULT_ROOT } from './projects.js'
 import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, copy } from './opener.js'
@@ -243,7 +248,15 @@ app.whenReady().then(() => {
     if (t.worktree) return { ok: true, path: t.worktree, branch: t.branch }
 
     const branch = repo.branchName(t.type, t.title, t.id)
-    const path = join(app.getPath('userData'), 'worktrees', t.id)
+    // PAS dans les données de l'app : leur dossier s'appelle « Application
+    // Support », avec une espace. Pour des données c'est sans effet ; pour un
+    // dossier où l'on va compiler du Flutter, du gradle et du node, c'est un nid
+    // à problèmes — on en a déjà payé un ce soir avec un hook.
+    //
+    // Hors du dépôt quand même : un worktree posé dedans se retrouve dans les
+    // recherches, les builds et les .gitignore de tout le monde. Ni dedans, ni
+    // dans les données : à côté, dans un dossier à nous, sans espace.
+    const path = join(homedir(), '.ignobles', 'worktrees', slugDossier(t.slug), t.id)
     try {
       await repo.worktree(t.project, path, branch)
       setTicketWorktree(id, path, branch)
