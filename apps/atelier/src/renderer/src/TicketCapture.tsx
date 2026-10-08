@@ -23,7 +23,6 @@ import {
 } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import {
-  TEMPLATES,
   model,
   split,
   readyToPlan,
@@ -105,14 +104,6 @@ import Issue from './TicketBody'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 /**
  * Un ticket se capture ici : son brouillon à gauche, la session qui le
@@ -130,24 +121,23 @@ export default function TicketCapture({
   panneauDroit,
 }: {
   projects: Project[]
-  /** un ticket déjà commencé, dont la session tourne peut-être encore */
-  onResume?: {
+  /** le ticket ouvert — il existe toujours, on ne l'ouvre plus pour le créer */
+  onResume: {
     id: string
     type: TicketType
     project: string
     session?: string
     phase?: TicketPhase
-  } | null
+  }
   onClose: () => void
   create: (id: string) => void
   /** le panneau de droite, piloté depuis la barre du haut */
   panneauDroit: boolean
 }): React.JSX.Element {
-  const [id, setId] = useState<string | null>(onResume?.id ?? null)
-  const [type, setType] = useState<TicketType>(onResume?.type ?? 'feature')
-  const [project, setProjet] = useState<Project | null>(
-    (onResume && projects.find((p) => p.path === onResume.project)) ?? projects[0] ?? null,
-  )
+  const [id, setId] = useState<string | null>(onResume.id ?? null)
+  // Le type et le dépôt sont posés à la création et ne bougent plus.
+  const type = onResume.type
+  const project = projects.find((p) => p.path === onResume.project) ?? null
   // Le fichier entier. Titre et corps en sont extraits : l'agent écrit les deux.
   const [file, setFichier] = useState('')
   const [plan, setPlan] = useState('')
@@ -161,7 +151,7 @@ export default function TicketCapture({
   // existe avant de cliquer, là où deux onglets en bas de panneau cachaient
   // autant qu'ils montraient.
   const [onglet, setOnglet] = useState<Section>(
-    (onResume?.phase ?? 'normalize') === 'normalize' ? 'ticket' : 'plan',
+    (onResume.phase ?? 'normalize') === 'normalize' ? 'ticket' : 'plan',
   )
   // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
   // « ça vient d'arriver » de « je suis en train de taper ».
@@ -182,7 +172,7 @@ export default function TicketCapture({
   >([])
   const [etats, setEtats] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
   const [ongletSession, setOngletSession] = useState<TicketPhase | string>(
-    onResume?.phase ?? 'normalize',
+    onResume.phase ?? 'normalize',
   )
   // Les terminaux libres ouverts sur ce ticket : des shells dans son worktree,
   // pour tout ce qui se fait à la main.
@@ -194,7 +184,7 @@ export default function TicketCapture({
   // Les phases dépliées. Plusieurs à la fois : on compare ce que la
   // normalisation a conclu avec ce que le plan en a fait, et un accordéon qui
   // referme le précédent oblige à faire l'aller-retour de mémoire.
-  const [depliees, setDepliees] = useState<TicketPhase[]>([onResume?.phase ?? 'normalize'])
+  const [depliees, setDepliees] = useState<TicketPhase[]>([onResume.phase ?? 'normalize'])
   // Les réponses retenues, par tour puis par question. Elles vivent ici et non
   // dans la popup : la popup ne montre qu'une question à la fois, et la liste de
   // côté doit savoir ce qui est déjà répondu.
@@ -210,7 +200,7 @@ export default function TicketCapture({
 
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
-  const [phase, setPhase] = useState<TicketPhase>(onResume?.phase ?? 'normalize')
+  const [phase, setPhase] = useState<TicketPhase>(onResume.phase ?? 'normalize')
   // Ce que cette phase a fini de produire : on relit, on ne réécrit pas.
   const done = phase !== 'normalize' && phase !== 'plan'
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
@@ -236,7 +226,7 @@ export default function TicketCapture({
       // La session de CETTE phase, et d'aucune autre : celle d'une autre a un
       // autre métier, et son rôle ne change plus. On l'affiche même si elle ne
       // tourne plus, pour que le panneau dise la vérité.
-      const sienne = onResume?.phase ?? 'normalize'
+      const sienne = onResume.phase ?? 'normalize'
       const past = await window.atelier.sessionForPhase(quel, sienne)
       if (!vivant) return
       if (past) setSession(past.id)
@@ -256,22 +246,7 @@ export default function TicketCapture({
       const ok = await window.atelier.canResumeSession(past.id)
       if (vivant && ok) setDemarree(true)
     }
-    if (onResume) void openPanel(onResume.id)
-    else
-      void window.atelier.newDraftId().then(async (newId) => {
-        if (!vivant) return
-        await openPanel(newId)
-        // Le ticket existe sur le tableau dès sa capture, pas à l'enregistrement.
-        if (vivant && project)
-          void window.atelier.putTicket({
-            id: newId,
-            project: project.path,
-            slug: project.slug,
-            type,
-            title: '',
-            phase: 'normalize',
-          })
-      })
+    void openPanel(onResume.id)
     return () => {
       vivant = false
     }
@@ -517,10 +492,6 @@ export default function TicketCapture({
     })
   }
 
-  // Le ticket est ACTÉ dès qu'une session a tourné : son type et son dépôt ne
-  // se rejouent plus, ils ont servi à lancer un agent.
-  const fige = started || sessions.length > 0 || phase !== 'normalize'
-
   /** Revenir à une phase déjà traversée. On ne détruit rien : ses sessions, son
    *  plan et son ticket restent, et y revenir c'est les retrouver. */
   const reculerVers = (vers: TicketPhase): void => {
@@ -548,10 +519,22 @@ export default function TicketCapture({
     setTimeout(then, 220)
   }
 
+  /**
+   * Un ticket qu'on n'a pas commencé n'est pas un ticket.
+   *
+   * Pas de titre, pas de texte, aucune session : il ne reste rien à relire et il
+   * encombrerait le tableau. On l'efface en sortant — avec son dossier, qui ne
+   * sert plus à personne.
+   */
+  const vide =
+    title.trim() === '' && file.trim().replace(/^#\s*$/, '') === '' && sessions.length === 0
+
   // Quitter n'arrête rien : la session continue, et la phase ne bouge pas.
   const leave = (): void => {
     if (closing) return
-    if (id) void window.atelier.touchTicket(id, title, counted.done, counted.total)
+    if (!id) return exit(onClose)
+    if (vide) void window.atelier.deleteTicket(id)
+    else void window.atelier.touchTicket(id, title, counted.done, counted.total)
     exit(onClose)
   }
 
@@ -651,62 +634,21 @@ export default function TicketCapture({
                       consulte en arrivant, pas en permanence. */}
                   {onglet === 'ticket' && (
                     <dl className="mb-7 flex flex-col gap-1 border-b pb-6">
+                      {/* Des faits, pas des champs : le type et le dépôt se
+                          choisissent à la création, et ils ont servi à lancer un
+                          agent. */}
                       <Propriete icone={<Tag className="size-3.5" />} nom="Type">
-                        {fige ? (
-                          <span className="flex items-center gap-1.5 text-[13px]">
-                            <span
-                              className="size-2 shrink-0 rounded-full"
-                              style={{ background: m.tint }}
-                            />
-                            {m.name}
-                          </span>
-                        ) : (
-                          <ToggleGroup
-                            type="single"
-                            variant="outline"
-                            size="sm"
-                            value={type}
-                            onValueChange={(v) => v && setType(v as TicketType)}
-                          >
-                            {TEMPLATES.map((x) => (
-                              <ToggleGroupItem key={x.id} value={x.id} className="gap-1.5 px-2.5">
-                                <span
-                                  className="size-2 shrink-0 rounded-full"
-                                  style={{ background: x.tint }}
-                                />
-                                {x.name}
-                              </ToggleGroupItem>
-                            ))}
-                          </ToggleGroup>
-                        )}
+                        <span className="flex items-center gap-1.5 text-[13px]">
+                          <span
+                            className="size-2 shrink-0 rounded-full"
+                            style={{ background: m.tint }}
+                          />
+                          {m.name}
+                        </span>
                       </Propriete>
 
                       <Propriete icone={<FolderGit2 className="size-3.5" />} nom="Dépôt">
-                        {fige ? (
-                          <span className="font-mono text-[13px]">{project?.slug ?? ''}</span>
-                        ) : (
-                          <Select
-                            value={project?.path ?? ''}
-                            onValueChange={(v) =>
-                              setProjet(projects.find((p) => p.path === v) ?? null)
-                            }
-                          >
-                            <SelectTrigger size="sm" className="w-[260px] font-mono text-[12px]">
-                              <SelectValue placeholder="Choisis un dépôt" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {projects.map((p) => (
-                                <SelectItem
-                                  key={p.path}
-                                  value={p.path}
-                                  className="font-mono text-[12px]"
-                                >
-                                  {p.slug}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        )}
+                        <span className="font-mono text-[13px]">{project?.slug ?? ''}</span>
                       </Propriete>
 
                       <Propriete icone={<Milestone className="size-3.5" />} nom="Phase">

@@ -12,6 +12,7 @@ import Connections from './Connections'
 import AddProject from './AddProject'
 import Settings from './Settings'
 import Tickets from './Tickets'
+import NouveauTicket from './NouveauTicket'
 import TicketCapture from './TicketCapture'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
@@ -24,12 +25,16 @@ export default function App(): React.JSX.Element {
   const [busy, setOccupe] = useState(false)
   const [adding, setAjout] = useState(false)
   const [settingsFile, setReglages] = useState(false)
-  // null = fermé ; objet Empty = capture ; objet rempli = reprise d'un ticket.
-  const [capture, setCapture] = useState<
-    | null
-    | { id: string; type: TicketType; project: string; session?: string; phase?: TicketPhase }
-    | Record<string, never>
-  >(null)
+  // Un ticket OUVERT. Il existe forcément : on ne l'ouvre plus pour le créer.
+  const [capture, setCapture] = useState<{
+    id: string
+    type: TicketType
+    project: string
+    session?: string
+    phase?: TicketPhase
+  } | null>(null)
+  // La petite boîte de création. Le ticket n'existe pas encore à ce stade.
+  const [neuf, setNeuf] = useState(false)
   const [gh, setGh] = useState<GhState | null>(null)
   // Les deux panneaux de côté, pilotés depuis la barre du haut. Leur état se
   // retient : c'est un choix de place à l'écran, pas une préférence qu'on
@@ -70,7 +75,7 @@ export default function App(): React.JSX.Element {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault()
         setPage('tickets')
-        setCapture({})
+        setNeuf(true)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -196,7 +201,7 @@ export default function App(): React.JSX.Element {
           {page === 'tickets' && (
             <Tickets
               projects={projects ?? []}
-              onCapture={() => setCapture({})}
+              onCapture={() => setNeuf(true)}
               onResume={(t) => setCapture(t)}
               onSettings={() => setReglages(true)}
             />
@@ -212,19 +217,9 @@ export default function App(): React.JSX.Element {
 
               {capture && (
                 <TicketCapture
-                  key={'id' in capture ? capture.id : 'newId'}
+                  key={capture.id}
                   projects={projects ?? []}
-                  onResume={
-                    'id' in capture
-                      ? (capture as {
-                          id: string
-                          type: TicketType
-                          project: string
-                          session?: string
-                          phase?: TicketPhase
-                        })
-                      : null
-                  }
+                  onResume={capture}
                   onClose={() => setCapture(null)}
                   panneauDroit={panneauDroit}
                   create={() => {
@@ -240,6 +235,30 @@ export default function App(): React.JSX.Element {
       </div>
 
       <Toaster />
+
+      {neuf && (
+        <NouveauTicket
+          projects={projects ?? []}
+          onClose={() => setNeuf(false)}
+          onCreate={({ project, type }) => {
+            // Le ticket naît ICI, au moment où on le commence — pas quand on y
+            // pense. Ouvrir l'écran pour poser deux choix laissait une ligne vide
+            // sur le tableau dès qu'on refermait.
+            void window.atelier.newDraftId().then(async (id) => {
+              await window.atelier.putTicket({
+                id,
+                project: project.path,
+                slug: project.slug,
+                type,
+                title: '',
+                phase: 'normalize',
+              })
+              setNeuf(false)
+              setCapture({ id, type, project: project.path, phase: 'normalize' })
+            })
+          }}
+        />
+      )}
 
       {adding && (
         <AddProject
