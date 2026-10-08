@@ -354,9 +354,7 @@ export default function TicketCapture({
   const ongletsSession = PHASE_ORDER.filter(
     (p) => p === phase || sessions.some((x) => x.phase === p),
   )
-  // Les sessions d'une phase passée qu'on a explicitement demandé à reprendre :
-  // sans ce geste, ouvrir leur onglet les relancerait toutes seules.
-  const [reprises, setReprises] = useState<TicketPhase[]>([])
+
   // Incrémenté pour forcer le remontage du terminal : se rebrancher sur une
   // session morte rend son dernier écran, pas un processus neuf.
   const [relance, setRelance] = useState(0)
@@ -370,10 +368,15 @@ export default function TicketCapture({
   const phaseQuiAttend = (a: Ask): TicketPhase | null =>
     sessions.find((x) => x.id === a.session)?.phase ?? null
 
+  /** Cette phase a-t-elle déjà eu une session ? Alors on peut la rouvrir. */
+  const aSession = (p: TicketPhase): boolean => sessions.some((x) => x.phase === p)
+
+  // Ouvrir l'onglet d'une phase SUFFIT à retrouver sa session. Reprendre ne la
+  // fait rien exécuter : elle rouvre sa conversation à son prompt, et la consigne
+  // d'ouverture n'est posée que pour une session neuve. Un bouton de plus pour
+  // ça ne protégeait de rien.
   const montreTerminal =
-    ongletSession === phase
-      ? started
-      : vit(ongletSession) || reprises.includes(ongletSession)
+    (ongletSession === phase && started) || vit(ongletSession) || aSession(ongletSession)
 
   // Stable d'un rendu à l'autre : le terminal se remonte si ses props changent
   // d'identité, et une fonction en ligne en change à chaque fois.
@@ -734,26 +737,19 @@ export default function TicketCapture({
                 <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
                   <p className="max-w-[44ch] text-[13px] text-muted-foreground">
                     {ongletSession !== phase
-                      ? "Cette session ne tourne plus. La reprendre la fera continuer son métier d'alors."
+                      ? "Cette phase n'a pas eu de session."
                       : project
                         ? 'Aucune session ici pour le moment.'
                         : "Choisis un dépôt : c'est lui qui donne son contexte à la session."}
                   </p>
-                  {ongletSession !== phase
-                    ? sessions.some((x) => x.phase === ongletSession) && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setReprises((l) => [...l, ongletSession])}
-                        >
-                          Reprendre cette session
-                        </Button>
-                      )
-                    : !done && (
-                        <Button onClick={launch} disabled={!project}>
-                          Lancer une session
-                        </Button>
-                      )}
+                  {/* On ne lance une session QUE sur la phase où l'on est : une
+                      session appartient à une phase, et en ouvrir une dans une
+                      phase qu'on a quittée ne veut rien dire. */}
+                  {ongletSession === phase && !done && (
+                    <Button onClick={launch} disabled={!project}>
+                      Lancer une session
+                    </Button>
+                  )}
                 </div>
               )}
               {id && montreTerminal && (
@@ -892,18 +888,30 @@ export default function TicketCapture({
                          : 'text-muted-foreground/35'
                    }`}
                  >
+                   {/* Le battement ne dit QUE « une session travaille ici ». La
+                       phase courante, elle, se marque en plein et en gras : « on
+                       en est là » et « ça tourne » sont deux faits différents, et
+                       les confondre faisait battre un rond devant un écran vide. */}
                    <span
                      className={`size-2 shrink-0 rounded-full ${
-                       passee
-                         ? 'bg-teal-500'
-                         : courante
-                           ? 'animate-pulse bg-primary'
-                           : 'bg-muted-foreground/25'
+                       travaille(p)
+                         ? 'animate-pulse bg-primary'
+                         : passee
+                           ? 'bg-teal-500'
+                           : courante
+                             ? 'bg-primary'
+                             : 'bg-muted-foreground/25'
                      }`}
                    />
                    <span className="min-w-0 flex-1 truncate">{ONGLETS_SESSION[p]}</span>
-                   {courante && (
-                     <span className="shrink-0 text-[10.5px] text-muted-foreground">en cours</span>
+                   {travaille(p) ? (
+                     <span className="shrink-0 text-[10.5px] text-primary">travaille</span>
+                   ) : (
+                     vit(p) && (
+                       <span className="shrink-0 text-[10.5px] text-muted-foreground">
+                         en attente
+                       </span>
+                     )
                    )}
                    {suivante && produced && (
                      <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
