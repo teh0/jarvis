@@ -92,13 +92,13 @@ export default function App(): React.JSX.Element {
           ce qui la recouvre perd ses clics, même peint par-dessus. Elle ne
           couvre donc que le bloc du titre — une boîte de dialogue centrée ne
           peut plus se retrouver dessus et y perdre la moitié d'un bouton. */}
-      {/* Une barre de 40 px, à hauteur des pastilles du système. Les replis des
+      {/* Une barre de 44 px, dans laquelle les pastilles du système se centrent. Les replis des
           panneaux sont à ses extrémités, du côté du panneau qu'ils ferment : on
           ne cherche pas le bouton, il est là où va la chose. Le reste de la barre
           est la zone de glissement — elle est gérée par le système, donc tout ce
           qui s'y pose doit s'en exclure explicitement, sinon il perd ses clics. */}
       <header
-        className="flex h-10 shrink-0 items-center gap-1 border-b bg-card pl-[92px] pr-1.5"
+        className="flex h-11 shrink-0 items-center gap-1 border-b bg-card pl-[96px] pr-1.5"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
         <div style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>

@@ -45,9 +45,10 @@ function creeFenetre(): void {
     show: false,
     backgroundColor: '#F9FAFC',
     titleBarStyle: 'hiddenInset',
-    // Les pastilles se calent sur une barre de 40 px : leur centre tombe au
-    // milieu, comme dans les outils dont on reprend la disposition.
-    trafficLightPosition: { x: 16, y: 13 },
+    // Les pastilles se centrent dans une barre de 44 px : (44 − 12) / 2 = 16.
+    // Plus haut, elles touchaient l'arrondi du coin de la fenêtre et le système
+    // en rognait une — on ne les colle pas au coin, on les y centre.
+    trafficLightPosition: { x: 20, y: 16 },
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.mjs'),
       sandbox: false,
