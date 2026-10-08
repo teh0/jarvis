@@ -58,6 +58,15 @@ type Live = {
   dead: boolean
   /** l'instant du dernier octet reçu — ce qui distingue « travaille » de « attend » */
   lastData: number
+  /**
+   * Jusqu'à quand on ne compte PAS les octets comme du travail.
+   *
+   * Se rebrancher ou redimensionner fait redessiner la TUI entière : des octets
+   * arrivent en rafale alors que personne ne travaille. Comme c'est NOUS qui
+   * provoquons ce redessin, on sait exactement quand l'ignorer — plutôt que de
+   * deviner, à la lecture du flux, ce qu'on vient de causer.
+   */
+  silenceJusqua: number
   mirror: Mirror
   serializer: SerializeAddon
   /** l'abonné courant — l'écran, quand il est exists */
@@ -106,7 +115,9 @@ export function open(
   const v: Live = {
     proc,
     dead: false,
-    lastData: Date.now(),
+    lastData: 0,
+    // Le dessin initial de la TUI n'est pas du travail : elle s'affiche.
+    silenceJusqua: Date.now() + 2500,
     mirror,
     serializer,
     listener: onData,
@@ -118,7 +129,7 @@ export function open(
   let attente: NodeJS.Timeout | null = null
 
   proc.onData((text) => {
-    v.lastData = Date.now()
+    if (Date.now() > v.silenceJusqua) v.lastData = Date.now()
     // Le mirror d'abord : il doit être à jour même si personne n'écoute.
     v.mirror.write(text)
     v.listener?.(text)
@@ -159,6 +170,8 @@ export function attach(
   if (!v) return { trouve: false, state: '', vivant: false }
   v.listener = v.dead ? null : onData
   v.onEnd = v.dead ? null : onExit
+  // L'écran revient : le redessin qui suit vient de lui, pas de l'agent.
+  v.silenceJusqua = Date.now() + 1500
   return { trouve: true, state: v.serializer.serialize(), vivant: !v.dead }
 }
 
@@ -182,6 +195,7 @@ export function resize(id: string, cols: number, rows: number): void {
   const l = Math.max(2, rows)
   v.mirror.resize(c, l)
   if (v.dead) return
+  v.silenceJusqua = Date.now() + 1500
   try {
     v.proc.resize(c, l)
   } catch {
