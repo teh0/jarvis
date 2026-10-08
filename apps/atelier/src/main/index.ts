@@ -352,10 +352,18 @@ app.whenReady().then(() => {
       // colonne `session` du ticket : elle garde la DERNIÈRE session, donc
       // reprendre dessus ferait continuer la normalisation en pleine phase de
       // plan — avec son rôle d'origine, puisqu'un rôle enregistré ne change pas.
-      const known = sessionFor(id, phase)?.id ?? null
+      const own = sessionFor(id, phase)
+      const known = own?.id ?? null
       const session = known ?? randomUUID()
+
+      // Une session REPRISE repart dans le dossier où elle a été enregistrée :
+      // Claude les range par dossier de travail, et la normalisation commence
+      // avant que le worktree existe. La reprendre ailleurs ne la retrouverait
+      // pas. Une session neuve, elle, prend le worktree s'il est là.
+      const atelierDuTicket = own?.cwd || localTicket(id)?.worktree || d.cwd
+
       setTicketSession(id, session)
-      openSession(session, id, phase)
+      openSession(session, id, phase, atelierDuTicket)
 
       // Electron redémarre, le pseudo-terminal meurt avec lui — mais la session
       // de Claude, elle, est sur le disque. Si sa transcription existe, on la
@@ -373,8 +381,6 @@ app.whenReady().then(() => {
       // Une session travaille dans le worktree du ticket dès qu'il existe : c'est
       // tout l'objet du worktree, que l'agent ne voie QUE ce ticket. Tant qu'il
       // n'y en a pas — la normalisation — elle lit le dépôt tel quel.
-      const atelierDuTicket = localTicket(id)?.worktree || d.cwd
-
       terminal.open(
         key,
         {
@@ -545,6 +551,14 @@ app.whenReady().then(() => {
 // Une session laissée derrière continuerait de consommer le quota.
 app.on('before-quit', () => {
   agent.stopAll()
+  // On ferme les lignes AVANT de tuer les terminaux : `close` coupe le rappel de
+  // sortie, donc personne ne le ferait après. Une session laissée ouverte en base
+  // sur un processus mort ferait croire, au prochain lancement, à un travail en
+  // cours — et c'est exactement ce qu'on vient de corriger côté affichage.
+  for (const key of terminal.alive()) {
+    const s = sessionFor(termTicket(key), termPhase(key))
+    if (s) closeSession(s.id)
+  }
   terminal.closeAll()
 })
 

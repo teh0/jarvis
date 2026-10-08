@@ -227,6 +227,16 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'ticket', 'valide', 'integer not null default 1')
     },
   },
+  {
+    name: "le dossier de travail d'une session",
+    run: (d) => {
+      // Une session est enregistrée par Claude SOUS LE DOSSIER où elle a tourné.
+      // La normalisation démarre avant que le worktree existe, donc dans le
+      // dépôt ; la reprendre depuis le worktree ne la retrouverait pas. On garde
+      // donc son dossier avec elle.
+      addColumn(d, 'session', 'cwd', "text not null default ''")
+    },
+  },
 ]
 
 const tableNames = (d: DatabaseSync): string[] =>
@@ -397,10 +407,12 @@ export type SessionRow = {
   phase: string
   started_at: string
   ended_at: string | null
+  /** le dossier où elle a tourné — c'est là que Claude l'a enregistrée */
+  cwd: string
 }
 
 /** Enregistre une session au moment où elle démarre, sous sa phase. */
-export function openSession(id: string, ticket: string, phase: string): void {
+export function openSession(id: string, ticket: string, phase: string, cwd = ''): void {
   open(dbPath())
     .prepare(
       // La phase d'une session ne change JAMAIS : son rôle est enregistré au
@@ -409,10 +421,10 @@ export function openSession(id: string, ticket: string, phase: string): void {
       // depuis l'écran de plan. La réétiqueter la ferait reprendre sous une
       // phase qui n'est pas la sienne, et continuer son ancien métier.
       // Rouvrir une session close la remet en vie, en revanche.
-      `insert into session (id, ticket, phase, started_at) values (?, ?, ?, ?)
+      `insert into session (id, ticket, phase, started_at, cwd) values (?, ?, ?, ?, ?)
        on conflict(id) do update set ended_at = null`,
     )
-    .run(id, ticket, phase, new Date().toISOString())
+    .run(id, ticket, phase, new Date().toISOString(), cwd)
 }
 
 export function closeSession(id: string): void {
