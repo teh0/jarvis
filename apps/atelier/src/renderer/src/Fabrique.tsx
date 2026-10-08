@@ -11,7 +11,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { CornerDownLeft, X } from 'lucide-react'
+import { CornerDownLeft } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import type { Project } from '../../shared/types'
@@ -94,14 +100,26 @@ export default function Fabrique({
   const pret = title.trim().length > 0 && body.trim().length > 0
 
   return (
-    <div className="absolute inset-0 z-40 flex flex-col bg-background animate-[voile_.16s_ease-out]">
+    /* Une boîte, pas un calque plein écran : fabriquer un ticket est un moment,
+       pas un endroit. Elle grandit quand la discussion s'ouvre — la question
+       « de quoi as-tu besoin ? » n'a pas besoin de mille deux cents pixels, la
+       discussion et le ticket qui s'écrit, si. */
+    <Dialog open onOpenChange={(o) => !o && abandonner()}>
+      <DialogContent
+        showCloseButton={false}
+        className={`flex max-h-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none ${
+          id ? 'h-[min(840px,88vh)] w-[min(1240px,94vw)]' : 'w-[min(640px,92vw)]'
+        }`}
+      >
+        <DialogTitle className="sr-only">Fabriquer un ticket</DialogTitle>
+        <DialogDescription className="sr-only">
+          Choisis un dépôt et un type, explique ton besoin, et le normalisateur
+          rédige le ticket avec toi.
+        </DialogDescription>
+
       {/* Les choix, en haut. Ils se figent dès que la discussion commence : ils
           ont servi à lancer un agent, dans un dossier, avec un gabarit. */}
       <div className="flex shrink-0 flex-wrap items-center gap-4 border-b px-4 py-3">
-        <Button variant="ghost" size="icon" className="size-7" onClick={abandonner} title="Abandonner">
-          <X />
-        </Button>
-
         {id ? (
           <span className="flex items-center gap-1.5 text-[13px]">
             <span className="size-2 shrink-0 rounded-full" style={{ background: m.tint }} />
@@ -146,6 +164,9 @@ export default function Fabrique({
 
         <span className="flex-1" />
 
+        <Button variant="ghost" onClick={abandonner}>
+          Abandonner
+        </Button>
         <Button
           disabled={!pret || !id}
           onClick={() => id && project && onValide({ id, type, project: project.path })}
@@ -158,23 +179,23 @@ export default function Fabrique({
       {!id ? (
         // Avant la discussion : rien que la demande. On ne montre pas un terminal
         // vide ni un ticket qui n'existe pas.
-        <div className="flex flex-1 items-center justify-center p-8">
-          <div className="flex w-full max-w-[680px] flex-col gap-3">
-            <h2 className="text-[20px] font-semibold">De quoi as-tu besoin ?</h2>
+        <div className="flex flex-1 flex-col p-6">
+          <div className="flex w-full flex-col gap-3">
+            <h2 className="text-[18px] font-semibold">De quoi as-tu besoin ?</h2>
             <p className="text-[13px] leading-relaxed text-muted-foreground">
               Écris-le comme tu le dirais à quelqu&apos;un. Le normalisateur lira le
               dépôt, te posera ce qui manque, et rédigera le ticket avec toi.
             </p>
             <Textarea
               autoFocus
-              rows={6}
+              rows={5}
               value={demande}
               onChange={(e) => setDemande(e.target.value)}
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') commencer()
               }}
               placeholder="Les conseils de conservation devraient pouvoir être saisis à la main au back-office, au lieu d'être générés par l'IA à chaque session…"
-              className="min-h-[140px] text-[14px]"
+              className="min-h-[120px] text-[14px]"
             />
             <div className="flex items-center justify-end gap-3">
               <span className="text-[11px] text-muted-foreground">⌘↵</span>
@@ -221,6 +242,7 @@ export default function Fabrique({
           </ResizablePanel>
         </ResizablePanelGroup>
       )}
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -215,6 +215,34 @@ export default function App(): React.JSX.Element {
           )}
               </div>
 
+                      {/* La fabrique se pose DANS le contenu, comme la feuille d'un
+                          ticket : la barre du système reste à elle, et rien ne vient
+                          sous les pastilles de la fenêtre. */}
+              {neuf && (
+                <Fabrique
+                  projects={projects ?? []}
+                  onClose={() => setNeuf(false)}
+                  onValide={({ id, type, project }) => {
+                    // Validé : le ticket existe pour de bon et entre dans le flux, à sa
+                    // première vraie phase.
+                    // On RELIT le ticket avant de le promouvoir : écrire un titre vide
+                    // effacerait celui que l'agent vient de rédiger.
+                    void window.atelier.ticket(id).then(async (t) => {
+                      await window.atelier.putTicket({
+                        id,
+                        project,
+                        slug: t?.slug ?? (projects ?? []).find((p) => p.path === project)?.slug ?? '',
+                        type,
+                        title: t?.title ?? '',
+                        phase: 'plan',
+                      })
+                      setNeuf(false)
+                      setCapture({ id, type, project, phase: 'plan' })
+                    })
+                  }}
+                />
+              )}
+
               {capture && (
                 <TicketCapture
                   key={capture.id}
@@ -235,33 +263,6 @@ export default function App(): React.JSX.Element {
       </div>
 
       <Toaster />
-
-      {/* La fabrique couvre tout : on n'est pas en train de travailler un ticket,
-          on est en train d'en faire un. */}
-      {neuf && (
-        <Fabrique
-          projects={projects ?? []}
-          onClose={() => setNeuf(false)}
-          onValide={({ id, type, project }) => {
-            // Validé : le ticket existe pour de bon et entre dans le flux, à sa
-            // première vraie phase.
-            // On RELIT le ticket avant de le promouvoir : écrire un titre vide
-            // effacerait celui que l'agent vient de rédiger.
-            void window.atelier.ticket(id).then(async (t) => {
-              await window.atelier.putTicket({
-                id,
-                project,
-                slug: t?.slug ?? (projects ?? []).find((p) => p.path === project)?.slug ?? '',
-                type,
-                title: t?.title ?? '',
-                phase: 'plan',
-              })
-              setNeuf(false)
-              setCapture({ id, type, project, phase: 'plan' })
-            })
-          }}
-        />
-      )}
 
       {adding && (
         <AddProject
