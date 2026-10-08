@@ -2,8 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
   ChevronDown,
+  Clock,
   ChevronRight,
+  CheckCircle2,
+  Hammer,
   Milestone,
+  ScanEye,
   Plus,
   CircleAlert,
   MessageCircleQuestion,
@@ -30,6 +34,42 @@ import {
   type Ask,
   type TicketPhase,
 } from '../../shared/entities'
+
+/** Une icône par phase : on reconnaît l'étape avant de lire son nom. */
+const ICONES: Record<TicketPhase, typeof FileText> = {
+  normalize: FileText,
+  plan: ListChecks,
+  implement: Hammer,
+  review: ScanEye,
+  done: CheckCircle2,
+}
+
+/** Ce que fait la session d'une phase — son métier, pas son étiquette. */
+const METIERS: Record<TicketPhase, string> = {
+  normalize: 'Rédaction du ticket',
+  plan: 'Découpe en étapes',
+  implement: 'Implémentation',
+  review: 'Relecture',
+  done: 'Session',
+}
+
+/** « 7 oct., 16:16 », ou « aujourd'hui, 16:16 » quand c'est le jour même. */
+function quand(iso: string): string {
+  const d = new Date(iso)
+  const meme = new Date().toDateString() === d.toDateString()
+  const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  return meme ? `aujourd'hui, ${h}` : `${d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}, ${h}`
+}
+
+/** Le temps vécu d'une session : fermée, ce qu'elle a duré ; ouverte, son âge. */
+function duree(debut: string, fin: string | null): string {
+  const ms = (fin ? new Date(fin).getTime() : Date.now()) - new Date(debut).getTime()
+  const m = Math.max(0, Math.round(ms / 60000))
+  if (m < 1) return fin ? 'moins d\'une minute' : "à l'instant"
+  if (m < 60) return `${m} min`
+  const h = Math.floor(m / 60)
+  return `${h} h ${String(m % 60).padStart(2, '0')}`
+}
 
 /** Le nom court d'une phase, pour un onglet de session. */
 const ONGLETS_SESSION: Record<TicketPhase, string> = {
@@ -123,7 +163,7 @@ export default function TicketCapture({
   // sa transcription : les mélanger dans un seul écran effaçait le fait qu'une
   // session de normalisation et une session de plan ne font pas le même métier.
   const [sessions, setSessions] = useState<
-    { id: string; phase: TicketPhase; started_at: string }[]
+    { id: string; phase: TicketPhase; started_at: string; ended_at: string | null }[]
   >([])
   const [etats, setEtats] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
   const [ongletSession, setOngletSession] = useState<TicketPhase | string>(
@@ -133,8 +173,10 @@ export default function TicketCapture({
   // pour tout ce qui se fait à la main.
   const [shells, setShells] = useState<number[]>([])
   const [cote, setCote] = useState<'phases' | 'modifs' | 'fichiers'>('phases')
-  // La phase dépliée dans l'onglet « Phases ». Celle où l'on est, au départ.
-  const [depliee, setDepliee] = useState<TicketPhase | null>(onResume?.phase ?? 'normalize')
+  // Les phases dépliées. Plusieurs à la fois : on compare ce que la
+  // normalisation a conclu avec ce que le plan en a fait, et un accordéon qui
+  // referme le précédent oblige à faire l'aller-retour de mémoire.
+  const [depliees, setDepliees] = useState<TicketPhase[]>([onResume?.phase ?? 'normalize'])
   // Le panneau de questions, à droite du terminal. Repliable : on doit pouvoir
   // rendre toute la largeur au terminal sans perdre la question.
   const [questionsOuvertes, setQuestionsOuvertes] = useState(true)
@@ -300,7 +342,12 @@ export default function TicketCapture({
       void window.atelier.ticketSessions(id).then((l) => {
         if (vivant)
           setSessions(
-            l.map((x) => ({ id: x.id, phase: x.phase as TicketPhase, started_at: x.started_at })),
+            l.map((x) => ({
+              id: x.id,
+              phase: x.phase as TicketPhase,
+              started_at: x.started_at,
+              ended_at: x.ended_at,
+            })),
           )
       })
       void window.atelier.terminalStates().then((l) => vivant && setEtats(l))
@@ -711,21 +758,27 @@ export default function TicketCapture({
                       nom={ONGLETS_SESSION[p]}
                       alerte={attend}
                       icone={
-                        /* Trois états, pas deux : on t'attend (ambre), elle
-                           travaille (le battement), elle est là mais au repos
-                           (plein, immobile), elle n'est plus (éteint). Un rond
-                           qui bat pendant qu'une session attend au prompt ment. */
-                        <span
-                          className={`size-1.5 shrink-0 rounded-full ${
-                            attend
-                              ? 'bg-amber-500'
-                              : travaille(p)
-                                ? 'animate-pulse bg-primary'
-                                : vit(p)
-                                  ? 'bg-primary/50'
-                                  : 'bg-muted-foreground/30'
-                          }`}
-                        />
+                        /* L'icône dit la phase, la pastille dit l'état — on
+                           t'attend (ambre), elle travaille (le battement), elle
+                           est là mais au repos, elle n'est plus. Un rond qui bat
+                           pendant qu'une session attend au prompt ment. */
+                        <span className="relative flex shrink-0 items-center">
+                          {(() => {
+                            const I = ICONES[p]
+                            return <I className="size-3.5" />
+                          })()}
+                          <span
+                            className={`absolute -right-1 -top-0.5 size-1.5 rounded-full ${
+                              attend
+                                ? 'bg-amber-500'
+                                : travaille(p)
+                                  ? 'animate-pulse bg-primary'
+                                  : vit(p)
+                                    ? 'bg-primary/50'
+                                    : 'bg-transparent'
+                            }`}
+                          />
+                        </span>
                       }
                       eteint={!sessions.some((x) => x.phase === p) && p !== phase}
                     />
@@ -952,12 +1005,16 @@ export default function TicketCapture({
                    // quelque chose : une phase vide n'a pas eu lieu.
                    const allable = passee || (suivante && produced)
                    const siennes = sessions.filter((x) => x.phase === p)
-                   const ouverte = depliee === p
+                   const ouverte = depliees.includes(p)
                    return (
                      <div key={p} className="border-b last:border-b-0">
                        <div className="flex items-center">
                          <button
-                           onClick={() => setDepliee(ouverte ? null : p)}
+                           onClick={() =>
+                             setDepliees((l) =>
+                               ouverte ? l.filter((x) => x !== p) : [...l, p],
+                             )
+                           }
                            className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left hover:bg-accent/40"
                          >
                            {ouverte ? (
@@ -965,17 +1022,20 @@ export default function TicketCapture({
                            ) : (
                              <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
                            )}
-                           <span
-                             className={`size-2 shrink-0 rounded-full ${
-                               travaille(p)
-                                 ? 'animate-pulse bg-primary'
-                                 : passee
-                                   ? 'bg-teal-500'
-                                   : courante
-                                     ? 'bg-primary'
-                                     : 'bg-muted-foreground/25'
-                             }`}
-                           />
+                           {(() => {
+                             const I = ICONES[p]
+                             return (
+                               <I
+                                 className={`size-3.5 shrink-0 ${
+                                   passee
+                                     ? 'text-teal-500'
+                                     : courante
+                                       ? 'text-primary'
+                                       : 'text-muted-foreground/35'
+                                 }`}
+                               />
+                             )
+                           })()}
                            <span
                              className={`min-w-0 flex-1 truncate text-[12.5px] ${
                                courante ? 'font-medium' : 'text-muted-foreground'
@@ -983,6 +1043,9 @@ export default function TicketCapture({
                            >
                              {ONGLETS_SESSION[p]}
                            </span>
+                           {travaille(p) && (
+                             <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary" />
+                           )}
                            {siennes.length > 0 && (
                              <span className="shrink-0 text-[10.5px] tabular-nums text-muted-foreground/60">
                                {siennes.length}
@@ -1009,35 +1072,66 @@ export default function TicketCapture({
                                Aucune session.
                              </span>
                            ) : (
-                             siennes.map((x) => (
-                               <button
-                                 key={x.id}
-                                 onClick={() => setOngletSession(p)}
-                                 className="flex items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-accent/40"
-                                 title={x.id}
-                               >
-                                 <code className="shrink-0 font-mono text-[10.5px] text-muted-foreground">
-                                   {x.id.slice(0, 8)}
-                                 </code>
-                                 <span className="min-w-0 flex-1 truncate text-[11.5px] text-muted-foreground">
-                                   {new Date(x.started_at).toLocaleString('fr-FR', {
-                                     day: '2-digit',
-                                     month: 'short',
-                                     hour: '2-digit',
-                                     minute: '2-digit',
-                                   })}
-                                 </span>
-                                 <span className="shrink-0 text-[10.5px]">
-                                   {travaille(p) && vit(p) ? (
-                                     <span className="text-primary">travaille</span>
-                                   ) : vit(p) ? (
-                                     <span className="text-muted-foreground">en attente</span>
-                                   ) : (
-                                     <span className="text-muted-foreground/50">arrêtée</span>
-                                   )}
-                                 </span>
-                               </button>
-                             ))
+                             siennes.map((x) => {
+                               const occupee = travaille(p)
+                               const vivante = vit(p)
+                               const affichee = ongletSession === p
+                               return (
+                                 <button
+                                   key={x.id}
+                                   onClick={() => setOngletSession(p)}
+                                   title={x.id}
+                                   className={`flex flex-col gap-1 rounded-md border px-2.5 py-2 text-left transition-colors ${
+                                     affichee
+                                       ? 'border-primary/40 bg-primary/5'
+                                       : 'hover:bg-accent/40'
+                                   }`}
+                                 >
+                                   <span className="flex items-center gap-1.5">
+                                     {(() => {
+                                       const I = ICONES[p]
+                                       return (
+                                         <I
+                                           className={`size-3.5 shrink-0 ${
+                                             vivante ? 'text-primary' : 'text-muted-foreground/50'
+                                           }`}
+                                         />
+                                       )
+                                     })()}
+                                     <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
+                                       {METIERS[p]}
+                                     </span>
+                                     {affichee && (
+                                       <span className="shrink-0 text-[10px] text-primary">
+                                         affichée
+                                       </span>
+                                     )}
+                                   </span>
+                                   <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                     <Clock className="size-3 shrink-0" />
+                                     {quand(x.started_at)}
+                                     <span className="text-muted-foreground/40">·</span>
+                                     {duree(x.started_at, x.ended_at)}
+                                   </span>
+                                   <span className="flex items-center gap-1.5">
+                                     <span
+                                       className={`rounded px-1.5 py-0.5 text-[10px] ${
+                                         occupee
+                                           ? 'bg-primary/15 text-primary'
+                                           : vivante
+                                             ? 'bg-muted text-muted-foreground'
+                                             : 'bg-muted text-muted-foreground/60'
+                                       }`}
+                                     >
+                                       {occupee ? 'travaille' : vivante ? 'en attente' : 'arrêtée'}
+                                     </span>
+                                     <code className="font-mono text-[10px] text-muted-foreground/50">
+                                       {x.id.slice(0, 8)}
+                                     </code>
+                                   </span>
+                                 </button>
+                               )
+                             })
                            )}
                          </div>
                        )}
