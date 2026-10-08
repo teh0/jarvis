@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronRight,
   CheckCircle2,
-  CornerDownRight,
   FolderGit2,
   Hash,
   Tag,
@@ -12,6 +11,7 @@ import {
   Hammer,
   MessagesSquare,
   Milestone,
+  Check,
   ScanEye,
   Plus,
   CircleAlert,
@@ -21,6 +21,12 @@ import {
   FileText,
   ListChecks,
 } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './components/ui/dropdown-menu'
 import type { Project } from '../../shared/types'
 import {
   model,
@@ -466,6 +472,19 @@ export default function TicketCapture({
    * part avec sa première consigne. Enchaîner ici plutôt que renvoyer au tableau
    * évite d'avoir à rouvrir le ticket pour appuyer sur un second bouton.
    */
+  /** Revenir à une phase déjà traversée. On ne détruit rien : ses sessions, son
+   *  plan et son ticket restent, et y revenir c'est les retrouver. */
+  const reculerVers = (vers: TicketPhase): void => {
+    void persist(vers).then(() => {
+      window.atelier.closeTerminal(term)
+      setSession('')
+      setDemarree(false)
+      setPhase(vers)
+      setOngletSession(vers)
+      setOnglet(vers === 'normalize' ? 'ticket' : 'plan')
+    })
+  }
+
   const advance = (to: TicketPhase): void => {
     if (!id) return
     void persist(to).then(async () => {
@@ -720,8 +739,46 @@ export default function TicketCapture({
                         <span className="font-mono text-[13px]">{project?.slug ?? ''}</span>
                       </Propriete>
 
+                      {/* La phase est une propriété, et une propriété se
+                          change là où elle se lit. C'est la voie de secours :
+                          le chemin normal, c'est l'agent qui appelle phase_done
+                          en finissant. */}
                       <Propriete icone={<Milestone className="size-3.5" />} nom="Phase">
-                        <span className="text-[13px]">{PHASES[phase]}</span>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger className="-mx-1.5 flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[13px] outline-none transition-colors hover:bg-accent">
+                            {PHASES[phase]}
+                            <ChevronDown className="size-3 text-muted-foreground" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" className="w-64">
+                            {PHASES_SUIVI.map((p, i) => {
+                              const rang = PHASES_SUIVI.indexOf(phase)
+                              const enArriere = i < rang
+                              const suivante = i === rang + 1
+                              // En arrière, librement : rien n'est détruit. En
+                              // avant, d'un cran, et seulement si cette phase a
+                              // produit quelque chose — sinon on atterrit en
+                              // implémentation avec un plan vide.
+                              const possible = enArriere || (suivante && produced)
+                              return (
+                                <DropdownMenuItem
+                                  key={p}
+                                  disabled={!possible || i === rang}
+                                  onSelect={() => (enArriere ? reculerVers(p) : advance(p))}
+                                  className="flex items-center justify-between gap-3"
+                                >
+                                  <span>{ONGLETS_SESSION[p]}</span>
+                                  {i === rang ? (
+                                    <Check className="size-3.5 shrink-0" />
+                                  ) : suivante && !produced ? (
+                                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                                      rien produit
+                                    </span>
+                                  ) : null}
+                                </DropdownMenuItem>
+                              )
+                            })}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </Propriete>
 
                       {worktree && (
@@ -1056,10 +1113,6 @@ export default function TicketCapture({
                    const passee = i < rang
                    const courante = i === rang
                    const suivante = i === rang + 1
-                   // On n'avance que d'un cran, et seulement si la phase
-                   // courante a produit quelque chose : une phase vide n'a pas
-                   // eu lieu. Reculer n'a pas de main ici (voir plus bas).
-                   const allable = suivante && produced
                    // Pourquoi cette phase n'est pas atteignable. Null quand elle
                    // l'est, ou qu'elle est derrière nous.
                    const barree =
@@ -1170,20 +1223,14 @@ export default function TicketCapture({
                            <TerminalIcon className="size-3.5" />
                          </button>
 
-                         {/* Faire passer le ticket à la phase suivante. Une
-                             flèche se reconnaît et se tait. Reculer n'a pas sa
-                             place ici : chaque phase traversée portait son
-                             bouton de retour, et cette bande en était couverte
-                             alors qu'on recule une fois sur cent. */}
-                         {allable && (
-                           <button
-                             onClick={() => advance(p)}
-                             title={`Faire passer le ticket à « ${PHASES[p]} »`}
-                             className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                           >
-                             <CornerDownRight className="size-3.5" />
-                           </button>
-                         )}
+                         {/* Aucune main sur la phase ici. Cette bande dit OÙ EN
+                             EST le ticket et ce qui t'attend dans chaque phase ;
+                             le déplacer est une propriété du ticket, et c'est
+                             dans ses propriétés que ça se change. Surtout, ce
+                             n'est plus ton geste ordinaire : une session qui a
+                             fini appelle phase_done et le ticket part tout seul.
+                             Le menu de la propriété « Phase » reste pour les cas
+                             où elle ne le fait pas. */}
                        </div>
 
                        {deplie && (
