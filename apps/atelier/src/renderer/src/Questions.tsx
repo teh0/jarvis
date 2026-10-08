@@ -101,24 +101,38 @@ export default function Questions({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-card">
-      <div className="flex w-full shrink-0 items-center gap-2 border-b px-4 py-2.5">
-        <span className="flex-1 text-[12px] font-medium text-amber-600 dark:text-amber-500">
-          {ask.questions.length > 1 ? `${ask.questions.length} questions` : 'Une question'}
+      <div className="shrink-0 border-b">
+        <div className="mx-auto flex w-full max-w-[820px] items-center gap-3 px-6 py-3">
+          <span className="text-[13px] font-medium text-amber-600 dark:text-amber-500">
+            On t&apos;attend
+          </span>
           {/* D'OÙ elle vient : une question appartient à la session qui l'a
               posée, et savoir laquelle change la réponse. */}
           {depuis && (
-            <span className="ml-2 font-normal text-muted-foreground">
-              posées par la session de {depuis.toLowerCase()}
+            <span className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">
+              {depuis.toLowerCase()}
             </span>
           )}
-        </span>
-        <span className="text-[11px] text-muted-foreground">
-          {done} sur {ask.questions.length}
-        </span>
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            {/* Où l'on en est, d'un coup d'œil : un compteur se lit, des points
+                se voient. */}
+            {ask.questions.map((_, i) => (
+              <span
+                key={i}
+                className={`size-1.5 rounded-full ${
+                  answer(i) ? 'bg-amber-500' : open === i ? 'bg-amber-500/40' : 'bg-muted'
+                }`}
+              />
+            ))}
+            <span className="ml-1 text-[11px] tabular-nums text-muted-foreground">
+              {done}/{ask.questions.length}
+            </span>
+          </span>
+        </div>
       </div>
 
       <ScrollArea className="min-h-0 w-full flex-1">
-        <div className="mx-auto flex max-w-[820px] flex-col py-2">
+        <div className="mx-auto flex max-w-[820px] flex-col py-1">
           {ask.questions.map((q, i) => {
             const mine = answer(i)
             const expanded = open === i
@@ -126,7 +140,7 @@ export default function Questions({
               <div key={i} className="border-b last:border-b-0">
                 <button
                   onClick={() => setOpen(expanded ? -1 : i)}
-                  className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-accent/60"
+                  className="flex w-full items-center gap-2.5 px-6 py-3.5 text-left hover:bg-accent/40"
                 >
                   {expanded ? (
                     <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
@@ -147,7 +161,7 @@ export default function Questions({
                 </button>
 
                 {expanded && (
-                  <div className="px-4 pb-5">
+                  <div className="px-6 pb-7 pl-[46px]">
                     <p className="mb-4 text-[15px] leading-relaxed">
                       <Texte>{q.question}</Texte>
                     </p>
@@ -164,15 +178,23 @@ export default function Questions({
                               setFree((p) => ({ ...p, [i]: '' }))
                               advance(i)
                             }}
-                            className={`rounded-lg border px-4 py-3 text-left transition-colors ${
+                            className={`flex gap-3 rounded-lg border px-4 py-3.5 text-left transition-colors ${
                               chosen
                                 ? 'border-primary bg-primary/5'
-                                : k === 0
-                                  ? 'border-amber-500/30 hover:bg-accent/60'
-                                  : 'hover:bg-accent/60'
+                                : 'hover:border-foreground/20 hover:bg-accent/40'
                             }`}
                           >
-                            <span className="flex items-center gap-2">
+                            {/* Un rond à cocher : sans lui, trois cadres côte à
+                                côte ne disent pas qu'on en choisit un. */}
+                            <span
+                              className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                                chosen ? 'border-primary' : 'border-muted-foreground/30'
+                              }`}
+                            >
+                              {chosen && <span className="size-2 rounded-full bg-primary" />}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-2">
                               <span className="text-[14px] font-medium leading-snug">
                                 <Texte>{label(o.label)}</Texte>
                               </span>
@@ -199,6 +221,7 @@ export default function Questions({
                                 </span>
                               </span>
                             )}
+                            </span>
                           </button>
                         )
                       })}
@@ -229,7 +252,12 @@ export default function Questions({
       </ScrollArea>
 
       <div className="shrink-0 border-t p-3">
-        <Button className="mx-auto flex w-full max-w-[820px]" onClick={send} disabled={!complete}>
+        <Button
+          size="lg"
+          className="mx-auto flex w-full max-w-[820px]"
+          onClick={send}
+          disabled={!complete}
+        >
           <Pencil />
           Répondre {complete ? '' : `(${done}/${ask.questions.length})`}
         </Button>

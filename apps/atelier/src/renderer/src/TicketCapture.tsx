@@ -550,9 +550,19 @@ export default function TicketCapture({
             eux le dit mieux qu'un trait. La poignée EST cet espace — elle se
             saisit toujours, elle ne se peint plus. C'est le bloc du bas qui
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
-        <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
+        {/* Répondre demande de la place : une question à trois options longues ne
+            tient pas dans 46 % de la hauteur. Quand on t'attend, le bas prend le
+            dessus — et la clé force le repartage, les tailles n'étant lues qu'au
+            montage. */}
+        <ResizablePanelGroup
+          key={questionsOuvertes && asksIci.length > 0 ? 'questions' : 'travail'}
+          orientation="vertical"
+          className="min-h-0 flex-1"
+        >
           <ResizablePanel
-            defaultSize={session_visible ? '54' : '100'}
+            defaultSize={
+              !session_visible ? '100' : questionsOuvertes && asksIci.length > 0 ? '28' : '54'
+            }
             minSize="20"
             className="min-h-0 overflow-hidden"
           >
@@ -740,7 +750,11 @@ export default function TicketCapture({
            <>
             <ResizableHandle />
 
-            <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
+            <ResizablePanel
+              defaultSize={questionsOuvertes && asksIci.length > 0 ? '72' : '46'}
+              minSize="15"
+              className="min-h-0 overflow-hidden"
+            >
              <div className="flex h-full flex-col overflow-hidden bg-card">
               {/* Un onglet par phase. Chaque phase a SA session, son rôle et sa
                   transcription — une session de normalisation et une session de
