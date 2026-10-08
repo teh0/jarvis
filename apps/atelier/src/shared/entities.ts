@@ -48,6 +48,10 @@ export type TicketRow = {
   branch: string
   /** le dossier de travail isolé, vide tant qu'il n'existe pas */
   worktree: string
+  /** le ticket lui-même, écrit par l'agent via le serveur MCP de l'atelier */
+  body: string
+  /** le plan, écrit par la phase de découpe */
+  plan: string
   /**
    * Hérité d'un détour : la boîte de fabrique a un temps gardé le ticket hors du
    * tableau jusqu'à validation. Elle ne fait plus que formuler la demande, donc

@@ -29,3 +29,18 @@ export function pluginDir(): string | null {
   // pas leur rôle. On ne refuse pas de travailler pour ça.
   return null
 }
+
+
+/**
+ * Le serveur MCP de l'atelier, celui qui donne à une session l'accès aux données
+ * de son ticket.
+ *
+ * Il tourne dans un processus node séparé. On réutilise le binaire d'Electron
+ * avec ELECTRON_RUN_AS_NODE plutôt que d'exiger un node sur la machine : c'est le
+ * même moteur, et il est là par construction.
+ */
+export function mcpServerPath(): string {
+  const livre = join(process.resourcesPath ?? '', 'mcp', 'server.mjs')
+  if (existsSync(livre)) return livre
+  return join(app.getAppPath(), 'src', 'mcp', 'server.mjs')
+}

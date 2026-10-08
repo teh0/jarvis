@@ -132,13 +132,39 @@ export function settingsFile(id: string): string {
  * tout refuser, et c'est exactement ce qu'on veut : un projet obtient ce
  * qu'il déclare, et rien de la machine.
  */
-export function mcpConfig(id: string, repo: string): string {
-  const own = join(repo, '.mcp.json')
-  if (existsSync(own)) return own
-  const fallback = join(folderOf(id), 'empty.mcp.json')
+export function mcpConfig(
+  id: string,
+  repo: string,
+  d: { phase: string; serveur: string; base: string },
+): string {
+  // Les serveurs du dépôt, tels qu'il les déclare — la source de confiance reste
+  // le projet.
+  let servers: Record<string, unknown> = {}
+  try {
+    const own = join(repo, '.mcp.json')
+    if (existsSync(own)) servers = JSON.parse(readFileSync(own, 'utf8'))?.mcpServers ?? {}
+  } catch {
+    // Un .mcp.json illisible ne doit pas empêcher la session de démarrer.
+  }
+
+  // Et le nôtre, par-dessus. C'est par lui que l'agent lit et écrit le ticket :
+  // tant que c'était un fichier, « n'écrase rien, ajoute et signe » était une
+  // consigne qu'on espérait suivie. Ici, aucune opération ne réécrit le besoin
+  // d'origine.
+  const fusion = {
+    mcpServers: {
+      ...servers,
+      atelier: {
+        command: process.execPath,
+        args: [d.serveur, '--ticket', id, '--phase', d.phase, '--db', d.base],
+        env: { ELECTRON_RUN_AS_NODE: '1' },
+      },
+    },
+  }
+  const path = join(folderOf(id), 'mcp.json')
   mkdirSync(folderOf(id), { recursive: true })
-  writeFileSync(fallback, JSON.stringify({ mcpServers: {} }), 'utf8')
-  return fallback
+  writeFileSync(path, JSON.stringify(fusion, null, 2), 'utf8')
+  return path
 }
 
 /**

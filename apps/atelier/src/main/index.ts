@@ -5,7 +5,7 @@ import { survey } from './inventory.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
-  openSessions, doneSince, setTicketWorktree, localTicket,
+  openSessions, doneSince, setTicketWorktree, localTicket, amendments, writeBody, writePlan,
   openSession, closeSession, sessionsOf, sessionFor,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
@@ -41,7 +41,7 @@ import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import { roleFor, kickoffFor } from './roles.js'
-import { pluginDir } from './plugin.js'
+import { pluginDir, mcpServerPath } from './plugin.js'
 import { model, type TicketType } from '../shared/templates.js'
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
@@ -109,6 +109,19 @@ app.whenReady().then(() => {
   process.env['ATELIER_BASE'] = join(app.getPath('userData'), 'atelier.db')
   draft.init(app.getPath('userData'))
 
+  // Les tickets d'avant portaient leur contenu dans des fichiers Markdown. On le
+  // rapatrie une fois, au lancement : la migration du schéma ne pouvait pas le
+  // faire, elle tourne avant que le dossier des brouillons soit connu. Un ticket
+  // dont le corps est déjà en base n'est pas touché.
+  for (const t of localTickets()) {
+    if (t.body.trim() !== '') continue
+    const corps = draft.read(t.id)
+    const plan = draft.readPlan(t.id)
+    if (corps.trim() === '' && plan.trim() === '') continue
+    writeBody(t.id, corps, t.title)
+    if (plan.trim() !== '') writePlan(t.id, plan)
+  }
+
   // Le relevé est lu à la demande : la vérité est sur le disque, la base n'en
   // garde que l'historique.
   // Ce que l'utilisateur a déclaré, relu sur le disque à chaque appel.
@@ -163,21 +176,35 @@ app.whenReady().then(() => {
     // surveillance, et l'écran reçoit tout ce qui a pu changer.
     const w = draft.watch(id, () =>
       e.sender.send('draft:change', id, {
-        ticket: draft.read(id),
-        plan: draft.readPlan(id),
-        normalize: draft.readState(id, 'normalize'),
-        plan_state: draft.readState(id, 'plan'),
         asks: draft.pendingAsks(id),
       }),
     )
     if (w) watchers.set(id, w)
     return {
       path: draft.pathOf(id),
-      ticket: draft.read(id),
-      plan: draft.readPlan(id),
-      normalize: draft.readState(id, 'normalize'),
-      plan_state: draft.readState(id, 'plan'),
       asks: draft.pendingAsks(id),
+    }
+  })
+
+  /**
+   * Le contenu d'un ticket, et ce que ses phases ont déclaré fini.
+   *
+   * Il vient de la BASE : l'agent l'écrit par le serveur MCP, pas en posant des
+   * fichiers. L'écran le relit régulièrement — une écriture en base ne fait pas
+   * frémir un surveillant de dossier.
+   */
+  ipcMain.handle('ticket:contenu', (_e, id: string) => {
+    const t = localTicket(id)
+    const ajouts = amendments(id)
+    return {
+      body: t?.body ?? '',
+      plan: t?.plan ?? '',
+      // Les découvertes, rendues sous le texte qu'elles complètent.
+      decouvertes: ajouts
+        .filter((a) => a.cible !== 'fin')
+        .map((a) => ({ cible: a.cible, phase: a.phase, texte: a.texte, quand: a.ecrit_le })),
+      // Les phases qui ont dit « j'ai fini ».
+      finies: [...new Set(ajouts.filter((a) => a.cible === 'fin').map((a) => a.phase))],
     }
   })
 
@@ -376,7 +403,7 @@ app.whenReady().then(() => {
       // Elle ne part pas toute seule : on la valide, on la modifie, ou on tape
       // autre chose. À la reprise, rien : elle a déjà eu la sienne.
       const plugin = pluginDir()
-      const kickoff = reprise ? null : kickoffFor(phase, { id }, plugin !== null)
+      const kickoff = reprise ? null : kickoffFor(phase, plugin !== null)
 
       // Une session travaille dans le worktree du ticket dès qu'il existe : c'est
       // tout l'objet du worktree, que l'agent ne voie QUE ce ticket. Tant qu'il
@@ -407,7 +434,12 @@ app.whenReady().then(() => {
             // d'autre. Mesuré le 2026-10-07 : avec les réglages du projet
             // seuls, le prompt système passe de 31 131 à 16 542 jetons, et le
             // tour de 0,22 $ à 0,04 $.
-            '--mcp-config', draft.mcpConfig(id, atelierDuTicket),
+            '--mcp-config',
+            draft.mcpConfig(id, atelierDuTicket, {
+              phase,
+              serveur: mcpServerPath(),
+              base: process.env['ATELIER_BASE'] ?? '',
+            }),
             '--strict-mcp-config',
             '--setting-sources', 'project',
             // Nos skills, chargées explicitement : les réglages du projet ne les

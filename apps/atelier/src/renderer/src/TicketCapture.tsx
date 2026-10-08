@@ -52,6 +52,27 @@ const EXIGENCES: Record<TicketPhase, string> = {
   done: '',
 }
 
+/**
+ * Le texte tel qu'il se lit : ce qui a été validé, puis ce qui a été découvert
+ * en route — avec la phase qui l'a trouvé.
+ *
+ * Les deux restent distincts à l'écran parce qu'ils le sont en base : on doit
+ * pouvoir relire un ticket en voyant ce qui était spécifié et ce qui a été
+ * rattrapé.
+ */
+function rendu(
+  base: string,
+  ajouts: { cible: string; phase: string; texte: string; quand: string }[],
+  cible: 'ticket' | 'plan',
+): string {
+  const siens = ajouts.filter((a) => a.cible === cible)
+  if (siens.length === 0) return base
+  const suite = siens
+    .map((a) => `- **${a.phase}**, ${a.quand.slice(0, 16).replace('T', ' ')} — ${a.texte}`)
+    .join('\n')
+  return `${base}\n\n## Découvert en route\n\n${suite}\n`
+}
+
 /** Une propriété du ticket : son intitulé à gauche, sa valeur à droite. */
 function Propriete({
   icone,
@@ -220,10 +241,6 @@ export default function TicketCapture({
     const openPanel = async (quel: string): Promise<void> => {
       const d = await window.atelier.openDraft(quel)
       if (!vivant) return
-      ours.current = d.ticket
-      setFichier(d.ticket)
-      setPlan(d.plan)
-      setDeclared({ normalize: d.normalize, plan_state: d.plan_state })
       setAsks(d.asks)
       setId(quel)
       // Un ticket rouvert retrouve son worktree : il est en base, pas dans l'écran.
@@ -260,20 +277,47 @@ export default function TicketCapture({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Le fichier change — parce que Claude l'a écrit — l'écran suit.
+  // Les questions arrivent par le dossier : un hook les y dépose.
   useEffect(() => {
     return window.atelier.onDraftChange((quel, d) => {
-      if (quel !== id) return
-      setDeclared({ normalize: d.normalize, plan_state: d.plan_state })
-      setAsks(d.asks)
-      setPlan(d.plan)
-      if (d.ticket === ours.current) return
-      ours.current = d.ticket
-      setFichier(d.ticket)
-      setVersionAgent((n) => n + 1)
-      setEcrit(true)
-      setTimeout(() => setEcrit(false), 1600)
+      if (quel === id) setAsks(d.asks)
     })
+  }, [id])
+
+  /**
+   * Le ticket et le plan viennent de la BASE, relus régulièrement.
+   *
+   * L'agent les écrit par le serveur MCP de l'atelier, pas en posant des
+   * fichiers : une écriture en base ne fait pas frémir un surveillant de dossier,
+   * donc on vient voir. Ce qu'on voit changer déclenche le voile de frappe —
+   * c'est ce qui distingue « ça vient d'arriver » de « c'était déjà là ».
+   */
+  useEffect(() => {
+    if (!id) return
+    let vivant = true
+    const lire = (): void => {
+      void window.atelier.contenu(id).then((c) => {
+        if (!vivant) return
+        setDeclared({
+          normalize: c.finies.includes('normalize') ? 'pret' : '',
+          plan_state: c.finies.includes('plan') ? 'pret' : '',
+        })
+        setPlan(rendu(c.plan, c.decouvertes, 'plan'))
+        const corps = rendu(c.body, c.decouvertes, 'ticket')
+        if (corps === ours.current) return
+        ours.current = corps
+        setFichier(corps)
+        setVersionAgent((n) => n + 1)
+        setEcrit(true)
+        setTimeout(() => setEcrit(false), 1600)
+      })
+    }
+    lire()
+    const t = setInterval(lire, 1200)
+    return () => {
+      vivant = false
+      clearInterval(t)
+    }
   }, [id])
 
   // Démarrer la session de la phase où l'on est. On réenregistre le ticket au

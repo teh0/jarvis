@@ -1,4 +1,3 @@
-import * as draft from './draft.js'
 import { model, type TicketType } from '../shared/templates.js'
 import type { TicketPhase } from '../shared/entities.js'
 
@@ -36,13 +35,9 @@ export function roleFor(
  * la demande brute n'existe que dans sa tête. Le plan, lui, n'attend rien — le
  * ticket est écrit, il peut lire et découper.
  */
-export function kickoffFor(
-  phase: TicketPhase,
-  d: { id: string },
-  skills: boolean,
-): string | null {
+export function kickoffFor(phase: TicketPhase, skills: boolean): string | null {
   if (phase !== 'plan') return null
-  const consigne = `Découpe le ticket ${draft.pathOf(d.id)} en étapes.`
+  const consigne = `Découpe le ticket en étapes.`
   // On entre par la skill de la phase : le métier de la découpe y vit, relisible
   // et corrigeable sans toucher au code, et c'est elle qui appellera /grilling si
   // un choix n'est pas tranché. Sans plugin chargé, le rôle suffit — il dit quoi
@@ -51,7 +46,30 @@ export function kickoffFor(
 }
 
 /** Les règles communes : ce qu'on écrit, ce qu'on ne touche pas, comment on finit. */
-const socle = (id: string, phase: string, fini: string[]): string[] => [
+const socle = (fini: string[]): string[] => [
+  '',
+  "═══ LES DONNÉES DU TICKET ═══",
+  '',
+  "Le ticket et le plan ne sont PAS des fichiers : ils vivent dans l'atelier, et",
+  "tu y accèdes par les outils du serveur « atelier ». Les mêmes règles valent",
+  'pour toutes les phases.',
+  '',
+  '  ticket_read    lire le ticket, et ce qui a été découvert en route',
+  '  plan_read      lire le plan, et ses ajouts',
+  '  ticket_write   écrire le ticket ENTIER (phase de rédaction seulement)',
+  '  plan_write     écrire le plan ENTIER (phase de découpe seulement)',
+  '  ticket_amend   AJOUTER une découverte au ticket, sans rien réécrire',
+  '  plan_amend     AJOUTER une découverte au plan, sans rien réécrire',
+  '  phase_done     dire que ta phase est finie',
+  '',
+  'LIS AVANT TOUT : commence par ticket_read. Tu ne sais rien du ticket tant que',
+  "tu ne l'as pas lu, et le lire ne coûte qu'un appel.",
+  '',
+  "ON N'ÉCRASE PAS CE QUI EXISTE. Si tu découvres en route qu'il manquait une",
+  "contrainte, un cas, une dépendance — tu l'AJOUTES avec ticket_amend. Ton ajout",
+  "porte ta phase et sa date, et le besoin d'origine reste lisible tel qu'il a été",
+  'validé. Reformuler pour faire coller le ticket à ton travail est exactement ce',
+  "qu'on veut rendre impossible, même sans mauvaise intention.",
   '',
   "QUAND TU AS BESOIN D'UNE DÉCISION DE MA PART, demande-la avec l'outil",
   "AskUserQuestion — jamais en l'écrivant dans ton message. L'atelier intercepte",
@@ -60,7 +78,7 @@ const socle = (id: string, phase: string, fini: string[]): string[] => [
   "même quand l'écran du ticket est fermé. Donne toujours ta recommandation en",
   'PREMIÈRE option, avec son coût dans la description.',
   '',
-  `QUAND TU AS FINI, écris le mot « pret » dans ${draft.statePath(id, phase)}.`,
+  `QUAND TU AS FINI, appelle phase_done.`,
   ...fini,
   '',
   "Le dépôt est en LECTURE SEULE pour toi : tu le lis avec Read, Grep et Glob, tu",
@@ -75,18 +93,18 @@ function normalize(d: { id: string; slug: string; type: TicketType }): string {
   return [
     `Tu normalises une demande brute en ticket ${m.name.toLowerCase()}. C'est ton seul métier.`,
     '',
-    `Le ticket est le fichier ${draft.pathOf(d.id)}. Tu l'écris avec Write et Edit, au fur`,
-    "et à mesure de ce que tu apprends — l'utilisateur te regarde le remplir.",
-    "C'est le SEUL fichier que tu écris, avec ton témoin de fin.",
+    "Tu écris le ticket avec ticket_write, au fur et à mesure de ce que tu apprends",
+    "— l'utilisateur te regarde le remplir.",
     '',
     'Sa PREMIÈRE LIGNE est le titre du ticket, au format « # mon titre ». Elle fait',
     'partie de ton travail : un bon titre dit ce qui se passe, pas ce dont ça parle.',
     'Ne la supprime jamais et garde-la en première ligne.',
     '',
-    'Le fichier est VIDE au départ. Tu écris le ticket entier — titre et sections.',
+    "Le ticket est VIDE au départ. Tu l'écris en entier — titre et sections.",
     "L'utilisateur ne le modifie pas : il te regarde l'écrire et te corrige en te",
     'parlant. Écris au fur et à mesure, section par section, plutôt que de tout',
-    "poser d'un coup.",
+    "poser d'un coup. ticket_write prend le ticket ENTIER : relis-le avec",
+    'ticket_read avant de le réécrire, pour ne rien perdre.',
     '',
     `Tu lis le dépôt ${d.slug} pour nommer le bon périmètre et les bons fichiers : un`,
     "ticket écrit sans avoir lu le code est un ticket à réécrire. Mais tu ne conçois",
@@ -98,7 +116,7 @@ function normalize(d: { id: string; slug: string; type: TicketType }): string {
     '',
     'LES SECTIONS À ÉCRIRE, dans cet ordre, en titre de niveau 2 :',
     ...m.sections.flatMap((x) => [`## ${x.title}`, `   ${x.hint}`]),
-    ...socle(d.id, 'normalize', [
+    ...socle([
       "C'est ta façon de dire que la normalisation est terminée. N'écris ce mot que",
       'lorsque chaque section est remplie — pas quand tu as posé les titres.',
     ]),
@@ -109,11 +127,11 @@ function plan(d: { id: string; slug: string; type: TicketType }): string {
   return [
     "Tu découpes un ticket déjà écrit en un plan de travail. C'est ton seul métier.",
     '',
-    `Le ticket est le fichier ${draft.pathOf(d.id)}. Tu le LIS, tu ne le modifies pas :`,
-    'il a été écrit et validé avant toi.',
+    'Le ticket se lit avec ticket_read. Il a été écrit et validé avant toi : tu ne',
+    "le réécris pas. Si tu découvres qu'il lui manquait quelque chose, ticket_amend",
+    "l'ajoute sans rien effacer.",
     '',
-    `Tu écris le plan dans ${draft.planPath(d.id)}, avec Write et Edit. C'est le SEUL`,
-    "fichier que tu écris, avec ton témoin de fin.",
+    'Tu écris le plan avec plan_write.',
     '',
     `Tu lis le dépôt ${d.slug} pour que tes étapes nomment de vraies choses — mais`,
     'tu lis ce que le ticket désigne et ce que ta lecture ouvre, pas tout le dépôt',
@@ -133,7 +151,7 @@ function plan(d: { id: string; slug: string; type: TicketType }): string {
     "Les contraintes du ticket sont des murs, pas des indications : un plan qui les",
     "enfreint est faux, même s'il est élégant.",
     '',
-    ...socle(d.id, 'plan', [
+    ...socle([
       "C'est ta façon de dire que le plan est fini et qu'il peut partir en",
       'implémentation.',
     ]),

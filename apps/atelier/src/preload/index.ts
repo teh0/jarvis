@@ -9,13 +9,15 @@ import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
 
-/** Ce que l'atelier sait d'un brouillon à un instant donné. */
-type Draft = {
-  ticket: string
+/** Ce que l'atelier voit du dossier d'un ticket : ses questions en attente. */
+type Draft = { asks: Ask[] }
+
+/** Le contenu d'un ticket, lu en base. */
+export type Contenu = {
+  body: string
   plan: string
-  normalize: string
-  plan_state: string
-  asks: Ask[]
+  decouvertes: { cible: string; phase: string; texte: string; quand: string }[]
+  finies: string[]
 }
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
@@ -47,16 +49,10 @@ const atelier = {
   repoLinks: (slugs: string[]): Promise<RepoLink[]> => ipcRenderer.invoke('github:repoLinks', slugs),
   // Le draft d'un ticket, et la session qui l'écrit avec toi.
   newDraftId: (): Promise<string> => ipcRenderer.invoke('draft:newId'),
-  openDraft: (
-    id: string,
-  ): Promise<{
-    path: string
-    ticket: string
-    plan: string
-    normalize: string
-    plan_state: string
-    asks: Ask[]
-  }> => ipcRenderer.invoke('draft:open', id),
+  openDraft: (id: string): Promise<{ path: string; asks: Ask[] }> =>
+    ipcRenderer.invoke('draft:open', id),
+  /** Le ticket et le plan, lus en base — l'agent les y écrit par le serveur MCP. */
+  contenu: (id: string): Promise<Contenu> => ipcRenderer.invoke('ticket:contenu', id),
   /** Joindre une image à un ticket. Rend le chemin que l'agent pourra lire. */
   attachImage: (id: string, nom: string, data: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('draft:image', id, nom, data),
