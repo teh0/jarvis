@@ -237,6 +237,14 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'session', 'cwd', "text not null default ''")
     },
   },
+  {
+    name: 'la demande d\'origine, gardée pour plus tard',
+    run: (d) => {
+      // On capture une demande quand elle arrive et on la normalise quand on a
+      // le temps. Elle attend ici jusqu'à ce qu'une session parte avec.
+      addColumn(d, 'ticket', 'demande', "text not null default ''")
+    },
+  },
 ]
 
 const tableNames = (d: DatabaseSync): string[] =>
@@ -459,6 +467,25 @@ export function setTicketSession(id: string, session: string): void {
   open(dbPath())
     .prepare('update ticket set session = ?, updated_at = ? where id = ?')
     .run(session, new Date().toISOString(), id)
+}
+
+/** La demande d'origine d'un ticket, posée à sa création. */
+export function setDemande(id: string, demande: string): void {
+  open(dbPath())
+    .prepare('update ticket set demande = ?, updated_at = ? where id = ?')
+    .run(demande, new Date().toISOString(), id)
+}
+
+/** Elle est CONSOMMÉE au premier lancement : une demande ne se renvoie pas deux fois. */
+export function prendreDemande(id: string): string {
+  const r = open(dbPath()).prepare('select demande from ticket where id = ?').get(id) as
+    | { demande: string }
+    | undefined
+  const d = r?.demande ?? ''
+  if (d !== '') {
+    open(dbPath()).prepare("update ticket set demande = '' where id = ?").run(id)
+  }
+  return d
 }
 
 /** Un ticket, par son identifiant. */

@@ -224,9 +224,11 @@ export default function App(): React.JSX.Element {
                 <Fabrique
                   projects={projects ?? []}
                   onClose={() => setNeuf(false)}
-                  onCreate={({ id, type, project, demande }) => {
+                  onCreate={({ id, type, project, demande, lancer }) => {
                     setNeuf(false)
-                    setCapture({ id, type, project, phase: 'normalize', demande })
+                    // « Plus tard » laisse le ticket sur le tableau avec sa
+                    // demande en réserve : on n'ouvre rien, on n'a rien à y faire.
+                    if (lancer) setCapture({ id, type, project, phase: 'normalize', demande })
                   }}
                 />
               )}

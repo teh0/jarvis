@@ -145,6 +145,10 @@ const atelier = {
   ): Promise<{ quand: number; tours: Tour[] | null }> =>
     ipcRenderer.invoke('session:conversation', session, depuis),
 
+  /** Garder la demande d'origine, pour la session qui la prendra. */
+  setDemande: (id: string, demande: string): Promise<void> =>
+    ipcRenderer.invoke('ticket:demande', id, demande),
+
   /** Un ticket tel qu'il est en base. */
   ticket: (id: string): Promise<TicketRow | null> => ipcRenderer.invoke('ticket:get', id),
 

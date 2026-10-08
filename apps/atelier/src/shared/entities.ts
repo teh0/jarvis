@@ -52,6 +52,8 @@ export type TicketRow = {
   body: string
   /** le plan, écrit par la phase de découpe */
   plan: string
+  /** la demande d'origine, en attente d'une session qui la prenne */
+  demande: string
   /**
    * Hérité d'un détour : la boîte de fabrique a un temps gardé le ticket hors du
    * tableau jusqu'à validation. Elle ne fait plus que formuler la demande, donc

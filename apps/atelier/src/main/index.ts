@@ -6,6 +6,7 @@ import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   openSessions, doneSince, setTicketWorktree, localTicket, amendments, writeBody, writePlan,
+  setDemande, prendreDemande,
   openSession, closeSession, sessionsOf, sessionFor,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
@@ -412,6 +413,9 @@ app.whenReady().then(() => {
       // Une session neuve reçoit la consigne de sa phase ; une session REPRISE
       // qui attendait une réponse reçoit de quoi reprendre le fil. Les deux sont
       // posées dans le prompt, pas envoyées.
+      // Une demande posée « pour plus tard » part avec la première session, et
+      // seulement elle : prendreDemande la consomme.
+      const enAttente = reprise ? '' : prendreDemande(id)
       const kickoff = reprise
         ? draft.prendreRelance(id, session)
         : kickoffFor(phase, plugin !== null)
@@ -467,8 +471,10 @@ app.whenReady().then(() => {
           // de lancer la phase avec une autre skill.
           // La demande de l'humain part tout de suite ; la consigne de l'atelier,
           // elle, se pose dans le prompt sans être envoyée.
-          prefill: d.demande?.trim() ? d.demande : (kickoff ?? undefined),
-          envoyer: Boolean(d.demande?.trim()),
+          // Ce que l'humain a écrit part tout de suite ; la consigne de l'atelier
+          // se pose dans le prompt sans être envoyée.
+          prefill: d.demande?.trim() || enAttente || (kickoff ?? undefined),
+          envoyer: Boolean(d.demande?.trim() || enAttente),
         },
         (text) => e.sender.send('term:onData', key, text),
         (code) => {
@@ -570,6 +576,7 @@ app.whenReady().then(() => {
     if (quand <= depuis) return { quand, tours: null }
     return { quand, tours: transcript.conversation(session) }
   })
+  ipcMain.handle('ticket:demande', (_e, id: string, demande: string) => setDemande(id, demande))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
   ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: TicketPhase) =>
