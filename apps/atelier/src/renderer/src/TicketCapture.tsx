@@ -3,6 +3,9 @@ import {
   X,
   ChevronUp,
   CircleAlert,
+  GitBranch,
+  FolderTree,
+  Info,
   Terminal as TerminalIcon,
   FileText,
   ListChecks,
@@ -34,6 +37,7 @@ const ONGLETS_SESSION: Record<TicketPhase, string> = {
   done: 'Fini',
 }
 import Questions from './Questions'
+import RepoPanel, { RepoTree } from './RepoPanel'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
  *  appartiennent à la conversation, donc au bloc de la session. */
@@ -121,6 +125,7 @@ export default function TicketCapture({
   const [ongletSession, setOngletSession] = useState<TicketPhase>(
     onResume?.phase ?? 'normalize',
   )
+  const [cote, setCote] = useState<'bref' | 'modifs' | 'fichiers'>('bref')
   // La session se montre et se cache. Visible par défaut : c'est elle qui
   // travaille. Mais quand on lit un plan on n'en a pas besoin, et elle prenait
   // la moitié de l'écran même quand rien ne tournait.
@@ -646,9 +651,35 @@ export default function TicketCapture({
            lire. Les propriétés quittent le corps du ticket, qui redevient le
            ticket — un titre et du texte, rien d'autre. */}
        <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden border-l bg-card">
-         <div className="shrink-0 border-b px-4 py-3">
-           <span className="text-[12px] font-medium text-muted-foreground">En bref</span>
+         {/* Le panneau utilitaire : ce qu'on consulte sans le lire. « En bref »
+             décrit le ticket, les deux autres décrivent le DÉPÔT — c'est là
+             qu'on vérifie ce que l'agent raconte, au lieu d'aller voir ailleurs. */}
+         <div className="flex shrink-0 items-center border-b">
+           <Onglet
+             actif={cote === 'bref'}
+             sur={() => setCote('bref')}
+             nom="En bref"
+             icone={<Info className="size-3.5" />}
+           />
+           <Onglet
+             actif={cote === 'modifs'}
+             sur={() => setCote('modifs')}
+             nom="Modifs"
+             icone={<GitBranch className="size-3.5" />}
+           />
+           <Onglet
+             actif={cote === 'fichiers'}
+             sur={() => setCote('fichiers')}
+             nom="Fichiers"
+             icone={<FolderTree className="size-3.5" />}
+           />
          </div>
+
+         {cote === 'modifs' && <RepoPanel cwd={project?.path ?? ''} />}
+         {cote === 'fichiers' && <RepoTree cwd={project?.path ?? ''} />}
+
+         {cote === 'bref' && (
+          <>
          <ScrollArea className="min-h-0 w-full flex-1">
            {failure && (
              <Alert variant="destructive" className="mx-4 mt-4 w-auto">
@@ -713,6 +744,8 @@ export default function TicketCapture({
              </Fiche>
            </dl>
          </ScrollArea>
+          </>
+         )}
 
          {/* Faire avancer le ticket est une action sur son ÉTAT : sa place est
              au pied de la fiche qui décrit cet état, pas dans une bande flottante

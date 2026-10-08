@@ -109,6 +109,19 @@ const atelier = {
     ipcRenderer.invoke('term:attach', id),
   detachTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:detach', id),
   liveTerminals: (): Promise<string[]> => ipcRenderer.invoke('term:alive'),
+  /** L'état du dépôt d'un projet : branche, avance, fichiers modifiés. */
+  repoState: (
+    cwd: string,
+  ): Promise<{
+    branch: string
+    ahead: number
+    behind: number
+    upstream: string | null
+    changes: { path: string; code: string; added: number; removed: number }[]
+  } | null> => ipcRenderer.invoke('repo:state', cwd),
+  repoTree: (cwd: string, sub: string): Promise<{ name: string; dir: boolean }[]> =>
+    ipcRenderer.invoke('repo:tree', cwd, sub),
+
   /** Répondre à une question de l'agent, depuis l'interface. */
   replyAsk: (id: string, qid: string, answer: string): Promise<void> =>
     ipcRenderer.invoke('ask:reply', id, qid, answer),

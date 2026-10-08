@@ -20,6 +20,7 @@ import * as draft from './draft.js'
 import * as agent from './session.js'
 import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
+import * as repo from './repo.js'
 import { roleFor, kickoffFor } from './roles.js'
 import { pluginDir } from './plugin.js'
 import { model, type TicketType } from '../shared/templates.js'
@@ -223,6 +224,10 @@ app.whenReady().then(() => {
     draft.remove(id)
     deleteTicket(id)
   })
+
+  // ── L'état d'un dépôt, pour vérifier ce que l'agent raconte ───────────────
+  ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
+  ipcMain.handle('repo:tree', (_e, cwd: string, sub: string) => repo.tree(cwd, sub))
 
   // ── Les serveurs MCP d'un dépôt ───────────────────────────────────────────
   ipcMain.handle('mcp:read', (_e, repo: string) => mcp.read(repo))
