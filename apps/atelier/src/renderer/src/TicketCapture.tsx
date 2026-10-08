@@ -391,16 +391,19 @@ export default function TicketCapture({
           )}
       </div>
 
-        {/* Le ticket en haut, la session en bas. C'est la bande du bas qui
+        {/* Deux blocs posés l'un sur l'autre, pas deux moitiés d'une même
+            surface : le ticket et la session sont deux choses, et l'espace entre
+            eux le dit mieux qu'un trait. La poignée EST cet espace — elle se
+            saisit toujours, elle ne se peint plus. C'est le bloc du bas qui
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
-        <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
+        <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1 p-3">
           <ResizablePanel defaultSize="54" minSize="20" className="min-h-0 overflow-hidden">
-           <div className="flex h-full min-h-0">
+           <div className="flex h-full min-h-0 overflow-hidden rounded-xl border bg-card">
             {/* Le rail des sections. Il montre tout ce qui existe avant qu'on
                 clique : le plan s'allume quand il y en a un, les questions
                 passent en ambre quand on t'attend. Deux onglets en bas de
                 panneau cachaient autant qu'ils montraient. */}
-            <nav className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r bg-card py-3">
+            <nav className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r py-3">
               <Onglet
                 actif={onglet === 'ticket'}
                 sur={() => setOnglet('ticket')}
@@ -539,11 +542,12 @@ export default function TicketCapture({
            </div>
           </ResizablePanel>
 
-          <ResizableHandle withHandle />
+          <ResizableHandle className="h-3 w-full border-0 bg-transparent" />
 
           <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
+           <div className="h-full overflow-hidden rounded-xl border bg-card">
             {id && !started && (
-              <div className="flex h-full flex-col items-center justify-center gap-4 bg-card p-6 text-center">
+              <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
                 <p className="max-w-[42ch] text-sm text-muted-foreground">
                   {done
                     ? `Ce ticket est en phase « ${PHASES[phase]} ». Cette phase n'a pas encore son écran.`
@@ -575,6 +579,7 @@ export default function TicketCapture({
                 onSession={setSession}
               />
             )}
+           </div>
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
