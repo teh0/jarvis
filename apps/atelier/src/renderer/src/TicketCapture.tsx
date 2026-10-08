@@ -341,46 +341,6 @@ export default function TicketCapture({
         }`}
       >
        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-      <div className="shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Fermer est à GAUCHE. Et le titre de la feuille, c'est le ticket
-                lui-même — « Un nouveau ticket » ne se lit nulle part dans un
-                outil de gestion, et il mentait dès la deuxième ouverture. */}
-            <div className="flex min-w-0 items-center gap-2 pl-1">
-              <span className="min-w-0 truncate text-[12px] text-muted-foreground">
-                {project?.name ?? ''}
-                {project && ' · '}
-                {m.name}
-                {' · '}
-                {PHASES[phase]}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              {!done && (
-                <Button
-                  onClick={finish}
-                  disabled={!id || !project || !produced}
-                  title={
-                    produced
-                      ? undefined
-                      : phase === 'plan'
-                        ? "Le plan est vide : il n'y a rien à implémenter."
-                        : 'Le ticket est vide.'
-                  }
-                >
-                  {phase === 'plan' ? 'Le plan est prêt' : 'Passer au plan'}
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {failure && (
-            <Alert variant="destructive" className="mt-3">
-              <CircleAlert />
-              <AlertDescription>{failure}</AlertDescription>
-            </Alert>
-          )}
-      </div>
 
         {/* Deux blocs posés l'un sur l'autre, pas deux moitiés d'une même
             surface : le ticket et la session sont deux choses, et l'espace entre
@@ -540,6 +500,12 @@ export default function TicketCapture({
            <span className="text-[12px] font-medium text-muted-foreground">En bref</span>
          </div>
          <ScrollArea className="min-h-0 w-full flex-1">
+           {failure && (
+             <Alert variant="destructive" className="mx-4 mt-4 w-auto">
+               <CircleAlert />
+               <AlertDescription>{failure}</AlertDescription>
+             </Alert>
+           )}
            <dl className="flex flex-col gap-4 px-4 py-4">
              <Fiche label="Type">
                <ToggleGroup
@@ -603,6 +569,28 @@ export default function TicketCapture({
              </Fiche>
            </dl>
          </ScrollArea>
+
+         {/* Faire avancer le ticket est une action sur son ÉTAT : sa place est
+             au pied de la fiche qui décrit cet état, pas dans une bande flottante
+             au-dessus de tout. */}
+         {!done && (
+           <div className="shrink-0 border-t p-3">
+             <Button
+               className="w-full"
+               onClick={finish}
+               disabled={!id || !project || !produced}
+               title={
+                 produced
+                   ? undefined
+                   : phase === 'plan'
+                     ? "Le plan est vide : il n'y a rien à implémenter."
+                     : 'Le ticket est vide.'
+               }
+             >
+               {phase === 'plan' ? 'Le plan est prêt' : 'Passer au plan'}
+             </Button>
+           </div>
+         )}
        </aside>
       </div>
     </div>
