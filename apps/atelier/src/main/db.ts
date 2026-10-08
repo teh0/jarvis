@@ -344,13 +344,20 @@ export function setSetting(key: string, value: string): void {
     .run(key, value)
 }
 
+/** Un ticket sort de la fabrique : il entre dans le flux pour de bon. */
+export function valider(id: string): void {
+  open(dbPath())
+    .prepare('update ticket set valide = 1, updated_at = ? where id = ?')
+    .run(new Date().toISOString(), id)
+}
+
 export function putTicket(t: TicketInput): void {
   const maintenant = new Date().toISOString()
   open(dbPath())
     .prepare(
       `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total,
-                           created_at, updated_at)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                           valide, created_at, updated_at)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        on conflict(id) do update set project=excluded.project, slug=excluded.slug,
          type=excluded.type, title=excluded.title, phase=excluded.phase,
          criteria_done=excluded.criteria_done, criteria_total=excluded.criteria_total,
@@ -358,7 +365,8 @@ export function putTicket(t: TicketInput): void {
     )
     .run(
       t.id, t.project, t.slug, t.type, t.title, t.phase,
-      t.criteria_done ?? 0, t.criteria_total ?? 0, maintenant, maintenant,
+      t.criteria_done ?? 0, t.criteria_total ?? 0, t.valide === false ? 0 : 1,
+      maintenant, maintenant,
     )
 }
 

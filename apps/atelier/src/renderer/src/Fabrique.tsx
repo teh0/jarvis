@@ -98,6 +98,8 @@ export default function Fabrique({
         type,
         title: '',
         phase: 'normalize',
+        // Pas encore validé : il se fabrique, il n'est sur aucun tableau.
+        valide: false,
       })
       // Les captures s'écrivent dans le dossier du ticket, et la demande porte
       // leurs CHEMINS : un agent ne reçoit pas de pièce jointe, il ouvre un

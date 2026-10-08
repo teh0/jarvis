@@ -48,6 +48,8 @@ export type TicketRow = {
   branch: string
   /** le dossier de travail isolé, vide tant qu'il n'existe pas */
   worktree: string
+  /** 0 tant qu'il se fabrique dans sa boîte, 1 une fois entré dans le flux */
+  valide: number
   /** les cases à cocher du brouillon : cochées sur le total */
   criteria_done: number
   criteria_total: number
@@ -96,6 +98,7 @@ export const PHASES: Record<TicketPhase, string> = {
  * qui attend une décision de toi.
  */
 export const BOARD: { id: TicketPhase; title: string; tint: string }[] = [
+  { id: 'normalize', title: 'Normalisation', tint: '#A1A1AA' },
   { id: 'plan', title: 'Plan', tint: '#6366F1' },
   { id: 'implement', title: 'Implémentation', tint: '#8B5CF6' },
   { id: 'review', title: 'Relecture', tint: '#38BDF8' },
@@ -106,17 +109,22 @@ export const BOARD: { id: TicketPhase; title: string; tint: string }[] = [
 export const PHASE_ORDER: TicketPhase[] = ['normalize', 'plan', 'implement', 'review', 'done']
 
 /**
- * Les phases d'un ticket qui EXISTE.
+ * Les phases du suivi. La normalisation en fait partie : un ticket validé peut y
+ * REVENIR pour être réécrit, et sa session se rouvre comme les autres.
  *
- * La normalisation n'en est pas une : c'est la porte d'entrée, le moment où le
- * ticket se fabrique avec un agent. Tant qu'elle dure, il n'y a pas encore de
- * ticket à montrer sur un tableau ni d'étapes à parcourir — et c'est pour ça
- * qu'elle a son propre écran.
+ * Ce qui a changé, c'est qu'on n'y entre plus par là — la première rédaction se
+ * fait dans la boîte de fabrique, avant que le ticket existe.
  */
-export const PHASES_SUIVI: TicketPhase[] = PHASE_ORDER.filter((p) => p !== 'normalize')
+export const PHASES_SUIVI: TicketPhase[] = PHASE_ORDER
 
-/** Un ticket en cours de fabrication n'est pas encore sur le tableau. */
-export const enFabrication = (t: { phase: TicketPhase }): boolean => t.phase === 'normalize'
+/**
+ * Un ticket encore dans sa boîte de fabrique n'est pas sur le tableau.
+ *
+ * Ça ne se déduit PAS de la phase : un ticket validé puis renvoyé en
+ * normalisation est toujours un ticket, et il doit rester visible. Ce qui les
+ * distingue, c'est d'avoir été validé une fois.
+ */
+export const enFabrication = (t: { valide: number }): boolean => t.valide === 0
 
 /** La phase d'avant, ou null si on est au début. Avancer n'est pas irréversible. */
 export function previousPhase(p: TicketPhase): TicketPhase | null {
@@ -129,7 +137,10 @@ export type TicketInput = Pick<
   TicketRow,
   'id' | 'project' | 'slug' | 'type' | 'title' | 'phase'
 > &
-  Partial<Pick<TicketRow, 'criteria_done' | 'criteria_total'>>
+  Partial<Pick<TicketRow, 'criteria_done' | 'criteria_total'>> & {
+    /** false pour un ticket qui se fabrique encore dans sa boîte */
+    valide?: boolean
+  }
 
 export type SettingRow = { key: string; value: string }
 
