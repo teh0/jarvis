@@ -337,29 +337,12 @@ export default function TicketCapture({
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
         <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="54" minSize="20" className="min-h-0 overflow-hidden">
-            <div className={`flex h-full min-h-0 flex-col ${writing ? 'volet-ecrit' : ''}`}>
+           {/* Les questions se répondent AVEC le ticket sous les yeux : la
+               plupart se tranchent par une contrainte qui y est écrite. */}
+           <div className="flex h-full min-h-0">
+            <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
               <ScrollArea className="min-h-0 w-full flex-1">
                 <div className="min-w-0 max-w-full px-7 py-6">
-                  {/* Une question en attente passe DEVANT le ticket : c'est ce
-                      qui bloque l'agent, donc c'est ce qu'on regarde. */}
-                  {asks.length > 0 && id && (
-                    <div className="mb-7">
-                      <p className="mb-3 text-[11px] uppercase tracking-wider text-primary">
-                        {asks[0].questions.length > 1
-                          ? `${asks[0].questions.length} questions`
-                          : 'Une question'}
-                      </p>
-                      <Questions
-                        key={asks[0].qid}
-                        ask={asks[0]}
-                        onReply={(answer) => {
-                          void window.atelier.replyAsk(id, asks[0].qid, answer)
-                          setAsks((l) => l.slice(1))
-                        }}
-                      />
-                    </div>
-                  )}
-
                   {/* L'agent écrit tout, titre compris. On le regarde faire et on
                       le corrige en lui parlant, pas en tapant par-dessus. */}
                   <h2 className="min-h-9 text-[24px] font-semibold leading-snug">
@@ -499,6 +482,20 @@ export default function TicketCapture({
                 </ToggleGroup>
               </div>
             </div>
+
+            {asks.length > 0 && id && (
+              <div className="w-[min(420px,40%)] shrink-0">
+                <Questions
+                  key={asks[0].qid}
+                  ask={asks[0]}
+                  onReply={(answer) => {
+                    void window.atelier.replyAsk(id, asks[0].qid, answer)
+                    setAsks((l) => l.slice(1))
+                  }}
+                />
+              </div>
+            )}
+           </div>
           </ResizablePanel>
 
           <ResizableHandle withHandle />

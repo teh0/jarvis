@@ -1,21 +1,32 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { CornerDownLeft } from 'lucide-react'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { ChevronRight, ChevronDown, Star, TriangleAlert, Check, Pencil } from 'lucide-react'
 import type { Ask } from '../../shared/entities'
 
+/** L'agent colle « (recommandé) » dans le libellé ; on le dit avec une étoile. */
+const label = (s: string): string => s.replace(/\s*\((recommand[ée]|recommended)\)\s*$/i, '')
+
 /**
- * Les questions de l'agent, en cartes.
+ * « Ce que ça coûte : … » mérite sa propre ligne : c'est l'information qui fait
+ * trancher, et noyée en fin de paragraphe elle ne se lit pas.
+ */
+function split(d: string): { why: string; cost: string } {
+  const m = d.match(/\s*(?:Ce que ça co[uû]te|Le co[uû]t)\s*:\s*/i)
+  if (!m || m.index === undefined) return { why: d, cost: '' }
+  return { why: d.slice(0, m.index).trim(), cost: d.slice(m.index + m[0].length).trim() }
+}
+
+/**
+ * Les questions de l'agent, en colonne à côté du ticket.
  *
- * Elles ne viennent pas d'un texte qu'on relirait dans le terminal : un hook
- * intercepte l'appel d'`AskUserQuestion` et nous donne les questions en
- * structure. C'est la raison d'être de l'atelier — le reproche n'a jamais été
- * la profondeur des questions, c'était de devoir les retrouver dans un
- * défilement.
+ * Côte à côte parce qu'on répond AVEC le ticket sous les yeux : la plupart des
+ * questions se tranchent par une contrainte qui y est écrite. Une seule question
+ * ouverte à la fois, les autres repliées sur leur titre — quatre questions aux
+ * descriptions longues, dépliées d'un coup, font un mur qu'on ne lit pas.
  *
- * Tant qu'on n'a pas répondu, l'agent attend : le hook bloque. Au bout d'une
- * heure il rend la main et la question réapparaît dans le terminal, qui reste
- * la sortie de secours.
+ * Tant qu'on n'a pas répondu, l'agent attend : le hook bloque.
  */
 export default function Questions({
   ask,
@@ -24,90 +35,150 @@ export default function Questions({
   ask: Ask
   onReply: (answer: string) => void
 }): React.JSX.Element {
-  // Une entrée par question : le label choisi, ou le texte libre.
   const [picked, setPicked] = useState<Record<number, string>>({})
   const [free, setFree] = useState<Record<number, string>>({})
-  const [open, setOpen] = useState<Record<number, boolean>>({})
+  const [open, setOpen] = useState(0)
 
-  const answered = (i: number): string =>
-    open[i] ? free[i]?.trim() ?? '' : picked[i] ?? ''
-  const complete = ask.questions.every((_, i) => answered(i).length > 0)
+  // Un tour neuf s'ouvre sur sa première question.
+  useEffect(() => {
+    setPicked({})
+    setFree({})
+    setOpen(0)
+  }, [ask.qid])
+
+  const answer = (i: number): string => picked[i] ?? free[i]?.trim() ?? ''
+  const done = ask.questions.filter((_, i) => answer(i).length > 0).length
+  const complete = done === ask.questions.length
+
+  /** Répondre fait avancer : la question suivante encore ouverte se déplie. */
+  const advance = (from: number): void => {
+    const next = ask.questions.findIndex((_, i) => i !== from && answer(i).length === 0)
+    setOpen(next === -1 ? from : next)
+  }
 
   const send = (): void => {
     if (!complete) return
     onReply(
       ask.questions
-        .map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${answered(i)}`)
+        .map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${answer(i)}`)
         .join('\n\n'),
     )
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {ask.questions.map((q, i) => (
-        <div key={i} className="rounded-xl border bg-card p-4">
-          <div className="flex items-baseline gap-2.5">
-            <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-primary">
-              {q.header || `Q${i + 1}`}
-            </span>
-            <p className="text-[14px] font-medium leading-snug">{q.question}</p>
-          </div>
-
-          <div className="mt-3 flex flex-col gap-1.5">
-            {q.options.map((o) => {
-              const chosen = !open[i] && picked[i] === o.label
-              return (
-                <button
-                  key={o.label}
-                  onClick={() => {
-                    setPicked((p) => ({ ...p, [i]: o.label }))
-                    setOpen((p) => ({ ...p, [i]: false }))
-                  }}
-                  className={`rounded-lg border px-3 py-2 text-left transition-colors ${
-                    chosen ? 'border-primary bg-primary/5' : 'hover:bg-accent'
-                  }`}
-                >
-                  <span className="block text-[13px] font-medium">{o.label}</span>
-                  {o.description && (
-                    <span className="mt-0.5 block text-[12px] leading-relaxed text-muted-foreground">
-                      {o.description}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-
-            {/* Toujours une porte de sortie : la bonne réponse n'est pas
-                forcément dans la liste que l'agent a imaginée. */}
-            <button
-              onClick={() => setOpen((p) => ({ ...p, [i]: !p[i] }))}
-              className={`rounded-lg border px-3 py-2 text-left text-[13px] transition-colors ${
-                open[i] ? 'border-primary bg-primary/5' : 'hover:bg-accent'
-              }`}
-            >
-              Autre — je réponds moi-même
-            </button>
-            {open[i] && (
-              <Textarea
-                autoFocus
-                rows={3}
-                value={free[i] ?? ''}
-                onChange={(e) => setFree((p) => ({ ...p, [i]: e.target.value }))}
-                placeholder="Ta réponse, dans tes mots."
-                className="mt-1"
-              />
-            )}
-          </div>
-        </div>
-      ))}
-
-      <div className="flex items-center justify-end gap-3">
-        <span className="text-[12px] text-muted-foreground">
-          {complete ? 'Elle attend ta réponse.' : 'Réponds à chaque question.'}
+    <div className="flex h-full min-h-0 flex-col border-l bg-card">
+      <div className="flex shrink-0 items-baseline justify-between border-b px-4 py-3">
+        <span className="text-[12px] font-medium text-amber-600 dark:text-amber-500">
+          {ask.questions.length > 1 ? `${ask.questions.length} questions` : 'Une question'}
         </span>
-        <Button onClick={send} disabled={!complete}>
-          <CornerDownLeft />
-          Répondre
+        <span className="text-[11px] text-muted-foreground">
+          {done} sur {ask.questions.length}
+        </span>
+      </div>
+
+      <ScrollArea className="min-h-0 w-full flex-1">
+        <div className="flex flex-col py-1">
+          {ask.questions.map((q, i) => {
+            const mine = answer(i)
+            const expanded = open === i
+            return (
+              <div key={i} className="border-b last:border-b-0">
+                <button
+                  onClick={() => setOpen(expanded ? -1 : i)}
+                  className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-accent"
+                >
+                  {expanded ? (
+                    <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+                  ) : (
+                    <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-medium">
+                      {q.header || `Question ${i + 1}`}
+                    </span>
+                    {!expanded && mine && (
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {mine}
+                      </span>
+                    )}
+                  </span>
+                  {mine && <Check className="size-3.5 shrink-0 text-teal-600 dark:text-teal-500" />}
+                </button>
+
+                {expanded && (
+                  <div className="px-3 pb-3">
+                    <p className="mb-2.5 text-[13px] leading-relaxed">{q.question}</p>
+
+                    <div className="flex flex-col gap-1.5">
+                      {q.options.map((o, k) => {
+                        const chosen = picked[i] === label(o.label)
+                        const { why, cost } = split(o.description ?? '')
+                        return (
+                          <button
+                            key={o.label}
+                            onClick={() => {
+                              setPicked((p) => ({ ...p, [i]: label(o.label) }))
+                              setFree((p) => ({ ...p, [i]: '' }))
+                              advance(i)
+                            }}
+                            className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                              chosen ? 'border-primary bg-primary/5' : 'hover:bg-accent'
+                            }`}
+                          >
+                            <span className="flex items-start gap-1.5">
+                              {/* La recommandation est la première option : on la
+                                  montre, on ne la laisse pas dans le libellé. */}
+                              {k === 0 && (
+                                <Star className="mt-0.5 size-3 shrink-0 fill-amber-500 text-amber-500" />
+                              )}
+                              <span className="text-[12.5px] font-medium leading-snug">
+                                {label(o.label)}
+                              </span>
+                            </span>
+                            {why && (
+                              <span className="mt-1 block text-[11.5px] leading-relaxed text-muted-foreground">
+                                {why}
+                              </span>
+                            )}
+                            {cost && (
+                              <span className="mt-1 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-amber-700 dark:text-amber-500">
+                                <TriangleAlert className="mt-0.5 size-3 shrink-0" />
+                                <span>{cost}</span>
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })}
+
+                      {/* La bonne réponse n'est pas forcément dans la liste que
+                          l'agent a imaginée. */}
+                      <Textarea
+                        rows={2}
+                        value={free[i] ?? ''}
+                        onChange={(e) => {
+                          setFree((p) => ({ ...p, [i]: e.target.value }))
+                          setPicked((p) => {
+                            const n = { ...p }
+                            delete n[i]
+                            return n
+                          })
+                        }}
+                        placeholder="…ou réponds dans tes mots."
+                        className="mt-0.5 text-[12.5px]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </ScrollArea>
+
+      <div className="shrink-0 border-t p-3">
+        <Button className="w-full" onClick={send} disabled={!complete}>
+          <Pencil />
+          Répondre {complete ? '' : `(${done}/${ask.questions.length})`}
         </Button>
       </div>
     </div>
