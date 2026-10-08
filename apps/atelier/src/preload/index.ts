@@ -139,9 +139,6 @@ const atelier = {
   greffe: (): Promise<string> => ipcRenderer.invoke('settingsFile:greffe'),
   setGreffe: (v: string): Promise<void> => ipcRenderer.invoke('settingsFile:setGreffe', v),
 
-  /** Faire sortir un ticket de sa boîte de fabrique : il entre dans le flux. */
-  valider: (id: string): Promise<void> => ipcRenderer.invoke('ticket:valider', id),
-
   /** Un ticket tel qu'il est en base. */
   ticket: (id: string): Promise<TicketRow | null> => ipcRenderer.invoke('ticket:get', id),
 

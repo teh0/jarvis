@@ -5,7 +5,7 @@ import { survey } from './inventory.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
-  openSessions, doneSince, setTicketWorktree, localTicket, valider,
+  openSessions, doneSince, setTicketWorktree, localTicket,
   openSession, closeSession, sessionsOf, sessionFor,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
@@ -511,7 +511,6 @@ app.whenReady().then(() => {
     })
     return { sessions, done: doneSince(since.toISOString()), waiting }
   })
-  ipcMain.handle('ticket:valider', (_e, id: string) => valider(id))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
   ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: TicketPhase) =>

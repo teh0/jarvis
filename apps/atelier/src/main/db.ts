@@ -354,13 +354,6 @@ export function setSetting(key: string, value: string): void {
     .run(key, value)
 }
 
-/** Un ticket sort de la fabrique : il entre dans le flux pour de bon. */
-export function valider(id: string): void {
-  open(dbPath())
-    .prepare('update ticket set valide = 1, updated_at = ? where id = ?')
-    .run(new Date().toISOString(), id)
-}
-
 export function putTicket(t: TicketInput): void {
   const maintenant = new Date().toISOString()
   open(dbPath())

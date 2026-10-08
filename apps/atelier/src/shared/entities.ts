@@ -48,7 +48,12 @@ export type TicketRow = {
   branch: string
   /** le dossier de travail isolé, vide tant qu'il n'existe pas */
   worktree: string
-  /** 0 tant qu'il se fabrique dans sa boîte, 1 une fois entré dans le flux */
+  /**
+   * Hérité d'un détour : la boîte de fabrique a un temps gardé le ticket hors du
+   * tableau jusqu'à validation. Elle ne fait plus que formuler la demande, donc
+   * tout ticket créé est réel d'emblée. La colonne reste — une migration livrée
+   * ne se modifie pas — et vaut 1 partout.
+   */
   valide: number
   /** les cases à cocher du brouillon : cochées sur le total */
   criteria_done: number
@@ -117,14 +122,6 @@ export const PHASE_ORDER: TicketPhase[] = ['normalize', 'plan', 'implement', 're
  */
 export const PHASES_SUIVI: TicketPhase[] = PHASE_ORDER
 
-/**
- * Un ticket encore dans sa boîte de fabrique n'est pas sur le tableau.
- *
- * Ça ne se déduit PAS de la phase : un ticket validé puis renvoyé en
- * normalisation est toujours un ticket, et il doit rester visible. Ce qui les
- * distingue, c'est d'avoir été validé une fois.
- */
-export const enFabrication = (t: { valide: number }): boolean => t.valide === 0
 
 /** La phase d'avant, ou null si on est au début. Avancer n'est pas irréversible. */
 export function previousPhase(p: TicketPhase): TicketPhase | null {

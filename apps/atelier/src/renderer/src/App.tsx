@@ -32,6 +32,8 @@ export default function App(): React.JSX.Element {
     project: string
     session?: string
     phase?: TicketPhase
+    /** la demande d'origine, envoyée au démarrage d'un ticket tout neuf */
+    demande?: string
   } | null>(null)
   // La petite boîte de création. Le ticket n'existe pas encore à ce stade.
   const [neuf, setNeuf] = useState(false)
@@ -215,30 +217,16 @@ export default function App(): React.JSX.Element {
           )}
               </div>
 
-                      {/* La fabrique se pose DANS le contenu, comme la feuille d'un
-                          ticket : la barre du système reste à elle, et rien ne vient
-                          sous les pastilles de la fenêtre. */}
+              {/* La boîte formule la demande ; l'écran du ticket la travaille.
+                  On atterrit directement dans le second, sa session de
+                  normalisation déjà lancée et la demande partie. */}
               {neuf && (
                 <Fabrique
                   projects={projects ?? []}
                   onClose={() => setNeuf(false)}
-                  onValide={({ id, type, project }) => {
-                    // Validé : le ticket existe pour de bon et entre dans le flux, à sa
-                    // première vraie phase.
-                    // On RELIT le ticket avant de le promouvoir : écrire un titre vide
-                    // effacerait celui que l'agent vient de rédiger.
-                    void window.atelier.ticket(id).then(async (t) => {
-                      await window.atelier.putTicket({
-                        id,
-                        project,
-                        slug: t?.slug ?? (projects ?? []).find((p) => p.path === project)?.slug ?? '',
-                        type,
-                        title: t?.title ?? '',
-                        phase: 'plan',
-                      })
-                      setNeuf(false)
-                      setCapture({ id, type, project, phase: 'plan' })
-                    })
+                  onCreate={({ id, type, project, demande }) => {
+                    setNeuf(false)
+                    setCapture({ id, type, project, phase: 'normalize', demande })
                   }}
                 />
               )}

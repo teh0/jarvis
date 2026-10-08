@@ -128,6 +128,8 @@ export default function TicketCapture({
     project: string
     session?: string
     phase?: TicketPhase
+    /** la demande d'origine, pour un ticket qui vient de naître */
+    demande?: string
   }
   onClose: () => void
   create: (id: string) => void
@@ -160,7 +162,10 @@ export default function TicketCapture({
   // L'identifiant de la session de la phase courante. Pas celui du ticket :
   // cette colonne garde la DERNIÈRE session, qui peut être d'une autre phase.
   const [session, setSession] = useState('')
-  const [started, setDemarree] = useState(false)
+  // Un ticket qui vient de la boîte arrive avec sa demande : sa session part
+  // tout de suite, sinon on atterrirait sur un écran d'attente après avoir déjà
+  // dit ce qu'on voulait.
+  const [started, setDemarree] = useState(Boolean(onResume.demande))
   // La feuille redescend avant de disparaître. Sans ça elle s'évanouit d'un
   // coup, et on ne sait plus d'où elle venait ni où elle est repartie.
   const [closing, setFerme] = useState(false)
@@ -855,6 +860,7 @@ export default function TicketCapture({
                   phase={estShell ? undefined : (ongletSession as TicketPhase)}
                   active={!!project}
                   session={ongletSession === phase ? session || undefined : undefined}
+                  demande={ongletSession === phase ? onResume.demande : undefined}
                   onSession={retientSession}
                 />
               )}

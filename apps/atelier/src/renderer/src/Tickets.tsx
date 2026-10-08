@@ -13,7 +13,6 @@ import { model, type TicketType } from '../../shared/templates'
 import {
   BOARD,
   PHASES,
-  enFabrication,
   termKey,
   type TicketRow,
   type TicketPhase,
@@ -99,13 +98,8 @@ export default function Tickets({
     return () => clearInterval(t)
   }, [])
 
-  // Un ticket en cours de fabrication n'apparaît pas : il n'existe pas encore,
-  // il se discute avec l'agent dans son propre écran.
   const visible = useMemo(
-    () =>
-      (tickets ?? []).filter(
-        (t) => !enFabrication(t) && (filter === 'Tous' || t.slug === filter),
-      ),
+    () => (tickets ?? []).filter((t) => filter === 'Tous' || t.slug === filter),
     [tickets, filter],
   )
 
