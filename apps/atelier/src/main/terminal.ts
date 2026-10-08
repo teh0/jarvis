@@ -56,17 +56,6 @@ function cleanEnv(): Record<string, string> {
 type Live = {
   proc: pty.IPty
   dead: boolean
-  /** l'instant du dernier octet reçu — ce qui distingue « travaille » de « attend » */
-  lastData: number
-  /**
-   * Jusqu'à quand on ne compte PAS les octets comme du travail.
-   *
-   * Se rebrancher ou redimensionner fait redessiner la TUI entière : des octets
-   * arrivent en rafale alors que personne ne travaille. Comme c'est NOUS qui
-   * provoquons ce redessin, on sait exactement quand l'ignorer — plutôt que de
-   * deviner, à la lecture du flux, ce qu'on vient de causer.
-   */
-  silenceJusqua: number
   mirror: Mirror
   serializer: SerializeAddon
   /** l'abonné courant — l'écran, quand il est exists */
@@ -115,9 +104,6 @@ export function open(
   const v: Live = {
     proc,
     dead: false,
-    lastData: 0,
-    // Le dessin initial de la TUI n'est pas du travail : elle s'affiche.
-    silenceJusqua: Date.now() + 2500,
     mirror,
     serializer,
     listener: onData,
@@ -129,7 +115,6 @@ export function open(
   let attente: NodeJS.Timeout | null = null
 
   proc.onData((text) => {
-    if (Date.now() > v.silenceJusqua) v.lastData = Date.now()
     // Le mirror d'abord : il doit être à jour même si personne n'écoute.
     v.mirror.write(text)
     v.listener?.(text)
@@ -170,8 +155,6 @@ export function attach(
   if (!v) return { trouve: false, state: '', vivant: false }
   v.listener = v.dead ? null : onData
   v.onEnd = v.dead ? null : onExit
-  // L'écran revient : le redessin qui suit vient de lui, pas de l'agent.
-  v.silenceJusqua = Date.now() + 1500
   return { trouve: true, state: v.serializer.serialize(), vivant: !v.dead }
 }
 
@@ -195,7 +178,6 @@ export function resize(id: string, cols: number, rows: number): void {
   const l = Math.max(2, rows)
   v.mirror.resize(c, l)
   if (v.dead) return
-  v.silenceJusqua = Date.now() + 1500
   try {
     v.proc.resize(c, l)
   } catch {
@@ -226,22 +208,13 @@ export const alive = (): string[] =>
   [...terminals.entries()].filter(([, v]) => !v.dead).map(([k]) => k)
 
 /**
- * Vivante et OCCUPÉE sont deux choses.
+ * Tous les terminaux connus, vivants ou morts.
  *
- * Une session de Claude Code peut tourner et attendre au prompt : son processus
- * est bien là, mais personne ne travaille. Un rond qui bat dans ce cas-là ment.
- *
- * On lit l'activité au flux : tant qu'un agent travaille, sa TUI se redessine —
- * le compteur de jetons, le rouet, le temps écoulé — donc des octets arrivent
- * plusieurs fois par seconde. Au repos, elle n'écrit plus rien. Une seconde et
- * demie de silence suffit à faire la différence, sans rien parser.
+ * Ce module ne dit PAS si une session travaille : lire l'activité au flux était
+ * un proxy — il bouge aussi quand on tape, et quand la TUI se redessine après un
+ * redimensionnement. C'est Claude Code qui le dit, par ses hooks, et le processus
+ * principal recoupe les deux.
  */
-const SILENCE = 1500
-
-export const states = (): { id: string; alive: boolean; busy: boolean }[] =>
-  [...terminals.entries()].map(([id, v]) => ({
-    id,
-    alive: !v.dead,
-    busy: !v.dead && Date.now() - v.lastData < SILENCE,
-  }))
+export const states = (): { id: string; alive: boolean }[] =>
+  [...terminals.entries()].map(([id, v]) => ({ id, alive: !v.dead }))
 export const closeAll = (): void => [...terminals.keys()].forEach(close)

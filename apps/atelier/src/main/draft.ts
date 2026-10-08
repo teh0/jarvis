@@ -255,6 +255,64 @@ export function replyAsk(id: string, qid: string, answer: string): void {
  * est le chemin confortable, le terminal reste la sortie de secours — on ne perd
  * jamais une question parce que l'écran était fermé.
  */
+/**
+ * Le témoin « cet agent est en train de répondre ».
+ *
+ * Lire l'activité au flux du terminal était un PROXY : il bouge aussi quand on
+ * tape, et quand la TUI se redessine. Claude Code, lui, dit exactement quand il
+ * commence et quand il a fini — `UserPromptSubmit` au départ, `Stop` à l'arrivée.
+ * Un contrat vaut mieux qu'une devinette, et c'est la même leçon que pour les
+ * questions.
+ *
+ * Le témoin est nommé par le `session_id` : c'est la session qui travaille, pas
+ * le terminal qui l'affiche.
+ */
+export function busyHookFile(id: string): string {
+  const path = join(folderOf(id), 'hook-busy.sh')
+  writeFileSync(
+    path,
+    [
+      '#!/usr/bin/env bash',
+      "# Écrit par l'atelier. Pose un témoin tant que l'agent répond.",
+      'd="$(cd "$(dirname "$0")" && pwd)"',
+      'charge="$(cat)"',
+      // sed plutôt qu'un outil JSON : un hook doit partir en quelques
+      // millisecondes, et on ne cherche qu'un champ au format connu.
+      'sid=$(printf %s "$charge" | sed -n \'s/.*"session_id"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p\')',
+      '[ -n "$sid" ] || exit 0',
+      'case "$1" in',
+      '  start) : > "$d/busy-$sid" ;;',
+      '  stop)  rm -f "$d/busy-$sid" ;;',
+      'esac',
+      'exit 0',
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+  chmodSync(path, 0o755)
+  return path
+}
+
+/** Les sessions qui répondent en ce moment, d'après leurs témoins. */
+export function busySessions(id: string): string[] {
+  try {
+    return readdirSync(folderOf(id))
+      .filter((n) => n.startsWith('busy-'))
+      .map((n) => n.slice(5))
+  } catch {
+    return []
+  }
+}
+
+/** Le témoin survit à une session tuée : on le retire quand elle meurt. */
+export function clearBusy(id: string, session: string): void {
+  try {
+    rmSync(join(folderOf(id), `busy-${session}`), { force: true })
+  } catch {
+    /* rien à retirer */
+  }
+}
+
 export function hookFile(id: string): string {
   const path = join(folderOf(id), 'hook-ask.sh')
   writeFileSync(

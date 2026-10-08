@@ -334,6 +334,8 @@ app.whenReady().then(() => {
           // cours, et c'est ce qui donnait l'impression que l'atelier ne voyait
           // rien.
           closeSession(session)
+          // Le témoin d'activité survivrait à une session tuée en plein travail.
+          draft.clearBusy(id, session)
           e.sender.send('term:onExit', key, code)
         },
       )
@@ -350,7 +352,28 @@ app.whenReady().then(() => {
   )
   ipcMain.handle('term:detach', (_e, id: string) => terminal.detach(id))
   ipcMain.handle('term:alive', () => terminal.alive())
-  ipcMain.handle('term:states', () => terminal.states())
+  /**
+   * L'état réel de chaque terminal : son processus vit-il, et la SESSION
+   * qu'il affiche est-elle en train de répondre ?
+   *
+   * « Travaille » vient des hooks de Claude Code, pas du flux du terminal : le
+   * flux bouge aussi quand on tape, et quand la TUI se redessine. Le témoin est
+   * posé par `UserPromptSubmit` et retiré par `Stop`.
+   */
+  ipcMain.handle('term:states', () => {
+    const vivants = new Set(terminal.alive())
+    const occupes = new Map<string, Set<string>>()
+    return [...new Set([...vivants, ...terminal.states().map((s) => s.id)])].map((key) => {
+      const ticket = termTicket(key)
+      if (!occupes.has(ticket)) occupes.set(ticket, new Set(draft.busySessions(ticket)))
+      const own = sessionFor(ticket, termPhase(key))
+      return {
+        id: key,
+        alive: vivants.has(key),
+        busy: vivants.has(key) && own !== null && occupes.get(ticket)!.has(own.id),
+      }
+    })
+  })
 
   ipcMain.on('term:write', (_e, id: string, text: string) => terminal.write(id, text))
   ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
