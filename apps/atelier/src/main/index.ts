@@ -109,6 +109,11 @@ app.whenReady().then(() => {
   process.env['ATELIER_BASE'] = join(app.getPath('userData'), 'atelier.db')
   draft.init(app.getPath('userData'))
 
+  // Les questions et les témoins d'activité du lancement précédent sont
+  // forcément morts : leurs hooks étaient des processus fils de sessions qui ne
+  // sont plus là. Les garder affichait des questions que personne n'écoutait.
+  draft.sweepAsks()
+
   // Les tickets d'avant portaient leur contenu dans des fichiers Markdown. On le
   // rapatrie une fois, au lancement : la migration du schéma ne pouvait pas le
   // faire, elle tourne avant que le dossier des brouillons soit connu. Un ticket
@@ -588,8 +593,14 @@ app.on('before-quit', () => {
   // sur un processus mort ferait croire, au prochain lancement, à un travail en
   // cours — et c'est exactement ce qu'on vient de corriger côté affichage.
   for (const key of terminal.alive()) {
-    const s = sessionFor(termTicket(key), termPhase(key))
-    if (s) closeSession(s.id)
+    const ticket = termTicket(key)
+    const s = sessionFor(ticket, termPhase(key))
+    if (!s) continue
+    closeSession(s.id)
+    // Les questions de cette session meurent avec elle : leur hook est un
+    // processus fils, il part aussi. Les laisser ferait répondre dans le vide.
+    draft.clearAsks(ticket, s.id)
+    draft.clearBusy(ticket, s.id)
   }
   terminal.closeAll()
 })

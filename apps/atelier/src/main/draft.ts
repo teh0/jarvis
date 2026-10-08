@@ -374,6 +374,40 @@ export function clearAsks(id: string, session: string): void {
 }
 
 /**
+ * Au démarrage, toute question en attente est orpheline.
+ *
+ * Un hook qui attend est un processus fils de la session, elle-même fille du
+ * pseudo-terminal : si l'atelier n'est plus là, aucun des trois ne l'est. Le
+ * fichier, lui, survit — et l'écran affichait alors une question que personne
+ * n'écoutait. On y répondait, le fichier de réponse était écrit, et rien ne se
+ * passait.
+ *
+ * La règle est donc absolue et se démontre : au lancement, aucun hook du
+ * lancement précédent ne tourne. On balaie.
+ */
+export function sweepAsks(): void {
+  let tickets: string[]
+  try {
+    tickets = readdirSync(root)
+  } catch {
+    return
+  }
+  for (const t of tickets) {
+    let names: string[]
+    try {
+      names = readdirSync(join(root, t))
+    } catch {
+      continue
+    }
+    for (const n of names) {
+      if (n.startsWith('ask-') || n.startsWith('busy-')) {
+        rmSync(join(root, t, n), { force: true })
+      }
+    }
+  }
+}
+
+/**
  * Une image jointe à un ticket, écrite dans son dossier.
  *
  * L'agent ne reçoit pas de pièce jointe : il reçoit un CHEMIN, qu'il ouvre avec
