@@ -217,6 +217,16 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `)
     },
   },
+  {
+    name: 'un ticket est validé, ou encore en fabrication',
+    run: (d) => {
+      // « En fabrication » ne peut pas se déduire de la phase : un ticket validé
+      // peut REVENIR en normalisation pour être réécrit, et il doit rester sur le
+      // tableau. Ce qui le distingue, c'est d'avoir été validé une fois.
+      // Les tickets d'avant existent déjà : ils sont validés.
+      addColumn(d, 'ticket', 'valide', 'integer not null default 1')
+    },
+  },
 ]
 
 const tableNames = (d: DatabaseSync): string[] =>
