@@ -327,7 +327,7 @@ export default function TicketCapture({
     <div className="absolute inset-0 z-30 flex items-stretch">
       <div
         onClick={leave}
-        className={`absolute inset-0 bg-black/60 ${
+        className={`absolute inset-0 bg-black/85 ${
           closing ? 'animate-[part_.22s_ease-out_forwards]' : 'animate-[voile_.22s_ease-out]'
         }`}
       />
@@ -346,16 +346,7 @@ export default function TicketCapture({
             {/* Fermer est à GAUCHE. Et le titre de la feuille, c'est le ticket
                 lui-même — « Un nouveau ticket » ne se lit nulle part dans un
                 outil de gestion, et il mentait dès la deuxième ouverture. */}
-            <div className="flex min-w-0 items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={leave}
-                title={started ? 'Fermer — la session continue' : 'Fermer'}
-                aria-label="Fermer"
-              >
-                <X />
-              </Button>
+            <div className="flex min-w-0 items-center gap-2 pl-1">
               <span className="min-w-0 truncate text-[12px] text-muted-foreground">
                 {project?.name ?? ''}
                 {project && ' · '}
@@ -398,12 +389,23 @@ export default function TicketCapture({
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
         <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="54" minSize="20" className="min-h-0 overflow-hidden">
-           <div className="flex h-full min-h-0 overflow-hidden rounded-xl border bg-card shadow-lg">
-            {/* Le rail des sections. Il montre tout ce qui existe avant qu'on
-                clique : le plan s'allume quand il y en a un, les questions
-                passent en ambre quand on t'attend. Deux onglets en bas de
-                panneau cachaient autant qu'ils montraient. */}
-            <nav className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r py-3">
+           <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
+            {/* La barre du bloc. Fermer est ici, sur l'objet qu'on ferme, et non
+                dans un en-tête qui flotte à côté. Les sections tiennent la
+                place du rail retiré : sans elles, le plan et les questions
+                deviennent inatteignables. */}
+            <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                onClick={leave}
+                title={started ? 'Fermer — la session continue' : 'Fermer'}
+                aria-label="Fermer"
+              >
+                <X />
+              </Button>
+              <span className="mx-1 h-4 w-px shrink-0 bg-border" />
               <Onglet
                 actif={onglet === 'ticket'}
                 sur={() => setOnglet('ticket')}
@@ -427,7 +429,7 @@ export default function TicketCapture({
                 alerte={asks.length > 0}
                 eteint={asks.length === 0}
               />
-            </nav>
+            </div>
 
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
               <ScrollArea className="min-h-0 w-full flex-1">
@@ -647,7 +649,7 @@ function Onglet({
       title={nom}
       aria-label={nom}
       aria-current={actif}
-      className={`relative flex size-9 items-center justify-center rounded-lg transition-colors ${
+      className={`relative flex size-7 items-center justify-center rounded-md transition-colors ${
         actif
           ? 'bg-accent text-foreground'
           : eteint
