@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
+  ChevronRight,
   CircleAlert,
   MessageCircleQuestion,
   GitBranch,
@@ -345,9 +346,6 @@ export default function TicketCapture({
   // phase qui n'a RIEN produit n'a pas eu lieu, et la quitter n'a pas de sens —
   // on se retrouve en implémentation avec un plan vide, sans écran et sans retour.
   const produced = phase === 'plan' ? plan.trim().length > 0 : title.trim().length > 0
-  const finish = (): void => {
-    if (produced) advance(next)
-  }
 
   // Avancer est à sens unique, mais pas irréversible : on doit pouvoir redescendre
   // d'une phase. Sans ça, un clic de trop enferme le ticket dans une phase qui n'a
@@ -387,14 +385,19 @@ export default function TicketCapture({
 
   const back = previousPhase(phase)
   const goBack = (): void => {
-    if (!back) return
-    void persist(back).then(() => {
+    if (back) reculerVers(back)
+  }
+
+  /** Revenir à une phase déjà traversée. On ne détruit rien : ses sessions, son
+   *  plan et son ticket restent, et y revenir c'est les retrouver. */
+  const reculerVers = (vers: TicketPhase): void => {
+    void persist(vers).then(() => {
       window.atelier.closeTerminal(term)
       setSession('')
       setDemarree(false)
-      setPhase(back)
-      setOngletSession(back)
-      setOnglet(back === 'normalize' ? 'ticket' : 'plan')
+      setPhase(vers)
+      setOngletSession(vers)
+      setOnglet(vers === 'normalize' ? 'ticket' : 'plan')
     })
   }
 
@@ -479,23 +482,6 @@ export default function TicketCapture({
               <h2 className="min-w-0 flex-1 pt-px text-[20px] font-semibold leading-snug">
                 {title.trim() || <span className="text-muted-foreground/40">{m.hint}</span>}
               </h2>
-              {!done && (
-                <Button
-                  size="sm"
-                  className="shrink-0"
-                  onClick={finish}
-                  disabled={!id || !project || !produced}
-                  title={
-                    produced
-                      ? undefined
-                      : phase === 'plan'
-                        ? "Le plan est vide : il n'y a rien à implémenter."
-                        : 'Le ticket est vide.'
-                  }
-                >
-                  {phase === 'plan' ? 'Le plan est prêt' : 'Passer au plan'}
-                </Button>
-              )}
             </div>
 
             {/* L'état du ticket, sous son titre et FIXE : il ne défile pas avec
@@ -826,9 +812,77 @@ export default function TicketCapture({
            />
          </div>
 
-         {cote === 'modifs' && <RepoPanel cwd={project?.path ?? ''} />}
-         {cote === 'fichiers' && <RepoTree cwd={project?.path ?? ''} />}
+         <div className="flex min-h-0 flex-1 flex-col">
+           {cote === 'modifs' && <RepoPanel cwd={project?.path ?? ''} />}
+           {cote === 'fichiers' && <RepoTree cwd={project?.path ?? ''} />}
+         </div>
 
+         {/* Le suivi du ticket. Il manquait un endroit FIXE où passer d'une
+             phase à l'autre : le bouton changeait de nom selon la phase et ne
+             disait jamais où l'on en était ni ce qui restait. Ici la suite est
+             écrite en entier, et on s'y déplace. */}
+         <div className="shrink-0 border-t">
+           <div className="px-4 py-2.5 text-[11px] uppercase tracking-wide text-muted-foreground/70">
+             Le process
+           </div>
+           <div className="flex flex-col pb-2">
+             {PHASE_ORDER.map((p, i) => {
+               const rang = PHASE_ORDER.indexOf(phase)
+               const passee = i < rang
+               const courante = i === rang
+               const suivante = i === rang + 1
+               // On recule librement — rien n'est détruit, les sessions restent.
+               // On n'avance que vers la phase SUIVANTE, et seulement si celle
+               // d'aujourd'hui a produit quelque chose : une phase vide n'a pas
+               // eu lieu, et la quitter mène à un écran sans objet.
+               const allable = passee || (suivante && produced)
+               return (
+                 <button
+                   key={p}
+                   disabled={!allable}
+                   onClick={() => (passee ? reculerVers(p) : advance(p))}
+                   title={
+                     courante
+                       ? 'La phase en cours'
+                       : passee
+                         ? `Revenir à « ${PHASES[p]} »`
+                         : suivante
+                           ? produced
+                             ? `Passer à « ${PHASES[p]} »`
+                             : phase === 'plan'
+                               ? "Le plan est vide : il n'y a rien à implémenter."
+                               : 'Le ticket est vide.'
+                           : 'Pas encore atteignable'
+                   }
+                   className={`flex items-center gap-2.5 px-4 py-1.5 text-left text-[12.5px] transition-colors ${
+                     courante
+                       ? 'font-medium text-foreground'
+                       : allable
+                         ? 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+                         : 'text-muted-foreground/35'
+                   }`}
+                 >
+                   <span
+                     className={`size-2 shrink-0 rounded-full ${
+                       passee
+                         ? 'bg-teal-500'
+                         : courante
+                           ? 'animate-pulse bg-primary'
+                           : 'bg-muted-foreground/25'
+                     }`}
+                   />
+                   <span className="min-w-0 flex-1 truncate">{ONGLETS_SESSION[p]}</span>
+                   {courante && (
+                     <span className="shrink-0 text-[10.5px] text-muted-foreground">en cours</span>
+                   )}
+                   {suivante && produced && (
+                     <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                   )}
+                 </button>
+               )
+             })}
+           </div>
+         </div>
        </aside>
        )}
     </div>
