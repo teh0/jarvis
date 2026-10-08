@@ -304,3 +304,49 @@
     transform: translateY(100%);
   }
 }
+
+/* Le calque s'approche au lieu de glisser : un souffle d'échelle et une opacité.
+   Un glissement raconte un tiroir, une approche raconte un calque posé sur le
+   travail — et c'est bien ce que c'est. La sortie recule un peu plus qu'elle
+   n'était venue, pour qu'on la voie partir sans l'attendre. */
+@keyframes approche {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes recule {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+/* Le voile derrière la popup. Il ne glisse pas : seule la popup bouge, le voile
+   se contente d'apparaître — deux mouvements pour une seule action, ça s'agite. */
+@keyframes voile {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes part {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

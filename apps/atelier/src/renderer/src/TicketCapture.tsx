@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, CircleAlert, Code2, Eye } from 'lucide-react'
+import {
+  X,
+  CircleAlert,
+  Code2,
+  Eye,
+  FileText,
+  ListChecks,
+  MessageCircleQuestion,
+} from 'lucide-react'
 import type { Project } from '../../shared/types'
 import {
   TEMPLATES,
@@ -11,6 +19,9 @@ import {
 } from '../../shared/templates'
 import { PHASES, previousPhase, termKey, type Ask, type TicketPhase } from '../../shared/entities'
 import Questions from './Questions'
+
+/** Les sections d'un ticket, dans l'ordre où elles se remplissent. */
+type Section = 'ticket' | 'plan' | 'questions'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -68,7 +79,10 @@ export default function TicketCapture({
   const [asks, setAsks] = useState<Ask[]>([])
   const [failure, setPanne] = useState<string | null>(null)
   const [view, setVue] = useState<'lu' | 'raw'>('lu')
-  const [onglet, setOnglet] = useState<'ticket' | 'plan'>(
+  // Les sections du calque. Le rail les montre toutes d'un coup : on voit ce qui
+  // existe avant de cliquer, là où deux onglets en bas de panneau cachaient
+  // autant qu'ils montraient.
+  const [onglet, setOnglet] = useState<Section>(
     (onResume?.phase ?? 'normalize') === 'normalize' ? 'ticket' : 'plan',
   )
   // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
@@ -207,6 +221,13 @@ export default function TicketCapture({
   // toucher à la phase. Une écriture de l'agent ne doit jamais faire reculer un
   // ticket déjà promu : c'est ce qui écrasait « plan » par « capture » une
   // fraction de seconde après le clic.
+  // Une question qui arrive prend la main : elle bloque l'agent, donc elle passe
+  // devant ce qu'on était en train de lire. On ne la range pas derrière un
+  // onglet qu'il faudrait penser à ouvrir.
+  useEffect(() => {
+    if (asks.length > 0) setOnglet('questions')
+  }, [asks.length])
+
   const counted = criteria(file)
   useEffect(() => {
     if (!id) return
@@ -300,18 +321,29 @@ export default function TicketCapture({
   })
 
   return (
-    /* Une feuille qui monte par le bas et couvre le contenu, pas la fenêtre :
-       les panneaux de côté restent visibles, et c'est tout leur intérêt — on
-       travaille sur un ticket sans perdre de vue les autres. */
-    <div
-      role="dialog"
-      aria-label="Le ticket"
-      className={`absolute inset-0 z-30 flex flex-col bg-background ${
-        closing
-          ? 'animate-[descend_.22s_cubic-bezier(.32,.72,0,1)_forwards]'
-          : 'animate-[monte_.3s_cubic-bezier(.32,.72,0,1)]'
-      }`}
-    >
+    /* Un calque qui vient SE POSER sur le tableau.
+       La feuille pleine page se justifiait tant qu'un panneau restait visible à
+       côté ; il n'y en a plus. On voit donc le tableau au travers, le clic à
+       l'extérieur referme, et le voile dit que c'est un moment, pas un endroit.
+       L'arrivée ne glisse pas : elle s'approche — un souffle d'échelle et une
+       opacité, comme les calques de Discord. Un glissement raconte un tiroir,
+       une approche raconte un calque, et c'est un calque. */
+    <div className="absolute inset-0 z-30 flex items-stretch">
+      <div
+        onClick={leave}
+        className={`absolute inset-0 bg-black/40 ${
+          closing ? 'animate-[part_.22s_ease-out_forwards]' : 'animate-[voile_.22s_ease-out]'
+        }`}
+      />
+      <div
+        role="dialog"
+        aria-label="Le ticket"
+        className={`relative m-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background shadow-2xl ${
+          closing
+            ? 'animate-[recule_.16s_ease-in_forwards]'
+            : 'animate-[approche_.22s_cubic-bezier(.16,1,.3,1)]'
+        }`}
+      >
       <div className="shrink-0 gap-3 border-b px-3 py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Fermer est à GAUCHE. Et le titre de la feuille, c'est le ticket
@@ -366,9 +398,37 @@ export default function TicketCapture({
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
         <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="54" minSize="20" className="min-h-0 overflow-hidden">
-           {/* Les questions se répondent AVEC le ticket sous les yeux : la
-               plupart se tranchent par une contrainte qui y est écrite. */}
            <div className="flex h-full min-h-0">
+            {/* Le rail des sections. Il montre tout ce qui existe avant qu'on
+                clique : le plan s'allume quand il y en a un, les questions
+                passent en ambre quand on t'attend. Deux onglets en bas de
+                panneau cachaient autant qu'ils montraient. */}
+            <nav className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r bg-card py-3">
+              <Onglet
+                actif={onglet === 'ticket'}
+                sur={() => setOnglet('ticket')}
+                nom="Le ticket"
+                icone={<FileText className="size-4" />}
+              />
+              <Onglet
+                actif={onglet === 'plan'}
+                sur={() => setOnglet('plan')}
+                nom="Le plan"
+                icone={<ListChecks className="size-4" />}
+                marque={counted.total > 0 ? `${counted.done}/${counted.total}` : undefined}
+                eteint={plan.trim() === ''}
+              />
+              <Onglet
+                actif={onglet === 'questions'}
+                sur={() => setOnglet('questions')}
+                nom="Les questions"
+                icone={<MessageCircleQuestion className="size-4" />}
+                marque={asks.length > 0 ? String(asks[0].questions.length) : undefined}
+                alerte={asks.length > 0}
+                eteint={asks.length === 0}
+              />
+            </nav>
+
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
               <ScrollArea className="min-h-0 w-full flex-1">
                 <div className="min-w-0 max-w-full px-7 py-6">
@@ -439,7 +499,23 @@ export default function TicketCapture({
 
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
                       le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
-                  {onglet === 'plan' ? (
+                  {onglet === 'questions' ? (
+                    asks.length > 0 && id ? (
+                      <Questions
+                        key={asks[0].qid}
+                        ask={asks[0]}
+                        onReply={(answer) => {
+                          void window.atelier.replyAsk(id, asks[0].qid, answer)
+                          setAsks((l) => l.slice(1))
+                          setOnglet(phase === 'plan' ? 'plan' : 'ticket')
+                        }}
+                      />
+                    ) : (
+                      <p className="text-[13px] leading-relaxed text-muted-foreground/50">
+                        Rien ne t&apos;attend. Les questions de l&apos;agent apparaîtront ici.
+                      </p>
+                    )
+                  ) : onglet === 'plan' ? (
                     plan.trim() === '' ? (
                       <p className="text-[13px] leading-relaxed text-muted-foreground/50">
                         {started
@@ -468,22 +544,6 @@ export default function TicketCapture({
               </ScrollArea>
 
               <div className="flex shrink-0 items-center justify-between gap-3 border-t px-5 py-2">
-                {phase !== 'normalize' ? (
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    value={onglet}
-                    onValueChange={(v) => v && setOnglet(v as 'ticket' | 'plan')}
-                  >
-                    <ToggleGroupItem value="ticket" className="px-3">
-                      Le ticket
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="plan" className="px-3">
-                      Le plan
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-                ) : (
                 <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
                   {writing ? (
                     <span className="flex items-center gap-1.5 text-primary">
@@ -494,7 +554,6 @@ export default function TicketCapture({
                     'écrit par vous deux'
                   )}
                 </span>
-                )}
                 <ToggleGroup
                   type="single"
                   variant="outline"
@@ -512,18 +571,6 @@ export default function TicketCapture({
               </div>
             </div>
 
-            {asks.length > 0 && id && (
-              <div className="w-[min(420px,40%)] shrink-0">
-                <Questions
-                  key={asks[0].qid}
-                  ask={asks[0]}
-                  onReply={(answer) => {
-                    void window.atelier.replyAsk(id, asks[0].qid, answer)
-                    setAsks((l) => l.slice(1))
-                  }}
-                />
-              </div>
-            )}
            </div>
           </ResizablePanel>
 
@@ -565,7 +612,60 @@ export default function TicketCapture({
             )}
           </ResizablePanel>
         </ResizablePanelGroup>
+      </div>
     </div>
+  )
+}
+
+/**
+ * Une entrée du rail.
+ *
+ * Éteinte quand la section est vide : on voit qu'elle existe sans croire qu'il
+ * s'y passe quelque chose. En ambre quand on t'attend — la seule couleur de
+ * l'atelier qui veuille dire ça.
+ */
+function Onglet({
+  actif,
+  sur,
+  nom,
+  icone,
+  marque,
+  alerte,
+  eteint,
+}: {
+  actif: boolean
+  sur: () => void
+  nom: string
+  icone: React.ReactNode
+  marque?: string
+  alerte?: boolean
+  eteint?: boolean
+}): React.JSX.Element {
+  return (
+    <button
+      onClick={sur}
+      title={nom}
+      aria-label={nom}
+      aria-current={actif}
+      className={`relative flex size-9 items-center justify-center rounded-lg transition-colors ${
+        actif
+          ? 'bg-accent text-foreground'
+          : eteint
+            ? 'text-muted-foreground/40 hover:bg-accent hover:text-muted-foreground'
+            : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+      } ${alerte ? 'text-amber-500' : ''}`}
+    >
+      {icone}
+      {marque && (
+        <span
+          className={`absolute -right-0.5 -top-0.5 min-w-4 rounded-full px-1 text-[9px] font-medium leading-4 ${
+            alerte ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground'
+          }`}
+        >
+          {marque}
+        </span>
+      )}
+    </button>
   )
 }
 
