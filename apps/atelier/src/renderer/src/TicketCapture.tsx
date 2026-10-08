@@ -200,7 +200,9 @@ export default function TicketCapture({
   // travaille. Mais quand on lit un plan on n'en a pas besoin, et elle prenait
   // la moitié de l'écran même quand rien ne tournait.
   const [session_visible, setSessionVisible] = useState(
-    () => localStorage.getItem('atelier.session') !== 'cachee',
+    // Un ticket qui arrive de la boîte montre sa session, quel que soit le choix
+    // retenu avant : on vient de lui parler, il serait absurde de le cacher.
+    () => Boolean(onResume.demande) || localStorage.getItem('atelier.session') !== 'cachee',
   )
 
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
@@ -532,7 +534,10 @@ export default function TicketCapture({
    * sert plus à personne.
    */
   const vide =
-    title.trim() === '' && file.trim().replace(/^#\s*$/, '') === '' && sessions.length === 0
+    !onResume.demande &&
+    title.trim() === '' &&
+    file.trim().replace(/^#\s*$/, '') === '' &&
+    sessions.length === 0
 
   // Quitter n'arrête rien : la session continue, et la phase ne bouge pas.
   const leave = (): void => {
