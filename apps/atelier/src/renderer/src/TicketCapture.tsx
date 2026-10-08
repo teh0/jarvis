@@ -1194,13 +1194,13 @@ export default function TicketCapture({
                                panne : on dit ce qui manque, pas seulement qu'on
                                ne peut pas. */}
                            {barree && (
-                             <p className="border-b px-3 py-2.5 pl-9 text-[11.5px] leading-relaxed text-muted-foreground">
+                             <p className="border-b py-2.5 pl-7 pr-3 text-[11.5px] leading-relaxed text-muted-foreground">
                                {barree}
                              </p>
                            )}
                            {!barree &&
                              asks.filter((a) => (phaseQuiAttend(a) ?? phase) === p).length === 0 && (
-                               <p className="border-b px-3 py-2.5 pl-9 text-[11.5px] text-muted-foreground/50">
+                               <p className="border-b py-2.5 pl-7 pr-3 text-[11.5px] text-muted-foreground/50">
                                  Rien ne t&apos;attend ici.
                                </p>
                              )}
@@ -1218,7 +1218,7 @@ export default function TicketCapture({
                                      <button
                                        key={i}
                                        onClick={() => setOuverte({ qid: a.qid, i })}
-                                       className="flex w-full items-center gap-2.5 border-b px-3 py-2 pl-9 text-left hover:bg-accent/40"
+                                       className="flex w-full items-center gap-2 border-b py-2 pl-7 pr-3 text-left hover:bg-accent/40"
                                      >
                                        {r[i] ? (
                                          <CheckCircle2 className="size-3.5 shrink-0 text-teal-500" />
@@ -1239,7 +1239,7 @@ export default function TicketCapture({
                                        </span>
                                      </button>
                                    ))}
-                                   <div className="border-b px-3 py-2 pl-9">
+                                   <div className="border-b px-3 py-2">
                                      <Button
                                        size="sm"
                                        className="w-full"
