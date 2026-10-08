@@ -186,7 +186,7 @@ function SkillsSection(): React.JSX.Element {
   return (
     <Block
       title="Les skills"
-      kind="Un agent charge le skill de la stack sur laquelle il travaille. Un skill absent, et il travaillera sans mode d'emploi."
+      kind="Une session charge le skill de la stack du périmètre où elle travaille. Un skill absent, et elle travaille sans mode d'emploi."
     >
       {missing.length > 0 && (
         <Alert variant="destructive" className="mb-5">

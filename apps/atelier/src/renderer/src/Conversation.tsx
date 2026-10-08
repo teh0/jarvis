@@ -334,7 +334,7 @@ export default function Conversation({
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
                   <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
                 </span>
-                il travaille…
+                la session travaille…
               </div>
             )}
           </div>
@@ -410,8 +410,8 @@ export default function Conversation({
                 rows={1}
                 placeholder={
                   occupe
-                    ? 'Il travaille — ton message partira à la suite'
-                    : 'Réponds-lui…'
+                    ? 'La session travaille — ton message partira à la suite'
+                    : 'Écris à la session…'
                 }
                 className="max-h-40 min-h-[26px] flex-1 resize-none bg-transparent text-[13.5px] leading-relaxed outline-none placeholder:text-muted-foreground/50"
                 style={{ height: 'auto' }}

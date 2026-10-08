@@ -866,7 +866,7 @@ export default function TicketCapture({
                   ) : body.trim() === '' ? (
                       <p className="text-[13px] leading-relaxed text-muted-foreground/50">
                         {started
-                          ? 'Donne-lui la demande à droite — il lira le dépôt et écrira le ticket ici.'
+                          ? 'Pose la demande dans la session, à droite : le dépôt sera lu, et le ticket écrit ici.'
                           : "Lance une session : c'est elle qui rédigera le ticket, ici même."}
                       </p>
                   ) : (
