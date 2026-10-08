@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   CalendarDays,
   Ellipsis,
-  ListChecks,
   LoaderCircle,
   MessageCircleQuestion,
   Plus,
@@ -319,12 +318,6 @@ function TicketCard({
             <CalendarDays className="size-3" />
             {new Date(t.updated_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}
           </span>
-          {t.criteria_total > 0 && (
-            <span className="flex items-center gap-1.5">
-              <ListChecks className="size-3" />
-              {t.criteria_done}/{t.criteria_total}
-            </span>
-          )}
           {t.issue && <code className="font-mono">#{t.issue}</code>}
         </div>
       </button>

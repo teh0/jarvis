@@ -353,7 +353,7 @@ export default function TicketCapture({
             {/* La barre du bloc : fermer, et le titre du ticket. Le titre quitte
                 le corps pour venir ici — un bloc qui porte son nom se reconnaît
                 sans être lu, et le corps redevient du contenu, rien d'autre. */}
-            <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5">
+            <div className="flex shrink-0 items-start gap-2 px-3 pb-3 pt-3">
               <Button
                 variant="ghost"
                 size="icon"
@@ -364,9 +364,37 @@ export default function TicketCapture({
               >
                 <X />
               </Button>
-              <span className="min-w-0 truncate text-[13px] font-medium">
-                {title.trim() || <span className="text-muted-foreground/50">{m.hint}</span>}
-              </span>
+              <h2 className="min-w-0 flex-1 pt-px text-[20px] font-semibold leading-snug">
+                {title.trim() || <span className="text-muted-foreground/40">{m.hint}</span>}
+              </h2>
+            </div>
+
+            {/* Les sections du ticket, dans le bloc du ticket : c'est lui
+                qu'elles font changer. La fiche de droite décrit l'état, elle ne
+                le pilote pas. */}
+            <div className="flex shrink-0 items-center gap-1 border-b px-2.5 pb-1.5">
+              <Onglet
+                actif={onglet === 'ticket'}
+                sur={() => setOnglet('ticket')}
+                nom="Le ticket"
+                icone={<FileText className="size-3.5" />}
+              />
+              <Onglet
+                actif={onglet === 'plan'}
+                sur={() => setOnglet('plan')}
+                nom="Le plan"
+                icone={<ListChecks className="size-3.5" />}
+                eteint={plan.trim() === ''}
+              />
+              <Onglet
+                actif={onglet === 'questions'}
+                sur={() => setOnglet('questions')}
+                nom="Les questions"
+                icone={<MessageCircleQuestion className="size-3.5" />}
+                marque={asks.length > 0 ? String(asks[0].questions.length) : undefined}
+                alerte={asks.length > 0}
+                eteint={asks.length === 0}
+              />
             </div>
 
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
@@ -468,34 +496,8 @@ export default function TicketCapture({
            lire. Les propriétés quittent le corps du ticket, qui redevient le
            ticket — un titre et du texte, rien d'autre. */}
        <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
-         {/* Les sections du ticket. Sorties du rail, sorties de l'en-tête : elles
-             se posent ici, au-dessus de ce qui décrit le ticket, en attendant la
-             place définitive du rail. Sans elles, le plan et les questions
-             deviennent inatteignables. */}
-         <div className="flex shrink-0 items-center gap-1 border-b px-3 py-2">
-           <Onglet
-             actif={onglet === 'ticket'}
-             sur={() => setOnglet('ticket')}
-             nom="Le ticket"
-             icone={<FileText className="size-4" />}
-           />
-           <Onglet
-             actif={onglet === 'plan'}
-             sur={() => setOnglet('plan')}
-             nom="Le plan"
-             icone={<ListChecks className="size-4" />}
-             marque={counted.total > 0 ? `${counted.done}/${counted.total}` : undefined}
-             eteint={plan.trim() === ''}
-           />
-           <Onglet
-             actif={onglet === 'questions'}
-             sur={() => setOnglet('questions')}
-             nom="Les questions"
-             icone={<MessageCircleQuestion className="size-4" />}
-             marque={asks.length > 0 ? String(asks[0].questions.length) : undefined}
-             alerte={asks.length > 0}
-             eteint={asks.length === 0}
-           />
+         <div className="shrink-0 border-b px-4 py-3">
+           <span className="text-[12px] font-medium text-muted-foreground">En bref</span>
          </div>
          <ScrollArea className="min-h-0 w-full flex-1">
            {failure && (
@@ -548,12 +550,6 @@ export default function TicketCapture({
 
              <Fiche label="Phase">
                <span className="text-[12px]">{PHASES[phase]}</span>
-             </Fiche>
-
-             <Fiche label="Critères">
-               <span className="text-[12px] tabular-nums">
-                 {counted.total > 0 ? `${counted.done} sur ${counted.total}` : '—'}
-               </span>
              </Fiche>
 
              <Fiche label="Session">
@@ -632,10 +628,8 @@ function Onglet({
   return (
     <button
       onClick={sur}
-      title={nom}
-      aria-label={nom}
       aria-current={actif}
-      className={`relative flex size-7 items-center justify-center rounded-md transition-colors ${
+      className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] transition-colors ${
         actif
           ? 'bg-accent text-foreground'
           : eteint
@@ -644,9 +638,10 @@ function Onglet({
       } ${alerte ? 'text-amber-500' : ''}`}
     >
       {icone}
+      {nom}
       {marque && (
         <span
-          className={`absolute -right-0.5 -top-0.5 min-w-4 rounded-full px-1 text-[9px] font-medium leading-4 ${
+          className={`min-w-4 rounded-full px-1 text-[10px] font-medium leading-4 ${
             alerte ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground'
           }`}
         >
