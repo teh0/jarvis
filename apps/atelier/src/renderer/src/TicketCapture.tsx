@@ -350,56 +350,28 @@ export default function TicketCapture({
         <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="54" minSize="20" className="min-h-0 overflow-hidden">
            <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
-            {/* La barre du bloc. Fermer est ici, sur l'objet qu'on ferme, et non
-                dans un en-tête qui flotte à côté. Les sections tiennent la
-                place du rail retiré : sans elles, le plan et les questions
-                deviennent inatteignables. */}
-            <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
+            {/* La barre du bloc : fermer, et le titre du ticket. Le titre quitte
+                le corps pour venir ici — un bloc qui porte son nom se reconnaît
+                sans être lu, et le corps redevient du contenu, rien d'autre. */}
+            <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1.5">
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-7"
+                className="size-7 shrink-0"
                 onClick={leave}
                 title={started ? 'Fermer — la session continue' : 'Fermer'}
                 aria-label="Fermer"
               >
                 <X />
               </Button>
-              <span className="mx-1 h-4 w-px shrink-0 bg-border" />
-              <Onglet
-                actif={onglet === 'ticket'}
-                sur={() => setOnglet('ticket')}
-                nom="Le ticket"
-                icone={<FileText className="size-4" />}
-              />
-              <Onglet
-                actif={onglet === 'plan'}
-                sur={() => setOnglet('plan')}
-                nom="Le plan"
-                icone={<ListChecks className="size-4" />}
-                marque={counted.total > 0 ? `${counted.done}/${counted.total}` : undefined}
-                eteint={plan.trim() === ''}
-              />
-              <Onglet
-                actif={onglet === 'questions'}
-                sur={() => setOnglet('questions')}
-                nom="Les questions"
-                icone={<MessageCircleQuestion className="size-4" />}
-                marque={asks.length > 0 ? String(asks[0].questions.length) : undefined}
-                alerte={asks.length > 0}
-                eteint={asks.length === 0}
-              />
+              <span className="min-w-0 truncate text-[13px] font-medium">
+                {title.trim() || <span className="text-muted-foreground/50">{m.hint}</span>}
+              </span>
             </div>
 
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
               <ScrollArea className="min-h-0 w-full flex-1">
                 <div className="min-w-0 max-w-full px-7 py-6">
-                  {/* L'agent écrit tout, titre compris. On le regarde faire et on
-                      le corrige en lui parlant, pas en tapant par-dessus. */}
-                  <h2 className="mb-6 min-h-9 text-[24px] font-semibold leading-snug">
-                    {title.trim() || <span className="text-muted-foreground/50">{m.hint}</span>}
-                  </h2>
-
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
                       le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
                   {onglet === 'questions' ? (
@@ -496,8 +468,34 @@ export default function TicketCapture({
            lire. Les propriétés quittent le corps du ticket, qui redevient le
            ticket — un titre et du texte, rien d'autre. */}
        <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
-         <div className="shrink-0 border-b px-4 py-3">
-           <span className="text-[12px] font-medium text-muted-foreground">En bref</span>
+         {/* Les sections du ticket. Sorties du rail, sorties de l'en-tête : elles
+             se posent ici, au-dessus de ce qui décrit le ticket, en attendant la
+             place définitive du rail. Sans elles, le plan et les questions
+             deviennent inatteignables. */}
+         <div className="flex shrink-0 items-center gap-1 border-b px-3 py-2">
+           <Onglet
+             actif={onglet === 'ticket'}
+             sur={() => setOnglet('ticket')}
+             nom="Le ticket"
+             icone={<FileText className="size-4" />}
+           />
+           <Onglet
+             actif={onglet === 'plan'}
+             sur={() => setOnglet('plan')}
+             nom="Le plan"
+             icone={<ListChecks className="size-4" />}
+             marque={counted.total > 0 ? `${counted.done}/${counted.total}` : undefined}
+             eteint={plan.trim() === ''}
+           />
+           <Onglet
+             actif={onglet === 'questions'}
+             sur={() => setOnglet('questions')}
+             nom="Les questions"
+             icone={<MessageCircleQuestion className="size-4" />}
+             marque={asks.length > 0 ? String(asks[0].questions.length) : undefined}
+             alerte={asks.length > 0}
+             eteint={asks.length === 0}
+           />
          </div>
          <ScrollArea className="min-h-0 w-full flex-1">
            {failure && (
