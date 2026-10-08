@@ -56,43 +56,50 @@
 /* Le sombre n'est pas dans le Figma : il est construit sur la même échelle
    Slate, en remontant la primaire d'un cran pour tenir le contraste. */
 .dark {
-  --background: #020617;         /* slate-950 */
-  --foreground: #f1f5f9;         /* slate-100 */
-  --card: #0f172a;               /* slate-900 */
-  --card-foreground: #f1f5f9;
-  --popover: #0f172a;
-  --popover-foreground: #f1f5f9;
+  /* Échelle ZINC, pas Slate. Le marine d'AppWin teintait tout l'écran en bleu :
+     l'indigo de l'accent s'y fondait au lieu de ressortir, et l'ambre — la seule
+     couleur qui doit dire « on t'attend » — se battait contre un fond froid.
+     Un gris neutre ne tire pas l'œil, donc il le laisse aux deux couleurs qui
+     portent du sens. */
+  --background: #09090b;         /* zinc-950 */
+  --foreground: #fafafa;         /* zinc-50  */
+  --card: #18181b;               /* zinc-900 — la carte se détache du fond */
+  --card-foreground: #fafafa;
+  --popover: #18181b;
+  --popover-foreground: #fafafa;
 
-  --primary: #6366f1;            /* indigo-500 */
+  --primary: #6366f1;            /* indigo-500 — l'accent reste le nôtre */
   --primary-foreground: #ffffff;
-  --secondary: #1e293b;          /* slate-800 */
-  --secondary-foreground: #e2e8f0;
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;   /* slate-400 */
-  --accent: #312e81;             /* indigo-900 */
-  --accent-foreground: #c7d2fe;
+  --secondary: #27272a;          /* zinc-800 */
+  --secondary-foreground: #e4e4e7;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;   /* zinc-400 */
+  /* Le survol était en indigo-900 : chaque passage de souris repeignait une
+     zone en bleu. Il est neutre maintenant, l'indigo est réservé au choisi. */
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
   --destructive: #f43f5e;        /* rose-500 */
   --destructive-foreground: #ffffff;
 
-  --border: #1e293b;
-  --input: #1e293b;
+  --border: #27272a;
+  --input: #27272a;
   --ring: #6366f1;
-  --trait: #64748b;
+  --trait: #71717a;              /* zinc-500 */
 
   --succes: #2dd4bf;
-  --succes-fond: #134e4a;
+  --succes-fond: #10302d;
   --succes-texte: #99f6e4;
   --alerte: #f59e0b;
-  --alerte-fond: #451a03;
+  --alerte-fond: #30200a;
   --alerte-texte: #fcd34d;
 
-  --sidebar: #0f172a;
-  --sidebar-foreground: #cbd5e1;
+  --sidebar: #121214;            /* entre le fond et la carte */
+  --sidebar-foreground: #d4d4d8; /* zinc-300 */
   --sidebar-primary: #6366f1;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #312e81;
-  --sidebar-accent-foreground: #c7d2fe;
-  --sidebar-border: #1e293b;
+  --sidebar-accent: #27272a;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: #27272a;
   --sidebar-ring: #6366f1;
 }
 

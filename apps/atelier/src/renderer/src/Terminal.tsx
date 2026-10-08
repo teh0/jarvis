@@ -10,10 +10,10 @@ function palette(): Record<string, string> {
   const v = (n: string): string => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
   const dark = document.documentElement.classList.contains('dark')
   return {
-    background: v('--card') || (dark ? '#0f172a' : '#ffffff'),
-    foreground: v('--foreground') || (dark ? '#f1f5f9' : '#0e172a'),
+    background: v('--card') || (dark ? '#18181b' : '#ffffff'),
+    foreground: v('--foreground') || (dark ? '#fafafa' : '#0e172a'),
     cursor: v('--primary') || '#4f46e5',
-    selectionBackground: dark ? '#312e81' : '#e0e7ff',
+    selectionBackground: dark ? '#3f3f46' : '#e0e7ff',
   }
 }
 
