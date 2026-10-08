@@ -328,20 +328,20 @@ export default function TicketCapture({
     <div className="absolute inset-0 z-30 flex items-stretch">
       <div
         onClick={leave}
-        className={`absolute inset-0 bg-black/40 ${
+        className={`absolute inset-0 bg-black/60 ${
           closing ? 'animate-[part_.22s_ease-out_forwards]' : 'animate-[voile_.22s_ease-out]'
         }`}
       />
       <div
         role="dialog"
         aria-label="Le ticket"
-        className={`relative m-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-background shadow-2xl ${
+        className={`relative flex min-h-0 flex-1 flex-col gap-3 p-4 ${
           closing
             ? 'animate-[recule_.16s_ease-in_forwards]'
             : 'animate-[approche_.22s_cubic-bezier(.16,1,.3,1)]'
         }`}
       >
-      <div className="shrink-0 gap-3 border-b px-3 py-3">
+      <div className="shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Fermer est à GAUCHE. Et le titre de la feuille, c'est le ticket
                 lui-même — « Un nouveau ticket » ne se lit nulle part dans un
@@ -396,9 +396,9 @@ export default function TicketCapture({
             eux le dit mieux qu'un trait. La poignée EST cet espace — elle se
             saisit toujours, elle ne se peint plus. C'est le bloc du bas qui
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
-        <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1 p-3">
+        <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="54" minSize="20" className="min-h-0 overflow-hidden">
-           <div className="flex h-full min-h-0 overflow-hidden rounded-xl border bg-card">
+           <div className="mb-1.5 flex h-full min-h-0 overflow-hidden rounded-xl border bg-card shadow-lg">
             {/* Le rail des sections. Il montre tout ce qui existe avant qu'on
                 clique : le plan s'allume quand il y en a un, les questions
                 passent en ambre quand on t'attend. Deux onglets en bas de
@@ -542,10 +542,10 @@ export default function TicketCapture({
            </div>
           </ResizablePanel>
 
-          <ResizableHandle className="h-3 w-full border-0 bg-transparent" />
+          <ResizableHandle className="border-0 bg-transparent" />
 
           <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
-           <div className="h-full overflow-hidden rounded-xl border bg-card">
+           <div className="mt-1.5 h-full overflow-hidden rounded-xl border bg-card shadow-lg">
             {id && !started && (
               <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
                 <p className="max-w-[42ch] text-sm text-muted-foreground">
