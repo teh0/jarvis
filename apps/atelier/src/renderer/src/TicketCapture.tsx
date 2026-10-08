@@ -5,7 +5,6 @@ import {
   ChevronRight,
   CheckCircle2,
   CornerDownRight,
-  CornerUpLeft,
   FolderGit2,
   Hash,
   Tag,
@@ -222,9 +221,11 @@ export default function TicketCapture({
   // La session se montre et se cache. Visible par défaut : c'est elle qui
   // travaille. Mais quand on lit un plan on n'en a pas besoin, et elle prenait
   // la moitié de l'écran même quand rien ne tournait.
-  const [session_visible, setSessionVisible] = useState(
-    () => localStorage.getItem('atelier.session') !== 'cachee',
-  )
+  // Ouvrir un ticket ouvre le terminal de sa phase courante. Le repli ne se
+  // retient plus d'une ouverture à l'autre : il nous a fait croire deux fois
+  // qu'une session ne démarrait pas, alors qu'elle tournait derrière un panneau
+  // fermé la veille. Cacher le terminal vaut pour le moment où on le cache.
+  const [session_visible, setSessionVisible] = useState(true)
 
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
@@ -252,10 +253,7 @@ export default function TicketCapture({
         // clic pour voir le terminal où elle attend. Et on la MONTRE, quel que
         // soit le repli retenu avant — sinon elle s'ouvre derrière un panneau
         // fermé, et rien ne semble se passer.
-        if (t.demande.trim() !== '') {
-          setDemarree(true)
-          setSessionVisible(true)
-        }
+        if (t.demande.trim() !== '') setDemarree(true)
       })
       // La session de CETTE phase, et d'aucune autre : celle d'une autre a un
       // autre métier, et son rôle ne change plus. On l'affiche même si elle ne
@@ -563,26 +561,8 @@ export default function TicketCapture({
     })
   }
 
-  /** Revenir à une phase déjà traversée. On ne détruit rien : ses sessions, son
-   *  plan et son ticket restent, et y revenir c'est les retrouver. */
-  const reculerVers = (vers: TicketPhase): void => {
-    void persist(vers).then(() => {
-      window.atelier.closeTerminal(term)
-      setSession('')
-      setDemarree(false)
-      setPhase(vers)
-      setOngletSession(vers)
-      setOnglet(vers === 'normalize' ? 'ticket' : 'plan')
-    })
-  }
-
-  /** Montrer ou cacher le bloc de la session, et s'en souvenir. */
-  const basculeSession = (): void => {
-    setSessionVisible((v) => {
-      localStorage.setItem('atelier.session', v ? 'cachee' : 'ouverte')
-      return !v
-    })
-  }
+  /** Montrer ou cacher le bloc de la session, le temps qu'on reste dessus. */
+  const basculeSession = (): void => setSessionVisible((v) => !v)
 
   /** Laisser la feuille redescendre, puis seulement disparaître. */
   const exit = (then: () => void): void => {
@@ -1060,10 +1040,10 @@ export default function TicketCapture({
                    const passee = i < rang
                    const courante = i === rang
                    const suivante = i === rang + 1
-                   // On recule librement — rien n'est détruit. On n'avance que
-                   // d'un cran, et seulement si la phase courante a produit
-                   // quelque chose : une phase vide n'a pas eu lieu.
-                   const allable = passee || (suivante && produced)
+                   // On n'avance que d'un cran, et seulement si la phase
+                   // courante a produit quelque chose : une phase vide n'a pas
+                   // eu lieu. Reculer n'a pas de main ici (voir plus bas).
+                   const allable = suivante && produced
                    // Pourquoi cette phase n'est pas atteignable. Null quand elle
                    // l'est, ou qu'elle est derrière nous.
                    const barree =
@@ -1174,24 +1154,18 @@ export default function TicketCapture({
                            <TerminalIcon className="size-3.5" />
                          </button>
 
-                         {/* Déplacer le ticket. Un mot dans une bande se lit à
-                             chaque coup d'œil alors qu'on s'en sert rarement ;
-                             une flèche se reconnaît et se tait. */}
+                         {/* Faire passer le ticket à la phase suivante. Une
+                             flèche se reconnaît et se tait. Reculer n'a pas sa
+                             place ici : chaque phase traversée portait son
+                             bouton de retour, et cette bande en était couverte
+                             alors qu'on recule une fois sur cent. */}
                          {allable && (
                            <button
-                             onClick={() => (passee ? reculerVers(p) : advance(p))}
-                             title={
-                               passee
-                                 ? `Ramener le ticket à « ${PHASES[p]} »`
-                                 : `Faire passer le ticket à « ${PHASES[p]} »`
-                             }
+                             onClick={() => advance(p)}
+                             title={`Faire passer le ticket à « ${PHASES[p]} »`}
                              className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                            >
-                             {passee ? (
-                               <CornerUpLeft className="size-3.5" />
-                             ) : (
-                               <CornerDownRight className="size-3.5" />
-                             )}
+                             <CornerDownRight className="size-3.5" />
                            </button>
                          )}
                        </div>
