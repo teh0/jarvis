@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CircleAlert, Code2, Eye } from 'lucide-react'
+import { ArrowDown, CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import {
   TEMPLATES,
@@ -79,6 +79,9 @@ export default function TicketCapture({
   // cette colonne garde la DERNIÈRE session, qui peut être d'une autre phase.
   const [session, setSession] = useState('')
   const [started, setDemarree] = useState(false)
+  // La feuille redescend avant de disparaître. Sans ça elle s'évanouit d'un
+  // coup, et on ne sait plus d'où elle venait ni où elle est repartie.
+  const [closing, setFerme] = useState(false)
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
   const [phase, setPhase] = useState<TicketPhase>(onResume?.phase ?? 'normalize')
@@ -238,7 +241,7 @@ export default function TicketCapture({
       // Le terminal change de clé avec la phase : il se démonte et se remonte
       // sur la nouvelle, où il n'a rien à reprendre — donc il ouvre.
       if (to === 'plan') setDemarree(true)
-      else create(id)
+      else exit(() => create(id))
     })
   }
 
@@ -273,10 +276,17 @@ export default function TicketCapture({
     })
   }
 
+  /** Laisser la feuille redescendre, puis seulement disparaître. */
+  const exit = (then: () => void): void => {
+    setFerme(true)
+    setTimeout(then, 220)
+  }
+
   // Quitter n'arrête rien : la session continue, et la phase ne bouge pas.
   const leave = (): void => {
+    if (closing) return
     if (id) void window.atelier.touchTicket(id, title, counted.done, counted.total)
-    onClose()
+    exit(onClose)
   }
 
 
@@ -296,7 +306,11 @@ export default function TicketCapture({
     <div
       role="dialog"
       aria-label="Le ticket"
-      className="absolute inset-0 z-30 flex animate-[monte_.3s_cubic-bezier(.32,.72,0,1)] flex-col bg-background"
+      className={`absolute inset-0 z-30 flex flex-col bg-background ${
+        closing
+          ? 'animate-[descend_.22s_cubic-bezier(.32,.72,0,1)_forwards]'
+          : 'animate-[monte_.3s_cubic-bezier(.32,.72,0,1)]'
+      }`}
     >
       <div className="shrink-0 gap-3 border-b px-3 py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -312,7 +326,7 @@ export default function TicketCapture({
                 title={started ? 'Revenir au tableau — la session continue' : 'Revenir au tableau'}
                 aria-label="Revenir au tableau"
               >
-                <ArrowLeft />
+                <ArrowDown />
               </Button>
               <span className="min-w-0 truncate text-[12px] text-muted-foreground">
                 {project?.name ?? ''}

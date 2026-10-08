@@ -283,13 +283,24 @@
   .curseur-agent::after { animation: none; }
 }
 
-/* La feuille d'un ticket monte depuis le bas. Le mouvement dit d'où elle vient
-   et où elle retourne : elle couvre le travail, elle ne le remplace pas. */
+/* La feuille d'un ticket monte depuis le bas, et y redescend. Le mouvement dit
+   d'où elle vient et où elle retourne : elle couvre le travail, elle ne le
+   remplace pas. Et la sortie est plus rapide que l'entrée — on attend de voir
+   arriver, on n'attend pas de voir partir. */
 @keyframes monte {
   from {
     transform: translateY(100%);
   }
   to {
     transform: translateY(0);
+  }
+}
+
+@keyframes descend {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
   }
 }

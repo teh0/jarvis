@@ -78,15 +78,18 @@ garder le vocabulaire de gestion avec la phase écrite sur la carte ?
 
 C'est la décision la plus structurante des trois. Elle attend.
 
-### Le panneau de droite de l'atelier : l'état du dépôt
+### Le panneau de droite de l'atelier : retiré
 
-Il affiche aujourd'hui ce qui tourne. Theo le veut **comme celui d'Orca** : un
-aperçu GitHub de l'état courant — branche, worktree, fichiers modifiés, PR.
+Il affichait ce qui tourne. Retiré le 2026-10-08, avant d'avoir servi.
 
-Le drawer d'Orca a des onglets en icônes. On prend la même forme : un onglet
-« dépôt », un onglet « ce qui tourne ». La vue d'ensemble ne se perd pas, elle
-devient un onglet — c'était la réponse à un besoin ancien (« le manque de
-visibilité sur l'ensemble de mes tickets ») et on ne la troque pas.
+Ce qu'il portait n'est pas perdu : **les colonnes du tableau sont devenues les
+phases**, donc la vue d'ensemble est le tableau lui-même, et la carte dit ce qui
+se passe — rouet quand la session travaille, ambre quand on t'attend. Un panneau
+qui répétait ça en plus petit, à côté, ne servait plus qu'à prendre de la place.
+
+Son code est dans l'historique (`LiveDrawer.tsx`, retiré après le commit
+`feb827b`) si l'idée revient sous la forme d'Orca — des onglets en icônes, dont
+un pour l'état du dépôt.
 
 ### Le thème sombre : zinc, plus slate
 

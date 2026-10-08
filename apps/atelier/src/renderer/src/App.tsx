@@ -12,7 +12,6 @@ import Connections from './Connections'
 import AddProject from './AddProject'
 import Settings from './Settings'
 import Tickets from './Tickets'
-import LiveDrawer from './LiveDrawer'
 import TicketCapture from './TicketCapture'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
@@ -32,9 +31,6 @@ export default function App(): React.JSX.Element {
     | Record<string, never>
   >(null)
   const [gh, setGh] = useState<GhState | null>(null)
-  // Le panneau de côté se replie, et s'en souvient : c'est un choix de place à
-  // l'écran, pas une préférence qu'on redemande à chaque lancement.
-  const [drawer, setDrawer] = useState(() => localStorage.getItem('atelier.drawer') !== 'ferme')
   const [repoLinks, setLiens] = useState<Map<string, RepoLink>>(new Map())
 
   const reload = (): void => {
@@ -188,19 +184,6 @@ export default function App(): React.JSX.Element {
               )}
             </SidebarInset>
 
-            <LiveDrawer
-              open={drawer}
-              onToggle={() =>
-                setDrawer((o) => {
-                  localStorage.setItem('atelier.drawer', o ? 'ferme' : 'ouvert')
-                  return !o
-                })
-              }
-              onOpenTicket={(t) => {
-                setPage('tickets')
-                setCapture(t)
-              }}
-            />
           </SidebarProvider>
         )}
       </div>
