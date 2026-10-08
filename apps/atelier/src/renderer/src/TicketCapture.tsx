@@ -264,11 +264,17 @@ export default function TicketCapture({
   // La maintenir ouverte de force rendait le bouton inerte — il suffisait d'une
   // question en attente pour que cacher la session devienne impossible, sans
   // qu'aucun écran ne le dise.
+  // On n'ouvre que sur une question NEUVE, repérée par son identifiant. Se fier
+  // au nombre rouvrait le panneau dès que le dossier du brouillon notifiait :
+  // le replier semblait alors sans effet, parce qu'il se dépliait aussitôt.
+  const dernierAsk = useRef<string | null>(null)
   useEffect(() => {
-    if (asks.length === 0) return
+    const q = asks[0]?.qid ?? null
+    if (q === null || q === dernierAsk.current) return
+    dernierAsk.current = q
     setSessionVisible(true)
     setQuestionsOuvertes(true)
-  }, [asks.length])
+  }, [asks])
 
   // Les sessions et les terminaux vivants, relus régulièrement : une session
   // peut naître ou mourir sans que cet écran y soit pour quelque chose.
