@@ -471,10 +471,9 @@ app.whenReady().then(() => {
           // de lancer la phase avec une autre skill.
           // La demande de l'humain part tout de suite ; la consigne de l'atelier,
           // elle, se pose dans le prompt sans être envoyée.
-          // Ce que l'humain a écrit part tout de suite ; la consigne de l'atelier
-          // se pose dans le prompt sans être envoyée.
-          prefill: d.demande?.trim() || enAttente || (kickoff ?? undefined),
-          envoyer: Boolean(d.demande?.trim() || enAttente),
+          // Tout se POSE dans le prompt, rien ne part seul — la demande comme la
+          // consigne de phase. On relit, on ajuste, on appuie.
+          prefill: enAttente || kickoff || undefined,
         },
         (text) => e.sender.send('term:onData', key, text),
         (code) => {

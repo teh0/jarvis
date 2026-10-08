@@ -245,7 +245,12 @@ export default function TicketCapture({
       setId(quel)
       // Un ticket rouvert retrouve son worktree : il est en base, pas dans l'écran.
       void window.atelier.ticket(quel).then((t) => {
-        if (vivant && t?.worktree) setWorktree({ path: t.worktree, branch: t.branch })
+        if (!vivant || !t) return
+        if (t.worktree) setWorktree({ path: t.worktree, branch: t.branch })
+        // Une demande en réserve ouvre sa session d'emblée, consigne posée dans
+        // le prompt : on vient de l'écrire, il serait absurde de redemander un
+        // clic pour voir le terminal où elle attend.
+        if (t.demande.trim() !== '') setDemarree(true)
       })
       // La session de CETTE phase, et d'aucune autre : celle d'une autre a un
       // autre métier, et son rôle ne change plus. On l'affiche même si elle ne
