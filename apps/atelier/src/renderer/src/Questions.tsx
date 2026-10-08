@@ -31,9 +31,12 @@ function split(d: string): { why: string; cost: string } {
 export default function Questions({
   ask,
   onReply,
+  onReplie,
 }: {
   ask: Ask
   onReply: (answer: string) => void
+  /** replier le panneau pour rendre le terminal entier */
+  onReplie: () => void
 }): React.JSX.Element {
   const [picked, setPicked] = useState<Record<number, string>>({})
   const [free, setFree] = useState<Record<number, string>>({})
@@ -67,14 +70,19 @@ export default function Questions({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-card">
-      <div className="mx-auto flex w-full max-w-[760px] shrink-0 items-baseline justify-between px-4 py-3">
-        <span className="text-[12px] font-medium text-amber-600 dark:text-amber-500">
+      <button
+        onClick={onReplie}
+        title="Replier — le terminal reprend toute la place"
+        className="flex w-full shrink-0 items-center gap-2 px-4 py-2.5 text-left hover:bg-accent"
+      >
+        <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="flex-1 text-[12px] font-medium text-amber-600 dark:text-amber-500">
           {ask.questions.length > 1 ? `${ask.questions.length} questions` : 'Une question'}
         </span>
         <span className="text-[11px] text-muted-foreground">
           {done} sur {ask.questions.length}
         </span>
-      </div>
+      </button>
 
       <ScrollArea className="min-h-0 w-full flex-1">
         <div className="mx-auto flex max-w-[760px] flex-col py-1">

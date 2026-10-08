@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   X,
+  ChevronUp,
   CircleAlert,
   FileText,
   ListChecks,
@@ -92,6 +93,9 @@ export default function TicketCapture({
   // La feuille redescend avant de disparaître. Sans ça elle s'évanouit d'un
   // coup, et on ne sait plus d'où elle venait ni où elle est repartie.
   const [closing, setFerme] = useState(false)
+  // Une question posée ne doit JAMAIS enfermer : elle se replie, et le terminal
+  // reprend toute la place. Ce qui bloque l'agent ne doit pas nous bloquer aussi.
+  const [replie, setReplie] = useState(false)
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
   const [phase, setPhase] = useState<TicketPhase>(onResume?.phase ?? 'normalize')
@@ -421,7 +425,8 @@ export default function TicketCapture({
           <ResizableHandle style={{ height: 20 }} className="border-0 bg-transparent" />
 
           <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
-           <div className="relative h-full overflow-hidden rounded-xl border bg-card shadow-lg">
+           <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
+            <div className="min-h-0 flex-1">
             {id && !started && (
               <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
                 <p className="max-w-[42ch] text-sm text-muted-foreground">
@@ -456,20 +461,40 @@ export default function TicketCapture({
               />
             )}
 
-            {/* La question se pose SUR la session, pas à côté. C'est un tour de
-                la conversation : l'agent vient de parler et attend: le terminal
-                reste vivant dessous — on le recouvre, on ne le démonte pas,
-                sinon on détacherait le pseudo-terminal à chaque question. */}
+            </div>
+
+            {/* La question se pose EN BAS de la session, comme le tour qui
+                attend — pas par-dessus. Recouvrir le terminal enfermait : on ne
+                pouvait plus lire ce que l'agent venait de dire, alors que c'est
+                justement là qu'est le contexte de sa question. Elle se replie en
+                une ligne, et le terminal reprend tout. */}
             {asks.length > 0 && id && (
-              <div className="absolute inset-0 z-10 flex animate-[voile_.18s_ease-out] flex-col bg-card">
-                <Questions
-                  key={asks[0].qid}
-                  ask={asks[0]}
-                  onReply={(answer) => {
-                    void window.atelier.replyAsk(id, asks[0].qid, answer)
-                    setAsks((l) => l.slice(1))
-                  }}
-                />
+              <div className="flex max-h-[62%] shrink-0 flex-col border-t">
+                {replie ? (
+                  <button
+                    onClick={() => setReplie(false)}
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-accent"
+                  >
+                    <ChevronUp className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="flex-1 text-[12px] font-medium text-amber-600 dark:text-amber-500">
+                      {asks[0].questions.length > 1
+                        ? `${asks[0].questions.length} questions en attente`
+                        : 'Une question en attente'}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">répondre</span>
+                  </button>
+                ) : (
+                  <Questions
+                    key={asks[0].qid}
+                    ask={asks[0]}
+                    onReplie={() => setReplie(true)}
+                    onReply={(answer) => {
+                      void window.atelier.replyAsk(id, asks[0].qid, answer)
+                      setAsks((l) => l.slice(1))
+                      setReplie(false)
+                    }}
+                  />
+                )}
               </div>
             )}
            </div>
