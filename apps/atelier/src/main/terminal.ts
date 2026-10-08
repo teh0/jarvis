@@ -81,18 +81,6 @@ export function open(
     args: string[]
     cols: number
     rows: number
-    /**
-     * Une consigne POSÉE dans le prompt, et pas envoyée.
-     *
-     * Passée en argument à `claude`, elle partait toute seule : la session se
-     * mettait au travail avant qu'on ait eu le temps de dire autre chose. Or on
-     * veut rester libre de lancer la phase avec la skill qu'on veut, ou de la
-     * reformuler. Écrite sans retour chariot, elle attend qu'on appuie.
-     *
-     * Elle n'est écrite qu'une fois la TUI silencieuse : taper dans une
-     * interface qui se dessine encore perd des caractères.
-     */
-    prefill?: string
   },
   onData: (text: string) => void,
   onExit: (code: number) => void,
@@ -119,27 +107,10 @@ export function open(
   }
   terminals.set(id, v)
 
-  let pose = false
-  let attente: NodeJS.Timeout | null = null
-
   proc.onData((text) => {
     // Le mirror d'abord : il doit être à jour même si personne n'écoute.
     v.mirror.write(text)
     v.listener?.(text)
-
-    // La consigne attend que l'affichage se soit calmé : on repousse tant que
-    // des octets arrivent, et on écrit au premier vrai silence.
-    if (!d.prefill || pose) return
-    if (attente) clearTimeout(attente)
-    attente = setTimeout(() => {
-      if (pose || v.dead) return
-      pose = true
-      try {
-        v.proc.write(d.prefill as string)
-      } catch {
-        /* parti entre-temps */
-      }
-    }, 600)
   })
   proc.onExit(({ exitCode }) => {
     v.dead = true

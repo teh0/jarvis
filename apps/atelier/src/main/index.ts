@@ -467,13 +467,6 @@ app.whenReady().then(() => {
           ],
           cols: d.cols,
           rows: d.rows,
-          // Posée dans le prompt, pas envoyée : on reste libre de la changer, ou
-          // de lancer la phase avec une autre skill.
-          // La demande de l'humain part tout de suite ; la consigne de l'atelier,
-          // elle, se pose dans le prompt sans être envoyée.
-          // Tout se POSE dans le prompt, rien ne part seul — la demande comme la
-          // consigne de phase. On relit, on ajuste, on appuie.
-          prefill: enAttente || kickoff || undefined,
         },
         (text) => e.sender.send('term:onData', key, text),
         (code) => {
@@ -491,7 +484,12 @@ app.whenReady().then(() => {
           e.sender.send('term:onExit', key, code)
         },
       )
-      return session
+      // La consigne est rendue à l'ÉCRAN, qui la tapera lui-même une fois son
+      // terminal attaché. Écrite ici, elle partait avant que la TUI ait fini de
+      // négocier avec le terminal — et atterrissait sous la boîte de saisie au
+      // lieu d'y entrer. L'écran, lui, sait quand il est prêt, et passe par le
+      // même canal que les frappes.
+      return { session, consigne: enAttente || kickoff || '' }
     },
   )
   // Se rebrancher sur une session qui a continué sans écran.

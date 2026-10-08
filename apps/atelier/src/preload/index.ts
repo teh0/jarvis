@@ -97,7 +97,7 @@ const atelier = {
       rows: number
       session?: string
     },
-  ): Promise<string> => ipcRenderer.invoke('term:open', id, d),
+  ): Promise<{ session: string; consigne: string }> => ipcRenderer.invoke('term:open', id, d),
   writeTerminal: (id: string, text: string): void => ipcRenderer.send('term:write', id, text),
   resizeTerminal: (id: string, cols: number, rows: number): void =>
     ipcRenderer.send('term:resize', id, cols, rows),

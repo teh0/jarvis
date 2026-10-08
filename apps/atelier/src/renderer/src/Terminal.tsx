@@ -89,7 +89,16 @@ export default function Terminal({
       }
       void window.atelier
         .openTerminal(id, { cwd, slug, type, phase, cols: t.cols, rows: t.rows, session })
-        .then((s) => rappel.current?.(s))
+        .then((r) => {
+          rappel.current?.(r.session)
+          if (!r.consigne) return
+          // La consigne est TAPÉE, par le même canal que les frappes. Écrite
+          // depuis le processus principal, elle partait avant que la TUI ait fini
+          // de négocier avec le terminal : elle atterrissait sous la boîte de
+          // saisie au lieu d'y entrer. Ici, xterm est attaché et répond aux
+          // requêtes de la TUI — on attend qu'elle se soit dessinée, et on tape.
+          setTimeout(() => window.atelier.writeTerminal(id, r.consigne), 1500)
+        })
     })
 
     const onResize = new ResizeObserver(() => {
