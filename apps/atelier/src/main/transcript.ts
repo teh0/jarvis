@@ -86,19 +86,35 @@ function rendu(contenu: unknown): string {
  */
 const REPONSE = /^(?:\[Request interrupted[^\]]*\]\s*)?R[ée]ponse de l'utilisateur[^:]*:\s*/
 
-/** Ce que l'outil a fait, en français et en une ligne. */
+/**
+ * Ce que l'outil a fait, en français et en une ligne.
+ *
+ * À la PREMIÈRE PERSONNE : dans la conversation, c'est l'agent qui parle, et ce
+ * qu'il raconte de ses gestes appartient au même fil que ses phrases. « a lu »
+ * faisait d'un geste le compte rendu d'un tiers, au milieu d'un échange où il
+ * dit « je » partout ailleurs.
+ */
 const VERBES: Record<string, string> = {
-  Read: 'a lu',
-  Write: 'a écrit',
-  Edit: 'a modifié',
-  Grep: 'a cherché',
-  Glob: 'a listé',
-  Bash: 'a lancé',
-  Task: 'a délégué à un sous-agent',
-  Agent: 'a délégué à un sous-agent',
-  Skill: 'a invoqué la skill',
-  WebFetch: 'a consulté',
-  AskUserQuestion: 'a posé une question',
+  Read: "j'ai lu",
+  Write: "j'ai écrit",
+  Edit: "j'ai modifié",
+  Grep: "j'ai cherché",
+  Glob: "j'ai listé",
+  Bash: "j'ai lancé",
+  Task: "j'ai délégué à un sous-agent",
+  Agent: "j'ai délégué à un sous-agent",
+  Skill: "j'ai invoqué la skill",
+  WebFetch: "j'ai consulté",
+  WebSearch: "j'ai cherché sur le web",
+  AskUserQuestion: "j'ai posé une question",
+  demander: "j'ai posé une question",
+  ticket_read: "j'ai lu le ticket",
+  ticket_write: "j'ai écrit le ticket",
+  ticket_amend: "j'ai complété le ticket",
+  plan_read: "j'ai lu le plan",
+  plan_write: "j'ai écrit le plan",
+  plan_amend: "j'ai complété le plan",
+  phase_done: "j'ai passé la main",
 }
 
 export function conversation(session: string): Tour[] {
@@ -176,7 +192,7 @@ export function conversation(session: string): Tour[] {
         tours.push({
           quoi: 'outil',
           nom: court,
-          resume: `${VERBES[nom] ?? `a utilisé ${court}`}${quoi ? ` ${quoi}` : ''}`,
+          resume: `${VERBES[court] ?? VERBES[nom] ?? `j'ai utilisé ${court}`}${quoi ? ` ${quoi}` : ''}`,
           // Une sortie de commande peut peser des mégaoctets, et elle traverse
           // l'IPC toutes les secondes et demie. On en garde de quoi vérifier ;
           // qui veut tout voir a le terminal à côté.

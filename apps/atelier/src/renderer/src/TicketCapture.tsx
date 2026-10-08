@@ -1064,6 +1064,7 @@ export default function TicketCapture({
                     ...(AMORCES[ongletSession as TicketPhase] ?? []),
                     ...AMORCES_COMMUNES,
                   ]}
+                  onCouper={() => void window.atelier.closeTerminal(cle(ongletSession))}
                 />
               )}
               {id && montreTerminal && (

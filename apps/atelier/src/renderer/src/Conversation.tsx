@@ -165,6 +165,7 @@ export default function Conversation({
   occupe,
   onReprendre,
   amorces,
+  onCouper,
 }: {
   /** L'identifiant de session Claude, qui désigne sa transcription. */
   session: string
@@ -176,6 +177,9 @@ export default function Conversation({
   onReprendre: () => void
   /** Ce qu'on a envie de lui dire en arrivant, en un clic. */
   amorces: { label: string; texte: string }[]
+  /** Tuer le processus. Rien n'est perdu : la transcription reste, et
+   *  « Reprendre la conversation » repart de là. */
+  onCouper: () => void
 }): React.JSX.Element {
   const [tours, setTours] = useState<Tour[] | null>(null)
   const [texte, setTexte] = useState('')
@@ -268,12 +272,11 @@ export default function Conversation({
                 <Wrench className="size-5 text-muted-foreground/30" />
                 <p className="text-[13px] text-muted-foreground/70">
                   {session === ''
-                    ? "Pas encore de session ici."
-                    : "Rien n'a encore été dit dans cette session."}
+                    ? 'Pas encore de session ici.'
+                    : "Je n'ai encore rien dit."}
                 </p>
                 <p className="max-w-[40ch] text-[12px] text-muted-foreground/50">
-                  Ce qui s&apos;écrira ici vient de la transcription de la session. Tu peux
-                  parler le premier.
+                  Tu peux parler le premier.
                 </p>
               </div>
             ) : (
@@ -285,7 +288,7 @@ export default function Conversation({
                         <Geste
                           key={j}
                           icone={Brain}
-                          titre="a réfléchi"
+                          titre="j'ai réfléchi"
                           detail={t.texte}
                           echec={false}
                           quand={t.quand}
@@ -334,7 +337,7 @@ export default function Conversation({
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
                   <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
                 </span>
-                la session travaille…
+                je travaille…
               </div>
             )}
           </div>
@@ -410,8 +413,8 @@ export default function Conversation({
                 rows={1}
                 placeholder={
                   occupe
-                    ? 'La session travaille — ton message partira à la suite'
-                    : 'Écris à la session…'
+                    ? 'Je travaille — ton message partira à la suite'
+                    : 'Écris-moi…'
                 }
                 className="max-h-40 min-h-[26px] flex-1 resize-none bg-transparent text-[13.5px] leading-relaxed outline-none placeholder:text-muted-foreground/50"
                 style={{ height: 'auto' }}
@@ -437,6 +440,10 @@ export default function Conversation({
               </span>
               <span className="flex-1" />
               {envoye && <span className="text-primary">envoyé</span>}
+              {/* Deux gestes distincts, et la distinction compte : interrompre
+                  coupe ce qui est en cours et la session reste là ; couper tue
+                  le processus. Rien n'est perdu dans les deux cas — la
+                  transcription est sur le disque, et on repart de là. */}
               {occupe && (
                 <button
                   onClick={() => terminal && window.atelier.interruptTerminal(terminal)}
@@ -445,6 +452,13 @@ export default function Conversation({
                   interrompre
                 </button>
               )}
+              <button
+                onClick={onCouper}
+                title="Tuer le processus. La conversation reste, on peut la reprendre."
+                className="transition-colors hover:text-destructive"
+              >
+                couper la session
+              </button>
             </div>
           </div>
         )}
