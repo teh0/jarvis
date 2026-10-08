@@ -1054,20 +1054,19 @@ export default function TicketCapture({
                                      <button
                                        key={i}
                                        onClick={() => setOuverte({ qid: a.qid, i })}
-                                       className="flex w-full items-start gap-2 rounded px-1.5 py-1.5 text-left hover:bg-accent/40"
+                                       className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left hover:bg-accent/40"
                                      >
                                        {r[i] ? (
-                                         <CheckCircle2 className="mt-px size-3.5 shrink-0 text-teal-500" />
+                                         <CheckCircle2 className="size-3.5 shrink-0 text-teal-500" />
                                        ) : (
-                                         <Circle className="mt-px size-3.5 shrink-0 text-amber-500" />
+                                         <Circle className="size-3.5 shrink-0 text-amber-500" />
                                        )}
-                                       <span className="min-w-0 flex-1">
-                                         <span className="block text-[12px] leading-snug">
-                                           {q.header || `Question ${i + 1}`}
-                                         </span>
-                                         <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-                                           {r[i] ?? q.question}
-                                         </span>
+                                       {/* Le titre, et rien d'autre. La question
+                                           entière et ses propositions sont dans
+                                           la boîte : une liste sert à voir ce
+                                           qui reste, pas à lire. */}
+                                       <span className="min-w-0 flex-1 truncate text-[12px] leading-snug">
+                                         {q.header || `Question ${i + 1}`}
                                        </span>
                                      </button>
                                    ))}
