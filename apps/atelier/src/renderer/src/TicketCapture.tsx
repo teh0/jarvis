@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
   ChevronDown,
-  Clock,
   ChevronRight,
   CheckCircle2,
   Circle,
@@ -44,32 +43,8 @@ const ICONES: Record<TicketPhase, typeof FileText> = {
   done: CheckCircle2,
 }
 
-/** Ce que fait la session d'une phase — son métier, pas son étiquette. */
-const METIERS: Record<TicketPhase, string> = {
-  normalize: 'Rédaction du ticket',
-  plan: 'Découpe en étapes',
-  implement: 'Implémentation',
-  review: 'Relecture',
-  done: 'Session',
-}
 
-/** « 7 oct., 16:16 », ou « aujourd'hui, 16:16 » quand c'est le jour même. */
-function quand(iso: string): string {
-  const d = new Date(iso)
-  const meme = new Date().toDateString() === d.toDateString()
-  const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-  return meme ? `aujourd'hui, ${h}` : `${d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}, ${h}`
-}
 
-/** Le temps vécu d'une session : fermée, ce qu'elle a duré ; ouverte, son âge. */
-function duree(debut: string, fin: string | null): string {
-  const ms = (fin ? new Date(fin).getTime() : Date.now()) - new Date(debut).getTime()
-  const m = Math.max(0, Math.round(ms / 60000))
-  if (m < 1) return fin ? 'moins d\'une minute' : "à l'instant"
-  if (m < 60) return `${m} min`
-  const h = Math.floor(m / 60)
-  return `${h} h ${String(m % 60).padStart(2, '0')}`
-}
 
 /** Le nom court d'une phase, pour un onglet de session. */
 const ONGLETS_SESSION: Record<TicketPhase, string> = {
@@ -1025,6 +1000,35 @@ export default function TicketCapture({
                              </span>
                            )}
                          </button>
+                         {/* Ouvrir le terminal de cette phase. Une carte de
+                             session dans l'accordéon répétait ce que l'onglet du
+                             terminal dit déjà ; une icône suffit à y aller. */}
+                         <button
+                           onClick={() => {
+                             setOngletSession(p)
+                             setSessionVisible(true)
+                           }}
+                           disabled={!aSession(p) && p !== phase}
+                           title={
+                             aSession(p)
+                               ? `Ouvrir la session de ${PHASES[p]}`
+                               : p === phase
+                                 ? 'Ouvrir le terminal de cette phase'
+                                 : "Cette phase n'a pas eu de session"
+                           }
+                           className={`shrink-0 rounded p-1.5 transition-colors ${
+                             travaille(p)
+                               ? 'text-primary hover:bg-accent'
+                               : vit(p)
+                                 ? 'text-primary/60 hover:bg-accent hover:text-primary'
+                                 : aSession(p) || p === phase
+                                   ? 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                                   : 'text-muted-foreground/25'
+                           }`}
+                         >
+                           <TerminalIcon className="size-3.5" />
+                         </button>
+
                          {allable && (
                            <button
                              onClick={() => (passee ? reculerVers(p) : advance(p))}
@@ -1084,70 +1088,6 @@ export default function TicketCapture({
                                )
                              })}
 
-                           {siennes.length === 0 ? (
-                             <span className="border-b px-3 py-2 pl-9 text-[11.5px] text-muted-foreground/50">
-                               Aucune session.
-                             </span>
-                           ) : (
-                             siennes.map((x) => {
-                               const occupee = travaille(p)
-                               const vivante = vit(p)
-                               const affichee = ongletSession === p
-                               return (
-                                 <button
-                                   key={x.id}
-                                   onClick={() => setOngletSession(p)}
-                                   title={x.id}
-                                   className={`flex flex-col gap-1 border-b px-3 py-2.5 pl-9 text-left transition-colors ${
-                                     affichee ? 'bg-primary/5' : 'hover:bg-accent/40'
-                                   }`}
-                                 >
-                                   <span className="flex items-center gap-1.5">
-                                     {(() => {
-                                       const I = ICONES[p]
-                                       return (
-                                         <I
-                                           className={`size-3.5 shrink-0 ${
-                                             vivante ? 'text-primary' : 'text-muted-foreground/50'
-                                           }`}
-                                         />
-                                       )
-                                     })()}
-                                     <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
-                                       {METIERS[p]}
-                                     </span>
-                                     {affichee && (
-                                       <span className="shrink-0 text-[10px] text-primary">
-                                         affichée
-                                       </span>
-                                     )}
-                                   </span>
-                                   <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                                     <Clock className="size-3 shrink-0" />
-                                     {quand(x.started_at)}
-                                     <span className="text-muted-foreground/40">·</span>
-                                     {duree(x.started_at, x.ended_at)}
-                                   </span>
-                                   <span className="flex items-center gap-1.5">
-                                     <span
-                                       className={`rounded px-1.5 py-0.5 text-[10px] ${
-                                         occupee
-                                           ? 'bg-primary/15 text-primary'
-                                           : vivante
-                                             ? 'bg-muted text-muted-foreground'
-                                             : 'bg-muted text-muted-foreground/60'
-                                       }`}
-                                     >
-                                       {occupee ? 'travaille' : vivante ? 'en attente' : 'arrêtée'}
-                                     </span>
-                                     <code className="font-mono text-[10px] text-muted-foreground/50">
-                                       {x.id.slice(0, 8)}
-                                     </code>
-                                   </span>
-                                 </button>
-                               )
-                             })
-                           )}
                          </div>
                        )}
                      </div>
