@@ -11,6 +11,7 @@ import {
   Tag,
   Circle,
   Hammer,
+  MessagesSquare,
   Milestone,
   ScanEye,
   Plus,
@@ -115,6 +116,7 @@ const ONGLETS_SESSION: Record<TicketPhase, string> = {
   done: 'Fini',
 }
 import QuestionDialog from './QuestionDialog'
+import Conversation from './Conversation'
 import RepoPanel, { RepoTree } from './RepoPanel'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
@@ -203,6 +205,11 @@ export default function TicketCapture({
   // Les terminaux libres ouverts sur ce ticket : des shells dans son worktree,
   // pour tout ce qui se fait à la main.
   const [shells, setShells] = useState<number[]>([])
+  // Deux lectures d'une même session : ce qui s'affiche, et ce qui s'est dit. La
+  // seconde se résume, la première ne cache rien. Le choix se retient.
+  const [vue, setVue] = useState<'terminal' | 'conversation'>(
+    () => (localStorage.getItem('atelier.vue') === 'conversation' ? 'conversation' : 'terminal'),
+  )
   // Les onglets retirés de la barre. La session continue : on range l'onglet, on
   // ne tue rien — l'icône de la phase, dans le panneau, le ramène.
   const [ranges, setRanges] = useState<TicketPhase[]>([])
@@ -494,6 +501,12 @@ export default function TicketCapture({
   /** La phase de la session qui a posé une question, pour la marquer. */
   const phaseQuiAttend = (a: Ask): TicketPhase | null =>
     sessions.find((x) => x.id === a.session)?.phase ?? null
+
+  /** L'identifiant de la session affichée, pour lire sa conversation. */
+  const sessionDeLOnglet =
+    ongletSession === phase
+      ? session
+      : (sessions.find((x) => x.phase === ongletSession)?.id ?? '')
 
   /** La clé du terminal affiché : celle d'une phase, ou celle d'un shell. */
   const cle = (o: TicketPhase | string): string =>
@@ -868,6 +881,44 @@ export default function TicketCapture({
 
                 <span className="flex-1" />
 
+                {/* Le terminal montre la TUI entière — c'est la transparence. La
+                    conversation montre ce qui s'est DIT, un geste par ligne :
+                    pour savoir où en est un agent, on n'a pas besoin de mille
+                    lignes de sortie de commande. */}
+                {!estShell && (
+                  <div className="mr-2 flex items-center gap-0.5 rounded-md bg-muted p-0.5">
+                    <button
+                      onClick={() => {
+                        setVue('terminal')
+                        localStorage.setItem('atelier.vue', 'terminal')
+                      }}
+                      title="Le terminal, tel qu'il s'affiche"
+                      className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11.5px] transition-colors ${
+                        vue === 'terminal'
+                          ? 'bg-background text-foreground'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <TerminalIcon className="size-3.5" />
+                      Terminal
+                    </button>
+                    <button
+                      onClick={() => {
+                        setVue('conversation')
+                        localStorage.setItem('atelier.vue', 'conversation')
+                      }}
+                      title="Ce qui s'est dit, résumé"
+                      className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11.5px] transition-colors ${
+                        vue === 'conversation'
+                          ? 'bg-background text-foreground'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <MessagesSquare className="size-3.5" />
+                      Conversation
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="flex min-h-0 flex-1">
@@ -899,7 +950,17 @@ export default function TicketCapture({
                   )}
                 </div>
               )}
+              {/* La conversation RECOUVRE le terminal, qui reste monté dessous :
+                  le démonter détacherait le pseudo-terminal à chaque bascule. */}
+              {id && montreTerminal && !estShell && vue === 'conversation' && (
+                <Conversation session={sessionDeLOnglet} />
+              )}
               {id && montreTerminal && (
+                <div
+                  className={
+                    !estShell && vue === 'conversation' ? 'hidden' : 'h-full'
+                  }
+                >
                 <Terminal
                   key={`${cle(ongletSession)}:${relance}`}
                   id={cle(ongletSession)}
@@ -912,6 +973,7 @@ export default function TicketCapture({
                   demande={ongletSession === phase ? onResume.demande : undefined}
                   onSession={retientSession}
                 />
+                </div>
               )}
                 {/* Une session arrêtée le DIT, et propose de repartir. Sans ça
                     on restait devant un écran figé sans savoir si l'agent

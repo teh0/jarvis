@@ -196,3 +196,16 @@ export type Ask = {
     options: { label: string; description?: string }[]
   }[]
 }
+
+
+/**
+ * Un tour de conversation, tiré de la transcription qu'écrit Claude Code.
+ *
+ * Le terminal montre ce qui s'affiche ; ceci montre ce qui s'est DIT. Les gestes
+ * de l'agent y tiennent en une ligne — « a lu recipe-form.tsx » — là où le
+ * terminal déroule la sortie entière.
+ */
+export type Tour =
+  | { quoi: 'humain'; texte: string; quand: string }
+  | { quoi: 'agent'; texte: string; quand: string }
+  | { quoi: 'outil'; nom: string; resume: string; quand: string }

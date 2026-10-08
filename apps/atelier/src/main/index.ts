@@ -40,6 +40,7 @@ import * as agent from './session.js'
 import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
+import * as transcript from './transcript.js'
 import { roleFor, kickoffFor } from './roles.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 import { model, type TicketType } from '../shared/templates.js'
@@ -559,6 +560,15 @@ app.whenReady().then(() => {
       }))
     })
     return { sessions, done: doneSince(since.toISOString()), waiting }
+  })
+  // La conversation d'une session, lue dans sa transcription. On ne relit que si
+  // le fichier a bougé : un écran qui interroge toutes les secondes n'a pas à
+  // reparser un mégaoctet pour rien.
+  ipcMain.handle('session:conversation', (_e, session: string, depuis: number) => {
+    const quand = transcript.touche(session)
+    if (quand === 0) return { quand: 0, tours: null }
+    if (quand <= depuis) return { quand, tours: null }
+    return { quand, tours: transcript.conversation(session) }
   })
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
