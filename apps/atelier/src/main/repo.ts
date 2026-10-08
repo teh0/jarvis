@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { readdirSync, existsSync, mkdirSync, statSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 
 const run = promisify(execFile)
 
@@ -179,4 +179,71 @@ export async function removeWorktree(cwd: string, path: string): Promise<void> {
   } catch {
     /* déjà parti */
   }
+}
+
+/**
+ * Greffer sur un worktree neuf ce que git ne lui donne pas.
+ *
+ * `git worktree add` ne pose que les fichiers SUIVIS. Un dépôt réel ne démarre
+ * pas sans ce qui est justement ignoré : les variables d'environnement, et les
+ * dépendances installées. Sans elles, l'agent hérite d'un dossier qui ne compile
+ * pas et qui ne sait rien de Supabase ou de Firebase.
+ *
+ * On lit la liste des fichiers ignorés par git lui-même — `--others --ignored
+ * --directory` replie un dossier entier en une entrée — plutôt que de deviner
+ * des chemins : un monorepo a plusieurs `node_modules`, à des profondeurs qu'on
+ * ne connaît pas d'avance.
+ *
+ * Les dépendances sont CLONÉES au sens APFS (`cp -c`) : les blocs sont partagés
+ * avec l'original, donc 1,5 Go se copie en cinq secondes et ne prend pas de
+ * place. Un lien symbolique irait plus vite, mais une installation faite dans le
+ * worktree écrirait alors dans le dépôt d'origine.
+ */
+const DEPENDANCES = new Set([
+  'node_modules',
+  '.dart_tool',
+  'Pods',
+  '.venv',
+  'vendor',
+  '.next',
+  'build',
+])
+
+export type Greffe = { fichiers: number; dossiers: number; erreurs: string[] }
+
+export async function graft(cwd: string, wt: string, extras: string[] = []): Promise<Greffe> {
+  const bilan: Greffe = { fichiers: 0, dossiers: 0, erreurs: [] }
+  let liste = ''
+  try {
+    liste = await git(cwd, ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory'])
+  } catch (e) {
+    bilan.erreurs.push(e instanceof Error ? e.message : String(e))
+    return bilan
+  }
+
+  const porte = (base: string): boolean =>
+    base.startsWith('.env') || extras.includes(base) || DEPENDANCES.has(base)
+
+  for (const brut of liste.split('\n')) {
+    const rel = brut.trim().replace(/\/$/, '')
+    if (!rel) continue
+    const base = rel.split('/').pop() ?? ''
+    if (!porte(base)) continue
+
+    const de = join(cwd, rel)
+    const vers = join(wt, rel)
+    if (!existsSync(de) || existsSync(vers)) continue
+
+    try {
+      mkdirSync(dirname(vers), { recursive: true })
+      const dossier = statSync(de).isDirectory()
+      // `-c` demande le clone APFS ; sans lui ce serait une vraie copie.
+      await run('cp', dossier ? ['-cR', de, vers] : ['-c', de, vers])
+      if (dossier) bilan.dossiers += 1
+      else bilan.fichiers += 1
+    } catch (e) {
+      bilan.erreurs.push(`${rel} : ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+  return bilan
 }

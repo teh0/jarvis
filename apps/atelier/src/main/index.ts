@@ -143,6 +143,8 @@ app.whenReady().then(() => {
     value: setting('worktrees', ''),
     effectif: racineWorktrees(),
   }))
+  ipcMain.handle('settingsFile:greffe', () => setting('greffe', ''))
+  ipcMain.handle('settingsFile:setGreffe', (_e, v: string) => setSetting('greffe', v.trim()))
   ipcMain.handle('settingsFile:setWorktrees', (_e, v: string) => {
     setSetting('worktrees', v.trim())
     return racineWorktrees()
@@ -273,8 +275,18 @@ app.whenReady().then(() => {
     const path = join(racineWorktrees(), slugDossier(t.slug), t.id)
     try {
       await repo.worktree(t.project, path, branch)
+      // Ce que git ne donne pas : les variables d'environnement et les
+      // dépendances. Sans elles, l'agent hérite d'un dossier qui ne compile pas.
+      const greffe = await repo.graft(
+        t.project,
+        path,
+        setting('greffe', '')
+          .split(/[\n,]/)
+          .map((x) => x.trim())
+          .filter(Boolean),
+      )
       setTicketWorktree(id, path, branch)
-      return { ok: true, path, branch }
+      return { ok: true, path, branch, greffe }
     } catch (e) {
       return { ok: false, raison: e instanceof Error ? e.message : String(e) }
     }

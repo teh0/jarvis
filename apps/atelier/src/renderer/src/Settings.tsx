@@ -115,6 +115,7 @@ export default function Settings({
             <>
               <FoldersSection rechargerProjets={rechargerProjets} />
               <WorktreesSection />
+              <GreffeSection />
             </>
           )}
           {section === 'editors' && <EditorsSection />}
@@ -346,6 +347,49 @@ function WorktreesSection(): React.JSX.Element {
       <p className="mt-2.5 text-[12px] text-muted-foreground">
         Chemin utilisé : <span className="font-mono">{effectif}</span>
         <span className="ml-1.5">/ &lt;dépôt&gt; / &lt;ticket&gt;</span>
+      </p>
+    </Block>
+  )
+}
+
+/**
+ * Ce qu'on greffe sur un worktree neuf. `git worktree add` ne pose que les
+ * fichiers suivis ; un dépôt réel ne démarre pas sans ce qui est ignoré.
+ */
+function GreffeSection(): React.JSX.Element {
+  const [value, setValeur] = useState('')
+  const [touche, setTouche] = useState(false)
+
+  useEffect(() => {
+    void window.atelier.greffe().then(setValeur)
+  }, [])
+
+  return (
+    <Block
+      title="Ce qu'un worktree emporte avec lui"
+      kind="Les variables d'environnement et les dépendances sont ignorées par git, donc absentes d'un worktree neuf — l'agent hériterait d'un dossier qui ne compile pas. Tout ce qui commence par « .env » est emporté, ainsi que node_modules, .dart_tool, Pods, .venv, vendor, .next et build. Les dossiers sont clonés au sens APFS : les blocs sont partagés, donc un gigaoctet ne coûte ni temps ni place."
+    >
+      <div className="flex flex-wrap gap-2">
+        <Input
+          value={value}
+          onChange={(e) => {
+            setValeur(e.target.value)
+            setTouche(true)
+          }}
+          placeholder="serviceAccount.json, .npmrc  — un nom par virgule"
+          className="min-w-0 flex-1 font-mono"
+        />
+        <Button
+          disabled={!touche}
+          onClick={() => {
+            void window.atelier.setGreffe(value).then(() => setTouche(false))
+          }}
+        >
+          Enregistrer
+        </Button>
+      </div>
+      <p className="mt-2.5 text-[12px] text-muted-foreground">
+        À emporter en plus, par nom de fichier ou de dossier.
       </p>
     </Block>
   )

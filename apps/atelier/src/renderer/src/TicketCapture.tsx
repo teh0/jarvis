@@ -714,14 +714,16 @@ export default function TicketCapture({
                       </Propriete>
 
                       {worktree && (
-                        <Propriete icone={<GitBranch className="size-3.5" />} nom="Branche">
-                          <span
-                            className="font-mono text-[13px]"
-                            title={`Le ticket travaille dans ${worktree.path}`}
-                          >
-                            {worktree.branch}
-                          </span>
-                        </Propriete>
+                        <>
+                          <Propriete icone={<FolderGit2 className="size-3.5" />} nom="Worktree">
+                            <span className="font-mono text-[13px]" title={worktree.path}>
+                              {worktree.path.replace(/^\/Users\/[^/]+/, '~')}
+                            </span>
+                          </Propriete>
+                          <Propriete icone={<GitBranch className="size-3.5" />} nom="Branche">
+                            <span className="font-mono text-[13px]">{worktree.branch}</span>
+                          </Propriete>
+                        </>
                       )}
 
                       <Propriete icone={<Hash className="size-3.5" />} nom="Session">

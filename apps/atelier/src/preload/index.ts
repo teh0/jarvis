@@ -131,14 +131,25 @@ const atelier = {
   setWorktreesRoot: (v: string): Promise<string> =>
     ipcRenderer.invoke('settingsFile:setWorktrees', v),
 
+  /** Ce qu'un worktree neuf emporte en plus des fichiers suivis. */
+  greffe: (): Promise<string> => ipcRenderer.invoke('settingsFile:greffe'),
+  setGreffe: (v: string): Promise<void> => ipcRenderer.invoke('settingsFile:setGreffe', v),
+
   /** Un ticket tel qu'il est en base. */
   ticket: (id: string): Promise<TicketRow | null> => ipcRenderer.invoke('ticket:get', id),
 
   /** Créer — ou retrouver — le worktree d'un ticket. */
   ticketWorktree: (
     id: string,
-  ): Promise<{ ok: true; path: string; branch: string } | { ok: false; raison: string }> =>
-    ipcRenderer.invoke('ticket:worktree', id),
+  ): Promise<
+    | {
+        ok: true
+        path: string
+        branch: string
+        greffe: { fichiers: number; dossiers: number; erreurs: string[] }
+      }
+    | { ok: false; raison: string }
+  > => ipcRenderer.invoke('ticket:worktree', id),
 
   /** Répondre à une question de l'agent, depuis l'interface. */
   replyAsk: (id: string, qid: string, answer: string): Promise<void> =>
