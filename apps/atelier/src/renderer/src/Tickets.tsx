@@ -4,6 +4,7 @@ import {
   Ellipsis,
   ListChecks,
   LoaderCircle,
+  MessageCircleQuestion,
   Plus,
   RefreshCw,
   Trash2,
@@ -13,7 +14,6 @@ import { model, type TicketType } from '../../shared/templates'
 import {
   BOARD,
   PHASES,
-  boardColumn,
   termKey,
   type TicketRow,
   type TicketPhase,
@@ -69,6 +69,9 @@ export default function Tickets({
   // après le passage au plan est un reliquat, et faire tourner un rond pour lui
   // ferait croire à un travail en cours alors que plus personne ne travaille.
   const [running, setRunning] = useState<string[]>([])
+  // Les tickets dont l'agent attend une réponse. La colonne dit la phase, la
+  // carte dit ce qui se passe dedans — et ce qui t'attend passe avant le reste.
+  const [waiting, setWaiting] = useState<Set<string>>(new Set())
   const live = useMemo(() => new Set(running), [running])
   const works = (t: TicketRow): boolean => live.has(termKey(t.id, t.phase))
   const [filter, setFilter] = useState('Tous')
@@ -77,6 +80,9 @@ export default function Tickets({
   const load = (): void => {
     void window.atelier.localTickets().then(setTickets)
     void window.atelier.liveTerminals().then(setRunning)
+    void window.atelier
+      .liveSessions()
+      .then((d) => setWaiting(new Set(d.waiting.map((w) => w.ticket))))
   }
 
   useEffect(load, [])
@@ -86,10 +92,7 @@ export default function Tickets({
   // — sans que personne touche à cet écran. Deux lectures locales, pas de
   // réseau : c'est une base SQLite et une liste en mémoire.
   useEffect(() => {
-    const t = setInterval(() => {
-      void window.atelier.liveTerminals().then(setRunning)
-      void window.atelier.localTickets().then(setTickets)
-    }, 1500)
+    const t = setInterval(load, 1500)
     return () => clearInterval(t)
   }, [])
 
@@ -114,8 +117,8 @@ export default function Tickets({
 
   if (!tickets) return <p className="m-8 text-sm text-muted-foreground">Lecture…</p>
 
-  const doing = visible.filter((t) => boardColumn(t, works(t)) === 'doing').length
-  const writing = visible.filter((t) => t.phase === 'normalize' && works(t)).length
+  const doing = visible.filter((t) => works(t)).length
+  const asked = visible.filter((t) => waiting.has(t.id)).length
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -125,8 +128,9 @@ export default function Tickets({
             <h1 className="text-[32px] font-medium leading-tight">Les tickets</h1>
             <p className="mt-2 max-w-[78ch] text-sm leading-snug text-muted-foreground">
               {visible.length} ticket{visible.length > 1 ? 's' : ''}
-              {writing > 0 && ` · ${writing} en cours de rédaction`}
-              {doing > 0 && ` · ${doing} en cours`}. Ils vivent ici jusqu&apos;à leur pull request.
+              {doing > 0 && ` · ${doing} en cours`}
+              {asked > 0 && ` · ${asked} qui t'attend${asked > 1 ? 'ent' : ''}`}. Ils vivent ici
+              jusqu&apos;à leur pull request.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -164,7 +168,7 @@ export default function Tickets({
       <div className="min-h-0 flex-1 overflow-auto px-7 py-5">
         <div className="flex min-h-full items-stretch gap-3">
           {BOARD.map((c) => {
-            const inside = visible.filter((t) => boardColumn(t, works(t)) === c.id)
+            const inside = visible.filter((t) => t.phase === c.id)
             return (
               <section key={c.id} className="flex w-[296px] shrink-0 flex-col gap-2.5">
                 <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-background px-0.5 pb-1">
@@ -183,6 +187,7 @@ export default function Tickets({
                       t={t}
                       project={projects.find((p) => p.path === t.project)}
                       running={works(t)}
+                      waiting={waiting.has(t.id)}
                       open={() =>
                         onResume({
                           id: t.id,
@@ -195,7 +200,7 @@ export default function Tickets({
                       remove={() => setDoomed(t)}
                     />
                   ))}
-                  {inside.length === 0 && c.id === 'todo' && (
+                  {inside.length === 0 && c.id === 'normalize' && (
                     <p className="p-2 text-[12px] leading-relaxed text-muted-foreground">
                       Rien à faire. ⌘N pour capturer une demande.
                     </p>
@@ -239,12 +244,15 @@ function TicketCard({
   t,
   project,
   running,
+  waiting,
   open,
   remove,
 }: {
   t: TicketRow
   project: Project | undefined
   running: boolean
+  /** l'agent a posé une question et n'avance plus tant qu'on ne répond pas */
+  waiting: boolean
   open: () => void
   remove: () => void
 }): React.JSX.Element {
@@ -264,7 +272,13 @@ function TicketCard({
         <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
           {project?.name ?? t.slug.split('/').pop()}
         </span>
-        {running && <LoaderCircle className="size-3.5 shrink-0 animate-spin text-primary" />}
+        {/* Ce qui t'attend passe avant ce qui tourne : l'un a besoin de toi,
+            l'autre pas. L'ambre ne sert qu'à ça dans tout l'atelier. */}
+        {waiting ? (
+          <MessageCircleQuestion className="size-3.5 shrink-0 text-amber-500" />
+        ) : (
+          running && <LoaderCircle className="size-3.5 shrink-0 animate-spin text-primary" />
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button

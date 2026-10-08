@@ -38,9 +38,8 @@ export type TicketRow = {
   type: TicketType
   title: string
   /**
-   * La phase technique. C'est ce que la machine fait, et c'est rangé en base
-   * parce que le flux le pose. La colonne du tableau, elle, se DÉDUIT —
-   * voir `boardColumn`.
+   * La phase. C'est le SEUL état d'un ticket : le tableau n'a plus de colonnes
+   * à lui, ses colonnes SONT les phases. Voir `BOARD`.
    */
   phase: TicketPhase
   /** le numéro de l'issue, une fois qu'elle existe — pas avant la PR */
@@ -71,23 +70,36 @@ export type TicketPhase = 'normalize' | 'plan' | 'implement' | 'review' | 'done'
  * stockés : chacun se lit sur un fait. Une colonne qui dépend de quelqu'un qui
  * pense à changer une étiquette finit toujours par mentir.
  */
-export type BoardColumn = 'todo' | 'doing' | 'review' | 'done'
-
-export const BOARD: { id: BoardColumn; title: string; tint: string }[] = [
-  { id: 'todo', title: 'À faire', tint: '#94A3B8' },
-  { id: 'doing', title: 'En cours', tint: '#4F46E5' },
-  { id: 'review', title: 'À relire', tint: '#D97706' },
-  { id: 'done', title: 'Fait', tint: '#0D9488' },
-]
-
-/** Ce que la phase technique dit, en clair. */
+/** Ce que la phase dit, en clair, dans une phrase. */
 export const PHASES: Record<TicketPhase, string> = {
   normalize: 'en cours de rédaction',
-  plan: 'prêt pour le plan',
+  plan: 'en cours de découpe',
   implement: 'en implémentation',
   review: 'en relecture',
   done: 'fini',
 }
+
+/**
+ * Les colonnes du tableau SONT les phases.
+ *
+ * Il y avait deux modèles d'état : la phase du traitement et une colonne de
+ * gestion (à faire / en cours / à relire / fait) qu'on en déduisait. Deux
+ * vocabulaires pour une même réalité — on ne pouvait ni voir la phase depuis le
+ * tableau, ni l'y changer, et le bouton qui la faisait avancer changeait de nom
+ * selon l'endroit. C'est ce qui rendait tout laborieux.
+ *
+ * Un seul modèle : où est la carte EST où en est le ticket.
+ *
+ * L'ambre ne figure pas ici. Elle garde son seul rôle dans tout l'atelier : ce
+ * qui attend une décision de toi.
+ */
+export const BOARD: { id: TicketPhase; title: string; tint: string }[] = [
+  { id: 'normalize', title: 'Normalisation', tint: '#A1A1AA' },
+  { id: 'plan', title: 'Plan', tint: '#6366F1' },
+  { id: 'implement', title: 'Implémentation', tint: '#8B5CF6' },
+  { id: 'review', title: 'Relecture', tint: '#38BDF8' },
+  { id: 'done', title: 'Fait', tint: '#14B8A6' },
+]
 
 /** L'ordre des phases, d'où se déduisent l'avant et l'après. */
 export const PHASE_ORDER: TicketPhase[] = ['normalize', 'plan', 'implement', 'review', 'done']
@@ -96,22 +108,6 @@ export const PHASE_ORDER: TicketPhase[] = ['normalize', 'plan', 'implement', 're
 export function previousPhase(p: TicketPhase): TicketPhase | null {
   const i = PHASE_ORDER.indexOf(p)
   return i > 0 ? PHASE_ORDER[i - 1] : null
-}
-
-/**
- * La colonne d'un ticket, déduite de trois faits : une session tourne-t-elle,
- * une PR existe-t-elle, et où en est la phase.
- */
-export function boardColumn(t: TicketRow, running: boolean): BoardColumn {
-  if (t.phase === 'done') return 'done'
-  if (t.pr !== null || t.phase === 'review') return 'review'
-  // Un ticket qu'on est en train d'écrire n'est pas « en cours » : il n'est pas
-  // encore prêt à partir. « En cours » commence au plan, quand le travail
-  // démarre vraiment. La session de rédaction se signale par un rouet sur la
-  // carte, sans la déplacer.
-  if (t.phase === 'normalize') return 'todo'
-  if (running) return 'doing'
-  return 'todo'
 }
 
 /** Ce qu'on fournit pour persist un ticket : le buffer est tenu par la base. */
