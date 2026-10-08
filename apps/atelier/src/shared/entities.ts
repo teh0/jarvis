@@ -216,4 +216,15 @@ export type Ask = {
 export type Tour =
   | { quoi: 'humain'; texte: string; quand: string }
   | { quoi: 'agent'; texte: string; quand: string }
-  | { quoi: 'outil'; nom: string; resume: string; quand: string }
+  /** Ce que l'agent s'est dit à lui-même. Replié par défaut : c'est du contexte,
+   *  pas de la conversation, mais le cacher tout à fait rend ses choix opaques. */
+  | { quoi: 'pensee'; texte: string; quand: string }
+  | {
+      quoi: 'outil'
+      nom: string
+      resume: string
+      /** Ce que l'outil a RENDU, pour qui veut vérifier sans ouvrir le terminal. */
+      detail: string
+      echec: boolean
+      quand: string
+    }

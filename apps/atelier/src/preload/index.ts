@@ -99,6 +99,10 @@ const atelier = {
     },
   ): Promise<{ session: string; consigne: string }> => ipcRenderer.invoke('term:open', id, d),
   writeTerminal: (id: string, text: string): void => ipcRenderer.send('term:write', id, text),
+  /** Parler à la session : le texte est collé puis validé, d'un seul tenant. */
+  sendTerminal: (id: string, text: string): void => ipcRenderer.send('term:send', id, text),
+  /** Couper ce qu'elle fait sans la tuer — la touche d'échappement du terminal. */
+  interruptTerminal: (id: string): void => ipcRenderer.send('term:interrupt', id),
   resizeTerminal: (id: string, cols: number, rows: number): void =>
     ipcRenderer.send('term:resize', id, cols, rows),
   closeTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:close', id),

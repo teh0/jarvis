@@ -150,6 +150,33 @@ export function write(id: string, text: string): void {
   if (v && !v.dead) v.proc.write(text)
 }
 
+/**
+ * Envoyer un message à la session, comme si on l'avait tapé puis validé.
+ *
+ * Le texte part en COLLAGE (les séquences `ESC[200~` / `ESC[201~`) et pas frappe
+ * par frappe : dans une saisie multi-ligne, un simple saut de ligne vaut
+ * validation, et un message de trois lignes partait en trois morceaux. Encadré
+ * ainsi, la TUI le reçoit d'un bloc. Le retour chariot suit, seul, pour valider.
+ *
+ * Le court délai laisse la TUI finir son rendu : validée dans le même souffle,
+ * la saisie partait parfois vide.
+ */
+export function envoyer(id: string, texte: string): void {
+  const v = terminals.get(id)
+  if (!v || v.dead || texte.trim() === '') return
+  v.proc.write(`\u001b[200~${texte}\u001b[201~`)
+  setTimeout(() => {
+    const w = terminals.get(id)
+    if (w && !w.dead) w.proc.write('\r')
+  }, 120)
+}
+
+/** Interrompre ce que la session est en train de faire, sans la tuer. */
+export function interrompre(id: string): void {
+  const v = terminals.get(id)
+  if (v && !v.dead) v.proc.write('\u001b')
+}
+
 export function resize(id: string, cols: number, rows: number): void {
   const v = terminals.get(id)
   if (!v) return

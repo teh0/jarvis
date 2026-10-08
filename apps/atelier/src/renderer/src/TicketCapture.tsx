@@ -1012,7 +1012,16 @@ export default function TicketCapture({
               {/* La conversation RECOUVRE le terminal, qui reste monté dessous :
                   le démonter détacherait le pseudo-terminal à chaque bascule. */}
               {id && montreTerminal && !estShell && vue === 'conversation' && (
-                <Conversation session={sessionDeLOnglet} />
+                <Conversation
+                  session={sessionDeLOnglet}
+                  terminal={cle(ongletSession)}
+                  vivant={vit(ongletSession as TicketPhase)}
+                  occupe={travaille(ongletSession as TicketPhase)}
+                  onReprendre={() => {
+                    void window.atelier.closeTerminal(cle(ongletSession))
+                    setRelance((n) => n + 1)
+                  }}
+                />
               )}
               {id && montreTerminal && (
                 <div
@@ -1037,7 +1046,7 @@ export default function TicketCapture({
                     on restait devant un écran figé sans savoir si l'agent
                     travaillait encore — c'est ce qui donnait l'impression que
                     l'atelier n'avait rien vu quand on coupait dans le terminal. */}
-                {id && montreTerminal && !estShell && !vit(ongletSession as TicketPhase) && (
+                {id && montreTerminal && !estShell && vue === 'terminal' && !vit(ongletSession as TicketPhase) && (
                   <div className="flex shrink-0 items-center gap-3 border-t bg-muted/40 px-4 py-2">
                     <span className="flex-1 text-[12px] text-muted-foreground">
                       La session s&apos;est arrêtée.

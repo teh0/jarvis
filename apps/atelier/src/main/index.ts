@@ -526,6 +526,8 @@ app.whenReady().then(() => {
   })
 
   ipcMain.on('term:write', (_e, id: string, text: string) => terminal.write(id, text))
+  ipcMain.on('term:send', (_e, id: string, text: string) => terminal.envoyer(id, text))
+  ipcMain.on('term:interrupt', (_e, id: string) => terminal.interrompre(id))
   ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
     terminal.resize(id, c, l),
   )
