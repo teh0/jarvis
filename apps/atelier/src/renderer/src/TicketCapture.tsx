@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleAlert, Code2, Eye } from 'lucide-react'
+import { ArrowLeft, CircleAlert, Code2, Eye } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import {
   TEMPLATES,
@@ -298,15 +298,31 @@ export default function TicketCapture({
       aria-label="Le ticket"
       className="absolute inset-0 z-30 flex animate-[monte_.3s_cubic-bezier(.32,.72,0,1)] flex-col bg-background"
     >
-      <div className="shrink-0 gap-3 border-b px-5 py-4">
+      <div className="shrink-0 gap-3 border-b px-3 py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-[15px] font-semibold">Un nouveau ticket</p>
+            {/* Fermer est à GAUCHE, comme un retour : on revient au tableau d'où
+                l'on vient. Et le titre de la feuille, c'est le ticket lui-même —
+                « Un nouveau ticket » ne se lit nulle part dans un outil de
+                gestion, et il mentait dès la deuxième ouverture. */}
+            <div className="flex min-w-0 items-center gap-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={leave}
+                title={started ? 'Revenir au tableau — la session continue' : 'Revenir au tableau'}
+                aria-label="Revenir au tableau"
+              >
+                <ArrowLeft />
+              </Button>
+              <span className="min-w-0 truncate text-[12px] text-muted-foreground">
+                {project?.name ?? ''}
+                {project && ' · '}
+                {m.name}
+                {' · '}
+                {PHASES[phase]}
+              </span>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" onClick={leave}>
-                {started ? 'Laisser tourner' : 'Fermer'}
-              </Button>
               {!done && (
                 <Button
                   onClick={finish}
