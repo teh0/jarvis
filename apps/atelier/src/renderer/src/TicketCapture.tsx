@@ -3,6 +3,7 @@ import {
   X,
   ChevronUp,
   CircleAlert,
+  Terminal as TerminalIcon,
   FileText,
   ListChecks,
 } from 'lucide-react'
@@ -96,6 +97,15 @@ export default function TicketCapture({
   // Une question posée ne doit JAMAIS enfermer : elle se replie, et le terminal
   // reprend toute la place. Ce qui bloque l'agent ne doit pas nous bloquer aussi.
   const [replie, setReplie] = useState(false)
+  // La session se montre et se cache. Visible par défaut : c'est elle qui
+  // travaille. Mais quand on lit un plan on n'en a pas besoin, et elle prenait
+  // la moitié de l'écran même quand rien ne tournait.
+  const [session_visible, setSessionVisible] = useState(
+    () => localStorage.getItem('atelier.session') !== 'cachee',
+  )
+  // …sauf si on t'attend : une question vit dans ce bloc, la cacher nous
+  // enfermerait autrement.
+  const sessionOuverte = session_visible || asks.length > 0
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
   const [phase, setPhase] = useState<TicketPhase>(onResume?.phase ?? 'normalize')
@@ -290,6 +300,14 @@ export default function TicketCapture({
     })
   }
 
+  /** Montrer ou cacher le bloc de la session, et s'en souvenir. */
+  const basculeSession = (): void => {
+    setSessionVisible((v) => {
+      localStorage.setItem('atelier.session', v ? 'cachee' : 'ouverte')
+      return !v
+    })
+  }
+
   /** Laisser la feuille redescendre, puis seulement disparaître. */
   const exit = (then: () => void): void => {
     setFerme(true)
@@ -304,10 +322,15 @@ export default function TicketCapture({
   }
 
 
-  // Échap referme, comme une boîte de dialogue — sans en être une.
+  // Échap referme, comme une boîte de dialogue — sans en être une. ⌘J bascule la
+  // session, comme dans tous les éditeurs.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') leave()
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault()
+        basculeSession()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -345,7 +368,11 @@ export default function TicketCapture({
             saisit toujours, elle ne se peint plus. C'est le bloc du bas qui
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
         <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
-          <ResizablePanel defaultSize="54" minSize="20" className="min-h-0 overflow-hidden">
+          <ResizablePanel
+            defaultSize={sessionOuverte ? '54' : '100'}
+            minSize="20"
+            className="min-h-0 overflow-hidden"
+          >
            <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
             {/* La barre du bloc : fermer, et le titre du ticket. Le titre quitte
                 le corps pour venir ici — un bloc qui porte son nom se reconnaît
@@ -383,6 +410,28 @@ export default function TicketCapture({
                 icone={<ListChecks className="size-3.5" />}
                 eteint={plan.trim() === ''}
               />
+
+              <span className="flex-1" />
+
+              <button
+                onClick={basculeSession}
+                title={`${sessionOuverte ? 'Masquer' : 'Afficher'} la session  ⌘J`}
+                aria-label="Afficher ou masquer la session"
+                className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12.5px] transition-colors hover:bg-accent ${
+                  asks.length > 0
+                    ? 'text-amber-500'
+                    : sessionOuverte
+                      ? 'text-foreground'
+                      : 'text-muted-foreground'
+                }`}
+              >
+                <TerminalIcon className="size-3.5" />
+                {asks.length > 0 && (
+                  <span className="min-w-4 rounded-full bg-amber-500 px-1 text-[10px] font-medium leading-4 text-white">
+                    {asks[0].questions.length}
+                  </span>
+                )}
+              </button>
             </div>
 
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
@@ -422,83 +471,87 @@ export default function TicketCapture({
               l'emportent sur une hauteur posée en classe, et une marge sur les
               blocs les faisait déborder de leur panneau — d'où le défilement
               fantôme de six pixels. */}
-          <ResizableHandle style={{ height: 20 }} className="border-0 bg-transparent" />
+          {sessionOuverte && (
+           <>
+            <ResizableHandle style={{ height: 20 }} className="border-0 bg-transparent" />
 
-          <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
-           <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
-            <div className="min-h-0 flex-1">
-            {id && !started && (
-              <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-                <p className="max-w-[42ch] text-sm text-muted-foreground">
-                  {done
-                    ? `Ce ticket est en phase « ${PHASES[phase]} ». Cette phase n'a pas encore son écran.`
-                    : phase === 'plan'
-                      ? 'Le ticket est écrit. Cette session le découpera en étapes — elle lit, elle ne touche pas au code.'
-                      : "Choisis un dépôt, puis démarre la session : c'est le dossier qui lui donne son contexte."}
-                </p>
-                {!done && (
-                  <Button onClick={launch} disabled={!project}>
-                    {phase === 'plan' ? 'Lancer le plan' : 'Démarrer la session'}
-                  </Button>
-                )}
-                {back && (
-                  <Button variant="ghost" size="sm" onClick={goBack}>
-                    Revenir à « {PHASES[back]} »
-                  </Button>
-                )}
+            <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
+             <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
+              <div className="min-h-0 flex-1">
+              {id && !started && (
+                <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+                  <p className="max-w-[42ch] text-sm text-muted-foreground">
+                    {done
+                      ? `Ce ticket est en phase « ${PHASES[phase]} ». Cette phase n'a pas encore son écran.`
+                      : phase === 'plan'
+                        ? 'Le ticket est écrit. Cette session le découpera en étapes — elle lit, elle ne touche pas au code.'
+                        : "Choisis un dépôt, puis démarre la session : c'est le dossier qui lui donne son contexte."}
+                  </p>
+                  {!done && (
+                    <Button onClick={launch} disabled={!project}>
+                      {phase === 'plan' ? 'Lancer le plan' : 'Démarrer la session'}
+                    </Button>
+                  )}
+                  {back && (
+                    <Button variant="ghost" size="sm" onClick={goBack}>
+                      Revenir à « {PHASES[back]} »
+                    </Button>
+                  )}
+                </div>
+              )}
+              {id && started && (
+                <Terminal
+                  id={term}
+                  cwd={project?.path ?? ''}
+                  slug={project?.slug ?? ''}
+                  type={type}
+                  phase={phase}
+                  active={started && !!project}
+                  session={session || undefined}
+                  onSession={setSession}
+                />
+              )}
+
               </div>
-            )}
-            {id && started && (
-              <Terminal
-                id={term}
-                cwd={project?.path ?? ''}
-                slug={project?.slug ?? ''}
-                type={type}
-                phase={phase}
-                active={started && !!project}
-                session={session || undefined}
-                onSession={setSession}
-              />
-            )}
 
-            </div>
-
-            {/* La question se pose EN BAS de la session, comme le tour qui
-                attend — pas par-dessus. Recouvrir le terminal enfermait : on ne
-                pouvait plus lire ce que l'agent venait de dire, alors que c'est
-                justement là qu'est le contexte de sa question. Elle se replie en
-                une ligne, et le terminal reprend tout. */}
-            {asks.length > 0 && id && (
-              <div className="flex max-h-[62%] shrink-0 flex-col border-t">
-                {replie ? (
-                  <button
-                    onClick={() => setReplie(false)}
-                    className="flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-accent"
-                  >
-                    <ChevronUp className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="flex-1 text-[12px] font-medium text-amber-600 dark:text-amber-500">
-                      {asks[0].questions.length > 1
-                        ? `${asks[0].questions.length} questions en attente`
-                        : 'Une question en attente'}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">répondre</span>
-                  </button>
-                ) : (
-                  <Questions
-                    key={asks[0].qid}
-                    ask={asks[0]}
-                    onReplie={() => setReplie(true)}
-                    onReply={(answer) => {
-                      void window.atelier.replyAsk(id, asks[0].qid, answer)
-                      setAsks((l) => l.slice(1))
-                      setReplie(false)
-                    }}
-                  />
-                )}
-              </div>
-            )}
-           </div>
-          </ResizablePanel>
+              {/* La question se pose EN BAS de la session, comme le tour qui
+                  attend — pas par-dessus. Recouvrir le terminal enfermait : on ne
+                  pouvait plus lire ce que l'agent venait de dire, alors que c'est
+                  justement là qu'est le contexte de sa question. Elle se replie en
+                  une ligne, et le terminal reprend tout. */}
+              {asks.length > 0 && id && (
+                <div className="flex max-h-[62%] shrink-0 flex-col border-t">
+                  {replie ? (
+                    <button
+                      onClick={() => setReplie(false)}
+                      className="flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-accent"
+                    >
+                      <ChevronUp className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="flex-1 text-[12px] font-medium text-amber-600 dark:text-amber-500">
+                        {asks[0].questions.length > 1
+                          ? `${asks[0].questions.length} questions en attente`
+                          : 'Une question en attente'}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">répondre</span>
+                    </button>
+                  ) : (
+                    <Questions
+                      key={asks[0].qid}
+                      ask={asks[0]}
+                      onReplie={() => setReplie(true)}
+                      onReply={(answer) => {
+                        void window.atelier.replyAsk(id, asks[0].qid, answer)
+                        setAsks((l) => l.slice(1))
+                        setReplie(false)
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+             </div>
+            </ResizablePanel>
+           </>
+          )}
         </ResizablePanelGroup>
        </div>
 
