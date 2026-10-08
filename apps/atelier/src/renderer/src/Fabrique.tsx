@@ -52,7 +52,17 @@ export default function Fabrique({
     for (const f of Array.from(fichiers)) {
       if (!f.type.startsWith('image/')) continue
       const data = new Uint8Array(await f.arrayBuffer())
-      setImages((l) => [...l, { nom: f.name || 'capture.png', data, apercu: URL.createObjectURL(f) }])
+      // L'aperçu est une URL `data:`, pas un `blob:` : notre CSP autorise la
+      // première et pas la seconde, donc l'image restait cassée et son texte de
+      // remplacement s'étalait à la place. Et une URL d'objet se révoque, ce
+      // qu'on ne faisait jamais.
+      const apercu = await new Promise<string>((resous) => {
+        const l = new FileReader()
+        l.onload = () => resous(String(l.result ?? ''))
+        l.onerror = () => resous('')
+        l.readAsDataURL(f)
+      })
+      setImages((l) => [...l, { nom: f.name || 'capture.png', data, apercu }])
     }
   }
 
@@ -158,7 +168,18 @@ export default function Fabrique({
           <div className="flex flex-wrap gap-2">
             {images.map((img, i) => (
               <div key={i} className="group/img relative">
-                <img src={img.apercu} alt={img.nom} className="size-16 rounded-md border object-cover" />
+                {/* Une vignette reste une vignette même quand la source manque :
+                    le cadre tient, et le nom du fichier se lit dessous. */}
+                <div
+                  title={img.nom}
+                  className="flex size-16 items-center justify-center overflow-hidden rounded-md border bg-muted"
+                >
+                  {img.apercu ? (
+                    <img src={img.apercu} alt="" className="size-full object-cover" />
+                  ) : (
+                    <ImagePlus className="size-4 text-muted-foreground/50" />
+                  )}
+                </div>
                 <button
                   onClick={() => setImages((l) => l.filter((_, k) => k !== i))}
                   title="Retirer cette capture"
