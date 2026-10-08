@@ -22,7 +22,6 @@ import {
 import {
   PHASES,
   PHASE_ORDER,
-  previousPhase,
   termKey,
   type Ask,
   type TicketPhase,
@@ -392,11 +391,6 @@ export default function TicketCapture({
   // se rejouent plus, ils ont servi à lancer un agent.
   const fige = started || sessions.length > 0 || phase !== 'normalize'
 
-  const back = previousPhase(phase)
-  const goBack = (): void => {
-    if (back) reculerVers(back)
-  }
-
   /** Revenir à une phase déjà traversée. On ne détruit rien : ses sessions, son
    *  plan et son ticket restent, et y revenir c'est les retrouver. */
   const reculerVers = (vers: TicketPhase): void => {
@@ -733,34 +727,33 @@ export default function TicketCapture({
                  }`}
                >
               {id && !montreTerminal && (
-                <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-                  <p className="max-w-[42ch] text-sm text-muted-foreground">
+                /* Un écran d'attente dit ce qui manque et propose de le faire.
+                   Rien d'autre : se déplacer entre les phases a son endroit, le
+                   suivi à droite, et le répéter ici ajoutait du cadre là où on
+                   voulait de la souplesse. */
+                <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                  <p className="max-w-[44ch] text-[13px] text-muted-foreground">
                     {ongletSession !== phase
-                      ? `La session de ${PHASES[ongletSession]} ne tourne plus. La reprendre la fera continuer son métier d'alors.`
-                      : done
-                        ? `Ce ticket est en phase « ${PHASES[phase]} ». Cette phase n'a pas encore son écran.`
-                        : phase === 'plan'
-                          ? 'Le ticket est écrit. Cette session le découpera en étapes — elle lit, elle ne touche pas au code.'
-                          : "Choisis un dépôt, puis démarre la session : c'est le dossier qui lui donne son contexte."}
+                      ? "Cette session ne tourne plus. La reprendre la fera continuer son métier d'alors."
+                      : project
+                        ? 'Aucune session ici pour le moment.'
+                        : "Choisis un dépôt : c'est lui qui donne son contexte à la session."}
                   </p>
-                  {ongletSession !== phase ? (
-                    sessions.some((x) => x.phase === ongletSession) && (
-                      <Button variant="outline" onClick={() => setReprises((l) => [...l, ongletSession])}>
-                        Reprendre cette session
-                      </Button>
-                    )
-                  ) : (
-                    !done && (
-                      <Button onClick={launch} disabled={!project}>
-                        {phase === 'plan' ? 'Lancer le plan' : 'Démarrer la session'}
-                      </Button>
-                    )
-                  )}
-                  {back && ongletSession === phase && (
-                    <Button variant="ghost" size="sm" onClick={goBack}>
-                      Revenir à « {PHASES[back]} »
-                    </Button>
-                  )}
+                  {ongletSession !== phase
+                    ? sessions.some((x) => x.phase === ongletSession) && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setReprises((l) => [...l, ongletSession])}
+                        >
+                          Reprendre cette session
+                        </Button>
+                      )
+                    : !done && (
+                        <Button onClick={launch} disabled={!project}>
+                          Lancer une session
+                        </Button>
+                      )}
                 </div>
               )}
               {id && montreTerminal && (
