@@ -6,6 +6,9 @@ import {
   CheckCircle2,
   CornerDownRight,
   CornerUpLeft,
+  FolderGit2,
+  Hash,
+  Tag,
   Circle,
   Hammer,
   Milestone,
@@ -48,6 +51,27 @@ const EXIGENCES: Record<TicketPhase, string> = {
   implement: "l'implémentation doit avoir produit quelque chose à relire",
   review: 'la relecture doit être finie',
   done: '',
+}
+
+/** Une propriété du ticket : son intitulé à gauche, sa valeur à droite. */
+function Propriete({
+  icone,
+  nom,
+  children,
+}: {
+  icone: React.ReactNode
+  nom: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <div className="flex min-h-8 items-center gap-3">
+      <dt className="flex w-[130px] shrink-0 items-center gap-2 text-[13px] text-muted-foreground">
+        {icone}
+        {nom}
+      </dt>
+      <dd className="min-w-0 flex-1">{children}</dd>
+    </div>
+  )
 }
 
 /** Une icône par phase : on reconnaît l'étape avant de lire son nom. */
@@ -593,87 +617,6 @@ export default function TicketCapture({
               </h2>
             </div>
 
-            {/* L'état du ticket, sous son titre et FIXE : il ne défile pas avec
-                le contenu, parce qu'on le consulte en lisant. Une ligne, pas une
-                fiche : quatre valeurs courtes n'ont pas besoin d'une colonne. */}
-            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 pb-3">
-              {/* Tant que rien n'a tourné, le type et le dépôt se choisissent.
-                  Après, ce sont des FAITS : la session a été lancée dans ce
-                  dossier, avec ce gabarit. Des champs grisés demandent à l'œil
-                  de vérifier qu'ils sont bien inertes ; une étiquette, non. */}
-              {fige ? (
-                <>
-                  <span className="flex items-center gap-1.5 text-[12px]">
-                    <span className="size-2 shrink-0 rounded-full" style={{ background: m.tint }} />
-                    {m.name}
-                  </span>
-                  <span className="font-mono text-[12px] text-muted-foreground">
-                    {project?.slug ?? ''}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    value={type}
-                    onValueChange={(v) => v && setType(v as TicketType)}
-                  >
-                    {TEMPLATES.map((x) => (
-                      <ToggleGroupItem key={x.id} value={x.id} className="gap-1.5 px-2.5">
-                        <span
-                          className="size-2 shrink-0 rounded-full"
-                          style={{ background: x.tint }}
-                        />
-                        {x.name}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-
-                  <Select
-                    value={project?.path ?? ''}
-                    onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
-                  >
-                    <SelectTrigger size="sm" className="w-[220px] font-mono text-[12px]">
-                      <SelectValue placeholder="Choisis un dépôt" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {projects.map((p) => (
-                        <SelectItem key={p.path} value={p.path} className="font-mono text-[12px]">
-                          {p.slug}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </>
-              )}
-
-              <span className="text-[12px] text-muted-foreground">{PHASES[phase]}</span>
-
-              {worktree && (
-                <span
-                  className="flex items-center gap-1.5 font-mono text-[12px] text-muted-foreground"
-                  title={`Le ticket travaille dans ${worktree.path}`}
-                >
-                  <GitBranch className="size-3.5" />
-                  {worktree.branch}
-                </span>
-              )}
-
-              {session && (
-                <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                  {session.slice(0, 8)}
-                </code>
-              )}
-
-              {failure && (
-                <span className="flex items-center gap-1.5 text-[12px] text-destructive">
-                  <CircleAlert className="size-3.5" />
-                  {failure}
-                </span>
-              )}
-            </div>
 
             {/* Les sections du ticket, dans le bloc du ticket : c'est lui
                 qu'elles font changer. La fiche de droite décrit l'état, elle ne
@@ -701,6 +644,106 @@ export default function TicketCapture({
                 <div className="min-w-0 max-w-full px-7 py-6">
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
                       le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
+                  {/* Les propriétés du ticket, une par ligne, comme Notion : un
+                      intitulé à gauche, sa valeur à droite. Sur une seule ligne,
+                      elles se lisaient comme une phrase et la hiérarchie
+                      disparaissait. Elles défilent avec le contenu — on les
+                      consulte en arrivant, pas en permanence. */}
+                  {onglet === 'ticket' && (
+                    <dl className="mb-7 flex flex-col gap-1">
+                      <Propriete icone={<Tag className="size-3.5" />} nom="Type">
+                        {fige ? (
+                          <span className="flex items-center gap-1.5 text-[13px]">
+                            <span
+                              className="size-2 shrink-0 rounded-full"
+                              style={{ background: m.tint }}
+                            />
+                            {m.name}
+                          </span>
+                        ) : (
+                          <ToggleGroup
+                            type="single"
+                            variant="outline"
+                            size="sm"
+                            value={type}
+                            onValueChange={(v) => v && setType(v as TicketType)}
+                          >
+                            {TEMPLATES.map((x) => (
+                              <ToggleGroupItem key={x.id} value={x.id} className="gap-1.5 px-2.5">
+                                <span
+                                  className="size-2 shrink-0 rounded-full"
+                                  style={{ background: x.tint }}
+                                />
+                                {x.name}
+                              </ToggleGroupItem>
+                            ))}
+                          </ToggleGroup>
+                        )}
+                      </Propriete>
+
+                      <Propriete icone={<FolderGit2 className="size-3.5" />} nom="Dépôt">
+                        {fige ? (
+                          <span className="font-mono text-[13px]">{project?.slug ?? ''}</span>
+                        ) : (
+                          <Select
+                            value={project?.path ?? ''}
+                            onValueChange={(v) =>
+                              setProjet(projects.find((p) => p.path === v) ?? null)
+                            }
+                          >
+                            <SelectTrigger size="sm" className="w-[260px] font-mono text-[12px]">
+                              <SelectValue placeholder="Choisis un dépôt" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {projects.map((p) => (
+                                <SelectItem
+                                  key={p.path}
+                                  value={p.path}
+                                  className="font-mono text-[12px]"
+                                >
+                                  {p.slug}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      </Propriete>
+
+                      <Propriete icone={<Milestone className="size-3.5" />} nom="Phase">
+                        <span className="text-[13px]">{PHASES[phase]}</span>
+                      </Propriete>
+
+                      {worktree && (
+                        <Propriete icone={<GitBranch className="size-3.5" />} nom="Branche">
+                          <span
+                            className="font-mono text-[13px]"
+                            title={`Le ticket travaille dans ${worktree.path}`}
+                          >
+                            {worktree.branch}
+                          </span>
+                        </Propriete>
+                      )}
+
+                      <Propriete icone={<Hash className="size-3.5" />} nom="Session">
+                        {session ? (
+                          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px]">
+                            {session.slice(0, 8)}
+                          </code>
+                        ) : (
+                          <span className="text-[13px] text-muted-foreground/60">
+                            pas encore démarrée
+                          </span>
+                        )}
+                      </Propriete>
+
+                      {failure && (
+                        <Propriete icone={<CircleAlert className="size-3.5" />} nom="Erreur">
+                          <span className="text-[13px] text-destructive">{failure}</span>
+                        </Propriete>
+                      )}
+                    </dl>
+                  )}
+
                   {onglet === 'plan' ? (
                     plan.trim() === '' ? (
                       <p className="text-[13px] leading-relaxed text-muted-foreground/50">
