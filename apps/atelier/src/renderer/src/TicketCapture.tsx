@@ -41,7 +41,7 @@ import RepoPanel, { RepoTree } from './RepoPanel'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
  *  appartiennent à la conversation, donc au bloc de la session. */
-type Section = 'ticket' | 'plan'
+type Section = 'ticket' | 'plan' | 'questions'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -119,7 +119,7 @@ export default function TicketCapture({
   // session de normalisation et une session de plan ne font pas le même métier.
   const [sessions, setSessions] = useState<{ id: string; phase: TicketPhase }[]>([])
   const [vivants, setVivants] = useState<string[]>([])
-  const [ongletSession, setOngletSession] = useState<TicketPhase | 'questions'>(
+  const [ongletSession, setOngletSession] = useState<TicketPhase>(
     onResume?.phase ?? 'normalize',
   )
   const [cote, setCote] = useState<'bref' | 'modifs' | 'fichiers'>('bref')
@@ -255,12 +255,15 @@ export default function TicketCapture({
   // toucher à la phase. Une écriture de l'agent ne doit jamais faire reculer un
   // ticket déjà promu : c'est ce qui écrasait « plan » par « capture » une
   // fraction de seconde après le clic.
-  // Une question qui arrive FAIT MONTER la session, elle ne la verrouille pas.
+  // Une question qui arrive ouvre sa page : elle bloque l'agent, donc elle passe
+  // devant ce qu'on lisait. Et elle fait monter la session, sans la verrouiller.
   // La maintenir ouverte de force rendait le bouton inerte — il suffisait d'une
   // question en attente pour que cacher la session devienne impossible, sans
   // qu'aucun écran ne le dise.
   useEffect(() => {
-    if (asks.length > 0) setSessionVisible(true)
+    if (asks.length === 0) return
+    setSessionVisible(true)
+    setOnglet('questions')
   }, [asks.length])
 
   // Les sessions et les terminaux vivants, relus régulièrement : une session
@@ -352,11 +355,9 @@ export default function TicketCapture({
     sessions.find((x) => x.id === a.session)?.phase ?? null
 
   const montreTerminal =
-    ongletSession === 'questions'
-      ? false
-      : ongletSession === phase
-        ? started
-        : vivants.includes(termKey(id ?? '', ongletSession)) || reprises.includes(ongletSession)
+    ongletSession === phase
+      ? started
+      : vivants.includes(termKey(id ?? '', ongletSession)) || reprises.includes(ongletSession)
 
   // Stable d'un rendu à l'autre : le terminal se remonte si ses props changent
   // d'identité, et une fonction en ligne en change à chaque fois.
@@ -481,6 +482,20 @@ export default function TicketCapture({
                 eteint={plan.trim() === ''}
               />
 
+              {/* La question se LIT ici, avec le ticket à portée : la plupart se
+                  tranchent par une contrainte qui y est écrite. C'est l'onglet
+                  de la session qui dit QUI attend ; celui-ci dit quoi. */}
+              {asks.length > 0 && (
+                <Onglet
+                  actif={onglet === 'questions'}
+                  sur={() => setOnglet('questions')}
+                  nom="Les questions"
+                  icone={<MessageCircleQuestion className="size-3.5" />}
+                  marque={String(asks[0].questions.length)}
+                  alerte
+                />
+              )}
+
               <span className="flex-1" />
 
               <button
@@ -509,7 +524,26 @@ export default function TicketCapture({
                 <div className="min-w-0 max-w-full px-7 py-6">
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
                       le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
-                  {onglet === 'plan' ? (
+                  {onglet === 'questions' ? (
+                    asks.length > 0 && id ? (
+                      <Questions
+                        key={asks[0].qid}
+                        ask={asks[0]}
+                        depuis={
+                          phaseQuiAttend(asks[0])
+                            ? ONGLETS_SESSION[phaseQuiAttend(asks[0]) as TicketPhase]
+                            : null
+                        }
+                        onReply={(answer) => {
+                          void window.atelier.replyAsk(id, asks[0].qid, answer)
+                          setAsks((l) => l.slice(1))
+                          setOnglet(phase === 'plan' ? 'plan' : 'ticket')
+                        }}
+                      />
+                    ) : (
+                      <p className="text-[13px] text-muted-foreground/50">Rien ne t&apos;attend.</p>
+                    )
+                  ) : onglet === 'plan' ? (
                     plan.trim() === '' ? (
                       <p className="text-[13px] leading-relaxed text-muted-foreground/50">
                         {started
@@ -578,40 +612,10 @@ export default function TicketCapture({
                   )
                 })}
 
-                {/* Les questions ont leur propre page. Elles ne flottent plus
-                    au-dessus du terminal sans qu'on sache qui attend : l'onglet
-                    de la session qui a posé passe en ambre, et cette page dit
-                    laquelle c'est. */}
-                {asks.length > 0 && (
-                  <Onglet
-                    actif={ongletSession === 'questions'}
-                    sur={() => setOngletSession('questions')}
-                    nom="Questions"
-                    alerte
-                    icone={<MessageCircleQuestion className="size-3.5" />}
-                    marque={String(asks[0].questions.length)}
-                  />
-                )}
               </div>
 
               <div className="min-h-0 flex-1">
-              {id && ongletSession === 'questions' && asks.length > 0 && (
-                <Questions
-                  key={asks[0].qid}
-                  ask={asks[0]}
-                  depuis={
-                    phaseQuiAttend(asks[0])
-                      ? ONGLETS_SESSION[phaseQuiAttend(asks[0]) as TicketPhase]
-                      : null
-                  }
-                  onReply={(answer) => {
-                    void window.atelier.replyAsk(id, asks[0].qid, answer)
-                    setAsks((l) => l.slice(1))
-                    setOngletSession(phaseQuiAttend(asks[0]) ?? phase)
-                  }}
-                />
-              )}
-              {id && ongletSession !== 'questions' && !montreTerminal && (
+              {id && !montreTerminal && (
                 <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
                   <p className="max-w-[42ch] text-sm text-muted-foreground">
                     {ongletSession !== phase
@@ -642,7 +646,7 @@ export default function TicketCapture({
                   )}
                 </div>
               )}
-              {id && montreTerminal && ongletSession !== 'questions' && (
+              {id && montreTerminal && (
                 <Terminal
                   id={termKey(id, ongletSession)}
                   cwd={project?.path ?? ''}
