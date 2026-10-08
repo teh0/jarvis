@@ -650,7 +650,7 @@ export default function TicketCapture({
                       disparaissait. Elles défilent avec le contenu — on les
                       consulte en arrivant, pas en permanence. */}
                   {onglet === 'ticket' && (
-                    <dl className="mb-7 flex flex-col gap-1">
+                    <dl className="mb-7 flex flex-col gap-1 border-b pb-6">
                       <Propriete icone={<Tag className="size-3.5" />} nom="Type">
                         {fige ? (
                           <span className="flex items-center gap-1.5 text-[13px]">
