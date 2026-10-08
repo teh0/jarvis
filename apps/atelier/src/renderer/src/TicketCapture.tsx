@@ -103,9 +103,7 @@ export default function TicketCapture({
   const [session_visible, setSessionVisible] = useState(
     () => localStorage.getItem('atelier.session') !== 'cachee',
   )
-  // …sauf si on t'attend : une question vit dans ce bloc, la cacher nous
-  // enfermerait autrement.
-  const sessionOuverte = session_visible || asks.length > 0
+
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
   const [phase, setPhase] = useState<TicketPhase>(onResume?.phase ?? 'normalize')
@@ -231,6 +229,14 @@ export default function TicketCapture({
   // toucher à la phase. Une écriture de l'agent ne doit jamais faire reculer un
   // ticket déjà promu : c'est ce qui écrasait « plan » par « capture » une
   // fraction de seconde après le clic.
+  // Une question qui arrive FAIT MONTER la session, elle ne la verrouille pas.
+  // La maintenir ouverte de force rendait le bouton inerte — il suffisait d'une
+  // question en attente pour que cacher la session devienne impossible, sans
+  // qu'aucun écran ne le dise.
+  useEffect(() => {
+    if (asks.length > 0) setSessionVisible(true)
+  }, [asks.length])
+
   const counted = criteria(file)
   useEffect(() => {
     if (!id) return
@@ -337,30 +343,20 @@ export default function TicketCapture({
   })
 
   return (
-    /* Un calque qui vient SE POSER sur le tableau.
-       La feuille pleine page se justifiait tant qu'un panneau restait visible à
-       côté ; il n'y en a plus. On voit donc le tableau au travers, le clic à
-       l'extérieur referme, et le voile dit que c'est un moment, pas un endroit.
-       L'arrivée ne glisse pas : elle s'approche — un souffle d'échelle et une
-       opacité, comme les calques de Discord. Un glissement raconte un tiroir,
-       une approche raconte un calque, et c'est un calque. */
-    <div className="absolute inset-0 z-30 flex items-stretch">
-      <div
-        onClick={leave}
-        className={`absolute inset-0 bg-black/85 ${
-          closing ? 'animate-[part_.22s_ease-out_forwards]' : 'animate-[voile_.22s_ease-out]'
-        }`}
-      />
-      <div
-        role="dialog"
-        aria-label="Le ticket"
-        className={`relative flex min-h-0 flex-1 gap-5 p-5 ${
-          closing
-            ? 'animate-[recule_.16s_ease-in_forwards]'
-            : 'animate-[approche_.22s_cubic-bezier(.16,1,.3,1)]'
-        }`}
-      >
-       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    /* Un plan de travail, pas un objet posé.
+       Les blocs flottants, arrondis, séparés par du vide, demandaient à l'œil de
+       recoudre trois surfaces alors qu'il n'y a qu'une seule chose à faire : un
+       ticket. Tout est collé, les zones se partagent un filet, et la place va au
+       contenu plutôt qu'aux marges. C'est la disposition d'un éditeur, et c'est
+       un outil de travail. */
+    <div
+      role="dialog"
+      aria-label="Le ticket"
+      className={`absolute inset-0 z-30 flex bg-background ${
+        closing ? 'animate-[part_.14s_ease-in_forwards]' : 'animate-[voile_.16s_ease-out]'
+      }`}
+    >
+       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
 
         {/* Deux blocs posés l'un sur l'autre, pas deux moitiés d'une même
             surface : le ticket et la session sont deux choses, et l'espace entre
@@ -369,11 +365,11 @@ export default function TicketCapture({
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
         <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
           <ResizablePanel
-            defaultSize={sessionOuverte ? '54' : '100'}
+            defaultSize={session_visible ? '54' : '100'}
             minSize="20"
             className="min-h-0 overflow-hidden"
           >
-           <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
+           <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
             {/* La barre du bloc : fermer, et le titre du ticket. Le titre quitte
                 le corps pour venir ici — un bloc qui porte son nom se reconnaît
                 sans être lu, et le corps redevient du contenu, rien d'autre. */}
@@ -415,12 +411,12 @@ export default function TicketCapture({
 
               <button
                 onClick={basculeSession}
-                title={`${sessionOuverte ? 'Masquer' : 'Afficher'} la session  ⌘J`}
+                title={`${session_visible ? 'Masquer' : 'Afficher'} la session  ⌘J`}
                 aria-label="Afficher ou masquer la session"
                 className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12.5px] transition-colors hover:bg-accent ${
                   asks.length > 0
                     ? 'text-amber-500'
-                    : sessionOuverte
+                    : session_visible
                       ? 'text-foreground'
                       : 'text-muted-foreground'
                 }`}
@@ -471,12 +467,12 @@ export default function TicketCapture({
               l'emportent sur une hauteur posée en classe, et une marge sur les
               blocs les faisait déborder de leur panneau — d'où le défilement
               fantôme de six pixels. */}
-          {sessionOuverte && (
+          {session_visible && (
            <>
-            <ResizableHandle style={{ height: 20 }} className="border-0 bg-transparent" />
+            <ResizableHandle />
 
             <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
-             <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
+             <div className="flex h-full flex-col overflow-hidden bg-card">
               <div className="min-h-0 flex-1">
               {id && !started && (
                 <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
@@ -558,7 +554,7 @@ export default function TicketCapture({
        {/* Le troisième bloc, sur toute la hauteur : ce qu'on consulte sans le
            lire. Les propriétés quittent le corps du ticket, qui redevient le
            ticket — un titre et du texte, rien d'autre. */}
-       <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
+       <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden border-l bg-card">
          <div className="shrink-0 border-b px-4 py-3">
            <span className="text-[12px] font-medium text-muted-foreground">En bref</span>
          </div>
@@ -649,7 +645,6 @@ export default function TicketCapture({
            </div>
          )}
        </aside>
-      </div>
     </div>
   )
 }
