@@ -192,6 +192,31 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'ticket', 'worktree', "text not null default ''")
     },
   },
+  {
+    name: 'le contenu du ticket passe en base',
+    run: (d) => {
+      // Le ticket et le plan étaient des fichiers Markdown, pour que l'agent les
+      // écrive avec ses outils natifs. Ils passent en base, et l'agent y accède
+      // par un serveur MCP à nous : l'amendement cesse d'être une consigne qu'on
+      // espère suivie pour devenir une opération que le serveur impose.
+      addColumn(d, 'ticket', 'body', "text not null default ''")
+      addColumn(d, 'ticket', 'plan', "text not null default ''")
+      // Ce qui a été ajouté APRÈS coup, et par qui. Le corps d'origine ne se
+      // réécrit pas : c'est ce qui permet de relire un ticket en distinguant ce
+      // qui était spécifié de ce qui a été rattrapé en route.
+      d.exec(`
+        create table if not exists amendment (
+          id       integer primary key autoincrement,
+          ticket   text not null references ticket(id) on delete cascade,
+          cible    text not null,
+          phase    text not null,
+          session  text not null default '',
+          texte    text not null,
+          ecrit_le text not null
+        );
+      `)
+    },
+  },
 ]
 
 const tableNames = (d: DatabaseSync): string[] =>
@@ -467,4 +492,76 @@ export function doneSince(iso: string): TicketRow[] {
   return open(dbPath())
     .prepare("select * from ticket where phase = 'done' and updated_at >= ? order by updated_at desc")
     .all(iso) as TicketRow[]
+}
+
+
+// ── Le contenu d'un ticket ──────────────────────────────────────────────────
+//
+// Le ticket et le plan vivent en base, pas dans des fichiers. L'agent y accède
+// par le serveur MCP de l'atelier, ce qui rend les règles OPPOSABLES : un
+// amendement s'ajoute et se signe, il ne remplace rien.
+
+export type Amendment = {
+  id: number
+  ticket: string
+  cible: string
+  phase: string
+  session: string
+  texte: string
+  ecrit_le: string
+}
+
+export function ticketBody(id: string): { body: string; plan: string } {
+  const r = open(dbPath()).prepare('select body, plan from ticket where id = ?').get(id) as
+    | { body: string; plan: string }
+    | undefined
+  return r ?? { body: '', plan: '' }
+}
+
+/** Écrit le corps du ticket. Réservé à la phase qui le RÉDIGE. */
+export function writeBody(id: string, body: string, title: string): void {
+  open(dbPath())
+    .prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?')
+    .run(body, title, new Date().toISOString(), id)
+}
+
+/** Écrit le plan. Réservé à la phase qui le DÉCOUPE. */
+export function writePlan(id: string, plan: string): void {
+  open(dbPath())
+    .prepare('update ticket set plan = ?, updated_at = ? where id = ?')
+    .run(plan, new Date().toISOString(), id)
+}
+
+/**
+ * Ajoute une découverte. Elle ne remplace rien et porte sa phase.
+ *
+ * C'est la seule façon d'enrichir un ticket ou un plan une fois écrits. Sans
+ * cette contrainte, un agent du plan pourrait reformuler le besoin pour qu'il
+ * colle à son découpage — sans mentir, et sans que personne le voie.
+ */
+export function amend(d: {
+  ticket: string
+  cible: 'ticket' | 'plan'
+  phase: string
+  session: string
+  texte: string
+}): void {
+  open(dbPath())
+    .prepare(
+      `insert into amendment (ticket, cible, phase, session, texte, ecrit_le)
+       values (?, ?, ?, ?, ?, ?)`,
+    )
+    .run(d.ticket, d.cible, d.phase, d.session, d.texte, new Date().toISOString())
+  open(dbPath())
+    .prepare('update ticket set updated_at = ? where id = ?')
+    .run(new Date().toISOString(), d.ticket)
+}
+
+export function amendments(ticket: string, cible?: 'ticket' | 'plan'): Amendment[] {
+  const d = open(dbPath())
+  return (
+    cible
+      ? d.prepare('select * from amendment where ticket = ? and cible = ? order by id').all(ticket, cible)
+      : d.prepare('select * from amendment where ticket = ? order by id').all(ticket)
+  ) as Amendment[]
 }

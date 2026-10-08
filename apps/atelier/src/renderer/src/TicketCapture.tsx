@@ -5,12 +5,12 @@ import {
   Clock,
   ChevronRight,
   CheckCircle2,
+  Circle,
   Hammer,
   Milestone,
   ScanEye,
   Plus,
   CircleAlert,
-  MessageCircleQuestion,
   GitBranch,
   FolderTree,
   Terminal as TerminalIcon,
@@ -79,7 +79,7 @@ const ONGLETS_SESSION: Record<TicketPhase, string> = {
   review: 'Relecture',
   done: 'Fini',
 }
-import Questions from './Questions'
+import QuestionDialog from './QuestionDialog'
 import RepoPanel, { RepoTree } from './RepoPanel'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
@@ -177,9 +177,12 @@ export default function TicketCapture({
   // normalisation a conclu avec ce que le plan en a fait, et un accordéon qui
   // referme le précédent oblige à faire l'aller-retour de mémoire.
   const [depliees, setDepliees] = useState<TicketPhase[]>([onResume?.phase ?? 'normalize'])
-  // Le panneau de questions, à droite du terminal. Repliable : on doit pouvoir
-  // rendre toute la largeur au terminal sans perdre la question.
-  const [questionsOuvertes, setQuestionsOuvertes] = useState(true)
+  // Les réponses retenues, par tour puis par question. Elles vivent ici et non
+  // dans la popup : la popup ne montre qu'une question à la fois, et la liste de
+  // côté doit savoir ce qui est déjà répondu.
+  const [reponses, setReponses] = useState<Record<string, Record<number, string>>>({})
+  // La question ouverte en ce moment : son tour et son rang.
+  const [ouverte, setOuverte] = useState<{ qid: string; i: number } | null>(null)
   // La session se montre et se cache. Visible par défaut : c'est elle qui
   // travaille. Mais quand on lit un plan on n'en a pas besoin, et elle prenait
   // la moitié de l'écran même quand rien ne tournait.
@@ -330,7 +333,11 @@ export default function TicketCapture({
     if (q === null || q === dernierAsk.current) return
     dernierAsk.current = q
     setSessionVisible(true)
-    setQuestionsOuvertes(true)
+    // Une question qui arrive déplie sa phase dans le panneau : elle apparaît
+    // dans la liste de ce qui t'attend, sans rien couvrir.
+    const p = phaseQuiAttend(asks[0])
+    if (p) setDepliees((l) => (l.includes(p) ? l : [...l, p]))
+    setCote('phases')
   }, [asks])
 
   // Les sessions et les terminaux vivants, relus régulièrement : une session
@@ -473,8 +480,24 @@ export default function TicketCapture({
     [ongletSession, phase],
   )
 
-  /** Les questions de la session affichée — pas celles d'une autre phase. */
-  const asksIci = asks.filter((a) => (phaseQuiAttend(a) ?? phase) === ongletSession)
+  /** Ce qui est déjà répondu dans un tour. */
+  const repondu = (qid: string): Record<number, string> => reponses[qid] ?? {}
+
+  /** Un tour complet part tout seul : l'agent attend, il n'y a rien à confirmer. */
+  const envoyer = (a: Ask): void => {
+    if (!id) return
+    const r = repondu(a.qid)
+    const texte = a.questions
+      .map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${r[i]}`)
+      .join('\n\n')
+    void window.atelier.replyAsk(id, a.qid, texte)
+    setAsks((l) => l.filter((x) => x.qid !== a.qid))
+    setReponses((m) => {
+      const n = { ...m }
+      delete n[a.qid]
+      return n
+    })
+  }
 
   // Le ticket est ACTÉ dès qu'une session a tourné : son type et son dépôt ne
   // se rejouent plus, ils ont servi à lancer un agent.
@@ -550,19 +573,9 @@ export default function TicketCapture({
             eux le dit mieux qu'un trait. La poignée EST cet espace — elle se
             saisit toujours, elle ne se peint plus. C'est le bloc du bas qui
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
-        {/* Répondre demande de la place : une question à trois options longues ne
-            tient pas dans 46 % de la hauteur. Quand on t'attend, le bas prend le
-            dessus — et la clé force le repartage, les tailles n'étant lues qu'au
-            montage. */}
-        <ResizablePanelGroup
-          key={questionsOuvertes && asksIci.length > 0 ? 'questions' : 'travail'}
-          orientation="vertical"
-          className="min-h-0 flex-1"
-        >
+        <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
           <ResizablePanel
-            defaultSize={
-              !session_visible ? '100' : questionsOuvertes && asksIci.length > 0 ? '28' : '54'
-            }
+            defaultSize={session_visible ? '54' : '100'}
             minSize="20"
             className="min-h-0 overflow-hidden"
           >
@@ -750,11 +763,7 @@ export default function TicketCapture({
            <>
             <ResizableHandle />
 
-            <ResizablePanel
-              defaultSize={questionsOuvertes && asksIci.length > 0 ? '72' : '46'}
-              minSize="15"
-              className="min-h-0 overflow-hidden"
-            >
+            <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
              <div className="flex h-full flex-col overflow-hidden bg-card">
               {/* Un onglet par phase. Chaque phase a SA session, son rôle et sa
                   transcription — une session de normalisation et une session de
@@ -839,38 +848,6 @@ export default function TicketCapture({
 
                 <span className="flex-1" />
 
-                {/* Deux états, montrés tous les deux. Un bouton qui change de
-                    sens selon un état invisible laisse douter de ce qu'il a fait
-                    — ici on VOIT lequel des deux est affiché, et on bascule. */}
-                {asksIci.length > 0 && (
-                  <div className="mr-2 flex items-center gap-0.5 rounded-md bg-muted p-0.5">
-                    <button
-                      onClick={() => setQuestionsOuvertes(false)}
-                      className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11.5px] transition-colors ${
-                        questionsOuvertes
-                          ? 'text-muted-foreground hover:text-foreground'
-                          : 'bg-background text-foreground'
-                      }`}
-                    >
-                      <TerminalIcon className="size-3.5" />
-                      Session
-                    </button>
-                    <button
-                      onClick={() => setQuestionsOuvertes(true)}
-                      className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11.5px] transition-colors ${
-                        questionsOuvertes
-                          ? 'bg-background text-amber-500'
-                          : 'text-amber-500/70 hover:text-amber-500'
-                      }`}
-                    >
-                      <MessageCircleQuestion className="size-3.5" />
-                      Questions
-                      <span className="min-w-4 rounded-full bg-amber-500 px-1 text-[10px] font-medium leading-4 text-white">
-                        {asksIci[0].questions.length}
-                      </span>
-                    </button>
-                  </div>
-                )}
               </div>
 
               <div className="flex min-h-0 flex-1">
@@ -878,11 +855,7 @@ export default function TicketCapture({
                    à l'étroit : un terminal de 55 % coupe les lignes de l'agent,
                    et 440 px pour une question à trois options longues oblige à
                    lire en colonne. On bascule, on ne rogne pas. */}
-               <div
-                 className={`min-h-0 min-w-0 flex-1 ${
-                   asksIci.length > 0 && questionsOuvertes ? 'hidden' : ''
-                 }`}
-               >
+               <div className="min-h-0 min-w-0 flex-1">
               {id && !montreTerminal && (
                 /* Un écran d'attente dit ce qui manque et propose de le faire.
                    Rien d'autre : se déplacer entre les phases a son endroit, le
@@ -942,23 +915,6 @@ export default function TicketCapture({
                 )}
                </div>
 
-               {/* La question se pose À CÔTÉ de la session qui l'a posée : on lit
-                   ce que l'agent vient de dire et on répond dans le même regard.
-                   Celles d'une AUTRE phase n'apparaissent pas ici — elles ont leur
-                   onglet, en ambre. */}
-               {id && asksIci.length > 0 && questionsOuvertes && (
-                 <div className="min-h-0 min-w-0 flex-1">
-                   <Questions
-                     key={asksIci[0].qid}
-                     ask={asksIci[0]}
-                     depuis={null}
-                     onReply={(answer) => {
-                       void window.atelier.replyAsk(id, asksIci[0].qid, answer)
-                       setAsks((l) => l.filter((x) => x.qid !== asksIci[0].qid))
-                     }}
-                   />
-                 </div>
-               )}
               </div>
 
              </div>
@@ -983,6 +939,8 @@ export default function TicketCapture({
              sur={() => setCote('phases')}
              nom="Phases"
              icone={<Milestone className="size-3.5" />}
+             marque={asks.length > 0 ? String(asks.reduce((n, a) => n + a.questions.length, 0)) : undefined}
+             alerte={asks.length > 0}
            />
            <Onglet
              actif={cote === 'modifs'}
@@ -1019,19 +977,17 @@ export default function TicketCapture({
                    // quelque chose : une phase vide n'a pas eu lieu.
                    const allable = passee || (suivante && produced)
                    const siennes = sessions.filter((x) => x.phase === p)
-                   const ouverte = depliees.includes(p)
+                   const deplie = depliees.includes(p)
                    return (
                      <div key={p} className="border-b last:border-b-0">
                        <div className="flex items-center">
                          <button
                            onClick={() =>
-                             setDepliees((l) =>
-                               ouverte ? l.filter((x) => x !== p) : [...l, p],
-                             )
+                             setDepliees((l) => (deplie ? l.filter((x) => x !== p) : [...l, p]))
                            }
                            className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left hover:bg-accent/40"
                          >
-                           {ouverte ? (
+                           {deplie ? (
                              <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
                            ) : (
                              <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
@@ -1079,8 +1035,54 @@ export default function TicketCapture({
                          )}
                        </div>
 
-                       {ouverte && (
-                         <div className="flex flex-col gap-0.5 px-3 pb-2 pl-8">
+                       {deplie && (
+                         <div className="flex flex-col gap-1.5 px-3 pb-3 pl-8">
+                           {/* Ce qui t'attend d'abord : une question bloque un
+                               agent, une session terminée n'attend personne. */}
+                           {asks
+                             .filter((a) => (phaseQuiAttend(a) ?? phase) === p)
+                             .map((a) => {
+                               const r = repondu(a.qid)
+                               const faites = a.questions.filter((_, i) => r[i]).length
+                               const toutes = faites === a.questions.length
+                               return (
+                                 <div
+                                   key={a.qid}
+                                   className="mb-1 rounded-md border border-amber-500/30 bg-amber-500/5 p-1.5"
+                                 >
+                                   {a.questions.map((q, i) => (
+                                     <button
+                                       key={i}
+                                       onClick={() => setOuverte({ qid: a.qid, i })}
+                                       className="flex w-full items-start gap-2 rounded px-1.5 py-1.5 text-left hover:bg-accent/40"
+                                     >
+                                       {r[i] ? (
+                                         <CheckCircle2 className="mt-px size-3.5 shrink-0 text-teal-500" />
+                                       ) : (
+                                         <Circle className="mt-px size-3.5 shrink-0 text-amber-500" />
+                                       )}
+                                       <span className="min-w-0 flex-1">
+                                         <span className="block text-[12px] leading-snug">
+                                           {q.header || `Question ${i + 1}`}
+                                         </span>
+                                         <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                                           {r[i] ?? q.question}
+                                         </span>
+                                       </span>
+                                     </button>
+                                   ))}
+                                   <Button
+                                     size="sm"
+                                     className="mt-1 w-full"
+                                     disabled={!toutes}
+                                     onClick={() => envoyer(a)}
+                                   >
+                                     Répondre {toutes ? '' : `(${faites}/${a.questions.length})`}
+                                   </Button>
+                                 </div>
+                               )
+                             })}
+
                            {siennes.length === 0 ? (
                              <span className="text-[11.5px] text-muted-foreground/50">
                                Aucune session.
@@ -1161,6 +1163,28 @@ export default function TicketCapture({
 
        </aside>
        )}
+
+       {/* Une question, seule, avec toute la place. Elle était à l'étroit partout
+           où on l'a mise ; une boîte ne vole rien puisqu'elle ne dure que le temps
+           de répondre. */}
+       {ouverte &&
+         (() => {
+           const a = asks.find((x) => x.qid === ouverte.qid)
+           const q = a?.questions[ouverte.i]
+           if (!a || !q) return null
+           return (
+             <QuestionDialog
+               q={q}
+               rang={ouverte.i + 1}
+               total={a.questions.length}
+               reponse={repondu(a.qid)[ouverte.i] ?? ''}
+               onReponse={(r) =>
+                 setReponses((m) => ({ ...m, [a.qid]: { ...(m[a.qid] ?? {}), [ouverte.i]: r } }))
+               }
+               onClose={() => setOuverte(null)}
+             />
+           )
+         })()}
     </div>
   )
 }
