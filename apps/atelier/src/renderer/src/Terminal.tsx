@@ -29,6 +29,7 @@ export default function Terminal({
   phase,
   active,
   session,
+  demande,
   onSession,
 }: {
   id: string
@@ -39,6 +40,8 @@ export default function Terminal({
   active: boolean
   /** l'identifiant d'une session déjà connue, pour la onResume à l'identique */
   session?: string
+  /** la demande tapée par l'humain, envoyée au démarrage d'une session neuve */
+  demande?: string
   onSession?: (session: string) => void
 }): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
@@ -88,7 +91,7 @@ export default function Terminal({
         return
       }
       void window.atelier
-        .openTerminal(id, { cwd, slug, type, phase, cols: t.cols, rows: t.rows, session })
+        .openTerminal(id, { cwd, slug, type, phase, cols: t.cols, rows: t.rows, session, demande })
         .then((s) => rappel.current?.(s))
     })
 

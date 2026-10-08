@@ -85,6 +85,8 @@ export function open(
      * interface qui se dessine encore perd des caractères.
      */
     prefill?: string
+    /** envoyer la consigne au lieu de la poser — quand elle vient de l'humain */
+    envoyer?: boolean
   },
   onData: (text: string) => void,
   onExit: (code: number) => void,
@@ -127,7 +129,7 @@ export function open(
       if (pose || v.dead) return
       pose = true
       try {
-        v.proc.write(d.prefill as string)
+        v.proc.write(d.envoyer ? `${d.prefill as string}\r` : (d.prefill as string))
       } catch {
         /* parti entre-temps */
       }

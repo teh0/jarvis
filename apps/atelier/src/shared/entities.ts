@@ -96,7 +96,6 @@ export const PHASES: Record<TicketPhase, string> = {
  * qui attend une décision de toi.
  */
 export const BOARD: { id: TicketPhase; title: string; tint: string }[] = [
-  { id: 'normalize', title: 'Normalisation', tint: '#A1A1AA' },
   { id: 'plan', title: 'Plan', tint: '#6366F1' },
   { id: 'implement', title: 'Implémentation', tint: '#8B5CF6' },
   { id: 'review', title: 'Relecture', tint: '#38BDF8' },
@@ -105,6 +104,19 @@ export const BOARD: { id: TicketPhase; title: string; tint: string }[] = [
 
 /** L'ordre des phases, d'où se déduisent l'avant et l'après. */
 export const PHASE_ORDER: TicketPhase[] = ['normalize', 'plan', 'implement', 'review', 'done']
+
+/**
+ * Les phases d'un ticket qui EXISTE.
+ *
+ * La normalisation n'en est pas une : c'est la porte d'entrée, le moment où le
+ * ticket se fabrique avec un agent. Tant qu'elle dure, il n'y a pas encore de
+ * ticket à montrer sur un tableau ni d'étapes à parcourir — et c'est pour ça
+ * qu'elle a son propre écran.
+ */
+export const PHASES_SUIVI: TicketPhase[] = PHASE_ORDER.filter((p) => p !== 'normalize')
+
+/** Un ticket en cours de fabrication n'est pas encore sur le tableau. */
+export const enFabrication = (t: { phase: TicketPhase }): boolean => t.phase === 'normalize'
 
 /** La phase d'avant, ou null si on est au début. Avancer n'est pas irréversible. */
 export function previousPhase(p: TicketPhase): TicketPhase | null {

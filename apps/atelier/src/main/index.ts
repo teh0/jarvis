@@ -312,6 +312,8 @@ app.whenReady().then(() => {
         cols: number
         rows: number
         session?: string
+        /** la demande tapée par l'humain, envoyée telle quelle au démarrage */
+        demande?: string
       },
     ) => {
       // La clé porte la phase ; le ticket et la phase s'en déduisent, et une
@@ -410,7 +412,10 @@ app.whenReady().then(() => {
           rows: d.rows,
           // Posée dans le prompt, pas envoyée : on reste libre de la changer, ou
           // de lancer la phase avec une autre skill.
-          prefill: kickoff ?? undefined,
+          // La demande de l'humain part tout de suite ; la consigne de l'atelier,
+          // elle, se pose dans le prompt sans être envoyée.
+          prefill: d.demande?.trim() ? d.demande : (kickoff ?? undefined),
+          envoyer: Boolean(d.demande?.trim()),
         },
         (text) => e.sender.send('term:onData', key, text),
         (code) => {

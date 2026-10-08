@@ -12,7 +12,7 @@ import Connections from './Connections'
 import AddProject from './AddProject'
 import Settings from './Settings'
 import Tickets from './Tickets'
-import NouveauTicket from './NouveauTicket'
+import Fabrique from './Fabrique'
 import TicketCapture from './TicketCapture'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
@@ -236,25 +236,28 @@ export default function App(): React.JSX.Element {
 
       <Toaster />
 
+      {/* La fabrique couvre tout : on n'est pas en train de travailler un ticket,
+          on est en train d'en faire un. */}
       {neuf && (
-        <NouveauTicket
+        <Fabrique
           projects={projects ?? []}
           onClose={() => setNeuf(false)}
-          onCreate={({ project, type }) => {
-            // Le ticket naît ICI, au moment où on le commence — pas quand on y
-            // pense. Ouvrir l'écran pour poser deux choix laissait une ligne vide
-            // sur le tableau dès qu'on refermait.
-            void window.atelier.newDraftId().then(async (id) => {
+          onValide={({ id, type, project }) => {
+            // Validé : le ticket existe pour de bon et entre dans le flux, à sa
+            // première vraie phase.
+            // On RELIT le ticket avant de le promouvoir : écrire un titre vide
+            // effacerait celui que l'agent vient de rédiger.
+            void window.atelier.ticket(id).then(async (t) => {
               await window.atelier.putTicket({
                 id,
-                project: project.path,
-                slug: project.slug,
+                project,
+                slug: t?.slug ?? (projects ?? []).find((p) => p.path === project)?.slug ?? '',
                 type,
-                title: '',
-                phase: 'normalize',
+                title: t?.title ?? '',
+                phase: 'plan',
               })
               setNeuf(false)
-              setCapture({ id, type, project: project.path, phase: 'normalize' })
+              setCapture({ id, type, project, phase: 'plan' })
             })
           }}
         />

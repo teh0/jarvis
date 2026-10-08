@@ -31,7 +31,7 @@ import {
 } from '../../shared/templates'
 import {
   PHASES,
-  PHASE_ORDER,
+  PHASES_SUIVI,
   shellKey,
   termKey,
   type Ask,
@@ -425,7 +425,7 @@ export default function TicketCapture({
   // pas encore d'écran. On ne touche à rien d'autre : les sessions de chaque phase
   // restent en base, donc revenir, c'est retrouver la sienne.
   // Les onglets de session : les phases déjà traversées, plus celle d'aujourd'hui.
-  const ongletsSession = PHASE_ORDER.filter(
+  const ongletsSession = PHASES_SUIVI.filter(
     (p) => !ranges.includes(p) && (p === phase || sessions.some((x) => x.phase === p)),
   )
 
@@ -933,8 +933,8 @@ export default function TicketCapture({
            {cote === 'phases' && (
              <ScrollArea className="min-h-0 w-full flex-1">
                <div className="flex flex-col py-1">
-                 {PHASE_ORDER.map((p, i) => {
-                   const rang = PHASE_ORDER.indexOf(phase)
+                 {PHASES_SUIVI.map((p, i) => {
+                   const rang = PHASES_SUIVI.indexOf(phase)
                    const passee = i < rang
                    const courante = i === rang
                    const suivante = i === rang + 1
@@ -949,7 +949,7 @@ export default function TicketCapture({
                        ? null
                        : suivante
                          ? `Pour passer à « ${PHASES[p]} », ${EXIGENCES[phase]}.`
-                         : `« ${ONGLETS_SESSION[p]} » vient après « ${ONGLETS_SESSION[PHASE_ORDER[i - 1]]} ». Il faut y passer d'abord.`
+                         : `« ${ONGLETS_SESSION[p]} » vient après « ${ONGLETS_SESSION[PHASES_SUIVI[i - 1]]} ». Il faut y passer d'abord.`
                    const deplie = depliees.includes(p)
                    return (
                      <div key={p}>
