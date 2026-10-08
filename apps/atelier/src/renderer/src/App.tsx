@@ -98,7 +98,7 @@ export default function App(): React.JSX.Element {
           est la zone de glissement — elle est gérée par le système, donc tout ce
           qui s'y pose doit s'en exclure explicitement, sinon il perd ses clics. */}
       <header
-        className="flex h-10 shrink-0 items-center gap-1 border-b bg-card pl-[76px] pr-1.5"
+        className="flex h-10 shrink-0 items-center gap-1 border-b bg-card pl-[92px] pr-1.5"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
         <div style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>

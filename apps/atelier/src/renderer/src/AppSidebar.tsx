@@ -33,14 +33,21 @@ export default function AppSidebar({
   onSettings: () => void
 }): React.JSX.Element {
   return (
-    <Sidebar collapsible="none" className="border-r">
+    /* « icon » et pas « offcanvas » : replié, le rail garde ses icônes. Faire
+       disparaître la navigation entière pour gagner 180 px fait perdre de vue où
+       l'on est — et il faut la rouvrir pour se déplacer. */
+    <Sidebar collapsible="icon" className="border-r">
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
               {ITEMS.map(({ id, label, Icon }) => (
                 <SidebarMenuItem key={id}>
-                  <SidebarMenuButton isActive={id === page} onClick={() => go(id)}>
+                  <SidebarMenuButton
+                    isActive={id === page}
+                    onClick={() => go(id)}
+                    tooltip={label}
+                  >
                     <Icon />
                     <span>{label}</span>
                   </SidebarMenuButton>
@@ -55,7 +62,7 @@ export default function AppSidebar({
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={onSettings}>
+            <SidebarMenuButton onClick={onSettings} tooltip="Réglages">
               <Settings />
               <span>Réglages</span>
             </SidebarMenuButton>
