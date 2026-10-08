@@ -104,6 +104,21 @@ export function settingsFile(id: string): string {
             hooks: [{ type: 'command', command: `"${hookFile(id)}"`, timeout: 3600 }],
           },
         ],
+        // Claude Code dit lui-même quand il commence à répondre et quand il a
+        // fini. On ne le devine plus au flux du terminal, qui bouge aussi quand
+        // on tape et quand la TUI se redessine.
+        UserPromptSubmit: [
+          { hooks: [{ type: 'command', command: `"${busyHookFile(id)}" start`, timeout: 5 }] },
+        ],
+        Stop: [
+          { hooks: [{ type: 'command', command: `"${busyHookFile(id)}" stop`, timeout: 5 }] },
+        ],
+        // Un témoin peut rester posé si la session meurt en plein tour. Le
+        // démarrage le balaie, et la mort du pseudo-terminal aussi : un état ne
+        // vaut que si quelque chose le remet d'aplomb.
+        SessionStart: [
+          { hooks: [{ type: 'command', command: `"${busyHookFile(id)}" stop`, timeout: 5 }] },
+        ],
       },
     }),
     'utf8',
