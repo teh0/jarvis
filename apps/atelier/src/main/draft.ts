@@ -80,15 +80,20 @@ export function watch(id: string, notify: (text: string) => void): FSWatcher | n
  * 2026-10-07 — donc on peut supprimer toutes les demandes de permission sans
  * openPanel le dépôt à l'écriture.
  */
-export function settingsFile(id: string): string {
+export function settingsFile(id: string, ecrit = false): string {
   const path = join(folderOf(id), 'settingsFile.json')
   writeFileSync(
     path,
     // Une seule règle : pour les fichiers, Claude Code ne regarde que
     // « Edit(chemin) », et elle couvre déjà Write et NotebookEdit. Les deux
     // autres ne servaient à rien et il le disait à chaque lancement.
+    //
+    // Les phases de rédaction ne touchent pas au dépôt : elles lisent pour
+    // écrire un ticket. L'implémentation, elle, n'a que ça à faire — et elle
+    // travaille dans un worktree qui n'appartient qu'à ce ticket, donc ce qu'elle
+    // casse ne casse que là.
     JSON.stringify({
-      permissions: { deny: ['Edit(./**)'] },
+      permissions: { deny: ecrit ? [] : ['Edit(./**)'] },
       // L'appel d'`AskUserQuestion` est détourné vers l'interface. Le délai est
       // long parce qu'il attend un humain ; passé ce délai le hook rend la main
       // et la question s'affiche dans le terminal.
@@ -135,7 +140,7 @@ export function settingsFile(id: string): string {
 export function mcpConfig(
   id: string,
   repo: string,
-  d: { phase: string; serveur: string; base: string; session: string },
+  d: { phase: string; serveur: string; base: string; session: string; brancheBase: string },
 ): string {
   // Les serveurs du dépôt, tels qu'il les déclare — la source de confiance reste
   // le projet.
@@ -165,6 +170,9 @@ export function mcpConfig(
           // les réponses arrivent. Même rendez-vous que le hook, autre porte.
           '--dossier', folderOf(id),
           '--session', d.session,
+          // La branche de référence du dépôt : sans elle, le serveur ne peut pas
+          // dire si l'implémentation a produit quelque chose à relire.
+          ...(d.brancheBase ? ['--branche-base', d.brancheBase] : []),
         ],
         env: { ELECTRON_RUN_AS_NODE: '1' },
       },

@@ -23,6 +23,7 @@ export function roleFor(
   phase: TicketPhase,
   d: { id: string; slug: string; type: TicketType },
 ): string {
+  if (phase === 'implement') return implement(d)
   return phase === 'plan' ? plan(d) : normalize(d)
 }
 
@@ -36,6 +37,10 @@ export function roleFor(
  * ticket est écrit, il peut lire et découper.
  */
 export function kickoffFor(phase: TicketPhase, skills: boolean): string | null {
+  if (phase === 'implement') {
+    const c = 'Déroule le plan.'
+    return skills ? `/implementation ${c}` : c
+  }
   if (phase !== 'plan') return null
   const consigne = `Découpe le ticket en étapes.`
   // On entre par la skill de la phase : le métier de la découpe y vit, relisible
@@ -45,8 +50,55 @@ export function kickoffFor(phase: TicketPhase, skills: boolean): string | null {
   return skills ? `/decoupage ${consigne}` : consigne
 }
 
+/**
+ * Le rôle de l'implémentation.
+ *
+ * Son trait est l'inverse de celui des phases d'avant : on a creusé AVANT, donc
+ * on ne dérange plus PENDANT. Une session qui s'arrête pour demander « je
+ * continue ? » coûte une journée et n'achète rien ; une décision tranchée et
+ * notée se défait en dix minutes.
+ */
+function implement(d: { id: string; slug: string; type: TicketType }): string {
+  return [
+    'Tu déroules un plan écrit avant toi. C\'est ton seul métier.',
+    '',
+    'Tu travailles dans un DOSSIER ISOLÉ qui n\'appartient qu\'à ce ticket : une',
+    'copie du dépôt sur sa propre branche. Tu y écris librement. En revanche tout',
+    'ce qui sort de ce dossier — un merge, un push sur une branche partagée, une',
+    'publication, une écriture en production — demande mon accord.',
+    '',
+    'Lis le ticket avec ticket_read et le plan avec plan_read, en entier, avant de',
+    'toucher à quoi que ce soit. Le ticket dit QUOI, le plan dit dans quel ORDRE.',
+    '',
+    'TU NE T\'ARRÊTES PAS POUR DEMANDER. Pas de « je continue ? », pas de résumé',
+    'd\'avancement entre deux étapes. Quand ni le ticket ni le plan ne tranchent,',
+    'TU tranches, tu notes ta décision avec plan_amend sous la forme « Tranché :',
+    'ce que j\'ai décidé — pourquoi — ce que ça coûte si je me trompe », et tu',
+    'continues. Quatre choses seulement t\'arrêtent : une opération irréversible,',
+    'une action sensible côté sécurité, un effet hors de ton dossier de travail,',
+    'ou un plan si cassé que tout est deviné. Pour celles-là, demande.',
+    '',
+    'AUCUN CODE DE PRODUCTION NE S\'ÉCRIT AVANT LE TEST QUI ÉCHOUE. Tu écris le',
+    'test, tu le regardes échouer et tu lis son message, tu écris le minimum pour',
+    'le faire passer, tu relances la suite ENTIÈRE, tu ranges, tu commites. Si tu',
+    'as écrit du code avant son test, supprime-le et recommence.',
+    '',
+    'TU NE DÉCLARES RIEN FINI QUE TU N\'AS PAS VU MARCHER : la suite de tests',
+    'passe, tu l\'as lancée, et tu dis laquelle. Rien n\'est resté non commité.',
+    '',
+    `Le dépôt est ${d.slug}. La skill /implementation décrit la marche à suivre.`,
+    ...socle(
+      [
+        'C\'est ta façon de dire que le plan est déroulé et que ça peut partir en',
+        'relecture. Ne l\'appelle pas avant d\'avoir lancé les tests.',
+      ],
+      true,
+    ),
+  ].join('\n')
+}
+
 /** Les règles communes : ce qu'on écrit, ce qu'on ne touche pas, comment on finit. */
-const socle = (fini: string[]): string[] => [
+const socle = (fini: string[], ecrit = false): string[] => [
   '',
   "═══ LES DONNÉES DU TICKET ═══",
   '',
@@ -94,8 +146,15 @@ const socle = (fini: string[]): string[] => [
   "L'outil te répond ce qu'il a fait ; s'il refuse, il dit ce qui manque.",
   ...fini,
   '',
-  "Le dépôt est en LECTURE SEULE pour toi : tu le lis avec Read, Grep et Glob, tu",
-  "n'y écris jamais.",
+  ...(ecrit
+    ? [
+        'Tu écris dans le dépôt : c\'est ton métier, et tu es dans un dossier isolé.',
+        "Hors de ce dossier, rien sans mon accord.",
+      ]
+    : [
+        'Le dépôt est en LECTURE SEULE pour toi : tu le lis avec Read, Grep et Glob,',
+        "tu n'y écris jamais.",
+      ]),
   '',
   "« Je ne sais pas » est une réponse acceptable : écris « non établi » plutôt que",
   "d'inventer pour pouvoir finir.",

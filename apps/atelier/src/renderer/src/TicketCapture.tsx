@@ -131,10 +131,7 @@ const AMORCES: Record<TicketPhase, { label: string; texte: string } | null> = {
     texte: '/normalisation Transforme ma demande en ticket.',
   },
   plan: { label: 'Créer le plan', texte: '/decoupage Découpe le ticket en étapes.' },
-  implement: {
-    label: "Lancer l'implémentation",
-    texte: 'Lis le plan et implémente la première étape.',
-  },
+  implement: { label: "Dérouler le plan", texte: '/implementation Déroule le plan.' },
   review: { label: 'Lancer la relecture', texte: 'Relis ce qui a été implémenté face au plan.' },
   done: null,
 }
@@ -525,7 +522,7 @@ export default function TicketCapture({
     setSession('')
     setPhase(to)
     setOngletSession(to)
-    setOnglet(to === 'plan' ? 'plan' : 'ticket')
+    setOnglet(to === 'normalize' ? 'ticket' : 'plan')
     setDemarree(true)
   }
 
@@ -557,7 +554,7 @@ export default function TicketCapture({
       setSession('')
       setPhase(to)
       setOngletSession(to)
-      setOnglet(to === 'plan' ? 'plan' : 'ticket')
+      setOnglet(to === 'normalize' ? 'ticket' : 'plan')
       // Le terminal change de clé avec la phase : il se démonte et se remonte
       // sur la nouvelle, où il n'a rien à reprendre — donc il ouvre.
       if (to === 'plan') setDemarree(true)

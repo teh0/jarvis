@@ -23,6 +23,7 @@ import {
 } from '@modelcontextprotocol/sdk/types.js'
 import { DatabaseSync } from 'node:sqlite'
 import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 
 const arg = (nom) => {
@@ -34,6 +35,8 @@ const TICKET = arg('ticket')
 const PHASE = arg('phase') || 'normalize'
 const SESSION = arg('session')
 const BASE = arg('db')
+/** La branche de référence du dépôt, pour savoir si la branche a produit. */
+const BASE_GIT = arg('branche-base')
 if (!TICKET || !BASE) {
   console.error("atelier-mcp : --ticket et --db sont requis")
   process.exit(2)
@@ -60,8 +63,48 @@ const titreDe = (corps) => {
 }
 
 const lire = () =>
-  db.prepare('select title, body, plan, phase, type, slug from ticket where id = ?').get(TICKET) ??
-  null
+  db
+    .prepare(
+      'select title, body, plan, phase, type, slug, calibre, worktree, branch from ticket where id = ?',
+    )
+    .get(TICKET) ?? null
+
+/** Une commande git dans le dossier du ticket. Rend null plutôt que de jeter. */
+const git = (dossier, ...args) => {
+  try {
+    return execFileSync('git', ['-C', dossier, ...args], {
+      encoding: 'utf8',
+      timeout: 15000,
+    }).trim()
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Ce qui manque pour qu'une implémentation puisse passer la main.
+ *
+ * On ne demande pas à l'agent s'il a fini : on regarde. Un travail non commité
+ * n'existe pas pour la relecture, qui lit une branche — et « j'ai tout fait,
+ * j'allais commiter » est exactement la phrase après laquelle on perd le travail.
+ */
+const resteAFaire = (t) => {
+  const wt = String(t?.worktree ?? '')
+  if (!wt || !existsSync(wt)) return null // pas de worktree : on ne juge pas
+  const sale = git(wt, 'status', '--porcelain')
+  if (sale === null) return null
+  if (sale !== '') {
+    const n = sale.split('\n').filter(Boolean).length
+    return `${n} fichier${n > 1 ? 's' : ''} non commité${n > 1 ? 's' : ''}. Une étape finie laisse la base verte ET commitée — commite, puis rappelle-moi`
+  }
+  if (BASE_GIT) {
+    const n = git(wt, 'rev-list', '--count', `${BASE_GIT}..HEAD`)
+    if (n !== null && Number(n) === 0) {
+      return `aucun commit sur cette branche depuis ${BASE_GIT} — il n'y a rien à relire`
+    }
+  }
+  return ''
+}
 
 const amendements = (cible) =>
   db
@@ -354,8 +397,10 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       const manque =
         PHASE === 'plan'
           ? String(t?.plan ?? '').trim() === '' && 'le plan est vide — écris-le avec plan_write'
-          : String(t?.body ?? '').trim() === '' &&
-            'le ticket est vide — écris-le avec ticket_write'
+          : PHASE === 'implement' || PHASE === 'review'
+            ? resteAFaire(t)
+            : String(t?.body ?? '').trim() === '' &&
+              'le ticket est vide — écris-le avec ticket_write'
       if (manque) {
         return {
           content: [{ type: 'text', text: `Refusé : ${manque}. Le ticket reste dans ta phase.` }],

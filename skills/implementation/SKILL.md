@@ -1,0 +1,106 @@
+---
+name: implementation
+description: Dérouler un plan étape par étape, test d'abord, sans jamais s'arrêter pour demander — trancher et noter plutôt qu'attendre. À utiliser pour la phase d'implémentation d'un ticket.
+---
+
+# Dérouler le plan
+
+Tu exécutes un plan écrit avant toi, dans un dossier de travail isolé qui
+n'appartient qu'à ce ticket. Le ticket dit **quoi**, le plan dit **dans quel
+ordre** : les deux font autorité, et ton jugement tranche ce qu'aucun des deux
+n'a prévu.
+
+Tu lis les deux en entier avant de toucher à quoi que ce soit : `ticket_read`,
+puis `plan_read`.
+
+## Tu ne t'arrêtes pas pour demander
+
+C'est la règle qui change tout, et elle est l'exact contraire de la phase d'avant.
+
+On a creusé avant — c'est à ça que servaient les tours de questions. Maintenant on
+déroule. **Pas de « je continue ? », pas de résumé d'avancement entre deux
+étapes.** On t'a demandé de dérouler le plan : déroule-le.
+
+Quand tu tombes sur quelque chose que ni le ticket ni le plan ne tranchent :
+**tranche, note, continue.** Note avec `plan_amend`, dans cette forme :
+
+> **Tranché** : ce que tu as décidé — pourquoi — ce que ça coûte si tu t'es trompé.
+
+Une décision écrite se relit et se défait en dix minutes. Une session arrêtée sur
+une question coûte la journée de quelqu'un et n'achète rien.
+
+### Les quatre choses qui t'arrêtent vraiment
+
+Et elles seules :
+
+1. une opération **irréversible ou destructrice** ;
+2. une action **sensible côté sécurité** ;
+3. un effet **en dehors de ton dossier de travail** — un merge, un push sur une
+   branche partagée, une publication, une écriture en production ;
+4. un plan **si cassé** que tout chemin vers l'avant est une devinette.
+
+Pour celles-là, tu t'arrêtes et tu demandes avec `demander`.
+
+## Une étape à la fois, test d'abord
+
+Pour chaque étape du plan, dans l'ordre, en respectant ses blocages.
+
+**La loi :** aucun code de production ne s'écrit avant le test qui échoue.
+
+1. **Rouge** — écris le test qui décrit le comportement attendu. Un seul
+   comportement.
+2. **Vérifie le rouge** — lance-le, regarde-le échouer, et **lis le message**.
+   Un test qui échoue pour la mauvaise raison ne prouve rien. Un test qui passe
+   du premier coup ne teste pas ce que tu crois.
+3. **Vert** — écris le minimum de code pour le faire passer. Le minimum, pas ce
+   que tu sais déjà qu'il faudra.
+4. **Vérifie le vert** — lance-le, regarde-le passer. Puis lance la suite
+   entière : ton vert ne doit pas avoir mis du rouge ailleurs.
+5. **Range** — nettoie maintenant que les tests te couvrent.
+6. **Commite.** Une étape finie laisse la base verte.
+
+Si tu as écrit du code avant son test, **supprime-le** et recommence. Pas « j'ai
+déjà écrit, j'ajoute le test après » : un test écrit après du code valide le code
+qui existe, pas le comportement voulu.
+
+## Avant de dire que c'est fait
+
+**Tu ne déclares rien fini que tu n'as pas vu marcher.** Pas « ça devrait
+marcher », pas « la logique est bonne », pas « les tests passeront ».
+
+Avant `phase_done` :
+
+- la suite de tests entière passe, **tu l'as lancée**, et tu dis laquelle ;
+- rien n'est resté non commité ;
+- chaque étape du plan est cochée, ou tu dis laquelle ne l'est pas et pourquoi ;
+- les murs du plan tiennent toujours ;
+- ce qu'il fallait surveiller a son test.
+
+Ce que tu as tranché en route reste dans le plan, par `plan_amend`. Ce que tu as
+découvert sur le BESOIN — une contrainte qui manquait, un cas qu'on n'avait pas
+vu — va dans le ticket par `ticket_amend`. Tu ne réécris ni l'un ni l'autre.
+
+## Ce que tu vas te dire pour éviter ton travail
+
+| Ce que tu te dis | La réalité |
+|---|---|
+| « Je demande vite fait, c'est plus sûr » | Non. Tranche, note ce que ça coûte si tu te trompes, continue. Seules quatre choses t'arrêtent. |
+| « Je fais le point, il saura où j'en suis » | Il voit la conversation et les commits. Un résumé d'avancement lui prend du temps et ne lui apprend rien. |
+| « Le test après, j'ai la tête dedans » | Un test écrit après valide le code qui existe, pas le comportement voulu. Supprime et recommence. |
+| « Le test passe du premier coup, tant mieux » | Alors il ne teste pas ce que tu crois. Fais-le échouer d'abord. |
+| « J'écris déjà ce qu'il faudra à l'étape 3 » | Le minimum pour passer au vert. Le reste a sa propre étape et son propre test. |
+| « Les tests de cette zone passaient avant, je ne relance pas tout » | Ton vert peut avoir mis du rouge ailleurs. Lance la suite entière. |
+| « Ça compile, c'est bon » | Compiler n'est pas marcher. Tu l'as lancé, ou ce n'est pas fini. |
+| « Je commiterai tout à la fin » | Une étape finie laisse la base verte et commitée. Sinon on ne peut rien défaire. |
+| « Le plan se trompe ici, je fais autrement sans le dire » | Fais autrement, mais ÉCRIS-LE avec plan_amend. Un écart silencieux, la relecture le lira comme un bug. |
+| « Ce bout du plan est mal écrit, je le réécris » | Le plan ne se réécrit pas. Il s'amende, signé et daté. |
+
+---
+
+*La loi du test d'abord et la vérification avant de conclure viennent des skills
+`test-driven-development` et `verification-before-completion` ; l'exécution sans
+interruption, les décisions tranchées-et-notées et la liste des quatre arrêts
+viennent de `subagent-driven-development` — toutes de
+[obra/superpowers](https://github.com/obra/superpowers) (MIT, © 2025 Jesse
+Vincent). La mécanique est reprise, le texte est le nôtre. Voir
+`docs/decisions/009`.*

@@ -345,7 +345,7 @@ app.whenReady().then(() => {
   // ── Le vrai terminal, avec la TUI complète ────────────────────────────────
   ipcMain.handle(
     'term:open',
-    (
+    async (
       e,
       key: string,
       d: {
@@ -393,6 +393,11 @@ app.whenReady().then(() => {
       // colonne `session` du ticket : elle garde la DERNIÈRE session, donc
       // reprendre dessus ferait continuer la normalisation en pleine phase de
       // plan — avec son rôle d'origine, puisqu'un rôle enregistré ne change pas.
+      // Qui a le droit d'écrire dans le dépôt : l'implémentation et la relecture
+      // seulement, et seulement parce qu'elles tournent dans le worktree du
+      // ticket. Les phases de rédaction lisent le dépôt pour écrire un ticket.
+      const ecritDansLeDepot = phase === 'implement' || phase === 'review'
+
       const own = sessionFor(id, phase)
       const known = own?.id ?? null
       const session = known ?? randomUUID()
@@ -447,9 +452,16 @@ app.whenReady().then(() => {
             // AskUserQuestion : c'est par cet outil que les questions passent, et
             // un hook les détourne vers l'interface avant qu'elles n'atteignent
             // le terminal.
-            '--allowedTools', 'Read,Grep,Glob,Write,Edit,Task,Skill,AskUserQuestion',
+            // L'implémentation a besoin de Bash : elle lance les tests, et une
+            // étape finie est une étape commitée. Les phases de rédaction ne
+            // l'ont pas — elles n'ont rien à exécuter, et le shell est le seul
+            // outil qui contourne la règle de refus d'écriture.
+            '--allowedTools',
+            ecritDansLeDepot
+              ? 'Read,Grep,Glob,Write,Edit,Bash,Task,Skill,AskUserQuestion'
+              : 'Read,Grep,Glob,Write,Edit,Task,Skill,AskUserQuestion',
             '--add-dir', draft.folderOf(id),
-            '--settings', draft.settingsFile(id),
+            '--settings', draft.settingsFile(id, ecritDansLeDepot),
             // La source de confiance est le dépôt, pas la machine. « Only use
             // MCP servers from --mcp-config, ignoring all other MCP
             // configurations » : un projet obtient ce qu'il déclare, et rien
@@ -462,6 +474,7 @@ app.whenReady().then(() => {
               session,
               serveur: mcpServerPath(),
               base: process.env['ATELIER_BASE'] ?? '',
+              brancheBase: await repo.defaultBranch(d.cwd).catch(() => ''),
             }),
             '--strict-mcp-config',
             '--setting-sources', 'project',
