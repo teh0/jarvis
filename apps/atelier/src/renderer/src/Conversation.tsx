@@ -158,6 +158,88 @@ function Geste({
   )
 }
 
+/**
+ * Ce qui a été fait entre deux phrases, sous la dernière.
+ *
+ * Une ligne par geste donnait un fil où dix lectures de fichiers repoussaient la
+ * phrase qu'on voulait lire hors de l'écran. Les gestes d'une même salve tiennent
+ * donc sur UNE ligne, qui montre le dernier — donc qui avance toute seule pendant
+ * que ça travaille — et qui s'ouvre sur la suite complète, chaque geste gardant
+ * son propre détail.
+ */
+function Gestes({ tours }: { tours: Tour[] }): React.JSX.Element {
+  const [ouvert, setOuvert] = useState(false)
+  const dernier = tours.at(-1)
+  const titre =
+    dernier?.quoi === 'outil'
+      ? dernier.resume
+      : dernier?.quoi === 'pensee'
+        ? "j'ai réfléchi"
+        : ''
+  const echec = tours.some((t) => t.quoi === 'outil' && t.echec)
+  const Icone =
+    dernier?.quoi === 'outil' ? (ICONES[dernier.nom] ?? Wrench) : Brain
+
+  return (
+    <div className="-my-1 min-w-0">
+      <button
+        onClick={() => setOuvert((v) => !v)}
+        className="flex w-full min-w-0 items-center gap-2 rounded px-1.5 py-1 text-left transition-colors hover:bg-accent/50"
+      >
+        <Icone
+          className={cn('size-3 shrink-0', echec ? 'text-destructive' : 'text-muted-foreground/70')}
+        />
+        <span
+          className={cn(
+            'min-w-0 truncate text-[12px] text-muted-foreground',
+            echec && 'text-destructive',
+          )}
+        >
+          {titre}
+        </span>
+        {tours.length > 1 && (
+          <span className="shrink-0 rounded-full bg-muted px-1.5 text-[10.5px] text-muted-foreground/70">
+            {tours.length}
+          </span>
+        )}
+        <span className="flex-1" />
+        <ChevronRight
+          className={cn(
+            'size-3 shrink-0 text-muted-foreground/40 transition-transform',
+            ouvert && 'rotate-90',
+          )}
+        />
+      </button>
+      {ouvert && (
+        <div className="ml-[13px] flex flex-col border-l pl-2">
+          {tours.map((t, j) =>
+            t.quoi === 'pensee' ? (
+              <Geste
+                key={j}
+                icone={Brain}
+                titre="j'ai réfléchi"
+                detail={t.texte}
+                echec={false}
+                quand={t.quand}
+                pensee
+              />
+            ) : t.quoi === 'outil' ? (
+              <Geste
+                key={j}
+                icone={ICONES[t.nom] ?? Wrench}
+                titre={t.resume}
+                detail={t.detail}
+                echec={t.echec}
+                quand={t.quand}
+              />
+            ) : null,
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Conversation({
   session,
   terminal,
@@ -278,34 +360,34 @@ export default function Conversation({
                 <p className="max-w-[40ch] text-[12px] text-muted-foreground/50">
                   Tu peux parler le premier.
                 </p>
+                {/* Les amorces ne vivent QUE sur un fil vide : c'est là qu'on
+                    cherche la formule. Au-dessus de la saisie, elles restaient
+                    en permanence sous les yeux pour un geste qu'on ne fait
+                    qu'une fois, au début. */}
+                {vivant && amorces.length > 0 && (
+                  <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    {amorces.map((a, k) => (
+                      <button
+                        key={a.label}
+                        onClick={() => envoyer(a.texte)}
+                        title={a.texte}
+                        className={cn(
+                          'rounded-full border px-3 py-1.5 text-[12px] transition-colors',
+                          k === 0
+                            ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                        )}
+                      >
+                        {a.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               paquets.map((p, i) =>
                 p.genre === 'gestes' ? (
-                  <div key={i} className="-my-1.5 flex flex-col">
-                    {p.tours.map((t, j) =>
-                      t.quoi === 'pensee' ? (
-                        <Geste
-                          key={j}
-                          icone={Brain}
-                          titre="j'ai réfléchi"
-                          detail={t.texte}
-                          echec={false}
-                          quand={t.quand}
-                          pensee
-                        />
-                      ) : t.quoi === 'outil' ? (
-                        <Geste
-                          key={j}
-                          icone={ICONES[t.nom] ?? Wrench}
-                          titre={t.resume}
-                          detail={t.detail}
-                          echec={t.echec}
-                          quand={t.quand}
-                        />
-                      ) : null,
-                    )}
-                  </div>
+                  <Gestes key={i} tours={p.tours} />
                 ) : p.tour.quoi === 'humain' ? (
                   /* Toi à droite, en bulle. L'agent en pleine largeur, sans
                      cadre : deux colonnes de bulles grises donnaient un fil où
@@ -377,28 +459,6 @@ export default function Conversation({
           </div>
         ) : (
           <div className="mx-auto max-w-[780px]">
-            {/* Les mêmes amorces, en bandeau, tant que la saisie est vide et
-                qu'il n'est pas déjà en train de travailler : on les a sous la
-                main sans qu'elles encombrent une conversation en cours. */}
-            {texte.trim() === '' && !occupe && amorces.length > 0 && (
-              <div className="mb-2 flex flex-wrap gap-1.5">
-                {amorces.map((a, k) => (
-                  <button
-                    key={a.label}
-                    onClick={() => envoyer(a.texte)}
-                    title={a.texte}
-                    className={cn(
-                      'rounded-full border px-2.5 py-1 text-[11.5px] transition-colors',
-                      k === 0
-                        ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                    )}
-                  >
-                    {a.label}
-                  </button>
-                ))}
-              </div>
-            )}
             <div className="flex items-end gap-2 rounded-xl border bg-background px-3 py-2 focus-within:border-ring/60">
               <textarea
                 ref={saisie}
