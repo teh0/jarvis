@@ -9,13 +9,44 @@ import type { Ask } from '../../shared/entities'
 const label = (s: string): string => s.replace(/\s*\((recommand[ée]|recommended)\)\s*$/i, '')
 
 /**
- * « Ce que ça coûte : … » mérite sa propre ligne : c'est l'information qui fait
- * trancher, et noyée en fin de paragraphe elle ne se lit pas.
+ * Le coût mérite sa propre ligne : c'est l'information qui fait trancher, et
+ * noyée en fin de paragraphe elle ne se lit pas.
+ *
+ * L'agent l'annonce comme il veut — « Coût : », « Ce que ça coûte : », « Le
+ * coût : ». On accepte les trois plutôt que d'imposer une formule qu'il
+ * oublierait : une skill décrit une intention, elle ne contraint pas une chaîne.
  */
 function split(d: string): { why: string; cost: string } {
-  const m = d.match(/\s*(?:Ce que ça co[uû]te|Le co[uû]t)\s*:\s*/i)
+  const m = d.match(/\s*(?:ce que ça co[uû]te|le co[uû]t|co[uû]t)\s*:\s*/i)
   if (!m || m.index === undefined) return { why: d, cost: '' }
   return { why: d.slice(0, m.index).trim(), cost: d.slice(m.index + m[0].length).trim() }
+}
+
+/**
+ * Le texte de l'agent porte des accents graves — il parle de colonnes, de types
+ * et de fichiers. Affichés tels quels, ils se lisent comme une faute de frappe.
+ * On ne rend QUE le code en ligne : le reste est de la prose, et un moteur
+ * markdown complet dans une carte de question ouvrirait la porte aux titres et
+ * aux listes, qui n'ont rien à y faire.
+ */
+function Texte({ children }: { children: string }): React.JSX.Element {
+  const bouts = children.split(/`([^`]+)`/g)
+  return (
+    <>
+      {bouts.map((b, i) =>
+        i % 2 === 1 ? (
+          <code
+            key={i}
+            className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em] text-foreground"
+          >
+            {b}
+          </code>
+        ) : (
+          <span key={i}>{b}</span>
+        ),
+      )}
+    </>
+  )
 }
 
 /**
@@ -95,7 +126,7 @@ export default function Questions({
               <div key={i} className="border-b last:border-b-0">
                 <button
                   onClick={() => setOpen(expanded ? -1 : i)}
-                  className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-accent"
+                  className="flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-accent/60"
                 >
                   {expanded ? (
                     <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
@@ -103,11 +134,11 @@ export default function Questions({
                     <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium">
+                    <span className="block truncate text-[14px] font-medium">
                       {q.header || `Question ${i + 1}`}
                     </span>
                     {!expanded && mine && (
-                      <span className="block truncate text-[11px] text-muted-foreground">
+                      <span className="block truncate text-[12px] text-muted-foreground">
                         {mine}
                       </span>
                     )}
@@ -116,10 +147,12 @@ export default function Questions({
                 </button>
 
                 {expanded && (
-                  <div className="px-3 pb-3">
-                    <p className="mb-2.5 text-[13px] leading-relaxed">{q.question}</p>
+                  <div className="px-4 pb-5">
+                    <p className="mb-4 text-[15px] leading-relaxed">
+                      <Texte>{q.question}</Texte>
+                    </p>
 
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-col gap-2">
                       {q.options.map((o, k) => {
                         const chosen = picked[i] === label(o.label)
                         const { why, cost } = split(o.description ?? '')
@@ -131,29 +164,39 @@ export default function Questions({
                               setFree((p) => ({ ...p, [i]: '' }))
                               advance(i)
                             }}
-                            className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
-                              chosen ? 'border-primary bg-primary/5' : 'hover:bg-accent'
+                            className={`rounded-lg border px-4 py-3 text-left transition-colors ${
+                              chosen
+                                ? 'border-primary bg-primary/5'
+                                : k === 0
+                                  ? 'border-amber-500/30 hover:bg-accent/60'
+                                  : 'hover:bg-accent/60'
                             }`}
                           >
-                            <span className="flex items-start gap-1.5">
+                            <span className="flex items-center gap-2">
+                              <span className="text-[14px] font-medium leading-snug">
+                                <Texte>{label(o.label)}</Texte>
+                              </span>
                               {/* La recommandation est la première option : on la
                                   montre, on ne la laisse pas dans le libellé. */}
                               {k === 0 && (
-                                <Star className="mt-0.5 size-3 shrink-0 fill-amber-500 text-amber-500" />
+                                <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-600 dark:text-amber-500">
+                                  <Star className="size-2.5 fill-current" />
+                                  recommandé
+                                </span>
                               )}
-                              <span className="text-[12.5px] font-medium leading-snug">
-                                {label(o.label)}
-                              </span>
                             </span>
                             {why && (
-                              <span className="mt-1 block text-[11.5px] leading-relaxed text-muted-foreground">
-                                {why}
+                              <span className="mt-2 block text-[13px] leading-[1.6] text-muted-foreground">
+                                <Texte>{why}</Texte>
                               </span>
                             )}
                             {cost && (
-                              <span className="mt-1 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-amber-700 dark:text-amber-500">
-                                <TriangleAlert className="mt-0.5 size-3 shrink-0" />
-                                <span>{cost}</span>
+                              <span className="mt-2.5 flex items-start gap-2 border-t border-dashed pt-2.5 text-[13px] leading-[1.6] text-amber-700 dark:text-amber-500/90">
+                                <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+                                <span>
+                                  <span className="font-medium">Ce que ça coûte — </span>
+                                  <Texte>{cost}</Texte>
+                                </span>
                               </span>
                             )}
                           </button>
@@ -174,7 +217,7 @@ export default function Questions({
                           })
                         }}
                         placeholder="…ou réponds dans tes mots."
-                        className="mt-0.5 text-[12.5px]"
+                        className="mt-1 text-[13px]"
                       />
                     </div>
                   </div>
