@@ -187,6 +187,7 @@ export default function Conversation({
   // remonte pour relire, il se tait. Suivre de force arrachait la lecture à
   // chaque nouveau tour, et c'est insupportable sur une session qui travaille.
   const [colle, setColle] = useState(true)
+  const [defilable, setDefilable] = useState(false)
 
   useEffect(() => {
     if (!session) {
@@ -211,9 +212,10 @@ export default function Conversation({
   }, [session])
 
   useEffect(() => {
-    if (!colle) return
     const d = defile.current
-    if (d) d.scrollTop = d.scrollHeight
+    if (!d) return
+    setDefilable(d.scrollHeight - d.clientHeight > 24)
+    if (colle) d.scrollTop = d.scrollHeight
   }, [tours, colle, occupe])
 
   /* Les gestes consécutifs se rangent ensemble : vingt lectures de fichiers
@@ -255,9 +257,14 @@ export default function Conversation({
           }}
           className="h-full w-full overflow-y-auto overscroll-contain"
         >
-          <div className="mx-auto flex max-w-[780px] flex-col gap-5 px-6 py-6">
+          <div
+            className={cn(
+              'mx-auto flex max-w-[780px] flex-col gap-5 px-6 py-6',
+              (tours === null || tours.length === 0) && 'h-full justify-center py-0',
+            )}
+          >
             {tours === null || tours.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-16 text-center">
+              <div className="flex flex-col items-center gap-2 text-center">
                 <Wrench className="size-5 text-muted-foreground/30" />
                 <p className="text-[13px] text-muted-foreground/70">
                   {session === ''
@@ -268,25 +275,6 @@ export default function Conversation({
                   Ce qui s&apos;écrira ici vient de la transcription de la session. Tu peux
                   parler le premier.
                 </p>
-                {vivant && amorces.length > 0 && (
-                  <div className="mt-3 flex flex-wrap justify-center gap-2">
-                    {amorces.map((a, k) => (
-                      <button
-                        key={a.label}
-                        onClick={() => envoyer(a.texte)}
-                        title={a.texte}
-                        className={cn(
-                          'rounded-full border px-3 py-1.5 text-[12px] transition-colors',
-                          k === 0
-                            ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
-                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                        )}
-                      >
-                        {a.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
             ) : (
               paquets.map((p, i) =>
@@ -362,7 +350,7 @@ export default function Conversation({
           aria-label="Revenir en bas"
           className={cn(
             'absolute bottom-3 left-1/2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full bg-background/80 text-muted-foreground shadow-sm ring-1 ring-border backdrop-blur transition-all hover:text-foreground',
-            colle && 'pointer-events-none scale-95 opacity-0',
+            (colle || !defilable) && 'pointer-events-none scale-95 opacity-0',
           )}
         >
           <ArrowDown className="size-4" />
@@ -391,12 +379,17 @@ export default function Conversation({
                 main sans qu'elles encombrent une conversation en cours. */}
             {texte.trim() === '' && !occupe && amorces.length > 0 && (
               <div className="mb-2 flex flex-wrap gap-1.5">
-                {amorces.map((a) => (
+                {amorces.map((a, k) => (
                   <button
                     key={a.label}
                     onClick={() => envoyer(a.texte)}
                     title={a.texte}
-                    className="rounded-full border px-2.5 py-1 text-[11.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    className={cn(
+                      'rounded-full border px-2.5 py-1 text-[11.5px] transition-colors',
+                      k === 0
+                        ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
+                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                    )}
                   >
                     {a.label}
                   </button>
