@@ -226,6 +226,23 @@ const OUTILS = [
     },
   },
   {
+    name: 'calibrer',
+    description:
+      "Poser la TAILLE de la demande, au tout début de la normalisation, avant toute question. Elle décide du chemin : « petit » saute la découpe et va droit à l'implémentation, « moyen » a une découpe courte, « gros » a le chemin complet. Dans le doute, prends le calibre AU-DESSUS : on monte en cours de route, on ne descend jamais. Annonce-la à l'utilisateur en une phrase pour qu'il puisse la corriger.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        taille: { type: 'string', enum: ['petit', 'moyen', 'gros'] },
+        pourquoi: {
+          type: 'string',
+          description: 'une phrase : ce qui te fait dire ça, en termes de ce que le ticket touche',
+        },
+      },
+      required: ['taille', 'pourquoi'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'phase_done',
     description:
       "Passer la main : le ticket quitte ta phase pour la suivante, l'atelier ouvre la session qui prend le relais, et la tienne n'a plus rien à faire. C'est le SEUL moyen de faire avancer un ticket depuis une session. N'appelle cet outil que lorsque ton livrable est complet — l'outil répond ce qu'il a fait, et ce qui manque s'il a refusé.",
@@ -296,6 +313,38 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       )
     }
 
+    case 'calibrer': {
+      const taille = String(a.taille ?? '')
+      if (!['petit', 'moyen', 'gros'].includes(taille)) {
+        return texte('Taille inconnue : attendu petit, moyen ou gros.', true)
+      }
+      /* Le cliquet : on MONTE en cours de route, on ne descend jamais. Une
+         complexité découverte agrandit le ticket ; se rapetisser en route, c'est
+         chercher une étiquette pour sauter du travail. */
+      const avant = String(lire()?.calibre ?? '')
+      const rang = { petit: 0, moyen: 1, gros: 2 }
+      if (avant && rang[taille] < rang[avant]) {
+        return texte(
+          `Refusé : le ticket est « ${avant} », on ne redescend pas à « ${taille} ». Le calibre monte quand on découvre de la complexité, jamais l'inverse.`,
+          true,
+        )
+      }
+      db.prepare('update ticket set calibre = ?, updated_at = ? where id = ?').run(
+        taille,
+        maintenant(),
+        TICKET,
+      )
+      db.prepare(
+        `insert into amendment (ticket, cible, phase, session, texte, ecrit_le)
+         values (?, 'calibre', ?, ?, ?, ?)`,
+      ).run(TICKET, PHASE, SESSION, `${taille} — ${String(a.pourquoi ?? '')}`, maintenant())
+      return texte(
+        taille === 'petit'
+          ? "Calibre « petit » posé : pas de découpe. Après la normalisation, le ticket ira droit à l'implémentation. Dis-le à l'utilisateur."
+          : `Calibre « ${taille} » posé. Dis-le à l'utilisateur en une phrase, pour qu'il puisse te corriger.`,
+      )
+    }
+
     case 'phase_done': {
       const t = lire()
       /* Une phase qui n'a rien produit n'a pas eu lieu, et la quitter mène en
@@ -326,7 +375,11 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
          en continu — mais il ne décide plus : sans fenêtre ouverte, la phase
          changeait quand même de nom à l'écran et jamais en base. */
       const i = CHAINE.indexOf(PHASE)
-      const suite = i >= 0 && i < CHAINE.length - 1 ? CHAINE[i + 1] : null
+      let suite = i >= 0 && i < CHAINE.length - 1 ? CHAINE[i + 1] : null
+      /* Le calibre décide du chemin, et c'est tout son intérêt : sans ça il ne
+         serait qu'une étiquette. Un petit ticket n'a rien à découper — son plan
+         tiendrait en « change cette ligne », pour le prix d'une fenêtre. */
+      if (PHASE === 'normalize' && String(t?.calibre ?? '') === 'petit') suite = 'implement'
       if (suite && String(t?.phase ?? '') === PHASE) {
         db.prepare('update ticket set phase = ?, updated_at = ? where id = ?').run(
           suite,

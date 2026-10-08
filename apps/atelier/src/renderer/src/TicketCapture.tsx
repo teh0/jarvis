@@ -11,6 +11,7 @@ import {
   Hammer,
   MessagesSquare,
   Milestone,
+  Ruler,
   Check,
   ScanEye,
   Plus,
@@ -37,7 +38,9 @@ import {
 import {
   PHASES,
   PHASES_SUIVI,
-  nextPhase,
+  PHASE_ORDER,
+  CALIBRES,
+  type Calibre,
   shellKey,
   termKey,
   type Ask,
@@ -125,8 +128,7 @@ const ICONES: Record<TicketPhase, typeof FileText> = {
 const AMORCES: Record<TicketPhase, { label: string; texte: string } | null> = {
   normalize: {
     label: 'Créer le ticket',
-    texte:
-      "Normalise ma demande en ticket. Commence par ticket_read, interroge-moi avec « demander » sur tout ce qui n'est pas tranché, puis écris le ticket avec ticket_write.",
+    texte: '/normalisation Transforme ma demande en ticket.',
   },
   plan: { label: 'Créer le plan', texte: '/decoupage Découpe le ticket en étapes.' },
   implement: {
@@ -198,7 +200,10 @@ export default function TicketCapture({
   // c'est une ligne d'amendement, donc rouvrir le ticket la retrouve, et une
   // phase déclarée finie pendant que l'atelier était éteint passera à
   // l'ouverture suivante.
-  const [declared, setDeclared] = useState<TicketPhase[]>([])
+  const [calibre, setCalibre] = useState('')
+  // Le sondage du contenu vit dans un effet monté une fois : sans cette
+  // référence il comparerait toujours à la phase du PREMIER rendu.
+  const phaseRef = useRef<TicketPhase>(onResume.phase ?? 'normalize')
   // Les questions que l'agent pose. Un hook les détourne avant le terminal ;
   // tant qu'on n'a pas répondu, il attend.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -264,6 +269,7 @@ export default function TicketCapture({
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
   const [phase, setPhase] = useState<TicketPhase>(onResume.phase ?? 'normalize')
+
   // Ce que cette phase a fini de produire : on relit, on ne réécrit pas.
   const done = phase !== 'normalize' && phase !== 'plan'
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
@@ -351,7 +357,15 @@ export default function TicketCapture({
     const lire = (): void => {
       void window.atelier.contenu(id).then((c) => {
         if (!vivant) return
-        setDeclared(c.finies as TicketPhase[])
+        setCalibre(c.calibre)
+        // La base fait autorité sur la phase. Une session qui appelle phase_done
+        // la fait avancer elle-même, et un ticket « petit » saute la découpe —
+        // deux mouvements que cet écran ne peut pas deviner. On ne suit QUE vers
+        // l'avant : une lecture en retard ne doit jamais ramener un ticket qu'on
+        // vient de promouvoir d'un clic.
+        if (PHASE_ORDER.indexOf(c.phase) > PHASE_ORDER.indexOf(phaseRef.current)) {
+          suivre(c.phase)
+        }
         setPlan(rendu(c.plan, c.decouvertes, 'plan'))
         const corps = rendu(c.body, c.decouvertes, 'ticket')
         if (corps === ours.current) return
@@ -408,15 +422,6 @@ export default function TicketCapture({
   // phase qui n'a RIEN produit n'a pas eu lieu, et la quitter n'a pas de sens —
   // on se retrouve en implémentation avec un plan vide, sans écran et sans retour.
   const produced = phase === 'plan' ? plan.trim().length > 0 : title.trim().length > 0
-  // Une phase passe la main quand elle l'a DIT et qu'elle a produit. La même
-  // règle vaut pour la flèche de la bande des phases : l'agent n'a pas d'autre
-  // pouvoir que le tien, il a juste la main plus souvent.
-  //
-  // La structure du ticket ne la conditionne plus. Elle le faisait pour la seule
-  // normalisation, et son refus était MUET : l'agent appelait phase_done, il
-  // lisait « c'est noté », et rien ne bougeait. Le serveur MCP sait maintenant
-  // dire non en disant pourquoi — c'est là que ça se refuse, pas ici.
-  const ready = declared.includes(phase) && produced
 
   // Le brouillon change : on range ce qui s'y lit — titre et critères — SANS
   // toucher à la phase. Une écriture de l'agent ne doit jamais faire reculer un
@@ -482,7 +487,6 @@ export default function TicketCapture({
 
   // La promotion, elle, est à sens unique : quand l'agent déclare avoir fini et
   // que ses sections y sont, le ticket passe « prêt pour le plan » tout seul.
-  const next: TicketPhase = nextPhase(phase) ?? 'done'
   // Un terminal par phase, pas par ticket. Sinon rouvrir un ticket rebranche sur
   // la session de la phase précédente, restée vivante — et son rôle, enregistré,
   // lui fait continuer le métier d'avant.
@@ -509,18 +513,44 @@ export default function TicketCapture({
     })
   }
 
+  /**
+   * Emboîter le pas à la base : la phase a changé ailleurs — une session a
+   * appelé phase_done — et l'écran s'aligne. Il ne persiste RIEN ici : il
+   * n'est pas l'auteur du mouvement, il le constate.
+   */
+  const suivre = (to: TicketPhase): void => {
+    phaseRef.current = to
+    void preparerDossier(to)
+    window.atelier.closeTerminal(term)
+    setSession('')
+    setPhase(to)
+    setOngletSession(to)
+    setOnglet(to === 'plan' ? 'plan' : 'ticket')
+    setDemarree(true)
+  }
+
+  /**
+   * Le dossier de travail isolé, dès qu'on quitte la normalisation.
+   *
+   * Il naissait au PLAN. Depuis qu'un ticket « petit » saute la découpe, il peut
+   * arriver en implémentation sans jamais y passer — et s'y retrouver sans
+   * worktree. La création est idempotente : elle rend celui qui existe déjà.
+   */
+  const preparerDossier = async (to: TicketPhase): Promise<void> => {
+    if (!id || to === 'normalize') return
+    setPanne(null)
+    const r = await window.atelier.ticketWorktree(id)
+    if (!r.ok) setPanne(`Le worktree n'a pas pu être créé : ${r.raison}`)
+    else setWorktree({ path: r.path, branch: r.branch })
+  }
+
   const advance = (to: TicketPhase): void => {
     if (!id) return
+    phaseRef.current = to
     void persist(to).then(async () => {
-      // Le worktree naît au PLAN, pas à l'implémentation : l'agent du plan lit
-      // le dépôt, donc il voit tout ce qui traîne sur la branche courante. Un
-      // chantier sans rapport, en cours, se retrouvait dans son analyse.
-      if (to === 'plan') {
-        setPanne(null)
-        const r = await window.atelier.ticketWorktree(id)
-        if (!r.ok) setPanne(`Le worktree n'a pas pu être créé : ${r.raison}`)
-        else setWorktree({ path: r.path, branch: r.branch })
-      }
+      // Le worktree naît dès qu'on quitte la normalisation : l'agent qui suit
+      // lit le dépôt, et sur la branche courante il verrait tout ce qui y traîne.
+      await preparerDossier(to)
       window.atelier.closeTerminal(term)
       // La session de la phase suivante n'est pas celle d'avant : on repart d'un
       // identifiant vide, c'est le processus principal qui en posera un neuf.
@@ -535,12 +565,6 @@ export default function TicketCapture({
     })
   }
 
-  useEffect(() => {
-    if (!id || !project || !ready) return
-    if (nextPhase(phase) === null) return
-    advance(next)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, id])
 
   // Avancer est à sens unique, mais pas irréversible : on doit pouvoir redescendre
   // d'une phase. Sans ça, un clic de trop enferme le ticket dans une phase qui n'a
@@ -762,6 +786,26 @@ export default function TicketCapture({
                       <Propriete icone={<FolderGit2 className="size-3.5" />} nom="Dépôt">
                         <span className="font-mono text-[13px]">{project?.slug ?? ''}</span>
                       </Propriete>
+
+                      {/* Le calibre : la taille que la normalisation a décidée,
+                          et donc le chemin que le ticket prend. Il se lit ici
+                          parce qu'il explique pourquoi un ticket n'a pas de
+                          découpe — sans ça, son absence ressemble à un oubli. */}
+                      {calibre !== '' && (
+                        <Propriete icone={<Ruler className="size-3.5" />} nom="Calibre">
+                          <span
+                            className="text-[13px]"
+                            title={CALIBRES[calibre as Calibre]?.dit ?? ''}
+                          >
+                            {CALIBRES[calibre as Calibre]?.titre ?? calibre}
+                            {calibre === 'petit' && (
+                              <span className="ml-2 text-[11.5px] text-muted-foreground">
+                                sans découpe
+                              </span>
+                            )}
+                          </span>
+                        </Propriete>
+                      )}
 
                       {/* La phase est une propriété, et une propriété se
                           change là où elle se lit. C'est la voie de secours :

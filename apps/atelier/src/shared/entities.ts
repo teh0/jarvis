@@ -30,6 +30,30 @@ export type SurveyRow = {
  * Un ticket, du jour de sa capture à sa pull request. Il naît dans l'atelier
  * et n'arrive sur GitHub qu'à la fin, comme trace.
  */
+/**
+ * La taille d'une demande, et donc le chemin qu'elle prend.
+ *
+ * Un `null` mal placé et la refonte d'un sous-système passaient par les quatre
+ * mêmes phases. Le plan d'un ticket d'une ligne coûtait une fenêtre entière pour
+ * dire « change cette ligne ».
+ */
+export type Calibre = 'petit' | 'moyen' | 'gros'
+
+export const CALIBRES: Record<Calibre, { titre: string; dit: string }> = {
+  petit: {
+    titre: 'Petit',
+    dit: "un comportement déjà là qu'on corrige ou qu'on règle, sans choix de conception ouvert. Pas de découpe : on écrit le ticket et on implémente.",
+  },
+  moyen: {
+    titre: 'Moyen',
+    dit: "un ajout cadré sur du code qui existe. Ticket, puis une découpe courte — deux ou trois étapes.",
+  },
+  gros: {
+    titre: 'Gros',
+    dit: "un sous-système neuf, ou un changement qui déplace des frontières. Le chemin complet.",
+  },
+}
+
 export type TicketRow = {
   id: string
   /** le chemin du projet sur le disque */
@@ -48,6 +72,12 @@ export type TicketRow = {
   branch: string
   /** le dossier de travail isolé, vide tant qu'il n'existe pas */
   worktree: string
+  /**
+   * La taille de la demande, posée à la normalisation : 'petit', 'moyen' ou
+   * 'gros'. Elle décide du chemin — un petit ticket saute la découpe. Vide tant
+   * qu'elle n'a pas été posée.
+   */
+  calibre: Calibre | ''
   /** le ticket lui-même, écrit par l'agent via le serveur MCP de l'atelier */
   body: string
   /** le plan, écrit par la phase de découpe */

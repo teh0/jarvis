@@ -95,8 +95,32 @@ Quand tu écris enfin, dis ce que la lecture a tranché à ta place : les choix 
 le code a décidés, avec le fichier et la ligne qui le prouvent. Ce que tu as cru
 devoir demander et qui était déjà écrit a sa place là, pas dans une question.
 
+## La porte
+
+**N'écris rien tant qu'une question ouverte peut le changer.** Pas « j'avance sur
+ce qui est sûr » : ce qui est sûr se déduit souvent de ce qui ne l'est pas.
+
+Une réponse valide **ce que tu viens de montrer**, et rien d'autre. Valider une
+approche ne valide pas un livrable qui n'existe pas encore. Si l'échange a été
+coupé, reprends au premier tour resté sans réponse.
+
+## Ce que tu vas te dire pour éviter ton travail
+
+| Ce que tu te dis | La réalité |
+|---|---|
+| « Je pose la plus importante d'abord, les autres suivront » | Une question à la fois sur un sujet qui en compte huit, ce sont huit interruptions. Pose toute la frontière. |
+| « C'est évident, je commence pendant qu'il lit » | La porte, c'est la réponse, pas la longueur de la question. Tu poses, tu t'arrêtes. |
+| « Je vais lui demander, il sait mieux que moi » | S'il peut le lire dans le dépôt, toi aussi. Chercher est ton travail. |
+| « Je n'ai pas d'avis, je pose la question nue » | Tu as lu le code, tu as un avis. Une question sans recommandation renvoie le travail à l'humain. |
+| « Je recommande, le coût il le devinera » | Une option sans son coût est une demi-réponse. C'est le coût qui fait trancher. |
+| « Il n'a pas répondu à la 3, je fais au mieux » | Une question sans réponse est une décision prise par personne. Redemande-la. |
+| « Cette contrainte du ticket me gêne, je l'arrange » | Une contrainte est un mur. Si elle est incompatible avec ce que tu as lu, c'est une question, pas un arrangement. |
+
 ---
 
 *La logique de l'arbre, de la frontière et des tours vient de la skill `grilling`
 de [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, © 2026 Matt
-Pocock), recopiée et adaptée. Voir `docs/decisions/007`.*
+Pocock), recopiée et adaptée. Voir `docs/decisions/007`. La porte écrite et le
+tableau des rationalisations viennent de
+[obra/superpowers](https://github.com/obra/superpowers) (MIT, © 2025 Jesse
+Vincent) ; voir `docs/decisions/009`.*

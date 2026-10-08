@@ -245,6 +245,19 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'ticket', 'demande', "text not null default ''")
     },
   },
+  {
+    name: 'le calibre du ticket',
+    run: (d) => {
+      // La taille de la demande, décidée à la normalisation et ANNONCÉE à
+      // l'utilisateur. Sans elle, un `null` mal placé et une refonte traversent
+      // les quatre mêmes phases, et le plan d'un ticket d'une ligne coûte une
+      // fenêtre entière pour dire « change cette ligne ».
+      // Vide tant qu'une session ne l'a pas posé : les tickets d'avant n'ont
+      // pas de calibre, et on ne leur en invente pas un.
+      addColumn(d, 'ticket', 'calibre', "text not null default ''")
+    },
+  },
+
 ]
 
 const tableNames = (d: DatabaseSync): string[] =>

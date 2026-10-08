@@ -14,6 +14,8 @@ type Draft = { asks: Ask[] }
 
 /** Le contenu d'un ticket, lu en base. */
 export type Contenu = {
+  phase: TicketPhase
+  calibre: string
   body: string
   plan: string
   decouvertes: { cible: string; phase: string; texte: string; quand: string }[]

@@ -207,6 +207,10 @@ app.whenReady().then(() => {
     const t = localTicket(id)
     const ajouts = amendments(id)
     return {
+      // La phase vient de la base et PAS de l'écran : c'est le serveur MCP qui
+      // la fait avancer quand une session appelle phase_done, et l'écran suit.
+      phase: (t?.phase ?? 'normalize') as TicketPhase,
+      calibre: t?.calibre ?? '',
       body: t?.body ?? '',
       plan: t?.plan ?? '',
       // Les découvertes, rendues sous le texte qu'elles complètent.
