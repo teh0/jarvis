@@ -1163,12 +1163,17 @@ export default function TicketCapture({
                                        ) : (
                                          <Circle className="size-3.5 shrink-0 text-amber-500" />
                                        )}
-                                       {/* Le titre, et rien d'autre. La question
-                                           entière et ses propositions sont dans
-                                           la boîte : une liste sert à voir ce
-                                           qui reste, pas à lire. */}
-                                       <span className="min-w-0 flex-1 truncate text-[12px] leading-snug">
-                                         {q.header || `Question ${i + 1}`}
+                                       {/* LA QUESTION, pas son étiquette. L'agent
+                                           nomme ses en-têtes comme il veut — on a
+                                           vu « Attendu », qui ne dit rien. La
+                                           question, elle, dit toujours de quoi il
+                                           s'agit. Tronquée : la liste sert à voir
+                                           ce qui reste, la boîte à lire. */}
+                                       <span
+                                         className="min-w-0 flex-1 truncate text-[12px] leading-snug"
+                                         title={q.question}
+                                       >
+                                         {q.question || q.header || `Question ${i + 1}`}
                                        </span>
                                      </button>
                                    ))}
