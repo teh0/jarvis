@@ -4,6 +4,8 @@ import {
   ChevronDown,
   ChevronRight,
   CheckCircle2,
+  CornerDownRight,
+  CornerUpLeft,
   Circle,
   Hammer,
   Milestone,
@@ -1046,15 +1048,24 @@ export default function TicketCapture({
                            <TerminalIcon className="size-3.5" />
                          </button>
 
+                         {/* Déplacer le ticket. Un mot dans une bande se lit à
+                             chaque coup d'œil alors qu'on s'en sert rarement ;
+                             une flèche se reconnaît et se tait. */}
                          {allable && (
                            <button
                              onClick={() => (passee ? reculerVers(p) : advance(p))}
                              title={
-                               passee ? `Revenir à « ${PHASES[p]} »` : `Passer à « ${PHASES[p]} »`
+                               passee
+                                 ? `Ramener le ticket à « ${PHASES[p]} »`
+                                 : `Faire passer le ticket à « ${PHASES[p]} »`
                              }
-                             className="mr-1.5 shrink-0 rounded px-2 py-1 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                             className="mr-1.5 shrink-0 rounded p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                            >
-                             {passee ? 'revenir' : 'passer'}
+                             {passee ? (
+                               <CornerUpLeft className="size-3.5" />
+                             ) : (
+                               <CornerDownRight className="size-3.5" />
+                             )}
                            </button>
                          )}
                        </div>
