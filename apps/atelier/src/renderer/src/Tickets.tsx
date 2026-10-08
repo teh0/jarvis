@@ -67,18 +67,21 @@ export default function Tickets({
   // terminal de SA phase tourne : un terminal de normalisation resté vivant
   // après le passage au plan est un reliquat, et faire tourner un rond pour lui
   // ferait croire à un travail en cours alors que plus personne ne travaille.
-  const [running, setRunning] = useState<string[]>([])
+  const [running, setRunning] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
   // Les tickets dont l'agent attend une réponse. La colonne dit la phase, la
   // carte dit ce qui se passe dedans — et ce qui t'attend passe avant le reste.
   const [waiting, setWaiting] = useState<Set<string>>(new Set())
-  const live = useMemo(() => new Set(running), [running])
-  const works = (t: TicketRow): boolean => live.has(termKey(t.id, t.phase))
+  // « Travaille » et « est lancée » sont deux choses : une session peut vivre et
+  // attendre au prompt. Le rouet ne tourne que pour la première — sinon il tourne
+  // pour un agent qui ne fait rien, et on croit un travail en cours.
+  const busy = useMemo(() => new Set(running.filter((e) => e.busy).map((e) => e.id)), [running])
+  const works = (t: TicketRow): boolean => busy.has(termKey(t.id, t.phase))
   const [filter, setFilter] = useState('Tous')
   const [doomed, setDoomed] = useState<TicketRow | null>(null)
 
   const load = (): void => {
     void window.atelier.localTickets().then(setTickets)
-    void window.atelier.liveTerminals().then(setRunning)
+    void window.atelier.terminalStates().then(setRunning)
     void window.atelier
       .liveSessions()
       .then((d) => setWaiting(new Set(d.waiting.map((w) => w.ticket))))

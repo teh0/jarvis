@@ -120,7 +120,7 @@ export default function TicketCapture({
   // sa transcription : les mélanger dans un seul écran effaçait le fait qu'une
   // session de normalisation et une session de plan ne font pas le même métier.
   const [sessions, setSessions] = useState<{ id: string; phase: TicketPhase }[]>([])
-  const [vivants, setVivants] = useState<string[]>([])
+  const [etats, setEtats] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
   const [ongletSession, setOngletSession] = useState<TicketPhase>(
     onResume?.phase ?? 'normalize',
   )
@@ -286,7 +286,7 @@ export default function TicketCapture({
       void window.atelier.ticketSessions(id).then((l) => {
         if (vivant) setSessions(l.map((x) => ({ id: x.id, phase: x.phase as TicketPhase })))
       })
-      void window.atelier.liveTerminals().then((l) => vivant && setVivants(l))
+      void window.atelier.terminalStates().then((l) => vivant && setEtats(l))
     }
     lire()
     const t = setInterval(lire, 1500)
@@ -358,6 +358,15 @@ export default function TicketCapture({
   // Les sessions d'une phase passée qu'on a explicitement demandé à reprendre :
   // sans ce geste, ouvrir leur onglet les relancerait toutes seules.
   const [reprises, setReprises] = useState<TicketPhase[]>([])
+  // Incrémenté pour forcer le remontage du terminal : se rebrancher sur une
+  // session morte rend son dernier écran, pas un processus neuf.
+  const [relance, setRelance] = useState(0)
+  /** Le processus de cette phase vit-il ? Et travaille-t-il vraiment ? */
+  const vit = (p: TicketPhase): boolean =>
+    etats.some((e) => e.id === termKey(id ?? '', p) && e.alive)
+  const travaille = (p: TicketPhase): boolean =>
+    etats.some((e) => e.id === termKey(id ?? '', p) && e.busy)
+
   /** La phase de la session qui a posé une question, pour la marquer. */
   const phaseQuiAttend = (a: Ask): TicketPhase | null =>
     sessions.find((x) => x.id === a.session)?.phase ?? null
@@ -365,7 +374,7 @@ export default function TicketCapture({
   const montreTerminal =
     ongletSession === phase
       ? started
-      : vivants.includes(termKey(id ?? '', ongletSession)) || reprises.includes(ongletSession)
+      : vit(ongletSession) || reprises.includes(ongletSession)
 
   // Stable d'un rendu à l'autre : le terminal se remonte si ses props changent
   // d'identité, et une fonction en ligne en change à chaque fois.
@@ -656,13 +665,19 @@ export default function TicketCapture({
                       nom={ONGLETS_SESSION[p]}
                       alerte={attend}
                       icone={
+                        /* Trois états, pas deux : on t'attend (ambre), elle
+                           travaille (le battement), elle est là mais au repos
+                           (plein, immobile), elle n'est plus (éteint). Un rond
+                           qui bat pendant qu'une session attend au prompt ment. */
                         <span
                           className={`size-1.5 shrink-0 rounded-full ${
                             attend
                               ? 'bg-amber-500'
-                              : vivants.includes(termKey(id ?? '', p))
+                              : travaille(p)
                                 ? 'animate-pulse bg-primary'
-                                : 'bg-muted-foreground/30'
+                                : vit(p)
+                                  ? 'bg-primary/50'
+                                  : 'bg-muted-foreground/30'
                           }`}
                         />
                       }
@@ -750,6 +765,7 @@ export default function TicketCapture({
               )}
               {id && montreTerminal && (
                 <Terminal
+                  key={`${termKey(id, ongletSession)}:${relance}`}
                   id={termKey(id, ongletSession)}
                   cwd={project?.path ?? ''}
                   slug={project?.slug ?? ''}
@@ -760,6 +776,27 @@ export default function TicketCapture({
                   onSession={retientSession}
                 />
               )}
+                {/* Une session arrêtée le DIT, et propose de repartir. Sans ça
+                    on restait devant un écran figé sans savoir si l'agent
+                    travaillait encore — c'est ce qui donnait l'impression que
+                    l'atelier n'avait rien vu quand on coupait dans le terminal. */}
+                {id && montreTerminal && !vit(ongletSession) && (
+                  <div className="flex shrink-0 items-center gap-3 border-t bg-muted/40 px-4 py-2">
+                    <span className="flex-1 text-[12px] text-muted-foreground">
+                      La session s&apos;est arrêtée.
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        void window.atelier.closeTerminal(termKey(id, ongletSession))
+                        setRelance((n) => n + 1)
+                      }}
+                    >
+                      Repartir de sa conversation
+                    </Button>
+                  </div>
+                )}
                </div>
 
                {/* La question se pose À CÔTÉ de la session qui l'a posée : on lit

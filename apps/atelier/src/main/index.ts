@@ -326,7 +326,15 @@ app.whenReady().then(() => {
           rows: d.rows,
         },
         (text) => e.sender.send('term:onData', key, text),
-        (code) => e.sender.send('term:onExit', key, code),
+        (code) => {
+          // La session s'est arrêtée — qu'on l'ait tuée, qu'elle ait fini, ou
+          // qu'on ait fait ctrl-C dans le terminal. La base doit le savoir : une
+          // ligne ouverte sur un processus mort fait croire à un travail en
+          // cours, et c'est ce qui donnait l'impression que l'atelier ne voyait
+          // rien.
+          closeSession(session)
+          e.sender.send('term:onExit', key, code)
+        },
       )
       return session
     },
@@ -341,6 +349,7 @@ app.whenReady().then(() => {
   )
   ipcMain.handle('term:detach', (_e, id: string) => terminal.detach(id))
   ipcMain.handle('term:alive', () => terminal.alive())
+  ipcMain.handle('term:states', () => terminal.states())
 
   ipcMain.on('term:write', (_e, id: string, text: string) => terminal.write(id, text))
   ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>

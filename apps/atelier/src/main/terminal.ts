@@ -56,6 +56,8 @@ function cleanEnv(): Record<string, string> {
 type Live = {
   proc: pty.IPty
   dead: boolean
+  /** l'instant du dernier octet reçu — ce qui distingue « travaille » de « attend » */
+  lastData: number
   mirror: Mirror
   serializer: SerializeAddon
   /** l'abonné courant — l'écran, quand il est exists */
@@ -83,10 +85,19 @@ export function open(
   const serializer = new SerializeAddon()
   mirror.loadAddon(serializer)
 
-  const v: Live = { proc, dead: false, mirror, serializer, listener: onData, onEnd: onExit }
+  const v: Live = {
+    proc,
+    dead: false,
+    lastData: Date.now(),
+    mirror,
+    serializer,
+    listener: onData,
+    onEnd: onExit,
+  }
   terminals.set(id, v)
 
   proc.onData((text) => {
+    v.lastData = Date.now()
     // Le mirror d'abord : il doit être à jour même si personne n'écoute.
     v.mirror.write(text)
     v.listener?.(text)
@@ -161,7 +172,27 @@ export function close(id: string): void {
 
 export const exists = (id: string): boolean => terminals.has(id)
 export const isRunning = (id: string): boolean => terminals.get(id)?.dead === false
-/** Les sessions sessions, pour que le tableau sache lesquelles travaillent. */
+/** Les sessions dont le processus vit encore. */
 export const alive = (): string[] =>
   [...terminals.entries()].filter(([, v]) => !v.dead).map(([k]) => k)
+
+/**
+ * Vivante et OCCUPÉE sont deux choses.
+ *
+ * Une session de Claude Code peut tourner et attendre au prompt : son processus
+ * est bien là, mais personne ne travaille. Un rond qui bat dans ce cas-là ment.
+ *
+ * On lit l'activité au flux : tant qu'un agent travaille, sa TUI se redessine —
+ * le compteur de jetons, le rouet, le temps écoulé — donc des octets arrivent
+ * plusieurs fois par seconde. Au repos, elle n'écrit plus rien. Une seconde et
+ * demie de silence suffit à faire la différence, sans rien parser.
+ */
+const SILENCE = 1500
+
+export const states = (): { id: string; alive: boolean; busy: boolean }[] =>
+  [...terminals.entries()].map(([id, v]) => ({
+    id,
+    alive: !v.dead,
+    busy: !v.dead && Date.now() - v.lastData < SILENCE,
+  }))
 export const closeAll = (): void => [...terminals.keys()].forEach(close)

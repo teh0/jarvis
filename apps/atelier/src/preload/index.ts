@@ -109,6 +109,9 @@ const atelier = {
     ipcRenderer.invoke('term:attach', id),
   detachTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:detach', id),
   liveTerminals: (): Promise<string[]> => ipcRenderer.invoke('term:alive'),
+  /** Pour chaque terminal : son processus vit-il, et travaille-t-il VRAIMENT ? */
+  terminalStates: (): Promise<{ id: string; alive: boolean; busy: boolean }[]> =>
+    ipcRenderer.invoke('term:states'),
   /** L'état du dépôt d'un projet : branche, avance, fichiers modifiés. */
   repoState: (
     cwd: string,
