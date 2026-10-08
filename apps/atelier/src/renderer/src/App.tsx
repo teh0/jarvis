@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
-import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { AlertTriangle, PanelLeft, PanelRight, RefreshCw } from 'lucide-react'
 import Connections from './Connections'
 import AddProject from './AddProject'
 import Settings from './Settings'
@@ -31,6 +31,19 @@ export default function App(): React.JSX.Element {
     | Record<string, never>
   >(null)
   const [gh, setGh] = useState<GhState | null>(null)
+  // Les deux panneaux de côté, pilotés depuis la barre du haut. Leur état se
+  // retient : c'est un choix de place à l'écran, pas une préférence qu'on
+  // redemande à chaque lancement.
+  const [railOuvert, setRailOuvert] = useState(
+    () => localStorage.getItem('atelier.rail') !== 'ferme',
+  )
+  const [panneauDroit, setPanneauDroit] = useState(
+    () => localStorage.getItem('atelier.panneau') !== 'ferme',
+  )
+  useEffect(() => {
+    localStorage.setItem('atelier.rail', railOuvert ? 'ouvert' : 'ferme')
+    localStorage.setItem('atelier.panneau', panneauDroit ? 'ouvert' : 'ferme')
+  }, [railOuvert, panneauDroit])
   const [repoLinks, setLiens] = useState<Map<string, RepoLink>>(new Map())
 
   const reload = (): void => {
@@ -79,24 +92,61 @@ export default function App(): React.JSX.Element {
           ce qui la recouvre perd ses clics, même peint par-dessus. Elle ne
           couvre donc que le bloc du titre — une boîte de dialogue centrée ne
           peut plus se retrouver dessus et y perdre la moitié d'un bouton. */}
-      <header className="flex shrink-0 items-center justify-between gap-4 border-b bg-card px-5 pb-3 pt-10">
-        <div
-          className="flex items-center gap-2.5 pl-16"
-          style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-        >
-          <span className="flex size-6 items-center justify-center rounded-lg bg-primary">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
-              <path d="M4 7h16M4 12h10M4 17h6" />
-            </svg>
-          </span>
-          <span className="text-[15px] font-semibold">L'atelier</span>
+      {/* Une barre de 40 px, à hauteur des pastilles du système. Les replis des
+          panneaux sont à ses extrémités, du côté du panneau qu'ils ferment : on
+          ne cherche pas le bouton, il est là où va la chose. Le reste de la barre
+          est la zone de glissement — elle est gérée par le système, donc tout ce
+          qui s'y pose doit s'en exclure explicitement, sinon il perd ses clics. */}
+      <header
+        className="flex h-10 shrink-0 items-center gap-1 border-b bg-card pl-[76px] pr-1.5"
+        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+      >
+        <div style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            onClick={() => setRailOuvert((v) => !v)}
+            title={railOuvert ? 'Replier le menu' : 'Déplier le menu'}
+            aria-label="Replier ou déplier le menu"
+          >
+            <PanelLeft className="size-4" />
+          </Button>
         </div>
-        <div className="flex items-center gap-1.5">
-          <Button variant="outline" size="sm" onClick={reload} disabled={busy}>
-            <RefreshCw className={busy ? 'animate-spin' : undefined} />
-            {busy ? 'Lecture…' : 'Relire le disque'}
+
+        <span className="ml-1.5 select-none text-[12.5px] font-medium text-muted-foreground">
+          L&apos;atelier
+        </span>
+
+        <span className="flex-1" />
+
+        <div
+          className="flex items-center gap-1"
+          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            onClick={reload}
+            disabled={busy}
+            title="Relire le disque"
+            aria-label="Relire le disque"
+          >
+            <RefreshCw className={busy ? 'size-4 animate-spin' : 'size-4'} />
           </Button>
           <ThemeToggle />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            onClick={() => setPanneauDroit((v) => !v)}
+            disabled={!capture}
+            title={panneauDroit ? 'Replier le panneau' : 'Déplier le panneau'}
+            aria-label="Replier ou déplier le panneau"
+          >
+            <PanelRight className="size-4" />
+          </Button>
         </div>
       </header>
 
@@ -116,7 +166,7 @@ export default function App(): React.JSX.Element {
             }}
           />
         ) : (
-          <SidebarProvider className="min-h-0 flex-1">
+          <SidebarProvider open={railOuvert} onOpenChange={setRailOuvert} className="min-h-0 flex-1">
             <AppSidebar
               page={page}
               go={setPage}
@@ -176,6 +226,7 @@ export default function App(): React.JSX.Element {
                       : null
                   }
                   onClose={() => setCapture(null)}
+                  panneauDroit={panneauDroit}
                   create={() => {
                     setCapture(null)
                     setPage('tickets')

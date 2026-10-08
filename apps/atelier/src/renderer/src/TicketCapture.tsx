@@ -71,6 +71,7 @@ export default function TicketCapture({
   onResume,
   onClose,
   create,
+  panneauDroit,
 }: {
   projects: Project[]
   /** un ticket déjà commencé, dont la session tourne peut-être encore */
@@ -83,6 +84,8 @@ export default function TicketCapture({
   } | null
   onClose: () => void
   create: (id: string) => void
+  /** le panneau de droite, piloté depuis la barre du haut */
+  panneauDroit: boolean
 }): React.JSX.Element {
   const [id, setId] = useState<string | null>(onResume?.id ?? null)
   const [type, setType] = useState<TicketType>(onResume?.type ?? 'feature')
@@ -692,6 +695,7 @@ export default function TicketCapture({
        {/* Le troisième bloc, sur toute la hauteur : ce qu'on consulte sans le
            lire. Les propriétés quittent le corps du ticket, qui redevient le
            ticket — un titre et du texte, rien d'autre. */}
+       {panneauDroit && (
        <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden border-l bg-card">
          {/* Le panneau utilitaire : ce qu'on consulte sans le lire. « En bref »
              décrit le ticket, les deux autres décrivent le DÉPÔT — c'est là
@@ -811,6 +815,7 @@ export default function TicketCapture({
            </div>
          )}
        </aside>
+       )}
     </div>
   )
 }

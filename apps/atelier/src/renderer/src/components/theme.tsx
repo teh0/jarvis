@@ -59,7 +59,7 @@ export function ThemeToggle(): React.JSX.Element {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Changer de thème">
+        <Button variant="ghost" size="icon" className="size-7" aria-label="Changer de thème">
           {ICONS[theme]}
         </Button>
       </DropdownMenuTrigger>
