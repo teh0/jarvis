@@ -5,7 +5,6 @@ import {
   MessageCircleQuestion,
   GitBranch,
   FolderTree,
-  Info,
   Terminal as TerminalIcon,
   FileText,
   ListChecks,
@@ -44,10 +43,9 @@ import RepoPanel, { RepoTree } from './RepoPanel'
 type Section = 'ticket' | 'plan'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import {
   Select,
   SelectContent,
@@ -125,7 +123,7 @@ export default function TicketCapture({
   const [ongletSession, setOngletSession] = useState<TicketPhase>(
     onResume?.phase ?? 'normalize',
   )
-  const [cote, setCote] = useState<'bref' | 'modifs' | 'fichiers'>('bref')
+  const [cote, setCote] = useState<'modifs' | 'fichiers'>('modifs')
   // Le panneau de questions, à droite du terminal. Repliable : on doit pouvoir
   // rendre toute la largeur au terminal sans perdre la question.
   const [questionsOuvertes, setQuestionsOuvertes] = useState(true)
@@ -477,6 +475,76 @@ export default function TicketCapture({
               <h2 className="min-w-0 flex-1 pt-px text-[20px] font-semibold leading-snug">
                 {title.trim() || <span className="text-muted-foreground/40">{m.hint}</span>}
               </h2>
+              {!done && (
+                <Button
+                  size="sm"
+                  className="shrink-0"
+                  onClick={finish}
+                  disabled={!id || !project || !produced}
+                  title={
+                    produced
+                      ? undefined
+                      : phase === 'plan'
+                        ? "Le plan est vide : il n'y a rien à implémenter."
+                        : 'Le ticket est vide.'
+                  }
+                >
+                  {phase === 'plan' ? 'Le plan est prêt' : 'Passer au plan'}
+                </Button>
+              )}
+            </div>
+
+            {/* L'état du ticket, sous son titre et FIXE : il ne défile pas avec
+                le contenu, parce qu'on le consulte en lisant. Une ligne, pas une
+                fiche : quatre valeurs courtes n'ont pas besoin d'une colonne. */}
+            <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 px-3 pb-3">
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                value={type}
+                onValueChange={(v) => v && !started && setType(v as TicketType)}
+                disabled={started}
+              >
+                {TEMPLATES.map((x) => (
+                  <ToggleGroupItem key={x.id} value={x.id} className="gap-1.5 px-2.5">
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: x.tint }} />
+                    {x.name}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+
+              <Select
+                value={project?.path ?? ''}
+                onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
+                disabled={started}
+              >
+                <SelectTrigger size="sm" className="w-[220px] font-mono text-[12px]">
+                  <SelectValue placeholder="Choisis un dépôt" />
+                </SelectTrigger>
+                <SelectContent>
+                  {projects.map((p) => (
+                    <SelectItem key={p.path} value={p.path} className="font-mono text-[12px]">
+                      {p.slug}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <span className="text-[12px] text-muted-foreground">{PHASES[phase]}</span>
+
+              {session && (
+                <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                  {session.slice(0, 8)}
+                </code>
+              )}
+
+              {failure && (
+                <span className="flex items-center gap-1.5 text-[12px] text-destructive">
+                  <CircleAlert className="size-3.5" />
+                  {failure}
+                </span>
+              )}
             </div>
 
             {/* Les sections du ticket, dans le bloc du ticket : c'est lui
@@ -716,16 +784,11 @@ export default function TicketCapture({
            ticket — un titre et du texte, rien d'autre. */}
        {panneauDroit && (
        <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden border-l bg-card">
-         {/* Le panneau utilitaire : ce qu'on consulte sans le lire. « En bref »
-             décrit le ticket, les deux autres décrivent le DÉPÔT — c'est là
-             qu'on vérifie ce que l'agent raconte, au lieu d'aller voir ailleurs. */}
+         {/* Le panneau utilitaire ne décrit QUE le dépôt : c'est là qu'on
+             vérifie ce que l'agent raconte. Ce qui décrit le ticket est resté
+             dans le ticket, sous son titre — on ne va pas chercher dans un
+             panneau de côté le type de la chose qu'on a sous les yeux. */}
          <div className="flex shrink-0 items-center border-b">
-           <Onglet
-             actif={cote === 'bref'}
-             sur={() => setCote('bref')}
-             nom="En bref"
-             icone={<Info className="size-3.5" />}
-           />
            <Onglet
              actif={cote === 'modifs'}
              sur={() => setCote('modifs')}
@@ -743,111 +806,13 @@ export default function TicketCapture({
          {cote === 'modifs' && <RepoPanel cwd={project?.path ?? ''} />}
          {cote === 'fichiers' && <RepoTree cwd={project?.path ?? ''} />}
 
-         {cote === 'bref' && (
-          <>
-         <ScrollArea className="min-h-0 w-full flex-1">
-           {failure && (
-             <Alert variant="destructive" className="mx-4 mt-4 w-auto">
-               <CircleAlert />
-               <AlertDescription>{failure}</AlertDescription>
-             </Alert>
-           )}
-           <dl className="flex flex-col gap-4 px-4 py-4">
-             <Fiche label="Type">
-               <ToggleGroup
-                 type="single"
-                 variant="outline"
-                 size="sm"
-                 value={type}
-                 onValueChange={(v) => v && !started && setType(v as TicketType)}
-                 disabled={started}
-                 className="w-full"
-               >
-                 {TEMPLATES.map((x) => (
-                   <ToggleGroupItem key={x.id} value={x.id} className="flex-1 gap-2 px-2">
-                     <span
-                       className="size-2 shrink-0 rounded-full"
-                       style={{ background: x.tint }}
-                     />
-                     {x.name}
-                   </ToggleGroupItem>
-                 ))}
-               </ToggleGroup>
-             </Fiche>
-
-             <Fiche label="Dépôt">
-               <Select
-                 value={project?.path ?? ''}
-                 onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
-                 disabled={started}
-               >
-                 <SelectTrigger size="sm" className="w-full font-mono text-[12px]">
-                   <SelectValue placeholder="Choisis un dépôt" />
-                 </SelectTrigger>
-                 <SelectContent>
-                   {projects.map((p) => (
-                     <SelectItem key={p.path} value={p.path} className="font-mono text-[12px]">
-                       {p.slug}
-                     </SelectItem>
-                   ))}
-                 </SelectContent>
-               </Select>
-             </Fiche>
-
-             <Fiche label="Phase">
-               <span className="text-[12px]">{PHASES[phase]}</span>
-             </Fiche>
-
-             <Fiche label="Session">
-               {session ? (
-                 <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
-                   {session.slice(0, 8)}
-                 </code>
-               ) : (
-                 <span className="text-[12px] text-muted-foreground">pas encore démarrée</span>
-               )}
-             </Fiche>
-           </dl>
-         </ScrollArea>
-          </>
-         )}
-
-         {/* Faire avancer le ticket est une action sur son ÉTAT : sa place est
-             au pied de la fiche qui décrit cet état, pas dans une bande flottante
-             au-dessus de tout. */}
-         {!done && (
-           <div className="shrink-0 border-t p-3">
-             <Button
-               className="w-full"
-               onClick={finish}
-               disabled={!id || !project || !produced}
-               title={
-                 produced
-                   ? undefined
-                   : phase === 'plan'
-                     ? "Le plan est vide : il n'y a rien à implémenter."
-                     : 'Le ticket est vide.'
-               }
-             >
-               {phase === 'plan' ? 'Le plan est prêt' : 'Passer au plan'}
-             </Button>
-           </div>
-         )}
        </aside>
        )}
     </div>
   )
 }
 
-/** Une ligne de la fiche : l'intitulé au-dessus, la valeur dessous. */
-function Fiche({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground/70">{label}</dt>
-      <dd className="min-w-0">{children}</dd>
-    </div>
-  )
-}
+
 
 /**
  * Une entrée du rail.
