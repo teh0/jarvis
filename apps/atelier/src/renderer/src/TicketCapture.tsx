@@ -674,27 +674,7 @@ export default function TicketCapture({
                 eteint={plan.trim() === ''}
               />
 
-              <span className="flex-1" />
 
-              <button
-                onClick={basculeSession}
-                title={`${session_visible ? 'Masquer' : 'Afficher'} la session  ⌘J`}
-                aria-label="Afficher ou masquer la session"
-                className={`mr-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12.5px] transition-colors hover:bg-accent ${
-                  asks.length > 0
-                    ? 'text-amber-500'
-                    : session_visible
-                      ? 'text-foreground'
-                      : 'text-muted-foreground'
-                }`}
-              >
-                <TerminalIcon className="size-3.5" />
-                {asks.length > 0 && (
-                  <span className="min-w-4 rounded-full bg-amber-500 px-1 text-[10px] font-medium leading-4 text-white">
-                    {asks[0].questions.length}
-                  </span>
-                )}
-              </button>
             </div>
 
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
@@ -1005,25 +985,35 @@ export default function TicketCapture({
                              terminal dit déjà ; une icône suffit à y aller. */}
                          <button
                            onClick={() => {
-                             setOngletSession(p)
-                             setSessionVisible(true)
+                             // Déjà à l'écran sur cette phase : on referme. C'est
+                             // la seule main sur le bloc de session depuis que le
+                             // bouton de la barre d'onglets est parti.
+                             if (session_visible && ongletSession === p) setSessionVisible(false)
+                             else {
+                               setOngletSession(p)
+                               setSessionVisible(true)
+                             }
                            }}
                            disabled={!aSession(p) && p !== phase}
                            title={
-                             aSession(p)
-                               ? `Ouvrir la session de ${PHASES[p]}`
-                               : p === phase
-                                 ? 'Ouvrir le terminal de cette phase'
-                                 : "Cette phase n'a pas eu de session"
+                             session_visible && ongletSession === p
+                               ? 'Masquer le terminal  ⌘J'
+                               : aSession(p)
+                                 ? `Ouvrir la session de ${PHASES[p]}  ⌘J`
+                                 : p === phase
+                                   ? 'Ouvrir le terminal de cette phase  ⌘J'
+                                   : "Cette phase n'a pas eu de session"
                            }
                            className={`shrink-0 rounded p-1.5 transition-colors ${
-                             travaille(p)
-                               ? 'text-primary hover:bg-accent'
-                               : vit(p)
-                                 ? 'text-primary/60 hover:bg-accent hover:text-primary'
-                                 : aSession(p) || p === phase
-                                   ? 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                                   : 'text-muted-foreground/25'
+                             session_visible && ongletSession === p
+                               ? 'bg-accent text-foreground'
+                               : travaille(p)
+                                 ? 'text-primary hover:bg-accent'
+                                 : vit(p)
+                                   ? 'text-primary/60 hover:bg-accent hover:text-primary'
+                                   : aSession(p) || p === phase
+                                     ? 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                                     : 'text-muted-foreground/25'
                            }`}
                          >
                            <TerminalIcon className="size-3.5" />
