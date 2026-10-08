@@ -246,7 +246,7 @@ export default function Conversation({
   vivant,
   occupe,
   onReprendre,
-  amorces,
+  amorce,
   onCouper,
 }: {
   /** L'identifiant de session Claude, qui désigne sa transcription. */
@@ -257,8 +257,8 @@ export default function Conversation({
   occupe: boolean
   /** Relancer une session morte sur sa propre conversation. */
   onReprendre: () => void
-  /** Ce qu'on a envie de lui dire en arrivant, en un clic. */
-  amorces: { label: string; texte: string }[]
+  /** Le premier geste de la phase, en un clic. Null quand il n'y en a pas. */
+  amorce: { label: string; texte: string } | null
   /** Tuer le processus. Rien n'est perdu : la transcription reste, et
    *  « Reprendre la conversation » repart de là. */
   onCouper: () => void
@@ -350,38 +350,19 @@ export default function Conversation({
             )}
           >
             {tours === null || tours.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 text-center">
-                <Wrench className="size-5 text-muted-foreground/30" />
-                <p className="text-[13px] text-muted-foreground/70">
-                  {session === ''
-                    ? 'Pas encore de session ici.'
-                    : "Je n'ai encore rien dit."}
-                </p>
-                <p className="max-w-[40ch] text-[12px] text-muted-foreground/50">
-                  Tu peux parler le premier.
-                </p>
-                {/* Les amorces ne vivent QUE sur un fil vide : c'est là qu'on
-                    cherche la formule. Au-dessus de la saisie, elles restaient
-                    en permanence sous les yeux pour un geste qu'on ne fait
-                    qu'une fois, au début. */}
-                {vivant && amorces.length > 0 && (
-                  <div className="mt-3 flex flex-wrap justify-center gap-2">
-                    {amorces.map((a, k) => (
-                      <button
-                        key={a.label}
-                        onClick={() => envoyer(a.texte)}
-                        title={a.texte}
-                        className={cn(
-                          'rounded-full border px-3 py-1.5 text-[12px] transition-colors',
-                          k === 0
-                            ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
-                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                        )}
-                      >
-                        {a.label}
-                      </button>
-                    ))}
-                  </div>
+              /* Un fil vide n'a rien à raconter : il a UN geste à proposer, et
+                 c'est celui de la phase. Une icône, deux phrases d'explication et
+                 deux boutons décoraient une attente — on vient ici pour lancer le
+                 travail, pas pour lire qu'il n'a pas commencé. */
+              <div className="flex flex-col items-center gap-3 text-center">
+                {vivant && amorce ? (
+                  <Button size="lg" onClick={() => envoyer(amorce.texte)} title={amorce.texte}>
+                    {amorce.label}
+                  </Button>
+                ) : (
+                  <p className="text-[13px] text-muted-foreground/60">
+                    {session === '' ? 'Pas encore de session ici.' : 'Rien ici pour le moment.'}
+                  </p>
                 )}
               </div>
             ) : (
