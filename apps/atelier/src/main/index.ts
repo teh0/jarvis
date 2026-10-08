@@ -408,8 +408,11 @@ app.whenReady().then(() => {
           // cours, et c'est ce qui donnait l'impression que l'atelier ne voyait
           // rien.
           closeSession(session)
-          // Le témoin d'activité survivrait à une session tuée en plein travail.
+          // Le témoin d'activité et les questions en attente survivraient à une
+          // session tuée en plein travail. Une question dont l'agent est mort
+          // n'attend plus personne.
           draft.clearBusy(id, session)
+          draft.clearAsks(id, session)
           e.sender.send('term:onExit', key, code)
         },
       )

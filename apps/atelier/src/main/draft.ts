@@ -304,6 +304,34 @@ export function busySessions(id: string): string[] {
   }
 }
 
+/**
+ * Les questions d'une session morte ne sont plus des questions.
+ *
+ * Le hook qui attendait a disparu avec elle : le fichier reste, l'écran l'affiche,
+ * et y répondre écrirait une réponse que personne ne lit. On les retire donc
+ * quand le pseudo-terminal meurt — un état ne vaut que si quelque chose le remet
+ * d'aplomb.
+ */
+export function clearAsks(id: string, session: string): void {
+  let names: string[]
+  try {
+    names = readdirSync(folderOf(id))
+  } catch {
+    return
+  }
+  for (const n of names) {
+    if (!n.startsWith('ask-') || !n.endsWith('.json')) continue
+    try {
+      const d = JSON.parse(readFileSync(join(folderOf(id), n), 'utf8'))
+      if (String(d?.session_id ?? '') !== session) continue
+      rmSync(join(folderOf(id), n), { force: true })
+      rmSync(join(folderOf(id), `${n.slice(0, -5)}.reply`), { force: true })
+    } catch {
+      /* écrit à moitié, ou déjà parti */
+    }
+  }
+}
+
 /** Le témoin survit à une session tuée : on le retire quand elle meurt. */
 export function clearBusy(id: string, session: string): void {
   try {
