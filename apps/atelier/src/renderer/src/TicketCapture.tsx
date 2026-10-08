@@ -931,7 +931,6 @@ export default function TicketCapture({
                    // d'un cran, et seulement si la phase courante a produit
                    // quelque chose : une phase vide n'a pas eu lieu.
                    const allable = passee || (suivante && produced)
-                   const siennes = sessions.filter((x) => x.phase === p)
                    const deplie = depliees.includes(p)
                    return (
                      <div key={p}>
@@ -973,11 +972,6 @@ export default function TicketCapture({
                            </span>
                            {travaille(p) && (
                              <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary" />
-                           )}
-                           {siennes.length > 0 && (
-                             <span className="shrink-0 text-[10.5px] tabular-nums text-muted-foreground/60">
-                               {siennes.length}
-                             </span>
                            )}
                          </button>
                          {/* Ouvrir le terminal de cette phase. Une carte de
