@@ -10,12 +10,41 @@ import {
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Star, TriangleAlert } from 'lucide-react'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 type Question = {
   question: string
+  contexte?: string
   header: string
   multiSelect?: boolean
   options: { label: string; description?: string }[]
+}
+
+/**
+ * Séparer la question de son exposé, quand l'agent a tout mis dans le même sac.
+ *
+ * Le champ « contexte » existe et le rôle l'impose, mais un rôle est figé au
+ * démarrage d'une session : celles qui tournent déjà ne l'entendront jamais, et
+ * une version de Claude peut l'ignorer. Plutôt que d'afficher un pavé de quinze
+ * lignes où la question est noyée à la fin, on la récupère : c'est la DERNIÈRE
+ * phrase interrogative, et tout ce qui la précède est son contexte.
+ *
+ * On ne touche à rien quand la question est déjà courte, ni quand le contexte a
+ * été fourni — l'agent qui se tient bien garde la main sur sa mise en page.
+ */
+function demeler(q: Question): { question: string; contexte: string } {
+  const brut = q.question.trim()
+  if (q.contexte?.trim()) return { question: brut, contexte: q.contexte.trim() }
+  if (brut.length < 180) return { question: brut, contexte: '' }
+  const i = brut.lastIndexOf('?')
+  if (i === -1) return { question: brut, contexte: '' }
+  // Le début de cette dernière phrase : après le point, le point-virgule ou le
+  // guillemet fermant qui la précède.
+  const avant = brut.slice(0, i)
+  const d = Math.max(avant.lastIndexOf('. '), avant.lastIndexOf('» '), avant.lastIndexOf('; '))
+  if (d === -1) return { question: brut, contexte: '' }
+  return { question: brut.slice(d + 2, i + 1).trim(), contexte: brut.slice(0, d + 1).trim() }
 }
 
 /** L'agent colle « (recommandé) » dans le libellé ; on le dit par le dessin. */
@@ -78,6 +107,7 @@ export default function QuestionDialog({
     reponse && !q.options.some((o) => label(o.label) === reponse) ? reponse : '',
   )
   const retenu = libre.trim() || choisi
+  const { question, contexte } = demeler(q)
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -87,10 +117,19 @@ export default function QuestionDialog({
             {q.header || `Question ${rang}`} · {rang} sur {total}
           </span>
           <DialogTitle className="text-[17px] leading-snug">
-            <Texte>{q.question}</Texte>
+            <Texte>{question}</Texte>
           </DialogTitle>
           <DialogDescription className="sr-only">Une question posée par l&apos;agent.</DialogDescription>
         </DialogHeader>
+
+        {/* Ce qu'il faut savoir pour trancher, sous la question et pas dedans.
+            En Markdown : une découpe en trois étapes est une LISTE, pas une
+            phrase de quinze lignes avec des numéros au milieu. */}
+        {contexte !== '' && (
+          <div className="prose prose-sm max-w-none border-l-2 border-muted py-0.5 pl-4 text-[13.5px] leading-relaxed text-muted-foreground prose-headings:text-[14px] prose-headings:text-foreground prose-p:my-2 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.9em] prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
+            <Markdown remarkPlugins={[remarkGfm]}>{contexte}</Markdown>
+          </div>
+        )}
 
         <div className="flex flex-col gap-2">
           {q.options.map((o, k) => {

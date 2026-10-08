@@ -198,7 +198,10 @@ export type Ask = {
   /** la session qui a posé la question — donc la phase à qui elle appartient */
   session: string
   questions: {
+    /** la question SEULE, une phrase interrogative */
     question: string
+    /** ce qu'il faut savoir pour trancher, en Markdown. Facultatif. */
+    contexte?: string
     header: string
     multiSelect?: boolean
     options: { label: string; description?: string }[]

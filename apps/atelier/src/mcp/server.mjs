@@ -124,7 +124,7 @@ const OUTILS = [
   {
     name: 'demander',
     description:
-      "Poser une ou plusieurs questions à l'utilisateur et ATTENDRE ses réponses. Elles s'affichent dans son interface, pas dans le terminal. Donne toujours ta recommandation en PREMIÈRE option, avec son coût dans la description.",
+      "Poser une ou plusieurs questions à l'utilisateur et ATTENDRE ses réponses. Elles s'affichent dans son interface, pas dans le terminal. Donne toujours ta recommandation en PREMIÈRE option, avec son coût dans la description. RÈGLE DE FORME, elle compte autant que le fond : « question » ne contient QUE la question, une phrase interrogative. Tout ce qu'il faut savoir pour trancher va dans « contexte », en Markdown, avec des listes et des sauts de ligne. Un paragraphe de quinze lignes où la question est noyée à la fin ne se lit pas, et on répond mal à ce qu'on n'a pas lu.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -135,7 +135,16 @@ const OUTILS = [
             type: 'object',
             properties: {
               header: { type: 'string', description: 'deux ou trois mots : de quoi il s\'agit' },
-              question: { type: 'string', description: 'la question entière' },
+              question: {
+                type: 'string',
+                description:
+                  "LA QUESTION SEULE : une phrase interrogative, 20 mots au plus. Pas d'exposé, pas d'énumération, pas de proposition détaillée — tout ça va dans « contexte ».",
+              },
+              contexte: {
+                type: 'string',
+                description:
+                  "Facultatif, en Markdown : ce qu'il faut savoir pour trancher. Une liste à puces plutôt qu'un paragraphe, un extrait de code en bloc clôturé, un tableau si on compare. C'est ici que va la découpe proposée, l'état des lieux, les contraintes.",
+              },
               multiSelect: { type: 'boolean' },
               options: {
                 type: 'array',
