@@ -249,8 +249,13 @@ export default function TicketCapture({
         if (t.worktree) setWorktree({ path: t.worktree, branch: t.branch })
         // Une demande en réserve ouvre sa session d'emblée, consigne posée dans
         // le prompt : on vient de l'écrire, il serait absurde de redemander un
-        // clic pour voir le terminal où elle attend.
-        if (t.demande.trim() !== '') setDemarree(true)
+        // clic pour voir le terminal où elle attend. Et on la MONTRE, quel que
+        // soit le repli retenu avant — sinon elle s'ouvre derrière un panneau
+        // fermé, et rien ne semble se passer.
+        if (t.demande.trim() !== '') {
+          setDemarree(true)
+          setSessionVisible(true)
+        }
       })
       // La session de CETTE phase, et d'aucune autre : celle d'une autre a un
       // autre métier, et son rôle ne change plus. On l'affiche même si elle ne
@@ -419,6 +424,10 @@ export default function TicketCapture({
   const counted = criteria(file)
   useEffect(() => {
     if (!id) return
+    // JAMAIS de titre vide : tant que l'agent n'a pas écrit le ticket, son corps
+    // l'est, et ranger ce vide effaçait le titre provisoire tiré de la demande.
+    // Un ticket sans titre sur le tableau est une carte qu'on ne reconnaît pas.
+    if (title.trim() === '') return
     void window.atelier.touchTicket(id, title, counted.done, counted.total)
   }, [id, title, counted.done, counted.total])
 
