@@ -16,7 +16,23 @@ import {
   criteria,
   type TicketType,
 } from '../../shared/templates'
-import { PHASES, previousPhase, termKey, type Ask, type TicketPhase } from '../../shared/entities'
+import {
+  PHASES,
+  PHASE_ORDER,
+  previousPhase,
+  termKey,
+  type Ask,
+  type TicketPhase,
+} from '../../shared/entities'
+
+/** Le nom court d'une phase, pour un onglet de session. */
+const ONGLETS_SESSION: Record<TicketPhase, string> = {
+  normalize: 'Normalisation',
+  plan: 'Plan',
+  implement: 'Implémentation',
+  review: 'Relecture',
+  done: 'Fini',
+}
 import Questions from './Questions'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
@@ -97,6 +113,14 @@ export default function TicketCapture({
   // Une question posée ne doit JAMAIS enfermer : elle se replie, et le terminal
   // reprend toute la place. Ce qui bloque l'agent ne doit pas nous bloquer aussi.
   const [replie, setReplie] = useState(false)
+  // Les sessions du ticket, une par phase. Chacune a son terminal, son rôle et
+  // sa transcription : les mélanger dans un seul écran effaçait le fait qu'une
+  // session de normalisation et une session de plan ne font pas le même métier.
+  const [sessions, setSessions] = useState<{ id: string; phase: TicketPhase }[]>([])
+  const [vivants, setVivants] = useState<string[]>([])
+  const [ongletSession, setOngletSession] = useState<TicketPhase>(
+    onResume?.phase ?? 'normalize',
+  )
   // La session se montre et se cache. Visible par défaut : c'est elle qui
   // travaille. Mais quand on lit un plan on n'en a pas besoin, et elle prenait
   // la moitié de l'écran même quand rien ne tournait.
@@ -237,6 +261,25 @@ export default function TicketCapture({
     if (asks.length > 0) setSessionVisible(true)
   }, [asks.length])
 
+  // Les sessions et les terminaux vivants, relus régulièrement : une session
+  // peut naître ou mourir sans que cet écran y soit pour quelque chose.
+  useEffect(() => {
+    if (!id) return
+    let vivant = true
+    const lire = (): void => {
+      void window.atelier.ticketSessions(id).then((l) => {
+        if (vivant) setSessions(l.map((x) => ({ id: x.id, phase: x.phase as TicketPhase })))
+      })
+      void window.atelier.liveTerminals().then((l) => vivant && setVivants(l))
+    }
+    lire()
+    const t = setInterval(lire, 1500)
+    return () => {
+      vivant = false
+      clearInterval(t)
+    }
+  }, [id, started])
+
   const counted = criteria(file)
   useEffect(() => {
     if (!id) return
@@ -267,6 +310,7 @@ export default function TicketCapture({
       // identifiant vide, c'est le processus principal qui en posera un neuf.
       setSession('')
       setPhase(to)
+      setOngletSession(to)
       setOnglet(to === 'plan' ? 'plan' : 'ticket')
       // Le terminal change de clé avec la phase : il se démonte et se remonte
       // sur la nouvelle, où il n'a rien à reprendre — donc il ouvre.
@@ -294,6 +338,18 @@ export default function TicketCapture({
   // d'une phase. Sans ça, un clic de trop enferme le ticket dans une phase qui n'a
   // pas encore d'écran. On ne touche à rien d'autre : les sessions de chaque phase
   // restent en base, donc revenir, c'est retrouver la sienne.
+  // Les onglets de session : les phases déjà traversées, plus celle d'aujourd'hui.
+  const ongletsSession = PHASE_ORDER.filter(
+    (p) => p === phase || sessions.some((x) => x.phase === p),
+  )
+  // Les sessions d'une phase passée qu'on a explicitement demandé à reprendre :
+  // sans ce geste, ouvrir leur onglet les relancerait toutes seules.
+  const [reprises, setReprises] = useState<TicketPhase[]>([])
+  const montreTerminal =
+    ongletSession === phase
+      ? started
+      : vivants.includes(termKey(id ?? '', ongletSession)) || reprises.includes(ongletSession)
+
   const back = previousPhase(phase)
   const goBack = (): void => {
     if (!back) return
@@ -302,6 +358,7 @@ export default function TicketCapture({
       setSession('')
       setDemarree(false)
       setPhase(back)
+      setOngletSession(back)
       setOnglet(back === 'normalize' ? 'ticket' : 'plan')
     })
   }
@@ -392,7 +449,7 @@ export default function TicketCapture({
             {/* Les sections du ticket, dans le bloc du ticket : c'est lui
                 qu'elles font changer. La fiche de droite décrit l'état, elle ne
                 le pilote pas. */}
-            <div className="flex shrink-0 items-center gap-1 border-b px-2.5 pb-1.5">
+            <div className="flex shrink-0 items-center border-b">
               <Onglet
                 actif={onglet === 'ticket'}
                 sur={() => setOnglet('ticket')}
@@ -413,7 +470,7 @@ export default function TicketCapture({
                 onClick={basculeSession}
                 title={`${session_visible ? 'Masquer' : 'Afficher'} la session  ⌘J`}
                 aria-label="Afficher ou masquer la session"
-                className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12.5px] transition-colors hover:bg-accent ${
+                className={`mr-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12.5px] transition-colors hover:bg-accent ${
                   asks.length > 0
                     ? 'text-amber-500'
                     : session_visible
@@ -473,38 +530,72 @@ export default function TicketCapture({
 
             <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
              <div className="flex h-full flex-col overflow-hidden bg-card">
+              {/* Un onglet par phase. Chaque phase a SA session, son rôle et sa
+                  transcription — une session de normalisation et une session de
+                  plan ne font pas le même métier, et les montrer dans un seul
+                  écran effaçait ça. On peut donc relire ce que la normalisation
+                  a dit pendant qu'on découpe. */}
+              <div className="flex shrink-0 items-center border-b">
+                {ongletsSession.map((p) => (
+                  <Onglet
+                    key={p}
+                    actif={ongletSession === p}
+                    sur={() => setOngletSession(p)}
+                    nom={ONGLETS_SESSION[p]}
+                    icone={
+                      vivants.includes(termKey(id ?? '', p)) ? (
+                        <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary" />
+                      ) : (
+                        <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/30" />
+                      )
+                    }
+                    eteint={!sessions.some((x) => x.phase === p) && p !== phase}
+                  />
+                ))}
+              </div>
+
               <div className="min-h-0 flex-1">
-              {id && !started && (
+              {id && !montreTerminal && (
                 <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
                   <p className="max-w-[42ch] text-sm text-muted-foreground">
-                    {done
-                      ? `Ce ticket est en phase « ${PHASES[phase]} ». Cette phase n'a pas encore son écran.`
-                      : phase === 'plan'
-                        ? 'Le ticket est écrit. Cette session le découpera en étapes — elle lit, elle ne touche pas au code.'
-                        : "Choisis un dépôt, puis démarre la session : c'est le dossier qui lui donne son contexte."}
+                    {ongletSession !== phase
+                      ? `La session de ${PHASES[ongletSession]} ne tourne plus. La reprendre la fera continuer son métier d'alors.`
+                      : done
+                        ? `Ce ticket est en phase « ${PHASES[phase]} ». Cette phase n'a pas encore son écran.`
+                        : phase === 'plan'
+                          ? 'Le ticket est écrit. Cette session le découpera en étapes — elle lit, elle ne touche pas au code.'
+                          : "Choisis un dépôt, puis démarre la session : c'est le dossier qui lui donne son contexte."}
                   </p>
-                  {!done && (
-                    <Button onClick={launch} disabled={!project}>
-                      {phase === 'plan' ? 'Lancer le plan' : 'Démarrer la session'}
-                    </Button>
+                  {ongletSession !== phase ? (
+                    sessions.some((x) => x.phase === ongletSession) && (
+                      <Button variant="outline" onClick={() => setReprises((l) => [...l, ongletSession])}>
+                        Reprendre cette session
+                      </Button>
+                    )
+                  ) : (
+                    !done && (
+                      <Button onClick={launch} disabled={!project}>
+                        {phase === 'plan' ? 'Lancer le plan' : 'Démarrer la session'}
+                      </Button>
+                    )
                   )}
-                  {back && (
+                  {back && ongletSession === phase && (
                     <Button variant="ghost" size="sm" onClick={goBack}>
                       Revenir à « {PHASES[back]} »
                     </Button>
                   )}
                 </div>
               )}
-              {id && started && (
+              {id && montreTerminal && (
                 <Terminal
-                  id={term}
+                  id={termKey(id, ongletSession)}
                   cwd={project?.path ?? ''}
                   slug={project?.slug ?? ''}
                   type={type}
-                  phase={phase}
-                  active={started && !!project}
-                  session={session || undefined}
-                  onSession={setSession}
+                  phase={ongletSession}
+                  active={!!project}
+                  session={ongletSession === phase ? session || undefined : undefined}
+                  onSession={(s) => ongletSession === phase && setSession(s)}
                 />
               )}
 
@@ -687,12 +778,12 @@ function Onglet({
     <button
       onClick={sur}
       aria-current={actif}
-      className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] transition-colors ${
+      className={`-mb-px flex items-center gap-2 border-b-2 px-3.5 py-2 text-[12.5px] transition-colors ${
         actif
-          ? 'bg-accent text-foreground'
+          ? 'border-primary bg-accent/40 text-foreground'
           : eteint
-            ? 'text-muted-foreground/40 hover:bg-accent hover:text-muted-foreground'
-            : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+            ? 'border-transparent text-muted-foreground/40 hover:bg-accent/40 hover:text-muted-foreground'
+            : 'border-transparent text-muted-foreground hover:bg-accent/40 hover:text-foreground'
       } ${alerte ? 'text-amber-500' : ''}`}
     >
       {icone}
