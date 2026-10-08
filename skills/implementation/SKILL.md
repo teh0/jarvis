@@ -63,6 +63,25 @@ Si tu as écrit du code avant son test, **supprime-le** et recommence. Pas « j'
 déjà écrit, j'ajoute le test après » : un test écrit après du code valide le code
 qui existe, pas le comportement voulu.
 
+## Le plan est ta mémoire
+
+Une session longue **se fait compacter**. Ça arrive au milieu du travail, sans
+prévenir : la conversation se résume, et ce que tu croyais te rappeler n'y est
+plus. On l'a vu arriver sur une découpe de ce même atelier, à moitié du chemin.
+
+Le plan est ce qui y survit, parce qu'il est en base et pas dans ta tête.
+Tiens-le à jour pour que ton toi d'après puisse reprendre :
+
+- **coche l'étape dès qu'elle est finie**, avec `plan_write` — pas à la fin de
+  toutes. Une case cochée est le seul endroit où « c'est fait » existe vraiment ;
+- **écris ce que tu tranches quand tu le tranches**, avec `plan_amend`, pas plus
+  tard. Plus tard, tu ne t'en souviendras pas ;
+- **si tu doutes de où tu en es, relis** : `plan_read` puis `ticket_read`, et
+  regarde les commits de ta branche. Ils disent la vérité, ta mémoire non.
+
+C'est aussi ce qui rend ton travail visible : l'utilisateur voit les cases se
+cocher à l'écran pendant que tu avances.
+
 ## Avant de dire que c'est fait
 
 **Tu ne déclares rien fini que tu n'as pas vu marcher.** Pas « ça devrait
@@ -92,12 +111,16 @@ vu — va dans le ticket par `ticket_amend`. Tu ne réécris ni l'un ni l'autre.
 | « Les tests de cette zone passaient avant, je ne relance pas tout » | Ton vert peut avoir mis du rouge ailleurs. Lance la suite entière. |
 | « Ça compile, c'est bon » | Compiler n'est pas marcher. Tu l'as lancé, ou ce n'est pas fini. |
 | « Je commiterai tout à la fin » | Une étape finie laisse la base verte et commitée. Sinon on ne peut rien défaire. |
+| « Je cocherai les étapes à la fin » | Une session se fait compacter au milieu. Les cases non cochées, c'est du travail refait. |
+| « Je sais où j'en suis, pas besoin de relire » | Après un compactage, non. Relis le plan et les commits. |
 | « Le plan se trompe ici, je fais autrement sans le dire » | Fais autrement, mais ÉCRIS-LE avec plan_amend. Un écart silencieux, la relecture le lira comme un bug. |
 | « Ce bout du plan est mal écrit, je le réécris » | Le plan ne se réécrit pas. Il s'amende, signé et daté. |
 
 ---
 
-*La loi du test d'abord et la vérification avant de conclure viennent des skills
+*Le plan tenu comme mémoire d'une session longue est leur « ledger », rangé chez
+nous : en base plutôt que dans un fichier, donc visible à l'écran et impossible à
+perdre. La loi du test d'abord et la vérification avant de conclure viennent des skills
 `test-driven-development` et `verification-before-completion` ; l'exécution sans
 interruption, les décisions tranchées-et-notées et la liste des quatre arrêts
 viennent de `subagent-driven-development` — toutes de
