@@ -381,6 +381,10 @@ export default function TicketCapture({
   /** Les questions de la session affichée — pas celles d'une autre phase. */
   const asksIci = asks.filter((a) => (phaseQuiAttend(a) ?? phase) === ongletSession)
 
+  // Le ticket est ACTÉ dès qu'une session a tourné : son type et son dépôt ne
+  // se rejouent plus, ils ont servi à lancer un agent.
+  const fige = started || sessions.length > 0 || phase !== 'normalize'
+
   const back = previousPhase(phase)
   const goBack = (): void => {
     if (!back) return
@@ -497,39 +501,58 @@ export default function TicketCapture({
             {/* L'état du ticket, sous son titre et FIXE : il ne défile pas avec
                 le contenu, parce qu'on le consulte en lisant. Une ligne, pas une
                 fiche : quatre valeurs courtes n'ont pas besoin d'une colonne. */}
-            <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 px-3 pb-3">
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                size="sm"
-                value={type}
-                onValueChange={(v) => v && !started && setType(v as TicketType)}
-                disabled={started}
-              >
-                {TEMPLATES.map((x) => (
-                  <ToggleGroupItem key={x.id} value={x.id} className="gap-1.5 px-2.5">
-                    <span className="size-2 shrink-0 rounded-full" style={{ background: x.tint }} />
-                    {x.name}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 pb-3">
+              {/* Tant que rien n'a tourné, le type et le dépôt se choisissent.
+                  Après, ce sont des FAITS : la session a été lancée dans ce
+                  dossier, avec ce gabarit. Des champs grisés demandent à l'œil
+                  de vérifier qu'ils sont bien inertes ; une étiquette, non. */}
+              {fige ? (
+                <>
+                  <span className="flex items-center gap-1.5 text-[12px]">
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: m.tint }} />
+                    {m.name}
+                  </span>
+                  <span className="font-mono text-[12px] text-muted-foreground">
+                    {project?.slug ?? ''}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    value={type}
+                    onValueChange={(v) => v && setType(v as TicketType)}
+                  >
+                    {TEMPLATES.map((x) => (
+                      <ToggleGroupItem key={x.id} value={x.id} className="gap-1.5 px-2.5">
+                        <span
+                          className="size-2 shrink-0 rounded-full"
+                          style={{ background: x.tint }}
+                        />
+                        {x.name}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
 
-              <Select
-                value={project?.path ?? ''}
-                onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
-                disabled={started}
-              >
-                <SelectTrigger size="sm" className="w-[220px] font-mono text-[12px]">
-                  <SelectValue placeholder="Choisis un dépôt" />
-                </SelectTrigger>
-                <SelectContent>
-                  {projects.map((p) => (
-                    <SelectItem key={p.path} value={p.path} className="font-mono text-[12px]">
-                      {p.slug}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                  <Select
+                    value={project?.path ?? ''}
+                    onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
+                  >
+                    <SelectTrigger size="sm" className="w-[220px] font-mono text-[12px]">
+                      <SelectValue placeholder="Choisis un dépôt" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projects.map((p) => (
+                        <SelectItem key={p.path} value={p.path} className="font-mono text-[12px]">
+                          {p.slug}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </>
+              )}
 
               <span className="text-[12px] text-muted-foreground">{PHASES[phase]}</span>
 
