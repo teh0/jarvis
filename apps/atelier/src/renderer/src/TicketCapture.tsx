@@ -1000,9 +1000,23 @@ export default function TicketCapture({
                            >
                              {ONGLETS_SESSION[p]}
                            </span>
-                           {travaille(p) && (
-                             <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary" />
-                           )}
+                           {/* Ce qui se passe DANS la phase, en toutes lettres.
+                               Une nuance de couleur sur une icône de terminal se
+                               rate ; un mot et un rond qui bat, non. */}
+                           {travaille(p) ? (
+                             <span className="flex shrink-0 items-center gap-1.5 text-[10.5px] text-primary">
+                               <span className="relative flex size-1.5">
+                                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
+                                 <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
+                               </span>
+                               travaille
+                             </span>
+                           ) : vit(p) ? (
+                             <span className="flex shrink-0 items-center gap-1.5 text-[10.5px] text-muted-foreground">
+                               <span className="size-1.5 rounded-full bg-primary/50" />
+                               en attente
+                             </span>
+                           ) : null}
                          </button>
                          {/* Ouvrir le terminal de cette phase. Une carte de
                              session dans l'accordéon répétait ce que l'onglet du
