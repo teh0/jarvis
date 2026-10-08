@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
   CircleAlert,
+  Maximize2,
   MessageCircleQuestion,
   GitBranch,
   FolderTree,
@@ -41,7 +42,7 @@ import RepoPanel, { RepoTree } from './RepoPanel'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
  *  appartiennent à la conversation, donc au bloc de la session. */
-type Section = 'ticket' | 'plan' | 'questions'
+type Section = 'ticket' | 'plan'
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -123,6 +124,9 @@ export default function TicketCapture({
     onResume?.phase ?? 'normalize',
   )
   const [cote, setCote] = useState<'bref' | 'modifs' | 'fichiers'>('bref')
+  // Le panneau de questions, à droite du terminal. Repliable : on doit pouvoir
+  // rendre toute la largeur au terminal sans perdre la question.
+  const [questionsOuvertes, setQuestionsOuvertes] = useState(true)
   // La session se montre et se cache. Visible par défaut : c'est elle qui
   // travaille. Mais quand on lit un plan on n'en a pas besoin, et elle prenait
   // la moitié de l'écran même quand rien ne tournait.
@@ -255,15 +259,15 @@ export default function TicketCapture({
   // toucher à la phase. Une écriture de l'agent ne doit jamais faire reculer un
   // ticket déjà promu : c'est ce qui écrasait « plan » par « capture » une
   // fraction de seconde après le clic.
-  // Une question qui arrive ouvre sa page : elle bloque l'agent, donc elle passe
-  // devant ce qu'on lisait. Et elle fait monter la session, sans la verrouiller.
+  // Une question qui arrive fait monter la session et déplie son panneau — elle
+  // bloque l'agent, donc elle passe devant. Sans verrouiller ni l'un ni l'autre.
   // La maintenir ouverte de force rendait le bouton inerte — il suffisait d'une
   // question en attente pour que cacher la session devienne impossible, sans
   // qu'aucun écran ne le dise.
   useEffect(() => {
     if (asks.length === 0) return
     setSessionVisible(true)
-    setOnglet('questions')
+    setQuestionsOuvertes(true)
   }, [asks.length])
 
   // Les sessions et les terminaux vivants, relus régulièrement : une session
@@ -367,6 +371,9 @@ export default function TicketCapture({
     },
     [ongletSession, phase],
   )
+
+  /** Les questions de la session affichée — pas celles d'une autre phase. */
+  const asksIci = asks.filter((a) => (phaseQuiAttend(a) ?? phase) === ongletSession)
 
   const back = previousPhase(phase)
   const goBack = (): void => {
@@ -482,20 +489,6 @@ export default function TicketCapture({
                 eteint={plan.trim() === ''}
               />
 
-              {/* La question se LIT ici, avec le ticket à portée : la plupart se
-                  tranchent par une contrainte qui y est écrite. C'est l'onglet
-                  de la session qui dit QUI attend ; celui-ci dit quoi. */}
-              {asks.length > 0 && (
-                <Onglet
-                  actif={onglet === 'questions'}
-                  sur={() => setOnglet('questions')}
-                  nom="Les questions"
-                  icone={<MessageCircleQuestion className="size-3.5" />}
-                  marque={String(asks[0].questions.length)}
-                  alerte
-                />
-              )}
-
               <span className="flex-1" />
 
               <button
@@ -524,26 +517,7 @@ export default function TicketCapture({
                 <div className="min-w-0 max-w-full px-7 py-6">
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
                       le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
-                  {onglet === 'questions' ? (
-                    asks.length > 0 && id ? (
-                      <Questions
-                        key={asks[0].qid}
-                        ask={asks[0]}
-                        depuis={
-                          phaseQuiAttend(asks[0])
-                            ? ONGLETS_SESSION[phaseQuiAttend(asks[0]) as TicketPhase]
-                            : null
-                        }
-                        onReply={(answer) => {
-                          void window.atelier.replyAsk(id, asks[0].qid, answer)
-                          setAsks((l) => l.slice(1))
-                          setOnglet(phase === 'plan' ? 'plan' : 'ticket')
-                        }}
-                      />
-                    ) : (
-                      <p className="text-[13px] text-muted-foreground/50">Rien ne t&apos;attend.</p>
-                    )
-                  ) : onglet === 'plan' ? (
+                  {onglet === 'plan' ? (
                     plan.trim() === '' ? (
                       <p className="text-[13px] leading-relaxed text-muted-foreground/50">
                         {started
@@ -612,9 +586,32 @@ export default function TicketCapture({
                   )
                 })}
 
+                <span className="flex-1" />
+
+                {/* Rendre toute la largeur au terminal sans perdre la question :
+                    elle reste annoncée ici, et un clic la ramène. */}
+                {asksIci.length > 0 && (
+                  <button
+                    onClick={() => setQuestionsOuvertes((v) => !v)}
+                    title={questionsOuvertes ? 'Agrandir le terminal' : 'Revoir les questions'}
+                    className="mr-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] text-amber-500 transition-colors hover:bg-accent"
+                  >
+                    {questionsOuvertes ? (
+                      <Maximize2 className="size-3.5" />
+                    ) : (
+                      <MessageCircleQuestion className="size-3.5" />
+                    )}
+                    {!questionsOuvertes && (
+                      <span className="min-w-4 rounded-full bg-amber-500 px-1 text-[10px] font-medium leading-4 text-white">
+                        {asksIci[0].questions.length}
+                      </span>
+                    )}
+                  </button>
+                )}
               </div>
 
-              <div className="min-h-0 flex-1">
+              <div className="flex min-h-0 flex-1">
+               <div className="min-h-0 min-w-0 flex-1">
               {id && !montreTerminal && (
                 <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
                   <p className="max-w-[42ch] text-sm text-muted-foreground">
@@ -658,7 +655,25 @@ export default function TicketCapture({
                   onSession={retientSession}
                 />
               )}
+               </div>
 
+               {/* La question se pose À CÔTÉ de la session qui l'a posée : on lit
+                   ce que l'agent vient de dire et on répond dans le même regard.
+                   Celles d'une AUTRE phase n'apparaissent pas ici — elles ont leur
+                   onglet, en ambre. */}
+               {id && asksIci.length > 0 && questionsOuvertes && (
+                 <div className="w-[min(440px,45%)] shrink-0 border-l">
+                   <Questions
+                     key={asksIci[0].qid}
+                     ask={asksIci[0]}
+                     depuis={null}
+                     onReply={(answer) => {
+                       void window.atelier.replyAsk(id, asksIci[0].qid, answer)
+                       setAsks((l) => l.filter((x) => x.qid !== asksIci[0].qid))
+                     }}
+                   />
+                 </div>
+               )}
               </div>
 
              </div>
