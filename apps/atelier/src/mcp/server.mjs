@@ -22,6 +22,8 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import { DatabaseSync } from 'node:sqlite'
+import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 
 const arg = (nom) => {
   const i = process.argv.indexOf(`--${nom}`)
@@ -30,6 +32,7 @@ const arg = (nom) => {
 
 const TICKET = arg('ticket')
 const PHASE = arg('phase') || 'normalize'
+const SESSION = arg('session')
 const BASE = arg('db')
 if (!TICKET || !BASE) {
   console.error("atelier-mcp : --ticket et --db sont requis")
@@ -67,9 +70,86 @@ function rendu(cible) {
   return `${corps || ''}\n\n## Découvert en route\n\n${suite}\n`
 }
 
-const texte = (s) => ({ content: [{ type: 'text', text: s }] })
+const texte = (s, erreur = false) => ({ content: [{ type: 'text', text: s }], isError: erreur })
+
+/**
+ * Poser une question à l'humain et ATTENDRE sa réponse.
+ *
+ * Le hook `PreToolUse` savait déjà détourner `AskUserQuestion` vers l'interface,
+ * mais il n'a qu'un canal pour répondre : le motif d'un REFUS. L'agent recevait
+ * donc la réponse de l'utilisateur sous forme d'erreur rouge — ça marchait, ça
+ * se lisait mal, et ça apprenait au modèle qu'un outil utile échoue.
+ *
+ * Ici c'est un outil à nous : il rend une réponse normale. Le rendez-vous reste
+ * le même — un fichier déposé, un fichier attendu — donc l'interface n'a rien à
+ * changer.
+ */
+const DOSSIER = arg('dossier')
+
+const attendreReponse = async (qid) => {
+  const q = join(DOSSIER, `ask-${qid}.json`)
+  const r = join(DOSSIER, `ask-${qid}.reply`)
+  // Une heure : c'est un humain qu'on attend, pas une machine.
+  for (let i = 0; i < 7200; i += 1) {
+    if (existsSync(r)) {
+      const brut = readFileSync(r, 'utf8')
+      rmSync(q, { force: true })
+      rmSync(r, { force: true })
+      try {
+        // L'interface écrit la forme que le hook attendait ; on en tire le texte.
+        const d = JSON.parse(brut)
+        return d?.hookSpecificOutput?.permissionDecisionReason ?? brut
+      } catch {
+        return brut
+      }
+    }
+    await new Promise((f) => setTimeout(f, 500))
+  }
+  rmSync(q, { force: true })
+  return null
+}
 
 const OUTILS = [
+  {
+    name: 'demander',
+    description:
+      "Poser une ou plusieurs questions à l'utilisateur et ATTENDRE ses réponses. Elles s'affichent dans son interface, pas dans le terminal. Donne toujours ta recommandation en PREMIÈRE option, avec son coût dans la description.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        questions: {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            properties: {
+              header: { type: 'string', description: 'deux ou trois mots : de quoi il s\'agit' },
+              question: { type: 'string', description: 'la question entière' },
+              multiSelect: { type: 'boolean' },
+              options: {
+                type: 'array',
+                minItems: 2,
+                items: {
+                  type: 'object',
+                  properties: {
+                    label: { type: 'string' },
+                    description: {
+                      type: 'string',
+                      description: 'pourquoi, et « Coût : » ce que ça coûte si on la suit',
+                    },
+                  },
+                  required: ['label'],
+                },
+              },
+            },
+            required: ['header', 'question', 'options'],
+          },
+        },
+      },
+      required: ['questions'],
+      additionalProperties: false,
+    },
+  },
   {
     name: 'ticket_read',
     description:
@@ -178,6 +258,22 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       ).run(TICKET, cible, PHASE, String(a.texte ?? ''), maintenant())
       db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
       return texte("Ajouté sous « Découvert en route », signé de ta phase.")
+    }
+
+    case 'demander': {
+      if (!DOSSIER) return texte("L'atelier n'a pas indiqué où déposer les questions.", true)
+      const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+      mkdirSync(DOSSIER, { recursive: true })
+      writeFileSync(
+        join(DOSSIER, `ask-${qid}.json`),
+        JSON.stringify({ session_id: SESSION, tool_name: 'demander', tool_input: a }),
+        'utf8',
+      )
+      const reponse = await attendreReponse(qid)
+      return texte(
+        reponse ??
+          "Personne n'a répondu dans l'heure. Reprends avec ta recommandation, et dis que tu l'as prise faute de réponse.",
+      )
     }
 
     case 'phase_done': {

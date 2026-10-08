@@ -25,13 +25,14 @@ C'est la règle qui compte le plus ici. Une question à la fois sur un sujet qui
 compte huit, ce sont huit interruptions : la profondeur devient un coût au lieu
 d'un confort. Quatre questions en un tour, c'est un aller-retour.
 
-## Pose un tour avec l'outil `AskUserQuestion`
+## Pose un tour avec l'outil `demander`
 
-**Tu poses tes questions avec l'outil `AskUserQuestion`, pas en les écrivant.**
+**Tu poses tes questions avec l'outil `demander` de l'atelier, pas en les
+écrivant.**
 Un tour entier part en un seul appel : une entrée par question de la frontière.
 
-L'atelier intercepte cet appel et affiche tes questions en cartes, hors du
-terminal. Écrites en texte, elles se perdent dans le défilement — et c'est
+Il les affiche en cartes dans l'interface, hors du terminal, et ATTEND les
+réponses. Écrites en texte, elles se perdent dans le défilement — et c'est
 précisément ce qu'on cherche à réparer. Si l'outil n'est pas disponible, écris-les,
 mais il l'est presque toujours.
 

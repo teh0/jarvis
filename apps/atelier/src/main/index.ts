@@ -447,6 +447,7 @@ app.whenReady().then(() => {
             '--mcp-config',
             draft.mcpConfig(id, atelierDuTicket, {
               phase,
+              session,
               serveur: mcpServerPath(),
               base: process.env['ATELIER_BASE'] ?? '',
             }),

@@ -135,7 +135,7 @@ export function settingsFile(id: string): string {
 export function mcpConfig(
   id: string,
   repo: string,
-  d: { phase: string; serveur: string; base: string },
+  d: { phase: string; serveur: string; base: string; session: string },
 ): string {
   // Les serveurs du dépôt, tels qu'il les déclare — la source de confiance reste
   // le projet.
@@ -156,7 +156,16 @@ export function mcpConfig(
       ...servers,
       atelier: {
         command: process.execPath,
-        args: [d.serveur, '--ticket', id, '--phase', d.phase, '--db', d.base],
+        args: [
+          d.serveur,
+          '--ticket', id,
+          '--phase', d.phase,
+          '--db', d.base,
+          // Le dossier du ticket : c'est là que les questions se déposent et que
+          // les réponses arrivent. Même rendez-vous que le hook, autre porte.
+          '--dossier', folderOf(id),
+          '--session', d.session,
+        ],
         env: { ELECTRON_RUN_AS_NODE: '1' },
       },
     },
