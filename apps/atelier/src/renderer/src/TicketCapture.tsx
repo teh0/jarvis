@@ -34,6 +34,20 @@ import {
   type TicketPhase,
 } from '../../shared/entities'
 
+/**
+ * Ce qu'une phase doit avoir produit pour qu'on puisse la quitter.
+ *
+ * Écrit en toutes lettres plutôt que deviné à un bouton grisé : un refus qui ne
+ * se justifie pas ressemble à une panne.
+ */
+const EXIGENCES: Record<TicketPhase, string> = {
+  normalize: "le ticket doit être écrit — sans lui, il n'y a rien à découper",
+  plan: "le plan doit être écrit — sans lui, il n'y a rien à implémenter",
+  implement: "l'implémentation doit avoir produit quelque chose à relire",
+  review: 'la relecture doit être finie',
+  done: '',
+}
+
 /** Une icône par phase : on reconnaît l'étape avant de lire son nom. */
 const ICONES: Record<TicketPhase, typeof FileText> = {
   normalize: FileText,
@@ -931,6 +945,14 @@ export default function TicketCapture({
                    // d'un cran, et seulement si la phase courante a produit
                    // quelque chose : une phase vide n'a pas eu lieu.
                    const allable = passee || (suivante && produced)
+                   // Pourquoi cette phase n'est pas atteignable. Null quand elle
+                   // l'est, ou qu'elle est derrière nous.
+                   const barree =
+                     passee || courante
+                       ? null
+                       : suivante
+                         ? `Pour passer à « ${PHASES[p]} », ${EXIGENCES[phase]}.`
+                         : `« ${ONGLETS_SESSION[p]} » vient après « ${ONGLETS_SESSION[PHASE_ORDER[i - 1]]} ». Il faut y passer d'abord.`
                    const deplie = depliees.includes(p)
                    return (
                      <div key={p}>
@@ -979,6 +1001,7 @@ export default function TicketCapture({
                              terminal dit déjà ; une icône suffit à y aller. */}
                          <button
                            onClick={() => {
+                             if (!aSession(p) && p !== phase) return
                              // Déjà à l'écran sur cette phase : on referme. C'est
                              // la seule main sur le bloc de session depuis que le
                              // bouton de la barre d'onglets est parti.
@@ -988,7 +1011,6 @@ export default function TicketCapture({
                                setSessionVisible(true)
                              }
                            }}
-                           disabled={!aSession(p) && p !== phase}
                            title={
                              session_visible && ongletSession === p
                                ? 'Masquer le terminal  ⌘J'
@@ -996,7 +1018,9 @@ export default function TicketCapture({
                                  ? `Ouvrir la session de ${PHASES[p]}  ⌘J`
                                  : p === phase
                                    ? 'Ouvrir le terminal de cette phase  ⌘J'
-                                   : "Cette phase n'a pas eu de session"
+                                   : barree
+                                     ? barree
+                                     : "Cette phase n'a jamais eu de session : son terminal s'ouvrira quand le ticket y sera."
                            }
                            className={`shrink-0 rounded p-1.5 transition-colors ${
                              session_visible && ongletSession === p
@@ -1028,6 +1052,20 @@ export default function TicketCapture({
 
                        {deplie && (
                          <div className="flex flex-col">
+                           {/* Un refus qui ne se justifie pas ressemble à une
+                               panne : on dit ce qui manque, pas seulement qu'on
+                               ne peut pas. */}
+                           {barree && (
+                             <p className="border-b px-3 py-2.5 pl-9 text-[11.5px] leading-relaxed text-muted-foreground">
+                               {barree}
+                             </p>
+                           )}
+                           {!barree &&
+                             asks.filter((a) => (phaseQuiAttend(a) ?? phase) === p).length === 0 && (
+                               <p className="border-b px-3 py-2.5 pl-9 text-[11.5px] text-muted-foreground/50">
+                                 Rien ne t&apos;attend ici.
+                               </p>
+                             )}
                            {/* Ce qui t'attend d'abord : une question bloque un
                                agent, une session terminée n'attend personne. */}
                            {asks
