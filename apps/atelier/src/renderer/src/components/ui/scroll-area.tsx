@@ -17,7 +17,11 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1"
+        // Radix pose un « display: table » sur son conteneur interne, pour que
+        // du contenu plus large que la zone puisse défiler horizontalement. Chez
+        // nous ça empêche toute troncature : une ligne longue élargit le panneau
+        // au lieu de se couper. On le remet en bloc, et la largeur est tenue.
+        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 [&>div]:!block [&>div]:!w-full"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
