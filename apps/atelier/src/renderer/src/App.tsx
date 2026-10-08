@@ -32,8 +32,6 @@ export default function App(): React.JSX.Element {
     project: string
     session?: string
     phase?: TicketPhase
-    /** la demande d'origine, envoyée au démarrage d'un ticket tout neuf */
-    demande?: string
   } | null>(null)
   // La petite boîte de création. Le ticket n'existe pas encore à ce stade.
   const [neuf, setNeuf] = useState(false)
@@ -224,11 +222,12 @@ export default function App(): React.JSX.Element {
                 <Fabrique
                   projects={projects ?? []}
                   onClose={() => setNeuf(false)}
-                  onCreate={({ id, type, project, demande, lancer }) => {
+                  onCreate={({ id, type, project }) => {
+                    // Le ticket existe avec sa demande en réserve. On l'ouvre,
+                    // mais rien ne démarre : lancer la normalisation est un geste
+                    // à part, qu'on fait quand on a le temps de suivre.
                     setNeuf(false)
-                    // « Plus tard » laisse le ticket sur le tableau avec sa
-                    // demande en réserve : on n'ouvre rien, on n'a rien à y faire.
-                    if (lancer) setCapture({ id, type, project, phase: 'normalize', demande })
+                    setCapture({ id, type, project, phase: 'normalize' })
                   }}
                 />
               )}

@@ -38,9 +38,6 @@ export default function Fabrique({
     id: string
     type: TicketType
     project: string
-    demande: string
-    /** false pour poser la demande et la traiter plus tard */
-    lancer: boolean
   }) => void
 }): React.JSX.Element {
   const [type, setType] = useState<TicketType>('feature')
@@ -59,7 +56,7 @@ export default function Fabrique({
     }
   }
 
-  const commencer = (lancer: boolean): void => {
+  const creer = (): void => {
     if (!project || !demande.trim() || occupe) return
     setOccupe(true)
     void window.atelier.newDraftId().then(async (id) => {
@@ -80,14 +77,16 @@ export default function Fabrique({
         chemins.length > 0
           ? `${demande}\n\nCaptures jointes, à lire avec Read :\n${chemins.map((c) => `- ${c}`).join('\n')}`
           : demande
-      // La demande est gardée sur le ticket : si on ne lance pas maintenant, la
-      // première session partira avec, le jour où on la lancera.
+      // La demande est gardée sur le ticket. La première session partira avec,
+      // quand on la lancera depuis l'écran du ticket : créer et faire travailler
+      // sont deux gestes, et les coudre ensemble empêchait de ne faire que le
+      // premier.
       await window.atelier.setDemande(id, texte)
       // Sans titre, le ticket serait une ligne vide sur le tableau. La première
       // ligne de la demande en tient lieu, jusqu'à ce que l'agent en écrive un.
       const amorce = demande.trim().split('\n')[0].slice(0, 90)
       await window.atelier.touchTicket(id, amorce, 0, 0)
-      onCreate({ id, type, project: project.path, demande: texte, lancer })
+      onCreate({ id, type, project: project.path })
     })
   }
 
@@ -147,7 +146,7 @@ export default function Fabrique({
             void joindre(e.dataTransfer.files)
           }}
           onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') commencer(true)
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') creer()
           }}
           placeholder="Les conseils de conservation devraient pouvoir être saisis à la main au back-office, au lieu d'être générés par l'IA à chaque session…"
           className="min-h-[150px] text-[14px]"
@@ -185,22 +184,10 @@ export default function Fabrique({
             />
           </label>
           <span className="flex-1" />
-          {/* Poser une demande et la traiter plus tard : elle arrive rarement au
-              moment où l'on a le temps de la normaliser. */}
-          <Button
-            variant="ghost"
-            disabled={!project || !demande.trim() || occupe}
-            onClick={() => commencer(false)}
-          >
-            Plus tard
-          </Button>
           <span className="text-[11px] text-muted-foreground">⌘↵</span>
-          <Button
-            disabled={!project || !demande.trim() || occupe}
-            onClick={() => commencer(true)}
-          >
+          <Button disabled={!project || !demande.trim() || occupe} onClick={creer}>
             <CornerDownLeft />
-            Commencer
+            Créer le ticket
           </Button>
         </div>
       </DialogContent>

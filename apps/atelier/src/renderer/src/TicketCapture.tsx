@@ -151,8 +151,6 @@ export default function TicketCapture({
     project: string
     session?: string
     phase?: TicketPhase
-    /** la demande d'origine, pour un ticket qui vient de naître */
-    demande?: string
   }
   onClose: () => void
   create: (id: string) => void
@@ -185,10 +183,7 @@ export default function TicketCapture({
   // L'identifiant de la session de la phase courante. Pas celui du ticket :
   // cette colonne garde la DERNIÈRE session, qui peut être d'une autre phase.
   const [session, setSession] = useState('')
-  // Un ticket qui vient de la boîte arrive avec sa demande : sa session part
-  // tout de suite, sinon on atterrirait sur un écran d'attente après avoir déjà
-  // dit ce qu'on voulait.
-  const [started, setDemarree] = useState(Boolean(onResume.demande))
+  const [started, setDemarree] = useState(false)
   // La feuille redescend avant de disparaître. Sans ça elle s'évanouit d'un
   // coup, et on ne sait plus d'où elle venait ni où elle est repartie.
   const [closing, setFerme] = useState(false)
@@ -228,9 +223,7 @@ export default function TicketCapture({
   // travaille. Mais quand on lit un plan on n'en a pas besoin, et elle prenait
   // la moitié de l'écran même quand rien ne tournait.
   const [session_visible, setSessionVisible] = useState(
-    // Un ticket qui arrive de la boîte montre sa session, quel que soit le choix
-    // retenu avant : on vient de lui parler, il serait absurde de le cacher.
-    () => Boolean(onResume.demande) || localStorage.getItem('atelier.session') !== 'cachee',
+    () => localStorage.getItem('atelier.session') !== 'cachee',
   )
 
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
@@ -591,7 +584,6 @@ export default function TicketCapture({
    * sert plus à personne.
    */
   const vide =
-    !onResume.demande &&
     title.trim() === '' &&
     file.trim().replace(/^#\s*$/, '') === '' &&
     sessions.length === 0
@@ -970,7 +962,6 @@ export default function TicketCapture({
                   phase={estShell ? undefined : (ongletSession as TicketPhase)}
                   active={!!project}
                   session={ongletSession === phase ? session || undefined : undefined}
-                  demande={ongletSession === phase ? onResume.demande : undefined}
                   onSession={retientSession}
                 />
                 </div>
