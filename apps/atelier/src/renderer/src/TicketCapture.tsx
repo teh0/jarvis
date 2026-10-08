@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
   CircleAlert,
-  Maximize2,
   MessageCircleQuestion,
   GitBranch,
   FolderTree,
@@ -597,30 +596,50 @@ export default function TicketCapture({
 
                 <span className="flex-1" />
 
-                {/* Rendre toute la largeur au terminal sans perdre la question :
-                    elle reste annoncée ici, et un clic la ramène. */}
+                {/* Deux états, montrés tous les deux. Un bouton qui change de
+                    sens selon un état invisible laisse douter de ce qu'il a fait
+                    — ici on VOIT lequel des deux est affiché, et on bascule. */}
                 {asksIci.length > 0 && (
-                  <button
-                    onClick={() => setQuestionsOuvertes((v) => !v)}
-                    title={questionsOuvertes ? 'Agrandir le terminal' : 'Revoir les questions'}
-                    className="mr-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] text-amber-500 transition-colors hover:bg-accent"
-                  >
-                    {questionsOuvertes ? (
-                      <Maximize2 className="size-3.5" />
-                    ) : (
+                  <div className="mr-2 flex items-center gap-0.5 rounded-md bg-muted p-0.5">
+                    <button
+                      onClick={() => setQuestionsOuvertes(false)}
+                      className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11.5px] transition-colors ${
+                        questionsOuvertes
+                          ? 'text-muted-foreground hover:text-foreground'
+                          : 'bg-background text-foreground'
+                      }`}
+                    >
+                      <TerminalIcon className="size-3.5" />
+                      Session
+                    </button>
+                    <button
+                      onClick={() => setQuestionsOuvertes(true)}
+                      className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11.5px] transition-colors ${
+                        questionsOuvertes
+                          ? 'bg-background text-amber-500'
+                          : 'text-amber-500/70 hover:text-amber-500'
+                      }`}
+                    >
                       <MessageCircleQuestion className="size-3.5" />
-                    )}
-                    {!questionsOuvertes && (
+                      Questions
                       <span className="min-w-4 rounded-full bg-amber-500 px-1 text-[10px] font-medium leading-4 text-white">
                         {asksIci[0].questions.length}
                       </span>
-                    )}
-                  </button>
+                    </button>
+                  </div>
                 )}
               </div>
 
               <div className="flex min-h-0 flex-1">
-               <div className="min-h-0 min-w-0 flex-1">
+               {/* L'un OU l'autre, en pleine largeur. Partagés, les deux étaient
+                   à l'étroit : un terminal de 55 % coupe les lignes de l'agent,
+                   et 440 px pour une question à trois options longues oblige à
+                   lire en colonne. On bascule, on ne rogne pas. */}
+               <div
+                 className={`min-h-0 min-w-0 flex-1 ${
+                   asksIci.length > 0 && questionsOuvertes ? 'hidden' : ''
+                 }`}
+               >
               {id && !montreTerminal && (
                 <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
                   <p className="max-w-[42ch] text-sm text-muted-foreground">
@@ -671,7 +690,7 @@ export default function TicketCapture({
                    Celles d'une AUTRE phase n'apparaissent pas ici — elles ont leur
                    onglet, en ambre. */}
                {id && asksIci.length > 0 && questionsOuvertes && (
-                 <div className="w-[min(440px,45%)] shrink-0 border-l">
+                 <div className="min-h-0 min-w-0 flex-1">
                    <Questions
                      key={asksIci[0].qid}
                      ask={asksIci[0]}

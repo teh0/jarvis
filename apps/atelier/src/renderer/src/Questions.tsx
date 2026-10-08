@@ -87,7 +87,7 @@ export default function Questions({
       </div>
 
       <ScrollArea className="min-h-0 w-full flex-1">
-        <div className="mx-auto flex max-w-[760px] flex-col py-1">
+        <div className="mx-auto flex max-w-[820px] flex-col py-2">
           {ask.questions.map((q, i) => {
             const mine = answer(i)
             const expanded = open === i
@@ -186,7 +186,7 @@ export default function Questions({
       </ScrollArea>
 
       <div className="shrink-0 border-t p-3">
-        <Button className="mx-auto flex w-full max-w-[760px]" onClick={send} disabled={!complete}>
+        <Button className="mx-auto flex w-full max-w-[820px]" onClick={send} disabled={!complete}>
           <Pencil />
           Répondre {complete ? '' : `(${done}/${ask.questions.length})`}
         </Button>
