@@ -129,6 +129,12 @@ export const PHASE_ORDER: TicketPhase[] = ['normalize', 'plan', 'implement', 're
 export const PHASES_SUIVI: TicketPhase[] = PHASE_ORDER
 
 
+/** La phase d'après, ou null si on est au bout. */
+export function nextPhase(p: TicketPhase): TicketPhase | null {
+  const i = PHASE_ORDER.indexOf(p)
+  return i >= 0 && i < PHASE_ORDER.length - 1 ? PHASE_ORDER[i + 1] : null
+}
+
 /** La phase d'avant, ou null si on est au début. Avancer n'est pas irréversible. */
 export function previousPhase(p: TicketPhase): TicketPhase | null {
   const i = PHASE_ORDER.indexOf(p)

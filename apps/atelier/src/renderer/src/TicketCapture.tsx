@@ -164,7 +164,11 @@ export default function TicketCapture({
   const [file, setFichier] = useState('')
   const [plan, setPlan] = useState('')
   // Les témoins écrits par l'agent quand il estime avoir fini, un par phase.
-  const [declared, setDeclared] = useState({ normalize: '', plan_state: '' })
+  // Les phases qui ont appelé « phase_done ». Une déclaration ne s'efface pas :
+  // c'est une ligne d'amendement, donc rouvrir le ticket la retrouve, et une
+  // phase déclarée finie pendant que l'atelier était éteint passera à
+  // l'ouverture suivante.
+  const [declared, setDeclared] = useState<TicketPhase[]>([])
   // Les questions que l'agent pose. Un hook les détourne avant le terminal ;
   // tant qu'on n'a pas répondu, il attend.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -306,10 +310,7 @@ export default function TicketCapture({
     const lire = (): void => {
       void window.atelier.contenu(id).then((c) => {
         if (!vivant) return
-        setDeclared({
-          normalize: c.finies.includes('normalize') ? 'pret' : '',
-          plan_state: c.finies.includes('plan') ? 'pret' : '',
-        })
+        setDeclared(c.finies as TicketPhase[])
         setPlan(rendu(c.plan, c.decouvertes, 'plan'))
         const corps = rendu(c.body, c.decouvertes, 'ticket')
         if (corps === ours.current) return
@@ -361,11 +362,20 @@ export default function TicketCapture({
   // plan » tout seul si l'agent l'a DÉCLARÉ en plus — sinon c'est le bouton qui
   // tranche. Une session reprise n'entend pas les nouvelles consignes
   // (`systemPrompt.snapshot`) : la déclaration ne peut pas être la seule voie.
-  const complete = readyToPlan(file, type)
-  const ready =
-    phase === 'plan'
-      ? declared.plan_state === 'pret' && plan.trim().length > 0
-      : declared.normalize === 'pret' && complete
+  // Le jugement est à l'humain sur la QUALITÉ : on ne lui refuse pas de promouvoir
+  // un ticket parce que ses sections ne collent plus au gabarit du jour. Mais une
+  // phase qui n'a RIEN produit n'a pas eu lieu, et la quitter n'a pas de sens —
+  // on se retrouve en implémentation avec un plan vide, sans écran et sans retour.
+  const produced = phase === 'plan' ? plan.trim().length > 0 : title.trim().length > 0
+  // Une phase passe la main quand elle l'a DIT et qu'elle a produit. La même
+  // règle vaut pour la flèche de la bande des phases : l'agent n'a pas d'autre
+  // pouvoir que le tien, il a juste la main plus souvent.
+  //
+  // La structure du ticket ne la conditionne plus. Elle le faisait pour la seule
+  // normalisation, et son refus était MUET : l'agent appelait phase_done, il
+  // lisait « c'est noté », et rien ne bougeait. Le serveur MCP sait maintenant
+  // dire non en disant pourquoi — c'est là que ça se refuse, pas ici.
+  const ready = declared.includes(phase) && produced
 
   // Le brouillon change : on range ce qui s'y lit — titre et critères — SANS
   // toucher à la phase. Une écriture de l'agent ne doit jamais faire reculer un
@@ -431,7 +441,7 @@ export default function TicketCapture({
 
   // La promotion, elle, est à sens unique : quand l'agent déclare avoir fini et
   // que ses sections y sont, le ticket passe « prêt pour le plan » tout seul.
-  const next: TicketPhase = phase === 'plan' ? 'implement' : 'plan'
+  const next: TicketPhase = nextPhase(phase) ?? 'done'
   // Un terminal par phase, pas par ticket. Sinon rouvrir un ticket rebranche sur
   // la session de la phase précédente, restée vivante — et son rôle, enregistré,
   // lui fait continuer le métier d'avant.
@@ -473,15 +483,10 @@ export default function TicketCapture({
 
   useEffect(() => {
     if (!id || !project || !ready) return
+    if (nextPhase(phase) === null) return
     advance(next)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, id])
-
-  // Le jugement est à l'humain sur la QUALITÉ : on ne lui refuse pas de promouvoir
-  // un ticket parce que ses sections ne collent plus au gabarit du jour. Mais une
-  // phase qui n'a RIEN produit n'a pas eu lieu, et la quitter n'a pas de sens —
-  // on se retrouve en implémentation avec un plan vide, sans écran et sans retour.
-  const produced = phase === 'plan' ? plan.trim().length > 0 : title.trim().length > 0
 
   // Avancer est à sens unique, mais pas irréversible : on doit pouvoir redescendre
   // d'une phase. Sans ça, un clic de trop enferme le ticket dans une phase qui n'a
