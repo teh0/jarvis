@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Pose de fausses questions dans le brouillon d'un ticket, pour travailler
+# l'interface sans relancer une phase de plan — qui coûte sept minutes et des
+# jetons. Le fichier déposé a exactement la forme que le hook dépose : l'écran ne
+# fait pas la différence, et c'est tout l'intérêt.
+#
+#   scripts/stub-questions            → le premier ticket trouvé
+#   scripts/stub-questions <id>       → ce ticket-là
+#   scripts/stub-questions --clean    → efface les fausses questions
+set -euo pipefail
+root="$HOME/Library/Application Support/ignobles-atelier/tickets"
+
+clean=false
+id=""
+for a in "$@"; do
+  case "$a" in
+    --clean) clean=true ;;
+    *) id="$a" ;;
+  esac
+done
+[ -n "$id" ] || id="$(ls -t "$root" 2>/dev/null | head -1)"
+[ -n "$id" ] || { echo "aucun ticket dans $root" >&2; exit 1; }
+dir="$root/$id"
+[ -d "$dir" ] || { echo "pas de brouillon pour $id" >&2; exit 1; }
+
+find "$dir" -name 'ask-stub-*' -delete 2>/dev/null || true
+if $clean; then echo "fausses questions effacées pour $id"; exit 0; fi
+
+cat > "$dir/ask-stub-1.json" <<'JSON'
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "AskUserQuestion",
+  "tool_input": {
+    "questions": [
+      {
+        "question": "Un seul jsonb nullable recipes.conservation portant exactement la forme que l'app attend déjà, ou des colonnes séparées (conservation_text, expiration_text, advice_text, tip_title, tip_description) ré-assemblées à la lecture ?",
+        "header": "Forme en base",
+        "multiSelect": false,
+        "options": [
+          { "label": "Un seul jsonb (recommandé)", "description": "Le ticket dit que la structure ne change pas et que le secours IA reste interchangeable : avec le jsonb, la recopie se fait sans mapping, le texte humain et le texte IA sont littéralement la même chose. Ce que ça coûte : la colonne n'est pas interrogeable finement en SQL, et rien dans Postgres ne garantit la forme du JSON — c'est le back-office qui la garantit." },
+          { "label": "Des colonnes séparées", "description": "Interrogeables et contraintes par le schéma. Ce que ça coûte : un mapping à écrire des deux côtés, donc deux endroits où le secours peut cesser d'être interchangeable." }
+        ]
+      },
+      {
+        "question": "Quand l'équipe contenu efface les textes d'une recette et enregistre, on repasse à NULL (donc retour au secours IA), ou on écrit un objet explicitement vide (donc plus d'IA, et un onglet Conservation vide dans l'app) ?",
+        "header": "Sens de vider",
+        "multiSelect": false,
+        "options": [
+          { "label": "Retour à NULL, donc à l'IA (recommandé)", "description": "Le ticket dit « aucune recette ne se retrouve avec un onglet Conservation vide » : l'objet vide est donc interdit côté produit. Ce que ça coûte : il n'y a aucun moyen de dire « cette recette n'affiche AUCUN conseil » — vider rend la main à l'IA, ça n'éteint pas la section." },
+          { "label": "Un bloc vide, sans IA", "description": "Permet d'éteindre la section pour une recette. Ce que ça coûte : contredit une contrainte explicite du ticket, et expose l'app à un objet à moitié rempli." }
+        ]
+      },
+      {
+        "question": "Trois zones de texte fixes, une par catégorie, plus titre et description de l'astuce — ou une liste répétable où l'on ajoute des recommandations et choisit leur catégorie ?",
+        "header": "Forme de la saisie",
+        "multiSelect": false,
+        "options": [
+          { "label": "Trois zones fixes (recommandé)", "description": "L'app ne sait afficher que ces trois catégories et le prompt IA en produit deux à trois : une liste répétable offrirait des combinaisons que l'app ne rendra jamais mieux, pour plus d'interface. Ce que ça coûte : impossible de saisir deux conseils de la même catégorie, ni de les réordonner." },
+          { "label": "Une liste répétable", "description": "Souple, extensible si les catégories bougent. Ce que ça coûte : une interface plus lourde, et des combinaisons que l'app affichera mal." }
+        ]
+      },
+      {
+        "question": "Un 4e onglet « Conservation » à côté de Recette / Préparation / Critères, ou une section dépliable en bas de l'onglet « Recette » ?",
+        "header": "Place au back-office",
+        "multiSelect": false,
+        "options": [
+          { "label": "Un 4e onglet (recommandé)", "description": "Cinq champs de texte long ne tiennent pas dans une colonne déjà dense, et l'onglet rend visible d'emblée qu'une recette a une conservation à remplir. Ce que ça coûte : des onglets plus étroits, et un champ dans un onglet non visité est moins souvent rempli." },
+          { "label": "Une section dépliable", "description": "Reste dans le flux principal, donc plus souvent remplie. Ce que ça coûte : un onglet Recette encore plus long, déjà dense." }
+        ]
+      }
+    ]
+  }
+}
+JSON
+
+cat > "$dir/ask-stub-2.json" <<'JSON'
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "AskUserQuestion",
+  "tool_input": {
+    "questions": [
+      {
+        "question": "La liste allégée sélectionne-t-elle le jsonb et teste != null côté client, ou la migration ajoute-t-elle une colonne booléenne calculée que la liste sélectionne seule ?",
+        "header": "Ce que sait la liste",
+        "multiSelect": false,
+        "options": [
+          { "label": "Une colonne booléenne calculée (recommandé)", "description": "La liste se veut un « payload léger » et exclut déjà les instructions et la nutrition pour cette raison. Ce que ça coûte : une migration à éprouver au lieu d'un add column relu à l'œil." },
+          { "label": "Tirer le jsonb et tester côté client", "description": "Aucune migration subtile. Ce que ça coûte : quelques centaines d'octets par recette sur toutes les recettes, contre l'intention affichée de la liste." }
+        ]
+      }
+    ]
+  }
+}
+JSON
+echo "deux lots de fausses questions posés sur $id (4 puis 1)"
+echo "pour les retirer : scripts/stub-questions --clean"

@@ -195,9 +195,17 @@ export function pendingAsks(id: string): Ask[] {
   } catch {
     return []
   }
+  // Une question DÉJÀ répondue n'en est plus une. Le hook efface les deux
+  // fichiers quand il reprend la main, mais entre notre écriture et son réveil
+  // il s'écoule jusqu'à une demi-seconde : sans ce filtre, la carte réapparaît
+  // le temps d'un battement.
+  const replied = new Set(
+    names.filter((n) => n.startsWith('ask-') && n.endsWith('.reply')).map((n) => n.slice(4, -6)),
+  )
   return names
     .filter((n) => n.startsWith('ask-') && n.endsWith('.json'))
     .map((n) => n.slice(4, -5))
+    .filter((qid) => !replied.has(qid))
     .sort()
     .flatMap((qid) => {
       try {
