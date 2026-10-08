@@ -113,6 +113,45 @@ const ICONES: Record<TicketPhase, typeof FileText> = {
 
 
 /** Le nom court d'une phase, pour un onglet de session. */
+/**
+ * Les amorces d'une phase : ce qu'on a envie de lui dire en arrivant.
+ *
+ * Une zone de saisie vide devant un agent qui attend demande de retrouver la
+ * formule exacte — et c'est elle qui décide de la qualité du travail. On la
+ * pose ici une fois pour toutes, et un clic suffit. Ce n'est pas une
+ * automatisation : le texte part dans la saisie comme s'il avait été tapé, donc
+ * il reste discutable et remplaçable.
+ */
+const AMORCES: Record<TicketPhase, { label: string; texte: string }[]> = {
+  normalize: [
+    {
+      label: 'Lancer la normalisation',
+      texte:
+        "Normalise ma demande en ticket. Commence par ticket_read, interroge-moi avec « demander » sur tout ce qui n'est pas tranché, puis écris le ticket avec ticket_write.",
+    },
+  ],
+  plan: [
+    {
+      label: 'Découper en étapes',
+      texte: '/decoupage Découpe le ticket en étapes.',
+    },
+  ],
+  implement: [
+    { label: "Lancer l'implémentation", texte: 'Lis le plan et implémente la première étape.' },
+  ],
+  review: [{ label: 'Lancer la relecture', texte: 'Relis ce qui a été implémenté face au plan.' }],
+  done: [],
+}
+
+/** Ce qu'on demande à n'importe quelle phase, à n'importe quel moment. */
+const AMORCES_COMMUNES: { label: string; texte: string }[] = [
+  {
+    label: 'Où en es-tu ?',
+    texte:
+      'Fais le point en trois lignes : ce qui est fait, ce qui bloque, ce qui vient après.',
+  },
+]
+
 const ONGLETS_SESSION: Record<TicketPhase, string> = {
   normalize: 'Normalisation',
   plan: 'Plan',
@@ -1021,6 +1060,10 @@ export default function TicketCapture({
                     void window.atelier.closeTerminal(cle(ongletSession))
                     setRelance((n) => n + 1)
                   }}
+                  amorces={[
+                    ...(AMORCES[ongletSession as TicketPhase] ?? []),
+                    ...AMORCES_COMMUNES,
+                  ]}
                 />
               )}
               {id && montreTerminal && (

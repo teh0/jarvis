@@ -164,6 +164,7 @@ export default function Conversation({
   vivant,
   occupe,
   onReprendre,
+  amorces,
 }: {
   /** L'identifiant de session Claude, qui désigne sa transcription. */
   session: string
@@ -173,6 +174,8 @@ export default function Conversation({
   occupe: boolean
   /** Relancer une session morte sur sa propre conversation. */
   onReprendre: () => void
+  /** Ce qu'on a envie de lui dire en arrivant, en un clic. */
+  amorces: { label: string; texte: string }[]
 }): React.JSX.Element {
   const [tours, setTours] = useState<Tour[] | null>(null)
   const [texte, setTexte] = useState('')
@@ -229,8 +232,8 @@ export default function Conversation({
     return l
   }, [tours])
 
-  const envoyer = (): void => {
-    const msg = texte.trim()
+  const envoyer = (quoi?: string): void => {
+    const msg = (quoi ?? texte).trim()
     if (msg === '' || terminal === '') return
     window.atelier.sendTerminal(terminal, msg)
     setTexte('')
@@ -265,6 +268,25 @@ export default function Conversation({
                   Ce qui s&apos;écrira ici vient de la transcription de la session. Tu peux
                   parler le premier.
                 </p>
+                {vivant && amorces.length > 0 && (
+                  <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    {amorces.map((a, k) => (
+                      <button
+                        key={a.label}
+                        onClick={() => envoyer(a.texte)}
+                        title={a.texte}
+                        className={cn(
+                          'rounded-full border px-3 py-1.5 text-[12px] transition-colors',
+                          k === 0
+                            ? 'border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                        )}
+                      >
+                        {a.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               paquets.map((p, i) =>
@@ -364,6 +386,23 @@ export default function Conversation({
           </div>
         ) : (
           <div className="mx-auto max-w-[780px]">
+            {/* Les mêmes amorces, en bandeau, tant que la saisie est vide et
+                qu'il n'est pas déjà en train de travailler : on les a sous la
+                main sans qu'elles encombrent une conversation en cours. */}
+            {texte.trim() === '' && !occupe && amorces.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {amorces.map((a) => (
+                  <button
+                    key={a.label}
+                    onClick={() => envoyer(a.texte)}
+                    title={a.texte}
+                    className="rounded-full border px-2.5 py-1 text-[11.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="flex items-end gap-2 rounded-xl border bg-background px-3 py-2 focus-within:border-ring/60">
               <textarea
                 ref={saisie}
@@ -390,7 +429,7 @@ export default function Conversation({
                 }}
               />
               <button
-                onClick={envoyer}
+                onClick={() => envoyer()}
                 disabled={texte.trim() === '' || terminal === ''}
                 aria-label="Envoyer"
                 className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-opacity disabled:opacity-25"
