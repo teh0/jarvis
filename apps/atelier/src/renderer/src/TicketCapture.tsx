@@ -33,7 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 /**
@@ -335,12 +334,13 @@ export default function TicketCapture({
       <div
         role="dialog"
         aria-label="Le ticket"
-        className={`relative flex min-h-0 flex-1 flex-col gap-3 p-4 ${
+        className={`relative flex min-h-0 flex-1 gap-5 p-5 ${
           closing
             ? 'animate-[recule_.16s_ease-in_forwards]'
             : 'animate-[approche_.22s_cubic-bezier(.16,1,.3,1)]'
         }`}
       >
+       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <div className="shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Fermer est à GAUCHE. Et le titre de la feuille, c'est le ticket
@@ -398,7 +398,7 @@ export default function TicketCapture({
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
         <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
           <ResizablePanel defaultSize="54" minSize="20" className="min-h-0 overflow-hidden">
-           <div className="mb-1.5 flex h-full min-h-0 overflow-hidden rounded-xl border bg-card shadow-lg">
+           <div className="flex h-full min-h-0 overflow-hidden rounded-xl border bg-card shadow-lg">
             {/* Le rail des sections. Il montre tout ce qui existe avant qu'on
                 clique : le plan s'allume quand il y en a un, les questions
                 passent en ambre quand on t'attend. Deux onglets en bas de
@@ -434,68 +434,9 @@ export default function TicketCapture({
                 <div className="min-w-0 max-w-full px-7 py-6">
                   {/* L'agent écrit tout, titre compris. On le regarde faire et on
                       le corrige en lui parlant, pas en tapant par-dessus. */}
-                  <h2 className="min-h-9 text-[24px] font-semibold leading-snug">
+                  <h2 className="mb-6 min-h-9 text-[24px] font-semibold leading-snug">
                     {title.trim() || <span className="text-muted-foreground/50">{m.hint}</span>}
                   </h2>
-
-                  <dl className="mt-5 flex flex-col gap-1.5">
-                    <Prop label="Type">
-                      <ToggleGroup
-                        type="single"
-                        variant="outline"
-                        size="sm"
-                        value={type}
-                        onValueChange={(v) => v && !started && setType(v as TicketType)}
-                        disabled={started}
-                      >
-                        {TEMPLATES.map((x) => (
-                          <ToggleGroupItem key={x.id} value={x.id} className="gap-2 px-3">
-                            <span
-                              className="size-2 shrink-0 rounded-full"
-                              style={{ background: x.tint }}
-                            />
-                            {x.name}
-                          </ToggleGroupItem>
-                        ))}
-                      </ToggleGroup>
-                    </Prop>
-
-                    <Prop label="Dépôt">
-                      <Select
-                        value={project?.path ?? ''}
-                        onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
-                        disabled={started}
-                      >
-                        <SelectTrigger size="sm" className="w-[300px] font-mono">
-                          <SelectValue placeholder="Choisis un dépôt" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {projects.map((p) => (
-                            <SelectItem key={p.path} value={p.path} className="font-mono">
-                              {p.slug}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Prop>
-
-                    <Prop label="Session">
-                      {session ? (
-                        <code className="font-mono text-[12px] text-muted-foreground">
-                          {session.slice(0, 8)}
-                          {started && (
-                            <span className="ml-2 text-primary">· en cours</span>
-                          )}
-                        </code>
-                      ) : (
-                        <span className="text-[12px] text-muted-foreground">
-                          pas encore démarrée
-                        </span>
-                      )}
-                    </Prop>
-                  </dl>
-
-                  <Separator className="my-6" />
 
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
                       le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
@@ -542,10 +483,15 @@ export default function TicketCapture({
            </div>
           </ResizablePanel>
 
-          <ResizableHandle className="border-0 bg-transparent" />
+          {/* L'espace entre les blocs, et rien d'autre. Il passe par le style en
+              ligne : les classes de variante de la poignée sur son orientation
+              l'emportent sur une hauteur posée en classe, et une marge sur les
+              blocs les faisait déborder de leur panneau — d'où le défilement
+              fantôme de six pixels. */}
+          <ResizableHandle style={{ height: 20 }} className="border-0 bg-transparent" />
 
           <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
-           <div className="mt-1.5 h-full overflow-hidden rounded-xl border bg-card shadow-lg">
+           <div className="h-full overflow-hidden rounded-xl border bg-card shadow-lg">
             {id && !started && (
               <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
                 <p className="max-w-[42ch] text-sm text-muted-foreground">
@@ -582,7 +528,91 @@ export default function TicketCapture({
            </div>
           </ResizablePanel>
         </ResizablePanelGroup>
+       </div>
+
+       {/* Le troisième bloc, sur toute la hauteur : ce qu'on consulte sans le
+           lire. Les propriétés quittent le corps du ticket, qui redevient le
+           ticket — un titre et du texte, rien d'autre. */}
+       <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
+         <div className="shrink-0 border-b px-4 py-3">
+           <span className="text-[12px] font-medium text-muted-foreground">En bref</span>
+         </div>
+         <ScrollArea className="min-h-0 w-full flex-1">
+           <dl className="flex flex-col gap-4 px-4 py-4">
+             <Fiche label="Type">
+               <ToggleGroup
+                 type="single"
+                 variant="outline"
+                 size="sm"
+                 value={type}
+                 onValueChange={(v) => v && !started && setType(v as TicketType)}
+                 disabled={started}
+                 className="w-full"
+               >
+                 {TEMPLATES.map((x) => (
+                   <ToggleGroupItem key={x.id} value={x.id} className="flex-1 gap-2 px-2">
+                     <span
+                       className="size-2 shrink-0 rounded-full"
+                       style={{ background: x.tint }}
+                     />
+                     {x.name}
+                   </ToggleGroupItem>
+                 ))}
+               </ToggleGroup>
+             </Fiche>
+
+             <Fiche label="Dépôt">
+               <Select
+                 value={project?.path ?? ''}
+                 onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
+                 disabled={started}
+               >
+                 <SelectTrigger size="sm" className="w-full font-mono text-[12px]">
+                   <SelectValue placeholder="Choisis un dépôt" />
+                 </SelectTrigger>
+                 <SelectContent>
+                   {projects.map((p) => (
+                     <SelectItem key={p.path} value={p.path} className="font-mono text-[12px]">
+                       {p.slug}
+                     </SelectItem>
+                   ))}
+                 </SelectContent>
+               </Select>
+             </Fiche>
+
+             <Fiche label="Phase">
+               <span className="text-[12px]">{PHASES[phase]}</span>
+             </Fiche>
+
+             <Fiche label="Critères">
+               <span className="text-[12px] tabular-nums">
+                 {counted.total > 0 ? `${counted.done} sur ${counted.total}` : '—'}
+               </span>
+             </Fiche>
+
+             <Fiche label="Session">
+               {session ? (
+                 <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+                   {session.slice(0, 8)}
+                 </code>
+               ) : (
+                 <span className="text-[12px] text-muted-foreground">pas encore démarrée</span>
+               )}
+             </Fiche>
+           </dl>
+         </ScrollArea>
+       </aside>
       </div>
+    </div>
+  )
+}
+
+/** Une ligne de la fiche : l'intitulé au-dessus, la valeur dessous. */
+function Fiche({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <dt className="text-[11px] uppercase tracking-wide text-muted-foreground/70">{label}</dt>
+      <dd className="min-w-0">{children}</dd>
     </div>
   )
 }
@@ -639,11 +669,4 @@ function Onglet({
   )
 }
 
-function Prop({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
-  return (
-    <div className="flex min-h-9 flex-wrap items-center gap-3">
-      <dt className="w-[92px] shrink-0 text-[12px] text-muted-foreground">{label}</dt>
-      <dd className="min-w-0">{children}</dd>
-    </div>
-  )
-}
+
