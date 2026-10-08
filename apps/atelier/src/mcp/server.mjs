@@ -40,6 +40,17 @@ if (!TICKET || !BASE) {
 }
 
 const db = new DatabaseSync(BASE)
+
+/* La chaîne des phases. Recopiée de shared/entities.ts : ce processus tourne
+   seul, sans build, et n'a besoin que de savoir qui vient après qui. */
+const CHAINE = ['normalize', 'plan', 'implement', 'review', 'done']
+const NOMS = {
+  normalize: 'rédaction',
+  plan: 'découpe',
+  implement: 'implémentation',
+  review: 'relecture',
+  done: 'fini',
+}
 const maintenant = () => new Date().toISOString()
 
 /** Le titre d'un ticket est sa première ligne « # … ». */
@@ -208,7 +219,7 @@ const OUTILS = [
   {
     name: 'phase_done',
     description:
-      "Déclarer que le travail de ta phase est fini et peut passer à la suivante. N'appelle cet outil que lorsque ton livrable est complet.",
+      "Passer la main : le ticket quitte ta phase pour la suivante, l'atelier ouvre la session qui prend le relais, et la tienne n'a plus rien à faire. C'est le SEUL moyen de faire avancer un ticket depuis une session. N'appelle cet outil que lorsque ton livrable est complet — l'outil répond ce qu'il a fait, et ce qui manque s'il a refusé.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ]
@@ -277,12 +288,49 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
     }
 
     case 'phase_done': {
+      const t = lire()
+      /* Une phase qui n'a rien produit n'a pas eu lieu, et la quitter mène en
+         implémentation avec un plan vide. On refuse EN DISANT POURQUOI : un
+         refus muet laissait l'agent croire qu'il avait passé la main, et c'est
+         ce silence qui faisait qu'on ne pouvait pas compter sur cet outil. */
+      const manque =
+        PHASE === 'plan'
+          ? String(t?.plan ?? '').trim() === '' && 'le plan est vide — écris-le avec plan_write'
+          : String(t?.body ?? '').trim() === '' &&
+            'le ticket est vide — écris-le avec ticket_write'
+      if (manque) {
+        return {
+          content: [{ type: 'text', text: `Refusé : ${manque}. Le ticket reste dans ta phase.` }],
+          isError: true,
+        }
+      }
+
+      /* La déclaration est une ligne d'amendement, pas un drapeau : elle survit
+         à l'extinction de l'atelier. Une phase déclarée finie pendant que
+         l'écran était fermé passe à la réouverture. */
       db.prepare(
         `insert into amendment (ticket, cible, phase, session, texte, ecrit_le)
-         values (?, 'fin', ?, '', 'pret', ?)`,
-      ).run(TICKET, PHASE, maintenant())
+         values (?, 'fin', ?, ?, 'pret', ?)`,
+      ).run(TICKET, PHASE, SESSION, maintenant())
+
+      /* Et le ticket avance, ici, tout de suite. L'écran suit — il relit la base
+         en continu — mais il ne décide plus : sans fenêtre ouverte, la phase
+         changeait quand même de nom à l'écran et jamais en base. */
+      const i = CHAINE.indexOf(PHASE)
+      const suite = i >= 0 && i < CHAINE.length - 1 ? CHAINE[i + 1] : null
+      if (suite && String(t?.phase ?? '') === PHASE) {
+        db.prepare('update ticket set phase = ?, updated_at = ? where id = ?').run(
+          suite,
+          maintenant(),
+          TICKET,
+        )
+      }
       db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
-      return texte("C'est noté : l'atelier sait que ta phase est finie.")
+      return texte(
+        suite
+          ? `Le ticket passe en ${NOMS[suite]}. Ton travail est fini : n'écris plus rien sur ce ticket, la session suivante prend le relais.`
+          : "C'est noté : le ticket est au bout de sa chaîne.",
+      )
     }
 
     default:

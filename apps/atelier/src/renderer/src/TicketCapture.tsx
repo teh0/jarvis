@@ -25,13 +25,13 @@ import type { Project } from '../../shared/types'
 import {
   model,
   split,
-  readyToPlan,
   criteria,
   type TicketType,
 } from '../../shared/templates'
 import {
   PHASES,
   PHASES_SUIVI,
+  nextPhase,
   shellKey,
   termKey,
   type Ask,
@@ -252,6 +252,17 @@ export default function TicketCapture({
       void window.atelier.ticket(quel).then((t) => {
         if (!vivant || !t) return
         if (t.worktree) setWorktree({ path: t.worktree, branch: t.branch })
+        // Un ticket qu'un agent a fait avancer pendant que cet écran était
+        // fermé est arrivé en découpe sans passer par le bouton — donc sans
+        // worktree. On le rattrape ici : la création est idempotente, elle rend
+        // celui qui existe déjà.
+        else if (t.phase !== 'normalize') {
+          void window.atelier.ticketWorktree(quel).then((r) => {
+            if (!vivant) return
+            if (r.ok) setWorktree({ path: r.path, branch: r.branch })
+            else setPanne(`Le worktree n'a pas pu être créé : ${r.raison}`)
+          })
+        }
         // Une demande en réserve ouvre sa session d'emblée, consigne posée dans
         // le prompt : on vient de l'écrire, il serait absurde de redemander un
         // clic pour voir le terminal où elle attend. Et on la MONTRE, quel que
