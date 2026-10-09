@@ -1,13 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  CalendarDays,
-  Ellipsis,
-  LoaderCircle,
-  MessageCircleQuestion,
-  Plus,
-  RefreshCw,
-  Trash2,
-} from 'lucide-react'
+import { CalendarDays, Ellipsis, Loader2, LoaderCircle, MessageCircleQuestion, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import { model, type TicketType } from '../../shared/templates'
 import {
@@ -92,10 +84,17 @@ export default function Tickets({
   // une préférence : le dossier de travail ne sert plus à personne, la branche
   // oui dès qu'elle porte quelque chose que personne d'autre ne porte.
   const [emporte, setEmporte] = useState({ worktree: true, branche: false })
+  // Supprimer un dossier de travail prend plusieurs secondes — il pèse des
+  // gigaoctets. La boîte se fermait avant, et le ticket disparaissait du tableau
+  // dix secondes plus tard : on ne savait pas si le clic avait pris.
+  const [efface, setEfface] = useState(false)
+  const [echec, setEchec] = useState('')
   useEffect(() => {
     if (!doomed) return
     setSale({ combien: 0, fichiers: [], branche: '', seule: false, ailleurs: [] })
     setEmporte({ worktree: true, branche: false })
+    setEfface(false)
+    setEchec('')
     void window.atelier.ticketSale(doomed.id).then((r) => {
       setSale(r)
       setEmporte({ worktree: true, branche: r.branche !== '' && !r.seule })
@@ -237,7 +236,14 @@ export default function Tickets({
         </div>
       </div>
 
-      <AlertDialog open={doomed !== null} onOpenChange={(o) => !o && setDoomed(null)}>
+      <AlertDialog
+        open={doomed !== null}
+        onOpenChange={(o) => {
+          // Pas pendant le travail : une boîte qui se ferme au milieu laisse
+          // croire que c'est fini.
+          if (!o && !efface) setDoomed(null)
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer ce ticket ?</AlertDialogTitle>
@@ -285,26 +291,54 @@ export default function Tickets({
             )}
           </div>
 
+          {echec !== '' && (
+            <p className="rounded-md border border-danger/40 bg-danger/10 p-3 text-note text-danger">
+              {echec}
+            </p>
+          )}
+
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel disabled={efface}>Annuler</AlertDialogCancel>
             <AlertDialogAction
+              disabled={efface}
               className={
                 (emporte.worktree && sale.combien > 0) || (emporte.branche && sale.seule)
                   ? 'bg-destructive text-white hover:bg-destructive/90'
                   : ''
               }
-              onClick={() => {
-                if (!doomed) return
-                void window.atelier.closeTerminal(doomed.id)
-                void window.atelier
-                  .deleteTicket(doomed.id, sale.combien > 0, emporte.worktree, emporte.branche)
-                  .then(load)
+              onClick={async (e) => {
+                // La boîte reste OUVERTE le temps du travail : `preventDefault`
+                // empêche la fermeture que le composant ferait de lui-même.
+                e.preventDefault()
+                if (!doomed || efface) return
+                setEfface(true)
+                setEchec('')
+                await window.atelier.closeTerminal(doomed.id)
+                const r = await window.atelier.deleteTicket(
+                  doomed.id,
+                  sale.combien > 0,
+                  emporte.worktree,
+                  emporte.branche,
+                )
+                setEfface(false)
+                if (!r.ok) {
+                  setEchec(r.raison || "La suppression n'a pas abouti.")
+                  return
+                }
                 setDoomed(null)
+                load()
               }}
             >
-              {(emporte.worktree && sale.combien > 0) || (emporte.branche && sale.seule)
-                ? 'Supprimer quand même'
-                : 'Supprimer'}
+              {efface ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  Suppression du dossier…
+                </span>
+              ) : (emporte.worktree && sale.combien > 0) || (emporte.branche && sale.seule) ? (
+                'Supprimer quand même'
+              ) : (
+                'Supprimer'
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
