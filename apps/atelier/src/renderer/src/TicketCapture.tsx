@@ -11,6 +11,7 @@ import {
   Hammer,
   MessagesSquare,
   Milestone,
+  Pencil,
   Check,
   ScanEye,
   Plus,
@@ -338,6 +339,17 @@ export default function TicketCapture({
   // Mis à vrai dès qu'on ouvre la session à la main : le choix l'emporte sur la
   // règle qui cache le terminal pendant la mise au propre.
   const [demandeVue, setDemandeVue] = useState(false)
+  /**
+   * Le document qu'on est en train de corriger à la main, et son brouillon.
+   *
+   * Tant qu'il est ouvert, le sondage N'ÉCRASE PLUS ce document : un agent qui
+   * écrit pendant qu'on corrige ferait disparaître la phrase sous le curseur.
+   * L'autre document continue de vivre.
+   */
+  const [edition, setEdition] = useState<'ticket' | 'plan' | null>(null)
+  const [brouillon, setBrouillon] = useState('')
+  const editionRef = useRef<'ticket' | 'plan' | null>(null)
+  editionRef.current = edition
 
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
@@ -440,7 +452,7 @@ export default function TicketCapture({
         // où seul le plan s'écrit, se déroulait sans la moindre animation.
         const neuf = !amorce.current
         const p = rendu(c.plan, c.decouvertes, 'plan')
-        if (p !== notrePlan.current) {
+        if (p !== notrePlan.current && editionRef.current !== 'plan') {
           notrePlan.current = p
           setPlan(p)
           if (neuf) {
@@ -449,7 +461,7 @@ export default function TicketCapture({
           }
         }
         const corps = rendu(c.body, c.decouvertes, 'ticket')
-        if (corps !== ours.current) {
+        if (corps !== ours.current && editionRef.current !== 'ticket') {
           ours.current = corps
           setFichier(corps)
           if (neuf) {
@@ -719,6 +731,16 @@ export default function TicketCapture({
     [ongletSession, phase],
   )
 
+  /**
+   * Ce qu'il y a à faire maintenant, s'il y a quelque chose.
+   *
+   * Une phase qui n'a pas encore de session, sur un ticket qui a déjà un corps :
+   * c'est le seul cas où une action évidente existe. Dès que la session tourne,
+   * le bouton n'a plus rien à dire et s'efface.
+   */
+  const actionPhase =
+    body.trim() !== '' && !aSession(phase) && !vit(phase) ? AMORCES[phase] : null
+
   /** Ce qui est déjà répondu dans un tour. */
   const repondu = (qid: string): Record<number, string> => reponses[qid] ?? {}
 
@@ -833,6 +855,25 @@ export default function TicketCapture({
               >
                 <X />
               </Button>
+              <span className="flex-1" />
+              {/* L'action du moment, en haut à droite. En bas du ticket elle se
+                  cachait derrière le texte : il faut avoir fini de lire pour
+                  savoir qu'on peut agir, et sur un ticket long on ne la voit
+                  jamais. Ici elle est là dès l'ouverture, et elle disparaît dès
+                  que la phase a sa session. */}
+              {actionPhase && (
+                <Button
+                  onClick={() => {
+                    setOnglet(phase === 'brut' ? 'ticket' : 'plan')
+                    setOngletSession(phase)
+                    setSessionVisible(true)
+                    setDemandeVue(true)
+                    launch()
+                  }}
+                >
+                  {actionPhase.label}
+                </Button>
+              )}
             </div>
             <div className="shrink-0 px-7 pb-5 pt-2">
               <h2 className="text-affiche font-semibold leading-tight tracking-tight">
@@ -877,6 +918,49 @@ export default function TicketCapture({
                   fermerTitre="Ranger cet aperçu"
                 />
               ))}
+              <span className="flex-1" />
+              {/* Corriger à la main. L'agent écrit par le serveur MCP, qui en
+                  impose la forme ; ici c'est ton document, et on ne t'impose
+                  rien. Une faute de frappe n'a pas à se faire corriger par un
+                  agent. */}
+              {(onglet === 'ticket' || onglet === 'plan') &&
+                (edition === null ? (
+                  <button
+                    onClick={() => {
+                      setEdition(onglet)
+                      setBrouillon(onglet === 'plan' ? plan : file)
+                    }}
+                    title={`Corriger ${onglet === 'plan' ? 'le plan' : 'le ticket'} à la main`}
+                    className="mr-3 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <Pencil className="size-3.5" />
+                  </button>
+                ) : (
+                  <span className="mr-2 flex items-center gap-1.5">
+                    <Button size="sm" variant="ghost" onClick={() => setEdition(null)}>
+                      Annuler
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        if (!id) return
+                        const t = brouillon
+                        if (edition === 'plan') {
+                          notrePlan.current = t
+                          setPlan(t)
+                          void window.atelier.ecrirePlan(id, t)
+                        } else {
+                          ours.current = t
+                          setFichier(t)
+                          void window.atelier.ecrireTicket(id, t)
+                        }
+                        setEdition(null)
+                      }}
+                    >
+                      Enregistrer
+                    </Button>
+                  </span>
+                ))}
             </div>
 
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
@@ -1007,7 +1091,21 @@ export default function TicketCapture({
                     </dl>
                   )}
 
-                  {onglet === 'plan' ? (
+                  {edition !== null && (edition === onglet) ? (
+                    <textarea
+                      autoFocus
+                      value={brouillon}
+                      onChange={(e) => setBrouillon(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') setEdition(null)
+                      }}
+                      spellCheck
+                      /* Le texte source, pas un éditeur enrichi : c'est du
+                         Markdown, c'est ce que l'agent lit, et le voir tel quel
+                         évite de se demander ce qui sera vraiment enregistré. */
+                      className="min-h-[24rem] w-full resize-y bg-transparent font-mono text-ui leading-relaxed outline-none"
+                    />
+                  ) : onglet === 'plan' ? (
                     plan.trim() === '' ? (
                       <p className="text-ui leading-relaxed text-muted-foreground/50">
                         {started
@@ -1028,33 +1126,6 @@ export default function TicketCapture({
                   ) : (
                     <Issue key="ticket" text={body} agentVersion={versionTicket} />
                   )}
-
-                  {/* Le ticket est écrit, la découpe n'a pas commencé : c'est le
-                      seul moment où une seule chose a du sens. On la met en
-                      grand plutôt que de laisser chercher où cliquer. */}
-                  {onglet === 'ticket' &&
-                    phase === 'plan' &&
-                    body.trim() !== '' &&
-                    !aSession('plan') && (
-                      <div className="mt-10 flex flex-col items-start gap-3 border-t pt-7">
-                        <p className="text-ui text-muted-foreground">
-                          Le ticket est prêt. La découpe en étapes peut commencer — c&apos;est là
-                          qu&apos;on te posera les questions qui restent.
-                        </p>
-                        <Button
-                          size="lg"
-                          onClick={() => {
-                            setOnglet('plan')
-                            setOngletSession('plan')
-                            setSessionVisible(true)
-                            launch()
-                          }}
-                        >
-                          <ListChecks />
-                          Créer le plan
-                        </Button>
-                      </div>
-                    )}
                 </div>
               </ScrollArea>
               )}

@@ -831,6 +831,20 @@ app.whenReady().then(() => {
     terminal.close(termKey(ticket, phase))
     forgetSession(ticket, phase)
   })
+  /**
+   * Le ticket et le plan, écrits À LA MAIN.
+   *
+   * L'agent les écrit par le serveur MCP, qui en impose la forme. Ici c'est
+   * l'humain : on ne lui impose rien, c'est son document. Une correction
+   * d'orthographe, une précision ajoutée après coup, un critère reformulé — il
+   * n'y a aucune raison de la faire dire à un agent.
+   */
+  ipcMain.handle('ticket:ecrire', (_e, id: string, corps: string) => {
+    const l = corps.split('\n')[0] ?? ''
+    writeBody(id, corps, l.startsWith('# ') ? l.slice(2).trim() : (localTicket(id)?.title ?? ''))
+  })
+  ipcMain.handle('plan:ecrire', (_e, id: string, texte: string) => writePlan(id, texte))
+
   ipcMain.handle('ticket:demande', (_e, id: string, demande: string) => setDemande(id, demande))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
