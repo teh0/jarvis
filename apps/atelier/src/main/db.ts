@@ -456,11 +456,22 @@ export function touchTicket(
   done: number,
   total: number,
 ): void {
+  /* UN TITRE VIDE N'EN EST PAS UN. L'écran tire le titre du corps du ticket ;
+     tant que la mise au propre n'a pas écrit, ce corps est vide — et fermer la
+     vue rangeait alors ce vide par-dessus le titre qu'on venait de saisir. La
+     règle tient ici plutôt qu'à chaque appel : il y en a trois, et le prochain
+     oublierait. */
+  const sql =
+    title.trim() === ''
+      ? 'update ticket set criteria_done = ?, criteria_total = ?, updated_at = ? where id = ?'
+      : 'update ticket set title = ?, criteria_done = ?, criteria_total = ?, updated_at = ? where id = ?'
+  const args: unknown[] =
+    title.trim() === ''
+      ? [done, total, new Date().toISOString(), id]
+      : [title, done, total, new Date().toISOString(), id]
   open(dbPath())
-    .prepare(
-      'update ticket set title = ?, criteria_done = ?, criteria_total = ?, updated_at = ? where id = ?',
-    )
-    .run(title, done, total, new Date().toISOString(), id)
+    .prepare(sql)
+    .run(...(args as never[]))
 }
 
 export type SessionRow = {

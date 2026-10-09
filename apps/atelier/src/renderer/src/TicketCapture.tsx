@@ -235,6 +235,8 @@ export default function TicketCapture({
   // Le sondage du contenu vit dans un effet monté une fois : sans cette
   // référence il comparerait toujours à la phase du PREMIER rendu.
   const phaseRef = useRef<TicketPhase>(onResume.phase ?? 'brut')
+  /** Le titre tel qu'il est en base : celui qu'on a saisi à la création. */
+  const [titreBase, setTitreBase] = useState('')
   // Les questions que l'agent pose. Un hook les détourne avant le terminal ;
   // tant qu'on n'a pas répondu, il attend.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -357,6 +359,10 @@ export default function TicketCapture({
       // Un ticket rouvert retrouve son worktree : il est en base, pas dans l'écran.
       void window.atelier.ticket(quel).then((t) => {
         if (!vivant || !t) return
+        // Le titre saisi à la création vit en base, pas dans le corps du ticket
+        // — qui est vide tant que la mise au propre n'a pas écrit. Sans ça, on
+        // ouvrait son propre ticket sur un titre absent.
+        setTitreBase(t.title)
         if (t.worktree) setWorktree({ path: t.worktree, branch: t.branch })
         // Un ticket qu'un agent a fait avancer pendant que cet écran était
         // fermé est arrivé en découpe sans passer par le bouton — donc sans
@@ -498,7 +504,10 @@ export default function TicketCapture({
     })
   }
 
-  const { title, body } = split(file)
+  const { title: titreDuCorps, body } = split(file)
+  // Le corps fait autorité dès qu'il porte un titre : c'est celui que l'agent a
+  // écrit, et il remplace le provisoire.
+  const title = titreDuCorps.trim() || titreBase
   const m = model(type)
   // Le ticket est complet quand ses sections y sont. Il passe « prêt pour le
   // plan » tout seul si l'agent l'a DÉCLARÉ en plus — sinon c'est le bouton qui
