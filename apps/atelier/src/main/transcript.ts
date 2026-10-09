@@ -79,17 +79,16 @@ function sujet(entree: Record<string, unknown>): string {
 /**
  * La taille de la fenêtre de contexte.
  *
- * La transcription ne la dit PAS, et le nom du modèle non plus : une session en
- * 1 M s'y écrit « claude-opus-5 », exactement comme une session en 200 k. On le
- * déduisait du nom, donc jamais — et le panneau annonçait « 115 % » pour une
- * session qui en remplissait le quart.
- *
- * On le déduit donc de ce qu'on OBSERVE : un tour au-delà de 200 000 jetons
- * prouve à lui seul que la fenêtre est plus grande. Une session en 1 M qui n'a
- * pas encore dépassé 200 k est annoncée à 200 k — prudent, et ça se corrige
- * tout seul dès qu'elle grossit.
+ * Le modèle des tours ne la dit pas : une session en 1 M s'y écrit
+ * « claude-opus-5 », exactement comme une session en 200 k. Mais les lignes
+ * `cost-state`, elles, nomment le modèle EN ENTIER — « claude-opus-5[1m] ». On
+ * lit donc là, et le reste n'est qu'un filet de sécurité : un tour au-delà de
+ * 200 000 jetons prouve à lui seul que la fenêtre est plus grande.
  */
-const fenetreDe = (plusGrand: number): number => (plusGrand > 200_000 ? 1_000_000 : 200_000)
+const fenetreDe = (plusGrand: number, modeles: Iterable<string>): number => {
+  for (const m of modeles) if (m.includes('[1m]')) return 1_000_000
+  return plusGrand > 200_000 ? 1_000_000 : 200_000
+}
 
 /** Le fichier d'une session, où qu'il soit rangé. */
 function fichier(session: string): string | null {
@@ -196,7 +195,7 @@ export function analyse(session: string): Analyse | null {
           (u.cache_read_input_tokens ?? 0) +
           (u.cache_creation_input_tokens ?? 0)
         if (n > plusGrand) plusGrand = n
-        vide.contexte = { jetons: n, fenetre: fenetreDe(plusGrand) }
+        vide.contexte = { jetons: n, fenetre: fenetreDe(plusGrand, parModele.keys()) }
       }
 
       const c = (d.message as { content?: unknown } | undefined)?.content
@@ -383,6 +382,8 @@ export function contexte(session: string): {
   let plein = 0
   let plusGrand = 0
   let modele = ''
+  /** Les noms COMPLETS des modèles, ceux qui portent « [1m] ». */
+  const nommes = new Set<string>()
   for (const [i, p] of fichiers.entries()) {
     let brut = ''
     try {
@@ -398,6 +399,12 @@ export function contexte(session: string): {
       } catch {
         continue
       }
+      if (d.type === 'cost-state') {
+        for (const nom of Object.keys((d.modelUsage ?? {}) as Record<string, unknown>)) {
+          nommes.add(nom)
+        }
+        continue
+      }
       const n = tour(d)
       if (n === null) continue
       if (i === 0 && socle === 0) socle = n
@@ -408,7 +415,7 @@ export function contexte(session: string): {
   }
   if (plein === 0) return null
 
-  const fenetre = fenetreDe(plusGrand)
+  const fenetre = fenetreDe(plusGrand, nommes)
   // Un socle plus gros que le remplissage courant n'a pas de sens — ça arrive
   // après un compactage, où la conversation repart plus légère que son socle.
   // On préfère alors tout mettre dans le socle plutôt que d'afficher un négatif.

@@ -121,13 +121,8 @@ export default function Tableau({ session }: { session: string }): React.JSX.Ele
   const part = c && c.fenetre > 0 ? plein / c.fenetre : 0
   const parts = c
     ? [
-        { quoi: 'Le socle', n: c.socle, ton: 'stroke-amber-500', pastille: 'bg-amber-500' },
-        {
-          quoi: 'La conversation',
-          n: c.conversation,
-          ton: 'stroke-primary',
-          pastille: 'bg-primary',
-        },
+        { quoi: 'Socle', n: c.socle, ton: 'stroke-amber-500', pastille: 'bg-amber-500' },
+        { quoi: 'Échange', n: c.conversation, ton: 'stroke-primary', pastille: 'bg-primary' },
         {
           quoi: 'Libre',
           n: c.libre,
@@ -141,7 +136,7 @@ export default function Tableau({ session }: { session: string }): React.JSX.Ele
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-card">
       <div className="flex flex-col gap-3 border-b p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-ui font-medium">Le contexte</span>
+          <span className="text-ui font-medium">Contexte</span>
           {/* Au-delà des trois quarts, le compactage approche : c'est le seul
               moment où ce panneau doit attirer l'œil. */}
           <span
@@ -170,8 +165,10 @@ export default function Tableau({ session }: { session: string }): React.JSX.Ele
                 <div key={p.quoi} className="flex min-w-0 items-center gap-2">
                   <span className={cn('size-2 shrink-0 rounded-full', p.pastille)} />
                   <span className="min-w-0 flex-1 truncate text-note">{p.quoi}</span>
-                  <span className="shrink-0 text-note tabular-nums">{gros(p.n)}</span>
-                  <span className="w-9 shrink-0 text-right text-note tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-note tabular-nums text-muted-foreground">
+                    {gros(p.n)}
+                  </span>
+                  <span className="w-9 shrink-0 text-right text-note tabular-nums">
                     {Math.round((p.n / (c.fenetre || 1)) * 100)} %
                   </span>
                 </div>
@@ -180,15 +177,6 @@ export default function Tableau({ session }: { session: string }): React.JSX.Ele
           </div>
         )}
 
-        {/* Le socle se paie à CHAQUE session de la chaîne, et c'est le seul
-            poste qu'un réglage fait baisser. Le dire ici évite de regarder la
-            conversation en se demandant ce qu'on pourrait couper. */}
-        {c !== null && (
-          <p className="text-micro leading-relaxed text-muted-foreground/60">
-            Le socle est ce qu&apos;on a chargé avant de parler — prompt système,
-            définitions d&apos;outils, serveurs MCP. Il est payé par chaque session.
-          </p>
-        )}
       </div>
     </div>
   )
