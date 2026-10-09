@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { Boxes, Hammer, Sparkles, Users, Wrench } from 'lucide-react'
+import { Boxes, Gauge, Hammer, Sparkles, Users, Wrench, X } from 'lucide-react'
 import ServiceMark, { marqueDe } from './ServiceMark'
 import type { Analyse as Releve } from '../../shared/entities'
 
@@ -53,6 +53,86 @@ function Chiffre({
   )
 }
 
+/**
+ * Une barre empilée. Pas de bibliothèque de graphiques : trois div et des
+ * pourcentages suffisent, et une dépendance de 200 Ko pour ça ne se défend pas.
+ */
+function Barre({ parts }: { parts: { quoi: string; n: number; ton: string }[] }): React.JSX.Element {
+  const total = parts.reduce((t, p) => t + p.n, 0) || 1
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        {parts.map((p) => (
+          <div
+            key={p.quoi}
+            className={p.ton}
+            style={{ width: `${(p.n / total) * 100}%` }}
+            title={`${p.quoi} · ${p.n.toLocaleString('fr-FR')}`}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+        {parts
+          .filter((p) => p.n > 0)
+          .map((p) => (
+            <span
+              key={p.quoi}
+              className="flex items-center gap-1 text-[10.5px] text-muted-foreground"
+            >
+              <span className={cn('size-1.5 rounded-full', p.ton)} />
+              {p.quoi} {gros(p.n)}
+            </span>
+          ))}
+      </div>
+    </div>
+  )
+}
+
+/** Une jauge : ce qui est rempli, et ce qui reste. */
+function Jauge({ part, alerte }: { part: number; alerte: boolean }): React.JSX.Element {
+  return (
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+      <div
+        className={cn('h-full rounded-full transition-all', alerte ? 'bg-amber-500' : 'bg-primary')}
+        style={{ width: `${Math.min(100, Math.max(2, part * 100))}%` }}
+      />
+    </div>
+  )
+}
+
+/** Une ligne avec sa part, pour comparer d'un coup d'œil sans lire les chiffres. */
+function Part({
+  nom,
+  n,
+  max,
+  icone,
+  eteint,
+  note,
+}: {
+  nom: string
+  n: number
+  max: number
+  icone?: React.ReactNode
+  eteint?: boolean
+  note?: string
+}): React.JSX.Element {
+  return (
+    <div className={cn('flex flex-col gap-1', eteint && 'opacity-40')}>
+      <div className="flex items-center gap-2 text-[12px]">
+        {icone}
+        <span className="min-w-0 flex-1 truncate">{nom}</span>
+        <span className="shrink-0 text-[11px] text-muted-foreground">{note ?? n}</span>
+      </div>
+      <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-full rounded-full bg-foreground/25"
+          style={{ width: `${max > 0 ? Math.max(2, (n / max) * 100) : 0}%` }}
+        />
+      </div>
+    </div>
+  )
+}
+
 function Titre({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
     <div className="mb-2 mt-1 text-[11px] uppercase tracking-wide text-muted-foreground/60">
@@ -64,9 +144,11 @@ function Titre({ children }: { children: React.ReactNode }): React.JSX.Element {
 export default function Analyse({
   ticket,
   session,
+  fermer,
 }: {
   ticket: string
   session: string
+  fermer: () => void
 }): React.JSX.Element {
   const [d, setD] = useState<{ releve: Releve | null; serveurs: string[] } | null>(null)
 
@@ -89,55 +171,98 @@ export default function Analyse({
   }, [ticket, session])
 
   const r = d?.releve
-  if (!r) {
-    return (
-      <div className="flex h-full items-center justify-center p-6 text-center">
-        <p className="max-w-[40ch] text-[13px] text-muted-foreground/60">
-          Rien à relever : cette session n&apos;a pas encore tourné.
-        </p>
-      </div>
-    )
-  }
 
-  const jetons = r.modeles.reduce((n, m) => n + m.entree + m.sortie + m.cacheEcrit, 0)
-  const relus = r.modeles.reduce((n, m) => n + m.cacheLu, 0)
+  const relus = r ? r.modeles.reduce((n, m) => n + m.cacheLu, 0) : 0
   /* Les serveurs déclarés dans le mcp.json de ce ticket, et ceux qu'on a
      réellement appelés. L'écart est l'information. */
-  const appeles = new Set(r.outils.filter((o) => o.serveur !== '').map((o) => o.serveur))
+  const appeles = new Set((r?.outils ?? []).filter((o) => o.serveur !== '').map((o) => o.serveur))
   const serveurs = (d?.serveurs ?? []).map((nom) => ({ nom, utilise: appeles.has(nom) }))
-  const natifs = r.outils.filter((o) => o.serveur === '')
+  const natifs = (r?.outils ?? []).filter((o) => o.serveur === '')
 
   return (
-    <div className="h-full w-full overflow-y-auto">
-      <div className="mx-auto flex max-w-[780px] flex-col gap-6 px-6 py-6">
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
-          <Chiffre quoi="Jetons écrits" valeur={gros(jetons)} note="entrée, sortie, cache posé" />
-          <Chiffre quoi="Relus en cache" valeur={gros(relus)} note="ne coûtent presque rien" />
-          <Chiffre quoi="Durée" valeur={duree(r.duree)} note={`dont ${duree(r.dureeOutils)} d'outils`} />
-          <Chiffre
-            quoi="Poids"
-            valeur={`${r.cout.toFixed(2)} $`}
-            note="ce que l'API aurait facturé"
+    /* Posé PAR-DESSUS la session, pas à sa place : on regarde les chiffres
+       pendant que ça travaille, et refermer le panneau ne doit rien interrompre.
+       Le fond translucide laisse voir le terminal défiler derrière. */
+    <div className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-[330px] max-w-full p-2.5">
+      <div className="pointer-events-auto flex min-h-0 w-full flex-col overflow-hidden rounded-xl border bg-card/95 shadow-xl backdrop-blur">
+        <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
+          <Gauge className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate text-[12px]">Analyse de la session</span>
+          <button
+            onClick={fermer}
+            title="Fermer"
+            className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+
+        {!r ? (
+          <p className="p-5 text-center text-[12.5px] text-muted-foreground/60">
+            Rien à relever : cette session n&apos;a pas encore tourné.
+          </p>
+        ) : (
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
+        {/* La fenêtre de contexte EN PREMIER : c'est elle qui prédit le
+            compactage, donc le moment où la session oubliera quelque chose.
+            Aucun autre chiffre ne dit ça. */}
+        {r.contexte.fenetre > 0 && (
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between">
+              <span className="text-[10.5px] uppercase tracking-wide text-muted-foreground/60">
+                Fenêtre de contexte
+              </span>
+              <span
+                className={cn(
+                  'text-[12px]',
+                  r.contexte.jetons / r.contexte.fenetre > 0.75 && 'text-amber-500',
+                )}
+              >
+                {Math.round((r.contexte.jetons / r.contexte.fenetre) * 100)} %
+              </span>
+            </div>
+            <Jauge
+              part={r.contexte.jetons / r.contexte.fenetre}
+              alerte={r.contexte.jetons / r.contexte.fenetre > 0.75}
+            />
+            <span className="text-[10.5px] text-muted-foreground/50">
+              {gros(r.contexte.jetons)} sur {gros(r.contexte.fenetre)} — au-delà de trois quarts,
+              elle se fera résumer
+            </span>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2 border-t pt-4">
+          <span className="text-[10.5px] uppercase tracking-wide text-muted-foreground/60">
+            Les jetons
+          </span>
+          <Barre
+            parts={[
+              { quoi: 'relus', n: relus, ton: 'bg-foreground/20' },
+              { quoi: 'posés en cache', n: r.modeles.reduce((n, m) => n + m.cacheEcrit, 0), ton: 'bg-primary/50' },
+              { quoi: 'écrits', n: r.modeles.reduce((n, m) => n + m.sortie, 0), ton: 'bg-primary' },
+            ]}
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-5 border-t pt-5">
+        <div className="grid grid-cols-2 gap-4 border-t pt-4">
+          <Chiffre quoi="Durée" valeur={duree(r.duree)} note={`dont ${duree(r.dureeOutils)} d'outils`} />
+          <Chiffre quoi="Poids" valeur={`${r.cout.toFixed(2)} $`} note="facture API théorique" />
           <Chiffre
             quoi="Code"
             valeur={`+${r.lignesAjoutees} / −${r.lignesRetirees}`}
             note="lignes touchées"
           />
-          <Chiffre quoi="Sous-agents" valeur={String(r.sousAgents)} note="fenêtres déléguées" />
           <Chiffre
             quoi="Compactages"
             valeur={String(r.compactages)}
-            note={r.compactages > 0 ? 'la session a été résumée' : 'rien de perdu'}
+            note={r.compactages > 0 ? 'elle a été résumée' : 'rien de perdu'}
             fort={r.compactages > 0}
           />
         </div>
 
         {r.modeles.length > 0 && (
-          <div className="border-t pt-5">
+          <div className="border-t pt-4">
             <Titre>Les modèles</Titre>
             <div className="flex flex-col gap-1.5">
               {r.modeles.map((m) => (
@@ -154,7 +279,7 @@ export default function Analyse({
         )}
 
         {serveurs.length > 0 && (
-          <div className="border-t pt-5">
+          <div className="border-t pt-4">
             <Titre>
               Les serveurs MCP chargés — {serveurs.filter((s) => s.utilise).length} sur{' '}
               {serveurs.length} utilisés
@@ -162,38 +287,39 @@ export default function Analyse({
             {/* Un serveur chargé et jamais appelé n'est pas gratuit : ses
                 définitions d'outils entrent dans le prompt système de chaque
                 session. C'est l'écart entre les deux colonnes qui se paie. */}
-            <div className="flex flex-col gap-1">
-              {serveurs.map((s) => {
-                const m = marqueDe(s.nom)
-                const n = r.outils
-                  .filter((o) => o.serveur === s.nom)
-                  .reduce((t, o) => t + o.appels, 0)
-                return (
-                  <div
-                    key={s.nom}
-                    className={cn(
-                      'flex items-center gap-2 rounded px-1.5 py-1 text-[12.5px]',
-                      !s.utilise && 'opacity-40',
-                    )}
-                  >
-                    {s.nom === 'atelier' ? (
-                      <Hammer className="size-3.5 shrink-0 text-primary" />
-                    ) : (
-                      <ServiceMark icon={m.icon} tint={m.tint} size={14} />
-                    )}
-                    <span className="min-w-0 flex-1 truncate">{m.name}</span>
-                    <span className="shrink-0 text-[11.5px] text-muted-foreground">
-                      {s.utilise ? `${n} appel${n > 1 ? 's' : ''}` : 'jamais appelé'}
-                    </span>
-                  </div>
-                )
-              })}
+            <div className="flex flex-col gap-2.5">
+              {(() => {
+                const compte = (nom: string): number =>
+                  r.outils.filter((o) => o.serveur === nom).reduce((t, o) => t + o.appels, 0)
+                const haut = Math.max(1, ...serveurs.map((x) => compte(x.nom)))
+                return serveurs.map((x) => {
+                  const m = marqueDe(x.nom)
+                  const n = compte(x.nom)
+                  return (
+                    <Part
+                      key={x.nom}
+                      nom={m.name}
+                      n={n}
+                      max={haut}
+                      eteint={!x.utilise}
+                      note={x.utilise ? String(n) : 'jamais'}
+                      icone={
+                        x.nom === 'atelier' ? (
+                          <Hammer className="size-3.5 shrink-0 text-primary" />
+                        ) : (
+                          <ServiceMark icon={m.icon} tint={m.tint} size={14} />
+                        )
+                      }
+                    />
+                  )
+                })
+              })()}
             </div>
           </div>
         )}
 
         {r.skills.length > 0 && (
-          <div className="border-t pt-5">
+          <div className="border-t pt-4">
             <Titre>Les skills invoquées</Titre>
             <div className="flex flex-wrap gap-1.5">
               {r.skills.map((s) => (
@@ -211,26 +337,30 @@ export default function Analyse({
         )}
 
         {natifs.length > 0 && (
-          <div className="border-t pt-5">
+          <div className="border-t pt-4">
             <Titre>Les outils</Titre>
-            <div className="flex flex-col gap-1">
-              {natifs.map((o) => (
-                <div key={o.nom} className="flex items-center gap-2 px-1.5 text-[12.5px]">
-                  {o.nom === 'Task' ? (
-                    <Users className="size-3.5 shrink-0 text-muted-foreground/70" />
-                  ) : o.nom === 'Skill' ? (
-                    <Boxes className="size-3.5 shrink-0 text-muted-foreground/70" />
-                  ) : (
-                    <Wrench className="size-3.5 shrink-0 text-muted-foreground/70" />
-                  )}
-                  <span className="min-w-0 flex-1 truncate">{o.nom}</span>
-                  <span className="shrink-0 text-[11.5px] text-muted-foreground">
-                    {o.appels}
-                  </span>
-                </div>
+            <div className="flex flex-col gap-2.5">
+              {natifs.slice(0, 8).map((o) => (
+                <Part
+                  key={o.nom}
+                  nom={o.nom}
+                  n={o.appels}
+                  max={natifs[0]?.appels ?? 1}
+                  icone={
+                    o.nom === 'Task' ? (
+                      <Users className="size-3.5 shrink-0 text-muted-foreground/70" />
+                    ) : o.nom === 'Skill' ? (
+                      <Boxes className="size-3.5 shrink-0 text-muted-foreground/70" />
+                    ) : (
+                      <Wrench className="size-3.5 shrink-0 text-muted-foreground/70" />
+                    )
+                  }
+                />
               ))}
             </div>
           </div>
+        )}
+      </div>
         )}
       </div>
     </div>

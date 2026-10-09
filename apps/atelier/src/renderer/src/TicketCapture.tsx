@@ -298,10 +298,12 @@ export default function TicketCapture({
   }, [])
   const aCote = dispo === 'droite' || (dispo === 'auto' && large)
 
-  const [vue, setVue] = useState<'terminal' | 'conversation' | 'analyse'>(() => {
-    const v = localStorage.getItem('atelier.vue')
-    return v === 'conversation' || v === 'analyse' ? v : 'terminal'
-  })
+  const [vue, setVue] = useState<'terminal' | 'conversation'>(
+    () => (localStorage.getItem('atelier.vue') === 'conversation' ? 'conversation' : 'terminal'),
+  )
+  // L'analyse ne REMPLACE pas la session, elle se pose dessus : on regarde les
+  // chiffres pendant que ça travaille, et la refermer n'interrompt rien.
+  const [analyse, setAnalyse] = useState(false)
   // Les onglets retirés de la barre. La session continue : on range l'onglet, on
   // ne tue rien — l'icône de la phase, dans le panneau, le ramène.
   const [ranges, setRanges] = useState<TicketPhase[]>([])
@@ -1154,19 +1156,17 @@ export default function TicketCapture({
                           {vue === 'conversation' && <Check className="size-3.5 shrink-0" />}
                         </DropdownMenuItem>
                         {/* Ce que la session a consommé, et ce dont elle s'est
-                            servie. Surtout : ce qu'on lui a chargé POUR RIEN. */}
+                            servie. Surtout : ce qu'on lui a chargé POUR RIEN.
+                            Un panneau par-dessus, pas une vue de plus. */}
                         <DropdownMenuItem
-                          onSelect={() => {
-                            setVue('analyse')
-                            localStorage.setItem('atelier.vue', 'analyse')
-                          }}
+                          onSelect={() => setAnalyse((v) => !v)}
                           className="flex items-center justify-between gap-3"
                         >
                           <span className="flex items-center gap-2">
                             <Gauge className="size-3.5" />
                             Analyse
                           </span>
-                          {vue === 'analyse' && <Check className="size-3.5 shrink-0" />}
+                          {analyse && <Check className="size-3.5 shrink-0" />}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                       </>
@@ -1217,7 +1217,14 @@ export default function TicketCapture({
                    à l'étroit : un terminal de 55 % coupe les lignes de l'agent,
                    et 440 px pour une question à trois options longues oblige à
                    lire en colonne. On bascule, on ne rogne pas. */}
-               <div className="min-h-0 min-w-0 flex-1">
+               <div className="relative min-h-0 min-w-0 flex-1">
+              {id && montreTerminal && !estShell && analyse && (
+                <Analyse
+                  ticket={id}
+                  session={sessionDeLOnglet}
+                  fermer={() => setAnalyse(false)}
+                />
+              )}
               {id && !montreTerminal && (
                 /* Un écran d'attente dit ce qui manque et propose de le faire.
                    Rien d'autre : se déplacer entre les phases a son endroit, le
@@ -1243,9 +1250,6 @@ export default function TicketCapture({
               )}
               {/* La conversation RECOUVRE le terminal, qui reste monté dessous :
                   le démonter détacherait le pseudo-terminal à chaque bascule. */}
-              {id && montreTerminal && !estShell && vue === 'analyse' && (
-                <Analyse ticket={id} session={sessionDeLOnglet} />
-              )}
               {id && montreTerminal && !estShell && vue === 'conversation' && (
                 <Conversation
                   session={sessionDeLOnglet}
@@ -1263,7 +1267,7 @@ export default function TicketCapture({
               {id && montreTerminal && (
                 <div
                   className={
-                    !estShell && vue !== 'terminal' ? 'hidden' : 'h-full'
+                    !estShell && vue === 'conversation' ? 'hidden' : 'h-full'
                   }
                 >
                 <Terminal

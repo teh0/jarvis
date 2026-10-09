@@ -335,6 +335,7 @@ export function analyse(session: string): Analyse | null {
     sousAgents: 0,
     outils: [],
     skills: [],
+    contexte: { jetons: 0, fenetre: 0 },
   }
 
   const parModele = new Map<string, Analyse['modeles'][number]>()
@@ -380,6 +381,22 @@ export function analyse(session: string): Analyse | null {
           })
         }
         continue
+      }
+
+      // La taille du contexte au dernier tour : ce que le modèle a relu en cache
+      // plus ce qu'il vient d'y poser. C'est la mesure de remplissage, et elle
+      // n'existe nulle part ailleurs.
+      const msg = d.message as { usage?: Record<string, number>; model?: string } | undefined
+      if (d.type === 'assistant' && msg?.usage && d.isSidechain !== true) {
+        const u = msg.usage
+        vide.contexte = {
+          jetons:
+            (u.input_tokens ?? 0) +
+            (u.cache_read_input_tokens ?? 0) +
+            (u.cache_creation_input_tokens ?? 0),
+          // La fenêtre se lit sur le nom du modèle : « [1m] » le dit.
+          fenetre: String(msg.model ?? '').includes('1m') ? 1_000_000 : 200_000,
+        }
       }
 
       const c = (d.message as { content?: unknown } | undefined)?.content

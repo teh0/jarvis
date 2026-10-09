@@ -272,4 +272,11 @@ export type Analyse = {
   sousAgents: number
   outils: { nom: string; serveur: string; appels: number; echecs: number }[]
   skills: { nom: string; appels: number }[]
+  /**
+   * Où en est la fenêtre de contexte, lue sur le DERNIER tour de l'agent.
+   *
+   * C'est ce qui prédit le compactage, donc le moment où la session va oublier
+   * quelque chose. Aucun autre chiffre ne dit ça.
+   */
+  contexte: { jetons: number; fenetre: number }
 }
