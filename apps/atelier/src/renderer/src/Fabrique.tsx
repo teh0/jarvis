@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -42,8 +42,6 @@ export default function Fabrique({
 }): React.JSX.Element {
   const [type, setType] = useState<TicketType>('feature')
   const [project, setProjet] = useState<Project | null>(projects[0] ?? null)
-  const [titre, setTitre] = useState('')
-  const zoneDemande = useRef<HTMLTextAreaElement>(null)
   const [demande, setDemande] = useState('')
   // Les captures restent en mémoire tant que le ticket n'existe pas : on n'écrit
   // rien sur le disque pour une demande qu'on peut abandonner.
@@ -77,7 +75,7 @@ export default function Fabrique({
    * phrase écrite pour rien.
    */
   const assezPourCreer =
-    project !== null && (demande.trim() !== '' || titre.trim() !== '' || images.length > 0)
+    project !== null && (demande.trim() !== '' || images.length > 0)
 
   const creer = (): void => {
     if (!assezPourCreer || occupe) return
@@ -88,7 +86,7 @@ export default function Fabrique({
         project: project.path,
         slug: project.slug,
         type,
-        title: titre.trim(),
+        title: '',
         phase: 'brut',
       })
       // Les captures s'écrivent dans le dossier du ticket, et la demande porte
@@ -96,22 +94,21 @@ export default function Fabrique({
       // fichier avec Read. Le dossier lui est déjà accessible.
       const chemins: string[] = []
       for (const img of images) chemins.push(await window.atelier.attachImage(id, img.nom, img.data))
-      const entete = titre.trim() !== '' ? `Titre voulu, à garder tel quel : ${titre.trim()}\n\n` : ''
       const dit = demande.trim() === '' ? 'Pas de texte : tout est dans les images.' : demande
       const texte =
-        entete +
-        (chemins.length > 0
+        chemins.length > 0
           ? `${dit}\n\nImages jointes. LIS-LES avec Read — elles font partie de la demande, et ce qu'elles montrent doit se retrouver dans le ticket. Puis pose-les en pièces jointes, à ces adresses exactes :\n${chemins
               .map((c) => `- ${c}`)
               .join('\n')}`
-          : dit)
+          : dit
       // La demande est gardée sur le ticket : la session de mise au propre part
       // avec, dans la seconde.
       await window.atelier.setDemande(id, texte)
       // Le tien s'il y en a un ; sinon la première ligne de la demande tient
       // lieu de titre sur le tableau jusqu'à ce que l'agent en écrive un.
-      const amorce =
-        titre.trim() || demande.trim().split('\n')[0].slice(0, 90) || 'Capture à mettre au propre'
+      // Le temps que l'agent en écrive un : une carte sans titre ne se
+      // reconnaît pas sur le tableau.
+      const amorce = demande.trim().split('\n')[0].slice(0, 90) || 'Capture à mettre au propre'
       await window.atelier.touchTicket(id, amorce, 0, 0)
       // On ATTEND que le dossier et la session existent avant d'ouvrir le
       // ticket. Sans ça les deux partaient en même temps : l'écran rouvrait le
@@ -172,26 +169,8 @@ export default function Fabrique({
           </Select>
         </div>
 
-        {/* Le titre d'abord, parce que tu le sais déjà. L'agent le devinait de
-            la première ligne de la demande brute, ce qui donnait des branches
-            appelées « feat/fait-ce-ticket ». Laissé vide, il le trouvera comme
-            avant ; rempli, il le garde tel quel. */}
-        <input
-          autoFocus
-          value={titre}
-          onChange={(e) => setTitre(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              zoneDemande.current?.focus()
-            }
-          }}
-          placeholder="Sans titre"
-          className="w-full bg-transparent text-titre font-semibold tracking-tight outline-none placeholder:font-normal placeholder:text-muted-foreground/35"
-        />
-
         <Textarea
-          ref={zoneDemande}
+          autoFocus
           rows={6}
           value={demande}
           onChange={(e) => setDemande(e.target.value)}
