@@ -64,7 +64,10 @@ export function typeFromLabels(labels: string[]): TicketType | null {
  * était un champ de l'interface, lui seul lui serait inaccessible.
  */
 export function split(text: string): { title: string; body: string } {
-  const m = text.match(/^#[ \t]*(.*?)\r?\n/)
+  // UN SEUL dièse, suivi d'une espace. Sans ça, « ## Le symptôme » passait pour
+  // un titre et rendait « # Le symptôme » — ce qui est arrivé le jour où le
+  // corps a perdu sa première ligne.
+  const m = text.match(/^#(?!#)[ \t]+(.*?)\r?\n/)
   if (!m) return { title: '', body: text }
   return { title: m[1].trim(), body: text.slice(m[0].length).replace(/^\s*\n/, '') }
 }

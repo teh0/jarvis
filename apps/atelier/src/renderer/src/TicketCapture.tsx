@@ -42,6 +42,7 @@ import type { Project } from '../../shared/types'
 import {
   model,
   split,
+  join as joindre,
   criteria,
   type TicketType,
 } from '../../shared/templates'
@@ -1031,12 +1032,13 @@ export default function TicketCapture({
 
                   {onglet === 'plan' ? (
                     plan.trim() === '' ? (
-                      aSession('plan') || vit('plan') ? (
+                      travaille('plan') ? (
                         <Redaction quoi="Découpe en cours…" />
                       ) : (
                         <p className="text-ui leading-relaxed text-muted-foreground/50">
-                          Lance la découpe : elle lira le ticket et le dépôt, et les étapes
-                          apparaîtront ici.
+                          {aSession('plan') || vit('plan')
+                            ? "La session de découpe est ouverte mais au repos. Son terminal, à droite, dira ce qu'elle attend."
+                            : 'Lance la découpe : elle lira le ticket et le dépôt, et les étapes apparaîtront ici.'}
                         </p>
                       )
                     ) : (
@@ -1051,11 +1053,13 @@ export default function TicketCapture({
                       />
                     )
                   ) : body.trim() === '' ? (
-                    phase === 'brut' ? (
+                    travaille('brut') ? (
                       <Redaction quoi="Mise au propre…" />
                     ) : (
                       <p className="text-ui leading-relaxed text-muted-foreground/50">
-                        Lance une session : c&apos;est elle qui rédigera le ticket, ici même.
+                        {aSession('brut') || vit('brut')
+                          ? "La session de mise au propre est ouverte mais au repos. Son terminal, à droite, dira ce qu'elle attend."
+                          : "Lance une session : c'est elle qui rédigera le ticket, ici même."}
                       </p>
                     )
                   ) : (
@@ -1064,10 +1068,13 @@ export default function TicketCapture({
                       placeholder="Écris le ticket…"
                       surFocus={(a) => setEdition(a ? 'ticket' : null)}
                       surChangement={(md) => {
-                        // Le titre vit sur la première ligne : il est devant les
-                        // yeux, en haut, et il doit suivre la frappe.
-                        ours.current = md
-                        if (id) void window.atelier.ecrireTicket(id, md)
+                        /* ON RECOUD LE TITRE. L'éditeur ne reçoit que le CORPS —
+                           le titre vit en haut de l'écran, pas dans le document.
+                           Écrire le corps seul effaçait donc la première ligne du
+                           ticket, et le « ## » suivant devenait son titre. */
+                        const entier = joindre(title, md)
+                        ours.current = entier
+                        if (id) void window.atelier.ecrireTicket(id, entier)
                       }}
                     />
                   )}
