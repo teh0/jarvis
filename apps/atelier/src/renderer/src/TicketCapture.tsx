@@ -654,6 +654,16 @@ export default function TicketCapture({
     (p) => !ranges.includes(p) && (p === phase || sessions.some((x) => x.phase === p)),
   )
 
+  /**
+   * Un bloc de session sans onglet n'a pas de raison d'être à l'écran.
+   *
+   * On rangeait le dernier onglet et le terminal restait là, sous une barre
+   * vide : la sortie du dernier onglet retombait sur la phase courante, qui est
+   * toujours un onglet valide. Le bloc se DÉDUIT maintenant de ce qu'il
+   * contient, au lieu d'être éteint à la main à chaque fermeture.
+   */
+  const aDesOnglets = ongletsSession.length > 0 || shells.length > 0
+
   // Incrémenté pour forcer le remontage du terminal : se rebrancher sur une
   // session morte rend son dernier écran, pas un processus neuf.
   const [relance, setRelance] = useState(0)
@@ -798,7 +808,7 @@ export default function TicketCapture({
           className="min-h-0 flex-1"
         >
           <ResizablePanel
-            defaultSize={session_visible ? (aCote ? '58' : '54') : '100'}
+            defaultSize={session_visible && aDesOnglets ? (aCote ? '58' : '54') : '100'}
             minSize="20"
             className="min-h-0 overflow-hidden"
           >
@@ -1025,7 +1035,7 @@ export default function TicketCapture({
               l'emportent sur une hauteur posée en classe, et une marge sur les
               blocs les faisait déborder de leur panneau — d'où le défilement
               fantôme de six pixels. */}
-          {session_visible && (
+          {session_visible && aDesOnglets && (
            <>
             <ResizableHandle />
 
@@ -1081,8 +1091,12 @@ export default function TicketCapture({
                         // ramène.
                         setRanges((l) => [...l, p])
                         if (ongletSession === p) {
+                          // Vers un onglet qui RESTE — une phase encore là, ou
+                          // un shell. S'il n'en reste aucun, le bloc disparaît
+                          // de lui-même et il n'y a rien à désigner.
                           const autre = ongletsSession.find((x) => x !== p)
-                          setOngletSession(autre ?? phase)
+                          if (autre) setOngletSession(autre)
+                          else if (shells.length > 0) setOngletSession(`shell${shells[0]}`)
                         }
                       }}
                     />
@@ -1100,6 +1114,11 @@ export default function TicketCapture({
                     fermer={() => {
                       void window.atelier.closeTerminal(shellKey(id ?? '', n))
                       setShells((l) => l.filter((x) => x !== n))
+                      if (ongletSession === `shell${n}`) {
+                        const autre = shells.find((x) => x !== n)
+                        if (autre) setOngletSession(`shell${autre}`)
+                        else if (ongletsSession.length > 0) setOngletSession(ongletsSession[0])
+                      }
                       if (ongletSession === `shell${n}`) setOngletSession(phase)
                     }}
                   />
