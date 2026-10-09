@@ -81,6 +81,7 @@ const atelier = {
     conversation: number
     libre: number
     modele: string
+    cout: number
   } | null> => ipcRenderer.invoke('session:contexte', session),
   /** Ce que le ticket a consommé en entier, et le détail par phase. */
   analyse: (ticket: string): Promise<AnalyseTicket> =>

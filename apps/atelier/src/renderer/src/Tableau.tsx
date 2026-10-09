@@ -15,6 +15,7 @@ type Contexte = {
   conversation: number
   libre: number
   modele: string
+  cout: number
 }
 
 /** Un nombre de jetons, lisible d'un coup d'œil. */
@@ -134,7 +135,7 @@ export default function Tableau({ session }: { session: string }): React.JSX.Ele
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-card">
-      <div className="flex flex-col gap-3 border-b p-4">
+      <div className="flex flex-col gap-3 p-4">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-ui font-medium">Contexte</span>
           {/* Au-delà des trois quarts, le compactage approche : c'est le seul
@@ -177,6 +178,17 @@ export default function Tableau({ session }: { session: string }): React.JSX.Ele
           </div>
         )}
 
+        {/* Ce que l'API aurait facturé. Nos sessions passent par l'abonnement,
+            donc personne ne le paie : c'est une mesure de POIDS, la seule qui
+            compare honnêtement deux sessions entre elles. */}
+        {c !== null && c.cout > 0 && (
+          <div className="flex items-baseline justify-between gap-2 border-t pt-3">
+            <span className="text-note text-muted-foreground">Si c&apos;était l&apos;API</span>
+            <span className="text-note tabular-nums">
+              {c.cout.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )

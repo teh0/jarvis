@@ -152,6 +152,8 @@ export function analyse(session: string): Analyse | null {
     } catch {
       continue
     }
+    /** Le dernier relevé de CE fichier : lui seul fait foi. */
+    let releve = { cout: 0, duree: 0, dureeOutils: 0, ajoutees: 0, retirees: 0 }
     for (const ligne of brut.split('\n')) {
       if (ligne.trim() === '') continue
       let d: Record<string, unknown>
@@ -161,14 +163,19 @@ export function analyse(session: string): Analyse | null {
         continue
       }
 
-      // Le compte, tenu par Claude Code lui-même. La DERNIÈRE ligne de chaque
-      // fichier fait foi : elle cumule tout ce qui précède.
+      /* Le compte, tenu par Claude Code lui-même. Chaque ligne `cost-state`
+         CUMULE tout ce qui précède dans son fichier : on garde donc la
+         dernière, et on n'additionne qu'entre fichiers. On les additionnait
+         toutes — cinq relevés d'une même session donnaient 22,75 $ là où elle
+         en avait coûté 4,59. */
       if (d.type === 'cost-state') {
-        vide.cout += Number(d.totalCostUSD ?? 0)
-        vide.duree += Number(d.totalDuration ?? 0)
-        vide.dureeOutils += Number(d.totalToolDuration ?? 0)
-        vide.lignesAjoutees += Number(d.totalLinesAdded ?? 0)
-        vide.lignesRetirees += Number(d.totalLinesRemoved ?? 0)
+        releve = {
+          cout: Number(d.totalCostUSD ?? 0),
+          duree: Number(d.totalDuration ?? 0),
+          dureeOutils: Number(d.totalToolDuration ?? 0),
+          ajoutees: Number(d.totalLinesAdded ?? 0),
+          retirees: Number(d.totalLinesRemoved ?? 0),
+        }
         const m = (d.modelUsage ?? {}) as Record<string, Record<string, number>>
         for (const [nom, u] of Object.entries(m)) {
           parModele.set(nom, {
@@ -227,6 +234,12 @@ export function analyse(session: string): Analyse | null {
         }
       }
     }
+    // Les fichiers, eux, s'additionnent : un compactage repart de zéro.
+    vide.cout += releve.cout
+    vide.duree += releve.duree
+    vide.dureeOutils += releve.dureeOutils
+    vide.lignesAjoutees += releve.ajoutees
+    vide.lignesRetirees += releve.retirees
   }
 
   // Les cumuls se recomptent par fichier : une session compactée en a plusieurs,
@@ -363,6 +376,9 @@ export function contexte(session: string): {
   conversation: number
   libre: number
   modele: string
+  /** Ce que l'API aurait facturé. Nos sessions passent par l'abonnement : c'est
+   *  une mesure de POIDS, pas une facture. */
+  cout: number
 } | null {
   const fichiers = chaine(session)
   if (fichiers.length === 0) return null
@@ -384,6 +400,7 @@ export function contexte(session: string): {
   let modele = ''
   /** Les noms COMPLETS des modèles, ceux qui portent « [1m] ». */
   const nommes = new Set<string>()
+  let cout = 0
   for (const [i, p] of fichiers.entries()) {
     let brut = ''
     try {
@@ -391,6 +408,7 @@ export function contexte(session: string): {
     } catch {
       continue
     }
+    let dernierCout = 0
     for (const ligne of brut.split('\n')) {
       if (ligne.trim() === '') continue
       let d: Record<string, unknown>
@@ -399,10 +417,13 @@ export function contexte(session: string): {
       } catch {
         continue
       }
+      // Chaque relevé cumule ce qui précède DANS SON FICHIER : on garde le
+      // dernier, et les fichiers s'additionnent entre eux.
       if (d.type === 'cost-state') {
         for (const nom of Object.keys((d.modelUsage ?? {}) as Record<string, unknown>)) {
           nommes.add(nom)
         }
+        dernierCout = Number(d.totalCostUSD ?? 0)
         continue
       }
       const n = tour(d)
@@ -412,6 +433,7 @@ export function contexte(session: string): {
       if (n > plusGrand) plusGrand = n
       modele = String((d.message as { model?: string } | undefined)?.model ?? modele)
     }
+    cout += dernierCout
   }
   if (plein === 0) return null
 
@@ -426,5 +448,6 @@ export function contexte(session: string): {
     conversation: plein - assis,
     libre: Math.max(0, fenetre - plein),
     modele,
+    cout,
   }
 }
