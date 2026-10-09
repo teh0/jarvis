@@ -238,7 +238,7 @@ export default function App(): React.JSX.Element {
                   projects={projects ?? []}
                   onResume={capture}
                   onClose={() => setCapture(null)}
-                  panneauDroit={panneauDroit}}
+                  panneauDroit={panneauDroit}
                 />
               )}
             </SidebarInset>
