@@ -12,7 +12,6 @@ import type { Project } from '../../shared/types'
 import { model, type TicketType } from '../../shared/templates'
 import {
   BOARD,
-  PHASES,
   termKey,
   type TicketRow,
   type TicketPhase,
@@ -343,12 +342,12 @@ function TicketCard({
       </div>
 
       <button type="button" onClick={open} className="flex flex-col items-start gap-2 p-3 text-left">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge style={{ color: m.tint, background: `${m.tint}1A` }} className="border-transparent">
-            {m.name}
-          </Badge>
-          <Badge variant="secondary">{PHASES[t.phase]}</Badge>
-        </div>
+        {/* Le type, et rien d'autre. L'état du ticket, c'est la COLONNE qui le
+            dit : le répéter sur chaque carte remplissait toute la largeur d'une
+            information qu'on vient de lire en titre de colonne. */}
+        <Badge style={{ color: m.tint, background: `${m.tint}1A` }} className="border-transparent">
+          {m.name}
+        </Badge>
 
         <span className="text-ui font-medium leading-snug">
           {t.title.trim() || (
