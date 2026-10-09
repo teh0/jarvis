@@ -6,6 +6,7 @@ import type {
   ProjectRow,
   TicketRow,
   TicketInput,
+  TicketPhase,
 } from '../shared/entities.js'
 
 /**
@@ -542,6 +543,18 @@ export function prendreDemande(id: string): string {
 }
 
 /** Un ticket, par son identifiant. */
+/**
+ * Oublier la session d'une phase, pour en ouvrir une NEUVE.
+ *
+ * Un prompt système est figé au démarrage et rejoué à chaque reprise : une
+ * session ne change jamais de métier, même quand on corrige son rôle. Pour
+ * qu'une consigne nouvelle l'atteigne, il n'y a pas d'autre moyen que de
+ * recommencer. La transcription reste sur le disque — elle n'est pas à nous.
+ */
+export function forgetSession(ticket: string, phase: TicketPhase): void {
+  open(dbPath()).prepare('delete from session where ticket = ? and phase = ?').run(ticket, phase)
+}
+
 export function localTicket(id: string): TicketRow | null {
   return (open(dbPath()).prepare('select * from ticket where id = ?').get(id) ??
     null) as TicketRow | null

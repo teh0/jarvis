@@ -57,6 +57,9 @@ const atelier = {
     ipcRenderer.invoke('draft:open', id),
   /** Le ticket et le plan, lus en base — l'agent les y écrit par le serveur MCP. */
   contenu: (id: string): Promise<Contenu> => ipcRenderer.invoke('ticket:contenu', id),
+  /** Oublier la session d'une phase pour en ouvrir une neuve, avec le rôle du jour. */
+  oublierSession: (ticket: string, phase: TicketPhase): Promise<void> =>
+    ipcRenderer.invoke('session:forget', ticket, phase),
   /** Ce qu'une session a consommé, et ce dont elle s'est servie. */
   analyse: (
     ticket: string,

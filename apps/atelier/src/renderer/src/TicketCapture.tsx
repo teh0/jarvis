@@ -19,6 +19,7 @@ import {
   FolderTree,
   Globe,
   Gauge,
+  RotateCcw,
   MoreHorizontal,
   Maximize2,
   PanelBottom,
@@ -1219,6 +1220,26 @@ export default function TicketCapture({
                         Masquer la session
                       </span>
                     </DropdownMenuItem>
+                    {/* Une session reprise rejoue le rôle qu'elle avait au
+                        démarrage : aucune consigne corrigée depuis ne
+                        l'atteindra jamais. Recommencer est le SEUL moyen, et
+                        rien n'est perdu — la transcription reste lisible. */}
+                    {!estShell && (
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          const p = ongletSession as TicketPhase
+                          void window.atelier.oublierSession(id ?? '', p).then(() => {
+                            setSession('')
+                            setRelance((n) => n + 1)
+                          })
+                        }}
+                      >
+                        <span className="flex items-center gap-2">
+                          <RotateCcw className="size-3.5" />
+                          Recommencer à neuf
+                        </span>
+                      </DropdownMenuItem>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

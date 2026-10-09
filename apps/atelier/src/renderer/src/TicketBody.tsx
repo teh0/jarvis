@@ -101,10 +101,14 @@ export default function Issue({
          taille du texte à un seul endroit. */
       className="prose dark:prose-invert text-lecture text-foreground max-w-none break-words
         prose-p:text-foreground prose-li:text-foreground
-        prose-headings:font-semibold prose-headings:tracking-normal
-        prose-h1:text-[1.38em] prose-h1:leading-tight prose-h1:mb-5
-        prose-h2:text-[1.1em] prose-h2:mt-9 prose-h2:mb-2.5
-        prose-h3:text-[1em] prose-h3:mt-6 prose-h3:mb-1.5
+        /* Un titre se distingue par TROIS choses à la fois, et une seule ne
+           suffit jamais : la taille, la graisse, et l'air au-dessus. À 1,1 em en
+           demi-gras, « Pièces jointes » se lisait comme une phrase en gras au
+           milieu du texte. */
+        prose-headings:font-bold prose-headings:tracking-tight prose-headings:text-foreground
+        prose-h1:text-[1.55em] prose-h1:leading-tight prose-h1:mb-5
+        prose-h2:text-[1.3em] prose-h2:mt-10 prose-h2:mb-3 prose-h2:leading-snug
+        prose-h3:text-[1.08em] prose-h3:mt-7 prose-h3:mb-1.5
         prose-p:leading-[1.65] prose-p:my-4
         prose-li:my-1 prose-li:leading-[1.6] prose-li:marker:text-muted-foreground/60
         prose-ul:my-4 prose-ol:my-4

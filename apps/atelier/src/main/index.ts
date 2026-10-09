@@ -9,7 +9,7 @@ import {
   openSessions, doneSince, setTicketWorktree, localTicket, amendments, writeBody, writePlan,
   setDemande, prendreDemande,
   apercus, ouvrirApercu, fermerApercu,
-  openSession, closeSession, sessionsOf, sessionFor,
+  openSession, closeSession, sessionsOf, sessionFor, forgetSession,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell } from '../shared/entities.js'
@@ -675,6 +675,10 @@ app.whenReady().then(() => {
       /* pas encore de session lancée pour ce ticket */
     }
     return { releve, serveurs }
+  })
+  ipcMain.handle('session:forget', (_e, ticket: string, phase: TicketPhase) => {
+    terminal.close(termKey(ticket, phase))
+    forgetSession(ticket, phase)
   })
   ipcMain.handle('ticket:demande', (_e, id: string, demande: string) => setDemande(id, demande))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
