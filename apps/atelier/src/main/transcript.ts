@@ -99,6 +99,16 @@ function sujet(nom: string, entree: Record<string, unknown>): string {
  * passer donnait une conversation où l'humain semblait parler en XML.
  */
 function parole(texte: string): string {
+  /* Une skill invoquée en commande est DÉPLIÉE dans le message : tout son texte
+     y passe, suivi de « ARGUMENTS: ». À l'écran, ça noie la demande sous cent
+     lignes de consignes qui ne s'adressent pas à l'humain. On garde le nom de
+     la skill et ce qu'on lui a vraiment dit. */
+  if (texte.includes('Base directory for this skill:') && texte.includes('ARGUMENTS:')) {
+    const nom =
+      /Base directory for this skill:\s*\S*\/([^/\s]+)\s*$/m.exec(texte)?.[1] ?? 'une skill'
+    const args = texte.slice(texte.indexOf('ARGUMENTS:') + 'ARGUMENTS:'.length).trim()
+    return args === '' ? `/${nom}` : `/${nom}\n\n${args}`
+  }
   return texte
     .replace(/<command-message>[\s\S]*?<\/command-message>/g, '')
     .replace(/<command-args>([\s\S]*?)<\/command-args>/g, '$1')

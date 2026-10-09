@@ -455,6 +455,14 @@ app.whenReady().then(() => {
       // colonne `session` du ticket : elle garde la DERNIÈRE session, donc
       // reprendre dessus ferait continuer la normalisation en pleine phase de
       // plan — avec son rôle d'origine, puisqu'un rôle enregistré ne change pas.
+      // Déjà en route : on ne respawn pas, et surtout on ne retape pas la
+      // consigne. `terminal.open` tue le processus existant avant d'en créer un
+      // autre — rouvrir, c'était donc couper une session au travail.
+      if (terminal.alive().includes(key)) {
+        const deja = sessionFor(id, phase)
+        return { session: deja?.id ?? '', consigne: '' }
+      }
+
       // Qui a le droit d'écrire dans le dépôt : l'implémentation et la relecture
       // seulement, et seulement parce qu'elles tournent dans le worktree du
       // ticket. Les phases de rédaction lisent le dépôt pour écrire un ticket.

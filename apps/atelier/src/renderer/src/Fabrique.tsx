@@ -96,10 +96,11 @@ export default function Fabrique({
       // ligne de la demande en tient lieu, jusqu'à ce que l'agent en écrive un.
       const amorce = demande.trim().split('\n')[0].slice(0, 90)
       await window.atelier.touchTicket(id, amorce, 0, 0)
-      // Le worktree naît, et un agent de fond met le ticket au propre. On ne
-      // l'attend pas : la boîte se ferme, et le ticket se nettoie tout seul sur
-      // le tableau.
-      void window.atelier.degrossir(id)
+      // On ATTEND que le dossier et la session existent avant d'ouvrir le
+      // ticket. Sans ça les deux partaient en même temps : l'écran rouvrait le
+      // terminal que la tâche de fond venait de créer, et la consigne était
+      // tapée deux fois.
+      await window.atelier.degrossir(id)
       onCreate({ id, type, project: project.path })
     })
   }
