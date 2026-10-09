@@ -1459,24 +1459,35 @@ export default function TicketCapture({
                      <div key={p}>
                        {/* Une bande claire porte le groupe, et ce qu'il contient
                            se pose dessous à plat. Un cadre autour de chaque
-                           groupe empilait des boîtes dans une boîte. */}
-                       <div className="flex items-center gap-1.5 border-y bg-muted/40 pr-3">
+                           groupe empilait des boîtes dans une boîte.
+                           Elle a gagné de la hauteur : c'est la ligne qu'on
+                           parcourt pour savoir où en est le ticket, et elle se
+                           lisait comme un élément de liste parmi d'autres. La
+                           phase COURANTE se détache en plus par son fond — à
+                           onze pixels de différence, la graisse seule ne suffit
+                           pas à dire « c'est ici ». */}
+                       <div
+                         className={cn(
+                           'flex items-center gap-1.5 border-y pr-3',
+                           courante ? 'bg-primary/10' : 'bg-muted/40',
+                         )}
+                       >
                          <button
                            onClick={() =>
                              setDepliees((l) => (deplie ? l.filter((x) => x !== p) : [...l, p]))
                            }
-                           className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left hover:bg-accent/40"
+                           className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-3.5 text-left hover:bg-accent/40"
                          >
                            {deplie ? (
-                             <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+                             <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
                            ) : (
-                             <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
+                             <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
                            )}
                            {(() => {
                              const I = ICONES[p]
                              return (
                                <I
-                                 className={`size-3.5 shrink-0 ${
+                                 className={`size-4 shrink-0 ${
                                    passee
                                      ? 'text-teal-500'
                                      : courante
@@ -1487,8 +1498,8 @@ export default function TicketCapture({
                              )
                            })()}
                            <span
-                             className={`min-w-0 flex-1 truncate text-ui ${
-                               courante ? 'font-medium' : 'text-muted-foreground'
+                             className={`min-w-0 flex-1 truncate text-lecture ${
+                               courante ? 'font-semibold' : 'text-muted-foreground'
                              }`}
                            >
                              {ONGLETS_SESSION[p]}
