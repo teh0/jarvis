@@ -56,6 +56,26 @@ function suite(p: string): string | null {
   return null
 }
 
+/**
+ * De QUOI parle un appel d'outil, en quelques mots.
+ *
+ * Un nom d'outil seul ne dit rien : « a lu » cent fois de suite se regarde sans
+ * rien apprendre. C'est le premier argument qui porte le sens.
+ */
+function sujet(entree: Record<string, unknown>): string {
+  const court = (v: unknown): string => {
+    const t = String(v ?? '').replace(/\s+/g, ' ').trim()
+    return t.length > 70 ? `${t.slice(0, 67)}…` : t
+  }
+  for (const cle of ['file_path', 'path', 'pattern', 'command', 'url', 'description', 'skill']) {
+    if (entree[cle] === undefined) continue
+    const v = court(entree[cle])
+    // Un chemin se lit par sa fin : c'est le fichier qui compte, pas l'arbre.
+    return cle === 'file_path' || cle === 'path' ? (v.split('/').pop() ?? v) : v
+  }
+  return ''
+}
+
 /** Le fichier d'une session, où qu'il soit rangé. */
 function fichier(session: string): string | null {
   const racine = join(homedir(), '.claude', 'projects')
@@ -98,12 +118,14 @@ export function analyse(session: string): Analyse | null {
     sousAgents: 0,
     outils: [],
     skills: [],
+    derniers: [],
     contexte: { jetons: 0, fenetre: 0 },
   }
 
   const parModele = new Map<string, Analyse['modeles'][number]>()
   const parOutil = new Map<string, { nom: string; serveur: string; appels: number; echecs: number }>()
   const parSkill = new Map<string, number>()
+  const recents: Analyse['derniers'] = []
   const rates = new Set<string>()
   const sidechains = new Set<string>()
 
@@ -179,6 +201,12 @@ export function analyse(session: string): Analyse | null {
         const vu = parOutil.get(nom) ?? { nom: cle, serveur, appels: 0, echecs: 0 }
         vu.appels += 1
         parOutil.set(nom, vu)
+        recents.push({
+          nom: cle,
+          serveur,
+          quoi: sujet((b.input ?? {}) as Record<string, unknown>),
+          quand: String(d.timestamp ?? ''),
+        })
         if (nom === 'Skill') {
           const s = String((b.input as Record<string, unknown> | undefined)?.skill ?? '')
           if (s) parSkill.set(s, (parSkill.get(s) ?? 0) + 1)
@@ -193,6 +221,9 @@ export function analyse(session: string): Analyse | null {
   vide.modeles = [...parModele.values()].sort((a, b) => b.cout - a.cout)
   vide.sousAgents = sidechains.size
   vide.outils = [...parOutil.values()].sort((a, b) => b.appels - a.appels)
+  // Du plus récent au plus ancien : on regarde ce panneau pour savoir où il en
+  // est MAINTENANT, pas pour relire son histoire.
+  vide.derniers = recents.slice(-12).reverse()
   vide.skills = [...parSkill.entries()]
     .map(([nom, appels]) => ({ nom, appels }))
     .sort((a, b) => b.appels - a.appels)

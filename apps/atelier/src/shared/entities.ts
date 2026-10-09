@@ -272,6 +272,8 @@ export type Analyse = {
   sousAgents: number
   outils: { nom: string; serveur: string; appels: number; echecs: number }[]
   skills: { nom: string; appels: number }[]
+  /** Les derniers gestes, du plus récent au plus ancien. */
+  derniers: { nom: string; serveur: string; quoi: string; quand: string }[]
   /**
    * Où en est la fenêtre de contexte, lue sur le DERNIER tour de l'agent.
    *

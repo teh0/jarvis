@@ -1587,13 +1587,6 @@ export default function TicketCapture({
                    et 440 px pour une question à trois options longues oblige à
                    lire en colonne. On bascule, on ne rogne pas. */}
                <div className="relative min-h-0 min-w-0 flex-1">
-              {id && montreTerminal && !estShell && analyse && (
-                <Analyse
-                  ticket={id}
-                  session={sessionDeLOnglet}
-                  fermer={() => setAnalyse(false)}
-                />
-              )}
               {id && !montreTerminal && (
                 /* Un écran d'attente dit ce qui manque et propose de le faire.
                    Rien d'autre : se déplacer entre les phases a son endroit, le
@@ -1657,6 +1650,18 @@ export default function TicketCapture({
                 )}
                </div>
 
+               {/* La transparence à côté de la transparence : le terminal dit ce
+                   qui défile, ce panneau dit ce que ça coûte et où ça en est.
+                   Les deux se regardent en même temps, sinon il faut choisir
+                   entre voir et comprendre. */}
+               {id && montreTerminal && !estShell && analyse && (
+                 <Analyse
+                   ticket={id}
+                   session={sessionDeLOnglet}
+                   travaille={travaille(ongletSession as TicketPhase)}
+                   fermer={() => setAnalyse(false)}
+                 />
+               )}
               </div>
 
              </div>

@@ -144,10 +144,13 @@ function Titre({ children }: { children: React.ReactNode }): React.JSX.Element {
 export default function Analyse({
   ticket,
   session,
+  travaille,
   fermer,
 }: {
   ticket: string
   session: string
+  /** La session a-t-elle un tour en cours ? Vient des hooks, pas du flux. */
+  travaille: boolean
   fermer: () => void
 }): React.JSX.Element {
   const [d, setD] = useState<{ releve: Releve | null; serveurs: string[] } | null>(null)
@@ -180,14 +183,24 @@ export default function Analyse({
   const natifs = (r?.outils ?? []).filter((o) => o.serveur === '')
 
   return (
-    /* Posé PAR-DESSUS la session, pas à sa place : on regarde les chiffres
-       pendant que ça travaille, et refermer le panneau ne doit rien interrompre.
-       Le fond translucide laisse voir le terminal défiler derrière. */
-    <div className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-[330px] max-w-full p-2.5">
-      <div className="pointer-events-auto flex min-h-0 w-full flex-col overflow-hidden rounded-xl border bg-card/95 shadow-xl backdrop-blur">
+    /* À CÔTÉ du terminal, pas par-dessus. Le terminal dit ce qui défile ; ce
+       panneau dit ce que ça coûte et où ça en est. Les deux se regardent en même
+       temps, sinon il faut choisir entre voir et comprendre. */
+    <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-l bg-card">
         <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
-          <Gauge className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate text-ui">Analyse de la session</span>
+          {/* L'état en premier, et il vient des hooks de Claude Code, pas du
+              flux du terminal : le flux bouge aussi quand on tape. */}
+          {travaille ? (
+            <span className="relative flex size-1.5 shrink-0">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
+              <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
+            </span>
+          ) : (
+            <Gauge className="size-3.5 shrink-0 text-muted-foreground" />
+          )}
+          <span className="min-w-0 flex-1 truncate text-ui">
+            {travaille ? 'Elle travaille' : 'Au repos'}
+          </span>
           <button
             onClick={fermer}
             title="Fermer"
@@ -229,6 +242,27 @@ export default function Analyse({
               {gros(r.contexte.jetons)} sur {gros(r.contexte.fenetre)} — au-delà de trois quarts,
               elle se fera résumer
             </span>
+          </div>
+        )}
+
+        {r.derniers.length > 0 && (
+          <div className="flex flex-col gap-2 border-t pt-4">
+            <Titre>Ce qu&apos;elle vient de faire</Titre>
+            <div className="flex flex-col gap-1.5">
+              {r.derniers.slice(0, 7).map((g, i) => (
+                <div key={i} className="flex items-baseline gap-2 text-note">
+                  <span
+                    className={cn(
+                      'shrink-0 font-mono',
+                      i === 0 ? 'text-foreground' : 'text-muted-foreground',
+                    )}
+                  >
+                    {g.nom}
+                  </span>
+                  <span className="min-w-0 truncate text-muted-foreground/60">{g.quoi}</span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -362,7 +396,6 @@ export default function Analyse({
         )}
       </div>
         )}
-      </div>
     </div>
   )
 }
