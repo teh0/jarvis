@@ -335,6 +335,9 @@ export default function TicketCapture({
   // qu'une session ne démarrait pas, alors qu'elle tournait derrière un panneau
   // fermé la veille. Cacher le terminal vaut pour le moment où on le cache.
   const [session_visible, setSessionVisible] = useState(true)
+  // Mis à vrai dès qu'on ouvre la session à la main : le choix l'emporte sur la
+  // règle qui cache le terminal pendant la mise au propre.
+  const [demandeVue, setDemandeVue] = useState(false)
 
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
@@ -681,8 +684,15 @@ export default function TicketCapture({
    * contient, au lieu d'être éteint à la main à chaque fermeture.
    */
   const aDesOnglets = ongletsSession.length > 0 || shells.length > 0
-  /** Le bloc de session est-il VRAIMENT à l'écran ? */
-  const montreBloc = session_visible && aDesOnglets
+  /**
+   * Le bloc de session est-il VRAIMENT à l'écran ?
+   *
+   * Pas pendant la mise au propre : elle tourne seule, en quelques secondes, et
+   * n'attend rien de personne. Lui donner la moitié de l'écran, c'était montrer
+   * un terminal qu'on ne lit pas à la place du ticket qu'on attend. L'icône de
+   * la phase, dans le panneau de droite, le rouvre pour qui veut regarder.
+   */
+  const montreBloc = session_visible && aDesOnglets && (phase !== 'brut' || demandeVue)
 
   // Incrémenté pour forcer le remontage du terminal : se rebrancher sur une
   // session morte rend son dernier écran, pas un processus neuf.
@@ -1033,14 +1043,43 @@ export default function TicketCapture({
                       <Issue key="plan" text={plan} agentVersion={versionPlan} />
                     )
                   ) : body.trim() === '' ? (
+                    phase === 'brut' ? (
+                      <Redaction />
+                    ) : (
                       <p className="text-ui leading-relaxed text-muted-foreground/50">
-                        {started
-                          ? 'Pose la demande dans la session, à droite : le dépôt sera lu, et le ticket écrit ici.'
-                          : "Lance une session : c'est elle qui rédigera le ticket, ici même."}
+                        Lance une session : c&apos;est elle qui rédigera le ticket, ici même.
                       </p>
+                    )
                   ) : (
                     <Issue key="ticket" text={body} agentVersion={versionTicket} />
                   )}
+
+                  {/* Le ticket est écrit, la découpe n'a pas commencé : c'est le
+                      seul moment où une seule chose a du sens. On la met en
+                      grand plutôt que de laisser chercher où cliquer. */}
+                  {onglet === 'ticket' &&
+                    phase === 'plan' &&
+                    body.trim() !== '' &&
+                    !aSession('plan') && (
+                      <div className="mt-10 flex flex-col items-start gap-3 border-t pt-7">
+                        <p className="text-ui text-muted-foreground">
+                          Le ticket est prêt. La découpe en étapes peut commencer — c&apos;est là
+                          qu&apos;on te posera les questions qui restent.
+                        </p>
+                        <Button
+                          size="lg"
+                          onClick={() => {
+                            setOnglet('plan')
+                            setOngletSession('plan')
+                            setSessionVisible(true)
+                            launch()
+                          }}
+                        >
+                          <ListChecks />
+                          Créer le plan
+                        </Button>
+                      </div>
+                    )}
                 </div>
               </ScrollArea>
               )}
@@ -1510,6 +1549,7 @@ export default function TicketCapture({
                              // bouton de la barre d'onglets est parti.
                              if (montreBloc && ongletSession === p) setSessionVisible(false)
                              else {
+                               setDemandeVue(true)
                                setRanges((l) => l.filter((x) => x !== p))
                                setOngletSession(p)
                                setSessionVisible(true)
@@ -1735,4 +1775,34 @@ function Onglet({
   )
 }
 
-
+/**
+ * Le ticket en train d'être écrit.
+ *
+ * Des lignes qui respirent plutôt qu'un tourniquet : un tourniquet dit
+ * « attends », celles-ci disent « ça s'écrit », et c'est bien ce qui se passe.
+ * Elles disparaissent dès la première ligne écrite — à partir de là, c'est
+ * l'animation du texte lui-même qui prend le relais.
+ */
+function Redaction(): React.JSX.Element {
+  const largeurs = ['92%', '78%', '85%', '45%', '88%', '66%']
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center gap-2.5 text-ui text-muted-foreground">
+        <span className="relative flex size-1.5">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
+          <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
+        </span>
+        Mise au propre…
+      </div>
+      <div className="flex flex-col gap-3 text-muted-foreground">
+        {largeurs.map((l, i) => (
+          <div
+            key={i}
+            className="ligne-fantome"
+            style={{ width: l, animationDelay: `${i * 160}ms` }}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}

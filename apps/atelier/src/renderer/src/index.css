@@ -317,6 +317,27 @@
 
 .volet-ecrit { animation: respire 1.6s ease-in-out; }
 
+/* ── Le ticket en train de s'écrire ────────────────────────────────────────
+ *
+ * Des lignes grises qui respirent, à la place du ticket qui n'existe pas
+ * encore. Pas un tourniquet : un tourniquet dit « attends », ces lignes-là
+ * disent « ça s'écrit », et c'est bien ce qui se passe. Leurs largeurs sont
+ * inégales, parce qu'un paragraphe régulier n'a l'air de rien.
+ */
+@keyframes vague {
+  0%, 100% { opacity: 0.22; }
+  50%      { opacity: 0.5; }
+}
+.ligne-fantome {
+  height: 0.7rem;
+  border-radius: 999px;
+  background: currentColor;
+  animation: vague 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ligne-fantome { animation: none; opacity: 0.3; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ecrit-maintenant,
   .volet-ecrit { animation: none; }
