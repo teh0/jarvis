@@ -57,6 +57,11 @@ const atelier = {
     ipcRenderer.invoke('draft:open', id),
   /** Le ticket et le plan, lus en base — l'agent les y écrit par le serveur MCP. */
   contenu: (id: string): Promise<Contenu> => ipcRenderer.invoke('ticket:contenu', id),
+  /** Les fenêtres du Mac qu'on peut filmer, et si on a le droit de filmer. */
+  sourcesEcran: (): Promise<{
+    refuse: boolean
+    fenetres: { id: string; nom: string; appareil: boolean }[]
+  }> => ipcRenderer.invoke('ecran:sources'),
   /** Ranger un aperçu. Il reviendra si une session le rouvre. */
   fermerApercu: (apercuId: number): Promise<void> => ipcRenderer.invoke('apercu:close', apercuId),
   /** En ouvrir un à la main, depuis la barre d'adresse. */
