@@ -1,5 +1,6 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey } from './inventory.js'
 import {
@@ -657,6 +658,24 @@ app.whenReady().then(() => {
   ipcMain.handle('apercu:open', (_e, id: string, url: string, titre: string) =>
     ouvrirApercu({ ticket: id, url, titre, phase: '' }),
   )
+  /**
+   * Le relevé d'une session, et les serveurs MCP qu'on lui a donnés.
+   *
+   * Les deux ensemble répondent à la question qui compte : qu'est-ce qu'on a
+   * chargé, et de quoi s'est-elle VRAIMENT servie ? Un serveur déclaré et jamais
+   * appelé coûte ses définitions d'outils dans le prompt de chaque session.
+   */
+  ipcMain.handle('session:analyse', (_e, ticket: string, session: string) => {
+    const releve = transcript.analyse(session)
+    let serveurs: string[] = []
+    try {
+      const f = JSON.parse(readFileSync(join(draft.folderOf(ticket), 'mcp.json'), 'utf8'))
+      serveurs = Object.keys(f?.mcpServers ?? {})
+    } catch {
+      /* pas encore de session lancée pour ce ticket */
+    }
+    return { releve, serveurs }
+  })
   ipcMain.handle('ticket:demande', (_e, id: string, demande: string) => setDemande(id, demande))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))

@@ -13,7 +13,8 @@ import { join } from 'node:path'
  * ce qu'on ne reconnaît pas est donc IGNORÉ plutôt que d'interrompre la lecture :
  * une vue incomplète vaut mieux qu'un écran vide.
  */
-export type { Tour } from '../shared/entities.js'
+export type { Tour, Analyse } from '../shared/entities.js'
+import type { Analyse } from '../shared/entities.js'
 import type { Tour } from '../shared/entities.js'
 
 /**
@@ -304,4 +305,116 @@ export function touche(session: string): number {
     }
   }
   return dernier
+}
+
+/**
+ * Le relevé d'une session : ce qu'elle a consommé, et ce dont elle s'est servie.
+ *
+ * Tout vient de la transcription, qui porte bien plus que la conversation : une
+ * ligne `cost-state` tient le compte des jetons par modèle, des durées et des
+ * lignes de code touchées, et les appels d'outils disent à quels serveurs MCP et
+ * à quelles skills la session a réellement eu recours.
+ *
+ * Le coût est celui qu'aurait facturé l'API. Nos sessions passent par
+ * l'abonnement, donc personne ne le paie : c'est une mesure de POIDS, pas une
+ * facture. Elle reste la seule façon honnête de comparer deux phases entre elles.
+ */
+
+export function analyse(session: string): Analyse | null {
+  const fichiers = chaine(session)
+  if (fichiers.length === 0) return null
+
+  const vide: Analyse = {
+    cout: 0,
+    duree: 0,
+    dureeOutils: 0,
+    lignesAjoutees: 0,
+    lignesRetirees: 0,
+    modeles: [],
+    compactages: Math.max(0, fichiers.length - 1),
+    sousAgents: 0,
+    outils: [],
+    skills: [],
+  }
+
+  const parModele = new Map<string, Analyse['modeles'][number]>()
+  const parOutil = new Map<string, { nom: string; serveur: string; appels: number; echecs: number }>()
+  const parSkill = new Map<string, number>()
+  const rates = new Set<string>()
+  const sidechains = new Set<string>()
+
+  for (const p of fichiers) {
+    let brut = ''
+    try {
+      brut = readFileSync(p, 'utf8')
+    } catch {
+      continue
+    }
+    for (const ligne of brut.split('\n')) {
+      if (ligne.trim() === '') continue
+      let d: Record<string, unknown>
+      try {
+        d = JSON.parse(ligne)
+      } catch {
+        continue
+      }
+
+      // Le compte, tenu par Claude Code lui-même. La DERNIÈRE ligne de chaque
+      // fichier fait foi : elle cumule tout ce qui précède.
+      if (d.type === 'cost-state') {
+        vide.cout += Number(d.totalCostUSD ?? 0)
+        vide.duree += Number(d.totalDuration ?? 0)
+        vide.dureeOutils += Number(d.totalToolDuration ?? 0)
+        vide.lignesAjoutees += Number(d.totalLinesAdded ?? 0)
+        vide.lignesRetirees += Number(d.totalLinesRemoved ?? 0)
+        const m = (d.modelUsage ?? {}) as Record<string, Record<string, number>>
+        for (const [nom, u] of Object.entries(m)) {
+          parModele.set(nom, {
+            nom,
+            entree: u.inputTokens ?? 0,
+            sortie: u.outputTokens ?? 0,
+            reflexion: u.thinkingTokens ?? 0,
+            cacheLu: u.cacheReadInputTokens ?? 0,
+            cacheEcrit: u.cacheCreationInputTokens ?? 0,
+            cout: u.costUSD ?? 0,
+          })
+        }
+        continue
+      }
+
+      const c = (d.message as { content?: unknown } | undefined)?.content
+      if (!Array.isArray(c)) continue
+      if (d.isSidechain === true) sidechains.add(String(d.parentUuid ?? d.uuid ?? ''))
+      for (const b of c as Record<string, unknown>[]) {
+        if (b.type === 'tool_result' && b.is_error === true) {
+          rates.add(String(b.tool_use_id ?? ''))
+          continue
+        }
+        if (b.type !== 'tool_use') continue
+        const nom = String(b.name ?? '')
+        const pieces = nom.split('__')
+        const mcp = nom.startsWith('mcp__') && pieces.length >= 3
+        const cle = mcp ? pieces.slice(2).join('__') : nom
+        const serveur = mcp ? pieces[1] : ''
+        const vu = parOutil.get(nom) ?? { nom: cle, serveur, appels: 0, echecs: 0 }
+        vu.appels += 1
+        parOutil.set(nom, vu)
+        if (nom === 'Skill') {
+          const s = String((b.input as Record<string, unknown> | undefined)?.skill ?? '')
+          if (s) parSkill.set(s, (parSkill.get(s) ?? 0) + 1)
+        }
+      }
+    }
+  }
+
+  // Les cumuls se recomptent par fichier : une session compactée en a plusieurs,
+  // et chacun repart de zéro. Sauf le détail par modèle, qui est remplacé à
+  // chaque relevé — on garde donc le dernier vu, pas la somme.
+  vide.modeles = [...parModele.values()].sort((a, b) => b.cout - a.cout)
+  vide.sousAgents = sidechains.size
+  vide.outils = [...parOutil.values()].sort((a, b) => b.appels - a.appels)
+  vide.skills = [...parSkill.entries()]
+    .map(([nom, appels]) => ({ nom, appels }))
+    .sort((a, b) => b.appels - a.appels)
+  return vide
 }

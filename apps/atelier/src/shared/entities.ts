@@ -244,3 +244,32 @@ export type Tour =
       echec: boolean
       quand: string
     }
+
+/**
+ * Le relevé d'une session : ce qu'elle a consommé, et ce dont elle s'est servie.
+ *
+ * Le coût est celui qu'aurait facturé l'API. Nos sessions passent par
+ * l'abonnement, donc personne ne le paie : c'est une mesure de POIDS, pas une
+ * facture, et la seule façon honnête de comparer deux phases entre elles.
+ */
+export type Analyse = {
+  cout: number
+  duree: number
+  dureeOutils: number
+  lignesAjoutees: number
+  lignesRetirees: number
+  modeles: {
+    nom: string
+    entree: number
+    sortie: number
+    reflexion: number
+    cacheLu: number
+    cacheEcrit: number
+    cout: number
+  }[]
+  /** Combien de fois la session s'est fait résumer pour continuer ailleurs. */
+  compactages: number
+  sousAgents: number
+  outils: { nom: string; serveur: string; appels: number; echecs: number }[]
+  skills: { nom: string; appels: number }[]
+}

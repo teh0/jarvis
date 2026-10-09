@@ -18,6 +18,7 @@ import {
   GitBranch,
   FolderTree,
   Globe,
+  Gauge,
   MoreHorizontal,
   Maximize2,
   PanelBottom,
@@ -152,6 +153,7 @@ const ONGLETS_SESSION: Record<TicketPhase, string> = {
 import QuestionDialog from './QuestionDialog'
 import Conversation from './Conversation'
 import Navigateur from './Navigateur'
+import Analyse from './Analyse'
 import RepoPanel, { RepoTree } from './RepoPanel'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
@@ -296,9 +298,10 @@ export default function TicketCapture({
   }, [])
   const aCote = dispo === 'droite' || (dispo === 'auto' && large)
 
-  const [vue, setVue] = useState<'terminal' | 'conversation'>(
-    () => (localStorage.getItem('atelier.vue') === 'conversation' ? 'conversation' : 'terminal'),
-  )
+  const [vue, setVue] = useState<'terminal' | 'conversation' | 'analyse'>(() => {
+    const v = localStorage.getItem('atelier.vue')
+    return v === 'conversation' || v === 'analyse' ? v : 'terminal'
+  })
   // Les onglets retirés de la barre. La session continue : on range l'onglet, on
   // ne tue rien — l'icône de la phase, dans le panneau, le ramène.
   const [ranges, setRanges] = useState<TicketPhase[]>([])
@@ -1150,6 +1153,21 @@ export default function TicketCapture({
                           </span>
                           {vue === 'conversation' && <Check className="size-3.5 shrink-0" />}
                         </DropdownMenuItem>
+                        {/* Ce que la session a consommé, et ce dont elle s'est
+                            servie. Surtout : ce qu'on lui a chargé POUR RIEN. */}
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setVue('analyse')
+                            localStorage.setItem('atelier.vue', 'analyse')
+                          }}
+                          className="flex items-center justify-between gap-3"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Gauge className="size-3.5" />
+                            Analyse
+                          </span>
+                          {vue === 'analyse' && <Check className="size-3.5 shrink-0" />}
+                        </DropdownMenuItem>
                         <DropdownMenuSeparator />
                       </>
                     )}
@@ -1225,6 +1243,9 @@ export default function TicketCapture({
               )}
               {/* La conversation RECOUVRE le terminal, qui reste monté dessous :
                   le démonter détacherait le pseudo-terminal à chaque bascule. */}
+              {id && montreTerminal && !estShell && vue === 'analyse' && (
+                <Analyse ticket={id} session={sessionDeLOnglet} />
+              )}
               {id && montreTerminal && !estShell && vue === 'conversation' && (
                 <Conversation
                   session={sessionDeLOnglet}
@@ -1242,7 +1263,7 @@ export default function TicketCapture({
               {id && montreTerminal && (
                 <div
                   className={
-                    !estShell && vue === 'conversation' ? 'hidden' : 'h-full'
+                    !estShell && vue !== 'terminal' ? 'hidden' : 'h-full'
                   }
                 >
                 <Terminal

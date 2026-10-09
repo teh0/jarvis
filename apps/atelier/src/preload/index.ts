@@ -7,7 +7,8 @@ import type { Block, Event } from '../shared/session.js'
 
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
-import type { Ask, Tour } from '../shared/entities.js'
+import type { Analyse, Ask, Tour } from '../shared/entities.js'
+
 
 /** Ce que l'atelier voit du dossier d'un ticket : ses questions en attente. */
 type Draft = { asks: Ask[] }
@@ -56,6 +57,12 @@ const atelier = {
     ipcRenderer.invoke('draft:open', id),
   /** Le ticket et le plan, lus en base — l'agent les y écrit par le serveur MCP. */
   contenu: (id: string): Promise<Contenu> => ipcRenderer.invoke('ticket:contenu', id),
+  /** Ce qu'une session a consommé, et ce dont elle s'est servie. */
+  analyse: (
+    ticket: string,
+    session: string,
+  ): Promise<{ releve: Analyse | null; serveurs: string[] }> =>
+    ipcRenderer.invoke('session:analyse', ticket, session),
   /** Créer le worktree et lancer la mise au propre, sans rien afficher. */
   degrossir: (id: string): Promise<void> => ipcRenderer.invoke('ticket:degrossir', id),
   /** Ranger un aperçu. Il reviendra si une session le rouvre. */
