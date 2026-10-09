@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -80,14 +81,25 @@ export default function Tickets({
   // Ce que son dossier de travail porte et qui n'est commité nulle part. Relevé
   // à l'OUVERTURE de la boîte, pas avant : un état lu il y a dix minutes aurait
   // le défaut exact qu'on veut corriger.
-  const [sale, setSale] = useState<{ combien: number; fichiers: string[] }>({
-    combien: 0,
-    fichiers: [],
-  })
+  const [sale, setSale] = useState<{
+    combien: number
+    fichiers: string[]
+    branche: string
+    seule: boolean
+    ailleurs: string[]
+  }>({ combien: 0, fichiers: [], branche: '', seule: false, ailleurs: [] })
+  // Ce qu'on emporte avec le ticket. Coché par défaut selon le RISQUE, pas selon
+  // une préférence : le dossier de travail ne sert plus à personne, la branche
+  // oui dès qu'elle porte quelque chose que personne d'autre ne porte.
+  const [emporte, setEmporte] = useState({ worktree: true, branche: false })
   useEffect(() => {
     if (!doomed) return
-    setSale({ combien: 0, fichiers: [] })
-    void window.atelier.ticketSale(doomed.id).then(setSale)
+    setSale({ combien: 0, fichiers: [], branche: '', seule: false, ailleurs: [] })
+    setEmporte({ worktree: true, branche: false })
+    void window.atelier.ticketSale(doomed.id).then((r) => {
+      setSale(r)
+      setEmporte({ worktree: true, branche: r.branche !== '' && !r.seule })
+    })
   }, [doomed])
 
   const load = (): void => {
@@ -228,51 +240,71 @@ export default function Tickets({
       <AlertDialog open={doomed !== null} onOpenChange={(o) => !o && setDoomed(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {sale.combien > 0 ? 'Du travail non commité sera perdu' : 'Supprimer ce ticket ?'}
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              {/* On DIT ce qu'on va perdre. « Voulez-vous supprimer ? » ne
-                  renseigne sur rien, et c'est devant cette question-là qu'on
-                  clique sans lire. */}
-              <div className="flex flex-col gap-3">
-                <span>
-                  {doomed?.title?.trim() || 'Ce ticket sans titre'} sera supprimé de
-                  l&apos;atelier, avec son brouillon et son dossier de travail.
-                </span>
-                {sale.combien > 0 ? (
-                  <span className="flex flex-col gap-1.5 rounded-md border border-alerte-bord bg-alerte-fond p-3 text-alerte-texte">
-                    <span>
-                      Son dossier porte <strong>{sale.combien}</strong> fichier
-                      {sale.combien > 1 ? 's' : ''} modifié{sale.combien > 1 ? 's' : ''} et jamais
-                      commité{sale.combien > 1 ? 's' : ''}. Ce travail-là n&apos;existe nulle part
-                      ailleurs.
-                    </span>
-                    <span className="font-mono text-note">
-                      {sale.fichiers.join(' · ')}
-                      {sale.combien > sale.fichiers.length && ' …'}
-                    </span>
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground">
-                    Sa branche reste dans le dépôt : ce qui a été commité n&apos;est pas perdu.
-                  </span>
-                )}
-              </div>
+            <AlertDialogTitle>Supprimer ce ticket ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {doomed?.title?.trim() || 'Ce ticket sans titre'} sera supprimé de l&apos;atelier,
+              avec son brouillon et ses sessions.
             </AlertDialogDescription>
           </AlertDialogHeader>
+
+          {/* Ce qui VIT EN DEHORS de l'atelier se coche. Un dossier de travail
+              et une branche ne nous appartiennent pas vraiment : les emporter
+              sans le dire, c'est décider à la place de quelqu'un. */}
+          <div className="flex flex-col gap-1">
+            <Aussi
+              coche={emporte.worktree}
+              bascule={(v) => setEmporte((e) => ({ ...e, worktree: v }))}
+              nom="Le dossier de travail"
+              detail={doomed?.worktree?.replace(/^\/Users\/[^/]+/, '~') ?? ''}
+              alerte={
+                sale.combien > 0
+                  ? `${sale.combien} fichier${sale.combien > 1 ? 's' : ''} modifié${
+                      sale.combien > 1 ? 's' : ''
+                    } et jamais commité${sale.combien > 1 ? 's' : ''} — ce travail n'existe nulle part ailleurs`
+                  : ''
+              }
+              note={sale.fichiers.join(' · ')}
+            />
+            {sale.branche !== '' && (
+              <Aussi
+                coche={emporte.branche}
+                bascule={(v) => setEmporte((e) => ({ ...e, branche: v }))}
+                nom="La branche"
+                detail={sale.branche}
+                alerte={
+                  sale.seule
+                    ? "elle est la seule à porter ses commits — les perdre serait définitif"
+                    : ''
+                }
+                note={
+                  sale.seule
+                    ? ''
+                    : `déjà contenue dans ${sale.ailleurs.join(', ') || 'une autre branche'}`
+                }
+              />
+            )}
+          </div>
+
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction
-              className={sale.combien > 0 ? 'bg-destructive text-white hover:bg-destructive/90' : ''}
+              className={
+                (emporte.worktree && sale.combien > 0) || (emporte.branche && sale.seule)
+                  ? 'bg-destructive text-white hover:bg-destructive/90'
+                  : ''
+              }
               onClick={() => {
                 if (!doomed) return
                 void window.atelier.closeTerminal(doomed.id)
-                void window.atelier.deleteTicket(doomed.id, sale.combien > 0).then(load)
+                void window.atelier
+                  .deleteTicket(doomed.id, sale.combien > 0, emporte.worktree, emporte.branche)
+                  .then(load)
                 setDoomed(null)
               }}
             >
-              {sale.combien > 0 ? 'Supprimer quand même' : 'Supprimer'}
+              {(emporte.worktree && sale.combien > 0) || (emporte.branche && sale.seule)
+                ? 'Supprimer quand même'
+                : 'Supprimer'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -364,5 +396,42 @@ function TicketCard({
         </div>
       </button>
     </Card>
+  )
+}
+
+/**
+ * Une chose qu'on peut emporter avec le ticket, et ce qu'elle coûte.
+ *
+ * L'alerte n'est pas un ton, c'est un FAIT : ce qui va disparaître et qui
+ * n'existe nulle part ailleurs. Sans elle, cocher n'est pas un choix.
+ */
+function Aussi({
+  coche,
+  bascule,
+  nom,
+  detail,
+  alerte,
+  note,
+}: {
+  coche: boolean
+  bascule: (v: boolean) => void
+  nom: string
+  detail: string
+  alerte?: string
+  note?: string
+}): React.JSX.Element {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 transition-colors hover:bg-accent/40">
+      <Checkbox checked={coche} onCheckedChange={(v) => bascule(v === true)} className="mt-0.5" />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-ui">{nom}</span>
+        <span className="truncate font-mono text-note text-muted-foreground">{detail}</span>
+        {alerte ? (
+          <span className="text-note text-alerte-texte">{alerte}</span>
+        ) : note ? (
+          <span className="truncate text-note text-muted-foreground/60">{note}</span>
+        ) : null}
+      </span>
+    </label>
   )
 }

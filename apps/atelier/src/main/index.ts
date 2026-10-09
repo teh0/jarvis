@@ -301,11 +301,17 @@ app.whenReady().then(() => {
   /** Ce que le worktree d'un ticket porte et qui n'est pas commité. */
   ipcMain.handle('ticket:sale', async (_e, id: string) => {
     const t = localTicket(id)
-    if (!t?.worktree) return { combien: 0, fichiers: [] }
-    return repo.worktreeSale(t.worktree)
+    if (!t?.worktree) return { combien: 0, fichiers: [], branche: '', seule: false, ailleurs: [] }
+    const [sale, br] = await Promise.all([
+      repo.worktreeSale(t.worktree),
+      repo.brancheEtat(t.project, t.branch),
+    ])
+    return { ...sale, branche: t.branch, ...br }
   })
 
-  ipcMain.handle('ticket:delete', async (_e, id: string, force = false) => {
+  ipcMain.handle(
+    'ticket:delete',
+    async (_e, id: string, force = false, leWorktree = true, laBranche = false) => {
     // Le dossier du brouillon part avec : sans ça, treize dossiers orphelins
     // s'accumulent pour trois tickets.
     watchers.get(id)?.close()
@@ -316,17 +322,21 @@ app.whenReady().then(() => {
     // porte du travail non commité, et c'est tant mieux : on préfère un dossier
     // de trop à un travail perdu.
     const t = localTicket(id)
-    if (t?.worktree) {
+    if (t?.worktree && leWorktree) {
       const r = await repo.removeWorktree(t.project, t.worktree, force)
       // Un worktree qui refuse de partir ARRÊTE la suppression. Effacer le
       // ticket en laissant son dossier derrière, c'est perdre le seul lien qui
       // permettait de le retrouver.
       if (!r.ok) return { ok: false, raison: r.raison }
+      // La branche APRÈS le worktree : git refuse de supprimer une branche
+      // qu'un worktree occupe encore.
+      if (laBranche && t.branch) await repo.removeBranch(t.project, t.branch)
     }
     draft.remove(id)
     deleteTicket(id)
     return { ok: true, raison: '' }
-  })
+  },
+  )
 
   // ── L'état d'un dépôt, pour vérifier ce que l'agent raconte ───────────────
   ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))

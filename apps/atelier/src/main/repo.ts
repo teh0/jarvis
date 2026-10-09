@@ -192,6 +192,40 @@ export async function worktreeSale(
 }
 
 /**
+ * Ce que porte la branche d'un ticket, et si elle est seule à le porter.
+ *
+ * Le test n'est pas « combien de commits depuis main » — un `main` local
+ * périmé en annonce des dizaines qui existent déjà ailleurs. On demande à git
+ * QUELLES AUTRES BRANCHES contiennent sa pointe : s'il y en a une, cette
+ * branche ne porte rien d'unique et la supprimer ne perd rien.
+ */
+export async function brancheEtat(
+  cwd: string,
+  branche: string,
+): Promise<{ seule: boolean; ailleurs: string[] }> {
+  if (!branche) return { seule: false, ailleurs: [] }
+  try {
+    const brut = await git(cwd, ['branch', '-a', '--contains', branche])
+    const autres = brut
+      .split('\n')
+      .map((l) => l.replace(/^[*+ ]+/, '').trim())
+      .filter((l) => l !== '' && l !== branche && !l.includes('HEAD ->'))
+    return { seule: autres.length === 0, ailleurs: autres.slice(0, 3) }
+  } catch {
+    return { seule: false, ailleurs: [] }
+  }
+}
+
+/** Supprimer une branche. `-D` parce qu'on a déjà dit à l'écran ce qu'elle porte. */
+export async function removeBranch(cwd: string, branche: string): Promise<void> {
+  try {
+    await git(cwd, ['branch', '-D', branche])
+  } catch {
+    /* déjà partie, ou jamais créée */
+  }
+}
+
+/**
  * Retirer le worktree d'un ticket.
  *
  * `force` n'est PAS le défaut : sans lui, git refuse de supprimer un dossier qui
