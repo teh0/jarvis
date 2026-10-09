@@ -173,11 +173,45 @@ export async function worktree(cwd: string, path: string, branch: string): Promi
 }
 
 /** Retire le worktree d'un ticket. La branche, elle, reste. */
-export async function removeWorktree(cwd: string, path: string): Promise<void> {
+/**
+ * Ce qu'un worktree porte et qui n'est pas commité.
+ *
+ * On le demande AVANT de proposer une suppression : « 3 fichiers modifiés » dit
+ * ce qu'on va perdre, « voulez-vous supprimer ? » ne dit rien.
+ */
+export async function worktreeSale(
+  path: string,
+): Promise<{ combien: number; fichiers: string[] }> {
   try {
-    await git(cwd, ['worktree', 'remove', '--force', path])
+    const brut = await git(path, ['status', '--porcelain'])
+    const l = brut.split('\n').filter((x) => x.trim() !== '')
+    return { combien: l.length, fichiers: l.slice(0, 6).map((x) => x.slice(3)) }
   } catch {
-    /* déjà parti */
+    return { combien: 0, fichiers: [] }
+  }
+}
+
+/**
+ * Retirer le worktree d'un ticket.
+ *
+ * `force` n'est PAS le défaut : sans lui, git refuse de supprimer un dossier qui
+ * porte du travail non commité, et ce refus est un filet qu'on ne coupe que sur
+ * ordre explicite. La branche, elle, survit toujours — ce qui a été commité
+ * n'est jamais perdu par ce geste.
+ */
+export async function removeWorktree(
+  cwd: string,
+  path: string,
+  force = false,
+): Promise<{ ok: boolean; raison: string }> {
+  try {
+    await git(cwd, ['worktree', 'remove', ...(force ? ['--force'] : []), path])
+    return { ok: true, raison: '' }
+  } catch (e) {
+    const m = e instanceof Error ? e.message : String(e)
+    // Déjà parti : ce n'est pas un échec, c'est le résultat voulu.
+    if (/not a working tree|No such file|is not a valid/i.test(m)) return { ok: true, raison: '' }
+    return { ok: false, raison: m }
   }
 }
 

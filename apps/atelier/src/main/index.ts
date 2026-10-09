@@ -298,7 +298,14 @@ app.whenReady().then(() => {
       touchTicket(id, title, done, total),
   )
   ipcMain.handle('ticket:list', () => localTickets())
-  ipcMain.handle('ticket:delete', async (_e, id: string) => {
+  /** Ce que le worktree d'un ticket porte et qui n'est pas commité. */
+  ipcMain.handle('ticket:sale', async (_e, id: string) => {
+    const t = localTicket(id)
+    if (!t?.worktree) return { combien: 0, fichiers: [] }
+    return repo.worktreeSale(t.worktree)
+  })
+
+  ipcMain.handle('ticket:delete', async (_e, id: string, force = false) => {
     // Le dossier du brouillon part avec : sans ça, treize dossiers orphelins
     // s'accumulent pour trois tickets.
     watchers.get(id)?.close()
@@ -310,14 +317,15 @@ app.whenReady().then(() => {
     // de trop à un travail perdu.
     const t = localTicket(id)
     if (t?.worktree) {
-      try {
-        await repo.removeWorktree(t.project, t.worktree)
-      } catch {
-        /* worktree sale ou déjà parti : on garde le ticket supprimé quand même */
-      }
+      const r = await repo.removeWorktree(t.project, t.worktree, force)
+      // Un worktree qui refuse de partir ARRÊTE la suppression. Effacer le
+      // ticket en laissant son dossier derrière, c'est perdre le seul lien qui
+      // permettait de le retrouver.
+      if (!r.ok) return { ok: false, raison: r.raison }
     }
     draft.remove(id)
     deleteTicket(id)
+    return { ok: true, raison: '' }
   })
 
   // ── L'état d'un dépôt, pour vérifier ce que l'agent raconte ───────────────

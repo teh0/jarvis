@@ -103,7 +103,11 @@ const atelier = {
   touchTicket: (id: string, title: string, done: number, total: number): Promise<void> =>
     ipcRenderer.invoke('ticket:touch', id, title, done, total),
   localTickets: (): Promise<TicketRow[]> => ipcRenderer.invoke('ticket:list'),
-  deleteTicket: (id: string): Promise<void> => ipcRenderer.invoke('ticket:delete', id),
+  /** Ce que le worktree du ticket porte et qui n'est pas commité. */
+  ticketSale: (id: string): Promise<{ combien: number; fichiers: string[] }> =>
+    ipcRenderer.invoke('ticket:sale', id),
+  deleteTicket: (id: string, force = false): Promise<{ ok: boolean; raison: string }> =>
+    ipcRenderer.invoke('ticket:delete', id, force),
 
   // Le vrai terminal : un pseudo-terminal avec la TUI complète de Claude Code.
   openTerminal: (

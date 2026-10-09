@@ -78,6 +78,18 @@ export default function Tickets({
   const works = (t: TicketRow): boolean => busy.has(termKey(t.id, t.phase))
   const [filter, setFilter] = useState('Tous')
   const [doomed, setDoomed] = useState<TicketRow | null>(null)
+  // Ce que son dossier de travail porte et qui n'est commité nulle part. Relevé
+  // à l'OUVERTURE de la boîte, pas avant : un état lu il y a dix minutes aurait
+  // le défaut exact qu'on veut corriger.
+  const [sale, setSale] = useState<{ combien: number; fichiers: string[] }>({
+    combien: 0,
+    fichiers: [],
+  })
+  useEffect(() => {
+    if (!doomed) return
+    setSale({ combien: 0, fichiers: [] })
+    void window.atelier.ticketSale(doomed.id).then(setSale)
+  }, [doomed])
 
   const load = (): void => {
     void window.atelier.localTickets().then(setTickets)
@@ -217,23 +229,51 @@ export default function Tickets({
       <AlertDialog open={doomed !== null} onOpenChange={(o) => !o && setDoomed(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce ticket ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {doomed?.title?.trim() || 'Ce ticket sans titre'} sera supprimé de l&apos;atelier, avec
-              son brouillon. Rien n&apos;existe sur GitHub, donc rien n&apos;y sera touché.
+            <AlertDialogTitle>
+              {sale.combien > 0 ? 'Du travail non commité sera perdu' : 'Supprimer ce ticket ?'}
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              {/* On DIT ce qu'on va perdre. « Voulez-vous supprimer ? » ne
+                  renseigne sur rien, et c'est devant cette question-là qu'on
+                  clique sans lire. */}
+              <div className="flex flex-col gap-3">
+                <span>
+                  {doomed?.title?.trim() || 'Ce ticket sans titre'} sera supprimé de
+                  l&apos;atelier, avec son brouillon et son dossier de travail.
+                </span>
+                {sale.combien > 0 ? (
+                  <span className="flex flex-col gap-1.5 rounded-md border border-alerte-bord bg-alerte-fond p-3 text-alerte-texte">
+                    <span>
+                      Son dossier porte <strong>{sale.combien}</strong> fichier
+                      {sale.combien > 1 ? 's' : ''} modifié{sale.combien > 1 ? 's' : ''} et jamais
+                      commité{sale.combien > 1 ? 's' : ''}. Ce travail-là n&apos;existe nulle part
+                      ailleurs.
+                    </span>
+                    <span className="font-mono text-note">
+                      {sale.fichiers.join(' · ')}
+                      {sale.combien > sale.fichiers.length && ' …'}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">
+                    Sa branche reste dans le dépôt : ce qui a été commité n&apos;est pas perdu.
+                  </span>
+                )}
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction
+              className={sale.combien > 0 ? 'bg-destructive text-white hover:bg-destructive/90' : ''}
               onClick={() => {
                 if (!doomed) return
                 void window.atelier.closeTerminal(doomed.id)
-                void window.atelier.deleteTicket(doomed.id).then(load)
+                void window.atelier.deleteTicket(doomed.id, sale.combien > 0).then(load)
                 setDoomed(null)
               }}
             >
-              Supprimer
+              {sale.combien > 0 ? 'Supprimer quand même' : 'Supprimer'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
