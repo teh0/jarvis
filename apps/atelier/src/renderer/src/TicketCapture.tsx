@@ -161,6 +161,7 @@ const ONGLETS_SESSION: Record<TicketPhase, string> = {
 }
 import QuestionDialog from './QuestionDialog'
 import Navigateur from './Navigateur'
+import Document from './Document'
 import Analyse from './Analyse'
 import RepoPanel, { RepoTree } from './RepoPanel'
 
@@ -179,7 +180,6 @@ const hote = (url: string): string => {
 /** Le ticket, le plan, ou un aperçu web ouvert par une session (`vue:<id>`). */
 type Section = 'ticket' | 'plan' | `vue:${number}`
 import Terminal from './Terminal'
-import Issue from './TicketBody'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -246,8 +246,6 @@ export default function TicketCapture({
   )
   // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
   // « ça vient d'arriver » de « je suis en train de taper ».
-  const [versionTicket, setVersionTicket] = useState(0)
-  const [versionPlan, setVersionPlan] = useState(0)
   const [writing, setEcrit] = useState(false)
   // Le dernier plan qu'on a vu. Sans lui, on ne savait pas DIRE que le plan
   // venait de changer : on ne comparait que le corps du ticket.
@@ -342,31 +340,8 @@ export default function TicketCapture({
    * L'autre document continue de vivre.
    */
   const [edition, setEdition] = useState<'ticket' | 'plan' | null>(null)
-  const [brouillon, setBrouillon] = useState('')
   const editionRef = useRef<'ticket' | 'plan' | null>(null)
   editionRef.current = edition
-
-  /**
-   * Fermer l'édition en enregistrant. Pas de bouton « Annuler » : c'est ton
-   * document, on écrit dedans comme dans un traitement de texte, et ⌘Z marche
-   * tant qu'on y est. Un bouton à valider ferait d'une correction d'orthographe
-   * une petite cérémonie.
-   */
-  const rangerEdition = (): void => {
-    const quoi = editionRef.current
-    if (!quoi || !id) return
-    const t = brouillon
-    if (quoi === 'plan') {
-      notrePlan.current = t
-      setPlan(t)
-      void window.atelier.ecrirePlan(id, t)
-    } else {
-      ours.current = t
-      setFichier(t)
-      void window.atelier.ecrireTicket(id, t)
-    }
-    setEdition(null)
-  }
 
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
@@ -472,19 +447,13 @@ export default function TicketCapture({
         if (p !== notrePlan.current && editionRef.current !== 'plan') {
           notrePlan.current = p
           setPlan(p)
-          if (neuf) {
-            setVersionPlan((n) => n + 1)
-            clignote()
-          }
+          if (neuf) clignote()
         }
         const corps = rendu(c.body, c.decouvertes, 'ticket')
         if (corps !== ours.current && editionRef.current !== 'ticket') {
           ours.current = corps
           setFichier(corps)
-          if (neuf) {
-            setVersionTicket((n) => n + 1)
-            clignote()
-          }
+          if (neuf) clignote()
         }
         amorce.current = false
       })
@@ -1058,22 +1027,7 @@ export default function TicketCapture({
                     </dl>
                   )}
 
-                  {edition !== null && (edition === onglet) ? (
-                    <textarea
-                      autoFocus
-                      value={brouillon}
-                      onChange={(e) => setBrouillon(e.target.value)}
-                      onBlur={rangerEdition}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape') e.currentTarget.blur()
-                      }}
-                      spellCheck
-                      /* Le texte source, pas un éditeur enrichi : c'est du
-                         Markdown, c'est ce que l'agent lit, et le voir tel quel
-                         évite de se demander ce qui sera vraiment enregistré. */
-                      className="-mx-2 min-h-[26rem] w-full resize-y rounded-md bg-muted/20 px-2 py-1 font-mono text-ui leading-relaxed outline-none"
-                    />
-                  ) : onglet === 'plan' ? (
+                  {onglet === 'plan' ? (
                     plan.trim() === '' ? (
                       <p className="text-ui leading-relaxed text-muted-foreground/50">
                         {started
@@ -1081,9 +1035,15 @@ export default function TicketCapture({
                           : 'Lance la session de plan : elle découpera ce ticket en étapes.'}
                       </p>
                     ) : (
-                      <Clicable sur={() => { setEdition('plan'); setBrouillon(plan) }}>
-                        <Issue key="plan" text={plan} agentVersion={versionPlan} />
-                      </Clicable>
+                      <Document
+                        texte={plan}
+                        placeholder="Les étapes apparaîtront ici."
+                        surFocus={(a) => setEdition(a ? 'plan' : null)}
+                        surChangement={(md) => {
+                          notrePlan.current = md
+                          if (id) void window.atelier.ecrirePlan(id, md)
+                        }}
+                      />
                     )
                   ) : body.trim() === '' ? (
                     phase === 'brut' ? (
@@ -1094,9 +1054,17 @@ export default function TicketCapture({
                       </p>
                     )
                   ) : (
-                    <Clicable sur={() => { setEdition('ticket'); setBrouillon(file) }}>
-                      <Issue key="ticket" text={body} agentVersion={versionTicket} />
-                    </Clicable>
+                    <Document
+                      texte={body}
+                      placeholder="Écris le ticket…"
+                      surFocus={(a) => setEdition(a ? 'ticket' : null)}
+                      surChangement={(md) => {
+                        // Le titre vit sur la première ligne : il est devant les
+                        // yeux, en haut, et il doit suivre la frappe.
+                        ours.current = md
+                        if (id) void window.atelier.ecrireTicket(id, md)
+                      }}
+                    />
                   )}
                 </div>
               </ScrollArea>
@@ -1807,34 +1775,6 @@ function Redaction(): React.JSX.Element {
           />
         ))}
       </div>
-    </div>
-  )
-}
-
-/**
- * Un document qu'on ouvre en cliquant dedans.
- *
- * Pas de crayon à trouver, pas de bouton à valider : on clique où on veut
- * corriger, on écrit, on clique ailleurs. C'est le geste d'un traitement de
- * texte, et le ticket EST un document — pas un formulaire qu'on soumet.
- *
- * Le curseur reste celui du texte : un curseur de main sur un paragraphe
- * promettrait un lien.
- */
-function Clicable({
-  sur,
-  children,
-}: {
-  sur: () => void
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <div
-      onClick={sur}
-      title="Clique pour corriger"
-      className="-mx-2 cursor-text rounded-md px-2 transition-colors hover:bg-muted/30"
-    >
-      {children}
     </div>
   )
 }
