@@ -116,7 +116,7 @@ export default function Navigateur({
             if (e.key === 'Enter') aller(saisie.trim())
           }}
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-md bg-muted px-3 py-1 font-mono text-[12px] outline-none focus:bg-background focus:ring-1 focus:ring-ring/40"
+          className="min-w-0 flex-1 rounded-md bg-muted px-3 py-1 font-mono text-ui outline-none focus:bg-background focus:ring-1 focus:ring-ring/40"
         />
         <button
           className={bouton}
@@ -141,8 +141,8 @@ export default function Navigateur({
         {panne !== '' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background text-center">
             <TriangleAlert className="size-5 text-muted-foreground/50" />
-            <p className="max-w-[46ch] text-[13px] text-muted-foreground">{panne}</p>
-            <p className="max-w-[46ch] text-[12px] text-muted-foreground/60">
+            <p className="max-w-[46ch] text-ui text-muted-foreground">{panne}</p>
+            <p className="max-w-[46ch] text-ui text-muted-foreground/60">
               Un serveur de développement met parfois quelques secondes à démarrer.
             </p>
             <button
@@ -150,7 +150,7 @@ export default function Navigateur({
                 setPanne('')
                 void vue.current?.loadURL(adresse)
               }}
-              className="rounded-md border px-3 py-1.5 text-[12.5px] transition-colors hover:bg-accent"
+              className="rounded-md border px-3 py-1.5 text-ui transition-colors hover:bg-accent"
             >
               Réessayer
             </button>

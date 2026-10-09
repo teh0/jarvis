@@ -133,12 +133,12 @@ export default function Fabrique({
             value={project?.path ?? ''}
             onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
           >
-            <SelectTrigger size="sm" className="min-w-[240px] flex-1 font-mono text-[12px]">
+            <SelectTrigger size="sm" className="min-w-[240px] flex-1 font-mono text-ui">
               <SelectValue placeholder="Choisis un dépôt" />
             </SelectTrigger>
             <SelectContent>
               {projects.map((p) => (
-                <SelectItem key={p.path} value={p.path} className="font-mono text-[12px]">
+                <SelectItem key={p.path} value={p.path} className="font-mono text-ui">
                   {p.slug}
                 </SelectItem>
               ))}
@@ -163,7 +163,7 @@ export default function Fabrique({
             if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') creer()
           }}
           placeholder="Les conseils de conservation devraient pouvoir être saisis à la main au back-office, au lieu d'être générés par l'IA à chaque session…"
-          className="min-h-[150px] text-[14px]"
+          className="min-h-[150px] text-lecture"
         />
 
         {/* Une capture vaut souvent mieux qu'un paragraphe : une conversation
@@ -197,7 +197,7 @@ export default function Fabrique({
         )}
 
         <div className="flex items-center gap-3">
-          <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-muted-foreground hover:text-foreground">
+          <label className="flex cursor-pointer items-center gap-1.5 text-ui text-muted-foreground hover:text-foreground">
             <ImagePlus className="size-3.5" />
             Joindre une capture
             <input
@@ -209,7 +209,7 @@ export default function Fabrique({
             />
           </label>
           <span className="flex-1" />
-          <span className="text-[11px] text-muted-foreground">⌘↵</span>
+          <span className="text-note text-muted-foreground">⌘↵</span>
           <Button disabled={!project || !demande.trim() || occupe} onClick={creer}>
             <CornerDownLeft />
             Créer le ticket

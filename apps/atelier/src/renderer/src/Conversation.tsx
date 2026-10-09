@@ -154,7 +154,7 @@ function Geste({
         )}
         <span
           className={cn(
-            'min-w-0 flex-1 truncate text-[12px]',
+            'min-w-0 flex-1 truncate text-ui',
             pensee ? 'italic text-muted-foreground/70' : 'text-muted-foreground',
             echec && 'text-destructive',
           )}
@@ -178,7 +178,7 @@ function Geste({
         <div className="ml-[13px] border-l pl-3 pt-0.5">
           <pre
             className={cn(
-              'max-h-72 overflow-auto whitespace-pre-wrap break-words text-[11.5px] leading-relaxed',
+              'max-h-72 overflow-auto whitespace-pre-wrap break-words text-note leading-relaxed',
               pensee ? 'font-sans italic text-muted-foreground' : 'font-mono text-muted-foreground',
             )}
           >
@@ -235,14 +235,14 @@ function Gestes({ tours }: { tours: Tour[] }): React.JSX.Element {
         )}
         <span
           className={cn(
-            'min-w-0 truncate text-[12px] text-muted-foreground',
+            'min-w-0 truncate text-ui text-muted-foreground',
             echec && 'text-destructive',
           )}
         >
           {titre}
         </span>
         {tours.length > 1 && (
-          <span className="shrink-0 rounded-full bg-muted px-1.5 text-[10.5px] text-muted-foreground/70">
+          <span className="shrink-0 rounded-full bg-muted px-1.5 text-micro text-muted-foreground/70">
             {tours.length}
           </span>
         )}
@@ -399,7 +399,7 @@ export default function Conversation({
         >
           <div
             className={cn(
-              'mx-auto flex max-w-[780px] flex-col gap-5 px-6 py-6',
+              'mesure mx-auto flex flex-col gap-5 px-6 py-6',
               (tours === null || tours.length === 0) && 'h-full justify-center py-0',
             )}
           >
@@ -414,7 +414,7 @@ export default function Conversation({
                     {amorce.label}
                   </Button>
                 ) : (
-                  <p className="text-[13px] text-muted-foreground/60">
+                  <p className="text-ui text-muted-foreground/60">
                     {session === '' ? 'Pas encore de session ici.' : 'Rien ici pour le moment.'}
                   </p>
                 )}
@@ -430,7 +430,7 @@ export default function Conversation({
                   <div key={i} className="flex justify-end">
                     <div
                       title={p.tour.quand ? new Date(p.tour.quand).toLocaleString('fr-FR') : undefined}
-                      className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-secondary px-4 py-2.5 text-[13.5px] leading-relaxed"
+                      className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-secondary px-4 py-2.5 text-lecture"
                     >
                       {p.tour.texte}
                     </div>
@@ -439,7 +439,7 @@ export default function Conversation({
                   <div key={i} className="min-w-0">
                     <Issue text={p.tour.texte} agentVersion={0} />
                     {p.tour.quand && (
-                      <div className="mt-1 text-[10.5px] text-muted-foreground/40">
+                      <div className="mt-1 text-micro text-muted-foreground/40">
                         {heure(p.tour.quand)}
                       </div>
                     )}
@@ -449,7 +449,7 @@ export default function Conversation({
             )}
 
             {occupe && (
-              <div className="flex items-center gap-2 px-1.5 text-[12px] text-primary">
+              <div className="flex items-center gap-2 px-1.5 text-ui text-primary">
                 <span className="relative flex size-1.5">
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
                   <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
@@ -485,7 +485,7 @@ export default function Conversation({
              — elle repart de SA conversation, pas d'un écran vide. */
           <div className="flex items-center gap-3">
             <XCircle className="size-4 shrink-0 text-muted-foreground/60" />
-            <span className="flex-1 text-[12.5px] text-muted-foreground">
+            <span className="flex-1 text-ui text-muted-foreground">
               La session s&apos;est arrêtée.
             </span>
             <Button size="sm" variant="outline" onClick={onReprendre}>
@@ -511,7 +511,7 @@ export default function Conversation({
                     ? 'Je travaille — ton message partira à la suite'
                     : 'Écris-moi…'
                 }
-                className="max-h-40 min-h-[26px] flex-1 resize-none bg-transparent text-[13.5px] leading-relaxed outline-none placeholder:text-muted-foreground/50"
+                className="max-h-40 min-h-[26px] flex-1 resize-none bg-transparent text-lecture leading-relaxed outline-none placeholder:text-muted-foreground/50"
                 style={{ height: 'auto' }}
                 onInput={(e) => {
                   const t = e.currentTarget
@@ -528,7 +528,7 @@ export default function Conversation({
                 <ArrowUp className="size-4" />
               </button>
             </div>
-            <div className="mt-1.5 flex items-center gap-3 px-1 text-[11px] text-muted-foreground/50">
+            <div className="mt-1.5 flex items-center gap-3 px-1 text-note text-muted-foreground/50">
               <span>
                 <kbd className="font-sans">Entrée</kbd> envoie ·{' '}
                 <kbd className="font-sans">Maj+Entrée</kbd> va à la ligne

@@ -36,7 +36,7 @@ function Stat({ n, kind, alerte }: { n: number; kind: string; alerte?: boolean }
     <Card className="min-w-44 flex-1 gap-0 py-4">
       <CardContent className="px-4">
         <CardTitle
-          className={`text-[32px] font-medium tabular-nums ${alerte ? 'text-destructive' : ''}`}
+          className={`text-affiche font-medium tabular-nums ${alerte ? 'text-destructive' : ''}`}
         >
           {n}
         </CardTitle>
@@ -57,7 +57,7 @@ function Row({ p }: { p: ProjectServers }): React.JSX.Element {
           <span className={`size-2 shrink-0 rounded-full ${issue ? 'bg-destructive' : 'bg-primary'}`} />
           <span className="truncate text-sm font-semibold">{p.name}</span>
         </div>
-        <code className="font-mono text-[11px] text-muted-foreground">
+        <code className="font-mono text-note text-muted-foreground">
           {scope}
           {committed && ' · commité'}
         </code>
@@ -91,17 +91,17 @@ export default function Connections({
 
   return (
     <div className="mx-auto max-w-5xl px-8 py-7">
-      <h1 className="text-[32px] font-medium leading-tight">Les connexions</h1>
+      <h1 className="text-affiche font-medium leading-tight">Les connexions</h1>
       <p className="mt-2 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
         Quels servers MCP sont actifs, sur quel project, et d&apos;où vient leur identifiant. Lu dans les{' '}
-        <code className="font-mono text-[13px]">.mcp.json</code> des dépôts et dans la configuration de la
+        <code className="font-mono text-ui">.mcp.json</code> des dépôts et dans la configuration de la
         machine.
       </p>
 
-      <h2 className="mb-3 mt-7 text-[22px] font-medium leading-tight">Le account GitHub</h2>
+      <h2 className="mb-3 mt-7 text-titre font-medium leading-tight">Le account GitHub</h2>
       <GitHubAccount gh={gh} recharger={rechargerGh} />
 
-      <h2 className="mb-3 mt-8 text-[22px] font-medium leading-tight">Les servers MCP</h2>
+      <h2 className="mb-3 mt-8 text-titre font-medium leading-tight">Les servers MCP</h2>
       <div className="flex flex-wrap gap-3">
         <Stat n={inv.projects.length} kind="projects avec au moins un server" />
         <Stat n={distincts} kind="servers distincts" />
@@ -120,10 +120,10 @@ export default function Connections({
 
       {aCorriger.length > 0 && (
         <>
-          <h2 className="mb-1.5 mt-8 text-[22px] font-medium leading-tight">À corriger</h2>
+          <h2 className="mb-1.5 mt-8 text-titre font-medium leading-tight">À corriger</h2>
           <p className="mb-3.5 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
             Un identifiant écrit en light, ou passé en argument de row de command, est lisible par tout
-            process de la machine avec <code className="font-mono text-[13px]">ps</code>.
+            process de la machine avec <code className="font-mono text-ui">ps</code>.
           </p>
           <Card className="overflow-hidden py-0">
             <Table>
@@ -146,7 +146,7 @@ export default function Connections({
         </>
       )}
 
-      <p className="mt-6 font-mono text-[11px] text-muted-foreground">
+      <p className="mt-6 font-mono text-note text-muted-foreground">
         relevé le {new Date(inv.surveyedAt).toLocaleString('fr-FR')}
       </p>
     </div>

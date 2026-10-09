@@ -82,11 +82,11 @@ export default function ProjectPage({
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="flex flex-wrap items-center gap-2.5 text-[32px] font-medium leading-tight">
+          <h1 className="flex flex-wrap items-center gap-2.5 text-affiche font-medium leading-tight">
             {project.name}
             {project.monorepo && <Badge variant="secondary">monorepo</Badge>}
           </h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[12px] text-muted-foreground">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-ui text-muted-foreground">
             <span>{project.slug}</span>
             <span aria-hidden>·</span>
             <span className="truncate">{project.path.replace(/^\/Users\/[^/]+/, '~')}</span>
@@ -155,7 +155,7 @@ export default function ProjectPage({
         <TabsContent value="scopes" className="mt-5">
           <Card className="gap-0 py-0">
             <CardHeader className="border-b py-4">
-              <CardTitle className="text-[15px]">Ce que le dépôt contient</CardTitle>
+              <CardTitle className="text-lecture">Ce que le dépôt contient</CardTitle>
               <CardDescription>
                 Lu sur le disque, jamais saisi : chaque verdict nomme le fichier qui l&apos;a produit.
               </CardDescription>
@@ -165,9 +165,9 @@ export default function ProjectPage({
                 <TableBody>
                   {project.scopes.map((s) => (
                     <TableRow key={s.path} className={s.isLibrary ? 'opacity-60' : ''}>
-                      <TableCell className="w-[180px] font-mono text-[12px]">{s.path}</TableCell>
+                      <TableCell className="w-[180px] font-mono text-ui">{s.path}</TableCell>
                       <TableCell className="w-[150px]">
-                        <span className="flex items-center gap-2 text-[13px]">
+                        <span className="flex items-center gap-2 text-ui">
                           <StackLogo stack={s.stack} />
                           {s.stack}
                         </span>
@@ -190,7 +190,7 @@ export default function ProjectPage({
                             </Tooltip>
                           ))}
                       </TableCell>
-                      <TableCell className="text-right font-mono text-[11px] text-muted-foreground">
+                      <TableCell className="text-right font-mono text-note text-muted-foreground">
                         {s.evidence}
                       </TableCell>
                     </TableRow>
@@ -224,8 +224,8 @@ function Fait({
     <div className="flex items-center gap-2.5">
       {icon && <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>}
       <div>
-        <div className="font-mono text-[15px] font-medium leading-tight">{value}</div>
-        <div className="text-[11px] leading-tight text-muted-foreground">
+        <div className="font-mono text-lecture font-medium leading-tight">{value}</div>
+        <div className="text-note leading-tight text-muted-foreground">
           {label}
           {alert && <span className="text-destructive"> · {alert}</span>}
         </div>

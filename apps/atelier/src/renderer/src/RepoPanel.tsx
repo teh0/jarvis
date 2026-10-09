@@ -48,10 +48,10 @@ export default function RepoPanel({ cwd }: { cwd: string }): React.JSX.Element {
     }
   }, [cwd])
 
-  if (!lu) return <p className="px-4 py-3 text-[12px] text-muted-foreground">Lecture…</p>
+  if (!lu) return <p className="px-4 py-3 text-ui text-muted-foreground">Lecture…</p>
   if (!state)
     return (
-      <p className="px-4 py-3 text-[12px] text-muted-foreground">
+      <p className="px-4 py-3 text-ui text-muted-foreground">
         Ce dossier n&apos;est pas un dépôt git.
       </p>
     )
@@ -61,28 +61,28 @@ export default function RepoPanel({ cwd }: { cwd: string }): React.JSX.Element {
       <div className="shrink-0 border-b px-4 py-2.5">
         <div className="flex items-center gap-2">
           <GitBranch className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{state.branch}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-ui">{state.branch}</span>
           {state.ahead > 0 && (
-            <span className="flex items-center text-[11px] tabular-nums text-teal-500">
+            <span className="flex items-center text-note tabular-nums text-teal-500">
               <ArrowUp className="size-3" />
               {state.ahead}
             </span>
           )}
           {state.behind > 0 && (
-            <span className="flex items-center text-[11px] tabular-nums text-amber-500">
+            <span className="flex items-center text-note tabular-nums text-amber-500">
               <ArrowDown className="size-3" />
               {state.behind}
             </span>
           )}
         </div>
         {state.upstream === null && (
-          <p className="mt-1 text-[11px] text-muted-foreground/70">Pas encore poussée.</p>
+          <p className="mt-1 text-note text-muted-foreground/70">Pas encore poussée.</p>
         )}
       </div>
 
       <ScrollArea className="min-h-0 w-full flex-1">
         {state.changes.length === 0 ? (
-          <p className="px-4 py-3 text-[12px] text-muted-foreground">
+          <p className="px-4 py-3 text-ui text-muted-foreground">
             Rien de modifié. Le dépôt est propre.
           </p>
         ) : (
@@ -96,22 +96,22 @@ export default function RepoPanel({ cwd }: { cwd: string }): React.JSX.Element {
                   title={c.path}
                   className="flex items-baseline gap-2 px-3 py-1 hover:bg-accent/40"
                 >
-                  <span className={`w-4 shrink-0 font-mono text-[10px] ${tint(c.code)}`}>
+                  <span className={`w-4 shrink-0 font-mono text-micro ${tint(c.code)}`}>
                     {c.code || '~'}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[12px]">
+                  <span className="min-w-0 flex-1 truncate text-ui">
                     {nom}
                     {dir && (
-                      <span className="ml-1.5 text-[10.5px] text-muted-foreground/60">{dir}</span>
+                      <span className="ml-1.5 text-micro text-muted-foreground/60">{dir}</span>
                     )}
                   </span>
                   {c.added > 0 && (
-                    <span className="shrink-0 text-[10.5px] tabular-nums text-teal-500">
+                    <span className="shrink-0 text-micro tabular-nums text-teal-500">
                       +{c.added}
                     </span>
                   )}
                   {c.removed > 0 && (
-                    <span className="shrink-0 text-[10.5px] tabular-nums text-rose-500">
+                    <span className="shrink-0 text-micro tabular-nums text-rose-500">
                       −{c.removed}
                     </span>
                   )}
@@ -182,7 +182,7 @@ function Dossier({
               ) : (
                 <File className="size-3.5 shrink-0 text-muted-foreground/60" />
               )}
-              <span className="min-w-0 truncate text-[12px]">{e.name}</span>
+              <span className="min-w-0 truncate text-ui">{e.name}</span>
             </button>
             {e.dir && ouvert && <Dossier cwd={cwd} sub={chemin} niveau={niveau + 1} />}
           </div>

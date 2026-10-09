@@ -41,8 +41,8 @@ export default function Projects({
   if (projects.length === 0)
     return (
       <div className="mx-auto flex h-full max-w-[560px] flex-col justify-center px-8">
-        <h1 className="text-[30px] font-medium leading-tight">Aucun projet pour l&apos;instant</h1>
-        <p className="mt-3.5 max-w-[54ch] text-[15px] leading-relaxed text-muted-foreground">
+        <h1 className="text-affiche font-medium leading-tight">Aucun projet pour l&apos;instant</h1>
+        <p className="mt-3.5 max-w-[54ch] text-lecture leading-relaxed text-muted-foreground">
           Un projet, c&apos;est un dépôt GitHub et son dossier sur cette machine. Les tickets
           viendront des issues du dépôt, le travail se fera dans le dossier.
         </p>
@@ -59,7 +59,7 @@ export default function Projects({
     <div className="mx-auto max-w-5xl px-8 py-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[32px] font-medium leading-tight">Les projets</h1>
+          <h1 className="text-affiche font-medium leading-tight">Les projets</h1>
           <p className="mt-2 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
             {projects.length} projet{projects.length > 1 ? 's' : ''}, {scopes} périmètre
             {scopes > 1 ? 's' : ''}. Les périmètres sont lus sur le disque, pas saisis : chaque
@@ -102,7 +102,7 @@ export default function Projects({
                       <span className="truncate font-medium">{p.name}</span>
                       {p.monorepo && <Badge variant="secondary">monorepo</Badge>}
                     </div>
-                    <code className="font-mono text-[11px] text-muted-foreground">{p.slug}</code>
+                    <code className="font-mono text-note text-muted-foreground">{p.slug}</code>
                   </TableCell>
 
                   <TableCell>
@@ -113,7 +113,7 @@ export default function Projects({
                         </span>
                       ))}
                       {p.scopes.length > 5 && (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-note text-muted-foreground">
                           +{p.scopes.length - 5}
                         </span>
                       )}
@@ -121,7 +121,7 @@ export default function Projects({
                   </TableCell>
 
                   <TableCell className="whitespace-nowrap text-right">
-                    <span className="font-mono text-[11px] text-muted-foreground">
+                    <span className="font-mono text-note text-muted-foreground">
                       {p.git.branch}
                       {bouge > 0 && ` · ${bouge} à pousser`}
                       {l?.openIssues ? ` · ${l.openIssues} issue${l.openIssues > 1 ? 's' : ''}` : ''}

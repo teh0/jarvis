@@ -113,10 +113,10 @@ export default function QuestionDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[86vh] w-[min(820px,92vw)] max-w-none overflow-y-auto sm:max-w-none">
         <DialogHeader>
-          <span className="text-[11px] uppercase tracking-wide text-amber-600 dark:text-amber-500">
+          <span className="text-note uppercase tracking-wide text-amber-600 dark:text-amber-500">
             {q.header || `Question ${rang}`} · {rang} sur {total}
           </span>
-          <DialogTitle className="text-[17px] leading-snug">
+          <DialogTitle className="text-lecture leading-snug">
             <Texte>{question}</Texte>
           </DialogTitle>
           <DialogDescription className="sr-only">Une question posée par l&apos;agent.</DialogDescription>
@@ -126,7 +126,7 @@ export default function QuestionDialog({
             En Markdown : une découpe en trois étapes est une LISTE, pas une
             phrase de quinze lignes avec des numéros au milieu. */}
         {contexte !== '' && (
-          <div className="prose prose-sm max-w-none border-l-2 border-muted py-0.5 pl-4 text-[13.5px] leading-relaxed text-muted-foreground prose-headings:text-[14px] prose-headings:text-foreground prose-p:my-2 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.9em] prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
+          <div className="prose prose-sm max-w-none border-l-2 border-muted py-0.5 pl-4 text-lecture leading-relaxed text-muted-foreground prose-headings:text-lecture prose-headings:text-foreground prose-p:my-2 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.9em] prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
             <Markdown remarkPlugins={[remarkGfm]}>{contexte}</Markdown>
           </div>
         )}
@@ -157,23 +157,23 @@ export default function QuestionDialog({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-[14px] font-medium leading-snug">
+                    <span className="text-lecture font-medium leading-snug">
                       <Texte>{label(o.label)}</Texte>
                     </span>
                     {k === 0 && (
-                      <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-600 dark:text-amber-500">
+                      <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-micro font-medium uppercase tracking-wide text-amber-600 dark:text-amber-500">
                         <Star className="size-2.5 fill-current" />
                         recommandé
                       </span>
                     )}
                   </span>
                   {why && (
-                    <span className="mt-2 block text-[13px] leading-[1.6] text-muted-foreground">
+                    <span className="mt-2 block text-ui leading-[1.6] text-muted-foreground">
                       <Texte>{why}</Texte>
                     </span>
                   )}
                   {cost && (
-                    <span className="mt-2.5 flex items-start gap-2 border-t border-dashed pt-2.5 text-[13px] leading-[1.6] text-amber-700 dark:text-amber-500/90">
+                    <span className="mt-2.5 flex items-start gap-2 border-t border-dashed pt-2.5 text-ui leading-[1.6] text-amber-700 dark:text-amber-500/90">
                       <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
                       <span>
                         <span className="font-medium">Ce que ça coûte — </span>
@@ -192,7 +192,7 @@ export default function QuestionDialog({
             value={libre}
             onChange={(e) => setLibre(e.target.value)}
             placeholder="…ou réponds dans tes mots."
-            className="mt-1 text-[13px]"
+            className="mt-1 text-ui"
           />
         </div>
 

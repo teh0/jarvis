@@ -105,7 +105,7 @@ export default function GitHubAccount({
                     {s.name}
                   </Badge>
                   <span className="text-xs text-muted-foreground">{s.pourquoi}</span>
-                  {!a && !s.requis && <span className="text-[11px] text-muted-foreground">facultatif</span>}
+                  {!a && !s.requis && <span className="text-note text-muted-foreground">facultatif</span>}
                 </div>
               )
             })}

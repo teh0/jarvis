@@ -101,7 +101,7 @@ function Propriete({
 }): React.JSX.Element {
   return (
     <div className="flex min-h-8 items-center gap-3">
-      <dt className="flex w-[130px] shrink-0 items-center gap-2 text-[13px] text-muted-foreground">
+      <dt className="flex w-[130px] shrink-0 items-center gap-2 text-ui text-muted-foreground">
         {icone}
         {nom}
       </dt>
@@ -816,7 +816,7 @@ export default function TicketCapture({
               >
                 <X />
               </Button>
-              <h2 className="min-w-0 flex-1 pt-px text-[20px] font-semibold leading-snug">
+              <h2 className="min-w-0 flex-1 text-affiche font-semibold tracking-tight">
                 {title.trim() || <span className="text-muted-foreground/40">{m.hint}</span>}
               </h2>
             </div>
@@ -878,7 +878,11 @@ export default function TicketCapture({
               ))}
               {onglet.startsWith('vue:') ? null : (
               <ScrollArea className="min-h-0 w-full flex-1">
-                <div className="min-w-0 max-w-full px-7 py-6">
+                {/* La largeur de lecture, pas celle de la fenêtre. Une ligne de
+                    120 signes fait perdre le début de la suivante à chaque
+                    retour — c'est le défaut le plus coûteux d'un écran large, et
+                    le seul qu'on ne voit pas en le regardant. */}
+                <div className="mesure min-w-0 px-7 py-7">
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
                       le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
                   {/* Les propriétés du ticket, une par ligne, comme Notion : un
@@ -886,13 +890,17 @@ export default function TicketCapture({
                       elles se lisaient comme une phrase et la hiérarchie
                       disparaissait. Elles défilent avec le contenu — on les
                       consulte en arrivant, pas en permanence. */}
-                  {onglet === 'ticket' && (
+                  {/* Sur les DEUX onglets. Elles décrivent le ticket, pas son
+                      corps : les cacher en passant au plan faisait perdre le
+                      dépôt, la branche et le worktree au moment précis où on en
+                      a besoin. */}
+                  {!onglet.startsWith('vue:') && (
                     <dl className="mb-7 flex flex-col gap-1 border-b pb-6">
                       {/* Des faits, pas des champs : le type et le dépôt se
                           choisissent à la création, et ils ont servi à lancer un
                           agent. */}
                       <Propriete icone={<Tag className="size-3.5" />} nom="Type">
-                        <span className="flex items-center gap-1.5 text-[13px]">
+                        <span className="flex items-center gap-1.5 text-ui">
                           <span
                             className="size-2 shrink-0 rounded-full"
                             style={{ background: m.tint }}
@@ -902,7 +910,7 @@ export default function TicketCapture({
                       </Propriete>
 
                       <Propriete icone={<FolderGit2 className="size-3.5" />} nom="Dépôt">
-                        <span className="font-mono text-[13px]">{project?.slug ?? ''}</span>
+                        <span className="font-mono text-ui">{project?.slug ?? ''}</span>
                       </Propriete>
 
                       {/* La phase est une propriété, et une propriété se
@@ -911,7 +919,7 @@ export default function TicketCapture({
                           en finissant. */}
                       <Propriete icone={<Milestone className="size-3.5" />} nom="Phase">
                         <DropdownMenu>
-                          <DropdownMenuTrigger className="-mx-1.5 flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[13px] outline-none transition-colors hover:bg-accent">
+                          <DropdownMenuTrigger className="-mx-1.5 flex items-center gap-1.5 rounded px-1.5 py-0.5 text-ui outline-none transition-colors hover:bg-accent">
                             {PHASES[phase]}
                             <ChevronDown className="size-3 text-muted-foreground" />
                           </DropdownMenuTrigger>
@@ -936,7 +944,7 @@ export default function TicketCapture({
                                   {i === rang ? (
                                     <Check className="size-3.5 shrink-0" />
                                   ) : suivante && !produced ? (
-                                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                                    <span className="shrink-0 text-note text-muted-foreground">
                                       rien produit
                                     </span>
                                   ) : null}
@@ -950,23 +958,23 @@ export default function TicketCapture({
                       {worktree && (
                         <>
                           <Propriete icone={<FolderGit2 className="size-3.5" />} nom="Worktree">
-                            <span className="font-mono text-[13px]" title={worktree.path}>
+                            <span className="font-mono text-ui" title={worktree.path}>
                               {worktree.path.replace(/^\/Users\/[^/]+/, '~')}
                             </span>
                           </Propriete>
                           <Propriete icone={<GitBranch className="size-3.5" />} nom="Branche">
-                            <span className="font-mono text-[13px]">{worktree.branch}</span>
+                            <span className="font-mono text-ui">{worktree.branch}</span>
                           </Propriete>
                         </>
                       )}
 
                       <Propriete icone={<Hash className="size-3.5" />} nom="Session">
                         {session ? (
-                          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px]">
+                          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-ui">
                             {session.slice(0, 8)}
                           </code>
                         ) : (
-                          <span className="text-[13px] text-muted-foreground/60">
+                          <span className="text-ui text-muted-foreground/60">
                             pas encore démarrée
                           </span>
                         )}
@@ -974,7 +982,7 @@ export default function TicketCapture({
 
                       {failure && (
                         <Propriete icone={<CircleAlert className="size-3.5" />} nom="Erreur">
-                          <span className="text-[13px] text-destructive">{failure}</span>
+                          <span className="text-ui text-destructive">{failure}</span>
                         </Propriete>
                       )}
                     </dl>
@@ -982,7 +990,7 @@ export default function TicketCapture({
 
                   {onglet === 'plan' ? (
                     plan.trim() === '' ? (
-                      <p className="text-[13px] leading-relaxed text-muted-foreground/50">
+                      <p className="text-ui leading-relaxed text-muted-foreground/50">
                         {started
                           ? 'Il lit le ticket et le dépôt. Les étapes apparaîtront ici.'
                           : 'Lance la session de plan : elle découpera ce ticket en étapes.'}
@@ -991,7 +999,7 @@ export default function TicketCapture({
                       <Issue key="plan" text={plan} agentVersion={versionPlan} />
                     )
                   ) : body.trim() === '' ? (
-                      <p className="text-[13px] leading-relaxed text-muted-foreground/50">
+                      <p className="text-ui leading-relaxed text-muted-foreground/50">
                         {started
                           ? 'Pose la demande dans la session, à droite : le dépôt sera lu, et le ticket écrit ici.'
                           : "Lance une session : c'est elle qui rédigera le ticket, ici même."}
@@ -1126,7 +1134,7 @@ export default function TicketCapture({
                   <DropdownMenuContent align="end" className="w-56">
                     {!estShell && (
                       <>
-                        <DropdownMenuLabel className="text-[11px] font-normal uppercase tracking-wide text-muted-foreground">
+                        <DropdownMenuLabel className="text-note font-normal uppercase tracking-wide text-muted-foreground">
                           Ce qu'on regarde
                         </DropdownMenuLabel>
                         <DropdownMenuItem
@@ -1171,7 +1179,7 @@ export default function TicketCapture({
                         <DropdownMenuSeparator />
                       </>
                     )}
-                    <DropdownMenuLabel className="text-[11px] font-normal uppercase tracking-wide text-muted-foreground">
+                    <DropdownMenuLabel className="text-note font-normal uppercase tracking-wide text-muted-foreground">
                       Disposition
                     </DropdownMenuLabel>
                     {(
@@ -1193,7 +1201,7 @@ export default function TicketCapture({
                           <d.icone className="size-3.5" />
                           {d.nom}
                           {d.id === 'auto' && (
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-note text-muted-foreground">
                               {large ? 'à côté' : 'dessous'}
                             </span>
                           )}
@@ -1231,7 +1239,7 @@ export default function TicketCapture({
                    suivi à droite, et le répéter ici ajoutait du cadre là où on
                    voulait de la souplesse. */
                 <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                  <p className="max-w-[44ch] text-[13px] text-muted-foreground">
+                  <p className="max-w-[44ch] text-ui text-muted-foreground">
                     {ongletSession !== phase
                       ? "Cette phase n'a pas eu de session."
                       : project
@@ -1289,7 +1297,7 @@ export default function TicketCapture({
                     l'atelier n'avait rien vu quand on coupait dans le terminal. */}
                 {id && montreTerminal && !estShell && vue === 'terminal' && !vit(ongletSession as TicketPhase) && (
                   <div className="flex shrink-0 items-center gap-3 border-t bg-muted/40 px-4 py-2">
-                    <span className="flex-1 text-[12px] text-muted-foreground">
+                    <span className="flex-1 text-ui text-muted-foreground">
                       La session s&apos;est arrêtée.
                     </span>
                     <Button
@@ -1404,7 +1412,7 @@ export default function TicketCapture({
                              )
                            })()}
                            <span
-                             className={`min-w-0 flex-1 truncate text-[12.5px] ${
+                             className={`min-w-0 flex-1 truncate text-ui ${
                                courante ? 'font-medium' : 'text-muted-foreground'
                              }`}
                            >
@@ -1414,7 +1422,7 @@ export default function TicketCapture({
                                Une nuance de couleur sur une icône de terminal se
                                rate ; un mot et un rond qui bat, non. */}
                            {travaille(p) ? (
-                             <span className="flex shrink-0 items-center gap-1.5 text-[10.5px] text-primary">
+                             <span className="flex shrink-0 items-center gap-1.5 text-micro text-primary">
                                <span className="relative flex size-1.5">
                                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
                                  <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
@@ -1422,7 +1430,7 @@ export default function TicketCapture({
                                travaille
                              </span>
                            ) : vit(p) ? (
-                             <span className="flex shrink-0 items-center gap-1.5 text-[10.5px] text-muted-foreground">
+                             <span className="flex shrink-0 items-center gap-1.5 text-micro text-muted-foreground">
                                <span className="size-1.5 rounded-full bg-primary/50" />
                                en attente
                              </span>
@@ -1489,13 +1497,13 @@ export default function TicketCapture({
                                panne : on dit ce qui manque, pas seulement qu'on
                                ne peut pas. */}
                            {barree && (
-                             <p className="border-b py-2.5 pl-7 pr-3 text-[11.5px] leading-relaxed text-muted-foreground">
+                             <p className="border-b py-2.5 pl-7 pr-3 text-note leading-relaxed text-muted-foreground">
                                {barree}
                              </p>
                            )}
                            {!barree &&
                              asks.filter((a) => (phaseQuiAttend(a) ?? phase) === p).length === 0 && (
-                               <p className="border-b py-2.5 pl-7 pr-3 text-[11.5px] text-muted-foreground/50">
+                               <p className="border-b py-2.5 pl-7 pr-3 text-note text-muted-foreground/50">
                                  Rien ne t&apos;attend ici.
                                </p>
                              )}
@@ -1527,7 +1535,7 @@ export default function TicketCapture({
                                            s'agit. Tronquée : la liste sert à voir
                                            ce qui reste, la boîte à lire. */}
                                        <span
-                                         className="min-w-0 flex-1 truncate text-[12px] leading-snug"
+                                         className="min-w-0 flex-1 truncate text-ui leading-snug"
                                          title={q.question}
                                        >
                                          {q.question || q.header || `Question ${i + 1}`}
@@ -1631,7 +1639,7 @@ function Onglet({
       <button
         onClick={sur}
         aria-current={actif}
-        className={`flex items-center gap-2 py-2 pl-3.5 text-[12.5px] ${fermer ? 'pr-1.5' : 'pr-3.5'} ${
+        className={`flex items-center gap-2 py-2 pl-3.5 text-ui ${fermer ? 'pr-1.5' : 'pr-3.5'} ${
           actif
             ? 'text-foreground'
             : eteint
@@ -1643,7 +1651,7 @@ function Onglet({
         {nom}
         {marque && (
           <span
-            className={`min-w-4 rounded-full px-1 text-[10px] font-medium leading-4 ${
+            className={`min-w-4 rounded-full px-1 text-micro font-medium leading-4 ${
               alerte ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground'
             }`}
           >

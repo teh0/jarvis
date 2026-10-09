@@ -106,8 +106,8 @@ export default function Tickets({
   if (projects.length === 0)
     return (
       <div className="mx-auto flex h-full max-w-[560px] flex-col justify-center px-8">
-        <h1 className="text-[30px] font-medium leading-tight">Aucun projet déclaré</h1>
-        <p className="mt-3.5 max-w-[54ch] text-[15px] leading-relaxed text-muted-foreground">
+        <h1 className="text-affiche font-medium leading-tight">Aucun projet déclaré</h1>
+        <p className="mt-3.5 max-w-[54ch] text-lecture leading-relaxed text-muted-foreground">
           Un ticket appartient à un dépôt : c&apos;est lui qui donne à la session son contexte et
           ses connexions. Déclare-en un dans les réglages.
         </p>
@@ -127,7 +127,7 @@ export default function Tickets({
       <div className="shrink-0 px-7 pt-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[32px] font-medium leading-tight">Les tickets</h1>
+            <h1 className="text-affiche font-medium leading-tight">Les tickets</h1>
             <p className="mt-2 max-w-[78ch] text-sm leading-snug text-muted-foreground">
               {visible.length} ticket{visible.length > 1 ? 's' : ''}
               {doing > 0 && ` · ${doing} en cours`}
@@ -143,7 +143,7 @@ export default function Tickets({
             <Button size="sm" onClick={onCapture}>
               <Plus />
               Nouveau ticket
-              <kbd className="ml-1 rounded border bg-background/20 px-1 font-mono text-[10px] leading-none">
+              <kbd className="ml-1 rounded border bg-background/20 px-1 font-mono text-micro leading-none">
                 ⌘N
               </kbd>
             </Button>
@@ -174,11 +174,11 @@ export default function Tickets({
             return (
               <section key={c.id} className="flex w-[296px] shrink-0 flex-col gap-2.5">
                 <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-background px-0.5 pb-1">
-                  <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.07em]">
+                  <span className="flex min-w-0 items-center gap-2 text-note font-semibold uppercase tracking-[0.07em]">
                     <span className="size-[7px] shrink-0 rounded-full" style={{ background: c.tint }} />
                     <span className="truncate">{c.title}</span>
                   </span>
-                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                  <span className="text-note tabular-nums text-muted-foreground">
                     {inside.length}
                   </span>
                 </div>
@@ -203,7 +203,7 @@ export default function Tickets({
                     />
                   ))}
                   {inside.length === 0 && c.id === 'brut' && (
-                    <p className="p-2 text-[12px] leading-relaxed text-muted-foreground">
+                    <p className="p-2 text-ui leading-relaxed text-muted-foreground">
                       Rien à faire. ⌘N pour capturer une demande.
                     </p>
                   )}
@@ -267,11 +267,11 @@ function TicketCard({
       <div className="flex items-center gap-2 border-b px-3 py-2">
         <Avatar className="size-5 rounded-[5px]">
           <AvatarImage src={`https://github.com/${owner}.png?size=64`} alt="" />
-          <AvatarFallback className="rounded-[5px] text-[9px]">
+          <AvatarFallback className="rounded-[5px] text-micro">
             {owner.slice(0, 2).toUpperCase()}
           </AvatarFallback>
         </Avatar>
-        <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
+        <span className="min-w-0 flex-1 truncate text-ui font-medium">
           {project?.name ?? t.slug.split('/').pop()}
         </span>
         {/* Ce qui t'attend passe avant ce qui tourne : l'un a besoin de toi,
@@ -310,13 +310,13 @@ function TicketCard({
           <Badge variant="secondary">{PHASES[t.phase]}</Badge>
         </div>
 
-        <span className="text-[13px] font-medium leading-snug">
+        <span className="text-ui font-medium leading-snug">
           {t.title.trim() || (
             <span className="text-muted-foreground">sans titre pour l&apos;instant</span>
           )}
         </span>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-note text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <CalendarDays className="size-3" />
             {new Date(t.updated_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}

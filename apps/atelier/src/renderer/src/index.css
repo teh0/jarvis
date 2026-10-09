@@ -161,6 +161,31 @@
   --font-sans: "Inter Tight", system-ui, sans-serif;
   --font-mono: "Google Sans Code", ui-monospace, monospace;
 
+  /* ── L'échelle typographique ──────────────────────────────────────────────
+   *
+   * Six tailles, nommées par ce qu'elles SERVENT et pas par leur nombre de
+   * pixels. L'écran en comptait dix-huit, dont neuf entre 10 et 14 px : on ne
+   * distingue pas 12 de 12,5, mais chacune avait demandé une décision, et aucune
+   * ne pouvait être changée d'un seul endroit.
+   *
+   * L'interlignage fait partie du jeton, parce qu'il ne se choisit pas
+   * séparément : un texte d'interface veut du serré (1,45), un texte qu'on LIT
+   * veut de l'air (1,65). C'est là que se gagne la lisibilité, bien avant la
+   * taille.
+   */
+  --text-micro: 10.5px;        /* compteurs, pastilles, mentions */
+  --text-micro--line-height: 1.4;
+  --text-note: 11.5px;         /* métadonnées, légendes, aides */
+  --text-note--line-height: 1.5;
+  --text-ui: 13px;             /* l'interface : onglets, boutons, listes */
+  --text-ui--line-height: 1.45;
+  --text-lecture: 14.5px;      /* ce qu'on lit vraiment : ticket, plan, échange */
+  --text-lecture--line-height: 1.65;
+  --text-titre: 20px;          /* le titre d'un ticket, d'un panneau */
+  --text-titre--line-height: 1.25;
+  --text-affiche: 30px;        /* le titre d'un écran */
+  --text-affiche--line-height: 1.15;
+
   --radius-chip: 5px;
   --radius-bouton: var(--radius);
   --radius-carte: 12px;
@@ -175,6 +200,10 @@
 
 @layer base {
   * { @apply border-border outline-ring/50; }
+  /* La largeur de lecture. Une ligne de 120 signes fait perdre le début de la
+     suivante à chaque retour — c'est le défaut le plus coûteux d'un écran
+     large, et le seul qu'on ne voit pas en le regardant. */
+  .mesure { max-width: 68ch; }
   html, body, #root { height: 100%; }
   body {
     @apply bg-background text-foreground;

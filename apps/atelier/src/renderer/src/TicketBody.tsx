@@ -95,19 +95,28 @@ export default function Issue({
 
   return (
     <div
-      className="prose prose-sm dark:prose-invert max-w-none break-words
+      /* Tout part de `text-lecture` : les titres et le code sont donnés en
+         ratios de la taille de lecture, pas en pixels. Un ratio n'est pas une
+         décision de plus — c'est une proportion, et elle suit si on change la
+         taille du texte à un seul endroit. */
+      className="prose dark:prose-invert text-lecture max-w-none break-words
         prose-headings:font-semibold prose-headings:tracking-normal
-        prose-h1:text-[22px] prose-h1:mb-4
-        prose-h2:text-[16px] prose-h2:mt-8 prose-h2:mb-2
-        prose-h3:text-[14px]
-        prose-p:leading-relaxed
-        prose-li:marker:text-muted-foreground
+        prose-h1:text-[1.38em] prose-h1:leading-tight prose-h1:mb-5
+        prose-h2:text-[1.1em] prose-h2:mt-9 prose-h2:mb-2.5
+        prose-h3:text-[1em] prose-h3:mt-6 prose-h3:mb-1.5
+        prose-p:leading-[1.65] prose-p:my-4
+        prose-li:my-1 prose-li:leading-[1.6] prose-li:marker:text-muted-foreground/60
+        prose-ul:my-4 prose-ol:my-4
+        prose-strong:font-semibold
+        prose-blockquote:border-l-2 prose-blockquote:not-italic prose-blockquote:text-muted-foreground
         prose-code:font-mono prose-code:text-[0.86em] prose-code:font-normal
         prose-code:before:content-none prose-code:after:content-none
         prose-code:rounded prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5
-        prose-pre:bg-muted prose-pre:text-foreground prose-pre:border
+        prose-pre:bg-muted prose-pre:text-foreground prose-pre:border prose-pre:text-[0.84em]
         prose-a:text-primary prose-a:no-underline hover:prose-a:underline
-        prose-th:text-left"
+        prose-img:rounded-lg prose-img:border
+        prose-hr:my-8
+        prose-table:text-[0.92em] prose-th:text-left"
     >
       <Markdown
         remarkPlugins={[remarkGfm]}
@@ -131,7 +140,7 @@ export default function Issue({
             return className?.includes('task-list-item') ? (
               <li
                 {...a}
-                className={`${a.className ?? ''} flex items-start gap-2.5 px-3 py-2.5 text-[13px] leading-relaxed`}
+                className={`${a.className ?? ''} flex items-start gap-2.5 px-3 py-2.5 text-ui leading-relaxed`}
               >
                 {children}
               </li>

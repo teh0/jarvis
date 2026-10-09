@@ -119,7 +119,7 @@ export default function App(): React.JSX.Element {
           </Button>
         </div>
 
-        <span className="ml-1.5 select-none text-[12.5px] font-medium text-muted-foreground">
+        <span className="ml-1.5 select-none text-ui font-medium text-muted-foreground">
           L&apos;atelier
         </span>
 
@@ -275,7 +275,7 @@ function Loading({ kind }: { kind: string }): React.JSX.Element {
 function Vide({ title, text }: { title: string; text: string }): React.JSX.Element {
   return (
     <div className="mx-auto max-w-5xl px-8 py-7">
-      <h1 className="text-[32px] font-medium leading-tight">{title}</h1>
+      <h1 className="text-affiche font-medium leading-tight">{title}</h1>
       <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-muted-foreground">{text}</p>
     </div>
   )

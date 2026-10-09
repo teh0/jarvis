@@ -46,9 +46,9 @@ function Chiffre({
 }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[10.5px] uppercase tracking-wide text-muted-foreground/60">{quoi}</span>
-      <span className={cn('text-[16px] leading-none', fort && 'text-primary')}>{valeur}</span>
-      {note && <span className="text-[10.5px] text-muted-foreground/50">{note}</span>}
+      <span className="text-micro uppercase tracking-wide text-muted-foreground/60">{quoi}</span>
+      <span className={cn('text-lecture leading-none', fort && 'text-primary')}>{valeur}</span>
+      {note && <span className="text-micro text-muted-foreground/50">{note}</span>}
     </div>
   )
 }
@@ -77,7 +77,7 @@ function Barre({ parts }: { parts: { quoi: string; n: number; ton: string }[] })
           .map((p) => (
             <span
               key={p.quoi}
-              className="flex items-center gap-1 text-[10.5px] text-muted-foreground"
+              className="flex items-center gap-1 text-micro text-muted-foreground"
             >
               <span className={cn('size-1.5 rounded-full', p.ton)} />
               {p.quoi} {gros(p.n)}
@@ -118,10 +118,10 @@ function Part({
 }): React.JSX.Element {
   return (
     <div className={cn('flex flex-col gap-1', eteint && 'opacity-40')}>
-      <div className="flex items-center gap-2 text-[12px]">
+      <div className="flex items-center gap-2 text-ui">
         {icone}
         <span className="min-w-0 flex-1 truncate">{nom}</span>
-        <span className="shrink-0 text-[11px] text-muted-foreground">{note ?? n}</span>
+        <span className="shrink-0 text-note text-muted-foreground">{note ?? n}</span>
       </div>
       <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
         <div
@@ -135,7 +135,7 @@ function Part({
 
 function Titre({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="mb-2 mt-1 text-[11px] uppercase tracking-wide text-muted-foreground/60">
+    <div className="mb-2 mt-1 text-note uppercase tracking-wide text-muted-foreground/60">
       {children}
     </div>
   )
@@ -187,7 +187,7 @@ export default function Analyse({
       <div className="pointer-events-auto flex min-h-0 w-full flex-col overflow-hidden rounded-xl border bg-card/95 shadow-xl backdrop-blur">
         <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
           <Gauge className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate text-[12px]">Analyse de la session</span>
+          <span className="min-w-0 flex-1 truncate text-ui">Analyse de la session</span>
           <button
             onClick={fermer}
             title="Fermer"
@@ -198,7 +198,7 @@ export default function Analyse({
         </div>
 
         {!r ? (
-          <p className="p-5 text-center text-[12.5px] text-muted-foreground/60">
+          <p className="p-5 text-center text-ui text-muted-foreground/60">
             Rien à relever : cette session n&apos;a pas encore tourné.
           </p>
         ) : (
@@ -209,12 +209,12 @@ export default function Analyse({
         {r.contexte.fenetre > 0 && (
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between">
-              <span className="text-[10.5px] uppercase tracking-wide text-muted-foreground/60">
+              <span className="text-micro uppercase tracking-wide text-muted-foreground/60">
                 Fenêtre de contexte
               </span>
               <span
                 className={cn(
-                  'text-[12px]',
+                  'text-ui',
                   r.contexte.jetons / r.contexte.fenetre > 0.75 && 'text-amber-500',
                 )}
               >
@@ -225,7 +225,7 @@ export default function Analyse({
               part={r.contexte.jetons / r.contexte.fenetre}
               alerte={r.contexte.jetons / r.contexte.fenetre > 0.75}
             />
-            <span className="text-[10.5px] text-muted-foreground/50">
+            <span className="text-micro text-muted-foreground/50">
               {gros(r.contexte.jetons)} sur {gros(r.contexte.fenetre)} — au-delà de trois quarts,
               elle se fera résumer
             </span>
@@ -233,7 +233,7 @@ export default function Analyse({
         )}
 
         <div className="flex flex-col gap-2 border-t pt-4">
-          <span className="text-[10.5px] uppercase tracking-wide text-muted-foreground/60">
+          <span className="text-micro uppercase tracking-wide text-muted-foreground/60">
             Les jetons
           </span>
           <Barre
@@ -266,8 +266,8 @@ export default function Analyse({
             <Titre>Les modèles</Titre>
             <div className="flex flex-col gap-1.5">
               {r.modeles.map((m) => (
-                <div key={m.nom} className="flex items-baseline gap-3 text-[12.5px]">
-                  <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{m.nom}</span>
+                <div key={m.nom} className="flex items-baseline gap-3 text-ui">
+                  <span className="min-w-0 flex-1 truncate font-mono text-ui">{m.nom}</span>
                   <span className="shrink-0 text-muted-foreground">
                     {gros(m.entree + m.cacheEcrit)} ↓ · {gros(m.sortie)} ↑
                     {m.reflexion > 0 && ` · ${gros(m.reflexion)} de réflexion`}
@@ -325,7 +325,7 @@ export default function Analyse({
               {r.skills.map((s) => (
                 <span
                   key={s.nom}
-                  className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px]"
+                  className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-note"
                 >
                   <Sparkles className="size-3 text-muted-foreground" />
                   {s.nom}

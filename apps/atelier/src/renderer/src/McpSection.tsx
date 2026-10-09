@@ -102,7 +102,7 @@ export default function McpSection({
       <Card className="gap-0 py-0">
         <CardHeader className="flex-row items-start justify-between gap-4 border-b py-4">
           <div>
-            <CardTitle className="text-[15px]">Ce que ce dépôt déclare</CardTitle>
+            <CardTitle className="text-lecture">Ce que ce dépôt déclare</CardTitle>
             <CardDescription>
               Les sessions lancées ici reçoivent ces serveurs, et rien de la machine.
             </CardDescription>
@@ -124,7 +124,7 @@ export default function McpSection({
                   <span className="flex flex-col gap-0.5">
                     <span>{c.name}</span>
                     {c.note && (
-                      <span className="text-[11px] leading-snug text-muted-foreground">{c.note}</span>
+                      <span className="text-note leading-snug text-muted-foreground">{c.note}</span>
                     )}
                   </span>
                 </DropdownMenuItem>
@@ -159,7 +159,7 @@ export default function McpSection({
                       {l.text}
                     </Badge>
                   </div>
-                  <code className="mt-1 block truncate font-mono text-[11px] text-muted-foreground">
+                  <code className="mt-1 block truncate font-mono text-note text-muted-foreground">
                     {'url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`}
                   </code>
                 </div>
@@ -179,7 +179,7 @@ export default function McpSection({
         {vars.length > 0 && (
           <CardFooter className="flex-col items-start gap-2 border-t py-4">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-muted-foreground">Variables attendues :</span>
+              <span className="text-note text-muted-foreground">Variables attendues :</span>
               {vars.map((v) => (
                 <Badge key={v} variant="outline" className="font-mono font-normal">
                   {v}
@@ -219,7 +219,7 @@ export default function McpSection({
         <CollapsibleContent>
           <Card className="mt-3 overflow-hidden py-0">
             <ScrollArea className="max-h-[42vh]">
-              <pre className="p-4 font-mono text-[12px] leading-relaxed">{preview}</pre>
+              <pre className="p-4 font-mono text-ui leading-relaxed">{preview}</pre>
             </ScrollArea>
           </Card>
         </CollapsibleContent>

@@ -136,7 +136,7 @@ function Block({
 }): React.JSX.Element {
   return (
     <>
-      <h1 className="text-[28px] font-medium leading-tight">{title}</h1>
+      <h1 className="text-affiche font-medium leading-tight">{title}</h1>
       <p className="mb-6 mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{kind}</p>
       {children}
     </>
@@ -197,7 +197,7 @@ function SkillsSection(): React.JSX.Element {
           <AlertDescription>
             <div className="flex flex-col gap-1.5">
               {missing.map(([stack, f]) => (
-                <div key={stack} className="flex items-center gap-2.5 text-[13px]">
+                <div key={stack} className="flex items-center gap-2.5 text-ui">
                   <StackLogo stack={stack} size={14} />
                   <span>{stack}</span>
                   <code className="font-mono text-xs opacity-80">{f.skill}</code>
@@ -213,8 +213,8 @@ function SkillsSection(): React.JSX.Element {
           <TableBody>
             {(poses ?? []).map((s) => (
               <TableRow key={s.name}>
-                <TableCell className="font-mono text-[13px]">{s.name}</TableCell>
-                <TableCell className="text-right text-[11px] text-muted-foreground">{s.ou}</TableCell>
+                <TableCell className="font-mono text-ui">{s.name}</TableCell>
+                <TableCell className="text-right text-note text-muted-foreground">{s.ou}</TableCell>
               </TableRow>
             ))}
             {poses && poses.length === 0 && (
@@ -344,7 +344,7 @@ function WorktreesSection(): React.JSX.Element {
           Enregistrer
         </Button>
       </div>
-      <p className="mt-2.5 text-[12px] text-muted-foreground">
+      <p className="mt-2.5 text-ui text-muted-foreground">
         Chemin utilisé : <span className="font-mono">{effectif}</span>
         <span className="ml-1.5">/ &lt;dépôt&gt; / &lt;ticket&gt;</span>
       </p>
@@ -388,7 +388,7 @@ function GreffeSection(): React.JSX.Element {
           Enregistrer
         </Button>
       </div>
-      <p className="mt-2.5 text-[12px] text-muted-foreground">
+      <p className="mt-2.5 text-ui text-muted-foreground">
         À emporter en plus, par nom de fichier ou de dossier.
       </p>
     </Block>
@@ -410,8 +410,8 @@ function EditorsSection(): React.JSX.Element {
           <TableBody>
             {(list ?? []).map((e) => (
               <TableRow key={e.id}>
-                <TableCell className="text-[13px] font-medium">{e.name}</TableCell>
-                <TableCell className="text-right font-mono text-[11px] text-muted-foreground">
+                <TableCell className="text-ui font-medium">{e.name}</TableCell>
+                <TableCell className="text-right font-mono text-note text-muted-foreground">
                   {e.path.replace('/Applications/', '')}
                 </TableCell>
               </TableRow>
