@@ -11,6 +11,7 @@ import {
   Hammer,
   Milestone,
   Pencil,
+  Play,
   Check,
   ScanEye,
   Plus,
@@ -732,16 +733,6 @@ export default function TicketCapture({
     [ongletSession, phase],
   )
 
-  /**
-   * Ce qu'il y a à faire maintenant, s'il y a quelque chose.
-   *
-   * Une phase qui n'a pas encore de session, sur un ticket qui a déjà un corps :
-   * c'est le seul cas où une action évidente existe. Dès que la session tourne,
-   * le bouton n'a plus rien à dire et s'efface.
-   */
-  const actionPhase =
-    body.trim() !== '' && !aSession(phase) && !vit(phase) ? AMORCES[phase] : null
-
   /** Ce qui est déjà répondu dans un tour. */
   const repondu = (qid: string): Record<number, string> => reponses[qid] ?? {}
 
@@ -856,25 +847,6 @@ export default function TicketCapture({
               >
                 <X />
               </Button>
-              <span className="flex-1" />
-              {/* L'action du moment, en haut à droite. En bas du ticket elle se
-                  cachait derrière le texte : il faut avoir fini de lire pour
-                  savoir qu'on peut agir, et sur un ticket long on ne la voit
-                  jamais. Ici elle est là dès l'ouverture, et elle disparaît dès
-                  que la phase a sa session. */}
-              {actionPhase && (
-                <Button
-                  onClick={() => {
-                    setOnglet(phase === 'brut' ? 'ticket' : 'plan')
-                    setOngletSession(phase)
-                    setSessionVisible(true)
-                    setDemandeVue(true)
-                    launch()
-                  }}
-                >
-                  {actionPhase.label}
-                </Button>
-              )}
             </div>
             <div className="shrink-0 px-7 pb-5 pt-2">
               <h2 className="text-affiche font-semibold leading-tight tracking-tight">
@@ -1427,8 +1399,10 @@ export default function TicketCapture({
        {/* Le troisième bloc, sur toute la hauteur : ce qu'on consulte sans le
            lire. Les propriétés quittent le corps du ticket, qui redevient le
            ticket — un titre et du texte, rien d'autre. */}
+       {/* Plus large qu'un panneau d'information : il porte maintenant ce que
+           font les agents, et de quoi les lancer. */}
        {panneauDroit && (
-       <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden border-l bg-card">
+       <aside className="flex w-[340px] shrink-0 flex-col overflow-hidden border-l bg-card">
          {/* Le panneau utilitaire ne décrit QUE le dépôt : c'est là qu'on
              vérifie ce que l'agent raconte. Ce qui décrit le ticket est resté
              dans le ticket, sous son titre — on ne va pas chercher dans un
@@ -1540,6 +1514,27 @@ export default function TicketCapture({
                          {/* Ouvrir le terminal de cette phase. Une carte de
                              session dans l'accordéon répétait ce que l'onglet du
                              terminal dit déjà ; une icône suffit à y aller. */}
+                         {/* Ce qu'il reste à faire, là où on lit où on en est.
+                             Le halo ne sert qu'à la phase courante sans session :
+                             c'est le seul bouton de la colonne qui soit « la
+                             prochaine chose », et le dire évite de chercher. */}
+                         {p === phase && !aSession(p) && !vit(p) && AMORCES[p] && (
+                           <button
+                             onClick={() => {
+                               setOnglet(p === 'brut' ? 'ticket' : 'plan')
+                               setOngletSession(p)
+                               setRanges((l) => l.filter((x) => x !== p))
+                               setSessionVisible(true)
+                               setDemandeVue(true)
+                               launch()
+                             }}
+                             title={AMORCES[p]?.label}
+                             className="halo-attente mr-1 flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-primary px-2.5 text-micro font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                           >
+                             <Play className="size-3 fill-current" />
+                             {AMORCES[p]?.label}
+                           </button>
+                         )}
                          <button
                            onClick={() => {
                              if (!aSession(p) && p !== phase) return

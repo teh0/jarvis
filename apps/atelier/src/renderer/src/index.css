@@ -328,6 +328,19 @@
   0%, 100% { opacity: 0.22; }
   50%      { opacity: 0.5; }
 }
+/* Un halo qui bat autour de ce qu'il reste à faire. Le bouton garde son dessin :
+   c'est l'anneau derrière lui qui respire, pour attirer l'œil sans bouger la
+   cible qu'on vise. */
+@keyframes halo {
+  0%   { box-shadow: 0 0 0 0 var(--color-primary); opacity: 1; }
+  70%  { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.halo-attente { animation: halo 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .halo-attente { animation: none; }
+}
+
 .ligne-fantome {
   height: 0.7rem;
   border-radius: 999px;
