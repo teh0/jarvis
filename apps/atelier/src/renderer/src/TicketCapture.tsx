@@ -1392,13 +1392,17 @@ export default function TicketCapture({
               minSize="15"
               className="min-h-0 overflow-hidden"
             >
-             <div className="flex h-full flex-col overflow-hidden bg-card">
+             {/* Une rangée : les onglets et le terminal d'un côté, l'analyse de
+                 l'autre, sur TOUTE la hauteur. La barre d'onglets ne la
+                 survole pas — elle appartient au terminal, pas au bloc. */}
+             <div className="flex h-full overflow-hidden bg-card">
+             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               {/* Un onglet par phase. Chaque phase a SA session, son rôle et sa
                   transcription — une session de normalisation et une session de
                   plan ne font pas le même métier, et les montrer dans un seul
                   écran effaçait ça. On peut donc relire ce que la normalisation
                   a dit pendant qu'on découpe. */}
-              <div className="flex shrink-0 items-center border-b">
+              <div className="flex h-9 shrink-0 items-center border-b">
                 {ongletsSession.map((p) => {
                   const attend = asks.some((a) => phaseQuiAttend(a) === p)
                   return (
@@ -1581,7 +1585,6 @@ export default function TicketCapture({
                 </DropdownMenu>
               </div>
 
-              <div className="flex min-h-0 flex-1">
                {/* L'un OU l'autre, en pleine largeur. Partagés, les deux étaient
                    à l'étroit : un terminal de 55 % coupe les lignes de l'agent,
                    et 440 px pour une question à trois options longues oblige à
@@ -1649,6 +1652,7 @@ export default function TicketCapture({
                   </div>
                 )}
                </div>
+             </div>
 
                {/* La transparence à côté de la transparence : le terminal dit ce
                    qui défile, ce panneau dit ce que ça coûte et où ça en est.
@@ -1662,8 +1666,6 @@ export default function TicketCapture({
                    fermer={() => setAnalyse(false)}
                  />
                )}
-              </div>
-
              </div>
             </ResizablePanel>
            </>

@@ -234,7 +234,7 @@ export default function Analyse({
       />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
+        <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3">
           {/* L'état en premier, et il vient des hooks de Claude Code, pas du
               flux du terminal : le flux bouge aussi quand on tape. */}
           {travaille ? (
@@ -459,9 +459,11 @@ export default function Analyse({
         )}
       </div>
 
-      {/* Le rail. À l'extérieur, comme une tranche : on y revient toujours au
-          même endroit, quelle que soit la largeur du panneau. */}
-      <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-l py-2">
+      {/* Le rail, contre le bord DROIT de la fenêtre : une tranche où l'on
+          revient toujours au même endroit, quelle que soit la largeur du
+          panneau. Son fond le détache du contenu — sans lui on ne voyait pas
+          où le panneau s'arrêtait et où le rail commençait. */}
+      <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-l bg-muted/40 py-2">
         {SECTIONS.map((x) => (
           <button
             key={x.id}
