@@ -60,6 +60,13 @@ const atelier = {
   /** Oublier la session d'une phase pour en ouvrir une neuve, avec le rôle du jour. */
   oublierSession: (ticket: string, phase: TicketPhase): Promise<void> =>
     ipcRenderer.invoke('session:forget', ticket, phase),
+  /** Ce qu'une session reçoit avant de commencer, phase par phase. */
+  rolesApercu: (
+    slug: string,
+    type: TicketType,
+  ): Promise<
+    { phase: TicketPhase; role: string; consigne: string; outils: string; ecrit: boolean }[]
+  > => ipcRenderer.invoke('roles:apercu', slug, type),
   /** Ce qu'une session a consommé, et ce dont elle s'est servie. */
   analyse: (
     ticket: string,

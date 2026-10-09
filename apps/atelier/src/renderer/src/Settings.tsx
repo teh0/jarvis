@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CircleAlert } from 'lucide-react'
+import { ArrowLeft, ChevronRight, CircleAlert } from 'lucide-react'
 import type { GhState, Editor, Project, RepoLink } from '../../shared/types'
 import { STACKS } from '../../shared/stacks'
 import GitHubAccount from './GitHubAccount'
@@ -25,16 +25,26 @@ import {
   SidebarMenuItem,
   SidebarProvider,
 } from '@/components/ui/sidebar'
+import { PHASES, type TicketPhase } from '../../shared/entities'
+import { TEMPLATES, type TicketType } from '../../shared/templates'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
-type SectionId = 'projets' | 'apparence' | 'github' | 'skills' | 'dossiers' | 'editors'
+type SectionId =
+  | 'projets'
+  | 'apparence'
+  | 'github'
+  | 'skills'
+  | 'prompts'
+  | 'dossiers'
+  | 'editors'
 
 const SECTIONS: { id: SectionId; title: string; groupe: string }[] = [
   { id: 'projets', title: 'Les projets', groupe: "L'atelier" },
   { id: 'apparence', title: 'Apparence', groupe: "L'atelier" },
   { id: 'github', title: 'Compte GitHub', groupe: 'Connexions' },
   { id: 'skills', title: 'Les skills', groupe: 'Les agents' },
+  { id: 'prompts', title: 'Les prompts de phase', groupe: 'Les agents' },
   { id: 'dossiers', title: 'Où chercher les dépôts', groupe: 'La machine' },
   { id: 'editors', title: 'Les éditeurs', groupe: 'La machine' },
 ]
@@ -111,6 +121,7 @@ export default function Settings({
             </Block>
           )}
           {section === 'skills' && <SkillsSection />}
+          {section === 'prompts' && <Prompts />}
           {section === 'dossiers' && (
             <>
               <FoldersSection rechargerProjets={rechargerProjets} />
@@ -432,5 +443,105 @@ function EditorsSection(): React.JSX.Element {
         </Table>
       </Card>
     </Block>
+  )
+}
+
+/**
+ * Ce qu'une session reçoit AVANT de dire un mot.
+ *
+ * C'est le seul endroit où ça se lit. Le rôle part en prompt système, donc il ne
+ * s'affiche nulle part — ni dans le terminal, ni dans la transcription. La
+ * consigne part en argument de la commande, donc elle n'apparaît qu'une fois,
+ * noyée. On a passé une journée à deviner ce que les sessions lisaient vraiment ;
+ * cette page répond à la question en deux secondes.
+ */
+function Prompts(): React.JSX.Element {
+  const [type, setType] = useState<TicketType>('feature')
+  const [tout, setTout] = useState<
+    { phase: TicketPhase; role: string; consigne: string; outils: string; ecrit: boolean }[]
+  >([])
+  const [ouvert, setOuvert] = useState<TicketPhase | null>('brut')
+
+  useEffect(() => {
+    void window.atelier.rolesApercu('', type).then(setTout)
+  }, [type])
+
+  return (
+    <Block
+      title="Les prompts de phase"
+      kind="Chaque phase démarre sa session avec un rôle — posé en prompt système, donc invisible partout ailleurs — et une consigne passée en argument de la commande. C'est ce que l'agent lit avant d'écrire sa première ligne, et c'est ici qu'on le corrige : ces textes vivent dans le code, pas en base."
+    >
+      <div className="mb-5">
+        <ToggleGroup
+          type="single"
+          size="sm"
+          value={type}
+          onValueChange={(v) => v && setType(v as TicketType)}
+        >
+          {TEMPLATES.map((x) => (
+            <ToggleGroupItem key={x.id} value={x.id} className="px-3 text-ui">
+              {x.name}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {tout.map((r) => {
+          const deplie = ouvert === r.phase
+          return (
+            <div key={r.phase} className="overflow-hidden rounded-lg border">
+              <button
+                onClick={() => setOuvert(deplie ? null : r.phase)}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/40"
+              >
+                <ChevronRight
+                  className={`size-3.5 shrink-0 text-muted-foreground transition-transform ${
+                    deplie ? 'rotate-90' : ''
+                  }`}
+                />
+                <span className="flex-1 text-ui font-medium">{PHASES[r.phase]}</span>
+                <span className="text-note text-muted-foreground">
+                  {r.role.length.toLocaleString('fr-FR')} signes
+                </span>
+                {/* Qui peut écrire dans le dépôt : l'information la plus lourde
+                    de conséquence de toute cette page. */}
+                {r.ecrit && (
+                  <span className="rounded-full bg-alerte-fond px-2 py-0.5 text-micro text-alerte-texte">
+                    écrit dans le dépôt
+                  </span>
+                )}
+              </button>
+
+              {deplie && (
+                <div className="flex flex-col gap-4 border-t px-4 py-4">
+                  {r.consigne !== '' && (
+                    <Bout titre="La consigne de départ, passée en argument">{r.consigne}</Bout>
+                  )}
+                  {r.consigne === '' && (
+                    <p className="text-note text-muted-foreground">
+                      Aucune consigne de départ : cette phase attend qu'on lui parle.
+                    </p>
+                  )}
+                  <Bout titre="Le rôle, posé en prompt système">{r.role}</Bout>
+                  <Bout titre="Les outils autorisés">{r.outils}</Bout>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </Block>
+  )
+}
+
+function Bout({ titre, children }: { titre: string; children: string }): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-micro uppercase tracking-wide text-muted-foreground/60">{titre}</span>
+      <pre className="max-h-[22rem] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted px-3 py-2.5 font-mono text-note leading-relaxed">
+        {children}
+      </pre>
+    </div>
   )
 }

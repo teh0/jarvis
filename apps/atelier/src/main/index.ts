@@ -13,7 +13,7 @@ import {
   openSession, closeSession, sessionsOf, sessionFor, forgetSession,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
-import { termTicket, termPhase, termKey, isShell } from '../shared/entities.js'
+import { termTicket, termPhase, termKey, isShell, PHASE_ORDER } from '../shared/entities.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 
@@ -758,6 +758,27 @@ app.whenReady().then(() => {
    * chargé, et de quoi s'est-elle VRAIMENT servie ? Un serveur déclaré et jamais
    * appelé coûte ses définitions d'outils dans le prompt de chaque session.
    */
+  /**
+   * Ce qu'une session reçoit AVANT de commencer, phase par phase.
+   *
+   * C'est le seul endroit où ça se lit : le rôle part en prompt système, donc il
+   * ne s'affiche nulle part, et la consigne part en argument de la commande. On
+   * a passé une journée à deviner ce que les sessions lisaient vraiment.
+   */
+  ipcMain.handle('roles:apercu', (_e, slug: string, type: TicketType) => {
+    const plugin = pluginDir()
+    return PHASE_ORDER.map((phase) => ({
+      phase,
+      role: roleFor(phase, { id: '<identifiant du ticket>', slug: slug || '<dépôt>', type }),
+      consigne: kickoffFor(phase, plugin !== null) ?? '',
+      outils:
+        phase === 'implement' || phase === 'review'
+          ? 'Read, Grep, Glob, Write, Edit, Bash, Task, Skill, AskUserQuestion'
+          : 'Read, Grep, Glob, Write, Edit, Task, Skill, AskUserQuestion',
+      ecrit: phase === 'implement' || phase === 'review',
+    }))
+  })
+
   ipcMain.handle('session:analyse', (_e, ticket: string, session: string) => {
     const releve = transcript.analyse(session)
     let serveurs: string[] = []
