@@ -40,7 +40,7 @@ export function kickoffFor(phase: TicketPhase, skills: boolean): string | null {
   // La mise au propre part TOUTE SEULE : c'est une tâche de fond lancée à la
   // création du ticket, pas une conversation. Elle n'attend pas qu'on tape.
   if (phase === 'brut') {
-    const c = 'Mets ma demande au propre.'
+    const c = 'Voici ma demande, mets-la au propre :'
     return skills ? `/normalisation ${c}` : c
   }
   if (phase === 'implement') {

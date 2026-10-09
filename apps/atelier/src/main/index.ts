@@ -535,7 +535,13 @@ app.whenReady().then(() => {
       // négocier avec le terminal — et atterrissait sous la boîte de saisie au
       // lieu d'y entrer. L'écran, lui, sait quand il est prêt, et passe par le
       // même canal que les frappes.
-      return { session, consigne: enAttente || kickoff || '' }
+      // Les DEUX quand il y a une demande : la consigne dit quoi faire, la
+      // demande dit de quoi. L'une sans l'autre donnait soit un agent qui reçoit
+      // un texte brut sans savoir qu'il doit le mettre au propre, soit une
+      // consigne qui ne porte sur rien.
+      const consigne =
+        enAttente && kickoff ? `${kickoff}\n\n${enAttente}` : enAttente || kickoff || ''
+      return { session, consigne }
   }
   ipcMain.handle('term:open', (e, key: string, d) => ouvrirTerminal(e, key, d))
 
@@ -644,7 +650,8 @@ app.whenReady().then(() => {
          dépôt. On le retentera au lancement du plan. */
     }
     const frais = localTicket(id)
-    await ouvrirTerminal(e, termKey(id, 'brut'), {
+    const cle = termKey(id, 'brut')
+    const { consigne } = await ouvrirTerminal(e, cle, {
       cwd: frais?.worktree || t.project,
       slug: t.slug,
       type: t.type,
@@ -652,6 +659,13 @@ app.whenReady().then(() => {
       cols: 120,
       rows: 32,
     })
+    // Et on ENVOIE la consigne nous-mêmes. D'habitude c'est l'écran qui la tape,
+    // parce que lui seul sait quand le terminal est prêt ; ici il n'y a pas
+    // d'écran, et sans ça la session s'ouvrait pour ne rien faire — la demande
+    // restait dans la boîte de saisie et il fallait la retaper à la main.
+    if (consigne.trim() !== '') {
+      setTimeout(() => terminal.envoyer(cle, consigne), 3000)
+    }
   })
 
   ipcMain.handle('apercu:close', (_e, apercuId: number) => fermerApercu(apercuId))

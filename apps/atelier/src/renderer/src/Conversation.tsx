@@ -427,10 +427,13 @@ export default function Conversation({
                   /* Toi à droite, en bulle. L'agent en pleine largeur, sans
                      cadre : deux colonnes de bulles grises donnaient un fil où
                      l'on ne voyait plus qui parlait. */
-                  <div key={i} className="flex justify-end">
+                  <div key={i} className="flex min-w-0 justify-end">
                     <div
                       title={p.tour.quand ? new Date(p.tour.quand).toLocaleString('fr-FR') : undefined}
-                      className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-secondary px-4 py-2.5 text-lecture"
+                      /* `break-words` sans quoi un chemin de fichier, qui n'a
+                         aucune espace où se couper, pousse la bulle hors du
+                         panneau et emporte toute la colonne avec elle. */
+                      className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-secondary px-4 py-2.5 text-lecture"
                     >
                       {p.tour.texte}
                     </div>
