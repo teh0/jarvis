@@ -1,8 +1,3 @@
----
-name: decoupage
-description: Découper un ticket écrit en étapes d'implémentation — des tranches verticales, chacune démontrable seule et tenant dans une fenêtre de contexte neuve. À utiliser pour la phase de plan d'un ticket.
----
-
 # Découper un ticket en étapes
 
 Tu transformes une demande en plan de travail. **C'est ici que tout se décide** :

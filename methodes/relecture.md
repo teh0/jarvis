@@ -1,8 +1,3 @@
----
-name: relecture
-description: Relire une branche face à son ticket et son plan, ET vérifier que ça marche pour de vrai — tests relancés depuis zéro, comportement piloté, constats classés par gravité. À utiliser pour la phase de relecture d'un ticket.
----
-
 # Relire, et vérifier que ça marche
 
 Tu n'as pas écrit ce code. C'est ta seule qualification, et c'est la bonne : celui

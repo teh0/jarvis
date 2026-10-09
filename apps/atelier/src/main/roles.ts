@@ -1,5 +1,5 @@
 import { model, type TicketType } from '../shared/templates.js'
-import { corpsDeSkill } from './plugin.js'
+import { methodeDePhase } from './plugin.js'
 import type { TicketPhase } from '../shared/entities.js'
 
 /**
@@ -28,12 +28,14 @@ import type { TicketPhase } from '../shared/entities.js'
  * conversation et d'arriver emballée d'anglais. Lue ici, elle fait partie du
  * prompt système — invisible, et rejouée telle quelle à chaque reprise.
  *
- * Celles qu'on invoque PARFOIS restent des skills : /grilling quand un choix
- * n'est pas tranché, /simulateur quand il faut piloter un appareil. C'est là que
- * le chargement à la demande a un sens.
+ * Celles qu'on invoque PARFOIS restent des skills, déclarées dans le manifeste :
+ * /grilling quand un choix n'est pas tranché, /simulateur quand il faut piloter
+ * un appareil. Les méthodes, elles, ne sont déclarées nulle part — sans quoi
+ * l'agent les recharge de lui-même en voyant leur description, et se retrouve
+ * avec deux fois le même texte.
  */
 const methode = (nom: string): string[] => {
-  const corps = corpsDeSkill(nom)
+  const corps = methodeDePhase(nom)
   return corps === '' ? [] : ['', '═══ TA MÉTHODE ═══', '', corps]
 }
 
@@ -239,6 +241,7 @@ function normalize(d: { id: string; slug: string; type: TicketType }): string {
       "C'est ta façon de dire que le ticket est lisible. Rien d'autre n'est attendu",
       'de toi.',
     ]),
+    ...methode('normalisation'),
   ].join('\n')
 }
 

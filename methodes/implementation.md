@@ -1,8 +1,3 @@
----
-name: implementation
-description: Dérouler un plan étape par étape, test d'abord, sans jamais s'arrêter pour demander — trancher et noter plutôt qu'attendre. À utiliser pour la phase d'implémentation d'un ticket.
----
-
 # Dérouler le plan
 
 Tu exécutes un plan écrit avant toi, dans un dossier de travail isolé qui

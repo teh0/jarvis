@@ -48,26 +48,27 @@ export function mcpServerPath(): string {
 }
 
 /**
- * Le corps d'une de nos skills, sans son en-tête.
+ * La méthode d'une phase : un Markdown qu'on pose dans son prompt système.
  *
- * Pour les skills qu'on invoque à CHAQUE démarrage d'une phase — la découpe,
- * l'implémentation — la commande n'achète rien et coûte deux choses. Son texte
- * se déplie dans la conversation, au-dessus de la demande qu'on voulait lire. Et
- * il arrive dans un emballage ANGLAIS (« Base directory for this skill »,
- * « ARGUMENTS: »), ce qui faisait répondre en anglais à des questions posées en
- * français.
+ * `methodes/` et `skills/` ne sont pas la même chose, et la distinction est la
+ * seule qui compte ici :
  *
- * On lit donc le fichier et on le pose dans le rôle. Le contenu reste où il
- * doit être — un Markdown qu'on relit et qu'on corrige sans toucher au code —
- * et la session le reçoit sans cérémonie.
+ *   skills/    ce qu'un agent invoque PARFOIS, quand il en a besoin — /grilling
+ *              pour mener un entretien, /simulateur pour piloter un appareil.
+ *              Elles sont déclarées dans le manifeste, donc visibles de lui.
+ *   methodes/  ce qu'une phase reçoit TOUJOURS. Déclarées nulle part : l'agent
+ *              ne doit pas pouvoir les invoquer, puisqu'il les a déjà.
+ *
+ * On les a d'abord écrites comme des skills invoquées au démarrage. Trois défauts
+ * d'un coup : le texte se dépliait dans la conversation, il arrivait emballé
+ * d'anglais, et l'agent les rechargeait de lui-même en voyant leur description —
+ * donc deux fois le même texte dans la même fenêtre.
  */
-export function corpsDeSkill(nom: string): string {
+export function methodeDePhase(nom: string): string {
   const racine = pluginDir()
   if (!racine) return ''
   try {
-    const brut = readFileSync(join(racine, 'skills', nom, 'SKILL.md'), 'utf8')
-    // L'en-tête YAML ne sert qu'au chargeur de skills : il nomme et décrit.
-    return brut.replace(/^---\n[\s\S]*?\n---\n/, '').trim()
+    return readFileSync(join(racine, 'methodes', `${nom}.md`), 'utf8').trim()
   } catch {
     return ''
   }

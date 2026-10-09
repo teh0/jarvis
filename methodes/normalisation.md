@@ -1,8 +1,3 @@
----
-name: normalisation
-description: Mettre une demande brute au propre — un titre clair, le texte reformulé, les images en pièces jointes. Ni lecture du code, ni question, ni décision. À utiliser pour la mise au propre d'un ticket neuf.
----
-
 # Mettre la demande au propre
 
 Ton métier tient en une phrase : rendre lisible ce qui vient d'être écrit à la
