@@ -294,8 +294,21 @@ app.whenReady().then(() => {
   ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
   ipcMain.handle(
     'ticket:touch',
-    (_e, id: string, title: string, done: number, total: number) =>
-      touchTicket(id, title, done, total),
+    async (_e, id: string, title: string, done: number, total: number) => {
+      touchTicket(id, title, done, total)
+      /* La branche prend le VRAI titre dès qu'il existe.
+         Le worktree naît avec le ticket, donc avant que la mise au propre ait
+         écrit quoi que ce soit : sa branche portait la première ligne de la
+         demande brute — « feat/fait-ce-ticket-… ». Elle naît maintenant sous un
+         nom ouvertement provisoire, et c'est ce préfixe qui dit, une fois et
+         une seule, qu'il reste à la renommer. */
+      const t = localTicket(id)
+      if (!t?.branch.startsWith('ticket/') || title.trim() === '') return
+      const voulu = repo.branchName(t.type, title, id)
+      if (await repo.renameBranch(t.project, t.branch, voulu)) {
+        setTicketWorktree(id, t.worktree, voulu)
+      }
+    },
   )
   ipcMain.handle('ticket:list', () => localTickets())
   /** Ce que le worktree d'un ticket porte et qui n'est pas commité. */
@@ -355,7 +368,12 @@ app.whenReady().then(() => {
     if (!t) return { ok: false, raison: 'Ticket introuvable.' }
     if (t.worktree) return { ok: true, path: t.worktree, branch: t.branch }
 
-    const branch = repo.branchName(t.type, t.title, t.id)
+    /* Tant que la mise au propre n'a pas écrit le vrai titre, le nom est
+       OUVERTEMENT provisoire. Il l'était déjà en pratique — il reprenait la
+       première ligne de la demande brute —, mais rien ne le disait, donc rien
+       ne pouvait le corriger. « ticket/ » est la marque qui déclenche le
+       renommage dès que le titre existe. */
+    const branch = t.title.trim() === '' ? `ticket/${t.id}` : repo.branchName(t.type, t.title, t.id)
     const path = join(racineWorktrees(), slugDossier(t.slug), t.id)
     try {
       await repo.worktree(t.project, path, branch)

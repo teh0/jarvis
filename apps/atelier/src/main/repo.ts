@@ -216,6 +216,17 @@ export async function brancheEtat(
   }
 }
 
+/** Renommer une branche. Le worktree suit : il pointe la référence, pas le nom. */
+export async function renameBranch(cwd: string, avant: string, apres: string): Promise<boolean> {
+  if (!avant || !apres || avant === apres) return false
+  try {
+    await git(cwd, ['branch', '-m', avant, apres])
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Supprimer une branche. `-D` parce qu'on a déjà dit à l'écran ce qu'elle porte. */
 export async function removeBranch(cwd: string, branche: string): Promise<void> {
   try {

@@ -144,12 +144,20 @@ const AMORCES: Record<TicketPhase, { label: string; texte: string } | null> = {
   deploy: null,
 }
 
+/**
+ * Le nom d'une phase dans le suivi et sur ses onglets.
+ *
+ * Ils disent le TRAVAIL, là où le tableau dit l'attente : la colonne « Prêt à
+ * planifier » contient des tickets qui attendent, l'onglet « Plan » porte la
+ * session qui planifie. Mais « Normalisation » face à une colonne « Brut »
+ * n'était pas une nuance, c'était deux noms pour une même chose.
+ */
 const ONGLETS_SESSION: Record<TicketPhase, string> = {
-  brut: 'Normalisation',
+  brut: 'Mise au propre',
   plan: 'Plan',
   implement: 'Implémentation',
   review: 'Relecture',
-  deploy: 'Fini',
+  deploy: 'Livraison',
 }
 import QuestionDialog from './QuestionDialog'
 import Conversation from './Conversation'
@@ -663,6 +671,8 @@ export default function TicketCapture({
    * contient, au lieu d'être éteint à la main à chaque fermeture.
    */
   const aDesOnglets = ongletsSession.length > 0 || shells.length > 0
+  /** Le bloc de session est-il VRAIMENT à l'écran ? */
+  const montreBloc = session_visible && aDesOnglets
 
   // Incrémenté pour forcer le remontage du terminal : se rebrancher sur une
   // session morte rend son dernier écran, pas un processus neuf.
@@ -808,7 +818,7 @@ export default function TicketCapture({
           className="min-h-0 flex-1"
         >
           <ResizablePanel
-            defaultSize={session_visible && aDesOnglets ? (aCote ? '58' : '54') : '100'}
+            defaultSize={montreBloc ? (aCote ? '58' : '54') : '100'}
             minSize="20"
             className="min-h-0 overflow-hidden"
           >
@@ -1035,7 +1045,7 @@ export default function TicketCapture({
               l'emportent sur une hauteur posée en classe, et une marge sur les
               blocs les faisait déborder de leur panneau — d'où le défilement
               fantôme de six pixels. */}
-          {session_visible && aDesOnglets && (
+          {montreBloc && (
            <>
             <ResizableHandle />
 
@@ -1488,7 +1498,7 @@ export default function TicketCapture({
                              // Déjà à l'écran sur cette phase : on referme. C'est
                              // la seule main sur le bloc de session depuis que le
                              // bouton de la barre d'onglets est parti.
-                             if (session_visible && ongletSession === p) setSessionVisible(false)
+                             if (montreBloc && ongletSession === p) setSessionVisible(false)
                              else {
                                setRanges((l) => l.filter((x) => x !== p))
                                setOngletSession(p)
@@ -1496,7 +1506,7 @@ export default function TicketCapture({
                              }
                            }}
                            title={
-                             session_visible && ongletSession === p
+                             montreBloc && ongletSession === p
                                ? 'Masquer le terminal  ⌘J'
                                : aSession(p)
                                  ? `Ouvrir la session de ${PHASES[p]}  ⌘J`
@@ -1510,7 +1520,7 @@ export default function TicketCapture({
                               il se confondait avec elle. Il a son fond et son
                               contour, et de l'air avant le bord du panneau. */
                            className={`flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                             session_visible && ongletSession === p
+                             montreBloc && ongletSession === p
                                ? 'border-primary/40 bg-primary/10 text-primary'
                                : travaille(p)
                                  ? 'border-primary/30 bg-background text-primary hover:bg-accent'
