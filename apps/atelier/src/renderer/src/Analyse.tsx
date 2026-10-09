@@ -1,13 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { Activity, Gauge, Hammer, Plug, Sparkles, X } from 'lucide-react'
+import { Activity, Gauge, Hammer, Plug, Sparkles } from 'lucide-react'
 import ServiceMark, { marqueDe } from './ServiceMark'
-import type { Analyse as Releve } from '../../shared/entities'
+import { ICONES, NOMS_PHASE } from './phases'
+import type { AnalyseTicket, TicketPhase } from '../../shared/entities'
 
 /**
- * Ce qu'une session a consommé, et ce dont elle s'est servie.
+ * Ce qu'un TICKET a consommé, et ce dont ses sessions se sont servies.
  *
- * Tout vient de sa transcription, qui porte bien plus que la conversation :
+ * La mesure est celle du ticket entier, pas de la session qu'on regarde : un
+ * ticket traverse quatre phases, et c'est leur somme qui se compare à un autre
+ * ticket. Le filtre descend ensuite sur une phase, pour voir laquelle a pesé.
+ *
+ * Tout vient des transcriptions, qui portent bien plus que la conversation :
  * Claude Code y tient lui-même le compte des jetons par modèle, des durées et
  * des lignes touchées. On ne mesure rien, on lit.
  *
@@ -152,29 +157,24 @@ type SectionId = (typeof SECTIONS)[number]['id']
 
 export default function Analyse({
   ticket,
-  session,
   travaille,
-  fermer,
 }: {
   ticket: string
-  session: string
-  /** La session a-t-elle un tour en cours ? Vient des hooks, pas du flux. */
-  travaille: boolean
-  fermer: () => void
+  /** Cette phase a-t-elle un tour en cours ? Vient des hooks, pas du flux. */
+  travaille: (p: TicketPhase) => boolean
 }): React.JSX.Element {
-  const [d, setD] = useState<{ releve: Releve | null; serveurs: string[] } | null>(null)
+  const [d, setD] = useState<AnalyseTicket | null>(null)
+  // « Tout » par défaut : la question qu'on se pose devant un ticket est ce
+  // qu'IL a coûté, pas ce qu'a coûté la session qu'on regarde. Le détail d'une
+  // phase est une seconde question, et elle vient après.
+  const [filtre, setFiltre] = useState<TicketPhase | 'tout'>('tout')
   const [section, setSection] = useState<SectionId>('activite')
-  // La largeur se retient : on l'a réglée une fois, pour de bonnes raisons.
-  const [largeur, setLargeur] = useState(
-    () => Number(localStorage.getItem('atelier.analyse.largeur')) || 300,
-  )
-  const tire = useRef(false)
 
   useEffect(() => {
-    if (!ticket || !session) return
+    if (!ticket) return
     let vif = true
     const lire = (): void => {
-      void window.atelier.analyse(ticket, session).then((r) => {
+      void window.atelier.analyse(ticket).then((r) => {
         if (vif) setD(r)
       })
     }
@@ -186,80 +186,125 @@ export default function Analyse({
       vif = false
       clearInterval(t)
     }
-  }, [ticket, session])
+  }, [ticket])
 
-  /* On tire depuis le bord gauche. Les écouteurs vivent sur la FENÊTRE, pas sur
-     la poignée : la souris sort de ces quelques pixels dès qu'on va un peu vite,
-     et le glissement s'arrêtait net au milieu du geste. */
-  useEffect(() => {
-    const bouge = (e: MouseEvent): void => {
-      if (!tire.current) return
-      const l = Math.min(640, Math.max(240, window.innerWidth - e.clientX))
-      setLargeur(l)
-    }
-    const lache = (): void => {
-      if (!tire.current) return
-      tire.current = false
-      document.body.style.cursor = ''
-      localStorage.setItem('atelier.analyse.largeur', String(largeur))
-    }
-    window.addEventListener('mousemove', bouge)
-    window.addEventListener('mouseup', lache)
-    return () => {
-      window.removeEventListener('mousemove', bouge)
-      window.removeEventListener('mouseup', lache)
-    }
-  }, [largeur])
-
-  const r = d?.releve
+  const phases = d?.phases ?? []
+  // Le filtre peut désigner une phase qui n'a plus de session — on a pu lui
+  // dire « recommencer à neuf ». On retombe alors sur le total plutôt que sur
+  // un panneau vide qui ferait croire que le ticket n'a rien consommé.
+  const choisie = phases.find((x) => x.phase === filtre)
+  const r = filtre === 'tout' ? (d?.total ?? null) : (choisie?.releve ?? d?.total ?? null)
+  const occupees = phases.filter((x) => travaille(x.phase)).map((x) => x.phase)
+  const actif = filtre === 'tout' ? occupees.length > 0 : occupees.includes(filtre)
   const relus = r ? r.modeles.reduce((n, m) => n + m.cacheLu, 0) : 0
   const appeles = new Set((r?.outils ?? []).filter((o) => o.serveur !== '').map((o) => o.serveur))
   const serveurs = (d?.serveurs ?? []).map((nom) => ({ nom, utilise: appeles.has(nom) }))
   const natifs = (r?.outils ?? []).filter((o) => o.serveur === '')
 
   return (
-    /* À CÔTÉ du terminal, pas par-dessus : le terminal dit ce qui défile, ce
-       panneau dit ce que ça coûte et où ça en est. Les deux se regardent en même
-       temps, sinon il faut choisir entre voir et comprendre. */
-    <div className="flex shrink-0 overflow-hidden border-l bg-card" style={{ width: largeur }}>
-      {/* La poignée. Large de quatre pixels, elle s'épaissit de couleur au
-          survol plutôt que de place : une poignée qui pousse le contenu en
-          s'approchant est une poignée qu'on rate. */}
-      <div
-        onMouseDown={() => {
-          tire.current = true
-          document.body.style.cursor = 'col-resize'
-        }}
-        className="w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-primary/40"
-      />
+    /* Un module, pas une annexe du terminal : ce qu'un ticket a consommé se
+       regarde aussi quand aucune session n'est ouverte, et le coller au
+       terminal le rendait invisible dès qu'on fermait le bloc. */
+    <div className="flex min-h-0 flex-1 overflow-hidden">
+      {/* Le rail, contre le bord GAUCHE : une tranche où l'on revient toujours
+          au même endroit, et d'où l'on arrive en venant du ticket. */}
+      <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-r bg-muted/40 py-2">
+        {SECTIONS.map((x) => (
+          <button
+            key={x.id}
+            onClick={() => setSection(x.id)}
+            title={x.nom}
+            className={cn(
+              'flex size-8 items-center justify-center rounded-md transition-colors',
+              section === x.id
+                ? 'bg-primary/10 text-primary'
+                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+            )}
+          >
+            <x.icone className="size-4" />
+          </button>
+        ))}
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3">
-          {/* L'état en premier, et il vient des hooks de Claude Code, pas du
-              flux du terminal : le flux bouge aussi quand on tape. */}
-          {travaille ? (
-            <span className="relative flex size-1.5 shrink-0">
+        {/* L'état, puis le filtre, sur une seule ligne.
+
+            L'état vient des hooks de Claude Code et pas du flux du terminal :
+            le flux bouge aussi quand on tape.
+
+            Le filtre commence par « Tout » — c'est le ticket entier qu'on veut
+            savoir — puis une pastille par phase AYANT TOURNÉ : filtrer sur une
+            phase qui n'a rien consommé ne mènerait qu'à un panneau vide. Les
+            icônes sont celles des onglets, la même phase se reconnaît partout. */}
+        <div className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto border-b px-2">
+          {actif ? (
+            <span className="relative mx-1 flex size-1.5 shrink-0">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
               <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
             </span>
           ) : (
-            <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/40" />
+            <span className="mx-1 size-1.5 shrink-0 rounded-full bg-muted-foreground/40" />
           )}
-          <span className="min-w-0 flex-1 truncate text-ui">
-            {travaille ? 'Elle travaille' : 'Au repos'}
-          </span>
-          <button
-            onClick={fermer}
-            title="Fermer"
-            className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <X className="size-3.5" />
-          </button>
+          {phases.length > 1 && (
+            <button
+              onClick={() => setFiltre('tout')}
+              className={cn(
+                'shrink-0 rounded-full px-2 py-0.5 text-note transition-colors',
+                filtre === 'tout'
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+              )}
+            >
+              Tout
+            </button>
+          )}
+          {phases.length > 1 &&
+            phases.map((x) => {
+              const I = ICONES[x.phase]
+              return (
+                <button
+                  key={x.phase}
+                  onClick={() => setFiltre(x.phase)}
+                  title={
+                    x.sessions > 1
+                      ? `${NOMS_PHASE[x.phase]} · ${x.sessions} sessions`
+                      : NOMS_PHASE[x.phase]
+                  }
+                  className={cn(
+                    'flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 transition-colors',
+                    filtre === x.phase
+                      ? 'bg-primary/10 text-primary'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                  )}
+                >
+                  <I className="size-3" />
+                  {/* Seule la phase CHOISIE porte son nom : cinq noms côte à
+                      côte ne tenaient pas dans la sidebar, et on a surtout
+                      besoin de savoir ce qu'on regarde. */}
+                  {filtre === x.phase && (
+                    <span className="text-note">{NOMS_PHASE[x.phase]}</span>
+                  )}
+                  {/* Le nombre de sessions, et seulement s'il y en a eu
+                      plusieurs : un « ×1 » partout serait du bruit. */}
+                  {x.sessions > 1 && <span className="text-micro">×{x.sessions}</span>}
+                  {travaille(x.phase) && (
+                    <span className="size-1 shrink-0 animate-pulse rounded-full bg-primary" />
+                  )}
+                </button>
+              )
+            })}
+          {/* Une seule phase a tourné : il n'y a rien à filtrer, on dit
+              simplement laquelle. */}
+          {phases.length <= 1 && (
+            <span className="min-w-0 flex-1 truncate text-ui">
+              {phases.length === 1 ? NOMS_PHASE[phases[0].phase] : 'Le ticket'}
+            </span>
+          )}
         </div>
 
         {!r ? (
           <p className="p-5 text-center text-note text-muted-foreground/60">
-            Rien à relever : cette session n&apos;a pas encore tourné.
+            Rien à relever : aucune session de ce ticket n&apos;a encore tourné.
           </p>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
@@ -267,7 +312,9 @@ export default function Analyse({
               <>
                 {r.derniers.length > 0 && (
                   <div className="flex flex-col gap-2">
-                    <Titre>Ce qu&apos;elle vient de faire</Titre>
+                    <Titre>
+                      {filtre === 'tout' ? 'Les derniers gestes' : "Ce qu'elle vient de faire"}
+                    </Titre>
                     <div className="flex flex-col gap-1.5">
                       {r.derniers.map((g, i) => (
                         <div key={i} className="flex items-baseline gap-2 text-note">
@@ -305,6 +352,29 @@ export default function Analyse({
                     fort={r.compactages > 0}
                   />
                 </div>
+
+                {/* Où le ticket a pesé. La réponse est presque toujours
+                    l'implémentation — encore faut-il le vérifier, et c'est le
+                    seul endroit qui le dit. On mesure en DURÉE : c'est ce qu'on
+                    a attendu, et ça ne dépend pas du modèle employé. */}
+                {filtre === 'tout' && phases.length > 1 && (
+                  <div className="flex flex-col gap-2.5 border-t pt-4">
+                    <Titre>Par phase</Titre>
+                    {phases.map((x) => {
+                      const I = ICONES[x.phase]
+                      return (
+                        <Part
+                          key={x.phase}
+                          nom={NOMS_PHASE[x.phase]}
+                          n={x.releve.duree}
+                          max={Math.max(1, ...phases.map((y) => y.releve.duree))}
+                          note={duree(x.releve.duree)}
+                          icone={<I className="size-3.5 shrink-0 text-muted-foreground" />}
+                        />
+                      )
+                    })}
+                  </div>
+                )}
 
                 {natifs.length > 0 && (
                   <div className="flex flex-col gap-2.5 border-t pt-4">
@@ -459,27 +529,6 @@ export default function Analyse({
         )}
       </div>
 
-      {/* Le rail, contre le bord DROIT de la fenêtre : une tranche où l'on
-          revient toujours au même endroit, quelle que soit la largeur du
-          panneau. Son fond le détache du contenu — sans lui on ne voyait pas
-          où le panneau s'arrêtait et où le rail commençait. */}
-      <div className="flex w-11 shrink-0 flex-col items-center gap-1 border-l bg-muted/40 py-2">
-        {SECTIONS.map((x) => (
-          <button
-            key={x.id}
-            onClick={() => setSection(x.id)}
-            title={x.nom}
-            className={cn(
-              'flex size-8 items-center justify-center rounded-md transition-colors',
-              section === x.id
-                ? 'bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-            )}
-          >
-            <x.icone className="size-4" />
-          </button>
-        ))}
-      </div>
     </div>
   )
 }

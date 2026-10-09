@@ -809,8 +809,36 @@ app.whenReady().then(() => {
     }))
   })
 
-  ipcMain.handle('session:analyse', (_e, ticket: string, session: string) => {
-    const releve = transcript.analyse(session)
+  /**
+   * Ce qu'un TICKET a consommé, et non ce qu'une session a consommé.
+   *
+   * On regardait la session de l'onglet courant, donc jamais ce que le ticket
+   * avait coûté en entier — alors que c'est la seule mesure qui se compare d'un
+   * ticket à l'autre. On relève donc TOUTES ses sessions, on les cumule par
+   * phase, et on laisse l'écran filtrer.
+   */
+  ipcMain.handle('session:analyse', (_e, ticket: string) => {
+    // Une phase peut avoir eu PLUSIEURS sessions — « Recommencer à neuf » en
+    // ouvre une autre, et les deux ont coûté. On les cumule sous leur phase.
+    const parPhase = new Map<TicketPhase, transcript.Analyse[]>()
+    for (const s of sessionsOf(ticket)) {
+      const r = transcript.analyse(s.id)
+      if (!r) continue
+      const p = s.phase as TicketPhase
+      parPhase.set(p, [...(parPhase.get(p) ?? []), r])
+    }
+
+    // Dans l'ordre du flux, pas dans celui des démarrages : on lit un ticket de
+    // sa mise au propre à sa livraison, toujours.
+    const phases = PHASE_ORDER.filter((p) => parPhase.has(p)).map((p) => {
+      const l = parPhase.get(p) ?? []
+      return {
+        phase: p,
+        sessions: l.length,
+        releve: transcript.cumule(l) as transcript.Analyse,
+      }
+    })
+
     let serveurs: string[] = []
     try {
       const f = JSON.parse(readFileSync(join(draft.folderOf(ticket), 'mcp.json'), 'utf8'))
@@ -818,7 +846,7 @@ app.whenReady().then(() => {
     } catch {
       /* pas encore de session lancée pour ce ticket */
     }
-    return { releve, serveurs }
+    return { total: transcript.cumule(phases.map((x) => x.releve)), phases, serveurs }
   })
   ipcMain.handle('session:forget', (_e, ticket: string, phase: TicketPhase) => {
     terminal.close(termKey(ticket, phase))

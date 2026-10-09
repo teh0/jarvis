@@ -8,11 +8,9 @@ import {
   Hash,
   Tag,
   Circle,
-  Hammer,
   Milestone,
   Play,
   Check,
-  ScanEye,
   Plus,
   CircleAlert,
   GitBranch,
@@ -112,19 +110,6 @@ function Propriete({
   )
 }
 
-/** Une icône par phase : on reconnaît l'étape avant de lire son nom. */
-const ICONES: Record<TicketPhase, typeof FileText> = {
-  brut: FileText,
-  plan: ListChecks,
-  implement: Hammer,
-  review: ScanEye,
-  deploy: CheckCircle2,
-}
-
-
-
-
-/** Le nom court d'une phase, pour un onglet de session. */
 /**
  * Les amorces d'une phase : ce qu'on a envie de lui dire en arrivant.
  *
@@ -145,26 +130,12 @@ const AMORCES: Record<TicketPhase, { label: string; texte: string } | null> = {
   deploy: null,
 }
 
-/**
- * Le nom d'une phase dans le suivi et sur ses onglets.
- *
- * Ils disent le TRAVAIL, là où le tableau dit l'attente : la colonne « Prêt à
- * planifier » contient des tickets qui attendent, l'onglet « Plan » porte la
- * session qui planifie. Mais « Normalisation » face à une colonne « Brut »
- * n'était pas une nuance, c'était deux noms pour une même chose.
- */
-const ONGLETS_SESSION: Record<TicketPhase, string> = {
-  brut: 'Mise au propre',
-  plan: 'Plan',
-  implement: 'Implémentation',
-  review: 'Relecture',
-  deploy: 'Livraison',
-}
 import QuestionDialog from './QuestionDialog'
 import Navigateur from './Navigateur'
 import Document from './Document'
 import Analyse from './Analyse'
 import RepoPanel, { RepoTree } from './RepoPanel'
+import { ICONES, NOMS_PHASE } from './phases'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
  *  appartiennent à la conversation, donc au bloc de la session. */
@@ -305,13 +276,10 @@ export default function TicketCapture({
   }, [])
   const aCote = dispo === 'droite' || (dispo === 'auto' && large)
 
-  // L'analyse ne REMPLACE pas la session, elle se pose dessus : on regarde les
-  // chiffres pendant que ça travaille, et la refermer n'interrompt rien.
-  const [analyse, setAnalyse] = useState(false)
   // Les onglets retirés de la barre. La session continue : on range l'onglet, on
   // ne tue rien — l'icône de la phase, dans le panneau, le ramène.
   const [ranges, setRanges] = useState<TicketPhase[]>([])
-  const [cote, setCote] = useState<'phases' | 'modifs' | 'fichiers'>('phases')
+  const [cote, setCote] = useState<'phases' | 'modifs' | 'fichiers' | 'usage'>('phases')
   // Les phases dépliées. Plusieurs à la fois : on compare ce que la
   // normalisation a conclu avec ce que le plan en a fait, et un accordéon qui
   // referme le précédent oblige à faire l'aller-retour de mémoire.
@@ -686,12 +654,6 @@ export default function TicketCapture({
   const phaseQuiAttend = (a: Ask): TicketPhase | null =>
     sessions.find((x) => x.id === a.session)?.phase ?? null
 
-  /** L'identifiant de la session affichée, pour lire sa conversation. */
-  const sessionDeLOnglet =
-    ongletSession === phase
-      ? session
-      : (sessions.find((x) => x.phase === ongletSession)?.id ?? '')
-
   /** La clé du terminal affiché : celle d'une phase, ou celle d'un shell. */
   const cle = (o: TicketPhase | string): string =>
     typeof o === 'string' && o.startsWith('shell')
@@ -827,6 +789,16 @@ export default function TicketCapture({
              nom="Fichiers"
              icone={<FolderTree className="size-3.5" />}
            />
+           {/* Ce que le ticket a consommé. Un module de la sidebar, pas une
+               annexe du terminal : on veut pouvoir le regarder quand le bloc de
+               session est fermé — un ticket livré a tout consommé et n'a plus
+               une seule session ouverte. */}
+           <Onglet
+             actif={cote === 'usage'}
+             sur={() => setCote('usage')}
+             nom="Usage"
+             icone={<Gauge className="size-3.5" />}
+           />
          </div>
 
          <div className="flex min-h-0 flex-1 flex-col">
@@ -852,7 +824,7 @@ export default function TicketCapture({
                        ? null
                        : suivante
                          ? `Pour passer à « ${PHASES[p]} », ${EXIGENCES[phase]}.`
-                         : `« ${ONGLETS_SESSION[p]} » vient après « ${ONGLETS_SESSION[PHASES_SUIVI[i - 1]]} ». Il faut y passer d'abord.`
+                         : `« ${NOMS_PHASE[p]} » vient après « ${NOMS_PHASE[PHASES_SUIVI[i - 1]]} ». Il faut y passer d'abord.`
                    const deplie = depliees.includes(p)
                    return (
                      <div key={p}>
@@ -901,7 +873,7 @@ export default function TicketCapture({
                                courante ? 'font-semibold' : 'text-muted-foreground'
                              }`}
                            >
-                             {ONGLETS_SESSION[p]}
+                             {NOMS_PHASE[p]}
                            </span>
                            {/* Ce qui se passe DANS la phase, en toutes lettres.
                                Une nuance de couleur sur une icône de terminal se
@@ -1075,6 +1047,7 @@ export default function TicketCapture({
            )}
            {cote === 'modifs' && <RepoPanel cwd={worktree?.path ?? project?.path ?? ''} />}
            {cote === 'fichiers' && <RepoTree cwd={worktree?.path ?? project?.path ?? ''} />}
+           {cote === 'usage' && id && <Analyse ticket={id} travaille={travaille} />}
          </div>
 
        </aside>
@@ -1271,7 +1244,7 @@ export default function TicketCapture({
                                   onSelect={() => (enArriere ? reculerVers(p) : advance(p))}
                                   className="flex items-center justify-between gap-3"
                                 >
-                                  <span>{ONGLETS_SESSION[p]}</span>
+                                  <span>{NOMS_PHASE[p]}</span>
                                   {i === rang ? (
                                     <Check className="size-3.5 shrink-0" />
                                   ) : suivante && !produced ? (
@@ -1392,11 +1365,7 @@ export default function TicketCapture({
               minSize="15"
               className="min-h-0 overflow-hidden"
             >
-             {/* Une rangée : les onglets et le terminal d'un côté, l'analyse de
-                 l'autre, sur TOUTE la hauteur. La barre d'onglets ne la
-                 survole pas — elle appartient au terminal, pas au bloc. */}
-             <div className="flex h-full overflow-hidden bg-card">
-             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+             <div className="flex h-full flex-col overflow-hidden bg-card">
               {/* Un onglet par phase. Chaque phase a SA session, son rôle et sa
                   transcription — une session de normalisation et une session de
                   plan ne font pas le même métier, et les montrer dans un seul
@@ -1410,7 +1379,7 @@ export default function TicketCapture({
                       key={p}
                       actif={ongletSession === p}
                       sur={() => setOngletSession(p)}
-                      nom={ONGLETS_SESSION[p]}
+                      nom={NOMS_PHASE[p]}
                       alerte={attend}
                       icone={
                         /* L'icône dit la phase, la pastille dit l'état — on
@@ -1507,23 +1476,6 @@ export default function TicketCapture({
                     <MoreHorizontal className="size-4" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
-                    {/* Ce que la session a consommé, et ce dont elle s'est
-                        servie. Surtout : ce qu'on lui a chargé POUR RIEN. */}
-                    {!estShell && (
-                      <>
-                        <DropdownMenuItem
-                          onSelect={() => setAnalyse((v) => !v)}
-                          className="flex items-center justify-between gap-3"
-                        >
-                          <span className="flex items-center gap-2">
-                            <Gauge className="size-3.5" />
-                            Analyse
-                          </span>
-                          {analyse && <Check className="size-3.5 shrink-0" />}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                      </>
-                    )}
                     <DropdownMenuLabel className="text-note font-normal uppercase tracking-wide text-muted-foreground">
                       Disposition
                     </DropdownMenuLabel>
@@ -1652,20 +1604,6 @@ export default function TicketCapture({
                   </div>
                 )}
                </div>
-             </div>
-
-               {/* La transparence à côté de la transparence : le terminal dit ce
-                   qui défile, ce panneau dit ce que ça coûte et où ça en est.
-                   Les deux se regardent en même temps, sinon il faut choisir
-                   entre voir et comprendre. */}
-               {id && montreTerminal && !estShell && analyse && (
-                 <Analyse
-                   ticket={id}
-                   session={sessionDeLOnglet}
-                   travaille={travaille(ongletSession as TicketPhase)}
-                   fermer={() => setAnalyse(false)}
-                 />
-               )}
              </div>
             </ResizablePanel>
            </>

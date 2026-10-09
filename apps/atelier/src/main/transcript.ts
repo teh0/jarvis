@@ -229,3 +229,94 @@ export function analyse(session: string): Analyse | null {
     .sort((a, b) => b.appels - a.appels)
   return vide
 }
+
+/**
+ * Plusieurs relevés n'en font qu'un.
+ *
+ * Un ticket traverse quatre phases, donc quatre sessions : ce qu'il a coûté est
+ * leur somme, pas le chiffre de celle qu'on regarde. Presque tout s'additionne,
+ * sauf deux choses.
+ *
+ * Les jetons par modèle s'additionnent POSTE par poste, et pas le coût de la
+ * ligne : deux sessions sur le même modèle sont deux usages du même modèle.
+ *
+ * La fenêtre de contexte, elle, ne s'additionne pas — c'est un remplissage, pas
+ * une quantité. On garde donc la session la plus pleine : c'est elle qui dira si
+ * un compactage menace, et additionner les remplissages aurait fabriqué des
+ * fenêtres à 180 %.
+ */
+export function cumule(releves: Analyse[]): Analyse | null {
+  const vifs = releves.filter((r) => r !== null)
+  if (vifs.length === 0) return null
+  if (vifs.length === 1) return vifs[0]
+
+  const parModele = new Map<string, Analyse['modeles'][number]>()
+  const parOutil = new Map<string, Analyse['outils'][number]>()
+  const parSkill = new Map<string, number>()
+
+  const t: Analyse = {
+    cout: 0,
+    duree: 0,
+    dureeOutils: 0,
+    lignesAjoutees: 0,
+    lignesRetirees: 0,
+    modeles: [],
+    compactages: 0,
+    sousAgents: 0,
+    outils: [],
+    skills: [],
+    derniers: [],
+    contexte: { jetons: 0, fenetre: 0 },
+  }
+
+  for (const r of vifs) {
+    t.cout += r.cout
+    t.duree += r.duree
+    t.dureeOutils += r.dureeOutils
+    t.lignesAjoutees += r.lignesAjoutees
+    t.lignesRetirees += r.lignesRetirees
+    t.compactages += r.compactages
+    t.sousAgents += r.sousAgents
+    for (const m of r.modeles) {
+      const v = parModele.get(m.nom) ?? {
+        nom: m.nom,
+        entree: 0,
+        sortie: 0,
+        reflexion: 0,
+        cacheLu: 0,
+        cacheEcrit: 0,
+        cout: 0,
+      }
+      v.entree += m.entree
+      v.sortie += m.sortie
+      v.reflexion += m.reflexion
+      v.cacheLu += m.cacheLu
+      v.cacheEcrit += m.cacheEcrit
+      v.cout += m.cout
+      parModele.set(m.nom, v)
+    }
+    for (const o of r.outils) {
+      const cle = `${o.serveur}__${o.nom}`
+      const v = parOutil.get(cle) ?? { nom: o.nom, serveur: o.serveur, appels: 0, echecs: 0 }
+      v.appels += o.appels
+      v.echecs += o.echecs
+      parOutil.set(cle, v)
+    }
+    for (const s of r.skills) parSkill.set(s.nom, (parSkill.get(s.nom) ?? 0) + s.appels)
+    if (r.contexte.jetons > t.contexte.jetons) t.contexte = r.contexte
+  }
+
+  t.modeles = [...parModele.values()].sort((a, b) => b.cout - a.cout)
+  t.outils = [...parOutil.values()].sort((a, b) => b.appels - a.appels)
+  t.skills = [...parSkill.entries()]
+    .map(([nom, appels]) => ({ nom, appels }))
+    .sort((a, b) => b.appels - a.appels)
+  // Les gestes de toutes les sessions sur une seule frise, du plus récent au
+  // plus ancien : on veut savoir où le TICKET en est, et c'est la dernière
+  // session qui le dit, quelle qu'elle soit.
+  t.derniers = vifs
+    .flatMap((r) => r.derniers)
+    .sort((a, b) => (a.quand < b.quand ? 1 : -1))
+    .slice(0, 12)
+  return t
+}

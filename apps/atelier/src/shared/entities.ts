@@ -282,3 +282,20 @@ export type Analyse = {
    */
   contexte: { jetons: number; fenetre: number }
 }
+
+/**
+ * Ce qu'un TICKET a consommé, toutes ses sessions réunies.
+ *
+ * Une session seule ne dit pas ce qu'un ticket coûte : il en traverse quatre, et
+ * c'est leur somme qui se compare à un autre ticket. Le détail par phase reste
+ * là-dessous, pour voir laquelle a pesé — c'est presque toujours
+ * l'implémentation, et c'est bien de le vérifier plutôt que de le supposer.
+ */
+export type AnalyseTicket = {
+  /** Toutes les phases additionnées. Nul si aucune session n'a tourné. */
+  total: Analyse | null
+  /** Une entrée par phase ayant tourné, dans l'ordre du flux. */
+  phases: { phase: TicketPhase; sessions: number; releve: Analyse }[]
+  /** Les serveurs MCP déclarés pour ce ticket, appelés ou non. */
+  serveurs: string[]
+}

@@ -7,7 +7,7 @@ import type { Block, Event } from '../shared/session.js'
 
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
-import type { Analyse, Ask } from '../shared/entities.js'
+import type { AnalyseTicket, Ask } from '../shared/entities.js'
 
 
 /** Ce que l'atelier voit du dossier d'un ticket : ses questions en attente. */
@@ -72,12 +72,9 @@ const atelier = {
   ): Promise<
     { phase: TicketPhase; role: string; consigne: string; outils: string; ecrit: boolean }[]
   > => ipcRenderer.invoke('roles:apercu', slug, type),
-  /** Ce qu'une session a consommé, et ce dont elle s'est servie. */
-  analyse: (
-    ticket: string,
-    session: string,
-  ): Promise<{ releve: Analyse | null; serveurs: string[] }> =>
-    ipcRenderer.invoke('session:analyse', ticket, session),
+  /** Ce que le ticket a consommé en entier, et le détail par phase. */
+  analyse: (ticket: string): Promise<AnalyseTicket> =>
+    ipcRenderer.invoke('session:analyse', ticket),
   /** Démarrer la session d'une phase sans monter de terminal. */
   lancerPhase: (id: string, phase: TicketPhase): Promise<void> =>
     ipcRenderer.invoke('phase:lancer', id, phase),
