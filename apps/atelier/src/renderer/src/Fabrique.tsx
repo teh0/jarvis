@@ -68,8 +68,19 @@ export default function Fabrique({
     }
   }
 
+  /**
+   * De quoi faire un ticket.
+   *
+   * Pas forcément du texte : une capture SUFFIT, et c'est même le cas le plus
+   * fréquent — on colle l'écran du bug et on n'a rien à ajouter. L'agent la lit.
+   * Taper une phrase pour débloquer le bouton était une formalité, donc une
+   * phrase écrite pour rien.
+   */
+  const assezPourCreer =
+    project !== null && (demande.trim() !== '' || titre.trim() !== '' || images.length > 0)
+
   const creer = (): void => {
-    if (!project || !demande.trim() || occupe) return
+    if (!assezPourCreer || occupe) return
     setOccupe(true)
     void window.atelier.newDraftId().then(async (id) => {
       await window.atelier.putTicket({
@@ -86,19 +97,21 @@ export default function Fabrique({
       const chemins: string[] = []
       for (const img of images) chemins.push(await window.atelier.attachImage(id, img.nom, img.data))
       const entete = titre.trim() !== '' ? `Titre voulu, à garder tel quel : ${titre.trim()}\n\n` : ''
+      const dit = demande.trim() === '' ? 'Pas de texte : tout est dans les images.' : demande
       const texte =
         entete +
         (chemins.length > 0
-          ? `${demande}\n\nImages jointes. LIS-LES avec Read — elles font partie de la demande, et ce qu'elles montrent doit se retrouver dans le ticket. Puis pose-les en pièces jointes, à ces adresses exactes :\n${chemins
+          ? `${dit}\n\nImages jointes. LIS-LES avec Read — elles font partie de la demande, et ce qu'elles montrent doit se retrouver dans le ticket. Puis pose-les en pièces jointes, à ces adresses exactes :\n${chemins
               .map((c) => `- ${c}`)
               .join('\n')}`
-          : demande)
+          : dit)
       // La demande est gardée sur le ticket : la session de mise au propre part
       // avec, dans la seconde.
       await window.atelier.setDemande(id, texte)
       // Le tien s'il y en a un ; sinon la première ligne de la demande tient
       // lieu de titre sur le tableau jusqu'à ce que l'agent en écrive un.
-      const amorce = titre.trim() || demande.trim().split('\n')[0].slice(0, 90)
+      const amorce =
+        titre.trim() || demande.trim().split('\n')[0].slice(0, 90) || 'Capture à mettre au propre'
       await window.atelier.touchTicket(id, amorce, 0, 0)
       // On ATTEND que le dossier et la session existent avant d'ouvrir le
       // ticket. Sans ça les deux partaient en même temps : l'écran rouvrait le
@@ -244,7 +257,7 @@ export default function Fabrique({
           {/* La préparation du dossier de travail prend plusieurs secondes — on
               clone le dépôt. Sans l'afficher, le clic avait l'air de ne rien
               faire, et le réflexe est de recliquer. */}
-          <Button disabled={!project || !demande.trim() || occupe} onClick={creer}>
+          <Button disabled={!assezPourCreer || occupe} onClick={creer}>
             {occupe ? <Loader2 className="animate-spin" /> : <CornerDownLeft />}
             {occupe ? 'Préparation du dossier…' : 'Créer le ticket'}
           </Button>
