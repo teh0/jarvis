@@ -365,17 +365,7 @@ export default function TicketCapture({
         // ouvrait son propre ticket sur un titre absent.
         setTitreBase(t.title)
         if (t.worktree) setWorktree({ path: t.worktree, branch: t.branch })
-        // Un ticket qu'un agent a fait avancer pendant que cet écran était
-        // fermé est arrivé en découpe sans passer par le bouton — donc sans
-        // worktree. On le rattrape ici : la création est idempotente, elle rend
-        // celui qui existe déjà.
-        else if (t.phase !== 'brut') {
-          void window.atelier.ticketWorktree(quel).then((r) => {
-            if (!vivant) return
-            if (r.ok) setWorktree({ path: r.path, branch: r.branch })
-            else setPanne(`Le worktree n'a pas pu être créé : ${r.raison}`)
-          })
-        }
+
         // Une demande en réserve ouvre sa session d'emblée, consigne posée dans
         // le prompt : on vient de l'écrire, il serait absurde de redemander un
         // clic pour voir le terminal où elle attend. Et on la MONTRE, quel que
@@ -617,7 +607,6 @@ export default function TicketCapture({
    */
   const suivre = (to: TicketPhase): void => {
     phaseRef.current = to
-    void preparerDossier(to)
     window.atelier.closeTerminal(term)
     setSession('')
     setPhase(to)
@@ -630,28 +619,11 @@ export default function TicketCapture({
     setDemarree(false)
   }
 
-  /**
-   * Le dossier de travail isolé, dès qu'on quitte la normalisation.
-   *
-   * Il naissait au PLAN. Depuis qu'un ticket « petit » saute la découpe, il peut
-   * arriver en implémentation sans jamais y passer — et s'y retrouver sans
-   * worktree. La création est idempotente : elle rend celui qui existe déjà.
-   */
-  const preparerDossier = async (to: TicketPhase): Promise<void> => {
-    if (!id || to === 'brut') return
-    setPanne(null)
-    const r = await window.atelier.ticketWorktree(id)
-    if (!r.ok) setPanne(`Le worktree n'a pas pu être créé : ${r.raison}`)
-    else setWorktree({ path: r.path, branch: r.branch })
-  }
 
   const advance = (to: TicketPhase): void => {
     if (!id) return
     phaseRef.current = to
     void persist(to).then(async () => {
-      // Le worktree naît dès qu'on quitte la normalisation : l'agent qui suit
-      // lit le dépôt, et sur la branche courante il verrait tout ce qui y traîne.
-      await preparerDossier(to)
       window.atelier.closeTerminal(term)
       // La session de la phase suivante n'est pas celle d'avant : on repart d'un
       // identifiant vide, c'est le processus principal qui en posera un neuf.
@@ -738,8 +710,11 @@ export default function TicketCapture({
   // Stable d'un rendu à l'autre : le terminal se remonte si ses props changent
   // d'identité, et une fonction en ligne en change à chaque fois.
   const retientSession = useCallback(
-    (s: string) => {
+    (s: string, wt: string, branche: string) => {
       if (ongletSession === phase) setSession(s)
+      // Le worktree naît à l'ouverture de la session qui en a besoin, pas avant :
+      // c'est elle qui nous le rend.
+      if (wt) setWorktree({ path: wt, branch: branche })
     },
     [ongletSession, phase],
   )

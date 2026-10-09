@@ -39,7 +39,7 @@ export default function Terminal({
   active: boolean
   /** l'identifiant d'une session déjà connue, pour la onResume à l'identique */
   session?: string
-  onSession?: (session: string) => void
+  onSession?: (session: string, worktree: string, branche: string) => void
 }): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const term = useRef<XTerm | null>(null)
@@ -90,11 +90,14 @@ export default function Terminal({
       void window.atelier
         .openTerminal(id, { cwd, slug, type, phase, cols: t.cols, rows: t.rows, session })
         .then((r) => {
-          rappel.current?.(r.session)
           // Plus rien à taper : la consigne part en argument de la commande, et
           // la session démarre dessus. On la tapait ici, mais `write` ne valide
           // pas — le texte restait dans la boîte de saisie et il fallait appuyer
           // sur Entrée soi-même.
+          //
+          // Le worktree, lui, vient peut-être de naître avec cette session :
+          // c'est son ouverture qui le crée, au premier besoin.
+          rappel.current?.(r.session, r.worktree, r.branch)
         })
     })
 

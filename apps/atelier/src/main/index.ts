@@ -410,7 +410,7 @@ app.whenReady().then(() => {
   ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
 
   /**
-   * Le worktree d'un ticket, créé À SA NAISSANCE.
+   * Le worktree d'un ticket, créé au premier besoin.
    *
    * On le pose ici et pas dans l'écran : c'est une opération sur le disque, elle
    * doit survivre à la fermeture de la fenêtre et être racontable en cas d'échec.
@@ -476,7 +476,7 @@ app.whenReady().then(() => {
         /** la demande tapée par l'humain, envoyée telle quelle au démarrage */
         demande?: string
       },
-    ): Promise<{ session: string; consigne: string }> => {
+    ): Promise<{ session: string; consigne: string; worktree: string; branch: string }> => {
       // La clé porte la phase ; le ticket et la phase s'en déduisent, et une
       // phase n'ouvre jamais le terminal d'une autre.
       const id = termTicket(key)
@@ -499,7 +499,7 @@ app.whenReady().then(() => {
           (text) => e.sender.send('term:onData', key, text),
           (code) => e.sender.send('term:onExit', key, code),
         )
-        return { session: '', consigne: '' }
+        return { session: '', consigne: '', worktree: '', branch: '' }
       }
 
       // Le rôle passe par le prompt système : il agit sans s'afficher comme un
@@ -515,8 +515,20 @@ app.whenReady().then(() => {
       // autre — rouvrir, c'était donc couper une session au travail.
       if (terminal.alive().includes(key)) {
         const deja = sessionFor(id, phase)
-        return { session: deja?.id ?? '', consigne: '' }
+        const t = localTicket(id)
+        return {
+          session: deja?.id ?? '',
+          consigne: '',
+          worktree: t?.worktree ?? '',
+          branch: t?.branch ?? '',
+        }
       }
+
+      // LE WORKTREE NAÎT ICI, et seulement pour les phases qui lisent ou écrivent
+      // le dépôt. La mise au propre ne le touche pas : lui fabriquer une copie
+      // du dépôt à la création du ticket, c'était faire payer à toute idée jetée
+      // en vitesse un dossier qu'elle n'ouvrirait jamais.
+      if (phase !== 'brut' && !localTicket(id)?.worktree) await faireWorktree(id)
 
       // Qui a le droit d'écrire dans le dépôt : l'implémentation et la relecture
       // seulement, et seulement parce qu'elles tournent dans le worktree du
@@ -650,8 +662,15 @@ app.whenReady().then(() => {
       // lieu d'y entrer. L'écran, lui, sait quand il est prêt, et passe par le
       // même canal que les frappes.
       // Plus rien à taper : la consigne est partie avec la commande. On rend
-      // une chaîne vide pour que l'écran n'écrive rien par-dessus.
-      return { session, consigne: '' }
+      // une chaîne vide pour que l'écran n'écrive rien par-dessus — et le
+      // worktree, qui vient peut-être de naître ici.
+      const apres = localTicket(id)
+      return {
+        session,
+        consigne: '',
+        worktree: apres?.worktree ?? '',
+        branch: apres?.branch ?? '',
+      }
   }
   ipcMain.handle('term:open', (e, key: string, d) => ouvrirTerminal(e, key, d))
 
@@ -741,11 +760,12 @@ app.whenReady().then(() => {
   /**
    * Tout ce qui suit la création d'un ticket, fait par la maison.
    *
-   * Le worktree naît avec le ticket : un ticket, un dossier, dès la première
-   * seconde, et plus personne n'a à se demander où il travaille. Puis un agent
-   * de fond met la demande au propre — titre, reformulation, pièces jointes —
-   * sans qu'on le regarde faire. Quelques secondes, et le ticket est lisible sur
-   * le tableau.
+   * Un agent de fond met la demande au propre — titre, reformulation, pièces
+   * jointes — sans qu'on le regarde faire. Quelques secondes, et le ticket est
+   * lisible sur le tableau.
+   *
+   * PAS DE WORKTREE ici : la mise au propre ne lit pas le dépôt. Il naît au
+   * premier besoin, c'est-à-dire quand la découpe ouvre sa session.
    *
    * On ne rend pas la main en attendant : la boîte de création se ferme tout de
    * suite, et le ticket se nettoie sous les yeux de l'utilisateur.
@@ -753,16 +773,9 @@ app.whenReady().then(() => {
   ipcMain.handle('ticket:degrossir', async (e, id: string) => {
     const t = localTicket(id)
     if (!t) return
-    try {
-      await faireWorktree(id)
-    } catch {
-      /* Un worktree raté n'empêche pas la mise au propre : elle ne lit pas le
-         dépôt. On le retentera au lancement du plan. */
-    }
-    const frais = localTicket(id)
     const cle = termKey(id, 'brut')
     await ouvrirTerminal(e, cle, {
-      cwd: frais?.worktree || t.project,
+      cwd: t.project,
       slug: t.slug,
       type: t.type,
       phase: 'brut',

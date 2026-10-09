@@ -140,7 +140,8 @@ const atelier = {
       rows: number
       session?: string
     },
-  ): Promise<{ session: string; consigne: string }> => ipcRenderer.invoke('term:open', id, d),
+  ): Promise<{ session: string; consigne: string; worktree: string; branch: string }> =>
+    ipcRenderer.invoke('term:open', id, d),
   writeTerminal: (id: string, text: string): void => ipcRenderer.send('term:write', id, text),
   /** Parler à la session : le texte est collé puis validé, d'un seul tenant. */
   sendTerminal: (id: string, text: string): void => ipcRenderer.send('term:send', id, text),
