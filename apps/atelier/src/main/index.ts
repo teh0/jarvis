@@ -703,13 +703,10 @@ app.whenReady().then(() => {
       cols: 120,
       rows: 32,
     })
-    // Et on ENVOIE la consigne nous-mêmes. D'habitude c'est l'écran qui la tape,
-    // parce que lui seul sait quand le terminal est prêt ; ici il n'y a pas
-    // d'écran, et sans ça la session s'ouvrait pour ne rien faire — la demande
-    // restait dans la boîte de saisie et il fallait la retaper à la main.
-    if (consigne.trim() !== '') {
-      setTimeout(() => terminal.envoyer(cle, consigne), 3000)
-    }
+    // Et on ENVOIE la consigne nous-mêmes, quand la TUI est prête à la recevoir.
+    // D'habitude c'est l'écran qui la tape ; ici il n'y en a pas, et sans ça la
+    // session s'ouvrait pour ne rien faire.
+    if (consigne.trim() !== '') terminal.envoyerQuandPret(cle, consigne)
   })
 
   ipcMain.handle('apercu:close', (_e, apercuId: number) => fermerApercu(apercuId))
