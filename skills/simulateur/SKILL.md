@@ -9,15 +9,33 @@ Lancer les tests prouve ce que les tests testent. Pour savoir si l'app fait ce
 qu'on lui demande, il faut la manipuler — et tu peux, sans que personne tienne
 le téléphone.
 
-L'utilisateur, lui, regarde : l'atelier affiche l'écran de l'appareil dans un
-onglet dès qu'un simulateur est allumé. Tu n'as donc pas à lui décrire ce qui se
-passe, il le voit. Dis-lui ce que tu CHERCHES, pas ce que tu vois.
+## D'abord : mettre l'appareil DANS l'atelier
 
-## iOS — AXe
+```bash
+npx serve-sim -d          # iOS  — rend une URL, http://127.0.0.1:3200
+npx serve-emu -d          # Android
+```
+
+Puis appelle l'outil `apercu` avec cette adresse. L'appareil devient un onglet à
+côté du ticket, en 60 images par seconde, et l'utilisateur peut y toucher
+lui-même.
+
+**Fais-le dès que tu démarres un appareil, avant toute autre chose.** Sinon la
+fenêtre du Simulateur s'ouvre par-dessus son travail, et elle y reste. C'est la
+différence entre un outil qui s'installe chez lui et un outil qui l'interrompt.
+
+`serve-sim` capture les IOSurfaces du simulateur par un module natif et sert la
+vidéo plus une voie d'entrée ; `serve-emu` fait la même chose en embarquant
+scrcpy. Ni l'un ni l'autre n'a besoin de la fenêtre du Mac.
+
+L'utilisateur voit donc tout. Dis-lui ce que tu CHERCHES, pas ce que tu vois.
+
+## iOS — AXe, pour agir
 
 `axe` parle au simulateur directement, par les frameworks bas niveau d'`idb`. Il
-ne pilote pas la fenêtre du Mac : la fenêtre peut être cachée, derrière, ou sur
-un autre bureau, ça marche quand même.
+ne pilote pas la fenêtre du Mac : rien ne s'ouvre, rien ne passe devant, et un
+appui ne peut pas atterrir sur la page web que l'utilisateur était en train de
+lire. C'est pour ça qu'on ne fabrique JAMAIS de clic au niveau du Mac.
 
 Trouver l'appareil :
 
@@ -84,11 +102,15 @@ non vérifié est un critère non vérifié, pas un critère vert.
 | « J'appuie à ces coordonnées, je les ai vues sur la capture » | Lis l'arbre et appuie par le libellé. Une coordonnée devient fausse au premier changement de mise en page. |
 | « Ça n'a pas réagi, je retape au même endroit » | Relis l'arbre : l'écran a peut-être changé, ou un dialogue couvre tout. |
 | « Je décris à l'utilisateur ce que je vois à l'écran » | Il le voit aussi, dans son onglet. Dis-lui ce que tu cherches. |
+| « Je démarre l'appareil, je l'afficherai après » | La fenêtre du Simulateur s'ouvre alors par-dessus son travail. Sers l'appareil et appelle `apercu` AVANT. |
 | « Je n'arrive pas à tester ce cas, je le note comme OK » | Non. Dis lequel tu n'as pas pu vérifier, et pourquoi. |
 
 ---
 
-*AXe est [cameroncooke/AXe](https://github.com/cameroncooke/AXe), sous licence
-MIT. Il s'appuie sur les frameworks d'`idb` (Meta). Installé en binaire préparé
+*`serve-sim` est [EvanBacon/serve-sim](https://github.com/EvanBacon/serve-sim) et
+`serve-emu` est [expo/serve-emu](https://github.com/expo/serve-emu) — ils servent
+l'appareil en vidéo sur une adresse locale, ce qui nous laisse l'afficher dans un
+simple onglet. AXe est [cameroncooke/AXe](https://github.com/cameroncooke/AXe),
+MIT, appuyé sur les frameworks d'`idb` (Meta) ; installé en binaire préparé
 plutôt que par Homebrew, qui réclame des outils en ligne de commande plus récents
 que ceux de la machine.*
