@@ -367,7 +367,7 @@ function GreffeSection(): React.JSX.Element {
   return (
     <Block
       title="Ce qu'un worktree emporte avec lui"
-      kind="Les variables d'environnement et les dépendances sont ignorées par git, donc absentes d'un worktree neuf — l'agent hériterait d'un dossier qui ne compile pas. Tout ce qui commence par « .env » est emporté, ainsi que node_modules, .dart_tool, Pods, .venv, vendor, .next et build. Les dossiers sont clonés au sens APFS : les blocs sont partagés, donc un gigaoctet ne coûte ni temps ni place."
+      kind="Les fichiers d'environnement sont ignorés par git, donc absents d'un worktree neuf — et aucune commande ne les régénère : un .env se demande à quelqu'un. Tout ce qui commence par « .env » est donc emporté. Les dépendances installées, elles, ne le sont plus : mesuré sur un dépôt Flutter, Pods et le dossier de build pesaient 55 000 fichiers, dix secondes à la création et huit à la suppression — pour des dossiers qu'une commande recrée. Ajoute ici ce que ton projet ne peut vraiment pas regénérer."
     >
       <div className="flex flex-wrap gap-2">
         <Input

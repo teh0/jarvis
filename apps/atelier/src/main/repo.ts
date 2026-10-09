@@ -278,15 +278,20 @@ export async function removeWorktree(
  * place. Un lien symbolique irait plus vite, mais une installation faite dans le
  * worktree écrirait alors dans le dépôt d'origine.
  */
-const DEPENDANCES = new Set([
-  'node_modules',
-  '.dart_tool',
-  'Pods',
-  '.venv',
-  'vendor',
-  '.next',
-  'build',
-])
+/**
+ * Ce qu'un worktree emporte, et c'est TRÈS PEU : les variables d'environnement.
+ *
+ * Il emportait aussi les dépendances installées — node_modules, Pods,
+ * .dart_tool — et jusqu'aux sorties de compilation. Mesuré sur basta : 24 102
+ * fichiers pour `app/build` et 31 091 pour `Pods`, soit dix secondes à la
+ * création et huit à la suppression, pour des dossiers qu'une commande
+ * régénère. Un ticket qui ne sera jamais implémenté payait tout ça pour rien.
+ *
+ * Reste ce qu'aucune commande ne régénère : un `.env` ne se recrée pas, il se
+ * demande à quelqu'un. Le reste s'ajoute à la main dans les réglages, par
+ * projet, pour qui en a vraiment besoin.
+ */
+const DEPENDANCES = new Set<string>()
 
 export type Greffe = { fichiers: number; dossiers: number; erreurs: string[] }
 
