@@ -848,6 +848,11 @@ app.whenReady().then(() => {
     }
     return { total: transcript.cumule(phases.map((x) => x.releve)), phases, serveurs }
   })
+  /** Ce qui remplit la fenêtre d'une session : le socle, la conversation, le libre. */
+  ipcMain.handle('session:contexte', (_e, session: string) =>
+    session ? transcript.contexte(session) : null,
+  )
+
   ipcMain.handle('session:forget', (_e, ticket: string, phase: TicketPhase) => {
     terminal.close(termKey(ticket, phase))
     forgetSession(ticket, phase)

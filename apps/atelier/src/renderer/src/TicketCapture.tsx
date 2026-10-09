@@ -130,6 +130,7 @@ import QuestionDialog from './QuestionDialog'
 import Navigateur from './Navigateur'
 import Document from './Document'
 import RepoPanel, { RepoTree } from './RepoPanel'
+import Tableau from './Tableau'
 import { ICONES, NOMS_PHASE } from './phases'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
@@ -648,6 +649,12 @@ export default function TicketCapture({
   /** La phase de la session qui a posé une question, pour la marquer. */
   const phaseQuiAttend = (a: Ask): TicketPhase | null =>
     sessions.find((x) => x.id === a.session)?.phase ?? null
+
+  /** L'identifiant de la session de l'onglet courant, pour lire sa fenêtre. */
+  const sessionDeLOnglet =
+    ongletSession === phase
+      ? session
+      : (sessions.find((x) => x.phase === ongletSession)?.id ?? '')
 
   /** La clé du terminal affiché : celle d'une phase, ou celle d'un shell. */
   const cle = (o: TicketPhase | string): string =>
@@ -1349,6 +1356,11 @@ export default function TicketCapture({
               minSize="15"
               className="min-h-0 overflow-hidden"
             >
+             {/* Deux blocs côte à côte : la session aux deux tiers, son tableau
+                 de bord au tiers. La barre d'onglets appartient au terminal et
+                 s'arrête donc au tableau — elle ne le survole pas. */}
+             <ResizablePanelGroup orientation="horizontal" className="h-full">
+             <ResizablePanel defaultSize="66" minSize="30" className="min-w-0">
              <div className="flex h-full flex-col overflow-hidden bg-card">
               {/* Un onglet par phase. Chaque phase a SA session, son rôle et sa
                   transcription — une session de normalisation et une session de
@@ -1589,6 +1601,19 @@ export default function TicketCapture({
                 )}
                </div>
              </div>
+             </ResizablePanel>
+
+             {/* Pas pour un shell : un shell n'a ni fenêtre de contexte ni
+                 session à suivre, c'est un terminal ordinaire. */}
+             {!estShell && (
+               <>
+                 <ResizableHandle />
+                 <ResizablePanel defaultSize="34" minSize="18" className="min-w-0">
+                   <Tableau session={sessionDeLOnglet} />
+                 </ResizablePanel>
+               </>
+             )}
+             </ResizablePanelGroup>
             </ResizablePanel>
            </>
           )}

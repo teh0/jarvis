@@ -72,6 +72,16 @@ const atelier = {
   ): Promise<
     { phase: TicketPhase; role: string; consigne: string; outils: string; ecrit: boolean }[]
   > => ipcRenderer.invoke('roles:apercu', slug, type),
+  /** Ce qui remplit la fenêtre d'une session. */
+  contexte: (
+    session: string,
+  ): Promise<{
+    fenetre: number
+    socle: number
+    conversation: number
+    libre: number
+    modele: string
+  } | null> => ipcRenderer.invoke('session:contexte', session),
   /** Ce que le ticket a consommé en entier, et le détail par phase. */
   analyse: (ticket: string): Promise<AnalyseTicket> =>
     ipcRenderer.invoke('session:analyse', ticket),

@@ -76,6 +76,21 @@ function sujet(entree: Record<string, unknown>): string {
   return ''
 }
 
+/**
+ * La taille de la fenêtre de contexte.
+ *
+ * La transcription ne la dit PAS, et le nom du modèle non plus : une session en
+ * 1 M s'y écrit « claude-opus-5 », exactement comme une session en 200 k. On le
+ * déduisait du nom, donc jamais — et le panneau annonçait « 115 % » pour une
+ * session qui en remplissait le quart.
+ *
+ * On le déduit donc de ce qu'on OBSERVE : un tour au-delà de 200 000 jetons
+ * prouve à lui seul que la fenêtre est plus grande. Une session en 1 M qui n'a
+ * pas encore dépassé 200 k est annoncée à 200 k — prudent, et ça se corrige
+ * tout seul dès qu'elle grossit.
+ */
+const fenetreDe = (plusGrand: number): number => (plusGrand > 200_000 ? 1_000_000 : 200_000)
+
 /** Le fichier d'une session, où qu'il soit rangé. */
 function fichier(session: string): string | null {
   const racine = join(homedir(), '.claude', 'projects')
@@ -128,6 +143,8 @@ export function analyse(session: string): Analyse | null {
   const recents: Analyse['derniers'] = []
   const rates = new Set<string>()
   const sidechains = new Set<string>()
+  /** Le plus gros tour vu : c'est lui qui révèle la taille de la fenêtre. */
+  let plusGrand = 0
 
   for (const p of fichiers) {
     let brut = ''
@@ -174,14 +191,12 @@ export function analyse(session: string): Analyse | null {
       const msg = d.message as { usage?: Record<string, number>; model?: string } | undefined
       if (d.type === 'assistant' && msg?.usage && d.isSidechain !== true) {
         const u = msg.usage
-        vide.contexte = {
-          jetons:
-            (u.input_tokens ?? 0) +
-            (u.cache_read_input_tokens ?? 0) +
-            (u.cache_creation_input_tokens ?? 0),
-          // La fenêtre se lit sur le nom du modèle : « [1m] » le dit.
-          fenetre: String(msg.model ?? '').includes('1m') ? 1_000_000 : 200_000,
-        }
+        const n =
+          (u.input_tokens ?? 0) +
+          (u.cache_read_input_tokens ?? 0) +
+          (u.cache_creation_input_tokens ?? 0)
+        if (n > plusGrand) plusGrand = n
+        vide.contexte = { jetons: n, fenetre: fenetreDe(plusGrand) }
       }
 
       const c = (d.message as { content?: unknown } | undefined)?.content
@@ -325,4 +340,84 @@ export function cumule(releves: Analyse[]): Analyse | null {
     .sort((a, b) => (a.quand < b.quand ? 1 : -1))
     .slice(0, 12)
   return t
+}
+
+/**
+ * Ce qui remplit la fenêtre d'une session, en trois parts.
+ *
+ * Le chiffre brut « 269 084 jetons » ne dit pas quoi faire. Ces trois-là, si :
+ *
+ *   le socle         ce qu'on a chargé AVANT de parler — prompt système,
+ *                    définitions d'outils, serveurs MCP, mémoire. On le mesure
+ *                    sur le premier tour, où rien d'autre n'existe encore. Il
+ *                    est payé à chaque session de la chaîne, et c'est le seul
+ *                    poste qu'on peut faire baisser en changeant un réglage.
+ *   la conversation  tout ce qui s'est dit et lu depuis.
+ *   le libre         ce qui reste avant le compactage, donc avant l'oubli.
+ *
+ * Le socle se lit sur le PREMIER fichier de la chaîne : après un compactage, le
+ * premier tour du fichier suivant porte déjà un résumé de ce qui précède.
+ */
+export function contexte(session: string): {
+  fenetre: number
+  socle: number
+  conversation: number
+  libre: number
+  modele: string
+} | null {
+  const fichiers = chaine(session)
+  if (fichiers.length === 0) return null
+
+  const tour = (d: Record<string, unknown>): number | null => {
+    const m = d.message as { usage?: Record<string, number> } | undefined
+    if (d.type !== 'assistant' || !m?.usage) return null
+    const u = m.usage
+    return (
+      (u.input_tokens ?? 0) +
+      (u.cache_read_input_tokens ?? 0) +
+      (u.cache_creation_input_tokens ?? 0)
+    )
+  }
+
+  let socle = 0
+  let plein = 0
+  let plusGrand = 0
+  let modele = ''
+  for (const [i, p] of fichiers.entries()) {
+    let brut = ''
+    try {
+      brut = readFileSync(p, 'utf8')
+    } catch {
+      continue
+    }
+    for (const ligne of brut.split('\n')) {
+      if (ligne.trim() === '') continue
+      let d: Record<string, unknown>
+      try {
+        d = JSON.parse(ligne)
+      } catch {
+        continue
+      }
+      const n = tour(d)
+      if (n === null) continue
+      if (i === 0 && socle === 0) socle = n
+      plein = n
+      if (n > plusGrand) plusGrand = n
+      modele = String((d.message as { model?: string } | undefined)?.model ?? modele)
+    }
+  }
+  if (plein === 0) return null
+
+  const fenetre = fenetreDe(plusGrand)
+  // Un socle plus gros que le remplissage courant n'a pas de sens — ça arrive
+  // après un compactage, où la conversation repart plus légère que son socle.
+  // On préfère alors tout mettre dans le socle plutôt que d'afficher un négatif.
+  const assis = Math.min(socle, plein)
+  return {
+    fenetre,
+    socle: assis,
+    conversation: plein - assis,
+    libre: Math.max(0, fenetre - plein),
+    modele,
+  }
 }
