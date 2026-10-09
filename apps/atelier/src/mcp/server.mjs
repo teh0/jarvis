@@ -163,6 +163,42 @@ const attendreReponse = async (qid) => {
   return null
 }
 
+/**
+ * Ce qui manque à un ticket pour être lisible. Null quand il va bien.
+ *
+ * Deux règles seulement, et elles suffisent : un titre, et des sections. Un
+ * ticket qui ne se survole pas oblige à tout relire pour retrouver « dans quel
+ * cas ça arrive ».
+ */
+const TITRES = ['Le besoin', 'Le symptôme', 'Quand ça arrive', "Ce qui a été dit d'autre", 'Pièces jointes']
+
+function ceQuiManque(corps) {
+  const lignes = corps.split('\n')
+  const titre = (lignes[0] ?? '').trim()
+  if (!titre.startsWith('# ') || titre.length < 4) {
+    return "la première ligne doit être le titre, au format « # mon titre »."
+  }
+  const sections = lignes.filter((l) => /^##\s+\S/.test(l))
+  if (sections.length === 0) {
+    return (
+      'le ticket n’a aucune section. Range le texte sous des titres de niveau 2, ' +
+      `pris dans cette liste et dans cet ordre : ${TITRES.map((t) => `« ## ${t} »`).join(', ')}. ` +
+      'Prends ceux qui ont vraiment quelque chose dessous et saute les autres — deux suffisent souvent.'
+    )
+  }
+  const inconnus = sections
+    .map((l) => l.replace(/^##\s+/, '').trim())
+    .filter((t) => !TITRES.includes(t))
+  if (inconnus.length > 0) {
+    return (
+      `section${inconnus.length > 1 ? 's' : ''} inconnue${inconnus.length > 1 ? 's' : ''} : ` +
+      `${inconnus.map((t) => `« ${t} »`).join(', ')}. ` +
+      `Les titres possibles sont : ${TITRES.map((t) => `« ${t} »`).join(', ')}.`
+    )
+  }
+  return null
+}
+
 const OUTILS = [
   {
     name: 'demander',
@@ -222,7 +258,7 @@ const OUTILS = [
   {
     name: 'ticket_write',
     description:
-      "Écrire le ticket ENTIER. Sa première ligne est son titre, au format « # mon titre ». Réservé à la phase de normalisation : une fois le ticket validé, on l'amende, on ne le réécrit pas.",
+      "Écrire le ticket ENTIER. SA FORME EST VÉRIFIÉE et un refus dit ce qui manque : première ligne « # mon titre », puis des sections de niveau 2 prises dans « Le besoin » (ou « Le symptôme » pour un bug), « Quand ça arrive », « Ce qui a été dit d'autre », « Pièces jointes ». Prends celles qui ont vraiment quelque chose dessous ; deux suffisent souvent.",
     inputSchema: {
       type: 'object',
       properties: { body: { type: 'string', description: 'le ticket entier, en Markdown' } },
@@ -344,6 +380,13 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
 
     case 'ticket_write': {
       const corps = String(a.body ?? '')
+      /* LA FORME EST IMPOSÉE, PAS DEMANDÉE.
+         On la décrivait dans le rôle et dans la skill, et on recevait quand même
+         des pavés sans un seul titre — une consigne qu'on espère suivie finit
+         toujours par ne pas l'être. Ici elle devient une condition d'écriture :
+         le refus dit ce qui manque, et l'agent corrige au lieu de passer. */
+      const manquant = ceQuiManque(corps)
+      if (manquant) return texte(`Refusé : ${manquant}`, true)
       db.prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?').run(
         corps,
         titreDe(corps),

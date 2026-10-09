@@ -1,7 +1,6 @@
-import { app, shell, BrowserWindow, ipcMain, protocol, net } from 'electron'
-import { join } from 'node:path'
+import { app, shell, BrowserWindow, ipcMain, protocol } from 'electron'
+import { join, extname } from 'node:path'
 import { readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey } from './inventory.js'
 import {
@@ -129,15 +128,40 @@ app.whenReady().then(() => {
   protocol.handle('atelier', (requete) => {
     const u = new URL(requete.url)
     // atelier://image/<ticket>/<nom>
-    const bouts = [u.hostname, ...u.pathname.split('/')].filter((x) => x !== '')
-    if (bouts[0] !== 'image' || bouts.length < 3) return new Response('', { status: 404 })
+    const bouts = [u.hostname, ...u.pathname.split('/')]
+      .flatMap((x) => x.split('/'))
+      .filter((x) => x !== '')
+      .map((x) => decodeURIComponent(x))
+    if (bouts[0] !== 'image' || bouts.length < 3) {
+      console.log('[atelier] adresse d’image incomprise :', requete.url)
+      return new Response('', { status: 404 })
+    }
     const [, ticket, ...reste] = bouts
-    const nom = reste.map((x) => decodeURIComponent(x)).join('/')
     // Pas de remontée : un nom qui sort du dossier des images est refusé.
     const dossier = join(draft.folderOf(ticket), 'images')
-    const chemin = join(dossier, nom)
-    if (!chemin.startsWith(dossier + '/')) return new Response('', { status: 403 })
-    return net.fetch(pathToFileURL(chemin).href)
+    const chemin = join(dossier, reste.join('/'))
+    if (!chemin.startsWith(`${dossier}/`)) return new Response('', { status: 403 })
+    try {
+      // Lu nous-mêmes plutôt que relayé : `net.fetch` vers un `file://` dépend
+      // de réglages qui changent d'une version d'Electron à l'autre, et un
+      // relais qui échoue en silence rend un carré vide sans rien dire.
+      const octets = readFileSync(chemin)
+      const ext = extname(chemin).toLowerCase()
+      const type =
+        ext === '.png'
+          ? 'image/png'
+          : ext === '.gif'
+            ? 'image/gif'
+            : ext === '.webp'
+              ? 'image/webp'
+              : ext === '.svg'
+                ? 'image/svg+xml'
+                : 'image/jpeg'
+      return new Response(octets as unknown as BodyInit, { headers: { 'content-type': type } })
+    } catch (e) {
+      console.log('[atelier] image illisible :', chemin, String(e))
+      return new Response('', { status: 404 })
+    }
   })
 
   electronApp.setAppUserModelId('studio.lesignobles.atelier')
