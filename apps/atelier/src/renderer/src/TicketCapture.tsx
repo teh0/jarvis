@@ -9,7 +9,6 @@ import {
   Tag,
   Circle,
   Milestone,
-  Network,
   Play,
   Check,
   Plus,
@@ -17,7 +16,6 @@ import {
   GitBranch,
   FolderTree,
   Globe,
-  Gauge,
   RotateCcw,
   MoreHorizontal,
   Maximize2,
@@ -131,8 +129,6 @@ const AMORCES: Record<TicketPhase, { label: string } | null> = {
 import QuestionDialog from './QuestionDialog'
 import Navigateur from './Navigateur'
 import Document from './Document'
-import Analyse from './Analyse'
-import Arbre from './Arbre'
 import RepoPanel, { RepoTree } from './RepoPanel'
 import { ICONES, NOMS_PHASE } from './phases'
 
@@ -275,16 +271,10 @@ export default function TicketCapture({
   }, [])
   const aCote = dispo === 'droite' || (dispo === 'auto' && large)
 
-  /* L'arbre des agents, à CÔTÉ du terminal. Le terminal ne montre qu'une voix,
-     celle de l'agent au premier plan : dès qu'il délègue, le travail se fait
-     dans des fenêtres qu'on ne voit pas. On le garde ouvert ou fermé d'un
-     lancement à l'autre — c'est une façon de travailler, pas un coup d'œil. */
-  const [arbre, setArbre] = useState(() => localStorage.getItem('atelier.arbre') === 'oui')
-
   // Les onglets retirés de la barre. La session continue : on range l'onglet, on
   // ne tue rien — l'icône de la phase, dans le panneau, le ramène.
   const [ranges, setRanges] = useState<TicketPhase[]>([])
-  const [cote, setCote] = useState<'phases' | 'modifs' | 'fichiers' | 'usage'>('phases')
+  const [cote, setCote] = useState<'phases' | 'modifs' | 'fichiers'>('phases')
   // Les phases dépliées. Plusieurs à la fois : on compare ce que la
   // normalisation a conclu avec ce que le plan en a fait, et un accordéon qui
   // referme le précédent oblige à faire l'aller-retour de mémoire.
@@ -659,12 +649,6 @@ export default function TicketCapture({
   const phaseQuiAttend = (a: Ask): TicketPhase | null =>
     sessions.find((x) => x.id === a.session)?.phase ?? null
 
-  /** L'identifiant de la session de l'onglet courant, pour lire son arbre. */
-  const sessionDeLOnglet =
-    ongletSession === phase
-      ? session
-      : (sessions.find((x) => x.phase === ongletSession)?.id ?? '')
-
   /** La clé du terminal affiché : celle d'une phase, ou celle d'un shell. */
   const cle = (o: TicketPhase | string): string =>
     typeof o === 'string' && o.startsWith('shell')
@@ -799,16 +783,6 @@ export default function TicketCapture({
              sur={() => setCote('fichiers')}
              nom="Fichiers"
              icone={<FolderTree className="size-3.5" />}
-           />
-           {/* Ce que le ticket a consommé. Un module de la sidebar, pas une
-               annexe du terminal : on veut pouvoir le regarder quand le bloc de
-               session est fermé — un ticket livré a tout consommé et n'a plus
-               une seule session ouverte. */}
-           <Onglet
-             actif={cote === 'usage'}
-             sur={() => setCote('usage')}
-             nom="Usage"
-             icone={<Gauge className="size-3.5" />}
            />
          </div>
 
@@ -1058,7 +1032,6 @@ export default function TicketCapture({
            )}
            {cote === 'modifs' && <RepoPanel cwd={worktree?.path ?? project?.path ?? ''} />}
            {cote === 'fichiers' && <RepoTree cwd={worktree?.path ?? project?.path ?? ''} />}
-           {cote === 'usage' && id && <Analyse ticket={id} travaille={travaille} />}
          </div>
 
        </aside>
@@ -1376,11 +1349,7 @@ export default function TicketCapture({
               minSize="15"
               className="min-h-0 overflow-hidden"
             >
-             {/* Une rangée : les onglets et le terminal d'un côté, l'arbre des
-                 agents de l'autre, sur TOUTE la hauteur. La barre d'onglets ne
-                 le survole pas — elle appartient au terminal. */}
-             <div className="flex h-full overflow-hidden bg-card">
-             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+             <div className="flex h-full flex-col overflow-hidden bg-card">
               {/* Un onglet par phase. Chaque phase a SA session, son rôle et sa
                   transcription — une session de normalisation et une session de
                   plan ne font pas le même métier, et les montrer dans un seul
@@ -1491,28 +1460,6 @@ export default function TicketCapture({
                     <MoreHorizontal className="size-4" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
-                    {/* Ce que la session a lancé et qu'on ne voit pas défiler.
-                        Pas pour un shell : un shell ne délègue à personne. */}
-                    {!estShell && (
-                      <>
-                        <DropdownMenuItem
-                          onSelect={() => {
-                            setArbre((v) => {
-                              localStorage.setItem('atelier.arbre', v ? 'non' : 'oui')
-                              return !v
-                            })
-                          }}
-                          className="flex items-center justify-between gap-3"
-                        >
-                          <span className="flex items-center gap-2">
-                            <Network className="size-3.5" />
-                            Les agents
-                          </span>
-                          {arbre && <Check className="size-3.5 shrink-0" />}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                      </>
-                    )}
                     <DropdownMenuLabel className="text-note font-normal uppercase tracking-wide text-muted-foreground">
                       Disposition
                     </DropdownMenuLabel>
@@ -1641,20 +1588,6 @@ export default function TicketCapture({
                   </div>
                 )}
                </div>
-             </div>
-
-             {/* Qui travaille, et à quoi. Le pendant du terminal : l'un montre
-                 ce qui défile, l'autre montre ceux qu'on ne voit pas. */}
-             {id && montreTerminal && !estShell && arbre && (
-               <Arbre
-                 session={sessionDeLOnglet}
-                 travaille={travaille(ongletSession as TicketPhase)}
-                 fermer={() => {
-                   setArbre(false)
-                   localStorage.setItem('atelier.arbre', 'non')
-                 }}
-               />
-             )}
              </div>
             </ResizablePanel>
            </>

@@ -44,7 +44,6 @@ import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
-import { arbre } from './arbre.js'
 import { roleFor, kickoffFor } from './roles.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 import { model, type TicketType } from '../shared/templates.js'
@@ -849,12 +848,6 @@ app.whenReady().then(() => {
     }
     return { total: transcript.cumule(phases.map((x) => x.releve)), phases, serveurs }
   })
-  /**
-   * Qui travaille, et à quoi. Celui-là est par SESSION, et pas par ticket :
-   * c'est l'arbre de ce qui tourne en ce moment, à côté de son terminal.
-   */
-  ipcMain.handle('session:arbre', (_e, session: string) => (session ? arbre(session) : null))
-
   ipcMain.handle('session:forget', (_e, ticket: string, phase: TicketPhase) => {
     terminal.close(termKey(ticket, phase))
     forgetSession(ticket, phase)

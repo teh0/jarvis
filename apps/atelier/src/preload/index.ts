@@ -7,7 +7,7 @@ import type { Block, Event } from '../shared/session.js'
 
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
-import type { Agent, AnalyseTicket, Ask } from '../shared/entities.js'
+import type { AnalyseTicket, Ask } from '../shared/entities.js'
 
 
 /** Ce que l'atelier voit du dossier d'un ticket : ses questions en attente. */
@@ -72,8 +72,6 @@ const atelier = {
   ): Promise<
     { phase: TicketPhase; role: string; consigne: string; outils: string; ecrit: boolean }[]
   > => ipcRenderer.invoke('roles:apercu', slug, type),
-  /** Qui travaille dans cette session, et à quoi : la mère et ses sous-agents. */
-  arbre: (session: string): Promise<Agent | null> => ipcRenderer.invoke('session:arbre', session),
   /** Ce que le ticket a consommé en entier, et le détail par phase. */
   analyse: (ticket: string): Promise<AnalyseTicket> =>
     ipcRenderer.invoke('session:analyse', ticket),
