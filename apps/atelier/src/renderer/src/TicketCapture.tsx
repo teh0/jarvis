@@ -19,6 +19,11 @@ import {
   GitBranch,
   FolderTree,
   Globe,
+  MoreHorizontal,
+  Maximize2,
+  PanelBottom,
+  PanelRight,
+  EyeOff,
   Terminal as TerminalIcon,
   FileText,
   ListChecks,
@@ -27,6 +32,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './components/ui/dropdown-menu'
 import { cn } from 'cn'
@@ -257,6 +264,26 @@ export default function TicketCapture({
   const [shells, setShells] = useState<number[]>([])
   // Deux lectures d'une même session : ce qui s'affiche, et ce qui s'est dit. La
   // seconde se résume, la première ne cache rien. Le choix se retient.
+  /**
+   * Où la session se pose : sous le ticket, à côté, ou selon la place.
+   *
+   * « auto » n'est pas un refus de choisir — c'est le bon réglage par défaut sur
+   * un portable qu'on branche parfois à un grand écran. Sous les 1500 px, deux
+   * colonnes donnent un terminal de soixante caractères, où les lignes de
+   * l'agent se replient toutes.
+   */
+  const [dispo, setDispo] = useState<'auto' | 'bas' | 'droite'>(
+    () => (localStorage.getItem('atelier.dispo') as 'auto' | 'bas' | 'droite') || 'auto',
+  )
+  const [large, setLarge] = useState(() => window.innerWidth >= 1500)
+  useEffect(() => {
+    const m = window.matchMedia('(min-width: 1500px)')
+    const f = (): void => setLarge(m.matches)
+    m.addEventListener('change', f)
+    return () => m.removeEventListener('change', f)
+  }, [])
+  const aCote = dispo === 'droite' || (dispo === 'auto' && large)
+
   const [vue, setVue] = useState<'terminal' | 'conversation'>(
     () => (localStorage.getItem('atelier.vue') === 'conversation' ? 'conversation' : 'terminal'),
   )
@@ -728,9 +755,16 @@ export default function TicketCapture({
             eux le dit mieux qu'un trait. La poignée EST cet espace — elle se
             saisit toujours, elle ne se peint plus. C'est le bloc du bas qui
             grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
-        <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1">
+        <ResizablePanelGroup
+          orientation={aCote ? 'horizontal' : 'vertical'}
+          /* La clé force le remontage au changement d'axe : le groupe garde
+             sinon les tailles de l'ancien sens, et le ticket se retrouvait à
+             46 % de la LARGEUR après être passé à droite. */
+          key={aCote ? 'cote' : 'bas'}
+          className="min-h-0 flex-1"
+        >
           <ResizablePanel
-            defaultSize={session_visible ? '54' : '100'}
+            defaultSize={session_visible ? (aCote ? '58' : '54') : '100'}
             minSize="20"
             className="min-h-0 overflow-hidden"
           >
@@ -970,7 +1004,11 @@ export default function TicketCapture({
            <>
             <ResizableHandle />
 
-            <ResizablePanel defaultSize="46" minSize="15" className="min-h-0 overflow-hidden">
+            <ResizablePanel
+              defaultSize={aCote ? '42' : '46'}
+              minSize="15"
+              className="min-h-0 overflow-hidden"
+            >
              <div className="flex h-full flex-col overflow-hidden bg-card">
               {/* Un onglet par phase. Chaque phase a SA session, son rôle et sa
                   transcription — une session de normalisation et une session de
@@ -1060,44 +1098,92 @@ export default function TicketCapture({
 
                 <span className="flex-1" />
 
-                {/* Le terminal montre la TUI entière — c'est la transparence. La
-                    conversation montre ce qui s'est DIT, un geste par ligne :
-                    pour savoir où en est un agent, on n'a pas besoin de mille
-                    lignes de sortie de commande. */}
-                {!estShell && (
-                  <div className="mr-2 flex items-center gap-0.5 rounded-md bg-muted p-0.5">
-                    <button
-                      onClick={() => {
-                        setVue('terminal')
-                        localStorage.setItem('atelier.vue', 'terminal')
-                      }}
-                      title="Le terminal, tel qu'il s'affiche"
-                      className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11.5px] transition-colors ${
-                        vue === 'terminal'
-                          ? 'bg-background text-foreground'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      <TerminalIcon className="size-3.5" />
-                      Terminal
-                    </button>
-                    <button
-                      onClick={() => {
-                        setVue('conversation')
-                        localStorage.setItem('atelier.vue', 'conversation')
-                      }}
-                      title="Ce qui s'est dit, résumé"
-                      className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11.5px] transition-colors ${
-                        vue === 'conversation'
-                          ? 'bg-background text-foreground'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      <MessagesSquare className="size-3.5" />
-                      Conversation
-                    </button>
-                  </div>
-                )}
+                {/* Un menu plutôt que deux boutons toujours à l'écran. Le
+                    terminal montre la TUI entière — c'est la transparence ; la
+                    conversation montre ce qui s'est DIT, un geste par ligne. On
+                    choisit une fois et on n'y revient pas souvent : deux
+                    pastilles permanentes prenaient la place d'un onglet. */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    title="Vue et disposition"
+                    className="mr-1.5 flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent"
+                  >
+                    <MoreHorizontal className="size-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    {!estShell && (
+                      <>
+                        <DropdownMenuLabel className="text-[11px] font-normal uppercase tracking-wide text-muted-foreground">
+                          Ce qu'on regarde
+                        </DropdownMenuLabel>
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setVue('terminal')
+                            localStorage.setItem('atelier.vue', 'terminal')
+                          }}
+                          className="flex items-center justify-between gap-3"
+                        >
+                          <span className="flex items-center gap-2">
+                            <TerminalIcon className="size-3.5" />
+                            Terminal
+                          </span>
+                          {vue === 'terminal' && <Check className="size-3.5 shrink-0" />}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setVue('conversation')
+                            localStorage.setItem('atelier.vue', 'conversation')
+                          }}
+                          className="flex items-center justify-between gap-3"
+                        >
+                          <span className="flex items-center gap-2">
+                            <MessagesSquare className="size-3.5" />
+                            Conversation
+                          </span>
+                          {vue === 'conversation' && <Check className="size-3.5 shrink-0" />}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                      </>
+                    )}
+                    <DropdownMenuLabel className="text-[11px] font-normal uppercase tracking-wide text-muted-foreground">
+                      Disposition
+                    </DropdownMenuLabel>
+                    {(
+                      [
+                        { id: 'auto', nom: 'Selon la place', icone: Maximize2 },
+                        { id: 'bas', nom: 'Sous le ticket', icone: PanelBottom },
+                        { id: 'droite', nom: 'À côté du ticket', icone: PanelRight },
+                      ] as const
+                    ).map((d) => (
+                      <DropdownMenuItem
+                        key={d.id}
+                        onSelect={() => {
+                          setDispo(d.id)
+                          localStorage.setItem('atelier.dispo', d.id)
+                        }}
+                        className="flex items-center justify-between gap-3"
+                      >
+                        <span className="flex items-center gap-2">
+                          <d.icone className="size-3.5" />
+                          {d.nom}
+                          {d.id === 'auto' && (
+                            <span className="text-[11px] text-muted-foreground">
+                              {large ? 'à côté' : 'dessous'}
+                            </span>
+                          )}
+                        </span>
+                        {dispo === d.id && <Check className="size-3.5 shrink-0" />}
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={basculeSession}>
+                      <span className="flex items-center gap-2">
+                        <EyeOff className="size-3.5" />
+                        Masquer la session
+                      </span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
 
               <div className="flex min-h-0 flex-1">
