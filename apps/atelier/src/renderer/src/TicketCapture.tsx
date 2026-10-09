@@ -111,22 +111,19 @@ function Propriete({
 }
 
 /**
- * Les amorces d'une phase : ce qu'on a envie de lui dire en arrivant.
+ * Le bouton qui démarre une phase, et ce qu'il dit.
  *
- * Une zone de saisie vide devant un agent qui attend demande de retrouver la
- * formule exacte — et c'est elle qui décide de la qualité du travail. On la
- * pose ici une fois pour toutes, et un clic suffit. Ce n'est pas une
- * automatisation : le texte part dans la saisie comme s'il avait été tapé, donc
- * il reste discutable et remplaçable.
+ * Seulement son libellé : la consigne de départ, elle, appartient au processus
+ * principal (`kickoffFor`), qui la passe en argument de la commande. Elle a
+ * vécu ici, sous forme de commande de skill tapée dans la saisie — et c'est
+ * comme ça qu'une session de plan se retrouvait à invoquer une skill qui
+ * n'existe plus. Deux endroits pour une même consigne, c'est un de trop.
  */
-const AMORCES: Record<TicketPhase, { label: string; texte: string } | null> = {
-  brut: {
-    label: 'Créer le ticket',
-    texte: '/normalisation Transforme ma demande en ticket.',
-  },
-  plan: { label: 'Créer le plan', texte: '/decoupage Découpe le ticket en étapes.' },
-  implement: { label: "Dérouler le plan", texte: '/implementation Déroule le plan.' },
-  review: { label: 'Lancer la relecture', texte: 'Relis ce qui a été implémenté face au plan.' },
+const AMORCES: Record<TicketPhase, { label: string } | null> = {
+  brut: { label: 'Créer le ticket' },
+  plan: { label: 'Créer le plan' },
+  implement: { label: 'Dérouler le plan' },
+  review: { label: 'Lancer la relecture' },
   deploy: null,
 }
 

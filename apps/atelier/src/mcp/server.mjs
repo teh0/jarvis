@@ -312,7 +312,7 @@ const OUTILS = [
   {
     name: 'plan_write',
     description:
-      "Écrire le plan ENTIER. Réservé à la phase de découpe : une fois le plan posé, on l'amende.",
+      "Écrire le plan ENTIER. La découpe le pose ; l'implémentation s'en sert pour COCHER ses étapes au fur et à mesure, et rien d'autre. Ce qui s'ajoute en route s'amende, ça ne se réécrit pas.",
     inputSchema: {
       type: 'object',
       properties: { plan: { type: 'string', description: 'le plan entier, en Markdown' } },

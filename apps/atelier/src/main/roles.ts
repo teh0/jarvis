@@ -113,7 +113,7 @@ function implement(d: { id: string; slug: string; type: TicketType }): string {
     'TU NE DÉCLARES RIEN FINI QUE TU N\'AS PAS VU MARCHER : la suite de tests',
     'passe, tu l\'as lancée, et tu dis laquelle. Rien n\'est resté non commité.',
     '',
-    `Le dépôt est ${d.slug}. La skill /implementation décrit la marche à suivre.`,
+    `Le dépôt est ${d.slug}.`,
     ...socle(
       [
         'C\'est ta façon de dire que le plan est déroulé et que ça peut partir en',
@@ -144,7 +144,8 @@ const socle = (fini: string[], ecrit = false): string[] => [
   '  ticket_read    lire le ticket, et ce qui a été découvert en route',
   '  plan_read      lire le plan, et ses ajouts',
   '  ticket_write   écrire le ticket ENTIER (phase de rédaction seulement)',
-  '  plan_write     écrire le plan ENTIER (phase de découpe seulement)',
+  '  plan_write     écrire le plan ENTIER — la découpe le pose, l\'implémentation',
+  '                 y coche ses étapes au fur et à mesure',
   '  ticket_amend   AJOUTER une découverte au ticket, sans rien réécrire',
   '  plan_amend     AJOUTER une découverte au plan, sans rien réécrire',
   '  demander       poser des questions à l\'humain et attendre ses réponses',
