@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, desktopCapturer, systemPreferences } from 'electron'
+import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey } from './inventory.js'
@@ -46,20 +46,6 @@ import * as transcript from './transcript.js'
 import { roleFor, kickoffFor } from './roles.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 import { model, type TicketType } from '../shared/templates.js'
-
-/**
- * Cette fenêtre est-elle un appareil ?
- *
- * Sur le titre, faute de mieux : `desktopCapturer` ne donne pas l'application
- * d'où vient une fenêtre. Le Simulateur titre ses fenêtres « iPhone 16 Pro —
- * iOS 18.0 », l'émulateur Android « Android Emulator - Pixel_8:5554 ». On se
- * trompe parfois, et ce n'est pas grave : ça ne sert qu'à poser l'onglet tout
- * seul, et la liste complète reste accessible.
- */
-const ressembleAUnAppareil = (nom: string): boolean =>
-  /\b(iPhone|iPad|Apple\s*Watch|Apple\s*TV|Simulator|Simulateur|Android\s*Emulator|Pixel|sdk_gphone|emulator-\d+)\b/i.test(
-    nom,
-  )
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
 function roots(): string[] {
@@ -616,40 +602,6 @@ app.whenReady().then(() => {
     if (quand <= depuis) return { quand, tours: null }
     return { quand, tours: transcript.conversation(session) }
   })
-  /**
-   * Les fenêtres du Mac qu'on peut filmer.
-   *
-   * C'est ainsi que Claude Desktop montre le simulateur iOS : il ne le pilote
-   * pas, il FILME sa fenêtre. L'agent lance ses commandes normalement — un
-   * `flutter run`, un `simctl boot` — et l'écran apparaît. On reconnaît les
-   * fenêtres qui ressemblent à un appareil pour poser l'onglet tout seul, mais
-   * n'importe quelle fenêtre peut être choisie à la main : la mécanique n'a rien
-   * de spécifique à iOS.
-   *
-   * Les vignettes sont demandées à zéro pixel : on ne veut que les noms, et les
-   * fabriquer à chaque relevé coûterait cher pour rien.
-   */
-  ipcMain.handle('ecran:sources', async () => {
-    if (systemPreferences.getMediaAccessStatus('screen') === 'denied') {
-      return { refuse: true, fenetres: [] }
-    }
-    try {
-      const l = await desktopCapturer.getSources({
-        types: ['window'],
-        thumbnailSize: { width: 0, height: 0 },
-        fetchWindowIcons: false,
-      })
-      return {
-        refuse: false,
-        fenetres: l
-          .filter((x) => x.name.trim() !== '')
-          .map((x) => ({ id: x.id, nom: x.name, appareil: ressembleAUnAppareil(x.name) })),
-      }
-    } catch {
-      return { refuse: false, fenetres: [] }
-    }
-  })
-
   ipcMain.handle('apercu:close', (_e, apercuId: number) => fermerApercu(apercuId))
   ipcMain.handle('apercu:open', (_e, id: string, url: string, titre: string) =>
     ouvrirApercu({ ticket: id, url, titre, phase: '' }),

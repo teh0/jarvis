@@ -19,7 +19,6 @@ import {
   GitBranch,
   FolderTree,
   Globe,
-  MonitorSmartphone,
   MoreHorizontal,
   Maximize2,
   PanelBottom,
@@ -156,7 +155,6 @@ const ONGLETS_SESSION: Record<TicketPhase, string> = {
 import QuestionDialog from './QuestionDialog'
 import Conversation from './Conversation'
 import Navigateur from './Navigateur'
-import Ecran from './Ecran'
 import RepoPanel, { RepoTree } from './RepoPanel'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
@@ -172,7 +170,7 @@ const hote = (url: string): string => {
 }
 
 /** Le ticket, le plan, ou un aperçu web ouvert par une session (`vue:<id>`). */
-type Section = 'ticket' | 'plan' | `vue:${number}` | 'ecran'
+type Section = 'ticket' | 'plan' | `vue:${number}`
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Button } from '@/components/ui/button'
@@ -227,25 +225,6 @@ export default function TicketCapture({
   const [apercus, setApercus] = useState<
     { id: number; url: string; titre: string; phase: string }[]
   >([])
-  // Un appareil est-il allumé quelque part sur le Mac ? L'onglet « L'écran »
-  // apparaît alors tout seul — c'est ce que fait Claude Desktop, et c'est juste :
-  // on ne veut pas se rappeler d'ouvrir une vue pour voir tourner son app.
-  const [appareil, setAppareil] = useState(false)
-  const [fenetreChoisie, setFenetreChoisie] = useState('')
-  useEffect(() => {
-    let vif = true
-    const lire = (): void => {
-      void window.atelier.sourcesEcran().then((r) => {
-        if (vif) setAppareil(r.fenetres.some((f) => f.appareil))
-      })
-    }
-    lire()
-    const t = setInterval(lire, 4000)
-    return () => {
-      vif = false
-      clearInterval(t)
-    }
-  }, [])
   // Le sondage du contenu vit dans un effet monté une fois : sans cette
   // référence il comparerait toujours à la phase du PREMIER rendu.
   const phaseRef = useRef<TicketPhase>(onResume.phase ?? 'normalize')
@@ -879,14 +858,6 @@ export default function TicketCapture({
                   fermerTitre="Ranger cet aperçu"
                 />
               ))}
-              {(appareil || onglet === 'ecran') && (
-                <Onglet
-                  actif={onglet === 'ecran'}
-                  sur={() => setOnglet('ecran')}
-                  nom="L'écran"
-                  icone={<MonitorSmartphone className="size-3.5" />}
-                />
-              )}
             </div>
 
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
@@ -905,14 +876,7 @@ export default function TicketCapture({
                   <Navigateur url={a.url} ticket={id ?? ''} />
                 </div>
               ))}
-              {(appareil || onglet === 'ecran') && (
-                <div
-                  className={cn('min-h-0 flex-1', onglet === 'ecran' ? 'flex' : 'hidden')}
-                >
-                  <Ecran choix={fenetreChoisie} surChoix={setFenetreChoisie} />
-                </div>
-              )}
-              {onglet.startsWith('vue:') || onglet === 'ecran' ? null : (
+              {onglet.startsWith('vue:') ? null : (
               <ScrollArea className="min-h-0 w-full flex-1">
                 <div className="min-w-0 max-w-full px-7 py-6">
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
