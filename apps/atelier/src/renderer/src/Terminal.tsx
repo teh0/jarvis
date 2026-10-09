@@ -91,13 +91,10 @@ export default function Terminal({
         .openTerminal(id, { cwd, slug, type, phase, cols: t.cols, rows: t.rows, session })
         .then((r) => {
           rappel.current?.(r.session)
-          if (!r.consigne) return
-          // La consigne est TAPÉE, par le même canal que les frappes. Écrite
-          // depuis le processus principal, elle partait avant que la TUI ait fini
-          // de négocier avec le terminal : elle atterrissait sous la boîte de
-          // saisie au lieu d'y entrer. Ici, xterm est attaché et répond aux
-          // requêtes de la TUI — on attend qu'elle se soit dessinée, et on tape.
-          setTimeout(() => window.atelier.writeTerminal(id, r.consigne), 1500)
+          // Plus rien à taper : la consigne part en argument de la commande, et
+          // la session démarre dessus. On la tapait ici, mais `write` ne valide
+          // pas — le texte restait dans la boîte de saisie et il fallait appuyer
+          // sur Entrée soi-même.
         })
     })
 

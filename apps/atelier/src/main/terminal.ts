@@ -213,39 +213,6 @@ export const ecran = (id: string): string => {
   return v ? v.serializer.serialize() : ''
 }
 
-/**
- * Attendre que la TUI accepte une saisie, puis envoyer.
- *
- * Un délai fixe était un pari : trop court, le texte part avant que Claude Code
- * ait fini de négocier avec le terminal et il atterrit nulle part ; trop long,
- * on regarde un écran vide. Une session qui démarre à froid dans un worktree
- * neuf, avec ses serveurs MCP, met bien plus que trois secondes.
- *
- * On REGARDE donc l'écran : la boîte de saisie de Claude Code se reconnaît à son
- * chevron. Et on abandonne au bout d'une minute plutôt que d'attendre pour
- * toujours — mieux vaut un texte qui tombe mal qu'un texte qui ne part jamais.
- */
-export function envoyerQuandPret(id: string, texte: string): void {
-  const debut = Date.now()
-  const voir = (): void => {
-    const v = terminals.get(id)
-    if (!v || v.dead || texte.trim() === '') return
-    const vu = v.serializer.serialize()
-    const pret = vu.includes('\u203a') || /bypass permissions|shift\+tab/i.test(vu)
-    if (pret || Date.now() - debut > 60000) {
-      console.log(
-        `[atelier] consigne envoyée à ${id} après ${Date.now() - debut} ms` +
-          (pret ? '' : ' (sans avoir vu la boîte de saisie)'),
-      )
-      // Un dernier souffle : le chevron paraît avant que la saisie ne prenne.
-      setTimeout(() => envoyer(id, texte), 600)
-      return
-    }
-    setTimeout(voir, 400)
-  }
-  setTimeout(voir, 800)
-}
-
 export const exists = (id: string): boolean => terminals.has(id)
 export const isRunning = (id: string): boolean => terminals.get(id)?.dead === false
 /** Les sessions dont le processus vit encore. */

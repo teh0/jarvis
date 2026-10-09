@@ -502,6 +502,13 @@ app.whenReady().then(() => {
         ? draft.prendreRelance(id, session)
         : kickoffFor(phase, plugin !== null)
 
+      // Ce qu'on lui dit en démarrant : la consigne de la phase, la demande en
+      // réserve, ou les deux. L'une sans l'autre donnait soit un agent qui
+      // reçoit un texte brut sans savoir quoi en faire, soit une consigne qui
+      // ne porte sur rien.
+      const consigneAuDepart =
+        enAttente && kickoff ? `${kickoff}\n\n${enAttente}` : enAttente || kickoff || ''
+
       // Une session travaille dans le worktree du ticket dès qu'il existe : c'est
       // tout l'objet du worktree, que l'agent ne voie QUE ce ticket. Tant qu'il
       // n'y en a pas — la normalisation — elle lit le dépôt tel quel.
@@ -554,6 +561,14 @@ app.whenReady().then(() => {
             // Aucune demande de permission ne vient couper l'échange ; la règle
             // de refus des réglages protège quand même le dépôt.
             '--dangerously-skip-permissions',
+            /* LA CONSIGNE EN ARGUMENT, et non tapée dans la boîte de saisie.
+               On la tapait : il fallait deviner QUAND la TUI était prête, et
+               c'était un pari — trop tôt le texte tombe dans le vide, trop tard
+               on regarde un écran mort. En argument, Claude Code la reçoit avant
+               même d'afficher quoi que ce soit, et la session démarre dessus.
+               Elle va EN DERNIER : `--allowedTools` est variadique et avalerait
+               un argument qui la suivrait. Vérifié sur la ligne réelle. */
+            ...(consigneAuDepart ? [consigneAuDepart] : []),
           ],
           cols: d.cols,
           rows: d.rows,
@@ -579,13 +594,9 @@ app.whenReady().then(() => {
       // négocier avec le terminal — et atterrissait sous la boîte de saisie au
       // lieu d'y entrer. L'écran, lui, sait quand il est prêt, et passe par le
       // même canal que les frappes.
-      // Les DEUX quand il y a une demande : la consigne dit quoi faire, la
-      // demande dit de quoi. L'une sans l'autre donnait soit un agent qui reçoit
-      // un texte brut sans savoir qu'il doit le mettre au propre, soit une
-      // consigne qui ne porte sur rien.
-      const consigne =
-        enAttente && kickoff ? `${kickoff}\n\n${enAttente}` : enAttente || kickoff || ''
-      return { session, consigne }
+      // Plus rien à taper : la consigne est partie avec la commande. On rend
+      // une chaîne vide pour que l'écran n'écrive rien par-dessus.
+      return { session, consigne: '' }
   }
   ipcMain.handle('term:open', (e, key: string, d) => ouvrirTerminal(e, key, d))
 
@@ -695,7 +706,7 @@ app.whenReady().then(() => {
     }
     const frais = localTicket(id)
     const cle = termKey(id, 'brut')
-    const { consigne } = await ouvrirTerminal(e, cle, {
+    await ouvrirTerminal(e, cle, {
       cwd: frais?.worktree || t.project,
       slug: t.slug,
       type: t.type,
@@ -703,10 +714,6 @@ app.whenReady().then(() => {
       cols: 120,
       rows: 32,
     })
-    // Et on ENVOIE la consigne nous-mêmes, quand la TUI est prête à la recevoir.
-    // D'habitude c'est l'écran qui la tape ; ici il n'y en a pas, et sans ça la
-    // session s'ouvrait pour ne rien faire.
-    if (consigne.trim() !== '') terminal.envoyerQuandPret(cle, consigne)
   })
 
   ipcMain.handle('apercu:close', (_e, apercuId: number) => fermerApercu(apercuId))
