@@ -22,7 +22,7 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import { DatabaseSync } from 'node:sqlite'
-import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync } from 'node:fs'
+import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 
@@ -199,6 +199,33 @@ function ceQuiManque(corps) {
   return null
 }
 
+/**
+ * Les pièces jointes du ticket, avec leur CHEMIN SUR LE DISQUE.
+ *
+ * Le ticket les cite en « atelier://image/… », une adresse que l'interface sait
+ * afficher et qu'aucun agent ne sait ouvrir. Sans cette liste, une capture
+ * devenait invisible dès la phase suivante : la mise au propre la lisait, le
+ * plan ne pouvait plus — alors que c'est lui qui en a le plus besoin, puisqu'il
+ * découpe le travail.
+ *
+ * Le dossier fait partie de ceux que la session a le droit de lire.
+ */
+function piecesJointes() {
+  let noms = []
+  try {
+    noms = readdirSync(join(DOSSIER, 'images')).filter((n) => !n.startsWith('.'))
+  } catch {
+    return ''
+  }
+  if (noms.length === 0) return ''
+  return (
+    `\n\n---\n\nLES PIÈCES JOINTES DE CE TICKET, sur le disque. Ouvre-les avec Read : ` +
+    `ce qu'elles montrent fait partie de la demande, et le ticket ne les cite que par une ` +
+    `adresse d'affichage que tu ne peux pas ouvrir.\n` +
+    noms.map((n) => `- ${join(DOSSIER, 'images', n)}`).join('\n')
+  )
+}
+
 const OUTILS = [
   {
     name: 'demander',
@@ -252,7 +279,7 @@ const OUTILS = [
   {
     name: 'ticket_read',
     description:
-      "Lire le ticket : son corps tel qu'il a été validé, suivi de ce qui a été découvert en route. À faire avant toute autre chose.",
+      "Lire le ticket : son corps tel qu'il a été validé, ce qui a été découvert en route, et le CHEMIN SUR LE DISQUE de ses pièces jointes — que tu ouvres avec Read, parce qu'une capture fait partie de la demande. À faire avant toute autre chose.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -373,7 +400,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
   const { name, arguments: a = {} } = requete.params
   switch (name) {
     case 'ticket_read':
-      return texte(rendu('ticket') || '(le ticket est vide)')
+      return texte((rendu('ticket') || '(le ticket est vide)') + piecesJointes())
 
     case 'plan_read':
       return texte(rendu('plan') || "(le plan est vide)")

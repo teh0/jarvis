@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import Markdown from 'react-markdown'
+import Markdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Checkbox } from '@/components/ui/checkbox'
 
@@ -125,6 +125,14 @@ export default function Issue({
     >
       <Markdown
         remarkPlugins={[remarkGfm]}
+        /* `react-markdown` LAVE les adresses : il ne laisse passer que http,
+           https, mailto et tel, et remplace tout le reste par du vide. C'est une
+           bonne protection contre un `javascript:` venu d'ailleurs ; ici le
+           Markdown vient de nos propres agents, et nos images passent par notre
+           protocole. On rouvre donc la porte pour lui, et pour lui seul. */
+        urlTransform={(url) =>
+          url.startsWith('atelier://') ? url : defaultUrlTransform(url)
+        }
         components={{
           h1: ({ children, node }) => <h1 {...w(node)}>{children}</h1>,
           h2: ({ children, node }) => <h2 {...w(node)}>{children}</h2>,

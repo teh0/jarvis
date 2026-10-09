@@ -19,7 +19,12 @@ critères de fin.
 ## 1. Lire le ticket
 
 C'est ta seule entrée obligatoire. Lis-le en entier avant tout le reste. Il est
-court : une demande reformulée, et c'est tout. Ce qui n'y est pas n'a pas encore
+court : une demande reformulée, et c'est tout.
+
+**Et ouvre ses pièces jointes.** `ticket_read` te rend leur chemin sur le disque ;
+ouvre-les avec `Read`. Une capture n'est pas une illustration du ticket, c'est
+une partie de la demande — l'écran exact, les valeurs exactes. Découper sans
+l'avoir regardée, c'est découper à moitié aveugle. Ce qui n'y est pas n'a pas encore
 été établi — ce n'est pas un oubli, c'est ton travail.
 
 ## 2. Lire le code — ciblé, pas exhaustif
