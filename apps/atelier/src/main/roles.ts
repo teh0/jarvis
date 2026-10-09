@@ -39,10 +39,10 @@ export function roleFor(
 export function kickoffFor(phase: TicketPhase, skills: boolean): string | null {
   // La mise au propre part TOUTE SEULE : c'est une tâche de fond lancée à la
   // création du ticket, pas une conversation. Elle n'attend pas qu'on tape.
-  if (phase === 'brut') {
-    const c = 'Voici ma demande, mets-la au propre :'
-    return skills ? `/normalisation ${c}` : c
-  }
+  // PAS de skill pour la mise au propre : son rôle porte déjà tout son métier,
+  // et l'invoquer en commande dépliait cent lignes dans la conversation, dans
+  // une enveloppe anglaise qui faisait répondre en anglais. Une consigne nue.
+  if (phase === 'brut') return 'Voici ma demande, mets-la au propre :'
   if (phase === 'implement') {
     const c = 'Déroule le plan.'
     return skills ? `/implementation ${c}` : c
@@ -114,10 +114,12 @@ function implement(d: { id: string; slug: string; type: TicketType }): string {
 /** Les règles communes : ce qu'on écrit, ce qu'on ne touche pas, comment on finit. */
 const socle = (fini: string[], ecrit = false): string[] => [
   '',
-  'TU ÉCRIS ET TU PARLES EN FRANÇAIS, toujours — tes messages, tes questions, le',
-  "ticket, le plan, tes constats. C'est la langue de l'atelier et de l'équipe. Le",
-  'code, lui, garde ses noms anglais : variables, fonctions, branches, messages de',
-  'commit.',
+  "TU RÉPONDS DANS LA LANGUE DE TON INTERLOCUTEUR — ce que tu ferais seul dans un",
+  "terminal, et ce que notre machinerie empêche : ta première consigne arrive",
+  "enveloppée d'anglais (« Base directory for this skill », « ARGUMENTS: »), et",
+  "c'est ce qui te fait répondre en anglais à des questions posées en français. Le",
+  'code, lui, garde ses noms anglais quelle que soit la langue parlée : variables,',
+  'fonctions, branches, messages de commit.',
   '',
   "═══ LES DONNÉES DU TICKET ═══",
   '',
