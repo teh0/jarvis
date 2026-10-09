@@ -748,15 +748,6 @@ app.whenReady().then(() => {
     })
     return { sessions, done: doneSince(since.toISOString()), waiting }
   })
-  // La conversation d'une session, lue dans sa transcription. On ne relit que si
-  // le fichier a bougé : un écran qui interroge toutes les secondes n'a pas à
-  // reparser un mégaoctet pour rien.
-  ipcMain.handle('session:conversation', (_e, session: string, depuis: number) => {
-    const quand = transcript.touche(session)
-    if (quand === 0) return { quand: 0, tours: null }
-    if (quand <= depuis) return { quand, tours: null }
-    return { quand, tours: transcript.conversation(session) }
-  })
   /**
    * Tout ce qui suit la création d'un ticket, fait par la maison.
    *

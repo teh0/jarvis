@@ -7,7 +7,7 @@ import type { Block, Event } from '../shared/session.js'
 
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
-import type { Analyse, Ask, Tour } from '../shared/entities.js'
+import type { Analyse, Ask } from '../shared/entities.js'
 
 
 /** Ce que l'atelier voit du dossier d'un ticket : ses questions en attente. */
@@ -187,15 +187,6 @@ const atelier = {
   greffe: (): Promise<string> => ipcRenderer.invoke('settingsFile:greffe'),
   setGreffe: (v: string): Promise<void> => ipcRenderer.invoke('settingsFile:setGreffe', v),
 
-  /**
-   * La conversation d'une session. `depuis` est la date de dernière lecture :
-   * si rien n'a bougé, rien n'est renvoyé.
-   */
-  conversation: (
-    session: string,
-    depuis: number,
-  ): Promise<{ quand: number; tours: Tour[] | null }> =>
-    ipcRenderer.invoke('session:conversation', session, depuis),
 
   /** Garder la demande d'origine, pour la session qui la prendra. */
   setDemande: (id: string, demande: string): Promise<void> =>

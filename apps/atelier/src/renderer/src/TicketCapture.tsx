@@ -9,7 +9,6 @@ import {
   Tag,
   Circle,
   Hammer,
-  MessagesSquare,
   Milestone,
   Pencil,
   Check,
@@ -161,7 +160,6 @@ const ONGLETS_SESSION: Record<TicketPhase, string> = {
   deploy: 'Livraison',
 }
 import QuestionDialog from './QuestionDialog'
-import Conversation from './Conversation'
 import Navigateur from './Navigateur'
 import Analyse from './Analyse'
 import RepoPanel, { RepoTree } from './RepoPanel'
@@ -308,9 +306,6 @@ export default function TicketCapture({
   }, [])
   const aCote = dispo === 'droite' || (dispo === 'auto' && large)
 
-  const [vue, setVue] = useState<'terminal' | 'conversation'>(
-    () => (localStorage.getItem('atelier.vue') === 'conversation' ? 'conversation' : 'terminal'),
-  )
   // L'analyse ne REMPLACE pas la session, elle se pose dessus : on regarde les
   // chiffres pendant que ça travaille, et la refermer n'interrompt rien.
   const [analyse, setAnalyse] = useState(false)
@@ -618,8 +613,14 @@ export default function TicketCapture({
    * n'est pas l'auteur du mouvement, il le constate.
    */
   const suivre = (to: TicketPhase): void => {
+    /* On ferme la session de la phase QU'ON QUITTE, nommée explicitement.
+       `term` était calculé au rendu où ce sondage a été monté : au bout de deux
+       changements de phase il désignait une autre session que celle qui venait
+       de finir, et la mise au propre restait en vie pour toujours — affichée
+       « en attente » alors qu'elle n'attendait plus rien. Une session qui a
+       passé la main n'a plus rien à faire. */
+    if (id) window.atelier.closeTerminal(termKey(id, phaseRef.current))
     phaseRef.current = to
-    window.atelier.closeTerminal(term)
     setSession('')
     setPhase(to)
     setOngletSession(to)
@@ -1260,40 +1261,10 @@ export default function TicketCapture({
                     <MoreHorizontal className="size-4" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
+                    {/* Ce que la session a consommé, et ce dont elle s'est
+                        servie. Surtout : ce qu'on lui a chargé POUR RIEN. */}
                     {!estShell && (
                       <>
-                        <DropdownMenuLabel className="text-note font-normal uppercase tracking-wide text-muted-foreground">
-                          Ce qu'on regarde
-                        </DropdownMenuLabel>
-                        <DropdownMenuItem
-                          onSelect={() => {
-                            setVue('terminal')
-                            localStorage.setItem('atelier.vue', 'terminal')
-                          }}
-                          className="flex items-center justify-between gap-3"
-                        >
-                          <span className="flex items-center gap-2">
-                            <TerminalIcon className="size-3.5" />
-                            Terminal
-                          </span>
-                          {vue === 'terminal' && <Check className="size-3.5 shrink-0" />}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onSelect={() => {
-                            setVue('conversation')
-                            localStorage.setItem('atelier.vue', 'conversation')
-                          }}
-                          className="flex items-center justify-between gap-3"
-                        >
-                          <span className="flex items-center gap-2">
-                            <MessagesSquare className="size-3.5" />
-                            Conversation
-                          </span>
-                          {vue === 'conversation' && <Check className="size-3.5 shrink-0" />}
-                        </DropdownMenuItem>
-                        {/* Ce que la session a consommé, et ce dont elle s'est
-                            servie. Surtout : ce qu'on lui a chargé POUR RIEN.
-                            Un panneau par-dessus, pas une vue de plus. */}
                         <DropdownMenuItem
                           onSelect={() => setAnalyse((v) => !v)}
                           className="flex items-center justify-between gap-3"
@@ -1406,26 +1377,8 @@ export default function TicketCapture({
               )}
               {/* La conversation RECOUVRE le terminal, qui reste monté dessous :
                   le démonter détacherait le pseudo-terminal à chaque bascule. */}
-              {id && montreTerminal && !estShell && vue === 'conversation' && (
-                <Conversation
-                  session={sessionDeLOnglet}
-                  terminal={cle(ongletSession)}
-                  vivant={vit(ongletSession as TicketPhase)}
-                  occupe={travaille(ongletSession as TicketPhase)}
-                  onReprendre={() => {
-                    void window.atelier.closeTerminal(cle(ongletSession))
-                    setRelance((n) => n + 1)
-                  }}
-                  amorce={AMORCES[ongletSession as TicketPhase] ?? null}
-                  onCouper={() => void window.atelier.closeTerminal(cle(ongletSession))}
-                />
-              )}
               {id && montreTerminal && (
-                <div
-                  className={
-                    !estShell && vue === 'conversation' ? 'hidden' : 'h-full'
-                  }
-                >
+                <div className="h-full">
                 <Terminal
                   key={`${cle(ongletSession)}:${relance}`}
                   id={cle(ongletSession)}
@@ -1443,7 +1396,7 @@ export default function TicketCapture({
                     on restait devant un écran figé sans savoir si l'agent
                     travaillait encore — c'est ce qui donnait l'impression que
                     l'atelier n'avait rien vu quand on coupait dans le terminal. */}
-                {id && montreTerminal && !estShell && vue === 'terminal' && !vit(ongletSession as TicketPhase) && (
+                {id && montreTerminal && !estShell && !vit(ongletSession as TicketPhase) && (
                   <div className="flex shrink-0 items-center gap-3 border-t bg-muted/40 px-4 py-2">
                     <span className="flex-1 text-ui text-muted-foreground">
                       La session s&apos;est arrêtée.
