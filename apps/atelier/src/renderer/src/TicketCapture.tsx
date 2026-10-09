@@ -240,8 +240,24 @@ export default function TicketCapture({
   )
   // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
   // « ça vient d'arriver » de « je suis en train de taper ».
-  const [agentVersion, setVersionAgent] = useState(0)
+  const [versionTicket, setVersionTicket] = useState(0)
+  const [versionPlan, setVersionPlan] = useState(0)
   const [writing, setEcrit] = useState(false)
+  // Le dernier plan qu'on a vu. Sans lui, on ne savait pas DIRE que le plan
+  // venait de changer : on ne comparait que le corps du ticket.
+  const notrePlan = useRef('')
+  // Le PREMIER relevé d'un ticket qu'on ouvre n'est pas une écriture : c'est ce
+  // qui était déjà là. Se fier au vide ne suffisait pas — un plan écrit pour la
+  // première fois part bien du vide, et c'est justement là qu'on veut le voir
+  // apparaître.
+  const amorce = useRef(true)
+  const voile = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** Le voile de frappe : « ça vient d'arriver », par opposition à « c'était là ». */
+  const clignote = (): void => {
+    setEcrit(true)
+    if (voile.current) clearTimeout(voile.current)
+    voile.current = setTimeout(() => setEcrit(false), 1600)
+  }
   // L'identifiant de la session de la phase courante. Pas celui du ticket :
   // cette colonne garde la DERNIÈRE session, qui peut être d'une autre phase.
   const [session, setSession] = useState('')
@@ -398,6 +414,8 @@ export default function TicketCapture({
   useEffect(() => {
     if (!id) return
     let vivant = true
+    amorce.current = true
+    notrePlan.current = ''
     const lire = (): void => {
       void window.atelier.contenu(id).then((c) => {
         if (!vivant) return
@@ -411,14 +429,29 @@ export default function TicketCapture({
         if (PHASE_ORDER.indexOf(c.phase) > PHASE_ORDER.indexOf(phaseRef.current)) {
           suivre(c.phase)
         }
-        setPlan(rendu(c.plan, c.decouvertes, 'plan'))
+        // Chaque document se compare à LUI-MÊME. On sortait ici dès que le
+        // corps du ticket n'avait pas bougé — donc toute la phase de découpe,
+        // où seul le plan s'écrit, se déroulait sans la moindre animation.
+        const neuf = !amorce.current
+        const p = rendu(c.plan, c.decouvertes, 'plan')
+        if (p !== notrePlan.current) {
+          notrePlan.current = p
+          setPlan(p)
+          if (neuf) {
+            setVersionPlan((n) => n + 1)
+            clignote()
+          }
+        }
         const corps = rendu(c.body, c.decouvertes, 'ticket')
-        if (corps === ours.current) return
-        ours.current = corps
-        setFichier(corps)
-        setVersionAgent((n) => n + 1)
-        setEcrit(true)
-        setTimeout(() => setEcrit(false), 1600)
+        if (corps !== ours.current) {
+          ours.current = corps
+          setFichier(corps)
+          if (neuf) {
+            setVersionTicket((n) => n + 1)
+            clignote()
+          }
+        }
+        amorce.current = false
       })
     }
     lire()
@@ -975,7 +1008,7 @@ export default function TicketCapture({
                           : 'Lance la session de plan : elle découpera ce ticket en étapes.'}
                       </p>
                     ) : (
-                      <Issue text={plan} agentVersion={agentVersion} />
+                      <Issue key="plan" text={plan} agentVersion={versionPlan} />
                     )
                   ) : body.trim() === '' ? (
                       <p className="text-[13px] leading-relaxed text-muted-foreground/50">
@@ -984,7 +1017,7 @@ export default function TicketCapture({
                           : "Lance une session : c'est elle qui rédigera le ticket, ici même."}
                       </p>
                   ) : (
-                    <Issue text={body} agentVersion={agentVersion} />
+                    <Issue key="ticket" text={body} agentVersion={versionTicket} />
                   )}
                 </div>
               </ScrollArea>
