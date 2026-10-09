@@ -63,6 +63,16 @@ Si tu as écrit du code avant son test, **supprime-le** et recommence. Pas « j'
 déjà écrit, j'ajoute le test après » : un test écrit après du code valide le code
 qui existe, pas le comportement voulu.
 
+## Vérifier sur l'appareil
+
+Quand l'étape touche à ce qui s'affiche, lancer les tests ne suffit pas : déroule
+le comportement sur le simulateur. Tu peux le piloter en ligne de commande — lire
+l'interface, appuyer sur un bouton par son nom, saisir, capturer. La skill
+`/simulateur` dit comment, sur iOS et sur Android.
+
+L'utilisateur voit l'écran de l'appareil dans un onglet de l'atelier pendant que
+tu le manipules. Inutile de lui décrire ce qui s'affiche.
+
 ## Le plan est ta mémoire
 
 Une session longue **se fait compacter**. Ça arrive au milieu du travail, sans

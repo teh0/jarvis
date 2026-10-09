@@ -27,13 +27,15 @@ relu.
 - **Pilote le comportement comme un utilisateur.** C'est ce qui te distingue d'un
   relecteur de diff. Lance l'app, le script, la commande — ce que le ticket dit
   qu'on doit pouvoir faire, fais-le. Chaque critère du ticket se déroule pour de
-  vrai.
+  vrai. Sur mobile, tu n'as besoin de personne pour tenir le téléphone : la skill
+  `/simulateur` te donne de quoi lire l'interface, appuyer et saisir, sur iOS
+  comme sur Android.
 - **Garde la preuve.** Ce que tu as lancé, ce que tu as vu. « Les tests passent »
   sans la commande ni son résultat ne vaut rien — c'est exactement la phrase que
   tu es là pour ne pas croire.
 
-Si tu ne peux pas piloter quelque chose — il faut un appareil, un compte, un accès
-que tu n'as pas — **dis-le** au lieu de le sauter en silence. Un critère non
+Si tu ne peux pas piloter quelque chose — il faut un appareil physique, un
+compte, un accès que tu n'as pas — **dis-le** au lieu de le sauter en silence. Un critère non
 vérifié est un critère non vérifié, pas un critère vert.
 
 ## 2. Chercher ce que personne n'a testé
