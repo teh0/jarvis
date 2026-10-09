@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/select'
 import { CornerDownLeft, ImagePlus, X } from 'lucide-react'
 import type { Project } from '../../shared/types'
-import { TEMPLATES, model, type TicketType } from '../../shared/templates'
+import { TEMPLATES, type TicketType } from '../../shared/templates'
 
 /**
  * La boîte qui fabrique un ticket : le dépôt, le type, et le besoin en toutes
@@ -112,10 +112,12 @@ export default function Fabrique({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="w-[min(660px,92vw)]">
-        <DialogTitle>De quoi as-tu besoin ?</DialogTitle>
-        <DialogDescription>
-          Écris-le comme tu le dirais à quelqu&apos;un. Le normalisateur lira le dépôt,
-          te posera ce qui manque, et rédigera le ticket avec toi.
+        {/* Un mode d'emploi en haut d'une boîte qu'on ouvre dix fois par jour
+            ne se lit qu'une fois. Et celui-ci était devenu faux : la mise au
+            propre ne lit plus le dépôt et ne pose plus de question. */}
+        <DialogTitle>Nouveau ticket</DialogTitle>
+        <DialogDescription className="sr-only">
+          Le titre, la demande, le dépôt et le type.
         </DialogDescription>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -165,7 +167,7 @@ export default function Fabrique({
               zoneDemande.current?.focus()
             }
           }}
-          placeholder={model(type).hint}
+          placeholder="Sans titre"
           className="w-full bg-transparent text-titre font-semibold tracking-tight outline-none placeholder:font-normal placeholder:text-muted-foreground/35"
         />
 
@@ -185,7 +187,7 @@ export default function Fabrique({
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') creer()
           }}
-          placeholder="Les conseils de conservation devraient pouvoir être saisis à la main au back-office, au lieu d'être générés par l'IA à chaque session…"
+          placeholder="Je veux…"
           className="min-h-[150px] text-lecture"
         />
 
