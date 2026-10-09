@@ -792,6 +792,294 @@ export default function TicketCapture({
   }
 
 
+  /**
+   * La fiche de droite : les phases, les modifications, les fichiers.
+   *
+   * Posée dans une variable parce qu'elle change de PLACE selon la disposition.
+   * Session en bas : elle vit dans le panneau du haut, et le terminal prend
+   * toute la largeur de la fenêtre. Session à côté : elle reprend sa place à
+   * droite de l'ensemble.
+   */
+  const fiche = panneauDroit ? (
+       <aside className="flex w-[340px] shrink-0 flex-col overflow-hidden border-l bg-card">
+         {/* Le panneau utilitaire ne décrit QUE le dépôt : c'est là qu'on
+             vérifie ce que l'agent raconte. Ce qui décrit le ticket est resté
+             dans le ticket, sous son titre — on ne va pas chercher dans un
+             panneau de côté le type de la chose qu'on a sous les yeux. */}
+         <div className="flex shrink-0 items-center border-b">
+           <Onglet
+             actif={cote === 'phases'}
+             sur={() => setCote('phases')}
+             nom="Phases"
+             icone={<Milestone className="size-3.5" />}
+             marque={asks.length > 0 ? String(asks.reduce((n, a) => n + a.questions.length, 0)) : undefined}
+             alerte={asks.length > 0}
+           />
+           <Onglet
+             actif={cote === 'modifs'}
+             sur={() => setCote('modifs')}
+             nom="Modifs"
+             icone={<GitBranch className="size-3.5" />}
+           />
+           <Onglet
+             actif={cote === 'fichiers'}
+             sur={() => setCote('fichiers')}
+             nom="Fichiers"
+             icone={<FolderTree className="size-3.5" />}
+           />
+         </div>
+
+         <div className="flex min-h-0 flex-1 flex-col">
+           {/* On regarde le worktree du ticket quand il existe : c'est là que le
+               travail se fait, et le dépôt d'origine ne dirait rien de ce ticket. */}
+           {/* Les phases ET leurs sessions, au même endroit. C'était flou parce
+               que la suite du ticket se lisait en bas à droite et ses sessions en
+               onglets sous le terminal : deux vues d'une même chose, qu'il
+               fallait recoudre de tête. Ici une phase se déplie sur ce qu'elle a
+               fait tourner. */}
+           {cote === 'phases' && (
+             <ScrollArea className="min-h-0 w-full flex-1">
+               <div className="flex flex-col py-1">
+                 {PHASES_SUIVI.map((p, i) => {
+                   const rang = PHASES_SUIVI.indexOf(phase)
+                   const passee = i < rang
+                   const courante = i === rang
+                   const suivante = i === rang + 1
+                   // Pourquoi cette phase n'est pas atteignable. Null quand elle
+                   // l'est, ou qu'elle est derrière nous.
+                   const barree =
+                     passee || courante
+                       ? null
+                       : suivante
+                         ? `Pour passer à « ${PHASES[p]} », ${EXIGENCES[phase]}.`
+                         : `« ${ONGLETS_SESSION[p]} » vient après « ${ONGLETS_SESSION[PHASES_SUIVI[i - 1]]} ». Il faut y passer d'abord.`
+                   const deplie = depliees.includes(p)
+                   return (
+                     <div key={p}>
+                       {/* Une bande claire porte le groupe, et ce qu'il contient
+                           se pose dessous à plat. Un cadre autour de chaque
+                           groupe empilait des boîtes dans une boîte.
+                           Elle a gagné de la hauteur : c'est la ligne qu'on
+                           parcourt pour savoir où en est le ticket, et elle se
+                           lisait comme un élément de liste parmi d'autres. La
+                           phase COURANTE se détache en plus par son fond — à
+                           onze pixels de différence, la graisse seule ne suffit
+                           pas à dire « c'est ici ». */}
+                       <div
+                         className={cn(
+                           'flex items-center gap-1.5 border-y pr-3',
+                           courante ? 'bg-primary/10' : 'bg-muted/40',
+                         )}
+                       >
+                         <button
+                           onClick={() =>
+                             setDepliees((l) => (deplie ? l.filter((x) => x !== p) : [...l, p]))
+                           }
+                           className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-3.5 text-left hover:bg-accent/40"
+                         >
+                           {deplie ? (
+                             <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+                           ) : (
+                             <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                           )}
+                           {(() => {
+                             const I = ICONES[p]
+                             return (
+                               <I
+                                 className={`size-4 shrink-0 ${
+                                   passee
+                                     ? 'text-teal-500'
+                                     : courante
+                                       ? 'text-primary'
+                                       : 'text-muted-foreground/35'
+                                 }`}
+                               />
+                             )
+                           })()}
+                           <span
+                             className={`min-w-0 flex-1 truncate text-lecture ${
+                               courante ? 'font-semibold' : 'text-muted-foreground'
+                             }`}
+                           >
+                             {ONGLETS_SESSION[p]}
+                           </span>
+                           {/* Ce qui se passe DANS la phase, en toutes lettres.
+                               Une nuance de couleur sur une icône de terminal se
+                               rate ; un mot et un rond qui bat, non. */}
+                           {travaille(p) ? (
+                             <span className="flex shrink-0 items-center gap-1.5 text-micro text-primary">
+                               <span className="relative flex size-1.5">
+                                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
+                                 <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
+                               </span>
+                               travaille
+                             </span>
+                           ) : vit(p) ? (
+                             <span className="flex shrink-0 items-center gap-1.5 text-micro text-muted-foreground">
+                               <span className="size-1.5 rounded-full bg-primary/50" />
+                               en attente
+                             </span>
+                           ) : null}
+                         </button>
+                         {/* Ouvrir le terminal de cette phase. Une carte de
+                             session dans l'accordéon répétait ce que l'onglet du
+                             terminal dit déjà ; une icône suffit à y aller. */}
+                         {/* Ce qu'il reste à faire, là où on lit où on en est.
+                             Le halo ne sert qu'à la phase courante sans session :
+                             c'est le seul bouton de la colonne qui soit « la
+                             prochaine chose », et le dire évite de chercher. */}
+                         {p === phase && !aSession(p) && !vit(p) && AMORCES[p] && (
+                           <button
+                             onClick={() => {
+                               // On regarde le DOCUMENT se remplir, pas la
+                               // console : la session part sans écran, et
+                               // l'icône à côté l'ouvre pour qui veut voir.
+                               setOnglet(p === 'brut' ? 'ticket' : 'plan')
+                               setOngletSession(p)
+                               setRanges((l) => l.filter((x) => x !== p))
+                               setDemarree(true)
+                               if (id) void window.atelier.lancerPhase(id, p)
+                             }}
+                             title={AMORCES[p]?.label}
+                             className="halo-attente mr-1 flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-primary px-2.5 text-micro font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                           >
+                             <Play className="size-3 fill-current" />
+                             {AMORCES[p]?.label}
+                           </button>
+                         )}
+                         <button
+                           onClick={() => {
+                             if (!aSession(p) && p !== phase) return
+                             // Déjà à l'écran sur cette phase : on referme. C'est
+                             // la seule main sur le bloc de session depuis que le
+                             // bouton de la barre d'onglets est parti.
+                             if (montreBloc && ongletSession === p) setSessionVisible(false)
+                             else {
+                               setDemandeVue(true)
+                               setRanges((l) => l.filter((x) => x !== p))
+                               setOngletSession(p)
+                               setSessionVisible(true)
+                             }
+                           }}
+                           title={
+                             montreBloc && ongletSession === p
+                               ? 'Masquer le terminal  ⌘J'
+                               : aSession(p)
+                                 ? `Ouvrir la session de ${PHASES[p]}  ⌘J`
+                                 : p === phase
+                                   ? 'Ouvrir le terminal de cette phase  ⌘J'
+                                   : barree
+                                     ? barree
+                                     : "Cette phase n'a jamais eu de session : son terminal s'ouvrira quand le ticket y sera."
+                           }
+                           /* Un bouton doit se voir : posé à plat sur la bande,
+                              il se confondait avec elle. Il a son fond et son
+                              contour, et de l'air avant le bord du panneau. */
+                           className={`flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                             montreBloc && ongletSession === p
+                               ? 'border-primary/40 bg-primary/10 text-primary'
+                               : travaille(p)
+                                 ? 'border-primary/30 bg-background text-primary hover:bg-accent'
+                                 : vit(p)
+                                   ? 'border-border bg-background text-primary/70 hover:bg-accent'
+                                   : aSession(p) || p === phase
+                                     ? 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+                                     : 'border-transparent text-muted-foreground/25'
+                           }`}
+                         >
+                           <TerminalIcon className="size-3.5" />
+                         </button>
+
+                         {/* Aucune main sur la phase ici. Cette bande dit OÙ EN
+                             EST le ticket et ce qui t'attend dans chaque phase ;
+                             le déplacer est une propriété du ticket, et c'est
+                             dans ses propriétés que ça se change. Surtout, ce
+                             n'est plus ton geste ordinaire : une session qui a
+                             fini appelle phase_done et le ticket part tout seul.
+                             Le menu de la propriété « Phase » reste pour les cas
+                             où elle ne le fait pas. */}
+                       </div>
+
+                       {deplie && (
+                         <div className="flex flex-col">
+                           {/* Un refus qui ne se justifie pas ressemble à une
+                               panne : on dit ce qui manque, pas seulement qu'on
+                               ne peut pas. */}
+                           {barree && (
+                             <p className="border-b py-2.5 pl-7 pr-3 text-note leading-relaxed text-muted-foreground">
+                               {barree}
+                             </p>
+                           )}
+                           {!barree &&
+                             asks.filter((a) => (phaseQuiAttend(a) ?? phase) === p).length === 0 && (
+                               <p className="border-b py-2.5 pl-7 pr-3 text-note text-muted-foreground/50">
+                                 Rien ne t&apos;attend ici.
+                               </p>
+                             )}
+                           {/* Ce qui t'attend d'abord : une question bloque un
+                               agent, une session terminée n'attend personne. */}
+                           {asks
+                             .filter((a) => (phaseQuiAttend(a) ?? phase) === p)
+                             .map((a) => {
+                               const r = repondu(a.qid)
+                               const faites = a.questions.filter((_, i) => r[i]).length
+                               const toutes = faites === a.questions.length
+                               return (
+                                 <div key={a.qid}>
+                                   {a.questions.map((q, i) => (
+                                     <button
+                                       key={i}
+                                       onClick={() => setOuverte({ qid: a.qid, i })}
+                                       className="flex w-full items-center gap-2 border-b py-2 pl-7 pr-3 text-left hover:bg-accent/40"
+                                     >
+                                       {r[i] ? (
+                                         <CheckCircle2 className="size-3.5 shrink-0 text-teal-500" />
+                                       ) : (
+                                         <Circle className="size-3.5 shrink-0 text-amber-500" />
+                                       )}
+                                       {/* LA QUESTION, pas son étiquette. L'agent
+                                           nomme ses en-têtes comme il veut — on a
+                                           vu « Attendu », qui ne dit rien. La
+                                           question, elle, dit toujours de quoi il
+                                           s'agit. Tronquée : la liste sert à voir
+                                           ce qui reste, la boîte à lire. */}
+                                       <span
+                                         className="min-w-0 flex-1 truncate text-ui leading-snug"
+                                         title={q.question}
+                                       >
+                                         {q.question || q.header || `Question ${i + 1}`}
+                                       </span>
+                                     </button>
+                                   ))}
+                                   <div className="border-b px-3 py-2">
+                                     <Button
+                                       size="sm"
+                                       className="w-full"
+                                       disabled={!toutes}
+                                       onClick={() => envoyer(a)}
+                                     >
+                                       Répondre {toutes ? '' : `(${faites}/${a.questions.length})`}
+                                     </Button>
+                                   </div>
+                                 </div>
+                               )
+                             })}
+
+                         </div>
+                       )}
+                     </div>
+                   )
+                 })}
+               </div>
+             </ScrollArea>
+           )}
+           {cote === 'modifs' && <RepoPanel cwd={worktree?.path ?? project?.path ?? ''} />}
+           {cote === 'fichiers' && <RepoTree cwd={worktree?.path ?? project?.path ?? ''} />}
+         </div>
+
+       </aside>
+  ) : null
+
   // Échap referme, comme une boîte de dialogue — sans en être une. ⌘J bascule la
   // session, comme dans tous les éditeurs.
   useEffect(() => {
@@ -840,7 +1128,8 @@ export default function TicketCapture({
             minSize="20"
             className="min-h-0 overflow-hidden"
           >
-           <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+           <div className="flex h-full min-h-0 overflow-hidden">
+            <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
             {/* UNE RANGÉE POUR LES BOUTONS, UNE POUR LE TITRE. Côte à côte, la
                 croix repoussait le titre de trente pixels et il ne commençait
                 plus à la même colonne que le texte en dessous — c'est ce
@@ -1084,6 +1373,8 @@ export default function TicketCapture({
 
             </div>
 
+            </div>
+            {!aCote && fiche}
            </div>
           </ResizablePanel>
 
@@ -1375,290 +1666,11 @@ export default function TicketCapture({
         </ResizablePanelGroup>
        </div>
 
-       {/* Le troisième bloc, sur toute la hauteur : ce qu'on consulte sans le
-           lire. Les propriétés quittent le corps du ticket, qui redevient le
-           ticket — un titre et du texte, rien d'autre. */}
-       {/* Plus large qu'un panneau d'information : il porte maintenant ce que
-           font les agents, et de quoi les lancer. */}
-       {panneauDroit && (
-       <aside className="flex w-[340px] shrink-0 flex-col overflow-hidden border-l bg-card">
-         {/* Le panneau utilitaire ne décrit QUE le dépôt : c'est là qu'on
-             vérifie ce que l'agent raconte. Ce qui décrit le ticket est resté
-             dans le ticket, sous son titre — on ne va pas chercher dans un
-             panneau de côté le type de la chose qu'on a sous les yeux. */}
-         <div className="flex shrink-0 items-center border-b">
-           <Onglet
-             actif={cote === 'phases'}
-             sur={() => setCote('phases')}
-             nom="Phases"
-             icone={<Milestone className="size-3.5" />}
-             marque={asks.length > 0 ? String(asks.reduce((n, a) => n + a.questions.length, 0)) : undefined}
-             alerte={asks.length > 0}
-           />
-           <Onglet
-             actif={cote === 'modifs'}
-             sur={() => setCote('modifs')}
-             nom="Modifs"
-             icone={<GitBranch className="size-3.5" />}
-           />
-           <Onglet
-             actif={cote === 'fichiers'}
-             sur={() => setCote('fichiers')}
-             nom="Fichiers"
-             icone={<FolderTree className="size-3.5" />}
-           />
-         </div>
-
-         <div className="flex min-h-0 flex-1 flex-col">
-           {/* On regarde le worktree du ticket quand il existe : c'est là que le
-               travail se fait, et le dépôt d'origine ne dirait rien de ce ticket. */}
-           {/* Les phases ET leurs sessions, au même endroit. C'était flou parce
-               que la suite du ticket se lisait en bas à droite et ses sessions en
-               onglets sous le terminal : deux vues d'une même chose, qu'il
-               fallait recoudre de tête. Ici une phase se déplie sur ce qu'elle a
-               fait tourner. */}
-           {cote === 'phases' && (
-             <ScrollArea className="min-h-0 w-full flex-1">
-               <div className="flex flex-col py-1">
-                 {PHASES_SUIVI.map((p, i) => {
-                   const rang = PHASES_SUIVI.indexOf(phase)
-                   const passee = i < rang
-                   const courante = i === rang
-                   const suivante = i === rang + 1
-                   // Pourquoi cette phase n'est pas atteignable. Null quand elle
-                   // l'est, ou qu'elle est derrière nous.
-                   const barree =
-                     passee || courante
-                       ? null
-                       : suivante
-                         ? `Pour passer à « ${PHASES[p]} », ${EXIGENCES[phase]}.`
-                         : `« ${ONGLETS_SESSION[p]} » vient après « ${ONGLETS_SESSION[PHASES_SUIVI[i - 1]]} ». Il faut y passer d'abord.`
-                   const deplie = depliees.includes(p)
-                   return (
-                     <div key={p}>
-                       {/* Une bande claire porte le groupe, et ce qu'il contient
-                           se pose dessous à plat. Un cadre autour de chaque
-                           groupe empilait des boîtes dans une boîte.
-                           Elle a gagné de la hauteur : c'est la ligne qu'on
-                           parcourt pour savoir où en est le ticket, et elle se
-                           lisait comme un élément de liste parmi d'autres. La
-                           phase COURANTE se détache en plus par son fond — à
-                           onze pixels de différence, la graisse seule ne suffit
-                           pas à dire « c'est ici ». */}
-                       <div
-                         className={cn(
-                           'flex items-center gap-1.5 border-y pr-3',
-                           courante ? 'bg-primary/10' : 'bg-muted/40',
-                         )}
-                       >
-                         <button
-                           onClick={() =>
-                             setDepliees((l) => (deplie ? l.filter((x) => x !== p) : [...l, p]))
-                           }
-                           className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-3.5 text-left hover:bg-accent/40"
-                         >
-                           {deplie ? (
-                             <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-                           ) : (
-                             <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-                           )}
-                           {(() => {
-                             const I = ICONES[p]
-                             return (
-                               <I
-                                 className={`size-4 shrink-0 ${
-                                   passee
-                                     ? 'text-teal-500'
-                                     : courante
-                                       ? 'text-primary'
-                                       : 'text-muted-foreground/35'
-                                 }`}
-                               />
-                             )
-                           })()}
-                           <span
-                             className={`min-w-0 flex-1 truncate text-lecture ${
-                               courante ? 'font-semibold' : 'text-muted-foreground'
-                             }`}
-                           >
-                             {ONGLETS_SESSION[p]}
-                           </span>
-                           {/* Ce qui se passe DANS la phase, en toutes lettres.
-                               Une nuance de couleur sur une icône de terminal se
-                               rate ; un mot et un rond qui bat, non. */}
-                           {travaille(p) ? (
-                             <span className="flex shrink-0 items-center gap-1.5 text-micro text-primary">
-                               <span className="relative flex size-1.5">
-                                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
-                                 <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
-                               </span>
-                               travaille
-                             </span>
-                           ) : vit(p) ? (
-                             <span className="flex shrink-0 items-center gap-1.5 text-micro text-muted-foreground">
-                               <span className="size-1.5 rounded-full bg-primary/50" />
-                               en attente
-                             </span>
-                           ) : null}
-                         </button>
-                         {/* Ouvrir le terminal de cette phase. Une carte de
-                             session dans l'accordéon répétait ce que l'onglet du
-                             terminal dit déjà ; une icône suffit à y aller. */}
-                         {/* Ce qu'il reste à faire, là où on lit où on en est.
-                             Le halo ne sert qu'à la phase courante sans session :
-                             c'est le seul bouton de la colonne qui soit « la
-                             prochaine chose », et le dire évite de chercher. */}
-                         {p === phase && !aSession(p) && !vit(p) && AMORCES[p] && (
-                           <button
-                             onClick={() => {
-                               // On regarde le DOCUMENT se remplir, pas la
-                               // console : la session part sans écran, et
-                               // l'icône à côté l'ouvre pour qui veut voir.
-                               setOnglet(p === 'brut' ? 'ticket' : 'plan')
-                               setOngletSession(p)
-                               setRanges((l) => l.filter((x) => x !== p))
-                               setDemarree(true)
-                               if (id) void window.atelier.lancerPhase(id, p)
-                             }}
-                             title={AMORCES[p]?.label}
-                             className="halo-attente mr-1 flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-primary px-2.5 text-micro font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                           >
-                             <Play className="size-3 fill-current" />
-                             {AMORCES[p]?.label}
-                           </button>
-                         )}
-                         <button
-                           onClick={() => {
-                             if (!aSession(p) && p !== phase) return
-                             // Déjà à l'écran sur cette phase : on referme. C'est
-                             // la seule main sur le bloc de session depuis que le
-                             // bouton de la barre d'onglets est parti.
-                             if (montreBloc && ongletSession === p) setSessionVisible(false)
-                             else {
-                               setDemandeVue(true)
-                               setRanges((l) => l.filter((x) => x !== p))
-                               setOngletSession(p)
-                               setSessionVisible(true)
-                             }
-                           }}
-                           title={
-                             montreBloc && ongletSession === p
-                               ? 'Masquer le terminal  ⌘J'
-                               : aSession(p)
-                                 ? `Ouvrir la session de ${PHASES[p]}  ⌘J`
-                                 : p === phase
-                                   ? 'Ouvrir le terminal de cette phase  ⌘J'
-                                   : barree
-                                     ? barree
-                                     : "Cette phase n'a jamais eu de session : son terminal s'ouvrira quand le ticket y sera."
-                           }
-                           /* Un bouton doit se voir : posé à plat sur la bande,
-                              il se confondait avec elle. Il a son fond et son
-                              contour, et de l'air avant le bord du panneau. */
-                           className={`flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                             montreBloc && ongletSession === p
-                               ? 'border-primary/40 bg-primary/10 text-primary'
-                               : travaille(p)
-                                 ? 'border-primary/30 bg-background text-primary hover:bg-accent'
-                                 : vit(p)
-                                   ? 'border-border bg-background text-primary/70 hover:bg-accent'
-                                   : aSession(p) || p === phase
-                                     ? 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-                                     : 'border-transparent text-muted-foreground/25'
-                           }`}
-                         >
-                           <TerminalIcon className="size-3.5" />
-                         </button>
-
-                         {/* Aucune main sur la phase ici. Cette bande dit OÙ EN
-                             EST le ticket et ce qui t'attend dans chaque phase ;
-                             le déplacer est une propriété du ticket, et c'est
-                             dans ses propriétés que ça se change. Surtout, ce
-                             n'est plus ton geste ordinaire : une session qui a
-                             fini appelle phase_done et le ticket part tout seul.
-                             Le menu de la propriété « Phase » reste pour les cas
-                             où elle ne le fait pas. */}
-                       </div>
-
-                       {deplie && (
-                         <div className="flex flex-col">
-                           {/* Un refus qui ne se justifie pas ressemble à une
-                               panne : on dit ce qui manque, pas seulement qu'on
-                               ne peut pas. */}
-                           {barree && (
-                             <p className="border-b py-2.5 pl-7 pr-3 text-note leading-relaxed text-muted-foreground">
-                               {barree}
-                             </p>
-                           )}
-                           {!barree &&
-                             asks.filter((a) => (phaseQuiAttend(a) ?? phase) === p).length === 0 && (
-                               <p className="border-b py-2.5 pl-7 pr-3 text-note text-muted-foreground/50">
-                                 Rien ne t&apos;attend ici.
-                               </p>
-                             )}
-                           {/* Ce qui t'attend d'abord : une question bloque un
-                               agent, une session terminée n'attend personne. */}
-                           {asks
-                             .filter((a) => (phaseQuiAttend(a) ?? phase) === p)
-                             .map((a) => {
-                               const r = repondu(a.qid)
-                               const faites = a.questions.filter((_, i) => r[i]).length
-                               const toutes = faites === a.questions.length
-                               return (
-                                 <div key={a.qid}>
-                                   {a.questions.map((q, i) => (
-                                     <button
-                                       key={i}
-                                       onClick={() => setOuverte({ qid: a.qid, i })}
-                                       className="flex w-full items-center gap-2 border-b py-2 pl-7 pr-3 text-left hover:bg-accent/40"
-                                     >
-                                       {r[i] ? (
-                                         <CheckCircle2 className="size-3.5 shrink-0 text-teal-500" />
-                                       ) : (
-                                         <Circle className="size-3.5 shrink-0 text-amber-500" />
-                                       )}
-                                       {/* LA QUESTION, pas son étiquette. L'agent
-                                           nomme ses en-têtes comme il veut — on a
-                                           vu « Attendu », qui ne dit rien. La
-                                           question, elle, dit toujours de quoi il
-                                           s'agit. Tronquée : la liste sert à voir
-                                           ce qui reste, la boîte à lire. */}
-                                       <span
-                                         className="min-w-0 flex-1 truncate text-ui leading-snug"
-                                         title={q.question}
-                                       >
-                                         {q.question || q.header || `Question ${i + 1}`}
-                                       </span>
-                                     </button>
-                                   ))}
-                                   <div className="border-b px-3 py-2">
-                                     <Button
-                                       size="sm"
-                                       className="w-full"
-                                       disabled={!toutes}
-                                       onClick={() => envoyer(a)}
-                                     >
-                                       Répondre {toutes ? '' : `(${faites}/${a.questions.length})`}
-                                     </Button>
-                                   </div>
-                                 </div>
-                               )
-                             })}
-
-                         </div>
-                       )}
-                     </div>
-                   )
-                 })}
-               </div>
-             </ScrollArea>
-           )}
-           {cote === 'modifs' && <RepoPanel cwd={worktree?.path ?? project?.path ?? ''} />}
-           {cote === 'fichiers' && <RepoTree cwd={worktree?.path ?? project?.path ?? ''} />}
-         </div>
-
-       </aside>
-       )}
+       {/* La fiche vit DANS le panneau du haut quand la session est en bas :
+           le terminal prend alors toute la largeur de la fenêtre, et c'est bien
+           ce qu'on veut d'un terminal. Côte à côte, elle reprend sa place à
+           droite de tout. */}
+       {aCote && fiche}
 
        {/* Une question, seule, avec toute la place. Elle était à l'étroit partout
            où on l'a mise ; une boîte ne vole rien puisqu'elle ne dure que le temps
