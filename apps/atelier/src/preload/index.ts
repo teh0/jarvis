@@ -16,6 +16,8 @@ type Draft = { asks: Ask[] }
 export type Contenu = {
   phase: TicketPhase
   calibre: string
+  /** les pages qu'une session a mises à l'écran, en onglets */
+  apercus: { id: number; url: string; titre: string; phase: string }[]
   body: string
   plan: string
   decouvertes: { cible: string; phase: string; texte: string; quand: string }[]
@@ -55,6 +57,11 @@ const atelier = {
     ipcRenderer.invoke('draft:open', id),
   /** Le ticket et le plan, lus en base — l'agent les y écrit par le serveur MCP. */
   contenu: (id: string): Promise<Contenu> => ipcRenderer.invoke('ticket:contenu', id),
+  /** Ranger un aperçu. Il reviendra si une session le rouvre. */
+  fermerApercu: (apercuId: number): Promise<void> => ipcRenderer.invoke('apercu:close', apercuId),
+  /** En ouvrir un à la main, depuis la barre d'adresse. */
+  ouvrirApercu: (id: string, url: string, titre: string): Promise<void> =>
+    ipcRenderer.invoke('apercu:open', id, url, titre),
   /** Joindre une image à un ticket. Rend le chemin que l'agent pourra lire. */
   attachImage: (id: string, nom: string, data: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('draft:image', id, nom, data),

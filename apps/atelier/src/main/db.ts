@@ -257,6 +257,26 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'ticket', 'calibre', "text not null default ''")
     },
   },
+  {
+    name: 'les aperçus web d\'un ticket',
+    run: (d) => {
+      // Un agent qui lance un serveur local n'a aucun moyen de nous le montrer :
+      // il écrit « c'est sur http://localhost:8080 » dans un terminal et il faut
+      // aller ouvrir un navigateur à côté. Une ligne ici, et ça devient un onglet
+      // à côté du ticket et du plan.
+      d.exec(`
+        create table if not exists apercu (
+          id        integer primary key autoincrement,
+          ticket    text not null references ticket(id) on delete cascade,
+          url       text not null,
+          titre     text not null default '',
+          phase     text not null default '',
+          ouvert_le text not null
+        );
+      `)
+    },
+  },
+
 
 ]
 
@@ -557,6 +577,44 @@ export function doneSince(iso: string): TicketRow[] {
     .all(iso) as TicketRow[]
 }
 
+
+// ── Les aperçus web d'un ticket ─────────────────────────────────────────────
+
+export type Apercu = { id: number; url: string; titre: string; phase: string }
+
+export function apercus(ticket: string): Apercu[] {
+  return open(dbPath())
+    .prepare('select id, url, titre, phase from apercu where ticket = ? order by id')
+    .all(ticket) as Apercu[]
+}
+
+/** Ouvrir un aperçu. La même URL deux fois ne fait qu'un onglet. */
+export function ouvrirApercu(d: {
+  ticket: string
+  url: string
+  titre: string
+  phase: string
+}): void {
+  const db = open(dbPath())
+  const deja = db
+    .prepare('select id from apercu where ticket = ? and url = ?')
+    .get(d.ticket, d.url) as { id: number } | undefined
+  if (deja) {
+    db.prepare('update apercu set titre = ?, ouvert_le = ? where id = ?').run(
+      d.titre,
+      new Date().toISOString(),
+      deja.id,
+    )
+    return
+  }
+  db.prepare(
+    'insert into apercu (ticket, url, titre, phase, ouvert_le) values (?, ?, ?, ?, ?)',
+  ).run(d.ticket, d.url, d.titre, d.phase, new Date().toISOString())
+}
+
+export function fermerApercu(id: number): void {
+  open(dbPath()).prepare('delete from apercu where id = ?').run(id)
+}
 
 // ── Le contenu d'un ticket ──────────────────────────────────────────────────
 //

@@ -269,6 +269,23 @@ const OUTILS = [
     },
   },
   {
+    name: 'apercu',
+    description:
+      "Montrer une page web à l'utilisateur DANS l'atelier, comme un onglet à côté du ticket et du plan. Sers-t'en dès que tu lances quelque chose qui s'ouvre dans un navigateur : un serveur de développement, une app Flutter en cible web, une page de documentation qu'on va lire ensemble, un rapport de couverture. Écrire « c'est sur http://localhost:8080 » dans le terminal oblige l'utilisateur à aller ouvrir un navigateur à côté ; cet outil le lui met sous les yeux. Rappelle-le avec la même URL ne crée pas de doublon.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: "l'adresse, http:// ou https://" },
+        titre: {
+          type: 'string',
+          description: "deux ou trois mots pour l'onglet — « l'app », « la couverture »",
+        },
+      },
+      required: ['url'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'calibrer',
     description:
       "Poser la TAILLE de la demande, au tout début de la normalisation, avant toute question. Elle décide du chemin : « petit » saute la découpe et va droit à l'implémentation, « moyen » a une découpe courte, « gros » a le chemin complet. Dans le doute, prends le calibre AU-DESSUS : on monte en cours de route, on ne descend jamais. Annonce-la à l'utilisateur en une phrase pour qu'il puisse la corriger.",
@@ -353,6 +370,32 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       return texte(
         reponse ??
           "Personne n'a répondu dans l'heure. Reprends avec ta recommandation, et dis que tu l'as prise faute de réponse.",
+      )
+    }
+
+    case 'apercu': {
+      const url = String(a.url ?? '').trim()
+      /* Seulement du web. Un `file://` donnerait à une page le droit de lire le
+         disque depuis notre fenêtre, et l'agent lit déjà les fichiers avec Read. */
+      if (!/^https?:\/\//i.test(url)) {
+        return texte("Refusé : seules les adresses http:// et https:// s'affichent.", true)
+      }
+      const titre = String(a.titre ?? '').trim()
+      const vu = db.prepare('select id from apercu where ticket = ? and url = ?').get(TICKET, url)
+      if (vu) {
+        db.prepare('update apercu set titre = ?, ouvert_le = ? where id = ?').run(
+          titre,
+          maintenant(),
+          vu.id,
+        )
+      } else {
+        db.prepare(
+          'insert into apercu (ticket, url, titre, phase, ouvert_le) values (?, ?, ?, ?, ?)',
+        ).run(TICKET, url, titre, PHASE, maintenant())
+      }
+      db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
+      return texte(
+        `C'est à l'écran, en onglet « ${titre || url} », à côté du ticket. L'utilisateur peut le fermer quand il veut.`,
       )
     }
 

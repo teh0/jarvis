@@ -7,6 +7,7 @@ import {
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   openSessions, doneSince, setTicketWorktree, localTicket, amendments, writeBody, writePlan,
   setDemande, prendreDemande,
+  apercus, ouvrirApercu, fermerApercu,
   openSession, closeSession, sessionsOf, sessionFor,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
@@ -73,6 +74,9 @@ function creeFenetre(): void {
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.mjs'),
       sandbox: false,
+      // Les aperçus web : une page tierce tourne dans son propre processus,
+      // derrière une balise <webview>, sans accès à notre preload ni à node.
+      webviewTag: true,
     },
   })
 
@@ -211,6 +215,9 @@ app.whenReady().then(() => {
       // la fait avancer quand une session appelle phase_done, et l'écran suit.
       phase: (t?.phase ?? 'normalize') as TicketPhase,
       calibre: t?.calibre ?? '',
+      // Les pages qu'une session a mises à l'écran. Elles arrivent par le même
+      // sondage que le ticket : un onglet apparaît sans rien d'autre à brancher.
+      apercus: apercus(id),
       body: t?.body ?? '',
       plan: t?.plan ?? '',
       // Les découvertes, rendues sous le texte qu'elles complètent.
@@ -595,6 +602,10 @@ app.whenReady().then(() => {
     if (quand <= depuis) return { quand, tours: null }
     return { quand, tours: transcript.conversation(session) }
   })
+  ipcMain.handle('apercu:close', (_e, apercuId: number) => fermerApercu(apercuId))
+  ipcMain.handle('apercu:open', (_e, id: string, url: string, titre: string) =>
+    ouvrirApercu({ ticket: id, url, titre, phase: '' }),
+  )
   ipcMain.handle('ticket:demande', (_e, id: string, demande: string) => setDemande(id, demande))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))

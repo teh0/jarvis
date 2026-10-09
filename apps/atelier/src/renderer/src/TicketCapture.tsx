@@ -18,6 +18,7 @@ import {
   CircleAlert,
   GitBranch,
   FolderTree,
+  Globe,
   Terminal as TerminalIcon,
   FileText,
   ListChecks,
@@ -28,6 +29,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from './components/ui/dropdown-menu'
+import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import {
   model,
@@ -145,11 +147,23 @@ const ONGLETS_SESSION: Record<TicketPhase, string> = {
 }
 import QuestionDialog from './QuestionDialog'
 import Conversation from './Conversation'
+import Navigateur from './Navigateur'
 import RepoPanel, { RepoTree } from './RepoPanel'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
  *  appartiennent à la conversation, donc au bloc de la session. */
-type Section = 'ticket' | 'plan'
+/** De quoi nommer un onglet d'aperçu quand la session n'a pas donné de titre. */
+const hote = (url: string): string => {
+  try {
+    const u = new URL(url)
+    return u.port ? `${u.hostname}:${u.port}` : u.hostname
+  } catch {
+    return url
+  }
+}
+
+/** Le ticket, le plan, ou un aperçu web ouvert par une session (`vue:<id>`). */
+type Section = 'ticket' | 'plan' | `vue:${number}`
 import Terminal from './Terminal'
 import Issue from './TicketBody'
 import { Button } from '@/components/ui/button'
@@ -198,6 +212,12 @@ export default function TicketCapture({
   // phase déclarée finie pendant que l'atelier était éteint passera à
   // l'ouverture suivante.
   const [calibre, setCalibre] = useState('')
+  // Les pages qu'une session a mises à l'écran. Elles viennent de la base par le
+  // même sondage que le ticket : un onglet apparaît tout seul quand l'agent
+  // appelle `apercu`, sans qu'on ait rien à écouter.
+  const [apercus, setApercus] = useState<
+    { id: number; url: string; titre: string; phase: string }[]
+  >([])
   // Le sondage du contenu vit dans un effet monté une fois : sans cette
   // référence il comparerait toujours à la phase du PREMIER rendu.
   const phaseRef = useRef<TicketPhase>(onResume.phase ?? 'normalize')
@@ -355,6 +375,7 @@ export default function TicketCapture({
       void window.atelier.contenu(id).then((c) => {
         if (!vivant) return
         setCalibre(c.calibre)
+        setApercus(c.apercus)
         // La base fait autorité sur la phase. Une session qui appelle phase_done
         // la fait avancer elle-même, et un ticket « petit » saute la découpe —
         // deux mouvements que cet écran ne peut pas deviner. On ne suit QUE vers
@@ -751,11 +772,44 @@ export default function TicketCapture({
                 icone={<ListChecks className="size-3.5" />}
                 eteint={plan.trim() === ''}
               />
-
-
+              {/* Les aperçus web. Une session qui lance un serveur l'annonce
+                  avec l'outil `apercu`, et il arrive ici — plutôt qu'une URL
+                  écrite dans un terminal, qu'il faut aller ouvrir à côté et
+                  retrouver à chaque fois. */}
+              {apercus.map((a) => (
+                <Onglet
+                  key={a.id}
+                  actif={onglet === `vue:${a.id}`}
+                  sur={() => setOnglet(`vue:${a.id}`)}
+                  nom={a.titre || hote(a.url)}
+                  icone={<Globe className="size-3.5" />}
+                  fermer={() => {
+                    void window.atelier.fermerApercu(a.id)
+                    setApercus((l) => l.filter((x) => x.id !== a.id))
+                    if (onglet === `vue:${a.id}`) setOnglet('ticket')
+                  }}
+                  fermerTitre="Ranger cet aperçu"
+                />
+              ))}
             </div>
 
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
+              {/* Un aperçu prend tout le volet : une page web dans une zone qui
+                  défile déjà défilerait deux fois. Les onglets restent montés
+                  pour garder leur historique et ne pas recharger un serveur de
+                  développement à chaque aller-retour. */}
+              {apercus.map((a) => (
+                <div
+                  key={a.id}
+                  className={cn(
+                    'min-h-0 flex-1',
+                    onglet === `vue:${a.id}` ? 'flex' : 'hidden',
+                  )}
+                >
+                  <Navigateur url={a.url} ticket={id ?? ''} />
+                </div>
+              ))}
+              {onglet.startsWith('vue:') ? null : (
               <ScrollArea className="min-h-0 w-full flex-1">
                 <div className="min-w-0 max-w-full px-7 py-6">
                   {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
@@ -900,6 +954,7 @@ export default function TicketCapture({
                   )}
                 </div>
               </ScrollArea>
+              )}
 
             </div>
 
