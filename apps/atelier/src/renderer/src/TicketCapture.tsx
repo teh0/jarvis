@@ -802,10 +802,11 @@ export default function TicketCapture({
             className="min-h-0 overflow-hidden"
           >
            <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
-            {/* La barre du bloc : fermer, et le titre du ticket. Le titre quitte
-                le corps pour venir ici — un bloc qui porte son nom se reconnaît
-                sans être lu, et le corps redevient du contenu, rien d'autre. */}
-            <div className="flex shrink-0 items-start gap-2 px-6 pb-4 pt-7">
+            {/* UNE RANGÉE POUR LES BOUTONS, UNE POUR LE TITRE. Côte à côte, la
+                croix repoussait le titre de trente pixels et il ne commençait
+                plus à la même colonne que le texte en dessous — c'est ce
+                décalage qui faisait que la page ne tenait pas ensemble. */}
+            <div className="flex shrink-0 items-center gap-1 px-4 pt-3">
               <Button
                 variant="ghost"
                 size="icon"
@@ -816,7 +817,9 @@ export default function TicketCapture({
               >
                 <X />
               </Button>
-              <h2 className="min-w-0 flex-1 pt-1 text-affiche font-semibold tracking-tight">
+            </div>
+            <div className="shrink-0 px-7 pb-5 pt-2">
+              <h2 className="text-affiche font-semibold leading-tight tracking-tight">
                 {title.trim() || <span className="text-muted-foreground/40">{m.hint}</span>}
               </h2>
             </div>
@@ -825,7 +828,7 @@ export default function TicketCapture({
             {/* Les sections du ticket, dans le bloc du ticket : c'est lui
                 qu'elles font changer. La fiche de droite décrit l'état, elle ne
                 le pilote pas. */}
-            <div className="flex shrink-0 items-center border-b">
+            <div className="flex shrink-0 items-center border-b px-4">
               <Onglet
                 actif={onglet === 'ticket'}
                 sur={() => setOnglet('ticket')}
