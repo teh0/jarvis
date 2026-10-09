@@ -805,7 +805,7 @@ export default function TicketCapture({
             {/* La barre du bloc : fermer, et le titre du ticket. Le titre quitte
                 le corps pour venir ici — un bloc qui porte son nom se reconnaît
                 sans être lu, et le corps redevient du contenu, rien d'autre. */}
-            <div className="flex shrink-0 items-start gap-2 px-3 pb-3 pt-3">
+            <div className="flex shrink-0 items-start gap-2 px-6 pb-4 pt-7">
               <Button
                 variant="ghost"
                 size="icon"
@@ -816,7 +816,7 @@ export default function TicketCapture({
               >
                 <X />
               </Button>
-              <h2 className="min-w-0 flex-1 text-affiche font-semibold tracking-tight">
+              <h2 className="min-w-0 flex-1 pt-1 text-affiche font-semibold tracking-tight">
                 {title.trim() || <span className="text-muted-foreground/40">{m.hint}</span>}
               </h2>
             </div>

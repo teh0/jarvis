@@ -99,7 +99,8 @@ export default function Issue({
          ratios de la taille de lecture, pas en pixels. Un ratio n'est pas une
          décision de plus — c'est une proportion, et elle suit si on change la
          taille du texte à un seul endroit. */
-      className="prose dark:prose-invert text-lecture max-w-none break-words
+      className="prose dark:prose-invert text-lecture text-foreground max-w-none break-words
+        prose-p:text-foreground prose-li:text-foreground
         prose-headings:font-semibold prose-headings:tracking-normal
         prose-h1:text-[1.38em] prose-h1:leading-tight prose-h1:mb-5
         prose-h2:text-[1.1em] prose-h2:mt-9 prose-h2:mb-2.5

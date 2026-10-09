@@ -43,20 +43,40 @@ Il dit **ce qui se passe**, pas ce dont ça parle :
 
 Pas de point final, pas de préfixe, pas d'identifiant.
 
-**La demande reformulée**, en dessous. Des phrases entières, un paragraphe par
-idée, une liste à puces là où il y a une énumération, les noms propres
-correctement orthographiés. Tu corriges la langue et tu ranges l'ordre.
+**La demande reformulée**, rangée SOUS DES TITRES. Un pavé de quatre
+paragraphes se lit mal, et surtout il ne se survole pas : on cherche « dans quel
+cas ça arrive » et on relit tout.
 
-**Les images**, s'il y en a, en fin de ticket :
+Les titres viennent du CONTENU, pas d'un formulaire. Tu prends ceux qui ont
+quelque chose dessous, dans cet ordre, et tu sautes les autres :
+
+| Titre | Ce qui va dessous |
+|---|---|
+| `## Le besoin` *(ou `## Le symptôme` pour un bug)* | ce qu'on veut, ou ce qui ne marche pas. Toujours présent. |
+| `## Quand ça arrive` | les conditions : la version, l'appareil, le parcours exact, les cas où ça ne le fait pas |
+| `## Ce qui a été dit d'autre` | le reste, s'il y en a — une préférence, une urgence, un lien |
+| `## Pièces jointes` | les images |
+
+Deux titres suffisent souvent. Trois, c'est déjà beaucoup. **N'invente pas un
+titre pour avoir une section** : un titre suivi d'une ligne vide est pire que pas
+de titre.
+
+Sous chaque titre : des phrases entières, un paragraphe par idée, une liste à
+puces là où il y a une énumération, les noms propres correctement orthographiés.
+
+**Les images** se posent en Markdown, avec l'adresse telle qu'elle t'est donnée,
+sans y toucher :
 
 ```markdown
 ## Pièces jointes
 
-![](/chemin/vers/la/capture.png)
+![](file:///...)
 ```
 
-Au format Markdown, pas en liste de chemins — c'est ce qui fait qu'elles
-s'affichent dans le ticket au lieu de rester des adresses.
+Recopie l'adresse **caractère pour caractère**. Elle est déjà encodée pour toi —
+notre dossier contient une espace, et la réécrire « proprement » casserait
+l'affichage. C'est ce format qui fait apparaître la capture dans le ticket au
+lieu d'une ligne de texte.
 
 Puis `phase_done`. Tu n'écris pas de message de conclusion : personne ne lit un
 compte rendu de mise en forme.
@@ -70,4 +90,6 @@ compte rendu de mise en forme.
 | « J'ajoute les critères, c'est évident » | Les critères demandent des décisions. Ce n'est pas ta phase. |
 | « Je vois comment le faire, je le note » | Le ticket dit le besoin. Le « comment » appartient au plan. |
 | « La demande est confuse, je la résume » | Résumer, c'est jeter. Reformule tout, même ce que tu ne comprends pas. |
+| « Je mets les quatre titres, ce sera complet » | Un titre sans rien dessous est pire que pas de titre. Deux suffisent souvent. |
+| « Je nettoie l'adresse de l'image » | Elle est encodée exprès. Recopie-la caractère pour caractère. |
 | « Je lui explique ce que j'ai changé » | Il verra le ticket. Un compte rendu de mise en forme ne se lit pas. |

@@ -10,6 +10,7 @@ import {
   type FSWatcher,
 } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import type { Ask } from '../shared/entities.js'
 
 
@@ -484,7 +485,11 @@ export function attachImage(id: string, nom: string, data: Uint8Array): string {
   const propre = nom.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+/, '') || 'image.png'
   const chemin = join(dossier, `${Date.now().toString(36)}-${propre}`)
   writeFileSync(chemin, data)
-  return chemin
+  // On rend une ADRESSE, pas un chemin. Notre dossier passe par « Application
+  // Support » : l'espace coupe la syntaxe Markdown d'une image en deux, et
+  // `![](…)` finissait affiché en toutes lettres au lieu de montrer la capture.
+  // Encodée, elle traverse le Markdown et le navigateur sans retouche.
+  return pathToFileURL(chemin).href
 }
 
 /** Le témoin survit à une session tuée : on le retire quand elle meurt. */

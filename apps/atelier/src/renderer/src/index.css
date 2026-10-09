@@ -73,7 +73,9 @@
   --secondary: #27272a;          /* zinc-800 */
   --secondary-foreground: #e4e4e7;
   --muted: #27272a;
-  --muted-foreground: #a1a1aa;   /* zinc-400 */
+  /* zinc-400 était trop proche du texte courant : étiquettes et contenu se
+     lisaient pareil, et rien n'attirait l'œil vers ce qu'on vient lire. */
+  --muted-foreground: #8f8f99;
   /* Le survol était en indigo-900 : chaque passage de souris repeignait une
      zone en bleu. Il est neutre maintenant, l'indigo est réservé au choisi. */
   --accent: #27272a;
@@ -179,7 +181,7 @@
   --text-note--line-height: 1.5;
   --text-ui: 13px;             /* l'interface : onglets, boutons, listes */
   --text-ui--line-height: 1.45;
-  --text-lecture: 14.5px;      /* ce qu'on lit vraiment : ticket, plan, échange */
+  --text-lecture: 15px;        /* ce qu'on lit vraiment : ticket, plan, échange */
   --text-lecture--line-height: 1.65;
   --text-titre: 20px;          /* le titre d'un ticket, d'un panneau */
   --text-titre--line-height: 1.25;
