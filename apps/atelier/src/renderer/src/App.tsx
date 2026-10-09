@@ -238,11 +238,7 @@ export default function App(): React.JSX.Element {
                   projects={projects ?? []}
                   onResume={capture}
                   onClose={() => setCapture(null)}
-                  panneauDroit={panneauDroit}
-                  create={() => {
-                    setCapture(null)
-                    setPage('tickets')
-                  }}
+                  panneauDroit={panneauDroit}}
                 />
               )}
             </SidebarInset>

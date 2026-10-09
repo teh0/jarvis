@@ -197,7 +197,6 @@ export default function TicketCapture({
   projects,
   onResume,
   onClose,
-  create,
   panneauDroit,
 }: {
   projects: Project[]
@@ -210,7 +209,6 @@ export default function TicketCapture({
     phase?: TicketPhase
   }
   onClose: () => void
-  create: (id: string) => void
   /** le panneau de droite, piloté depuis la barre du haut */
   panneauDroit: boolean
 }): React.JSX.Element {
@@ -622,7 +620,11 @@ export default function TicketCapture({
     setPhase(to)
     setOngletSession(to)
     setOnglet(to === 'brut' ? 'ticket' : 'plan')
-    setDemarree(true)
+    // ON NE DÉMARRE PAS LA PHASE SUIVANTE. `demarree` monte le terminal, qui
+    // ouvre la session, qui part aussitôt sur la consigne de la phase : la mise
+    // au propre enchaînait donc sur la découpe sans que personne l'ait demandé.
+    // Le ticket attend dans sa colonne, et c'est toi qui ouvres l'entretien.
+    setDemarree(false)
   }
 
   /**
@@ -654,10 +656,9 @@ export default function TicketCapture({
       setPhase(to)
       setOngletSession(to)
       setOnglet(to === 'brut' ? 'ticket' : 'plan')
-      // Le terminal change de clé avec la phase : il se démonte et se remonte
-      // sur la nouvelle, où il n'a rien à reprendre — donc il ouvre.
-      if (to === 'plan') setDemarree(true)
-      else exit(() => create(id))
+      // Déplacer un ticket ne le fait pas travailler : on arrive sur la phase,
+      // son écran dit ce qu'elle attend, et on lance quand on veut.
+      setDemarree(false)
     })
   }
 
