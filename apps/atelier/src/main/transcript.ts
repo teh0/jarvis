@@ -25,7 +25,7 @@ import type { Analyse } from '../shared/entities.js'
  * compactage alors que le terminal, lui, continuait — c'est ça qui donnait
  * l'impression que des messages manquaient.
  */
-function chaine(session: string): string[] {
+export function chaine(session: string): string[] {
   const vus = new Set<string>()
   const out: string[] = []
   let id: string | null = session
@@ -77,7 +77,7 @@ function sujet(entree: Record<string, unknown>): string {
 }
 
 /** Le fichier d'une session, où qu'il soit rangé. */
-function fichier(session: string): string | null {
+export function fichier(session: string): string | null {
   const racine = join(homedir(), '.claude', 'projects')
   try {
     for (const d of readdirSync(racine)) {
