@@ -33,7 +33,10 @@ Tu écris le ticket avec `ticket_write`. Deux choses dedans.
 
 **Un titre**, en première ligne, au format `# mon titre`.
 
-Il dit **ce qui se passe**, pas ce dont ça parle :
+**Si la demande t'en donne un, garde-le mot pour mot.** Il vient de l'utilisateur,
+et le corriger n'est pas ton travail — même si tu le trouves perfectible.
+
+Sinon, écris-le. Il dit **ce qui se passe**, pas ce dont ça parle :
 
 | Non | Oui |
 |---|---|
@@ -86,6 +89,7 @@ compte rendu de mise en forme.
 | Ce que tu te dis | La réalité |
 |---|---|
 | « Je jette un œil au code pour mieux titrer » | Non. Le titre vient de ce qui est demandé, pas de comment c'est fait. |
+| « Son titre est maladroit, je l'améliore » | Il est de lui. Garde-le mot pour mot. |
 | « Cette phrase est floue, je la précise » | Tu décides à la place de quelqu'un. Garde le flou, le plan le lèvera. |
 | « J'ajoute les critères, c'est évident » | Les critères demandent des décisions. Ce n'est pas ta phase. |
 | « Je vois comment le faire, je le note » | Le ticket dit le besoin. Le « comment » appartient au plan. |
