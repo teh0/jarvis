@@ -89,7 +89,7 @@ export default function Fabrique({
       const texte =
         entete +
         (chemins.length > 0
-          ? `${demande}\n\nImages jointes, à poser en pièces jointes du ticket :\n${chemins
+          ? `${demande}\n\nImages jointes. LIS-LES avec Read — elles font partie de la demande, et ce qu'elles montrent doit se retrouver dans le ticket. Puis pose-les en pièces jointes, à ces adresses exactes :\n${chemins
               .map((c) => `- ${c}`)
               .join('\n')}`
           : demande)

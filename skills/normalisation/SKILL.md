@@ -67,7 +67,25 @@ de titre.
 Sous chaque titre : des phrases entières, un paragraphe par idée, une liste à
 puces là où il y a une énumération, les noms propres correctement orthographiés.
 
-**Les images** se posent en Markdown, avec l'adresse telle qu'elle t'est donnée,
+## Les images font partie de la demande
+
+**LIS-LES.** Avec `Read`, une par une, avant d'écrire quoi que ce soit. C'est la
+seule lecture qu'on te demande, et elle est obligatoire.
+
+Une capture d'écran n'est presque jamais une illustration : c'est souvent la
+demande elle-même. Une capture de ticket porte des paragraphes entiers ; une
+capture d'app montre l'écran exact, les valeurs exactes, le bouton exact. Tout ça
+appartient à la reformulation, au même titre que ce qui a été tapé.
+
+Écrire « la capture jointe montre le cas » est l'exact contraire de ton métier :
+tu renvoies à l'image ce que tu étais chargé de mettre en mots.
+
+Ce que tu en tires va sous les mêmes titres que le reste — le symptôme, quand ça
+arrive. Tu décris ce que tu VOIS, sans l'interpréter : « le sélecteur de
+petits-déjeuners affiche 0 alors qu'une recette de petit-déjeuner est présente »,
+pas « il y a un bug d'état ».
+
+**Puis** elles se posent en Markdown, avec l'adresse telle qu'elle t'est donnée,
 sans y toucher :
 
 ```markdown
@@ -96,4 +114,6 @@ compte rendu de mise en forme.
 | « La demande est confuse, je la résume » | Résumer, c'est jeter. Reformule tout, même ce que tu ne comprends pas. |
 | « Je mets les quatre titres, ce sera complet » | Un titre sans rien dessous est pire que pas de titre. Deux suffisent souvent. |
 | « Je nettoie l'adresse de l'image » | Elle est encodée exprès. Recopie-la caractère pour caractère. |
+| « Je joins la capture, il la regardera » | Non. Tu la LIS, et ce qu'elle montre entre dans le ticket. La phase de plan n'aura pas d'yeux. |
+| « La capture parle d'elle-même » | Alors mets ses mots dans le ticket. « La capture montre le cas » ne dit rien. |
 | « Je lui explique ce que j'ai changé » | Il verra le ticket. Un compte rendu de mise en forme ne se lit pas. |

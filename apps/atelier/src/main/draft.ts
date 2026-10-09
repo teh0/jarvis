@@ -9,8 +9,8 @@ import {
   watch as watchFs,
   type FSWatcher,
 } from 'node:fs'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { join, basename } from 'node:path'
+
 import type { Ask } from '../shared/entities.js'
 
 
@@ -478,6 +478,13 @@ export function prendreRelance(id: string, session: string): string | null {
  * `Read` comme n'importe quel fichier. Le dossier du brouillon lui est déjà
  * ouvert par `--add-dir`, donc il n'y a rien d'autre à autoriser.
  */
+/**
+ * Joindre une image à un ticket. Rend l'adresse qui l'affiche ET qui se lit.
+ *
+ * Le fichier reste sur le disque, dans le dossier du ticket : l'agent l'ouvre
+ * avec Read, parce qu'une capture d'écran EST souvent la demande — la nôtre
+ * portait quatre paragraphes de texte que personne n'a lus.
+ */
 export function attachImage(id: string, nom: string, data: Uint8Array): string {
   const dossier = join(folderOf(id), 'images')
   mkdirSync(dossier, { recursive: true })
@@ -485,11 +492,12 @@ export function attachImage(id: string, nom: string, data: Uint8Array): string {
   const propre = nom.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+/, '') || 'image.png'
   const chemin = join(dossier, `${Date.now().toString(36)}-${propre}`)
   writeFileSync(chemin, data)
-  // On rend une ADRESSE, pas un chemin. Notre dossier passe par « Application
-  // Support » : l'espace coupe la syntaxe Markdown d'une image en deux, et
-  // `![](…)` finissait affiché en toutes lettres au lieu de montrer la capture.
-  // Encodée, elle traverse le Markdown et le navigateur sans retouche.
-  return pathToFileURL(chemin).href
+  // On rend une ADRESSE, pas un chemin, et pas un `file://` : Chromium refuse de
+  // charger un fichier local depuis une page servie en http, ce qui est le cas
+  // en développement. Notre protocole marche des deux côtés, et il est encodé —
+  // notre dossier passe par « Application Support », dont l'espace couperait la
+  // syntaxe Markdown d'une image en deux.
+  return `atelier://image/${id}/${encodeURIComponent(basename(chemin))}`
 }
 
 /** Le témoin survit à une session tuée : on le retire quand elle meurt. */

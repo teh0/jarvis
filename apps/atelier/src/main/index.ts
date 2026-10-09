@@ -1,6 +1,7 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, protocol, net } from 'electron'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey } from './inventory.js'
 import {
@@ -108,7 +109,37 @@ if (!app.requestSingleInstanceLock()) {
   })
 }
 
+/**
+ * Les images d'un ticket passent par un protocole à nous.
+ *
+ * Elles vivaient en `file://`, et Chromium REFUSE de charger un `file://` depuis
+ * une page servie en http — ce qui est le cas en développement. La capture
+ * s'affichait donc en carré vide, et seulement là : en production, où la page
+ * est elle-même un fichier, elle serait passée. Un bug qui ne se voit qu'à moitié
+ * est pire qu'un bug franc.
+ *
+ * `atelier://image/<ticket>/<nom>` marche des deux côtés, et ne donne accès qu'au
+ * dossier des images d'un ticket — pas au disque.
+ */
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'atelier', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+])
+
 app.whenReady().then(() => {
+  protocol.handle('atelier', (requete) => {
+    const u = new URL(requete.url)
+    // atelier://image/<ticket>/<nom>
+    const bouts = [u.hostname, ...u.pathname.split('/')].filter((x) => x !== '')
+    if (bouts[0] !== 'image' || bouts.length < 3) return new Response('', { status: 404 })
+    const [, ticket, ...reste] = bouts
+    const nom = reste.map((x) => decodeURIComponent(x)).join('/')
+    // Pas de remontée : un nom qui sort du dossier des images est refusé.
+    const dossier = join(draft.folderOf(ticket), 'images')
+    const chemin = join(dossier, nom)
+    if (!chemin.startsWith(dossier + '/')) return new Response('', { status: 403 })
+    return net.fetch(pathToFileURL(chemin).href)
+  })
+
   electronApp.setAppUserModelId('studio.lesignobles.atelier')
   app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
 
