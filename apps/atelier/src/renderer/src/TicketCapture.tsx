@@ -10,7 +10,6 @@ import {
   Circle,
   Hammer,
   Milestone,
-  Pencil,
   Play,
   Check,
   ScanEye,
@@ -347,6 +346,28 @@ export default function TicketCapture({
   const editionRef = useRef<'ticket' | 'plan' | null>(null)
   editionRef.current = edition
 
+  /**
+   * Fermer l'édition en enregistrant. Pas de bouton « Annuler » : c'est ton
+   * document, on écrit dedans comme dans un traitement de texte, et ⌘Z marche
+   * tant qu'on y est. Un bouton à valider ferait d'une correction d'orthographe
+   * une petite cérémonie.
+   */
+  const rangerEdition = (): void => {
+    const quoi = editionRef.current
+    if (!quoi || !id) return
+    const t = brouillon
+    if (quoi === 'plan') {
+      notrePlan.current = t
+      setPlan(t)
+      void window.atelier.ecrirePlan(id, t)
+    } else {
+      ours.current = t
+      setFichier(t)
+      void window.atelier.ecrireTicket(id, t)
+    }
+    setEdition(null)
+  }
+
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
   const [phase, setPhase] = useState<TicketPhase>(onResume.phase ?? 'brut')
@@ -678,7 +699,7 @@ export default function TicketCapture({
    * un terminal qu'on ne lit pas à la place du ticket qu'on attend. L'icône de
    * la phase, dans le panneau de droite, le rouvre pour qui veut regarder.
    */
-  const montreBloc = session_visible && aDesOnglets && (phase !== 'brut' || demandeVue)
+
 
   // Incrémenté pour forcer le remontage du terminal : se rebrancher sur une
   // session morte rend son dernier écran, pas un processus neuf.
@@ -709,6 +730,22 @@ export default function TicketCapture({
 
   /** Cette phase a-t-elle déjà eu une session ? Alors on peut la rouvrir. */
   const aSession = (p: TicketPhase): boolean => sessions.some((x) => x.phase === p)
+
+  /**
+   * Le bloc de session est-il à l'écran ?
+   *
+   * Il faut que la phase COURANTE ait une session, et qu'elle ne soit pas la
+   * mise au propre. Sans ça, un ticket qui venait d'être mis au propre ouvrait
+   * un bloc vide sur « Lancer une session » — un deuxième endroit où cliquer, à
+   * côté du bouton de la phase qui le dit déjà et qui bat. Ouvrir une session à
+   * la main l'emporte sur tout ça.
+   */
+  const montreBloc =
+    session_visible &&
+    aDesOnglets &&
+    (demandeVue ||
+      shells.length > 0 ||
+      (phase !== 'brut' && (aSession(phase) || vit(phase))))
 
   // Ouvrir l'onglet d'une phase SUFFIT à retrouver sa session. Reprendre ne la
   // fait rien exécuter : elle rouvre sa conversation à son prompt, et la consigne
@@ -891,49 +928,6 @@ export default function TicketCapture({
                   fermerTitre="Ranger cet aperçu"
                 />
               ))}
-              <span className="flex-1" />
-              {/* Corriger à la main. L'agent écrit par le serveur MCP, qui en
-                  impose la forme ; ici c'est ton document, et on ne t'impose
-                  rien. Une faute de frappe n'a pas à se faire corriger par un
-                  agent. */}
-              {(onglet === 'ticket' || onglet === 'plan') &&
-                (edition === null ? (
-                  <button
-                    onClick={() => {
-                      setEdition(onglet)
-                      setBrouillon(onglet === 'plan' ? plan : file)
-                    }}
-                    title={`Corriger ${onglet === 'plan' ? 'le plan' : 'le ticket'} à la main`}
-                    className="mr-3 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                  >
-                    <Pencil className="size-3.5" />
-                  </button>
-                ) : (
-                  <span className="mr-2 flex items-center gap-1.5">
-                    <Button size="sm" variant="ghost" onClick={() => setEdition(null)}>
-                      Annuler
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        if (!id) return
-                        const t = brouillon
-                        if (edition === 'plan') {
-                          notrePlan.current = t
-                          setPlan(t)
-                          void window.atelier.ecrirePlan(id, t)
-                        } else {
-                          ours.current = t
-                          setFichier(t)
-                          void window.atelier.ecrireTicket(id, t)
-                        }
-                        setEdition(null)
-                      }}
-                    >
-                      Enregistrer
-                    </Button>
-                  </span>
-                ))}
             </div>
 
             <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
@@ -1069,14 +1063,15 @@ export default function TicketCapture({
                       autoFocus
                       value={brouillon}
                       onChange={(e) => setBrouillon(e.target.value)}
+                      onBlur={rangerEdition}
                       onKeyDown={(e) => {
-                        if (e.key === 'Escape') setEdition(null)
+                        if (e.key === 'Escape') e.currentTarget.blur()
                       }}
                       spellCheck
                       /* Le texte source, pas un éditeur enrichi : c'est du
                          Markdown, c'est ce que l'agent lit, et le voir tel quel
                          évite de se demander ce qui sera vraiment enregistré. */
-                      className="min-h-[24rem] w-full resize-y bg-transparent font-mono text-ui leading-relaxed outline-none"
+                      className="-mx-2 min-h-[26rem] w-full resize-y rounded-md bg-muted/20 px-2 py-1 font-mono text-ui leading-relaxed outline-none"
                     />
                   ) : onglet === 'plan' ? (
                     plan.trim() === '' ? (
@@ -1086,7 +1081,9 @@ export default function TicketCapture({
                           : 'Lance la session de plan : elle découpera ce ticket en étapes.'}
                       </p>
                     ) : (
-                      <Issue key="plan" text={plan} agentVersion={versionPlan} />
+                      <Clicable sur={() => { setEdition('plan'); setBrouillon(plan) }}>
+                        <Issue key="plan" text={plan} agentVersion={versionPlan} />
+                      </Clicable>
                     )
                   ) : body.trim() === '' ? (
                     phase === 'brut' ? (
@@ -1097,7 +1094,9 @@ export default function TicketCapture({
                       </p>
                     )
                   ) : (
-                    <Issue key="ticket" text={body} agentVersion={versionTicket} />
+                    <Clicable sur={() => { setEdition('ticket'); setBrouillon(file) }}>
+                      <Issue key="ticket" text={body} agentVersion={versionTicket} />
+                    </Clicable>
                   )}
                 </div>
               </ScrollArea>
@@ -1808,6 +1807,34 @@ function Redaction(): React.JSX.Element {
           />
         ))}
       </div>
+    </div>
+  )
+}
+
+/**
+ * Un document qu'on ouvre en cliquant dedans.
+ *
+ * Pas de crayon à trouver, pas de bouton à valider : on clique où on veut
+ * corriger, on écrit, on clique ailleurs. C'est le geste d'un traitement de
+ * texte, et le ticket EST un document — pas un formulaire qu'on soumet.
+ *
+ * Le curseur reste celui du texte : un curseur de main sur un paragraphe
+ * promettrait un lien.
+ */
+function Clicable({
+  sur,
+  children,
+}: {
+  sur: () => void
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <div
+      onClick={sur}
+      title="Clique pour corriger"
+      className="-mx-2 cursor-text rounded-md px-2 transition-colors hover:bg-muted/30"
+    >
+      {children}
     </div>
   )
 }
