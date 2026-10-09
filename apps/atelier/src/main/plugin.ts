@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { join } from 'node:path'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 /**
  * Le dossier du plugin de l'atelier — celui qui porte nos skills.
@@ -13,8 +13,10 @@ import { existsSync } from 'node:fs'
  * que `--setting-sources project` était posé.
  *
  * Une skill ne coûte que son nom et sa description dans le prompt ; son corps
- * n'arrive qu'à l'invocation. C'est moins cher qu'un rôle gonflé du même texte,
- * et surtout c'est du contenu qu'on relit et qu'on corrige sans toucher au code.
+ * n'arrive qu'à l'invocation. Vrai, et c'est ce qui en fait le bon rangement
+ * pour ce qu'on n'invoque QUE PARFOIS — un entretien, le pilotage d'un
+ * simulateur. Pour ce qu'on invoque à CHAQUE démarrage, l'économie n'existe
+ * pas : on paie le corps de toute façon. Voir `corpsDeSkill`.
  */
 export function pluginDir(): string | null {
   // Empaqueté : le plugin est copié dans les ressources (extraResources).
@@ -43,4 +45,30 @@ export function mcpServerPath(): string {
   const livre = join(process.resourcesPath ?? '', 'mcp', 'server.mjs')
   if (existsSync(livre)) return livre
   return join(app.getAppPath(), 'src', 'mcp', 'server.mjs')
+}
+
+/**
+ * Le corps d'une de nos skills, sans son en-tête.
+ *
+ * Pour les skills qu'on invoque à CHAQUE démarrage d'une phase — la découpe,
+ * l'implémentation — la commande n'achète rien et coûte deux choses. Son texte
+ * se déplie dans la conversation, au-dessus de la demande qu'on voulait lire. Et
+ * il arrive dans un emballage ANGLAIS (« Base directory for this skill »,
+ * « ARGUMENTS: »), ce qui faisait répondre en anglais à des questions posées en
+ * français.
+ *
+ * On lit donc le fichier et on le pose dans le rôle. Le contenu reste où il
+ * doit être — un Markdown qu'on relit et qu'on corrige sans toucher au code —
+ * et la session le reçoit sans cérémonie.
+ */
+export function corpsDeSkill(nom: string): string {
+  const racine = pluginDir()
+  if (!racine) return ''
+  try {
+    const brut = readFileSync(join(racine, 'skills', nom, 'SKILL.md'), 'utf8')
+    // L'en-tête YAML ne sert qu'au chargeur de skills : il nomme et décrit.
+    return brut.replace(/^---\n[\s\S]*?\n---\n/, '').trim()
+  } catch {
+    return ''
+  }
 }

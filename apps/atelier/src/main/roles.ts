@@ -1,4 +1,5 @@
 import { model, type TicketType } from '../shared/templates.js'
+import { corpsDeSkill } from './plugin.js'
 import type { TicketPhase } from '../shared/entities.js'
 
 /**
@@ -19,6 +20,23 @@ import type { TicketPhase } from '../shared/entities.js'
  * change jamais de métier. C'est pourquoi chaque phase a la sienne, et pourquoi
  * ce qui suit doit être complet dès le premier mot.
  */
+/**
+ * La méthode d'une phase, posée dans son rôle plutôt qu'invoquée en commande.
+ *
+ * Une skill qu'on invoque À CHAQUE démarrage n'économise rien : on paie son
+ * corps de toute façon. En commande, elle coûte en plus de se déplier dans la
+ * conversation et d'arriver emballée d'anglais. Lue ici, elle fait partie du
+ * prompt système — invisible, et rejouée telle quelle à chaque reprise.
+ *
+ * Celles qu'on invoque PARFOIS restent des skills : /grilling quand un choix
+ * n'est pas tranché, /simulateur quand il faut piloter un appareil. C'est là que
+ * le chargement à la demande a un sens.
+ */
+const methode = (nom: string): string[] => {
+  const corps = corpsDeSkill(nom)
+  return corps === '' ? [] : ['', '═══ TA MÉTHODE ═══', '', corps]
+}
+
 export function roleFor(
   phase: TicketPhase,
   d: { id: string; slug: string; type: TicketType },
@@ -36,25 +54,18 @@ export function roleFor(
  * la demande brute n'existe que dans sa tête. Le plan, lui, n'attend rien — le
  * ticket est écrit, il peut lire et découper.
  */
-export function kickoffFor(phase: TicketPhase, skills: boolean): string | null {
+export function kickoffFor(phase: TicketPhase): string | null {
   // La mise au propre part TOUTE SEULE : c'est une tâche de fond lancée à la
   // création du ticket, pas une conversation. Elle n'attend pas qu'on tape.
   // PAS de skill pour la mise au propre : son rôle porte déjà tout son métier,
   // et l'invoquer en commande dépliait cent lignes dans la conversation, dans
   // une enveloppe anglaise qui faisait répondre en anglais. Une consigne nue.
   if (phase === 'brut') return 'Voici ma demande, mets-la au propre :'
-  if (phase === 'implement') {
-    const c = 'Déroule le plan.'
-    return skills ? `/implementation ${c}` : c
-  }
+  if (phase === 'implement') return 'Déroule le plan.'
   if (phase !== 'plan') return null
-  const consigne = `Découpe le ticket en étapes.`
-  // On entre par la skill de la phase : le métier de la découpe y vit, relisible
-  // et corrigeable sans toucher au code, et c'est elle qui appellera /grilling si
-  // un choix n'est pas tranché. Sans plugin chargé, le rôle suffit — il dit quoi
-  // faire, il dit juste moins bien comment.
-  return skills ? `/decoupage ${consigne}` : consigne
+  return 'Découpe le ticket en étapes.'
 }
+
 
 /**
  * Le rôle de l'implémentation.
@@ -108,6 +119,7 @@ function implement(d: { id: string; slug: string; type: TicketType }): string {
       ],
       true,
     ),
+    ...methode('implementation'),
   ].join('\n')
 }
 
@@ -278,5 +290,6 @@ function plan(d: { id: string; slug: string; type: TicketType }): string {
       "C'est ta façon de dire que le plan est fini et qu'il peut partir en",
       'implémentation.',
     ]),
+    ...methode('decoupage'),
   ].join('\n')
 }

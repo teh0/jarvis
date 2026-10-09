@@ -567,7 +567,7 @@ app.whenReady().then(() => {
       const enAttente = reprise ? '' : prendreDemande(id)
       const kickoff = reprise
         ? draft.prendreRelance(id, session)
-        : kickoffFor(phase, plugin !== null)
+        : kickoffFor(phase)
 
       // Ce qu'on lui dit en démarrant : la consigne de la phase, la demande en
       // réserve, ou les deux. L'une sans l'autre donnait soit un agent qui
@@ -794,11 +794,10 @@ app.whenReady().then(() => {
    * a passé une journée à deviner ce que les sessions lisaient vraiment.
    */
   ipcMain.handle('roles:apercu', (_e, slug: string, type: TicketType) => {
-    const plugin = pluginDir()
     return PHASE_ORDER.map((phase) => ({
       phase,
       role: roleFor(phase, { id: '<identifiant du ticket>', slug: slug || '<dépôt>', type }),
-      consigne: kickoffFor(phase, plugin !== null) ?? '',
+      consigne: kickoffFor(phase) ?? '',
       outils:
         phase === 'implement' || phase === 'review'
           ? 'Read, Grep, Glob, Write, Edit, Bash, Task, Skill, AskUserQuestion'
