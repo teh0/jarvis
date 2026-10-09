@@ -114,6 +114,11 @@ function implement(d: { id: string; slug: string; type: TicketType }): string {
 /** Les règles communes : ce qu'on écrit, ce qu'on ne touche pas, comment on finit. */
 const socle = (fini: string[], ecrit = false): string[] => [
   '',
+  'TU ÉCRIS ET TU PARLES EN FRANÇAIS, toujours — tes messages, tes questions, le',
+  "ticket, le plan, tes constats. C'est la langue de l'atelier et de l'équipe. Le",
+  'code, lui, garde ses noms anglais : variables, fonctions, branches, messages de',
+  'commit.',
+  '',
   "═══ LES DONNÉES DU TICKET ═══",
   '',
   "Le ticket et le plan ne sont PAS des fichiers : ils vivent dans l'atelier, et",
