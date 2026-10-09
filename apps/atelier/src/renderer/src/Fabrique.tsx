@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { CornerDownLeft, ImagePlus, X } from 'lucide-react'
+import { CornerDownLeft, ImagePlus, Loader2, X } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
 
@@ -104,8 +104,14 @@ export default function Fabrique({
       // ticket. Sans ça les deux partaient en même temps : l'écran rouvrait le
       // terminal que la tâche de fond venait de créer, et la consigne était
       // tapée deux fois.
-      await window.atelier.degrossir(id)
-      onCreate({ id, type, project: project.path })
+      try {
+        await window.atelier.degrossir(id)
+      } finally {
+        // Même si la préparation échoue, le ticket EXISTE : laisser la boîte
+        // ouverte sur un ticket déjà créé invite à le créer deux fois.
+        setOccupe(false)
+        onCreate({ id, type, project: project.path })
+      }
     })
   }
 
@@ -234,10 +240,13 @@ export default function Fabrique({
             />
           </label>
           <span className="flex-1" />
-          <span className="text-note text-muted-foreground">⌘↵</span>
+          {!occupe && <span className="text-note text-muted-foreground">⌘↵</span>}
+          {/* La préparation du dossier de travail prend plusieurs secondes — on
+              clone le dépôt. Sans l'afficher, le clic avait l'air de ne rien
+              faire, et le réflexe est de recliquer. */}
           <Button disabled={!project || !demande.trim() || occupe} onClick={creer}>
-            <CornerDownLeft />
-            Créer le ticket
+            {occupe ? <Loader2 className="animate-spin" /> : <CornerDownLeft />}
+            {occupe ? 'Préparation du dossier…' : 'Créer le ticket'}
           </Button>
         </div>
       </DialogContent>
