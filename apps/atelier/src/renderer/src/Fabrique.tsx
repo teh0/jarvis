@@ -76,7 +76,7 @@ export default function Fabrique({
         slug: project.slug,
         type,
         title: '',
-        phase: 'normalize',
+        phase: 'brut',
       })
       // Les captures s'écrivent dans le dossier du ticket, et la demande porte
       // leurs CHEMINS : un agent ne reçoit pas de pièce jointe, il ouvre un
@@ -85,17 +85,21 @@ export default function Fabrique({
       for (const img of images) chemins.push(await window.atelier.attachImage(id, img.nom, img.data))
       const texte =
         chemins.length > 0
-          ? `${demande}\n\nCaptures jointes, à lire avec Read :\n${chemins.map((c) => `- ${c}`).join('\n')}`
+          ? `${demande}\n\nImages jointes, à poser en pièces jointes du ticket :\n${chemins
+              .map((c) => `- ${c}`)
+              .join('\n')}`
           : demande
-      // La demande est gardée sur le ticket. La première session partira avec,
-      // quand on la lancera depuis l'écran du ticket : créer et faire travailler
-      // sont deux gestes, et les coudre ensemble empêchait de ne faire que le
-      // premier.
+      // La demande est gardée sur le ticket : la session de mise au propre part
+      // avec, dans la seconde.
       await window.atelier.setDemande(id, texte)
       // Sans titre, le ticket serait une ligne vide sur le tableau. La première
       // ligne de la demande en tient lieu, jusqu'à ce que l'agent en écrive un.
       const amorce = demande.trim().split('\n')[0].slice(0, 90)
       await window.atelier.touchTicket(id, amorce, 0, 0)
+      // Le worktree naît, et un agent de fond met le ticket au propre. On ne
+      // l'attend pas : la boîte se ferme, et le ticket se nettoie tout seul sur
+      // le tableau.
+      void window.atelier.degrossir(id)
       onCreate({ id, type, project: project.path })
     })
   }

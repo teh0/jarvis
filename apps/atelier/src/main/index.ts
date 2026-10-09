@@ -11,7 +11,7 @@ import {
   openSession, closeSession, sessionsOf, sessionFor,
 } from './db.js'
 import type { TicketInput, TicketPhase } from '../shared/entities.js'
-import { termTicket, termPhase, isShell } from '../shared/entities.js'
+import { termTicket, termPhase, termKey, isShell } from '../shared/entities.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 
@@ -214,7 +214,6 @@ app.whenReady().then(() => {
       // La phase vient de la base et PAS de l'écran : c'est le serveur MCP qui
       // la fait avancer quand une session appelle phase_done, et l'écran suit.
       phase: (t?.phase ?? 'normalize') as TicketPhase,
-      calibre: t?.calibre ?? '',
       // Les pages qu'une session a mises à l'écran. Elles arrivent par le même
       // sondage que le ticket : un onglet apparaît sans rien d'autre à brancher.
       apercus: apercus(id),
@@ -298,12 +297,24 @@ app.whenReady().then(() => {
       touchTicket(id, title, done, total),
   )
   ipcMain.handle('ticket:list', () => localTickets())
-  ipcMain.handle('ticket:delete', (_e, id: string) => {
+  ipcMain.handle('ticket:delete', async (_e, id: string) => {
     // Le dossier du brouillon part avec : sans ça, treize dossiers orphelins
     // s'accumulent pour trois tickets.
     watchers.get(id)?.close()
     watchers.delete(id)
     terminal.close(id)
+    // Et le worktree aussi. Depuis qu'il naît AVEC le ticket, une idée jetée en
+    // vitesse laisserait une copie du dépôt derrière elle. Git le refuse s'il
+    // porte du travail non commité, et c'est tant mieux : on préfère un dossier
+    // de trop à un travail perdu.
+    const t = localTicket(id)
+    if (t?.worktree) {
+      try {
+        await repo.removeWorktree(t.project, t.worktree)
+      } catch {
+        /* worktree sale ou déjà parti : on garde le ticket supprimé quand même */
+      }
+    }
     draft.remove(id)
     deleteTicket(id)
   })
@@ -312,12 +323,15 @@ app.whenReady().then(() => {
   ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
 
   /**
-   * Le worktree d'un ticket, créé au passage au plan.
+   * Le worktree d'un ticket, créé À SA NAISSANCE.
    *
    * On le pose ici et pas dans l'écran : c'est une opération sur le disque, elle
    * doit survivre à la fermeture de la fenêtre et être racontable en cas d'échec.
    */
-  ipcMain.handle('ticket:worktree', async (_e, id: string) => {
+  /** Le dossier isolé d'un ticket. Idempotent : il rend celui qui existe déjà. */
+  const faireWorktree = async (
+    id: string,
+  ): Promise<{ ok: boolean; path?: string; branch?: string; raison?: string; greffe?: unknown }> => {
     const t = localTicket(id)
     if (!t) return { ok: false, raison: 'Ticket introuvable.' }
     if (t.worktree) return { ok: true, path: t.worktree, branch: t.branch }
@@ -341,7 +355,8 @@ app.whenReady().then(() => {
     } catch (e) {
       return { ok: false, raison: e instanceof Error ? e.message : String(e) }
     }
-  })
+  }
+  ipcMain.handle('ticket:worktree', (_e, id: string) => faireWorktree(id))
   ipcMain.handle('repo:tree', (_e, cwd: string, sub: string) => repo.tree(cwd, sub))
 
   // ── Les serveurs MCP d'un dépôt ───────────────────────────────────────────
@@ -350,10 +365,13 @@ app.whenReady().then(() => {
   ipcMain.handle('mcp:write', (_e, repo: string, servers) => mcp.write(repo, servers))
 
   // ── Le vrai terminal, avec la TUI complète ────────────────────────────────
-  ipcMain.handle(
-    'term:open',
-    async (
-      e,
+  /**
+   * Ouvrir la session d'une phase. Nommée plutôt qu'anonyme parce que l'atelier
+   * l'appelle aussi lui-même : la mise au propre d'un ticket neuf part sans que
+   * personne clique.
+   */
+  const ouvrirTerminal = async (
+      e: Electron.IpcMainInvokeEvent,
       key: string,
       d: {
         cwd: string
@@ -366,7 +384,7 @@ app.whenReady().then(() => {
         /** la demande tapée par l'humain, envoyée telle quelle au démarrage */
         demande?: string
       },
-    ) => {
+    ): Promise<{ session: string; consigne: string }> => {
       // La clé porte la phase ; le ticket et la phase s'en déduisent, et une
       // phase n'ouvre jamais le terminal d'une autre.
       const id = termTicket(key)
@@ -389,7 +407,7 @@ app.whenReady().then(() => {
           (text) => e.sender.send('term:onData', key, text),
           (code) => e.sender.send('term:onExit', key, code),
         )
-        return ''
+        return { session: '', consigne: '' }
       }
 
       // Le rôle passe par le prompt système : il agit sans s'afficher comme un
@@ -517,8 +535,9 @@ app.whenReady().then(() => {
       // lieu d'y entrer. L'écran, lui, sait quand il est prêt, et passe par le
       // même canal que les frappes.
       return { session, consigne: enAttente || kickoff || '' }
-    },
-  )
+  }
+  ipcMain.handle('term:open', (e, key: string, d) => ouvrirTerminal(e, key, d))
+
   // Se rebrancher sur une session qui a continué sans écran.
   ipcMain.handle('term:attach', (e, id: string) =>
     terminal.attach(
@@ -602,6 +621,38 @@ app.whenReady().then(() => {
     if (quand <= depuis) return { quand, tours: null }
     return { quand, tours: transcript.conversation(session) }
   })
+  /**
+   * Tout ce qui suit la création d'un ticket, fait par la maison.
+   *
+   * Le worktree naît avec le ticket : un ticket, un dossier, dès la première
+   * seconde, et plus personne n'a à se demander où il travaille. Puis un agent
+   * de fond met la demande au propre — titre, reformulation, pièces jointes —
+   * sans qu'on le regarde faire. Quelques secondes, et le ticket est lisible sur
+   * le tableau.
+   *
+   * On ne rend pas la main en attendant : la boîte de création se ferme tout de
+   * suite, et le ticket se nettoie sous les yeux de l'utilisateur.
+   */
+  ipcMain.handle('ticket:degrossir', async (e, id: string) => {
+    const t = localTicket(id)
+    if (!t) return
+    try {
+      await faireWorktree(id)
+    } catch {
+      /* Un worktree raté n'empêche pas la mise au propre : elle ne lit pas le
+         dépôt. On le retentera au lancement du plan. */
+    }
+    const frais = localTicket(id)
+    await ouvrirTerminal(e, termKey(id, 'brut'), {
+      cwd: frais?.worktree || t.project,
+      slug: t.slug,
+      type: t.type,
+      phase: 'brut',
+      cols: 120,
+      rows: 32,
+    })
+  })
+
   ipcMain.handle('apercu:close', (_e, apercuId: number) => fermerApercu(apercuId))
   ipcMain.handle('apercu:open', (_e, id: string, url: string, titre: string) =>
     ouvrirApercu({ ticket: id, url, titre, phase: '' }),

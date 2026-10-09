@@ -11,14 +11,12 @@ le téléphone.
 
 ## D'abord : mettre l'appareil DANS l'atelier
 
-```bash
-npx serve-sim -d          # iOS  — rend une URL, http://127.0.0.1:3200
-npx serve-emu -d          # Android
-```
+Un seul appel : l'outil **`appareil`** de l'atelier. Il démarre la diffusion et
+pose l'onglet, et il te rend l'identifiant de l'appareil — celui que tu passeras
+ensuite à `axe` ou à `adb`.
 
-Puis appelle l'outil `apercu` avec cette adresse. L'appareil devient un onglet à
-côté du ticket, en 60 images par seconde, et l'utilisateur peut y toucher
-lui-même.
+L'appareil devient un onglet à côté du ticket, en 60 images par seconde, et
+l'utilisateur peut y toucher lui-même.
 
 **Fais-le dès que tu démarres un appareil, avant toute autre chose.** Sinon la
 fenêtre du Simulateur s'ouvre par-dessus son travail, et elle y reste. C'est la

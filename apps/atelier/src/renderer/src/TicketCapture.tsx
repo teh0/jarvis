@@ -11,7 +11,6 @@ import {
   Hammer,
   MessagesSquare,
   Milestone,
-  Ruler,
   Check,
   ScanEye,
   Plus,
@@ -48,8 +47,6 @@ import {
   PHASES,
   PHASES_SUIVI,
   PHASE_ORDER,
-  CALIBRES,
-  type Calibre,
   shellKey,
   termKey,
   type Ask,
@@ -63,11 +60,11 @@ import {
  * se justifie pas ressemble à une panne.
  */
 const EXIGENCES: Record<TicketPhase, string> = {
-  normalize: "le ticket doit être écrit — sans lui, il n'y a rien à découper",
+  brut: "le ticket doit être écrit — sans lui, il n'y a rien à découper",
   plan: "le plan doit être écrit — sans lui, il n'y a rien à implémenter",
   implement: "l'implémentation doit avoir produit quelque chose à relire",
   review: 'la relecture doit être finie',
-  done: '',
+  deploy: '',
 }
 
 /**
@@ -114,11 +111,11 @@ function Propriete({
 
 /** Une icône par phase : on reconnaît l'étape avant de lire son nom. */
 const ICONES: Record<TicketPhase, typeof FileText> = {
-  normalize: FileText,
+  brut: FileText,
   plan: ListChecks,
   implement: Hammer,
   review: ScanEye,
-  done: CheckCircle2,
+  deploy: CheckCircle2,
 }
 
 
@@ -135,22 +132,22 @@ const ICONES: Record<TicketPhase, typeof FileText> = {
  * il reste discutable et remplaçable.
  */
 const AMORCES: Record<TicketPhase, { label: string; texte: string } | null> = {
-  normalize: {
+  brut: {
     label: 'Créer le ticket',
     texte: '/normalisation Transforme ma demande en ticket.',
   },
   plan: { label: 'Créer le plan', texte: '/decoupage Découpe le ticket en étapes.' },
   implement: { label: "Dérouler le plan", texte: '/implementation Déroule le plan.' },
   review: { label: 'Lancer la relecture', texte: 'Relis ce qui a été implémenté face au plan.' },
-  done: null,
+  deploy: null,
 }
 
 const ONGLETS_SESSION: Record<TicketPhase, string> = {
-  normalize: 'Normalisation',
+  brut: 'Normalisation',
   plan: 'Plan',
   implement: 'Implémentation',
   review: 'Relecture',
-  done: 'Fini',
+  deploy: 'Fini',
 }
 import QuestionDialog from './QuestionDialog'
 import Conversation from './Conversation'
@@ -218,7 +215,6 @@ export default function TicketCapture({
   // c'est une ligne d'amendement, donc rouvrir le ticket la retrouve, et une
   // phase déclarée finie pendant que l'atelier était éteint passera à
   // l'ouverture suivante.
-  const [calibre, setCalibre] = useState('')
   // Les pages qu'une session a mises à l'écran. Elles viennent de la base par le
   // même sondage que le ticket : un onglet apparaît tout seul quand l'agent
   // appelle `apercu`, sans qu'on ait rien à écouter.
@@ -227,7 +223,7 @@ export default function TicketCapture({
   >([])
   // Le sondage du contenu vit dans un effet monté une fois : sans cette
   // référence il comparerait toujours à la phase du PREMIER rendu.
-  const phaseRef = useRef<TicketPhase>(onResume.phase ?? 'normalize')
+  const phaseRef = useRef<TicketPhase>(onResume.phase ?? 'brut')
   // Les questions que l'agent pose. Un hook les détourne avant le terminal ;
   // tant qu'on n'a pas répondu, il attend.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -236,7 +232,7 @@ export default function TicketCapture({
   // existe avant de cliquer, là où deux onglets en bas de panneau cachaient
   // autant qu'ils montraient.
   const [onglet, setOnglet] = useState<Section>(
-    (onResume.phase ?? 'normalize') === 'normalize' ? 'ticket' : 'plan',
+    (onResume.phase ?? 'brut') === 'brut' ? 'ticket' : 'plan',
   )
   // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
   // « ça vient d'arriver » de « je suis en train de taper ».
@@ -273,7 +269,7 @@ export default function TicketCapture({
   >([])
   const [etats, setEtats] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
   const [ongletSession, setOngletSession] = useState<TicketPhase | string>(
-    onResume.phase ?? 'normalize',
+    onResume.phase ?? 'brut',
   )
   // Les terminaux libres ouverts sur ce ticket : des shells dans son worktree,
   // pour tout ce qui se fait à la main.
@@ -310,7 +306,7 @@ export default function TicketCapture({
   // Les phases dépliées. Plusieurs à la fois : on compare ce que la
   // normalisation a conclu avec ce que le plan en a fait, et un accordéon qui
   // referme le précédent oblige à faire l'aller-retour de mémoire.
-  const [depliees, setDepliees] = useState<TicketPhase[]>([onResume.phase ?? 'normalize'])
+  const [depliees, setDepliees] = useState<TicketPhase[]>([onResume.phase ?? 'brut'])
   // Les réponses retenues, par tour puis par question. Elles vivent ici et non
   // dans la popup : la popup ne montre qu'une question à la fois, et la liste de
   // côté doit savoir ce qui est déjà répondu.
@@ -328,10 +324,10 @@ export default function TicketCapture({
 
   // La phase vit ici : passer au plan ne ferme pas la carte, il la fait changer
   // de métier sous les yeux. On reste devant, la session suivante démarre.
-  const [phase, setPhase] = useState<TicketPhase>(onResume.phase ?? 'normalize')
+  const [phase, setPhase] = useState<TicketPhase>(onResume.phase ?? 'brut')
 
   // Ce que cette phase a fini de produire : on relit, on ne réécrit pas.
-  const done = phase !== 'normalize' && phase !== 'plan'
+  const done = phase !== 'brut' && phase !== 'plan'
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
   const ours = useRef('')
 
@@ -352,7 +348,7 @@ export default function TicketCapture({
         // fermé est arrivé en découpe sans passer par le bouton — donc sans
         // worktree. On le rattrape ici : la création est idempotente, elle rend
         // celui qui existe déjà.
-        else if (t.phase !== 'normalize') {
+        else if (t.phase !== 'brut') {
           void window.atelier.ticketWorktree(quel).then((r) => {
             if (!vivant) return
             if (r.ok) setWorktree({ path: r.path, branch: r.branch })
@@ -369,7 +365,7 @@ export default function TicketCapture({
       // La session de CETTE phase, et d'aucune autre : celle d'une autre a un
       // autre métier, et son rôle ne change plus. On l'affiche même si elle ne
       // tourne plus, pour que le panneau dise la vérité.
-      const sienne = onResume.phase ?? 'normalize'
+      const sienne = onResume.phase ?? 'brut'
       const past = await window.atelier.sessionForPhase(quel, sienne)
       if (!vivant) return
       if (past) setSession(past.id)
@@ -419,7 +415,6 @@ export default function TicketCapture({
     const lire = (): void => {
       void window.atelier.contenu(id).then((c) => {
         if (!vivant) return
-        setCalibre(c.calibre)
         setApercus(c.apercus)
         // La base fait autorité sur la phase. Une session qui appelle phase_done
         // la fait avancer elle-même, et un ticket « petit » saute la découpe —
@@ -587,7 +582,7 @@ export default function TicketCapture({
       setDemarree(false)
       setPhase(vers)
       setOngletSession(vers)
-      setOnglet(vers === 'normalize' ? 'ticket' : 'plan')
+      setOnglet(vers === 'brut' ? 'ticket' : 'plan')
     })
   }
 
@@ -603,7 +598,7 @@ export default function TicketCapture({
     setSession('')
     setPhase(to)
     setOngletSession(to)
-    setOnglet(to === 'normalize' ? 'ticket' : 'plan')
+    setOnglet(to === 'brut' ? 'ticket' : 'plan')
     setDemarree(true)
   }
 
@@ -615,7 +610,7 @@ export default function TicketCapture({
    * worktree. La création est idempotente : elle rend celui qui existe déjà.
    */
   const preparerDossier = async (to: TicketPhase): Promise<void> => {
-    if (!id || to === 'normalize') return
+    if (!id || to === 'brut') return
     setPanne(null)
     const r = await window.atelier.ticketWorktree(id)
     if (!r.ok) setPanne(`Le worktree n'a pas pu être créé : ${r.raison}`)
@@ -635,7 +630,7 @@ export default function TicketCapture({
       setSession('')
       setPhase(to)
       setOngletSession(to)
-      setOnglet(to === 'normalize' ? 'ticket' : 'plan')
+      setOnglet(to === 'brut' ? 'ticket' : 'plan')
       // Le terminal change de clé avec la phase : il se démonte et se remonte
       // sur la nouvelle, où il n'a rien à reprendre — donc il ouvre.
       if (to === 'plan') setDemarree(true)
@@ -904,26 +899,6 @@ export default function TicketCapture({
                       <Propriete icone={<FolderGit2 className="size-3.5" />} nom="Dépôt">
                         <span className="font-mono text-[13px]">{project?.slug ?? ''}</span>
                       </Propriete>
-
-                      {/* Le calibre : la taille que la normalisation a décidée,
-                          et donc le chemin que le ticket prend. Il se lit ici
-                          parce qu'il explique pourquoi un ticket n'a pas de
-                          découpe — sans ça, son absence ressemble à un oubli. */}
-                      {calibre !== '' && (
-                        <Propriete icone={<Ruler className="size-3.5" />} nom="Calibre">
-                          <span
-                            className="text-[13px]"
-                            title={CALIBRES[calibre as Calibre]?.dit ?? ''}
-                          >
-                            {CALIBRES[calibre as Calibre]?.titre ?? calibre}
-                            {calibre === 'petit' && (
-                              <span className="ml-2 text-[11.5px] text-muted-foreground">
-                                sans découpe
-                              </span>
-                            )}
-                          </span>
-                        </Propriete>
-                      )}
 
                       {/* La phase est une propriété, et une propriété se
                           change là où elle se lit. C'est la voie de secours :

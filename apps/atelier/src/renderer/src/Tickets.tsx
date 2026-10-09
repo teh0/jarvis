@@ -202,7 +202,7 @@ export default function Tickets({
                       remove={() => setDoomed(t)}
                     />
                   ))}
-                  {inside.length === 0 && c.id === 'normalize' && (
+                  {inside.length === 0 && c.id === 'brut' && (
                     <p className="p-2 text-[12px] leading-relaxed text-muted-foreground">
                       Rien à faire. ⌘N pour capturer une demande.
                     </p>

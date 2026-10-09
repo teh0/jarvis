@@ -17,60 +17,20 @@ export type Template = {
   label: string
   tint: string
   hint: string
-  /** les sections que l'agent doit écrire, dans l'ordre */
-  sections: Section[]
 }
 
 /**
- * Un gabarit ne pose plus de texte dans le fichier : il décrit les sections que
- * l'agent doit écrire. Le texte d'un gabarit était une consigne adressée à lui,
- * et elle s'affichait à l'utilisateur — qui lisait le mode d'emploi au lieu du
- * ticket. Elle part donc où elle devait être : dans le prompt système.
+ * Il n'y a PLUS DE GABARIT.
  *
- * Le ticket est écrit à 100 % par l'agent. L'écran montre les sections attendues
- * en attente, et chacune apparaît quand elle est écrite.
+ * Un ticket portait quatre sections imposées, que la normalisation devait
+ * remplir. Deux d'entre elles — les contraintes, les critères — demandaient de
+ * lire le code et de poser des questions, donc elles appartenaient au plan ; et
+ * les imposer obligeait la normalisation à faire un travail qu'elle ne pouvait
+ * pas faire, ou à écrire des titres vides.
  *
- * Les sections ne portent que ce dont la phase de plan a besoin. « Pourquoi
- * maintenant » et « Comment on vérifie » sont tombées : la première sert à
- * décider s'il faut faire le ticket, pas comment ; la seconde recouvrait les
- * critères. Une section qui serait toujours remplie de la même phrase ne mérite
- * pas d'exister.
+ * Ne reste du type que ce qui sert vraiment : un nom, une couleur sur le
+ * tableau, et l'étiquette GitHub correspondante.
  */
-export type Section = { title: string; hint: string }
-
-const FEATURE: Section[] = [
-  {
-    title: 'Le besoin',
-    hint: "Du point de vue de l'utilisateur, une ligne par comportement observable. Ce qu'il peut faire après, qu'il ne pouvait pas avant.",
-  },
-  {
-    title: 'Les contraintes',
-    hint: "Ce qu'on ne fait pas, ce qu'on ne casse pas, ce qui est déjà fragile. Les bibliothèques qu'on n'ajoute pas, les migrations qu'on ne lance pas, le code dont on se méfie. C'est ce que l'agent ne peut pas deviner en lisant le dépôt.",
-  },
-  {
-    title: 'Fini quand',
-    hint: 'Des critères cochables, vérifiables un par un. Pas « ça marche » : ce qu\'on regarde pour le dire.',
-  },
-]
-
-const BUG: Section[] = [
-  {
-    title: 'Le symptôme',
-    hint: "Ce que l'utilisateur fait, ce qu'il voit, ce qu'il devrait voir.",
-  },
-  {
-    title: 'Où ça se produit',
-    hint: 'Le fichier et la ligne, et le mécanisme. Lu dans le code, jamais supposé. Si ce n\'est pas trouvable, écrire « non établi » plutôt qu\'une hypothèse.',
-  },
-  {
-    title: 'Les contraintes',
-    hint: "Ce qu'on ne touche pas, et ce qui est fragile autour.",
-  },
-  {
-    title: 'Fini quand',
-    hint: 'Des critères cochables : le symptôme a disparu, et rien à côté n\'a bougé.',
-  },
-]
 
 export const TEMPLATES: Template[] = [
   {
@@ -79,7 +39,6 @@ export const TEMPLATES: Template[] = [
     label: 'enhancement',
     tint: '#4F46E5',
     hint: 'Ce qu’on veut construire, en une phrase',
-    sections: FEATURE,
   },
   {
     id: 'bug',
@@ -87,7 +46,6 @@ export const TEMPLATES: Template[] = [
     label: 'bug',
     tint: '#BE123C',
     hint: 'Ce qui ne marche pas, en une phrase',
-    sections: BUG,
   },
 ]
 
@@ -113,23 +71,6 @@ export function split(text: string): { title: string; body: string } {
 
 export const join = (title: string, body: string): string =>
   `# ${title}\n\n${body.replace(/^\s*\n/, '')}`
-
-/**
- * Les sections du gabarit qui manquent encore au brouillon.
- *
- * C'est le FICHIER qui dit si la normalisation est finie, pas l'agent : il peut
- * annoncer qu'il a terminé, le ticket ne l'est que si les sections y sont.
- */
-export function missing(file: string, type: TicketType): Section[] {
-  const body = split(file).body
-  return model(type).sections.filter(
-    (s) => !new RegExp(`^##[ \\t]*${s.title}[ \\t]*$`, 'im').test(body),
-  )
-}
-
-/** Un ticket est prêt pour le plan quand il a un titre et toutes ses sections. */
-export const readyToPlan = (file: string, type: TicketType): boolean =>
-  split(file).title.trim().length > 0 && missing(file, type).length === 0
 
 /** Les cases à cocher d'un brouillon : cochées sur le total. */
 export function criteria(file: string): { done: number; total: number } {

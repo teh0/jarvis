@@ -46,13 +46,13 @@ const db = new DatabaseSync(BASE)
 
 /* La chaîne des phases. Recopiée de shared/entities.ts : ce processus tourne
    seul, sans build, et n'a besoin que de savoir qui vient après qui. */
-const CHAINE = ['normalize', 'plan', 'implement', 'review', 'done']
+const CHAINE = ['brut', 'plan', 'implement', 'review', 'deploy']
 const NOMS = {
-  normalize: 'rédaction',
-  plan: 'découpe',
-  implement: 'implémentation',
-  review: 'relecture',
-  done: 'fini',
+  brut: 'mise au propre',
+  plan: 'prêt à planifier',
+  implement: 'prêt à implémenter',
+  review: 'prêt à relire',
+  deploy: 'prêt à livrer',
 }
 const maintenant = () => new Date().toISOString()
 
@@ -65,7 +65,7 @@ const titreDe = (corps) => {
 const lire = () =>
   db
     .prepare(
-      'select title, body, plan, phase, type, slug, calibre, worktree, branch from ticket where id = ?',
+      'select title, body, plan, phase, type, slug, worktree, branch from ticket where id = ?',
     )
     .get(TICKET) ?? null
 
@@ -286,19 +286,35 @@ const OUTILS = [
     },
   },
   {
-    name: 'calibrer',
+    name: 'appareil',
     description:
-      "Poser la TAILLE de la demande, au tout début de la normalisation, avant toute question. Elle décide du chemin : « petit » saute la découpe et va droit à l'implémentation, « moyen » a une découpe courte, « gros » a le chemin complet. Dans le doute, prends le calibre AU-DESSUS : on monte en cours de route, on ne descend jamais. Annonce-la à l'utilisateur en une phrase pour qu'il puisse la corriger.",
+      "Démarrer un simulateur iOS ou un émulateur Android ET le montrer à l'utilisateur, en onglet dans l'atelier. Fait tout d'un coup : démarre le service de diffusion, et pose l'aperçu. Appelle-le AVANT de lancer l'app — sinon la fenêtre du Simulateur s'ouvre par-dessus le travail de l'utilisateur et y reste. Rend l'adresse de l'aperçu et l'identifiant de l'appareil, dont tu auras besoin pour `axe` ou `adb`.",
     inputSchema: {
       type: 'object',
       properties: {
-        taille: { type: 'string', enum: ['petit', 'moyen', 'gros'] },
-        pourquoi: {
+        plateforme: { type: 'string', enum: ['ios', 'android'] },
+        nom: {
           type: 'string',
-          description: 'une phrase : ce qui te fait dire ça, en termes de ce que le ticket touche',
+          description: "facultatif : « iPhone 16 Pro ». Sans lui, l'appareil déjà démarré",
         },
       },
-      required: ['taille', 'pourquoi'],
+      required: ['plateforme'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'renvoyer',
+    description:
+      "Renvoyer le ticket à la phase PRÉCÉDENTE, avec ce qui bloque. C'est le seul mouvement en arrière de l'atelier, et il est réservé à la relecture : un constat bloquant renvoie en implémentation. Ne t'en sers pas pour autre chose — on ne recule pas parce qu'on hésite.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        pourquoi: {
+          type: 'string',
+          description: 'ce qui bloque, en clair. La session qui reprend ne lira que ça et tes constats.',
+        },
+      },
+      required: ['pourquoi'],
       additionalProperties: false,
     },
   },
@@ -399,35 +415,68 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       )
     }
 
-    case 'calibrer': {
-      const taille = String(a.taille ?? '')
-      if (!['petit', 'moyen', 'gros'].includes(taille)) {
-        return texte('Taille inconnue : attendu petit, moyen ou gros.', true)
-      }
-      /* Le cliquet : on MONTE en cours de route, on ne descend jamais. Une
-         complexité découverte agrandit le ticket ; se rapetisser en route, c'est
-         chercher une étiquette pour sauter du travail. */
-      const avant = String(lire()?.calibre ?? '')
-      const rang = { petit: 0, moyen: 1, gros: 2 }
-      if (avant && rang[taille] < rang[avant]) {
+    case 'appareil': {
+      const android = a.plateforme === 'android'
+      const outil = android ? 'serve-emu' : 'serve-sim'
+      const nom = String(a.nom ?? '').trim()
+      let brut = ''
+      try {
+        brut = execFileSync(
+          'npx',
+          ['-y', outil, '-d', ...(nom ? [nom] : [])],
+          { encoding: 'utf8', timeout: 180000 },
+        )
+      } catch (e) {
         return texte(
-          `Refusé : le ticket est « ${avant} », on ne redescend pas à « ${taille} ». Le calibre monte quand on découvre de la complexité, jamais l'inverse.`,
+          `${outil} n'a pas démarré : ${String(e?.stderr || e?.message || e).slice(0, 400)}`,
           true,
         )
       }
-      db.prepare('update ticket set calibre = ?, updated_at = ? where id = ?').run(
-        taille,
+      /* Il annonce son adresse en JSON sur sa dernière ligne utile. On ne lit
+         que ça : le reste est du bavardage de démarrage. */
+      let dit = null
+      for (const l of brut.split('\n').reverse()) {
+        const t = l.trim()
+        if (!t.startsWith('{')) continue
+        try {
+          dit = JSON.parse(t)
+          break
+        } catch {
+          /* ligne qui commence par une accolade sans être du JSON */
+        }
+      }
+      if (!dit?.url) return texte(`${outil} a démarré mais n'a pas dit où. Sortie : ${brut.slice(-400)}`, true)
+
+      const titre = nom || (android ? 'Android' : 'Simulateur')
+      const vu = db.prepare('select id from apercu where ticket = ? and url = ?').get(TICKET, dit.url)
+      if (!vu) {
+        db.prepare(
+          'insert into apercu (ticket, url, titre, phase, ouvert_le) values (?, ?, ?, ?, ?)',
+        ).run(TICKET, dit.url, titre, PHASE, maintenant())
+      }
+      db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
+      return texte(
+        `L'appareil est à l'écran, en onglet « ${titre} ». Identifiant : ${dit.device ?? 'inconnu'}. C'est lui que tu passes à axe ou adb.`,
+      )
+    }
+
+    case 'renvoyer': {
+      const i = CHAINE.indexOf(PHASE)
+      if (i <= 0) return texte("Il n'y a rien avant cette phase.", true)
+      const avant = CHAINE[i - 1]
+      const pourquoi = String(a.pourquoi ?? '').trim()
+      if (pourquoi === '') return texte('Refusé : dis ce qui bloque. Un renvoi muet ne se traite pas.', true)
+      db.prepare(
+        `insert into amendment (ticket, cible, phase, session, texte, ecrit_le)
+         values (?, 'plan', ?, ?, ?, ?)`,
+      ).run(TICKET, PHASE, SESSION, `Renvoyé : ${pourquoi}`, maintenant())
+      db.prepare('update ticket set phase = ?, updated_at = ? where id = ?').run(
+        avant,
         maintenant(),
         TICKET,
       )
-      db.prepare(
-        `insert into amendment (ticket, cible, phase, session, texte, ecrit_le)
-         values (?, 'calibre', ?, ?, ?, ?)`,
-      ).run(TICKET, PHASE, SESSION, `${taille} — ${String(a.pourquoi ?? '')}`, maintenant())
       return texte(
-        taille === 'petit'
-          ? "Calibre « petit » posé : pas de découpe. Après la normalisation, le ticket ira droit à l'implémentation. Dis-le à l'utilisateur."
-          : `Calibre « ${taille} » posé. Dis-le à l'utilisateur en une phrase, pour qu'il puisse te corriger.`,
+        `Le ticket repart en « ${NOMS[avant]} ». Ton travail s'arrête ici : la session qui reprend lira tes constats.`,
       )
     }
 
@@ -463,11 +512,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
          en continu — mais il ne décide plus : sans fenêtre ouverte, la phase
          changeait quand même de nom à l'écran et jamais en base. */
       const i = CHAINE.indexOf(PHASE)
-      let suite = i >= 0 && i < CHAINE.length - 1 ? CHAINE[i + 1] : null
-      /* Le calibre décide du chemin, et c'est tout son intérêt : sans ça il ne
-         serait qu'une étiquette. Un petit ticket n'a rien à découper — son plan
-         tiendrait en « change cette ligne », pour le prix d'une fenêtre. */
-      if (PHASE === 'normalize' && String(t?.calibre ?? '') === 'petit') suite = 'implement'
+      const suite = i >= 0 && i < CHAINE.length - 1 ? CHAINE[i + 1] : null
       if (suite && String(t?.phase ?? '') === PHASE) {
         db.prepare('update ticket set phase = ?, updated_at = ? where id = ?').run(
           suite,

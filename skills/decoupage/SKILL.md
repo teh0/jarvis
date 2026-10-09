@@ -5,31 +5,22 @@ description: Découper un ticket écrit en étapes d'implémentation — des tra
 
 # Découper un ticket en étapes
 
-Tu transformes un ticket **déjà écrit et validé** en un plan : une suite d'étapes
-qu'un agent exécutera, chacune dans une fenêtre de contexte neuve.
+Tu transformes une demande en plan de travail. **C'est ici que tout se décide** :
+le ticket n'a été que mis au propre, il porte le besoin tel qu'il a été dit et
+rien de plus.
 
-Le ticket ne se modifie pas. Il a été écrit avant toi, il fait autorité, et ses
-contraintes sont des murs : un plan qui les enfreint est faux, même élégant.
+Tu fais donc trois choses, dans cet ordre : tu **interroges**, tu **complètes le
+ticket** avec ce que tu as établi, et tu **écris le plan**.
 
-## 0. Regarde le calibre
-
-Il a été posé à la normalisation et il commande la profondeur de ton travail.
-
-- **moyen** — deux ou trois étapes, et un seul tour de questions si vraiment il
-  reste quelque chose à trancher. Pas de grand entretien : le ticket a déjà fait
-  ce travail.
-- **gros** — tout ce qui suit.
-
-Un ticket **petit** n'arrive jamais ici : il va droit en implémentation. Si tu en
-vois un, c'est que quelqu'un t'a amené à la main — traite-le comme un moyen, et
-dis-le.
-
-Si en découpant tu découvres que le ticket est plus gros qu'annoncé, **appelle
-`calibrer` avec le calibre au-dessus** et dis-le. On monte, on ne descend jamais.
+Le besoin et le titre ne se réécrivent pas — ils viennent de l'utilisateur. Tout
+le reste du ticket est à toi : les contraintes, le mécanisme d'un bug, et les
+critères de fin.
 
 ## 1. Lire le ticket
 
-C'est ta seule entrée obligatoire. Lis-le en entier avant tout le reste.
+C'est ta seule entrée obligatoire. Lis-le en entier avant tout le reste. Il est
+court : une demande reformulée, et c'est tout. Ce qui n'y est pas n'a pas encore
+été établi — ce n'est pas un oubli, c'est ton travail.
 
 ## 2. Lire le code — ciblé, pas exhaustif
 
@@ -45,15 +36,34 @@ Cherche aussi les occasions de **préfactoriser** : « rendre le changement faci
 puis faire le changement facile ». Un préfactoring est une étape comme une autre,
 et elle vient en premier.
 
-## 3. Griller ce qui n'est pas tranché
+## 3. Interroger — c'est ta phase, pas une formalité
 
-Si un choix de conception n'est tranché ni par le ticket ni par le code, il
-appartient à l'humain : invoque `/grilling` et mène l'entretien. Ce qui mérite
-une question et ce qui n'en mérite pas y est décrit.
+Le ticket ne porte que le besoin. Tout ce qui manque pour travailler, c'est à toi
+de l'établir : par la lecture pour ce qui se lit dans le code, et **en me le
+demandant pour le reste**.
+
+Invoque `/grilling` et mène l'entretien : par tours de questions numérotées,
+chacune avec ta recommandation et son coût. C'est le seul moment du ticket où on
+se parle — l'implémentation, elle, ne s'arrêtera plus.
 
 N'écris pas le plan tant qu'une question ouverte peut le changer.
 
-## 4. Découper en tranches verticales
+## 4. Compléter le ticket
+
+Ce que tu as établi appartient au **ticket**, pas au plan :
+
+- **les contraintes** — ce qu'on ne fait pas, ce qu'on ne casse pas, ce qui est
+  déjà fragile ;
+- **le mécanisme**, pour un bug — le fichier et la ligne, lus dans le code, et
+  « non établi » plutôt qu'une hypothèse ;
+- **les critères de fin** — cochables, vérifiables un par un. Pas « ça marche » :
+  ce qu'on regarde pour le dire.
+
+Écris-les avec `ticket_write`, en gardant le titre et le besoin **mot pour mot**.
+C'est le contrat, et c'est ce que la relecture vérifiera — un critère rangé dans
+le plan serait vérifié contre la route au lieu de l'être contre le besoin.
+
+## 5. Découper en tranches verticales
 
 Chaque étape est une **balle traçante** : une tranche étroite mais COMPLÈTE à
 travers toutes les couches concernées — schéma, service, interface, tests.
@@ -92,7 +102,7 @@ Ne la force pas en balle traçante. Séquence-la en **étendre–contracter** :
 3. **Contracter** : supprimer l'ancienne forme quand plus personne ne l'appelle.
    Étape bloquée par tous les lots.
 
-## 5. Soumettre la découpe AVANT de l'écrire
+## 6. Soumettre la découpe AVANT de l'écrire
 
 Présente la découpe proposée, numérotée. Pour chaque étape :
 
@@ -111,7 +121,12 @@ Puis demande, avec l'outil `demander` comme un tour de `/grilling` :
 Itère jusqu'à ce que la découpe soit approuvée. **C'est la dernière porte avant
 l'implémentation** : une étape mal coupée coûte une fenêtre entière à défaire.
 
-## 6. Écrire le plan
+## 7. Écrire le plan
+
+**Le plan est le SEUL lien avec la session qui implémentera.** Elle ne verra ni
+notre conversation, ni ce que tu as compris en lisant, ni ce que j'ai répondu :
+elle aura le ticket et le plan, point. Un détail que tu gardes pour toi est un
+détail perdu, et elle le réinventera autrement.
 
 Écris pour quelqu'un qui n'a vu ni ce dépôt ni ce ticket. Il écrit du bon code
 dans le langage du projet dès qu'il connaît l'interface exacte et le test exact,
@@ -179,7 +194,9 @@ qui l'exécutera relira le code de toute façon.
 | « Les noms, celui qui implémente les choisira » | Il ne voit que son étape. S'il choisit, l'étape suivante appellera autre chose. |
 | « Je ne sais pas ce qui prouve cette étape, ça viendra » | Si tu ne sais pas le dire, la tranche est mal coupée. Recoupe-la. |
 | « Cette contrainte du ticket est excessive, je l'assouplis » | Une contrainte est un mur. Un plan qui l'enfreint est faux, même élégant. |
-| « C'est plus gros que prévu, je découpe plus fin et ça passe » | C'est le calibre qui monte, pas la découpe qui s'affine. Appelle `calibrer`. |
+| « Je garde ça en tête pour l'implémentation » | Tu ne seras pas là. Elle n'a que le ticket et le plan. |
+| « Les critères, je les mets dans le plan » | Ils appartiennent au ticket. La relecture vérifie le besoin, pas la route. |
+| « Le ticket est vague, je fais au mieux » | Le ticket est vague PARCE QUE c'est à toi de le préciser. Demande. |
 
 ---
 

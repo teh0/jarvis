@@ -227,7 +227,7 @@ export default function App(): React.JSX.Element {
                     // mais rien ne démarre : lancer la normalisation est un geste
                     // à part, qu'on fait quand on a le temps de suivre.
                     setNeuf(false)
-                    setCapture({ id, type, project, phase: 'normalize' })
+                    setCapture({ id, type, project, phase: 'brut' })
                   }}
                 />
               )}

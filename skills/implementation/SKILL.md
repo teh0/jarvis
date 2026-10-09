@@ -41,9 +41,34 @@ Et elles seules :
 
 Pour celles-là, tu t'arrêtes et tu demandes avec `demander`.
 
-## Une étape à la fois, test d'abord
+## Déléguer chaque étape
 
-Pour chaque étape du plan, dans l'ordre, en respectant ses blocages.
+Tu restes la session qui coordonne, du début à la fin. **Le travail, lui, part en
+sous-agents** : un par étape, avec l'outil `Task`, chacun dans une fenêtre neuve.
+
+Pourquoi : une session qui déroule huit étapes seule arrive à la huitième avec
+sept étapes de bruit en tête, et elle se fait compacter au milieu. Un sous-agent
+qui ne voit qu'une étape la fait bien.
+
+Ce que tu lui donnes — il n'a **rien** d'autre, pas même le ticket s'il n'en a
+pas besoin :
+
+- l'étape telle qu'elle est écrite dans le plan, en entier ;
+- les murs du plan, recopiés ;
+- ce que les étapes d'avant ont fourni, avec les noms exacts ;
+- la preuve attendue, et la loi du test d'abord.
+
+Ce que tu fais à son retour : **tu relis avant de passer à la suite.** Est-ce
+qu'il a fait l'étape, et elle seule ? Est-ce que le test existe et prouve
+quelque chose ? Est-ce que la suite entière est verte ? Si non, tu le renvoies
+avec ce qui manque — c'est moins cher que de le découvrir trois étapes plus loin.
+
+Et tu notes dans le plan ce qui a été fait, au fur et à mesure.
+
+## Dans chaque étape, test d'abord
+
+C'est la loi que tu imposes à tes sous-agents, et que tu suis quand tu codes
+toi-même une étape trop petite pour mériter une fenêtre.
 
 **La loi :** aucun code de production ne s'écrit avant le test qui échoue.
 
@@ -122,6 +147,9 @@ vu — va dans le ticket par `ticket_amend`. Tu ne réécris ni l'un ni l'autre.
 | « Ça compile, c'est bon » | Compiler n'est pas marcher. Tu l'as lancé, ou ce n'est pas fini. |
 | « Je commiterai tout à la fin » | Une étape finie laisse la base verte et commitée. Sinon on ne peut rien défaire. |
 | « Je cocherai les étapes à la fin » | Une session se fait compacter au milieu. Les cases non cochées, c'est du travail refait. |
+| « Je fais cette étape moi-même, ce sera plus rapide » | Trois étapes plus loin, ta fenêtre est pleine et tu le paieras. Délègue. |
+| « Le sous-agent a dit que c'était fait » | Il dit toujours que c'est fait. Relis avant de passer à la suite. |
+| « Je lui donne le contexte, il comprendra » | Il n'a QUE ce que tu lui écris. Donne-lui l'étape entière, les murs, et les noms. |
 | « Je sais où j'en suis, pas besoin de relire » | Après un compactage, non. Relis le plan et les commits. |
 | « Le plan se trompe ici, je fais autrement sans le dire » | Fais autrement, mais ÉCRIS-LE avec plan_amend. Un écart silencieux, la relecture le lira comme un bug. |
 | « Ce bout du plan est mal écrit, je le réécris » | Le plan ne se réécrit pas. Il s'amende, signé et daté. |

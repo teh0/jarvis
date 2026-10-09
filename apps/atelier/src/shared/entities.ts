@@ -30,30 +30,6 @@ export type SurveyRow = {
  * Un ticket, du jour de sa capture à sa pull request. Il naît dans l'atelier
  * et n'arrive sur GitHub qu'à la fin, comme trace.
  */
-/**
- * La taille d'une demande, et donc le chemin qu'elle prend.
- *
- * Un `null` mal placé et la refonte d'un sous-système passaient par les quatre
- * mêmes phases. Le plan d'un ticket d'une ligne coûtait une fenêtre entière pour
- * dire « change cette ligne ».
- */
-export type Calibre = 'petit' | 'moyen' | 'gros'
-
-export const CALIBRES: Record<Calibre, { titre: string; dit: string }> = {
-  petit: {
-    titre: 'Petit',
-    dit: "un comportement déjà là qu'on corrige ou qu'on règle, sans choix de conception ouvert. Pas de découpe : on écrit le ticket et on implémente.",
-  },
-  moyen: {
-    titre: 'Moyen',
-    dit: "un ajout cadré sur du code qui existe. Ticket, puis une découpe courte — deux ou trois étapes.",
-  },
-  gros: {
-    titre: 'Gros',
-    dit: "un sous-système neuf, ou un changement qui déplace des frontières. Le chemin complet.",
-  },
-}
-
 export type TicketRow = {
   id: string
   /** le chemin du projet sur le disque */
@@ -72,12 +48,6 @@ export type TicketRow = {
   branch: string
   /** le dossier de travail isolé, vide tant qu'il n'existe pas */
   worktree: string
-  /**
-   * La taille de la demande, posée à la normalisation : 'petit', 'moyen' ou
-   * 'gros'. Elle décide du chemin — un petit ticket saute la découpe. Vide tant
-   * qu'elle n'a pas été posée.
-   */
-  calibre: Calibre | ''
   /** le ticket lui-même, écrit par l'agent via le serveur MCP de l'atelier */
   body: string
   /** le plan, écrit par la phase de découpe */
@@ -108,7 +78,18 @@ export type TicketRow = {
  * Les phases de la vie d'un ticket. Chacune a sa session, parce qu'on ne
  * réinstruit pas une session reprise : son rôle est enregistré au lancement.
  */
-export type TicketPhase = 'normalize' | 'plan' | 'implement' | 'review' | 'done'
+/**
+ * Les états d'un ticket, nommés par CE QUI PEUT SE PASSER ENSUITE.
+ *
+ * « Normalisation », « Plan », « Implémentation » nommaient un travail en cours,
+ * et on ne savait jamais en regardant le tableau si la colonne contenait des
+ * tickets qui travaillaient ou des tickets qui attendaient. « Prêt à planifier »
+ * ne laisse aucun doute : il attend, et il attend ça.
+ *
+ * Un seul état fait exception, « brut », parce qu'il ne dure que quelques
+ * secondes : le temps qu'un agent de fond mette la demande au propre.
+ */
+export type TicketPhase = 'brut' | 'plan' | 'implement' | 'review' | 'deploy'
 
 /**
  * Les quatre états de gestion de projet — ceux du tableau. Ils ne sont jamais
@@ -117,11 +98,11 @@ export type TicketPhase = 'normalize' | 'plan' | 'implement' | 'review' | 'done'
  */
 /** Ce que la phase dit, en clair, dans une phrase. */
 export const PHASES: Record<TicketPhase, string> = {
-  normalize: 'en cours de rédaction',
-  plan: 'en cours de découpe',
-  implement: 'en implémentation',
-  review: 'en relecture',
-  done: 'fini',
+  brut: 'en cours de mise au propre',
+  plan: 'prêt à planifier',
+  implement: 'prêt à implémenter',
+  review: 'prêt à relire',
+  deploy: 'prêt à livrer',
 }
 
 /**
@@ -139,15 +120,15 @@ export const PHASES: Record<TicketPhase, string> = {
  * qui attend une décision de toi.
  */
 export const BOARD: { id: TicketPhase; title: string; tint: string }[] = [
-  { id: 'normalize', title: 'Normalisation', tint: '#A1A1AA' },
-  { id: 'plan', title: 'Plan', tint: '#6366F1' },
-  { id: 'implement', title: 'Implémentation', tint: '#8B5CF6' },
-  { id: 'review', title: 'Relecture', tint: '#38BDF8' },
-  { id: 'done', title: 'Fait', tint: '#14B8A6' },
+  { id: 'brut', title: 'Brut', tint: '#A1A1AA' },
+  { id: 'plan', title: 'Prêt à planifier', tint: '#6366F1' },
+  { id: 'implement', title: 'Prêt à implémenter', tint: '#8B5CF6' },
+  { id: 'review', title: 'Prêt à relire', tint: '#38BDF8' },
+  { id: 'deploy', title: 'Prêt à livrer', tint: '#14B8A6' },
 ]
 
 /** L'ordre des phases, d'où se déduisent l'avant et l'après. */
-export const PHASE_ORDER: TicketPhase[] = ['normalize', 'plan', 'implement', 'review', 'done']
+export const PHASE_ORDER: TicketPhase[] = ['brut', 'plan', 'implement', 'review', 'deploy']
 
 /**
  * Les phases du suivi. La normalisation en fait partie : un ticket validé peut y

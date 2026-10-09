@@ -276,6 +276,26 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `)
     },
   },
+  {
+    name: 'les états du tableau disent ce qui peut suivre',
+    run: (d) => {
+      // « Normalisation » nommait un travail en cours ; on ne savait pas en
+      // regardant une colonne si ses tickets travaillaient ou attendaient.
+      // « Prêt à planifier » ne laisse aucun doute. Et « fait » devient « prêt
+      // à livrer », qui est la vérité : le code est écrit et relu, il n'est pas
+      // encore chez les gens.
+      d.exec("update ticket set phase = 'brut' where phase = 'normalize'")
+      d.exec("update ticket set phase = 'deploy' where phase = 'done'")
+      d.exec("update session set phase = 'brut' where phase = 'normalize'")
+      d.exec("update session set phase = 'deploy' where phase = 'done'")
+      d.exec("update amendment set phase = 'brut' where phase = 'normalize'")
+      // Le calibre décidait du chemin : un ticket « petit » sautait la découpe.
+      // Tout le monde a un plan maintenant, et l'implémentation se déroule d'un
+      // trait quelle que soit sa taille. La colonne reste, vidée de son sens.
+      d.exec("update ticket set calibre = ''")
+    },
+  },
+
 
 
 ]
