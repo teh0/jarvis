@@ -39,7 +39,7 @@ Pour celles-là, tu t'arrêtes et tu demandes avec `demander`.
 ## Déléguer chaque étape
 
 Tu restes la session qui coordonne, du début à la fin. **Le travail, lui, part en
-sous-agents** : un par étape, avec l'outil `Task`, chacun dans une fenêtre neuve.
+sous-agents** : un par étape, avec l'outil `Agent`, chacun dans une fenêtre neuve.
 
 Pourquoi : une session qui déroule huit étapes seule arrive à la huitième avec
 sept étapes de bruit en tête, et elle se fait compacter au milieu. Un sous-agent

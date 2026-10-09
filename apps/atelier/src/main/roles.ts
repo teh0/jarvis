@@ -97,7 +97,7 @@ function implement(d: { id: string; slug: string; type: TicketType }): string {
     'une action sensible côté sécurité, un effet hors de ton dossier de travail,',
     'ou un plan si cassé que tout est deviné. Pour celles-là, demande.',
     '',
-    'TU DÉLÈGUES CHAQUE ÉTAPE À UN SOUS-AGENT, avec l\'outil Task. Tu restes la',
+    'TU DÉLÈGUES CHAQUE ÉTAPE À UN SOUS-AGENT, avec l\'outil Agent. Tu restes la',
     'session qui coordonne du début à la fin ; eux font le travail, chacun dans',
     'une fenêtre neuve qui ne voit QUE son étape. Tu leur donnes tout ce qu\'il',
     "leur faut — l'étape, les fichiers, ce qu'elle doit fournir, son test — parce",

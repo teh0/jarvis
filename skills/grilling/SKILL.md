@@ -57,7 +57,7 @@ répondre librement.
 
 Une question dont la réponse est dans le dépôt est une question de paresse, et
 c'est la seule qu'on refuse. Va la chercher : `Read`, `Grep`, `Glob`, ou un
-sous-agent `Task` quand la recherche est large — pour ne pas remplir ta fenêtre
+sous-agent `Agent` quand la recherche est large — pour ne pas remplir ta fenêtre
 de ce que tu auras lu en vain, alors qu'elle doit survivre à tout l'entretien.
 
 Et **ne bloque pas** : une recherche en cours est un préalable non réglé, donc

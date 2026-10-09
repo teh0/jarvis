@@ -219,7 +219,13 @@ export function analyse(session: string): Analyse | null {
   // et chacun repart de zéro. Sauf le détail par modèle, qui est remplacé à
   // chaque relevé — on garde donc le dernier vu, pas la somme.
   vide.modeles = [...parModele.values()].sort((a, b) => b.cout - a.cout)
-  vide.sousAgents = sidechains.size
+  /* Les sous-agents se comptent sur les APPELS, pas sur les lignes marquées
+     `isSidechain`. Claude Code ne les écrit plus dans la transcription du
+     parent : chaque sous-agent a son propre fichier, dans
+     `<session>/subagents/`. Le compte restait donc à zéro quelle que soit la
+     délégation — mesuré sur la 2.1.273. On garde le repli pour les
+     transcriptions d'avant, qui les portaient bien. */
+  vide.sousAgents = Math.max(sidechains.size, parOutil.get('Agent')?.appels ?? 0)
   vide.outils = [...parOutil.values()].sort((a, b) => b.appels - a.appels)
   // Du plus récent au plus ancien : on regarde ce panneau pour savoir où il en
   // est MAINTENANT, pas pour relire son histoire.
