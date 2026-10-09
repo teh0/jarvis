@@ -160,7 +160,7 @@
   --color-danger: var(--destructive);
   --color-danger-fond: var(--destructive);
 
-  --font-sans: "Inter Tight", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "Google Sans Code", ui-monospace, monospace;
 
   /* ── L'échelle typographique ──────────────────────────────────────────────
@@ -211,9 +211,18 @@
     @apply bg-background text-foreground;
     margin: 0;
     font-family: var(--font-sans);
-    /* Inter Tight est déjà resserrée : le système ne met aucun interlettrage. */
     letter-spacing: 0;
-    -webkit-font-smoothing: antialiased;
+    /* PAS d'« antialiased ». Sur macOS il AMINCIT le texte, et sur fond sombre
+       il s'ajoute à l'illusion qui fait déjà paraître le clair sur foncé plus
+       maigre qu'il n'est. C'était la vraie cause de la police trop fine, avant
+       le choix de la fonte.
+       Et « Inter » plutôt qu'« Inter Tight » : la seconde est la coupe
+       resserrée, étroite par construction. Avec l'axe de taille optique, les
+       petits corps sont dessinés plus épais tout seuls — c'est exactement le
+       réglage qu'on cherchait à faire à la main. */
+    -webkit-font-smoothing: auto;
+    font-optical-sizing: auto;
+    font-synthesis: none;
   }
   /* Le preflight de Tailwind pose « cursor: default » sur les boutons. Sur une
      app de bureau ça donne une interface qui n'a l'air de rien de cliquable. */
