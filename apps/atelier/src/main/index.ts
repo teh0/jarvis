@@ -751,25 +751,28 @@ app.whenReady().then(() => {
   /**
    * Tout ce qui suit la création d'un ticket, fait par la maison.
    *
-   * Un agent de fond met la demande au propre — titre, reformulation, pièces
-   * jointes — sans qu'on le regarde faire. Quelques secondes, et le ticket est
-   * lisible sur le tableau.
+   * Démarrer la session d'une phase SANS ÉCRAN.
    *
-   * PAS DE WORKTREE ici : la mise au propre ne lit pas le dépôt. Il naît au
-   * premier besoin, c'est-à-dire quand la découpe ouvre sa session.
+   * D'habitude c'est le terminal monté qui ouvre la session. Mais les phases qui
+   * ÉCRIVENT un document — la mise au propre, la découpe — ne montrent pas leur
+   * terminal : on regarde le document se remplir, pas la console. Sans écran,
+   * personne n'ouvrait la session, et le bouton ne faisait rien.
+   *
+   * Le worktree naît dans `ouvrirTerminal`, pour les phases qui touchent au
+   * dépôt. La mise au propre n'en a pas, et c'est voulu.
    *
    * On ne rend pas la main en attendant : la boîte de création se ferme tout de
    * suite, et le ticket se nettoie sous les yeux de l'utilisateur.
    */
-  ipcMain.handle('ticket:degrossir', async (e, id: string) => {
+  ipcMain.handle('phase:lancer', async (e, id: string, phase: TicketPhase) => {
     const t = localTicket(id)
     if (!t) return
-    const cle = termKey(id, 'brut')
-    await ouvrirTerminal(e, cle, {
-      cwd: t.project,
+    await ouvrirTerminal(e, termKey(id, phase), {
+      cwd: t.worktree || t.project,
       slug: t.slug,
       type: t.type,
-      phase: 'brut',
+      phase,
+      // Une taille de départ raisonnable : l'écran la corrigera s'il se branche.
       cols: 120,
       rows: 32,
     })

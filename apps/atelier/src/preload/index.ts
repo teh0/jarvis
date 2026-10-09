@@ -78,8 +78,9 @@ const atelier = {
     session: string,
   ): Promise<{ releve: Analyse | null; serveurs: string[] }> =>
     ipcRenderer.invoke('session:analyse', ticket, session),
-  /** Créer le worktree et lancer la mise au propre, sans rien afficher. */
-  degrossir: (id: string): Promise<void> => ipcRenderer.invoke('ticket:degrossir', id),
+  /** Démarrer la session d'une phase sans monter de terminal. */
+  lancerPhase: (id: string, phase: TicketPhase): Promise<void> =>
+    ipcRenderer.invoke('phase:lancer', id, phase),
   /** Ranger un aperçu. Il reviendra si une session le rouvre. */
   fermerApercu: (apercuId: number): Promise<void> => ipcRenderer.invoke('apercu:close', apercuId),
   /** En ouvrir un à la main, depuis la barre d'adresse. */

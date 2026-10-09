@@ -714,7 +714,9 @@ export default function TicketCapture({
     aDesOnglets &&
     (demandeVue ||
       shells.length > 0 ||
-      (phase !== 'brut' && (aSession(phase) || vit(phase))))
+      // Les phases qui écrivent un document — la mise au propre, la découpe —
+      // ne montrent pas leur console : on regarde le document se remplir.
+      (phase !== 'brut' && phase !== 'plan' && (aSession(phase) || vit(phase))))
 
   // Ouvrir l'onglet d'une phase SUFFIT à retrouver sa session. Reprendre ne la
   // fait rien exécuter : elle rouvre sa conversation à son prompt, et la consigne
@@ -1029,11 +1031,14 @@ export default function TicketCapture({
 
                   {onglet === 'plan' ? (
                     plan.trim() === '' ? (
-                      <p className="text-ui leading-relaxed text-muted-foreground/50">
-                        {started
-                          ? 'Il lit le ticket et le dépôt. Les étapes apparaîtront ici.'
-                          : 'Lance la session de plan : elle découpera ce ticket en étapes.'}
-                      </p>
+                      aSession('plan') || vit('plan') ? (
+                        <Redaction quoi="Découpe en cours…" />
+                      ) : (
+                        <p className="text-ui leading-relaxed text-muted-foreground/50">
+                          Lance la découpe : elle lira le ticket et le dépôt, et les étapes
+                          apparaîtront ici.
+                        </p>
+                      )
                     ) : (
                       <Document
                         texte={plan}
@@ -1047,7 +1052,7 @@ export default function TicketCapture({
                     )
                   ) : body.trim() === '' ? (
                     phase === 'brut' ? (
-                      <Redaction />
+                      <Redaction quoi="Mise au propre…" />
                     ) : (
                       <p className="text-ui leading-relaxed text-muted-foreground/50">
                         Lance une session : c&apos;est elle qui rédigera le ticket, ici même.
@@ -1499,12 +1504,14 @@ export default function TicketCapture({
                          {p === phase && !aSession(p) && !vit(p) && AMORCES[p] && (
                            <button
                              onClick={() => {
+                               // On regarde le DOCUMENT se remplir, pas la
+                               // console : la session part sans écran, et
+                               // l'icône à côté l'ouvre pour qui veut voir.
                                setOnglet(p === 'brut' ? 'ticket' : 'plan')
                                setOngletSession(p)
                                setRanges((l) => l.filter((x) => x !== p))
-                               setSessionVisible(true)
-                               setDemandeVue(true)
-                               launch()
+                               setDemarree(true)
+                               if (id) void window.atelier.lancerPhase(id, p)
                              }}
                              title={AMORCES[p]?.label}
                              className="halo-attente mr-1 flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-primary px-2.5 text-micro font-medium text-primary-foreground transition-colors hover:bg-primary/90"
@@ -1755,7 +1762,7 @@ function Onglet({
  * Elles disparaissent dès la première ligne écrite — à partir de là, c'est
  * l'animation du texte lui-même qui prend le relais.
  */
-function Redaction(): React.JSX.Element {
+function Redaction({ quoi }: { quoi: string }): React.JSX.Element {
   const largeurs = ['92%', '78%', '85%', '45%', '88%', '66%']
   return (
     <div className="flex flex-col gap-6">
@@ -1764,7 +1771,7 @@ function Redaction(): React.JSX.Element {
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
           <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
         </span>
-        Mise au propre…
+        {quoi}
       </div>
       <div className="flex flex-col gap-3 text-muted-foreground">
         {largeurs.map((l, i) => (
