@@ -79,7 +79,7 @@ import Document from './Document'
 import VueLisible from './VueLisible'
 import { RepoTree } from './RepoPanel'
 import Modifs from './Modifs'
-import { JaugeContexte, dollars, useContexte } from './Tableau'
+import { JaugeContexte, dollars, useConsommation, useContexte } from './Tableau'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
  *  appartiennent à la conversation, donc au bloc de la session. */
@@ -681,6 +681,9 @@ export default function TicketCapture({
   // ── Les chiffres de l'en-tête, comme une page de PR ────────────────────────
   const sessionWorkflow = sessions.filter((x) => x.phase === WORKFLOW).at(-1)
   const contexteWorkflow = useContexte(sessionWorkflow?.id ?? '')
+  const consommation = useConsommation(sessionWorkflow?.id ?? '')
+  /** Ce que le modèle a lu ou écrit pour la première fois, hors relectures du cache. */
+  const neuf = (u: { entree: number; cache: number; sortie: number }): number => u.entree + u.cache + u.sortie
   const contexteOnglet = useContexte(estShellOnglet(ongletSession) ? '' : sessionDeLOnglet)
   const [branche, setBranche] = useState<Awaited<ReturnType<Window['atelier']['repoBranche']>>>(null)
   useEffect(() => {
@@ -729,12 +732,19 @@ export default function TicketCapture({
     ...(dureeTravail !== null && Number.isFinite(dureeTravail) && dureeTravail > 0
       ? [{ cle: 'duree', texte: duree(dureeTravail), title: 'durée de la session du workflow' }]
       : []),
-    ...(contexteWorkflow && contexteWorkflow.socle + contexteWorkflow.conversation > 0
+    // Le TOTAL consommé par la session, sous-agents compris ; la fenêtre de
+    // contexte, elle, reste dans la jauge de la barre des onglets de session.
+    ...(consommation && consommation.total > 0
       ? [
           {
             cle: 'jetons',
-            texte: `${jetons(contexteWorkflow.socle + contexteWorkflow.conversation)} jetons`,
-            title: 'la fenêtre de contexte de la session du workflow',
+            texte: `${jetons(consommation.total)} jetons`,
+            title:
+              `consommés par la session du workflow : ${jetons(neuf(consommation.principal))} pour la session` +
+              (consommation.nbSousAgents > 0
+                ? `, ${jetons(neuf(consommation.sousAgents))} pour ${consommation.nbSousAgents} sous-agent${consommation.nbSousAgents > 1 ? 's' : ''}`
+                : '') +
+              ` · ${jetons(consommation.principal.relu + consommation.sousAgents.relu)} relus du cache en plus`,
           },
         ]
       : []),

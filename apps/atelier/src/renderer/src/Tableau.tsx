@@ -45,12 +45,42 @@ export function useContexte(session: string): Contexte | null {
   return c
 }
 
+export type Consommation = NonNullable<Awaited<ReturnType<Window['atelier']['consommation']>>>
+
+/**
+ * Ce qu'une session a consommé en tout, sous-agents compris — à ne pas
+ * confondre avec ce que sa fenêtre contient en ce moment. Relu toutes les dix
+ * secondes : c'est un cumul, il ne se lit pas à la seconde.
+ */
+export function useConsommation(session: string): Consommation | null {
+  const [c, setC] = useState<Consommation | null>(null)
+  useEffect(() => {
+    if (!session) {
+      setC(null)
+      return
+    }
+    let vif = true
+    const lire = (): void => {
+      void window.atelier.consommation(session).then((r) => {
+        if (vif) setC(r)
+      })
+    }
+    lire()
+    const t = setInterval(lire, 10_000)
+    return () => {
+      vif = false
+      clearInterval(t)
+    }
+  }, [session])
+  return c
+}
+
 /** Ce que l'API aurait facturé : « 1,74 $ ». */
 export const dollars = (n: number): string =>
   `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`
 
 /**
- * `97 k / 200 k · 49 %` et une barre de 2 px. Au-delà des trois quarts, le
+ * `contexte 97 k / 200 k` et une barre de 2 px. Au-delà des trois quarts, le
  * compactage approche : le chiffre passe à l'ambre, c'est le seul moment où la
  * jauge doit attirer l'œil.
  */
@@ -69,7 +99,7 @@ export function JaugeContexte({ c }: { c: Contexte | null }): React.JSX.Element 
     <Popover>
       <PopoverTrigger
         className="flex h-7 shrink-0 flex-col justify-center gap-[3px] rounded-md px-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
-        title="Fenêtre de contexte — détail"
+        title={`Fenêtre de contexte : ${pc} % rempli — détail`}
       >
         <span
           className={cn(
@@ -77,7 +107,7 @@ export function JaugeContexte({ c }: { c: Contexte | null }): React.JSX.Element 
             proche ? 'text-etat-attention-texte' : 'text-muted-foreground',
           )}
         >
-          {jetons(plein)} / {jetons(c.fenetre)} · {pc} %
+          contexte {jetons(plein)} / {jetons(c.fenetre)}
         </span>
         <span className="block h-[2px] w-full overflow-hidden rounded-full bg-muted-foreground/15">
           <span

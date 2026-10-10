@@ -120,3 +120,16 @@ export type DiffBranche = {
   fichiers: FichierModifie[]
   nonCommite: FichierModifie[]
 }
+
+
+/** Les jetons qu'une transcription a fait passer, poste par poste. */
+export type Usage = {
+  /** entrée neuve : ni lue en cache, ni déjà vue */
+  entree: number
+  /** mise en cache, donc lue pour la première fois */
+  cache: number
+  /** relue du cache, tour après tour */
+  relu: number
+  sortie: number
+}
+

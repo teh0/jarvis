@@ -1037,6 +1037,9 @@ app.whenReady().then(() => {
   ipcMain.handle('session:contexte', (_e, session: string) =>
     session ? transcript.contexte(session) : null,
   )
+  ipcMain.handle('session:consommation', (_e, session: string) =>
+    session ? transcript.consommation(session) : null,
+  )
 
   ipcMain.handle('session:forget', (_e, ticket: string, phase: SessionPhase) => {
     finirSession(termKey(ticket, phase))

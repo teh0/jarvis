@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Survey, Project, Candidate, Editor, GhState, RepoLink, DiffBranche } from '../shared/types.js'
+import type { Survey, Project, Candidate, Editor, GhState, RepoLink, DiffBranche, Usage } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
@@ -109,6 +109,11 @@ const atelier = {
     modele: string
     cout: number
   } | null> => ipcRenderer.invoke('session:contexte', session),
+  /** Ce qu'une session a consommé en tout, sous-agents compris. */
+  consommation: (
+    session: string,
+  ): Promise<{ total: number; principal: Usage; sousAgents: Usage; nbSousAgents: number } | null> =>
+    ipcRenderer.invoke('session:consommation', session),
   /** Démarrer la mise au propre d'un ticket, sans monter de terminal. */
   lancerMiseAuPropre: (id: string): Promise<void> => ipcRenderer.invoke('miseAuPropre:lancer', id),
   /** Lancer le workflow du ticket : une session, qui enchaîne les skills de sa fiche. */

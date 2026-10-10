@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import type { Usage } from '../shared/types.js'
 
 /**
  * Ce qu'une session a consommé, lu dans sa transcription.
@@ -185,4 +186,93 @@ export function contexte(session: string): {
     modele,
     cout,
   }
+}
+
+const VIDE: Usage = { entree: 0, cache: 0, relu: 0, sortie: 0 }
+
+/**
+ * La somme des usages d'une transcription JSONL.
+ *
+ * Un même message de l'assistant s'écrit sur plusieurs lignes — une par bloc
+ * de contenu — avec le MÊME usage : on le compte une fois, par son identifiant.
+ */
+export function sommeUsages(brut: string): Usage {
+  const parMessage = new Map<string, Record<string, number>>()
+  let anonymes = 0
+  for (const ligne of brut.split('\n')) {
+    if (!ligne.includes('"usage"')) continue
+    let d: Record<string, unknown>
+    try {
+      d = JSON.parse(ligne)
+    } catch {
+      continue
+    }
+    const m = d.message as { id?: string; usage?: Record<string, number> } | undefined
+    if (d.type !== 'assistant' || !m?.usage) continue
+    parMessage.set(m.id ?? `anonyme-${anonymes++}`, m.usage)
+  }
+  const s = { ...VIDE }
+  for (const u of parMessage.values()) {
+    s.entree += u.input_tokens ?? 0
+    s.cache += u.cache_creation_input_tokens ?? 0
+    s.relu += u.cache_read_input_tokens ?? 0
+    s.sortie += u.output_tokens ?? 0
+  }
+  return s
+}
+
+const ajouter = (a: Usage, b: Usage): Usage => ({
+  entree: a.entree + b.entree,
+  cache: a.cache + b.cache,
+  relu: a.relu + b.relu,
+  sortie: a.sortie + b.sortie,
+})
+
+/**
+ * Ce qu'une session a CONSOMMÉ en tout, sous-agents compris — distinct de ce
+ * que sa fenêtre contient en ce moment.
+ *
+ * Le total est l'entrée neuve, la mise en cache et la sortie : ce que le modèle
+ * a lu ou écrit pour la première fois. Les relectures du cache sont à part :
+ * chaque tour relit tout le contexte, les compter ferait d'une session d'une
+ * heure un total de plusieurs millions qui ne dit plus rien.
+ *
+ * Les sous-agents écrivent dans `<session>/subagents/*.jsonl`, à côté du
+ * fichier de la session.
+ */
+export function consommation(session: string): {
+  total: number
+  principal: Usage
+  sousAgents: Usage
+  nbSousAgents: number
+} | null {
+  const fichiers = chaine(session)
+  if (fichiers.length === 0) return null
+  let principal = { ...VIDE }
+  let sousAgents = { ...VIDE }
+  let nbSousAgents = 0
+  for (const p of fichiers) {
+    try {
+      principal = ajouter(principal, sommeUsages(readFileSync(p, 'utf8')))
+    } catch {
+      continue
+    }
+    const dossier = join(p.replace(/\.jsonl$/, ''), 'subagents')
+    let noms: string[] = []
+    try {
+      noms = readdirSync(dossier).filter((n) => n.endsWith('.jsonl'))
+    } catch {
+      /* pas de sous-agent */
+    }
+    for (const n of noms) {
+      try {
+        sousAgents = ajouter(sousAgents, sommeUsages(readFileSync(join(dossier, n), 'utf8')))
+        nbSousAgents += 1
+      } catch {
+        /* fichier parti */
+      }
+    }
+  }
+  const t = ajouter(principal, sousAgents)
+  return { total: t.entree + t.cache + t.sortie, principal, sousAgents, nbSousAgents }
 }
