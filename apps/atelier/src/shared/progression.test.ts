@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compterTaches, tachesFinies, progression } from './progression'
+import { compterTaches, tachesFinies, progression } from './progression.js'
 
 const PLAN = `# Export CSV Implementation Plan
 

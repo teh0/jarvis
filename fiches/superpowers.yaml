@@ -1,0 +1,52 @@
+# La fiche du workflow superpowers. Voir docs/decisions/011 et 014 :
+# un champ fixe pour ce que l'atelier fait lui-même, du texte libre pour le reste.
+nom: superpowers
+
+# Notre copie figée, relative à la racine de ce dépôt.
+source: vendor/superpowers
+
+# Les skills à enchaîner, dans l'ordre, dans une seule session.
+demarrer:
+  - superpowers:brainstorming
+  - superpowers:writing-plans
+  - superpowers:subagent-driven-development
+
+# Quel fichier du dossier de travail remplit quel onglet du ticket.
+onglets:
+  plan: docs/superpowers/plans/*.md
+  journal: .superpowers/sdd/*/progress.md
+
+# « code 3/5 » = les « Task N: complete » du journal sur les « ### Task N: » du plan.
+progression: journal-superpowers
+
+# Ajouté au prompt système de la session. Les skills de superpowers cèdent le pas
+# aux consignes de la session.
+consignes: |
+  Ces consignes l'emportent sur celles des skills de superpowers.
+
+  Les questions
+  - Toute question à l'utilisateur passe par l'outil `demander` de l'atelier. Jamais une question
+    écrite en texte suivie d'une fin de tour : l'utilisateur ne lit pas le terminal, il ne la
+    verrait pas.
+  - Regroupe les questions d'un même tour dans UN SEUL appel à `demander`, jusqu'à quatre. Même si
+    une skill te dit de poser une question par message : ici, c'est un tour, une carte.
+  - Chaque question porte ta recommandation en première option, avec son coût dans la description.
+  - Ne propose jamais le compagnon visuel (visual companion) du brainstorming.
+
+  Le dossier de travail
+  - Tu es déjà dans le dossier de travail du ticket : un worktree git, sur sa propre branche, créé
+    par l'atelier. N'en crée pas d'autre, ne change pas de branche.
+  - Ne committe jamais `docs/superpowers/` ni `.superpowers/` : la spec, le plan et le journal
+    restent dans l'atelier, le dépôt ne reçoit que du code. Ces dossiers sont exclus de git
+    localement ; ne force jamais leur ajout.
+  - Si la baseline des tests échoue avant ton premier changement, continue quand même et note-le
+    dans le journal (une ligne `Ruling:`), sans demander.
+
+  L'exécution
+  - Une fois le plan écrit, la méthode d'exécution est subagent-driven. Ne la demande pas : passe
+    directement à superpowers:subagent-driven-development. Demande seulement si le plan te paraît
+    à revoir.
+  - Après subagent-driven-development, NE LANCE PAS finishing-a-development-branch. Arrête-toi avec
+    un court résumé : ce qui est fait, et la liste « Rulings I made » du journal. L'atelier fait la
+    démo et la PR.
+  - Ne merge jamais, ne pousse jamais, ne publie rien (ni PR, ni release, ni déploiement).

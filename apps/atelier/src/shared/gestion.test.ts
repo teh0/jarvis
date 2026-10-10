@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { etatDeGestion } from './gestion'
+import { etatDeGestion } from './gestion.js'
 
 const vivante = { aUneSession: true, terminee: false, vivante: true, occupee: false, demarree: true, question: false }
 

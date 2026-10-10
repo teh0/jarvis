@@ -70,6 +70,8 @@ export type TicketRow = {
    * ~/.claude/projects/<dossier>/<id>.jsonl.
    */
   session: string
+  /** le nom de la fiche de workflow lancée sur le ticket, nul avant le lancement */
+  workflow: string | null
   created_at: string
   updated_at: string
 }

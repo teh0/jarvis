@@ -1,0 +1,118 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { parse } from 'yaml'
+
+/**
+ * La fiche d'un workflow : le petit fichier qui le branche à l'atelier. Voir
+ * docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md.
+ *
+ * Seulement ce que l'atelier fait lui-même (décision 014) : quelles skills
+ * lancer, où les trouver, quel fichier remplit quel onglet, comment lire la
+ * progression. Le reste est du texte libre — les consignes — que l'IA lit.
+ *
+ * Une fiche de plus, c'est un fichier de plus dans `fiches/`, pas une ligne de
+ * code : on les lit toutes.
+ */
+export type Fiche = {
+  nom: string
+  /** la copie figée du workflow, relative à la racine du dépôt de l'atelier */
+  source: string
+  /** les skills à enchaîner, dans l'ordre, avec leur préfixe de plugin */
+  demarrer: string[]
+  /** des motifs, relatifs au dossier de travail du ticket (`*` dans un segment) */
+  onglets: { plan: string; journal: string }
+  /** la façon de lire la progression ; une seule existe aujourd'hui */
+  progression: 'journal-superpowers'
+  /** ajoutées au prompt système de la session */
+  consignes: string
+}
+
+const PROGRESSIONS = ['journal-superpowers'] as const
+
+/** Lit et vérifie une fiche. Un refus dit quel champ manque. */
+export function lireFiche(texte: string): Fiche {
+  const d = (parse(texte) ?? {}) as Record<string, unknown>
+  const chaine = (v: unknown, champ: string): string => {
+    if (typeof v !== 'string' || v.trim() === '') throw new Error(`fiche : « ${champ} » manque`)
+    return v
+  }
+  const demarrer = d['demarrer']
+  if (!Array.isArray(demarrer) || demarrer.length === 0 || demarrer.some((s) => typeof s !== 'string'))
+    throw new Error('fiche : « demarrer » doit lister au moins une skill')
+  const onglets = (d['onglets'] ?? {}) as Record<string, unknown>
+  const progression = chaine(d['progression'], 'progression')
+  if (!(PROGRESSIONS as readonly string[]).includes(progression))
+    throw new Error(`fiche : progression « ${progression} » inconnue de l'atelier`)
+  return {
+    nom: chaine(d['nom'], 'nom'),
+    source: chaine(d['source'], 'source'),
+    demarrer: demarrer as string[],
+    onglets: {
+      plan: chaine(onglets['plan'], 'onglets.plan'),
+      journal: chaine(onglets['journal'], 'onglets.journal'),
+    },
+    progression: progression as Fiche['progression'],
+    consignes: typeof d['consignes'] === 'string' ? d['consignes'] : '',
+  }
+}
+
+/**
+ * Toutes les fiches du dépôt, par nom. Une fiche illisible est écartée et
+ * signalée : elle ne doit pas empêcher les autres de servir.
+ */
+export function fiches(racine: string): Fiche[] {
+  let noms: string[]
+  try {
+    noms = readdirSync(join(racine, 'fiches')).filter((n) => /\.ya?ml$/.test(n))
+  } catch {
+    return []
+  }
+  return noms
+    .flatMap((n) => {
+      try {
+        return [lireFiche(readFileSync(join(racine, 'fiches', n), 'utf8'))]
+      } catch (e) {
+        console.log(`[atelier] fiche ${n} écartée :`, e instanceof Error ? e.message : String(e))
+        return []
+      }
+    })
+    .sort((a, b) => a.nom.localeCompare(b.nom))
+}
+
+export const fiche = (racine: string, nom: string): Fiche | null =>
+  fiches(racine).find((f) => f.nom === nom) ?? null
+
+/**
+ * Le prompt système de la session d'un workflow : un socle court de l'atelier,
+ * puis les consignes de la fiche.
+ *
+ * Le socle ne cite que les outils qui servent ici. `phase_done`, `renvoyer` et
+ * les outils du plan appartiennent aux phases de l'atelier, que le workflow
+ * remplace : les nommer l'inviterait à s'en servir.
+ */
+export function consigneDeSession(f: Fiche): string {
+  return [
+    "Tu travailles sur un ticket de l'atelier, l'app de bureau du studio Les Ignobles. Tu tournes",
+    "dans le dossier de travail du ticket : un worktree git sur sa propre branche, créé pour lui.",
+    '',
+    "Les outils de l'atelier (serveur MCP « atelier ») :",
+    '- `ticket_read` : lire le ticket — la demande, ce qui a été découvert en route, et le chemin',
+    '  sur le disque de ses pièces jointes, que tu ouvres avec Read.',
+    "- `demander` : poser des questions à l'utilisateur et attendre ses réponses. Elles",
+    "  s'affichent en cartes dans son interface ; il ne lit pas le terminal.",
+    "- `apercu` : montrer une page web locale (un serveur de dev) en onglet dans l'atelier.",
+    '- `appareil` : démarrer un simulateur iOS ou un émulateur Android et le montrer.',
+    '',
+    `Tu suis le workflow « ${f.nom} ». Ses consignes ci-dessous l'emportent sur celles de ses skills.`,
+    '',
+    '═══ CONSIGNES DU WORKFLOW ═══',
+    '',
+    f.consignes.trim(),
+  ].join('\n')
+}
+
+/** Ce que la session reçoit en démarrant : lire le ticket, puis les skills, puis la demande. */
+export function kickoffDeFiche(f: Fiche, demande: string): string {
+  const k = `Lis le ticket avec ticket_read, puis utilise dans l’ordre : ${f.demarrer.join(', ')}.`
+  return demande.trim() === '' ? k : `${k}\n\n${demande}`
+}

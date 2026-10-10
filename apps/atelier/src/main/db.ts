@@ -296,6 +296,15 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       d.exec("update ticket set calibre = ''")
     },
   },
+  {
+    name: 'le workflow qui porte le ticket',
+    run: (d) => {
+      // Le nom de la fiche de workflow lancée sur le ticket (décision 011).
+      // Nul tant que personne ne l'a lancé : un ticket d'avant, ou un ticket
+      // encore à faire, n'a pas de workflow, et on ne lui en invente pas un.
+      addColumn(d, 'ticket', 'workflow', 'text')
+    },
+  },
 
 
 
@@ -526,6 +535,13 @@ export function setTicketWorktree(id: string, worktree: string, branch: string):
   open(dbPath())
     .prepare('update ticket set worktree = ?, branch = ?, updated_at = ? where id = ?')
     .run(worktree, branch, new Date().toISOString(), id)
+}
+
+/** Le workflow lancé sur un ticket : le nom de sa fiche. */
+export function setTicketWorkflow(id: string, workflow: string): void {
+  open(dbPath())
+    .prepare('update ticket set workflow = ?, updated_at = ? where id = ?')
+    .run(workflow, new Date().toISOString(), id)
 }
 
 export function setTicketSession(id: string, session: string): void {
