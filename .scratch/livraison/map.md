@@ -36,7 +36,7 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 
 - [Codemagic : un serveur MCP, ou seulement une API ?](issues/01-codemagic-mcp-ou-api.md) : pas de MCP officiel ; l'API v3 suffit pour suivre un build par son tag (logs exceptés) ; `lexandro/codemagic-mcp` en lecture seule par défaut, sinon l'API en direct ; GitHub Actions : `gh` suffit.
 - [L'agent de livraison, du clic à la fin](issues/03-l-agent-de-livraison-du-clic-a-la-fin.md) : session neuve dans un worktree à part ; c'est elle qui fusionne les PR cochées (ouvertes jusque-là) ; le reste — seul ou confirmé, quand c'est « en prod » — est dans la fiche ; états en cours / t'attend / échouée / faite ; une à la fois par projet ; une PR fusionnée à la main reste « À livrer ».
-- [« Ne jamais toucher » ne contredit plus « Livraison »](issues/02-ne-jamais-toucher-sans-contradiction.md) : le champ devient « Garde-fous », pour tous les agents livraison comprise — rien qui cause des soucis en prod, l'exception d'un agent écrite avec son nom ; règle commune de l'atelier : ne pas casser ceux qui ont déjà le produit ; Basta corrigée.
+- [« Ne jamais toucher » ne contredit plus « Livraison »](issues/02-ne-jamais-toucher-sans-contradiction.md) : le champ devient « Garde-fous », pour tous les agents livraison comprise — rien qui cause des soucis en prod, l'exception d'un agent écrite avec son nom ; règle commune de l'atelier : ne pas casser ceux qui ont déjà le produit ; Basta corrigée. **Déjà construit** à la demande de Theo (commit « Garde-fous »).
 
 ## Not yet specified
 
@@ -58,3 +58,7 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 ## Out of scope
 
 <!-- travail écarté de cet effort -->
+
+- **L'onboarding d'un projet** : à la création d'un projet, remplir toute sa fiche (lancer, entrer,
+  vérifier, garde-fous, livraison…) au lieu d'attendre le premier besoin. Theo veut en faire un
+  gros point à part, après cette carte (2026-10-11).
