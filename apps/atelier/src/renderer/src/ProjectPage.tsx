@@ -53,16 +53,17 @@ export default function ProjectPage({
 
   return (
     <div>
-      <nav className="mb-1 flex items-center gap-1 text-note text-muted-foreground">
-        <button type="button" onClick={back} className="rounded px-1 -mx-1 hover:bg-accent hover:text-foreground">
-          Projets
-        </button>
-        <ChevronRight className="size-3 text-trait" />
-        <span className="text-foreground">{project.name}</span>
-      </nav>
-
-      <header className="flex h-9 items-center gap-2">
-        <h2 className="min-w-0 flex-1 truncate text-page font-semibold">
+      {/* Le fil d'Ariane EST le titre : « Projets › basta », une seule fois. */}
+      <header className="flex h-8 items-center gap-2">
+        <h2 className="flex min-w-0 flex-1 items-center gap-1 truncate text-page font-semibold">
+          <button
+            type="button"
+            onClick={back}
+            className="-mx-1 rounded px-1 font-normal text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            Projets
+          </button>
+          <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
           {project.name}
           {project.monorepo && <span className="ml-2 text-note font-normal text-muted-foreground">monorepo</span>}
         </h2>
@@ -95,20 +96,15 @@ export default function ProjectPage({
       </header>
 
       {/* Les faits, sur une ligne, comme l'en-tête d'une page d'objet. */}
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-note text-muted-foreground">
-        <span>{project.slug}</span>
-        <span className="flex items-center gap-1">
-          <GitBranch className="size-3" />
-          {project.git.branch}
+      <p className="flex min-w-0 items-center gap-3 overflow-hidden whitespace-nowrap font-mono text-note text-muted-foreground">
+        <span className="shrink-0">{project.slug}</span>
+        <span className="flex min-w-0 items-center gap-1">
+          <GitBranch className="size-3 shrink-0 text-trait" aria-hidden />
+          <span className="truncate">{project.git.branch}</span>
           {moved ? ` · ${moved} à pousser` : ''}
         </span>
-        <span>
-          {project.scopes.length} périmètre{project.scopes.length > 1 ? 's' : ''}
-          {sansSkill > 0 && ` · ${sansSkill} sans skill`}
-        </span>
-        <span>
-          {servers} serveur{servers > 1 ? 's' : ''} MCP
-        </span>
+        {/* Les nombres de périmètres et de serveurs sont sur les onglets. */}
+        {sansSkill > 0 && <span>{sansSkill} sans skill</span>}
         {link?.openIssues != null && (
           <span>
             {link.openIssues} issue{link.openIssues > 1 ? 's' : ''}

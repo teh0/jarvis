@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, FileJson, Plus, Trash2 } from 'lucide-react'
+import { FileJson, Plus, Trash2 } from 'lucide-react'
 import ServiceMark from './ServiceMark'
 import {
   CATALOGUE,
@@ -11,7 +11,6 @@ import {
   type SecretKind,
 } from '../../shared/mcp'
 import { Button } from '@/components/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,14 +19,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Etat } from '@/components/langage/etat'
-import { Cadre, LigneVide } from '@/components/langage/reglage'
+import { Cadre, LigneReglage, LigneVide } from '@/components/langage/reglage'
+import { ouvrirALaLigne } from './lib/editeurs'
 
 /**
- * Les serveurs MCP d'un dépôt. Une seule carte, pas d'onglets : la liste est le
- * sujet, le fichier se déplie en dessous pour qui veut le voir.
+ * Les serveurs MCP d'un dépôt, en lignes de réglage : nom, commande ou URL en
+ * mono, état des identifiants. Le fichier est la dernière ligne ; « Modifier
+ * le fichier » l'ouvre dans l'éditeur par défaut, et on le relit au retour.
  *
  * L'atelier n'a pas de format à lui — il écrit le même `.mcp.json` que
  * « claude mcp add --scope project », lisible et modifiable à la main.
@@ -45,12 +44,18 @@ export default function McpSection({
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    void window.atelier.readMcp(repo).then((r) => {
-      setServers(r.servers)
-      setInitial(r.raw)
-      setLoaded(true)
-      onCount?.(Object.keys(r.servers).length)
-    })
+    const lire = (): void => {
+      void window.atelier.readMcp(repo).then((r) => {
+        setServers(r.servers)
+        setInitial(r.raw)
+        setLoaded(true)
+        onCount?.(Object.keys(r.servers).length)
+      })
+    }
+    lire()
+    // Le fichier se modifie aussi dans l'éditeur : on le relit au retour.
+    window.addEventListener('focus', lire)
+    return () => window.removeEventListener('focus', lire)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repo])
 
@@ -69,20 +74,30 @@ export default function McpSection({
   const drop = (name: string): void =>
     setServers((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== name)))
 
+  const fichier = `${repo}/.mcp.json`
+  const existe = initial !== ''
+  const ecrire = (): void =>
+    void window.atelier.writeMcp(repo, servers).then((t) => {
+      setInitial(t)
+      onCount?.(Object.keys(servers).length)
+    })
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex h-7 items-center gap-2">
-        <span className="flex-1 text-note text-muted-foreground">
-          {risky.length > 0
-            ? `${risky.length} identifiant${risky.length > 1 ? 's' : ''} en clair`
-            : 'Les sessions lancées ici reçoivent ces serveurs, et rien de la machine.'}
+        <span className="flex-1">
+          {risky.length > 0 && (
+            <Etat
+              etat="erreur"
+              libelle={`${risky.length} identifiant${risky.length > 1 ? 's' : ''} en clair`}
+            />
+          )}
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="h-7 text-ui" disabled={absents.length === 0}>
               <Plus />
-              Ajouter un serveur
-              <ChevronDown />
+              Ajouter un serveur…
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-72">
@@ -90,10 +105,10 @@ export default function McpSection({
             <DropdownMenuSeparator />
             {absents.map((c) => (
               <DropdownMenuItem key={c.id} onSelect={() => add(c)} className="items-start gap-2.5 text-ui">
-                <ServiceMark icon={c.icon} tint={c.tint} size={15} />
+                <ServiceMark icon={c.icon} tint={c.tint} size={14} />
                 <span className="flex flex-col gap-0.5">
                   <span>{c.name}</span>
-                  {c.note && <span className="text-note leading-snug text-muted-foreground">{c.note}</span>}
+                  {c.note && <span className="text-note text-muted-foreground">{c.note}</span>}
                 </span>
               </DropdownMenuItem>
             ))}
@@ -101,80 +116,83 @@ export default function McpSection({
         </DropdownMenu>
       </div>
 
+      {/* Un serveur = une ligne de réglage : le nom, ce qu'il lance ou
+          appelle en mono, l'état de ses identifiants. Le fichier lui-même
+          est une ligne de plus, en bas, qui s'ouvre dans l'éditeur. */}
       <Cadre>
-        {Object.keys(servers).length === 0 && <LigneVide>Aucun serveur déclaré.</LigneVide>}
+        {loaded && Object.keys(servers).length === 0 && <LigneVide>Aucun serveur déclaré.</LigneVide>}
+        {!loaded && <LigneVide>Lecture…</LigneVide>}
         {Object.entries(servers).map(([name, s]) => {
           const c = catalogueOf(name)
-          const k = secretKind(s)
+          const v = varsOf(s)
           return (
-            <div key={name} className="flex min-h-11 items-center gap-3 px-3 py-2">
-              <ServiceMark icon={c?.icon} tint={c?.tint} size={16} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-ui font-medium">{c?.name ?? name}</span>
-                  <span className="font-mono text-note text-muted-foreground">
+            <LigneReglage
+              key={name}
+              libelle={
+                <span className="flex items-center gap-2">
+                  <ServiceMark icon={c?.icon} tint={c?.tint} size={14} />
+                  {c?.name ?? name}
+                  <span className="font-mono text-note font-normal text-muted-foreground">
                     {'type' in s && s.type ? s.type : 'stdio'}
                   </span>
-                </div>
-                <code className="block truncate font-mono text-note text-muted-foreground">
+                </span>
+              }
+              description={
+                <span className="block truncate font-mono" title={v.length ? `Variables : ${v.join(', ')}` : undefined}>
                   {'url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`}
-                </code>
-              </div>
-              <Risque k={k} />
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="size-7" onClick={() => drop(name)} aria-label="Retirer de ce dépôt">
-                    <Trash2 />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Retirer de ce dépôt</TooltipContent>
-              </Tooltip>
-            </div>
+                </span>
+              }
+            >
+              <Risque k={secretKind(s)} />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                onClick={() => drop(name)}
+                title="Retirer de ce dépôt"
+                aria-label={`Retirer ${c?.name ?? name} de ce dépôt`}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            </LigneReglage>
           )
         })}
         {vars.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
-            <span className="text-note text-muted-foreground">Variables attendues</span>
-            {vars.map((v) => (
-              <code key={v} className="rounded border bg-muted px-1 font-mono text-note">
-                {v}
-              </code>
-            ))}
-          </div>
-        )}
-      </Cadre>
-
-      <Collapsible>
-        <div className="flex items-center justify-between gap-3">
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="-ml-2 h-7 font-mono text-note text-muted-foreground">
-              <FileJson />
-              {repo.replace(/^\/Users\/[^/]+/, '~')}/.mcp.json
-              <ChevronDown />
-            </Button>
-          </CollapsibleTrigger>
-          <Button
-            size="sm"
-            className="h-7 text-ui"
-            disabled={!changed}
-            onClick={() =>
-              void window.atelier.writeMcp(repo, servers).then((t) => {
-                setInitial(t)
-                onCount?.(Object.keys(servers).length)
-              })
-            }
+          <LigneReglage
+            libelle="Variables attendues"
+            description="Les sessions les lisent dans leur environnement."
           >
-            {changed ? 'Écrire le fichier' : 'Rien à écrire'}
-          </Button>
-        </div>
-        <CollapsibleContent>
-          <Cadre className="mt-2">
-            <ScrollArea className="max-h-[42vh]">
-              <pre className="p-3 font-mono text-note">{preview}</pre>
-            </ScrollArea>
-          </Cadre>
-        </CollapsibleContent>
-      </Collapsible>
+            <span className="flex max-w-[280px] flex-wrap justify-end gap-1">
+              {vars.map((v) => (
+                <code key={v} className="rounded-[4px] border bg-muted px-1 font-mono text-note">
+                  {v}
+                </code>
+              ))}
+            </span>
+          </LigneReglage>
+        )}
+        <LigneReglage
+          libelle={
+            <span className="flex items-center gap-2">
+              <FileJson className="size-3.5 shrink-0 text-trait" aria-hidden />
+              {fichier.replace(/^\/Users\/[^/]+/, '~')}
+            </span>
+          }
+          mono
+          description={changed ? 'Des changements ne sont pas encore écrits.' : undefined}
+        >
+          {existe && (
+            <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => void ouvrirALaLigne(fichier, 1)}>
+              Modifier le fichier
+            </Button>
+          )}
+          {changed && (
+            <Button size="sm" className="h-7 text-ui" onClick={ecrire}>
+              Écrire le fichier
+            </Button>
+          )}
+        </LigneReglage>
+      </Cadre>
     </div>
   )
 }
