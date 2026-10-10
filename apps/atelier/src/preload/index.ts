@@ -26,9 +26,22 @@ export type Contenu = {
   workflow: {
     nom: string
     progression: Progression
-    plan: { chemin: string; texte: string } | null
+    /** `chemin` est relatif au dossier de travail ; `copie` : l'original a disparu, on lit la base */
+    plan: { chemin: string; texte: string; copie: boolean } | null
     journal: { chemin: string; texte: string; copie: boolean } | null
   } | null
+}
+
+/** Une version d'un document du workflow, gardée en base. */
+export type VersionDocument = {
+  id: number
+  ticket: string
+  /** relatif au dossier de travail du ticket */
+  chemin: string
+  type: 'plan' | 'journal' | 'autre'
+  contenu: string
+  empreinte: string
+  ecrit_le: string
 }
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
@@ -54,6 +67,9 @@ const atelier = {
     ipcRenderer.invoke('draft:open', id),
   /** Le ticket et le plan, lus en base — l'agent les y écrit par le serveur MCP. */
   contenu: (id: string): Promise<Contenu> => ipcRenderer.invoke('ticket:contenu', id),
+  /** Toutes les versions d'un document gardé par l'atelier, de la plus ancienne à la plus récente. */
+  versions: (ticket: string, chemin: string): Promise<VersionDocument[]> =>
+    ipcRenderer.invoke('documents:versions', ticket, chemin),
   /** Oublier une session pour en ouvrir une neuve, avec le rôle du jour. */
   oublierSession: (ticket: string, phase: SessionPhase): Promise<void> =>
     ipcRenderer.invoke('session:forget', ticket, phase),

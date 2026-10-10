@@ -16,6 +16,8 @@ import { termTicket, termPhase, termKey, isShell, MISE_AU_PROPRE, WORKFLOW } fro
 import { etatDeGestion, type Gestion } from '../shared/gestion.js'
 import { fiche, fiches, consigneDeSession, kickoffDeFiche, type Fiche } from './fiche.js'
 import { lireWorkflow, type LectureWorkflow } from './journal.js'
+import { capturer } from './capture.js'
+import { versions } from './documents.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 
@@ -68,14 +70,54 @@ const lectureDe = (t: TicketRow): (LectureWorkflow & { nom: string }) | null => 
   return {
     nom: f.nom,
     ...lireWorkflow({
+      ticket: t.id,
       worktree: t.worktree,
-      dossierTicket: draft.folderOf(t.id),
       onglets: f.onglets,
       garder: f.garder,
       progression: f.progression,
       terminee: s?.ended_at != null,
     }),
   }
+}
+
+/**
+ * Range en base ce que le workflow d'un ticket a écrit (voir `capture.ts`).
+ * Une erreur ici ne doit jamais casser l'appelant : la capture suivante
+ * rattrapera.
+ */
+const captureDe = (id: string): void => {
+  try {
+    const t = localTicket(id)
+    const f = t?.workflow ? ficheDe(t) : null
+    if (t?.worktree && f) capturer(id, t.worktree, f)
+  } catch (e) {
+    console.log('[atelier] capture de', id, ':', e instanceof Error ? e.message : String(e))
+  }
+}
+
+/**
+ * Pendant qu'une session de workflow tourne, l'atelier surveille le dossier du
+ * ticket : le hook d'écriture y pose ses témoins, et la fin d'un tour (`Stop`)
+ * y retire le sien. Chaque passage déclenche la capture — elle ne relit que ce
+ * qui a changé. Ça tourne dans le processus principal, écran du ticket ouvert
+ * ou non.
+ */
+const captures = new Map<string, { close: () => void }>()
+
+const surveillerCapture = (id: string): void => {
+  if (captures.has(id)) return
+  const w = draft.watch(id, () => {
+    draft.prendreEcrits(id)
+    captureDe(id)
+  })
+  if (w) captures.set(id, w)
+}
+
+const finirCapture = (id: string): void => {
+  captureDe(id)
+  draft.prendreEcrits(id)
+  captures.get(id)?.close()
+  captures.delete(id)
 }
 
 /**
@@ -107,6 +149,8 @@ const finirSession = (key: string): void => {
       draft.clearBusy(ticket, s.id)
       draft.clearAsks(ticket, s.id)
     }
+    // Le dernier mot du workflow : ce qu'il a écrit avant qu'on l'arrête.
+    if (termPhase(key) === WORKFLOW) finirCapture(ticket)
   }
   terminal.close(key)
 }
@@ -729,6 +773,9 @@ app.whenReady().then(() => {
           // cours, et c'est ce qui donnait l'impression que l'atelier ne voyait
           // rien.
           closeSession(session)
+          // Ce que le workflow a écrit en dernier, par Bash compris, entre en
+          // base avant que plus rien ne le surveille.
+          if (phase === WORKFLOW) finirCapture(id)
           // Le témoin d'activité et les questions en attente survivraient à une
           // session tuée en plein travail. Une question dont l'agent est mort
           // n'attend plus personne.
@@ -737,6 +784,7 @@ app.whenReady().then(() => {
           e.sender.send('term:onExit', key, code)
         },
       )
+      if (phase === WORKFLOW) surveillerCapture(id)
       // La consigne est rendue à l'ÉCRAN, qui la tapera lui-même une fois son
       // terminal attaché. Écrite ici, elle partait avant que la TUI ait fini de
       // négocier avec le terminal — et atterrissait sous la boîte de saisie au
@@ -958,6 +1006,11 @@ app.whenReady().then(() => {
     writeBody(id, corps, l.startsWith('# ') ? l.slice(2).trim() : (localTicket(id)?.title ?? ''))
   })
 
+  /** Toutes les versions d'un document gardé, de la plus ancienne à la plus récente. */
+  ipcMain.handle('documents:versions', (_e, ticket: string, chemin: string) =>
+    versions(ticket, chemin),
+  )
+
   ipcMain.handle('ticket:demande', (_e, id: string, demande: string) => setDemande(id, demande))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
@@ -1001,6 +1054,7 @@ app.on('before-quit', () => {
     // pas. Close, elle passerait « à vérifier » au prochain lancement ; ouverte
     // sur un terminal mort, c'est une session en pause, qui t'attend.
     if (termPhase(key) !== WORKFLOW) closeSession(s.id)
+    else finirCapture(ticket)
     // Les questions de cette session meurent avec elle : leur hook est un
     // processus fils, il part aussi. Les laisser ferait répondre dans le vide.
     draft.clearAsks(ticket, s.id, true)

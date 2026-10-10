@@ -119,6 +119,21 @@ export function settingsFile(id: string, ecrit = false): string {
         SessionStart: [
           { hooks: [{ type: 'command', command: `"${busyHookFile(id)}" stop`, timeout: 5 }] },
         ],
+        // Le workflow écrit ses documents ; l'atelier doit les attraper avant
+        // qu'il les efface. Ce hook prévient à chaque écriture par un outil,
+        // sous-agents compris (vérifié le 2026-10-10, Claude Code 2.1.287 : la
+        // charge porte alors `agent_id`). Ce qui s'écrit par Bash lui échappe :
+        // le rattrapage des sondages le prend.
+        ...(ecrit
+          ? {
+              PostToolUse: [
+                {
+                  matcher: 'Write|Edit|MultiEdit|NotebookEdit',
+                  hooks: [{ type: 'command', command: `"${ecritHookFile(id)}"`, timeout: 5 }],
+                },
+              ],
+            }
+          : {}),
       },
     }),
     'utf8',
@@ -399,7 +414,7 @@ export function sweepAsks(): void {
       continue
     }
     for (const n of names) {
-      if (!n.startsWith('ask-') && !n.startsWith('busy-')) continue
+      if (!n.startsWith('ask-') && !n.startsWith('busy-') && !n.startsWith('ecrit-')) continue
       // Avant d'effacer une question, on note qu'elle existait : la session qui
       // reprendra ne sait pas qu'elle attendait une réponse, et resterait au
       // prompt sans rien dire.
@@ -478,6 +493,45 @@ export function attachImage(id: string, nom: string, data: Uint8Array): string {
   // notre dossier passe par « Application Support », dont l'espace couperait la
   // syntaxe Markdown d'une image en deux.
   return `atelier://image/${id}/${encodeURIComponent(basename(chemin))}`
+}
+
+/**
+ * Le témoin « le workflow vient d'écrire » : un fichier `ecrit-…` posé dans le
+ * dossier du ticket, que l'atelier voit passer (il surveille ce dossier) et
+ * qui déclenche la capture. Même rendez-vous que les questions : un fichier,
+ * aucun protocole. Le workflow, lui, ne sait rien de tout ça.
+ */
+export function ecritHookFile(id: string): string {
+  const path = join(folderOf(id), 'hook-ecrit.sh')
+  writeFileSync(
+    path,
+    [
+      '#!/usr/bin/env bash',
+      "# Écrit par l'atelier. Prévient qu'un document vient d'être écrit.",
+      'd="$(cd "$(dirname "$0")" && pwd)"',
+      // La charge du hook arrive sur l'entrée standard ; on la lit pour ne pas
+      // bloquer Claude Code, mais la capture relit les fichiers elle-même.
+      'cat > /dev/null',
+      ': > "$d/ecrit-$(date +%s)-$$"',
+      'exit 0',
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+  chmodSync(path, 0o755)
+  return path
+}
+
+/** Retire les témoins d'écriture ; rend vrai s'il y en avait. */
+export function prendreEcrits(id: string): boolean {
+  let noms: string[]
+  try {
+    noms = readdirSync(folderOf(id)).filter((n) => n.startsWith('ecrit-'))
+  } catch {
+    return false
+  }
+  for (const n of noms) rmSync(join(folderOf(id), n), { force: true })
+  return noms.length > 0
 }
 
 /** Le témoin survit à une session tuée : on le retire quand elle meurt. */
