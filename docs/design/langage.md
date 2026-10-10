@@ -12,7 +12,7 @@ avec une icône et un mot ; tout ce qui vient de la machine s'écrit en mono.
 
 **Neutres.** Un gris à peine chaud, sans bleu, pour les fonds, les bordures et le texte [1][2].
 La barre latérale est un cran en retrait du contenu : plus foncée en sombre, plus grise en
-clair [2]. Les deux thèmes ont les mêmes tokens, et `color-scheme` est posé [12][32].
+clair [2] (voir « Surfaces »). Les deux thèmes ont les mêmes tokens, et `color-scheme` est posé [12][32].
 
 **Le bouton primaire est neutre** : il est à l'encre (noir en clair, blanc en sombre), comme chez
 Vercel et Linear. Le violet est retiré : il disait « IA », il ne disait pas un état [8].
@@ -42,6 +42,45 @@ L'icône seule n'est permise que dans une ligne dense dont le mot est déjà lu 
 Le type d'un ticket n'a pas de couleur : un bug n'est pas une erreur de l'outil. Il s'écrit
 partout de la même façon, icône Lucide et mot entier — `<TypeTicket>` (`components/langage/type.tsx`) :
 « Feature » (boîte), « Bug » (insecte) —, dans la liste, le tableau, l'en-tête, la création et ⌘K.
+
+## Surfaces
+
+**La règle : quatre fonds, un rôle chacun.** Avant, la barre latérale, le contenu, les moitiés
+scindées, les propriétés et les sessions partageaient le même fond ; seuls des filets les
+séparaient, et on ne savait plus d'un coup d'œil où finissait une zone. Chaque zone prend
+maintenant le fond de son rôle, et les rôles sont les mêmes en clair et en sombre.
+
+| Niveau | Token | Rôle | Clair | Sombre |
+|---|---|---|---|---|
+| 0 le cadre | `--surface-cadre` | barre du haut, barre latérale, barre des sessions | `oklch(0.955 0 0)` gris très clair | `oklch(0.15 0 0)` le plus sombre |
+| 1 le travail | `--surface-travail` | ce qu'on lit : ticket, plan, diff, démo, la liste | `oklch(1 0 0)` blanc | `oklch(0.21 0 0)` |
+| 2 les panneaux | `--surface-panneau` | propriétés, sessions, barres d'onglets, colonnes du tableau | `oklch(0.977 0 0)` | `oklch(0.18 0 0)` |
+| 3 les surélévations | `--surface-elevee` | menus, dialogues, ⌘K | `oklch(1 0 0)` + ombre et bordure | `oklch(0.25 0 0)` + bordure |
+
+- **Des gris sans teinte**, en oklch, à pas réguliers (≈ 0,02 à 0,03 de luminosité) : assez pour
+  distinguer les zones, trop peu pour faire patchwork. En sombre la profondeur se lit en
+  luminosité (ce qui est devant est plus clair) ; en clair, le travail est blanc et le reste
+  s'efface vers le gris.
+- **Mappés sur shadcn** : `--background` et `--card` valent le travail, `--sidebar` le cadre,
+  `--popover` la surélévation. Les utilitaires sont `bg-surface-cadre`, `bg-surface-travail`,
+  `bg-surface-panneau`, `bg-surface-elevee`. On n'écrit pas de gris à la main dans un conteneur.
+- **Une barre d'onglets est un cran en retrait du contenu qu'elle sert** : celle des documents est
+  au niveau panneau, celle des sessions au niveau cadre. L'onglet actif prend le fond du contenu et
+  recouvre le filet du bas : il « sort » de la barre, sans soulignement. Le filet du bas est une
+  ombre intérieure (`inset 0 -1px 0 var(--border)`) justement pour que l'onglet puisse le couvrir.
+- **Scindé**, la moitié qui a la main porte un filet neutre de 2 px en haut de sa barre
+  (`foreground` à 35 %) ; l'autre n'en a pas. Pas de bleu : le bleu dit un état.
+- **Les séparateurs** sont des filets de 1 px en `--border`, choisi pour se voir contre les deux
+  fonds qu'il sépare (`oklch(0.9)` en clair, `oklch(0.285)` en sombre).
+- **Texte** : `--foreground` dépasse 13:1 et `--muted-foreground` 4,9:1 sur chaque niveau, dans les
+  deux thèmes (AA).
+- Les infobulles restent inversées (encre sur fond) : elles ne sont pas une surface de travail.
+
+**D'où vient l'idée.** C'est la hiérarchie de VS Code (barre d'activité et barre latérale,
+éditeur, panneau du bas, widgets flottants ont chacun leur couleur de thème — une convention de
+ses thèmes, que la recherche ne source pas) et la refonte 2025 de Linear, qui met la barre
+latérale en retrait du contenu et retire le bleu de ses gris [2]. Primer sépare de même les tokens
+neutres des tokens fonctionnels [8][12] : aucune surface ne touche aux couleurs d'état.
 
 ## États : un vocabulaire fermé
 

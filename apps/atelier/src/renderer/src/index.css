@@ -39,7 +39,7 @@
   --secondary: oklch(0.955 0 0);
   --secondary-foreground: #3a3a40;
   --muted: oklch(0.965 0 0);
-  --muted-foreground: #66666f;   /* 4,9:1 sur le cadre, 5,8:1 sur le travail */
+  --muted-foreground: #66666f;   /* 5,0:1 sur le cadre, 5,7:1 sur le travail */
   --accent: oklch(0.93 0 0);     /* survol et ligne sélectionnée, neutre */
   --accent-foreground: #1a1a1d;
   --destructive: #d1242f;
