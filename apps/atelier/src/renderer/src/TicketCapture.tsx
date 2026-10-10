@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   X,
   CirclePlay,
@@ -69,6 +69,7 @@ import {
 } from '../../shared/entities'
 import type { Gestion } from '../../shared/gestion'
 import { duree, identifiant, jetons } from '../../shared/format'
+import { questionsVivantes } from '../../shared/questions'
 import { Copiable, Ident, Raccourci } from '@/components/langage/divers'
 import { Etat, IconeEtat, etatDePR, type NomEtat } from '@/components/langage/etat'
 import { Progression } from '@/components/langage/progression'
@@ -95,6 +96,12 @@ function rendu(base: string, ajouts: { phase: string; texte: string; quand: stri
 
 /** Les deux sessions d'un ticket, à l'écran : leur nom. */
 const NOMS: Record<SessionPhase, string> = { brut: 'Mise au propre', workflow: 'Workflow', demo: 'Démo' }
+/** Ce qui reste après l'arrêt d'une session, dit avant de couper. */
+const CE_QUE_L_ARRET_LAISSE: Record<SessionPhase, string> = {
+  workflow: 'Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.',
+  demo: 'Les étapes déjà jouées restent dans l’onglet Démo.',
+  brut: 'Ce qui est déjà écrit dans le ticket reste.',
+}
 
 import QuestionDialog from './QuestionDialog'
 import DialoguePR from './DialoguePR'
@@ -236,7 +243,8 @@ export default function TicketCapture({
   const [numero, setNumero] = useState<number | null>(null)
   // Les questions que l'agent pose. Un hook les détourne avant le terminal ;
   // tant qu'on n'a pas répondu, il attend.
-  const [asks, setAsks] = useState<Ask[]>([])
+  // Brutes : telles que le dossier les donne. Voir `asks`, plus bas.
+  const [asksBrutes, setAsks] = useState<Ask[]>([])
   const [failure, setPanne] = useState<string | null>(null)
   // La disposition des onglets du ticket (#24) : les vues ouvertes, une ou deux
   // moitiés, la pile des fermées. Chaque ticket retient la sienne, dans ce
@@ -307,6 +315,17 @@ export default function TicketCapture({
     { id: string; phase: SessionPhase; started_at: string; ended_at: string | null }[]
   >([])
   const [etats, setEtats] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
+  // Une question dont la session est close n'attend plus personne : ni carte,
+  // ni « Répondre », ni « t'attend ». Le dossier ne bouge pas forcément à la
+  // mort d'une session ; la liste des sessions, relue toutes les 1,5 s, si.
+  const asks = useMemo(
+    () =>
+      questionsVivantes(
+        asksBrutes,
+        new Set(sessions.filter((x) => x.ended_at !== null).map((x) => x.id)),
+      ).vivantes,
+    [asksBrutes, sessions],
+  )
   const [ongletSession, setOngletSession] = useState<SessionPhase | string>(MISE_AU_PROPRE)
   // Chaque session de l'atelier se montre en clair (« Lisible ») ou brute
   // (« Terminal ») : la même session, deux lectures. Lisible par défaut, et le
@@ -734,32 +753,45 @@ export default function TicketCapture({
   }
 
 
-  /** Arrêter la session du workflow : le ticket passe « à vérifier ». */
-  const arreterWorkflow = (): void => {
-    setConfirmeArret(false)
-    setVoirWorkflow(false)
-    if (id) void window.atelier.closeTerminal(cle(WORKFLOW))
+  /**
+   * Arrêter la session qu'on a confirmée. Le workflow arrêté fait passer le
+   * ticket « à vérifier » ; la démo et la mise au propre gardent ce qu'elles ont fait.
+   */
+  const arreterSession = (): void => {
+    const p = confirmeArret
+    setConfirmeArret(null)
+    if (!p || !id) return
+    if (p === WORKFLOW) setVoirWorkflow(false)
+    void window.atelier.closeTerminal(cle(p))
   }
   // Le workflow part une fois le ticket mis au propre, et une seule fois.
   const peutLancer = phase !== 'brut' && !aWorkflow && nomWorkflow !== ''
   // Arrêter, c'est couper : le bouton n'existe que si la session tourne, et il
   // demande confirmation en disant ce qui sera coupé. « Terminer » laissait
   // croire à une fin propre ; il fermait la session en plein travail.
+  // Dans l'en-tête et la palette : le workflow. Dans la barre des sessions :
+  // celle de l'onglet, QUEL QUE SOIT SON ÉTAT — occupée, au repos, ou qui
+  // t'attend sur une question. Une session qui attend tourne toujours.
   const peutArreter = vit(WORKFLOW)
-  const [confirmeArret, setConfirmeArret] = useState(false)
+  /** La session dont on confirme l'arrêt, ou null. */
+  const [confirmeArret, setConfirmeArret] = useState<SessionPhase | null>(null)
   const nomDuWorkflow = wf?.nom || nomWorkflow || NOMS[WORKFLOW]
+  const nomDeSession = (p: SessionPhase): string => (p === WORKFLOW ? nomDuWorkflow : NOMS[p])
 
   /** Ce que l'arrêt coupera, en toutes lettres, d'après l'état réel. */
+  const arretVise = confirmeArret ?? WORKFLOW
   const coupe: string[] = [
-    ...(travaille(WORKFLOW) ? ['la session est en train de répondre : son tour en cours s’arrête net'] : []),
-    ...((gestion?.sousAgents ?? 0) > 0
+    ...(travaille(arretVise) ? ['la session est en train de répondre : son tour en cours s’arrête net'] : []),
+    ...(arretVise === WORKFLOW && (gestion?.sousAgents ?? 0) > 0
       ? [
           gestion!.sousAgents > 1
             ? `${gestion!.sousAgents} sous-agents travaillent pour elle : ils s’arrêtent aussi`
             : 'un sous-agent travaille pour elle : il s’arrête aussi',
         ]
       : []),
-    ...(asks.length > 0 ? ['ses questions sans réponse disparaissent'] : []),
+    ...(asks.some((a) => phaseQuiAttend(a) === arretVise)
+      ? ['ses questions sans réponse disparaissent']
+      : []),
   ]
 
   /** Ouvrir le bloc d'une session (depuis les propriétés), ou le masquer s'il est déjà là. */
@@ -1015,14 +1047,14 @@ export default function TicketCapture({
       {!lancement && <span className="font-normal opacity-60">{nomWorkflow}</span>}
     </Button>
   )
-  const boutonArreter = (
+  const boutonArreter = (p: SessionPhase): React.ReactNode => (
     <Button
       size="sm"
       variant="ghost"
       className="h-7 shrink-0 whitespace-nowrap px-2 text-note"
-      title="Arrête la session du workflow : le ticket passe « à vérifier »"
+      title={`Arrête la session ${nomDeSession(p)} : ${CE_QUE_L_ARRET_LAISSE[p]}`}
       aria-label="Arrêter"
-      onClick={() => setConfirmeArret(true)}
+      onClick={() => setConfirmeArret(p)}
     >
       <Square className="size-2.5 fill-current" />
       {/* Dans la barre des sessions étroite, l'icône seule (l'infobulle dit le reste). */}
@@ -1060,7 +1092,7 @@ export default function TicketCapture({
           )}
           {peutLancer && boutonLancer}
           {peutLivrer && boutonPR}
-          {peutArreter && !montreBloc && boutonArreter}
+          {peutArreter && !montreBloc && boutonArreter(WORKFLOW)}
           {aDesOnglets && (
             <Button
               size="sm"
@@ -1241,7 +1273,7 @@ export default function TicketCapture({
       // ⌘W ferme un onglet, jamais la fenêtre : le menu par défaut d'Electron
       // la fermerait si on le laissait passer, boîte ouverte ou non.
       if (meta && !e.altKey && e.key.toLowerCase() === 'w') e.preventDefault()
-      if (confirmeArret || ouverte) return
+      if (confirmeArret !== null || ouverte) return
       if (document.querySelector('[data-slot="dialog-content"], [data-slot="alert-dialog-content"]')) return
       // Un menu ouvert (« + », Ouvrir, le type) se ferme d'abord : Échap ne
       // doit pas quitter le ticket par-dessus lui.
@@ -1623,7 +1655,7 @@ export default function TicketCapture({
         ? [{ id: 'lancer', nom: `Lancer ${nomWorkflow}`, icone: 'lancer' as const, faire: lancerWorkflow }]
         : []),
       ...(peutArreter
-        ? [{ id: 'arreter', nom: 'Arrêter le workflow…', icone: 'arreter' as const, faire: () => setConfirmeArret(true) }]
+        ? [{ id: 'arreter', nom: 'Arrêter le workflow…', icone: 'arreter' as const, faire: () => setConfirmeArret(WORKFLOW) }]
         : []),
       ...(peutLivrer
         ? [{ id: 'pr', nom: 'Valider et ouvrir la PR…', icone: 'pr' as const, faire: () => setDialoguePR(true) }]
@@ -1905,7 +1937,9 @@ export default function TicketCapture({
                         </div>
                       )}
 
-                      {ongletSession === WORKFLOW && peutArreter && boutonArreter}
+                      {!estShell &&
+                        vit(ongletSession as SessionPhase) &&
+                        boutonArreter(ongletSession as SessionPhase)}
 
                       <DropdownMenu>
                         <DropdownMenuTrigger
@@ -2094,18 +2128,11 @@ export default function TicketCapture({
       )}
 
       {/* Arrêter coupe un travail peut-être en cours : on dit quoi avant. */}
-      <AlertDialog open={confirmeArret} onOpenChange={setConfirmeArret}>
-        <AlertDialogContent
-          onKeyDown={surValider(() => {
-            setConfirmeArret(false)
-            arreterWorkflow()
-          })}
-        >
+      <AlertDialog open={confirmeArret !== null} onOpenChange={(o) => !o && setConfirmeArret(null)}>
+        <AlertDialogContent onKeyDown={surValider(arreterSession)}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Arrêter {nomDuWorkflow} ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.
-            </AlertDialogDescription>
+            <AlertDialogTitle>Arrêter {nomDeSession(arretVise)} ?</AlertDialogTitle>
+            <AlertDialogDescription>{CE_QUE_L_ARRET_LAISSE[arretVise]}</AlertDialogDescription>
           </AlertDialogHeader>
           {coupe.length > 0 && (
             <ul className="flex flex-col gap-1 text-ui">
@@ -2122,7 +2149,7 @@ export default function TicketCapture({
               Laisser tourner
               <Raccourci touches="Esc" className="text-muted-foreground" />
             </AlertDialogCancel>
-            <AlertDialogAction className="h-7 text-ui" onClick={arreterWorkflow}>
+            <AlertDialogAction className="h-7 text-ui" onClick={arreterSession}>
               Arrêter
               <Raccourci touches="⌘↵" />
             </AlertDialogAction>
