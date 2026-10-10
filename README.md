@@ -76,6 +76,7 @@ journal du workflow en lecture, le coût d'une session, l'inventaire des connexi
 - **La mémoire d'un projet** : ce qu'il apprend d'un ticket à l'autre.
 - **Le déploiement.**
 - **Les autres IA** (Codex…), par une fiche de moteur.
+- **L'historique des changements d'une app mobile**, plateforme par plateforme, avec un récap de chaque feature et de chaque bug (#23).
 - **L'autonomie complète**, sans clic entre les étapes.
 
 ## Lancer
