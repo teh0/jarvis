@@ -88,7 +88,7 @@ critère du ticket que tu as déroulé :
 - et, quand quelque chose ne va pas, **comment le reproduire** — un constat qu'on
   ne peut pas reproduire est une impression.
 
-Écris-les avec `plan_amend`. Et si tu n'as pas pu vérifier un critère — il faut
+Pendant une démo, rapporte-les étape par étape avec `demo_etape`. Et si tu n'as pas pu vérifier un critère — il faut
 un vrai appareil, un compte, un accès que tu n'as pas — **dis-le**. Un critère
 non vérifié est un critère non vérifié, pas un critère vert.
 

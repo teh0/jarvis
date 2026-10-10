@@ -75,6 +75,20 @@ function rendu() {
   return `${corps || ''}\n\n## Découvert en route\n\n${suite}\n`
 }
 
+/** Le projet du ticket : son chemin sur le disque, qui nomme sa fiche. */
+const projetDuTicket = () => db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? ''
+
+const ficheDuProjet = () => {
+  const p = projetDuTicket()
+  return p ? (db.prepare('select * from fiche_projet where projet = ?').get(p) ?? null) : null
+}
+
+/** La démo que CETTE session fait : celle qui porte son identifiant, sinon celle en cours du ticket. */
+const demoEnCours = () =>
+  (SESSION ? db.prepare("select * from demo where ticket = ? and session = ? and etat = 'en_cours'").get(TICKET, SESSION) : null) ??
+  db.prepare("select * from demo where ticket = ? and etat = 'en_cours' order by id desc limit 1").get(TICKET) ??
+  null
+
 const texte = (s, erreur = false) => ({ content: [{ type: 'text', text: s }], isError: erreur })
 
 /**
@@ -286,6 +300,95 @@ const OUTILS = [
     },
   },
   {
+    name: 'workflow_lire',
+    description:
+      "Lire ce que le workflow a écrit pour ce ticket, tel que l'atelier l'a gardé : la spec, le plan, le journal (avec ses décisions « Ruling: ») et les rapports de tâches, dernière version de chacun. C'est ce qui dit ce qui a été fait, et ce qui a été décidé sans l'utilisateur.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'fiche_projet_lire',
+    description:
+      "Lire la fiche du projet : où l'on voit le résultat (voir), comment lancer, l'adresse web, comment entrer, comment vérifier, ce qu'on ne touche jamais, et si elle a été essayée. Dit aussi quand elle manque.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'fiche_projet_ecrire',
+    description:
+      "Enregistrer la fiche du projet, ENTIÈRE, une fois ESSAYÉE : tu as lancé l'app comme elle le dit, tu y es entré, tu as pris une capture. Aucun secret : elle dit où le trouver (« .env.local, TEST_PASSWORD »), un secret écrit en clair est refusé. Les champs de texte sont libres ; laisse vide ce qui ne s'applique pas.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        voir: {
+          type: 'string',
+          enum: ['simulateur-ios', 'emulateur-android', 'navigateur', 'terminal', 'aucun'],
+          description: "où l'on voit le résultat ; l'atelier ouvre le panneau qui va avec",
+        },
+        lancer: { type: 'string', description: "comment lancer l'app : commande, appareil, environnement" },
+        url: { type: 'string', description: "facultatif : l'adresse à ouvrir, pour le navigateur" },
+        entrer: { type: 'string', description: 'comment y entrer : le compte de test, et où trouver son secret' },
+        verifier: { type: 'string', description: "comment vérifier que rien n'est cassé : la commande de tests" },
+        jamais: { type: 'string', description: 'ce qu’on ne touche jamais : la prod, les paiements…' },
+        essai: {
+          type: 'string',
+          description: "ce que tu as essayé et vu avant d'enregistrer : « lancée sur iPhone 16, connectée avec le compte de test, capture de l'accueil »",
+        },
+      },
+      required: ['voir', 'lancer', 'essai'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'demo_plan',
+    description:
+      "Écrire le plan de vérification de la démo : 3 à 6 étapes tirées du TICKET, chacune un geste du client et ce qu'il doit voir à l'écran. Avant de toucher à l'app. Se réécrit tant qu'aucune étape n'est rapportée.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        etapes: {
+          type: 'array',
+          minItems: 3,
+          maxItems: 6,
+          items: {
+            type: 'object',
+            properties: {
+              action: {
+                type: 'string',
+                description: "le geste, avec les données qui comptent : « choisir 4 repas et 1 petit-déjeuner, ouvrir la liste »",
+              },
+              attendu: {
+                type: 'string',
+                description: "ce qui s'observe à l'écran : « la liste affiche 1 petit-déjeuner, sans ligne à 0 »",
+              },
+            },
+            required: ['action', 'attendu'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['etapes'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'demo_etape',
+    description:
+      "Rapporter une étape du plan, dès qu'elle est faite. `ok` : l'attendu est à l'écran. `echec` : autre chose est à l'écran — la note dit quoi et comment le reproduire. `bloque` : impossible de vérifier (l'app ne se lance pas, la fiche ne dit pas comment entrer, l'appareil ne démarre pas) — la note dit pourquoi. Une capture par étape : le chemin d'un PNG.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        n: { type: 'integer', minimum: 1, description: "le numéro de l'étape dans le plan" },
+        statut: { type: 'string', enum: ['ok', 'echec', 'bloque'] },
+        capture: {
+          type: 'string',
+          description: "le chemin d'une image PNG qui montre le résultat (absolu, ou relatif au dossier des captures)",
+        },
+        note: { type: 'string', description: "ce que tu as VU, en une ou deux phrases" },
+      },
+      required: ['n', 'statut', 'note'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'phase_done',
     description:
       "Dire que le ticket est au propre : il devient prêt pour le workflow, et ta session est finie. N'appelle cet outil qu'une fois le ticket écrit avec ticket_write — il refuse un ticket vide, en disant pourquoi.",
@@ -298,15 +401,27 @@ const serveur = new Server(
   { capabilities: { tools: {} } },
 )
 
-/* `phase_done` n'appartient qu'à la mise au propre : le workflow ne finit pas
-   par là, et le lui montrer l'inviterait à s'en servir. */
-const OUTILS_DE_LA_SESSION =
-  PHASE === 'brut' ? OUTILS : OUTILS.filter((o) => o.name !== 'phase_done')
+/* Chaque session voit les outils de son métier, et seulement eux.
+   `phase_done` n'appartient qu'à la mise au propre : le workflow ne finit pas
+   par là, et le lui montrer l'inviterait à s'en servir. La démo lit le ticket
+   sans pouvoir l'écrire, et elle seule a la fiche projet et ses rapports. */
+const PAR_PHASE = {
+  brut: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil', 'phase_done'],
+  workflow: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil'],
+  demo: [
+    'demander', 'ticket_read', 'apercu', 'appareil', 'workflow_lire',
+    'fiche_projet_lire', 'fiche_projet_ecrire', 'demo_plan', 'demo_etape',
+  ],
+}
+const PERMIS = new Set(PAR_PHASE[PHASE] ?? PAR_PHASE.workflow)
+const OUTILS_DE_LA_SESSION = OUTILS.filter((o) => PERMIS.has(o.name))
 
 serveur.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: OUTILS_DE_LA_SESSION }))
 
 serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
   const { name, arguments: a = {} } = requete.params
+  if (OUTILS.some((o) => o.name === name) && !PERMIS.has(name))
+    return texte(`Outil réservé à une autre session que la tienne : ${name}.`, true)
   switch (name) {
     case 'ticket_read': {
       /* Le type en tête : les consignes du workflow en dépendent (un bug se
@@ -428,6 +543,149 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
       return texte(
         `L'appareil est à l'écran, en onglet « ${titre} ». Identifiant : ${dit.device ?? 'inconnu'}. C'est lui que tu passes à axe ou adb.`,
+      )
+    }
+
+    case 'workflow_lire': {
+      /* La dernière version de chaque document gardé : l'atelier les range en
+         base au fil du travail, et le dossier de travail ne les a peut-être
+         plus (superpowers efface son journal). */
+      const docs = db
+        .prepare(
+          `select d.chemin, d.type, d.contenu, d.ecrit_le from document d
+           where d.ticket = ? and d.id = (
+             select id from document x where x.ticket = d.ticket and x.chemin = d.chemin
+             order by x.ecrit_le desc, x.id desc limit 1)
+           order by case d.type when 'autre' then 0 when 'plan' then 1 else 2 end, d.chemin`,
+        )
+        .all(TICKET)
+      if (docs.length === 0) return texte("Le workflow n'a rien écrit que l'atelier ait gardé. Lis `git log` de la branche.")
+      const MAX = 20000
+      return texte(
+        docs
+          .map((d) => {
+            const c = d.contenu.length > MAX ? `${d.contenu.slice(0, MAX)}\n\n[… coupé, ${d.contenu.length} caractères]` : d.contenu
+            return `═══ ${d.chemin} (${d.type}, ${d.ecrit_le.slice(0, 16).replace('T', ' ')}) ═══\n\n${c}`
+          })
+          .join('\n\n'),
+      )
+    }
+
+    case 'fiche_projet_lire': {
+      const f = ficheDuProjet()
+      if (!f || (!f.voir && !f.lancer))
+        return texte(
+          "Ce projet n'a pas encore de fiche. Construis-la avant la démo : lis le dépôt, pose à l'utilisateur ce que le code ne dit pas (par `demander`, une carte par tour), ESSAIE-la — lance l'app, entre, prends une capture —, puis enregistre-la avec fiche_projet_ecrire.",
+        )
+      return texte(
+        [
+          `Voir : ${f.voir || '(non dit)'}`,
+          `Lancer : ${f.lancer || '(non dit)'}`,
+          ...(f.url ? [`Adresse : ${f.url}`] : []),
+          `Entrer : ${f.entrer || '(non dit)'}`,
+          `Vérifier : ${f.verifier || '(non dit)'}`,
+          `Ne jamais toucher : ${f.jamais || '(non dit)'}`,
+          '',
+          f.essayee_le
+            ? `Essayée le ${f.essayee_le.slice(0, 16).replace('T', ' ')} : ${f.essai || '(sans détail)'}`
+            : "Jamais essayée par une démo : si elle te fait défaut, corrige-la avec fiche_projet_ecrire après l'avoir essayée.",
+        ].join('\n'),
+      )
+    }
+
+    case 'fiche_projet_ecrire': {
+      const VOIR = ['simulateur-ios', 'emulateur-android', 'navigateur', 'terminal', 'aucun']
+      const voir = String(a.voir ?? '')
+      if (!VOIR.includes(voir)) return texte(`Refusé : « voir » vaut ${VOIR.join(', ')}.`, true)
+      const champs = ['lancer', 'url', 'entrer', 'verifier', 'jamais', 'essai'].map((k) => String(a[k] ?? '').trim())
+      const [lancer, url, entrer, verifier, jamais, essai] = champs
+      if (!essai)
+        return texte("Refusé : essaie la fiche avant de l'enregistrer — lance l'app, entre, prends une capture — et dis-le dans « essai ».", true)
+      if (url && !/^https?:\/\//i.test(url)) return texte('Refusé : « url » commence par http:// ou https://.', true)
+      // Même règle que shared/demo.ts (secretEnClair) : la fiche dit OÙ, jamais quoi.
+      const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
+      for (const t of champs)
+        for (const m of t.matchAll(re))
+          if (!/^[A-Z0-9_]+$/.test(m[1]))
+            return texte(
+              "Refusé : un secret est écrit en clair. La fiche dit où le trouver (« dans .env.local, TEST_PASSWORD », « dans le trousseau, entrée basta-test »), jamais le secret lui-même.",
+              true,
+            )
+      const projet = projetDuTicket()
+      if (!projet) return texte("Ce ticket n'a pas de projet.", true)
+      db.prepare(
+        `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, jamais, essai, essayee_le, maj_le)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         on conflict(projet) do update set voir = excluded.voir, lancer = excluded.lancer, url = excluded.url,
+           entrer = excluded.entrer, verifier = excluded.verifier, jamais = excluded.jamais,
+           essai = excluded.essai, essayee_le = excluded.essayee_le, maj_le = excluded.maj_le`,
+      ).run(projet, voir, lancer, url, entrer, verifier, jamais, essai, maintenant(), maintenant())
+      return texte("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
+    }
+
+    case 'demo_plan': {
+      const d = demoEnCours()
+      if (!d) return texte("Aucune démo en cours pour ce ticket : l'atelier ne t'a pas lancée pour ça.", true)
+      const etapes = Array.isArray(a.etapes) ? a.etapes : []
+      if (etapes.length < 3 || etapes.length > 6) return texte('Refusé : un plan de vérification tient en 3 à 6 étapes.', true)
+      const propres = etapes.map((e) => ({ action: String(e?.action ?? '').trim(), attendu: String(e?.attendu ?? '').trim() }))
+      if (propres.some((e) => !e.action || !e.attendu))
+        return texte('Refusé : chaque étape a une action ET un attendu observable.', true)
+      const rapportees = db
+        .prepare("select count(*) as n from demo_etape where demo = ? and statut <> 'a_faire'")
+        .get(d.id).n
+      if (rapportees > 0) return texte('Refusé : des étapes sont déjà rapportées, le plan ne se réécrit plus.', true)
+      db.exec('begin')
+      try {
+        db.prepare('delete from demo_etape where demo = ?').run(d.id)
+        const ins = db.prepare('insert into demo_etape (demo, n, action, attendu) values (?, ?, ?, ?)')
+        propres.forEach((e, i) => ins.run(d.id, i + 1, e.action, e.attendu))
+        db.prepare('update demo set plan_le = ? where id = ?').run(maintenant(), d.id)
+        db.exec('commit')
+      } catch (e) {
+        db.exec('rollback')
+        return texte(`Le plan n'a pas pu être écrit : ${String(e?.message ?? e)}`, true)
+      }
+      return texte(
+        `Plan écrit, ${propres.length} étapes. Mets l'appareil dans l'atelier (appareil) ou la page (apercu) AVANT de lancer l'app, puis déroule et rapporte chaque étape avec demo_etape.`,
+      )
+    }
+
+    case 'demo_etape': {
+      const d = demoEnCours()
+      if (!d) return texte("Aucune démo en cours pour ce ticket.", true)
+      const n = Number(a.n)
+      const etape = db.prepare('select id from demo_etape where demo = ? and n = ?').get(d.id, n)
+      if (!etape) return texte(`Refusé : l'étape ${a.n} n'est pas dans le plan. Écris d'abord le plan avec demo_plan.`, true)
+      const statut = String(a.statut ?? '')
+      if (!['ok', 'echec', 'bloque'].includes(statut)) return texte('Refusé : « statut » vaut ok, echec ou bloque.', true)
+      const note = String(a.note ?? '').trim()
+      if (statut !== 'ok' && !note) return texte('Refusé : une étape ratée ou bloquée dit ce que tu as vu, ou pourquoi.', true)
+      let octets = null
+      let chemin = ''
+      if (a.capture) {
+        const brut = String(a.capture)
+        chemin = brut.startsWith('/') ? brut : join(DOSSIER, 'demo', brut)
+        try {
+          octets = readFileSync(chemin)
+        } catch {
+          return texte(`Refusé : la capture ${chemin} est introuvable. Prends-la, puis rapporte l'étape.`, true)
+        }
+        const png = octets.length > 8 && octets[0] === 0x89 && octets[1] === 0x50 && octets[2] === 0x4e && octets[3] === 0x47
+        if (!png) return texte('Refusé : la capture doit être une image PNG.', true)
+        if (octets.length > 15 * 1024 * 1024) return texte('Refusé : la capture dépasse 15 Mo.', true)
+      }
+      db.prepare(
+        'update demo_etape set statut = ?, note = ?, fin = ?, capture = coalesce(?, capture), capture_chemin = ? where id = ?',
+      ).run(statut, note, maintenant(), octets, chemin, etape.id)
+      const reste = db
+        .prepare("select n from demo_etape where demo = ? and statut = 'a_faire' order by n")
+        .all(d.id)
+        .map((r) => r.n)
+      return texte(
+        reste.length === 0
+          ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; l'atelier prend la suite."
+          : `Étape ${n} rapportée${octets ? ', capture gardée' : ', sans capture'}. Reste : ${reste.join(', ')}.`,
       )
     }
 

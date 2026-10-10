@@ -1,0 +1,347 @@
+/**
+ * La démo d'un ticket, et la fiche du projet qu'elle lit. Voir
+ * docs/decisions/015-la-fin-dun-ticket.md et 012-une-fiche-par-projet.md.
+ *
+ * Tout ce qui se décide ici se décide sur des lignes de la base, sans rien
+ * lancer : la file, l'issue d'une démo, la suite à lui donner, ce que le
+ * ticket en dit. Le processus principal relève les faits et agit ; ces
+ * fonctions tranchent, et elles se testent seules.
+ */
+import type { Progression } from './progression.js'
+
+// ── La fiche projet ─────────────────────────────────────────────────────────
+
+/**
+ * Où l'on voit le résultat : le seul champ fixe de la fiche, parce que l'atelier
+ * en a besoin lui-même pour ouvrir le bon panneau (décision 014). Le reste est
+ * du texte libre, que l'IA lit.
+ */
+export const VOIR = ['simulateur-ios', 'emulateur-android', 'navigateur', 'terminal', 'aucun'] as const
+export type Voir = (typeof VOIR)[number]
+
+export const NOMS_VOIR: Record<Voir, string> = {
+  'simulateur-ios': 'Simulateur iOS',
+  'emulateur-android': 'Émulateur Android',
+  navigateur: 'Navigateur',
+  terminal: 'Terminal',
+  aucun: 'Aucun',
+}
+
+export type FicheProjet = {
+  /** le chemin du projet sur le disque */
+  projet: string
+  /** vide tant que personne ne l'a dit */
+  voir: Voir | ''
+  /** comment lancer l'app, en texte libre */
+  lancer: string
+  /** l'adresse à ouvrir quand on voit dans un navigateur ; facultative */
+  url: string
+  /** comment y entrer : compte de test, et OÙ trouver son secret — jamais le secret */
+  entrer: string
+  /** comment vérifier que rien n'est cassé */
+  verifier: string
+  /** ce qu'on ne touche jamais */
+  jamais: string
+  /** ce qui a été essayé avant d'enregistrer, et quand ; nul si jamais essayée */
+  essai: string
+  essayee_le: string | null
+  maj_le: string
+}
+
+/** Les champs de texte libre, dans l'ordre où l'écran et l'IA les lisent. */
+export const CHAMPS_FICHE: { id: 'lancer' | 'entrer' | 'verifier' | 'jamais'; nom: string; aide: string }[] = [
+  { id: 'lancer', nom: 'Lancer', aide: 'La commande, l’appareil, l’environnement' },
+  { id: 'entrer', nom: 'Entrer', aide: 'Le compte de test, et où trouver son secret' },
+  { id: 'verifier', nom: 'Vérifier', aide: 'Ce qui prouve que rien n’est cassé' },
+  { id: 'jamais', nom: 'Ne jamais toucher', aide: 'La prod, les paiements, la base partagée…' },
+]
+
+/**
+ * Un secret écrit en clair dans un champ de la fiche. La fiche dit OÙ le trouver
+ * (« le mot de passe est dans .env.local, TEST_PASSWORD »), jamais le secret
+ * lui-même. Le repérage est grossier exprès : il attrape « mot de passe : abcd1234 »,
+ * pas une phrase qui parle d'un mot de passe.
+ */
+export function secretEnClair(texte: string): boolean {
+  const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
+  // Un nom de variable (TEST_PASSWORD) dit où le trouver : ce n'est pas un secret.
+  for (const m of texte.matchAll(re)) if (!/^[A-Z0-9_]+$/.test(m[1])) return true
+  return false
+}
+
+// ── La démo ─────────────────────────────────────────────────────────────────
+
+/**
+ * La vie d'une démo :
+ * - `en_file` : elle attend son tour ;
+ * - `en_cours` : sa session tourne ;
+ * - `passee` : toutes ses étapes sont vérifiées ;
+ * - `echec` : une étape au moins montre autre chose que l'attendu ;
+ * - `bloquee` : une étape n'a pas pu être vérifiée (fiche incomplète,
+ *   appareil indisponible), ou la session s'est arrêtée avant la fin ;
+ * - `annulee` : le ticket a disparu, ou on l'a remplacée.
+ */
+export type EtatDemo = 'en_file' | 'en_cours' | 'passee' | 'echec' | 'bloquee' | 'annulee'
+
+export type StatutEtape = 'a_faire' | 'ok' | 'echec' | 'bloque'
+
+export type DemoRow = {
+  id: number
+  ticket: string
+  /** 1, 2… : la même démo rejouée après un retour au code, ou relancée à la main */
+  tentative: number
+  etat: EtatDemo
+  /** plus grand passe devant : « Lancer la démo maintenant » */
+  priorite: number
+  en_file_le: string
+  debut: string | null
+  fin: string | null
+  /** la session de démo qui l'a faite */
+  session: string
+  /** pourquoi elle est bloquée, quand ce n'est pas une étape qui le dit */
+  raison: string
+  /** le retour au code : envoyé au workflow, puis repris par lui */
+  retour: '' | 'envoye' | 'repris'
+  /** quand le plan de vérification a été écrit */
+  plan_le: string | null
+}
+
+export type EtapeRow = {
+  id: number
+  demo: number
+  /** 1 à 6 */
+  n: number
+  action: string
+  attendu: string
+  statut: StatutEtape
+  note: string
+  /** quand l'étape a été rapportée */
+  fin: string | null
+  /** le chemin d'où la capture a été lue, pour la renvoyer au workflow */
+  capture_chemin: string
+  /** une capture est-elle en base ? */
+  capture: boolean
+}
+
+/** Un plan de vérification tient en 3 à 6 étapes : assez pour le parcours, pas un cahier de recette. */
+export const ETAPES_MIN = 3
+export const ETAPES_MAX = 6
+
+/** Les démos qui attendent leur tour, dans l'ordre où elles passeront. */
+export function file(demos: DemoRow[]): DemoRow[] {
+  return demos
+    .filter((d) => d.etat === 'en_file')
+    .sort((a, b) => b.priorite - a.priorite || a.en_file_le.localeCompare(b.en_file_le) || a.id - b.id)
+}
+
+/**
+ * La démo à démarrer maintenant, s'il y en a une. Une seule tourne à la fois :
+ * deux démos se battraient pour le simulateur, ou pour le port du serveur web.
+ */
+export function prochaine(demos: DemoRow[]): DemoRow | null {
+  if (demos.some((d) => d.etat === 'en_cours')) return null
+  return file(demos)[0] ?? null
+}
+
+/**
+ * Le rang d'un ticket dans la file, la démo en cours comptée : « 2e », c'est
+ * « la prochaine ». Nul s'il n'y attend pas.
+ */
+export function rang(demos: DemoRow[], ticket: string): number | null {
+  const i = file(demos).findIndex((d) => d.ticket === ticket)
+  if (i === -1) return null
+  return i + 1 + (demos.some((d) => d.etat === 'en_cours') ? 1 : 0)
+}
+
+/** « 1re », « 2e », « 3e ». */
+export const ordinal = (n: number): string => (n === 1 ? '1re' : `${n}e`)
+
+/**
+ * L'issue d'une démo, une fois TOUTES ses étapes rapportées. Nulle avant, ou
+ * sans plan. Une étape bloquée l'emporte sur un échec : on ne renvoie pas au
+ * code une démo qui n'a pas pu tout vérifier, il faut d'abord quelqu'un.
+ */
+export function issue(etapes: Pick<EtapeRow, 'statut'>[]): 'passee' | 'echec' | 'bloquee' | null {
+  if (etapes.length === 0 || etapes.some((e) => e.statut === 'a_faire')) return null
+  if (etapes.some((e) => e.statut === 'bloque')) return 'bloquee'
+  if (etapes.some((e) => e.statut === 'echec')) return 'echec'
+  return 'passee'
+}
+
+/**
+ * Ce qui suit une démo finie :
+ * - passée → le ticket est à vérifier ;
+ * - en échec → retour au code, UNE fois : si la démo d'avant avait déjà renvoyé
+ *   au code, c'est toi qu'on attend ;
+ * - bloquée → toi, directement.
+ */
+export function suite(
+  i: 'passee' | 'echec' | 'bloquee',
+  dejaRenvoye: boolean,
+): 'a_verifier' | 'retour_code' | 't_attend' {
+  if (i === 'passee') return 'a_verifier'
+  if (i === 'echec' && !dejaRenvoye) return 'retour_code'
+  return 't_attend'
+}
+
+/**
+ * Faut-il mettre une démo en file pour ce ticket, et laquelle ?
+ *
+ * - `eligible` : le ticket a droit à sa démo automatique (son workflow est né
+ *   après la démo, ou il en a déjà eu une) ;
+ * - `workflowFini` : le workflow a fini son travail — même condition que
+ *   « à vérifier » avant la démo ;
+ * - `derniere` : la dernière démo du ticket.
+ *
+ * Une première démo part quand le code est fini ; la suivante, quand le
+ * workflow a REPRIS après un retour au code puis fini de nouveau. Rend la
+ * tentative à mettre en file, ou nul.
+ */
+export function aMettreEnFile(d: {
+  eligible: boolean
+  workflowFini: boolean
+  derniere: Pick<DemoRow, 'etat' | 'retour' | 'tentative'> | null
+}): number | null {
+  if (!d.eligible || !d.workflowFini) return null
+  if (!d.derniere) return 1
+  if (d.derniere.etat === 'echec' && d.derniere.retour === 'repris') return d.derniere.tentative + 1
+  return null
+}
+
+/**
+ * Ce que l'état de gestion d'un ticket doit savoir de sa démo :
+ * - `aucune` : pas de démo, et pas de démo à venir (un ticket d'avant) ;
+ * - `a_venir` : le code est fini, la démo entre en file au prochain passage ;
+ * - `en_file`, `en_cours` : elle attend ou elle tourne ;
+ * - `au_repos` : sa session tourne mais a rendu la main sans tout rapporter ;
+ * - `retour_code` : l'échec est reparti au workflow, qui corrige ;
+ * - `passee` : la preuve est là ;
+ * - `t_attend` : bloquée, ou en échec une seconde fois.
+ */
+export type EtatDemoTicket =
+  | 'aucune'
+  | 'a_venir'
+  | 'en_file'
+  | 'en_cours'
+  | 'au_repos'
+  | 'retour_code'
+  | 'passee'
+  | 't_attend'
+
+export type FaitsDemo = {
+  etat: EtatDemoTicket
+  /** le rang dans la file, démo en cours comptée */
+  rang: number | null
+  /** étapes rapportées, sur le plan */
+  faites: number
+  total: number
+  /** l'étape ratée ou bloquée, pour le dire */
+  etape: Pick<EtapeRow, 'n' | 'action' | 'attendu' | 'note' | 'statut'> | null
+  /** pourquoi c'est bloqué quand aucune étape ne le dit */
+  raison: string
+}
+
+/**
+ * Les faits de démo d'un ticket, tirés de ses lignes en base.
+ *
+ * `precedenteRenvoyee` : la démo d'avant la dernière a-t-elle renvoyé au code ?
+ * Un échec qui suit un retour n'y retourne pas.
+ */
+export function faitsDemo(d: {
+  derniere: DemoRow | null
+  etapes: EtapeRow[]
+  rang: number | null
+  aMettreEnFile: boolean
+  /** la session de démo vit, a déjà répondu, et ne répond plus */
+  auRepos: boolean
+  precedenteRenvoyee: boolean
+}): FaitsDemo {
+  const faites = d.etapes.filter((e) => e.statut !== 'a_faire').length
+  const total = d.etapes.length
+  const base = { rang: d.rang, faites, total, etape: null, raison: '' }
+  const ratee =
+    d.etapes.find((e) => e.statut === 'bloque') ?? d.etapes.find((e) => e.statut === 'echec') ?? null
+  const etape = ratee
+    ? { n: ratee.n, action: ratee.action, attendu: ratee.attendu, note: ratee.note, statut: ratee.statut }
+    : null
+  if (d.aMettreEnFile) return { ...base, etat: 'a_venir' }
+  const x = d.derniere
+  if (!x || x.etat === 'annulee') return { ...base, etat: 'aucune' }
+  switch (x.etat) {
+    case 'en_file':
+      return { ...base, etat: 'en_file' }
+    case 'en_cours':
+      return { ...base, etat: d.auRepos ? 'au_repos' : 'en_cours' }
+    case 'passee':
+      return { ...base, etat: 'passee' }
+    case 'bloquee':
+      return { ...base, etat: 't_attend', etape, raison: x.raison }
+    case 'echec':
+      // Renvoyé au code : le workflow corrige, la démo repartira seule.
+      if (x.retour !== '') return { ...base, etat: 'retour_code', etape }
+      return { ...base, etat: suite('echec', d.precedenteRenvoyee) === 'retour_code' ? 'retour_code' : 't_attend', etape }
+  }
+  return { ...base, etat: 'aucune' }
+}
+
+/**
+ * La progression que la carte affiche pendant la démo : « démo · en file, 2e »,
+ * « démo 3/5 ». Nulle quand la démo n'a rien à dire de plus que le workflow
+ * (pas de démo, ou retour au code : c'est alors le workflow qui avance).
+ */
+export function progressionDemo(f: FaitsDemo): Progression | null {
+  const p = (libelle: string): Progression => ({ etape: 'demo', faites: f.faites, total: f.total, libelle })
+  switch (f.etat) {
+    case 'a_venir':
+      return p('démo · en file')
+    case 'en_file':
+      return p(f.rang ? `démo · en file, ${ordinal(f.rang)}` : 'démo · en file')
+    case 'en_cours':
+    case 'au_repos':
+    case 'passee':
+      return p(f.total > 0 ? `démo ${f.faites}/${f.total}` : 'démo')
+    case 't_attend':
+      return p(f.etape ? `démo · étape ${f.etape.n} ${f.etape.statut === 'bloque' ? 'bloquée' : 'ratée'}` : 'démo · bloquée')
+    default:
+      return null
+  }
+}
+
+/**
+ * La durée de chaque étape : de la fin de la précédente (ou du plan) à sa
+ * propre fin. Nulle tant qu'elle n'est pas rapportée.
+ */
+export function durees(planLe: string | null, etapes: Pick<EtapeRow, 'fin'>[]): (number | null)[] {
+  let depuis = planLe ? Date.parse(planLe) : NaN
+  return etapes.map((e) => {
+    if (!e.fin) return null
+    const fin = Date.parse(e.fin)
+    const d = Number.isFinite(depuis) ? Math.max(0, fin - depuis) : null
+    depuis = fin
+    return d
+  })
+}
+
+/**
+ * Le message qui renvoie un échec au workflow. Il dit l'étape, l'attendu, ce
+ * qui a été vu, et où est la capture — la session du workflow peut la lire, le
+ * dossier du ticket lui est ouvert.
+ */
+export function messageDeRetour(tentative: number, etapes: EtapeRow[]): string {
+  const ratees = etapes.filter((e) => e.statut === 'echec')
+  return [
+    `La démo du ticket a échoué (tentative ${tentative}). Une session neuve a rejoué le parcours`,
+    "et n'a pas vu ce qui était attendu. Corrige, vérifie par les tests, committe, puis arrête-toi",
+    "comme la première fois : l'atelier rejouera la démo tout seul.",
+    '',
+    ...ratees.flatMap((e) => [
+      `Étape ${e.n} — ${e.action}`,
+      `Attendu : ${e.attendu}`,
+      `Constaté : ${e.note || '(pas de note)'}`,
+      ...(e.capture_chemin ? [`Capture : ${e.capture_chemin}`] : []),
+      '',
+    ]),
+  ]
+    .join('\n')
+    .trim()
+}

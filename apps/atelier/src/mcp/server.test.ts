@@ -1,0 +1,141 @@
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { migrate } from '../main/db.js'
+
+/**
+ * Le serveur MCP tel qu'une session de démo le voit : lancé comme Claude Code
+ * le lance, sur une base de test, et appelé outil par outil.
+ */
+const dossier = mkdtempSync(join(tmpdir(), 'mcp-demo-'))
+const base = join(dossier, 'atelier.db')
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
+
+const client = new Client({ name: 'test', version: '1' })
+let db: DatabaseSync
+
+const appeler = async (name: string, args: Record<string, unknown> = {}): Promise<{ texte: string; erreur: boolean }> => {
+  const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean }
+  return { texte: r.content[0]?.text ?? '', erreur: r.isError === true }
+}
+
+beforeAll(async () => {
+  db = new DatabaseSync(base)
+  migrate(db)
+  db.prepare(
+    `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, body)
+     values ('t1', '/projets/basta', 'b/basta', 'bug', 'Un petit-déjeuner en trop', 'pret', '', '', '# Un petit-déjeuner en trop')`,
+  ).run()
+  db.prepare(
+    `insert into demo (ticket, tentative, etat, en_file_le, session) values ('t1', 1, 'en_cours', '', 's1')`,
+  ).run()
+  mkdirSync(join(dossier, 'demo'), { recursive: true })
+  writeFileSync(join(dossier, 'demo', 'etape-1.png'), PNG)
+  writeFileSync(join(dossier, 'pas-une-image.png'), 'bonjour')
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [
+        join(import.meta.dirname, 'server.mjs'),
+        '--ticket', 't1', '--phase', 'demo', '--db', base, '--dossier', dossier, '--session', 's1',
+      ],
+      stderr: 'ignore',
+    }),
+  )
+}, 20_000)
+
+afterAll(async () => {
+  await client.close()
+})
+
+describe('le serveur MCP, pour une session de démo', () => {
+  it('ne montre que les outils de la démo', async () => {
+    const noms = (await client.listTools()).tools.map((t) => t.name).sort()
+    expect(noms).toEqual(
+      [
+        'apercu', 'appareil', 'demander', 'demo_etape', 'demo_plan',
+        'fiche_projet_ecrire', 'fiche_projet_lire', 'ticket_read', 'workflow_lire',
+      ].sort(),
+    )
+    expect((await appeler('ticket_write', { body: '# x' })).erreur).toBe(true)
+  })
+
+  it('sans fiche, dit de la construire', async () => {
+    expect((await appeler('fiche_projet_lire')).texte).toContain("n'a pas encore de fiche")
+  })
+
+  it('refuse une fiche jamais essayée, ou qui porte un secret', async () => {
+    const f = { voir: 'simulateur-ios', lancer: 'flutter run' }
+    expect((await appeler('fiche_projet_ecrire', { ...f, essai: '' })).erreur).toBe(true)
+    const r = await appeler('fiche_projet_ecrire', { ...f, entrer: 'mot de passe : Basta2026!', essai: 'lancée' })
+    expect(r).toMatchObject({ erreur: true })
+    expect(r.texte).toContain('secret')
+  })
+
+  it('enregistre une fiche essayée, et la relit', async () => {
+    const r = await appeler('fiche_projet_ecrire', {
+      voir: 'simulateur-ios',
+      lancer: 'flutter run -d "iPhone 16"',
+      entrer: 'compte test@basta.fr, mot de passe dans .env.local (TEST_PASSWORD)',
+      essai: "lancée, connectée, capture de l'accueil",
+    })
+    expect(r.erreur).toBe(false)
+    expect(db.prepare("select voir, essayee_le is not null as essayee from fiche_projet where projet = '/projets/basta'").get()).toEqual({
+      voir: 'simulateur-ios',
+      essayee: 1,
+    })
+    expect((await appeler('fiche_projet_lire')).texte).toContain('Lancer : flutter run')
+  })
+
+  it('le plan : 3 à 6 étapes, chacune une action et un attendu', async () => {
+    expect((await appeler('demo_plan', { etapes: [{ action: 'a', attendu: 'b' }] })).erreur).toBe(true)
+    const etapes = [1, 2, 3].map((n) => ({ action: `geste ${n}`, attendu: `écran ${n}` }))
+    expect((await appeler('demo_plan', { etapes })).erreur).toBe(false)
+    expect(db.prepare('select count(*) as n from demo_etape').get()).toEqual({ n: 3 })
+  })
+
+  it('une étape rapportée garde sa capture en base', async () => {
+    const r = await appeler('demo_etape', { n: 1, statut: 'ok', capture: 'etape-1.png', note: 'la liste est juste' })
+    expect(r.texte).toContain('capture gardée')
+    const e = db.prepare('select statut, capture, capture_chemin from demo_etape where n = 1').get() as {
+      statut: string
+      capture: Uint8Array
+      capture_chemin: string
+    }
+    expect(e.statut).toBe('ok')
+    expect(Buffer.from(e.capture).equals(PNG)).toBe(true)
+    expect(e.capture_chemin).toBe(join(dossier, 'demo', 'etape-1.png'))
+  })
+
+  it('refuse une capture qui n’est pas un PNG, et un échec sans note', async () => {
+    expect((await appeler('demo_etape', { n: 2, statut: 'ok', capture: join(dossier, 'pas-une-image.png'), note: 'x' })).erreur).toBe(true)
+    expect((await appeler('demo_etape', { n: 2, statut: 'echec', note: '' })).erreur).toBe(true)
+  })
+
+  it('le plan ne se réécrit plus une fois une étape rapportée', async () => {
+    const etapes = [1, 2, 3].map((n) => ({ action: `autre ${n}`, attendu: `x ${n}` }))
+    expect((await appeler('demo_plan', { etapes })).erreur).toBe(true)
+  })
+
+  it('la dernière étape rapportée dit de s’arrêter', async () => {
+    await appeler('demo_etape', { n: 2, statut: 'echec', note: 'une ligne à 0' })
+    expect((await appeler('demo_etape', { n: 3, statut: 'ok', note: 'ok' })).texte).toContain('Arrête-toi')
+  })
+
+  it('lit ce que le workflow a écrit, dernière version de chaque document', async () => {
+    const ins = db.prepare(
+      "insert into document (ticket, chemin, type, contenu, empreinte, ecrit_le) values ('t1', ?, ?, ?, '', ?)",
+    )
+    ins.run('docs/plan.md', 'plan', 'plan v1', '2026-10-10T10:00:00Z')
+    ins.run('docs/plan.md', 'plan', 'plan v2', '2026-10-10T11:00:00Z')
+    ins.run('progress.md', 'journal', 'Ruling: on filtre les 0', '2026-10-10T11:00:00Z')
+    const t = (await appeler('workflow_lire')).texte
+    expect(t).toContain('plan v2')
+    expect(t).not.toContain('plan v1')
+    expect(t).toContain('Ruling: on filtre les 0')
+  })
+})

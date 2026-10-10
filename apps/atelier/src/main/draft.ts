@@ -76,8 +76,11 @@ export function watch(id: string, notify: (text: string) => void): FSWatcher | n
  * 2026-10-07 — donc on peut supprimer toutes les demandes de permission sans
  * openPanel le dépôt à l'écriture.
  */
-export function settingsFile(id: string, ecrit = false): string {
-  const path = join(folderOf(id), 'settingsFile.json')
+export function settingsFile(id: string, ecrit = false, suffixe = ''): string {
+  // Un fichier par session quand il le faut : la démo tourne pendant que le
+  // workflow vit encore, et réécrire SES réglages lui retirerait le droit
+  // d'écrire au moment où on lui renvoie un échec à corriger.
+  const path = join(folderOf(id), `settingsFile${suffixe ? `-${suffixe}` : ''}.json`)
   writeFileSync(
     path,
     // Une seule règle : pour les fichiers, Claude Code ne regarde que
@@ -185,7 +188,8 @@ export function mcpConfig(
       },
     },
   }
-  const path = join(folderOf(id), 'mcp.json')
+  // La démo a le sien : le workflow, encore vivant, garde ses outils.
+  const path = join(folderOf(id), d.phase === 'demo' ? 'mcp-demo.json' : 'mcp.json')
   mkdirSync(folderOf(id), { recursive: true })
   writeFileSync(path, JSON.stringify(fusion, null, 2), 'utf8')
   return path
@@ -452,6 +456,16 @@ function noterRelance(ticket: string, fichier: string): void {
   } catch {
     /* écrit à moitié : tant pis, on efface sans note */
   }
+}
+
+/**
+ * Poser une consigne de relance à la main : la session la recevra à sa reprise.
+ * C'est par là que l'échec d'une démo revient à un workflow dont le terminal
+ * est mort (décision 015).
+ */
+export function poserRelance(id: string, session: string, texte: string): void {
+  mkdirSync(folderOf(id), { recursive: true })
+  writeFileSync(relancePath(id, session), texte, 'utf8')
 }
 
 /** La consigne de relance d'une session, consommée au passage. */

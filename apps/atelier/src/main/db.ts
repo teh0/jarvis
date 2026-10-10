@@ -356,7 +356,67 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `)
     },
   },
-
+  {
+    name: 'la fiche projet, et la démo avec ses preuves',
+    run: (d) => {
+      // La fiche d'un projet (décision 012) : ce que l'IA doit savoir pour le
+      // lancer, y entrer, le vérifier et ne pas l'abîmer. Un seul champ fixe,
+      // `voir`, parce que l'atelier ouvre le panneau qui va avec ; le reste est
+      // du texte libre (décision 014). Aucun secret : elle dit où le trouver.
+      d.exec(`
+        create table if not exists fiche_projet (
+          projet     text primary key,
+          voir       text not null default '',
+          lancer     text not null default '',
+          url        text not null default '',
+          entrer     text not null default '',
+          verifier   text not null default '',
+          jamais     text not null default '',
+          essai      text not null default '',
+          essayee_le text,
+          maj_le     text not null
+        );
+      `)
+      // Une démo par tentative (décision 015). La file vit ici : elle survit à
+      // un redémarrage de l'atelier.
+      d.exec(`
+        create table if not exists demo (
+          id         integer primary key autoincrement,
+          ticket     text not null,
+          tentative  integer not null,
+          etat       text not null default 'en_file',
+          priorite   integer not null default 0,
+          en_file_le text not null,
+          debut      text,
+          fin        text,
+          session    text not null default '',
+          raison     text not null default '',
+          retour     text not null default '',
+          plan_le    text
+        );
+        create index if not exists idx_demo on demo(ticket, id);
+        create table if not exists demo_etape (
+          id             integer primary key autoincrement,
+          demo           integer not null references demo(id) on delete cascade,
+          n              integer not null,
+          action         text not null,
+          attendu        text not null,
+          statut         text not null default 'a_faire',
+          note           text not null default '',
+          fin            text,
+          capture        blob,
+          capture_chemin text not null default ''
+        );
+        create index if not exists idx_demo_etape on demo_etape(demo, n);
+      `)
+      // La démo part d'elle-même pour les workflows lancés à partir d'ici.
+      // Ceux d'avant ne s'en voient pas imposer une au redémarrage : on la
+      // lance à la main (« Lancer la démo maintenant »).
+      d.prepare("insert or ignore into setting (key, value) values ('demo_depuis', ?)").run(
+        new Date().toISOString(),
+      )
+    },
+  },
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */
@@ -657,6 +717,8 @@ export function localTickets(): TicketRow[] {
 export function deleteTicket(id: string): void {
   const d = open(dbPath())
   d.prepare('delete from document where ticket = ?').run(id)
+  d.prepare('delete from demo_etape where demo in (select id from demo where ticket = ?)').run(id)
+  d.prepare('delete from demo where ticket = ?').run(id)
   d.prepare('delete from ticket where id = ?').run(id)
 }
 

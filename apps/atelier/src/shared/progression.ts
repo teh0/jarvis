@@ -10,8 +10,11 @@
  * Chaque nombre est celui des valeurs DISTINCTES du groupe 1 : une tâche notée
  * finie deux fois ne compte qu'une fois. Sans motifs, la carte dit seulement
  * « entretien », « en cours » ou « fini ».
+ *
+ * `demo` ne vient pas du workflow : c'est l'atelier qui la pose quand le code
+ * est fini et que la démo du ticket attend ou tourne (`shared/demo.ts`).
  */
-export type Etape = 'entretien' | 'plan' | 'code' | 'en_cours' | 'fini'
+export type Etape = 'entretien' | 'plan' | 'code' | 'en_cours' | 'fini' | 'demo'
 
 export type Progression = {
   etape: Etape
