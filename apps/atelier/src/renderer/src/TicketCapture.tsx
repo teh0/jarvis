@@ -883,7 +883,7 @@ export default function TicketCapture({
           size="icon"
           className="size-7 shrink-0"
           onClick={leave}
-          title={started ? 'Fermer — la session continue  (Échap)' : 'Fermer  (Échap)'}
+          title={started ? 'Fermer — la session continue  (Esc)' : 'Fermer  (Esc)'}
           aria-label="Fermer"
         >
           <X className="size-4" />
@@ -1373,7 +1373,7 @@ export default function TicketCapture({
                         <DropdownMenuTrigger
                           title="Vue et disposition"
                           aria-label="Vue et disposition"
-                          className="flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent"
+                          className="flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
                         >
                           <MoreHorizontal className="size-4" />
                         </DropdownMenuTrigger>
@@ -1661,7 +1661,7 @@ function MenuType({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="-mx-1 flex shrink-0 items-center gap-1 rounded px-1 text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground"
+        className="-mx-1 flex shrink-0 items-center gap-1 rounded px-1 text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         title={type !== initial ? `Changer le type — créé en ${model(initial).name.toLowerCase()}` : 'Changer le type'}
       >
         <IconeType type={type} />

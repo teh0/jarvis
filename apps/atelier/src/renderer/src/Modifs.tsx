@@ -312,8 +312,8 @@ function BlocDiff({
                 l.sorte === '@' && 'bg-muted text-muted-foreground',
               )}
             >
-              <td className="w-10 select-none px-2 text-right align-top text-muted-foreground/70">{l.ancien ?? ''}</td>
-              <td className="w-10 select-none px-2 text-right align-top text-muted-foreground/70">{l.neuf ?? ''}</td>
+              <td className="w-10 select-none px-2 text-right align-top text-muted-foreground">{l.ancien ?? ''}</td>
+              <td className="w-10 select-none px-2 text-right align-top text-muted-foreground">{l.neuf ?? ''}</td>
               <td
                 className={cn(
                   'w-4 select-none text-center align-top',

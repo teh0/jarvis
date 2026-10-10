@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Columns3, Ellipsis, GitBranch, Loader2, Plus, RefreshCw, Rows3, Trash2 } from 'lucide-react'
+import { Columns3, Ellipsis, GitBranch, Loader2, Plus, Rows3, Trash2 } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
 import {
@@ -248,16 +248,8 @@ export default function Tickets({
             Tableau
           </ToggleGroupItem>
         </ToggleGroup>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-7 text-muted-foreground"
-          onClick={load}
-          title="Relire la base"
-          aria-label="Relire la base"
-        >
-          <RefreshCw className="size-3.5" />
-        </Button>
+        {/* Pas de bouton « relire » : la liste se relit d'elle-même toutes
+            les 1,5 s, et la barre du haut a déjà « Relire le disque ». */}
         <Button size="sm" className="h-7 gap-1.5 px-2.5" onClick={onCapture}>
           <Plus className="size-3.5" />
           Nouveau ticket
@@ -604,7 +596,7 @@ function Aussi({
         {alerte ? (
           <span className="text-note text-etat-danger-texte">{alerte}</span>
         ) : note ? (
-          <span className="truncate text-note text-muted-foreground/60">{note}</span>
+          <span className="truncate text-note text-muted-foreground">{note}</span>
         ) : null}
       </span>
     </label>

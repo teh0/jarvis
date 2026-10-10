@@ -57,7 +57,7 @@ function Dossier({
               {e.dir ? (
                 <Folder className="size-3.5 shrink-0 text-muted-foreground" />
               ) : (
-                <File className="size-3.5 shrink-0 text-muted-foreground/60" />
+                <File className="size-3.5 shrink-0 text-trait" />
               )}
               <span className="min-w-0 truncate text-ui">{e.name}</span>
             </button>

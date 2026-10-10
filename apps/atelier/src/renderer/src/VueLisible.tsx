@@ -93,7 +93,7 @@ function Lignes({ evenements }: { evenements: Evenement[] }): React.JSX.Element 
               l.genre === 'texte' && 'font-sans text-muted-foreground',
             )}
           >
-            <span className="w-10 shrink-0 text-muted-foreground/60" title={l.quand}>
+            <span className="w-10 shrink-0 text-muted-foreground" title={l.quand}>
               {heure(l.quand)}
             </span>
             <span className="flex w-3.5 shrink-0 justify-center pt-px">

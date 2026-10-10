@@ -213,7 +213,7 @@ export default function Fabrique({
             onChange={(e) => setTitre(e.target.value)}
             placeholder="Titre du ticket"
             aria-label="Titre"
-            className="h-8 w-full bg-transparent text-page font-medium outline-none placeholder:text-muted-foreground/60"
+            className="h-8 w-full bg-transparent text-page font-medium outline-none placeholder:text-muted-foreground"
           />
           <textarea
             rows={5}
@@ -221,7 +221,7 @@ export default function Fabrique({
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Description, ou colle une capture…"
             aria-label="Description"
-            className="field-sizing-content max-h-[40vh] min-h-[96px] w-full resize-none bg-transparent text-ui outline-none placeholder:text-muted-foreground/60"
+            className="field-sizing-content max-h-[40vh] min-h-[96px] w-full resize-none bg-transparent text-ui outline-none placeholder:text-muted-foreground"
           />
 
           {images.length > 0 && (
@@ -235,7 +235,7 @@ export default function Fabrique({
                     {img.apercu ? (
                       <img src={img.apercu} alt="" className="size-full object-cover" />
                     ) : (
-                      <ImagePlus className="size-4 text-muted-foreground/50" />
+                      <ImagePlus className="size-4 text-trait" />
                     )}
                   </div>
                   <button

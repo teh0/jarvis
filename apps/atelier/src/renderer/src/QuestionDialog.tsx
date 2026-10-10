@@ -70,7 +70,7 @@ function Texte({ children }: { children: string }): React.JSX.Element {
     <>
       {bouts.map((b, i) =>
         i % 2 === 1 ? (
-          <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
+          <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-note">
             {b}
           </code>
         ) : (
@@ -142,7 +142,7 @@ export default function QuestionDialog({
             En Markdown : une découpe en trois étapes est une LISTE, pas une
             phrase de quinze lignes avec des numéros au milieu. */}
         {contexte !== '' && (
-          <div className="prose prose-sm max-w-none border-b px-4 py-3 text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.9em] prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
+          <div className="prose prose-sm max-w-none border-b px-4 py-3 text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
             <Markdown remarkPlugins={[remarkGfm]}>{contexte}</Markdown>
           </div>
         )}

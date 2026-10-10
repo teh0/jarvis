@@ -85,7 +85,7 @@ export default function Navigateur({
   }
 
   const bouton =
-    'flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-25 disabled:hover:bg-transparent'
+    'flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 hover:bg-accent hover:text-foreground disabled:opacity-25 disabled:hover:bg-transparent'
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
@@ -95,6 +95,7 @@ export default function Navigateur({
           disabled={!peutReculer}
           onClick={() => vue.current?.goBack()}
           title="Reculer"
+          aria-label="Reculer"
         >
           <ArrowLeft className="size-4" />
         </button>
@@ -103,10 +104,11 @@ export default function Navigateur({
           disabled={!peutAvancer}
           onClick={() => vue.current?.goForward()}
           title="Avancer"
+          aria-label="Avancer"
         >
           <ArrowRight className="size-4" />
         </button>
-        <button className={bouton} onClick={() => vue.current?.reload()} title="Recharger">
+        <button className={bouton} onClick={() => vue.current?.reload()} title="Recharger" aria-label="Recharger">
           {charge ? <Loader2 className="size-4 animate-spin" /> : <RotateCw className="size-4" />}
         </button>
         <input
@@ -116,12 +118,14 @@ export default function Navigateur({
             if (e.key === 'Enter') aller(saisie.trim())
           }}
           spellCheck={false}
+          aria-label="Adresse"
           className="min-w-0 flex-1 rounded-md bg-muted px-3 py-1 font-mono text-ui outline-none focus:bg-background focus:ring-1 focus:ring-ring/40"
         />
         <button
           className={bouton}
           onClick={() => window.open(adresse, '_blank')}
           title="Ouvrir dans le navigateur du système"
+          aria-label="Ouvrir dans le navigateur du système"
         >
           <ExternalLink className="size-3.5" />
         </button>
@@ -140,9 +144,9 @@ export default function Navigateur({
         />
         {panne !== '' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background text-center">
-            <TriangleAlert className="size-5 text-muted-foreground/50" />
+            <TriangleAlert className="size-5 text-trait" />
             <p className="max-w-[46ch] text-ui text-muted-foreground">{panne}</p>
-            <p className="max-w-[46ch] text-ui text-muted-foreground/60">
+            <p className="max-w-[46ch] text-ui text-muted-foreground">
               Un serveur de développement met parfois quelques secondes à démarrer.
             </p>
             <button
