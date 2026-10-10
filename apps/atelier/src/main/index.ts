@@ -690,6 +690,12 @@ app.whenReady().then(() => {
    * workflow va du brainstorming au code dans le même fil, donc il écrit et
    * lance des commandes.
    */
+  /** Les garde-fous de la fiche du projet d'un ticket ; vide si elle n'en a pas. */
+  const gardeFousDe = (id: string): string => {
+    const projet = localTicket(id)?.project
+    return (projet && demos.ficheProjet(projet)?.garde_fous) || ''
+  }
+
   const profilDe = (
     id: string,
     phase: SessionPhase,
@@ -717,7 +723,7 @@ app.whenReady().then(() => {
       const f = ficheDe(localTicket(id))
       if (!f || !plugin) throw new Error('Aucune fiche de workflow lisible dans fiches/.')
       return {
-        role: consigneDeSession(f),
+        role: consigneDeSession(f, gardeFousDe(id)),
         // La demande en réserve s'ajoute plus bas, comme pour la mise au propre.
         // Le type en base, pas celui de l'écran : la mise au propre a pu le corriger.
         kickoff: kickoffDeFiche(f, localTicket(id)?.type ?? d.type),
@@ -1434,7 +1440,7 @@ app.whenReady().then(() => {
         ? [
             {
               nom: `Workflow « ${f.nom} »`,
-              role: consigneDeSession(f),
+              role: consigneDeSession(f, '<les garde-fous de la fiche du projet>'),
               consigne: kickoffDeFiche(f, type),
               outils: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
               ecrit: true,

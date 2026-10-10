@@ -8,8 +8,8 @@ import { TempsRelatif } from '@/components/langage/divers'
 import { Cadre, LigneReglage } from '@/components/langage/reglage'
 import { CHAMPS_FICHE, NOMS_VOIR, VOIR, secretEnClair, type FicheProjet as Fiche, type Voir } from '../../shared/demo'
 
-type Champs = Pick<Fiche, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'jamais'>
-const VIDE: Champs = { voir: '', lancer: '', url: '', entrer: '', verifier: '', jamais: '' }
+type Champs = Pick<Fiche, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous'>
+const VIDE: Champs = { voir: '', lancer: '', url: '', entrer: '', verifier: '', garde_fous: '' }
 
 /**
  * La fiche d'un projet (décision 012), au gabarit des réglages : ce que l'IA
@@ -31,7 +31,7 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
     void window.atelier.ficheProjet(projet).then((f) => {
       if (!vivant) return
       setFiche(f)
-      setChamps(f ? { voir: f.voir, lancer: f.lancer, url: f.url, entrer: f.entrer, verifier: f.verifier, jamais: f.jamais } : VIDE)
+      setChamps(f ? { voir: f.voir, lancer: f.lancer, url: f.url, entrer: f.entrer, verifier: f.verifier, garde_fous: f.garde_fous } : VIDE)
       setLu(true)
     })
     return () => {

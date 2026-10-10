@@ -107,11 +107,19 @@ describe('la consigne de la session', () => {
   const f = lireFiche(TEXTE)
 
   it('pose le socle de l’atelier, puis les consignes de la fiche', () => {
-    const c = consigneDeSession(f)
+    const c = consigneDeSession(f, '')
     expect(c).toMatch(/ticket_read/)
     expect(c).toMatch(/demander/)
     expect(c).not.toMatch(/phase_done|renvoyer|plan_write|plan_read/)
     expect(c.indexOf('Sois bref.')).toBeGreaterThan(c.indexOf('demander'))
+  })
+
+  it('donne les garde-fous : la règle de l’atelier, puis ceux du projet', () => {
+    const c = consigneDeSession(f, 'Aucun paiement réel.')
+    expect(c).toMatch(/GARDE-FOUS/)
+    expect(c).toMatch(/ceux qui l'utilisent déjà/)
+    expect(c.indexOf('Aucun paiement réel.')).toBeGreaterThan(c.indexOf('GARDE-FOUS'))
+    expect(consigneDeSession(f, '')).toMatch(/pas encore écrit de garde-fous/)
   })
 
   it('le départ donne le type du ticket, puis lit le ticket et enchaîne les skills', () => {

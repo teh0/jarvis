@@ -1,10 +1,11 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { open, dbPath } from './db.js'
 import {
   clore,
+  consigneDemo,
   demarrer,
   demosActives,
   demosDe,
@@ -16,6 +17,9 @@ import {
   reprendreLesInterrompues,
 } from './demo.js'
 import { prochaine } from '../shared/demo.js'
+
+// La méthode se lit dans le plugin, que seul Electron sait trouver.
+vi.mock('./plugin.js', () => ({ methode: () => [] }))
 
 // Une base de test, neuve pour ce fichier : `open` la migre au premier appel.
 beforeAll(() => {
@@ -31,10 +35,17 @@ describe('la fiche projet', () => {
       url: 'http://localhost:5173',
       entrer: '',
       verifier: 'pnpm test',
-      jamais: 'la prod',
+      garde_fous: 'la prod',
     })
     expect(f).toMatchObject({ voir: 'navigateur', lancer: 'pnpm dev', url: 'http://localhost:5173', essayee_le: null })
+    expect(f.garde_fous).toBe('la prod')
     expect(ecrireFicheProjet('/p', { ...f, voir: 'fusée' as never }).voir).toBe('')
+  })
+})
+
+describe('la consigne de la démo', () => {
+  it('porte la règle de l’atelier : ne pas casser ceux qui ont déjà le produit', () => {
+    expect(consigneDemo()).toMatch(/ceux qui l'utilisent déjà/)
   })
 })
 

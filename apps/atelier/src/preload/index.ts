@@ -160,7 +160,7 @@ const atelier = {
   ficheProjet: (projet: string): Promise<FicheProjet | null> => ipcRenderer.invoke('ficheProjet:lire', projet),
   ecrireFicheProjet: (
     projet: string,
-    f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'jamais'>,
+    f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous'>,
   ): Promise<FicheProjet> => ipcRenderer.invoke('ficheProjet:ecrire', projet, f),
   /** Les fichiers Figma liés à un projet. */
   fichiersFigma: (projet: string): Promise<FichierFigma[]> => ipcRenderer.invoke('figma:projet', projet),

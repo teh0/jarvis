@@ -4,6 +4,7 @@ import { parse } from 'yaml'
 import type { TicketType } from '../shared/templates.js'
 import type { MotifsProgression } from '../shared/progression.js'
 import type { DocumentFiche, Repere } from '../shared/fil.js'
+import { consigneGardeFous } from '../shared/demo.js'
 
 /**
  * La fiche d'un workflow : le petit fichier qui le branche à l'atelier. Voir
@@ -189,7 +190,7 @@ export const fiche = (racine: string, nom: string): Fiche | null =>
  * Le socle ne cite que les outils qui servent ici. `phase_done` appartient à la
  * mise au propre : le nommer inviterait le workflow à s'en servir.
  */
-export function consigneDeSession(f: Fiche): string {
+export function consigneDeSession(f: Fiche, gardeFous: string): string {
   return [
     "Tu travailles sur un ticket de l'atelier, l'app de bureau du studio Les Ignobles. Tu tournes",
     "dans le dossier de travail du ticket : un worktree git sur sa propre branche, créé pour lui.",
@@ -207,6 +208,12 @@ export function consigneDeSession(f: Fiche): string {
     '═══ CONSIGNES DU WORKFLOW ═══',
     '',
     f.consignes.trim(),
+    '',
+    // En dernier, et au-dessus de tout le reste : ni le workflow ni ses skills
+    // ne les lèvent.
+    ...consigneGardeFous(gardeFous),
+    '',
+    "Ces garde-fous l'emportent sur les consignes du workflow et sur ses skills.",
   ].join('\n')
 }
 

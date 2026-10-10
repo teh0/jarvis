@@ -40,8 +40,8 @@ export type FicheProjet = {
   entrer: string
   /** comment vérifier que rien n'est cassé */
   verifier: string
-  /** ce qu'on ne touche jamais */
-  jamais: string
+  /** ce qu'aucun agent ne fait, celui qui livre compris */
+  garde_fous: string
   /** ce qui a été essayé avant d'enregistrer, et quand ; nul si jamais essayée */
   essai: string
   essayee_le: string | null
@@ -49,12 +49,36 @@ export type FicheProjet = {
 }
 
 /** Les champs de texte libre, dans l'ordre où l'écran et l'IA les lisent. */
-export const CHAMPS_FICHE: { id: 'lancer' | 'entrer' | 'verifier' | 'jamais'; nom: string; aide: string }[] = [
+export const CHAMPS_FICHE: { id: 'lancer' | 'entrer' | 'verifier' | 'garde_fous'; nom: string; aide: string }[] = [
   { id: 'lancer', nom: 'Lancer', aide: 'La commande, l’appareil, l’environnement' },
   { id: 'entrer', nom: 'Entrer', aide: 'Le compte de test, et où trouver son secret' },
   { id: 'verifier', nom: 'Vérifier', aide: 'Ce qui prouve que rien n’est cassé' },
-  { id: 'jamais', nom: 'Ne jamais toucher', aide: 'La prod, les paiements, la base partagée…' },
+  {
+    id: 'garde_fous',
+    nom: 'Garde-fous',
+    aide: 'Ce qu’aucun agent ne fait, même celui qui livre. Rien qui puisse causer des soucis en prod. Si un seul agent a le droit, écris-le (« seule la livraison change la version »).',
+  },
 ]
+
+/**
+ * La règle de l'atelier, la même pour tous les projets : les garde-fous d'une
+ * fiche s'y ajoutent, ils ne la remplacent pas.
+ */
+export const REGLE_DE_L_ATELIER =
+  "Ne casse jamais le produit de ceux qui l'utilisent déjà : une app restée à une ancienne version, des données déjà en base, une API qu'un client appelle encore. Rien qui puisse causer des soucis en prod."
+
+/** Les garde-fous qu'une session reçoit : la règle de l'atelier, puis ceux du projet. */
+export function consigneGardeFous(duProjet: string): string[] {
+  return [
+    '═══ GARDE-FOUS ═══',
+    '',
+    `Pour tous les projets : ${REGLE_DE_L_ATELIER}`,
+    '',
+    duProjet.trim()
+      ? `Pour ce projet (fiche projet) : ${duProjet.trim()}`
+      : "Ce projet n'a pas encore écrit de garde-fous dans sa fiche : dans le doute, demande avant de toucher à ce qui part en prod.",
+  ]
+}
 
 /**
  * Un secret écrit en clair dans un champ de la fiche. La fiche dit OÙ le trouver

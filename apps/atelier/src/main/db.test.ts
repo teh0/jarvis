@@ -62,6 +62,18 @@ describe('la migration « un numéro court par ticket »', () => {
   })
 })
 
+describe('la migration « les garde-fous de la fiche projet »', () => {
+  it('renomme « jamais » en « garde_fous », sans perdre ce qui est écrit', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d)
+    d.exec('alter table fiche_projet rename column garde_fous to jamais')
+    d.prepare("insert into fiche_projet (projet, jamais, maj_le) values ('/p', 'la prod', '')").run()
+    d.exec(`pragma user_version = ${ETAPES.indexOf('les garde-fous de la fiche projet')}`)
+    migrate(d)
+    expect(d.prepare('select garde_fous from fiche_projet').get()).toEqual({ garde_fous: 'la prod' })
+  })
+})
+
 describe('un ticket neuf', () => {
   it('prend le numéro suivant de son projet, et le garde', () => {
     process.env['ATELIER_BASE'] = ':memory:'

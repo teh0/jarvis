@@ -6,6 +6,7 @@ import {
   type EtapeRow,
   type FicheProjet,
   type Voir,
+  REGLE_DE_L_ATELIER,
 } from '../shared/demo.js'
 
 /**
@@ -29,16 +30,16 @@ export function ficheProjet(projet: string): FicheProjet | null {
  */
 export function ecrireFicheProjet(
   projet: string,
-  f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'jamais'>,
+  f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous'>,
 ): FicheProjet {
   const voir: Voir | '' = (VOIR as readonly string[]).includes(f.voir) ? f.voir : ''
   open(dbPath())
     .prepare(
-      `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, jamais, maj_le)
+      `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, garde_fous, maj_le)
        values (?, ?, ?, ?, ?, ?, ?, ?)
        on conflict(projet) do update set voir = excluded.voir, lancer = excluded.lancer,
          url = excluded.url, entrer = excluded.entrer, verifier = excluded.verifier,
-         jamais = excluded.jamais, maj_le = excluded.maj_le`,
+         garde_fous = excluded.garde_fous, maj_le = excluded.maj_le`,
     )
     .run(
       projet,
@@ -47,7 +48,7 @@ export function ecrireFicheProjet(
       f.url.trim(),
       f.entrer.trim(),
       f.verifier.trim(),
-      f.jamais.trim(),
+      f.garde_fous.trim(),
       new Date().toISOString(),
     )
   return ficheProjet(projet)!
@@ -186,12 +187,15 @@ export function consigneDemo(): string {
     "Les outils de l'atelier (serveur MCP « atelier ») :",
     '- `ticket_read` : le ticket, et le chemin de ses pièces jointes.',
     "- `workflow_lire` : ce que le workflow a écrit — la spec, le plan, le journal et ses décisions.",
-    '- `fiche_projet_lire` / `fiche_projet_ecrire` : la fiche du projet — lancer, voir, entrer, vérifier.',
+    '- `fiche_projet_lire` / `fiche_projet_ecrire` : la fiche du projet — lancer, voir, entrer, vérifier,',
+    '  et ses garde-fous, que tu respectes.',
     "- `demander` : poser des questions à l'utilisateur, en cartes dans son interface.",
     "- `appareil` : démarrer un simulateur iOS ou un émulateur Android et le montrer dans l'atelier.",
     "- `apercu` : montrer une page web locale en onglet dans l'atelier.",
     '- `demo_plan` : écrire ton plan de vérification, 3 à 6 étapes.',
     '- `demo_etape` : rapporter une étape, avec sa capture.',
+    '',
+    `Pour tous les projets : ${REGLE_DE_L_ATELIER}`,
     ...methode('demo'),
   ].join('\n')
 }

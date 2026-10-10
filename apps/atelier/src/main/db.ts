@@ -449,6 +449,13 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'ticket', 'pr_etat', "text not null default ''")
     },
   },
+  {
+    // « Ne jamais toucher » devient « Garde-fous » : ce qu'aucun agent ne fait,
+    // celui qui livre compris. L'ancien nom faisait croire à une liste de
+    // fichiers, et contredisait la livraison. Ce qui est écrit est gardé.
+    name: 'les garde-fous de la fiche projet',
+    run: (d) => renameColumns(d, 'fiche_projet', { jamais: 'garde_fous' }),
+  },
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */

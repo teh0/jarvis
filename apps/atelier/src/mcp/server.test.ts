@@ -81,6 +81,7 @@ describe('le serveur MCP, pour une session de démo', () => {
       voir: 'simulateur-ios',
       lancer: 'flutter run -d "iPhone 16"',
       entrer: 'compte test@basta.fr, mot de passe dans .env.local (TEST_PASSWORD)',
+      garde_fous: 'Aucun paiement réel.',
       essai: "lancée, connectée, capture de l'accueil",
     })
     expect(r.erreur).toBe(false)
@@ -88,7 +89,9 @@ describe('le serveur MCP, pour une session de démo', () => {
       voir: 'simulateur-ios',
       essayee: 1,
     })
-    expect((await appeler('fiche_projet_lire')).texte).toContain('Lancer : flutter run')
+    const lu = (await appeler('fiche_projet_lire')).texte
+    expect(lu).toContain('Lancer : flutter run')
+    expect(lu).toContain('Garde-fous : Aucun paiement réel.')
   })
 
   it('le plan : 3 à 6 étapes, chacune une action et un attendu', async () => {

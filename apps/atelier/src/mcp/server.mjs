@@ -347,7 +347,7 @@ const OUTILS = [
   {
     name: 'fiche_projet_lire',
     description:
-      "Lire la fiche du projet : où l'on voit le résultat (voir), comment lancer, l'adresse web, comment entrer, comment vérifier, ce qu'on ne touche jamais, et si elle a été essayée. Dit aussi quand elle manque.",
+      "Lire la fiche du projet : où l'on voit le résultat (voir), comment lancer, l'adresse web, comment entrer, comment vérifier, ses garde-fous (ce qu'aucun agent ne fait), et si elle a été essayée. Dit aussi quand elle manque.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -366,7 +366,11 @@ const OUTILS = [
         url: { type: 'string', description: "facultatif : l'adresse à ouvrir, pour le navigateur" },
         entrer: { type: 'string', description: 'comment y entrer : le compte de test, et où trouver son secret' },
         verifier: { type: 'string', description: "comment vérifier que rien n'est cassé : la commande de tests" },
-        jamais: { type: 'string', description: 'ce qu’on ne touche jamais : la prod, les paiements…' },
+        garde_fous: {
+          type: 'string',
+          description:
+            'ce qu’aucun agent ne fait, même celui qui livre : rien qui puisse causer des soucis en prod ; ce qu’un seul agent a le droit de faire, écrit avec son nom (« la version : seule la livraison la change »)',
+        },
         essai: {
           type: 'string',
           description: "ce que tu as essayé et vu avant d'enregistrer : « lancée sur iPhone 16, connectée avec le compte de test, capture de l'accueil »",
@@ -627,7 +631,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
           ...(f.url ? [`Adresse : ${f.url}`] : []),
           `Entrer : ${f.entrer || '(non dit)'}`,
           `Vérifier : ${f.verifier || '(non dit)'}`,
-          `Ne jamais toucher : ${f.jamais || '(non dit)'}`,
+          `Garde-fous : ${f.garde_fous || '(non dit)'}`,
           '',
           f.essayee_le
             ? `Essayée le ${f.essayee_le.slice(0, 16).replace('T', ' ')} : ${f.essai || '(sans détail)'}`
@@ -640,8 +644,8 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       const VOIR = ['simulateur-ios', 'emulateur-android', 'navigateur', 'terminal', 'aucun']
       const voir = String(a.voir ?? '')
       if (!VOIR.includes(voir)) return texte(`Refusé : « voir » vaut ${VOIR.join(', ')}.`, true)
-      const champs = ['lancer', 'url', 'entrer', 'verifier', 'jamais', 'essai'].map((k) => String(a[k] ?? '').trim())
-      const [lancer, url, entrer, verifier, jamais, essai] = champs
+      const champs = ['lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'essai'].map((k) => String(a[k] ?? '').trim())
+      const [lancer, url, entrer, verifier, gardeFous, essai] = champs
       if (!essai)
         return texte("Refusé : essaie la fiche avant de l'enregistrer — lance l'app, entre, prends une capture — et dis-le dans « essai ».", true)
       if (url && !/^https?:\/\//i.test(url)) return texte('Refusé : « url » commence par http:// ou https://.', true)
@@ -657,12 +661,12 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       const projet = projetDuTicket()
       if (!projet) return texte("Ce ticket n'a pas de projet.", true)
       db.prepare(
-        `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, jamais, essai, essayee_le, maj_le)
+        `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, garde_fous, essai, essayee_le, maj_le)
          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict(projet) do update set voir = excluded.voir, lancer = excluded.lancer, url = excluded.url,
-           entrer = excluded.entrer, verifier = excluded.verifier, jamais = excluded.jamais,
+           entrer = excluded.entrer, verifier = excluded.verifier, garde_fous = excluded.garde_fous,
            essai = excluded.essai, essayee_le = excluded.essayee_le, maj_le = excluded.maj_le`,
-      ).run(projet, voir, lancer, url, entrer, verifier, jamais, essai, maintenant(), maintenant())
+      ).run(projet, voir, lancer, url, entrer, verifier, gardeFous, essai, maintenant(), maintenant())
       return texte("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
     }
 
