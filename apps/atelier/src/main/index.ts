@@ -91,6 +91,7 @@ const gestionDe = (
   if (!s) return { etat: 'a_faire', progression: null }
   const vivante = vivants.has(termKey(t.id, WORKFLOW))
   const occupee = vivante && draft.busySessions(t.id).includes(s.id)
+  const progression = lectureDe(t)?.progression ?? null
   const etat = etatDeGestion({
     aUneSession: true,
     terminee: s.ended_at !== null,
@@ -101,8 +102,10 @@ const gestionDe = (
     demarree:
       !vivante || occupee || draft.aRepondu(t.id, s.id) || agent.transcriptExists(s.id),
     question: draft.pendingAsks(t.id).length > 0,
+    travailFini:
+      progression?.etape === 'code' && progression.total > 0 && progression.faites >= progression.total,
   })
-  return { etat, progression: lectureDe(t)?.progression ?? null }
+  return { etat, progression }
 }
 import { model, type TicketType } from '../shared/templates.js'
 

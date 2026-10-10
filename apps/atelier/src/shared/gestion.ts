@@ -42,6 +42,8 @@ export type FaitsDeSession = {
   demarree: boolean
   /** une question attend-elle une réponse ? */
   question: boolean
+  /** toutes les tâches du plan sont-elles finies, d'après le journal ? */
+  travailFini: boolean
 }
 
 export function etatDeGestion(f: FaitsDeSession): EtatGestion {
@@ -50,6 +52,10 @@ export function etatDeGestion(f: FaitsDeSession): EtatGestion {
   // plein tour » pour Claude Code, mais c'est toi qu'elle attend.
   if (f.question) return 't_attend'
   if (f.terminee) return 'a_verifier'
+  // Une session interactive ne sort jamais d'elle-même : quand le workflow a
+  // fini toutes ses tâches et rend la main, c'est la démo qui t'attend, pas une
+  // question.
+  if (f.travailFini && !f.occupee) return 'a_verifier'
   if (f.vivante) return f.occupee || !f.demarree ? 'en_cours' : 't_attend'
   // Ouverte en base, terminal mort : une session en pause, qu'un clic reprend.
   return 't_attend'

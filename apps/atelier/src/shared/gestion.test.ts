@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { etatDeGestion } from './gestion.js'
 
-const vivante = { aUneSession: true, terminee: false, vivante: true, occupee: false, demarree: true, question: false }
+const vivante = { aUneSession: true, terminee: false, vivante: true, occupee: false, demarree: true, question: false, travailFini: false }
 
 describe('etatDeGestion', () => {
   it('sans session de workflow, le ticket est à faire — brut compris', () => {
@@ -26,6 +26,18 @@ describe('etatDeGestion', () => {
 
   it('une session terminée : à vérifier', () => {
     expect(etatDeGestion({ ...vivante, vivante: false, terminee: true })).toBe('a_verifier')
+  })
+
+  it('le workflow a fini toutes ses tâches et rend la main : à vérifier', () => {
+    expect(etatDeGestion({ ...vivante, travailFini: true })).toBe('a_verifier')
+  })
+
+  it('toutes les tâches finies mais encore en train de répondre : en cours', () => {
+    expect(etatDeGestion({ ...vivante, travailFini: true, occupee: true })).toBe('en_cours')
+  })
+
+  it('toutes les tâches finies mais une question en attente : elle t’attend', () => {
+    expect(etatDeGestion({ ...vivante, travailFini: true, question: true })).toBe('t_attend')
   })
 
   it('une session ouverte dont le terminal est mort est en pause : elle t’attend', () => {
