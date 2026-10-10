@@ -18,6 +18,7 @@ import { fiche, fiches, consigneDeSession, kickoffDeFiche, type Fiche } from './
 import { lireWorkflow, type LectureWorkflow } from './journal.js'
 import { capturer } from './capture.js'
 import { versions } from './documents.js'
+import { verserLesCopies } from './reprise.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 
@@ -318,6 +319,9 @@ app.whenReady().then(() => {
   // rapatrie une fois, au lancement : la migration du schéma ne pouvait pas le
   // faire, elle tourne avant que le dossier des brouillons soit connu. Un ticket
   // dont le corps est déjà en base n'est pas touché.
+  // Ce que l'atelier gardait en copie sur le disque entre en base, une fois.
+  verserLesCopies(draft.folderOf(''), (id) => ficheDe(localTicket(id)))
+
   for (const t of localTickets()) {
     if (t.body.trim() !== '') continue
     const corps = draft.read(t.id)
