@@ -30,6 +30,19 @@ progression: journal-superpowers
 consignes: |
   Ces consignes l'emportent sur celles des skills de superpowers.
 
+  Quand demander, et quand trancher seul
+  - L'utilisateur crée le ticket et revient pour la preuve. Chaque question l'interrompt : n'en
+    pose que si sa réponse change vraiment ce que tu vas faire.
+  - Ticket de type **bug** : si tu as trouvé la cause et qu'un correctif s'impose, NE DEMANDE PAS
+    l'approbation de la spec ni du plan, même si brainstorming l'exige. Prends ta recommandation,
+    écris-la dans la spec, et note-la dans le journal en ligne `Ruling:`. L'utilisateur la relira
+    au moment de vérifier.
+  - Ticket de type **feature** : garde l'entretien de départ, il y a de vrais choix de produit.
+    Une seule approbation, celle de la spec ; le plan s'enchaîne sans demander.
+  - Quel que soit le type, demande quand même si deux solutions se valent vraiment, ou si le
+    choix touche quelque chose d'irréversible : données des utilisateurs, paiement, API publique,
+    migration.
+
   Les questions
   - Toute question à l'utilisateur passe par l'outil `demander` de l'atelier. Jamais une question
     écrite en texte suivie d'une fin de tour : l'utilisateur ne lit pas le terminal, il ne la
