@@ -77,7 +77,7 @@ export default function Demo({
   const [courante, ...avant] = d.tentatives
   const bouton =
     peutLancer && courante?.etat !== 'en_cours' ? (
-      <Button size="sm" variant="outline" className="h-6 px-2 text-note" onClick={lancer}>
+      <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-note" onClick={lancer}>
         <Play className="size-3" />
         Lancer la démo maintenant
       </Button>
@@ -86,8 +86,10 @@ export default function Demo({
   return (
     <ScrollArea className="min-h-0 w-full flex-1">
       {!courante && (
-        <div className="flex min-h-10 items-center gap-3 px-4 py-2 text-ui text-muted-foreground">
-          <span className="min-w-0 flex-1">
+        // Étroite (écran scindé), la ligne passe le bouton dessous plutôt que de
+        // couper le texte mot par mot sous lui.
+        <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 text-ui text-muted-foreground">
+          <span className="min-w-[14rem] flex-1">
             Pas encore de démo. Elle se lance seule quand le workflow a fini le code.
           </span>
           {bouton}
