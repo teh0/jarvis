@@ -6,6 +6,7 @@ import {
   deplacer,
   fermable,
   fermer,
+  fermerVoisins,
   initiale,
   lire,
   nettoyer,
@@ -16,7 +17,9 @@ import {
   redimensionner,
   rouvrir,
   scinder,
+  versAutreMoitie,
   visible,
+  voisins,
   type Disposition,
 } from './disposition'
 
@@ -220,5 +223,60 @@ describe('poser', () => {
   it('déplace une vue déjà ouverte', () => {
     const d = poser(une(['a', 'b', 'c']), 'c', 0, 0)
     expect(d.groupes[0].onglets).toEqual(['c', 'a', 'b'])
+  })
+})
+
+describe('le menu du clic droit', () => {
+  const deux = (): Disposition => ({
+    ...une(['ticket', 'plan']),
+    groupes: [
+      { onglets: ['ticket', 'plan'], actif: 'ticket' },
+      { onglets: ['modifs', 'fichiers'], actif: 'modifs' },
+    ],
+  })
+
+  it('ferme les autres onglets de la moitié, et met celui-ci devant', () => {
+    const d = fermerVoisins(une(['ticket', 'plan', 'modifs'], 'ticket'), 'plan', 'autres')
+    expect(d.groupes).toEqual([{ onglets: ['plan'], actif: 'plan' }])
+    expect(d.fermes).toEqual(['ticket', 'modifs'])
+  })
+
+  it('ferme à droite ou à gauche seulement', () => {
+    const base = une(['ticket', 'plan', 'modifs', 'fichiers'], 'fichiers')
+    expect(ouvertes(fermerVoisins(base, 'plan', 'droite'))).toEqual(['ticket', 'plan'])
+    expect(ouvertes(fermerVoisins(base, 'modifs', 'gauche'))).toEqual(['modifs', 'fichiers'])
+  })
+
+  it('ne touche pas à l’autre moitié', () => {
+    const d = fermerVoisins(deux(), 'plan', 'autres')
+    expect(d.groupes).toEqual([
+      { onglets: ['plan'], actif: 'plan' },
+      { onglets: ['modifs', 'fichiers'], actif: 'modifs' },
+    ])
+  })
+
+  it('ne fait rien quand il n’y a rien à fermer', () => {
+    const base = une(['ticket', 'plan'])
+    expect(voisins(base, 'plan', 'droite')).toEqual([])
+    expect(fermerVoisins(base, 'plan', 'droite')).toBe(base)
+  })
+
+  it('déplace un onglet dans l’autre moitié, au bout', () => {
+    const d = versAutreMoitie(deux(), 'plan')
+    expect(d.groupes[0].onglets).toEqual(['ticket'])
+    expect(d.groupes[1]).toEqual({ onglets: ['modifs', 'fichiers', 'plan'], actif: 'plan' })
+    expect(d.focus).toBe(1)
+  })
+
+  it('referme la scission si la moitié quittée se vide', () => {
+    const base = deux()
+    const d = versAutreMoitie(versAutreMoitie(base, 'plan'), 'ticket')
+    expect(d.groupes).toHaveLength(1)
+    expect(d.groupes[0].onglets).toEqual(['modifs', 'fichiers', 'plan', 'ticket'])
+  })
+
+  it('ne déplace rien sans scission', () => {
+    const base = une(['ticket', 'plan'])
+    expect(versAutreMoitie(base, 'plan')).toBe(base)
   })
 })

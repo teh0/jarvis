@@ -192,7 +192,15 @@ dans `shared/disposition.ts` (testée), l'écran dans `Onglets.tsx`.
   mot. La croix n'apparaît qu'au survol, et jamais sur le dernier onglet. Le clic du milieu ferme.
   On glisse un onglet pour le réordonner ou le passer dans l'autre moitié. « + » au bout de la
   barre liste toutes les vues (ouvertes cochées, fermées à rouvrir), puis « Scinder à droite » et
-  « Réinitialiser la disposition ».
+  « Réinitialiser la disposition ». Juste après, une icône `Columns2` scinde à droite d'un clic
+  (`Square` une fois scindé : rassembler) — la fonction se voit sans connaître ⌘\.
+- Le **clic droit** sur un onglet ouvre le menu de la vue, façon WebStorm (`ContextMenu` de
+  shadcn, 13 px, icônes Lucide de 14 px, raccourci à droite), en trois groupes séparés d'un filet :
+  Fermer ⌘W, Fermer les autres onglets, à droite, à gauche (dans sa moitié) ; Scinder à droite ⌘\,
+  ou, scindé, Déplacer dans l'autre moitié et Fusionner les moitiés ⌘\ ; Rouvrir l'onglet fermé
+  ⌘⇧T, Réinitialiser la disposition. Une entrée qui fermerait le dernier onglet du ticket ou
+  n'aurait rien à faire est grisée, pas cachée. Le même menu, sans « fermer les autres / à droite
+  / à gauche », s'ouvre sur les vues de la barre latérale.
 - **Deux moitiés** au plus, côte à côte, chacune avec sa barre d'onglets, un séparateur d'un filet
   qu'on tire. Glisser un onglet ou une icône sur le tiers gauche ou droit du contenu scinde ; la
   cible se dessine en pointillé gris, sans couleur. La moitié qui a le focus reçoit les

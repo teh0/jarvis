@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Check, Columns2, Plus, RotateCcw, X, type LucideIcon } from 'lucide-react'
+import { Check, Columns2, Plus, RotateCcw, Square, X, type LucideIcon } from 'lucide-react'
 import { cn } from 'cn'
 import {
   DropdownMenu,
@@ -16,6 +16,13 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
 import { Raccourci } from '@/components/langage/divers'
 import type { Groupe, Vue } from '../../shared/disposition'
 
@@ -28,6 +35,51 @@ import type { Groupe, Vue } from '../../shared/disposition'
 
 /** Le type de donnée d'une vue qu'on glisse : un onglet, ou une icône de la barre. */
 export const TYPE_GLISSE = 'application/x-atelier-vue'
+
+/** Une entrée du menu du clic droit d'une vue. */
+export type EntreeMenu = {
+  cle: string
+  nom: string
+  Icone: LucideIcon
+  raccourci?: string
+  /** grisée : elle fermerait tout, ou il n'y a rien à faire */
+  desactive?: boolean
+  faire: () => void
+}
+
+/**
+ * Le menu du clic droit d'un onglet ou d'une icône de vue, façon WebStorm :
+ * des groupes séparés par un filet, le raccourci à droite quand il existe.
+ * C'est là qu'on trouve « Scinder à droite » sans connaître ⌘\.
+ */
+export function MenuVue({
+  sections,
+  children,
+}: {
+  sections: EntreeMenu[][]
+  children: React.ReactElement
+}): React.JSX.Element {
+  const l = sections.filter((x) => x.length > 0)
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuContent className="w-64">
+        {l.map((section, i) => (
+          <div key={i}>
+            {i > 0 && <ContextMenuSeparator />}
+            {section.map((e) => (
+              <ContextMenuItem key={e.cle} disabled={e.desactive} onSelect={e.faire}>
+                <e.Icone className="size-3.5" />
+                <span className="min-w-0 flex-1 truncate">{e.nom}</span>
+                {e.raccourci && <Raccourci touches={e.raccourci} className="text-muted-foreground" />}
+              </ContextMenuItem>
+            ))}
+          </div>
+        ))}
+      </ContextMenuContent>
+    </ContextMenu>
+  )
+}
 
 /** Ce qu'il faut pour montrer une vue dans un onglet ou dans le menu « + ». */
 export type DefVue = {
@@ -60,6 +112,8 @@ export type Outil = {
   ouvrir: () => void
   /** la vue qu'on pose en glissant l'icône sur un bord */
   vue: Vue
+  /** le menu du clic droit */
+  menu: EntreeMenu[][]
 }
 
 /**
@@ -86,6 +140,7 @@ export function RailTicket({
 }): React.JSX.Element {
   const entree = (o: Outil): React.JSX.Element => (
     <SidebarMenuItem key={o.cle}>
+      <MenuVue sections={o.menu}>
       <SidebarMenuButton
         onClick={o.ouvrir}
         isActive={o.devant}
@@ -114,6 +169,7 @@ export function RailTicket({
           <Raccourci touches={o.raccourci} className="text-muted-foreground group-data-[collapsible=icon]:hidden" />
         )}
       </SidebarMenuButton>
+      </MenuVue>
       {o.ouverte && (
         <span
           aria-hidden
@@ -207,6 +263,7 @@ export function ZoneOnglets({
   scinder,
   basculerScission,
   reinitialiser,
+  menu,
   contenu,
   classeContenu,
 }: {
@@ -230,6 +287,8 @@ export function ZoneOnglets({
   scinder: (v: Vue, cote: 'gauche' | 'droite') => void
   basculerScission: () => void
   reinitialiser: () => void
+  /** le menu du clic droit d'un onglet */
+  menu: (v: Vue) => EntreeMenu[][]
   contenu: (v: Vue, devant: boolean) => React.ReactNode
   classeContenu?: string
 }): React.JSX.Element {
@@ -298,8 +357,8 @@ export function ZoneOnglets({
             const actif = groupe.actif === v
             const peutFermer = fermable(v)
             return (
+              <MenuVue key={v} sections={menu(v)}>
               <div
-                key={v}
                 data-onglet
                 draggable
                 onDragStart={(e) => {
@@ -359,6 +418,7 @@ export function ZoneOnglets({
                   )}
                 </button>
               </div>
+              </MenuVue>
             )
           })}
           {cible === groupe.onglets.length && (
@@ -407,6 +467,17 @@ export function ZoneOnglets({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {/* Scinder se voit : un clic, sans connaître ⌘\ ni le glisser sur un bord. */}
+        <button
+          type="button"
+          onClick={basculerScission}
+          disabled={!scinde && ouvertes.size < 2}
+          title={scinde ? 'Rassembler les onglets  ⌘\\' : 'Scinder à droite  ⌘\\'}
+          aria-label={scinde ? 'Rassembler les onglets' : 'Scinder à droite'}
+          className="my-1 ml-0.5 flex w-7 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
+        >
+          {scinde ? <Square className="size-3.5" /> : <Columns2 className="size-3.5" />}
+        </button>
         <span className="flex-1" />
       </nav>
 

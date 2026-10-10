@@ -157,6 +157,46 @@ export function fermer(d: Disposition, v: Vue): Disposition {
   })
 }
 
+/** Ce que « fermer les autres », « à droite » ou « à gauche » d'un onglet fermerait, dans sa moitié. */
+export type Voisins = 'autres' | 'droite' | 'gauche'
+
+export function voisins(d: Disposition, v: Vue, quoi: Voisins): Vue[] {
+  const g = d.groupes[groupeDe(d, v)]
+  if (!g) return []
+  const k = g.onglets.indexOf(v)
+  if (quoi === 'droite') return g.onglets.slice(k + 1)
+  if (quoi === 'gauche') return g.onglets.slice(0, k)
+  return g.onglets.filter((x) => x !== v)
+}
+
+/**
+ * Le menu du clic droit d'un onglet : fermer les autres onglets de sa moitié,
+ * ou ceux à sa droite, ou à sa gauche. L'onglet reste, et passe devant ; les
+ * vues fermées vont sur la pile, dans l'ordre de la barre.
+ */
+export function fermerVoisins(d: Disposition, v: Vue, quoi: Voisins): Disposition {
+  const l = voisins(d, v, quoi)
+  if (l.length === 0) return d
+  const ou = groupeDe(d, v)
+  const groupes = d.groupes.map((g, i) =>
+    i === ou ? { onglets: g.onglets.filter((x) => !l.includes(x)), actif: v } : g,
+  )
+  return aplomb({
+    ...d,
+    groupes,
+    focus: ou,
+    fermes: [...d.fermes.filter((x) => !l.includes(x)), ...l],
+  })
+}
+
+/** Déplacer une vue dans l'autre moitié, au bout de ses onglets. Rien sans scission. */
+export function versAutreMoitie(d: Disposition, v: Vue): Disposition {
+  const de = groupeDe(d, v)
+  if (d.groupes.length < 2 || de < 0) return d
+  const vers = 1 - de
+  return deplacer(d, v, vers, d.groupes[vers].onglets.length)
+}
+
 /** ⌘⇧T : rouvrir la dernière vue fermée qui ne l'est pas déjà de nouveau. */
 export function rouvrir(d: Disposition, existe: (v: Vue) => boolean = () => true): Disposition {
   const pile = d.fermes.filter((v) => groupeDe(d, v) < 0 && existe(v))

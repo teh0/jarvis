@@ -28,6 +28,12 @@ import {
   Square,
   SquareArrowOutUpRight,
   Terminal as TerminalIcon,
+  ListX,
+  ArrowRightToLine,
+  ArrowLeftToLine,
+  ArrowLeftRight,
+  Columns2,
+  Undo2,
   type LucideIcon,
 } from 'lucide-react'
 import {
@@ -95,7 +101,7 @@ import { RepoTree } from './RepoPanel'
 import Modifs from './Modifs'
 import Demo from './Demo'
 import FigmaVue from './FigmaVue'
-import { RailTicket, ZoneOnglets, type DefVue, type Outil } from './Onglets'
+import { RailTicket, ZoneOnglets, type DefVue, type EntreeMenu, type Outil } from './Onglets'
 import { useFichiersFigma, figmaDisponible } from './lib/figma'
 import {
   DOCUMENTS,
@@ -106,6 +112,8 @@ import {
   basculerScission,
   fermable,
   fermer,
+  fermerVoisins,
+  groupeDe,
   initiale,
   lire as lireDisposition,
   nettoyer,
@@ -116,7 +124,9 @@ import {
   redimensionner,
   rouvrir,
   scinder,
+  versAutreMoitie,
   visible,
+  voisins,
   type Disposition,
   type Document as DocumentTicket,
   type Vue,
@@ -1377,6 +1387,61 @@ export default function TicketCapture({
   const ouv = new Set(ouvertes(disp))
   const devant = (v: Vue): boolean => visible(disp, v)
 
+  /**
+   * Le menu du clic droit d'une vue, façon WebStorm. Sur un onglet, on peut
+   * aussi fermer ses voisins ; depuis la barre latérale, non. Une entrée qui
+   * fermerait le dernier onglet, ou n'aurait rien à faire, est grisée.
+   */
+  const menuVue = (v: Vue, depuisOnglet: boolean): EntreeMenu[][] => {
+    const scinde = disp.groupes.length === 2
+    const ouverte = groupeDe(disp, v) >= 0
+    const voisinsDe = (q: 'autres' | 'droite' | 'gauche'): EntreeMenu => ({
+      cle: q,
+      nom: q === 'autres' ? 'Fermer les autres onglets' : q === 'droite' ? 'Fermer les onglets à droite' : 'Fermer les onglets à gauche',
+      Icone: q === 'autres' ? ListX : q === 'droite' ? ArrowRightToLine : ArrowLeftToLine,
+      desactive: voisins(disp, v, q).length === 0,
+      faire: () => setDisp((d) => fermerVoisins(d, v, q)),
+    })
+    return [
+      [
+        { cle: 'fermer', nom: 'Fermer', Icone: X, raccourci: '⌘W', desactive: !fermable(disp, v), faire: () => setDisp((d) => fermer(d, v)) },
+        ...(depuisOnglet ? [voisinsDe('autres'), voisinsDe('droite'), voisinsDe('gauche')] : []),
+      ],
+      scinde
+        ? [
+            {
+              cle: 'deplacer',
+              nom: "Déplacer dans l'autre moitié",
+              Icone: ArrowLeftRight,
+              desactive: !ouverte,
+              faire: () => setDisp((d) => versAutreMoitie(d, v)),
+            },
+            { cle: 'fusionner', nom: 'Fusionner les moitiés', Icone: Square, raccourci: '⌘\\', faire: () => setDisp(basculerScission) },
+          ]
+        : [
+            {
+              cle: 'scinder',
+              nom: 'Scinder à droite',
+              Icone: Columns2,
+              raccourci: '⌘\\',
+              desactive: scinder(disp, v, 'droite') === disp,
+              faire: () => setDisp((d) => scinder(d, v, 'droite')),
+            },
+          ],
+      [
+        {
+          cle: 'rouvrir',
+          nom: "Rouvrir l'onglet fermé",
+          Icone: Undo2,
+          raccourci: '⌘⇧T',
+          desactive: rouvrir(disp, existeVue) === disp,
+          faire: () => setDisp((d) => rouvrir(d, existeVue)),
+        },
+        { cle: 'disposition', nom: 'Réinitialiser la disposition', Icone: RotateCcw, faire: reinitialiser },
+      ],
+    ]
+  }
+
   const barreDocuments: Outil[] = DOCUMENTS.map((d) => ({
     cle: d,
     nom: NOMS_DOCUMENTS[d],
@@ -1386,6 +1451,7 @@ export default function TicketCapture({
     devant: devant(d),
     ouvrir: () => montrer(d),
     vue: d,
+    menu: menuVue(d, false),
   }))
   const barreOutils: Outil[] = [
     ...(mobile
@@ -1398,6 +1464,7 @@ export default function TicketCapture({
             devant: devant(vueSimulateur),
             ouvrir: () => montrer(vueSimulateur),
             vue: vueSimulateur,
+            menu: menuVue(vueSimulateur, false),
           },
         ]
       : []),
@@ -1411,6 +1478,7 @@ export default function TicketCapture({
             devant: devant(vueNavigateur),
             ouvrir: () => montrer(vueNavigateur),
             vue: vueNavigateur,
+            menu: menuVue(vueNavigateur, false),
           },
         ]
       : []),
@@ -1424,6 +1492,7 @@ export default function TicketCapture({
             devant: devant('figma'),
             ouvrir: () => montrer('figma'),
             vue: 'figma',
+            menu: menuVue('figma', false),
           },
         ]
       : []),
@@ -1456,6 +1525,7 @@ export default function TicketCapture({
       scinder={(v, cote) => setDisp((d) => scinder(d, v, cote))}
       basculerScission={() => setDisp(basculerScission)}
       reinitialiser={reinitialiser}
+      menu={(v) => menuVue(v, true)}
       contenu={contenuVue}
       classeContenu={writing ? 'volet-ecrit' : ''}
     />
