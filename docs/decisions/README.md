@@ -15,6 +15,7 @@ lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du 
 | [012](012-une-fiche-par-projet.md) | Une fiche par projet, écrite avec l'IA et testée à l'import | adoptée |
 | [013](013-ce-qui-reste-dans-latelier.md) | Ce qui reste dans l'atelier, ce qui part dans le dépôt | adoptée |
 | [014](014-des-champs-fixes-seulement-pour-lapp.md) | Des champs fixes seulement pour ce que l'app utilise | à l'essai |
+| [015](015-la-fin-dun-ticket.md) | La fin d'un ticket : la démo en file d'attente, puis la PR | adoptée |
 
 ## Avant la base
 
