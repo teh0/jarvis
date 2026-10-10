@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import type { Server, ProjectServers, Inventory } from '../shared/types.js'
 export type { Server, ProjectServers, Inventory }
 
-/** Un secret en light : jetons connus, ou JWT. */
+/** Un secret en clair : jetons connus, ou JWT. */
 const SECRET = /(sbp_|figd_|sk-[A-Za-z0-9]|ghp_|github_pat_|pat_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{10})/
 /** Un secret passé en argument : visible par `ps` pour tout process de la machine. */
 const SECRET_ARGV = /--[\w-]*(key|token|secret|password)=\S/i
@@ -66,7 +66,7 @@ export function survey(roots: string[]): Inventory {
     try {
       const d = JSON.parse(readFileSync(config, 'utf8'))
       for (const [name, conf] of Object.entries(d.mcpServers ?? {}))
-        onAdd('(all les projects)', '(all les projects)', {
+        onAdd('(tous les projets)', '(tous les projets)', {
           name,
           scope: 'user',
           committed: null,

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -68,7 +68,7 @@ export function ThemeToggle(): React.JSX.Element {
           <DropdownMenuItem key={t} onSelect={() => persist(t)}>
             {ICONS[t]}
             {LABELS[t]}
-            {theme === t && <span className="ml-auto text-xs text-muted-foreground">·</span>}
+            {theme === t && <Check className="ml-auto size-3.5 text-muted-foreground" aria-label="choisi" />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

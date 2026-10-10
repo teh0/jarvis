@@ -19,10 +19,10 @@ function gh(args: string[], ms = 10000): Promise<{ ok: boolean; onData: string; 
  * authentification : un scope absent ici devient un échec d'agent plus tard.
  */
 export const SCOPES: { name: string; pourquoi: string; requis: boolean }[] = [
-  { name: 'repo', pourquoi: 'lire les issues, openPanel des PR, atteindre les dépôts privés', requis: true },
+  { name: 'repo', pourquoi: 'lire les issues, ouvrir des PR, atteindre les dépôts privés', requis: true },
   { name: 'read:org', pourquoi: 'lister les dépôts de tes organisations', requis: true },
   { name: 'workflow', pourquoi: 'toucher aux fichiers .github/workflows', requis: false },
-  { name: 'project', pourquoi: 'lire et écrire sur les projects GitHub', requis: false },
+  { name: 'project', pourquoi: 'lire et écrire sur les projets GitHub', requis: false },
 ]
 
 /** Un scope large en couvre de plus petits : on ne réclame pas ce qui est déjà donné. */
@@ -57,7 +57,7 @@ export async function ghState(): Promise<GhState> {
 
 /**
  * Connecte un account avec un jeton personnel, sans navigateur : `gh` le lit sur
- * stdin. Le jeton ne passe jamais par un argument de row de command, qui
+ * stdin. Le jeton ne passe jamais par un argument de ligne de commande, qui
  * serait lisible par `ps` pour tout process de la machine.
  */
 export function loginWithToken(jeton: string): Promise<{ ok: boolean; reason: string | null }> {
@@ -89,7 +89,7 @@ export async function repoLink(slug: string): Promise<RepoLink> {
       slug,
       accessible: false,
       reason: refuse
-        ? "Dépôt introuvable, ou ce account n'y a pas accès."
+        ? "Dépôt introuvable, ou ce compte n'y a pas accès."
         : r.error.split('\n')[0]?.slice(0, 160) || 'gh a échoué',
       private: null, archived: null, defaultBranch: null,
       issuesEnabled: null, openIssues: null, openPrs: null, updatedAt: null,

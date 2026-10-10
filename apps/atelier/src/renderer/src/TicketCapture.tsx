@@ -1472,7 +1472,7 @@ export default function TicketCapture({
                             <p className="max-w-[44ch] text-ui text-muted-foreground">
                               {project
                                 ? 'Pas encore de mise au propre pour ce ticket.'
-                                : "Choisis un dépôt : c'est lui qui donne son contexte à la session."}
+                                : 'Choisis un dépôt pour ouvrir une session.'}
                             </p>
                             {phase === 'brut' && (
                               <Button size="sm" onClick={lancerMiseAuPropre} disabled={!project}>

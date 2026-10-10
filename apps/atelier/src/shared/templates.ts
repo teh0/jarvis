@@ -15,7 +15,6 @@ export type Template = {
   name: string
   /** le label GitHub qui le children — ceux-là existent déjà sur all nos dépôts */
   label: string
-  tint: string
   hint: string
 }
 
@@ -37,14 +36,12 @@ export const TEMPLATES: Template[] = [
     id: 'feature',
     name: 'Feature',
     label: 'enhancement',
-    tint: '#4F46E5',
     hint: 'Ce qu’on veut construire, en une phrase',
   },
   {
     id: 'bug',
     name: 'Bug',
     label: 'bug',
-    tint: '#BE123C',
     hint: 'Ce qui ne marche pas, en une phrase',
   },
 ]

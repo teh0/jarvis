@@ -49,10 +49,9 @@ export default function AddProject({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[80vh] flex-col gap-4 sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>Ajouter un project</DialogTitle>
-          <DialogDescription>
-            Les dépôts trouvés sur cette machine qui ont un remote GitHub. Les périmètres seront lus au moment
-            de l&apos;adding.
+          <DialogTitle className="text-page">Ajouter un projet</DialogTitle>
+          <DialogDescription className="sr-only">
+            Les dépôts de cette machine qui ont un remote GitHub.
           </DialogDescription>
         </DialogHeader>
 

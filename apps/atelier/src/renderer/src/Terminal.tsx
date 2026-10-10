@@ -128,10 +128,7 @@ export default function Terminal({
   if (!active)
     return (
       <div className="flex h-full items-center justify-center bg-card p-6 text-center">
-        <p className="max-w-[40ch] text-sm text-muted-foreground">
-          Choisis un dépôt, puis démarre la session : c&apos;est le dossier qui lui donne son
-          contexte.
-        </p>
+        <p className="text-ui text-muted-foreground">Choisis un dépôt, puis démarre la session.</p>
       </div>
     )
 

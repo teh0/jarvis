@@ -43,7 +43,7 @@ export function reveal(path: string): void {
 }
 
 export function openWith(path: string, appChemin: string): void {
-  // `open -a` plutôt qu'un binaire en row de command : pas de PATH à
+  // `open -a` plutôt qu'un binaire en ligne de commande : pas de PATH à
   // deviner, et l'app s'open comme un double-clic.
   execFile('open', ['-a', appChemin, path], () => {})
 }
