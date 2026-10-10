@@ -65,8 +65,12 @@ _À éviter_ : fil en direct, onglet « En direct » (l'ancienne liste plate).
 **Projet** — un dépôt git d'un client ou du studio, importé dans l'atelier.
 
 **Fiche projet** — ce que l'IA doit savoir pour lancer, voir, entrer dans, vérifier et ne pas
-abîmer un projet. Écrite à l'import avec l'IA, et testée avant d'être acceptée
-([012](docs/decisions/012-une-fiche-par-projet.md)).
+abîmer un projet. Un seul champ fixe, **voir** (simulateur iOS, émulateur Android, navigateur,
+terminal, aucun), parce que l'atelier ouvre le panneau qui va avec ; le reste est du texte libre.
+Aucun secret : elle dit où le trouver. Écrite avec l'IA au premier besoin — la première démo du
+projet —, et essayée avant d'être gardée ([012](docs/decisions/012-une-fiche-par-projet.md)).
+Elle se relit dans Réglages › Projets › Fiche.
+_À éviter_ : config, profil du projet.
 
 **Dossier de travail** — le worktree d'un ticket : une copie du dépôt sur sa propre branche, où
 l'IA travaille sans gêner les autres tickets.
@@ -74,7 +78,22 @@ l'IA travaille sans gêner les autres tickets.
 ## La fin d'un ticket
 
 **Démo** — l'IA rejoue le parcours sur le simulateur, le navigateur ou le terminal, et te laisse
-les preuves.
+les preuves. Une session neuve, qui n'a pas vu le code s'écrire, la fait à chaque **tentative** ;
+elle ne touche jamais au code. Passée, le ticket est à vérifier ; ratée, elle retourne au code une
+fois ; bloquée ou ratée deux fois, le ticket t'attend
+([015](docs/decisions/015-la-fin-dun-ticket.md)).
+_À éviter_ : recette, QA, relecture (la relecture lit un diff, la démo regarde l'app).
+
+**Plan de vérification** — les 3 à 6 étapes d'une démo, tirées du ticket : un geste du client et
+ce qu'il doit voir (« choisir 4 repas et 1 petit-déjeuner → la liste affiche 1 petit-déjeuner, sans
+ligne à 0 »). Chaque étape finit **vérifiée**, en **échec** ou **bloquée**, avec sa capture.
+_À éviter_ : scénario de test, cas de test.
+
+**File des démos** — l'ordre dans lequel les démos passent : une seule à la fois, parce que deux
+démos se battraient pour le simulateur ou le port du serveur. Un ticket dont le code est fini y
+entre seul ; « Lancer la démo maintenant » le fait passer devant, sans couper celle qui tourne.
+Elle vit en base et survit à un redémarrage.
+_À éviter_ : queue, pipeline.
 
 **Preuve** — ce qui montre qu'un ticket est réglé : un test qui échouait et qui passe, une capture
 de la démo.

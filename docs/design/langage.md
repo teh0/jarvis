@@ -218,6 +218,16 @@ GitHub vit dans les réglages, pas sous l'inventaire.
 s'il y en a une. Jamais un paragraphe ni une illustration : « Rien de changé depuis main. »,
 « Aucun serveur pour ce filtre. ».
 
+**Démo** — `Demo.tsx`, l'onglet Démo d'un ticket ([015](../decisions/015-la-fin-dun-ticket.md)).
+Une section par tentative, la plus récente d'abord, en-tête collant de 32 px sur `muted`
+(« Tentative 2 », `Etat`, `3/5`, la durée si elle est finie, sinon depuis quand ; « Lancer la démo
+maintenant » à droite). Les tentatives d'avant sont repliées. Une étape = une ligne : `Etat` avec
+son mot (À faire, En cours, Vérifiée, Échec, Bloquée), numéro mono, le geste en 13 px puis
+« Attendu » et « Vu » en 12 px gris (« Vu » en rouge sur un échec), la capture en vignette de
+64 × 48 qui s'agrandit dans un dialogue, la durée mono à droite. Une démo bloquée ou ratée deux
+fois prend la bannière « t'attend » du ticket, avec l'étape. La progression dit « Démo · en file,
+2e » ou « Démo 3/5 », au dernier segment.
+
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
 puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la
 boîte ; en bas « Joindre » et « Créer le ticket ⌘↵ ». Pas de mode d'emploi. ⌘N l'ouvre

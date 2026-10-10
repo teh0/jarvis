@@ -59,11 +59,17 @@ ticket se met au propre seul à sa création, puis un bouton « Lancer superpowe
 session qui va de l'entretien au code. Les phases que l'atelier imposait (plan, implémentation,
 relecture, livraison) ont disparu.
 
+Depuis la décision [015](docs/decisions/015-la-fin-dun-ticket.md), la démo suit le code toute seule :
+quand le workflow a fini, le ticket entre dans la file des démos (une à la fois), une session neuve
+rejoue le parcours sur le simulateur ou le navigateur, et laisse une capture par étape dans l'onglet
+Démo. Le ticket ne passe « à vérifier » que si la démo est passée ; une étape ratée retourne au code
+une fois, puis le ticket t'attend.
+
 | Aujourd'hui dans le code | Ce que la base demande |
 |---|---|
-| Un clic lance le workflow, qui s'arrête après le code ; « Arrêter » coupe sa session, après confirmation | Le workflow s'enchaîne seul jusqu'à la démo |
-| Pas de démo : le ticket passe « à vérifier » quand le code est fait | L'IA rejoue le parcours et laisse ses preuves |
-| Pas de fiche projet | Une fiche par projet, testée à l'import |
+| Un clic lance le workflow ; la démo part seule quand il a fini | Le workflow s'enchaîne seul jusqu'à la démo |
+| La démo rejoue le parcours et laisse ses preuves (étapes, captures) en base ; pas encore de vidéo | L'IA rejoue le parcours et laisse ses preuves |
+| La fiche projet se remplit à la première démo d'un projet, avec toi, et s'essaie avant d'être gardée | Une fiche par projet, testée à l'import |
 | Aucune PR n'est créée | La PR est la sortie du ticket |
 
 Ce qui marche déjà et qui reste : la création d'un ticket depuis une capture, sa mise au propre
