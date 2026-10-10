@@ -79,6 +79,7 @@ import Document from './Document'
 import VueLisible from './VueLisible'
 import { RepoTree } from './RepoPanel'
 import Modifs from './Modifs'
+import { declarerTicket, type ContexteTicket } from './lib/actionsTicket'
 import { JaugeContexte, dollars, useConsommation, useContexte } from './Tableau'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
@@ -817,6 +818,60 @@ export default function TicketCapture({
     </Button>
   )
   const dossier = worktree?.path ?? project?.path ?? ''
+
+  // ── Les actions du ticket, offertes à ⌘K ─────────────────────────────────
+  const identTicket = identifiant(project?.name ?? onResume.project.split('/').pop() ?? '', numero)
+  const pourPalette = useRef<ContexteTicket>({ ident: '', dossier: '', actions: [] })
+  pourPalette.current = {
+    ident: identTicket,
+    dossier,
+    actions: [
+      ...(peutMettreAuPropre && project
+        ? [{ id: 'propre', nom: 'Mettre au propre', icone: 'propre' as const, faire: lancerMiseAuPropre }]
+        : []),
+      ...(peutLancer
+        ? [{ id: 'lancer', nom: `Lancer ${nomWorkflow}`, icone: 'lancer' as const, faire: lancerWorkflow }]
+        : []),
+      ...(peutArreter
+        ? [{ id: 'arreter', nom: 'Arrêter le workflow…', icone: 'arreter' as const, faire: () => setConfirmeArret(true) }]
+        : []),
+      ...(tour
+        ? [
+            {
+              id: 'repondre',
+              nom: nbQuestions > 1 ? `Répondre aux ${nbQuestions} questions` : 'Répondre à la question',
+              icone: 'repondre' as const,
+              faire: () => setOuverte({ qid: tour.qid, i: Math.max(0, prochaine) }),
+            },
+          ]
+        : []),
+      ...(aDesOnglets
+        ? [
+            {
+              id: 'session',
+              nom: montreBloc ? 'Masquer la session' : 'Montrer la session',
+              icone: 'session' as const,
+              raccourci: '⌘J',
+              faire: basculeSession,
+            },
+          ]
+        : []),
+      ...(worktree?.branch
+        ? [
+            {
+              id: 'branche',
+              nom: 'Copier la branche',
+              icone: 'copier' as const,
+              faire: () => window.atelier.copyToClipboard(worktree.branch),
+            },
+          ]
+        : []),
+    ],
+  }
+  useEffect(() => {
+    declarerTicket(() => pourPalette.current)
+    return () => declarerTicket(null)
+  }, [])
 
   const enTete = (
     <header className="shrink-0 border-b">

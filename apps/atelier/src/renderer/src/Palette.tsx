@@ -1,5 +1,20 @@
 import { useEffect, useState } from 'react'
-import { Monitor, Moon, Plus, Settings, Sun } from 'lucide-react'
+import {
+  Copy,
+  MessageSquareReply,
+  Monitor,
+  Moon,
+  PanelBottom,
+  Play,
+  Plus,
+  Settings,
+  SquareArrowOutUpRight,
+  CircleStop,
+  Sun,
+  PenLine,
+} from 'lucide-react'
+import type { Editor } from '../../shared/types'
+import { ticketOuvert, type ActionTicket, type ContexteTicket } from './lib/actionsTicket'
 import type { Project } from '../../shared/types'
 import type { TicketRow } from '../../shared/entities'
 import { identifiant } from '../../shared/format'
@@ -16,10 +31,11 @@ import { useTheme } from '@/components/theme'
 import { Ident, Raccourci } from '@/components/langage/divers'
 
 /**
- * La palette de commandes, ⌘K (Linear, VS Code, Raycast). Minimale pour
- * l'instant : aller à un ticket par son identifiant ou son titre, en créer un,
- * changer de thème, ouvrir les réglages. Chaque commande porte un nom clair,
- * sans emoji, et son raccourci quand elle en a un.
+ * La palette de commandes, ⌘K (Linear, VS Code, Raycast) : les actions du
+ * ticket ouvert d'abord — lancer, arrêter, répondre, ouvrir dans l'éditeur,
+ * copier la branche —, puis aller à un ticket par son identifiant ou son
+ * titre, en créer un, changer de thème, ouvrir les réglages. Chaque commande
+ * porte un nom clair, sans emoji, et son raccourci quand elle en a un.
  */
 export default function Palette({
   ouverte,
@@ -37,12 +53,18 @@ export default function Palette({
   reglages: () => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[]>([])
+  const [editeurs, setEditeurs] = useState<Editor[]>([])
+  const [ticket, setTicket] = useState<ContexteTicket | null>(null)
   const { persist } = useTheme()
 
   // Relus à chaque ouverture : la palette doit trouver le ticket créé il y a
-  // dix secondes.
+  // dix secondes, et les actions du ticket tel qu'il est maintenant.
   useEffect(() => {
-    if (ouverte) void window.atelier.localTickets().then(setTickets)
+    if (!ouverte) return
+    setTicket(ticketOuvert())
+    void window.atelier.localTickets().then(setTickets)
+    if (editeurs.length === 0) void window.atelier.editors().then(setEditeurs)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouverte])
 
   const faire = (f: () => void) => (): void => {
@@ -66,6 +88,29 @@ export default function Palette({
         <CommandEmpty className="py-6 text-center text-ui text-muted-foreground">
           Aucun résultat
         </CommandEmpty>
+        {ticket && (ticket.actions.length > 0 || ticket.dossier) && (
+          <CommandGroup heading={ticket.ident || 'Ce ticket'}>
+            {ticket.actions.map((a) => (
+              <CommandItem key={a.id} value={a.nom} onSelect={faire(a.faire)} className="h-8 py-0 text-ui">
+                <IconeAction icone={a.icone} />
+                {a.nom}
+                {a.raccourci && <Raccourci touches={a.raccourci} className="ml-auto text-muted-foreground" />}
+              </CommandItem>
+            ))}
+            {ticket.dossier &&
+              editeurs.map((e) => (
+                <CommandItem
+                  key={e.id}
+                  value={`Ouvrir dans ${e.name}`}
+                  onSelect={faire(() => window.atelier.openWithEditor(ticket.dossier, e.path))}
+                  className="h-8 py-0 text-ui"
+                >
+                  <SquareArrowOutUpRight />
+                  Ouvrir dans {e.name}
+                </CommandItem>
+              ))}
+          </CommandGroup>
+        )}
         {tickets.length > 0 && (
           <CommandGroup heading="Tickets">
             {tickets.map((t) => {
@@ -119,4 +164,21 @@ export default function Palette({
       </DialogContent>
     </Dialog>
   )
+}
+
+function IconeAction({ icone }: { icone: ActionTicket['icone'] }): React.JSX.Element {
+  switch (icone) {
+    case 'lancer':
+      return <Play />
+    case 'arreter':
+      return <CircleStop />
+    case 'repondre':
+      return <MessageSquareReply />
+    case 'copier':
+      return <Copy />
+    case 'session':
+      return <PanelBottom />
+    case 'propre':
+      return <PenLine />
+  }
 }
