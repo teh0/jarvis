@@ -25,7 +25,7 @@ export type Progression = {
 export type MotifsProgression = { total: string; faite: string }
 
 /** Le texte hors des blocs de code. */
-const horsCode = (md: string): string => md.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
+export const horsCode = (md: string): string => md.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
 
 /** Le nombre de valeurs distinctes du groupe 1 d'un motif dans un texte. */
 export function compter(texte: string, motif: string): number {

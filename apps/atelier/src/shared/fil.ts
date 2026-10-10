@@ -1,6 +1,6 @@
 /**
  * Ce qui se passe dans une session, lu dans sa transcription : qui travaille,
- * et sur quoi. C'est le fil en direct d'un ticket, et c'est aussi ce qui dit
+ * et sur quoi. C'est ce que range la vue lisible d'une session, et c'est aussi ce qui dit
  * combien de sous-agents travaillent encore (l'état de gestion en dépend).
  *
  * Claude Code écrit un événement par ligne (JSONL). On n'en dépend pas : on le
@@ -23,8 +23,18 @@
  *   sont morts avec l'ancien processus, sans notification.
  */
 
+import { compter, horsCode } from './progression.js'
+
 /** Un repère de la fiche : une ligne qui correspond à `motif` devient un événement. */
 export type Repere = { motif: string; libelle: string }
+
+/**
+ * Un document du workflow, d'après la fiche (le plan, la spec…) : un chemin
+ * écrit qui correspond à `motif` (un `*` par segment) devient un événement
+ * `document`. `compter`, facultatif, compte ses tâches dans ce qui est écrit
+ * (le groupe 1, valeurs distinctes, hors blocs de code).
+ */
+export type DocumentFiche = { motif: string; libelle: string; compter?: string }
 
 export type GenreEvenement =
   | 'skill'
@@ -36,6 +46,12 @@ export type GenreEvenement =
   | 'question'
   | 'texte'
   | 'repere'
+  /** la réponse à une question, quand la transcription la porte */
+  | 'reponse'
+  /** le résultat d'une commande de test (`ok` : aucun échec visible) */
+  | 'test'
+  /** un document de la fiche écrit (spec, plan…) */
+  | 'document'
 
 /** Une ligne du fil. */
 export type Evenement = {
@@ -45,8 +61,25 @@ export type Evenement = {
   agent: string
   genre: GenreEvenement
   texte: string
-  /** le libellé du repère, pour un événement `repere` */
+  /** le libellé du repère ou du document */
   libelle?: string
+  /** l'appel d'outil : celui qui lance un sous-agent, ou qui pose une question */
+  appel?: string
+  /** un sous-agent lancé : sa sorte, son modèle, sa tâche */
+  sorte?: string
+  modele?: string
+  description?: string
+  /** un sous-agent fini : sa durée (ms), ses jetons, et son issue s'il n'a pas fini normalement */
+  duree?: number | null
+  jetons?: number | null
+  statut?: string
+  /** un commit : son hash court */
+  hash?: string
+  /** une commande de test : aucun échec visible dans sa sortie */
+  ok?: boolean
+  /** un document : son chemin, et ses tâches quand la fiche sait les compter */
+  chemin?: string
+  taches?: number
 }
 
 /** Un sous-agent lancé, repéré par l'identifiant de l'appel qui l'a lancé. */
@@ -75,6 +108,10 @@ export type EtatFil = {
   racine: string
   /** la session où celle-ci continue après un compactage (`continued-in`) */
   suite: string | null
+  /** les questions posées, par appel, pour reconnaître leur réponse */
+  questions: Set<string>
+  /** les documents de la fiche à reconnaître dans ce qui s'écrit */
+  documents: DocumentFiche[]
 }
 
 export const nouvelEtat = (racine = ''): EtatFil => ({
@@ -85,6 +122,8 @@ export const nouvelEtat = (racine = ''): EtatFil => ({
   vus: new Set(),
   racine,
   suite: null,
+  questions: new Set(),
+  documents: [],
 })
 
 /** Les outils par lesquels une session lance un sous-agent. */
@@ -211,12 +250,87 @@ function reperer(etat: EtatFil, texte: string, reperes: Repere[], ev: Omit<Evene
   return out
 }
 
-/** La fin d'un sous-agent, une seule fois. */
-function finir(etat: EtatFil, appel: string, quand: string, detail: string): Evenement[] {
+/** La fin d'un sous-agent, une seule fois. `statut` vide : fini normalement. */
+function finir(
+  etat: EtatFil,
+  appel: string,
+  quand: string,
+  statut: string,
+  duree: number | null = null,
+  jetons: number | null = null,
+): Evenement[] {
   const l = etat.lances.get(appel)
   if (!l || l.fini) return []
   l.fini = true
-  return [{ quand, agent: l.nom, genre: 'fini', texte: detail ? `fini — ${detail}` : 'fini' }]
+  const detail = [statut, bilan(duree, jetons)].filter(Boolean).join(' · ')
+  return [
+    {
+      quand,
+      agent: l.nom,
+      genre: 'fini',
+      texte: detail ? `fini — ${detail}` : 'fini',
+      appel,
+      duree,
+      jetons,
+      ...(statut ? { statut } : {}),
+    },
+  ]
+}
+
+/** Un motif de la fiche (`docs/specs/*.md`) en expression régulière, ancrée sur la fin du chemin. */
+function motifChemin(motif: string): RegExp {
+  const corps = motif
+    .replace(/^\.\//, '')
+    .split('/')
+    .map((seg) => seg.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*'))
+    .join('/')
+  return new RegExp(`(^|/)${corps}$`)
+}
+
+/** Le document de la fiche qu'est un chemin écrit, s'il en est un. */
+function documentDe(etat: EtatFil, chemin: string, ecrit: string, ev: Omit<Evenement, 'genre' | 'texte'>): Evenement[] {
+  const propre = chemin.replace(/^(\.\.?\/)+/, '')
+  const d = etat.documents.find((x) => motifChemin(x.motif).test(propre))
+  if (!d) return []
+  let taches: number | undefined
+  if (d.compter && ecrit)
+    try {
+      taches = compter(horsCode(ecrit), d.compter) || undefined
+    } catch {
+      /* un motif faux ne coûte que le compte */
+    }
+  return [{ ...ev, genre: 'document', texte: propre, libelle: d.libelle, chemin: propre, ...(taches ? { taches } : {}) }]
+}
+
+/**
+ * Les fichiers qu'une commande écrit par redirection (`cat > docs/plan.md <<EOF`).
+ * Un chemin qui passe par une variable ou vers `/dev` ne se lit pas : ignoré.
+ */
+export function redirections(commande: string): string[] {
+  const out: string[] = []
+  for (const m of commande.matchAll(/(?:^|[\s;&|(])(?:\d?>>?|&>)\s*(['"]?)([^\s'";&|<>()]+)\1/g)) {
+    const c = m[2]
+    if (c.includes('$') || c.startsWith('/dev/') || c.startsWith('&')) continue
+    out.push(c)
+  }
+  return out
+}
+
+/** Une sortie de test sans échec visible. Un « 0 failed » n'en est pas un. */
+export function testOk(sortie: string, erreur: boolean): boolean {
+  if (erreur) return false
+  const t = sortie.replace(/\b0\s+(failed|failures?|errors?|failing)\b/gi, '')
+  return !/\bfail(s|ed|ing|ures?)?\b|\berrors?\b|✗|✘|\s-[1-9]\d*:/i.test(t)
+}
+
+/** La réponse que porte le résultat d'une question : ses lignes « Réponse : … », ou les réponses d'AskUserQuestion. */
+function reponseDe(r: unknown, contenu: unknown): string {
+  const o = (r ?? {}) as Ligne
+  if (o.answers && typeof o.answers === 'object' && !Array.isArray(o.answers))
+    return Object.values(o.answers as Record<string, unknown>).map(String).join(' · ')
+  const t = texteDe(contenu) || texteDe(r)
+  const lignes = [...t.matchAll(/^\s*R[ée]ponse\s*:\s*(.+)$/gim)].map((m) => m[1].trim())
+  return lignes.length > 0 ? lignes.join(' · ') : premiereLigne(t)
 }
 
 /**
@@ -280,8 +394,17 @@ export function avaler(etat: EtatFil, brut: string, reperes: Repere[] = []): Eve
         const description = String(e.description ?? '')
         const l: Lance = { appel, agent: null, nom: nommer(etat, String(e.subagent_type ?? ''), description), fini: false }
         etat.lances.set(appel, l)
-        const modele = typeof e.model === 'string' && e.model ? ` (${e.model})` : ''
-        out.push({ quand, agent: l.nom, genre: 'lance', texte: `lancé${modele}${description ? ` — ${court(description, 100)}` : ''}` })
+        const modele = typeof e.model === 'string' ? e.model : ''
+        out.push({
+          quand,
+          agent: l.nom,
+          genre: 'lance',
+          texte: `lancé${modele ? ` (${modele})` : ''}${description ? ` — ${court(description, 100)}` : ''}`,
+          appel,
+          sorte: String(e.subagent_type ?? ''),
+          modele,
+          description,
+        })
       } else if (nom === 'Skill') {
         out.push({ quand, agent, genre: 'skill', texte: String(e.skill ?? '') })
       } else if (nom === 'Bash') {
@@ -291,9 +414,10 @@ export function avaler(etat: EtatFil, brut: string, reperes: Repere[] = []): Eve
         const vue = premiereLigne(commande).replace(/^cd\s+("[^"]*"|[^\s;&]+)\s*(&&|;)\s*/, '')
         out.push({ quand, agent, genre: 'bash', texte: court(vue, 100) })
         out.push(...reperer(etat, commande, reperes, { quand, agent }))
+        // Un document écrit par redirection : `cat > docs/…/plan.md <<'EOF'`.
+        for (const c of redirections(commande)) out.push(...documentDe(etat, relatif(c, racines), commande, { quand, agent }))
       } else if (OUTILS_ECRITURE.has(nom)) {
         const chemin = String(e.file_path ?? e.notebook_path ?? '')
-        if (chemin) out.push({ quand, agent, genre: 'ecrit', texte: relatif(chemin, racines) })
         const ecrit = [
           e.content,
           e.new_string,
@@ -302,11 +426,17 @@ export function avaler(etat: EtatFil, brut: string, reperes: Repere[] = []): Eve
         ]
           .filter((x) => typeof x === 'string')
           .join('\n')
+        if (chemin) {
+          out.push({ quand, agent, genre: 'ecrit', texte: relatif(chemin, racines) })
+          // Le compte des tâches ne vaut que pour un fichier écrit en entier.
+          out.push(...documentDe(etat, relatif(chemin, racines), nom === 'Write' ? ecrit : '', { quand, agent }))
+        }
         out.push(...reperer(etat, ecrit, reperes, { quand, agent }))
       } else if (nom === 'AskUserQuestion' || nom.endsWith('__demander')) {
         const qs = Array.isArray(e.questions) ? (e.questions as Ligne[]) : []
         const titres = qs.map((q) => String(q?.header || q?.question || '').trim()).filter(Boolean)
-        out.push({ quand, agent, genre: 'question', texte: court(titres.join(' · ') || 'question', 140) })
+        if (appel) etat.questions.add(appel)
+        out.push({ quand, agent, genre: 'question', texte: court(titres.join(' · ') || 'question', 140), appel })
       }
     }
     return out
@@ -314,11 +444,11 @@ export function avaler(etat: EtatFil, brut: string, reperes: Repere[] = []): Eve
 
   if (d.type === 'queue-operation' && d.operation === 'enqueue')
     for (const n of notifications(String(d.content ?? '')))
-      out.push(...finir(etat, n.appel, quand, [n.statut !== 'completed' ? n.statut : '', bilan(n.duree, n.jetons)].filter(Boolean).join(' · ')))
+      out.push(...finir(etat, n.appel, quand, n.statut !== 'completed' ? n.statut : '', n.duree, n.jetons))
 
   if (d.type === 'user') {
     for (const n of notifications(texteDe(message?.content)))
-      out.push(...finir(etat, n.appel, quand, [n.statut !== 'completed' ? n.statut : '', bilan(n.duree, n.jetons)].filter(Boolean).join(' · ')))
+      out.push(...finir(etat, n.appel, quand, n.statut !== 'completed' ? n.statut : '', n.duree, n.jetons))
     if (Array.isArray(message?.content))
       for (const c of message.content as Ligne[]) {
         if (c?.type !== 'tool_result') continue
@@ -332,16 +462,26 @@ export function avaler(etat: EtatFil, brut: string, reperes: Repere[] = []): Eve
           } else {
             const duree = typeof r.totalDurationMs === 'number' ? r.totalDurationMs : null
             const jetons = typeof r.totalTokens === 'number' ? r.totalTokens : null
-            out.push(...finir(etat, appel, quand, [c.is_error ? 'en erreur' : '', bilan(duree, jetons)].filter(Boolean).join(' · ')))
+            out.push(...finir(etat, appel, quand, c.is_error ? 'en erreur' : '', duree, jetons))
           }
+          continue
+        }
+        if (etat.questions.has(appel)) {
+          etat.questions.delete(appel)
+          const rep = reponseDe(d.toolUseResult, c.content)
+          if (rep) out.push({ quand, agent, genre: 'reponse', texte: court(rep, 140), appel })
           continue
         }
         const commande = etat.bash.get(appel)
         if (commande !== undefined) {
           etat.bash.delete(appel)
-          const sortie = typeof r.stdout === 'string' ? r.stdout : texteDe(c.content)
+          const sortie = typeof r.stdout === 'string' ? `${r.stdout}\n${String(r.stderr ?? '')}` : texteDe(c.content)
           const k = commitDe(commande, sortie)
-          if (k) out.push({ quand, agent, genre: 'commit', texte: k.sujet ? `${k.hash} ${court(k.sujet, 100)}` : k.hash })
+          if (k)
+            out.push({ quand, agent, genre: 'commit', texte: k.sujet ? `${k.hash} ${court(k.sujet, 100)}` : k.hash, hash: k.hash })
+          // « Une commande dont le texte contient test » : assez pour un résumé.
+          if (/test/i.test(commande))
+            out.push({ quand, agent, genre: 'test', texte: court(premiereLigne(commande), 100), ok: testOk(sortie, c.is_error === true) })
         }
       }
   }

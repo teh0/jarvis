@@ -5,6 +5,7 @@ import {
   lier,
   nouvelEtat,
   sousAgentsActifs,
+  type DocumentFiche,
   type EtatFil,
   type Evenement,
   type Repere,
@@ -103,7 +104,10 @@ function avancer(s: Suivi, p: string): boolean {
  * Le suivi d'une session, mis à jour de ce qui s'est écrit depuis la dernière
  * lecture : la session d'abord, puis ses sous-agents.
  */
-export function suivre(session: string, d: { racine?: string; reperes?: Repere[] } = {}): Suivi {
+/** Ce que la fiche apporte au fil : où est le dossier, quels repères, quels documents. */
+export type Reglages = { racine?: string; reperes?: Repere[]; documents?: DocumentFiche[] }
+
+export function suivre(session: string, d: Reglages = {}): Suivi {
   let s = suivis.get(session)
   if (!s) {
     s = {
@@ -120,6 +124,7 @@ export function suivre(session: string, d: { racine?: string; reperes?: Repere[]
   }
   if (d.racine) s.etat.racine = d.racine
   if (d.reperes) s.reperes = d.reperes
+  if (d.documents) s.etat.documents = d.documents
   for (let i = 0; i < s.sessions.length && i < 50; i++) {
     const id = s.sessions[i]
     let p = s.chemins.get(id)
@@ -152,7 +157,7 @@ export function suivre(session: string, d: { racine?: string; reperes?: Repere[]
 }
 
 /** Le nombre de sous-agents qui travaillent encore pour une session. */
-export const sousAgents = (session: string, d: { racine?: string; reperes?: Repere[] } = {}): number =>
+export const sousAgents = (session: string, d: Reglages = {}): number =>
   sousAgentsActifs(suivre(session, d).etat)
 
 /**
@@ -162,7 +167,7 @@ export const sousAgents = (session: string, d: { racine?: string; reperes?: Repe
 export function lireFil(
   session: string,
   depuis: number,
-  d: { racine?: string; reperes?: Repere[] } = {},
+  d: Reglages = {},
 ): { generation: string; total: number; evenements: Evenement[] } {
   const s = suivre(session, d)
   return { generation: s.generation, total: s.evenements.length, evenements: s.evenements.slice(depuis) }

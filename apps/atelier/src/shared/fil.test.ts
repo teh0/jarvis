@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { avaler, commitDe, evenements, lier, nouvelEtat, sousAgentsActifs, type Evenement } from './fil.js'
+import { avaler, commitDe, evenements, lier, nouvelEtat, redirections, sousAgentsActifs, testOk, type Evenement } from './fil.js'
 
 /** Une vraie session superpowers (Claude Code 2.1.287), allégée et anonymisée. */
 const session = readFileSync(join(import.meta.dirname, '__fixtures__', 'session.jsonl'), 'utf8')
@@ -145,5 +145,43 @@ describe('evenements', () => {
       sujet: 'fix: le sujet',
     })
     expect(commitDe('git status', '[feat/y 1a2b3c4] fix')).toBeNull()
+  })
+
+  it('la réponse à une question, reliée à son appel', () => {
+    const r = fil().filter((x) => x.genre === 'question' || x.genre === 'reponse')
+    expect(r.map((x) => [x.genre, x.texte])).toEqual([
+      ['question', 'Spec'],
+      ['reponse', 'Oui, go'],
+    ])
+    expect(r[0].appel).toBe(r[1].appel)
+  })
+
+  it('les commandes de test, et si leur sortie montre un échec', () => {
+    const t = fil().filter((x) => x.genre === 'test' && x.agent === 'implement·1')
+    expect(t[0].ok).toBe(false) // le test rouge d'abord
+    expect(t.at(-1)?.ok).toBe(true)
+    expect(testOk('All tests passed! 0 failed', false)).toBe(true)
+    expect(testOk('Tests: 1 failed, 3 passed', false)).toBe(false)
+    expect(testOk('ok', true)).toBe(false)
+  })
+
+  it('les documents de la fiche, écrits par Write ou par redirection, avec leurs tâches', () => {
+    const e = nouvelEtat('/w')
+    e.documents = [{ motif: 'docs/plans/*.md', libelle: 'Plan', compter: '^###\\s+Task\\s+(\\d+):' }]
+    const plan = '# Plan\n### Task 1: a\n### Task 2: b\n```\n### Task 9: exemple\n```\n'
+    const ecrire = JSON.stringify({
+      type: 'assistant',
+      message: { content: [{ type: 'tool_use', id: 'w', name: 'Write', input: { file_path: '/w/docs/plans/p.md', content: plan } }] },
+    })
+    const bash = JSON.stringify({
+      type: 'assistant',
+      message: { content: [{ type: 'tool_use', id: 'b', name: 'Bash', input: { command: `cat > ../docs/plans/q.md <<'EOF'\n${plan}EOF` } }] },
+    })
+    const d = evenements([ecrire, bash], [], e).filter((x) => x.genre === 'document')
+    expect(d.map((x) => [x.libelle, x.chemin, x.taches])).toEqual([
+      ['Plan', 'docs/plans/p.md', 2],
+      ['Plan', 'docs/plans/q.md', 2],
+    ])
+    expect(redirections('echo x 2>&1 > "$W/a.md"; cat > out.txt; ls >> /dev/null')).toEqual(['out.txt'])
   })
 })
