@@ -25,6 +25,7 @@ describe('lireFiche', () => {
       source: 'vendor/essai',
       demarrer: ['essai:un', 'essai:deux'],
       onglets: { plan: 'docs/plans/*.md', journal: '.essai/journal.md' },
+      exclure: [],
       progression: 'journal-superpowers',
       consignes: 'Sois bref.\n',
     })
@@ -60,6 +61,7 @@ describe('fiches', () => {
     ])
     expect(f?.onglets.journal).toBe('.superpowers/sdd/*/progress.md')
     expect(f?.consignes).toMatch(/demander/)
+    expect(f?.exclure).toEqual(['docs/superpowers/', '.superpowers/'])
   })
 })
 

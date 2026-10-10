@@ -7,7 +7,9 @@ import type { Block, Event } from '../shared/session.js'
 
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
-import type { AnalyseTicket, Ask } from '../shared/entities.js'
+import type { AnalyseTicket, Ask, SessionPhase } from '../shared/entities.js'
+import type { EtatGestion } from '../shared/gestion.js'
+import type { Progression } from '../shared/progression.js'
 
 
 /** Ce que l'atelier voit du dossier d'un ticket : ses questions en attente. */
@@ -22,7 +24,17 @@ export type Contenu = {
   plan: string
   decouvertes: { cible: string; phase: string; texte: string; quand: string }[]
   finies: string[]
+  /** ce que le workflow a écrit dans le dossier de travail ; nul avant son lancement */
+  workflow: {
+    nom: string
+    progression: Progression
+    plan: { chemin: string; texte: string } | null
+    journal: { chemin: string; texte: string; copie: boolean } | null
+  } | null
 }
+
+/** Ce que le tableau montre d'un ticket : sa colonne, et où en est son workflow. */
+export type Gestion = { etat: EtatGestion; progression: Progression | null }
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
 const atelier = {
@@ -58,7 +70,7 @@ const atelier = {
   /** Le ticket et le plan, lus en base — l'agent les y écrit par le serveur MCP. */
   contenu: (id: string): Promise<Contenu> => ipcRenderer.invoke('ticket:contenu', id),
   /** Oublier la session d'une phase pour en ouvrir une neuve, avec le rôle du jour. */
-  oublierSession: (ticket: string, phase: TicketPhase): Promise<void> =>
+  oublierSession: (ticket: string, phase: SessionPhase): Promise<void> =>
     ipcRenderer.invoke('session:forget', ticket, phase),
   /** Écrire le ticket à la main. Son titre se relit sur sa première ligne. */
   ecrireTicket: (id: string, corps: string): Promise<void> =>
@@ -89,6 +101,13 @@ const atelier = {
   /** Démarrer la session d'une phase sans monter de terminal. */
   lancerPhase: (id: string, phase: TicketPhase): Promise<void> =>
     ipcRenderer.invoke('phase:lancer', id, phase),
+  /** Lancer le workflow du ticket : une session, qui enchaîne les skills de sa fiche. */
+  lancerWorkflow: (id: string): Promise<{ ok: boolean; raison: string }> =>
+    ipcRenderer.invoke('ticket:lancer', id),
+  /** Les fiches de workflow du dépôt, par nom. */
+  fichesNoms: (): Promise<string[]> => ipcRenderer.invoke('fiches:noms'),
+  /** La colonne et la progression de chaque ticket, par identifiant. */
+  tableau: (): Promise<Record<string, Gestion>> => ipcRenderer.invoke('tickets:tableau'),
   /** Ranger un aperçu. Il reviendra si une session le rouvre. */
   fermerApercu: (apercuId: number): Promise<void> => ipcRenderer.invoke('apercu:close', apercuId),
   /** En ouvrir un à la main, depuis la barre d'adresse. */
@@ -149,7 +168,7 @@ const atelier = {
       cwd: string
       slug: string
       type: TicketType
-      phase?: TicketPhase
+      phase?: SessionPhase
       cols: number
       rows: number
       session?: string

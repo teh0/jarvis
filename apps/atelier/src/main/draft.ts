@@ -340,7 +340,10 @@ export function busyHookFile(id: string): string {
       'sid=$(printf %s "$charge" | sed -n \'s/.*"session_id"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p\')',
       '[ -n "$sid" ] || exit 0',
       'case "$1" in',
-      '  start) : > "$d/busy-$sid" ;;',
+      // « vu » reste après la fin du tour : la session a répondu au moins une
+      // fois. Une session au repos qui n'a encore rien dit démarre ; une qui a
+      // déjà parlé a rendu la main, et c'est toi qu'elle attend.
+      '  start) : > "$d/busy-$sid"; : > "$d/vu-$sid" ;;',
       '  stop)  rm -f "$d/busy-$sid" ;;',
       'esac',
       'exit 0',
@@ -362,6 +365,10 @@ export function busySessions(id: string): string[] {
     return []
   }
 }
+
+/** La session a-t-elle déjà commencé à répondre une fois ? Voir le témoin « vu ». */
+export const aRepondu = (id: string, session: string): boolean =>
+  existsSync(join(folderOf(id), `vu-${session}`))
 
 /**
  * Les questions d'une session morte ne sont plus des questions.

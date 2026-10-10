@@ -175,14 +175,25 @@ export type SettingRow = { key: string; value: string }
  * sur le terminal de la normalisation resté vivant — on verrait son ancienne
  * conversation, et le rond tournerait pour un travail qui n'a plus lieu.
  */
-export const termKey = (ticket: string, phase: TicketPhase): string => `${ticket}:${phase}`
+export const termKey = (ticket: string, phase: SessionPhase): string => `${ticket}:${phase}`
 
 /** Le ticket d'une clé de terminal. */
 export const termTicket = (key: string): string => key.split(':')[0]
 
 /** La phase d'une clé de terminal. */
-export const termPhase = (key: string): TicketPhase =>
-  (key.split(':')[1] as TicketPhase) || 'normalize'
+export const termPhase = (key: string): SessionPhase =>
+  (key.split(':')[1] as SessionPhase) || 'normalize'
+
+/**
+ * La session d'un WORKFLOW branché par sa fiche (décision 011) : une seule par
+ * ticket, qui enchaîne toutes les étapes du workflow. Elle se range à côté des
+ * sessions de phase, sous la clé « ticket:workflow », et en partage toute la
+ * mécanique — terminal, hooks, questions, reprise.
+ */
+export const WORKFLOW = 'workflow' as const
+
+/** Ce qu'une session sert : une phase de l'atelier, ou le workflow du ticket. */
+export type SessionPhase = TicketPhase | typeof WORKFLOW
 
 /**
  * Un terminal LIBRE : un shell ordinaire dans le worktree du ticket.
@@ -297,7 +308,7 @@ export type AnalyseTicket = {
   /** Toutes les phases additionnées. Nul si aucune session n'a tourné. */
   total: Analyse | null
   /** Une entrée par phase ayant tourné, dans l'ordre du flux. */
-  phases: { phase: TicketPhase; sessions: number; releve: Analyse }[]
+  phases: { phase: SessionPhase; sessions: number; releve: Analyse }[]
   /** Les serveurs MCP déclarés pour ce ticket, appelés ou non. */
   serveurs: string[]
 }

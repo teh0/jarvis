@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readdirSync, existsSync, mkdirSync, statSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, dirname, resolve } from 'node:path'
 
 const run = promisify(execFile)
 
@@ -117,6 +117,40 @@ export async function defaultBranch(cwd: string): Promise<string> {
     }
   }
   return 'main'
+}
+
+/**
+ * Le texte d'un fichier `info/exclude` avec ces motifs en plus. Ceux qui y sont
+ * déjà ne sont pas répétés : on l'appelle à chaque lancement.
+ */
+export function ajouterExclusions(texte: string, motifs: string[]): string {
+  const deja = new Set(texte.split('\n').map((l) => l.trim()))
+  const manque = motifs.filter((m) => !deja.has(m))
+  if (manque.length === 0) return texte
+  const base = texte === '' || texte.endsWith('\n') ? texte : `${texte}\n`
+  return `${base}# Ajouté par l'atelier : les documents du workflow restent hors du dépôt.\n${manque.join('\n')}\n`
+}
+
+/**
+ * Exclure des chemins de git LOCALEMENT, pour tous les worktrees du dépôt.
+ *
+ * Par `info/exclude` et pas par le `.gitignore` : celui-là est un fichier suivi,
+ * et le dépôt du client ne reçoit que du code (décision 013). Le fichier vit dans
+ * le dossier git COMMUN — celui d'un worktree n'est lu par personne.
+ */
+export async function exclureLocalement(cwd: string, motifs: string[]): Promise<void> {
+  const commun = resolve(cwd, (await git(cwd, ['rev-parse', '--git-common-dir'])).trim())
+  const fichier = join(commun, 'info', 'exclude')
+  let texte = ''
+  try {
+    texte = readFileSync(fichier, 'utf8')
+  } catch {
+    /* pas encore de fichier : git n'en crée pas toujours un */
+  }
+  const neuf = ajouterExclusions(texte, motifs)
+  if (neuf === texte) return
+  mkdirSync(dirname(fichier), { recursive: true })
+  writeFileSync(fichier, neuf, 'utf8')
 }
 
 /** Un nom de branche lisible, tiré du titre du ticket. */

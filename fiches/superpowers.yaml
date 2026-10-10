@@ -16,6 +16,12 @@ onglets:
   plan: docs/superpowers/plans/*.md
   journal: .superpowers/sdd/*/progress.md
 
+# Ce que l'atelier exclut de git localement (info/exclude) avant de lancer :
+# les documents du workflow restent hors du dépôt du client (décision 013).
+exclure:
+  - docs/superpowers/
+  - .superpowers/
+
 # « code 3/5 » = les « Task N: complete » du journal sur les « ### Task N: » du plan.
 progression: journal-superpowers
 

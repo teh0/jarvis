@@ -9,10 +9,14 @@ import {
   openSessions, doneSince, setTicketWorktree, localTicket, amendments, writeBody, writePlan,
   setDemande, prendreDemande,
   apercus, ouvrirApercu, fermerApercu,
-  openSession, closeSession, sessionsOf, sessionFor, forgetSession,
+  openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow,
 } from './db.js'
-import type { TicketInput, TicketPhase } from '../shared/entities.js'
-import { termTicket, termPhase, termKey, isShell, PHASE_ORDER } from '../shared/entities.js'
+import type { TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
+import { termTicket, termPhase, termKey, isShell, PHASE_ORDER, WORKFLOW } from '../shared/entities.js'
+import { etatDeGestion, type EtatGestion } from '../shared/gestion.js'
+import type { Progression } from '../shared/progression.js'
+import { fiche, fiches, consigneDeSession, kickoffDeFiche, type Fiche } from './fiche.js'
+import { lireWorkflow, type LectureWorkflow } from './journal.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 
@@ -46,6 +50,61 @@ import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import { roleFor, kickoffFor } from './roles.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
+
+/**
+ * La fiche de workflow d'un ticket : celle qu'on a lancée sur lui, sinon la
+ * première du dépôt. Les fiches vivent à la racine du dépôt de l'atelier, à côté
+ * du plugin, et leur copie figée aussi (`source`).
+ */
+const ficheDe = (t: Pick<TicketRow, 'workflow'> | null): Fiche | null => {
+  const racine = pluginDir()
+  if (!racine) return null
+  return (t?.workflow ? fiche(racine, t.workflow) : null) ?? fiches(racine)[0] ?? null
+}
+
+/** Ce que le workflow d'un ticket a écrit, et la progression qui s'en lit. */
+const lectureDe = (t: TicketRow): (LectureWorkflow & { nom: string }) | null => {
+  if (!t.workflow) return null
+  const f = ficheDe(t)
+  if (!f) return null
+  const s = sessionFor(t.id, WORKFLOW)
+  return {
+    nom: f.nom,
+    ...lireWorkflow({
+      worktree: t.worktree,
+      dossierTicket: draft.folderOf(t.id),
+      onglets: f.onglets,
+      terminee: s?.ended_at != null,
+    }),
+  }
+}
+
+/**
+ * L'état de gestion d'un ticket et sa progression, lus sur des faits (décision
+ * 010). Un ticket sans session de workflow est à faire, quelle que soit sa
+ * phase : c'est la mise au propre qui le prépare, personne n'y travaille.
+ */
+const gestionDe = (
+  t: TicketRow,
+  vivants: Set<string>,
+): { etat: EtatGestion; progression: Progression | null } => {
+  const s = sessionFor(t.id, WORKFLOW)
+  if (!s) return { etat: 'a_faire', progression: null }
+  const vivante = vivants.has(termKey(t.id, WORKFLOW))
+  const occupee = vivante && draft.busySessions(t.id).includes(s.id)
+  const etat = etatDeGestion({
+    aUneSession: true,
+    terminee: s.ended_at !== null,
+    vivante,
+    occupee,
+    // Ne se demande que d'une session vivante au repos. La transcription
+    // rattrape les sessions nées avant le témoin « vu ».
+    demarree:
+      !vivante || occupee || draft.aRepondu(t.id, s.id) || agent.transcriptExists(s.id),
+    question: draft.pendingAsks(t.id).length > 0,
+  })
+  return { etat, progression: lectureDe(t)?.progression ?? null }
+}
 import { model, type TicketType } from '../shared/templates.js'
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
@@ -281,6 +340,9 @@ app.whenReady().then(() => {
         .map((a) => ({ cible: a.cible, phase: a.phase, texte: a.texte, quand: a.ecrit_le })),
       // Les phases qui ont dit « j'ai fini ».
       finies: [...new Set(ajouts.filter((a) => a.cible === 'fin').map((a) => a.phase))],
+      // Ce que le workflow a écrit dans le dossier de travail : son plan, son
+      // journal (ou la copie qu'on en garde), et où il en est.
+      workflow: t ? lectureDe(t) : null,
     }
   })
 
@@ -458,6 +520,39 @@ app.whenReady().then(() => {
 
   // ── Le vrai terminal, avec la TUI complète ────────────────────────────────
   /**
+   * Ce qui distingue une session d'une autre : son rôle, sa consigne de départ,
+   * son droit d'écrire dans le dépôt, et les plugins qu'elle charge. Tout le
+   * reste — terminal, hooks, questions, reprise — est la même mécanique.
+   *
+   * La session d'un workflow écrit et lance des commandes comme
+   * l'implémentation : elle va du brainstorming au code dans le même fil.
+   */
+  const profilDe = (
+    id: string,
+    phase: SessionPhase,
+    d: { slug: string; type: TicketType },
+  ): { role: string; kickoff: string | null; ecrit: boolean; plugins: string[] } => {
+    const plugin = pluginDir()
+    if (phase === WORKFLOW) {
+      const f = ficheDe(localTicket(id))
+      if (!f || !plugin) throw new Error('Aucune fiche de workflow lisible dans fiches/.')
+      return {
+        role: consigneDeSession(f),
+        // La demande en réserve s'ajoute plus bas, comme pour les phases.
+        kickoff: kickoffDeFiche(f, ''),
+        ecrit: true,
+        plugins: [plugin, join(plugin, f.source)],
+      }
+    }
+    return {
+      role: roleFor(phase, { id, slug: d.slug, type: d.type }),
+      kickoff: kickoffFor(phase),
+      ecrit: phase === 'implement' || phase === 'review',
+      plugins: plugin ? [plugin] : [],
+    }
+  }
+
+  /**
    * Ouvrir la session d'une phase. Nommée plutôt qu'anonyme parce que l'atelier
    * l'appelle aussi lui-même : la mise au propre d'un ticket neuf part sans que
    * personne clique.
@@ -504,7 +599,8 @@ app.whenReady().then(() => {
 
       // Le rôle passe par le prompt système : il agit sans s'afficher comme un
       // message. Vérifié en interactif, le drapeau n'est pas réservé à --print.
-      const role = roleFor(phase, { id, slug: d.slug, type: d.type })
+      const profil = profilDe(id, phase, d)
+      const role = profil.role
 
       // La session de CETTE phase, et d'aucune autre. Pas de repli sur la
       // colonne `session` du ticket : elle garde la DERNIÈRE session, donc
@@ -533,7 +629,7 @@ app.whenReady().then(() => {
       // Qui a le droit d'écrire dans le dépôt : l'implémentation et la relecture
       // seulement, et seulement parce qu'elles tournent dans le worktree du
       // ticket. Les phases de rédaction lisent le dépôt pour écrire un ticket.
-      const ecritDansLeDepot = phase === 'implement' || phase === 'review'
+      const ecritDansLeDepot = profil.ecrit
 
       const own = sessionFor(id, phase)
       const known = own?.id ?? null
@@ -558,7 +654,6 @@ app.whenReady().then(() => {
       // Une session neuve s'ouvre avec sa consigne DÉJÀ ÉCRITE dans le prompt.
       // Elle ne part pas toute seule : on la valide, on la modifie, ou on tape
       // autre chose. À la reprise, rien : elle a déjà eu la sienne.
-      const plugin = pluginDir()
       // Une session neuve reçoit la consigne de sa phase ; une session REPRISE
       // qui attendait une réponse reçoit de quoi reprendre le fil. Les deux sont
       // posées dans le prompt, pas envoyées.
@@ -567,7 +662,7 @@ app.whenReady().then(() => {
       const enAttente = reprise ? '' : prendreDemande(id)
       const kickoff = reprise
         ? draft.prendreRelance(id, session)
-        : kickoffFor(phase)
+        : profil.kickoff
 
       // Ce qu'on lui dit en démarrant : la consigne de la phase, la demande en
       // réserve, ou les deux. L'une sans l'autre donnait soit un agent qui
@@ -624,7 +719,8 @@ app.whenReady().then(() => {
             '--setting-sources', 'project',
             // Nos skills, chargées explicitement : les réglages du projet ne les
             // voient pas, et on ne réouvre pas la machine entière pour elles.
-            ...(plugin ? ['--plugin-dir', plugin] : []),
+            // Et le workflow, s'il y en a un : sa copie figée est un plugin.
+            ...profil.plugins.flatMap((p) => ['--plugin-dir', p]),
             // Aucune demande de permission ne vient couper l'échange ; la règle
             // de refus des réglages protège quand même le dépôt.
             '--dangerously-skip-permissions',
@@ -778,6 +874,56 @@ app.whenReady().then(() => {
     })
   })
 
+  /**
+   * Lancer le workflow d'un ticket : UNE session, dans son dossier de travail,
+   * qui enchaîne les skills de la fiche (décision 011).
+   *
+   * Avant d'ouvrir la session, on retient la fiche sur le ticket, on s'assure
+   * que le dossier de travail existe, et on exclut de git les documents du
+   * workflow — localement, pour tout le dépôt : le dépôt du client ne reçoit que
+   * du code (décision 013).
+   */
+  ipcMain.handle('ticket:lancer', async (e, id: string) => {
+    const t = localTicket(id)
+    if (!t) return { ok: false, raison: 'Ticket introuvable.' }
+    const f = ficheDe(t)
+    if (!f) return { ok: false, raison: 'Aucune fiche de workflow lisible dans fiches/.' }
+    setTicketWorkflow(id, f.nom)
+    const w = await faireWorktree(id)
+    if (!w.ok || !w.path)
+      return { ok: false, raison: w.raison ?? "Le dossier de travail n'a pas pu être créé." }
+    try {
+      await repo.exclureLocalement(w.path, f.exclure)
+    } catch (err) {
+      // Pas bloquant : la consigne interdit aussi de les committer.
+      console.log('[atelier] exclusion locale impossible :', String(err))
+    }
+    await ouvrirTerminal(e, termKey(id, WORKFLOW), {
+      cwd: w.path,
+      slug: t.slug,
+      type: t.type,
+      cols: 120,
+      rows: 32,
+    })
+    return { ok: true, raison: '' }
+  })
+
+  /** Les fiches de workflow du dépôt, par nom. */
+  ipcMain.handle('fiches:noms', () => {
+    const r = pluginDir()
+    return r ? fiches(r).map((f) => f.nom) : []
+  })
+
+  /**
+   * Le tableau : l'état de gestion et la progression de chaque ticket. Lu sur
+   * des faits à chaque appel — la base, les terminaux vivants, les témoins des
+   * hooks, les fichiers du workflow — et jamais stocké.
+   */
+  ipcMain.handle('tickets:tableau', () => {
+    const vivants = new Set(terminal.alive())
+    return Object.fromEntries(localTickets().map((t) => [t.id, gestionDe(t, vivants)]))
+  })
+
   ipcMain.handle('apercu:close', (_e, apercuId: number) => fermerApercu(apercuId))
   ipcMain.handle('apercu:open', (_e, id: string, url: string, titre: string) =>
     ouvrirApercu({ ticket: id, url, titre, phase: '' }),
@@ -820,17 +966,18 @@ app.whenReady().then(() => {
   ipcMain.handle('session:analyse', (_e, ticket: string) => {
     // Une phase peut avoir eu PLUSIEURS sessions — « Recommencer à neuf » en
     // ouvre une autre, et les deux ont coûté. On les cumule sous leur phase.
-    const parPhase = new Map<TicketPhase, transcript.Analyse[]>()
+    const parPhase = new Map<SessionPhase, transcript.Analyse[]>()
     for (const s of sessionsOf(ticket)) {
       const r = transcript.analyse(s.id)
       if (!r) continue
-      const p = s.phase as TicketPhase
+      const p = s.phase as SessionPhase
       parPhase.set(p, [...(parPhase.get(p) ?? []), r])
     }
 
     // Dans l'ordre du flux, pas dans celui des démarrages : on lit un ticket de
     // sa mise au propre à sa livraison, toujours.
-    const phases = PHASE_ORDER.filter((p) => parPhase.has(p)).map((p) => {
+    const ordre: SessionPhase[] = [...PHASE_ORDER, WORKFLOW]
+    const phases = ordre.filter((p) => parPhase.has(p)).map((p) => {
       const l = parPhase.get(p) ?? []
       return {
         phase: p,
@@ -853,7 +1000,7 @@ app.whenReady().then(() => {
     session ? transcript.contexte(session) : null,
   )
 
-  ipcMain.handle('session:forget', (_e, ticket: string, phase: TicketPhase) => {
+  ipcMain.handle('session:forget', (_e, ticket: string, phase: SessionPhase) => {
     terminal.close(termKey(ticket, phase))
     forgetSession(ticket, phase)
   })
@@ -914,7 +1061,10 @@ app.on('before-quit', () => {
     const ticket = termTicket(key)
     const s = sessionFor(ticket, termPhase(key))
     if (!s) continue
-    closeSession(s.id)
+    // La session d'un workflow reste OUVERTE : quitter l'atelier ne la finit
+    // pas. Close, elle passerait « à vérifier » au prochain lancement ; ouverte
+    // sur un terminal mort, c'est une session en pause, qui t'attend.
+    if (termPhase(key) !== WORKFLOW) closeSession(s.id)
     // Les questions de cette session meurent avec elle : leur hook est un
     // processus fils, il part aussi. Les laisser ferait répondre dans le vide.
     draft.clearAsks(ticket, s.id, true)

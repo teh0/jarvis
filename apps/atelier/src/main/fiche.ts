@@ -21,6 +21,8 @@ export type Fiche = {
   demarrer: string[]
   /** des motifs, relatifs au dossier de travail du ticket (`*` dans un segment) */
   onglets: { plan: string; journal: string }
+  /** les chemins que l'atelier exclut de git localement avant de lancer */
+  exclure: string[]
   /** la façon de lire la progression ; une seule existe aujourd'hui */
   progression: 'journal-superpowers'
   /** ajoutées au prompt système de la session */
@@ -40,6 +42,9 @@ export function lireFiche(texte: string): Fiche {
   if (!Array.isArray(demarrer) || demarrer.length === 0 || demarrer.some((s) => typeof s !== 'string'))
     throw new Error('fiche : « demarrer » doit lister au moins une skill')
   const onglets = (d['onglets'] ?? {}) as Record<string, unknown>
+  const exclure = d['exclure'] ?? []
+  if (!Array.isArray(exclure) || exclure.some((s) => typeof s !== 'string'))
+    throw new Error('fiche : « exclure » doit être une liste de chemins')
   const progression = chaine(d['progression'], 'progression')
   if (!(PROGRESSIONS as readonly string[]).includes(progression))
     throw new Error(`fiche : progression « ${progression} » inconnue de l'atelier`)
@@ -51,6 +56,7 @@ export function lireFiche(texte: string): Fiche {
       plan: chaine(onglets['plan'], 'onglets.plan'),
       journal: chaine(onglets['journal'], 'onglets.journal'),
     },
+    exclure: exclure as string[],
     progression: progression as Fiche['progression'],
     consignes: typeof d['consignes'] === 'string' ? d['consignes'] : '',
   }

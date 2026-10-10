@@ -6,7 +6,6 @@ import type {
   ProjectRow,
   TicketRow,
   TicketInput,
-  TicketPhase,
 } from '../shared/entities.js'
 
 /**
@@ -578,7 +577,7 @@ export function prendreDemande(id: string): string {
  * qu'une consigne nouvelle l'atteigne, il n'y a pas d'autre moyen que de
  * recommencer. La transcription reste sur le disque — elle n'est pas à nous.
  */
-export function forgetSession(ticket: string, phase: TicketPhase): void {
+export function forgetSession(ticket: string, phase: string): void {
   open(dbPath()).prepare('delete from session where ticket = ? and phase = ?').run(ticket, phase)
 }
 
