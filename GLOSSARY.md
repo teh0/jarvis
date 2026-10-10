@@ -113,5 +113,19 @@ _À éviter_ : queue, pipeline.
 **Preuve** — ce qui montre qu'un ticket est réglé : un test qui échouait et qui passe, une capture
 de la démo.
 
-**Leçon** — ce qu'un ticket a appris de durable sur un projet. L'IA la propose pour le `CLAUDE.md`
-du projet, et tu la valides. Rare par principe.
+**PR** — la sortie d'un ticket, et sa trace pour les humains
+([013](docs/decisions/013-ce-qui-reste-dans-latelier.md)). « Valider et ouvrir la PR » la prépare
+depuis les données du ticket, sans IA : le **signalement**, la cause et le correctif (le dernier
+résumé du workflow, sinon la spec), la preuve (tests, étapes de démo vérifiées), les décisions prises
+sans toi (les lignes `Ruling:` du journal) et les commits. Son titre suit la convention du dépôt
+(gitmoji, conventional commits). Les captures restent dans l'atelier.
+_À éviter_ : merge request, livraison (c'est le groupe).
+
+**Livrés** — les tickets dont la PR est ouverte. Ils sortent des quatre colonnes : un groupe replié
+en bas de la liste, absent du tableau. Leur état est celui de la PR sur GitHub : ouverte,
+fusionnée, fermée.
+
+**Leçon** — ce qu'un ticket a appris de durable sur un projet. L'IA la propose en une ligne
+`Leçon: …` à la fin de son résumé ; tu la retrouves dans le dialogue de la PR, case décochée.
+Cochée, elle part au bout du `CLAUDE.md` du projet, dans un commit `docs:` avant le push. Rare par
+principe.

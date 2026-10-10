@@ -226,7 +226,8 @@ dans `shared/disposition.ts` (testée), l'écran dans `Onglets.tsx`.
   (la navigation le cède tant qu'un ticket est ouvert), un point gris de 4 px à gauche marque
   les vues ouvertes. Repliée, l'info-bulle dit le nom et le raccourci ; dépliée, une section
   au nom du ticket (identifiant mono puis titre) montre chaque vue avec son libellé et son
-  raccourci à droite. On glisse une icône sur un bord du contenu pour scinder.
+  raccourci à droite. On glisse une icône sur un bord du contenu pour scinder. La page d'où vient
+  le ticket (Tickets) garde un fond à moitié et le gras ; un clic dessus ferme le ticket.
 - Les **onglets** gardent le motif « Onglets » ; un outil ou un aperçu porte son icône devant le
   mot. La croix n'apparaît qu'au survol, et jamais sur le dernier onglet. Le clic du milieu ferme.
   On glisse un onglet pour le réordonner ou le passer dans l'autre moitié. « + » au bout de la
@@ -320,6 +321,18 @@ actions à droite en boutons de 28 px avec leur raccourci — `Esc` pour renonce
 bouton de validation est à l'encre ; il n'est rouge — un rouge sobre, filet et fond pâle — que si
 l'action détruit (supprimer un ticket), pas pour arrêter ce qui se relance. Le voile, `--voile`,
 est léger et neutre : 10 % en clair, 45 % en sombre.
+
+**PR** — la fin d'un ticket ([015](../decisions/015-la-fin-dun-ticket.md)). « Valider et ouvrir
+la PR » est l'action principale (à l'encre, icône `GitPullRequest`) d'un ticket à vérifier dont la
+démo est passée, et une entrée de ⌘K. Le dialogue suit le gabarit : la base `←` branche en mono
+sous le titre (l'ordre de GitHub), puis le titre de la PR (mono), le corps en Markdown brut (mono 12 px, 300 px de
+haut), une ligne grise si des fichiers ne sont pas commités, et la section « Leçon pour le projet »
+séparée d'un filet — un champ et une case « Ajouter au CLAUDE.md du projet », décochée. « Ouvrir la
+PR ⌘↵ » ; une erreur s'affiche dans la boîte, en rouge de danger avec son icône, et la boîte reste
+ouverte. Après : l'en-tête remplace l'état de gestion par celui de la PR — Ouverte (`en_cours`),
+Fusionnée (`fini`), Fermée (`arrete`), aucun état nouveau — suivi du numéro `#12` en mono, lien vers
+GitHub. Dans la liste, un groupe **Livrés** en bas, replié d'office (chevron, icône, mot, compte),
+ses lignes portent le numéro de PR à la place de la progression ; le tableau ne les montre pas.
 
 **Éditeur par défaut** — réglé dans Réglages › Éditeurs (sans choix : le premier trouvé), lu par
 `lib/editeurs.ts`. Partout où l'on ouvre quelque chose — ⌘K, le bouton « Ouvrir » d'un ticket, un

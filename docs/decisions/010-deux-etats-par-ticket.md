@@ -26,6 +26,9 @@ colonnes ne changent jamais, quel que soit le workflow :
 | **T'attend** | l'IA est bloquée sur une question |
 | **À vérifier** | la démo est prête, à toi de regarder |
 
+*Précisé le 2026-10-10* : une fois la PR ouverte, le ticket sort du tableau, dans le groupe
+**Livrés** de la liste ([015](015-la-fin-dun-ticket.md)).
+
 **La progression** décrit où en est le *workflow*. Elle s'affiche dans la carte, comme une barre
 d'étapes (« superpowers · 3/5 · tests »). Chaque workflow a ses étapes, et l'atelier ne les
 connaît pas : il les lit (voir [011](011-les-workflows-se-branchent-par-une-fiche.md)).

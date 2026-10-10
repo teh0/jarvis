@@ -80,10 +80,11 @@ export default function DialoguePR({
           <DialogTitle>Valider et ouvrir la PR</DialogTitle>
           {apercu?.ok ? (
             <DialogDescription className="flex items-center gap-1.5 font-mono text-note">
+              {/* Dans l'ordre de GitHub : la base reçoit la branche. */}
               <GitBranch className="size-3 text-trait" aria-hidden />
-              {apercu.branche}
-              <MoveLeft className="size-3 text-trait" aria-label="vers" />
               {apercu.base}
+              <MoveLeft className="size-3 text-trait" aria-label="reçoit" />
+              {apercu.branche}
               <span className="font-sans text-muted-foreground">
                 · {apercu.commits} commit{apercu.commits > 1 ? 's' : ''}
               </span>

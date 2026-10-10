@@ -65,12 +65,17 @@ rejoue le parcours sur le simulateur ou le navigateur, et laisse une capture par
 Démo. Le ticket ne passe « à vérifier » que si la démo est passée ; une étape ratée retourne au code
 une fois, puis le ticket t'attend.
 
+Une fois à vérifier, « Valider et ouvrir la PR » montre le titre et le corps de la PR, construits
+depuis le ticket (signalement, cause, preuve, décisions prises sans toi, commits), pousse la branche
+et ouvre la PR avec `gh`. La leçon que l'IA propose peut partir dans le `CLAUDE.md` du projet, si tu
+coches. Le ticket sort alors du tableau, dans le groupe « Livrés » de la liste.
+
 | Aujourd'hui dans le code | Ce que la base demande |
 |---|---|
 | Un clic lance le workflow ; la démo part seule quand il a fini | Le workflow s'enchaîne seul jusqu'à la démo |
 | La démo rejoue le parcours et laisse ses preuves (étapes, captures) en base ; pas encore de vidéo | L'IA rejoue le parcours et laisse ses preuves |
 | La fiche projet se remplit à la première démo d'un projet, avec toi, et s'essaie avant d'être gardée | Une fiche par projet, testée à l'import |
-| Aucune PR n'est créée | La PR est la sortie du ticket |
+| La PR s'ouvre d'un clic, corps écrit depuis les données ; captures restées dans l'atelier | La PR est la sortie du ticket |
 
 Ce qui marche déjà et qui reste : la création d'un ticket depuis une capture, sa mise au propre
 (qui corrige aussi son type, bug ou feature), la vue lisible de chaque session et de ses sous-agents,

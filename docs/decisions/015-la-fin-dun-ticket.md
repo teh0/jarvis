@@ -42,6 +42,12 @@ crée une PR normale avec `gh`. Son corps : ce que le client a signalé, la caus
 permet pas d'en joindre à une PR en ligne de commande. C'est aussi là que l'IA propose sa leçon pour
 le `CLAUDE.md` du projet, à accepter ou refuser ([013](013-ce-qui-reste-dans-latelier.md)).
 
+*Précisé le 2026-10-10* : le corps s'écrit depuis les données, sans session d'IA (le dernier résumé
+du workflow, la spec, le journal, la démo, `git log`), et reste modifiable avant l'envoi. La leçon
+est une ligne `Leçon: …` que la fiche demande seulement quand il y a quelque chose de durable ; sa
+case est décochée par défaut. Une fois la PR ouverte, le ticket sort du tableau, dans le groupe
+**Livrés** de la liste.
+
 ## Ce qu'on accepte
 Une file d'une seule démo ralentit quand beaucoup de tickets finissent en même temps. C'est le
 prix de démos qui ne se marchent pas dessus, et la fiche projet pourra l'assouplir.
