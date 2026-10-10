@@ -68,7 +68,7 @@ const fenetreDe = (plusGrand: number, modeles: Iterable<string>): number => {
 }
 
 /** Le fichier d'une session, où qu'il soit rangé. */
-function fichier(session: string): string | null {
+export function fichier(session: string): string | null {
   const racine = join(homedir(), '.claude', 'projects')
   try {
     for (const d of readdirSync(racine)) {

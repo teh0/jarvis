@@ -19,6 +19,7 @@ import { lireWorkflow, type LectureWorkflow } from './journal.js'
 import { capturer } from './capture.js'
 import { versions } from './documents.js'
 import { verserLesCopies } from './reprise.js'
+import * as fil from './fil.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 
@@ -170,16 +171,20 @@ const gestionDe = (
   const vivante = vivants.has(termKey(t.id, WORKFLOW))
   const occupee = vivante && occupees(t.id).has(s.id)
   const progression = lectureDe(t)?.progression ?? null
+  const question = draft.pendingAsks(t.id).length > 0
   const etat = etatDeGestion({
     aUneSession: true,
     terminee: s.ended_at !== null,
     vivante,
     occupee,
+    // Ne se lit que d'une session vivante au repos, la seule où il change
+    // quelque chose ; la lecture reprend où elle s'était arrêtée.
+    sousAgents: vivante && !occupee && !question && s.ended_at === null ? fil.sousAgents(s.id) : 0,
     // Ne se demande que d'une session vivante au repos. La transcription
     // rattrape les sessions nées avant le témoin « vu ».
     demarree:
       !vivante || occupee || draft.aRepondu(t.id, s.id) || transcript.transcriptExists(s.id),
-    question: draft.pendingAsks(t.id).length > 0,
+    question,
     travailFini:
       progression?.etape === 'code' && progression.total > 0 && progression.faites >= progression.total,
   })

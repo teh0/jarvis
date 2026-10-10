@@ -38,6 +38,12 @@ export type FaitsDeSession = {
   vivante: boolean
   /** est-elle en train de répondre (hooks UserPromptSubmit / Stop) ? */
   occupee: boolean
+  /**
+   * combien de sous-agents travaillent encore pour elle ? Lu dans sa
+   * transcription : un sous-agent lancé en fond laisse la session au repos
+   * pendant qu'il travaille, et sans ce fait le ticket disait « t'attend ».
+   */
+  sousAgents: number
   /** a-t-elle déjà répondu au moins une fois ? Sinon elle démarre */
   demarree: boolean
   /** une question attend-elle une réponse ? */
@@ -55,8 +61,11 @@ export function etatDeGestion(f: FaitsDeSession): EtatGestion {
   // Une session interactive ne sort jamais d'elle-même : quand le workflow a
   // fini toutes ses tâches et rend la main, c'est la démo qui t'attend, pas une
   // question.
-  if (f.travailFini && !f.occupee) return 'a_verifier'
-  if (f.vivante) return f.occupee || !f.demarree ? 'en_cours' : 't_attend'
+  const auTravail = f.occupee || f.sousAgents > 0
+  if (f.travailFini && !auTravail) return 'a_verifier'
+  // Vivante et au repos, mais un sous-agent travaille pour elle : elle attend
+  // son rapport, pas toi.
+  if (f.vivante) return auTravail || !f.demarree ? 'en_cours' : 't_attend'
   // Ouverte en base, terminal mort : une session en pause, qu'un clic reprend.
   return 't_attend'
 }
