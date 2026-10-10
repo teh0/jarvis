@@ -59,7 +59,7 @@ relecture, livraison) ont disparu.
 
 | Aujourd'hui dans le code | Ce que la base demande |
 |---|---|
-| Un clic lance le workflow, qui s'arrête après le code ; « Terminer » clôt sa session | Le workflow s'enchaîne seul jusqu'à la démo |
+| Un clic lance le workflow, qui s'arrête après le code ; « Arrêter » coupe sa session, après confirmation | Le workflow s'enchaîne seul jusqu'à la démo |
 | Pas de démo : le ticket passe « à vérifier » quand le code est fait | L'IA rejoue le parcours et laisse ses preuves |
 | Pas de fiche projet | Une fiche par projet, testée à l'import |
 | Aucune PR n'est créée | La PR est la sortie du ticket |

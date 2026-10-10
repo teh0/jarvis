@@ -167,19 +167,20 @@ const gestionDe = (
   vivants: Set<string>,
 ): Gestion => {
   const s = sessionFor(t.id, WORKFLOW)
-  if (!s) return { etat: 'a_faire', progression: null }
+  if (!s) return { etat: 'a_faire', progression: null, sousAgents: 0 }
   const vivante = vivants.has(termKey(t.id, WORKFLOW))
   const occupee = vivante && occupees(t.id).has(s.id)
   const progression = lectureDe(t)?.progression ?? null
   const question = draft.pendingAsks(t.id).length > 0
+  // Lus d'une session vivante seulement : les sous-agents d'une session morte
+  // sont morts avec elle. La lecture reprend où elle s'était arrêtée.
+  const sousAgents = vivante && s.ended_at === null ? fil.sousAgents(s.id) : 0
   const etat = etatDeGestion({
     aUneSession: true,
     terminee: s.ended_at !== null,
     vivante,
     occupee,
-    // Ne se lit que d'une session vivante au repos, la seule où il change
-    // quelque chose ; la lecture reprend où elle s'était arrêtée.
-    sousAgents: vivante && !occupee && !question && s.ended_at === null ? fil.sousAgents(s.id) : 0,
+    sousAgents,
     // Ne se demande que d'une session vivante au repos. La transcription
     // rattrape les sessions nées avant le témoin « vu ».
     demarree:
@@ -188,7 +189,7 @@ const gestionDe = (
     travailFini:
       progression?.etape === 'code' && progression.total > 0 && progression.faites >= progression.total,
   })
-  return { etat, progression }
+  return { etat, progression, sousAgents }
 }
 import type { TicketType } from '../shared/templates.js'
 

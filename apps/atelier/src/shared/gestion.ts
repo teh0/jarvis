@@ -12,7 +12,12 @@ import type { Progression } from './progression.js'
 export type EtatGestion = 'a_faire' | 'en_cours' | 't_attend' | 'a_verifier'
 
 /** Ce que le tableau montre d'un ticket : sa colonne, et où en est son workflow. */
-export type Gestion = { etat: EtatGestion; progression: Progression | null }
+export type Gestion = {
+  etat: EtatGestion
+  progression: Progression | null
+  /** les sous-agents qui travaillent pour la session vivante du workflow */
+  sousAgents: number
+}
 
 /**
  * Les quatre colonnes du tableau. Elles ne changent jamais, quel que soit le

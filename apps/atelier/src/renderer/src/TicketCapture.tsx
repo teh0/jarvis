@@ -8,6 +8,7 @@ import {
   Circle,
   Milestone,
   Play,
+  Square,
   Check,
   Plus,
   CircleAlert,
@@ -116,6 +117,16 @@ const hote = (url: string): string => {
 type Section = 'ticket' | 'plan' | 'journal' | `vue:${number}`
 import Terminal from './Terminal'
 import { Button } from '@/components/ui/button'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 
@@ -623,17 +634,33 @@ export default function TicketCapture({
 
 
   /** Arrêter la session du workflow : le ticket passe « à vérifier ». */
-  const terminerWorkflow = (): void => {
+  const arreterWorkflow = (): void => {
+    setConfirmeArret(false)
     setVoirWorkflow(false)
     if (id) void window.atelier.closeTerminal(cle(WORKFLOW))
   }
   // Le workflow part une fois le ticket mis au propre, et une seule fois.
   const peutLancer = phase !== 'brut' && !aWorkflow && nomWorkflow !== ''
-  // Une session de Claude ne s'arrête jamais d'elle-même : elle rend la main et
-  // attend. C'est toi qui dis qu'elle a fini — le ticket passe « à vérifier ».
-  const peutTerminer = vit(WORKFLOW) && !travaille(WORKFLOW) && asks.length === 0
+  // Arrêter, c'est couper : le bouton n'existe que si la session tourne, et il
+  // demande confirmation en disant ce qui sera coupé. « Terminer » laissait
+  // croire à une fin propre ; il fermait la session en plein travail.
+  const peutArreter = vit(WORKFLOW)
+  const [confirmeArret, setConfirmeArret] = useState(false)
   const nomDuWorkflow = wf?.nom || nomWorkflow || NOMS[WORKFLOW]
   const colonne = COLONNES.find((c) => c.id === (gestion?.etat ?? 'a_faire'))
+
+  /** Ce que l'arrêt coupera, en toutes lettres, d'après l'état réel. */
+  const coupe: string[] = [
+    ...(travaille(WORKFLOW) ? ['la session est en train de répondre : son tour en cours s’arrête net'] : []),
+    ...((gestion?.sousAgents ?? 0) > 0
+      ? [
+          gestion!.sousAgents > 1
+            ? `${gestion!.sousAgents} sous-agents travaillent pour elle : ils s’arrêtent aussi`
+            : 'un sous-agent travaille pour elle : il s’arrête aussi',
+        ]
+      : []),
+    ...(asks.length > 0 ? ['ses questions sans réponse disparaissent'] : []),
+  ]
 
   const boutonLancer = (
     <Button size="sm" onClick={lancerWorkflow} disabled={lancement || !project}>
@@ -641,15 +668,15 @@ export default function TicketCapture({
       {lancement ? 'Préparation…' : `Lancer ${nomWorkflow}`}
     </Button>
   )
-  const boutonTerminer = (
+  const boutonArreter = (
     <Button
       size="sm"
       variant="outline"
       title="Arrête la session du workflow : le ticket passe « à vérifier »"
-      onClick={terminerWorkflow}
+      onClick={() => setConfirmeArret(true)}
     >
-      <Check />
-      Terminer
+      <Square className="fill-current" />
+      Arrêter
     </Button>
   )
 
@@ -834,7 +861,7 @@ export default function TicketCapture({
                        ? 'partira une fois le ticket mis au propre'
                        : 'pas encore lancé',
                    aWorkflow,
-                   peutLancer ? boutonLancer : peutTerminer ? boutonTerminer : null,
+                   peutLancer ? boutonLancer : peutArreter ? boutonArreter : null,
                  )}
                </div>
              </ScrollArea>
@@ -850,6 +877,8 @@ export default function TicketCapture({
   // session, comme dans tous les éditeurs.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      // Une boîte ouverte se ferme d'abord : Échap ne doit pas quitter le ticket.
+      if (confirmeArret) return
       if (e.key === 'Escape') leave()
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault()
@@ -919,11 +948,11 @@ export default function TicketCapture({
                   {wf.nom} · {wf.progression.libelle}
                 </span>
               )}
-              {/* Lancer et Terminer vivent dans le suivi, à droite. Panneau
+              {/* Lancer et Arrêter vivent dans le suivi, à droite. Panneau
                   fermé, ils remontent ici : on ne doit jamais avoir à ouvrir un
                   panneau pour faire avancer un ticket. */}
               {!panneauDroit && peutLancer && boutonLancer}
-              {!panneauDroit && peutTerminer && boutonTerminer}
+              {!panneauDroit && peutArreter && boutonArreter}
             </div>
             <div className="shrink-0 px-7 pb-5 pt-2">
               <h2 className="text-affiche font-semibold leading-tight tracking-tight">
@@ -1490,6 +1519,33 @@ export default function TicketCapture({
              />
            )
          })()}
+
+       {/* Arrêter coupe un travail peut-être en cours : on dit quoi avant. Une
+           boîte de l'app, pas window.confirm, qui fige la page entière. */}
+       <AlertDialog open={confirmeArret} onOpenChange={setConfirmeArret}>
+         <AlertDialogContent>
+           <AlertDialogHeader>
+             <AlertDialogTitle>Arrêter {nomDuWorkflow} ?</AlertDialogTitle>
+             <AlertDialogDescription>
+               La session du workflow s’arrête, et le ticket passe « à vérifier ».
+             </AlertDialogDescription>
+           </AlertDialogHeader>
+           {coupe.length > 0 && (
+             <ul className="flex list-disc flex-col gap-1 pl-5 text-ui text-amber-700 dark:text-amber-400">
+               {coupe.map((c) => (
+                 <li key={c}>{c}</li>
+               ))}
+             </ul>
+           )}
+           <p className="text-ui text-muted-foreground">
+             Ce qui est commité reste sur la branche, et le reste dans le dossier de travail.
+           </p>
+           <AlertDialogFooter>
+             <AlertDialogCancel>Laisser tourner</AlertDialogCancel>
+             <AlertDialogAction onClick={arreterWorkflow}>Arrêter</AlertDialogAction>
+           </AlertDialogFooter>
+         </AlertDialogContent>
+       </AlertDialog>
     </div>
   )
 }
