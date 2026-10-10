@@ -436,7 +436,7 @@ export default function VueLisible({
         const z = e.currentTarget
         colle.current = z.scrollHeight - z.scrollTop - z.clientHeight < 24
       }}
-      className="h-full overflow-y-auto bg-background"
+      className="h-full overflow-y-auto bg-surface-panneau"
     >
       {chapitres.length === 0 ? (
         <p className="px-4 py-3 text-ui text-muted-foreground">

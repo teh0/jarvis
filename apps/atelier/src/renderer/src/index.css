@@ -19,26 +19,34 @@
   color-scheme: light;
   --radius: 0.375rem;            /* 6px — serré, comme un outil */
 
-  --background: #fcfcfc;
+  /* Les quatre surfaces, un rôle chacune (langage.md, « Surfaces »). Des gris
+     sans teinte, à pas réguliers en oklch : on distingue les zones d'un coup
+     d'œil sans que ça fasse patchwork. */
+  --surface-cadre: oklch(0.955 0 0);    /* 0 — barre du haut, barre latérale */
+  --surface-panneau: oklch(0.977 0 0);  /* 2 — propriétés, sessions, barres d'onglets */
+  --surface-travail: oklch(1 0 0);      /* 1 — le contenu : documents, diff, liste */
+  --surface-elevee: oklch(1 0 0);       /* 3 — menus, dialogues, ⌘K : ombre et bordure */
+
+  --background: var(--surface-travail);
   --foreground: #1a1a1d;
-  --card: #ffffff;
+  --card: var(--surface-travail);
   --card-foreground: #1a1a1d;
-  --popover: #ffffff;
+  --popover: var(--surface-elevee);
   --popover-foreground: #1a1a1d;
 
   --primary: #1a1a1d;            /* l'encre : le primaire est neutre */
   --primary-foreground: #fafafa;
-  --secondary: #f2f2f3;
+  --secondary: oklch(0.955 0 0);
   --secondary-foreground: #3a3a40;
-  --muted: #f4f4f5;
-  --muted-foreground: #6b6b74;   /* 4,9:1 sur le fond */
-  --accent: #efeff1;             /* survol et ligne sélectionnée, neutre */
+  --muted: oklch(0.965 0 0);
+  --muted-foreground: #66666f;   /* 4,9:1 sur le cadre, 5,8:1 sur le travail */
+  --accent: oklch(0.93 0 0);     /* survol et ligne sélectionnée, neutre */
   --accent-foreground: #1a1a1d;
   --destructive: #d1242f;
   --destructive-foreground: #ffffff;
 
-  --border: #e7e7ea;
-  --input: #dcdce0;
+  --border: oklch(0.9 0 0);      /* se voit entre deux surfaces voisines */
+  --input: oklch(0.87 0 0);
   --ring: #0969da;               /* le focus : le seul bleu hors des états */
   --trait: #a1a1aa;              /* icônes et contours, jamais du texte */
   /* Le voile derrière une boîte de dialogue : il éloigne l'écran, il ne
@@ -74,39 +82,46 @@
   --alerte-fond: var(--etat-attention-fond);
   --alerte-texte: var(--etat-attention-texte);
 
-  /* La barre latérale est un cran en retrait du contenu (Linear 2025). */
-  --sidebar: #f6f6f7;
+  /* La barre latérale est le cadre : un cran en retrait du contenu (Linear 2025). */
+  --sidebar: var(--surface-cadre);
   --sidebar-foreground: #3a3a40;
   --sidebar-primary: #1a1a1d;
   --sidebar-primary-foreground: #fafafa;
-  --sidebar-accent: #e9e9ec;
+  --sidebar-accent: oklch(0.92 0 0);
   --sidebar-accent-foreground: #1a1a1d;
-  --sidebar-border: #e7e7ea;
+  --sidebar-border: var(--border);
   --sidebar-ring: #0969da;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #111113;
+  /* En sombre, l'ordre se lit en luminosité : le cadre le plus sombre, le
+     travail plus clair, les panneaux entre les deux, ce qui flotte au-dessus. */
+  --surface-cadre: oklch(0.15 0 0);
+  --surface-panneau: oklch(0.18 0 0);
+  --surface-travail: oklch(0.21 0 0);
+  --surface-elevee: oklch(0.25 0 0);
+
+  --background: var(--surface-travail);
   --foreground: #ececef;
-  --card: #18181b;
+  --card: var(--surface-travail);
   --card-foreground: #ececef;
-  --popover: #1c1c1f;
+  --popover: var(--surface-elevee);
   --popover-foreground: #ececef;
 
   --primary: #ececef;
   --primary-foreground: #18181b;
-  --secondary: #232327;
+  --secondary: oklch(0.25 0 0);
   --secondary-foreground: #d4d4d8;
-  --muted: #1b1b1e;
-  --muted-foreground: #8d8d97;
-  --accent: #222226;
+  --muted: oklch(0.225 0 0);
+  --muted-foreground: #93939c;
+  --accent: oklch(0.285 0 0);
   --accent-foreground: #ececef;
   --destructive: #f85149;
   --destructive-foreground: #ffffff;
 
-  --border: #26262b;
-  --input: #2e2e33;
+  --border: oklch(0.285 0 0);
+  --input: oklch(0.32 0 0);
   --ring: #4493f8;
   --trait: #63636c;
   --voile: rgb(0 0 0 / 0.45);
@@ -130,13 +145,13 @@
 
   --succes-fond: #12261a;
 
-  --sidebar: #0c0c0e;            /* quelques crans plus sombre que le contenu */
+  --sidebar: var(--surface-cadre);
   --sidebar-foreground: #c4c4cb;
   --sidebar-primary: #ececef;
   --sidebar-primary-foreground: #18181b;
-  --sidebar-accent: #1e1e22;
+  --sidebar-accent: oklch(0.225 0 0);
   --sidebar-accent-foreground: #ececef;
-  --sidebar-border: #1f1f23;
+  --sidebar-border: var(--border);
   --sidebar-ring: #4493f8;
 }
 
@@ -163,6 +178,10 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-voile: var(--voile);
+  --color-surface-cadre: var(--surface-cadre);
+  --color-surface-panneau: var(--surface-panneau);
+  --color-surface-travail: var(--surface-travail);
+  --color-surface-elevee: var(--surface-elevee);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);

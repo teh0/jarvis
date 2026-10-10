@@ -34,6 +34,7 @@ import {
   ArrowLeftRight,
   Columns2,
   Undo2,
+  GitPullRequest,
   type LucideIcon,
 } from 'lucide-react'
 import {
@@ -67,7 +68,7 @@ import {
 import type { Gestion } from '../../shared/gestion'
 import { diff, duree, identifiant, jetons } from '../../shared/format'
 import { Copiable, Ident, Raccourci } from '@/components/langage/divers'
-import { Etat, IconeEtat, type NomEtat } from '@/components/langage/etat'
+import { Etat, IconeEtat, etatDePR, type NomEtat } from '@/components/langage/etat'
 import { Progression } from '@/components/langage/progression'
 import { Banniere } from '@/components/langage/banniere'
 import { GroupeProprietes, Propriete } from '@/components/langage/proprietes'
@@ -94,6 +95,7 @@ function rendu(base: string, ajouts: { phase: string; texte: string; quand: stri
 const NOMS: Record<SessionPhase, string> = { brut: 'Mise au propre', workflow: 'Workflow', demo: 'Démo' }
 
 import QuestionDialog from './QuestionDialog'
+import DialoguePR from './DialoguePR'
 import Navigateur from './Navigateur'
 import Document from './Document'
 import VueLisible from './VueLisible'
@@ -215,6 +217,9 @@ export default function TicketCapture({
   // La colonne du tableau et la progression, lues sur des faits par le
   // processus principal (décision 010).
   const [gestion, setGestion] = useState<Gestion | null>(null)
+  // La PR, une fois ouverte : le ticket est livré (décision 015).
+  const [pr, setPr] = useState<Awaited<ReturnType<Window['atelier']['contenu']>>['pr']>(null)
+  const [dialoguePR, setDialoguePR] = useState(false)
   // Le nom du workflow que le bouton lance : celui de la première fiche.
   const [nomWorkflow, setNomWorkflow] = useState('')
   useEffect(() => {
@@ -452,6 +457,7 @@ export default function TicketCapture({
         setApercusLus(true)
         setWf(c.workflow)
         setGestion(c.gestion)
+        setPr(c.pr ?? null)
         // Mis au propre : c'est la mise au propre qui le dit en appelant
         // phase_done, et le processus principal ferme sa session une fois son
         // tour fini. L'écran ne fait que suivre.
@@ -887,6 +893,18 @@ export default function TicketCapture({
     void window.atelier.lancerDemo(id).then((r) => !r.ok && setPanne(r.raison))
   }
 
+  // ── La PR (décision 015) ──────────────────────────────────────────────────
+  // À vérifier, démo passée — ou ticket d'avant la démo, qui n'en a pas —, et
+  // pas encore de PR : c'est l'action principale du ticket.
+  const peutLivrer =
+    !!id && !!worktree && !pr && gestion?.etat === 'a_verifier' && (faitsDemo?.etat === 'passee' || !demoExiste)
+  const boutonPR = (
+    <Button size="sm" className="h-7" onClick={() => setDialoguePR(true)} title="Pousser la branche et ouvrir la PR">
+      <GitPullRequest className="size-3.5" />
+      Valider et ouvrir la PR
+    </Button>
+  )
+
   // ── Les questions : une bannière sous l'en-tête, où qu'on soit ─────────────
   const tour = asks[0]
   const nbQuestions = asks.reduce((n, a) => n + a.questions.length, 0)
@@ -1006,6 +1024,7 @@ export default function TicketCapture({
             </Button>
           )}
           {peutLancer && boutonLancer}
+          {peutLivrer && boutonPR}
           {peutArreter && !montreBloc && boutonArreter}
           {aDesOnglets && (
             <Button
@@ -1026,7 +1045,24 @@ export default function TicketCapture({
           branche, la progression, puis les chiffres quand ils existent. Une
           ligne, comme le sous-titre d'une PR GitHub. */}
       <div className="flex h-7 min-w-0 items-center gap-3 overflow-hidden pb-1 pl-[46px] pr-4 text-note text-muted-foreground">
-        <Etat etat={gestion?.etat ?? 'a_faire'} />
+        {pr ? (
+          /* Livré : le ticket a quitté les colonnes, c'est l'état de la PR qui
+             compte, relu sur GitHub. Le numéro ouvre la PR dans le navigateur. */
+          <>
+            <Etat etat={etatDePR(pr.etat).etat} libelle={etatDePR(pr.etat).mot} />
+            <a
+              href={pr.url}
+              target="_blank"
+              rel="noreferrer"
+              className="flex shrink-0 items-center gap-1 font-mono text-foreground hover:underline"
+              title={`Ouvrir la PR sur GitHub — ${pr.url}`}
+            >
+              <GitPullRequest className="size-3 text-trait" aria-hidden />#{pr.numero}
+            </a>
+          </>
+        ) : (
+          <Etat etat={gestion?.etat ?? 'a_faire'} />
+        )}
         <MenuType
           type={type}
           initial={onResume.type}
@@ -1067,7 +1103,7 @@ export default function TicketCapture({
    * pour la machine.
    */
   const proprietes = panneauDroit ? (
-    <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-background">
+    <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-surface-panneau">
       <GroupeProprietes titre="Sessions">
         {([MISE_AU_PROPRE, WORKFLOW, ...(aSession(DEMO) ? [DEMO] : [])] as SessionPhase[]).map((p) => {
           const ouvrable = p === WORKFLOW ? aWorkflow : p === DEMO ? true : phase === 'brut' || aSession(p)
@@ -1547,6 +1583,12 @@ export default function TicketCapture({
       ...(peutArreter
         ? [{ id: 'arreter', nom: 'Arrêter le workflow…', icone: 'arreter' as const, faire: () => setConfirmeArret(true) }]
         : []),
+      ...(peutLivrer
+        ? [{ id: 'pr', nom: 'Valider et ouvrir la PR…', icone: 'pr' as const, faire: () => setDialoguePR(true) }]
+        : []),
+      ...(pr
+        ? [{ id: 'voir-pr', nom: `Ouvrir la PR #${pr.numero} sur GitHub`, icone: 'pr' as const, faire: () => window.open(pr.url) }]
+        : []),
       ...(peutLancerDemo && aWorkflow
         ? [{ id: 'demo', nom: 'Lancer la démo maintenant', icone: 'lancer' as const, faire: lancerDemo }]
         : []),
@@ -1717,11 +1759,11 @@ export default function TicketCapture({
                 minSize="15"
                 className="min-h-0 overflow-hidden"
               >
-                <div className="flex h-full flex-col overflow-hidden bg-background">
+                <div className="flex h-full flex-col overflow-hidden bg-surface-panneau">
                   {/* La barre des onglets de session : un onglet par session,
                       son état avec le composant du langage ; puis la jauge,
                       Lisible / Terminal, Arrêter et le menu. */}
-                  <div className="flex h-9 shrink-0 items-stretch border-b bg-sidebar pl-1 pr-1.5">
+                  <div className="flex h-9 shrink-0 items-stretch bg-surface-cadre pl-1 pr-1.5 shadow-[inset_0_-1px_0_var(--border)]">
                     {ongletsSession.map((p) => {
                       const e = etatSession(p)
                       return (
@@ -1994,6 +2036,18 @@ export default function TicketCapture({
           )
         })()}
 
+      {id && (
+        <DialoguePR
+          ticket={id}
+          ouverte={dialoguePR}
+          fermer={() => setDialoguePR(false)}
+          ouverteLe={(r) => {
+            setDialoguePR(false)
+            setPr({ numero: r.numero, url: r.url, etat: r.etat })
+          }}
+        />
+      )}
+
       {/* Arrêter coupe un travail peut-être en cours : on dit quoi avant. */}
       <AlertDialog open={confirmeArret} onOpenChange={setConfirmeArret}>
         <AlertDialogContent
@@ -2173,8 +2227,8 @@ function Onglet({
   return (
     <div
       className={cn(
-        'group/onglet -mb-px flex items-center border-b-2',
-        actif ? 'border-foreground' : 'border-transparent',
+        'group/onglet flex items-center px-0.5',
+        actif && 'bg-surface-panneau shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]',
       )}
     >
       <button

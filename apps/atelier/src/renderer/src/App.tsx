@@ -210,7 +210,12 @@ export default function App(): React.JSX.Element {
           >
             <AppSidebar
               page={page}
-              go={setPage}
+              go={(p) => {
+                // Un ticket ouvert se pose PAR-DESSUS la page : y revenir,
+                // c'est le fermer, sinon le clic ne fait rien de visible.
+                setCapture(null)
+                setPage(p)
+              }}
               badges={{ connexions: issue }}
               onSettings={() => setReglages(true)}
               ticketOuvert={!!capture}

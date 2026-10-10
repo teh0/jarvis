@@ -56,11 +56,14 @@ export default function AppSidebar({
             <SidebarMenu className="gap-px">
               {ITEMS.map(({ id, label, Icon }) => (
                 <SidebarMenuItem key={id}>
+                  {/* La page courante a le fond actif. Un ticket ouvert prend
+                      ce fond pour sa vue ; la page dont il vient garde alors un fond
+                      à moitié et le gras, pour qu'on voie où l'on revient. */}
                   <SidebarMenuButton
                     isActive={!ticketOuvert && id === page}
                     onClick={() => go(id)}
-                    tooltip={label}
-                    className={BOUTON}
+                    tooltip={ticketOuvert && id === page ? `${label} — fermer le ticket` : label}
+                    className={`${BOUTON} ${ticketOuvert && id === page ? 'bg-sidebar-accent/50 font-medium text-sidebar-foreground' : ''}`}
                   >
                     <Icon />
                     <span>{label}</span>

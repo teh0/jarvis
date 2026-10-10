@@ -17,6 +17,7 @@ import {
   CircleStop,
   Sun,
   PenLine,
+  GitPullRequest,
 } from 'lucide-react'
 import { useEditeurs } from './lib/editeurs'
 import { ticketOuvert, type ActionTicket, type ContexteTicket } from './lib/actionsTicket'
@@ -242,5 +243,7 @@ function IconeAction({ icone }: { icone: ActionTicket['icone'] }): React.JSX.Ele
       return <Columns2 />
     case 'disposition':
       return <RotateCcw />
+    case 'pr':
+      return <GitPullRequest />
   }
 }

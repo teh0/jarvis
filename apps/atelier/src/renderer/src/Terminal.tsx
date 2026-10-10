@@ -4,12 +4,23 @@ import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import type { TicketType } from '../../shared/templates'
 
+/** Une couleur CSS quelconque (oklch compris) en #rrggbb : xterm ne lit que l'hexa et le rgb. */
+function enHexa(c: string): string {
+  if (!c || c.startsWith('#')) return c
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx) return c
+  ctx.fillStyle = c
+  ctx.fillRect(0, 0, 1, 1)
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+  return '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')
+}
+
 /** Les couleurs du terminal, prises sur le thème pour qu'il n'ait pas l'air posé là. */
 function palette(): Record<string, string> {
   const v = (n: string): string => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
   const dark = document.documentElement.classList.contains('dark')
   return {
-    background: v('--card') || (dark ? '#18181b' : '#ffffff'),
+    background: enHexa(v('--surface-panneau')) || (dark ? '#18181b' : '#ffffff'),
     foreground: v('--foreground') || (dark ? '#fafafa' : '#0e172a'),
     cursor: v('--primary') || '#4f46e5',
     selectionBackground: dark ? '#3f3f46' : '#e0e7ff',
@@ -127,10 +138,10 @@ export default function Terminal({
 
   if (!active)
     return (
-      <div className="flex h-full items-center justify-center bg-card p-6 text-center">
+      <div className="flex h-full items-center justify-center bg-surface-panneau p-6 text-center">
         <p className="text-ui text-muted-foreground">Choisis un dépôt, puis démarre la session.</p>
       </div>
     )
 
-  return <div ref={host} className="h-full w-full overflow-hidden bg-card p-2" />
+  return <div ref={host} className="h-full w-full overflow-hidden bg-surface-panneau p-2" />
 }

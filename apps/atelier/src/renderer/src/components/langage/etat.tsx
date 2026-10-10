@@ -211,3 +211,19 @@ export function Etat({
     </span>
   )
 }
+
+/**
+ * L'état d'une PR sur GitHub, dit avec le vocabulaire existant plutôt qu'un
+ * état de plus : ouverte, c'est du travail en cours chez les relecteurs ;
+ * fusionnée, c'est fini ; fermée sans fusion, c'est arrêté.
+ */
+export function etatDePR(e: 'OPEN' | 'MERGED' | 'CLOSED' | ''): { etat: NomEtat; mot: string } {
+  switch (e) {
+    case 'MERGED':
+      return { etat: 'fini', mot: 'Fusionnée' }
+    case 'CLOSED':
+      return { etat: 'arrete', mot: 'Fermée' }
+    default:
+      return { etat: 'en_cours', mot: 'Ouverte' }
+  }
+}

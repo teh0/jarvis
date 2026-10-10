@@ -335,8 +335,11 @@ export function ZoneOnglets({
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col" onMouseDownCapture={() => !focus && activer()}>
+      {/* La barre est au niveau des panneaux, un cran en retrait du contenu ;
+          son filet du bas est une ombre intérieure, pour que l'onglet actif,
+          peint au fond du contenu, le recouvre et « sorte » de la barre. */}
       <nav
-        className="flex h-9 shrink-0 items-stretch border-b pl-2 pr-1"
+        className="relative flex h-9 shrink-0 items-stretch bg-surface-panneau pl-2 pr-1 shadow-[inset_0_-1px_0_var(--border)]"
         onDragOver={surBarre}
         onDragLeave={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node)) setCible(null)
@@ -351,6 +354,10 @@ export function ZoneOnglets({
           poser(v, avant >= 0 && avant < k ? k - 1 : k)
         }}
       >
+        {/* Scindé, la moitié qui a la main porte un filet neutre en haut. */}
+        {scinde && focus && (
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px] bg-foreground/35" />
+        )}
         <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]">
           {groupe.onglets.map((v, k) => {
             const d = defs(v)
@@ -373,8 +380,8 @@ export function ZoneOnglets({
                 // Le clic du milieu ferme, comme dans un navigateur.
                 onAuxClick={(e) => e.button === 1 && peutFermer && fermer(v)}
                 className={cn(
-                  'group/onglet relative -mb-px flex shrink-0 items-center border-b-2',
-                  actif ? (focus || !scinde ? 'border-foreground' : 'border-foreground/35') : 'border-transparent',
+                  'group/onglet relative flex shrink-0 items-center px-0.5',
+                  actif && 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]',
                 )}
               >
                 {cible === k && (
