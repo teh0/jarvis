@@ -64,13 +64,17 @@ const TEXTE: Record<Ton, string> = {
 export function IconeEtat({
   etat,
   taille = 14,
+  neutre = false,
   className,
 }: {
   etat: NomEtat
   taille?: number
+  /** en gris : un rappel, pas l'endroit où l'on lit l'état ni celui où l'on agit */
+  neutre?: boolean
   className?: string
 }): React.JSX.Element {
-  const { ton, forme } = ETATS[etat]
+  const { forme } = ETATS[etat]
+  const ton: Ton = neutre ? 'neutre' : ETATS[etat].ton
   const cercle = <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
   const plein = <circle cx="7" cy="7" r="6.25" fill="currentColor" />
   let dedans: React.ReactNode
@@ -170,6 +174,12 @@ export function IconeEtat({
  * Un état : icône + mot. `mot={false}` ne garde que l'icône, avec le mot en
  * info-bulle et pour les lecteurs d'écran — à réserver aux lignes denses où le
  * mot est déjà lu ailleurs (l'en-tête d'un groupe, d'une colonne).
+ *
+ * `neutre` garde l'icône et le mot mais les met en gris. Une couleur d'état
+ * crie à deux endroits au plus par écran : là où l'on lit l'état (l'en-tête du
+ * ticket, la colonne d'une liste) et là où l'on agit (la bannière). Partout
+ * ailleurs — onglets, propriétés, tentatives, dock —, l'état est un rappel :
+ * même forme, même mot, en neutre (docs/design/langage.md, « Couleur »).
  */
 export function Etat({
   etat,
@@ -177,6 +187,7 @@ export function Etat({
   libelle,
   grand = false,
   encre = false,
+  neutre = false,
   className,
 }: {
   etat: NomEtat
@@ -187,6 +198,8 @@ export function Etat({
   grand?: boolean
   /** le mot à l'encre plutôt qu'au ton : un en-tête de groupe, que l'icône suffit à teinter */
   encre?: boolean
+  /** en gris : un rappel de l'état, qui ne réclame rien (voir plus haut) */
+  neutre?: boolean
   className?: string
 }): React.JSX.Element {
   const e = ETATS[etat]
@@ -196,7 +209,7 @@ export function Etat({
   const classes = [
     'inline-flex shrink-0 items-center gap-1.5 font-medium',
     grand ? 'text-ui' : 'text-note',
-    encre ? 'text-foreground' : TEXTE[e.ton],
+    encre ? 'text-foreground' : TEXTE[neutre ? 'neutre' : e.ton],
     className ?? '',
   ].join(' ')
   return (
@@ -206,7 +219,7 @@ export function Etat({
       role={mot ? undefined : 'img'}
       aria-label={mot ? undefined : texte}
     >
-      <IconeEtat etat={etat} />
+      <IconeEtat etat={etat} neutre={neutre} />
       {mot && <span>{texte}</span>}
     </span>
   )

@@ -169,7 +169,7 @@ function Tentative({
     <>
       {basculer && <ChevronRight className={cn('size-3.5 shrink-0 text-trait transition-transform', !replie && 'rotate-90')} />}
       <span>Tentative {t.tentative}</span>
-      <Etat etat={e.etat} libelle={mot} />
+      <Etat etat={e.etat} libelle={mot} neutre />
       {t.etapes.length > 0 && (
         <span className="font-mono font-normal tabular-nums text-muted-foreground">
           {faites}/{t.etapes.length}
@@ -210,7 +210,7 @@ function Tentative({
         <div className="flex flex-col border-b last:border-b-0">
           {t.raison && (
             <div className="flex min-h-8 items-center gap-2.5 px-4 py-1.5 text-ui">
-              <IconeEtat etat={e.etat} />
+              <IconeEtat etat={e.etat} neutre />
               <span className="text-muted-foreground">{t.raison}</span>
             </div>
           )}
@@ -232,7 +232,7 @@ function Tentative({
                 className="grid grid-cols-[104px_16px_minmax(0,1fr)_auto_76px] items-start gap-x-3 px-4 py-1.5 hover:bg-accent/40"
               >
                 <span className="flex h-5 items-center">
-                  <Etat etat={s.etat} libelle={s.mot} />
+                  <Etat etat={s.etat} libelle={s.mot} neutre />
                 </span>
                 <span className="flex h-5 items-center font-mono text-note text-muted-foreground tabular-nums">
                   {x.n}

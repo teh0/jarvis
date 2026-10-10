@@ -487,11 +487,12 @@ type Ligne = {
  * L'état de gestion est porté par le groupe ; ceci porte celui de la session.
  */
 function Activite({ l }: { l: Ligne }): React.JSX.Element | null {
-  if (l.attend) return <Etat etat="t_attend" libelle="Question" />
+  if (l.attend) return <Etat etat="t_attend" libelle="Question" neutre />
   if (l.travaille)
     return (
       <Etat
         etat="actif"
+        neutre
         libelle={l.sousAgents > 0 ? `${l.sousAgents} agent${l.sousAgents > 1 ? 's' : ''}` : 'Actif'}
       />
     )

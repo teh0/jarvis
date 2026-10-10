@@ -169,7 +169,7 @@ function LigneAgent({ carte }: { carte: Carte }): React.JSX.Element {
           <Chevron ouvert={ouvert} cache={!depliable} />
         </span>
         <span className="flex h-5 items-center">
-          <IconeEtat etat={etat} />
+          <IconeEtat etat={etat} neutre />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex h-5 min-w-0 items-center gap-2 text-ui">
@@ -234,7 +234,7 @@ function LeFait({ f }: { f: Fait }): React.JSX.Element {
           f.reponse ? (
             <MessageCircleQuestion className="size-3.5 text-trait" aria-label="question" />
           ) : (
-            <IconeEtat etat="t_attend" />
+            <IconeEtat etat="t_attend" neutre />
           )
         }
       >
@@ -242,7 +242,7 @@ function LeFait({ f }: { f: Fait }): React.JSX.Element {
         {f.reponse ? (
           <span className="text-muted-foreground"> — {f.reponse}</span>
         ) : (
-          <span className="text-etat-attention-texte"> — sans réponse</span>
+          <span className="text-muted-foreground"> — sans réponse</span>
         )}
       </LigneFait>
     )
@@ -256,7 +256,7 @@ function LeFait({ f }: { f: Fait }): React.JSX.Element {
       )
     const e = ETAT_VERIFICATION[f.statut] ?? ETAT_VERIFICATION.ok
     return (
-      <LigneFait icone={<IconeEtat etat={e.etat} />} title={e.mot}>
+      <LigneFait icone={<IconeEtat etat={e.etat} neutre />} title={e.mot}>
         <span>
           Étape {f.n} · {e.mot}
         </span>
@@ -340,7 +340,7 @@ function Etape({
         className="flex h-8 w-full items-center gap-2 px-3 text-left hover:bg-accent/60 disabled:hover:bg-transparent"
       >
         <Chevron ouvert={ouvert} cache={vide} />
-        <IconeEtat etat={etat} />
+        <IconeEtat etat={etat} neutre />
         <span className="shrink-0 text-ui font-medium">{c.libelle}</span>
         {c.skill && <span className="min-w-0 truncate font-mono text-note text-muted-foreground">{c.skill}</span>}
         <span className="flex-1" />

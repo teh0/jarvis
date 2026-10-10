@@ -1185,7 +1185,7 @@ export default function TicketCapture({
           const e = etatSession(p)
           return (
             <Propriete key={p} nom={NOMS[p]}>
-              <Etat etat={e} libelle={MOT_SESSION[e]} />
+              <Etat etat={e} libelle={MOT_SESSION[e]} neutre />
               <span className="flex-1" />
               <button
                 onClick={() => ouvrable && basculeTerminal(p)}
@@ -1449,7 +1449,7 @@ export default function TicketCapture({
         eteint,
         marque:
           d === 'demo' && faitsDemo && faitsDemo.etat !== 'aucune' && faitsDemo.etat !== 'a_venir' ? (
-            <Etat etat={ETAT_ONGLET_DEMO[faitsDemo.etat]} mot={false} />
+            <Etat etat={ETAT_ONGLET_DEMO[faitsDemo.etat]} mot={false} neutre />
           ) : undefined,
       }
     }
@@ -1847,7 +1847,7 @@ export default function TicketCapture({
                           actif={ongletSession === p}
                           sur={() => setOngletSession(p)}
                           nom={p === WORKFLOW ? nomDuWorkflow : NOMS[p]}
-                          icone={<Etat etat={e} mot={false} libelle={MOT_SESSION[e]} />}
+                          icone={<Etat etat={e} mot={false} libelle={MOT_SESSION[e]} neutre />}
                           mono={p === WORKFLOW}
                           eteint={!aSession(p)}
                           fermerTitre="Retirer cet onglet — la session continue"
@@ -2010,7 +2010,7 @@ export default function TicketCapture({
 
                   {ligneArret && (
                     <div className="flex h-9 shrink-0 items-center gap-2.5 border-b px-4">
-                      <IconeEtat etat={ligneArret.etat} />
+                      <IconeEtat etat={ligneArret.etat} neutre />
                       <span className="min-w-0 flex-1 truncate text-ui text-muted-foreground">
                         {ligneArret.texte}
                       </span>

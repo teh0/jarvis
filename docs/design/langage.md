@@ -31,6 +31,25 @@ Chaque ton a une variante `-texte` (contraste 4,5:1) pour le mot qui l'accompagn
 seul ton qui crie, et il ne sert qu'à « t'attend » (Linear : ne pas réclamer une attention qu'on
 n'a pas méritée [2]). Le bleu du focus (`--ring`) est le seul bleu hors des états.
 
+**Une couleur d'état crie à deux endroits au plus par écran : là où l'on lit l'état, et là où
+l'on agit.** Sur BAS-1, une seule chose t'attendait (la démo bloquée, ou une question) et l'écran
+la disait sept fois en ambre : l'en-tête, la bannière, l'onglet Démo, « Bloquée » sur la
+tentative, la ligne d'arrêt de la session, « Démo : T'attend » dans les propriétés, l'onglet de
+session. Quand tout clignote, plus rien n'alerte. Donc :
+
+1. **où l'on lit** : l'état de gestion dans l'en-tête du ticket (« T'attend ») dit *quoi* ; dans
+   la liste et le tableau, c'est l'icône d'état de la ligne et l'en-tête de son groupe (on y
+   cherche justement ce qui t'attend) ;
+2. **où l'on agit** : *un seul* élément dit *quoi faire* — la bannière s'il y a une question ;
+   sinon celle de la démo bloquée ; jamais les deux (une seule bannière à la fois).
+
+Partout ailleurs — onglets de documents et de sessions, dock, panneau de propriétés, tentatives
+et étapes de démo, étapes et sous-agents du fil de session, l'activité d'une ligne de la liste
+(« Question », « Actif ») — l'état est un **rappel** : même icône, même mot, en gris
+(`<Etat neutre />`, `<IconeEtat neutre />`). La forme suffit à le lire. Le rouge (erreur) et le
+bleu (actif) suivent la même règle : en couleur là où l'on décide, en neutre là où l'on rappelle.
+Un message d'échec qui demande une décision (une PR refusée, un lancement en panne) garde son rouge.
+
 **Le diff, seule exception sémantique.** Le vert et le rouge d'un diff (`--diff-ajout-*`,
 `--diff-retrait-*`) ne disent pas un état de l'atelier : ils disent « ligne ajoutée » et « ligne
 retirée », comme sur GitHub et Zed [22]. Ils ne servent qu'au diff, toujours doublés du signe `+`
@@ -187,7 +206,8 @@ trait devant les commits (`GitCommitHorizontal`) et la durée (`Clock`), des « 
 
 **Bannière « t'attend »** — `<Banniere titre detail action />`. Une ligne ambre sobre de 40 px,
 pleine largeur, sous l'en-tête, avec une seule action ; visible quel que soit l'onglet. C'est le
-seul fond ambre de l'atelier, et il ne sert qu'à une question qui bloque un agent.
+seul fond ambre de l'atelier. Une question qui bloque un agent passe avant la démo bloquée ;
+il n'y en a jamais deux.
 
 **Panneau de propriétés** — `<GroupeProprietes titre>` / `<Propriete nom mono>`, façon Linear :
 libellé gris 12 px (92 px de large), valeur 13 px, lignes de 28 px, groupes séparés d'un filet,
