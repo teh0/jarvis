@@ -478,6 +478,37 @@
   .curseur-agent::after { animation: none; }
 }
 
+/* Une lueur traverse le nom du workflow, une fois : à l'apparition du bouton,
+   puis au survol. Jamais en boucle — rien ne bouge au repos (langage.md). */
+@keyframes lueur {
+  from { background-position: 100% 0; }
+  to   { background-position: 0% 0; }
+}
+/* Les mêmes images sous un autre nom : c'est ce qui la relance au survol. */
+@keyframes lueur-survol {
+  from { background-position: 100% 0; }
+  to   { background-position: 0% 0; }
+}
+.lueur {
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in oklab, currentColor 55%, transparent) 0% 38%,
+    currentColor 47%,
+    color-mix(in oklab, currentColor 55%, transparent) 56% 100%
+  );
+  background-size: 300% 100%;
+  background-position: 0% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: lueur 1.1s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both;
+}
+button:hover .lueur { animation: lueur-survol 1.1s cubic-bezier(0.4, 0, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .lueur,
+  button:hover .lueur { animation: none; }
+}
+
 /* La feuille d'un ticket monte depuis le bas, et y redescend. Le mouvement dit
    d'où elle vient et où elle retourne : elle couvre le travail, elle ne le
    remplace pas. Et la sortie est plus rapide que l'entrée — on attend de voir

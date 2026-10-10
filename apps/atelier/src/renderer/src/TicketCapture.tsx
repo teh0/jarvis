@@ -1044,7 +1044,7 @@ export default function TicketCapture({
     >
       <Play className="size-3 fill-current" />
       {lancement ? 'Préparation…' : 'Lancer'}
-      {!lancement && <span className="font-normal opacity-60">{nomWorkflow}</span>}
+      {!lancement && <span className="lueur font-normal">{nomWorkflow}</span>}
     </Button>
   )
   const boutonArreter = (p: SessionPhase): React.ReactNode => (
