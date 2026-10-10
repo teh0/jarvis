@@ -323,7 +323,6 @@ export default function Tickets({
                 if (!doomed || efface) return
                 setEfface(true)
                 setEchec('')
-                await window.atelier.closeTerminal(doomed.id)
                 const r = await window.atelier.deleteTicket(
                   doomed.id,
                   sale.combien > 0,

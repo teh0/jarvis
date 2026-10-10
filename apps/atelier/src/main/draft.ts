@@ -355,15 +355,28 @@ export function busyHookFile(id: string): string {
   return path
 }
 
-/** Les sessions qui répondent en ce moment, d'après leurs témoins. */
-export function busySessions(id: string): string[] {
+/**
+ * Les sessions qui répondent en ce moment, d'après leurs témoins.
+ *
+ * Le témoin d'une session CLOSE est ignoré, et retiré au passage : une session
+ * finie ne répond plus, quoi qu'en dise un fichier resté derrière. Le ménage se
+ * fait à la fermeture ; ceci rattrape ce qui y aurait échappé (une session tuée
+ * avant son hook `Stop`, un atelier coupé net).
+ */
+export function busySessions(id: string, closes: ReadonlySet<string> = new Set()): string[] {
+  let temoins: string[]
   try {
-    return readdirSync(folderOf(id))
+    temoins = readdirSync(folderOf(id))
       .filter((n) => n.startsWith('busy-'))
       .map((n) => n.slice(5))
   } catch {
     return []
   }
+  return temoins.filter((sid) => {
+    if (!closes.has(sid)) return true
+    clearBusy(id, sid)
+    return false
+  })
 }
 
 /** La session a-t-elle déjà commencé à répondre une fois ? Voir le témoin « vu ». */

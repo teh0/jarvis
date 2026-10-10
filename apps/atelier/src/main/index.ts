@@ -79,6 +79,39 @@ const lectureDe = (t: TicketRow): (LectureWorkflow & { nom: string }) | null => 
 }
 
 /**
+ * Les sessions d'un ticket qui répondent en ce moment. Le témoin d'une session
+ * close ne compte pas, et part au passage (voir `draft.busySessions`).
+ */
+const occupees = (ticket: string): Set<string> => {
+  const closes = new Set(sessionsOf(ticket).filter((s) => s.ended_at !== null).map((s) => s.id))
+  return new Set(draft.busySessions(ticket, closes))
+}
+
+/**
+ * Finir une session : sa ligne en base, son témoin d'activité, ses questions,
+ * puis son terminal.
+ *
+ * `terminal.close` coupe le rappel de sortie du pseudo-terminal — c'est voulu,
+ * un terminal qu'on tue ne parle plus à un écran peut-être parti —, donc le
+ * ménage que fait ce rappel doit se faire ici. Il ne se faisait pas : une mise
+ * au propre fermée juste après `phase_done`, pendant qu'elle finissait son tour
+ * et avant que son hook `Stop` ait retiré le témoin, restait « occupée » pour
+ * toujours, alors que sa session était close en base.
+ */
+const finirSession = (key: string): void => {
+  if (!isShell(key)) {
+    const ticket = termTicket(key)
+    const s = sessionFor(ticket, termPhase(key))
+    if (s) {
+      closeSession(s.id)
+      draft.clearBusy(ticket, s.id)
+      draft.clearAsks(ticket, s.id)
+    }
+  }
+  terminal.close(key)
+}
+
+/**
  * L'état de gestion d'un ticket et sa progression, lus sur des faits (décision
  * 010). Un ticket sans session de workflow est à faire, quelle que soit sa
  * phase : c'est la mise au propre qui le prépare, personne n'y travaille.
@@ -90,7 +123,7 @@ const gestionDe = (
   const s = sessionFor(t.id, WORKFLOW)
   if (!s) return { etat: 'a_faire', progression: null }
   const vivante = vivants.has(termKey(t.id, WORKFLOW))
-  const occupee = vivante && draft.busySessions(t.id).includes(s.id)
+  const occupee = vivante && occupees(t.id).has(s.id)
   const progression = lectureDe(t)?.progression ?? null
   const etat = etatDeGestion({
     aUneSession: true,
@@ -448,7 +481,8 @@ app.whenReady().then(() => {
     // s'accumulent pour trois tickets.
     watchers.get(id)?.close()
     watchers.delete(id)
-    terminal.close(id)
+    for (const key of terminal.states().map((x) => x.id))
+      if (termTicket(key) === id) finirSession(key)
     // Et le worktree aussi. Depuis qu'il naît AVEC le ticket, une idée jetée en
     // vitesse laisserait une copie du dépôt derrière elle. Git le refuse s'il
     // porte du travail non commité, et c'est tant mieux : on préfère un dossier
@@ -795,7 +829,7 @@ app.whenReady().then(() => {
     const occupes = new Map<string, Set<string>>()
     return [...new Set([...vivants, ...terminal.states().map((s) => s.id)])].map((key) => {
       const ticket = termTicket(key)
-      if (!occupes.has(ticket)) occupes.set(ticket, new Set(draft.busySessions(ticket)))
+      if (!occupes.has(ticket)) occupes.set(ticket, occupees(ticket))
       const own = sessionFor(ticket, termPhase(key))
       return {
         id: key,
@@ -811,11 +845,7 @@ app.whenReady().then(() => {
   ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
     terminal.resize(id, c, l),
   )
-  ipcMain.handle('term:close', (_e, key: string) => {
-    const s = sessionFor(termTicket(key), termPhase(key))
-    if (s) closeSession(s.id)
-    terminal.close(key)
-  })
+  ipcMain.handle('term:close', (_e, key: string) => finirSession(key))
   // Ce qui tourne, tous tickets confondus — la vue de côté. Une session ouverte
   // dont le terminal est mort n'est pas une erreur : c'est une session en pause,
   // qu'un clic reprend. L'écran distingue les deux, il ne les confond pas.
@@ -1003,7 +1033,7 @@ app.whenReady().then(() => {
   )
 
   ipcMain.handle('session:forget', (_e, ticket: string, phase: SessionPhase) => {
-    terminal.close(termKey(ticket, phase))
+    finirSession(termKey(ticket, phase))
     forgetSession(ticket, phase)
   })
   /**
