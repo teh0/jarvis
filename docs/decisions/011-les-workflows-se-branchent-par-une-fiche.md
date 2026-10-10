@@ -82,6 +82,11 @@ Lu dans son code (v7.0.0), avant de le brancher :
 - **Il pose ses questions en texte**, jamais par `AskUserQuestion`. La consigne de la session lui
   demande de passer par l'outil `demander` de l'atelier, en regroupant ses questions par tour avec
   une recommandation chacune. Ses skills cèdent explicitement le pas aux consignes de la session.
+  `demander` **bloque** la session jusqu'à la réponse (une heure au plus). Depuis Claude Code
+  2.1.212, un appel MCP de plus de deux minutes part en arrière-plan et la session continuait
+  sans la réponse ; l'atelier lance donc chaque session avec `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS=0`
+  et donne à son serveur un `timeout` de 65 minutes (vérifié sur 2.1.287, le 2026-10-10). Une
+  question dont la session est close (`ended_at` posé, quelle qu'en soit la cause) disparaît.
 - **Sa dernière étape propose une fusion locale.** On ne la lance pas : la session s'arrête après le
   code, et c'est l'atelier qui fera la démo et la PR.
 - **Il committe sa spec dans `docs/superpowers/`.** On le lui interdit, et le dossier est exclu de

@@ -3,7 +3,19 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { busySessions, create, ecritHookFile, folderOf, init, prendreEcrits, settingsFile } from './draft.js'
+import {
+  busySessions,
+  create,
+  DELAI_SERVEUR_ATELIER_MS,
+  ecritHookFile,
+  ENV_DES_SESSIONS,
+  folderOf,
+  init,
+  mcpConfig,
+  pendingAsks,
+  prendreEcrits,
+  settingsFile,
+} from './draft.js'
 
 describe('le témoin « occupé »', () => {
   beforeEach(() => {
@@ -51,5 +63,50 @@ describe('le hook « le workflow vient d’écrire »', () => {
     expect(readdirSync(folderOf('t2')).some((n) => n.startsWith('ecrit-'))).toBe(true)
     expect(prendreEcrits('t2')).toBe(true)
     expect(prendreEcrits('t2')).toBe(false)
+  })
+})
+
+describe('une question bloque la session jusqu’à sa réponse', () => {
+  beforeEach(() => {
+    init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
+    create('t3')
+  })
+
+  it('coupe le passage en arrière-plan des appels MCP longs', () => {
+    // Claude Code 2.1.212+ : un appel MCP de plus de 2 min part en tâche de fond,
+    // et la session continuait sans la réponse de `demander`.
+    expect(ENV_DES_SESSIONS.CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS).toBe('0')
+  })
+
+  it('donne à notre serveur plus que l’heure d’attente de `demander`', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'atelier-repo-'))
+    for (const phase of ['brut', 'workflow', 'demo']) {
+      const lu = JSON.parse(
+        readFileSync(mcpConfig('t3', repo, { phase, serveur: 's.mjs', base: '', session: 's' }), 'utf8'),
+      )
+      expect(lu.mcpServers.atelier.timeout).toBe(DELAI_SERVEUR_ATELIER_MS)
+    }
+    expect(DELAI_SERVEUR_ATELIER_MS).toBeGreaterThan(60 * 60 * 1000)
+  })
+})
+
+describe('les questions d’une session close', () => {
+  beforeEach(() => {
+    init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
+    create('t4')
+  })
+
+  const poser = (qid: string, session: string): void =>
+    writeFileSync(
+      join(folderOf('t4'), `ask-${qid}.json`),
+      JSON.stringify({ session_id: session, tool_name: 'demander', tool_input: { questions: [{ question: '?' }] } }),
+    )
+
+  it('ne s’affichent plus, et leur fichier part', () => {
+    poser('a', 'tuee')
+    poser('b', 'vive')
+    expect(pendingAsks('t4', new Set(['tuee'])).map((a) => a.qid)).toEqual(['b'])
+    expect(existsSync(join(folderOf('t4'), 'ask-a.json'))).toBe(false)
+    expect(existsSync(join(folderOf('t4'), 'ask-b.json'))).toBe(true)
   })
 })

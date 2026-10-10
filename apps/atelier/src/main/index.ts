@@ -12,7 +12,7 @@ import {
   fichiersFigma, ajouterFigma, retirerFigma, lierFigmaTicket, setTicketPR, setEtatPR,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
 } from './db.js'
-import type { TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
+import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, MISE_AU_PROPRE, WORKFLOW, DEMO } from '../shared/entities.js'
 import { etatDeGestion, type Gestion } from '../shared/gestion.js'
 import * as demos from './demo.js'
@@ -181,10 +181,17 @@ const finirCapture = (id: string): void => {
  * Les sessions d'un ticket qui répondent en ce moment. Le témoin d'une session
  * close ne compte pas, et part au passage (voir `draft.busySessions`).
  */
-const occupees = (ticket: string): Set<string> => {
-  const closes = new Set(sessionsOf(ticket).filter((s) => s.ended_at !== null).map((s) => s.id))
-  return new Set(draft.busySessions(ticket, closes))
-}
+const sessionsCloses = (ticket: string): Set<string> =>
+  new Set(sessionsOf(ticket).filter((s) => s.ended_at !== null).map((s) => s.id))
+
+const occupees = (ticket: string): Set<string> =>
+  new Set(draft.busySessions(ticket, sessionsCloses(ticket)))
+
+/**
+ * Les questions d'un ticket qui attendent VRAIMENT : celles d'une session close
+ * — arrêtée au bouton, tuée de l'extérieur, plantée — partent au passage.
+ */
+const questionsDe = (ticket: string): Ask[] => draft.pendingAsks(ticket, sessionsCloses(ticket))
 
 /**
  * Finir une session : sa ligne en base, son témoin d'activité, ses questions,
@@ -227,7 +234,7 @@ const gestionDe = (
   const occupee = vivante && occupees(t.id).has(s.id)
   const lecture = lectureDe(t)
   const progression = lecture?.progression ?? null
-  const question = draft.pendingAsks(t.id).length > 0
+  const question = questionsDe(t.id).length > 0
   // Lus d'une session vivante seulement : les sous-agents d'une session morte
   // sont morts avec elle. La lecture reprend où elle s'était arrêtée.
   const sousAgents = vivante && s.ended_at === null ? fil.sousAgents(s.id, filDe(t)) : 0
@@ -493,12 +500,12 @@ app.whenReady().then(() => {
       // was disposed ». On vérifie plutôt que de laisser une trace d'erreur à
       // chaque fermeture.
       if (e.sender.isDestroyed()) return
-      e.sender.send('draft:change', id, { asks: draft.pendingAsks(id) })
+      e.sender.send('draft:change', id, { asks: questionsDe(id) })
     })
     if (w) watchers.set(id, w)
     return {
       path: draft.pathOf(id),
-      asks: draft.pendingAsks(id),
+      asks: questionsDe(id),
     }
   })
 
@@ -916,6 +923,9 @@ app.whenReady().then(() => {
           ],
           cols: d.cols,
           rows: d.rows,
+          // Une question en cartes doit BLOQUER la session jusqu'à la réponse :
+          // voir ENV_DES_SESSIONS. Vaut pour la mise au propre, le workflow et la démo.
+          env: draft.ENV_DES_SESSIONS,
         },
         (text) => envoi('term:onData', key, text),
         (code) => {
@@ -1014,7 +1024,7 @@ app.whenReady().then(() => {
   // son ticket est ouvert.
   ipcMain.handle('tickets:enAttente', () =>
     localTickets()
-      .filter((t) => draft.pendingAsks(t.id).length > 0)
+      .filter((t) => questionsDe(t.id).length > 0)
       .map((t) => t.id),
   )
 

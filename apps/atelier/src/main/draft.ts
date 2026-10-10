@@ -12,6 +12,7 @@ import {
 import { join, basename } from 'node:path'
 
 import type { Ask } from '../shared/entities.js'
+import { questionsVivantes } from '../shared/questions.js'
 
 
 /**
@@ -69,6 +70,38 @@ export function watch(id: string, notify: (text: string) => void): FSWatcher | n
     return null
   }
 }
+
+/**
+ * UNE QUESTION ATTEND SA RÉPONSE, ET LA SESSION AVEC ELLE.
+ *
+ * `demander` (le serveur MCP de l'atelier) attend la réponse de l'humain
+ * jusqu'à une heure. Depuis la v2.1.212, Claude Code passe en arrière-plan tout
+ * appel MCP qui dure plus de deux minutes : le modèle reçoit un numéro de tâche
+ * et CONTINUE SANS LA RÉPONSE. Constaté le 2026-10-10 sur une démo (« is still
+ * running after 120s. It was moved to the background as task… »).
+ *
+ * La variable officielle `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS=0` coupe ce
+ * passage en arrière-plan. Vérifié le 2026-10-10 sur Claude Code 2.1.287, avec
+ * un outil MCP qui dort 150 s : sans elle l'appel part en tâche de fond, avec
+ * elle il reste bloquant et le modèle reçoit le résultat.
+ *
+ * Elle passe dans l'environnement du pseudo-terminal, pas dans les réglages :
+ * c'est la seule porte qui ne dépend pas du moment où le CLI lit ses variables.
+ */
+export const ENV_DES_SESSIONS: Readonly<Record<string, string>> = {
+  CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS: '0',
+}
+
+/**
+ * Le délai donné à NOTRE serveur MCP, par appel : une heure d'attente de
+ * `demander`, plus de la marge. Sans lui, un appel stdio qui ne dit rien
+ * pendant 30 minutes est coupé en erreur (`CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`,
+ * défaut des serveurs stdio) — avant la fin de l'attente. La documentation le
+ * dit : un `timeout` par serveur relève cette fenêtre d'inactivité au moins à
+ * sa valeur. Vérifié le 2026-10-10 en réduit (inactivité 20 s, timeout 200 s,
+ * outil de 30 s : il aboutit ; sans le timeout : erreur).
+ */
+export const DELAI_SERVEUR_ATELIER_MS = 65 * 60 * 1000
 
 /**
  * Les réglages passés à la session : elle ne peut écrire que le draft.
@@ -185,6 +218,8 @@ export function mcpConfig(
           '--session', d.session,
         ],
         env: { ELECTRON_RUN_AS_NODE: '1' },
+        // `demander` attend un humain jusqu'à une heure : voir DELAI_SERVEUR_ATELIER_MS.
+        timeout: DELAI_SERVEUR_ATELIER_MS,
       },
     },
   }
@@ -225,8 +260,20 @@ export function remove(id: string): void {
 const askPath = (id: string, qid: string): string => join(folderOf(id), `ask-${qid}.json`)
 const replyPath = (id: string, qid: string): string => join(folderOf(id), `ask-${qid}.reply`)
 
-/** Les questions posées et pas encore répondues, les plus anciennes d'abord. */
-export function pendingAsks(id: string): Ask[] {
+/**
+ * Les questions posées et pas encore répondues, les plus anciennes d'abord.
+ * Celles d'une session close partent au passage : voir `questionsVivantes`.
+ */
+export function pendingAsks(id: string, closes: ReadonlySet<string> = new Set()): Ask[] {
+  const { vivantes, mortes } = questionsVivantes(lireAsks(id), closes)
+  for (const a of mortes) {
+    rmSync(askPath(id, a.qid), { force: true })
+    rmSync(replyPath(id, a.qid), { force: true })
+  }
+  return vivantes
+}
+
+function lireAsks(id: string): Ask[] {
   let names: string[]
   try {
     names = readdirSync(folderOf(id))

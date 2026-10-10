@@ -81,6 +81,8 @@ export function open(
     args: string[]
     cols: number
     rows: number
+    /** posées APRÈS le nettoyage : celles-là, c'est l'atelier qui les veut */
+    env?: Readonly<Record<string, string>>
   },
   onData: (text: string) => void,
   onExit: (code: number) => void,
@@ -91,7 +93,7 @@ export function open(
     cwd: d.cwd,
     cols: d.cols,
     rows: d.rows,
-    env: cleanEnv(),
+    env: { ...cleanEnv(), ...d.env },
   })
   const mirror = new Mirror({ cols: d.cols, rows: d.rows, allowProposedApi: true })
   const serializer = new SerializeAddon()
