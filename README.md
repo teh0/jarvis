@@ -51,19 +51,22 @@ champ à coder.
 
 ## Où on en est
 
-La base ci-dessus a été posée le 2026-10-10. Le code ne la suit pas encore :
+La base ci-dessus a été posée le 2026-10-10. Le code en suit déjà une partie : le tableau a ses 4
+colonnes de gestion et la progression dans la carte, et superpowers est branché par sa fiche. Un
+ticket se met au propre seul à sa création, puis un bouton « Lancer superpowers » ouvre une seule
+session qui va de l'entretien au code. Les phases que l'atelier imposait (plan, implémentation,
+relecture, livraison) ont disparu.
 
 | Aujourd'hui dans le code | Ce que la base demande |
 |---|---|
-| Les colonnes sont 5 phases imposées par l'atelier (brut → déploiement) | 4 colonnes de gestion, et la progression du workflow dans la carte |
-| Les étapes sont écrites en dur : `methodes/` et `apps/atelier/src/main/roles.ts` | Un workflow branché par sa fiche, superpowers en premier |
-| Un clic pour lancer chaque phase | Le workflow s'enchaîne seul jusqu'à la démo |
+| Un clic lance le workflow, qui s'arrête après le code ; « Terminer » clôt sa session | Le workflow s'enchaîne seul jusqu'à la démo |
+| Pas de démo : le ticket passe « à vérifier » quand le code est fait | L'IA rejoue le parcours et laisse ses preuves |
 | Pas de fiche projet | Une fiche par projet, testée à l'import |
 | Aucune PR n'est créée | La PR est la sortie du ticket |
 
-Ce qui marche déjà et qui reste : la création d'un ticket depuis une capture, un dossier de
-travail et une branche par ticket, les questions de l'IA en cartes, le plan qui se coche, le coût
-d'une session, l'inventaire des connexions MCP.
+Ce qui marche déjà et qui reste : la création d'un ticket depuis une capture, sa mise au propre,
+un dossier de travail et une branche par ticket, les questions de l'IA en cartes, le plan et le
+journal du workflow en lecture, le coût d'une session, l'inventaire des connexions MCP.
 
 ### Les chantiers à venir, chacun avec son propre entretien
 - **La vue d'un ticket** : l'UX actuelle n'est pas la bonne.
@@ -86,8 +89,10 @@ Il faut `claude` installé et connecté à l'abonnement, et `gh` authentifié.
 | Chemin | Rôle |
 |---|---|
 | `apps/atelier/` | l'app : Electron, React, SQLite (`node:sqlite`) |
-| `apps/atelier/src/mcp/server.mjs` | les outils que l'atelier donne aux sessions : écrire le ticket, le plan, poser une question… |
-| `methodes/` | les consignes des étapes actuelles, injectées dans les sessions. À remplacer par le workflow branché |
+| `apps/atelier/src/mcp/server.mjs` | les outils que l'atelier donne aux sessions : lire et écrire le ticket, poser une question, montrer une page ou un simulateur… |
+| `methodes/` | `normalisation.md`, la méthode de la mise au propre, posée dans son prompt système |
+| `fiches/` | les fiches de workflow ([011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md)) : `superpowers.yaml` |
+| `vendor/superpowers/` | la copie figée de superpowers, chargée comme plugin par la session du workflow |
 | `skills/` | `grilling` et `simulateur`, chargées dans les sessions |
 | `.claude-plugin/plugin.json` | déclare ces skills ; l'atelier le passe en `--plugin-dir` à chaque session |
 | `scripts/` | outils de développement |
