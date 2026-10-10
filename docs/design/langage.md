@@ -31,6 +31,11 @@ Chaque ton a une variante `-texte` (contraste 4,5:1) pour le mot qui l'accompagn
 seul ton qui crie, et il ne sert qu'à « t'attend » (Linear : ne pas réclamer une attention qu'on
 n'a pas méritée [2]). Le bleu du focus (`--ring`) est le seul bleu hors des états.
 
+**Le diff, seule exception sémantique.** Le vert et le rouge d'un diff (`--diff-ajout-*`,
+`--diff-retrait-*`) ne disent pas un état de l'atelier : ils disent « ligne ajoutée » et « ligne
+retirée », comme sur GitHub et Zed [22]. Ils ne servent qu'au diff, toujours doublés du signe `+`
+ou `−`, sur un fond discret (12 % en sombre, un voile pâle en clair).
+
 **Jamais la couleur seule** [12][15][24][32] : un état s'affiche avec son icône **et** son mot.
 L'icône seule n'est permise que dans une ligne dense dont le mot est déjà lu juste au-dessus
 (l'en-tête de son groupe) ; elle garde alors son mot en info-bulle et pour les lecteurs d'écran.
@@ -77,10 +82,10 @@ Inter pour l'interface, Google Sans Code en mono. Échelle serrée (Geist label-
 | `text-note` | 12 / 16 | métadonnées : identifiant, temps, branche, progression |
 | `text-ui` | 13 / 20 | **le corps de l'interface** : listes, boutons, menus |
 | `text-page` | 15 / 20 | le titre d'une page, un seul par écran |
-| `text-lecture` | 15 / 1,65 | ce qu'on lit vraiment : le corps d'un ticket, un plan |
+| `text-lecture` | 14 / 22 | ce qu'on lit vraiment : le corps d'un ticket, un plan, un journal |
 
 Pas de titre d'affiche, pas de phrase d'accroche sous un titre [2]. `text-titre` et
-`text-affiche` ne servent plus qu'à la vue d'un ticket et partent en vague 2.
+`text-affiche` n'ont plus d'usage (vague 3) ; les jetons restent le temps de les retirer.
 
 **Mono pour tout ce qui vient de la machine** : identifiant, branche, chemin, hash, commande,
 durée, compteur, progression (`code 2/5`) [31]. Chiffres tabulaires partout où l'on compare des
@@ -124,7 +129,8 @@ ont besoin de ton attention » [12][28].
 
 ## Motifs
 
-Composants réutilisables posés en vague 2 (vue d'un ticket).
+Composants réutilisables posés en vague 2 (vue d'un ticket) et en vague 3 (document, diff,
+réglages, tableau de données).
 
 **Progression** — `<Progression p={…} />` (`components/langage/progression.tsx`). Quatre
 segments (entretien, plan, code, fini) puis le nom de l'étape en clair, en gris neutre : c'est le
@@ -155,12 +161,61 @@ leurs actions ; questions, décisions, documents et commits en lignes sobres ave
 **Copiable** — `<Copiable texte />` : un identifiant mono qu'un clic copie ; l'icône de copie
 n'apparaît qu'au survol, « Copié » remplace le texte une seconde.
 
-**Jauge de contexte** — `<JaugeContexte />` : `97 k / 200 k · 49 %` au-dessus d'une barre de
+**Jauge de contexte** — `<JaugeContexte />` : `contexte 97 k / 200 k` (le pourcentage en info-bulle) au-dessus d'une barre de
 2 px, dans la barre des onglets de session ; le détail (socle, échange, libre, coût API) au clic.
 Le chiffre passe à l'ambre au-delà des trois quarts : le résumé automatique approche.
 
 **Onglets** — 36 px, un mot, le filet d'encre de 2 px sous l'actif ; une marque mono à droite du
 mot (`Modifs +81 −3`), l'état d'une session par son `IconeEtat` seule (le mot en info-bulle).
+
+**Document** — classe `.doc` (`index.css`), posée par `Document.tsx` sur le ticket, le plan et le
+journal. Typographie de documentation dense, comme le Markdown de GitHub et une issue Linear :
+h1 / h2 / h3 à 15 / 14 / 13 px semi-gras (marges 24 / 20 / 16 px au-dessus), corps `text-lecture`
+14 / 22, paragraphes espacés de 8 px, listes serrées (2 px), code en mono 12 px sur `muted` avec un
+filet, blocs de code à 12 / 18. Largeur de lecture `.mesure` : 72 ch, alignée à gauche (Primer :
+80 caractères au plus [29]). Un document n'a jamais de titre d'affiche.
+
+**Diff** — `Modifs.tsx`, sur le modèle de « Files changed » d'une PR GitHub [11][22] et de la
+recommandation 13 de la recherche. Une ligne de faits (`1 commit · 2 fichiers +81 −3 depuis
+main`), puis des sections à en-tête collant de 32 px sur `muted` (« Commits 1 », « Fichiers
+modifiés 2 », « Non commité 1 » seulement s'il y en a) :
+- un commit = une ligne de 32 px : icône, hash court copiable (hash complet copié), message,
+  temps relatif ;
+- un fichier = une ligne de 32 px : chevron, lettre de statut mono (A, M, D, U), chemin mono avec
+  le dossier en gris, `+N −M` en vert et rouge de diff ; il se déplie vers son diff unifié, lu à
+  la demande : numéros ancien / nouveau, signe, ligne en mono 12 px, en-tête de bloc `@@` sur
+  `muted`. Au-delà de 1 500 lignes, le diff se coupe et le dit.
+Le processus principal le lit par `git` (`repo:diffBranche`, `repo:diffFichier`), depuis l'ancêtre
+commun avec la base distante — le même point qu'une PR.
+
+**Réglage** — `components/langage/reglage.tsx`, façon réglages de Linear et de VS Code. Navigation
+à gauche de 200 px : groupes en gris 12 px, entrées de 28 px. `<SectionReglage titre action>` :
+en-tête de 15 px semi-gras, sans phrase d'introduction, une action à droite s'il le faut.
+`<Cadre>` : un filet fin et arrondi qui groupe des lignes séparées d'un filet. `<LigneReglage
+libelle description>` : libellé 13 px (mono si c'est un chemin ou un nom de machine), description
+12 px grise d'une ligne, contrôle à droite. `<Segments>` : un choix parmi deux à quatre valeurs
+en segments de 20 px, sans couleur. Un état (compte connecté, droit manquant, skill absent) passe
+par `Etat`.
+
+**Tableau de données** — l'inventaire des connexions. Une barre d'outils collante de 44 px en haut
+(filtres en `Segments` avec leur nombre, recherche, âge du relevé à droite), puis un `Cadre` : un
+en-tête de colonnes de 32 px sur `muted`, des lignes de 32 px en grille. Mono pour les noms de
+machine et les chemins, `Etat` pour le risque, ce qui est à corriger trié en tête. Pas de titre de
+page : la barre latérale dit déjà où l'on est.
+
+**État vide et message** — `<LigneVide action>` : une ligne grise de 13 px, avec l'action à droite
+s'il y en a une. Jamais un paragraphe ni une illustration : « Rien de changé depuis main. »,
+« Aucun serveur pour ce filtre. ».
+
+**Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
+puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la
+boîte ; en bas « Joindre » et « Créer le ticket ⌘↵ ». Pas de mode d'emploi.
+
+**Jetons** — l'en-tête d'un ticket dit le **total consommé** par la session du workflow,
+sous-agents compris : entrée neuve, mise en cache et sortie, chaque message compté une fois
+(`transcript.consommation`). Les relectures du cache sont dans l'info-bulle, à part : chaque tour
+relit tout le contexte, et les compter ferait d'une heure de travail des millions qui ne disent
+rien. La fenêtre de contexte reste dans la jauge : `contexte 97 k / 200 k`.
 
 ## Rédaction
 
@@ -174,7 +229,7 @@ déclenche — bouton, entrée de palette — pour qu'on l'apprenne en le voyant
 
 | Touches | Action |
 |---|---|
-| `⌘K` | palette : aller à un ticket (identifiant ou titre), nouveau ticket, thème, réglages |
+| `⌘K` | palette : les actions du ticket ouvert (mettre au propre, lancer, arrêter, répondre, montrer la session, copier la branche, ouvrir dans un éditeur), puis aller à un ticket, nouveau ticket, thème, réglages |
 | `⌘N` | nouveau ticket |
 | `⌘,` | réglages |
 | `⌘J` | basculer la session (vue d'un ticket) |
@@ -182,5 +237,7 @@ déclenche — bouton, entrée de palette — pour qu'on l'apprenne en le voyant
 
 ## Ce qui reste à reprendre
 
-La vue d'un ticket est reprise (vague 2). Restent : les réglages et les connexions (gros titres, phrases d'accroche), l'onglet
-Modifs qui ne montre que le non-commité (pas encore le diff de la branche ni ses commits).
+Vague 3 faite : document, diff de la branche, jetons, création d'un ticket, réglages,
+connexions, ⌘K. Restent : la page d'un projet (onglet Connexions) garde le `.mcp.json` en bloc
+repliable plutôt qu'en ligne de réglage ; le diff n'a ni commentaires ni lien vers une ligne ;
+les dialogues shadcn (ajout d'un projet, confirmation d'arrêt) gardent leur gabarit.
