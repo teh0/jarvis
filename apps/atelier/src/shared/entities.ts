@@ -44,7 +44,11 @@ export type TicketRow = {
   phase: TicketPhase
   /** le numéro de l'issue, une fois qu'elle existe — pas avant la PR */
   issue: number | null
+  /** le numéro de la PR, une fois ouverte par l'atelier ; le ticket est alors livré */
   pr: number | null
+  /** son lien sur GitHub, et le dernier état relu (OPEN, MERGED, CLOSED) ; absents d'une vieille base */
+  pr_url?: string
+  pr_etat?: string
   branch: string
   /** le dossier de travail isolé, vide tant qu'il n'existe pas */
   worktree: string

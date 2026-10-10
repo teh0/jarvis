@@ -38,7 +38,28 @@ export type Contenu = {
     plan: { chemin: string; texte: string; copie: boolean } | null
     journal: { chemin: string; texte: string; copie: boolean } | null
   } | null
+  /** la PR, une fois ouverte : le ticket est livré */
+  pr: { numero: number; url: string; etat: 'OPEN' | 'MERGED' | 'CLOSED' | '' } | null
 }
+
+/** L'aperçu de la PR d'un ticket, avant de l'ouvrir. */
+export type ApercuPR =
+  | {
+      ok: true
+      titre: string
+      corps: string
+      branche: string
+      base: string
+      commits: number
+      nonCommites: number
+      lecon: string | null
+      ident: string
+    }
+  | { ok: false; raison: string }
+
+export type ResultatPR =
+  | { ok: true; url: string; numero: number; etat: 'OPEN' | 'MERGED' | 'CLOSED'; existait: boolean; lecon: boolean }
+  | { ok: false; erreur: string; lecon: boolean }
 
 /** Une version d'un document du workflow, gardée en base. */
 export type VersionDocument = {
@@ -75,6 +96,11 @@ const atelier = {
     ipcRenderer.invoke('draft:open', id),
   /** Le ticket et le plan, lus en base — l'agent les y écrit par le serveur MCP. */
   contenu: (id: string): Promise<Contenu> => ipcRenderer.invoke('ticket:contenu', id),
+  /** Le titre et le corps de la PR d'un ticket, construits depuis ses données ; rien n'est envoyé. */
+  apercuPR: (id: string): Promise<ApercuPR> => ipcRenderer.invoke('pr:apercu', id),
+  /** Pousse la branche et ouvre la PR ; la leçon, si elle est donnée, part d'abord dans CLAUDE.md. */
+  ouvrirPR: (id: string, d: { titre: string; corps: string; lecon: string | null }): Promise<ResultatPR> =>
+    ipcRenderer.invoke('pr:ouvrir', id, d),
   /** Toutes les versions d'un document gardé par l'atelier, de la plus ancienne à la plus récente. */
   versions: (ticket: string, chemin: string): Promise<VersionDocument[]> =>
     ipcRenderer.invoke('documents:versions', ticket, chemin),

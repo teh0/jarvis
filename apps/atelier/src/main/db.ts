@@ -439,6 +439,16 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'ticket', 'figma', "text not null default ''")
     },
   },
+  {
+    // La PR d'un ticket (décision 015) : son numéro va dans `pr`, posée dès la
+    // première migration ; son lien et son dernier état relu sur GitHub ici.
+    // Un ticket qui a sa PR sort du tableau, dans le groupe « Livrés ».
+    name: 'le lien et l’état de la PR d’un ticket',
+    run: (d) => {
+      addColumn(d, 'ticket', 'pr_url', "text not null default ''")
+      addColumn(d, 'ticket', 'pr_etat', "text not null default ''")
+    },
+  },
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */
@@ -811,6 +821,18 @@ export function retirerFigma(id: number): void {
 }
 
 /** Le lien Figma d'un ticket ; vide pour l'effacer. */
+/** Range la PR d'un ticket : numéro, lien, et l'état que GitHub en dit. */
+export function setTicketPR(id: string, numero: number, url: string, etat: string): void {
+  open(dbPath())
+    .prepare('update ticket set pr = ?, pr_url = ?, pr_etat = ?, updated_at = ? where id = ?')
+    .run(numero, url, etat, new Date().toISOString(), id)
+}
+
+/** L'état d'une PR relu sur GitHub : ouverte, fusionnée, fermée. */
+export function setEtatPR(id: string, etat: string): void {
+  open(dbPath()).prepare('update ticket set pr_etat = ? where id = ?').run(etat, id)
+}
+
 export function lierFigmaTicket(id: string, lien: string): void {
   const propre = lien.trim()
   if (propre !== '' && !estLienFigma(propre)) throw new Error("Ce n'est pas un lien Figma.")

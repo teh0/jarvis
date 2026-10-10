@@ -93,6 +93,9 @@ consignes: |
     directement à superpowers:subagent-driven-development. Demande seulement si le plan te paraît
     à revoir.
   - Après subagent-driven-development, NE LANCE PAS finishing-a-development-branch. Arrête-toi avec
-    un court résumé : ce qui est fait, et la liste « Rulings I made » du journal. L'atelier fait la
-    démo et la PR.
+    un court résumé : la cause et le correctif, les tests lancés et leur résultat, et la liste
+    « Rulings I made » du journal. L'atelier fait la démo et la PR, et ce résumé en devient le corps.
+  - À la fin, si ce ticket a appris quelque chose de DURABLE sur le projet (une règle qui vaudra
+    pour les prochains tickets), écris une dernière ligne `Leçon: …`, en une phrase. Sinon, rien :
+    la plupart des tickets n'apprennent rien de durable. Tu la proposes, l'utilisateur décide.
   - Ne merge jamais, ne pousse jamais, ne publie rien (ni PR, ni release, ni déploiement).

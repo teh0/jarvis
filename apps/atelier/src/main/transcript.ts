@@ -276,3 +276,46 @@ export function consommation(session: string): {
   const t = ajouter(principal, sousAgents)
   return { total: t.entree + t.cache + t.sortie, principal, sousAgents, nbSousAgents }
 }
+
+/**
+ * Le dernier message texte de la session principale, dans le brut d'une
+ * transcription : son résumé final, quand elle s'arrête comme la fiche le lui
+ * demande. Les sous-agents (`isSidechain`) et les blocs d'outil ne comptent
+ * pas. Un message écrit en plusieurs blocs de texte se rend en entier.
+ */
+export function dernierTexte(brut: string): string | null {
+  let dernier: { id: string; textes: string[] } | null = null
+  for (const ligne of brut.split('\n')) {
+    if (!ligne.includes('"assistant"') || !ligne.includes('"text"')) continue
+    let d: Record<string, unknown>
+    try {
+      d = JSON.parse(ligne)
+    } catch {
+      continue
+    }
+    if (d.type !== 'assistant' || d.isSidechain === true) continue
+    const m = d.message as { id?: string; content?: unknown } | undefined
+    if (!Array.isArray(m?.content)) continue
+    const textes = (m.content as { type?: string; text?: string }[])
+      .filter((b) => b.type === 'text' && typeof b.text === 'string' && b.text.trim() !== '')
+      .map((b) => b.text!.trim())
+    if (textes.length === 0) continue
+    const id = m.id ?? `${Math.random()}`
+    if (dernier && dernier.id === id) dernier.textes.push(...textes)
+    else dernier = { id, textes }
+  }
+  return dernier ? dernier.textes.join('\n\n') : null
+}
+
+/** Le dernier message texte d'une session, à travers ses compactages. */
+export function dernierMessage(session: string): string | null {
+  let dernier: string | null = null
+  for (const p of chaine(session)) {
+    try {
+      dernier = dernierTexte(readFileSync(p, 'utf8')) ?? dernier
+    } catch {
+      /* fichier parti */
+    }
+  }
+  return dernier
+}

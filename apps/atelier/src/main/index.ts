@@ -9,7 +9,7 @@ import {
   setTicketWorktree, localTicket, amendments, writeBody,
   setDemande, prendreDemande,
   apercus, ouvrirApercu, fermerApercu,
-  fichiersFigma, ajouterFigma, retirerFigma, lierFigmaTicket,
+  fichiersFigma, ajouterFigma, retirerFigma, lierFigmaTicket, setTicketPR, setEtatPR,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
 } from './db.js'
 import type { TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
@@ -32,7 +32,18 @@ import {
 import { fiche, fiches, consigneDeSession, kickoffDeFiche, documentsDe, type Fiche } from './fiche.js'
 import { lireWorkflow, type LectureWorkflow } from './journal.js'
 import { capturer } from './capture.js'
-import { versions } from './documents.js'
+import { versions, derniereVersion } from './documents.js'
+import { ouvrirPR, etatPR } from './pr.js'
+import {
+  corpsPR,
+  detecterConvention,
+  extraireLecon,
+  extraireRulings,
+  extraireTests,
+  titrePR,
+  type EtatPR,
+} from '../shared/pr.js'
+import { identifiant } from '../shared/format.js'
 import { verserLesCopies } from './reprise.js'
 import * as fil from './fil.js'
 import { randomUUID } from 'node:crypto'
@@ -521,8 +532,17 @@ app.whenReady().then(() => {
       // Ce que le workflow a écrit dans le dossier de travail : son plan, son
       // journal (ou la copie qu'on en garde), et où il en est.
       workflow: t ? lectureDe(t) : null,
+      // La PR, une fois ouverte : le ticket est livré. Son état est relu sur
+      // GitHub en tâche de fond, au plus une fois par minute.
+      pr: prDe(t),
     }
   })
+
+  const prDe = (t: TicketRow | null): { numero: number; url: string; etat: EtatPR | '' } | null => {
+    if (!t?.pr || !t.pr_url) return null
+    relireEtatPR(t)
+    return { numero: t.pr, url: t.pr_url, etat: (t.pr_etat ?? '') as EtatPR | '' }
+  }
 
   // Répondre à une question posée par l'agent : le hook attend ce fichier.
   ipcMain.handle('ask:reply', (_e, id: string, qid: string, answer: string) =>
@@ -1232,6 +1252,118 @@ app.whenReady().then(() => {
       : { ok: false, raison: 'La démo de ce ticket tourne déjà.' }
   })
 
+  // ── La PR (décision 015) ─────────────────────────────────────────────────
+
+  /** « BAS-1 » : le préfixe vient du nom du projet, comme à l'écran. */
+  const identDe = (t: TicketRow): string => {
+    const p = declaredProjects().find((x) => x.path === t.project)
+    return identifiant(p?.name ?? t.project.split('/').pop() ?? '', t.numero)
+  }
+
+  /**
+   * L'aperçu de la PR d'un ticket : titre, corps, branche, base et leçon,
+   * construits depuis ce que l'atelier a déjà — la demande, le dernier mot du
+   * workflow (ou la spec), le journal, la démo, `git log`. Rien n'est envoyé.
+   */
+  ipcMain.handle('pr:apercu', async (_e, id: string) => {
+    const t = localTicket(id)
+    if (!t) return { ok: false as const, raison: 'Ticket introuvable.' }
+    if (!t.worktree) return { ok: false as const, raison: "Le ticket n'a pas de dossier de travail." }
+    const cwd = t.worktree
+    const etat = await repo.state(cwd)
+    const brancheCourante = etat?.branch || t.branch
+    const base = await repo.defaultBranch(cwd)
+    const diff = await repo.diffBranche(cwd)
+    const commits = (diff?.commits ?? []).map((c) => ({ court: c.court, sujet: c.sujet }))
+    const convention = detecterConvention(await repo.sujetsDeLaBase(cwd))
+
+    const sWf = sessionFor(t.id, WORKFLOW)
+    const resume = sWf ? transcript.dernierMessage(sWf.id) : null
+    const sDemo = sessionFor(t.id, DEMO)
+    const resumeDemo = sDemo ? transcript.dernierMessage(sDemo.id) : null
+    const f = ficheDe(t)
+    const motifSpec = f?.garder.find((g) => /spec/i.test(g))
+    const spec = motifSpec ? (derniereVersion(t.id, motifSpec)?.contenu ?? null) : null
+    const journal = lectureDe(t)?.journal?.texte ?? ''
+    const passee = demos.demosDe(t.id).filter((d) => d.etat === 'passee').at(-1)
+    const etapes = passee
+      ? demos.etapesDe(passee.id).map((e) => ({ n: e.n, action: e.action, attendu: e.attendu, note: e.note }))
+      : []
+    const ident = identDe(t)
+    return {
+      ok: true as const,
+      titre: titrePR({
+        titre: t.title,
+        type: t.type === 'bug' ? 'bug' : 'feature',
+        convention,
+        commitsBranche: commits.map((c) => c.sujet),
+      }),
+      corps: corpsPR({
+        ident,
+        demande: t.body,
+        resume,
+        spec,
+        tests: extraireTests([resume ?? '', journal]),
+        etapes,
+        rulings: extraireRulings(journal),
+        commits,
+      }),
+      branche: brancheCourante,
+      base,
+      commits: commits.length,
+      // Ce qui traîne sans être commité n'ira pas dans la PR : on le dit.
+      nonCommites: (etat?.changes ?? []).length,
+      lecon: extraireLecon(resume ?? '') ?? extraireLecon(resumeDemo ?? ''),
+      ident,
+    }
+  })
+
+  /**
+   * « Ouvrir la PR » : la leçon cochée part d'abord dans un commit, puis la
+   * branche est poussée et la PR créée. Une PR qui existait déjà est retrouvée.
+   */
+  ipcMain.handle(
+    'pr:ouvrir',
+    async (_e, id: string, d: { titre: string; corps: string; lecon: string | null }) => {
+      const t = localTicket(id)
+      if (!t?.worktree) return { ok: false as const, erreur: "Le ticket n'a pas de dossier de travail.", lecon: false }
+      const etat = await repo.state(t.worktree)
+      const branche = etat?.branch || t.branch
+      if (!branche || branche === 'HEAD')
+        return { ok: false as const, erreur: 'Le dossier de travail n’est sur aucune branche.', lecon: false }
+      const r = await ouvrirPR({
+        cwd: t.worktree,
+        branche,
+        base: await repo.defaultBranch(t.worktree),
+        titre: d.titre.trim(),
+        corps: d.corps,
+        lecon: d.lecon,
+        ident: identDe(t),
+      })
+      if (r.ok) {
+        setTicketPR(t.id, r.numero, r.url, r.etat)
+        etatsLus.set(t.id, Date.now())
+      }
+      return r
+    },
+  )
+
+  /**
+   * L'état d'une PR se relit sur GitHub, mais pas à chaque sondage : au plus
+   * une fois par minute et par ticket, en tâche de fond. Une PR fusionnée ne
+   * change plus.
+   */
+  const etatsLus = new Map<string, number>()
+  const relireEtatPR = (t: TicketRow): void => {
+    if (!t.pr_url || t.pr_etat === 'MERGED') return
+    const dernier = etatsLus.get(t.id) ?? 0
+    if (Date.now() - dernier < 60_000) return
+    etatsLus.set(t.id, Date.now())
+    void etatPR(t.worktree, t.pr_url).then((e) => {
+      if (e && e !== t.pr_etat) setEtatPR(t.id, e)
+    })
+  }
+
   // ── La fiche d'un projet (décision 012) ──────────────────────────────────
   ipcMain.handle('ficheProjet:lire', (_e, projet: string) => demos.ficheProjet(projet))
   ipcMain.handle('ficheProjet:ecrire', (_e, projet: string, f) => demos.ecrireFicheProjet(projet, f))
@@ -1255,7 +1387,9 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('tickets:tableau', () => {
     const vivants = new Set(terminal.alive())
-    return Object.fromEntries(localTickets().map((t) => [t.id, gestionDe(t, vivants)]))
+    const tous = localTickets()
+    for (const t of tous) relireEtatPR(t)
+    return Object.fromEntries(tous.map((t) => [t.id, gestionDe(t, vivants)]))
   })
 
   ipcMain.handle('apercu:close', (_e, apercuId: number) => fermerApercu(apercuId))

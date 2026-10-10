@@ -271,6 +271,24 @@ export function tree(cwd: string, sub: string): Entry[] {
 // dans le dépôt se retrouverait dans les recherches, les builds et les .gitignore
 // de tout le monde.
 
+/**
+ * Les sujets des derniers commits de la base, les plus récents d'abord : de quoi
+ * lire la convention du dépôt pour le titre d'une PR. La base distante d'abord,
+ * puisque c'est elle qui reçoit la PR.
+ */
+export async function sujetsDeLaBase(cwd: string, n = 30): Promise<string[]> {
+  const nom = await defaultBranch(cwd)
+  for (const ref of [`origin/${nom}`, nom]) {
+    try {
+      const out = await git(cwd, ['log', '-n', String(n), '--no-merges', '--format=%s', ref])
+      return out.split('\n').filter((l) => l.trim() !== '')
+    } catch {
+      /* la suivante */
+    }
+  }
+  return []
+}
+
 /** La branche par défaut du dépôt, celle d'où partent les tickets. */
 export async function defaultBranch(cwd: string): Promise<string> {
   for (const essai of [
