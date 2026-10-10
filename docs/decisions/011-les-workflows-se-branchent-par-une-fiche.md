@@ -29,7 +29,9 @@ onglets:                            # quel fichier remplit quel onglet
   journal: .superpowers/sdd/*/progress.md
 garder:                             # ce que l'atelier garde pour toujours, en plus des onglets
   - docs/superpowers/specs/*.md
-progression: journal-superpowers    # « 3/5 » = les « Task N: complete » du journal
+progression:                        # facultatif ; « 3/5 » = numéros distincts du groupe 1
+  total: '^#{2,4}\s+Task\s+(\d+)\s*:'   # dans le plan, hors blocs de code
+  faite: '\bTask\s+(\d+):\s*complete\b' # dans le journal
 consignes: |                        # texte libre, ajouté à la consigne de la session
   …
 ```
@@ -69,7 +71,10 @@ Lu dans son code (v7.0.0), avant de le brancher :
 
 - **Il ne coche jamais les cases de son plan** sous Claude Code, et **il efface son journal** à la
   fin (`.superpowers/sdd/<plan>/progress.md`). La progression se lit donc dans le journal (les
-  lignes `Task N: complete`), et l'atelier **garde une copie** du journal au fil du travail.
+  lignes `Task N: complete`), et l'atelier **garde** le journal au fil du travail. Tout ce que
+  l'atelier garde vit en base, versionné, attrapé par un hook PostToolUse et un rattrapage : le
+  workflow écrit ses fichiers comme d'habitude, sans rien savoir de la base, et chaque version
+  reste, pour voir le plan évoluer.
 - **Il pose ses questions en texte**, jamais par `AskUserQuestion`. La consigne de la session lui
   demande de passer par l'outil `demander` de l'atelier, en regroupant ses questions par tour avec
   une recommandation chacune. Ses skills cèdent explicitement le pas aux consignes de la session.
