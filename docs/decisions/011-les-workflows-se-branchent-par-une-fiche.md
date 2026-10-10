@@ -26,8 +26,10 @@ demarrer:                           # les skills à enchaîner
   - subagent-driven-development
 onglets:                            # quel fichier remplit quel onglet
   plan:    docs/superpowers/plans/*.md
-  journal: .superpowers/sdd/progress.md
-progression: cases-du-plan          # « 3/5 » = les [x] du plan
+  journal: .superpowers/sdd/*/progress.md
+progression: journal-superpowers    # « 3/5 » = les « Task N: complete » du journal
+consignes: |                        # texte libre, ajouté à la consigne de la session
+  …
 ```
 
 L'atelier **lit et affiche** les documents du workflow. Il ne les **traduit** jamais dans son propre
@@ -59,3 +61,18 @@ sur simulateur ou navigateur, la sortie (la PR), et l'écran.
 Une dépendance à superpowers. Elle reste peu profonde : son nom n'apparaît que dans sa fiche, et la
 copie figée empêche qu'il change sous nos pieds. Les `methodes/` et les rôles actuels
 (`apps/atelier/src/main/roles.ts`) sont appelés à disparaître quand la fiche sera en place.
+
+## Ce que la lecture de superpowers a corrigé (2026-10-10)
+Lu dans son code (v7.0.0), avant de le brancher :
+
+- **Il ne coche jamais les cases de son plan** sous Claude Code, et **il efface son journal** à la
+  fin (`.superpowers/sdd/<plan>/progress.md`). La progression se lit donc dans le journal (les
+  lignes `Task N: complete`), et l'atelier **garde une copie** du journal au fil du travail.
+- **Il pose ses questions en texte**, jamais par `AskUserQuestion`. La consigne de la session lui
+  demande de passer par l'outil `demander` de l'atelier, en regroupant ses questions par tour avec
+  une recommandation chacune. Ses skills cèdent explicitement le pas aux consignes de la session.
+- **Sa dernière étape propose une fusion locale.** On ne la lance pas : la session s'arrête après le
+  code, et c'est l'atelier qui fera la démo et la PR.
+- **Il committe sa spec dans `docs/superpowers/`.** On le lui interdit, et le dossier est exclu de
+  git localement : le dépôt du client ne reçoit que du code ([013](013-ce-qui-reste-dans-latelier.md)).
+- **Il respecte le dossier de travail** de l'atelier : lancé dans un worktree, il n'en crée pas.
