@@ -9,8 +9,8 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Star, TriangleAlert } from 'lucide-react'
 import Markdown from 'react-markdown'
+import { Etat } from '@/components/langage/etat'
 import remarkGfm from 'remark-gfm'
 
 type Question = {
@@ -111,12 +111,20 @@ export default function QuestionDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[86vh] w-[min(820px,92vw)] max-w-none overflow-y-auto sm:max-w-none">
-        <DialogHeader>
-          <span className="text-note uppercase tracking-wide text-amber-600 dark:text-amber-500">
-            {q.header || `Question ${rang}`} · {rang} sur {total}
+      <DialogContent className="max-h-[86vh] w-[min(760px,92vw)] max-w-none gap-0 overflow-y-auto p-0 sm:max-w-none">
+        {/* Un en-tête compact : l'état, l'étiquette de l'agent, le rang. */}
+        <DialogHeader className="gap-2 border-b px-5 pb-4 pt-4">
+          <span className="flex items-center gap-2 text-note text-muted-foreground">
+            <Etat etat="t_attend" />
+            <span aria-hidden>·</span>
+            <span className="truncate">{q.header || `Question ${rang}`}</span>
+            {total > 1 && (
+              <span className="font-mono tabular-nums">
+                {rang}/{total}
+              </span>
+            )}
           </span>
-          <DialogTitle className="text-lecture leading-snug">
+          <DialogTitle className="text-page font-medium leading-snug">
             <Texte>{question}</Texte>
           </DialogTitle>
           <DialogDescription className="sr-only">Une question posée par l&apos;agent.</DialogDescription>
@@ -126,81 +134,79 @@ export default function QuestionDialog({
             En Markdown : une découpe en trois étapes est une LISTE, pas une
             phrase de quinze lignes avec des numéros au milieu. */}
         {contexte !== '' && (
-          <div className="prose prose-sm max-w-none border-l-2 border-muted py-0.5 pl-4 text-lecture leading-relaxed text-muted-foreground prose-headings:text-lecture prose-headings:text-foreground prose-p:my-2 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.9em] prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
+          <div className="prose prose-sm max-w-none border-b px-5 py-3 text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.9em] prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
             <Markdown remarkPlugins={[remarkGfm]}>{contexte}</Markdown>
           </div>
         )}
 
-        <div className="flex flex-col gap-2">
+        {/* Les options en lignes, séparées d'un filet, comme une liste de
+            réglages : un rond à cocher, le libellé, puis le pourquoi et le
+            coût en texte secondaire. La recommandée le dit d'un mot. */}
+        <div role="radiogroup" className="flex flex-col">
           {q.options.map((o, k) => {
             const pris = !libre.trim() && choisi === label(o.label)
             const { why, cost } = split(o.description ?? '')
             return (
               <button
                 key={o.label}
+                role="radio"
+                aria-checked={pris}
                 onClick={() => {
                   setChoisi(label(o.label))
                   setLibre('')
                 }}
-                className={`flex gap-3 rounded-lg border px-4 py-3.5 text-left transition-colors ${
-                  pris ? 'border-primary bg-primary/5' : 'hover:border-foreground/20 hover:bg-accent/40'
+                className={`flex gap-3 border-b px-5 py-3 text-left transition-colors ${
+                  pris ? 'bg-accent' : 'hover:bg-accent/50'
                 }`}
               >
-                {/* Un rond à cocher : sans lui, trois cadres côte à côte ne
-                    disent pas qu'on en choisit un. */}
                 <span
-                  className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2 ${
-                    pris ? 'border-primary' : 'border-muted-foreground/30'
+                  className={`mt-[3px] flex size-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
+                    pris ? 'border-foreground' : 'border-trait'
                   }`}
                 >
-                  {pris && <span className="size-2 rounded-full bg-primary" />}
+                  {pris && <span className="size-1.5 rounded-full bg-foreground" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-lecture font-medium leading-snug">
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-ui font-medium">
                       <Texte>{label(o.label)}</Texte>
                     </span>
-                    {k === 0 && (
-                      <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-micro font-medium uppercase tracking-wide text-amber-600 dark:text-amber-500">
-                        <Star className="size-2.5 fill-current" />
-                        recommandé
-                      </span>
-                    )}
+                    {k === 0 && <span className="text-note text-muted-foreground">recommandé</span>}
                   </span>
                   {why && (
-                    <span className="mt-2 block text-ui leading-[1.6] text-muted-foreground">
+                    <span className="mt-1 block text-ui leading-[1.55] text-muted-foreground">
                       <Texte>{why}</Texte>
                     </span>
                   )}
                   {cost && (
-                    <span className="mt-2.5 flex items-start gap-2 border-t border-dashed pt-2.5 text-ui leading-[1.6] text-amber-700 dark:text-amber-500/90">
-                      <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-                      <span>
-                        <span className="font-medium">Ce que ça coûte — </span>
-                        <Texte>{cost}</Texte>
-                      </span>
+                    <span className="mt-1.5 block text-note leading-[1.5] text-muted-foreground">
+                      <span className="font-medium text-foreground/80">Coût : </span>
+                      <Texte>{cost}</Texte>
                     </span>
                   )}
                 </span>
               </button>
             )
           })}
+        </div>
 
-          {/* La bonne réponse n'est pas forcément dans la liste qu'il a imaginée. */}
+        {/* La bonne réponse n'est pas forcément dans la liste qu'il a imaginée. */}
+        <div className="px-5 pt-3">
           <Textarea
             rows={2}
             value={libre}
             onChange={(e) => setLibre(e.target.value)}
             placeholder="…ou réponds dans tes mots."
-            className="mt-1 text-ui"
+            className="text-ui"
           />
         </div>
 
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+        <DialogFooter className="px-5 py-3">
+          <Button variant="ghost" size="sm" onClick={onClose}>
             Plus tard
           </Button>
           <Button
+            size="sm"
             disabled={!retenu}
             onClick={() => {
               onReponse(retenu)
