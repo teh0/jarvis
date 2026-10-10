@@ -55,6 +55,8 @@ import {
   type TicketPhase,
 } from '../../shared/entities'
 import { COLONNES, type Gestion } from '../../shared/gestion'
+import { identifiant } from '../../shared/format'
+import { Ident } from '@/components/langage/divers'
 
 /** Ce que le workflow a écrit, tel que `ticket:contenu` le rend. */
 type LectureWorkflow = Awaited<ReturnType<Window['atelier']['contenu']>>['workflow']
@@ -193,6 +195,8 @@ export default function TicketCapture({
   const [voirWorkflow, setVoirWorkflow] = useState(false)
   /** Le titre tel qu'il est en base : celui qu'on a saisi à la création. */
   const [titreBase, setTitreBase] = useState('')
+  // Son numéro dans le projet : avec le préfixe, « BAS-12 ».
+  const [numero, setNumero] = useState<number | null>(null)
   // Les questions que l'agent pose. Un hook les détourne avant le terminal ;
   // tant qu'on n'a pas répondu, il attend.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -312,6 +316,7 @@ export default function TicketCapture({
         // — qui est vide tant que la mise au propre n'a pas écrit. Sans ça, on
         // ouvrait son propre ticket sur un titre absent.
         setTitreBase(t.title)
+        setNumero(t.numero ?? null)
         if (t.worktree) setWorktree({ path: t.worktree, branch: t.branch })
 
         // Une demande en réserve ouvre sa session d'emblée, consigne posée dans
@@ -952,6 +957,11 @@ export default function TicketCapture({
               >
                 <X />
               </Button>
+              {/* L'identifiant court, le même que dans le tableau et ⌘K. La
+                  refonte de cet en-tête est pour la vague 2. */}
+              <Ident className="ml-1" title="Identifiant du ticket">
+                {identifiant(project?.name ?? onResume.project.split('/').pop() ?? '', numero)}
+              </Ident>
               <span className="flex-1" />
               {/* Où en est le workflow, en toutes lettres. La colonne du tableau
                   dit ce que TU as à faire ; ceci dit ce que LUI fait. */}

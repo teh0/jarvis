@@ -70,6 +70,8 @@ export type TicketRow = {
   session: string
   /** le nom de la fiche de workflow lancée sur le ticket, nul avant le lancement */
   workflow: string | null
+  /** son numéro dans le projet, posé à la création : avec le préfixe du projet, « BAS-12 » */
+  numero: number | null
   created_at: string
   updated_at: string
 }

@@ -337,6 +337,25 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `)
     },
   },
+  {
+    name: 'un numéro court par ticket, séquentiel par projet',
+    run: (d) => {
+      // L'identifiant court d'un ticket (« BAS-12 »), comme ENG-123 chez
+      // Linear : on le dit, on le tape dans ⌘K, on le retrouve dans une
+      // branche. Le préfixe se dérive du nom du projet à l'affichage ; seul le
+      // numéro est gardé, et il ne change jamais. Les tickets existants sont
+      // numérotés dans l'ordre de leur création, projet par projet.
+      addColumn(d, 'ticket', 'numero', 'integer')
+      d.exec(`
+        update ticket set numero = (
+          select count(*) from ticket t2
+          where t2.project = ticket.project
+            and (t2.created_at < ticket.created_at
+                 or (t2.created_at = ticket.created_at and t2.id <= ticket.id))
+        ) where numero is null
+      `)
+    },
+  },
 
 ]
 
@@ -472,9 +491,12 @@ export function putTicket(t: TicketInput): void {
   const maintenant = new Date().toISOString()
   open(dbPath())
     .prepare(
+      // Le numéro se pose à l'insertion, jamais à la mise à jour : un ticket
+      // garde le sien toute sa vie.
       `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total,
-                           valide, created_at, updated_at)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                           valide, created_at, updated_at, numero)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+               (select coalesce(max(numero), 0) + 1 from ticket where project = ?))
        on conflict(id) do update set project=excluded.project, slug=excluded.slug,
          type=excluded.type, title=excluded.title, phase=excluded.phase,
          criteria_done=excluded.criteria_done, criteria_total=excluded.criteria_total,
@@ -483,7 +505,7 @@ export function putTicket(t: TicketInput): void {
     .run(
       t.id, t.project, t.slug, t.type, t.title, t.phase,
       t.criteria_done ?? 0, t.criteria_total ?? 0, t.valide === false ? 0 : 1,
-      maintenant, maintenant,
+      maintenant, maintenant, t.project,
     )
 }
 
