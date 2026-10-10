@@ -1,31 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
-  CheckCircle2,
-  FolderGit2,
-  Hash,
-  Tag,
-  Circle,
-  Milestone,
-  Play,
-  Square,
+  Box,
+  Bug,
   Check,
-  Plus,
-  CircleAlert,
+  Clipboard,
+  EyeOff,
+  FolderOpen,
   GitBranch,
-  FolderTree,
   Globe,
-  RotateCcw,
-  MoreHorizontal,
   Maximize2,
+  MoreHorizontal,
   PanelBottom,
   PanelRight,
-  EyeOff,
+  Play,
+  Plus,
+  RotateCcw,
+  Square,
+  SquareArrowOutUpRight,
   Terminal as TerminalIcon,
-  FileText,
-  ListChecks,
-  ScrollText,
-  Sparkles,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -36,7 +29,7 @@ import {
   DropdownMenuTrigger,
 } from './components/ui/dropdown-menu'
 import { cn } from 'cn'
-import type { Project } from '../../shared/types'
+import type { Editor, Project } from '../../shared/types'
 import {
   model,
   TEMPLATES,
@@ -54,9 +47,13 @@ import {
   type SessionPhase,
   type TicketPhase,
 } from '../../shared/entities'
-import { COLONNES, type Gestion } from '../../shared/gestion'
-import { identifiant } from '../../shared/format'
-import { Ident } from '@/components/langage/divers'
+import type { Gestion } from '../../shared/gestion'
+import { diff, duree, identifiant, jetons } from '../../shared/format'
+import { Copiable, Ident, Raccourci } from '@/components/langage/divers'
+import { Etat, IconeEtat, type NomEtat } from '@/components/langage/etat'
+import { Progression } from '@/components/langage/progression'
+import { Banniere } from '@/components/langage/banniere'
+import { GroupeProprietes, Propriete } from '@/components/langage/proprietes'
 
 /** Ce que le workflow a écrit, tel que `ticket:contenu` le rend. */
 type LectureWorkflow = Awaited<ReturnType<Window['atelier']['contenu']>>['workflow']
@@ -73,29 +70,7 @@ function rendu(base: string, ajouts: { phase: string; texte: string; quand: stri
   return `${base}\n\n## Découvert en route\n\n${suite}\n`
 }
 
-/** Une propriété du ticket : son intitulé à gauche, sa valeur à droite. */
-function Propriete({
-  icone,
-  nom,
-  children,
-}: {
-  icone: React.ReactNode
-  nom: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <div className="flex min-h-8 items-center gap-3">
-      <dt className="flex w-[130px] shrink-0 items-center gap-2 text-ui text-muted-foreground">
-        {icone}
-        {nom}
-      </dt>
-      <dd className="min-w-0 flex-1">{children}</dd>
-    </div>
-  )
-}
-
-/** Les deux sessions d'un ticket, à l'écran : leur icône et leur nom. */
-const ICONES: Record<SessionPhase, typeof FileText> = { brut: FileText, workflow: Sparkles }
+/** Les deux sessions d'un ticket, à l'écran : leur nom. */
 const NOMS: Record<SessionPhase, string> = { brut: 'Mise au propre', workflow: 'Workflow' }
 
 import QuestionDialog from './QuestionDialog'
@@ -103,7 +78,7 @@ import Navigateur from './Navigateur'
 import Document from './Document'
 import VueLisible from './VueLisible'
 import RepoPanel, { RepoTree } from './RepoPanel'
-import Tableau from './Tableau'
+import { JaugeContexte, dollars, useContexte } from './Tableau'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
  *  appartiennent à la conversation, donc au bloc de la session. */
@@ -117,8 +92,8 @@ const hote = (url: string): string => {
   }
 }
 
-/** Le ticket, le plan, le journal du workflow, ou un aperçu web ouvert par une session (`vue:<id>`). */
-type Section = 'ticket' | 'plan' | 'journal' | `vue:${number}`
+/** Le ticket, le plan, le journal du workflow, les modifs, les fichiers, ou un aperçu web ouvert par une session (`vue:<id>`). */
+type Section = 'ticket' | 'plan' | 'journal' | 'modifs' | 'fichiers' | `vue:${number}`
 import Terminal from './Terminal'
 import { Button } from '@/components/ui/button'
 import {
@@ -266,7 +241,6 @@ export default function TicketCapture({
   // Les onglets retirés de la barre. La session continue : on range l'onglet, on
   // ne tue rien — l'icône de la session, dans le panneau, le ramène.
   const [ranges, setRanges] = useState<SessionPhase[]>([])
-  const [cote, setCote] = useState<'suivi' | 'modifs' | 'fichiers'>('suivi')
   // Les réponses retenues, par tour puis par question. Elles vivent ici et non
   // dans la popup : la popup ne montre qu'une question à la fois, et la liste de
   // côté doit savoir ce qui est déjà répondu.
@@ -424,8 +398,8 @@ export default function TicketCapture({
   const title = titreDuCorps.trim() || titreBase
   const m = model(type)
 
-  // Une question qui arrive fait monter la session et ouvre le suivi — elle
-  // bloque l'agent, donc elle passe devant. Sans verrouiller ni l'un ni l'autre.
+  // Une question qui arrive fait monter la session — elle bloque l'agent, donc
+  // elle passe devant, et la bannière la signale. Sans rien verrouiller.
   // On n'ouvre que sur une question NEUVE, repérée par son identifiant. Se fier
   // au nombre rouvrait le panneau dès que le dossier du brouillon notifiait :
   // le replier semblait alors sans effet, parce qu'il se dépliait aussitôt.
@@ -435,7 +409,6 @@ export default function TicketCapture({
     if (q === null || q === dernierAsk.current) return
     dernierAsk.current = q
     setSessionVisible(true)
-    setCote('suivi')
   }, [asks])
 
   // Les sessions et les terminaux vivants, relus régulièrement : une session
@@ -663,7 +636,6 @@ export default function TicketCapture({
   const peutArreter = vit(WORKFLOW)
   const [confirmeArret, setConfirmeArret] = useState(false)
   const nomDuWorkflow = wf?.nom || nomWorkflow || NOMS[WORKFLOW]
-  const colonne = COLONNES.find((c) => c.id === (gestion?.etat ?? 'a_faire'))
 
   /** Ce que l'arrêt coupera, en toutes lettres, d'après l'état réel. */
   const coupe: string[] = [
@@ -678,25 +650,7 @@ export default function TicketCapture({
     ...(asks.length > 0 ? ['ses questions sans réponse disparaissent'] : []),
   ]
 
-  const boutonLancer = (
-    <Button size="sm" onClick={lancerWorkflow} disabled={lancement || !project}>
-      <Sparkles />
-      {lancement ? 'Préparation…' : `Lancer ${nomWorkflow}`}
-    </Button>
-  )
-  const boutonArreter = (
-    <Button
-      size="sm"
-      variant="outline"
-      title="Arrête la session du workflow : le ticket passe « à vérifier »"
-      onClick={() => setConfirmeArret(true)}
-    >
-      <Square className="fill-current" />
-      Arrêter
-    </Button>
-  )
-
-  /** Ouvrir le terminal d'une session depuis le suivi, ou le masquer s'il est déjà là. */
+  /** Ouvrir le bloc d'une session (depuis les propriétés), ou le masquer s'il est déjà là. */
   const basculeTerminal = (p: SessionPhase): void => {
     if (montreBloc && ongletSession === p) {
       setSessionVisible(false)
@@ -709,185 +663,317 @@ export default function TicketCapture({
   }
 
   /**
-   * Une section du suivi : la session, ce qu'elle fait, l'accès à son terminal,
-   * puis ses questions en attente et ce qu'on peut y faire.
+   * L'état d'une session, dans le vocabulaire fermé du langage : elle t'attend
+   * (une question), elle travaille (elle ou un de ses sous-agents), elle est
+   * ouverte au repos, close après son travail, arrêtée en route, ou pas née.
    */
-  const section = (
-    p: SessionPhase,
-    nom: string,
-    detail: string,
-    ouvrable: boolean,
-    actions: React.ReactNode,
-  ): React.JSX.Element => {
-    const I = ICONES[p]
-    const siennes = asks.filter((a) => rangeeSous(a) === p)
-    const affiche = montreBloc && ongletSession === p
-    return (
-      <div key={p}>
-        <div className="flex items-center gap-2.5 border-y bg-muted/40 py-3 pl-3 pr-3">
-          <I className={`size-4 shrink-0 ${vit(p) || aSession(p) ? 'text-primary' : 'text-muted-foreground/50'}`} />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-lecture font-semibold">{nom}</span>
-            {detail && <span className="truncate text-note text-muted-foreground">{detail}</span>}
-          </span>
-          {/* Ce qui se passe DANS la session, en toutes lettres. Une nuance de
-              couleur sur une icône se rate ; un mot et un rond qui bat, non.
-              Au repos, on dit seulement que son terminal est ouvert : « en
-              attente » se lisait « t'attend », même une étape faite. Ce qui
-              t'attend vraiment est dans la ligne du dessous et dans les
-              questions. */}
-          {travaille(p) || (p === WORKFLOW && vit(p) && (gestion?.sousAgents ?? 0) > 0) ? (
-            <span className="flex shrink-0 items-center gap-1.5 text-micro text-primary">
-              <span className="relative flex size-1.5">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
-                <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
-              </span>
-              {travaille(p) ? 'travaille' : 'un sous-agent travaille'}
-            </span>
-          ) : vit(p) ? (
-            <span className="shrink-0 text-micro text-muted-foreground">terminal ouvert</span>
-          ) : null}
-          <button
-            onClick={() => ouvrable && basculeTerminal(p)}
-            disabled={!ouvrable}
-            title={
-              affiche
-                ? 'Masquer le terminal  ⌘J'
-                : ouvrable
-                  ? 'Ouvrir son terminal  ⌘J'
-                  : "Pas encore de session : son terminal s'ouvrira quand elle partira."
-            }
-            className={`flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
-              affiche
-                ? 'border-primary/40 bg-primary/10 text-primary'
-                : ouvrable
-                  ? 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-                  : 'border-transparent text-muted-foreground/25'
-            }`}
-          >
-            <TerminalIcon className="size-3.5" />
-          </button>
-        </div>
-
-        {/* Ce qui t'attend d'abord : une question bloque un agent. */}
-        {siennes.map((a) => {
-          const r = repondu(a.qid)
-          const faites = a.questions.filter((_, i) => r[i]).length
-          const toutes = faites === a.questions.length
-          return (
-            <div key={a.qid}>
-              {a.questions.map((q, i) => (
-                <button
-                  key={i}
-                  onClick={() => setOuverte({ qid: a.qid, i })}
-                  className="flex w-full items-center gap-2 border-b py-2 pl-7 pr-3 text-left hover:bg-accent/40"
-                >
-                  {r[i] ? (
-                    <CheckCircle2 className="size-3.5 shrink-0 text-teal-500" />
-                  ) : (
-                    <Circle className="size-3.5 shrink-0 text-amber-500" />
-                  )}
-                  {/* LA QUESTION, pas son étiquette : l'agent nomme ses en-têtes
-                      comme il veut, la question dit toujours de quoi il s'agit. */}
-                  <span className="min-w-0 flex-1 truncate text-ui leading-snug" title={q.question}>
-                    {q.question || q.header || `Question ${i + 1}`}
-                  </span>
-                </button>
-              ))}
-              <div className="border-b px-3 py-2">
-                <Button size="sm" className="w-full" disabled={!toutes} onClick={() => envoyer(a)}>
-                  Répondre {toutes ? '' : `(${faites}/${a.questions.length})`}
-                </Button>
-              </div>
-            </div>
-          )
-        })}
-        {actions && <div className="flex flex-wrap gap-2 border-b px-3 py-2.5">{actions}</div>}
-      </div>
-    )
+  const etatSession = (p: SessionPhase): NomEtat => {
+    if (asks.some((a) => rangeeSous(a) === p)) return 't_attend'
+    if (travaille(p) || (p === WORKFLOW && vit(p) && (gestion?.sousAgents ?? 0) > 0)) return 'actif'
+    if (vit(p)) return 'en_attente'
+    if (p === MISE_AU_PROPRE) return phase !== 'brut' ? 'fini' : aSession(p) ? 'arrete' : 'en_attente'
+    if (!aSession(p)) return 'en_attente'
+    return workflowClos ? 'fini' : 'arrete'
   }
+  const MOT_SESSION: Partial<Record<NomEtat, string>> = { en_attente: 'Au repos', fini: 'Close' }
+
+  // ── Les chiffres de l'en-tête, comme une page de PR ────────────────────────
+  const sessionWorkflow = sessions.filter((x) => x.phase === WORKFLOW).at(-1)
+  const contexteWorkflow = useContexte(sessionWorkflow?.id ?? '')
+  const contexteOnglet = useContexte(estShellOnglet(ongletSession) ? '' : sessionDeLOnglet)
+  const [branche, setBranche] = useState<Awaited<ReturnType<Window['atelier']['repoBranche']>>>(null)
+  useEffect(() => {
+    if (!worktree?.path) return
+    let vif = true
+    const lire = (): void => {
+      void window.atelier.repoBranche(worktree.path).then((b) => vif && setBranche(b))
+    }
+    lire()
+    const t = setInterval(lire, 6000)
+    return () => {
+      vif = false
+      clearInterval(t)
+    }
+  }, [worktree?.path])
+  // La durée du travail : celle de la session du workflow, de son ouverture à sa
+  // fermeture (ou à maintenant si elle vit encore).
+  const [maintenant, setMaintenant] = useState(() => Date.now())
+  useEffect(() => {
+    if (!sessionWorkflow || sessionWorkflow.ended_at) return
+    const t = setInterval(() => setMaintenant(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [sessionWorkflow?.id, sessionWorkflow?.ended_at])
+  const dureeTravail = sessionWorkflow
+    ? Date.parse(sessionWorkflow.ended_at ?? '') - Date.parse(sessionWorkflow.started_at) ||
+      maintenant - Date.parse(sessionWorkflow.started_at)
+    : null
+
+  const chiffres: { cle: string; texte: React.ReactNode; title: string }[] = [
+    ...(branche && branche.commits > 0
+      ? [{ cle: 'commits', texte: `${branche.commits} commit${branche.commits > 1 ? 's' : ''}`, title: `depuis ${branche.base}` }]
+      : []),
+    ...(branche && (branche.ajouts > 0 || branche.retraits > 0)
+      ? [
+          {
+            cle: 'diff',
+            texte: (
+              <>
+                {diff(branche.ajouts, branche.retraits)}
+              </>
+            ),
+            title: `lignes changées depuis ${branche.base}, commitées ou non`,
+          },
+        ]
+      : []),
+    ...(dureeTravail !== null && Number.isFinite(dureeTravail) && dureeTravail > 0
+      ? [{ cle: 'duree', texte: duree(dureeTravail), title: 'durée de la session du workflow' }]
+      : []),
+    ...(contexteWorkflow && contexteWorkflow.socle + contexteWorkflow.conversation > 0
+      ? [
+          {
+            cle: 'jetons',
+            texte: `${jetons(contexteWorkflow.socle + contexteWorkflow.conversation)} jetons`,
+            title: 'la fenêtre de contexte de la session du workflow',
+          },
+        ]
+      : []),
+    ...(contexteWorkflow && contexteWorkflow.cout > 0
+      ? [{ cle: 'cout', texte: dollars(contexteWorkflow.cout), title: "ce que l'API aurait facturé — l'abonnement le couvre" }]
+      : []),
+  ]
+
+  // ── Les questions : une bannière sous l'en-tête, où qu'on soit ─────────────
+  const tour = asks[0]
+  const nbQuestions = asks.reduce((n, a) => n + a.questions.length, 0)
+  const faitesDuTour = tour ? tour.questions.filter((_, i) => repondu(tour.qid)[i]).length : 0
+  const tourComplet = !!tour && faitesDuTour === tour.questions.length
+  const prochaine = tour ? tour.questions.findIndex((_, i) => !repondu(tour.qid)[i]) : -1
+  const banniere = tour ? (
+    <Banniere
+      titre={
+        nbQuestions > 1 ? `${nbQuestions} questions t'attendent` : "1 question t'attend"
+      }
+      detail={
+        tourComplet
+          ? 'Toutes répondues : envoie-les, l’agent reprend.'
+          : (tour.questions[prochaine]?.question ?? '') +
+            (tour.questions.length > 1 ? ` (${faitesDuTour}/${tour.questions.length} répondues)` : '')
+      }
+      action={
+        tourComplet ? (
+          <Button size="sm" className="h-7" onClick={() => envoyer(tour)}>
+            Envoyer les réponses
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7"
+            onClick={() => setOuverte({ qid: tour.qid, i: Math.max(0, prochaine) })}
+          >
+            Répondre
+          </Button>
+        )
+      }
+    />
+  ) : null
+
+  // ── Les actions du moment, à droite de l'en-tête ──────────────────────────
+  const peutMettreAuPropre = phase === 'brut' && !aSession(MISE_AU_PROPRE) && !vit(MISE_AU_PROPRE)
+  const boutonLancer = (
+    <Button
+      size="sm"
+      className="h-7"
+      onClick={lancerWorkflow}
+      disabled={lancement || !project}
+      title={`Lancer le workflow ${nomWorkflow} sur ce ticket`}
+    >
+      <Play className="size-3 fill-current" />
+      {lancement ? 'Préparation…' : 'Lancer'}
+      {!lancement && <span className="font-normal opacity-60">{nomWorkflow}</span>}
+    </Button>
+  )
+  const boutonArreter = (
+    <Button
+      size="sm"
+      variant="ghost"
+      className="h-7 px-2 text-note"
+      title="Arrête la session du workflow : le ticket passe « à vérifier »"
+      onClick={() => setConfirmeArret(true)}
+    >
+      <Square className="size-2.5 fill-current" />
+      Arrêter
+    </Button>
+  )
+  const dossier = worktree?.path ?? project?.path ?? ''
+
+  const enTete = (
+    <header className="shrink-0 border-b">
+      <div className="flex h-11 items-center gap-2 pl-2 pr-3">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-7 shrink-0"
+          onClick={leave}
+          title={started ? 'Fermer — la session continue  (Échap)' : 'Fermer  (Échap)'}
+          aria-label="Fermer"
+        >
+          <X className="size-4" />
+        </Button>
+        <Ident className="text-ui" title="Identifiant du ticket">
+          {identifiant(project?.name ?? onResume.project.split('/').pop() ?? '', numero)}
+        </Ident>
+        <h1 className="min-w-0 flex-1 truncate text-page font-medium" title={title}>
+          {title.trim() || <span className="text-muted-foreground">{m.hint}</span>}
+        </h1>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {peutMettreAuPropre && (
+            <Button size="sm" className="h-7" onClick={lancerMiseAuPropre} disabled={!project}>
+              <Play className="size-3 fill-current" />
+              Mettre au propre
+            </Button>
+          )}
+          {peutLancer && boutonLancer}
+          {peutArreter && !montreBloc && boutonArreter}
+          {aDesOnglets && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2 text-note"
+              onClick={basculeSession}
+              title={montreBloc ? 'Masquer la session' : 'Montrer la session'}
+            >
+              {montreBloc ? 'Masquer la session' : 'Session'}
+              <Raccourci touches="⌘J" />
+            </Button>
+          )}
+          {dossier && <MenuOuvrir chemin={dossier} />}
+        </div>
+      </div>
+      {/* La rangée des faits : l'état de gestion, le type, le projet, la
+          branche, la progression, puis les chiffres quand ils existent. Une
+          ligne, comme le sous-titre d'une PR GitHub. */}
+      <div className="flex h-7 min-w-0 items-center gap-3 overflow-hidden pb-1 pl-[46px] pr-4 text-note text-muted-foreground">
+        <Etat etat={gestion?.etat ?? 'a_faire'} />
+        <MenuType
+          type={type}
+          initial={onResume.type}
+          changer={(t) => {
+            if (!id || t === type) return
+            setType(t)
+            void window.atelier.changerType(id, t)
+          }}
+        />
+        {project && <span className="shrink-0 truncate">{project.name}</span>}
+        {worktree?.branch && (
+          <span className="flex min-w-0 items-center gap-0.5">
+            <GitBranch className="size-3 shrink-0 text-trait" aria-hidden />
+            <Copiable texte={worktree.branch} className="max-w-[320px]" />
+          </span>
+        )}
+        {gestion?.progression && <Progression p={gestion.progression} />}
+        {chiffres.length > 0 && <span className="h-3 w-px shrink-0 bg-border" aria-hidden />}
+        {chiffres.map((c) => (
+          <span key={c.cle} className="shrink-0 font-mono tabular-nums" title={c.title}>
+            {c.texte}
+          </span>
+        ))}
+      </div>
+    </header>
+  )
 
   /**
-   * La fiche de droite : le suivi, les modifications, les fichiers.
-   *
-   * Posée dans une variable parce qu'elle change de PLACE selon la disposition.
-   * Session en bas : elle vit dans le panneau du haut, et le terminal prend
-   * toute la largeur de la fenêtre. Session à côté : elle reprend sa place à
-   * droite de l'ensemble.
+   * Le panneau de propriétés, à droite (le bouton de la barre du haut le
+   * replie). Ce que l'en-tête ne dit pas : les sessions et leur accès, le
+   * workflow, le dossier de travail. Façon Linear : libellé gris, valeur, mono
+   * pour la machine.
    */
-  const fiche = panneauDroit ? (
-       <aside className="flex w-[340px] shrink-0 flex-col overflow-hidden border-l bg-card">
-         <div className="flex shrink-0 items-center border-b">
-           <Onglet
-             actif={cote === 'suivi'}
-             sur={() => setCote('suivi')}
-             nom="Suivi"
-             icone={<Milestone className="size-3.5" />}
-             marque={asks.length > 0 ? String(asks.reduce((n, a) => n + a.questions.length, 0)) : undefined}
-             alerte={asks.length > 0}
-           />
-           <Onglet
-             actif={cote === 'modifs'}
-             sur={() => setCote('modifs')}
-             nom="Modifs"
-             icone={<GitBranch className="size-3.5" />}
-           />
-           <Onglet
-             actif={cote === 'fichiers'}
-             sur={() => setCote('fichiers')}
-             nom="Fichiers"
-             icone={<FolderTree className="size-3.5" />}
-           />
-         </div>
-
-         <div className="flex min-h-0 flex-1 flex-col">
-           {/* Le flux d'un ticket, dans l'ordre : sa mise au propre, puis son
-               workflow. Chacune avec ce qu'elle fait, son terminal, et ce
-               qu'elle attend de toi. */}
-           {cote === 'suivi' && (
-             <ScrollArea className="min-h-0 w-full flex-1">
-               <div className="flex flex-col py-1">
-                 {section(
-                   MISE_AU_PROPRE,
-                   NOMS[MISE_AU_PROPRE],
-                   phase !== 'brut'
-                     ? 'faite'
-                     : travaille(MISE_AU_PROPRE)
-                       ? 'en cours'
-                       : aSession(MISE_AU_PROPRE) || vit(MISE_AU_PROPRE)
-                         ? 'ouverte, au repos'
-                         : 'pas commencée',
-                   phase === 'brut' || aSession(MISE_AU_PROPRE),
-                   phase === 'brut' && !aSession(MISE_AU_PROPRE) && !vit(MISE_AU_PROPRE) ? (
-                     <button
-                       onClick={lancerMiseAuPropre}
-                       disabled={!project}
-                       className="halo-attente flex h-7 items-center gap-1.5 rounded-md bg-primary px-2.5 text-micro font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                     >
-                       <Play className="size-3 fill-current" />
-                       Créer le ticket
-                     </button>
-                   ) : null,
-                 )}
-                 {section(
-                   WORKFLOW,
-                   nomDuWorkflow,
-                   aWorkflow
-                     ? [colonne?.title, gestion?.progression?.libelle].filter(Boolean).join(' · ')
-                     : phase === 'brut'
-                       ? 'partira une fois le ticket mis au propre'
-                       : 'pas encore lancé',
-                   aWorkflow,
-                   peutLancer ? boutonLancer : peutArreter ? boutonArreter : null,
-                 )}
-               </div>
-             </ScrollArea>
-           )}
-           {cote === 'modifs' && <RepoPanel cwd={worktree?.path ?? project?.path ?? ''} />}
-           {cote === 'fichiers' && <RepoTree cwd={worktree?.path ?? project?.path ?? ''} />}
-         </div>
-
-       </aside>
+  const proprietes = panneauDroit ? (
+    <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-background">
+      <GroupeProprietes titre="Sessions">
+        {([MISE_AU_PROPRE, WORKFLOW] as SessionPhase[]).map((p) => {
+          const ouvrable = p === WORKFLOW ? aWorkflow : phase === 'brut' || aSession(p)
+          const affiche = montreBloc && ongletSession === p
+          const e = etatSession(p)
+          return (
+            <Propriete key={p} nom={p === WORKFLOW ? 'Workflow' : 'Mise au propre'}>
+              <Etat etat={e} libelle={MOT_SESSION[e]} />
+              <span className="flex-1" />
+              <button
+                onClick={() => ouvrable && basculeTerminal(p)}
+                disabled={!ouvrable}
+                title={
+                  affiche
+                    ? 'Masquer la session  ⌘J'
+                    : ouvrable
+                      ? 'Montrer la session  ⌘J'
+                      : 'Pas encore de session'
+                }
+                aria-pressed={affiche}
+                className={cn(
+                  'flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent',
+                  affiche && 'bg-accent text-foreground',
+                )}
+              >
+                <TerminalIcon className="size-3.5" />
+              </button>
+            </Propriete>
+          )
+        })}
+      </GroupeProprietes>
+      {(wf || nomWorkflow) && (
+        <GroupeProprietes titre="Workflow">
+          <Propriete nom="Nom" mono>
+            {nomDuWorkflow}
+          </Propriete>
+          {gestion?.progression && (
+            <Propriete nom="Étape">
+              <Progression p={gestion.progression} />
+            </Propriete>
+          )}
+          {gestion && gestion.sousAgents > 0 && (
+            <Propriete nom="Sous-agents" mono>
+              {gestion.sousAgents}
+            </Propriete>
+          )}
+        </GroupeProprietes>
+      )}
+      <GroupeProprietes titre="Dépôt">
+        <Propriete nom="Dépôt" mono>
+          <span className="truncate" title={project?.slug}>
+            {project?.slug ?? ''}
+          </span>
+        </Propriete>
+        {branche && (
+          <Propriete nom="Base" mono>
+            {branche.base}
+          </Propriete>
+        )}
+        {worktree && (
+          <Propriete nom="Worktree" mono title={worktree.path}>
+            <Copiable texte={worktree.path} className="-mx-1">
+              {worktree.path.replace(/^\/Users\/[^/]+/, '~')}
+            </Copiable>
+          </Propriete>
+        )}
+        <Propriete nom="Session" mono>
+          {session ? (
+            <Copiable texte={session} className="-mx-1">
+              {session.slice(0, 8)}
+            </Copiable>
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          )}
+        </Propriete>
+      </GroupeProprietes>
+      {failure && (
+        <GroupeProprietes>
+          <Propriete nom="Erreur">
+            <span className="text-etat-danger-texte">{failure}</span>
+          </Propriete>
+        </GroupeProprietes>
+      )}
+    </aside>
   ) : null
 
   // Échap referme, comme une boîte de dialogue — sans en être une. ⌘J bascule la
@@ -895,7 +981,7 @@ export default function TicketCapture({
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       // Une boîte ouverte se ferme d'abord : Échap ne doit pas quitter le ticket.
-      if (confirmeArret) return
+      if (confirmeArret || ouverte) return
       if (e.key === 'Escape') leave()
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault()
@@ -906,13 +992,45 @@ export default function TicketCapture({
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  /**
+   * Une session arrêtée le DIT, dans les deux lectures, avec l'action pour
+   * repartir : on n'a pas à passer en Terminal pour comprendre qu'elle ne
+   * travaille plus.
+   */
+  const ligneArret = (() => {
+    if (!id || estShell) return null
+    const p = ongletSession as SessionPhase
+    if (p === WORKFLOW && lancement) return null
+    if (p === WORKFLOW && workflowClos && !voirWorkflow)
+      return {
+        etat: 'fini' as NomEtat,
+        texte: 'Session close. Le ticket attend que tu vérifies.',
+        bouton: 'Reprendre la conversation',
+        faire: () => {
+          // Le terminal mort est encore en mémoire : on le retire, pour que le
+          // remontage reprenne la session.
+          void window.atelier.closeTerminal(cle(WORKFLOW)).then(() => {
+            setVoirWorkflow(true)
+            setRelance((n) => n + 1)
+          })
+        },
+      }
+    if (montreTerminal && !vit(p))
+      return {
+        etat: 'arrete' as NomEtat,
+        texte: 'La session s’est arrêtée.',
+        bouton: 'Repartir de sa conversation',
+        faire: () => {
+          void window.atelier.closeTerminal(cle(ongletSession))
+          setRelance((n) => n + 1)
+        },
+      }
+    return null
+  })()
+
   return (
-    /* Un plan de travail, pas un objet posé.
-       Les blocs flottants, arrondis, séparés par du vide, demandaient à l'œil de
-       recoudre trois surfaces alors qu'il n'y a qu'une seule chose à faire : un
-       ticket. Tout est collé, les zones se partagent un filet, et la place va au
-       contenu plutôt qu'aux marges. C'est la disposition d'un éditeur, et c'est
-       un outil de travail. */
+    /* Un plan de travail, pas un objet posé : tout est collé, les zones se
+       partagent un filet, et la place va au contenu plutôt qu'aux marges. */
     <div
       role="dialog"
       aria-label="Le ticket"
@@ -920,740 +1038,486 @@ export default function TicketCapture({
         closing ? 'animate-[part_.14s_ease-in_forwards]' : 'animate-[voile_.16s_ease-out]'
       }`}
     >
-       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {enTete}
+        {banniere}
 
-        {/* Deux blocs posés l'un sur l'autre, pas deux moitiés d'une même
-            surface : le ticket et la session sont deux choses, et l'espace entre
-            eux le dit mieux qu'un trait. La poignée EST cet espace — elle se
-            saisit toujours, elle ne se peint plus. C'est le bloc du bas qui
-            grandira : jetons consommés, sous-agents en vol, leur fenêtre. */}
         <ResizablePanelGroup
           orientation={aCote ? 'horizontal' : 'vertical'}
           /* La clé force le remontage au changement d'axe : le groupe garde
-             sinon les tailles de l'ancien sens, et le ticket se retrouvait à
-             46 % de la LARGEUR après être passé à droite. */
+             sinon les tailles de l'ancien sens. */
           key={aCote ? 'cote' : 'bas'}
           className="min-h-0 flex-1"
         >
           <ResizablePanel
-            defaultSize={montreBloc ? (aCote ? '58' : '54') : '100'}
+            defaultSize={montreBloc ? (aCote ? '50' : '52') : '100'}
             minSize="20"
             className="min-h-0 overflow-hidden"
           >
-           <div className="flex h-full min-h-0 overflow-hidden">
-            <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
-            {/* UNE RANGÉE POUR LES BOUTONS, UNE POUR LE TITRE. Côte à côte, la
-                croix repoussait le titre de trente pixels et il ne commençait
-                plus à la même colonne que le texte en dessous — c'est ce
-                décalage qui faisait que la page ne tenait pas ensemble. */}
-            <div className="flex shrink-0 items-center gap-1 px-4 pt-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 shrink-0"
-                onClick={leave}
-                title={started ? 'Fermer — la session continue' : 'Fermer'}
-                aria-label="Fermer"
-              >
-                <X />
-              </Button>
-              {/* L'identifiant court, le même que dans le tableau et ⌘K. La
-                  refonte de cet en-tête est pour la vague 2. */}
-              <Ident className="ml-1" title="Identifiant du ticket">
-                {identifiant(project?.name ?? onResume.project.split('/').pop() ?? '', numero)}
-              </Ident>
-              <span className="flex-1" />
-              {/* Où en est le workflow, en toutes lettres. La colonne du tableau
-                  dit ce que TU as à faire ; ceci dit ce que LUI fait. */}
-              {wf && (
-                <span className="mr-2 text-note text-muted-foreground">
-                  {wf.nom} · {wf.progression.libelle}
-                </span>
-              )}
-              {/* Lancer et Arrêter vivent dans le suivi, à droite. Panneau
-                  fermé, ils remontent ici : on ne doit jamais avoir à ouvrir un
-                  panneau pour faire avancer un ticket. */}
-              {!panneauDroit && peutLancer && boutonLancer}
-              {!panneauDroit && peutArreter && boutonArreter}
-            </div>
-            <div className="shrink-0 px-7 pb-5 pt-2">
-              <h2 className="text-affiche font-semibold leading-tight tracking-tight">
-                {title.trim() || <span className="text-muted-foreground/40">{m.hint}</span>}
-              </h2>
-            </div>
-
-
-            {/* Les sections du ticket, dans le bloc du ticket : c'est lui
-                qu'elles font changer. La fiche de droite décrit l'état, elle ne
-                le pilote pas. */}
-            <div className="flex shrink-0 items-center border-b px-4">
-              <Onglet
-                actif={onglet === 'ticket'}
-                sur={() => setOnglet('ticket')}
-                nom="Le ticket"
-                icone={<FileText className="size-3.5" />}
-              />
-              <Onglet
-                actif={onglet === 'plan'}
-                sur={() => setOnglet('plan')}
-                nom="Le plan"
-                icone={<ListChecks className="size-3.5" />}
-                eteint={!wf?.plan}
-              />
-              {/* Le journal du workflow : ce qu'il a fait, et les décisions
-                  qu'il a prises sans toi. */}
-              {wf && (
-                <Onglet
-                  actif={onglet === 'journal'}
-                  sur={() => setOnglet('journal')}
-                  nom="Le journal"
-                  icone={<ScrollText className="size-3.5" />}
-                  eteint={!wf.journal}
-                />
-              )}
-              {/* Les aperçus web. Une session qui lance un serveur l'annonce
-                  avec l'outil `apercu`, et il arrive ici — plutôt qu'une URL
-                  écrite dans un terminal, qu'il faut aller ouvrir à côté et
-                  retrouver à chaque fois. */}
-              {apercus.map((a) => (
-                <Onglet
-                  key={a.id}
-                  actif={onglet === `vue:${a.id}`}
-                  sur={() => setOnglet(`vue:${a.id}`)}
-                  nom={a.titre || hote(a.url)}
-                  icone={<Globe className="size-3.5" />}
-                  fermer={() => {
-                    void window.atelier.fermerApercu(a.id)
-                    setApercus((l) => l.filter((x) => x.id !== a.id))
-                    if (onglet === `vue:${a.id}`) setOnglet('ticket')
-                  }}
-                  fermerTitre="Ranger cet aperçu"
-                />
-              ))}
-            </div>
-
-            <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
-              {/* Un aperçu prend tout le volet : une page web dans une zone qui
-                  défile déjà défilerait deux fois. Les onglets restent montés
-                  pour garder leur historique et ne pas recharger un serveur de
-                  développement à chaque aller-retour. */}
-              {apercus.map((a) => (
-                <div
-                  key={a.id}
-                  className={cn(
-                    'min-h-0 flex-1',
-                    onglet === `vue:${a.id}` ? 'flex' : 'hidden',
-                  )}
-                >
-                  <Navigateur url={a.url} ticket={id ?? ''} />
-                </div>
-              ))}
-              {onglet.startsWith('vue:') ? null : (
-              <ScrollArea className="min-h-0 w-full flex-1">
-                {/* La largeur de lecture, pas celle de la fenêtre. Une ligne de
-                    120 signes fait perdre le début de la suivante à chaque
-                    retour — c'est le défaut le plus coûteux d'un écran large, et
-                    le seul qu'on ne voit pas en le regardant. */}
-                <div className="mesure min-w-0 px-7 py-7">
-                  {/* Une page blanche. Rien n'annonce ce qui vient : on regarde
-                      le ticket apparaître. Le gabarit, lui, est dans le prompt. */}
-                  {/* Les propriétés du ticket, une par ligne, comme Notion : un
-                      intitulé à gauche, sa valeur à droite. Sur une seule ligne,
-                      elles se lisaient comme une phrase et la hiérarchie
-                      disparaissait. Elles défilent avec le contenu — on les
-                      consulte en arrivant, pas en permanence. */}
-                  {/* Sur les DEUX onglets. Elles décrivent le ticket, pas son
-                      corps : les cacher en passant au plan faisait perdre le
-                      dépôt, la branche et le worktree au moment précis où on en
-                      a besoin. */}
-                  {!onglet.startsWith('vue:') && (
-                    <dl className="mb-7 flex flex-col gap-1 border-b pb-6">
-                      {/* Le type se change à la main ; la mise au propre peut
-                          aussi l'avoir corrigé d'après la demande, et on le dit. */}
-                      <Propriete icone={<Tag className="size-3.5" />} nom="Type">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <button
-                              className="-mx-1.5 flex items-center gap-1.5 rounded px-1.5 py-0.5 text-ui hover:bg-accent"
-                              title="Changer le type"
-                            >
-                              <span
-                                className="size-2 shrink-0 rounded-full"
-                                style={{ background: m.tint }}
-                              />
-                              {m.name}
-                              {type !== onResume.type && (
-                                <span className="text-muted-foreground">
-                                  · créé en {model(onResume.type).name.toLowerCase()}
-                                </span>
-                              )}
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start">
-                            {TEMPLATES.map((t) => (
-                              <DropdownMenuItem
-                                key={t.id}
-                                onClick={() => {
-                                  if (!id || t.id === type) return
-                                  setType(t.id)
-                                  void window.atelier.changerType(id, t.id)
-                                }}
-                              >
-                                <span
-                                  className="size-2 shrink-0 rounded-full"
-                                  style={{ background: t.tint }}
-                                />
-                                {t.name}
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </Propriete>
-
-                      <Propriete icone={<FolderGit2 className="size-3.5" />} nom="Dépôt">
-                        <span className="font-mono text-ui">{project?.slug ?? ''}</span>
-                      </Propriete>
-
-                      {/* Ce que TU as à faire sur ce ticket — la colonne du
-                          tableau —, puis où en est son workflow. */}
-                      <Propriete icone={<Milestone className="size-3.5" />} nom="État">
-                        <span className="flex items-center gap-1.5 text-ui">
-                          <span
-                            className="size-2 shrink-0 rounded-full"
-                            style={{ background: colonne?.tint }}
-                          />
-                          {colonne?.title}
-                          {phase === 'brut' && (
-                            <span className="text-muted-foreground">· mise au propre</span>
-                          )}
-                        </span>
-                      </Propriete>
-
-                      {gestion?.progression && (
-                        <Propriete icone={<Sparkles className="size-3.5" />} nom="Progression">
-                          <span className="text-ui">
-                            {nomDuWorkflow} · {gestion.progression.libelle}
-                          </span>
-                        </Propriete>
-                      )}
-
-                      {worktree && (
-                        <>
-                          <Propriete icone={<FolderGit2 className="size-3.5" />} nom="Worktree">
-                            <span className="font-mono text-ui" title={worktree.path}>
-                              {worktree.path.replace(/^\/Users\/[^/]+/, '~')}
-                            </span>
-                          </Propriete>
-                          <Propriete icone={<GitBranch className="size-3.5" />} nom="Branche">
-                            <span className="font-mono text-ui">{worktree.branch}</span>
-                          </Propriete>
-                        </>
-                      )}
-
-                      <Propriete icone={<Hash className="size-3.5" />} nom="Session">
-                        {session ? (
-                          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-ui">
-                            {session.slice(0, 8)}
-                          </code>
-                        ) : (
-                          <span className="text-ui text-muted-foreground/60">
-                            pas encore démarrée
-                          </span>
-                        )}
-                      </Propriete>
-
-                      {failure && (
-                        <Propriete icone={<CircleAlert className="size-3.5" />} nom="Erreur">
-                          <span className="text-ui text-destructive">{failure}</span>
-                        </Propriete>
-                      )}
-                    </dl>
-                  )}
-
-                  {wf && (onglet === 'plan' || onglet === 'journal') ? (
-                    /* Les documents du WORKFLOW, tels qu'il les écrit dans le
-                       dossier de travail. En lecture seule : l'atelier les lit,
-                       il ne les traduit ni ne les réécrit (décision 011). */
-                    (() => {
-                      const doc = onglet === 'plan' ? wf.plan : wf.journal
-                      if (!doc)
-                        return (
-                          <p className="text-ui leading-relaxed text-muted-foreground/50">
-                            {onglet === 'plan'
-                              ? "Pas encore de plan : il s'écrit après l'entretien."
-                              : "Pas encore de journal : il commence avec le code."}
-                          </p>
-                        )
-                      return (
-                        <>
-                          <p className="mb-4 font-mono text-note text-muted-foreground/70">
-                            {doc.chemin.replace(/^\/Users\/[^/]+/, '~')}
-                            {wf.journal?.copie && onglet === 'journal'
-                              ? " — copie gardée par l'atelier, l'original a été effacé"
-                              : ''}
-                          </p>
-                          <Document
-                            key={onglet}
-                            /* Un journal est une ligne par événement, sans ligne
-                               vide : en Markdown, elles se fondraient en un
-                               paragraphe. */
-                            texte={
-                              onglet === 'journal' ? doc.texte.replace(/\n(?=[^\n])/g, '\n\n') : doc.texte
-                            }
-                            lecture
-                            surChangement={() => {}}
-                          />
-                        </>
-                      )
-                    })()
-                  ) : onglet === 'plan' || onglet === 'journal' ? (
-                    <p className="text-ui leading-relaxed text-muted-foreground/50">
-                      {phase === 'brut'
-                        ? "Le plan viendra du workflow, une fois le ticket mis au propre."
-                        : `Le plan viendra du workflow : lance ${nomDuWorkflow}.`}
-                    </p>
-                  ) : body.trim() === '' ? (
-                    travaille(MISE_AU_PROPRE) ? (
-                      <Redaction quoi="Mise au propre…" />
-                    ) : (
-                      <p className="text-ui leading-relaxed text-muted-foreground/50">
-                        {aSession(MISE_AU_PROPRE) || vit(MISE_AU_PROPRE)
-                          ? "La mise au propre est ouverte mais au repos. Son terminal, dans le suivi, dira ce qu'elle attend."
-                          : "Lance la mise au propre : c'est elle qui rédigera le ticket, ici même."}
-                      </p>
-                    )
-                  ) : (
-                    <Document
-                      texte={body}
-                      placeholder="Écris le ticket…"
-                      surFocus={setEdition}
-                      surChangement={(md) => {
-                        /* ON RECOUD LE TITRE. L'éditeur ne reçoit que le CORPS —
-                           le titre vit en haut de l'écran, pas dans le document.
-                           Écrire le corps seul effaçait donc la première ligne du
-                           ticket, et le « ## » suivant devenait son titre. */
-                        const entier = joindre(title, md)
-                        ours.current = entier
-                        if (id) void window.atelier.ecrireTicket(id, entier)
-                      }}
+            <div className="flex h-full min-h-0 overflow-hidden">
+              <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
+                {/* Les onglets du ticket. Modifs et Fichiers en sont, comme
+                    « Files changed » sur une PR GitHub : on les consulte pour
+                    vérifier, pas en permanence, et un panneau fixe leur donnait
+                    340 px pris à la lecture et au terminal. */}
+                <nav className="flex h-9 shrink-0 items-stretch gap-0.5 border-b px-2">
+                  <Onglet actif={onglet === 'ticket'} sur={() => setOnglet('ticket')} nom="Ticket" />
+                  <Onglet
+                    actif={onglet === 'plan'}
+                    sur={() => setOnglet('plan')}
+                    nom="Plan"
+                    eteint={!wf?.plan}
+                  />
+                  {wf && (
+                    <Onglet
+                      actif={onglet === 'journal'}
+                      sur={() => setOnglet('journal')}
+                      nom="Journal"
+                      eteint={!wf.journal}
                     />
                   )}
+                  <Onglet
+                    actif={onglet === 'modifs'}
+                    sur={() => setOnglet('modifs')}
+                    nom="Modifs"
+                    marque={
+                      branche && (branche.ajouts > 0 || branche.retraits > 0)
+                        ? diff(branche.ajouts, branche.retraits)
+                        : undefined
+                    }
+                  />
+                  <Onglet actif={onglet === 'fichiers'} sur={() => setOnglet('fichiers')} nom="Fichiers" />
+                  {/* Les aperçus web qu'une session annonce avec l'outil
+                      `apercu`, plutôt qu'une URL perdue dans un terminal. */}
+                  {apercus.map((a) => (
+                    <Onglet
+                      key={a.id}
+                      actif={onglet === `vue:${a.id}`}
+                      sur={() => setOnglet(`vue:${a.id}`)}
+                      nom={a.titre || hote(a.url)}
+                      icone={<Globe className="size-3.5 text-trait" />}
+                      fermer={() => {
+                        void window.atelier.fermerApercu(a.id)
+                        setApercus((l) => l.filter((x) => x.id !== a.id))
+                        if (onglet === `vue:${a.id}`) setOnglet('ticket')
+                      }}
+                      fermerTitre="Ranger cet aperçu"
+                    />
+                  ))}
+                </nav>
+
+                <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
+                  {/* Les aperçus restent montés pour garder leur historique et
+                      ne pas recharger un serveur à chaque aller-retour. */}
+                  {apercus.map((a) => (
+                    <div
+                      key={a.id}
+                      className={cn('min-h-0 flex-1', onglet === `vue:${a.id}` ? 'flex' : 'hidden')}
+                    >
+                      <Navigateur url={a.url} ticket={id ?? ''} />
+                    </div>
+                  ))}
+                  {onglet === 'modifs' && <RepoPanel cwd={dossier} />}
+                  {onglet === 'fichiers' && <RepoTree cwd={dossier} />}
+                  {(onglet === 'ticket' || onglet === 'plan' || onglet === 'journal') && (
+                    <ScrollArea className="min-h-0 w-full flex-1">
+                      {/* La largeur de lecture, pas celle de la fenêtre. */}
+                      <div className="mesure min-w-0 px-6 py-5">
+                        {wf && (onglet === 'plan' || onglet === 'journal') ? (
+                          /* Les documents du WORKFLOW, en lecture seule : l'atelier
+                             les lit, il ne les réécrit pas (décision 011). */
+                          (() => {
+                            const doc = onglet === 'plan' ? wf.plan : wf.journal
+                            if (!doc)
+                              return (
+                                <p className="text-ui text-muted-foreground">
+                                  {onglet === 'plan'
+                                    ? "Pas encore de plan : il s'écrit après l'entretien."
+                                    : 'Pas encore de journal : il commence avec le code.'}
+                                </p>
+                              )
+                            return (
+                              <>
+                                <p className="mb-4 flex items-center gap-2 text-note text-muted-foreground">
+                                  <Copiable texte={doc.chemin} className="-mx-1">
+                                    {doc.chemin.replace(/^\/Users\/[^/]+/, '~')}
+                                  </Copiable>
+                                  {wf.journal?.copie && onglet === 'journal' && (
+                                    <span>copie gardée par l&apos;atelier, l&apos;original a été effacé</span>
+                                  )}
+                                </p>
+                                <Document
+                                  key={onglet}
+                                  /* Un journal est une ligne par événement, sans
+                                     ligne vide : en Markdown, elles se fondraient
+                                     en un paragraphe. */
+                                  texte={
+                                    onglet === 'journal'
+                                      ? doc.texte.replace(/\n(?=[^\n])/g, '\n\n')
+                                      : doc.texte
+                                  }
+                                  lecture
+                                  surChangement={() => {}}
+                                />
+                              </>
+                            )
+                          })()
+                        ) : onglet === 'plan' || onglet === 'journal' ? (
+                          <p className="text-ui text-muted-foreground">
+                            {phase === 'brut'
+                              ? 'Le plan viendra du workflow, une fois le ticket mis au propre.'
+                              : `Le plan viendra du workflow : lance ${nomDuWorkflow}.`}
+                          </p>
+                        ) : body.trim() === '' ? (
+                          travaille(MISE_AU_PROPRE) ? (
+                            <Redaction quoi="Mise au propre…" />
+                          ) : (
+                            <p className="text-ui text-muted-foreground">
+                              {aSession(MISE_AU_PROPRE) || vit(MISE_AU_PROPRE)
+                                ? 'La mise au propre est ouverte mais au repos. Sa session dira ce qu’elle attend.'
+                                : 'Lance la mise au propre : c’est elle qui rédigera le ticket, ici même.'}
+                            </p>
+                          )
+                        ) : (
+                          <Document
+                            texte={body}
+                            placeholder="Écris le ticket…"
+                            surFocus={setEdition}
+                            surChangement={(md) => {
+                              /* ON RECOUD LE TITRE. L'éditeur ne reçoit que le
+                                 CORPS — le titre vit dans l'en-tête. Écrire le
+                                 corps seul effaçait la première ligne du ticket. */
+                              const entier = joindre(title, md)
+                              ours.current = entier
+                              if (id) void window.atelier.ecrireTicket(id, entier)
+                            }}
+                          />
+                        )}
+                      </div>
+                    </ScrollArea>
+                  )}
                 </div>
-              </ScrollArea>
-              )}
-
+              </div>
+              {!aCote && proprietes}
             </div>
-
-            </div>
-            {!aCote && fiche}
-           </div>
           </ResizablePanel>
 
-          {/* L'espace entre les blocs, et rien d'autre. Il passe par le style en
-              ligne : les classes de variante de la poignée sur son orientation
-              l'emportent sur une hauteur posée en classe, et une marge sur les
-              blocs les faisait déborder de leur panneau — d'où le défilement
-              fantôme de six pixels. */}
           {montreBloc && (
-           <>
-            <ResizableHandle />
-
-            <ResizablePanel
-              defaultSize={aCote ? '42' : '46'}
-              minSize="15"
-              className="min-h-0 overflow-hidden"
-            >
-             {/* Deux blocs côte à côte : la session aux deux tiers, son tableau
-                 de bord au tiers. La barre d'onglets appartient au terminal et
-                 s'arrête donc au tableau — elle ne le survole pas. */}
-             <ResizablePanelGroup orientation="horizontal" className="h-full">
-             <ResizablePanel defaultSize="66" minSize="30" className="min-w-0">
-             <div className="flex h-full flex-col overflow-hidden bg-card">
-              {/* Un onglet par session : la mise au propre et le workflow ont
-                  chacun leur rôle et leur transcription, et ne font pas le même
-                  métier. */}
-              <div className="flex h-9 shrink-0 items-center border-b">
-                {ongletsSession.map((p) => {
-                  const attend = asks.some((a) => phaseQuiAttend(a) === p)
-                  return (
-                    <Onglet
-                      key={p}
-                      actif={ongletSession === p}
-                      sur={() => setOngletSession(p)}
-                      nom={p === WORKFLOW ? nomDuWorkflow : NOMS[p]}
-                      alerte={attend}
-                      icone={
-                        /* L'icône dit la phase, la pastille dit l'état — on
-                           t'attend (ambre), elle travaille (le battement), elle
-                           est là mais au repos, elle n'est plus. Un rond qui bat
-                           pendant qu'une session attend au prompt ment. */
-                        <span className="relative flex shrink-0 items-center">
-                          {(() => {
-                            const I = ICONES[p]
-                            return <I className="size-3.5" />
-                          })()}
-                          <span
-                            className={`absolute -right-1 -top-0.5 size-1.5 rounded-full ${
-                              attend
-                                ? 'bg-amber-500'
-                                : travaille(p)
-                                  ? 'animate-pulse bg-primary'
-                                  : vit(p)
-                                    ? 'bg-primary/50'
-                                    : 'bg-transparent'
-                            }`}
-                          />
-                        </span>
-                      }
-                      eteint={!aSession(p)}
-                      fermerTitre="Retirer cet onglet — la session continue"
-                      fermer={() => {
-                        // On RANGE l'onglet, on ne ferme pas la session : elle
-                        // continue, et l'icône de son terminal dans le suivi la
-                        // ramène.
-                        setRanges((l) => [...l, p])
-                        if (ongletSession === p) {
-                          // Vers un onglet qui RESTE — une session encore là, ou
-                          // un shell. S'il n'en reste aucun, le bloc disparaît
-                          // de lui-même et il n'y a rien à désigner.
-                          const autre = ongletsSession.find((x) => x !== p)
-                          if (autre) setOngletSession(autre)
-                          else if (shells.length > 0) setOngletSession(`shell${shells[0]}`)
-                        }
-                      }}
-                    />
-                  )
-                })}
-
-                {shells.map((n) => (
-                  <Onglet
-                    key={n}
-                    actif={ongletSession === `shell${n}`}
-                    sur={() => setOngletSession(`shell${n}`)}
-                    nom={`Terminal ${n}`}
-                    icone={<TerminalIcon className="size-3.5" />}
-                    fermerTitre="Fermer ce terminal"
-                    fermer={() => {
-                      void window.atelier.closeTerminal(shellKey(id ?? '', n))
-                      setShells((l) => l.filter((x) => x !== n))
-                      if (ongletSession === `shell${n}`) {
-                        const autre = shells.find((x) => x !== n)
-                        if (autre) setOngletSession(`shell${autre}`)
-                        else if (ongletsSession.length > 0) setOngletSession(ongletsSession[0])
-                      }
-                    }}
-                  />
-                ))}
-
-                {/* Un shell dans le worktree du ticket. Dès qu'un ticket a son
-                    propre dossier, on veut y lancer des choses à la main — une
-                    installation, un test, un coup d'œil au git — sans aller
-                    retrouver le chemin dans un terminal d'ailleurs. */}
-                <button
-                  onClick={() => {
-                    const n = (shells.at(-1) ?? 0) + 1
-                    setShells((l) => [...l, n])
-                    setOngletSession(`shell${n}`)
-                  }}
-                  title="Ouvrir un terminal dans le dossier du ticket"
-                  className="rounded px-2 py-2 text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
-                >
-                  <Plus className="size-3.5" />
-                </button>
-
-                <span className="flex-1" />
-
-                {/* Lisible ou Terminal : la même session, en clair ou brute.
-                    Basculer ne touche pas au terminal, qui reste monté
-                    dessous. Un shell n'a que son terminal. */}
-                {!estShell && (
-                  <div className="mr-1.5 flex items-center rounded-md border p-0.5 text-note">
-                    {(
-                      [
-                        { id: 'lisible', nom: 'Lisible' },
-                        { id: 'terminal', nom: 'Terminal' },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        onClick={() =>
-                          setModes((x) => ({ ...x, [ongletSession as SessionPhase]: m.id }))
-                        }
-                        aria-pressed={mode === m.id}
-                        className={`rounded px-2 py-0.5 transition-colors ${
-                          mode === m.id
-                            ? 'bg-accent font-medium text-foreground'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                      >
-                        {m.nom}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Un menu plutôt que deux boutons toujours à l'écran. Le
-                    terminal montre la TUI entière — c'est la transparence ; la
-                    conversation montre ce qui s'est DIT, un geste par ligne. On
-                    choisit une fois et on n'y revient pas souvent : deux
-                    pastilles permanentes prenaient la place d'un onglet. */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    title="Vue et disposition"
-                    className="mr-1.5 flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent"
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuLabel className="text-note font-normal uppercase tracking-wide text-muted-foreground">
-                      Disposition
-                    </DropdownMenuLabel>
-                    {(
-                      [
-                        { id: 'auto', nom: 'Selon la place', icone: Maximize2 },
-                        { id: 'bas', nom: 'Sous le ticket', icone: PanelBottom },
-                        { id: 'droite', nom: 'À côté du ticket', icone: PanelRight },
-                      ] as const
-                    ).map((d) => (
-                      <DropdownMenuItem
-                        key={d.id}
-                        onSelect={() => {
-                          setDispo(d.id)
-                          localStorage.setItem('atelier.dispo', d.id)
-                        }}
-                        className="flex items-center justify-between gap-3"
-                      >
-                        <span className="flex items-center gap-2">
-                          <d.icone className="size-3.5" />
-                          {d.nom}
-                          {d.id === 'auto' && (
-                            <span className="text-note text-muted-foreground">
-                              {large ? 'à côté' : 'dessous'}
-                            </span>
-                          )}
-                        </span>
-                        {dispo === d.id && <Check className="size-3.5 shrink-0" />}
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={basculeSession}>
-                      <span className="flex items-center gap-2">
-                        <EyeOff className="size-3.5" />
-                        Masquer la session
-                      </span>
-                    </DropdownMenuItem>
-                    {/* Une session reprise rejoue le rôle qu'elle avait au
-                        démarrage : aucune consigne corrigée depuis ne
-                        l'atteindra jamais. Recommencer est le SEUL moyen, et
-                        rien n'est perdu — la transcription reste lisible. */}
-                    {!estShell && (
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          const p = ongletSession as SessionPhase
-                          void window.atelier.oublierSession(id ?? '', p).then(() => {
-                            setSession('')
-                            setRelance((n) => n + 1)
-                          })
-                        }}
-                      >
-                        <span className="flex items-center gap-2">
-                          <RotateCcw className="size-3.5" />
-                          Recommencer à neuf
-                        </span>
-                      </DropdownMenuItem>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
-               {/* L'un OU l'autre, en pleine largeur. Partagés, les deux étaient
-                   à l'étroit : un terminal de 55 % coupe les lignes de l'agent,
-                   et 440 px pour une question à trois options longues oblige à
-                   lire en colonne. On bascule, on ne rogne pas. */}
-               <div className="relative min-h-0 min-w-0 flex-1">
-              {id && !montreTerminal && (
-                /* Un écran d'attente dit ce qui manque et propose de le faire.
-                   Rien d'autre : le suivi, à droite, dit où en est le ticket. */
-                <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                  {ongletSession === WORKFLOW ? (
-                    <>
-                      <p className="max-w-[44ch] text-ui text-muted-foreground">
-                        {lancement
-                          ? 'Préparation du dossier de travail…'
-                          : 'La session du workflow est close. Le ticket attend que tu vérifies.'}
-                      </p>
-                      {!lancement && (
-                        <Button
-                          variant="outline"
-                          onClick={() => {
-                            // Le terminal mort est encore en mémoire : on le
-                            // retire, pour que le remontage reprenne la session.
-                            void window.atelier.closeTerminal(cle(WORKFLOW)).then(() => {
-                              setVoirWorkflow(true)
-                              setRelance((n) => n + 1)
-                            })
+            <>
+              <ResizableHandle />
+              <ResizablePanel
+                defaultSize={aCote ? '50' : '48'}
+                minSize="15"
+                className="min-h-0 overflow-hidden"
+              >
+                <div className="flex h-full flex-col overflow-hidden bg-background">
+                  {/* La barre des onglets de session : un onglet par session,
+                      son état avec le composant du langage ; puis la jauge,
+                      Lisible / Terminal, Arrêter et le menu. */}
+                  <div className="flex h-9 shrink-0 items-stretch border-b bg-sidebar pl-1 pr-1.5">
+                    {ongletsSession.map((p) => {
+                      const e = etatSession(p)
+                      return (
+                        <Onglet
+                          key={p}
+                          actif={ongletSession === p}
+                          sur={() => setOngletSession(p)}
+                          nom={p === WORKFLOW ? nomDuWorkflow : NOMS[p]}
+                          icone={<Etat etat={e} mot={false} libelle={MOT_SESSION[e]} />}
+                          mono={p === WORKFLOW}
+                          eteint={!aSession(p)}
+                          fermerTitre="Retirer cet onglet — la session continue"
+                          fermer={() => {
+                            // On RANGE l'onglet, on ne ferme pas la session : elle
+                            // continue, et les propriétés la ramènent.
+                            setRanges((l) => [...l, p])
+                            if (ongletSession === p) {
+                              const autre = ongletsSession.find((x) => x !== p)
+                              if (autre) setOngletSession(autre)
+                              else if (shells.length > 0) setOngletSession(`shell${shells[0]}`)
+                            }
                           }}
-                        >
-                          Reprendre sa conversation
-                        </Button>
-                      )}
-                    </>
-                  ) : (
-                  <>
-                  <p className="max-w-[44ch] text-ui text-muted-foreground">
-                    {project
-                      ? 'Pas encore de mise au propre pour ce ticket.'
-                      : "Choisis un dépôt : c'est lui qui donne son contexte à la session."}
-                  </p>
-                  {phase === 'brut' && (
-                    <Button onClick={lancerMiseAuPropre} disabled={!project}>
-                      Mettre au propre
-                    </Button>
-                  )}
-                  </>
-                  )}
-                </div>
-              )}
-              {/* La conversation RECOUVRE le terminal, qui reste monté dessous :
-                  le démonter détacherait le pseudo-terminal à chaque bascule. */}
-              {id && montreTerminal && (
-                <div className="h-full">
-                <Terminal
-                  key={`${cle(ongletSession)}:${relance}`}
-                  id={cle(ongletSession)}
-                  cwd={worktree?.path ?? project?.path ?? ''}
-                  slug={project?.slug ?? ''}
-                  // Celui de l’ouverture : le processus principal relit le type en base, et
-                  // un changement ici remonterait le terminal.
-                  type={onResume.type}
-                  active={!!project}
-                  session={ongletSession === MISE_AU_PROPRE ? session || undefined : undefined}
-                  onSession={retientSession}
-                />
-                </div>
-              )}
-                {/* La vue lisible RECOUVRE le terminal, comme la conversation :
-                    le xterm reste monté et branché dessous, intact au retour. */}
-                {id &&
-                  !estShell &&
-                  mode === 'lisible' &&
-                  (montreTerminal || aSession(ongletSession as SessionPhase)) && (
-                    <div className="absolute inset-0 z-10">
-                      <VueLisible
-                        ticket={id}
-                        phase={ongletSession as SessionPhase}
-                        travaille={travaille(ongletSession as SessionPhase)}
+                        />
+                      )
+                    })}
+
+                    {shells.map((n) => (
+                      <Onglet
+                        key={n}
+                        actif={ongletSession === `shell${n}`}
+                        sur={() => setOngletSession(`shell${n}`)}
+                        nom={`Terminal ${n}`}
+                        icone={<TerminalIcon className="size-3.5 text-trait" />}
+                        fermerTitre="Fermer ce terminal"
+                        fermer={() => {
+                          void window.atelier.closeTerminal(shellKey(id ?? '', n))
+                          setShells((l) => l.filter((x) => x !== n))
+                          if (ongletSession === `shell${n}`) {
+                            const autre = shells.find((x) => x !== n)
+                            if (autre) setOngletSession(`shell${autre}`)
+                            else if (ongletsSession.length > 0) setOngletSession(ongletsSession[0])
+                          }
+                        }}
                       />
+                    ))}
+
+                    {/* Un shell dans le worktree du ticket, pour ce qui se fait
+                        à la main — une installation, un test, un coup de git. */}
+                    <button
+                      onClick={() => {
+                        const n = (shells.at(-1) ?? 0) + 1
+                        setShells((l) => [...l, n])
+                        setOngletSession(`shell${n}`)
+                      }}
+                      title="Ouvrir un terminal dans le dossier du ticket"
+                      aria-label="Nouveau terminal"
+                      className="my-1 flex w-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+                    >
+                      <Plus className="size-3.5" />
+                    </button>
+
+                    <span className="flex-1" />
+
+                    <div className="flex items-center gap-1.5">
+                      {!estShell && <JaugeContexte c={contexteOnglet} />}
+
+                      {/* Lisible ou Terminal : la même session, en clair ou
+                          brute. Basculer ne touche pas au terminal, qui reste
+                          monté dessous. Un shell n'a que son terminal. */}
+                      {!estShell && (
+                        <div className="flex h-7 items-center rounded-md border p-0.5 text-note">
+                          {(
+                            [
+                              { id: 'lisible', nom: 'Lisible' },
+                              { id: 'terminal', nom: 'Terminal' },
+                            ] as const
+                          ).map((x) => (
+                            <button
+                              key={x.id}
+                              onClick={() =>
+                                setModes((s) => ({ ...s, [ongletSession as SessionPhase]: x.id }))
+                              }
+                              aria-pressed={mode === x.id}
+                              className={cn(
+                                'h-full rounded px-2 transition-colors',
+                                mode === x.id
+                                  ? 'bg-accent font-medium text-foreground'
+                                  : 'text-muted-foreground hover:text-foreground',
+                              )}
+                            >
+                              {x.nom}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {ongletSession === WORKFLOW && peutArreter && boutonArreter}
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          title="Vue et disposition"
+                          aria-label="Vue et disposition"
+                          className="flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent"
+                        >
+                          <MoreHorizontal className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                          <DropdownMenuLabel className="text-note font-normal text-muted-foreground">
+                            Disposition
+                          </DropdownMenuLabel>
+                          {(
+                            [
+                              { id: 'auto', nom: 'Selon la place', icone: Maximize2 },
+                              { id: 'bas', nom: 'Sous le ticket', icone: PanelBottom },
+                              { id: 'droite', nom: 'À côté du ticket', icone: PanelRight },
+                            ] as const
+                          ).map((d) => (
+                            <DropdownMenuItem
+                              key={d.id}
+                              onSelect={() => {
+                                setDispo(d.id)
+                                localStorage.setItem('atelier.dispo', d.id)
+                              }}
+                              className="flex items-center justify-between gap-3"
+                            >
+                              <span className="flex items-center gap-2">
+                                <d.icone className="size-3.5" />
+                                {d.nom}
+                                {d.id === 'auto' && (
+                                  <span className="text-note text-muted-foreground">
+                                    {large ? 'à côté' : 'dessous'}
+                                  </span>
+                                )}
+                              </span>
+                              {dispo === d.id && <Check className="size-3.5 shrink-0" />}
+                            </DropdownMenuItem>
+                          ))}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onSelect={basculeSession}>
+                            <EyeOff className="size-3.5" />
+                            Masquer la session
+                            <Raccourci touches="⌘J" className="ml-auto" />
+                          </DropdownMenuItem>
+                          {/* Une session reprise rejoue le rôle qu'elle avait au
+                              démarrage : recommencer est le SEUL moyen de lui
+                              faire entendre une consigne corrigée. */}
+                          {!estShell && (
+                            <DropdownMenuItem
+                              onSelect={() => {
+                                const p = ongletSession as SessionPhase
+                                void window.atelier.oublierSession(id ?? '', p).then(() => {
+                                  setSession('')
+                                  setRelance((n) => n + 1)
+                                })
+                              }}
+                            >
+                              <RotateCcw className="size-3.5" />
+                              Recommencer à neuf
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+
+                  {ligneArret && (
+                    <div className="flex h-9 shrink-0 items-center gap-2.5 border-b px-4">
+                      <IconeEtat etat={ligneArret.etat} />
+                      <span className="min-w-0 flex-1 truncate text-ui text-muted-foreground">
+                        {ligneArret.texte}
+                      </span>
+                      <Button size="sm" variant="outline" className="h-7" onClick={ligneArret.faire}>
+                        <RotateCcw className="size-3" />
+                        {ligneArret.bouton}
+                      </Button>
                     </div>
                   )}
-                {/* Une session arrêtée le DIT, et propose de repartir. Sans ça
-                    on restait devant un écran figé sans savoir si l'agent
-                    travaillait encore — c'est ce qui donnait l'impression que
-                    l'atelier n'avait rien vu quand on coupait dans le terminal. */}
-                {id && montreTerminal && !estShell && !vit(ongletSession as SessionPhase) && (
-                  <div className="flex shrink-0 items-center gap-3 border-t bg-muted/40 px-4 py-2">
-                    <span className="flex-1 text-ui text-muted-foreground">
-                      La session s&apos;est arrêtée.
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        void window.atelier.closeTerminal(cle(ongletSession))
-                        setRelance((n) => n + 1)
-                      }}
-                    >
-                      Repartir de sa conversation
-                    </Button>
-                  </div>
-                )}
-               </div>
-             </div>
-             </ResizablePanel>
 
-             {/* Pas pour un shell : un shell n'a ni fenêtre de contexte ni
-                 session à suivre, c'est un terminal ordinaire. */}
-             {!estShell && (
-               <>
-                 <ResizableHandle />
-                 <ResizablePanel defaultSize="34" minSize="18" className="min-w-0">
-                   <Tableau session={sessionDeLOnglet} />
-                 </ResizablePanel>
-               </>
-             )}
-             </ResizablePanelGroup>
-            </ResizablePanel>
-           </>
+                  {/* L'un OU l'autre, en pleine largeur : on bascule, on ne rogne pas. */}
+                  <div className="relative min-h-0 min-w-0 flex-1">
+                    {id && !montreTerminal && !ligneArret && (
+                      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                        {ongletSession === WORKFLOW ? (
+                          <p className="text-ui text-muted-foreground">
+                            {lancement ? 'Préparation du dossier de travail…' : 'Pas de session ouverte.'}
+                          </p>
+                        ) : (
+                          <>
+                            <p className="max-w-[44ch] text-ui text-muted-foreground">
+                              {project
+                                ? 'Pas encore de mise au propre pour ce ticket.'
+                                : "Choisis un dépôt : c'est lui qui donne son contexte à la session."}
+                            </p>
+                            {phase === 'brut' && (
+                              <Button size="sm" onClick={lancerMiseAuPropre} disabled={!project}>
+                                Mettre au propre
+                              </Button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                    {/* La vue lisible RECOUVRE le terminal, qui reste monté
+                        dessous : le démonter détacherait le pseudo-terminal à
+                        chaque bascule. */}
+                    {id && montreTerminal && (
+                      <div className="h-full">
+                        <Terminal
+                          key={`${cle(ongletSession)}:${relance}`}
+                          id={cle(ongletSession)}
+                          cwd={dossier}
+                          slug={project?.slug ?? ''}
+                          // Celui de l'ouverture : le processus principal relit le
+                          // type en base, et un changement ici remonterait le terminal.
+                          type={onResume.type}
+                          active={!!project}
+                          session={ongletSession === MISE_AU_PROPRE ? session || undefined : undefined}
+                          onSession={retientSession}
+                        />
+                      </div>
+                    )}
+                    {id &&
+                      !estShell &&
+                      mode === 'lisible' &&
+                      (montreTerminal || aSession(ongletSession as SessionPhase)) && (
+                        <div className="absolute inset-0 z-10">
+                          <VueLisible
+                            ticket={id}
+                            phase={ongletSession as SessionPhase}
+                            travaille={travaille(ongletSession as SessionPhase)}
+                          />
+                        </div>
+                      )}
+                  </div>
+                </div>
+              </ResizablePanel>
+            </>
           )}
         </ResizablePanelGroup>
-       </div>
+      </div>
 
-       {/* La fiche vit DANS le panneau du haut quand la session est en bas :
-           le terminal prend alors toute la largeur de la fenêtre, et c'est bien
-           ce qu'on veut d'un terminal. Côte à côte, elle reprend sa place à
-           droite de tout. */}
-       {aCote && fiche}
+      {aCote && proprietes}
 
-       {/* Une question, seule, avec toute la place. Elle était à l'étroit partout
-           où on l'a mise ; une boîte ne vole rien puisqu'elle ne dure que le temps
-           de répondre. */}
-       {ouverte &&
-         (() => {
-           const a = asks.find((x) => x.qid === ouverte.qid)
-           const q = a?.questions[ouverte.i]
-           if (!a || !q) return null
-           return (
-             <QuestionDialog
-               q={q}
-               rang={ouverte.i + 1}
-               total={a.questions.length}
-               reponse={repondu(a.qid)[ouverte.i] ?? ''}
-               onReponse={(r) =>
-                 setReponses((m) => ({ ...m, [a.qid]: { ...(m[a.qid] ?? {}), [ouverte.i]: r } }))
-               }
-               onClose={() => setOuverte(null)}
-             />
-           )
-         })()}
+      {/* Une question, seule, avec toute la place. Retenir une réponse ouvre
+          la suivante du tour : on répond d'une traite. */}
+      {ouverte &&
+        (() => {
+          const a = asks.find((x) => x.qid === ouverte.qid)
+          const q = a?.questions[ouverte.i]
+          if (!a || !q) return null
+          return (
+            <QuestionDialog
+              key={`${a.qid}:${ouverte.i}`}
+              q={q}
+              rang={ouverte.i + 1}
+              total={a.questions.length}
+              reponse={repondu(a.qid)[ouverte.i] ?? ''}
+              onReponse={(r) => {
+                const deja = { ...(reponses[a.qid] ?? {}), [ouverte.i]: r }
+                setReponses((x) => ({ ...x, [a.qid]: deja }))
+                const suivante = a.questions.findIndex((_, i) => !deja[i])
+                setTimeout(() => setOuverte(suivante >= 0 ? { qid: a.qid, i: suivante } : null), 0)
+              }}
+              onClose={() => setOuverte(null)}
+            />
+          )
+        })()}
 
-       {/* Arrêter coupe un travail peut-être en cours : on dit quoi avant. Une
-           boîte de l'app, pas window.confirm, qui fige la page entière. */}
-       <AlertDialog open={confirmeArret} onOpenChange={setConfirmeArret}>
-         <AlertDialogContent>
-           <AlertDialogHeader>
-             <AlertDialogTitle>Arrêter {nomDuWorkflow} ?</AlertDialogTitle>
-             <AlertDialogDescription>
-               La session du workflow s’arrête, et le ticket passe « à vérifier ».
-             </AlertDialogDescription>
-           </AlertDialogHeader>
-           {coupe.length > 0 && (
-             <ul className="flex list-disc flex-col gap-1 pl-5 text-ui text-amber-700 dark:text-amber-400">
-               {coupe.map((c) => (
-                 <li key={c}>{c}</li>
-               ))}
-             </ul>
-           )}
-           <p className="text-ui text-muted-foreground">
-             Ce qui est commité reste sur la branche, et le reste dans le dossier de travail.
-           </p>
-           <AlertDialogFooter>
-             <AlertDialogCancel>Laisser tourner</AlertDialogCancel>
-             <AlertDialogAction onClick={arreterWorkflow}>Arrêter</AlertDialogAction>
-           </AlertDialogFooter>
-         </AlertDialogContent>
-       </AlertDialog>
+      {/* Arrêter coupe un travail peut-être en cours : on dit quoi avant. */}
+      <AlertDialog open={confirmeArret} onOpenChange={setConfirmeArret}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Arrêter {nomDuWorkflow} ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              La session du workflow s’arrête, et le ticket passe « à vérifier ».
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {coupe.length > 0 && (
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-ui text-etat-attention-texte">
+              {coupe.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          )}
+          <p className="text-ui text-muted-foreground">
+            Ce qui est commité reste sur la branche, et le reste dans le dossier de travail.
+          </p>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Laisser tourner</AlertDialogCancel>
+            <AlertDialogAction onClick={arreterWorkflow}>Arrêter</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
 
-
+const estShellOnglet = (o: string): boolean => o.startsWith('shell')
 
 /**
- * Une entrée du rail.
- *
- * Éteinte quand la section est vide : on voit qu'elle existe sans croire qu'il
- * s'y passe quelque chose. En ambre quand on t'attend — la seule couleur de
- * l'atelier qui veuille dire ça.
+ * Un onglet : un mot, et au besoin une icône (l'état d'une session), une marque
+ * (`+81 −3`) et une croix au survol. L'actif se lit au filet d'encre sous le
+ * mot ; un onglet sans contenu est éteint, pas caché.
  */
 function Onglet({
   actif,
@@ -1661,93 +1525,155 @@ function Onglet({
   nom,
   icone,
   marque,
-  alerte,
   eteint,
+  mono,
   fermer,
   fermerTitre,
 }: {
   actif: boolean
   sur: () => void
   nom: string
-  icone: React.ReactNode
+  icone?: React.ReactNode
   marque?: string
-  alerte?: boolean
   eteint?: boolean
+  mono?: boolean
   /** ranger cet onglet, si on en a le droit */
   fermer?: () => void
   fermerTitre?: string
 }): React.JSX.Element {
-  // Le filet de l'actif vit sur le CONTENEUR, pas sur le bouton : avec la croix
-  // à côté, un filet posé sur le seul bouton s'arrêtait avant elle et paraissait
-  // décalé.
+  // Le filet de l'actif vit sur le CONTENEUR, pas sur le bouton : avec la
+  // croix à côté, il s'arrêtait avant elle et paraissait décalé.
   return (
     <div
-      className={`group/onglet -mb-px flex items-center border-b-2 transition-colors ${
-        actif ? 'border-primary bg-accent/40' : 'border-transparent hover:bg-accent/40'
-      }`}
+      className={cn(
+        'group/onglet -mb-px flex items-center border-b-2',
+        actif ? 'border-foreground' : 'border-transparent',
+      )}
     >
       <button
         onClick={sur}
         aria-current={actif}
-        className={`flex items-center gap-2 py-2 pl-3.5 text-ui ${fermer ? 'pr-1.5' : 'pr-3.5'} ${
-          actif
-            ? 'text-foreground'
-            : eteint
-              ? 'text-muted-foreground/40'
-              : 'text-muted-foreground'
-        } ${alerte ? 'text-amber-500' : ''}`}
+        className={cn(
+          'my-1 flex h-7 items-center gap-1.5 rounded px-2 text-ui transition-colors hover:bg-accent',
+          actif ? 'font-medium text-foreground' : eteint ? 'text-muted-foreground/60' : 'text-muted-foreground',
+          fermer && 'pr-1',
+        )}
       >
         {icone}
-        {nom}
-        {marque && (
+        <span className={cn(mono && 'font-mono text-note')}>{nom}</span>
+        {marque && <span className="font-mono text-note font-normal text-muted-foreground">{marque}</span>}
+        {fermer && (
           <span
-            className={`min-w-4 rounded-full px-1 text-micro font-medium leading-4 ${
-              alerte ? 'bg-amber-500 text-white' : 'bg-muted text-muted-foreground'
-            }`}
+            role="button"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation()
+              fermer()
+            }}
+            title={fermerTitre}
+            className="rounded p-0.5 text-muted-foreground opacity-0 hover:bg-background hover:text-foreground group-hover/onglet:opacity-100"
           >
-            {marque}
+            <X className="size-3" />
           </span>
         )}
       </button>
-      {fermer && (
-        <button
-          onClick={fermer}
-          title={fermerTitre}
-          className="mr-2 rounded p-0.5 text-muted-foreground/50 opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover/onglet:opacity-100"
-        >
-          <X className="size-3" />
-        </button>
-      )}
     </div>
   )
 }
 
+/** Le type du ticket, qu'on change à la main : une icône neutre, un mot, sans couleur. */
+function MenuType({
+  type,
+  initial,
+  changer,
+}: {
+  type: TicketType
+  initial: TicketType
+  changer: (t: TicketType) => void
+}): React.JSX.Element {
+  const I = type === 'bug' ? Bug : Box
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className="-mx-1 flex shrink-0 items-center gap-1 rounded px-1 text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground"
+        title={type !== initial ? `Changer le type — créé en ${model(initial).name.toLowerCase()}` : 'Changer le type'}
+      >
+        <I className="size-3.5 text-trait" />
+        {model(type).name}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {TEMPLATES.map((t) => {
+          const J = t.id === 'bug' ? Bug : Box
+          return (
+            <DropdownMenuItem key={t.id} onSelect={() => changer(t.id)}>
+              <J className="size-3.5" />
+              {t.name}
+              {t.id === type && <Check className="ml-auto size-3.5" />}
+            </DropdownMenuItem>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** Les éditeurs ne se lisent qu'une fois. */
+let editeurs: Editor[] | null = null
+
+/** « Ouvrir » : le dossier du ticket dans un éditeur, le Finder, ou son chemin copié. */
+function MenuOuvrir({ chemin }: { chemin: string }): React.JSX.Element {
+  const [liste, setListe] = useState<Editor[]>(editeurs ?? [])
+  return (
+    <DropdownMenu
+      onOpenChange={(o) => {
+        if (o && !editeurs)
+          void window.atelier.editors().then((l) => {
+            editeurs = l
+            setListe(l)
+          })
+      }}
+    >
+      <DropdownMenuTrigger asChild>
+        <Button size="sm" variant="outline" className="h-7 px-2 text-note" title="Ouvrir le dossier du ticket">
+          <SquareArrowOutUpRight className="size-3.5" />
+          Ouvrir
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="truncate font-mono text-note font-normal text-muted-foreground">
+          {chemin.replace(/^\/Users\/[^/]+/, '~')}
+        </DropdownMenuLabel>
+        {liste.map((e) => (
+          <DropdownMenuItem key={e.id} onSelect={() => window.atelier.openWithEditor(chemin, e.path)}>
+            Ouvrir dans {e.name}
+          </DropdownMenuItem>
+        ))}
+        {liste.length > 0 && <DropdownMenuSeparator />}
+        <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(chemin)}>
+          <FolderOpen className="size-3.5" />
+          Révéler dans le Finder
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => window.atelier.copyToClipboard(chemin)}>
+          <Clipboard className="size-3.5" />
+          Copier le chemin
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 /**
- * Le ticket en train d'être écrit.
- *
- * Des lignes qui respirent plutôt qu'un tourniquet : un tourniquet dit
- * « attends », celles-ci disent « ça s'écrit », et c'est bien ce qui se passe.
- * Elles disparaissent dès la première ligne écrite — à partir de là, c'est
- * l'animation du texte lui-même qui prend le relais.
+ * Le ticket en train d'être écrit : des lignes qui respirent plutôt qu'un
+ * tourniquet — elles disent « ça s'écrit », et c'est bien ce qui se passe.
  */
 function Redaction({ quoi }: { quoi: string }): React.JSX.Element {
   const largeurs = ['92%', '78%', '85%', '45%', '88%', '66%']
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-2.5 text-ui text-muted-foreground">
-        <span className="relative flex size-1.5">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
-          <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
-        </span>
-        {quoi}
-      </div>
+    <div className="flex flex-col gap-5">
+      <Etat etat="actif" libelle={quoi} grand />
       <div className="flex flex-col gap-3 text-muted-foreground">
         {largeurs.map((l, i) => (
-          <div
-            key={i}
-            className="ligne-fantome"
-            style={{ width: l, animationDelay: `${i * 160}ms` }}
-          />
+          <div key={i} className="ligne-fantome" style={{ width: l, animationDelay: `${i * 160}ms` }} />
         ))}
       </div>
     </div>

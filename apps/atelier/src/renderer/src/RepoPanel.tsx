@@ -10,11 +10,13 @@ type State = {
   changes: { path: string; code: string; added: number; removed: number }[]
 }
 
-/** La couleur d'un code de `git status`, pour qu'on lise l'état sans le décoder. */
+/**
+ * Le code de `git status`, en gris : la couleur est réservée aux états de
+ * l'atelier (docs/design/langage.md), et l'ambre à ce qui t'attend. Un fichier
+ * modifié n'attend rien de toi ; la lettre suffit (M, A, D, ??).
+ */
 function tint(code: string): string {
-  if (code === '??' || code === 'A') return 'text-teal-500'
-  if (code.startsWith('D')) return 'text-rose-500'
-  return 'text-amber-500'
+  return code.startsWith('D') ? 'text-muted-foreground line-through' : 'text-muted-foreground'
 }
 
 /**
@@ -63,13 +65,13 @@ export default function RepoPanel({ cwd }: { cwd: string }): React.JSX.Element {
           <GitBranch className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate font-mono text-ui">{state.branch}</span>
           {state.ahead > 0 && (
-            <span className="flex items-center text-note tabular-nums text-teal-500">
+            <span className="flex items-center text-note tabular-nums text-muted-foreground">
               <ArrowUp className="size-3" />
               {state.ahead}
             </span>
           )}
           {state.behind > 0 && (
-            <span className="flex items-center text-note tabular-nums text-amber-500">
+            <span className="flex items-center text-note tabular-nums text-muted-foreground">
               <ArrowDown className="size-3" />
               {state.behind}
             </span>
@@ -106,12 +108,12 @@ export default function RepoPanel({ cwd }: { cwd: string }): React.JSX.Element {
                     )}
                   </span>
                   {c.added > 0 && (
-                    <span className="shrink-0 text-micro tabular-nums text-teal-500">
+                    <span className="shrink-0 font-mono text-micro tabular-nums text-muted-foreground">
                       +{c.added}
                     </span>
                   )}
                   {c.removed > 0 && (
-                    <span className="shrink-0 text-micro tabular-nums text-rose-500">
+                    <span className="shrink-0 font-mono text-micro tabular-nums text-muted-foreground">
                       −{c.removed}
                     </span>
                   )}

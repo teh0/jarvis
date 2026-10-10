@@ -78,6 +78,60 @@ export async function state(cwd: string): Promise<RepoState | null> {
   }
 }
 
+/** Ce que la branche d'un ticket apporte par rapport à sa base : ses chiffres de PR. */
+export type Branche = {
+  base: string
+  commits: number
+  ajouts: number
+  retraits: number
+  /** le premier commit propre à la branche, pour dater le travail */
+  premier: string | null
+  dernier: string | null
+}
+
+/**
+ * Les chiffres d'une branche, comme l'en-tête d'une PR GitHub : commits et
+ * `+N −M` depuis le point de départ (la base distante si elle existe, sinon la
+ * locale). Le diff compte aussi ce qui n'est pas encore commité : c'est le
+ * travail du ticket, commité ou non.
+ */
+export async function branche(cwd: string): Promise<Branche | null> {
+  try {
+    const nom = await defaultBranch(cwd)
+    let base = nom
+    for (const essai of [`origin/${nom}`, nom]) {
+      try {
+        await git(cwd, ['rev-parse', '--verify', '--quiet', essai])
+        base = essai
+        break
+      } catch {
+        /* le suivant */
+      }
+    }
+    const depart = (await git(cwd, ['merge-base', base, 'HEAD'])).trim()
+    const commits = Number((await git(cwd, ['rev-list', '--count', `${depart}..HEAD`])).trim()) || 0
+    let ajouts = 0
+    let retraits = 0
+    for (const l of (await git(cwd, ['diff', '--numstat', depart])).split('\n')) {
+      const [a, r, p] = l.split('\t')
+      if (!p) continue
+      ajouts += Number(a) || 0
+      retraits += Number(r) || 0
+    }
+    const dates = commits > 0 ? (await git(cwd, ['log', '--format=%cI', `${depart}..HEAD`])).trim().split('\n') : []
+    return {
+      base: nom,
+      commits,
+      ajouts,
+      retraits,
+      premier: dates.at(-1) ?? null,
+      dernier: dates[0] ?? null,
+    }
+  } catch {
+    return null
+  }
+}
+
 export type Entry = { name: string; dir: boolean }
 
 /** Le contenu d'un dossier du dépôt, trié dossiers d'abord. */

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check, Copy } from 'lucide-react'
 import { cn } from 'cn'
 import { dateComplete, tempsRelatif } from '../../../../shared/format'
 
@@ -95,5 +96,47 @@ export function Raccourci({
         </kbd>
       ))}
     </span>
+  )
+}
+
+/**
+ * Un identifiant qu'on copie d'un clic — une branche, un hash, un chemin. Le
+ * texte reste en mono ; l'icône de copie n'apparaît qu'au survol, et « Copié »
+ * remplace le texte une seconde pour dire que c'est fait.
+ */
+export function Copiable({
+  texte,
+  children,
+  className,
+  title,
+}: {
+  texte: string
+  children?: React.ReactNode
+  className?: string
+  title?: string
+}): React.JSX.Element {
+  const [fait, setFait] = useState(false)
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        window.atelier.copyToClipboard(texte)
+        setFait(true)
+        setTimeout(() => setFait(false), 1000)
+      }}
+      title={title ?? `Copier ${texte}`}
+      className={cn(
+        'group/copie inline-flex min-w-0 items-center gap-1 rounded px-1 font-mono text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50',
+        className,
+      )}
+    >
+      <span className="min-w-0 truncate">{fait ? 'Copié' : (children ?? texte)}</span>
+      {fait ? (
+        <Check className="size-3 shrink-0" aria-hidden />
+      ) : (
+        <Copy className="size-3 shrink-0 opacity-0 group-hover/copie:opacity-100" aria-hidden />
+      )}
+    </button>
   )
 }

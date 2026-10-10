@@ -521,6 +521,7 @@ app.whenReady().then(() => {
 
   // ── L'état d'un dépôt, pour vérifier ce que l'agent raconte ───────────────
   ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
+  ipcMain.handle('repo:branche', (_e, cwd: string) => repo.branche(cwd))
 
   /**
    * Le worktree d'un ticket, créé au premier besoin.

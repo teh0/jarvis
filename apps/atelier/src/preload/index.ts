@@ -197,6 +197,17 @@ const atelier = {
     upstream: string | null
     changes: { path: string; code: string; added: number; removed: number }[]
   } | null> => ipcRenderer.invoke('repo:state', cwd),
+  /** Ce que la branche du ticket apporte depuis sa base : commits, +N −M. */
+  repoBranche: (
+    cwd: string,
+  ): Promise<{
+    base: string
+    commits: number
+    ajouts: number
+    retraits: number
+    premier: string | null
+    dernier: string | null
+  } | null> => ipcRenderer.invoke('repo:branche', cwd),
   repoTree: (cwd: string, sub: string): Promise<{ name: string; dir: boolean }[]> =>
     ipcRenderer.invoke('repo:tree', cwd, sub),
 

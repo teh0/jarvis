@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
+import { jetons } from '../../shared/format'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 /**
- * Le tableau de bord d'une session, à côté de son terminal.
+ * La fenêtre de contexte d'une session, en chiffres d'abord.
  *
- * Le terminal dit ce qui se passe ; celui-ci dit où on en est. Il commence par
- * la fenêtre de contexte, parce que c'est elle qui décide du moment où la
- * session se fera résumer — donc du moment où elle oubliera ce qu'elle a lu.
+ * C'est elle qui décide du moment où la session se fera résumer — donc du
+ * moment où elle oubliera ce qu'elle a lu. Elle tenait un quart d'écran avec un
+ * anneau ; un chiffre et une barre fine disent la même chose dans la barre des
+ * onglets (Zed, Copilot : « 97 k / 200 k »), et le détail vient au clic.
  */
 
-type Contexte = {
+export type Contexte = {
   fenetre: number
   socle: number
   conversation: number
@@ -18,86 +21,9 @@ type Contexte = {
   cout: number
 }
 
-/** Un nombre de jetons, lisible d'un coup d'œil. */
-const gros = (n: number): string =>
-  n >= 1_000_000
-    ? `${(n / 1_000_000).toFixed(2)} M`
-    : n >= 1000
-      ? `${Math.round(n / 1000)} k`
-      : String(n)
-
-/**
- * Un anneau. Pas de bibliothèque de graphiques : des arcs SVG et un périmètre
- * suffisent, et une dépendance de 200 Ko pour trois parts ne se défend pas.
- *
- * Les arcs se posent bout à bout en décalant le départ de chacun — c'est ce que
- * fait `stroke-dashoffset`, et c'est pour ça qu'on part du haut (-90°).
- */
-function Anneau({
-  parts,
-  taille = 104,
-  epaisseur = 11,
-  centre,
-  sous,
-}: {
-  parts: { quoi: string; n: number; ton: string }[]
-  taille?: number
-  epaisseur?: number
-  centre: string
-  sous: string
-}): React.JSX.Element {
-  const total = parts.reduce((t, p) => t + p.n, 0) || 1
-  const r = (taille - epaisseur) / 2
-  const tour = 2 * Math.PI * r
-  let pose = 0
-
-  return (
-    <div className="relative shrink-0" style={{ width: taille, height: taille }}>
-      <svg width={taille} height={taille} className="-rotate-90">
-        <circle
-          cx={taille / 2}
-          cy={taille / 2}
-          r={r}
-          fill="none"
-          strokeWidth={epaisseur}
-          className="stroke-muted"
-        />
-        {parts.map((p) => {
-          const part = p.n / total
-          const arc = part * tour
-          const el = (
-            <circle
-              key={p.quoi}
-              cx={taille / 2}
-              cy={taille / 2}
-              r={r}
-              fill="none"
-              strokeWidth={epaisseur}
-              strokeLinecap="butt"
-              className={cn(p.ton, 'transition-[stroke-dasharray] duration-500')}
-              strokeDasharray={`${arc} ${tour - arc}`}
-              strokeDashoffset={-pose}
-            >
-              <title>{`${p.quoi} · ${p.n.toLocaleString('fr-FR')} jetons`}</title>
-            </circle>
-          )
-          pose += arc
-          return el
-        })}
-      </svg>
-      {/* Le chiffre qui compte va au CENTRE : on lit l'anneau pour une seule
-          chose, et on ne devrait pas avoir à chercher laquelle. */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-        <span className="text-lecture font-medium leading-none">{centre}</span>
-        <span className="text-micro text-muted-foreground/70">{sous}</span>
-      </div>
-    </div>
-  )
-}
-
-export default function Tableau({ session }: { session: string }): React.JSX.Element {
+/** La fenêtre d'une session, relue toutes les quatre secondes : elle bouge d'un tour à l'autre. */
+export function useContexte(session: string): Contexte | null {
   const [c, setC] = useState<Contexte | null>(null)
-
   useEffect(() => {
     if (!session) {
       setC(null)
@@ -110,86 +36,81 @@ export default function Tableau({ session }: { session: string }): React.JSX.Ele
       })
     }
     lire()
-    // Ces chiffres bougent d'un tour à l'autre, pas d'une frappe à l'autre.
     const t = setInterval(lire, 4000)
     return () => {
       vif = false
       clearInterval(t)
     }
   }, [session])
+  return c
+}
 
-  const plein = c ? c.socle + c.conversation : 0
-  const part = c && c.fenetre > 0 ? plein / c.fenetre : 0
-  const parts = c
-    ? [
-        { quoi: 'Socle', n: c.socle, ton: 'stroke-amber-500', pastille: 'bg-amber-500' },
-        { quoi: 'Échange', n: c.conversation, ton: 'stroke-primary', pastille: 'bg-primary' },
-        {
-          quoi: 'Libre',
-          n: c.libre,
-          ton: 'stroke-muted-foreground/25',
-          pastille: 'bg-muted-foreground/25',
-        },
-      ]
-    : []
+/** Ce que l'API aurait facturé : « 1,74 $ ». */
+export const dollars = (n: number): string =>
+  `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`
 
+/**
+ * `97 k / 200 k · 49 %` et une barre de 2 px. Au-delà des trois quarts, le
+ * compactage approche : le chiffre passe à l'ambre, c'est le seul moment où la
+ * jauge doit attirer l'œil.
+ */
+export function JaugeContexte({ c }: { c: Contexte | null }): React.JSX.Element | null {
+  if (!c || c.fenetre <= 0) return null
+  const plein = c.socle + c.conversation
+  const part = plein / c.fenetre
+  const pc = Math.round(part * 100)
+  const proche = part > 0.75
+  const lignes = [
+    { quoi: 'Socle', n: c.socle, aide: 'rôle, outils, mémoire : chargé à chaque tour' },
+    { quoi: 'Échange', n: c.conversation, aide: 'ce qui s’est dit depuis le début' },
+    { quoi: 'Libre', n: c.libre, aide: 'avant le résumé automatique' },
+  ]
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-card">
-      <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-ui font-medium">Contexte</span>
-          {/* Au-delà des trois quarts, le compactage approche : c'est le seul
-              moment où ce panneau doit attirer l'œil. */}
+    <Popover>
+      <PopoverTrigger
+        className="flex h-7 shrink-0 flex-col justify-center gap-[3px] rounded-md px-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
+        title="Fenêtre de contexte — détail"
+      >
+        <span
+          className={cn(
+            'font-mono text-note leading-none tabular-nums',
+            proche ? 'text-etat-attention-texte' : 'text-muted-foreground',
+          )}
+        >
+          {jetons(plein)} / {jetons(c.fenetre)} · {pc} %
+        </span>
+        <span className="block h-[2px] w-full overflow-hidden rounded-full bg-muted-foreground/15">
           <span
-            className={cn(
-              'text-note tabular-nums',
-              part > 0.75 ? 'text-amber-500' : 'text-muted-foreground',
-            )}
-          >
-            {c ? `${Math.round(part * 100)} % de ${gros(c.fenetre)}` : '—'}
-          </span>
+            className={cn('block h-full rounded-full', proche ? 'bg-etat-attention' : 'bg-muted-foreground/60')}
+            style={{ width: `${Math.min(100, pc)}%` }}
+          />
+        </span>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 p-0">
+        <div className="flex items-baseline justify-between border-b px-3 py-2">
+          <span className="text-ui font-medium">Contexte</span>
+          <span className="font-mono text-note text-muted-foreground">{c.modele}</span>
         </div>
-
-        {c === null ? (
-          <p className="py-6 text-center text-note text-muted-foreground/60">
-            Cette session n&apos;a pas encore de tour à lire.
-          </p>
-        ) : (
-          <div className="flex items-center gap-4">
-            <Anneau
-              parts={parts}
-              centre={gros(plein)}
-              sous={`sur ${gros(c.fenetre)}`}
-            />
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              {parts.map((p) => (
-                <div key={p.quoi} className="flex min-w-0 items-center gap-2">
-                  <span className={cn('size-2 shrink-0 rounded-full', p.pastille)} />
-                  <span className="min-w-0 flex-1 truncate text-note">{p.quoi}</span>
-                  <span className="shrink-0 text-note tabular-nums text-muted-foreground">
-                    {gros(p.n)}
-                  </span>
-                  <span className="w-9 shrink-0 text-right text-note tabular-nums">
-                    {Math.round((p.n / (c.fenetre || 1)) * 100)} %
-                  </span>
-                </div>
-              ))}
+        <dl className="flex flex-col px-3 py-1.5">
+          {lignes.map((l) => (
+            <div key={l.quoi} className="flex h-7 items-center gap-2" title={l.aide}>
+              <dt className="flex-1 text-note text-muted-foreground">{l.quoi}</dt>
+              <dd className="font-mono text-note tabular-nums">{jetons(l.n)}</dd>
+              <dd className="w-10 text-right font-mono text-note tabular-nums text-muted-foreground">
+                {Math.round((l.n / c.fenetre) * 100)} %
+              </dd>
             </div>
-          </div>
-        )}
-
-        {/* Ce que l'API aurait facturé. Nos sessions passent par l'abonnement,
-            donc personne ne le paie : c'est une mesure de POIDS, la seule qui
-            compare honnêtement deux sessions entre elles. */}
-        {c !== null && c.cout > 0 && (
-          <div className="flex items-baseline justify-between gap-2 border-t pt-3">
+          ))}
+        </dl>
+        {/* Nos sessions passent par l'abonnement : personne ne paie ce coût.
+            C'est une mesure de POIDS, la seule qui compare deux sessions. */}
+        {c.cout > 0 && (
+          <div className="flex h-8 items-center justify-between border-t px-3">
             <span className="text-note text-muted-foreground">Si c&apos;était l&apos;API</span>
-            <span className="text-note tabular-nums">
-              {c.cout.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $
-            </span>
+            <span className="font-mono text-note tabular-nums">{dollars(c.cout)}</span>
           </div>
         )}
-      </div>
-    </div>
+      </PopoverContent>
+    </Popover>
   )
 }
