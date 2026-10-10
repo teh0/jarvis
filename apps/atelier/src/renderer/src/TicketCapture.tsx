@@ -1049,7 +1049,11 @@ export default function TicketCapture({
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       // Une boîte ouverte se ferme d'abord : Échap ne doit pas quitter le ticket.
+      // Celles du ticket se lisent dans son état ; les autres — la création
+      // ouverte par ⌘N par-dessus, la palette — dans le DOM, où elles sont
+      // encore au moment où Échap les ferme.
       if (confirmeArret || ouverte) return
+      if (document.querySelector('[data-slot="dialog-content"], [data-slot="alert-dialog-content"]')) return
       if (e.key === 'Escape') leave()
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault()

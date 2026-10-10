@@ -79,7 +79,10 @@ export default function App(): React.JSX.Element {
       if (!(e.metaKey || e.ctrlKey)) return
       const k = e.key.toLowerCase()
       if (k === 'n') {
+        // Par-dessus ce qui est ouvert, ticket compris : la création se pose
+        // au-dessus, et le ticket créé prend la place de l'ancien.
         e.preventDefault()
+        setReglages(false)
         setPage('tickets')
         setNeuf(true)
       } else if (k === 'k') {
