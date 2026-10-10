@@ -9,9 +9,13 @@
     {
       "name": "ignobles-ia-workflow",
       "source": "./",
-      "description": "Le flow mattpocock-skills sans intervention humaine : routeur, mandataire, et frontières de contexte en sous-agents.",
+      "description": "Les skills que l'atelier charge dans ses sessions : grilling et simulateur.",
       "category": "engineering",
-      "keywords": ["autonomous", "orchestration", "router", "mattpocock"]
+      "keywords": [
+        "atelier",
+        "grilling",
+        "simulateur"
+      ]
     }
   ]
 }

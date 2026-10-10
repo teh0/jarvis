@@ -1,7 +1,7 @@
 {
   "name": "ignobles-ia-workflow",
-  "version": "0.2.0",
-  "description": "Fait tourner le flow mattpocock-skills sans intervention humaine : un routeur qui dit quoi lancer, un mandataire qui répond aux questions des skills, et des frontières de sous-agents qui tiennent la fenêtre de contexte.",
+  "version": "0.3.0",
+  "description": "Les skills que l'atelier charge dans ses sessions : grilling et simulateur.",
   "author": {
     "name": "Les Ignobles",
     "url": "https://github.com/Les-Ignobles"
@@ -9,17 +9,12 @@
   "repository": "https://github.com/Les-Ignobles/ignobles-ia-workflow",
   "license": "MIT",
   "keywords": [
-    "autonomous",
-    "orchestration",
-    "context-window",
-    "router",
-    "mattpocock"
+    "atelier",
+    "grilling",
+    "simulateur"
   ],
   "skills": [
     "./skills/grilling",
-    "./skills/simulateur",
-    "./skills/igw",
-    "./skills/routeur",
-    "./skills/mandat"
+    "./skills/simulateur"
   ]
 }
