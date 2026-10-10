@@ -12,6 +12,8 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 
 - Le vocabulaire est dans `GLOSSARY.md` : **Livraison**, **une livraison**, **À livrer**, **Fiche projet**.
 - Chaque ticket se résout avec `/grilling` et `/domain-modeling`, sauf indication de son `Type:`.
+- Tout ce qui se voit (colonne « À livrer », historique, cartes) suit `docs/design/langage.md`,
+  appuyé sur `docs/recherche/ux-outils-dev.md` : les maquettes partent de là, pas d'une page blanche.
 - Préférences de Theo pour cet effort : simple d'abord ; **aucune règle prédéfinie** dans l'atelier
   sur la façon de livrer — chaque projet l'écrit dans sa fiche, l'agent la lit et s'adapte.
   Parler simplement, une question par décision, une recommandation à chaque fois.
