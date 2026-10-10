@@ -8,7 +8,8 @@ import { ouvrirALaLigne, useEditeurs } from './lib/editeurs'
 
 /**
  * L'onglet Modifs : le diff de la branche du ticket, comme « Files changed »
- * sur une PR GitHub. Les commits depuis la base, puis les fichiers avec leur
+ * sur une PR GitHub. Les totaux (commits, `+N −M`) sont dans l'en-tête du
+ * ticket ; ils ne se répètent ni dans l'onglet ni ici. Les commits depuis la base, puis les fichiers avec leur
  * `+N −M`, chacun dépliable vers son diff ; ce qui n'est pas commité vient à
  * part, et seulement s'il y en a. Voir docs/design/langage.md, « Diff ».
  *
@@ -40,27 +41,14 @@ export default function Modifs({ cwd }: { cwd: string }): React.JSX.Element {
   if (!lu) return <Ligne>Lecture du dépôt…</Ligne>
   if (!d) return <Ligne>Pas de dépôt git dans ce dossier.</Ligne>
 
-  const ajouts = d.fichiers.reduce((n, f) => n + f.ajouts, 0)
-  const retraits = d.fichiers.reduce((n, f) => n + f.retraits, 0)
   const vide = d.commits.length === 0 && d.fichiers.length === 0 && d.nonCommite.length === 0
 
   return (
     <ScrollArea className="min-h-0 w-full flex-1">
-      <div className="flex h-9 items-center gap-2 border-b px-4 text-note text-muted-foreground">
-        <span className="font-mono tabular-nums">
-          {d.commits.length} commit{d.commits.length > 1 ? 's' : ''} · {d.fichiers.length} fichier
-          {d.fichiers.length > 1 ? 's' : ''}
-        </span>
-        {(ajouts > 0 || retraits > 0) && <Chiffres ajouts={ajouts} retraits={retraits} />}
-        <span>
-          depuis <span className="font-mono">{d.base}</span>
-        </span>
-      </div>
-
       {vide && <Ligne>Rien de changé depuis {d.base}.</Ligne>}
 
       {d.commits.length > 0 && (
-        <Section titre="Commits" n={d.commits.length}>
+        <Section titre="Commits" n={d.commits.length} note={`depuis ${d.base}`}>
           {d.commits.map((c) => (
             <div key={c.hash} className="flex h-8 items-center gap-2.5 px-4 hover:bg-accent/50">
               <GitCommitHorizontal className="size-3.5 shrink-0 text-trait" aria-hidden />
@@ -75,7 +63,11 @@ export default function Modifs({ cwd }: { cwd: string }): React.JSX.Element {
       )}
 
       {d.fichiers.length > 0 && (
-        <Section titre="Fichiers modifiés" n={d.fichiers.length}>
+        <Section
+          titre="Fichiers modifiés"
+          n={d.fichiers.length}
+          note={d.commits.length === 0 ? `depuis ${d.base}` : undefined}
+        >
           {d.fichiers.map((f) => (
             <Fichier key={f.chemin} cwd={cwd} f={f} depuis="branche" />
           ))}
@@ -101,10 +93,13 @@ function Ligne({ children }: { children: React.ReactNode }): React.JSX.Element {
 function Section({
   titre,
   n,
+  note,
   children,
 }: {
   titre: string
   n: number
+  /** à droite de l'en-tête : la base de comparaison */
+  note?: string
   children: React.ReactNode
 }): React.JSX.Element {
   return (
@@ -112,6 +107,7 @@ function Section({
       <h3 className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4 text-note font-medium">
         {titre}
         <span className="font-mono font-normal tabular-nums text-muted-foreground">{n}</span>
+        {note && <span className="ml-auto font-normal text-muted-foreground">{note}</span>}
       </h3>
       <div className="flex flex-col">{children}</div>
     </section>

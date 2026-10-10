@@ -932,7 +932,11 @@ export default function TicketCapture({
             void window.atelier.changerType(id, t)
           }}
         />
-        {project && <span className="shrink-0 truncate">{project.name}</span>}
+        {project && (
+          <span className="shrink-0 truncate" title={project.slug}>
+            {project.name}
+          </span>
+        )}
         {worktree?.branch && (
           <span className="flex min-w-0 items-center gap-0.5">
             <GitBranch className="size-3 shrink-0 text-trait" aria-hidden />
@@ -952,8 +956,10 @@ export default function TicketCapture({
 
   /**
    * Le panneau de propriétés, à droite (le bouton de la barre du haut le
-   * replie). Ce que l'en-tête ne dit pas : les sessions et leur accès, le
-   * workflow, le dossier de travail. Façon Linear : libellé gris, valeur, mono
+   * replie). Ce que l'en-tête ne dit pas, et rien de ce qu'il dit : les
+   * sessions et leur accès, les sous-agents, la base, le dossier de travail.
+   * L'étape du workflow est dans l'en-tête (la progression), son nom dans
+   * l'onglet de session, le dépôt en info-bulle du projet. Façon Linear : libellé gris, valeur, mono
    * pour la machine.
    */
   const proprietes = panneauDroit ? (
@@ -988,30 +994,13 @@ export default function TicketCapture({
             </Propriete>
           )
         })}
-      </GroupeProprietes>
-      {(wf || nomWorkflow) && (
-        <GroupeProprietes titre="Workflow">
-          <Propriete nom="Nom" mono>
-            {nomDuWorkflow}
+        {gestion && gestion.sousAgents > 0 && (
+          <Propriete nom="Sous-agents" mono>
+            {gestion.sousAgents}
           </Propriete>
-          {gestion?.progression && (
-            <Propriete nom="Étape">
-              <Progression p={gestion.progression} />
-            </Propriete>
-          )}
-          {gestion && gestion.sousAgents > 0 && (
-            <Propriete nom="Sous-agents" mono>
-              {gestion.sousAgents}
-            </Propriete>
-          )}
-        </GroupeProprietes>
-      )}
+        )}
+      </GroupeProprietes>
       <GroupeProprietes titre="Dépôt">
-        <Propriete nom="Dépôt" mono>
-          <span className="truncate" title={project?.slug}>
-            {project?.slug ?? ''}
-          </span>
-        </Propriete>
         {branche && (
           <Propriete nom="Base" mono>
             {branche.base}
@@ -1152,11 +1141,6 @@ export default function TicketCapture({
                     actif={onglet === 'modifs'}
                     sur={() => setOnglet('modifs')}
                     nom="Modifs"
-                    marque={
-                      branche && (branche.ajouts > 0 || branche.retraits > 0)
-                        ? diff(branche.ajouts, branche.retraits)
-                        : undefined
-                    }
                   />
                   <Onglet actif={onglet === 'fichiers'} sur={() => setOnglet('fichiers')} nom="Fichiers" />
                   {/* Les aperçus web qu'une session annonce avec l'outil
