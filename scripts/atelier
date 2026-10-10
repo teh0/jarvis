@@ -33,4 +33,6 @@ reste=$(nos_pids | wc -l | tr -d ' ' || true)
 echo "instances restantes : ${reste:-0} · serveurs MCP épargnés : $(pgrep -f "mcp/server.mjs" 2>/dev/null | wc -l | tr -d ' ')"
 
 cd "$repo/apps/atelier"
+# Le port de débogage de scripts/capture (développement seulement).
+export ATELIER_CDP="${ATELIER_CDP:-9339}"
 exec pnpm dev

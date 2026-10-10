@@ -252,6 +252,11 @@ function creeFenetre(): void {
 // ouverts, ce sont deux écrans qui se contredisent sur l'état d'un ticket, et un
 // terminal vivant dans l'un qu'on cherche dans l'autre. Un second lancement rend
 // la main à celui qui tourne déjà.
+// En développement seulement : un port de débogage, pour que scripts/capture
+// puisse photographier l'atelier et y cliquer pendant qu'on itère sur l'écran.
+if (!app.isPackaged && process.env.ATELIER_CDP)
+  app.commandLine.appendSwitch('remote-debugging-port', process.env.ATELIER_CDP)
+
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
