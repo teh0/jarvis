@@ -39,7 +39,9 @@ ou `−`, sur un fond discret (12 % en sombre, un voile pâle en clair).
 **Jamais la couleur seule** [12][15][24][32] : un état s'affiche avec son icône **et** son mot.
 L'icône seule n'est permise que dans une ligne dense dont le mot est déjà lu juste au-dessus
 (l'en-tête de son groupe) ; elle garde alors son mot en info-bulle et pour les lecteurs d'écran.
-Le type d’un ticket n’a pas de couleur : un bug n’est pas une erreur de l’outil. Il s’écrit partout de la même façon, icône Lucide et mot entier — `<TypeTicket>` : « Feature » (boîte), « Bug » (insecte) —, dans la liste, le tableau, l’en-tête, la création et ⌘K.
+Le type d'un ticket n'a pas de couleur : un bug n'est pas une erreur de l'outil. Il s'écrit
+partout de la même façon, icône Lucide et mot entier — `<TypeTicket>` (`components/langage/type.tsx`) :
+« Feature » (boîte), « Bug » (insecte) —, dans la liste, le tableau, l'en-tête, la création et ⌘K.
 
 ## États : un vocabulaire fermé
 
@@ -129,8 +131,8 @@ ont besoin de ton attention » [12][28].
 
 ## Motifs
 
-Composants réutilisables posés en vague 2 (vue d'un ticket) et en vague 3 (document, diff,
-réglages, tableau de données).
+Composants réutilisables posés en vague 2 (vue d'un ticket), en vague 3 (document, diff,
+réglages, tableau de données) et en vague 4 (dialogue, éditeur par défaut).
 
 **Progression** — `<Progression p={…} />` (`components/langage/progression.tsx`). Quatre
 segments (entretien, plan, code, fini) puis le nom de l'étape en clair, en gris neutre : c'est le
@@ -148,8 +150,10 @@ seul fond ambre de l'atelier, et il ne sert qu'à une question qui bloque un age
 
 **Panneau de propriétés** — `<GroupeProprietes titre>` / `<Propriete nom mono>`, façon Linear :
 libellé gris 12 px (92 px de large), valeur 13 px, lignes de 28 px, groupes séparés d'un filet,
-mono pour chemins, branches et hashs. Il ne répète pas l'en-tête. Le bouton du panneau droit de la
-barre du haut le replie.
+mono pour chemins, branches et hashs. Le bouton du panneau droit de la barre du haut le replie.
+**Une information, un endroit par écran** : le panneau ne répète ni l'en-tête (étape, projet,
+chiffres) ni les onglets de session (nom du workflow) ; il garde les sessions et leur accès, les
+sous-agents, la base, le dossier de travail, l'identifiant de session.
 
 **Ligne d'étape repliable** — la vue lisible d'une session, sur le modèle des étapes de GitHub
 Actions [9] : une ligne de 32 px par étape — chevron, `IconeEtat`, nom en clair, nom technique en
@@ -166,7 +170,8 @@ n'apparaît qu'au survol, « Copié » remplace le texte une seconde.
 Le chiffre passe à l'ambre au-delà des trois quarts : le résumé automatique approche.
 
 **Onglets** — 36 px, un mot, le filet d'encre de 2 px sous l'actif ; une marque mono à droite du
-mot (`Modifs +81 −3`), l'état d'une session par son `IconeEtat` seule (le mot en info-bulle).
+mot seulement si l'en-tête ne la dit pas déjà (`Modifs` n'en porte plus : `+81 −3` est dans
+l'en-tête), l'état d'une session par son `IconeEtat` seule (le mot en info-bulle).
 
 **Document** — classe `.doc` (`index.css`), posée par `Document.tsx` sur le ticket, le plan et le
 journal. Typographie de documentation dense, comme le Markdown de GitHub et une issue Linear :
@@ -176,15 +181,18 @@ filet, blocs de code à 12 / 18. Largeur de lecture `.mesure` : 72 ch, alignée 
 80 caractères au plus [29]). Un document n'a jamais de titre d'affiche.
 
 **Diff** — `Modifs.tsx`, sur le modèle de « Files changed » d'une PR GitHub [11][22] et de la
-recommandation 13 de la recherche. Une ligne de faits (`1 commit · 2 fichiers +81 −3 depuis
-main`), puis des sections à en-tête collant de 32 px sur `muted` (« Commits 1 », « Fichiers
+recommandation 13 de la recherche. Les totaux sont dans l'en-tête du ticket ; l'onglet n'a que des
+sections à en-tête collant de 32 px sur `muted` (« Commits 1 … depuis main », « Fichiers
 modifiés 2 », « Non commité 1 » seulement s'il y en a) :
 - un commit = une ligne de 32 px : icône, hash court copiable (hash complet copié), message,
   temps relatif ;
 - un fichier = une ligne de 32 px : chevron, lettre de statut mono (A, M, D, U), chemin mono avec
   le dossier en gris, `+N −M` en vert et rouge de diff ; il se déplie vers son diff unifié, lu à
   la demande : numéros ancien / nouveau, signe, ligne en mono 12 px, en-tête de bloc `@@` sur
-  `muted`. Au-delà de 1 500 lignes, le diff se coupe et le dit.
+  `muted`. Au-delà de 1 500 lignes, le diff se coupe et le dit ;
+- chaque fichier et chaque en-tête de bloc ont un bouton-icône « Ouvrir dans <éditeur> », visible
+  au survol ou au clavier : le bloc s'ouvre à la ligne de son premier changement, le fichier à son
+  premier bloc, dans l'éditeur par défaut. Pas de commentaires.
 Le processus principal le lit par `git` (`repo:diffBranche`, `repo:diffFichier`), depuis l'ancêtre
 commun avec la base distante — le même point qu'une PR.
 
@@ -194,14 +202,17 @@ en-tête de 15 px semi-gras, sans phrase d'introduction, une action à droite s'
 `<Cadre>` : un filet fin et arrondi qui groupe des lignes séparées d'un filet. `<LigneReglage
 libelle description>` : libellé 13 px (mono si c'est un chemin ou un nom de machine), description
 12 px grise d'une ligne, contrôle à droite. `<Segments>` : un choix parmi deux à quatre valeurs
-en segments de 20 px, sans couleur. Un état (compte connecté, droit manquant, skill absent) passe
-par `Etat`.
+en segments de 20 px, sans couleur, une icône possible devant le mot. Un état (compte connecté,
+droit manquant, skill absent, identifiant en clair) passe par `Etat`. Un fichier de configuration
+(le `.mcp.json` d'un projet) n'est pas un bloc brut : ses entrées sont des lignes de réglage, et
+le fichier une dernière ligne dont l'action « Modifier le fichier » l'ouvre dans l'éditeur.
 
 **Tableau de données** — l'inventaire des connexions. Une barre d'outils collante de 44 px en haut
 (filtres en `Segments` avec leur nombre, recherche, âge du relevé à droite), puis un `Cadre` : un
 en-tête de colonnes de 32 px sur `muted`, des lignes de 32 px en grille. Mono pour les noms de
 machine et les chemins, `Etat` pour le risque, ce qui est à corriger trié en tête. Pas de titre de
-page : la barre latérale dit déjà où l'on est.
+page : la barre latérale dit déjà où l'on est. Un tableau n'héberge pas de réglage : le compte
+GitHub vit dans les réglages, pas sous l'inventaire.
 
 **État vide et message** — `<LigneVide action>` : une ligne grise de 13 px, avec l'action à droite
 s'il y en a une. Jamais un paragraphe ni une illustration : « Rien de changé depuis main. »,
@@ -209,7 +220,23 @@ s'il y en a une. Jamais un paragraphe ni une illustration : « Rien de changé d
 
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
 puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la
-boîte ; en bas « Joindre » et « Créer le ticket ⌘↵ ». Pas de mode d'emploi.
+boîte ; en bas « Joindre » et « Créer le ticket ⌘↵ ». Pas de mode d'emploi. ⌘N l'ouvre
+par-dessus n'importe quel écran, ticket compris ; une fois créé, on va au nouveau ticket.
+
+**Dialogue** — les `Dialog` et `AlertDialog` de shadcn, repris dans `components/ui/` : 16 px de
+marge, titre de 15 px semi-gras, au plus une ligne de 13 px dessous, pas de prose d'introduction ;
+actions à droite en boutons de 28 px avec leur raccourci — `Esc` pour renoncer (bouton fantôme),
+`⌘↵` pour valider (`surValider`, `components/langage/dialogue.tsx`, marche depuis un champ). Le
+bouton de validation est à l'encre ; il n'est rouge — un rouge sobre, filet et fond pâle — que si
+l'action détruit (supprimer un ticket), pas pour arrêter ce qui se relance. Le voile, `--voile`,
+est léger et neutre : 10 % en clair, 45 % en sombre.
+
+**Éditeur par défaut** — réglé dans Réglages › Éditeurs (sans choix : le premier trouvé), lu par
+`lib/editeurs.ts`. Partout où l'on ouvre quelque chose — ⌘K, le bouton « Ouvrir » d'un ticket, un
+chemin, le diff — l'éditeur par défaut est l'action directe, « Ouvrir dans un autre éditeur… » le
+sous-niveau. L'ouverture à une ligne passe par le binaire de chaque éditeur (`code -g`,
+`cursor -g`, `zed f:l`, `webstorm --line`, `xed --line` ; `shared/editeurs.ts`), sinon le fichier
+s'ouvre seul.
 
 **Jetons** — l'en-tête d'un ticket dit le **total consommé** par la session du workflow,
 sous-agents compris : entrée neuve, mise en cache et sortie, chaque message compté une fois
@@ -229,15 +256,18 @@ déclenche — bouton, entrée de palette — pour qu'on l'apprenne en le voyant
 
 | Touches | Action |
 |---|---|
-| `⌘K` | palette : les actions du ticket ouvert (mettre au propre, lancer, arrêter, répondre, montrer la session, copier la branche, ouvrir dans un éditeur), puis aller à un ticket, nouveau ticket, thème, réglages |
-| `⌘N` | nouveau ticket |
+| `⌘K` | palette : les actions du ticket ouvert (mettre au propre, lancer, arrêter, répondre, montrer la session, copier la branche, ouvrir dans l'éditeur par défaut, puis un autre — retour arrière remonte), puis aller à un ticket, nouveau ticket, thème, réglages |
+| `⌘N` | nouveau ticket, par-dessus l'écran ouvert |
+| `⌘↵` | valider une boîte de dialogue ou la création |
 | `⌘,` | réglages |
 | `⌘J` | basculer la session (vue d'un ticket) |
-| `Échap` | fermer le ticket |
+| `Esc` | fermer la boîte ouverte, sinon le ticket |
 
 ## Ce qui reste à reprendre
 
-Vague 3 faite : document, diff de la branche, jetons, création d'un ticket, réglages,
-connexions, ⌘K. Restent : la page d'un projet (onglet Connexions) garde le `.mcp.json` en bloc
-repliable plutôt qu'en ligne de réglage ; le diff n'a ni commentaires ni lien vers une ligne ;
-les dialogues shadcn (ajout d'un projet, confirmation d'arrêt) gardent leur gabarit.
+Vague 4 faite : dialogues, voile, éditeur par défaut, diff vers l'éditeur, type d'un ticket,
+GitHub à un seul endroit, serveurs MCP d'un projet, redondances de la vue d'un ticket, échelle
+typographique jusque dans les primitives shadcn. Restent : la liste des projets (réglages) en
+carte plutôt qu'en ligne de réglage ; les primitives shadcn non utilisées (`card`, `table`,
+`breadcrumb`) gardent leur gabarit d'origine ; `text-titre` et `text-affiche` sont encore dans les
+jetons, sans usage.
