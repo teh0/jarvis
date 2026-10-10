@@ -715,20 +715,21 @@ export default function TicketCapture({
             {detail && <span className="truncate text-note text-muted-foreground">{detail}</span>}
           </span>
           {/* Ce qui se passe DANS la session, en toutes lettres. Une nuance de
-              couleur sur une icône se rate ; un mot et un rond qui bat, non. */}
-          {travaille(p) ? (
+              couleur sur une icône se rate ; un mot et un rond qui bat, non.
+              Au repos, on dit seulement que son terminal est ouvert : « en
+              attente » se lisait « t'attend », même une étape faite. Ce qui
+              t'attend vraiment est dans la ligne du dessous et dans les
+              questions. */}
+          {travaille(p) || (p === WORKFLOW && vit(p) && (gestion?.sousAgents ?? 0) > 0) ? (
             <span className="flex shrink-0 items-center gap-1.5 text-micro text-primary">
               <span className="relative flex size-1.5">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
                 <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
               </span>
-              travaille
+              {travaille(p) ? 'travaille' : 'un sous-agent travaille'}
             </span>
           ) : vit(p) ? (
-            <span className="flex shrink-0 items-center gap-1.5 text-micro text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-primary/50" />
-              en attente
-            </span>
+            <span className="shrink-0 text-micro text-muted-foreground">terminal ouvert</span>
           ) : null}
           <button
             onClick={() => ouvrable && basculeTerminal(p)}
