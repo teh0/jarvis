@@ -1,29 +1,18 @@
 import { useEffect, useState } from 'react'
 import {
-  CircleAlert,
+  ChevronRight,
   Copy,
   FolderOpen,
   GitBranch,
-  Layers,
   MoreHorizontal,
-  Plug,
   SquareArrowOutUpRight,
   Trash2,
 } from 'lucide-react'
+import { cn } from 'cn'
 import type { Project, RepoLink } from '../../shared/types'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
-import { Badge } from '@/components/ui/badge'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,10 +20,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Separator } from '@/components/ui/separator'
-import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Etat } from '@/components/langage/etat'
+import { Cadre, LigneVide } from '@/components/langage/reglage'
 
 /**
  * La page d'un projet. Un seul niveau d'onglets : ce qui doit se voir d'un coup
@@ -62,40 +49,26 @@ export default function ProjectPage({
   const moved = project.git.dirty + project.git.ahead + project.git.behind
   const sansSkill = project.scopes.filter((s) => s.skill !== '—' && !s.skillInstalled).length
 
+  const [onglet, setOnglet] = useState<'perimetres' | 'mcp'>('perimetres')
+
   return (
-    <div className="mx-auto max-w-5xl px-8 py-7">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <button type="button" onClick={back}>
-                Les projets
-              </button>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{project.name}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div>
+      <nav className="mb-1 flex items-center gap-1 text-note text-muted-foreground">
+        <button type="button" onClick={back} className="rounded px-1 -mx-1 hover:bg-accent hover:text-foreground">
+          Projets
+        </button>
+        <ChevronRight className="size-3 text-trait" />
+        <span className="text-foreground">{project.name}</span>
+      </nav>
 
-      <header className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="flex flex-wrap items-center gap-2.5 text-affiche font-medium leading-tight">
-            {project.name}
-            {project.monorepo && <Badge variant="secondary">monorepo</Badge>}
-          </h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-ui text-muted-foreground">
-            <span>{project.slug}</span>
-            <span aria-hidden>·</span>
-            <span className="truncate">{project.path.replace(/^\/Users\/[^/]+/, '~')}</span>
-          </p>
-        </div>
-
+      <header className="flex h-9 items-center gap-2">
+        <h2 className="min-w-0 flex-1 truncate text-page font-semibold">
+          {project.name}
+          {project.monorepo && <span className="ml-2 text-note font-normal text-muted-foreground">monorepo</span>}
+        </h2>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" aria-label="Actions sur ce projet">
+            <Button variant="ghost" size="icon" className="size-7" aria-label="Actions sur ce projet">
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
@@ -121,115 +94,86 @@ export default function ProjectPage({
         </DropdownMenu>
       </header>
 
-      {/* Ce qui doit se voir sans cliquer. Une ligne, pas quatre cartes. */}
-      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-card px-5 py-3.5">
-        <Fait icon={<GitBranch />} value={project.git.branch} label={moved ? `${moved} à pousser` : 'à jour'} />
-        <Separator orientation="vertical" className="h-8" />
-        <Fait icon={<Layers />} value={String(project.scopes.length)} label="périmètres" alert={sansSkill > 0 ? `${sansSkill} sans skill` : undefined} />
-        <Separator orientation="vertical" className="h-8" />
-        <Fait icon={<Plug />} value={String(servers)} label={`serveur${servers > 1 ? 's' : ''} MCP`} />
+      {/* Les faits, sur une ligne, comme l'en-tête d'une page d'objet. */}
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-note text-muted-foreground">
+        <span>{project.slug}</span>
+        <span className="flex items-center gap-1">
+          <GitBranch className="size-3" />
+          {project.git.branch}
+          {moved ? ` · ${moved} à pousser` : ''}
+        </span>
+        <span>
+          {project.scopes.length} périmètre{project.scopes.length > 1 ? 's' : ''}
+          {sansSkill > 0 && ` · ${sansSkill} sans skill`}
+        </span>
+        <span>
+          {servers} serveur{servers > 1 ? 's' : ''} MCP
+        </span>
         {link?.openIssues != null && (
-          <>
-            <Separator orientation="vertical" className="h-8" />
-            <Fait value={String(link.openIssues)} label="issues ouvertes" />
-          </>
+          <span>
+            {link.openIssues} issue{link.openIssues > 1 ? 's' : ''}
+          </span>
         )}
-      </div>
+      </p>
 
-      <Tabs defaultValue="scopes" className="mt-7">
-        <TabsList>
-          <TabsTrigger value="scopes">
-            Périmètres
-            <Badge variant="secondary" className="ml-1.5">
-              {project.scopes.length}
-            </Badge>
-          </TabsTrigger>
-          <TabsTrigger value="mcp">
-            Connexions
-            <Badge variant="secondary" className="ml-1.5">
-              {servers}
-            </Badge>
-          </TabsTrigger>
-        </TabsList>
+      <nav className="mt-4 mb-4 flex h-9 items-stretch gap-0.5 border-b">
+        {(
+          [
+            ['perimetres', 'Périmètres', project.scopes.length],
+            ['mcp', 'Connexions', servers],
+          ] as const
+        ).map(([id, nom, n]) => (
+          <div
+            key={id}
+            className={cn('-mb-px flex items-center border-b-2', onglet === id ? 'border-foreground' : 'border-transparent')}
+          >
+            <button
+              type="button"
+              aria-current={onglet === id}
+              onClick={() => setOnglet(id)}
+              className={cn(
+                'flex h-7 items-center gap-1.5 rounded px-2 text-ui hover:bg-accent',
+                onglet === id ? 'font-medium text-foreground' : 'text-muted-foreground',
+              )}
+            >
+              {nom}
+              <span className="font-mono text-note font-normal text-muted-foreground">{n}</span>
+            </button>
+          </div>
+        ))}
+      </nav>
 
-        <TabsContent value="scopes" className="mt-5">
-          <Card className="gap-0 py-0">
-            <CardHeader className="border-b py-4">
-              <CardTitle className="text-lecture">Ce que le dépôt contient</CardTitle>
-              <CardDescription>
-                Lu sur le disque, jamais saisi : chaque verdict nomme le fichier qui l&apos;a produit.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="px-0">
-              <Table>
-                <TableBody>
-                  {project.scopes.map((s) => (
-                    <TableRow key={s.path} className={s.isLibrary ? 'opacity-60' : ''}>
-                      <TableCell className="w-[180px] font-mono text-ui">{s.path}</TableCell>
-                      <TableCell className="w-[150px]">
-                        <span className="flex items-center gap-2 text-ui">
-                          <StackLogo stack={s.stack} />
-                          {s.stack}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        {s.skill !== '—' &&
-                          (s.skillInstalled ? (
-                            <code className="font-mono text-xs text-muted-foreground">{s.skill}</code>
-                          ) : (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Badge variant="destructive" className="font-mono font-normal">
-                                  <CircleAlert />
-                                  {s.skill}
-                                </Badge>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                Ce skill n&apos;est posé nulle part : un agent ne pourra pas le charger.
-                              </TooltipContent>
-                            </Tooltip>
-                          ))}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-note text-muted-foreground">
-                        {s.evidence}
-                      </TableCell>
-                    </TableRow>
+      {onglet === 'perimetres' && (
+        <Cadre>
+          {project.scopes.length === 0 && <LigneVide>Aucun périmètre reconnu.</LigneVide>}
+          {project.scopes.map((x) => (
+            <div key={x.path} className={cn('flex h-9 items-center gap-3 px-3', x.isLibrary && 'opacity-60')}>
+              <span className="w-40 truncate font-mono text-note">{x.path}</span>
+              <span className="flex w-36 items-center gap-2 text-ui">
+                <StackLogo stack={x.stack} />
+                {x.stack}
+              </span>
+              <span className="min-w-0 flex-1">
+                {x.skill !== '—' &&
+                  (x.skillInstalled ? (
+                    <span className="font-mono text-note text-muted-foreground">{x.skill}</span>
+                  ) : (
+                    <span
+                      className="flex items-center gap-2"
+                      title="Ce skill n'est posé nulle part : un agent ne pourra pas le charger."
+                    >
+                      <Etat etat="erreur" libelle="Absent" />
+                      <span className="font-mono text-note text-muted-foreground">{x.skill}</span>
+                    </span>
                   ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
+              </span>
+              <span className="truncate text-right font-mono text-note text-muted-foreground">{x.evidence}</span>
+            </div>
+          ))}
+        </Cadre>
+      )}
 
-        <TabsContent value="mcp" className="mt-5">
-          <McpSection repo={project.path} onCount={setServers} />
-        </TabsContent>
-      </Tabs>
-    </div>
-  )
-}
-
-function Fait({
-  icon,
-  value,
-  label,
-  alert,
-}: {
-  icon?: React.ReactNode
-  value: string
-  label: string
-  alert?: string
-}): React.JSX.Element {
-  return (
-    <div className="flex items-center gap-2.5">
-      {icon && <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>}
-      <div>
-        <div className="font-mono text-lecture font-medium leading-tight">{value}</div>
-        <div className="text-note leading-tight text-muted-foreground">
-          {label}
-          {alert && <span className="text-destructive"> · {alert}</span>}
-        </div>
-      </div>
+      {onglet === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
     </div>
   )
 }

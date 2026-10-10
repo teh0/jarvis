@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ChevronRight, CircleAlert } from 'lucide-react'
+import { ArrowLeft, ChevronRight, PenLine } from 'lucide-react'
 import type { GhState, Editor, Project, RepoLink } from '../../shared/types'
 import { STACKS } from '../../shared/stacks'
 import GitHubAccount from './GitHubAccount'
@@ -7,27 +7,12 @@ import Projects from './Projects'
 import StackLogo from './StackLogo'
 import PathChip from './PathChip'
 import { useTheme, type Theme as TypeTheme } from '@/components/theme'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-} from '@/components/ui/sidebar'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
-import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { cn } from 'cn'
+import { Etat } from '@/components/langage/etat'
+import { Cadre, LigneReglage, LigneVide, SectionReglage, Segments } from '@/components/langage/reglage'
 
 type SectionId =
   | 'projets'
@@ -39,13 +24,13 @@ type SectionId =
   | 'editors'
 
 const SECTIONS: { id: SectionId; title: string; groupe: string }[] = [
-  { id: 'projets', title: 'Les projets', groupe: "L'atelier" },
-  { id: 'apparence', title: 'Apparence', groupe: "L'atelier" },
-  { id: 'github', title: 'Compte GitHub', groupe: 'Connexions' },
-  { id: 'skills', title: 'Les skills', groupe: 'Les agents' },
-  { id: 'prompts', title: 'Les prompts des sessions', groupe: 'Les agents' },
-  { id: 'dossiers', title: 'Où chercher les dépôts', groupe: 'La machine' },
-  { id: 'editors', title: 'Les éditeurs', groupe: 'La machine' },
+  { id: 'projets', title: 'Projets', groupe: 'Atelier' },
+  { id: 'apparence', title: 'Apparence', groupe: 'Atelier' },
+  { id: 'github', title: 'GitHub', groupe: 'Connexions' },
+  { id: 'skills', title: 'Skills', groupe: 'Agents' },
+  { id: 'prompts', title: 'Prompts', groupe: 'Agents' },
+  { id: 'dossiers', title: 'Dossiers', groupe: 'Machine' },
+  { id: 'editors', title: 'Éditeurs', groupe: 'Machine' },
 ]
 
 export default function Settings({
@@ -71,36 +56,41 @@ export default function Settings({
   const groups = [...new Set(SECTIONS.map((s) => s.groupe))]
 
   return (
-    <SidebarProvider className="min-h-0 flex-1">
-      <Sidebar collapsible="none" className="border-r">
-        <SidebarHeader className="p-0">
-          <Button variant="ghost" onClick={onClose} className="h-11 justify-start rounded-none border-b">
-            <ArrowLeft />
-            Retour à l&apos;atelier
-          </Button>
-        </SidebarHeader>
-        <SidebarContent>
-          {groups.map((g) => (
-            <SidebarGroup key={g}>
-              <SidebarGroupLabel>{g}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {SECTIONS.filter((s) => s.groupe === g).map((s) => (
-                    <SidebarMenuItem key={s.id}>
-                      <SidebarMenuButton isActive={s.id === section} onClick={() => setSection(s.id)}>
-                        {s.title}
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ))}
-        </SidebarContent>
-      </Sidebar>
+    <div className="flex min-h-0 flex-1">
+      {/* La navigation des réglages, façon Linear : compacte, des groupes en
+          gris, une entrée de 28 px par section. */}
+      <nav className="flex w-[200px] shrink-0 flex-col gap-3 border-r bg-sidebar px-2 py-2" aria-label="Sections des réglages">
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-7 items-center gap-2 rounded-md px-2 text-ui text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+        >
+          <ArrowLeft className="size-3.5" />
+          Réglages
+        </button>
+        {groups.map((g) => (
+          <div key={g} className="flex flex-col">
+            <span className="flex h-6 items-center px-2 text-note text-muted-foreground">{g}</span>
+            {SECTIONS.filter((x) => x.groupe === g).map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                aria-current={x.id === section}
+                onClick={() => setSection(x.id)}
+                className={cn(
+                  'flex h-7 items-center rounded-md px-2 text-left text-ui outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50',
+                  x.id === section ? 'bg-sidebar-accent font-medium text-foreground' : 'text-sidebar-foreground',
+                )}
+              >
+                {x.title}
+              </button>
+            ))}
+          </div>
+        ))}
+      </nav>
 
-      <SidebarInset className="min-h-0 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-8 py-7">
+      <main className="min-h-0 flex-1 overflow-y-auto">
+        <div className="w-full max-w-[720px] px-8 py-6">
           {section === 'projets' && (
             <Projects
               projects={projects}
@@ -112,12 +102,9 @@ export default function Settings({
           )}
           {section === 'apparence' && <AppearanceSection />}
           {section === 'github' && (
-            <Block
-              title="Compte GitHub"
-              kind="Les agents héritent de ce account pour lire les issues et openPanel les PR."
-            >
+            <SectionReglage titre="GitHub">
               <GitHubAccount gh={gh} recharger={rechargerGh} />
-            </Block>
+            </SectionReglage>
           )}
           {section === 'skills' && <SkillsSection />}
           {section === 'prompts' && <Prompts />}
@@ -125,62 +112,34 @@ export default function Settings({
             <>
               <FoldersSection rechargerProjets={rechargerProjets} />
               <WorktreesSection />
-              <GreffeSection />
             </>
           )}
           {section === 'editors' && <EditorsSection />}
         </div>
-      </SidebarInset>
-    </SidebarProvider>
-  )
-}
-
-function Block({
-  title,
-  kind,
-  children,
-}: {
-  title: string
-  kind: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <>
-      <h1 className="text-affiche font-medium leading-tight">{title}</h1>
-      <p className="mb-6 mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{kind}</p>
-      {children}
-    </>
+      </main>
+    </div>
   )
 }
 
 function AppearanceSection(): React.JSX.Element {
   const { theme, persist } = useTheme()
   return (
-    <Block
-      title="AppearanceSection"
-      kind="« Celui du système » suit le réglage du Mac, et change avec lui au cours de la journée."
-    >
-      <div className="flex flex-col gap-2">
-        <Label>Thème</Label>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          value={theme}
-          onValueChange={(v) => v && persist(v as TypeTheme)}
-          className="w-fit"
-        >
-          <ToggleGroupItem value="light" className="px-4">
-            Clair
-          </ToggleGroupItem>
-          <ToggleGroupItem value="dark" className="px-4">
-            Sombre
-          </ToggleGroupItem>
-          <ToggleGroupItem value="systeme" className="px-4">
-            Celui du système
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
-    </Block>
+    <SectionReglage titre="Apparence">
+      <Cadre>
+        <LigneReglage libelle="Thème" description="« Système » suit le réglage du Mac.">
+          <Segments
+            etiquette="Thème"
+            valeur={theme}
+            options={[
+              { id: 'light', nom: 'Clair' },
+              { id: 'dark', nom: 'Sombre' },
+              { id: 'systeme', nom: 'Système' },
+            ]}
+            surChoix={(v: TypeTheme) => persist(v)}
+          />
+        </LigneReglage>
+      </Cadre>
+    </SectionReglage>
   )
 }
 
@@ -194,53 +153,39 @@ function SkillsSection(): React.JSX.Element {
   const missing = Object.entries(STACKS).filter(([, f]) => f.skill !== '—' && !noms.has(f.skill))
 
   return (
-    <Block
-      title="Les skills"
-      kind="Une session charge le skill de la stack du périmètre où elle travaille. Un skill absent, et elle travaille sans mode d'emploi."
-    >
+    <>
       {missing.length > 0 && (
-        <Alert variant="destructive" className="mb-5">
-          <CircleAlert />
-          <AlertTitle>
-            {missing.length} stack{missing.length > 1 ? 's' : ''} sans skill
-          </AlertTitle>
-          <AlertDescription>
-            <div className="flex flex-col gap-1.5">
-              {missing.map(([stack, f]) => (
-                <div key={stack} className="flex items-center gap-2.5 text-ui">
-                  <StackLogo stack={stack} size={14} />
-                  <span>{stack}</span>
-                  <code className="font-mono text-xs opacity-80">{f.skill}</code>
-                </div>
-              ))}
-            </div>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <Card className="overflow-hidden py-0">
-        <Table>
-          <TableBody>
-            {(poses ?? []).map((s) => (
-              <TableRow key={s.name}>
-                <TableCell className="font-mono text-ui">{s.name}</TableCell>
-                <TableCell className="text-right text-note text-muted-foreground">{s.ou}</TableCell>
-              </TableRow>
+        <SectionReglage titre="Stacks sans skill">
+          <Cadre>
+            {missing.map(([stack, f]) => (
+              <LigneReglage
+                key={stack}
+                libelle={
+                  <span className="flex items-center gap-2">
+                    <StackLogo stack={stack} size={14} />
+                    {stack}
+                  </span>
+                }
+                description={<span className="font-mono">{f.skill}</span>}
+              >
+                <Etat etat="erreur" libelle="Absent" />
+              </LigneReglage>
             ))}
-            {poses && poses.length === 0 && (
-              <TableRow>
-                <TableCell className="text-sm text-muted-foreground">Aucun skill posé.</TableCell>
-              </TableRow>
-            )}
-            {!poses && (
-              <TableRow>
-                <TableCell className="text-sm text-muted-foreground">Lecture…</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </Card>
-    </Block>
+          </Cadre>
+        </SectionReglage>
+      )}
+      <SectionReglage titre="Skills posés">
+        <Cadre>
+          {(poses ?? []).map((s) => (
+            <LigneReglage key={s.name} libelle={s.name} mono>
+              <span className="text-note text-muted-foreground">{s.ou}</span>
+            </LigneReglage>
+          ))}
+          {poses && poses.length === 0 && <LigneVide>Aucun skill posé.</LigneVide>}
+          {!poses && <LigneVide>Lecture…</LigneVide>}
+        </Cadre>
+      </SectionReglage>
+    </>
   )
 }
 
@@ -259,149 +204,130 @@ function FoldersSection({ rechargerProjets }: { rechargerProjets: () => void }):
   }
 
   return (
-    <Block
-      title="Où chercher les dépôts"
-      kind="Les dossiers parcourus quand tu ajoutes un project. L'app s'arrête au premier .git d'une branch : un dépôt n'en contient pas un autre."
-    >
-      <Card className="overflow-hidden py-0">
-        <Table>
-          <TableBody>
-            {(roots ?? []).map((r) => (
-              <TableRow key={r}>
-                <TableCell>
-                  <PathChip path={r} />
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => persist((roots ?? []).filter((x) => x !== r))}
-                  >
-                    Retirer
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-            {!roots && (
-              <TableRow>
-                <TableCell className="text-sm text-muted-foreground">Lecture…</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </Card>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Input
-          value={adding}
-          onChange={(e) => setAjout(e.target.value)}
-          placeholder="/Users/…/un-dossier"
-          className="min-w-0 flex-1 font-mono"
-        />
-        <Button
-          disabled={!adding.trim()}
-          onClick={() => {
+    <SectionReglage titre="Où chercher les dépôts">
+      <Cadre>
+        {(roots ?? []).map((r) => (
+          <LigneReglage key={r} libelle={<PathChip path={r} />}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 text-ui"
+              onClick={() => persist((roots ?? []).filter((x) => x !== r))}
+            >
+              Retirer
+            </Button>
+          </LigneReglage>
+        ))}
+        {roots && roots.length === 0 && <LigneVide>Aucun dossier.</LigneVide>}
+        {!roots && <LigneVide>Lecture…</LigneVide>}
+        <form
+          className="flex items-center gap-2 px-3 py-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!adding.trim()) return
             persist([...(roots ?? []), adding.trim()])
             setAjout('')
           }}
         >
-          Ajouter
-        </Button>
-      </div>
-    </Block>
+          <Input
+            value={adding}
+            onChange={(e) => setAjout(e.target.value)}
+            placeholder="/Users/…/un-dossier"
+            aria-label="Dossier à ajouter"
+            className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
+          />
+          <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!adding.trim()}>
+            Ajouter
+          </Button>
+        </form>
+      </Cadre>
+    </SectionReglage>
   )
 }
 
 /**
- * Où les worktrees se posent. C'est une question de machine, pas de produit :
- * chacun range son code où il veut.
+ * Où les worktrees se posent, et ce qu'un worktree neuf emporte. C'est une
+ * question de machine, pas de produit : chacun range son code où il veut.
+ * `git worktree add` ne pose que les fichiers suivis ; les `.env*` sont
+ * emportés d'office, le reste s'ajoute ici.
  */
 function WorktreesSection(): React.JSX.Element {
   const [value, setValeur] = useState('')
   const [effectif, setEffectif] = useState('')
   const [touche, setTouche] = useState(false)
+  const [greffe, setGreffe] = useState('')
+  const [greffeTouchee, setGreffeTouchee] = useState(false)
 
   useEffect(() => {
     void window.atelier.worktreesRoot().then((r) => {
       setValeur(r.value)
       setEffectif(r.effectif)
     })
-  }, [])
-
-  const enregistrer = (): void => {
-    void window.atelier.setWorktreesRoot(value).then((e) => {
-      setEffectif(e)
-      setTouche(false)
-    })
-  }
-
-  return (
-    <Block
-      title="Où poser les worktrees"
-      kind="Un ticket travaille dans son propre dossier, à partir de la phase de plan. Ni dans le dépôt — il se retrouverait dans les recherches et les builds — ni dans un chemin contenant une espace, qui fait trébucher les outils de compilation. Les tickets déjà créés gardent le leur."
-    >
-      <div className="flex flex-wrap gap-2">
-        <Input
-          value={value}
-          onChange={(e) => {
-            setValeur(e.target.value)
-            setTouche(true)
-          }}
-          placeholder="~/.ignobles/worktrees"
-          className="min-w-0 flex-1 font-mono"
-        />
-        <Button disabled={!touche} onClick={enregistrer}>
-          Enregistrer
-        </Button>
-      </div>
-      <p className="mt-2.5 text-ui text-muted-foreground">
-        Chemin utilisé : <span className="font-mono">{effectif}</span>
-        <span className="ml-1.5">/ &lt;dépôt&gt; / &lt;ticket&gt;</span>
-      </p>
-    </Block>
-  )
-}
-
-/**
- * Ce qu'on greffe sur un worktree neuf. `git worktree add` ne pose que les
- * fichiers suivis ; un dépôt réel ne démarre pas sans ce qui est ignoré.
- */
-function GreffeSection(): React.JSX.Element {
-  const [value, setValeur] = useState('')
-  const [touche, setTouche] = useState(false)
-
-  useEffect(() => {
-    void window.atelier.greffe().then(setValeur)
+    void window.atelier.greffe().then(setGreffe)
   }, [])
 
   return (
-    <Block
-      title="Ce qu'un worktree emporte avec lui"
-      kind="Les fichiers d'environnement sont ignorés par git, donc absents d'un worktree neuf — et aucune commande ne les régénère : un .env se demande à quelqu'un. Tout ce qui commence par « .env » est donc emporté. Les dépendances installées, elles, ne le sont plus : mesuré sur un dépôt Flutter, Pods et le dossier de build pesaient 55 000 fichiers, dix secondes à la création et huit à la suppression — pour des dossiers qu'une commande recrée. Ajoute ici ce que ton projet ne peut vraiment pas regénérer."
-    >
-      <div className="flex flex-wrap gap-2">
-        <Input
-          value={value}
-          onChange={(e) => {
-            setValeur(e.target.value)
-            setTouche(true)
-          }}
-          placeholder="serviceAccount.json, .npmrc  — un nom par virgule"
-          className="min-w-0 flex-1 font-mono"
+    <SectionReglage titre="Worktrees">
+      <Cadre>
+        <LigneReglage
+          libelle="Dossier des worktrees"
+          description={
+            <>
+              Utilisé : <span className="font-mono">{effectif || '…'}/&lt;dépôt&gt;/&lt;ticket&gt;</span>
+            </>
+          }
         />
-        <Button
-          disabled={!touche}
-          onClick={() => {
-            void window.atelier.setGreffe(value).then(() => setTouche(false))
+        <form
+          className="flex items-center gap-2 px-3 pb-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void window.atelier.setWorktreesRoot(value).then((r) => {
+              setEffectif(r)
+              setTouche(false)
+            })
           }}
         >
-          Enregistrer
-        </Button>
-      </div>
-      <p className="mt-2.5 text-ui text-muted-foreground">
-        À emporter en plus, par nom de fichier ou de dossier.
-      </p>
-    </Block>
+          <Input
+            value={value}
+            onChange={(e) => {
+              setValeur(e.target.value)
+              setTouche(true)
+            }}
+            placeholder="~/.ignobles/worktrees"
+            aria-label="Dossier des worktrees"
+            className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
+          />
+          <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!touche}>
+            Enregistrer
+          </Button>
+        </form>
+        <LigneReglage
+          libelle="Emporter en plus"
+          description="Ce qu'aucune commande ne régénère. Les .env* le sont toujours."
+        />
+        <form
+          className="flex items-center gap-2 px-3 pb-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void window.atelier.setGreffe(greffe).then(() => setGreffeTouchee(false))
+          }}
+        >
+          <Input
+            value={greffe}
+            onChange={(e) => {
+              setGreffe(e.target.value)
+              setGreffeTouchee(true)
+            }}
+            placeholder="serviceAccount.json, .npmrc"
+            aria-label="Fichiers à emporter"
+            className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
+          />
+          <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!greffeTouchee}>
+            Enregistrer
+          </Button>
+        </form>
+      </Cadre>
+    </SectionReglage>
   )
 }
 
@@ -411,37 +337,17 @@ function EditorsSection(): React.JSX.Element {
     window.atelier.editors().then(setListe)
   }, [])
   return (
-    <Block
-      title="Les éditeurs"
-      kind="Ceux trouvés sur cette machine. Ils apparaissent dans le menu d'un path, pour openPanel un dossier d'un clic."
-    >
-      <Card className="overflow-hidden py-0">
-        <Table>
-          <TableBody>
-            {(list ?? []).map((e) => (
-              <TableRow key={e.id}>
-                <TableCell className="text-ui font-medium">{e.name}</TableCell>
-                <TableCell className="text-right font-mono text-note text-muted-foreground">
-                  {e.path.replace('/Applications/', '')}
-                </TableCell>
-              </TableRow>
-            ))}
-            {list && list.length === 0 && (
-              <TableRow>
-                <TableCell className="text-sm text-muted-foreground">
-                  Aucun éditeur connu n&apos;est installé.
-                </TableCell>
-              </TableRow>
-            )}
-            {!list && (
-              <TableRow>
-                <TableCell className="text-sm text-muted-foreground">Lecture…</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </Card>
-    </Block>
+    <SectionReglage titre="Éditeurs">
+      <Cadre>
+        {(list ?? []).map((e) => (
+          <LigneReglage key={e.id} libelle={e.name}>
+            <span className="font-mono text-note text-muted-foreground">{e.path.replace('/Applications/', '')}</span>
+          </LigneReglage>
+        ))}
+        {list && list.length === 0 && <LigneVide>Aucun éditeur connu installé.</LigneVide>}
+        {!list && <LigneVide>Lecture…</LigneVide>}
+      </Cadre>
+    </SectionReglage>
   )
 }
 
@@ -466,79 +372,69 @@ function Prompts(): React.JSX.Element {
   }, [type])
 
   return (
-    <Block
-      title="Les prompts des sessions"
-      kind="Un ticket a deux sessions : sa mise au propre, puis son workflow. Chacune démarre avec un rôle — posé en prompt système, donc invisible partout ailleurs — et une consigne passée en argument de la commande. C'est ce que l'agent lit avant d'écrire sa première ligne. Celui de la mise au propre vit dans le code, celui du workflow dans sa fiche."
+    <SectionReglage
+      titre="Prompts des sessions"
+      action={
+        <Segments
+          etiquette="Type de ticket"
+          valeur={type}
+          options={TEMPLATES.map((x) => ({ id: x.id, nom: x.name }))}
+          surChoix={setType}
+        />
+      }
     >
-      <div className="mb-5">
-        <ToggleGroup
-          type="single"
-          size="sm"
-          value={type}
-          onValueChange={(v) => v && setType(v as TicketType)}
-        >
-          {TEMPLATES.map((x) => (
-            <ToggleGroupItem key={x.id} value={x.id} className="px-3 text-ui">
-              {x.name}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
-
-      <div className="flex flex-col gap-2">
+      {/* Le rôle part en prompt système : il ne se lit nulle part ailleurs. */}
+      <Cadre>
         {tout.map((r) => {
           const deplie = ouvert === r.nom
           return (
-            <div key={r.nom} className="overflow-hidden rounded-lg border">
+            <div key={r.nom}>
               <button
                 onClick={() => setOuvert(deplie ? null : r.nom)}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/40"
+                aria-expanded={deplie}
+                className="flex h-10 w-full items-center gap-2.5 px-3 text-left hover:bg-accent/50"
               >
                 <ChevronRight
-                  className={`size-3.5 shrink-0 text-muted-foreground transition-transform ${
-                    deplie ? 'rotate-90' : ''
-                  }`}
+                  className={cn('size-3.5 shrink-0 text-trait transition-transform', deplie && 'rotate-90')}
                 />
                 <span className="flex-1 text-ui font-medium">{r.nom}</span>
-                <span className="text-note text-muted-foreground">
-                  {r.role.length.toLocaleString('fr-FR')} signes
-                </span>
                 {/* Qui peut écrire dans le dépôt : l'information la plus lourde
                     de conséquence de toute cette page. */}
                 {r.ecrit && (
-                  <span className="rounded-full bg-alerte-fond px-2 py-0.5 text-micro text-alerte-texte">
+                  <span className="flex items-center gap-1 text-note text-muted-foreground">
+                    <PenLine className="size-3" />
                     écrit dans le dépôt
                   </span>
                 )}
+                <span className="w-24 text-right font-mono text-note text-muted-foreground">
+                  {r.role.length.toLocaleString('fr-FR')} signes
+                </span>
               </button>
 
               {deplie && (
-                <div className="flex flex-col gap-4 border-t px-4 py-4">
-                  {r.consigne !== '' && (
-                    <Bout titre="La consigne de départ, passée en argument">{r.consigne}</Bout>
+                <div className="flex flex-col gap-3 border-t px-3 py-3">
+                  {r.consigne !== '' ? (
+                    <Bout titre="Consigne de départ (argument)">{r.consigne}</Bout>
+                  ) : (
+                    <p className="text-note text-muted-foreground">Pas de consigne de départ.</p>
                   )}
-                  {r.consigne === '' && (
-                    <p className="text-note text-muted-foreground">
-                      Aucune consigne de départ : cette session attend qu'on lui parle.
-                    </p>
-                  )}
-                  <Bout titre="Le rôle, posé en prompt système">{r.role}</Bout>
-                  <Bout titre="Les outils autorisés">{r.outils}</Bout>
+                  <Bout titre="Rôle (prompt système)">{r.role}</Bout>
+                  <Bout titre="Outils autorisés">{r.outils}</Bout>
                 </div>
               )}
             </div>
           )
         })}
-      </div>
-    </Block>
+      </Cadre>
+    </SectionReglage>
   )
 }
 
 function Bout({ titre, children }: { titre: string; children: string }): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-micro uppercase tracking-wide text-muted-foreground/60">{titre}</span>
-      <pre className="max-h-[22rem] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted px-3 py-2.5 font-mono text-note leading-relaxed">
+    <div className="flex flex-col gap-1">
+      <span className="text-note text-muted-foreground">{titre}</span>
+      <pre className="max-h-[22rem] overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted px-3 py-2 font-mono text-note">
         {children}
       </pre>
     </div>

@@ -16,6 +16,7 @@ import {
 import { ChevronRight, ImagePlus, Loader2, Paperclip, X } from 'lucide-react'
 import { cn } from 'cn'
 import { Raccourci } from '@/components/langage/divers'
+import { Segments } from '@/components/langage/reglage'
 import type { Project } from '../../shared/types'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
 
@@ -196,23 +197,12 @@ export default function Fabrique({
           <ChevronRight className="size-3 text-trait" aria-hidden />
           <span className="text-note text-muted-foreground">Nouveau ticket</span>
           <span className="flex-1" />
-          <div role="radiogroup" aria-label="Type" className="flex items-center gap-0.5 rounded-md border p-0.5">
-            {TEMPLATES.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                role="radio"
-                aria-checked={type === x.id}
-                onClick={() => setType(x.id)}
-                className={cn(
-                  'h-5 rounded-[4px] px-2 text-note outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-                  type === x.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {x.name}
-              </button>
-            ))}
-          </div>
+          <Segments
+            etiquette="Type"
+            valeur={type}
+            options={TEMPLATES.map((x) => ({ id: x.id, nom: x.name }))}
+            surChoix={setType}
+          />
         </div>
 
         <div className="flex flex-col gap-1 px-4 pb-3">
