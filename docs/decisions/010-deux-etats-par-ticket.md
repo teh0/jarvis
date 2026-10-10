@@ -41,6 +41,10 @@ qui lance les sous-agents.
 par événement, une couleur par agent, lu dans les transcriptions de Claude Code. Même principe,
 aucun workflow à connaître, et on y voit aussi ce que chacun fait.
 
+*Précisé encore le 2026-10-10* : la liste plate était illisible. Le fil n'est plus un onglet du
+ticket mais la **vue lisible** de chaque session, l'autre mode de son onglet à côté du terminal :
+un chapitre par skill, une carte par sous-agent, le détail replié.
+
 ## Ce qu'on accepte
 La vue d'un ticket est à repenser. Ce document fixe ce qu'elle doit montrer, pas comment. Theo
 n'est pas convaincu par la vue actuelle, et c'est un chantier à part.

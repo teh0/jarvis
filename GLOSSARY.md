@@ -47,11 +47,18 @@ moteur se branchera par sa propre fiche.
 **Sous-agent** — une session neuve qu'une session délègue pour une tâche précise. Dans le fil, il
 porte sa sorte et un numéro (`reviewer·1`), ou le premier mot de sa description.
 
-**Fil en direct** — ce qui se passe sur un ticket, une ligne par événement et une couleur par
-agent : skills, sous-agents lancés et finis, commandes, fichiers écrits, commits, questions. Il est
-lu dans les transcriptions de Claude Code, donc il marche avec n'importe quel workflow ; la fiche
-peut l'enrichir de **repères** (« Ruling: » → une décision).
+**Fil** — ce qui se passe dans une session, une ligne par événement : skills, sous-agents lancés
+et finis, commandes, fichiers écrits, commits, questions. Il est lu dans les transcriptions de
+Claude Code, donc il marche avec n'importe quel workflow ; la fiche peut l'enrichir de **repères**
+(« Ruling: » → une décision). On ne le lit plus à plat : il nourrit la vue lisible.
 _À éviter_ : arbre des agents, l'idée qu'il remplace.
+
+**Vue lisible** — une session en clair, l'autre mode de son onglet à côté du terminal brut : la
+même session, deux lectures. Un **chapitre** par skill invoquée (titré par les `etapes` de la
+fiche s'il y en a), une **carte** par sous-agent dans le chapitre qui l'a lancé, le **détail**
+(commandes, lectures) replié. Questions, décisions, commits et documents de la fiche remontent
+toujours. Elle est le mode par défaut des sessions de l'atelier ; un shell n'a que son terminal.
+_À éviter_ : fil en direct, onglet « En direct » (l'ancienne liste plate).
 
 ## Les projets
 

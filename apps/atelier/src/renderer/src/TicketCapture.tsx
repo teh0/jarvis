@@ -26,7 +26,6 @@ import {
   ListChecks,
   ScrollText,
   Sparkles,
-  Activity,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -100,7 +99,7 @@ const NOMS: Record<SessionPhase, string> = { brut: 'Mise au propre', workflow: '
 import QuestionDialog from './QuestionDialog'
 import Navigateur from './Navigateur'
 import Document from './Document'
-import FilEnDirect from './FilEnDirect'
+import VueLisible from './VueLisible'
 import RepoPanel, { RepoTree } from './RepoPanel'
 import Tableau from './Tableau'
 
@@ -117,7 +116,7 @@ const hote = (url: string): string => {
 }
 
 /** Le ticket, le plan, le journal du workflow, ou un aperçu web ouvert par une session (`vue:<id>`). */
-type Section = 'ticket' | 'plan' | 'journal' | 'direct' | `vue:${number}`
+type Section = 'ticket' | 'plan' | 'journal' | `vue:${number}`
 import Terminal from './Terminal'
 import { Button } from '@/components/ui/button'
 import {
@@ -230,6 +229,11 @@ export default function TicketCapture({
   >([])
   const [etats, setEtats] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
   const [ongletSession, setOngletSession] = useState<SessionPhase | string>(MISE_AU_PROPRE)
+  // Chaque session de l'atelier se montre en clair (« Lisible ») ou brute
+  // (« Terminal ») : la même session, deux lectures. Lisible par défaut, et le
+  // choix tient par session tant que l'écran est ouvert. Un shell n'a que son
+  // terminal.
+  const [modes, setModes] = useState<Partial<Record<SessionPhase, 'lisible' | 'terminal'>>>({})
   // Les terminaux libres ouverts sur ce ticket : des shells dans son worktree,
   // pour tout ce qui se fait à la main.
   const [shells, setShells] = useState<number[]>([])
@@ -566,6 +570,7 @@ export default function TicketCapture({
   // d'ouverture n'est posée que pour une session neuve. Un bouton de plus pour
   // ça ne protégeait de rien.
   const estShell = typeof ongletSession === 'string' && ongletSession.startsWith('shell')
+  const mode = estShell ? 'terminal' : (modes[ongletSession as SessionPhase] ?? 'lisible')
   const montreTerminal =
     estShell ||
     // Le workflow ne se rouvre pas tout seul une fois clos : monter son terminal
@@ -996,16 +1001,6 @@ export default function TicketCapture({
                   eteint={!wf.journal}
                 />
               )}
-              {/* Qui travaille, et sur quoi : le fil de la session et de ses
-                  sous-agents, lu dans leurs transcriptions. */}
-              {wf && (
-                <Onglet
-                  actif={onglet === 'direct'}
-                  sur={() => setOnglet('direct')}
-                  nom="En direct"
-                  icone={<Activity className="size-3.5" />}
-                />
-              )}
               {/* Les aperçus web. Une session qui lance un serveur l'annonce
                   avec l'outil `apercu`, et il arrive ici — plutôt qu'une URL
                   écrite dans un terminal, qu'il faut aller ouvrir à côté et
@@ -1043,9 +1038,7 @@ export default function TicketCapture({
                   <Navigateur url={a.url} ticket={id ?? ''} />
                 </div>
               ))}
-              {onglet.startsWith('vue:') ? null : onglet === 'direct' && id ? (
-                <FilEnDirect ticket={id} />
-              ) : (
+              {onglet.startsWith('vue:') ? null : (
               <ScrollArea className="min-h-0 w-full flex-1">
                 {/* La largeur de lecture, pas celle de la fenêtre. Une ligne de
                     120 signes fait perdre le début de la suivante à chaque
@@ -1360,6 +1353,35 @@ export default function TicketCapture({
 
                 <span className="flex-1" />
 
+                {/* Lisible ou Terminal : la même session, en clair ou brute.
+                    Basculer ne touche pas au terminal, qui reste monté
+                    dessous. Un shell n'a que son terminal. */}
+                {!estShell && (
+                  <div className="mr-1.5 flex items-center rounded-md border p-0.5 text-note">
+                    {(
+                      [
+                        { id: 'lisible', nom: 'Lisible' },
+                        { id: 'terminal', nom: 'Terminal' },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        onClick={() =>
+                          setModes((x) => ({ ...x, [ongletSession as SessionPhase]: m.id }))
+                        }
+                        aria-pressed={mode === m.id}
+                        className={`rounded px-2 py-0.5 transition-colors ${
+                          mode === m.id
+                            ? 'bg-accent font-medium text-foreground'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {m.nom}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 {/* Un menu plutôt que deux boutons toujours à l'écran. Le
                     terminal montre la TUI entière — c'est la transparence ; la
                     conversation montre ce qui s'est DIT, un geste par ligne. On
@@ -1500,6 +1522,20 @@ export default function TicketCapture({
                 />
                 </div>
               )}
+                {/* La vue lisible RECOUVRE le terminal, comme la conversation :
+                    le xterm reste monté et branché dessous, intact au retour. */}
+                {id &&
+                  !estShell &&
+                  mode === 'lisible' &&
+                  (montreTerminal || aSession(ongletSession as SessionPhase)) && (
+                    <div className="absolute inset-0 z-10">
+                      <VueLisible
+                        ticket={id}
+                        phase={ongletSession as SessionPhase}
+                        travaille={travaille(ongletSession as SessionPhase)}
+                      />
+                    </div>
+                  )}
                 {/* Une session arrêtée le DIT, et propose de repartir. Sans ça
                     on restait devant un écran figé sans savoir si l'agent
                     travaillait encore — c'est ce qui donnait l'impression que
