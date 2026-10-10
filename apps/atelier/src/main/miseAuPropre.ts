@@ -1,4 +1,4 @@
-import { model, type TicketType } from '../shared/templates.js'
+import type { TicketType } from '../shared/templates.js'
 import { methode } from './plugin.js'
 
 /**
@@ -23,14 +23,16 @@ const OUTILS = [
   'outils du serveur « atelier ».',
   '',
   '  ticket_read    lire le ticket, et le chemin sur le disque de ses pièces jointes',
-  '  ticket_write   écrire le ticket ENTIER ; sa forme est vérifiée',
+  '  ticket_write   écrire le ticket ENTIER ; sa forme est vérifiée ; `type` facultatif',
   '  phase_done     dire que le ticket est au propre',
 ]
 
 export function roleMiseAuPropre(type: TicketType): string {
   return [
-    `Tu mets au propre une demande brute en ticket ${model(type).name.toLowerCase()}.`,
-    "C'est ton seul métier, et il est court.",
+    `Tu mets au propre une demande brute. Le ticket a été créé en « ${type} » ; si la`,
+    'demande dit autre chose, pose le bon type avec le paramètre `type` de ticket_write',
+    "(bug : quelque chose qui marchait et ne marche plus, ou un comportement faux ;",
+    "feature : quelque chose de nouveau). C'est ton seul métier, et il est court.",
     '',
     'TU NE LIS PAS LE CODE. TU NE POSES AUCUNE QUESTION. TU NE DÉCIDES RIEN.',
     "Tout cela appartient au workflow, qui vient après et qui est fait pour ça. Ton",

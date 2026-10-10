@@ -39,6 +39,7 @@ import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import {
   model,
+  TEMPLATES,
   split,
   join as joindre,
   criteria,
@@ -158,8 +159,10 @@ export default function TicketCapture({
   panneauDroit: boolean
 }): React.JSX.Element {
   const [id, setId] = useState<string | null>(onResume.id ?? null)
-  // Le type et le dépôt sont posés à la création et ne bougent plus.
-  const type = onResume.type
+  // Le dépôt est posé à la création. Le type, lui, peut changer en route : la
+  // mise au propre le corrige d'après la demande, et on le change à la main. Il
+  // se relit en base avec le ticket.
+  const [type, setType] = useState<TicketType>(onResume.type)
   const project = projects.find((p) => p.path === onResume.project) ?? null
   // Le fichier entier. Titre et corps en sont extraits : l'agent écrit les deux.
   const [file, setFichier] = useState('')
@@ -375,6 +378,7 @@ export default function TicketCapture({
         // phase_done, et le processus principal ferme sa session une fois son
         // tour fini. L'écran ne fait que suivre.
         setPhase(c.phase)
+        setType(c.type)
         const corps = rendu(c.body, c.decouvertes)
         if (corps !== ours.current && !editionRef.current) {
           ours.current = corps
@@ -1047,17 +1051,46 @@ export default function TicketCapture({
                       a besoin. */}
                   {!onglet.startsWith('vue:') && (
                     <dl className="mb-7 flex flex-col gap-1 border-b pb-6">
-                      {/* Des faits, pas des champs : le type et le dépôt se
-                          choisissent à la création, et ils ont servi à lancer un
-                          agent. */}
+                      {/* Le type se change à la main ; la mise au propre peut
+                          aussi l'avoir corrigé d'après la demande, et on le dit. */}
                       <Propriete icone={<Tag className="size-3.5" />} nom="Type">
-                        <span className="flex items-center gap-1.5 text-ui">
-                          <span
-                            className="size-2 shrink-0 rounded-full"
-                            style={{ background: m.tint }}
-                          />
-                          {m.name}
-                        </span>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              className="-mx-1.5 flex items-center gap-1.5 rounded px-1.5 py-0.5 text-ui hover:bg-accent"
+                              title="Changer le type"
+                            >
+                              <span
+                                className="size-2 shrink-0 rounded-full"
+                                style={{ background: m.tint }}
+                              />
+                              {m.name}
+                              {type !== onResume.type && (
+                                <span className="text-muted-foreground">
+                                  · créé en {model(onResume.type).name.toLowerCase()}
+                                </span>
+                              )}
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            {TEMPLATES.map((t) => (
+                              <DropdownMenuItem
+                                key={t.id}
+                                onClick={() => {
+                                  if (!id || t.id === type) return
+                                  setType(t.id)
+                                  void window.atelier.changerType(id, t.id)
+                                }}
+                              >
+                                <span
+                                  className="size-2 shrink-0 rounded-full"
+                                  style={{ background: t.tint }}
+                                />
+                                {t.name}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </Propriete>
 
                       <Propriete icone={<FolderGit2 className="size-3.5" />} nom="Dépôt">
@@ -1444,7 +1477,9 @@ export default function TicketCapture({
                   id={cle(ongletSession)}
                   cwd={worktree?.path ?? project?.path ?? ''}
                   slug={project?.slug ?? ''}
-                  type={type}
+                  // Celui de l’ouverture : le processus principal relit le type en base, et
+                  // un changement ici remonterait le terminal.
+                  type={onResume.type}
                   active={!!project}
                   session={ongletSession === MISE_AU_PROPRE ? session || undefined : undefined}
                   onSession={retientSession}

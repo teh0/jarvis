@@ -18,6 +18,7 @@ consulté.
 
 **Tu ne décides rien.** Pas de contrainte que tu devinerais, pas de critère que
 tu inventerais, pas de solution que tu proposerais. Tout ça appartient au workflow.
+Une seule exception, le type, juste en dessous.
 
 **Tu n'enlèves et tu n'ajoutes rien.** Même contenu, mieux écrit. Une phrase
 bancale se redresse ; une phrase de trop reste.
@@ -90,6 +91,17 @@ Recopie l'adresse **caractère pour caractère**. Elle est déjà encodée pour 
 notre dossier contient une espace, et la réécrire « proprement » casserait
 l'affichage. C'est ce format qui fait apparaître la capture dans le ticket au
 lieu d'une ligne de texte.
+
+## Le type
+
+Le ticket a reçu un type à sa création, souvent sans y penser. Juge-le d'après la
+demande, et pose-le avec le paramètre `type` de `ticket_write` :
+
+- quelque chose qui marchait et ne marche plus, ou un comportement faux → `bug` ;
+- quelque chose de nouveau → `feature`.
+
+Dans le doute, garde celui qu'il porte. Le type change la suite : le workflow
+tranche seul un bug, et garde l'entretien pour une feature.
 
 Puis `phase_done`. Tu n'écris pas de message de conclusion : personne ne lit un
 compte rendu de mise en forme.

@@ -238,7 +238,15 @@ const OUTILS = [
       "Écrire le ticket ENTIER. SA FORME EST VÉRIFIÉE et un refus dit ce qui manque : première ligne « # mon titre », puis des sections de niveau 2 prises dans « Le besoin » (ou « Le symptôme » pour un bug), « Quand ça arrive », « Ce qui a été dit d'autre », « Pièces jointes ». Prends celles qui ont vraiment quelque chose dessous ; deux suffisent souvent.",
     inputSchema: {
       type: 'object',
-      properties: { body: { type: 'string', description: 'le ticket entier, en Markdown' } },
+      properties: {
+        body: { type: 'string', description: 'le ticket entier, en Markdown' },
+        type: {
+          type: 'string',
+          enum: ['bug', 'feature'],
+          description:
+            "facultatif : le type du ticket, s'il n'est pas celui qu'il porte. « bug » : quelque chose qui marchait et ne marche plus, ou un comportement faux. « feature » : quelque chose de nouveau.",
+        },
+      },
       required: ['body'],
       additionalProperties: false,
     },
@@ -318,13 +326,22 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
          le refus dit ce qui manque, et l'agent corrige au lieu de passer. */
       const manquant = ceQuiManque(corps)
       if (manquant) return texte(`Refusé : ${manquant}`, true)
+      /* Le type se juge sur la demande, et c'est la mise au propre qui la lit
+         en premier : un bug créé en « feature » changeait les consignes du
+         workflow (un bug se tranche seul, une feature garde l'entretien). */
+      const type = a.type === 'bug' || a.type === 'feature' ? a.type : null
+      if (a.type !== undefined && type === null)
+        return texte('Refusé : « type » vaut « bug » ou « feature ».', true)
       db.prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?').run(
         corps,
         titreDe(corps),
         maintenant(),
         TICKET,
       )
-      return texte('Ticket écrit.')
+      const avant = lire()?.type
+      if (type && type !== avant)
+        db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, maintenant(), TICKET)
+      return texte(type && type !== avant ? `Ticket écrit, type changé : ${avant} → ${type}.` : 'Ticket écrit.')
     }
 
     case 'demander': {

@@ -15,6 +15,8 @@ type Draft = { asks: Ask[] }
 export type Contenu = {
   /** mis au propre ou non */
   phase: TicketPhase
+  /** le type en base : la mise au propre peut l'avoir corrigé */
+  type: TicketType
   /** la colonne du tableau et la progression du workflow ; nul si le ticket manque */
   gestion: Gestion | null
   /** les pages qu'une session a mises à l'écran, en onglets */
@@ -73,6 +75,9 @@ const atelier = {
   /** Oublier une session pour en ouvrir une neuve, avec le rôle du jour. */
   oublierSession: (ticket: string, phase: SessionPhase): Promise<void> =>
     ipcRenderer.invoke('session:forget', ticket, phase),
+  /** Changer le type d'un ticket à la main. */
+  changerType: (id: string, type: TicketType): Promise<void> =>
+    ipcRenderer.invoke('ticket:type', id, type),
   /** Écrire le ticket à la main. Son titre se relit sur sa première ligne. */
   ecrireTicket: (id: string, corps: string): Promise<void> =>
     ipcRenderer.invoke('ticket:ecrire', id, corps),

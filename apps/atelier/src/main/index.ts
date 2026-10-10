@@ -9,7 +9,7 @@ import {
   setTicketWorktree, localTicket, amendments, writeBody,
   setDemande, prendreDemande,
   apercus, ouvrirApercu, fermerApercu,
-  openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow,
+  openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
 } from './db.js'
 import type { TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, MISE_AU_PROPRE, WORKFLOW } from '../shared/entities.js'
@@ -413,6 +413,9 @@ app.whenReady().then(() => {
       // serveur MCP qui le pose quand la mise au propre appelle phase_done.
       // Toute autre valeur qu'un vieux ticket porterait vaut « prêt ».
       phase: (t?.phase === 'brut' ? 'brut' : 'pret') as TicketPhase,
+      // Le type peut changer en route : la mise au propre le corrige d'après
+      // la demande, et on peut le changer à la main.
+      type: (t?.type === 'bug' ? 'bug' : 'feature') as TicketType,
       // La colonne du tableau, pour les métadonnées du ticket.
       gestion: t ? gestionDe(t, new Set(terminal.alive())) : null,
       // Les pages qu'une session a mises à l'écran. Elles arrivent par le même
@@ -574,13 +577,14 @@ app.whenReady().then(() => {
       return {
         role: consigneDeSession(f),
         // La demande en réserve s'ajoute plus bas, comme pour la mise au propre.
-        kickoff: kickoffDeFiche(f, d.type),
+        // Le type en base, pas celui de l'écran : la mise au propre a pu le corriger.
+        kickoff: kickoffDeFiche(f, localTicket(id)?.type ?? d.type),
         ecrit: true,
         plugins: [plugin, join(plugin, f.source)],
       }
     }
     return {
-      role: roleMiseAuPropre(d.type),
+      role: roleMiseAuPropre(localTicket(id)?.type ?? d.type),
       kickoff: KICKOFF_MISE_AU_PROPRE,
       ecrit: false,
       plugins: plugin ? [plugin] : [],
@@ -1020,6 +1024,10 @@ app.whenReady().then(() => {
   ipcMain.handle('documents:versions', (_e, ticket: string, chemin: string) =>
     versions(ticket, chemin),
   )
+
+  ipcMain.handle('ticket:type', (_e, id: string, type: TicketType) => {
+    if (type === 'bug' || type === 'feature') setTicketType(id, type)
+  })
 
   ipcMain.handle('ticket:demande', (_e, id: string, demande: string) => setDemande(id, demande))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))

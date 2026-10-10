@@ -571,6 +571,12 @@ export function setTicketWorktree(id: string, worktree: string, branch: string):
 }
 
 /** Le workflow lancé sur un ticket : le nom de sa fiche. */
+export function setTicketType(id: string, type: 'bug' | 'feature'): void {
+  open(dbPath())
+    .prepare('update ticket set type = ?, updated_at = ? where id = ?')
+    .run(type, new Date().toISOString(), id)
+}
+
 export function setTicketWorkflow(id: string, workflow: string): void {
   open(dbPath())
     .prepare('update ticket set workflow = ?, updated_at = ? where id = ?')
