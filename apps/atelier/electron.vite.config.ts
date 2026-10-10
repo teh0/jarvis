@@ -9,7 +9,14 @@ export default defineConfig({
   preload: { plugins: [externalizeDepsPlugin()] },
   renderer: {
     root: resolve('src/renderer'),
-    resolve: { alias: { '@': resolve('src/renderer/src') } },
+    resolve: {
+      alias: [
+        { find: '@', replacement: resolve('src/renderer/src') },
+        // « cn » pointe vers notre version, qui connaît l'échelle typographique
+        // (voir src/renderer/src/lib/cn.ts). Exact : « cn/config » reste au paquet.
+        { find: /^cn$/, replacement: resolve('src/renderer/src/lib/cn.ts') },
+      ],
+    },
     build: { rollupOptions: { input: resolve('src/renderer/index.html') } },
     plugins: [react(), tailwindcss()],
   },

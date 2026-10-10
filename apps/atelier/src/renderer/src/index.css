@@ -5,104 +5,123 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ───────────────────────────────────────────────────────────────────────────
-   Les variables de shadcn, remplies avec les tokens AppWin relevés dans Figma
-   (échelle Slate, primaire Indigo). On reprend la structure de shadcn pour
-   avoir ses composants et son mode sombre ; les valeurs restent les nôtres.
-   Voir docs/tokens-appwin.md du dépôt ignobles-ia-workflow.
+   Les tokens de l'atelier. Le langage est dans docs/design/langage.md.
+
+   Deux familles, qu'on ne mélange pas (Primer : neutres contre fonctionnels) :
+   - les NEUTRES — fonds, bordures, texte. Un gris à peine chaud, sans bleu
+     (Linear 2025). Le bouton primaire est neutre lui aussi : encre sur fond.
+   - les ÉTATS — cinq tons, un sens chacun, jamais seuls (toujours icône + mot).
+     Le bleu dit « actif / sélection », l'ambre « t'attend », le vert « prêt /
+     réussi », le rouge « échec », le gris « en attente / arrêté ».
+   Le violet n'a plus de rôle : il disait « IA », pas un état.
    ─────────────────────────────────────────────────────────────────────────── */
 :root {
-  --radius: 0.5rem;              /* 8px — le rayon des boutons d'AppWin */
+  color-scheme: light;
+  --radius: 0.375rem;            /* 6px — serré, comme un outil */
 
-  --background: #f9fafc;         /* slate-50  */
-  --foreground: #0e172a;         /* slate-900 */
+  --background: #fcfcfc;
+  --foreground: #1a1a1d;
   --card: #ffffff;
-  --card-foreground: #0e172a;
+  --card-foreground: #1a1a1d;
   --popover: #ffffff;
-  --popover-foreground: #0e172a;
+  --popover-foreground: #1a1a1d;
 
-  --primary: #4f46e5;            /* indigo-600 */
-  --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;          /* slate-100 */
-  --secondary-foreground: #334156;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;   /* slate-500 — le plus clair qui reste lisible */
-  --accent: #e0e7ff;             /* indigo-100 */
-  --accent-foreground: #4338ca;
-  --destructive: #be123c;        /* rose-700 */
+  --primary: #1a1a1d;            /* l'encre : le primaire est neutre */
+  --primary-foreground: #fafafa;
+  --secondary: #f2f2f3;
+  --secondary-foreground: #3a3a40;
+  --muted: #f4f4f5;
+  --muted-foreground: #6b6b74;   /* 4,9:1 sur le fond */
+  --accent: #efeff1;             /* survol et ligne sélectionnée, neutre */
+  --accent-foreground: #1a1a1d;
+  --destructive: #d1242f;
   --destructive-foreground: #ffffff;
 
-  --border: #e2e8f0;             /* slate-200 */
-  --input: #e2e8f0;
-  --ring: #4f46e5;
-  --trait: #94a3b8;              /* slate-400 — icônes et contours, jamais du texte */
+  --border: #e7e7ea;
+  --input: #dcdce0;
+  --ring: #0969da;               /* le focus : le seul bleu hors des états */
+  --trait: #a1a1aa;              /* icônes et contours, jamais du texte */
 
-  --succes: #0d9488;             /* teal-600  */
-  --succes-fond: #ccfbf1;
-  --succes-texte: #0f766e;
-  --alerte: #d97706;             /* amber-600 */
-  --alerte-fond: #fef3c7;
-  --alerte-texte: #854d0e;
+  /* Les cinq tons d'état. `-texte` quand le ton porte un mot (contraste 4,5:1). */
+  --etat-neutre: #8b8b94;
+  --etat-neutre-texte: #5c5c66;
+  --etat-actif: #0969da;
+  --etat-actif-texte: #0a5cc2;
+  --etat-attention: #d4880f;
+  --etat-attention-texte: #8a5a00;
+  --etat-attention-fond: #fff6e0;
+  --etat-succes: #1a7f37;
+  --etat-succes-texte: #1a7f37;
+  --etat-danger: #d1242f;
+  --etat-danger-texte: #c11f2a;
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #334156;
-  --sidebar-primary: #4f46e5;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e0e7ff;
-  --sidebar-accent-foreground: #4338ca;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #4f46e5;
+  /* Anciens noms, branchés sur les tons d'état : les écrans de la vague 2
+     continuent de marcher en attendant d'être repris. */
+  --succes: var(--etat-succes);
+  --succes-fond: #e6f4ea;
+  --succes-texte: var(--etat-succes-texte);
+  --alerte: var(--etat-attention);
+  --alerte-fond: var(--etat-attention-fond);
+  --alerte-texte: var(--etat-attention-texte);
+
+  /* La barre latérale est un cran en retrait du contenu (Linear 2025). */
+  --sidebar: #f6f6f7;
+  --sidebar-foreground: #3a3a40;
+  --sidebar-primary: #1a1a1d;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #e9e9ec;
+  --sidebar-accent-foreground: #1a1a1d;
+  --sidebar-border: #e7e7ea;
+  --sidebar-ring: #0969da;
 }
 
-/* Le sombre n'est pas dans le Figma : il est construit sur la même échelle
-   Slate, en remontant la primaire d'un cran pour tenir le contraste. */
 .dark {
-  /* Échelle ZINC, pas Slate. Le marine d'AppWin teintait tout l'écran en bleu :
-     l'indigo de l'accent s'y fondait au lieu de ressortir, et l'ambre — la seule
-     couleur qui doit dire « on t'attend » — se battait contre un fond froid.
-     Un gris neutre ne tire pas l'œil, donc il le laisse aux deux couleurs qui
-     portent du sens. */
-  --background: #09090b;         /* zinc-950 */
-  --foreground: #fafafa;         /* zinc-50  */
-  --card: #18181b;               /* zinc-900 — la carte se détache du fond */
-  --card-foreground: #fafafa;
-  --popover: #18181b;
-  --popover-foreground: #fafafa;
+  color-scheme: dark;
+  --background: #111113;
+  --foreground: #ececef;
+  --card: #18181b;
+  --card-foreground: #ececef;
+  --popover: #1c1c1f;
+  --popover-foreground: #ececef;
 
-  --primary: #6366f1;            /* indigo-500 — l'accent reste le nôtre */
-  --primary-foreground: #ffffff;
-  --secondary: #27272a;          /* zinc-800 */
-  --secondary-foreground: #e4e4e7;
-  --muted: #27272a;
-  /* zinc-400 était trop proche du texte courant : étiquettes et contenu se
-     lisaient pareil, et rien n'attirait l'œil vers ce qu'on vient lire. */
-  --muted-foreground: #8f8f99;
-  /* Le survol était en indigo-900 : chaque passage de souris repeignait une
-     zone en bleu. Il est neutre maintenant, l'indigo est réservé au choisi. */
-  --accent: #27272a;
-  --accent-foreground: #fafafa;
-  --destructive: #f43f5e;        /* rose-500 */
+  --primary: #ececef;
+  --primary-foreground: #18181b;
+  --secondary: #232327;
+  --secondary-foreground: #d4d4d8;
+  --muted: #1b1b1e;
+  --muted-foreground: #8d8d97;
+  --accent: #222226;
+  --accent-foreground: #ececef;
+  --destructive: #f85149;
   --destructive-foreground: #ffffff;
 
-  --border: #27272a;
-  --input: #27272a;
-  --ring: #6366f1;
-  --trait: #71717a;              /* zinc-500 */
+  --border: #26262b;
+  --input: #2e2e33;
+  --ring: #4493f8;
+  --trait: #63636c;
 
-  --succes: #2dd4bf;
-  --succes-fond: #10302d;
-  --succes-texte: #99f6e4;
-  --alerte: #f59e0b;
-  --alerte-fond: #30200a;
-  --alerte-texte: #fcd34d;
+  --etat-neutre: #7d7d87;
+  --etat-neutre-texte: #9a9aa3;
+  --etat-actif: #4493f8;
+  --etat-actif-texte: #6cb0ff;
+  --etat-attention: #e3a008;
+  --etat-attention-texte: #f2c04c;
+  --etat-attention-fond: #2a2110;
+  --etat-succes: #3fb950;
+  --etat-succes-texte: #56d364;
+  --etat-danger: #f85149;
+  --etat-danger-texte: #ff7b72;
 
-  --sidebar: #121214;            /* entre le fond et la carte */
-  --sidebar-foreground: #d4d4d8; /* zinc-300 */
-  --sidebar-primary: #6366f1;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #27272a;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #6366f1;
+  --succes-fond: #12261a;
+
+  --sidebar: #0c0c0e;            /* quelques crans plus sombre que le contenu */
+  --sidebar-foreground: #c4c4cb;
+  --sidebar-primary: #ececef;
+  --sidebar-primary-foreground: #18181b;
+  --sidebar-accent: #1e1e22;
+  --sidebar-accent-foreground: #ececef;
+  --sidebar-border: #1f1f23;
+  --sidebar-ring: #4493f8;
 }
 
 /* `inline` est indispensable : il laisse les utilitaires pointer vers les
@@ -160,6 +179,18 @@
   --color-danger: var(--destructive);
   --color-danger-fond: var(--destructive);
 
+  --color-etat-neutre: var(--etat-neutre);
+  --color-etat-neutre-texte: var(--etat-neutre-texte);
+  --color-etat-actif: var(--etat-actif);
+  --color-etat-actif-texte: var(--etat-actif-texte);
+  --color-etat-attention: var(--etat-attention);
+  --color-etat-attention-texte: var(--etat-attention-texte);
+  --color-etat-attention-fond: var(--etat-attention-fond);
+  --color-etat-succes: var(--etat-succes);
+  --color-etat-succes-texte: var(--etat-succes-texte);
+  --color-etat-danger: var(--etat-danger);
+  --color-etat-danger-texte: var(--etat-danger-texte);
+
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "Google Sans Code", ui-monospace, monospace;
 
@@ -175,22 +206,26 @@
    * veut de l'air (1,65). C'est là que se gagne la lisibilité, bien avant la
    * taille.
    */
-  --text-micro: 10.5px;        /* compteurs, pastilles, mentions */
-  --text-micro--line-height: 1.4;
-  --text-note: 11.5px;         /* métadonnées, légendes, aides */
-  --text-note--line-height: 1.5;
-  --text-ui: 13px;             /* l'interface : onglets, boutons, listes */
-  --text-ui--line-height: 1.45;
+  --text-micro: 11px;          /* compteurs, pastilles, touches */
+  --text-micro--line-height: 16px;
+  --text-note: 12px;           /* métadonnées : identifiant, temps, branche */
+  --text-note--line-height: 16px;
+  --text-ui: 13px;             /* l'interface : listes, boutons, menus */
+  --text-ui--line-height: 20px;
+  --text-page: 15px;           /* le titre d'une page (Geist label-16 au plus) */
+  --text-page--line-height: 20px;
   --text-lecture: 15px;        /* ce qu'on lit vraiment : ticket, plan, échange */
   --text-lecture--line-height: 1.65;
-  --text-titre: 20px;          /* le titre d'un ticket, d'un panneau */
+  /* Les deux suivants servent encore à la vue d'un ticket ; la vague 2 les
+     ramène dans l'échelle serrée. Ne pas en ajouter d'usage. */
+  --text-titre: 20px;
   --text-titre--line-height: 1.25;
-  --text-affiche: 30px;        /* le titre d'un écran */
+  --text-affiche: 30px;
   --text-affiche--line-height: 1.15;
 
-  --radius-chip: 5px;
+  --radius-chip: 4px;
   --radius-bouton: var(--radius);
-  --radius-carte: 12px;
+  --radius-carte: 8px;
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 4px);
@@ -207,6 +242,8 @@
      large, et le seul qu'on ne voit pas en le regardant. */
   .mesure { max-width: 68ch; }
   html, body, #root { height: 100%; }
+  /* Les chiffres se comparent en colonne : chiffres tabulaires partout (Geist). */
+  .font-mono, kbd, time { font-variant-numeric: tabular-nums; }
   body {
     @apply bg-background text-foreground;
     margin: 0;

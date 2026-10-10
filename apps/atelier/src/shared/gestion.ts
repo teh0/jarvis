@@ -23,14 +23,15 @@ export type Gestion = {
  * Les quatre colonnes du tableau. Elles ne changent jamais, quel que soit le
  * workflow : ajouter une étape à un workflow n'ajoute pas de colonne.
  *
- * L'ambre garde son seul rôle dans tout l'atelier : ce qui attend une décision
- * de toi.
+ * La teinte est un token d'état (docs/design/langage.md) : elle suit le thème,
+ * et l'ambre garde son seul rôle dans tout l'atelier — ce qui attend une
+ * décision de toi.
  */
 export const COLONNES: { id: EtatGestion; title: string; tint: string }[] = [
-  { id: 'a_faire', title: 'À faire', tint: '#A1A1AA' },
-  { id: 'en_cours', title: 'En cours', tint: '#6366F1' },
-  { id: 't_attend', title: "T'attend", tint: '#F59E0B' },
-  { id: 'a_verifier', title: 'À vérifier', tint: '#14B8A6' },
+  { id: 'a_faire', title: 'À faire', tint: 'var(--etat-neutre)' },
+  { id: 'en_cours', title: 'En cours', tint: 'var(--etat-actif)' },
+  { id: 't_attend', title: "T'attend", tint: 'var(--etat-attention)' },
+  { id: 'a_verifier', title: 'À vérifier', tint: 'var(--etat-succes)' },
 ]
 
 /** Les faits dont l'état se déduit, relevés par le processus principal. */

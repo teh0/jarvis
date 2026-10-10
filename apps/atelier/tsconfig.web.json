@@ -9,6 +9,6 @@
     "composite": true,
     "jsx": "react-jsx",
     "baseUrl": ".",
-    "paths": { "@/*": ["src/renderer/src/*"] }
+    "paths": { "@/*": ["src/renderer/src/*"], "cn": ["src/renderer/src/lib/cn.ts"] }
   }
 }
