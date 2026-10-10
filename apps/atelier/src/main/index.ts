@@ -13,8 +13,7 @@ import {
 } from './db.js'
 import type { TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, PHASE_ORDER, WORKFLOW } from '../shared/entities.js'
-import { etatDeGestion, type EtatGestion } from '../shared/gestion.js'
-import type { Progression } from '../shared/progression.js'
+import { etatDeGestion, type Gestion } from '../shared/gestion.js'
 import { fiche, fiches, consigneDeSession, kickoffDeFiche, type Fiche } from './fiche.js'
 import { lireWorkflow, type LectureWorkflow } from './journal.js'
 import { randomUUID } from 'node:crypto'
@@ -87,7 +86,7 @@ const lectureDe = (t: TicketRow): (LectureWorkflow & { nom: string }) | null => 
 const gestionDe = (
   t: TicketRow,
   vivants: Set<string>,
-): { etat: EtatGestion; progression: Progression | null } => {
+): Gestion => {
   const s = sessionFor(t.id, WORKFLOW)
   if (!s) return { etat: 'a_faire', progression: null }
   const vivante = vivants.has(termKey(t.id, WORKFLOW))

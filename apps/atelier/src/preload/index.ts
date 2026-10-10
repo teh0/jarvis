@@ -8,7 +8,7 @@ import type { Block, Event } from '../shared/session.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
 import type { AnalyseTicket, Ask, SessionPhase } from '../shared/entities.js'
-import type { EtatGestion } from '../shared/gestion.js'
+import type { Gestion } from '../shared/gestion.js'
 import type { Progression } from '../shared/progression.js'
 
 
@@ -32,9 +32,6 @@ export type Contenu = {
     journal: { chemin: string; texte: string; copie: boolean } | null
   } | null
 }
-
-/** Ce que le tableau montre d'un ticket : sa colonne, et où en est son workflow. */
-export type Gestion = { etat: EtatGestion; progression: Progression | null }
 
 /** La seule surface que le rendu voit du système. Rien d'autre ne traverse. */
 const atelier = {

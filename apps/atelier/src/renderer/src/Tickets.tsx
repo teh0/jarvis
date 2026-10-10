@@ -3,11 +3,11 @@ import { CalendarDays, Ellipsis, Loader2, LoaderCircle, MessageCircleQuestion, P
 import type { Project } from '../../shared/types'
 import { model, type TicketType } from '../../shared/templates'
 import {
-  BOARD,
   termKey,
   type TicketRow,
   type TicketPhase,
 } from '../../shared/entities'
+import { COLONNES, type Gestion } from '../../shared/gestion'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,11 +63,16 @@ export default function Tickets({
   // Les tickets dont l'agent attend une réponse. La colonne dit la phase, la
   // carte dit ce qui se passe dedans — et ce qui t'attend passe avant le reste.
   const [waiting, setWaiting] = useState<Set<string>>(new Set())
+  // La colonne de chaque ticket et la progression de son workflow, calculées
+  // par le processus principal sur des faits (décision 010). Un ticket absent
+  // de la table — pas encore relu — est à faire.
+  const [gestion, setGestion] = useState<Record<string, Gestion>>({})
   // « Travaille » et « est lancée » sont deux choses : une session peut vivre et
   // attendre au prompt. Le rouet ne tourne que pour la première — sinon il tourne
   // pour un agent qui ne fait rien, et on croit un travail en cours.
   const busy = useMemo(() => new Set(running.filter((e) => e.busy).map((e) => e.id)), [running])
-  const works = (t: TicketRow): boolean => busy.has(termKey(t.id, t.phase))
+  const works = (t: TicketRow): boolean =>
+    busy.has(termKey(t.id, t.phase)) || gestion[t.id]?.etat === 'en_cours'
   const [filter, setFilter] = useState('Tous')
   const [doomed, setDoomed] = useState<TicketRow | null>(null)
   // Ce que son dossier de travail porte et qui n'est commité nulle part. Relevé
@@ -104,6 +109,7 @@ export default function Tickets({
   const load = (): void => {
     void window.atelier.localTickets().then(setTickets)
     void window.atelier.terminalStates().then(setRunning)
+    void window.atelier.tableau().then(setGestion)
     void window.atelier
       .liveSessions()
       .then((d) => setWaiting(new Set(d.waiting.map((w) => w.ticket))))
@@ -191,8 +197,11 @@ export default function Tickets({
 
       <div className="min-h-0 flex-1 overflow-auto px-7 py-5">
         <div className="flex min-h-full items-stretch gap-3">
-          {BOARD.map((c) => {
-            const inside = visible.filter((t) => t.phase === c.id)
+          {/* Quatre colonnes qui ne changent jamais, quel que soit le workflow :
+              elles disent ce que TOI tu as à faire. Où en est le workflow, c'est
+              la carte qui le dit. */}
+          {COLONNES.map((c) => {
+            const inside = visible.filter((t) => (gestion[t.id]?.etat ?? 'a_faire') === c.id)
             return (
               <section key={c.id} className="flex w-[296px] shrink-0 flex-col gap-2.5">
                 <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-background px-0.5 pb-1">
@@ -212,6 +221,7 @@ export default function Tickets({
                       project={projects.find((p) => p.path === t.project)}
                       running={works(t)}
                       waiting={waiting.has(t.id)}
+                      progression={gestion[t.id]?.progression?.libelle ?? ''}
                       open={() =>
                         onResume({
                           id: t.id,
@@ -224,7 +234,7 @@ export default function Tickets({
                       remove={() => setDoomed(t)}
                     />
                   ))}
-                  {inside.length === 0 && c.id === 'brut' && (
+                  {inside.length === 0 && c.id === 'a_faire' && (
                     <p className="p-2 text-ui leading-relaxed text-muted-foreground">
                       Rien à faire. ⌘N pour capturer une demande.
                     </p>
@@ -352,6 +362,7 @@ function TicketCard({
   project,
   running,
   waiting,
+  progression,
   open,
   remove,
 }: {
@@ -360,6 +371,8 @@ function TicketCard({
   running: boolean
   /** l'agent a posé une question et n'avance plus tant qu'on ne répond pas */
   waiting: boolean
+  /** où en est le workflow — « plan », « code 2/5 » —, vide sans workflow */
+  progression: string
   open: () => void
   remove: () => void
 }): React.JSX.Element {
@@ -427,6 +440,13 @@ function TicketCard({
             {new Date(t.updated_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}
           </span>
           {t.issue && <code className="font-mono">#{t.issue}</code>}
+          {/* L'état du WORKFLOW, que la colonne ne dit pas : elle dit le tien. */}
+          {progression && (
+            <span className="text-primary">
+              {t.workflow ? `${t.workflow} · ` : ''}
+              {progression}
+            </span>
+          )}
         </div>
       </button>
     </Card>
