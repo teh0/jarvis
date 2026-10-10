@@ -115,7 +115,7 @@ export default function Fabrique({
       // terminal que la tâche de fond venait de créer, et la consigne était
       // tapée deux fois.
       try {
-        await window.atelier.lancerPhase(id, 'brut')
+        await window.atelier.lancerMiseAuPropre(id)
       } finally {
         // Même si la préparation échoue, le ticket EXISTE : laisser la boîte
         // ouverte sur un ticket déjà créé invite à le créer deux fois.

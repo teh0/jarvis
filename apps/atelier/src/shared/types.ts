@@ -60,46 +60,6 @@ export type Project = {
   monorepo: boolean
 }
 
-import type { TicketType } from './templates.js'
-
-export type Column = 'a-trier' | 'infos' | 'pour-agent' | 'en-revue' | 'pour-toi'
-
-/** Une issue GitHub, lue telle quelle. Rien n'est inventé ici. */
-export type Issue = {
-  number: number
-  title: string
-  slug: string
-  project: string
-  url: string
-  updatedAt: string
-  labels: string[]
-  /**
-   * Le ticket dont celui-ci est un enfant — la sous-issue de GitHub, ou le
-   * « ## Parent » du body pour les anciens. L'atelier n'affiche jamais un
-   * enfant : il ne montre que des tickets sans parent.
-   */
-  parent: number | null
-  /** les tickets qui doivent passer avant, tels qu'écrits dans « ## Blocked by » */
-  blockedBy: number[]
-  /** au moins un de ces tickets est encore ouvert : celui-ci ne peut pas démarrer */
-  blocked: boolean
-  /** feature ou bug, lu sur les labels ; nul sur les tickets d'avant nos gabarits */
-  type: TicketType | null
-  /** s'il a des enfants : combien sont faits sur le total */
-  progress: { done: number; total: number } | null
-  /**
-   * Les checkboxes à cocher du body — les critères d'acceptation écrits par
-   * to-tickets. Elles disent la taille d'un ticket, et sa progression seulement
-   * si quelqu'un les coche : sur basta, aucune ne l'est jamais, pas même sur
-   * les tickets fermés.
-   */
-  criteria: { done: number; total: number } | null
-  assignee: string | null
-  pr: number | null
-  column: Column
-  excerpt: string | null
-}
-
 /** L'état de l'outil `gh` sur la machine. */
 export type GhState = {
   installed: boolean

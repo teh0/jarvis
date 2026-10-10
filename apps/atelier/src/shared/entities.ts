@@ -38,8 +38,8 @@ export type TicketRow = {
   type: TicketType
   title: string
   /**
-   * La phase. C'est le SEUL état d'un ticket : le tableau n'a plus de colonnes
-   * à lui, ses colonnes SONT les phases. Voir `BOARD`.
+   * Mis au propre ou non. Ce n'est pas la colonne du tableau : celle-ci se lit
+   * sur des faits (`shared/gestion.ts`).
    */
   phase: TicketPhase
   /** le numéro de l'issue, une fois qu'elle existe — pas avant la PR */
@@ -50,8 +50,6 @@ export type TicketRow = {
   worktree: string
   /** le ticket lui-même, écrit par l'agent via le serveur MCP de l'atelier */
   body: string
-  /** le plan, écrit par la phase de découpe */
-  plan: string
   /** la demande d'origine, en attente d'une session qui la prenne */
   demande: string
   /**
@@ -77,82 +75,17 @@ export type TicketRow = {
 }
 
 /**
- * Les phases de la vie d'un ticket. Chacune a sa session, parce qu'on ne
- * réinstruit pas une session reprise : son rôle est enregistré au lancement.
+ * Où en est la PRÉPARATION d'un ticket. Le flux n'a que deux temps : la mise au
+ * propre (`brut`), puis le workflow de la fiche, qui décide seul de ses étapes
+ * (décision 011). `pret` dit que la mise au propre est faite et que le workflow
+ * peut partir ; ce que le workflow fait ensuite se lit dans sa progression, pas
+ * ici.
+ *
+ * Les anciennes phases de l'atelier (plan, implement, review, deploy) ont été
+ * ramenées à `pret` par une migration. Une valeur inconnue se lit comme `pret` :
+ * seul `brut` veut dire quelque chose de particulier.
  */
-/**
- * Les états d'un ticket, nommés par CE QUI PEUT SE PASSER ENSUITE.
- *
- * « Normalisation », « Plan », « Implémentation » nommaient un travail en cours,
- * et on ne savait jamais en regardant le tableau si la colonne contenait des
- * tickets qui travaillaient ou des tickets qui attendaient. « Prêt à planifier »
- * ne laisse aucun doute : il attend, et il attend ça.
- *
- * Un seul état fait exception, « brut », parce qu'il ne dure que quelques
- * secondes : le temps qu'un agent de fond mette la demande au propre.
- */
-export type TicketPhase = 'brut' | 'plan' | 'implement' | 'review' | 'deploy'
-
-/**
- * Les quatre états de gestion de projet — ceux du tableau. Ils ne sont jamais
- * stockés : chacun se lit sur un fait. Une colonne qui dépend de quelqu'un qui
- * pense à changer une étiquette finit toujours par mentir.
- */
-/** Ce que la phase dit, en clair, dans une phrase. */
-export const PHASES: Record<TicketPhase, string> = {
-  brut: 'en cours de mise au propre',
-  plan: 'prêt à planifier',
-  implement: 'prêt à implémenter',
-  review: 'prêt à relire',
-  deploy: 'prêt à livrer',
-}
-
-/**
- * Les colonnes du tableau SONT les phases.
- *
- * Il y avait deux modèles d'état : la phase du traitement et une colonne de
- * gestion (à faire / en cours / à relire / fait) qu'on en déduisait. Deux
- * vocabulaires pour une même réalité — on ne pouvait ni voir la phase depuis le
- * tableau, ni l'y changer, et le bouton qui la faisait avancer changeait de nom
- * selon l'endroit. C'est ce qui rendait tout laborieux.
- *
- * Un seul modèle : où est la carte EST où en est le ticket.
- *
- * L'ambre ne figure pas ici. Elle garde son seul rôle dans tout l'atelier : ce
- * qui attend une décision de toi.
- */
-export const BOARD: { id: TicketPhase; title: string; tint: string }[] = [
-  { id: 'brut', title: 'Brut', tint: '#A1A1AA' },
-  { id: 'plan', title: 'Prêt à planifier', tint: '#6366F1' },
-  { id: 'implement', title: 'Prêt à implémenter', tint: '#8B5CF6' },
-  { id: 'review', title: 'Prêt à relire', tint: '#38BDF8' },
-  { id: 'deploy', title: 'Prêt à livrer', tint: '#14B8A6' },
-]
-
-/** L'ordre des phases, d'où se déduisent l'avant et l'après. */
-export const PHASE_ORDER: TicketPhase[] = ['brut', 'plan', 'implement', 'review', 'deploy']
-
-/**
- * Les phases du suivi. La normalisation en fait partie : un ticket validé peut y
- * REVENIR pour être réécrit, et sa session se rouvre comme les autres.
- *
- * Ce qui a changé, c'est qu'on n'y entre plus par là — la première rédaction se
- * fait dans la boîte de fabrique, avant que le ticket existe.
- */
-export const PHASES_SUIVI: TicketPhase[] = PHASE_ORDER
-
-
-/** La phase d'après, ou null si on est au bout. */
-export function nextPhase(p: TicketPhase): TicketPhase | null {
-  const i = PHASE_ORDER.indexOf(p)
-  return i >= 0 && i < PHASE_ORDER.length - 1 ? PHASE_ORDER[i + 1] : null
-}
-
-/** La phase d'avant, ou null si on est au début. Avancer n'est pas irréversible. */
-export function previousPhase(p: TicketPhase): TicketPhase | null {
-  const i = PHASE_ORDER.indexOf(p)
-  return i > 0 ? PHASE_ORDER[i - 1] : null
-}
+export type TicketPhase = 'brut' | 'pret'
 
 /** Ce qu'on fournit pour persist un ticket : le buffer est tenu par la base. */
 export type TicketInput = Pick<
@@ -167,33 +100,39 @@ export type TicketInput = Pick<
 export type SettingRow = { key: string; value: string }
 
 /**
- * La clé d'un terminal est « ticket:phase », jamais le ticket seul.
+ * La clé d'un terminal est « ticket:session », jamais le ticket seul.
  *
  * Un rôle est enregistré au premier lancement (`systemPrompt.snapshot`) : la
- * session de normalisation restera une rédactrice de ticket pour toujours. Si
- * deux phases partageaient une clé, rouvrir un ticket passé au plan rebrancherait
- * sur le terminal de la normalisation resté vivant — on verrait son ancienne
- * conversation, et le rond tournerait pour un travail qui n'a plus lieu.
+ * session de mise au propre restera une rédactrice de ticket pour toujours. Si
+ * elle partageait sa clé avec le workflow, ouvrir le workflow rebrancherait sur
+ * le terminal de la mise au propre resté vivant.
  */
 export const termKey = (ticket: string, phase: SessionPhase): string => `${ticket}:${phase}`
 
 /** Le ticket d'une clé de terminal. */
 export const termTicket = (key: string): string => key.split(':')[0]
 
-/** La phase d'une clé de terminal. */
+/** La session d'une clé de terminal. */
 export const termPhase = (key: string): SessionPhase =>
-  (key.split(':')[1] as SessionPhase) || 'normalize'
+  (key.split(':')[1] as SessionPhase) || MISE_AU_PROPRE
+
+/** La session qui met la demande au propre, à la création du ticket. */
+export const MISE_AU_PROPRE = 'brut' as const
 
 /**
  * La session d'un WORKFLOW branché par sa fiche (décision 011) : une seule par
- * ticket, qui enchaîne toutes les étapes du workflow. Elle se range à côté des
- * sessions de phase, sous la clé « ticket:workflow », et en partage toute la
+ * ticket, qui enchaîne toutes les étapes du workflow. Elle se range à côté de
+ * la mise au propre, sous la clé « ticket:workflow », et en partage toute la
  * mécanique — terminal, hooks, questions, reprise.
  */
 export const WORKFLOW = 'workflow' as const
 
-/** Ce qu'une session sert : une phase de l'atelier, ou le workflow du ticket. */
-export type SessionPhase = TicketPhase | typeof WORKFLOW
+/**
+ * Les deux sessions d'un ticket : sa mise au propre, puis son workflow. La
+ * colonne `session.phase` porte l'une ou l'autre ; les sessions des anciennes
+ * phases restent en base, comme historique.
+ */
+export type SessionPhase = typeof MISE_AU_PROPRE | typeof WORKFLOW
 
 /**
  * Un terminal LIBRE : un shell ordinaire dans le worktree du ticket.
@@ -219,7 +158,7 @@ export const isShell = (key: string): boolean => key.split(':')[1]?.startsWith('
  */
 export type Ask = {
   qid: string
-  /** la session qui a posé la question — donc la phase à qui elle appartient */
+  /** la session qui a posé la question */
   session: string
   questions: {
     /** la question SEULE, une phrase interrogative */
@@ -257,58 +196,3 @@ export type Tour =
       echec: boolean
       quand: string
     }
-
-/**
- * Le relevé d'une session : ce qu'elle a consommé, et ce dont elle s'est servie.
- *
- * Le coût est celui qu'aurait facturé l'API. Nos sessions passent par
- * l'abonnement, donc personne ne le paie : c'est une mesure de POIDS, pas une
- * facture, et la seule façon honnête de comparer deux phases entre elles.
- */
-export type Analyse = {
-  cout: number
-  duree: number
-  dureeOutils: number
-  lignesAjoutees: number
-  lignesRetirees: number
-  modeles: {
-    nom: string
-    entree: number
-    sortie: number
-    reflexion: number
-    cacheLu: number
-    cacheEcrit: number
-    cout: number
-  }[]
-  /** Combien de fois la session s'est fait résumer pour continuer ailleurs. */
-  compactages: number
-  sousAgents: number
-  outils: { nom: string; serveur: string; appels: number; echecs: number }[]
-  skills: { nom: string; appels: number }[]
-  /** Les derniers gestes, du plus récent au plus ancien. */
-  derniers: { nom: string; serveur: string; quoi: string; quand: string }[]
-  /**
-   * Où en est la fenêtre de contexte, lue sur le DERNIER tour de l'agent.
-   *
-   * C'est ce qui prédit le compactage, donc le moment où la session va oublier
-   * quelque chose. Aucun autre chiffre ne dit ça.
-   */
-  contexte: { jetons: number; fenetre: number }
-}
-
-/**
- * Ce qu'un TICKET a consommé, toutes ses sessions réunies.
- *
- * Une session seule ne dit pas ce qu'un ticket coûte : il en traverse quatre, et
- * c'est leur somme qui se compare à un autre ticket. Le détail par phase reste
- * là-dessous, pour voir laquelle a pesé — c'est presque toujours
- * l'implémentation, et c'est bien de le vérifier plutôt que de le supposer.
- */
-export type AnalyseTicket = {
-  /** Toutes les phases additionnées. Nul si aucune session n'a tourné. */
-  total: Analyse | null
-  /** Une entrée par phase ayant tourné, dans l'ordre du flux. */
-  phases: { phase: SessionPhase; sessions: number; releve: Analyse }[]
-  /** Les serveurs MCP déclarés pour ce ticket, appelés ou non. */
-  serveurs: string[]
-}

@@ -93,9 +93,8 @@ export const fiche = (racine: string, nom: string): Fiche | null =>
  * Le prompt système de la session d'un workflow : un socle court de l'atelier,
  * puis les consignes de la fiche.
  *
- * Le socle ne cite que les outils qui servent ici. `phase_done`, `renvoyer` et
- * les outils du plan appartiennent aux phases de l'atelier, que le workflow
- * remplace : les nommer l'inviterait à s'en servir.
+ * Le socle ne cite que les outils qui servent ici. `phase_done` appartient à la
+ * mise au propre : le nommer inviterait le workflow à s'en servir.
  */
 export function consigneDeSession(f: Fiche): string {
   return [

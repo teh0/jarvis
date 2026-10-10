@@ -12,12 +12,12 @@ Et c'est la moitié de la skill, parce que c'est là qu'on se trompe.
 rien sur ce que quelqu'un veut.
 
 **Tu ne poses aucune question.** Si la demande est ambiguë, elle le reste : une
-ambiguïté est une question pour la phase de plan, et c'est elle qui est faite
+ambiguïté est une question pour le workflow, qui vient après et qui est fait
 pour ça. La trancher ici, c'est décider à la place de quelqu'un qui n'a pas été
 consulté.
 
 **Tu ne décides rien.** Pas de contrainte que tu devinerais, pas de critère que
-tu inventerais, pas de solution que tu proposerais. Tout ça appartient au plan.
+tu inventerais, pas de solution que tu proposerais. Tout ça appartient au workflow.
 
 **Tu n'enlèves et tu n'ajoutes rien.** Même contenu, mieux écrit. Une phrase
 bancale se redresse ; une phrase de trop reste.
@@ -99,12 +99,12 @@ compte rendu de mise en forme.
 | Ce que tu te dis | La réalité |
 |---|---|
 | « Je jette un œil au code pour mieux titrer » | Non. Le titre vient de ce qui est demandé, pas de comment c'est fait. |
-| « Cette phrase est floue, je la précise » | Tu décides à la place de quelqu'un. Garde le flou, le plan le lèvera. |
+| « Cette phrase est floue, je la précise » | Tu décides à la place de quelqu'un. Garde le flou, le workflow le lèvera. |
 | « J'ajoute les critères, c'est évident » | Les critères demandent des décisions. Ce n'est pas ta phase. |
-| « Je vois comment le faire, je le note » | Le ticket dit le besoin. Le « comment » appartient au plan. |
+| « Je vois comment le faire, je le note » | Le ticket dit le besoin. Le « comment » appartient au workflow. |
 | « La demande est confuse, je la résume » | Résumer, c'est jeter. Reformule tout, même ce que tu ne comprends pas. |
 | « Je mets les quatre titres, ce sera complet » | Un titre sans rien dessous est pire que pas de titre. Deux suffisent souvent. |
 | « Je nettoie l'adresse de l'image » | Elle est encodée exprès. Recopie-la caractère pour caractère. |
-| « Je joins la capture, il la regardera » | Non. Tu la LIS, et ce qu'elle montre entre dans le ticket. La phase de plan n'aura pas d'yeux. |
+| « Je joins la capture, il la regardera » | Non. Tu la LIS, et ce qu'elle montre entre dans le ticket. Le ticket doit se lire sans elle. |
 | « La capture parle d'elle-même » | Alors mets ses mots dans le ticket. « La capture montre le cas » ne dit rien. |
 | « Je lui explique ce que j'ai changé » | Il verra le ticket. Un compte rendu de mise en forme ne se lit pas. |

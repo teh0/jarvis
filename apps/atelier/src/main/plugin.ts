@@ -16,7 +16,7 @@ import { existsSync, readFileSync } from 'node:fs'
  * n'arrive qu'à l'invocation. Vrai, et c'est ce qui en fait le bon rangement
  * pour ce qu'on n'invoque QUE PARFOIS — un entretien, le pilotage d'un
  * simulateur. Pour ce qu'on invoque à CHAQUE démarrage, l'économie n'existe
- * pas : on paie le corps de toute façon. Voir `corpsDeSkill`.
+ * pas : on paie le corps de toute façon. Voir `methode`.
  */
 export function pluginDir(): string | null {
   // Empaqueté : le plugin est copié dans les ressources (extraResources).
@@ -48,7 +48,9 @@ export function mcpServerPath(): string {
 }
 
 /**
- * La méthode d'une phase : un Markdown qu'on pose dans son prompt système.
+ * Une méthode : un Markdown de `methodes/` qu'on pose dans le prompt système
+ * d'une session, sous un titre. Vide si le fichier manque — la session garde
+ * son rôle, elle perd le détail.
  *
  * `methodes/` et `skills/` ne sont pas la même chose, et la distinction est la
  * seule qui compte ici :
@@ -56,20 +58,19 @@ export function mcpServerPath(): string {
  *   skills/    ce qu'un agent invoque PARFOIS, quand il en a besoin — /grilling
  *              pour mener un entretien, /simulateur pour piloter un appareil.
  *              Elles sont déclarées dans le manifeste, donc visibles de lui.
- *   methodes/  ce qu'une phase reçoit TOUJOURS. Déclarées nulle part : l'agent
+ *   methodes/  ce qu'une session reçoit TOUJOURS. Déclarées nulle part : l'agent
  *              ne doit pas pouvoir les invoquer, puisqu'il les a déjà.
  *
- * On les a d'abord écrites comme des skills invoquées au démarrage. Trois défauts
- * d'un coup : le texte se dépliait dans la conversation, il arrivait emballé
- * d'anglais, et l'agent les rechargeait de lui-même en voyant leur description —
- * donc deux fois le même texte dans la même fenêtre.
+ * Il n'en reste qu'une, `normalisation`, celle de la mise au propre : la suite
+ * appartient au workflow de la fiche.
  */
-export function methodeDePhase(nom: string): string {
+export function methode(nom: string): string[] {
   const racine = pluginDir()
-  if (!racine) return ''
+  if (!racine) return []
   try {
-    return readFileSync(join(racine, 'methodes', `${nom}.md`), 'utf8').trim()
+    const corps = readFileSync(join(racine, 'methodes', `${nom}.md`), 'utf8').trim()
+    return corps === '' ? [] : ['', '═══ TA MÉTHODE ═══', '', corps]
   } catch {
-    return ''
+    return []
   }
 }

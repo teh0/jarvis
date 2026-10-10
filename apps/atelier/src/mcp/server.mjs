@@ -7,9 +7,8 @@
  *
  * Son intérêt n'est pas le rangement, c'est que les règles deviennent
  * OPPOSABLES. Tant que le ticket était un fichier, « n'écrase jamais ce qui
- * existe, ajoute et signe » était une consigne qu'on espérait suivie. Ici,
- * `ticket_amend` ajoute et signe ; il n'existe aucune opération qui réécrive le
- * besoin d'origine.
+ * existe » était une consigne qu'on espérait suivie. Ici, la forme du ticket est
+ * vérifiée à l'écriture, et une session ne voit que son ticket.
  *
  * Il tourne dans un processus node séparé, lancé par la session via son
  * .mcp.json. D'où l'absence de dépendance à l'atelier : il ne partage que la
@@ -32,11 +31,9 @@ const arg = (nom) => {
 }
 
 const TICKET = arg('ticket')
-const PHASE = arg('phase') || 'normalize'
+const PHASE = arg('phase') || 'brut'
 const SESSION = arg('session')
 const BASE = arg('db')
-/** La branche de référence du dépôt, pour savoir si la branche a produit. */
-const BASE_GIT = arg('branche-base')
 if (!TICKET || !BASE) {
   console.error("atelier-mcp : --ticket et --db sont requis")
   process.exit(2)
@@ -44,16 +41,6 @@ if (!TICKET || !BASE) {
 
 const db = new DatabaseSync(BASE)
 
-/* La chaîne des phases. Recopiée de shared/entities.ts : ce processus tourne
-   seul, sans build, et n'a besoin que de savoir qui vient après qui. */
-const CHAINE = ['brut', 'plan', 'implement', 'review', 'deploy']
-const NOMS = {
-  brut: 'mise au propre',
-  plan: 'prêt à planifier',
-  implement: 'prêt à implémenter',
-  review: 'prêt à relire',
-  deploy: 'prêt à livrer',
-}
 const maintenant = () => new Date().toISOString()
 
 /** Le titre d'un ticket est sa première ligne « # … ». */
@@ -65,58 +52,22 @@ const titreDe = (corps) => {
 const lire = () =>
   db
     .prepare(
-      'select title, body, plan, phase, type, slug, worktree, branch from ticket where id = ?',
+      'select title, body, phase, type from ticket where id = ?',
     )
     .get(TICKET) ?? null
 
-/** Une commande git dans le dossier du ticket. Rend null plutôt que de jeter. */
-const git = (dossier, ...args) => {
-  try {
-    return execFileSync('git', ['-C', dossier, ...args], {
-      encoding: 'utf8',
-      timeout: 15000,
-    }).trim()
-  } catch {
-    return null
-  }
-}
-
-/**
- * Ce qui manque pour qu'une implémentation puisse passer la main.
- *
- * On ne demande pas à l'agent s'il a fini : on regarde. Un travail non commité
- * n'existe pas pour la relecture, qui lit une branche — et « j'ai tout fait,
- * j'allais commiter » est exactement la phrase après laquelle on perd le travail.
- */
-const resteAFaire = (t) => {
-  const wt = String(t?.worktree ?? '')
-  if (!wt || !existsSync(wt)) return null // pas de worktree : on ne juge pas
-  const sale = git(wt, 'status', '--porcelain')
-  if (sale === null) return null
-  if (sale !== '') {
-    const n = sale.split('\n').filter(Boolean).length
-    return `${n} fichier${n > 1 ? 's' : ''} non commité${n > 1 ? 's' : ''}. Une étape finie laisse la base verte ET commitée — commite, puis rappelle-moi`
-  }
-  if (BASE_GIT) {
-    const n = git(wt, 'rev-list', '--count', `${BASE_GIT}..HEAD`)
-    if (n !== null && Number(n) === 0) {
-      return `aucun commit sur cette branche depuis ${BASE_GIT} — il n'y a rien à relire`
-    }
-  }
-  return ''
-}
-
-const amendements = (cible) =>
+/** Ce qui a été ajouté au ticket en route, du temps des phases de l'atelier. */
+const amendements = () =>
   db
-    .prepare('select phase, texte, ecrit_le from amendment where ticket = ? and cible = ? order by id')
-    .all(TICKET, cible)
+    .prepare("select phase, texte, ecrit_le from amendment where ticket = ? and cible = 'ticket' order by id")
+    .all(TICKET)
 
 /** Le ticket tel qu'il se lit : son corps, puis ce qui a été ajouté en route. */
-function rendu(cible) {
+function rendu() {
   const t = lire()
   if (!t) return "Ce ticket n'existe pas."
-  const corps = cible === 'plan' ? t.plan : t.body
-  const ajouts = amendements(cible)
+  const corps = t.body
+  const ajouts = amendements()
   if (ajouts.length === 0) return corps || ''
   const suite = ajouts
     .map((a) => `- **${a.phase}**, ${a.ecrit_le.slice(0, 16).replace('T', ' ')} — ${a.texte}`)
@@ -204,9 +155,8 @@ function ceQuiManque(corps) {
  *
  * Le ticket les cite en « atelier://image/… », une adresse que l'interface sait
  * afficher et qu'aucun agent ne sait ouvrir. Sans cette liste, une capture
- * devenait invisible dès la phase suivante : la mise au propre la lisait, le
- * plan ne pouvait plus — alors que c'est lui qui en a le plus besoin, puisqu'il
- * découpe le travail.
+ * devenait invisible après la mise au propre : elle la lisait, le workflow ne
+ * pouvait plus — alors que c'est lui qui en a le plus besoin.
  *
  * Le dossier fait partie de ceux que la session a le droit de lire.
  */
@@ -294,44 +244,6 @@ const OUTILS = [
     },
   },
   {
-    name: 'ticket_amend',
-    description:
-      "Ajouter une découverte au ticket, sans rien réécrire. À utiliser dès qu'on s'aperçoit en route qu'il manquait quelque chose : une contrainte, un cas, une dépendance. L'ajout porte ta phase et sa date.",
-    inputSchema: {
-      type: 'object',
-      properties: { texte: { type: 'string', description: 'ce qui manquait, en une ou deux phrases' } },
-      required: ['texte'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'plan_read',
-    description: 'Lire le plan et ce qui y a été ajouté en route.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-  },
-  {
-    name: 'plan_write',
-    description:
-      "Écrire le plan ENTIER. La découpe le pose ; l'implémentation s'en sert pour COCHER ses étapes au fur et à mesure, et rien d'autre. Ce qui s'ajoute en route s'amende, ça ne se réécrit pas.",
-    inputSchema: {
-      type: 'object',
-      properties: { plan: { type: 'string', description: 'le plan entier, en Markdown' } },
-      required: ['plan'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'plan_amend',
-    description:
-      "Ajouter une découverte au plan, sans rien réécrire — une étape qui s'avère fausse, une dépendance qu'on avait manquée.",
-    inputSchema: {
-      type: 'object',
-      properties: { texte: { type: 'string' } },
-      required: ['texte'],
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'apercu',
     description:
       "Montrer une page web à l'utilisateur DANS l'atelier, comme un onglet à côté du ticket et du plan. Sers-t'en dès que tu lances quelque chose qui s'ouvre dans un navigateur : un serveur de développement, une app Flutter en cible web, une page de documentation qu'on va lire ensemble, un rapport de couverture. Écrire « c'est sur http://localhost:8080 » dans le terminal oblige l'utilisateur à aller ouvrir un navigateur à côté ; cet outil le lui met sous les yeux. Rappelle-le avec la même URL ne crée pas de doublon.",
@@ -366,25 +278,9 @@ const OUTILS = [
     },
   },
   {
-    name: 'renvoyer',
-    description:
-      "Renvoyer le ticket à la phase PRÉCÉDENTE, avec ce qui bloque. C'est le seul mouvement en arrière de l'atelier, et il est réservé à la relecture : un constat bloquant renvoie en implémentation. Ne t'en sers pas pour autre chose — on ne recule pas parce qu'on hésite.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        pourquoi: {
-          type: 'string',
-          description: 'ce qui bloque, en clair. La session qui reprend ne lira que ça et tes constats.',
-        },
-      },
-      required: ['pourquoi'],
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'phase_done',
     description:
-      "Passer la main : le ticket quitte ta phase pour la suivante, l'atelier ouvre la session qui prend le relais, et la tienne n'a plus rien à faire. C'est le SEUL moyen de faire avancer un ticket depuis une session. N'appelle cet outil que lorsque ton livrable est complet — l'outil répond ce qu'il a fait, et ce qui manque s'il a refusé.",
+      "Dire que le ticket est au propre : il devient prêt pour le workflow, et ta session est finie. N'appelle cet outil qu'une fois le ticket écrit avec ticket_write — il refuse un ticket vide, en disant pourquoi.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ]
@@ -394,7 +290,12 @@ const serveur = new Server(
   { capabilities: { tools: {} } },
 )
 
-serveur.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: OUTILS }))
+/* `phase_done` n'appartient qu'à la mise au propre : le workflow ne finit pas
+   par là, et le lui montrer l'inviterait à s'en servir. */
+const OUTILS_DE_LA_SESSION =
+  PHASE === 'brut' ? OUTILS : OUTILS.filter((o) => o.name !== 'phase_done')
+
+serveur.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: OUTILS_DE_LA_SESSION }))
 
 serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
   const { name, arguments: a = {} } = requete.params
@@ -404,12 +305,9 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
          tranche seul, une feature garde l'entretien). */
       const type = lire()?.type ?? 'feature'
       return texte(
-        `Type du ticket : ${type}\n\n${rendu('ticket') || '(le ticket est vide)'}${piecesJointes()}`,
+        `Type du ticket : ${type}\n\n${rendu() || '(le ticket est vide)'}${piecesJointes()}`,
       )
     }
-
-    case 'plan_read':
-      return texte(rendu('plan') || "(le plan est vide)")
 
     case 'ticket_write': {
       const corps = String(a.body ?? '')
@@ -427,26 +325,6 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
         TICKET,
       )
       return texte('Ticket écrit.')
-    }
-
-    case 'plan_write': {
-      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(
-        String(a.plan ?? ''),
-        maintenant(),
-        TICKET,
-      )
-      return texte('Plan écrit.')
-    }
-
-    case 'ticket_amend':
-    case 'plan_amend': {
-      const cible = name === 'ticket_amend' ? 'ticket' : 'plan'
-      db.prepare(
-        `insert into amendment (ticket, cible, phase, session, texte, ecrit_le)
-         values (?, ?, ?, '', ?, ?)`,
-      ).run(TICKET, cible, PHASE, String(a.texte ?? ''), maintenant())
-      db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
-      return texte("Ajouté sous « Découvert en route », signé de ta phase.")
     }
 
     case 'demander': {
@@ -536,72 +414,20 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       )
     }
 
-    case 'renvoyer': {
-      const i = CHAINE.indexOf(PHASE)
-      if (i <= 0) return texte("Il n'y a rien avant cette phase.", true)
-      const avant = CHAINE[i - 1]
-      const pourquoi = String(a.pourquoi ?? '').trim()
-      if (pourquoi === '') return texte('Refusé : dis ce qui bloque. Un renvoi muet ne se traite pas.', true)
-      db.prepare(
-        `insert into amendment (ticket, cible, phase, session, texte, ecrit_le)
-         values (?, 'plan', ?, ?, ?, ?)`,
-      ).run(TICKET, PHASE, SESSION, `Renvoyé : ${pourquoi}`, maintenant())
-      db.prepare('update ticket set phase = ?, updated_at = ? where id = ?').run(
-        avant,
+    case 'phase_done': {
+      if (PHASE !== 'brut') return texte('Outil réservé à la mise au propre.', true)
+      /* Seule la mise au propre finit par ici : le workflow, lui, n'a pas de
+         phase dans l'atelier. Un ticket vide n'est pas au propre, et on le dit :
+         un refus muet laissait l'agent croire qu'il avait fini. */
+      const t = lire()
+      if (String(t?.body ?? '').trim() === '') {
+        return texte('Refusé : le ticket est vide — écris-le avec ticket_write.', true)
+      }
+      db.prepare("update ticket set phase = 'pret', updated_at = ? where id = ? and phase = 'brut'").run(
         maintenant(),
         TICKET,
       )
-      return texte(
-        `Le ticket repart en « ${NOMS[avant]} ». Ton travail s'arrête ici : la session qui reprend lira tes constats.`,
-      )
-    }
-
-    case 'phase_done': {
-      const t = lire()
-      /* Une phase qui n'a rien produit n'a pas eu lieu, et la quitter mène en
-         implémentation avec un plan vide. On refuse EN DISANT POURQUOI : un
-         refus muet laissait l'agent croire qu'il avait passé la main, et c'est
-         ce silence qui faisait qu'on ne pouvait pas compter sur cet outil. */
-      const manque =
-        PHASE === 'plan'
-          ? String(t?.plan ?? '').trim() === '' && 'le plan est vide — écris-le avec plan_write'
-          : PHASE === 'implement' || PHASE === 'review'
-            ? resteAFaire(t)
-            : String(t?.body ?? '').trim() === '' &&
-              'le ticket est vide — écris-le avec ticket_write'
-      if (manque) {
-        return {
-          content: [{ type: 'text', text: `Refusé : ${manque}. Le ticket reste dans ta phase.` }],
-          isError: true,
-        }
-      }
-
-      /* La déclaration est une ligne d'amendement, pas un drapeau : elle survit
-         à l'extinction de l'atelier. Une phase déclarée finie pendant que
-         l'écran était fermé passe à la réouverture. */
-      db.prepare(
-        `insert into amendment (ticket, cible, phase, session, texte, ecrit_le)
-         values (?, 'fin', ?, ?, 'pret', ?)`,
-      ).run(TICKET, PHASE, SESSION, maintenant())
-
-      /* Et le ticket avance, ici, tout de suite. L'écran suit — il relit la base
-         en continu — mais il ne décide plus : sans fenêtre ouverte, la phase
-         changeait quand même de nom à l'écran et jamais en base. */
-      const i = CHAINE.indexOf(PHASE)
-      const suite = i >= 0 && i < CHAINE.length - 1 ? CHAINE[i + 1] : null
-      if (suite && String(t?.phase ?? '') === PHASE) {
-        db.prepare('update ticket set phase = ?, updated_at = ? where id = ?').run(
-          suite,
-          maintenant(),
-          TICKET,
-        )
-      }
-      db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
-      return texte(
-        suite
-          ? `Le ticket passe en ${NOMS[suite]}. Ton travail est fini : n'écris plus rien sur ce ticket, la session suivante prend le relais.`
-          : "C'est noté : le ticket est au bout de sa chaîne.",
-      )
+      return texte("Le ticket est au propre. Ton travail est fini : n'écris plus rien sur ce ticket.")
     }
 
     default:

@@ -53,11 +53,6 @@ export const read = (id: string): string => {
   }
 }
 
-export const write = (id: string, text: string): void => {
-  mkdirSync(folderOf(id), { recursive: true })
-  writeFileSync(pathOf(id), text, 'utf8')
-}
-
 /**
  * Surveille le fichier. `fs.watch` tire plusieurs fois pour une seule écriture
  * — un éditeur écrit souvent en deux temps — donc on temporise avant de prévenir.
@@ -89,10 +84,9 @@ export function settingsFile(id: string, ecrit = false): string {
     // « Edit(chemin) », et elle couvre déjà Write et NotebookEdit. Les deux
     // autres ne servaient à rien et il le disait à chaque lancement.
     //
-    // Les phases de rédaction ne touchent pas au dépôt : elles lisent pour
-    // écrire un ticket. L'implémentation, elle, n'a que ça à faire — et elle
-    // travaille dans un worktree qui n'appartient qu'à ce ticket, donc ce qu'elle
-    // casse ne casse que là.
+    // La mise au propre ne touche pas au dépôt : elle écrit un ticket. Le
+    // workflow, lui, n'a que ça à faire — et il travaille dans un worktree qui
+    // n'appartient qu'à ce ticket, donc ce qu'il casse ne casse que là.
     JSON.stringify({
       permissions: { deny: ecrit ? [] : ['Edit(./**)'] },
       // L'appel d'`AskUserQuestion` est détourné vers l'interface. Le délai est
@@ -141,7 +135,7 @@ export function settingsFile(id: string, ecrit = false): string {
 export function mcpConfig(
   id: string,
   repo: string,
-  d: { phase: string; serveur: string; base: string; session: string; brancheBase: string },
+  d: { phase: string; serveur: string; base: string; session: string },
 ): string {
   // Les serveurs du dépôt, tels qu'il les déclare — la source de confiance reste
   // le projet.
@@ -171,9 +165,6 @@ export function mcpConfig(
           // les réponses arrivent. Même rendez-vous que le hook, autre porte.
           '--dossier', folderOf(id),
           '--session', d.session,
-          // La branche de référence du dépôt : sans elle, le serveur ne peut pas
-          // dire si l'implémentation a produit quelque chose à relire.
-          ...(d.brancheBase ? ['--branche-base', d.brancheBase] : []),
         ],
         env: { ELECTRON_RUN_AS_NODE: '1' },
       },
@@ -183,37 +174,6 @@ export function mcpConfig(
   mkdirSync(folderOf(id), { recursive: true })
   writeFileSync(path, JSON.stringify(fusion, null, 2), 'utf8')
   return path
-}
-
-/**
- * Le témoin de fin, écrit par l'agent lui-même dans le dossier du brouillon.
- *
- * On ne peut pas déduire la fin de la présence des sections : l'agent pose
- * souvent ses titres d'abord et les complète ensuite. Et on ne peut pas lire une
- * phrase dans un terminal. Il déclare donc par un fait — un fichier — comme il
- * écrit déjà le ticket. L'atelier vérifie quand même que les sections y sont :
- * une déclaration ne promeut pas un ticket vide.
- */
-export const statePath = (id: string, phase: string): string =>
-  join(folderOf(id), `etat-${phase}.txt`)
-
-export function readState(id: string, phase: string): string {
-  try {
-    return readFileSync(statePath(id, phase), 'utf8').trim()
-  } catch {
-    return ''
-  }
-}
-
-/** Le plan d'un ticket : des étapes ordonnées, écrites par la phase de plan. */
-export const planPath = (id: string): string => join(folderOf(id), 'plan.md')
-
-export const readPlan = (id: string): string => {
-  try {
-    return readFileSync(planPath(id), 'utf8')
-  } catch {
-    return ''
-  }
 }
 
 /** Efface le dossier d'un brouillon — appelé quand son ticket est supprimé. */
@@ -271,7 +231,7 @@ export function pendingAsks(id: string): Ask[] {
         const d = JSON.parse(readFileSync(askPath(id, qid), 'utf8'))
         const questions = d?.tool_input?.questions
         // Le hook nous donne le `session_id` : une question appartient à la
-        // session qui l'a posée, donc à une phase. Sans lui, elle flotterait
+        // session qui l'a posée. Sans lui, elle flotterait
         // au-dessus du ticket sans qu'on sache qui attend.
         return Array.isArray(questions)
           ? [{ qid, session: String(d?.session_id ?? ''), questions }]

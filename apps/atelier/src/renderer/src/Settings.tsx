@@ -25,7 +25,6 @@ import {
   SidebarMenuItem,
   SidebarProvider,
 } from '@/components/ui/sidebar'
-import { PHASES, type TicketPhase } from '../../shared/entities'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -44,7 +43,7 @@ const SECTIONS: { id: SectionId; title: string; groupe: string }[] = [
   { id: 'apparence', title: 'Apparence', groupe: "L'atelier" },
   { id: 'github', title: 'Compte GitHub', groupe: 'Connexions' },
   { id: 'skills', title: 'Les skills', groupe: 'Les agents' },
-  { id: 'prompts', title: 'Les prompts de phase', groupe: 'Les agents' },
+  { id: 'prompts', title: 'Les prompts des sessions', groupe: 'Les agents' },
   { id: 'dossiers', title: 'Où chercher les dépôts', groupe: 'La machine' },
   { id: 'editors', title: 'Les éditeurs', groupe: 'La machine' },
 ]
@@ -458,18 +457,18 @@ function EditorsSection(): React.JSX.Element {
 function Prompts(): React.JSX.Element {
   const [type, setType] = useState<TicketType>('feature')
   const [tout, setTout] = useState<
-    { phase: TicketPhase; role: string; consigne: string; outils: string; ecrit: boolean }[]
+    { nom: string; role: string; consigne: string; outils: string; ecrit: boolean }[]
   >([])
-  const [ouvert, setOuvert] = useState<TicketPhase | null>('brut')
+  const [ouvert, setOuvert] = useState<string | null>('Mise au propre')
 
   useEffect(() => {
-    void window.atelier.rolesApercu('', type).then(setTout)
+    void window.atelier.promptsApercu(type).then(setTout)
   }, [type])
 
   return (
     <Block
-      title="Les prompts de phase"
-      kind="Chaque phase démarre sa session avec un rôle — posé en prompt système, donc invisible partout ailleurs — et une consigne passée en argument de la commande. C'est ce que l'agent lit avant d'écrire sa première ligne, et c'est ici qu'on le corrige : ces textes vivent dans le code, pas en base."
+      title="Les prompts des sessions"
+      kind="Un ticket a deux sessions : sa mise au propre, puis son workflow. Chacune démarre avec un rôle — posé en prompt système, donc invisible partout ailleurs — et une consigne passée en argument de la commande. C'est ce que l'agent lit avant d'écrire sa première ligne. Celui de la mise au propre vit dans le code, celui du workflow dans sa fiche."
     >
       <div className="mb-5">
         <ToggleGroup
@@ -488,11 +487,11 @@ function Prompts(): React.JSX.Element {
 
       <div className="flex flex-col gap-2">
         {tout.map((r) => {
-          const deplie = ouvert === r.phase
+          const deplie = ouvert === r.nom
           return (
-            <div key={r.phase} className="overflow-hidden rounded-lg border">
+            <div key={r.nom} className="overflow-hidden rounded-lg border">
               <button
-                onClick={() => setOuvert(deplie ? null : r.phase)}
+                onClick={() => setOuvert(deplie ? null : r.nom)}
                 className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/40"
               >
                 <ChevronRight
@@ -500,7 +499,7 @@ function Prompts(): React.JSX.Element {
                     deplie ? 'rotate-90' : ''
                   }`}
                 />
-                <span className="flex-1 text-ui font-medium">{PHASES[r.phase]}</span>
+                <span className="flex-1 text-ui font-medium">{r.nom}</span>
                 <span className="text-note text-muted-foreground">
                   {r.role.length.toLocaleString('fr-FR')} signes
                 </span>
@@ -520,7 +519,7 @@ function Prompts(): React.JSX.Element {
                   )}
                   {r.consigne === '' && (
                     <p className="text-note text-muted-foreground">
-                      Aucune consigne de départ : cette phase attend qu'on lui parle.
+                      Aucune consigne de départ : cette session attend qu'on lui parle.
                     </p>
                   )}
                   <Bout titre="Le rôle, posé en prompt système">{r.role}</Bout>

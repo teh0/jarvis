@@ -3,7 +3,6 @@ import { Terminal as XTerm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import type { TicketType } from '../../shared/templates'
-import type { SessionPhase } from '../../shared/entities'
 
 /** Les couleurs du terminal, prises sur le thème pour qu'il n'ait pas l'air posé là. */
 function palette(): Record<string, string> {
@@ -26,7 +25,6 @@ export default function Terminal({
   cwd,
   slug,
   type,
-  phase,
   active,
   session,
   onSession,
@@ -35,7 +33,6 @@ export default function Terminal({
   cwd: string
   slug: string
   type: TicketType
-  phase?: SessionPhase
   active: boolean
   /** l'identifiant d'une session déjà connue, pour la onResume à l'identique */
   session?: string
@@ -88,7 +85,7 @@ export default function Terminal({
         return
       }
       void window.atelier
-        .openTerminal(id, { cwd, slug, type, phase, cols: t.cols, rows: t.rows, session })
+        .openTerminal(id, { cwd, slug, type, cols: t.cols, rows: t.rows, session })
         .then((r) => {
           // Plus rien à taper : la consigne part en argument de la commande, et
           // la session démarre dessus. On la tapait ici, mais `write` ne valide
@@ -126,7 +123,7 @@ export default function Terminal({
       t.dispose()
       term.current = null
     }
-  }, [id, cwd, slug, type, phase, active, session])
+  }, [id, cwd, slug, type, active, session])
 
   if (!active)
     return (

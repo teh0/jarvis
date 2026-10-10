@@ -3,6 +3,7 @@ import { CalendarDays, Ellipsis, Loader2, LoaderCircle, MessageCircleQuestion, P
 import type { Project } from '../../shared/types'
 import { model, type TicketType } from '../../shared/templates'
 import {
+  MISE_AU_PROPRE,
   termKey,
   type TicketRow,
   type TicketPhase,
@@ -55,13 +56,11 @@ export default function Tickets({
   onSettings: () => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[] | null>(null)
-  // Les clés vivantes sont « ticket:phase ». Un ticket ne tourne que si le
-  // terminal de SA phase tourne : un terminal de normalisation resté vivant
-  // après le passage au plan est un reliquat, et faire tourner un rond pour lui
-  // ferait croire à un travail en cours alors que plus personne ne travaille.
+  // Les clés vivantes sont « ticket:session ». Un ticket tourne si sa mise au
+  // propre répond, ou si sa colonne dit que son workflow travaille.
   const [running, setRunning] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
-  // Les tickets dont l'agent attend une réponse. La colonne dit la phase, la
-  // carte dit ce qui se passe dedans — et ce qui t'attend passe avant le reste.
+  // Les tickets dont l'agent attend une réponse : ce qui t'attend passe avant
+  // le reste, même pendant la mise au propre.
   const [waiting, setWaiting] = useState<Set<string>>(new Set())
   // La colonne de chaque ticket et la progression de son workflow, calculées
   // par le processus principal sur des faits (décision 010). Un ticket absent
@@ -72,7 +71,7 @@ export default function Tickets({
   // pour un agent qui ne fait rien, et on croit un travail en cours.
   const busy = useMemo(() => new Set(running.filter((e) => e.busy).map((e) => e.id)), [running])
   const works = (t: TicketRow): boolean =>
-    busy.has(termKey(t.id, t.phase)) || gestion[t.id]?.etat === 'en_cours'
+    busy.has(termKey(t.id, MISE_AU_PROPRE)) || gestion[t.id]?.etat === 'en_cours'
   const [filter, setFilter] = useState('Tous')
   const [doomed, setDoomed] = useState<TicketRow | null>(null)
   // Ce que son dossier de travail porte et qui n'est commité nulle part. Relevé
@@ -110,15 +109,13 @@ export default function Tickets({
     void window.atelier.localTickets().then(setTickets)
     void window.atelier.terminalStates().then(setRunning)
     void window.atelier.tableau().then(setGestion)
-    void window.atelier
-      .liveSessions()
-      .then((d) => setWaiting(new Set(d.waiting.map((w) => w.ticket))))
+    void window.atelier.enAttente().then((l) => setWaiting(new Set(l)))
   }
 
   useEffect(load, [])
 
   // Le tableau se relit tout seul : une session qui démarre ou s'arrête change
-  // la colonne d'un ticket, et un agent qui finit sa rédaction change sa phase
+  // la colonne d'un ticket, et un agent qui finit sa rédaction change son titre
   // — sans que personne touche à cet écran. Deux lectures locales, pas de
   // réseau : c'est une base SQLite et une liste en mémoire.
   useEffect(() => {

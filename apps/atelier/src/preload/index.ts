@@ -1,13 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type {
-  Survey, Project, Candidate, Editor, GhState, RepoLink, Issue, Column,
-} from '../shared/types.js'
+import type { Survey, Project, Candidate, Editor, GhState, RepoLink } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
-import type { Block, Event } from '../shared/session.js'
-
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
-import type { AnalyseTicket, Ask, SessionPhase } from '../shared/entities.js'
+import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { Gestion } from '../shared/gestion.js'
 import type { Progression } from '../shared/progression.js'
 
@@ -17,13 +13,15 @@ type Draft = { asks: Ask[] }
 
 /** Le contenu d'un ticket, lu en base. */
 export type Contenu = {
+  /** mis au propre ou non */
   phase: TicketPhase
+  /** la colonne du tableau et la progression du workflow ; nul si le ticket manque */
+  gestion: Gestion | null
   /** les pages qu'une session a mises à l'écran, en onglets */
   apercus: { id: number; url: string; titre: string; phase: string }[]
   body: string
-  plan: string
-  decouvertes: { cible: string; phase: string; texte: string; quand: string }[]
-  finies: string[]
+  /** ce que les anciennes phases ont ajouté au ticket en route */
+  decouvertes: { phase: string; texte: string; quand: string }[]
   /** ce que le workflow a écrit dans le dossier de travail ; nul avant son lancement */
   workflow: {
     nom: string
@@ -44,16 +42,6 @@ const atelier = {
   roots: (): Promise<string[]> => ipcRenderer.invoke('settingsFile:roots'),
   setRoots: (l: string[]): Promise<string[]> => ipcRenderer.invoke('settingsFile:setRoots', l),
   installedSkills: (): Promise<{ name: string; ou: string }[]> => ipcRenderer.invoke('settingsFile:skills'),
-  tickets: (): Promise<Issue[]> => ipcRenderer.invoke('tickets:list'),
-  ticketColumns: (): Promise<{ id: Column; title: string; tint: string }[]> =>
-    ipcRenderer.invoke('tickets:columns'),
-  createIssue: (d: {
-    slug: string
-    type: TicketType
-    title: string
-    body: string
-    pret: boolean
-  }): Promise<{ ok: boolean; url: string; error: string }> => ipcRenderer.invoke('tickets:create', d),
   gh: (): Promise<GhState> => ipcRenderer.invoke('github:state'),
   ghScopes: (): Promise<{ name: string; pourquoi: string; requis: boolean }[]> =>
     ipcRenderer.invoke('github:scopes'),
@@ -66,21 +54,17 @@ const atelier = {
     ipcRenderer.invoke('draft:open', id),
   /** Le ticket et le plan, lus en base — l'agent les y écrit par le serveur MCP. */
   contenu: (id: string): Promise<Contenu> => ipcRenderer.invoke('ticket:contenu', id),
-  /** Oublier la session d'une phase pour en ouvrir une neuve, avec le rôle du jour. */
+  /** Oublier une session pour en ouvrir une neuve, avec le rôle du jour. */
   oublierSession: (ticket: string, phase: SessionPhase): Promise<void> =>
     ipcRenderer.invoke('session:forget', ticket, phase),
   /** Écrire le ticket à la main. Son titre se relit sur sa première ligne. */
   ecrireTicket: (id: string, corps: string): Promise<void> =>
     ipcRenderer.invoke('ticket:ecrire', id, corps),
-  ecrirePlan: (id: string, texte: string): Promise<void> =>
-    ipcRenderer.invoke('plan:ecrire', id, texte),
-  /** Ce qu'une session reçoit avant de commencer, phase par phase. */
-  rolesApercu: (
-    slug: string,
+  /** Ce que la mise au propre et le workflow reçoivent avant de commencer. */
+  promptsApercu: (
     type: TicketType,
-  ): Promise<
-    { phase: TicketPhase; role: string; consigne: string; outils: string; ecrit: boolean }[]
-  > => ipcRenderer.invoke('roles:apercu', slug, type),
+  ): Promise<{ nom: string; role: string; consigne: string; outils: string; ecrit: boolean }[]> =>
+    ipcRenderer.invoke('prompts:apercu', type),
   /** Ce qui remplit la fenêtre d'une session. */
   contexte: (
     session: string,
@@ -92,12 +76,8 @@ const atelier = {
     modele: string
     cout: number
   } | null> => ipcRenderer.invoke('session:contexte', session),
-  /** Ce que le ticket a consommé en entier, et le détail par phase. */
-  analyse: (ticket: string): Promise<AnalyseTicket> =>
-    ipcRenderer.invoke('session:analyse', ticket),
-  /** Démarrer la session d'une phase sans monter de terminal. */
-  lancerPhase: (id: string, phase: TicketPhase): Promise<void> =>
-    ipcRenderer.invoke('phase:lancer', id, phase),
+  /** Démarrer la mise au propre d'un ticket, sans monter de terminal. */
+  lancerMiseAuPropre: (id: string): Promise<void> => ipcRenderer.invoke('miseAuPropre:lancer', id),
   /** Lancer le workflow du ticket : une session, qui enchaîne les skills de sa fiche. */
   lancerWorkflow: (id: string): Promise<{ ok: boolean; raison: string }> =>
     ipcRenderer.invoke('ticket:lancer', id),
@@ -113,9 +93,6 @@ const atelier = {
   /** Joindre une image à un ticket. Rend le chemin que l'agent pourra lire. */
   attachImage: (id: string, nom: string, data: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('draft:image', id, nom, data),
-  writeDraft: (id: string, text: string): Promise<void> =>
-    ipcRenderer.invoke('draft:write', id, text),
-  closeDraft: (id: string): Promise<void> => ipcRenderer.invoke('draft:close', id),
   onDraftChange: (
     f: (id: string, d: Draft) => void,
   ): (() => void) => {
@@ -123,19 +100,8 @@ const atelier = {
     ipcRenderer.on('draft:change', h)
     return () => ipcRenderer.off('draft:change', h)
   },
-  startSession: (id: string, d: { cwd: string; type: TicketType }): Promise<void> =>
-    ipcRenderer.invoke('session:start', id, d),
-  sendToSession: (id: string, blocs: Block[]): Promise<boolean> =>
-    ipcRenderer.invoke('session:send', id, blocs),
-  stopSession: (id: string): Promise<void> => ipcRenderer.invoke('session:stop', id),
   canResumeSession: (session: string): Promise<boolean> =>
     ipcRenderer.invoke('session:canResume', session),
-  onSession: (f: (id: string, e: Event) => void): (() => void) => {
-    const h = (_e: unknown, id: string, ev: Event): void => f(id, ev)
-    ipcRenderer.on('session:event', h)
-    return () => ipcRenderer.off('session:event', h)
-  },
-
   putTicket: (t: TicketInput): Promise<void> => ipcRenderer.invoke('ticket:put', t),
   touchTicket: (id: string, title: string, done: number, total: number): Promise<void> =>
     ipcRenderer.invoke('ticket:touch', id, title, done, total),
@@ -165,7 +131,6 @@ const atelier = {
       cwd: string
       slug: string
       type: TicketType
-      phase?: SessionPhase
       cols: number
       rows: number
       session?: string
@@ -237,34 +202,10 @@ const atelier = {
   replyAsk: (id: string, qid: string, answer: string): Promise<void> =>
     ipcRenderer.invoke('ask:reply', id, qid, answer),
 
-  /** Ce qui tourne, tous tickets confondus, et ce qui est sorti aujourd'hui. */
-  liveSessions: (): Promise<{
-    sessions: {
-      id: string
-      ticket: string
-      phase: TicketPhase
-      started_at: string
-      title: string
-      slug: string
-      project: string
-      type: TicketType
-      running: boolean
-    }[]
-    done: TicketRow[]
-    waiting: {
-      ticket: string
-      qid: string
-      count: number
-      header: string
-      title: string
-      slug: string
-      project: string
-      type: TicketType
-      phase: TicketPhase
-    }[]
-  }> => ipcRenderer.invoke('sessions:live'),
+  /** Les tickets dont une session attend une réponse. */
+  enAttente: (): Promise<string[]> => ipcRenderer.invoke('tickets:enAttente'),
 
-  /** La session de CETTE phase, s'il y en a une. Jamais celle d'une autre. */
+  /** La dernière session de ce genre (mise au propre ou workflow), s'il y en a une. */
   sessionForPhase: (
     ticket: string,
     phase: string,

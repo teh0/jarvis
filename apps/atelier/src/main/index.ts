@@ -6,13 +6,13 @@ import { survey } from './inventory.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
-  openSessions, doneSince, setTicketWorktree, localTicket, amendments, writeBody, writePlan,
+  setTicketWorktree, localTicket, amendments, writeBody,
   setDemande, prendreDemande,
   apercus, ouvrirApercu, fermerApercu,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow,
 } from './db.js'
 import type { TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
-import { termTicket, termPhase, termKey, isShell, PHASE_ORDER, WORKFLOW } from '../shared/entities.js'
+import { termTicket, termPhase, termKey, isShell, MISE_AU_PROPRE, WORKFLOW } from '../shared/entities.js'
 import { etatDeGestion, type Gestion } from '../shared/gestion.js'
 import { fiche, fiches, consigneDeSession, kickoffDeFiche, type Fiche } from './fiche.js'
 import { lireWorkflow, type LectureWorkflow } from './journal.js'
@@ -40,14 +40,12 @@ import { read, candidates, DEFAULT_ROOT } from './projects.js'
 import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
-import { tickets, create as createIssue, COLUMNS } from './tickets.js'
 import * as draft from './draft.js'
-import * as agent from './session.js'
 import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
-import { roleFor, kickoffFor } from './roles.js'
+import { roleMiseAuPropre, KICKOFF_MISE_AU_PROPRE } from './miseAuPropre.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 
 /**
@@ -133,14 +131,14 @@ const gestionDe = (
     // Ne se demande que d'une session vivante au repos. La transcription
     // rattrape les sessions nées avant le témoin « vu ».
     demarree:
-      !vivante || occupee || draft.aRepondu(t.id, s.id) || agent.transcriptExists(s.id),
+      !vivante || occupee || draft.aRepondu(t.id, s.id) || transcript.transcriptExists(s.id),
     question: draft.pendingAsks(t.id).length > 0,
     travailFini:
       progression?.etape === 'code' && progression.total > 0 && progression.faites >= progression.total,
   })
   return { etat, progression }
 }
-import { model, type TicketType } from '../shared/templates.js'
+import type { TicketType } from '../shared/templates.js'
 
 /** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
 function roots(): string[] {
@@ -277,10 +275,7 @@ app.whenReady().then(() => {
   for (const t of localTickets()) {
     if (t.body.trim() !== '') continue
     const corps = draft.read(t.id)
-    const plan = draft.readPlan(t.id)
-    if (corps.trim() === '' && plan.trim() === '') continue
-    writeBody(t.id, corps, t.title)
-    if (plan.trim() !== '') writePlan(t.id, plan)
+    if (corps.trim() !== '') writeBody(t.id, corps, t.title)
   }
 
   // Le relevé est lu à la demande : la vérité est sur le disque, la base n'en
@@ -324,16 +319,13 @@ app.whenReady().then(() => {
     return racineWorktrees()
   })
 
-  ipcMain.handle('tickets:columns', () => COLUMNS)
-  ipcMain.handle('tickets:create', (_e, d) => createIssue(d))
-
   // ── Le draft d'un ticket, et la session qui l'écrit ────────────────────
   const watchers = new Map<string, { close: () => void }>()
 
   ipcMain.handle('draft:open', (e, id: string) => {
     draft.create(id)
     watchers.get(id)?.close()
-    // Le dossier porte le ticket, le plan et les témoins de phase : une seule
+    // Le dossier porte le ticket, les questions et les témoins : une seule
     // surveillance, et l'écran reçoit tout ce qui a pu changer.
     const w = draft.watch(id, () => {
       // La fenêtre peut être partie entre deux battements du surveillant : à
@@ -351,7 +343,7 @@ app.whenReady().then(() => {
   })
 
   /**
-   * Le contenu d'un ticket, et ce que ses phases ont déclaré fini.
+   * Le contenu d'un ticket, son état de gestion, et ce que son workflow a écrit.
    *
    * Il vient de la BASE : l'agent l'écrit par le serveur MCP, pas en posant des
    * fichiers. L'écran le relit régulièrement — une écriture en base ne fait pas
@@ -361,20 +353,19 @@ app.whenReady().then(() => {
     const t = localTicket(id)
     const ajouts = amendments(id)
     return {
-      // La phase vient de la base et PAS de l'écran : c'est le serveur MCP qui
-      // la fait avancer quand une session appelle phase_done, et l'écran suit.
-      phase: (t?.phase ?? 'normalize') as TicketPhase,
+      // Mis au propre ou non. Ça vient de la base et PAS de l'écran : c'est le
+      // serveur MCP qui le pose quand la mise au propre appelle phase_done.
+      // Toute autre valeur qu'un vieux ticket porterait vaut « prêt ».
+      phase: (t?.phase === 'brut' ? 'brut' : 'pret') as TicketPhase,
+      // La colonne du tableau, pour les métadonnées du ticket.
+      gestion: t ? gestionDe(t, new Set(terminal.alive())) : null,
       // Les pages qu'une session a mises à l'écran. Elles arrivent par le même
       // sondage que le ticket : un onglet apparaît sans rien d'autre à brancher.
       apercus: apercus(id),
       body: t?.body ?? '',
-      plan: t?.plan ?? '',
-      // Les découvertes, rendues sous le texte qu'elles complètent.
-      decouvertes: ajouts
-        .filter((a) => a.cible !== 'fin')
-        .map((a) => ({ cible: a.cible, phase: a.phase, texte: a.texte, quand: a.ecrit_le })),
-      // Les phases qui ont dit « j'ai fini ».
-      finies: [...new Set(ajouts.filter((a) => a.cible === 'fin').map((a) => a.phase))],
+      // Les découvertes notées du temps des phases de l'atelier, rendues sous
+      // le ticket. Plus rien n'en écrit ; celles d'avant restent lisibles.
+      decouvertes: ajouts.map((a) => ({ phase: a.phase, texte: a.texte, quand: a.ecrit_le })),
       // Ce que le workflow a écrit dans le dossier de travail : son plan, son
       // journal (ou la copie qu'on en garde), et où il en est.
       workflow: t ? lectureDe(t) : null,
@@ -386,62 +377,12 @@ app.whenReady().then(() => {
     draft.replyAsk(id, qid, answer),
   )
 
-  ipcMain.handle('draft:write', (_e, id: string, text: string) => draft.write(id, text))
   ipcMain.handle('draft:image', (_e, id: string, nom: string, data: Uint8Array) =>
     draft.attachImage(id, nom, data),
   )
 
-  ipcMain.handle('draft:close', (_e, id: string) => {
-    watchers.get(id)?.close()
-    watchers.delete(id)
-    agent.stop(id)
-  })
-
-  ipcMain.handle(
-    'session:start',
-    (e, id: string, d: { cwd: string; type: TicketType }) => {
-      const path = draft.pathOf(id)
-      const m = model(d.type)
-      const role = [
-        "Tu normalises une demande brute en ticket. C'est ton seul métier.",
-        '',
-        `Le draft du ticket est le fichier ${path}. Tu l'écris avec Write et Edit.`,
-        "C'est le SEUL file que tu as le droit d'écrire. Tu ne modifies jamais le dépôt.",
-        '',
-        `Le dépôt est à ${d.cwd}. Tu le read — avec Read, Grep et Glob — pour nommer le bon`,
-        'périmètre et les bons fichiers. Un ticket écrit sans avoir lu le code est un ticket',
-        'à réécrire. Mais tu ne conçois pas la solution : le « comment » appartient à la',
-        'phase de plan, qui vient après.',
-        '',
-        `Le gabarit ${m.name.toLowerCase()} donne les sections à fill. Tu interroges`,
-        "l'utilisateur tant qu'il manque de kind les fill, avec AskUserQuestion, en",
-        'proposant une recommandation en première option. Quand elles sont remplies, tu',
-        "t'arrêtes.",
-        '',
-        "« Je ne sais pas » est une réponse acceptable : écris « non établi » dans la section",
-        'plutôt que d\'inventer pour can finir.',
-      ].join('\n')
-
-      agent.start(
-        id,
-        {
-          cwd: d.cwd,
-          role,
-          outils: ['Read', 'Grep', 'Glob', 'Write', 'Edit'],
-          dossiersEnPlus: [draft.folderOf(id)],
-        },
-        (ev) => e.sender.send('session:event', id, ev),
-      )
-    },
-  )
-
-  ipcMain.handle('session:send', (_e, id: string, blocs: agent.Block[]) =>
-    agent.send(id, blocs),
-  )
-  ipcMain.handle('session:stop', (_e, id: string) => agent.stop(id))
-  ipcMain.handle('session:isRunning', (_e, id: string) => agent.isRunning(id))
   // Y a-t-il une conversation à reprendre, ou faut-il en ouvrir une neuve ?
-  ipcMain.handle('session:canResume', (_e, s: string) => agent.transcriptExists(s))
+  ipcMain.handle('session:canResume', (_e, s: string) => transcript.transcriptExists(s))
   ipcMain.handle('draft:newId', () => draft.newId())
   ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
   ipcMain.handle(
@@ -556,17 +497,19 @@ app.whenReady().then(() => {
 
   // ── Le vrai terminal, avec la TUI complète ────────────────────────────────
   /**
-   * Ce qui distingue une session d'une autre : son rôle, sa consigne de départ,
-   * son droit d'écrire dans le dépôt, et les plugins qu'elle charge. Tout le
-   * reste — terminal, hooks, questions, reprise — est la même mécanique.
+   * Ce qui distingue les deux sessions d'un ticket : leur rôle, leur consigne
+   * de départ, leur droit d'écrire dans le dépôt, et les plugins qu'elles
+   * chargent. Tout le reste — terminal, hooks, questions, reprise — est la même
+   * mécanique.
    *
-   * La session d'un workflow écrit et lance des commandes comme
-   * l'implémentation : elle va du brainstorming au code dans le même fil.
+   * La mise au propre lit la demande et écrit le ticket par le serveur MCP ; le
+   * workflow va du brainstorming au code dans le même fil, donc il écrit et
+   * lance des commandes.
    */
   const profilDe = (
     id: string,
     phase: SessionPhase,
-    d: { slug: string; type: TicketType },
+    d: { type: TicketType },
   ): { role: string; kickoff: string | null; ecrit: boolean; plugins: string[] } => {
     const plugin = pluginDir()
     if (phase === WORKFLOW) {
@@ -581,17 +524,24 @@ app.whenReady().then(() => {
       }
     }
     return {
-      role: roleFor(phase, { id, slug: d.slug, type: d.type }),
-      kickoff: kickoffFor(phase),
-      ecrit: phase === 'implement' || phase === 'review',
+      role: roleMiseAuPropre(d.type),
+      kickoff: KICKOFF_MISE_AU_PROPRE,
+      ecrit: false,
       plugins: plugin ? [plugin] : [],
     }
   }
 
   /**
-   * Ouvrir la session d'une phase. Nommée plutôt qu'anonyme parce que l'atelier
-   * l'appelle aussi lui-même : la mise au propre d'un ticket neuf part sans que
-   * personne clique.
+   * Les mises au propre à fermer d'elles-mêmes une fois finies : celles qu'on a
+   * ouvertes sur un ticket encore brut. Une mise au propre rouverte à la main
+   * sur un ticket déjà prêt n'y est pas — on l'a rouverte pour la lire.
+   */
+  const fermerQuandPret = new Set<string>()
+
+  /**
+   * Ouvrir une session. Nommée plutôt qu'anonyme parce que l'atelier l'appelle
+   * aussi lui-même : la mise au propre d'un ticket neuf part sans que personne
+   * clique, et le workflow part du bouton qui le lance.
    */
   const ouvrirTerminal = async (
       e: Electron.IpcMainInvokeEvent,
@@ -600,7 +550,6 @@ app.whenReady().then(() => {
         cwd: string
         slug: string
         type: TicketType
-        phase?: TicketPhase
         cols: number
         rows: number
         session?: string
@@ -608,8 +557,8 @@ app.whenReady().then(() => {
         demande?: string
       },
     ): Promise<{ session: string; consigne: string; worktree: string; branch: string }> => {
-      // La clé porte la phase ; le ticket et la phase s'en déduisent, et une
-      // phase n'ouvre jamais le terminal d'une autre.
+      // La clé porte la session ; le ticket et la session s'en déduisent, et
+      // l'une n'ouvre jamais le terminal de l'autre.
       const id = termTicket(key)
       const phase = termPhase(key)
 
@@ -638,10 +587,10 @@ app.whenReady().then(() => {
       const profil = profilDe(id, phase, d)
       const role = profil.role
 
-      // La session de CETTE phase, et d'aucune autre. Pas de repli sur la
-      // colonne `session` du ticket : elle garde la DERNIÈRE session, donc
-      // reprendre dessus ferait continuer la normalisation en pleine phase de
-      // plan — avec son rôle d'origine, puisqu'un rôle enregistré ne change pas.
+      // CETTE session, et aucune autre. Pas de repli sur la colonne `session`
+      // du ticket : elle garde la DERNIÈRE session, donc reprendre dessus ferait
+      // continuer la mise au propre à la place du workflow — avec son rôle
+      // d'origine, puisqu'un rôle enregistré ne change pas.
       // Déjà en route : on ne respawn pas, et surtout on ne retape pas la
       // consigne. `terminal.open` tue le processus existant avant d'en créer un
       // autre — rouvrir, c'était donc couper une session au travail.
@@ -656,15 +605,14 @@ app.whenReady().then(() => {
         }
       }
 
-      // LE WORKTREE NAÎT ICI, et seulement pour les phases qui lisent ou écrivent
-      // le dépôt. La mise au propre ne le touche pas : lui fabriquer une copie
-      // du dépôt à la création du ticket, c'était faire payer à toute idée jetée
-      // en vitesse un dossier qu'elle n'ouvrirait jamais.
-      if (phase !== 'brut' && !localTicket(id)?.worktree) await faireWorktree(id)
+      // LE WORKTREE NAÎT pour le workflow, pas pour la mise au propre : lui
+      // fabriquer une copie du dépôt à la création du ticket, c'était faire
+      // payer à toute idée jetée en vitesse un dossier qu'elle n'ouvrirait
+      // jamais.
+      if (phase !== MISE_AU_PROPRE && !localTicket(id)?.worktree) await faireWorktree(id)
 
-      // Qui a le droit d'écrire dans le dépôt : l'implémentation et la relecture
-      // seulement, et seulement parce qu'elles tournent dans le worktree du
-      // ticket. Les phases de rédaction lisent le dépôt pour écrire un ticket.
+      // Qui a le droit d'écrire dans le dépôt : le workflow seulement, et
+      // seulement parce qu'il tourne dans le worktree du ticket.
       const ecritDansLeDepot = profil.ecrit
 
       const own = sessionFor(id, phase)
@@ -679,18 +627,19 @@ app.whenReady().then(() => {
 
       setTicketSession(id, session)
       openSession(session, id, phase, atelierDuTicket)
+      if (phase === MISE_AU_PROPRE && localTicket(id)?.phase === 'brut') fermerQuandPret.add(key)
 
       // Electron redémarre, le pseudo-terminal meurt avec lui — mais la session
       // de Claude, elle, est sur le disque. Si sa transcription existe, on la
       // REPREND au lieu d'en ouvrir une seconde à côté. Le prompt système n'est
       // pas rejoué (`systemPrompt.snapshot`), ce qui tombe bien : c'est le même
       // rôle, enregistré au premier lancement.
-      const reprise = known !== null && agent.transcriptExists(known)
+      const reprise = known !== null && transcript.transcriptExists(known)
 
       // Une session neuve s'ouvre avec sa consigne DÉJÀ ÉCRITE dans le prompt.
       // Elle ne part pas toute seule : on la valide, on la modifie, ou on tape
       // autre chose. À la reprise, rien : elle a déjà eu la sienne.
-      // Une session neuve reçoit la consigne de sa phase ; une session REPRISE
+      // Une session neuve reçoit sa consigne ; une session REPRISE
       // qui attendait une réponse reçoit de quoi reprendre le fil. Les deux sont
       // posées dans le prompt, pas envoyées.
       // Une demande posée « pour plus tard » part avec la première session, et
@@ -700,7 +649,7 @@ app.whenReady().then(() => {
         ? draft.prendreRelance(id, session)
         : profil.kickoff
 
-      // Ce qu'on lui dit en démarrant : la consigne de la phase, la demande en
+      // Ce qu'on lui dit en démarrant : sa consigne, la demande en
       // réserve, ou les deux. L'une sans l'autre donnait soit un agent qui
       // reçoit un texte brut sans savoir quoi en faire, soit une consigne qui
       // ne porte sur rien.
@@ -709,7 +658,7 @@ app.whenReady().then(() => {
 
       // Une session travaille dans le worktree du ticket dès qu'il existe : c'est
       // tout l'objet du worktree, que l'agent ne voie QUE ce ticket. Tant qu'il
-      // n'y en a pas — la normalisation — elle lit le dépôt tel quel.
+      // n'y en a pas — la mise au propre — elle part du dépôt tel quel.
       terminal.open(
         key,
         {
@@ -727,10 +676,9 @@ app.whenReady().then(() => {
             // AskUserQuestion : c'est par cet outil que les questions passent, et
             // un hook les détourne vers l'interface avant qu'elles n'atteignent
             // le terminal.
-            // L'implémentation a besoin de Bash : elle lance les tests, et une
-            // étape finie est une étape commitée. Les phases de rédaction ne
-            // l'ont pas — elles n'ont rien à exécuter, et le shell est le seul
-            // outil qui contourne la règle de refus d'écriture.
+            // Le workflow a besoin de Bash : il lance les tests et commite. La
+            // mise au propre ne l'a pas — elle n'a rien à exécuter, et le shell
+            // est le seul outil qui contourne la règle de refus d'écriture.
             '--allowedTools',
             ecritDansLeDepot
               ? 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion'
@@ -749,7 +697,6 @@ app.whenReady().then(() => {
               session,
               serveur: mcpServerPath(),
               base: process.env['ATELIER_BASE'] ?? '',
-              brancheBase: await repo.defaultBranch(d.cwd).catch(() => ''),
             }),
             '--strict-mcp-config',
             '--setting-sources', 'project',
@@ -846,60 +793,56 @@ app.whenReady().then(() => {
     terminal.resize(id, c, l),
   )
   ipcMain.handle('term:close', (_e, key: string) => finirSession(key))
-  // Ce qui tourne, tous tickets confondus — la vue de côté. Une session ouverte
-  // dont le terminal est mort n'est pas une erreur : c'est une session en pause,
-  // qu'un clic reprend. L'écran distingue les deux, il ne les confond pas.
-  ipcMain.handle('sessions:live', () => {
-    const alive = new Set(terminal.alive())
-    const since = new Date()
-    since.setHours(0, 0, 0, 0)
-    const sessions = openSessions().map((s) => ({
-      ...s,
-      running: alive.has(`${s.ticket}:${s.phase}`),
-    }))
-    // Une question en attente bloque un agent. Elle doit se voir d'où qu'on
-    // soit, pas seulement quand l'écran de son ticket est ouvert — sinon on
-    // laisse une session attendre une heure sans le savoir.
-    const waiting = [...new Set(sessions.map((x) => x.ticket))].flatMap((t) => {
-      const owner = sessions.find((x) => x.ticket === t)
-      return draft.pendingAsks(t).map((a) => ({
-        ticket: t,
-        qid: a.qid,
-        count: a.questions.length,
-        header: a.questions[0]?.header ?? '',
-        title: owner?.title ?? '',
-        slug: owner?.slug ?? '',
-        project: owner?.project ?? '',
-        type: owner?.type ?? 'feature',
-        phase: owner?.phase ?? 'normalize',
-      }))
-    })
-    return { sessions, done: doneSince(since.toISOString()), waiting }
-  })
+  // Les tickets dont une session attend une réponse. Une question bloque un
+  // agent : elle doit se voir d'où qu'on soit, pas seulement quand l'écran de
+  // son ticket est ouvert.
+  ipcMain.handle('tickets:enAttente', () =>
+    localTickets()
+      .filter((t) => draft.pendingAsks(t.id).length > 0)
+      .map((t) => t.id),
+  )
+
   /**
-   * Tout ce qui suit la création d'un ticket, fait par la maison.
+   * Fermer d'elle-même une mise au propre finie.
    *
-   * Démarrer la session d'une phase SANS ÉCRAN.
+   * Elle appelle phase_done, puis finit son tour. On attend que son hook `Stop`
+   * ait retiré le témoin « occupé » avant de la fermer : couper une session en
+   * plein tour, c'est ce qui laissait son témoin derrière elle. Fait ici et non
+   * dans l'écran, parce qu'un ticket neuf se met au propre écran fermé.
+   */
+  setInterval(() => {
+    const vivants = new Set(terminal.alive())
+    for (const key of fermerQuandPret) {
+      if (!vivants.has(key)) {
+        fermerQuandPret.delete(key)
+        continue
+      }
+      const id = termTicket(key)
+      if ((localTicket(id)?.phase ?? 'brut') === 'brut') continue
+      const s = sessionFor(id, MISE_AU_PROPRE)
+      if (s && occupees(id).has(s.id)) continue
+      fermerQuandPret.delete(key)
+      finirSession(key)
+    }
+  }, 1500)
+
+  /**
+   * Démarrer la mise au propre d'un ticket SANS ÉCRAN.
    *
-   * D'habitude c'est le terminal monté qui ouvre la session. Mais les phases qui
-   * ÉCRIVENT un document — la mise au propre, la découpe — ne montrent pas leur
-   * terminal : on regarde le document se remplir, pas la console. Sans écran,
-   * personne n'ouvrait la session, et le bouton ne faisait rien.
-   *
-   * Le worktree naît dans `ouvrirTerminal`, pour les phases qui touchent au
-   * dépôt. La mise au propre n'en a pas, et c'est voulu.
+   * D'habitude c'est le terminal monté qui ouvre la session. Mais la mise au
+   * propre ne montre pas son terminal : on regarde le ticket se remplir, pas la
+   * console. Sans écran, personne n'ouvrait la session.
    *
    * On ne rend pas la main en attendant : la boîte de création se ferme tout de
    * suite, et le ticket se nettoie sous les yeux de l'utilisateur.
    */
-  ipcMain.handle('phase:lancer', async (e, id: string, phase: TicketPhase) => {
+  ipcMain.handle('miseAuPropre:lancer', async (e, id: string) => {
     const t = localTicket(id)
     if (!t) return
-    await ouvrirTerminal(e, termKey(id, phase), {
+    await ouvrirTerminal(e, termKey(id, MISE_AU_PROPRE), {
       cwd: t.worktree || t.project,
       slug: t.slug,
       type: t.type,
-      phase,
       // Une taille de départ raisonnable : l'écran la corrigera s'il se branche.
       cols: 120,
       rows: 32,
@@ -961,72 +904,36 @@ app.whenReady().then(() => {
     ouvrirApercu({ ticket: id, url, titre, phase: '' }),
   )
   /**
-   * Le relevé d'une session, et les serveurs MCP qu'on lui a donnés.
-   *
-   * Les deux ensemble répondent à la question qui compte : qu'est-ce qu'on a
-   * chargé, et de quoi s'est-elle VRAIMENT servie ? Un serveur déclaré et jamais
-   * appelé coûte ses définitions d'outils dans le prompt de chaque session.
-   */
-  /**
-   * Ce qu'une session reçoit AVANT de commencer, phase par phase.
+   * Ce que les deux sessions d'un ticket reçoivent AVANT de commencer.
    *
    * C'est le seul endroit où ça se lit : le rôle part en prompt système, donc il
    * ne s'affiche nulle part, et la consigne part en argument de la commande. On
    * a passé une journée à deviner ce que les sessions lisaient vraiment.
    */
-  ipcMain.handle('roles:apercu', (_e, slug: string, type: TicketType) => {
-    return PHASE_ORDER.map((phase) => ({
-      phase,
-      role: roleFor(phase, { id: '<identifiant du ticket>', slug: slug || '<dépôt>', type }),
-      consigne: kickoffFor(phase) ?? '',
-      outils:
-        phase === 'implement' || phase === 'review'
-          ? 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion'
-          : 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',
-      ecrit: phase === 'implement' || phase === 'review',
-    }))
+  ipcMain.handle('prompts:apercu', (_e, type: TicketType) => {
+    const f = ficheDe(null)
+    return [
+      {
+        nom: 'Mise au propre',
+        role: roleMiseAuPropre(type),
+        consigne: KICKOFF_MISE_AU_PROPRE,
+        outils: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',
+        ecrit: false,
+      },
+      ...(f
+        ? [
+            {
+              nom: `Workflow « ${f.nom} »`,
+              role: consigneDeSession(f),
+              consigne: kickoffDeFiche(f, type),
+              outils: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
+              ecrit: true,
+            },
+          ]
+        : []),
+    ]
   })
 
-  /**
-   * Ce qu'un TICKET a consommé, et non ce qu'une session a consommé.
-   *
-   * On regardait la session de l'onglet courant, donc jamais ce que le ticket
-   * avait coûté en entier — alors que c'est la seule mesure qui se compare d'un
-   * ticket à l'autre. On relève donc TOUTES ses sessions, on les cumule par
-   * phase, et on laisse l'écran filtrer.
-   */
-  ipcMain.handle('session:analyse', (_e, ticket: string) => {
-    // Une phase peut avoir eu PLUSIEURS sessions — « Recommencer à neuf » en
-    // ouvre une autre, et les deux ont coûté. On les cumule sous leur phase.
-    const parPhase = new Map<SessionPhase, transcript.Analyse[]>()
-    for (const s of sessionsOf(ticket)) {
-      const r = transcript.analyse(s.id)
-      if (!r) continue
-      const p = s.phase as SessionPhase
-      parPhase.set(p, [...(parPhase.get(p) ?? []), r])
-    }
-
-    // Dans l'ordre du flux, pas dans celui des démarrages : on lit un ticket de
-    // sa mise au propre à sa livraison, toujours.
-    const ordre: SessionPhase[] = [...PHASE_ORDER, WORKFLOW]
-    const phases = ordre.filter((p) => parPhase.has(p)).map((p) => {
-      const l = parPhase.get(p) ?? []
-      return {
-        phase: p,
-        sessions: l.length,
-        releve: transcript.cumule(l) as transcript.Analyse,
-      }
-    })
-
-    let serveurs: string[] = []
-    try {
-      const f = JSON.parse(readFileSync(join(draft.folderOf(ticket), 'mcp.json'), 'utf8'))
-      serveurs = Object.keys(f?.mcpServers ?? {})
-    } catch {
-      /* pas encore de session lancée pour ce ticket */
-    }
-    return { total: transcript.cumule(phases.map((x) => x.releve)), phases, serveurs }
-  })
   /** Ce qui remplit la fenêtre d'une session : le socle, la conversation, le libre. */
   ipcMain.handle('session:contexte', (_e, session: string) =>
     session ? transcript.contexte(session) : null,
@@ -1037,9 +944,9 @@ app.whenReady().then(() => {
     forgetSession(ticket, phase)
   })
   /**
-   * Le ticket et le plan, écrits À LA MAIN.
+   * Le ticket, écrit À LA MAIN.
    *
-   * L'agent les écrit par le serveur MCP, qui en impose la forme. Ici c'est
+   * L'agent l'écrit par le serveur MCP, qui en impose la forme. Ici c'est
    * l'humain : on ne lui impose rien, c'est son document. Une correction
    * d'orthographe, une précision ajoutée après coup, un critère reformulé — il
    * n'y a aucune raison de la faire dire à un agent.
@@ -1048,16 +955,12 @@ app.whenReady().then(() => {
     const l = corps.split('\n')[0] ?? ''
     writeBody(id, corps, l.startsWith('# ') ? l.slice(2).trim() : (localTicket(id)?.title ?? ''))
   })
-  ipcMain.handle('plan:ecrire', (_e, id: string, texte: string) => writePlan(id, texte))
 
   ipcMain.handle('ticket:demande', (_e, id: string, demande: string) => setDemande(id, demande))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
-  ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: TicketPhase) =>
+  ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: SessionPhase) =>
     sessionFor(ticket, phase),
-  )
-  ipcMain.handle('tickets:list', () =>
-    tickets(declaredProjects().map((p) => ({ slug: p.slug, name: p.name }))),
   )
 
   ipcMain.handle('github:state', () => ghState())
@@ -1084,7 +987,6 @@ app.whenReady().then(() => {
 
 // Une session laissée derrière continuerait de consommer le quota.
 app.on('before-quit', () => {
-  agent.stopAll()
   // On ferme les lignes AVANT de tuer les terminaux : `close` coupe le rappel de
   // sortie, donc personne ne le ferait après. Une session laissée ouverte en base
   // sur un processus mort ferait croire, au prochain lancement, à un travail en

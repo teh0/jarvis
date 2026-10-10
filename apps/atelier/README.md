@@ -26,6 +26,6 @@ l'app (`atelier.db`).
 | Dossier | Contenu |
 |---|---|
 | `src/main/` | le processus principal : base, projets, dossiers de travail, sessions dans un terminal |
-| `src/mcp/server.mjs` | les outils donnés aux sessions (`ticket_write`, `plan_write`, `demander`, `phase_done`…) |
+| `src/mcp/server.mjs` | les outils donnés aux sessions (`ticket_read`, `ticket_write`, `demander`, `apercu`, `appareil`, et `phase_done` pour la mise au propre) |
 | `src/renderer/` | l'interface |
 | `src/shared/` | les types partagés entre les deux |

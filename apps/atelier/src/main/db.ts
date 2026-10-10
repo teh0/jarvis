@@ -304,6 +304,17 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'ticket', 'workflow', 'text')
     },
   },
+  {
+    name: 'la mise au propre, puis le workflow',
+    run: (d) => {
+      // Le flux n'a plus que deux temps : la mise au propre (« brut »), puis le
+      // workflow de la fiche. Les phases que l'atelier imposait après — plan,
+      // implémentation, relecture, livraison — reviennent toutes à « prêt » :
+      // mis au propre, le ticket attend son workflow. Les sessions de ces
+      // phases restent en base, comme historique.
+      d.exec("update ticket set phase = 'pret' where phase <> 'brut'")
+    },
+  },
 
 
 
@@ -340,7 +351,7 @@ function addColumn(d: DatabaseSync, table: string, column: string, type: string)
   d.exec(`alter table ${table} add column ${column} ${type}`)
 }
 
-function migrate(d: DatabaseSync): void {
+export function migrate(d: DatabaseSync): void {
   const [{ user_version: depuis }] = d.prepare('pragma user_version').all() as {
     user_version: number
   }[]
@@ -596,47 +607,6 @@ export function deleteTicket(id: string): void {
   open(dbPath()).prepare('delete from ticket where id = ?').run(id)
 }
 
-/** Une session ouverte, avec de quoi la nommer à l'écran sans second appel. */
-export type LiveRow = {
-  id: string
-  ticket: string
-  phase: string
-  started_at: string
-  title: string
-  slug: string
-  project: string
-  type: string
-}
-
-/**
- * Les sessions qu'aucune fin n'a closes, la plus récente d'abord.
- *
- * « Ouverte » ne veut pas dire « vivante » : si l'atelier a été tué, la ligne
- * reste ouverte alors que le pseudo-terminal est mort. C'est l'appelant qui
- * croise avec les terminaux vivants — et la différence est une information, pas
- * une erreur : une session sans terminal est une session reprenable.
- */
-export function openSessions(): LiveRow[] {
-  return open(dbPath())
-    .prepare(
-      `select s.id, s.ticket, s.phase, s.started_at,
-              t.title, t.slug, t.project, t.type
-         from session s
-         join ticket t on t.id = s.ticket
-        where s.ended_at is null
-        order by s.started_at desc`,
-    )
-    .all() as LiveRow[]
-}
-
-/** Les tickets finis depuis une date — pour dire ce qui est sorti aujourd'hui. */
-export function doneSince(iso: string): TicketRow[] {
-  return open(dbPath())
-    .prepare("select * from ticket where phase = 'done' and updated_at >= ? order by updated_at desc")
-    .all(iso) as TicketRow[]
-}
-
-
 // ── Les aperçus web d'un ticket ─────────────────────────────────────────────
 
 export type Apercu = { id: number; url: string; titre: string; phase: string }
@@ -677,9 +647,10 @@ export function fermerApercu(id: number): void {
 
 // ── Le contenu d'un ticket ──────────────────────────────────────────────────
 //
-// Le ticket et le plan vivent en base, pas dans des fichiers. L'agent y accède
-// par le serveur MCP de l'atelier, ce qui rend les règles OPPOSABLES : un
-// amendement s'ajoute et se signe, il ne remplace rien.
+// Le ticket vit en base, pas dans un fichier. L'agent y accède par le serveur
+// MCP de l'atelier, ce qui rend sa forme OPPOSABLE. Les amendements sont ce que
+// les anciennes phases ont ajouté en route : plus rien n'en écrit, ceux d'avant
+// restent lisibles sous le ticket.
 
 export type Amendment = {
   id: number
@@ -691,57 +662,16 @@ export type Amendment = {
   ecrit_le: string
 }
 
-export function ticketBody(id: string): { body: string; plan: string } {
-  const r = open(dbPath()).prepare('select body, plan from ticket where id = ?').get(id) as
-    | { body: string; plan: string }
-    | undefined
-  return r ?? { body: '', plan: '' }
-}
-
-/** Écrit le corps du ticket. Réservé à la phase qui le RÉDIGE. */
+/** Écrit le corps du ticket : la mise au propre, ou l'humain à la main. */
 export function writeBody(id: string, body: string, title: string): void {
   open(dbPath())
     .prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?')
     .run(body, title, new Date().toISOString(), id)
 }
 
-/** Écrit le plan. Réservé à la phase qui le DÉCOUPE. */
-export function writePlan(id: string, plan: string): void {
-  open(dbPath())
-    .prepare('update ticket set plan = ?, updated_at = ? where id = ?')
-    .run(plan, new Date().toISOString(), id)
-}
-
-/**
- * Ajoute une découverte. Elle ne remplace rien et porte sa phase.
- *
- * C'est la seule façon d'enrichir un ticket ou un plan une fois écrits. Sans
- * cette contrainte, un agent du plan pourrait reformuler le besoin pour qu'il
- * colle à son découpage — sans mentir, et sans que personne le voie.
- */
-export function amend(d: {
-  ticket: string
-  cible: 'ticket' | 'plan'
-  phase: string
-  session: string
-  texte: string
-}): void {
-  open(dbPath())
-    .prepare(
-      `insert into amendment (ticket, cible, phase, session, texte, ecrit_le)
-       values (?, ?, ?, ?, ?, ?)`,
-    )
-    .run(d.ticket, d.cible, d.phase, d.session, d.texte, new Date().toISOString())
-  open(dbPath())
-    .prepare('update ticket set updated_at = ? where id = ?')
-    .run(new Date().toISOString(), d.ticket)
-}
-
-export function amendments(ticket: string, cible?: 'ticket' | 'plan'): Amendment[] {
-  const d = open(dbPath())
-  return (
-    cible
-      ? d.prepare('select * from amendment where ticket = ? and cible = ? order by id').all(ticket, cible)
-      : d.prepare('select * from amendment where ticket = ? order by id').all(ticket)
-  ) as Amendment[]
+/** Les découvertes ajoutées au ticket en route, de la plus ancienne à la plus récente. */
+export function amendments(ticket: string): Amendment[] {
+  return open(dbPath())
+    .prepare("select * from amendment where ticket = ? and cible = 'ticket' order by id")
+    .all(ticket) as Amendment[]
 }
