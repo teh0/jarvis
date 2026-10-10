@@ -315,10 +315,33 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       d.exec("update ticket set phase = 'pret' where phase <> 'brut'")
     },
   },
-
-
+  {
+    name: 'les documents du workflow, gardés en base, toutes versions',
+    run: (d) => {
+      // Ce que l'atelier garde d'un ticket — son plan, son journal, sa spec —
+      // vivait en copie sur le disque, une seule version. Il vit ici, une ligne
+      // par version : on veut voir le plan évoluer, et une base se déplace
+      // plus facilement qu'un dossier. Le chemin est relatif au dossier de
+      // travail : le même fichier garde le même nom d'un worktree à l'autre.
+      d.exec(`
+        create table if not exists document (
+          id        integer primary key autoincrement,
+          ticket    text not null,
+          chemin    text not null,
+          type      text not null,
+          contenu   text not null,
+          empreinte text not null,
+          ecrit_le  text not null
+        );
+        create index if not exists idx_document on document(ticket, chemin, ecrit_le);
+      `)
+    },
+  },
 
 ]
+
+/** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */
+export const ETAPES = STEPS.map((s) => s.name)
 
 const tableNames = (d: DatabaseSync): string[] =>
   (d.prepare("select name from sqlite_master where type='table'").all() as { name: string }[]).map(
@@ -604,7 +627,9 @@ export function localTickets(): TicketRow[] {
 }
 
 export function deleteTicket(id: string): void {
-  open(dbPath()).prepare('delete from ticket where id = ?').run(id)
+  const d = open(dbPath())
+  d.prepare('delete from document where ticket = ?').run(id)
+  d.prepare('delete from ticket where id = ?').run(id)
 }
 
 // ── Les aperçus web d'un ticket ─────────────────────────────────────────────
