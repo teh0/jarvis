@@ -130,8 +130,10 @@ export function Dock({
   compact?: boolean
 }): React.JSX.Element {
   const bouton = (o: Outil): React.JSX.Element => (
-    <MenuVue key={o.cle} sections={o.menu}>
-      <Tooltip>
+    // Le menu du clic droit enveloppe le déclencheur de l'infobulle, pas
+    // l'infobulle : un `asChild` doit tomber sur un élément du DOM.
+    <Tooltip key={o.cle}>
+      <MenuVue sections={o.menu}>
         <TooltipTrigger asChild>
           <button
             type="button"
@@ -166,12 +168,12 @@ export function Dock({
             )}
           </button>
         </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={8} className="flex items-center gap-2 px-2 py-1">
-          {o.nom}
-          {o.raccourci && <Raccourci touches={o.raccourci} />}
-        </TooltipContent>
-      </Tooltip>
-    </MenuVue>
+      </MenuVue>
+      <TooltipContent side="top" sideOffset={8} className="flex items-center gap-2 px-2 py-1">
+        {o.nom}
+        {o.raccourci && <Raccourci touches={o.raccourci} />}
+      </TooltipContent>
+    </Tooltip>
   )
   return (
     <nav
@@ -288,9 +290,10 @@ export function ZoneOnglets({
           peint au fond du contenu, le recouvre et « sorte » de la barre.
           Même hauteur et même filet dans les deux moitiés ; le premier onglet
           part du bord (de la barre latérale, ou du séparateur de scission),
-          sans retrait, et le centre se prend au-dessus du filet (pb-px). */}
+          sans retrait, et le centre se prend au-dessus du filet (pb-px sur
+          l'onglet, dont le fond recouvre le filet quand il est actif). */}
       <nav
-        className="relative flex h-9 shrink-0 items-stretch bg-surface-panneau pr-1 pb-px shadow-[inset_0_-1px_0_var(--border)]"
+        className="relative flex h-9 shrink-0 items-stretch bg-surface-panneau pr-1 shadow-[inset_0_-1px_0_var(--border)]"
         onDragOver={surBarre}
         onDragLeave={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node)) setCible(null)
@@ -331,7 +334,7 @@ export function ZoneOnglets({
                 // Le clic du milieu ferme, comme dans un navigateur.
                 onAuxClick={(e) => e.button === 1 && peutFermer && fermer(v)}
                 className={cn(
-                  'group/onglet relative -mb-px flex shrink-0 items-center px-0.5',
+                  'group/onglet relative flex shrink-0 items-center px-0.5 pb-px',
                   // Le premier onglet n'a pas de filet à gauche : le bord (ou
                   // le séparateur) en tient lieu, sans double trait.
                   actif &&
@@ -395,7 +398,7 @@ export function ZoneOnglets({
           <DropdownMenuTrigger
             title="Ouvrir une vue"
             aria-label="Ouvrir une vue"
-            className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
+            className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
           >
             <Plus className="size-3.5" />
           </DropdownMenuTrigger>
@@ -437,7 +440,7 @@ export function ZoneOnglets({
           disabled={!scinde && ouvertes.size < 2}
           title={scinde ? 'Rassembler les onglets  ⌘\\' : 'Scinder à droite  ⌘\\'}
           aria-label={scinde ? 'Rassembler les onglets' : 'Scinder à droite'}
-          className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
+          className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
         >
           {scinde ? <Square className="size-3.5" /> : <Columns2 className="size-3.5" />}
         </button>

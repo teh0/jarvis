@@ -1805,7 +1805,7 @@ export default function TicketCapture({
                       défile si elle déborde. À droite, quand la place manque
                       (requêtes de conteneur sur la barre), la jauge passe en
                       pour cent, puis les libellés en icônes. */}
-                  <div className="@container flex h-9 shrink-0 items-stretch bg-surface-cadre pr-1.5 pb-px shadow-[inset_0_-1px_0_var(--border)]">
+                  <div className="@container flex h-9 shrink-0 items-stretch bg-surface-cadre pr-1.5 shadow-[inset_0_-1px_0_var(--border)]">
                     <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
                     {ongletsSession.map((p) => {
                       const e = etatSession(p)
@@ -1863,7 +1863,7 @@ export default function TicketCapture({
                       }}
                       title="Ouvrir un terminal dans le dossier du ticket"
                       aria-label="Nouveau terminal"
-                      className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+                      className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <Plus className="size-3.5" />
                     </button>
@@ -2272,7 +2272,7 @@ function Onglet({
   return (
     <div
       className={cn(
-        'group/onglet -mb-px flex shrink-0 items-center px-0.5 first:pl-1',
+        'group/onglet flex shrink-0 items-center px-0.5 pb-px first:pl-1',
         actif && 'bg-surface-panneau shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)] first:shadow-[inset_-1px_0_0_var(--border)]',
       )}
     >
