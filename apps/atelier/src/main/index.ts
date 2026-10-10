@@ -14,7 +14,7 @@ import {
 import type { TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, MISE_AU_PROPRE, WORKFLOW } from '../shared/entities.js'
 import { etatDeGestion, type Gestion } from '../shared/gestion.js'
-import { fiche, fiches, consigneDeSession, kickoffDeFiche, type Fiche } from './fiche.js'
+import { fiche, fiches, consigneDeSession, kickoffDeFiche, documentsDe, type Fiche } from './fiche.js'
 import { lireWorkflow, type LectureWorkflow } from './journal.js'
 import { capturer } from './capture.js'
 import { versions } from './documents.js'
@@ -82,11 +82,15 @@ const lectureDe = (t: TicketRow): (LectureWorkflow & { nom: string }) | null => 
   }
 }
 
-/** Ce que le fil d'un ticket sait de lui : son dossier de travail, les repères de sa fiche. */
-const filDe = (t: TicketRow): { racine: string; reperes: Fiche['reperes'] } => ({
-  racine: t.worktree,
-  reperes: (t.workflow ? ficheDe(t)?.reperes : null) ?? [],
-})
+/**
+ * Ce que le fil d'un ticket sait de lui : son dossier de travail, et ce que sa
+ * fiche apporte (repères, documents). Tout est facultatif : sans fiche, le fil
+ * vient de Claude Code et il est complet.
+ */
+const filDe = (t: TicketRow): fil.Reglages => {
+  const f = t.workflow ? ficheDe(t) : null
+  return { racine: t.worktree, reperes: f?.reperes ?? [], documents: f ? documentsDe(f) : [] }
+}
 
 /**
  * Range en base ce que le workflow d'un ticket a écrit (voir `capture.ts`).
@@ -1005,16 +1009,18 @@ app.whenReady().then(() => {
   })
 
   /**
-   * Le fil en direct d'un ticket : qui travaille, et sur quoi. Il vient de la
-   * transcription de la session du workflow et de celles de ses sous-agents —
-   * de Claude Code, pas du workflow —, lues là où on s'était arrêté. `depuis`
-   * est le nombre d'événements déjà reçus.
+   * Le fil d'une session d'un ticket (le workflow, ou la mise au propre) : qui
+   * travaille, et sur quoi. Il vient de sa transcription et de celles de ses
+   * sous-agents — de Claude Code, pas du workflow —, lues là où on s'était
+   * arrêté. `depuis` est le nombre d'événements déjà reçus. Les `etapes` de la
+   * fiche titrent les chapitres de la vue lisible.
    */
-  ipcMain.handle('fil:lire', (_e, ticket: string, depuis = 0) => {
+  ipcMain.handle('fil:lire', (_e, ticket: string, depuis = 0, phase: SessionPhase = WORKFLOW) => {
     const t = localTicket(ticket)
-    const s = t ? sessionFor(ticket, WORKFLOW) : null
-    if (!t || !s) return { generation: '', total: 0, evenements: [] }
-    return fil.lireFil(s.id, depuis, filDe(t))
+    const s = t ? sessionFor(ticket, phase) : null
+    const etapes = (t?.workflow ? ficheDe(t)?.etapes : null) ?? {}
+    if (!t || !s) return { generation: '', total: 0, evenements: [], etapes }
+    return { ...fil.lireFil(s.id, depuis, filDe(t)), etapes }
   })
 
   /** Ce qui remplit la fenêtre d'une session : le socle, la conversation, le libre. */

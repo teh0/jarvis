@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { parse } from 'yaml'
 import type { TicketType } from '../shared/templates.js'
 import type { MotifsProgression } from '../shared/progression.js'
-import type { Repere } from '../shared/fil.js'
+import type { DocumentFiche, Repere } from '../shared/fil.js'
 
 /**
  * La fiche d'un workflow : le petit fichier qui le branche à l'atelier. Voir
@@ -35,11 +35,17 @@ export type Fiche = {
    */
   progression: MotifsProgression | null
   /**
-   * Facultatif : des lignes à faire ressortir dans le fil en direct (« Ruling: »
+   * Facultatif : des lignes à faire ressortir dans la vue lisible (« Ruling: »
    * → une décision). Lues dans ce que la session écrit — ses textes, ses
    * fichiers. Sans elles, le fil vient de Claude Code et il est complet.
    */
   reperes: Repere[]
+  /**
+   * Facultatif : le nom lisible des étapes, par skill (`brainstorming: Entretien`).
+   * La vue lisible d'une session titre ses chapitres avec ; sans lui, elle prend
+   * le nom de la skill.
+   */
+  etapes: Record<string, string>
   /** ajoutées au prompt système de la session */
   consignes: string
 }
@@ -102,6 +108,14 @@ export function lireFiche(texte: string): Fiche {
     }
     return { motif: m, libelle: typeof o['libelle'] === 'string' ? o['libelle'] : '' }
   })
+  const et = d['etapes'] ?? {}
+  if (typeof et !== 'object' || Array.isArray(et) || et === null)
+    throw new Error('fiche : « etapes » doit associer une skill à un nom (brainstorming: Entretien)')
+  const etapes: Record<string, string> = {}
+  for (const [k, v] of Object.entries(et as Record<string, unknown>)) {
+    if (typeof v !== 'string' || v.trim() === '') throw new Error(`fiche : « etapes.${k} » doit être un nom`)
+    etapes[k] = v
+  }
   return {
     nom: chaine(d['nom'], 'nom'),
     source: chaine(d['source'], 'source'),
@@ -114,8 +128,32 @@ export function lireFiche(texte: string): Fiche {
     garder: garder as string[],
     progression,
     reperes,
+    etapes,
     consignes: typeof d['consignes'] === 'string' ? d['consignes'] : '',
   }
+}
+
+/**
+ * Les documents d'une fiche que la vue lisible fait remonter quand la session
+ * les écrit : le plan (avec ses tâches, si la progression sait les compter),
+ * puis ce que l'atelier garde. Pas le journal : il s'écrit à chaque tâche, et
+ * ses décisions remontent déjà par les repères.
+ *
+ * Le libellé vient du motif lui-même, pour ne pas ajouter de champ : le nom du
+ * fichier s'il en porte un (`task-*-report.md` → « Task report »), sinon son
+ * dossier au singulier (`specs/*.md` → « Spec »).
+ */
+export function documentsDe(f: Fiche): DocumentFiche[] {
+  const libelle = (motif: string): string => {
+    const segs = motif.split('/').filter(Boolean)
+    const mots = (segs.at(-1) ?? '').replace(/\.[^.]*$/, '').split(/[^\p{L}\d]+/u).filter((m) => m && !/^\d+$/.test(m))
+    const brut = mots.length > 0 ? mots.join(' ') : ([...segs.slice(0, -1)].reverse().find((s) => !s.includes('*')) ?? motif).replace(/^\./, '').replace(/s$/, '')
+    return brut.charAt(0).toUpperCase() + brut.slice(1)
+  }
+  return [
+    { motif: f.onglets.plan, libelle: 'Plan', ...(f.progression ? { compter: f.progression.total } : {}) },
+    ...f.garder.map((g) => ({ motif: g, libelle: libelle(g) })),
+  ]
 }
 
 /**

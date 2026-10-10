@@ -77,14 +77,16 @@ const atelier = {
   oublierSession: (ticket: string, phase: SessionPhase): Promise<void> =>
     ipcRenderer.invoke('session:forget', ticket, phase),
   /**
-   * Le fil en direct d'un ticket, à partir du rang `depuis`. Une `generation`
-   * qui change veut dire : le fil est reparti de zéro.
+   * Le fil d'une session d'un ticket, à partir du rang `depuis`. Une
+   * `generation` qui change veut dire : le fil est reparti de zéro. `etapes` :
+   * le nom lisible des étapes, d'après la fiche.
    */
   lireFil: (
     ticket: string,
     depuis?: number,
-  ): Promise<{ generation: string; total: number; evenements: Evenement[] }> =>
-    ipcRenderer.invoke('fil:lire', ticket, depuis),
+    phase?: SessionPhase,
+  ): Promise<{ generation: string; total: number; evenements: Evenement[]; etapes: Record<string, string> }> =>
+    ipcRenderer.invoke('fil:lire', ticket, depuis, phase),
   /** Changer le type d'un ticket à la main. */
   changerType: (id: string, type: TicketType): Promise<void> =>
     ipcRenderer.invoke('ticket:type', id, type),

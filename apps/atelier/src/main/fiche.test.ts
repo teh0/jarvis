@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { lireFiche, fiches, fiche, consigneDeSession, kickoffDeFiche } from './fiche.js'
+import { lireFiche, fiches, fiche, consigneDeSession, kickoffDeFiche, documentsDe } from './fiche.js'
 
 const RACINE = join(import.meta.dirname, '..', '..', '..', '..')
 
@@ -31,6 +31,7 @@ describe('lireFiche', () => {
       garder: [],
       progression: { total: '^###\\s+Task\\s+(\\d+):', faite: 'Task\\s+(\\d+): done' },
       reperes: [],
+      etapes: {},
       consignes: 'Sois bref.\n',
     })
   })
@@ -55,6 +56,11 @@ describe('lireFiche', () => {
     const avec = `${TEXTE}reperes:\n  - motif: '^Ruling:'\n    libelle: décision\n`
     expect(lireFiche(avec).reperes).toEqual([{ motif: '^Ruling:', libelle: 'décision' }])
     expect(() => lireFiche(avec.replace("'^Ruling:'", "'(('"))).toThrow(/reperes\[0\]\.motif/)
+  })
+
+  it('lit la table facultative des étapes', () => {
+    expect(lireFiche(`${TEXTE}etapes:\n  un: Premier\n`).etapes).toEqual({ un: 'Premier' })
+    expect(() => lireFiche(`${TEXTE}etapes: [un]\n`)).toThrow(/etapes/)
   })
 
   it('une fiche sans progression se lit : la carte dira « en cours »', () => {
@@ -87,6 +93,13 @@ describe('fiches', () => {
     expect(f?.exclure).toEqual(['docs/superpowers/', '.superpowers/'])
     expect(f?.progression?.total).toMatch(/Task/)
     expect(f?.reperes).toEqual([{ motif: '^Ruling:', libelle: 'décision' }])
+    expect(documentsDe(f!).map((d) => [d.libelle, d.motif])).toEqual([
+      ['Plan', 'docs/superpowers/plans/*.md'],
+      ['Spec', 'docs/superpowers/specs/*.md'],
+      ['Task report', '.superpowers/sdd/*/task-*-report.md'],
+    ])
+    expect(documentsDe(f!)[0].compter).toBe(f?.progression?.total)
+    expect(f?.etapes).toEqual({ brainstorming: 'Entretien', 'writing-plans': 'Plan', 'subagent-driven-development': 'Code' })
   })
 })
 
