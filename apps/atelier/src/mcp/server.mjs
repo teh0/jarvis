@@ -279,7 +279,7 @@ const OUTILS = [
   {
     name: 'ticket_read',
     description:
-      "Lire le ticket : son corps tel qu'il a été validé, ce qui a été découvert en route, et le CHEMIN SUR LE DISQUE de ses pièces jointes — que tu ouvres avec Read, parce qu'une capture fait partie de la demande. À faire avant toute autre chose.",
+      "Lire le ticket : son type (bug ou feature) en première ligne, son corps tel qu'il a été validé, ce qui a été découvert en route, et le CHEMIN SUR LE DISQUE de ses pièces jointes — que tu ouvres avec Read, parce qu'une capture fait partie de la demande. À faire avant toute autre chose.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -399,8 +399,14 @@ serveur.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: OUTILS }
 serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
   const { name, arguments: a = {} } = requete.params
   switch (name) {
-    case 'ticket_read':
-      return texte((rendu('ticket') || '(le ticket est vide)') + piecesJointes())
+    case 'ticket_read': {
+      /* Le type en tête : les consignes du workflow en dépendent (un bug se
+         tranche seul, une feature garde l'entretien). */
+      const type = lire()?.type ?? 'feature'
+      return texte(
+        `Type du ticket : ${type}\n\n${rendu('ticket') || '(le ticket est vide)'}${piecesJointes()}`,
+      )
+    }
 
     case 'plan_read':
       return texte(rendu('plan') || "(le plan est vide)")

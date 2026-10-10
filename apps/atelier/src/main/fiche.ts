@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'yaml'
+import type { TicketType } from '../shared/templates.js'
 
 /**
  * La fiche d'un workflow : le petit fichier qui le branche à l'atelier. Voir
@@ -117,8 +118,16 @@ export function consigneDeSession(f: Fiche): string {
   ].join('\n')
 }
 
-/** Ce que la session reçoit en démarrant : lire le ticket, puis les skills, puis la demande. */
-export function kickoffDeFiche(f: Fiche, demande: string): string {
-  const k = `Lis le ticket avec ticket_read, puis utilise dans l’ordre : ${f.demarrer.join(', ')}.`
-  return demande.trim() === '' ? k : `${k}\n\n${demande}`
+/**
+ * Ce que la session reçoit en démarrant : le type du ticket, puis lire le
+ * ticket, puis les skills. Le type vient en tête parce que les consignes de la
+ * fiche en dépendent (un bug se tranche seul, une feature garde l'entretien),
+ * et que la session ne le saurait pas autrement.
+ */
+export function kickoffDeFiche(f: Fiche, type: TicketType): string {
+  return [
+    `Type du ticket : ${type}`,
+    '',
+    `Lis le ticket avec ticket_read, puis utilise dans l’ordre : ${f.demarrer.join(', ')}.`,
+  ].join('\n')
 }

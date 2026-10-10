@@ -540,8 +540,8 @@ app.whenReady().then(() => {
       if (!f || !plugin) throw new Error('Aucune fiche de workflow lisible dans fiches/.')
       return {
         role: consigneDeSession(f),
-        // La demande en réserve s'ajoute plus bas, comme pour les phases.
-        kickoff: kickoffDeFiche(f, ''),
+        // La demande en réserve s'ajoute plus bas, comme pour la mise au propre.
+        kickoff: kickoffDeFiche(f, d.type),
         ecrit: true,
         plugins: [plugin, join(plugin, f.source)],
       }

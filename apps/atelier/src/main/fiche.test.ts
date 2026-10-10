@@ -76,10 +76,10 @@ describe('la consigne de la session', () => {
     expect(c.indexOf('Sois bref.')).toBeGreaterThan(c.indexOf('demander'))
   })
 
-  it('le départ lit le ticket puis enchaîne les skills, et emporte la demande', () => {
-    expect(kickoffDeFiche(f, '')).toBe(
-      'Lis le ticket avec ticket_read, puis utilise dans l’ordre : essai:un, essai:deux.',
+  it('le départ donne le type du ticket, puis lit le ticket et enchaîne les skills', () => {
+    expect(kickoffDeFiche(f, 'bug')).toBe(
+      'Type du ticket : bug\n\nLis le ticket avec ticket_read, puis utilise dans l’ordre : essai:un, essai:deux.',
     )
-    expect(kickoffDeFiche(f, 'Le bouton ne marche pas')).toMatch(/\n\nLe bouton ne marche pas$/)
+    expect(kickoffDeFiche(f, 'feature').split('\n')[0]).toBe('Type du ticket : feature')
   })
 })
