@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/command'
 import { useTheme } from '@/components/theme'
 import { Ident, Raccourci } from '@/components/langage/divers'
+import { TypeTicket } from '@/components/langage/type'
 
 /**
  * La palette de commandes, ⌘K (Linear, VS Code, Raycast) : les actions du
@@ -125,7 +126,8 @@ export default function Palette({
                   className="h-8 gap-2.5 py-0 text-ui"
                 >
                   <Ident className="w-14">{id}</Ident>
-                  <span className="truncate">{t.title.trim() || 'Sans titre'}</span>
+                  <span className="min-w-0 flex-1 truncate">{t.title.trim() || 'Sans titre'}</span>
+                  <TypeTicket type={t.type} />
                 </CommandItem>
               )
             })}

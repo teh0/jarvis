@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
 import { cn } from 'cn'
 import { Etat } from '@/components/langage/etat'
+import { IconeType } from '@/components/langage/type'
 import { Cadre, LigneReglage, LigneVide, SectionReglage, Segments } from '@/components/langage/reglage'
 
 type SectionId =
@@ -378,7 +379,7 @@ function Prompts(): React.JSX.Element {
         <Segments
           etiquette="Type de ticket"
           valeur={type}
-          options={TEMPLATES.map((x) => ({ id: x.id, nom: x.name }))}
+          options={TEMPLATES.map((x) => ({ id: x.id, nom: x.name, icone: <IconeType type={x.id} className="size-3" /> }))}
           surChoix={setType}
         />
       }

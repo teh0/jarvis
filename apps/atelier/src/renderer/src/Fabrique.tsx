@@ -16,6 +16,7 @@ import {
 import { ChevronRight, ImagePlus, Loader2, Paperclip, X } from 'lucide-react'
 import { cn } from 'cn'
 import { Raccourci } from '@/components/langage/divers'
+import { IconeType } from '@/components/langage/type'
 import { Segments } from '@/components/langage/reglage'
 import type { Project } from '../../shared/types'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
@@ -200,7 +201,7 @@ export default function Fabrique({
           <Segments
             etiquette="Type"
             valeur={type}
-            options={TEMPLATES.map((x) => ({ id: x.id, nom: x.name }))}
+            options={TEMPLATES.map((x) => ({ id: x.id, nom: x.name, icone: <IconeType type={x.id} className="size-3" /> }))}
             surChoix={setType}
           />
         </div>

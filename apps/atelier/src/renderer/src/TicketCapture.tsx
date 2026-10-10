@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
-  Box,
-  Bug,
   Check,
   Clipboard,
   EyeOff,
@@ -54,6 +52,7 @@ import { Etat, IconeEtat, type NomEtat } from '@/components/langage/etat'
 import { Progression } from '@/components/langage/progression'
 import { Banniere } from '@/components/langage/banniere'
 import { GroupeProprietes, Propriete } from '@/components/langage/proprietes'
+import { IconeType } from '@/components/langage/type'
 
 /** Ce que le workflow a écrit, tel que `ticket:contenu` le rend. */
 type LectureWorkflow = Awaited<ReturnType<Window['atelier']['contenu']>>['workflow']
@@ -1657,22 +1656,20 @@ function MenuType({
   initial: TicketType
   changer: (t: TicketType) => void
 }): React.JSX.Element {
-  const I = type === 'bug' ? Bug : Box
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         className="-mx-1 flex shrink-0 items-center gap-1 rounded px-1 text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground"
         title={type !== initial ? `Changer le type — créé en ${model(initial).name.toLowerCase()}` : 'Changer le type'}
       >
-        <I className="size-3.5 text-trait" />
+        <IconeType type={type} />
         {model(type).name}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         {TEMPLATES.map((t) => {
-          const J = t.id === 'bug' ? Bug : Box
           return (
             <DropdownMenuItem key={t.id} onSelect={() => changer(t.id)}>
-              <J className="size-3.5" />
+              <IconeType type={t.id} />
               {t.name}
               {t.id === type && <Check className="ml-auto size-3.5" />}
             </DropdownMenuItem>

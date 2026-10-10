@@ -39,7 +39,7 @@ ou `−`, sur un fond discret (12 % en sombre, un voile pâle en clair).
 **Jamais la couleur seule** [12][15][24][32] : un état s'affiche avec son icône **et** son mot.
 L'icône seule n'est permise que dans une ligne dense dont le mot est déjà lu juste au-dessus
 (l'en-tête de son groupe) ; elle garde alors son mot en info-bulle et pour les lecteurs d'écran.
-Le type d'un ticket (Bug, Feat) n'a pas de couleur : un bug n'est pas une erreur de l'outil.
+Le type d’un ticket n’a pas de couleur : un bug n’est pas une erreur de l’outil. Il s’écrit partout de la même façon, icône Lucide et mot entier — `<TypeTicket>` : « Feature » (boîte), « Bug » (insecte) —, dans la liste, le tableau, l’en-tête, la création et ⌘K.
 
 ## États : un vocabulaire fermé
 

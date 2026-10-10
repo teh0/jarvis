@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Box, Bug, Columns3, Ellipsis, GitBranch, Loader2, Plus, RefreshCw, Rows3, Trash2 } from 'lucide-react'
+import { Columns3, Ellipsis, GitBranch, Loader2, Plus, RefreshCw, Rows3, Trash2 } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
 import {
@@ -10,6 +10,7 @@ import {
 } from '../../shared/entities'
 import { COLONNES, type EtatGestion, type Gestion } from '../../shared/gestion'
 import { identifiant } from '../../shared/format'
+import { TypeTicket } from '@/components/langage/type'
 import { Etat, IconeEtat } from '@/components/langage/etat'
 import { Ident, Raccourci, TempsRelatif } from '@/components/langage/divers'
 import { Progression } from '@/components/langage/progression'
@@ -436,20 +437,6 @@ type Ligne = {
 }
 
 /**
- * Le type du ticket : une icône neutre et un mot court. Pas de couleur — la
- * couleur est réservée aux états, et un bug n'est pas une erreur de l'outil.
- */
-function TypeTicket({ type }: { type: TicketType }): React.JSX.Element {
-  const Icone = type === 'bug' ? Bug : Box
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1 text-note text-muted-foreground">
-      <Icone className="size-3.5 text-trait" />
-      {type === 'bug' ? 'Bug' : 'Feat'}
-    </span>
-  )
-}
-
-/**
  * Ce que fait la session, quand la colonne ne le dit pas déjà : un ticket
  * « en cours » qui ne travaille pas en ce moment, ou un sous-agent au travail.
  * L'état de gestion est porté par le groupe ; ceci porte celui de la session.
@@ -507,7 +494,7 @@ function LigneTicket({ l, etat }: { l: Ligne; etat: EtatGestion }): React.JSX.El
     >
       <IconeEtat etat={etat} />
       <Ident className="w-14">{l.ident}</Ident>
-      <span className="w-12 shrink-0">
+      <span className="w-[72px] shrink-0">
         <TypeTicket type={t.type} />
       </span>
       <span className="min-w-0 flex-1 truncate">

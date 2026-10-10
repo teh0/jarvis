@@ -87,7 +87,7 @@ export function Segments<T extends string>({
   etiquette,
 }: {
   valeur: T
-  options: { id: T; nom: string }[]
+  options: { id: T; nom: string; icone?: React.ReactNode }[]
   surChoix: (v: T) => void
   etiquette: string
 }): React.JSX.Element {
@@ -101,10 +101,11 @@ export function Segments<T extends string>({
           aria-checked={valeur === o.id}
           onClick={() => surChoix(o.id)}
           className={cn(
-            'h-5 rounded-[4px] px-2 text-note outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+            'inline-flex h-5 items-center gap-1 rounded-[4px] px-2 text-note outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
             valeur === o.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
           )}
         >
+          {o.icone}
           {o.nom}
         </button>
       ))}
