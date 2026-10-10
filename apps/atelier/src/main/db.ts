@@ -7,6 +7,7 @@ import type {
   TicketRow,
   TicketInput,
 } from '../shared/entities.js'
+import { estLienFigma, nomDuLien, type FichierFigma } from '../shared/outils.js'
 
 /**
  * Ce que la base garde : ce que l'app OBSERVE, et depuis le 2026-10-07 ce qu'elle
@@ -417,6 +418,27 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       )
     },
   },
+  {
+    name: 'les fichiers Figma d’un projet, et le lien Figma d’un ticket',
+    run: (d) => {
+      // Un champ fixe, parce que l'atelier s'en sert lui-même : il ouvre
+      // l'onglet Figma dessus (décision 014). Ils vivent avec la fiche projet,
+      // un projet en a autant qu'il faut.
+      d.exec(`
+        create table if not exists fiche_figma (
+          id        integer primary key autoincrement,
+          projet    text not null,
+          nom       text not null,
+          lien      text not null,
+          ajoute_le text not null
+        );
+        create index if not exists idx_fiche_figma on fiche_figma(projet, id);
+      `)
+      // L'écran précis d'un ticket (la frame de la feature) : l'onglet Figma
+      // s'ouvre dessus, et l'agent sait quelle maquette suivre.
+      addColumn(d, 'ticket', 'figma', "text not null default ''")
+    },
+  },
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */
@@ -758,6 +780,43 @@ export function ouvrirApercu(d: {
 
 export function fermerApercu(id: number): void {
   open(dbPath()).prepare('delete from apercu where id = ?').run(id)
+}
+
+// ── Figma : les fichiers d'un projet, l'écran d'un ticket ───────────────────
+
+export function fichiersFigma(projet: string): FichierFigma[] {
+  return open(dbPath())
+    .prepare('select id, projet, nom, lien, ajoute_le from fiche_figma where projet = ? order by id')
+    .all(projet) as FichierFigma[]
+}
+
+/** Lier un fichier Figma à un projet. Le même lien deux fois n'en fait qu'un. */
+export function ajouterFigma(projet: string, nom: string, lien: string): FichierFigma[] {
+  const db = open(dbPath())
+  const propre = lien.trim()
+  if (!estLienFigma(propre)) throw new Error("Ce n'est pas un lien Figma.")
+  const deja = db.prepare('select id from fiche_figma where projet = ? and lien = ?').get(projet, propre)
+  if (!deja)
+    db.prepare('insert into fiche_figma (projet, nom, lien, ajoute_le) values (?, ?, ?, ?)').run(
+      projet,
+      nom.trim() || nomDuLien(propre),
+      propre,
+      new Date().toISOString(),
+    )
+  return fichiersFigma(projet)
+}
+
+export function retirerFigma(id: number): void {
+  open(dbPath()).prepare('delete from fiche_figma where id = ?').run(id)
+}
+
+/** Le lien Figma d'un ticket ; vide pour l'effacer. */
+export function lierFigmaTicket(id: string, lien: string): void {
+  const propre = lien.trim()
+  if (propre !== '' && !estLienFigma(propre)) throw new Error("Ce n'est pas un lien Figma.")
+  open(dbPath())
+    .prepare('update ticket set figma = ?, updated_at = ? where id = ?')
+    .run(propre, new Date().toISOString(), id)
 }
 
 // ── Le contenu d'un ticket ──────────────────────────────────────────────────

@@ -138,4 +138,16 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect(t).not.toContain('plan v1')
     expect(t).toContain('Ruling: on filtre les 0')
   })
+
+  it('donne la maquette Figma à suivre : l’écran du ticket, puis les fichiers du projet', async () => {
+    expect((await appeler('ticket_read')).texte).not.toContain('FIGMA')
+    db.prepare("update ticket set figma = ? where id = 't1'").run('https://www.figma.com/design/AbC/Basta?node-id=1-2')
+    db.prepare(
+      "insert into fiche_figma (projet, nom, lien, ajoute_le) values ('/projets/basta', 'Basta', 'https://www.figma.com/design/AbC/Basta', '')",
+    ).run()
+    const t = (await appeler('ticket_read')).texte
+    expect(t).toContain("L'écran de ce ticket : https://www.figma.com/design/AbC/Basta?node-id=1-2")
+    expect(t).toContain('- Basta : https://www.figma.com/design/AbC/Basta')
+    expect((await appeler('workflow_lire')).texte).toContain('LA MAQUETTE FIGMA')
+  })
 })

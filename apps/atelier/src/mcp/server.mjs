@@ -78,6 +78,35 @@ function rendu() {
 /** Le projet du ticket : son chemin sur le disque, qui nomme sa fiche. */
 const projetDuTicket = () => db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? ''
 
+/**
+ * La maquette à suivre : l'écran Figma du ticket, puis les fichiers Figma du
+ * projet. Une base qui n'a pas encore passé la migration n'a ni l'un ni
+ * l'autre : on se tait plutôt que d'échouer.
+ */
+function maquettes() {
+  let ecran = ''
+  let fichiers = []
+  try {
+    ecran = db.prepare('select figma from ticket where id = ?').get(TICKET)?.figma ?? ''
+  } catch {
+    /* colonne absente */
+  }
+  try {
+    const p = projetDuTicket()
+    if (p) fichiers = db.prepare('select nom, lien from fiche_figma where projet = ? order by id').all(p)
+  } catch {
+    /* table absente */
+  }
+  if (!ecran && fichiers.length === 0) return ''
+  return (
+    `\n\n---\n\nLA MAQUETTE FIGMA. ` +
+    (ecran
+      ? `L'écran de ce ticket : ${ecran}\nC'est lui que tu suis. Lis-le avec le MCP Figma si tu l'as (get_design_context, get_screenshot sur ce lien).`
+      : `Ce ticket n'a pas d'écran Figma à lui ; les fichiers du projet peuvent servir de référence.`) +
+    (fichiers.length > 0 ? `\nLes fichiers Figma du projet :\n${fichiers.map((f) => `- ${f.nom} : ${f.lien}`).join('\n')}` : '')
+  )
+}
+
 const ficheDuProjet = () => {
   const p = projetDuTicket()
   return p ? (db.prepare('select * from fiche_projet where projet = ?').get(p) ?? null) : null
@@ -428,7 +457,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
          tranche seul, une feature garde l'entretien). */
       const type = lire()?.type ?? 'feature'
       return texte(
-        `Type du ticket : ${type}\n\n${rendu() || '(le ticket est vide)'}${piecesJointes()}`,
+        `Type du ticket : ${type}\n\n${rendu() || '(le ticket est vide)'}${piecesJointes()}${maquettes()}`,
       )
     }
 
@@ -559,7 +588,8 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
            order by case d.type when 'autre' then 0 when 'plan' then 1 else 2 end, d.chemin`,
         )
         .all(TICKET)
-      if (docs.length === 0) return texte("Le workflow n'a rien écrit que l'atelier ait gardé. Lis `git log` de la branche.")
+      if (docs.length === 0)
+        return texte(`Le workflow n'a rien écrit que l'atelier ait gardé. Lis \`git log\` de la branche.${maquettes()}`)
       const MAX = 20000
       return texte(
         docs
@@ -567,7 +597,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
             const c = d.contenu.length > MAX ? `${d.contenu.slice(0, MAX)}\n\n[… coupé, ${d.contenu.length} caractères]` : d.contenu
             return `═══ ${d.chemin} (${d.type}, ${d.ecrit_le.slice(0, 16).replace('T', ' ')}) ═══\n\n${c}`
           })
-          .join('\n\n'),
+          .join('\n\n') + maquettes(),
       )
     }
 

@@ -72,6 +72,11 @@ export type TicketRow = {
   workflow: string | null
   /** son numéro dans le projet, posé à la création : avec le préfixe du projet, « BAS-12 » */
   numero: number | null
+  /**
+   * L'écran Figma du ticket (la frame de la feature), facultatif. Absent d'une
+   * base qui n'a pas encore passé la migration.
+   */
+  figma?: string
   created_at: string
   updated_at: string
 }

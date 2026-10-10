@@ -8,6 +8,7 @@ import type { Gestion } from '../shared/gestion.js'
 import type { Progression } from '../shared/progression.js'
 import type { Evenement } from '../shared/fil.js'
 import type { DemoRow, EtapeRow, FicheProjet } from '../shared/demo.js'
+import type { FichierFigma } from '../shared/outils.js'
 
 /** Une tentative de démo, avec ses étapes et la durée de chacune. */
 export type TentativeDemo = DemoRow & { etapes: (EtapeRow & { duree: number | null })[] }
@@ -135,6 +136,14 @@ const atelier = {
     projet: string,
     f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'jamais'>,
   ): Promise<FicheProjet> => ipcRenderer.invoke('ficheProjet:ecrire', projet, f),
+  /** Les fichiers Figma liés à un projet. */
+  fichiersFigma: (projet: string): Promise<FichierFigma[]> => ipcRenderer.invoke('figma:projet', projet),
+  /** Lier un fichier Figma à un projet ; rend la liste à jour. Refuse ce qui n'est pas un lien Figma. */
+  ajouterFigma: (projet: string, nom: string, lien: string): Promise<FichierFigma[]> =>
+    ipcRenderer.invoke('figma:ajouter', projet, nom, lien),
+  retirerFigma: (id: number): Promise<void> => ipcRenderer.invoke('figma:retirer', id),
+  /** L'écran Figma d'un ticket ; vide pour l'effacer. */
+  lierFigmaTicket: (id: string, lien: string): Promise<void> => ipcRenderer.invoke('figma:ticket', id, lien),
   /** Les fiches de workflow du dépôt, par nom. */
   fichesNoms: (): Promise<string[]> => ipcRenderer.invoke('fiches:noms'),
   /** La colonne et la progression de chaque ticket, par identifiant. */

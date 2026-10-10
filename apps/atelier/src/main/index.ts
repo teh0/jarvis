@@ -9,6 +9,7 @@ import {
   setTicketWorktree, localTicket, amendments, writeBody,
   setDemande, prendreDemande,
   apercus, ouvrirApercu, fermerApercu,
+  fichiersFigma, ajouterFigma, retirerFigma, lierFigmaTicket,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
 } from './db.js'
 import type { TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
@@ -1234,6 +1235,12 @@ app.whenReady().then(() => {
   // ── La fiche d'un projet (décision 012) ──────────────────────────────────
   ipcMain.handle('ficheProjet:lire', (_e, projet: string) => demos.ficheProjet(projet))
   ipcMain.handle('ficheProjet:ecrire', (_e, projet: string, f) => demos.ecrireFicheProjet(projet, f))
+  // Les fichiers Figma d'un projet, et l'écran Figma d'un ticket : l'onglet
+  // Figma s'ouvre dessus, et l'agent le lit avec le ticket.
+  ipcMain.handle('figma:projet', (_e, projet: string) => fichiersFigma(projet))
+  ipcMain.handle('figma:ajouter', (_e, projet: string, nom: string, lien: string) => ajouterFigma(projet, nom, lien))
+  ipcMain.handle('figma:retirer', (_e, id: number) => retirerFigma(id))
+  ipcMain.handle('figma:ticket', (_e, id: string, lien: string) => lierFigmaTicket(id, lien))
 
   /** Les fiches de workflow du dépôt, par nom. */
   ipcMain.handle('fiches:noms', () => {
