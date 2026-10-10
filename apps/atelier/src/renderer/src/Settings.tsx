@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ChevronRight, PenLine } from 'lucide-react'
-import type { GhState, Editor, Project, RepoLink } from '../../shared/types'
+import { ArrowLeft, Check, ChevronRight, PenLine } from 'lucide-react'
+import type { GhState, Project, RepoLink } from '../../shared/types'
+import { choisirDefaut, useEditeurs } from './lib/editeurs'
 import { STACKS } from '../../shared/stacks'
 import GitHubAccount from './GitHubAccount'
 import Projects from './Projects'
@@ -332,21 +333,44 @@ function WorktreesSection(): React.JSX.Element {
   )
 }
 
+/**
+ * Les éditeurs trouvés, et celui qu'on ouvre d'office — ⌘K, le bouton
+ * « Ouvrir » d'un ticket, le diff. Les autres restent un cran plus bas.
+ */
 function EditorsSection(): React.JSX.Element {
-  const [list, setListe] = useState<Editor[] | null>(null)
+  const { liste, defaut } = useEditeurs()
+  const [lu, setLu] = useState(false)
   useEffect(() => {
-    window.atelier.editors().then(setListe)
+    void window.atelier.editors().then(() => setLu(true))
   }, [])
   return (
     <SectionReglage titre="Éditeurs">
       <Cadre>
-        {(list ?? []).map((e) => (
-          <LigneReglage key={e.id} libelle={e.name}>
-            <span className="font-mono text-note text-muted-foreground">{e.path.replace('/Applications/', '')}</span>
+        {liste.map((e) => (
+          <LigneReglage
+            key={e.id}
+            libelle={e.name}
+            description={
+              <span className="font-mono">
+                {e.path.replace(/^\/Users\/[^/]+/, '~')}
+                {e.ligne ? '' : ' · sans ouverture à la ligne'}
+              </span>
+            }
+          >
+            {e.id === defaut?.id ? (
+              <span className="flex h-7 items-center gap-1.5 px-2 text-ui text-muted-foreground">
+                <Check className="size-3.5" aria-hidden />
+                Par défaut
+              </span>
+            ) : (
+              <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => void choisirDefaut(e.id)}>
+                Choisir par défaut
+              </Button>
+            )}
           </LigneReglage>
         ))}
-        {list && list.length === 0 && <LigneVide>Aucun éditeur connu installé.</LigneVide>}
-        {!list && <LigneVide>Lecture…</LigneVide>}
+        {lu && liste.length === 0 && <LigneVide>Aucun éditeur connu installé.</LigneVide>}
+        {!lu && <LigneVide>Lecture…</LigneVide>}
       </Cadre>
     </SectionReglage>
   )

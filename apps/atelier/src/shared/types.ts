@@ -89,8 +89,8 @@ export type RepoLink = {
   updatedAt: string | null
 }
 
-/** Un éditeur installé sur la machine. */
-export type Editor = { id: string; name: string; path: string }
+/** Un éditeur installé sur la machine. `ligne` : il sait s'ouvrir à une ligne précise. */
+export type Editor = { id: string; name: string; path: string; ligne: boolean }
 
 /** Un dépôt trouvé sur la machine, proposé à l'adding. */
 export type Candidate = {

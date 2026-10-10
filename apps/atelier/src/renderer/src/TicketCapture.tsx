@@ -27,7 +27,7 @@ import {
   DropdownMenuTrigger,
 } from './components/ui/dropdown-menu'
 import { cn } from 'cn'
-import type { Editor, Project } from '../../shared/types'
+import type { Project } from '../../shared/types'
 import {
   model,
   TEMPLATES,
@@ -53,6 +53,7 @@ import { Progression } from '@/components/langage/progression'
 import { Banniere } from '@/components/langage/banniere'
 import { GroupeProprietes, Propriete } from '@/components/langage/proprietes'
 import { IconeType } from '@/components/langage/type'
+import { ItemsOuvrir } from '@/components/langage/ouvrir'
 
 /** Ce que le workflow a écrit, tel que `ticket:contenu` le rend. */
 type LectureWorkflow = Awaited<ReturnType<Window['atelier']['contenu']>>['workflow']
@@ -1680,22 +1681,10 @@ function MenuType({
   )
 }
 
-/** Les éditeurs ne se lisent qu'une fois. */
-let editeurs: Editor[] | null = null
-
-/** « Ouvrir » : le dossier du ticket dans un éditeur, le Finder, ou son chemin copié. */
+/** « Ouvrir » : le dossier du ticket dans l'éditeur par défaut, un autre, le Finder, ou son chemin copié. */
 function MenuOuvrir({ chemin }: { chemin: string }): React.JSX.Element {
-  const [liste, setListe] = useState<Editor[]>(editeurs ?? [])
   return (
-    <DropdownMenu
-      onOpenChange={(o) => {
-        if (o && !editeurs)
-          void window.atelier.editors().then((l) => {
-            editeurs = l
-            setListe(l)
-          })
-      }}
-    >
+    <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button size="sm" variant="outline" className="h-7 px-2 text-note" title="Ouvrir le dossier du ticket">
           <SquareArrowOutUpRight className="size-3.5" />
@@ -1706,12 +1695,8 @@ function MenuOuvrir({ chemin }: { chemin: string }): React.JSX.Element {
         <DropdownMenuLabel className="truncate font-mono text-note font-normal text-muted-foreground">
           {chemin.replace(/^\/Users\/[^/]+/, '~')}
         </DropdownMenuLabel>
-        {liste.map((e) => (
-          <DropdownMenuItem key={e.id} onSelect={() => window.atelier.openWithEditor(chemin, e.path)}>
-            Ouvrir dans {e.name}
-          </DropdownMenuItem>
-        ))}
-        {liste.length > 0 && <DropdownMenuSeparator />}
+        <ItemsOuvrir chemin={chemin} />
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(chemin)}>
           <FolderOpen className="size-3.5" />
           Révéler dans le Finder

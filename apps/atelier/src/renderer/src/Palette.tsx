@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  ChevronRight,
   Copy,
   MessageSquareReply,
   Monitor,
@@ -13,7 +14,7 @@ import {
   Sun,
   PenLine,
 } from 'lucide-react'
-import type { Editor } from '../../shared/types'
+import { useEditeurs } from './lib/editeurs'
 import { ticketOuvert, type ActionTicket, type ContexteTicket } from './lib/actionsTicket'
 import type { Project } from '../../shared/types'
 import type { TicketRow } from '../../shared/entities'
@@ -54,7 +55,12 @@ export default function Palette({
   reglages: () => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[]>([])
-  const [editeurs, setEditeurs] = useState<Editor[]>([])
+  const editeurs = useEditeurs()
+  // Un sous-niveau : « Ouvrir dans un autre éditeur… » remplace la liste par
+  // les éditeurs, comme les pages de cmdk. Retour arrière sur un champ vide
+  // remonte.
+  const [niveau, setNiveau] = useState<'racine' | 'editeurs'>('racine')
+  const [recherche, setRecherche] = useState('')
   const [ticket, setTicket] = useState<ContexteTicket | null>(null)
   const { persist } = useTheme()
 
@@ -63,9 +69,9 @@ export default function Palette({
   useEffect(() => {
     if (!ouverte) return
     setTicket(ticketOuvert())
+    setNiveau('racine')
+    setRecherche('')
     void window.atelier.localTickets().then(setTickets)
-    if (editeurs.length === 0) void window.atelier.editors().then(setEditeurs)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouverte])
 
   const faire = (f: () => void) => (): void => {
@@ -83,13 +89,41 @@ export default function Palette({
       >
         <DialogTitle className="sr-only">Palette de commandes</DialogTitle>
         <DialogDescription className="sr-only">Aller à un ticket ou lancer une commande</DialogDescription>
-        <Command className="[&_[cmdk-group-heading]]:text-note [&_[cmdk-item]_svg]:size-3.5">
-      <CommandInput placeholder="Aller à un ticket, lancer une commande…" className="text-ui" />
+        <Command
+          className="[&_[cmdk-group-heading]]:text-note [&_[cmdk-item]_svg]:size-3.5"
+          onKeyDown={(e) => {
+            if (niveau !== 'racine' && e.key === 'Backspace' && recherche === '') {
+              e.preventDefault()
+              setNiveau('racine')
+            }
+          }}
+        >
+      <CommandInput
+        value={recherche}
+        onValueChange={setRecherche}
+        placeholder={niveau === 'editeurs' ? 'Ouvrir dans…' : 'Aller à un ticket, lancer une commande…'}
+        className="text-ui"
+      />
       <CommandList className="max-h-[360px]">
         <CommandEmpty className="py-6 text-center text-ui text-muted-foreground">
           Aucun résultat
         </CommandEmpty>
-        {ticket && (ticket.actions.length > 0 || ticket.dossier) && (
+        {niveau === 'editeurs' && ticket?.dossier && (
+          <CommandGroup heading={`${ticket.ident || 'Ce ticket'} › Ouvrir dans`}>
+            {editeurs.autres.map((e) => (
+              <CommandItem
+                key={e.id}
+                value={e.name}
+                onSelect={faire(() => window.atelier.openWithEditor(ticket.dossier, e.path))}
+                className="h-8 py-0 text-ui"
+              >
+                <SquareArrowOutUpRight />
+                {e.name}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {niveau === 'racine' && ticket && (ticket.actions.length > 0 || ticket.dossier) && (
           <CommandGroup heading={ticket.ident || 'Ce ticket'}>
             {ticket.actions.map((a) => (
               <CommandItem key={a.id} value={a.nom} onSelect={faire(a.faire)} className="h-8 py-0 text-ui">
@@ -98,21 +132,33 @@ export default function Palette({
                 {a.raccourci && <Raccourci touches={a.raccourci} className="ml-auto text-muted-foreground" />}
               </CommandItem>
             ))}
-            {ticket.dossier &&
-              editeurs.map((e) => (
-                <CommandItem
-                  key={e.id}
-                  value={`Ouvrir dans ${e.name}`}
-                  onSelect={faire(() => window.atelier.openWithEditor(ticket.dossier, e.path))}
-                  className="h-8 py-0 text-ui"
-                >
-                  <SquareArrowOutUpRight />
-                  Ouvrir dans {e.name}
-                </CommandItem>
-              ))}
+            {ticket.dossier && editeurs.defaut && (
+              <CommandItem
+                value={`Ouvrir dans ${editeurs.defaut.name}`}
+                onSelect={faire(() => window.atelier.openWithEditor(ticket.dossier, editeurs.defaut!.path))}
+                className="h-8 py-0 text-ui"
+              >
+                <SquareArrowOutUpRight />
+                Ouvrir dans {editeurs.defaut.name}
+              </CommandItem>
+            )}
+            {ticket.dossier && editeurs.autres.length > 0 && (
+              <CommandItem
+                value="Ouvrir dans un autre éditeur"
+                onSelect={() => {
+                  setNiveau('editeurs')
+                  setRecherche('')
+                }}
+                className="h-8 py-0 text-ui"
+              >
+                <SquareArrowOutUpRight className="invisible" aria-hidden />
+                Ouvrir dans un autre éditeur…
+                <ChevronRight className="ml-auto text-muted-foreground" />
+              </CommandItem>
+            )}
           </CommandGroup>
         )}
-        {tickets.length > 0 && (
+        {niveau === 'racine' && tickets.length > 0 && (
           <CommandGroup heading="Tickets">
             {tickets.map((t) => {
               const p = projects.find((x) => x.path === t.project)
@@ -133,6 +179,7 @@ export default function Palette({
             })}
           </CommandGroup>
         )}
+        {niveau === 'racine' && (
         <CommandGroup heading="Commandes">
           <CommandItem value="Nouveau ticket" onSelect={faire(nouveauTicket)} className="h-8 py-0 text-ui">
             <Plus />
@@ -161,6 +208,7 @@ export default function Palette({
             Thème : celui du système
           </CommandItem>
         </CommandGroup>
+        )}
       </CommandList>
         </Command>
       </DialogContent>

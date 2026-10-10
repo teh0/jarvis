@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Clipboard, ClipboardCheck, FolderOpen, SquareArrowOutUpRight } from 'lucide-react'
-import type { Editor } from '../../shared/types'
+import { useState } from 'react'
+import { Clipboard, ClipboardCheck, FolderOpen } from 'lucide-react'
+import { ItemsOuvrir } from '@/components/langage/ouvrir'
 import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu,
@@ -10,12 +10,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-/** Les éditeurs sont lus une fois pour toute la session. */
-let cache: Editor[] | null = null
-
 /**
- * Un path cliquable : open un menu pour go show le dossier dans le
- * Finder, l'openPanel dans un éditeur, ou copyToClipboard le path.
+ * Un chemin cliquable : un menu pour révéler le dossier dans le Finder,
+ * l'ouvrir dans un éditeur, ou copier le chemin.
  */
 export default function PathChip({
   path,
@@ -26,22 +23,13 @@ export default function PathChip({
   label?: string
   mono?: boolean
 }): React.JSX.Element {
-  const [exists, setOuvert] = useState(false)
-  const [editors, setEditeurs] = useState<Editor[]>(cache ?? [])
+  const [ouvert, setOuvert] = useState(false)
   const [copy, setCopie] = useState(false)
-
-  useEffect(() => {
-    if (!exists || cache) return
-    window.atelier.editors().then((l) => {
-      cache = l
-      setEditeurs(l)
-    })
-  }, [exists])
 
   const shown = label ?? path.replace(/^\/Users\/[^/]+/, '~')
 
   return (
-    <DropdownMenu open={exists} onOpenChange={setOuvert}>
+    <DropdownMenu open={ouvert} onOpenChange={setOuvert}>
       <DropdownMenuTrigger asChild>
         <Badge
           variant="secondary"
@@ -58,20 +46,14 @@ export default function PathChip({
           Révéler dans le Finder
         </DropdownMenuItem>
 
-        {editors.length > 0 && <DropdownMenuSeparator />}
-
-        {editors.map((e) => (
-          <DropdownMenuItem key={e.id} onSelect={() => window.atelier.openWithEditor(path, e.path)}>
-            <SquareArrowOutUpRight />
-            Ouvrir dans {e.name}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuSeparator />
+        <ItemsOuvrir chemin={path} />
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
           onSelect={(e) => {
-            // Le menu buffer exists le temps de montrer que c'est copié.
+            // Le menu reste ouvert le temps de montrer que c'est copié.
             e.preventDefault()
             window.atelier.copyToClipboard(path)
             setCopie(true)
@@ -82,7 +64,7 @@ export default function PathChip({
           }}
         >
           {copy ? <ClipboardCheck /> : <Clipboard />}
-          {copy ? 'Copié' : 'Copier le path'}
+          {copy ? 'Copié' : 'Copier le chemin'}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -298,6 +298,11 @@ const atelier = {
   editors: (): Promise<Editor[]> => ipcRenderer.invoke('openPanel:editors'),
   revealInFinder: (path: string): void => ipcRenderer.send('openPanel:revealInFinder', path),
   openWithEditor: (path: string, app: string): void => ipcRenderer.send('openPanel:dans', path, app),
+  /** Ouvrir un fichier à une ligne ; sans binaire en ligne de commande, sur le fichier seul. */
+  openAtLine: (fichier: string, ligne: number, app: string): void =>
+    ipcRenderer.send('openPanel:aLaLigne', fichier, ligne, app),
+  editeurDefaut: (): Promise<string> => ipcRenderer.invoke('openPanel:editeurDefaut'),
+  setEditeurDefaut: (id: string): Promise<void> => ipcRenderer.invoke('openPanel:setEditeurDefaut', id),
   copyToClipboard: (text: string): void => ipcRenderer.send('openPanel:copyToClipboard', text),
 }
 

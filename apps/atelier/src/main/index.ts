@@ -42,7 +42,7 @@ const racineWorktrees = (): string => {
 }
 import { read, candidates, DEFAULT_ROOT } from './projects.js'
 import { installedSkills } from './skills.js'
-import { editors, reveal, openWith, copy } from './opener.js'
+import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
 import * as draft from './draft.js'
 import * as terminal from './terminal.js'
@@ -1082,6 +1082,13 @@ app.whenReady().then(() => {
   ipcMain.handle('openPanel:editors', () => editors())
   ipcMain.on('openPanel:revealInFinder', (_e, path: string) => reveal(path))
   ipcMain.on('openPanel:dans', (_e, path: string, app: string) => openWith(path, app))
+  ipcMain.on('openPanel:aLaLigne', (_e, fichier: string, ligne: number, app: string) =>
+    openAtLine(fichier, ligne, app),
+  )
+  // L'éditeur par défaut : son id, vide tant qu'on n'en a pas choisi (le
+  // premier trouvé fait alors foi).
+  ipcMain.handle('openPanel:editeurDefaut', () => setting('editeur', ''))
+  ipcMain.handle('openPanel:setEditeurDefaut', (_e, id: string) => setSetting('editeur', id))
   ipcMain.on('openPanel:copyToClipboard', (_e, text: string) => copy(text))
 
   ipcMain.handle('inventory:survey', () => {
