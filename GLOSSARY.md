@@ -83,6 +83,12 @@ projet —, et essayée avant d'être gardée ([012](docs/decisions/012-une-fich
 Elle se relit dans Réglages › Projets › Fiche.
 _À éviter_ : config, profil du projet.
 
+**Garde-fous** — le champ de la fiche projet qui dit ce qu'aucun agent ne fait, celui qui livre
+compris : rien qui puisse causer des soucis en prod. Ce qu'un seul agent a le droit de faire y est
+écrit avec son nom (« la version : seule la livraison la change »). Ils s'ajoutent à la règle de
+l'atelier, la même pour tous les projets : ne pas casser le produit de ceux qui l'utilisent déjà.
+_À éviter_ : ne jamais toucher (l'ancien nom, qui faisait croire à une liste de fichiers), interdits.
+
 **Fichiers Figma** — les maquettes d'un projet, un nom et un lien chacune (Réglages › Projets ›
 Figma). Un ticket peut porter l'**écran Figma** de sa feature (le lien d'une frame) : l'onglet
 Figma s'ouvre dessus, et l'agent le lit avec le ticket pour savoir quelle maquette suivre.

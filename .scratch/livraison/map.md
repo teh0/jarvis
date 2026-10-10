@@ -25,8 +25,6 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
   - Le process vit dans la **fiche projet**, nouveau champ **« Livraison »**, en texte libre, rempli
     avec l'IA au premier besoin comme les autres questions de mise en place. Il dit aussi ce que
     l'agent peut faire seul et quand il s'arrête pour demander : aucune règle commune.
-  - « Ne jamais toucher » a été écrit pour la démo et contredit la livraison (version du pubspec,
-    la prod) : il sera réécrit pour ne pas contredire « Livraison ».
   - Les outils de déploiement (Codemagic…) se branchent par l'onglet **Connexions** du projet (des
     serveurs MCP) ; l'agent s'en sert pour suivre un déploiement.
   - La fiche projet **se met à jour** : l'agent qui s'en sert (démo, livraison) la corrige quand la
@@ -38,9 +36,13 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 
 - [Codemagic : un serveur MCP, ou seulement une API ?](issues/01-codemagic-mcp-ou-api.md) : pas de MCP officiel ; l'API v3 suffit pour suivre un build par son tag (logs exceptés) ; `lexandro/codemagic-mcp` en lecture seule par défaut, sinon l'API en direct ; GitHub Actions : `gh` suffit.
 - [L'agent de livraison, du clic à la fin](issues/03-l-agent-de-livraison-du-clic-a-la-fin.md) : session neuve dans un worktree à part ; c'est elle qui fusionne les PR cochées (ouvertes jusque-là) ; le reste — seul ou confirmé, quand c'est « en prod » — est dans la fiche ; états en cours / t'attend / échouée / faite ; une à la fois par projet ; une PR fusionnée à la main reste « À livrer ».
+- [« Ne jamais toucher » ne contredit plus « Livraison »](issues/02-ne-jamais-toucher-sans-contradiction.md) : le champ devient « Garde-fous », pour tous les agents livraison comprise — rien qui cause des soucis en prod, l'exception d'un agent écrite avec son nom ; règle commune de l'atelier : ne pas casser ceux qui ont déjà le produit ; Basta corrigée.
 
 ## Not yet specified
 
+- **Vérifier la rétrocompatibilité.** Règle de l'atelier décidée (ne pas casser ceux qui ont déjà
+  le produit) ; reste qui la vérifie et quand : l'agent qui code, la revue, l'agent de livraison
+  avant de déployer (le back avant l'app ?).
 - **Le versioning.** Comment un projet numérote ses livraisons, qui décide du numéro (l'IA selon
   le contenu ? toi ?), et le monorepo à plusieurs apps qui ont chacune leurs versions. Theo ne sait
   pas encore comment faire ; on y revient avec un exemple concret, une fois l'agent de livraison
