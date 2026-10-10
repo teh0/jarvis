@@ -533,12 +533,15 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
     case 'appareil': {
       const android = a.plateforme === 'android'
       const outil = android ? 'serve-emu' : 'serve-sim'
+      /* Version figée : serve-sim 0.1.47 a retiré `-d`, que son README annonce
+         encore, et une démo cassait sans que rien ne change chez nous. */
+      const paquet = android ? 'serve-emu' : 'serve-sim@0.1.47'
       const nom = String(a.nom ?? '').trim()
       let brut = ''
       try {
         brut = execFileSync(
           'npx',
-          ['-y', outil, '-d', ...(nom ? [nom] : [])],
+          ['-y', paquet, ...(android ? ['-d'] : ['--detach', '-q']), ...(nom ? [nom] : [])],
           { encoding: 'utf8', timeout: 180000 },
         )
       } catch (e) {
