@@ -7,13 +7,15 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
-import { AlertTriangle, PanelLeft, PanelRight, RefreshCw } from 'lucide-react'
+import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
 import Connections from './Connections'
 import AddProject from './AddProject'
 import Settings from './Settings'
 import Tickets from './Tickets'
 import Fabrique from './Fabrique'
 import TicketCapture from './TicketCapture'
+import Palette from './Palette'
+import { Raccourci } from '@/components/langage/divers'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
 
@@ -35,6 +37,8 @@ export default function App(): React.JSX.Element {
   } | null>(null)
   // La petite boîte de création. Le ticket n'existe pas encore à ce stade.
   const [neuf, setNeuf] = useState(false)
+  // La palette de commandes, ⌘K.
+  const [palette, setPalette] = useState(false)
   const [gh, setGh] = useState<GhState | null>(null)
   // Les deux panneaux de côté, pilotés depuis la barre du haut. Leur état se
   // retient : c'est un choix de place à l'écran, pas une préférence qu'on
@@ -72,10 +76,19 @@ export default function App(): React.JSX.Element {
   // arrive quand elle arrive, pas quand on est sur la bonne page.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+      if (!(e.metaKey || e.ctrlKey)) return
+      const k = e.key.toLowerCase()
+      if (k === 'n') {
         e.preventDefault()
         setPage('tickets')
         setNeuf(true)
+      } else if (k === 'k') {
+        // ⌘K partout, même par-dessus un ticket ouvert (Linear, VS Code).
+        e.preventDefault()
+        setPalette((v) => !v)
+      } else if (k === ',') {
+        e.preventDefault()
+        setReglages(true)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -103,7 +116,7 @@ export default function App(): React.JSX.Element {
           est la zone de glissement — elle est gérée par le système, donc tout ce
           qui s'y pose doit s'en exclure explicitement, sinon il perd ses clics. */}
       <header
-        className="flex h-11 shrink-0 items-center gap-1 border-b bg-card pl-[96px] pr-1.5"
+        className="relative flex h-10 shrink-0 items-center gap-1 border-b bg-sidebar pl-[84px] pr-1.5"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
         <div style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
@@ -124,6 +137,19 @@ export default function App(): React.JSX.Element {
         </span>
 
         <span className="flex-1" />
+
+        {/* La porte d'entrée de la palette, au centre, avec son raccourci :
+            on apprend ⌘K en le voyant (Linear, VS Code). */}
+        <button
+          type="button"
+          onClick={() => setPalette(true)}
+          className="absolute left-1/2 flex h-6 w-[min(360px,40vw)] -translate-x-1/2 items-center gap-2 rounded-md border bg-background px-2 text-note text-muted-foreground hover:border-input hover:text-foreground"
+          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+        >
+          <Search className="size-3.5" />
+          <span className="flex-1 text-left">Aller à un ticket, une commande…</span>
+          <Raccourci touches="⌘K" />
+        </button>
 
         <div
           className="flex items-center gap-1"
@@ -171,7 +197,12 @@ export default function App(): React.JSX.Element {
             }}
           />
         ) : (
-          <SidebarProvider open={railOuvert} onOpenChange={setRailOuvert} className="min-h-0 flex-1">
+          <SidebarProvider
+            open={railOuvert}
+            onOpenChange={setRailOuvert}
+            className="min-h-0 flex-1"
+            style={{ '--sidebar-width': '12.5rem' } as React.CSSProperties}
+          >
             <AppSidebar
               page={page}
               go={setPage}
@@ -207,12 +238,6 @@ export default function App(): React.JSX.Element {
             />
           )}
 
-          {page === 'decisions' && (
-            <Vide
-              title="Les décisions"
-              text="Rien ne t'attend, parce qu'aucune session d'agent ne isRunning encore. Cet écran se remplira quand l'app saura lancer une session et recevoir son flux."
-            />
-          )}
               </div>
 
               {/* La boîte formule la demande ; l'écran du ticket la travaille.
@@ -249,6 +274,29 @@ export default function App(): React.JSX.Element {
 
       <Toaster />
 
+      <Palette
+        ouverte={palette}
+        fermer={() => setPalette(false)}
+        projects={projects ?? []}
+        ouvrirTicket={(t) => {
+          setReglages(false)
+          setPage('tickets')
+          setCapture({
+            id: t.id,
+            type: t.type,
+            project: t.project,
+            session: t.session || undefined,
+            phase: t.phase,
+          })
+        }}
+        nouveauTicket={() => {
+          setReglages(false)
+          setPage('tickets')
+          setNeuf(true)
+        }}
+        reglages={() => setReglages(true)}
+      />
+
       {adding && (
         <AddProject
           onClose={() => setAjout(false)}
@@ -265,14 +313,6 @@ export default function App(): React.JSX.Element {
 }
 
 function Loading({ kind }: { kind: string }): React.JSX.Element {
-  return <p className="m-8 text-sm text-muted-foreground">{kind}</p>
+  return <p className="m-4 text-ui text-muted-foreground">{kind}</p>
 }
 
-function Vide({ title, text }: { title: string; text: string }): React.JSX.Element {
-  return (
-    <div className="mx-auto max-w-5xl px-8 py-7">
-      <h1 className="text-affiche font-medium leading-tight">{title}</h1>
-      <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-muted-foreground">{text}</p>
-    </div>
-  )
-}
