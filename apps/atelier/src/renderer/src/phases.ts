@@ -1,5 +1,5 @@
-import { CheckCircle2, FileText, Hammer, ListChecks, ScanEye } from 'lucide-react'
-import type { TicketPhase } from '../../shared/entities'
+import { CheckCircle2, FileText, Hammer, ListChecks, ScanEye, Sparkles } from 'lucide-react'
+import type { SessionPhase } from '../../shared/entities'
 
 /**
  * Comment une phase se montre : son icône et son nom court.
@@ -11,12 +11,15 @@ import type { TicketPhase } from '../../shared/entities'
  */
 
 /** Une icône par phase : on reconnaît l'étape avant de lire son nom. */
-export const ICONES: Record<TicketPhase, typeof FileText> = {
+export const ICONES: Record<SessionPhase, typeof FileText> = {
   brut: FileText,
   plan: ListChecks,
   implement: Hammer,
   review: ScanEye,
   deploy: CheckCircle2,
+  // La session du workflow branché par sa fiche : une seule, qui va de
+  // l'entretien au code. Son vrai nom vient de la fiche.
+  workflow: Sparkles,
 }
 
 /**
@@ -27,10 +30,11 @@ export const ICONES: Record<TicketPhase, typeof FileText> = {
  * session qui planifie. Mais « Normalisation » face à une colonne « Brut »
  * n'était pas une nuance, c'était deux noms pour une même chose.
  */
-export const NOMS_PHASE: Record<TicketPhase, string> = {
+export const NOMS_PHASE: Record<SessionPhase, string> = {
   brut: 'Mise au propre',
   plan: 'Plan',
   implement: 'Implémentation',
   review: 'Relecture',
   deploy: 'Livraison',
+  workflow: 'Workflow',
 }

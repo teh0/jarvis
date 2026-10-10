@@ -25,6 +25,8 @@ import {
   Terminal as TerminalIcon,
   FileText,
   ListChecks,
+  ScrollText,
+  Sparkles,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -49,9 +51,14 @@ import {
   PHASE_ORDER,
   shellKey,
   termKey,
+  WORKFLOW,
   type Ask,
+  type SessionPhase,
   type TicketPhase,
 } from '../../shared/entities'
+
+/** Ce que le workflow a écrit, tel que `ticket:contenu` le rend. */
+type LectureWorkflow = Awaited<ReturnType<Window['atelier']['contenu']>>['workflow']
 
 /**
  * Ce qu'une phase doit avoir produit pour qu'on puisse la quitter.
@@ -145,8 +152,8 @@ const hote = (url: string): string => {
   }
 }
 
-/** Le ticket, le plan, ou un aperçu web ouvert par une session (`vue:<id>`). */
-type Section = 'ticket' | 'plan' | `vue:${number}`
+/** Le ticket, le plan, le journal du workflow, ou un aperçu web ouvert par une session (`vue:<id>`). */
+type Section = 'ticket' | 'plan' | 'journal' | `vue:${number}`
 import Terminal from './Terminal'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -197,6 +204,21 @@ export default function TicketCapture({
   const [apercus, setApercus] = useState<
     { id: number; url: string; titre: string; phase: string }[]
   >([])
+  // Ce que le workflow a écrit dans le dossier de travail — son plan, son
+  // journal, sa progression —, relu par le même sondage que le ticket. Nul tant
+  // qu'aucun workflow n'a été lancé sur ce ticket.
+  const [wf, setWf] = useState<LectureWorkflow>(null)
+  // Le nom du workflow que le bouton lance : celui de la première fiche.
+  const [nomWorkflow, setNomWorkflow] = useState('')
+  useEffect(() => {
+    void window.atelier.fichesNoms().then((l) => setNomWorkflow(l[0] ?? ''))
+  }, [])
+  // Le lancement prépare le dossier de travail avant d'ouvrir la session : le
+  // terminal ne se monte qu'après, sinon il ouvrirait une seconde session.
+  const [lancement, setLancement] = useState(false)
+  // Montrer le terminal du workflow même si sa session est close : on a cliqué
+  // pour la reprendre.
+  const [voirWorkflow, setVoirWorkflow] = useState(false)
   // Le sondage du contenu vit dans un effet monté une fois : sans cette
   // référence il comparerait toujours à la phase du PREMIER rendu.
   const phaseRef = useRef<TicketPhase>(onResume.phase ?? 'brut')
@@ -241,7 +263,7 @@ export default function TicketCapture({
   // sa transcription : les mélanger dans un seul écran effaçait le fait qu'une
   // session de normalisation et une session de plan ne font pas le même métier.
   const [sessions, setSessions] = useState<
-    { id: string; phase: TicketPhase; started_at: string; ended_at: string | null }[]
+    { id: string; phase: SessionPhase; started_at: string; ended_at: string | null }[]
   >([])
   const [etats, setEtats] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
   const [ongletSession, setOngletSession] = useState<TicketPhase | string>(
@@ -274,7 +296,7 @@ export default function TicketCapture({
 
   // Les onglets retirés de la barre. La session continue : on range l'onglet, on
   // ne tue rien — l'icône de la phase, dans le panneau, le ramène.
-  const [ranges, setRanges] = useState<TicketPhase[]>([])
+  const [ranges, setRanges] = useState<SessionPhase[]>([])
   const [cote, setCote] = useState<'phases' | 'modifs' | 'fichiers'>('phases')
   // Les phases dépliées. Plusieurs à la fois : on compare ce que la
   // normalisation a conclu avec ce que le plan en a fait, et un accordéon qui
@@ -342,6 +364,12 @@ export default function TicketCapture({
         // fermé, et rien ne semble se passer.
         if (t.demande.trim() !== '') setDemarree(true)
       })
+      // Un ticket dont le workflow a été lancé s'ouvre sur SA session : c'est
+      // elle qui travaille, de l'entretien au code.
+      const flux = await window.atelier.sessionForPhase(quel, WORKFLOW)
+      if (!vivant) return
+      if (flux) setOngletSession(WORKFLOW)
+
       // La session de CETTE phase, et d'aucune autre : celle d'une autre a un
       // autre métier, et son rôle ne change plus. On l'affiche même si elle ne
       // tourne plus, pour que le panneau dise la vérité.
@@ -396,6 +424,7 @@ export default function TicketCapture({
       void window.atelier.contenu(id).then((c) => {
         if (!vivant) return
         setApercus(c.apercus)
+        setWf(c.workflow)
         // La base fait autorité sur la phase. Une session qui appelle phase_done
         // la fait avancer elle-même, et un ticket « petit » saute la découpe —
         // deux mouvements que cet écran ne peut pas deviner. On ne suit QUE vers
@@ -494,7 +523,7 @@ export default function TicketCapture({
     // Une question qui arrive déplie sa phase dans le panneau : elle apparaît
     // dans la liste de ce qui t'attend, sans rien couvrir.
     const p = phaseQuiAttend(asks[0])
-    if (p) setDepliees((l) => (l.includes(p) ? l : [...l, p]))
+    if (p && p !== WORKFLOW) setDepliees((l) => (l.includes(p) ? l : [...l, p]))
     setCote('phases')
   }, [asks])
 
@@ -509,7 +538,7 @@ export default function TicketCapture({
           setSessions(
             l.map((x) => ({
               id: x.id,
-              phase: x.phase as TicketPhase,
+              phase: x.phase as SessionPhase,
               started_at: x.started_at,
               ended_at: x.ended_at,
             })),
@@ -612,7 +641,7 @@ export default function TicketCapture({
   // pas encore d'écran. On ne touche à rien d'autre : les sessions de chaque phase
   // restent en base, donc revenir, c'est retrouver la sienne.
   // Les onglets de session : les phases déjà traversées, plus celle d'aujourd'hui.
-  const ongletsSession = PHASES_SUIVI.filter(
+  const ongletsPhases: SessionPhase[] = PHASES_SUIVI.filter(
     (p) => !ranges.includes(p) && (p === phase || sessions.some((x) => x.phase === p)),
   )
 
@@ -624,7 +653,6 @@ export default function TicketCapture({
    * toujours un onglet valide. Le bloc se DÉDUIT maintenant de ce qu'il
    * contient, au lieu d'être éteint à la main à chaque fermeture.
    */
-  const aDesOnglets = ongletsSession.length > 0 || shells.length > 0
   /**
    * Le bloc de session est-il VRAIMENT à l'écran ?
    *
@@ -641,14 +669,24 @@ export default function TicketCapture({
   // Le dossier de travail isolé du ticket et sa branche, dès qu'ils existent.
   const [worktree, setWorktree] = useState<{ path: string; branch: string } | null>(null)
   /** Le processus de cette phase vit-il ? Et travaille-t-il vraiment ? */
-  const vit = (p: TicketPhase): boolean =>
+  const vit = (p: SessionPhase): boolean =>
     etats.some((e) => e.id === termKey(id ?? '', p) && e.alive)
-  const travaille = (p: TicketPhase): boolean =>
+  const travaille = (p: SessionPhase): boolean =>
     etats.some((e) => e.id === termKey(id ?? '', p) && e.busy)
 
   /** La phase de la session qui a posé une question, pour la marquer. */
-  const phaseQuiAttend = (a: Ask): TicketPhase | null =>
+  const phaseQuiAttend = (a: Ask): SessionPhase | null =>
     sessions.find((x) => x.id === a.session)?.phase ?? null
+
+  /**
+   * La phase sous laquelle une question se range dans le panneau. Celles du
+   * workflow n'ont pas de phase à elles : elles vont sous la phase courante, là
+   * où l'on regarde — sinon elles n'apparaîtraient nulle part.
+   */
+  const rangeeSous = (a: Ask): TicketPhase => {
+    const p = phaseQuiAttend(a)
+    return p && p !== WORKFLOW ? p : phase
+  }
 
   /** L'identifiant de la session de l'onglet courant, pour lire sa fenêtre. */
   const sessionDeLOnglet =
@@ -657,13 +695,49 @@ export default function TicketCapture({
       : (sessions.find((x) => x.phase === ongletSession)?.id ?? '')
 
   /** La clé du terminal affiché : celle d'une phase, ou celle d'un shell. */
-  const cle = (o: TicketPhase | string): string =>
+  const cle = (o: SessionPhase | string): string =>
     typeof o === 'string' && o.startsWith('shell')
       ? shellKey(id ?? '', Number(o.slice(5)))
-      : termKey(id ?? '', o as TicketPhase)
+      : termKey(id ?? '', o as SessionPhase)
 
   /** Cette phase a-t-elle déjà eu une session ? Alors on peut la rouvrir. */
-  const aSession = (p: TicketPhase): boolean => sessions.some((x) => x.phase === p)
+  const aSession = (p: SessionPhase): boolean => sessions.some((x) => x.phase === p)
+
+  /** La session du workflow : existe-t-elle, et est-elle close ? */
+  const aWorkflow = aSession(WORKFLOW) || vit(WORKFLOW) || voirWorkflow
+  const workflowClos =
+    !vit(WORKFLOW) && (sessions.find((x) => x.phase === WORKFLOW)?.ended_at ?? null) !== null
+
+  // Les onglets de session : les phases, puis le workflow quand il a été lancé.
+  const ongletsSession: SessionPhase[] = [
+    ...ongletsPhases,
+    ...(aWorkflow && !ranges.includes(WORKFLOW) ? [WORKFLOW] : []),
+  ]
+  const aDesOnglets = ongletsSession.length > 0 || shells.length > 0
+
+  /**
+   * Lancer le workflow : le processus principal prépare le dossier de travail
+   * et ouvre la session ; le terminal se monte ENSUITE et s'y rebranche. Monté
+   * avant, il en aurait ouvert une seconde.
+   */
+  const lancerWorkflow = (): void => {
+    if (!id || lancement) return
+    setPanne(null)
+    setLancement(true)
+    setRanges((l) => l.filter((x) => x !== WORKFLOW))
+    setOngletSession(WORKFLOW)
+    setSessionVisible(true)
+    void window.atelier.lancerWorkflow(id).then(async (r) => {
+      setLancement(false)
+      if (!r.ok) {
+        setPanne(r.raison)
+        return
+      }
+      setVoirWorkflow(true)
+      const t = await window.atelier.ticket(id)
+      if (t?.worktree) setWorktree({ path: t.worktree, branch: t.branch })
+    })
+  }
 
   /**
    * Le bloc de session est-il à l'écran ?
@@ -681,7 +755,11 @@ export default function TicketCapture({
       shells.length > 0 ||
       // Les phases qui écrivent un document — la mise au propre, la découpe —
       // ne montrent pas leur console : on regarde le document se remplir.
-      (phase !== 'brut' && phase !== 'plan' && (aSession(phase) || vit(phase))))
+      (phase !== 'brut' && phase !== 'plan' && (aSession(phase) || vit(phase))) ||
+      // Le workflow, lui, se montre dès qu'il est lancé : son terminal est
+      // l'endroit où il travaille, et où il rend la main.
+      aWorkflow ||
+      lancement)
 
   // Ouvrir l'onglet d'une phase SUFFIT à retrouver sa session. Reprendre ne la
   // fait rien exécuter : elle rouvre sa conversation à son prompt, et la consigne
@@ -690,9 +768,14 @@ export default function TicketCapture({
   const estShell = typeof ongletSession === 'string' && ongletSession.startsWith('shell')
   const montreTerminal =
     estShell ||
-    (ongletSession === phase && started) ||
-    vit(ongletSession as TicketPhase) ||
-    aSession(ongletSession as TicketPhase)
+    // Le workflow ne se rouvre pas tout seul une fois clos : monter son terminal
+    // le reprendrait, et un ticket « à vérifier » repartirait sans qu'on l'ait
+    // demandé. On le montre vivant, ouvert, ou quand on a cliqué pour reprendre.
+    (ongletSession === WORKFLOW
+      ? !lancement && (vit(WORKFLOW) || voirWorkflow || (aSession(WORKFLOW) && !workflowClos))
+      : (ongletSession === phase && started) ||
+        vit(ongletSession as SessionPhase) ||
+        aSession(ongletSession as SessionPhase))
 
   // Stable d'un rendu à l'autre : le terminal se remonte si ses props changent
   // d'identité, et une fonction en ligne en change à chaque fois.
@@ -892,7 +975,10 @@ export default function TicketCapture({
                              Le halo ne sert qu'à la phase courante sans session :
                              c'est le seul bouton de la colonne qui soit « la
                              prochaine chose », et le dire évite de chercher. */}
-                         {p === phase && !aSession(p) && !vit(p) && AMORCES[p] && (
+                         {/* Après la mise au propre, plus de bouton par phase :
+                             c'est le workflow qui enchaîne, d'un seul bouton en
+                             tête du ticket. */}
+                         {p === 'brut' && p === phase && !aSession(p) && !vit(p) && AMORCES[p] && (
                            <button
                              onClick={() => {
                                // On regarde le DOCUMENT se remplir, pas la
@@ -975,7 +1061,7 @@ export default function TicketCapture({
                              </p>
                            )}
                            {!barree &&
-                             asks.filter((a) => (phaseQuiAttend(a) ?? phase) === p).length === 0 && (
+                             asks.filter((a) => rangeeSous(a) === p).length === 0 && (
                                <p className="border-b py-2.5 pl-7 pr-3 text-note text-muted-foreground/50">
                                  Rien ne t&apos;attend ici.
                                </p>
@@ -983,7 +1069,7 @@ export default function TicketCapture({
                            {/* Ce qui t'attend d'abord : une question bloque un
                                agent, une session terminée n'attend personne. */}
                            {asks
-                             .filter((a) => (phaseQuiAttend(a) ?? phase) === p)
+                             .filter((a) => rangeeSous(a) === p)
                              .map((a) => {
                                const r = repondu(a.qid)
                                const faites = a.questions.filter((_, i) => r[i]).length
@@ -1109,6 +1195,40 @@ export default function TicketCapture({
               >
                 <X />
               </Button>
+              <span className="flex-1" />
+              {/* Où en est le workflow, en toutes lettres. La colonne du tableau
+                  dit ce que TU as à faire ; ceci dit ce que LUI fait. */}
+              {wf && (
+                <span className="mr-2 text-note text-muted-foreground">
+                  {wf.nom} · {wf.progression.libelle}
+                </span>
+              )}
+              {/* UN bouton pour tout le reste du ticket : la session du workflow
+                  enchaîne d'elle-même l'entretien, le plan et le code. Il
+                  n'apparaît qu'une fois le ticket mis au propre. */}
+              {phase !== 'brut' && !aWorkflow && nomWorkflow && (
+                <Button size="sm" onClick={lancerWorkflow} disabled={lancement || !project}>
+                  <Sparkles />
+                  {lancement ? 'Préparation…' : `Lancer ${nomWorkflow}`}
+                </Button>
+              )}
+              {/* Une session de Claude ne s'arrête jamais d'elle-même : elle rend
+                  la main et attend. C'est toi qui dis qu'elle a fini — le ticket
+                  passe alors « à vérifier ». */}
+              {vit(WORKFLOW) && !travaille(WORKFLOW) && asks.length === 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  title="Arrête la session du workflow : le ticket passe « à vérifier »"
+                  onClick={() => {
+                    setVoirWorkflow(false)
+                    if (id) void window.atelier.closeTerminal(cle(WORKFLOW))
+                  }}
+                >
+                  <Check />
+                  Terminer
+                </Button>
+              )}
             </div>
             <div className="shrink-0 px-7 pb-5 pt-2">
               <h2 className="text-affiche font-semibold leading-tight tracking-tight">
@@ -1132,8 +1252,19 @@ export default function TicketCapture({
                 sur={() => setOnglet('plan')}
                 nom="Le plan"
                 icone={<ListChecks className="size-3.5" />}
-                eteint={plan.trim() === ''}
+                eteint={wf ? !wf.plan : plan.trim() === ''}
               />
+              {/* Le journal du workflow : ce qu'il a fait, et les décisions
+                  qu'il a prises sans toi. */}
+              {wf && (
+                <Onglet
+                  actif={onglet === 'journal'}
+                  sur={() => setOnglet('journal')}
+                  nom="Le journal"
+                  icone={<ScrollText className="size-3.5" />}
+                  eteint={!wf.journal}
+                />
+              )}
               {/* Les aperçus web. Une session qui lance un serveur l'annonce
                   avec l'outil `apercu`, et il arrive ici — plutôt qu'une URL
                   écrite dans un terminal, qu'il faut aller ouvrir à côté et
@@ -1283,7 +1414,43 @@ export default function TicketCapture({
                     </dl>
                   )}
 
-                  {onglet === 'plan' ? (
+                  {wf && (onglet === 'plan' || onglet === 'journal') ? (
+                    /* Les documents du WORKFLOW, tels qu'il les écrit dans le
+                       dossier de travail. En lecture seule : l'atelier les lit,
+                       il ne les traduit ni ne les réécrit (décision 011). */
+                    (() => {
+                      const doc = onglet === 'plan' ? wf.plan : wf.journal
+                      if (!doc)
+                        return (
+                          <p className="text-ui leading-relaxed text-muted-foreground/50">
+                            {onglet === 'plan'
+                              ? "Pas encore de plan : il s'écrit après l'entretien."
+                              : "Pas encore de journal : il commence avec le code."}
+                          </p>
+                        )
+                      return (
+                        <>
+                          <p className="mb-4 font-mono text-note text-muted-foreground/70">
+                            {doc.chemin.replace(/^\/Users\/[^/]+/, '~')}
+                            {wf.journal?.copie && onglet === 'journal'
+                              ? " — copie gardée par l'atelier, l'original a été effacé"
+                              : ''}
+                          </p>
+                          <Document
+                            key={onglet}
+                            /* Un journal est une ligne par événement, sans ligne
+                               vide : en Markdown, elles se fondraient en un
+                               paragraphe. */
+                            texte={
+                              onglet === 'journal' ? doc.texte.replace(/\n(?=[^\n])/g, '\n\n') : doc.texte
+                            }
+                            lecture
+                            surChangement={() => {}}
+                          />
+                        </>
+                      )
+                    })()
+                  ) : onglet === 'plan' ? (
                     plan.trim() === '' ? (
                       travaille('plan') ? (
                         <Redaction quoi="Découpe en cours…" />
@@ -1375,7 +1542,7 @@ export default function TicketCapture({
                       key={p}
                       actif={ongletSession === p}
                       sur={() => setOngletSession(p)}
-                      nom={NOMS_PHASE[p]}
+                      nom={p === WORKFLOW ? wf?.nom || nomWorkflow || NOMS_PHASE[p] : NOMS_PHASE[p]}
                       alerte={attend}
                       icone={
                         /* L'icône dit la phase, la pastille dit l'état — on
@@ -1516,7 +1683,7 @@ export default function TicketCapture({
                     {!estShell && (
                       <DropdownMenuItem
                         onSelect={() => {
-                          const p = ongletSession as TicketPhase
+                          const p = ongletSession as SessionPhase
                           void window.atelier.oublierSession(id ?? '', p).then(() => {
                             setSession('')
                             setRelance((n) => n + 1)
@@ -1544,6 +1711,31 @@ export default function TicketCapture({
                    suivi à droite, et le répéter ici ajoutait du cadre là où on
                    voulait de la souplesse. */
                 <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                  {ongletSession === WORKFLOW ? (
+                    <>
+                      <p className="max-w-[44ch] text-ui text-muted-foreground">
+                        {lancement
+                          ? 'Préparation du dossier de travail…'
+                          : 'La session du workflow est close. Le ticket attend que tu vérifies.'}
+                      </p>
+                      {!lancement && (
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            // Le terminal mort est encore en mémoire : on le
+                            // retire, pour que le remontage reprenne la session.
+                            void window.atelier.closeTerminal(cle(WORKFLOW)).then(() => {
+                              setVoirWorkflow(true)
+                              setRelance((n) => n + 1)
+                            })
+                          }}
+                        >
+                          Reprendre sa conversation
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                  <>
                   <p className="max-w-[44ch] text-ui text-muted-foreground">
                     {ongletSession !== phase
                       ? "Cette phase n'a pas eu de session."
@@ -1554,10 +1746,12 @@ export default function TicketCapture({
                   {/* On ne lance une session QUE sur la phase où l'on est : une
                       session appartient à une phase, et en ouvrir une dans une
                       phase qu'on a quittée ne veut rien dire. */}
-                  {ongletSession === phase && !done && (
+                  {ongletSession === phase && !done && phase === 'brut' && (
                     <Button onClick={launch} disabled={!project}>
                       Lancer une session
                     </Button>
+                  )}
+                  </>
                   )}
                 </div>
               )}
@@ -1571,7 +1765,7 @@ export default function TicketCapture({
                   cwd={worktree?.path ?? project?.path ?? ''}
                   slug={project?.slug ?? ''}
                   type={type}
-                  phase={estShell ? undefined : (ongletSession as TicketPhase)}
+                  phase={estShell ? undefined : (ongletSession as SessionPhase)}
                   active={!!project}
                   session={ongletSession === phase ? session || undefined : undefined}
                   onSession={retientSession}
@@ -1582,7 +1776,7 @@ export default function TicketCapture({
                     on restait devant un écran figé sans savoir si l'agent
                     travaillait encore — c'est ce qui donnait l'impression que
                     l'atelier n'avait rien vu quand on coupait dans le terminal. */}
-                {id && montreTerminal && !estShell && !vit(ongletSession as TicketPhase) && (
+                {id && montreTerminal && !estShell && !vit(ongletSession as SessionPhase) && (
                   <div className="flex shrink-0 items-center gap-3 border-t bg-muted/40 px-4 py-2">
                     <span className="flex-1 text-ui text-muted-foreground">
                       La session s&apos;est arrêtée.
