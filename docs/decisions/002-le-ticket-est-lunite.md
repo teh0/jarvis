@@ -1,6 +1,6 @@
 # 002 · Le ticket est l'unité, pas la session
 
-**Adoptée.** Octobre 2026.
+**Adoptée.** Octobre 2026. Ses colonnes sont **renversées par [010](010-deux-etats-par-ticket.md)**.
 
 ## La décision
 L'objet que l'interface manipule est le **ticket**. Une session d'agent n'est qu'un de ses

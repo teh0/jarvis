@@ -1,6 +1,6 @@
 # 004 · Pas de rôles figés, des agents composés au lancement
 
-**Adoptée.** Octobre 2026. Renverse une partie de [003](003-une-session-par-ticket.md).
+**Remplacée par [011](011-les-workflows-se-branchent-par-une-fiche.md)** : les rôles appartiennent au workflow branché, pas à l'atelier. Octobre 2026.
 
 ## Ce qu'on faisait
 Un casting de rôles en fichiers : `cadreur`, `implementeur`, `repondeur`, `relecteur`, `qa`.

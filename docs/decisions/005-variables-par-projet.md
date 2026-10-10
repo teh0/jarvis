@@ -1,6 +1,6 @@
 # 005 · Les identifiants sont des variables d'environnement par projet
 
-**Adoptée.** Octobre 2026.
+**Adoptée.** Octobre 2026. Complétée par [012](012-une-fiche-par-projet.md).
 
 ## Le constat, mesuré
 Relevé sur la machine du studio : **15 projets, 11 serveurs MCP distincts, 19 déclarations** —

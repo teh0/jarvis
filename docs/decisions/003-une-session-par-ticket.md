@@ -1,6 +1,6 @@
 # 003 · Une session par ticket, des sous-agents dedans
 
-**Adoptée**, partiellement renversée par [004](004-pas-de-roles-figes.md). Octobre 2026.
+**Remplacée par [011](011-les-workflows-se-branchent-par-une-fiche.md)** : c'est le workflow qui décide de ses sessions. L'arbre des agents est repris par [010](010-deux-etats-par-ticket.md). Octobre 2026.
 
 ## La décision
 Un ticket a **une** session Claude. Elle invoque des sous-agents ; ce ne sont pas des sessions

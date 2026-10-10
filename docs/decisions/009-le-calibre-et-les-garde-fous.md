@@ -1,7 +1,7 @@
 # 009 — Le calibre d'une demande, et les garde-fous, viennent de superpowers
 
 **Date** : 2026-10-08
-**Statut** : accepté
+**Statut** : renversée — le calibre a été retiré du code (`71fa84d`), et la méthode vient désormais du workflow branché ([011](011-les-workflows-se-branchent-par-une-fiche.md))
 
 ## Le problème
 

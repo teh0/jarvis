@@ -1,134 +1,102 @@
-# ignobles-ia-workflow
+# L'atelier
 
-Le flow de [mattpocock/skills](https://github.com/mattpocock/skills), sans intervention
-humaine. Une demande entre, une PR relue sort.
+**Un client signale un problème. Tu en fais un ticket en dix secondes, une capture suffit. L'IA
+s'occupe du reste en fond, et tu ne reviens que pour regarder la preuve que c'est réglé.**
 
-Ce plugin ne réécrit aucun skill de Matt. Il lui enlève ses cinq portes humaines et gère sa
-fenêtre de contexte — c'est tout, et c'est ce qui manquait pour le laisser tourner seul.
+L'atelier est une app de bureau, pensée pour le studio Les Ignobles : du Flutter côté mobile, du
+TypeScript côté back-offices et back-ends. Il fait tourner des workflows IA existants, comme
+superpowers ou celui de Matt Pocock, et leur ajoute ce qui leur manque : un écran.
 
-```
-/igw le filtre historique perd sa sélection après un pull-to-refresh
-```
+## Ce qu'il apporte
 
-## Comment ça marche
+**Pas d'usine multi-agents.** Les outils connus (OpenHands, Paperclip…) font tourner des agents
+dans des machines séparées qui se passent le travail. C'est lourd et fragile. Ici, une session
+principale tourne sur ton Mac et délègue des tâches précises à des sous-agents. L'intelligence est
+dans les consignes, pas dans l'architecture.
 
-```
-/igw  ── orchestrateur, ne tient que des pointeurs, reste petit
-  │
-  ├─▶ executant « cadrer »      fenêtre neuve ── interview → spec → tickets  ← ne pas couper
-  │     └─▶ repondeur           fenêtre neuve, une par tour de questions
-  │
-  ├─▶ executant « construire »  fenêtre neuve ── un ticket, test-first
-  ├─▶ executant « construire »  fenêtre neuve ── le suivant  …frontière du graphe…
-  │
-  └─▶ code-review, retro, pr
-```
+**Un écran plutôt qu'un terminal.** Les questions de l'IA arrivent en cartes. Tous tes tickets se
+voient d'un coup d'œil. Et à la fin, une démo plutôt qu'un diff à lire.
 
-Les skills de Matt posent des questions. Ici, c'est le **répondeur** qui y répond, avec
-l'autorité de `MANDAT.md`. Il est neuf à chaque tour, parce que sa seule qualité est de ne pas
-voir le raisonnement de celui qui l'interroge.
+**La preuve, pas la promesse.** L'IA rejoue elle-même le parcours du client sur le simulateur, le
+navigateur ou le terminal, et te laisse les captures.
 
-Les frontières de contexte sont des **frontières de sous-agents** : chaque délégation démarre
-d'une fenêtre vide et la sienne meurt avec elle. Un sous-agent est une frontière, pas un
-personnage : il reçoit son instruction, il ne la porte pas. Rien à `/clear`, rien à relancer. Une seule frontière
-ne se coupe pas, celle du cadrage : la spec est la synthèse de l'interview, la couper en deux
-l'écrirait à vide.
+## Comment c'est pensé
 
-Le détail, et ce qui a été mesuré plutôt que supposé, est dans [`docs/conception.md`](docs/conception.md).
+Les décisions détaillées sont dans [`docs/decisions/`](docs/decisions/), et les mots du projet
+dans [`GLOSSARY.md`](GLOSSARY.md).
 
-## L'app qui le pilote
+**Un ticket a deux états** ([010](docs/decisions/010-deux-etats-par-ticket.md)) :
+- le tien, en 4 colonnes qui ne changent jamais : à faire, en cours, t'attend, à vérifier ;
+- celui de l'IA, une barre de progression dans la carte.
 
-Ce plugin marche seul, en ligne de commande. Il est aussi piloté par **l'atelier**, une app
-desktop qui voit les projets, les tickets et les décisions au même endroit :
-`~/Sites/les-ignobles/internal/ignobles-atelier`. Les décisions qui cadrent les deux sont dans
-[`docs/decisions/`](docs/decisions/).
+Ses onglets sont fixes (Ticket, Plan, Journal, Démo), et l'arbre des agents montre qui travaille
+sur quoi.
 
-## Installation
+**Les workflows se branchent par une fiche** ([011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md)).
+L'atelier ne connaît aucun workflow en dur. Une fiche dit quelles skills lancer, quel fichier
+remplit quel onglet, et comment lire la progression. Le premier workflow est une copie figée de
+superpowers. Matt Pocock viendra en second. Claude d'abord, les autres IA plus tard.
 
-Il faut `mattpocock-skills` installé, et `gh` authentifié.
+**Chaque projet a sa fiche** ([012](docs/decisions/012-une-fiche-par-projet.md)) : comment le
+lancer, où voir le résultat, comment y entrer, comment vérifier, ce qu'on ne touche jamais. L'IA la
+remplit avec toi à l'import, puis l'essaie avant de l'accepter.
 
-```bash
-/plugin marketplace add mattpocock/skills
-/plugin install mattpocock-skills@mattpocock
+**Le dépôt du client ne reçoit que du code** ([013](docs/decisions/013-ce-qui-reste-dans-latelier.md)).
+Le ticket, le plan et le journal restent dans l'atelier. La PR sert de trace pour les humains. Les
+leçons durables, rares, vont dans le `CLAUDE.md` du projet, si tu les acceptes.
 
-/plugin marketplace add Les-Ignobles/ignobles-ia-workflow
-/plugin install ignobles-ia-workflow@ignobles
-```
+**Des champs fixes seulement pour ce que l'app utilise** ([014](docs/decisions/014-des-champs-fixes-seulement-pour-lapp.md)).
+Tout le reste est du texte libre, que l'IA lit. Un cas inédit, c'est une phrase à écrire, pas un
+champ à coder.
 
-Puis, une fois par dépôt :
+## Où on en est
 
-```bash
-/setup-matt-pocock-skills   # le tracker, les labels de triage, la place des docs
-/mandat                     # l'autorité produit du studio sur ce dépôt
-```
+La base ci-dessus a été posée le 2026-10-10. Le code ne la suit pas encore :
 
-`/mandat` lit le dépôt d'abord et ne te demande que ce que le code ne dit pas. C'est le seul
-moment où tu es interviewé.
-
-## Au quotidien
-
-| Commande | Ce qu'elle fait |
+| Aujourd'hui dans le code | Ce que la base demande |
 |---|---|
-| `/igw <demande>` | mène la demande jusqu'à la PR |
-| `/igw` | reprend le run en cours, après un `/clear` ou une interruption |
-| `/mandat` | écrit ou fait évoluer le mandat |
-| `/mandat <section>` | n'en reprend qu'une section |
-| `/routeur` | dit ce qui vient, sans le lancer |
+| Les colonnes sont 5 phases imposées par l'atelier (brut → déploiement) | 4 colonnes de gestion, et la progression du workflow dans la carte |
+| Les étapes sont écrites en dur : `methodes/` et `apps/atelier/src/main/roles.ts` | Un workflow branché par sa fiche, superpowers en premier |
+| Un clic pour lancer chaque phase | Le workflow s'enchaîne seul jusqu'à la démo |
+| Pas de fiche projet | Une fiche par projet, testée à l'import |
+| Aucune PR n'est créée | La PR est la sortie du ticket |
 
-La chaîne s'arrête d'elle-même sur une **escalade** : une porte à sens unique que le mandat ne
-couvre pas (migration, API publique, dépense, prix, nommage visible). Elle te dit la décision
-attendue et l'état exact à reprendre.
+Ce qui marche déjà et qui reste : la création d'un ticket depuis une capture, un dossier de
+travail et une branche par ticket, les questions de l'IA en cartes, le plan qui se coche, le coût
+d'une session, l'inventaire des connexions MCP.
 
-## Relire ce qui a été fait sans toi
+### Les chantiers à venir, chacun avec son propre entretien
+- **La vue d'un ticket** : l'UX actuelle n'est pas la bonne.
+- **La mémoire d'un projet** : ce qu'il apprend d'un ticket à l'autre.
+- **Le déploiement.**
+- **Les autres IA** (Codex…), par une fiche de moteur.
+- **L'autonomie complète**, sans clic entre les étapes.
 
-Deux endroits, et deux seulement :
+## Lancer
 
-- le commentaire **`## Décisions du mandataire`** sur l'issue de la spec : une ligne par
-  décision, avec la clause du mandat qui la porte ;
-- la section **« Non vérifié »** de la PR.
+```bash
+pnpm install
+scripts/atelier        # relance l'atelier en dev, en tuant l'instance précédente
+```
 
-Chaque escalade est un trou dans le mandat. Quand tu tranches, redescends la décision avec
-`/mandat` : elle ne remontera plus. C'est ce qui rend la chaîne plus autonome à chaque run.
+Il faut `claude` installé et connecté à l'abonnement, et `gh` authentifié.
 
-## Contenu
+## Le dépôt
 
 | Chemin | Rôle |
 |---|---|
-| `skills/igw/` | l'orchestrateur : lit l'état, demande au routeur, délègue, note |
-| `skills/routeur/` | quoi lancer maintenant. `ask-matt` en fonction de décision |
-| `skills/mandat/` | écrit et entretient `MANDAT.md` |
-| `agents/executant.md` | exécute l'étape qu'on lui donne, dans une fenêtre neuve |
-| `agents/repondeur.md` | le mandataire : répond aux skills à la place de l'humain |
-| `templates/MANDAT.md` | le gabarit du mandat |
-| `docs/conception.md` | les cinq portes, le découpage du contexte, ce qui a été mesuré |
-| `docs/atteindre-les-skills-de-matt.md` | quels skills de Matt un agent peut charger, et comment atteindre les autres |
-| `docs/sdk-agent.md` | notes de recherche sur le SDK Agent : permissions, approbations, sessions |
-| `docs/tokens-appwin.md` | les tokens du design system AppWin, extraits de Figma |
-| `docs/decisions/` | les décisions de l'app, une par fichier, avec ce qui a été mesuré |
+| `apps/atelier/` | l'app : Electron, React, SQLite (`node:sqlite`) |
+| `apps/atelier/src/mcp/server.mjs` | les outils que l'atelier donne aux sessions : écrire le ticket, le plan, poser une question… |
+| `methodes/` | les consignes des étapes actuelles, injectées dans les sessions. À remplacer par le workflow branché |
+| `skills/` | `grilling` et `simulateur`, chargées dans les sessions |
+| `.claude-plugin/plugin.json` | déclare ces skills ; l'atelier le passe en `--plugin-dir` à chaque session |
+| `scripts/` | outils de développement |
+| `docs/decisions/` | les décisions, une par fichier |
+| `docs/archive/` | les documents de l'époque où le projet était un plugin en ligne de commande |
 
-## Faire évoluer ce plugin
+## L'histoire
 
-La source du marketplace est ce dépôt GitHub, donc une modification se propage en deux temps :
-
-```bash
-git push                                        # depuis ce dépôt
-claude plugin update ignobles-ia-workflow       # sur chaque machine
-```
-
-Puis une nouvelle session : skills et agents sont lus au démarrage. Monte la `version` de
-`.claude-plugin/plugin.json` à chaque changement — c'est elle qui nomme le dossier en cache, et
-sans elle la copie installée peut rester figée sur l'ancienne.
-
-Pendant la mise au point, `claude --plugin-dir <chemin de ce dépôt>` lit le plugin en direct
-depuis le disque, sans copie ni réinstallation.
-
-## Conventions
-
-- Le graphe de tâches vit sur GitHub Issues, avec les dépendances natives (`blocked by`). La
-  frontière se lit par `gh api`, jamais en parsant du Markdown.
-- Les skills et agents sont écrits selon
-  [`writing-for-agents`](https://github.com/mattpocock/skills) : courts, des étapes avec un
-  critère de fin, des pointeurs vers ce qui n'est lu que parfois, rien qui recopie ce que le
-  dépôt dit déjà.
-- Fusionner, pousser sur la branche par défaut, déployer, poser un tag, toucher à un secret ou
-  à la production : hors de portée de la chaîne, toujours.
+Le projet a commencé comme un plugin Claude Code qui faisait tourner le flow de Matt Pocock sans
+humain (`/igw`, un routeur, un mandataire). Il est devenu une app, parce que ce qui manquait aux
+workflows IA n'était pas la profondeur de la méthode, mais l'écran. Les traces de cette époque
+sont dans [`docs/archive/`](docs/archive/) et dans l'historique git.

@@ -1,16 +1,31 @@
-# Les décisions de l'app
+# Les décisions de l'atelier
 
 Une décision par fichier, numérotée, dans l'ordre où elle a été prise. On écrit **ce qu'on a
 décidé, pourquoi, et ce qu'on a mesuré** — pas la solution finale, qui vit dans le code.
 
-Une décision renversée n'est pas supprimée : elle est marquée *renversée par*, avec le motif.
-Se tromper est normal ; perdre la raison du choix ne l'est pas.
+Une décision renversée n'est pas supprimée : elle est marquée *renversée* ou *remplacée*, avec le
+lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du choix ne l'est pas.
+
+## La base, posée le 2026-10-10
 
 | # | Décision | État |
 |---|---|---|
-| [001](001-une-app-desktop-electron.md) | Une app desktop, en Electron | adoptée |
-| [002](002-le-ticket-est-lunite.md) | Le ticket est l'unité, pas la session | adoptée |
-| [003](003-une-session-par-ticket.md) | Une session par ticket, des sous-agents dedans | adoptée |
-| [004](004-pas-de-roles-figes.md) | Pas de rôles figés, des agents composés au lancement | adoptée, renverse 003 en partie |
-| [005](005-variables-par-projet.md) | Les identifiants sont des variables d'environnement par projet | adoptée |
+| [010](010-deux-etats-par-ticket.md) | Deux états par ticket : le tien (les colonnes), celui de l'IA (la progression) | adoptée |
+| [011](011-les-workflows-se-branchent-par-une-fiche.md) | Les workflows se branchent par une fiche, et superpowers est le premier | adoptée |
+| [012](012-une-fiche-par-projet.md) | Une fiche par projet, écrite avec l'IA et testée à l'import | adoptée |
+| [013](013-ce-qui-reste-dans-latelier.md) | Ce qui reste dans l'atelier, ce qui part dans le dépôt | adoptée |
+| [014](014-des-champs-fixes-seulement-pour-lapp.md) | Des champs fixes seulement pour ce que l'app utilise | à l'essai |
+
+## Avant la base
+
+| # | Décision | État |
+|---|---|---|
+| [001](001-une-app-desktop-electron.md) | Une app desktop, en Electron | socle adopté, règle renversée par 013 |
+| [002](002-le-ticket-est-lunite.md) | Le ticket est l'unité, pas la session | adoptée, colonnes renversées par 010 |
+| [003](003-une-session-par-ticket.md) | Une session par ticket, des sous-agents dedans | remplacée par 011 |
+| [004](004-pas-de-roles-figes.md) | Pas de rôles figés, des agents composés au lancement | remplacée par 011 |
+| [005](005-variables-par-projet.md) | Les identifiants sont des variables d'environnement par projet | adoptée, complétée par 012 |
 | [006](006-cout-visible.md) | Le coût est visible par ticket et par agent | adoptée |
+| [007](007-lentretien-vient-de-grilling.md) | L'entretien vient de grilling | remplacée par 011 |
+| [008](008-la-disposition.md) | La disposition de l'atelier | remplacée par 010 |
+| [009](009-le-calibre-et-les-garde-fous.md) | Le calibre et les garde-fous viennent de superpowers | renversée |

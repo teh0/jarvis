@@ -1,0 +1,61 @@
+# 011 · Les workflows se branchent par une fiche, et superpowers est le premier
+
+**Adoptée.** 2026-10-10. Remplace [003](003-une-session-par-ticket.md),
+[004](004-pas-de-roles-figes.md), [007](007-lentretien-vient-de-grilling.md) et
+[009](009-le-calibre-et-les-garde-fous.md).
+
+## Le problème
+Deux voies se disputaient le projet, et c'est ce qui le faisait tourner en rond :
+
+- **écrire notre propre workflow**, inspiré de superpowers et de Matt Pocock. C'est simple, mais il
+  faut entretenir toute la méthode seul. L'historique le montre : le calibre ajouté puis supprimé,
+  les rôles réécrits trois fois. Le temps partait dans la méthode, pas dans ce qui nous distingue ;
+- **accueillir n'importe quel workflow**. C'est séduisant, mais demande un adaptateur, et le besoin
+  (le support client en fond) n'en réclame qu'un seul.
+
+## La décision
+**L'atelier ne connaît aucun workflow en dur.** Un workflow se branche par **une fiche** : un petit
+fichier de réglages, un par workflow, que l'app lit.
+
+```yaml
+nom: superpowers
+source: vendor/superpowers          # notre copie figée
+demarrer:                           # les skills à enchaîner
+  - brainstorming
+  - writing-plans
+  - subagent-driven-development
+onglets:                            # quel fichier remplit quel onglet
+  plan:    docs/superpowers/plans/*.md
+  journal: .superpowers/sdd/progress.md
+progression: cases-du-plan          # « 3/5 » = les [x] du plan
+```
+
+L'atelier **lit et affiche** les documents du workflow. Il ne les **traduit** jamais dans son propre
+format, parce qu'un format traduit casse le jour où le workflow change le sien.
+
+**Le premier workflow branché est superpowers**, dans une **copie figée** au dépôt (licence MIT). On
+la met à jour quand on le décide, après avoir lu ce qui change, et on la modifie quand une consigne
+ne nous va pas. Le choix tient à sa forme, vérifiée dans son code (v7.0.0) :
+
+- un ticket donne un plan, avec des cases à cocher, et une PR. Pas de sous-tickets ;
+- une seule session, qui délègue chaque tâche à un sous-agent neuf ;
+- un journal des décisions (`Ruling: …`), qui permet à une nouvelle session de reprendre ;
+- il ne s'arrête que dans quatre cas : action irréversible, sécurité, effet hors du dossier de
+  travail, plan trop cassé pour continuer. Il est autonome par conception.
+
+**Matt Pocock viendra en second**, pour prouver que la fiche tient. Son point d'entrée existe déjà :
+le fichier `docs/agents/issue-tracker.md`, où l'atelier écrira « tes tickets, c'est moi ».
+
+**Claude d'abord.** Codex et les autres IA viendront par une seconde fiche, de *moteur* : quelle
+commande lancer et comment récupérer ses questions. D'ici là, on n'écrit pas « claude » en dur là où
+une fiche suffirait.
+
+## Ce qui reste à nous
+Ce que ni superpowers ni Matt ne font, et sur quoi on capitalise :
+l'entrée (une capture devient un ticket), la [fiche projet](012-une-fiche-par-projet.md), la démo
+sur simulateur ou navigateur, la sortie (la PR), et l'écran.
+
+## Ce qu'on accepte
+Une dépendance à superpowers. Elle reste peu profonde : son nom n'apparaît que dans sa fiche, et la
+copie figée empêche qu'il change sous nos pieds. Les `methodes/` et les rôles actuels
+(`apps/atelier/src/main/roles.ts`) sont appelés à disparaître quand la fiche sera en place.

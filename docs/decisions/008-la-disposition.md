@@ -1,7 +1,7 @@
 # 008 — La disposition de l'atelier
 
 **Date** : 2026-10-08
-**Statut** : en cours — la base, pas le détail
+**Statut** : remplacée par [010](010-deux-etats-par-ticket.md) — la vue d'un ticket est à repenser
 
 ## Le problème
 

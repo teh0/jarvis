@@ -1,7 +1,7 @@
 # 007 — La phase de plan est reprise des skills de mattpocock
 
 **Date** : 2026-10-07
-**Statut** : accepté
+**Statut** : remplacée par [011](011-les-workflows-se-branchent-par-une-fiche.md) — l'entretien vient du workflow branché
 
 ## Le problème
 

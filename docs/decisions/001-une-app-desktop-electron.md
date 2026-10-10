@@ -1,6 +1,6 @@
 # 001 · Une app desktop, en Electron
 
-**Adoptée.** Octobre 2026.
+**Adoptée pour le socle.** Octobre 2026. Sa règle « l'app est une vue, les tickets restent sur GitHub » est **renversée par [013](013-ce-qui-reste-dans-latelier.md)**.
 
 ## Le besoin
 Voir ce qui tourne sur tous les projets en parallèle, et réunir en un seul endroit les
