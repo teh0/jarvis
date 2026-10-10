@@ -17,7 +17,7 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
   Parler simplement, une question par décision, une recommandation à chaque fois.
 - Ce qui est **décidé au cadrage** (2026-10-11), et que les tickets ne rediscutent pas :
   - Une PR ouverte ne fait plus sortir le ticket du tableau : il attend dans une colonne
-    **« À livrer »** (PR ouverte ou fusionnée, dans aucune livraison). Le groupe « Livrés » disparaît.
+    **« À livrer »** (PR ouverte, ou fusionnée à la main, dans aucune livraison). Le groupe « Livrés » disparaît.
   - On y **coche plusieurs tickets**, puis **« Mettre en prod »** lance un **agent de livraison**
     qui met ce lot en prod en suivant le process du projet.
   - Ce lot s'appelle **une livraison** (« la livraison du 11 octobre ») ; le numéro de version en est
@@ -37,6 +37,7 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 <!-- une ligne par ticket résolu -->
 
 - [Codemagic : un serveur MCP, ou seulement une API ?](issues/01-codemagic-mcp-ou-api.md) : pas de MCP officiel ; l'API v3 suffit pour suivre un build par son tag (logs exceptés) ; `lexandro/codemagic-mcp` en lecture seule par défaut, sinon l'API en direct ; GitHub Actions : `gh` suffit.
+- [L'agent de livraison, du clic à la fin](issues/03-l-agent-de-livraison-du-clic-a-la-fin.md) : session neuve dans un worktree à part ; c'est elle qui fusionne les PR cochées (ouvertes jusque-là) ; le reste — seul ou confirmé, quand c'est « en prod » — est dans la fiche ; états en cours / t'attend / échouée / faite ; une à la fois par projet ; une PR fusionnée à la main reste « À livrer ».
 
 ## Not yet specified
 
@@ -47,7 +48,8 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 - **Les notes de livraison.** Le texte « Nouveautés » des stores, un historique interne, ou les
   deux ; tirés des tickets ou des PR.
 - **Ce qui part sans ticket.** Les commits poussés directement sur la branche principale et les PR
-  faites hors de l'atelier : apparaissent-ils dans une livraison ?
+  faites hors de l'atelier (sans ticket) : apparaissent-ils dans une livraison ? (Une PR de ticket
+  fusionnée à la main est tranchée : elle reste « À livrer ».)
 - **Les produits déployés en continu** (un back-office qui part à chaque fusion) : ont-ils seulement
   besoin d'une livraison ?
 

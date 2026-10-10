@@ -121,8 +121,9 @@ sans toi (les lignes `Ruling:` du journal) et les commits. Son titre suit la con
 (gitmoji, conventional commits). Les captures restent dans l'atelier.
 _À éviter_ : merge request, livraison (c'est le parcours vers la prod).
 
-**À livrer** — les tickets dont la PR est ouverte ou fusionnée, et qui ne sont encore dans aucune
-livraison. Ils attendent là qu'on les mette en prod, plusieurs à la fois.
+**À livrer** — les tickets dont la PR attend une livraison : ouverte (c'est la livraison qui la
+fusionne), ou fusionnée à la main sans être partie. Ils attendent là qu'on les mette en prod,
+plusieurs à la fois.
 _À éviter_ : livrés (rien n'est encore en prod).
 
 **Livraison** — le parcours qui mène des tickets à PR jusqu'à la prod, pour un projet : voir
