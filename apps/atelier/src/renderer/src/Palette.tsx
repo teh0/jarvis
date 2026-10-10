@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
+  AppWindow,
   ChevronRight,
+  Columns2,
+  RotateCcw,
+  X,
   Copy,
   MessageSquareReply,
   Monitor,
@@ -230,5 +234,13 @@ function IconeAction({ icone }: { icone: ActionTicket['icone'] }): React.JSX.Ele
       return <PanelBottom />
     case 'propre':
       return <PenLine />
+    case 'vue':
+      return <AppWindow />
+    case 'fermer':
+      return <X />
+    case 'scinder':
+      return <Columns2 />
+    case 'disposition':
+      return <RotateCcw />
   }
 }

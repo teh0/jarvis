@@ -9,7 +9,7 @@ export type ActionTicket = {
   id: string
   nom: string
   /** le nom d'une icône Lucide, résolu par la palette */
-  icone: 'lancer' | 'arreter' | 'repondre' | 'copier' | 'session' | 'propre'
+  icone: 'lancer' | 'arreter' | 'repondre' | 'copier' | 'session' | 'propre' | 'vue' | 'fermer' | 'scinder' | 'disposition'
   raccourci?: string
   faire: () => void
 }

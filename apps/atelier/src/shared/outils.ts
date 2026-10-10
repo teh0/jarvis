@@ -84,3 +84,17 @@ export function projetMobile(voir: string, stacks: string[], apercus: Apercu[]):
     apercus.some(estAppareil)
   )
 }
+
+/**
+ * Le Navigateur a-t-il un sens ? Pour une app qu'on voit dans un navigateur
+ * (la fiche le dit, ou donne une adresse), une stack web, et dès qu'une page
+ * est à l'écran.
+ */
+export function projetWeb(voir: string, url: string, stacks: string[], apercus: Apercu[]): boolean {
+  return (
+    voir === 'navigateur' ||
+    url.trim() !== '' ||
+    stacks.some((s) => /next|vite|react|vue|svelte|astro|remix|nuxt|angular/i.test(s)) ||
+    apercus.some((a) => !estAppareil(a))
+  )
+}

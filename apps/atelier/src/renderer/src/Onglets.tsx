@@ -1,0 +1,398 @@
+import { useState } from 'react'
+import { Check, Columns2, Plus, RotateCcw, X, type LucideIcon } from 'lucide-react'
+import { cn } from 'cn'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Raccourci } from '@/components/langage/divers'
+import type { Groupe, Vue } from '../../shared/disposition'
+
+/**
+ * Les onglets d'un ticket et sa barre d'outils, façon WebStorm / VS Code.
+ * L'écran ne décide rien ici : la disposition se calcule dans
+ * `shared/disposition.ts`, ces composants la montrent et rendent les gestes.
+ * Voir docs/design/langage.md, « Onglets et barre d'outils ».
+ */
+
+/** Le type de donnée d'une vue qu'on glisse : un onglet, ou une icône de la barre. */
+export const TYPE_GLISSE = 'application/x-atelier-vue'
+
+/** Ce qu'il faut pour montrer une vue dans un onglet ou dans le menu « + ». */
+export type DefVue = {
+  id: Vue
+  nom: string
+  Icone: LucideIcon
+  /** ⌥2 pour le plan… */
+  raccourci?: string
+  /** pas encore de contenu : l'onglet est éteint, pas caché */
+  eteint?: boolean
+  /** l'état de ce que la vue montre (la démo), en icône seule */
+  marque?: React.ReactNode
+  /** la vue reste montée tant qu'elle est ouverte : une page web garde son historique */
+  garde?: boolean
+  /** « documents » ou « outils », pour ranger le menu « + » */
+  famille: 'document' | 'outil' | 'apercu'
+}
+
+// ── La barre d'outils ───────────────────────────────────────────────────────
+
+export type Outil = {
+  cle: string
+  nom: string
+  Icone: LucideIcon
+  raccourci?: string
+  /** une vue de cet outil est ouverte : un point discret */
+  ouverte: boolean
+  /** elle est devant, dans la moitié qui a le focus */
+  devant: boolean
+  ouvrir: () => void
+  /** la vue qu'on pose en glissant l'icône sur un bord */
+  vue: Vue
+}
+
+/**
+ * La fine colonne d'icônes au bord du ticket : les documents en haut, les
+ * outils en bas. Pas de grossissement ni de rebond : une icône au trait, un
+ * fond `accent` pour la vue devant, un point pour celles qui sont ouvertes.
+ */
+export function BarreOutils({
+  documents,
+  outils,
+  glisser,
+}: {
+  documents: Outil[]
+  outils: Outil[]
+  glisser: (enCours: boolean) => void
+}): React.JSX.Element {
+  const icone = (o: Outil): React.JSX.Element => (
+    <Tooltip key={o.cle}>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          onClick={o.ouvrir}
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.setData(TYPE_GLISSE, o.vue)
+            e.dataTransfer.effectAllowed = 'move'
+            glisser(true)
+          }}
+          onDragEnd={() => glisser(false)}
+          aria-label={o.nom}
+          aria-pressed={o.devant}
+          className={cn(
+            'relative flex size-7 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
+            o.devant
+              ? 'bg-accent text-foreground'
+              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+          )}
+        >
+          <o.Icone className="size-4" strokeWidth={1.75} />
+          {o.ouverte && (
+            <span
+              aria-hidden
+              className="absolute -left-[5px] top-1/2 size-1 -translate-y-1/2 rounded-full bg-muted-foreground"
+            />
+          )}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="right" className="flex items-center gap-2 px-2 py-1">
+        {o.nom}
+        {o.raccourci && <Raccourci touches={o.raccourci} />}
+      </TooltipContent>
+    </Tooltip>
+  )
+  return (
+    <TooltipProvider delayDuration={400}>
+      <nav
+        aria-label="Vues du ticket"
+        className="flex w-10 shrink-0 flex-col items-center gap-1 border-r bg-sidebar py-1.5"
+      >
+        {documents.map(icone)}
+        <span className="flex-1" />
+        {outils.length > 0 && <span className="mb-0.5 h-px w-5 bg-border" aria-hidden />}
+        {outils.map(icone)}
+      </nav>
+    </TooltipProvider>
+  )
+}
+
+// ── Une moitié : sa barre d'onglets et son contenu ──────────────────────────
+
+type Zone = 'gauche' | 'droite' | 'ici'
+
+export function ZoneOnglets({
+  groupe,
+  focus,
+  scinde,
+  defs,
+  toutes,
+  ouvertes,
+  fermable,
+  glisse,
+  glisser,
+  activer,
+  ouvrir,
+  fermer,
+  poser,
+  scinder,
+  basculerScission,
+  reinitialiser,
+  contenu,
+  classeContenu,
+}: {
+  groupe: Groupe
+  /** cette moitié reçoit les raccourcis */
+  focus: boolean
+  scinde: boolean
+  defs: (v: Vue) => DefVue
+  /** toutes les vues qu'on peut ouvrir, pour le menu « + » */
+  toutes: DefVue[]
+  ouvertes: Set<Vue>
+  fermable: (v: Vue) => boolean
+  /** un onglet ou une icône est en train de glisser */
+  glisse: boolean
+  glisser: (enCours: boolean) => void
+  activer: (v?: Vue) => void
+  /** ouvrir dans cette moitié, ou montrer là où elle est déjà */
+  ouvrir: (v: Vue) => void
+  fermer: (v: Vue) => void
+  poser: (v: Vue, index: number) => void
+  scinder: (v: Vue, cote: 'gauche' | 'droite') => void
+  basculerScission: () => void
+  reinitialiser: () => void
+  contenu: (v: Vue, devant: boolean) => React.ReactNode
+  classeContenu?: string
+}): React.JSX.Element {
+  // Où l'onglet glissé atterrirait dans la barre, et sur quelle zone du contenu.
+  const [cible, setCible] = useState<number | null>(null)
+  const [zone, setZone] = useState<Zone | null>(null)
+
+  const lache = (e: React.DragEvent): Vue | null => {
+    const v = e.dataTransfer.getData(TYPE_GLISSE)
+    glisser(false)
+    setCible(null)
+    setZone(null)
+    return v || null
+  }
+
+  const surBarre = (e: React.DragEvent): void => {
+    if (!e.dataTransfer.types.includes(TYPE_GLISSE)) return
+    e.preventDefault()
+    // L'onglet sous le pointeur, et sa moitié gauche ou droite.
+    const onglets = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-onglet]')]
+    let i = onglets.length
+    for (let k = 0; k < onglets.length; k++) {
+      const r = onglets[k].getBoundingClientRect()
+      if (e.clientX < r.left + r.width / 2) {
+        i = k
+        break
+      }
+    }
+    setCible(i)
+  }
+
+  const zoneSous = (e: React.DragEvent): Zone => {
+    if (scinde) return 'ici'
+    const r = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width
+    return x < 0.33 ? 'gauche' : x > 0.67 ? 'droite' : 'ici'
+  }
+
+  const familles: { nom: string; f: DefVue['famille'] }[] = [
+    { nom: 'Documents', f: 'document' },
+    { nom: 'Outils', f: 'outil' },
+    { nom: 'Pages ouvertes par une session', f: 'apercu' },
+  ]
+
+  return (
+    <div className="flex h-full min-h-0 min-w-0 flex-col" onMouseDownCapture={() => !focus && activer()}>
+      <nav
+        className="flex h-9 shrink-0 items-stretch border-b pl-2 pr-1"
+        onDragOver={surBarre}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setCible(null)
+        }}
+        onDrop={(e) => {
+          const k = cible ?? groupe.onglets.length
+          const v = lache(e)
+          if (!v) return
+          e.preventDefault()
+          // L'index se lit sans l'onglet qu'on déplace, s'il était avant la cible.
+          const avant = groupe.onglets.indexOf(v)
+          poser(v, avant >= 0 && avant < k ? k - 1 : k)
+        }}
+      >
+        <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]">
+          {groupe.onglets.map((v, k) => {
+            const d = defs(v)
+            const actif = groupe.actif === v
+            const peutFermer = fermable(v)
+            return (
+              <div
+                key={v}
+                data-onglet
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(TYPE_GLISSE, v)
+                  e.dataTransfer.effectAllowed = 'move'
+                  glisser(true)
+                }}
+                onDragEnd={() => {
+                  glisser(false)
+                  setCible(null)
+                }}
+                // Le clic du milieu ferme, comme dans un navigateur.
+                onAuxClick={(e) => e.button === 1 && peutFermer && fermer(v)}
+                className={cn(
+                  'group/onglet relative -mb-px flex shrink-0 items-center border-b-2',
+                  actif ? (focus || !scinde ? 'border-foreground' : 'border-foreground/35') : 'border-transparent',
+                )}
+              >
+                {cible === k && (
+                  <span aria-hidden className="absolute -left-[2px] top-1.5 bottom-1.5 w-[2px] rounded bg-foreground/60" />
+                )}
+                <button
+                  type="button"
+                  onClick={() => activer(v)}
+                  aria-current={actif}
+                  title={d.raccourci ? `${d.nom}  ${d.raccourci}` : d.nom}
+                  className={cn(
+                    'my-1 flex h-7 max-w-[220px] items-center gap-1.5 rounded px-2 text-ui transition-colors hover:bg-accent',
+                    actif
+                      ? 'font-medium text-foreground'
+                      : d.eteint
+                        ? 'text-muted-foreground/60'
+                        : 'text-muted-foreground',
+                    peutFermer && 'pr-1',
+                  )}
+                >
+                  {d.famille !== 'document' && <d.Icone className="size-3.5 shrink-0 text-trait" />}
+                  {d.marque}
+                  <span className="truncate">{d.nom}</span>
+                  {peutFermer && (
+                    <span
+                      role="button"
+                      tabIndex={-1}
+                      aria-label={`Fermer ${d.nom}`}
+                      title="Fermer  ⌘W"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        fermer(v)
+                      }}
+                      className={cn(
+                        'rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground group-hover/onglet:opacity-100',
+                        'opacity-0',
+                      )}
+                    >
+                      <X className="size-3" />
+                    </span>
+                  )}
+                </button>
+              </div>
+            )
+          })}
+          {cible === groupe.onglets.length && (
+            <span aria-hidden className="my-1.5 w-[2px] shrink-0 rounded bg-foreground/60" />
+          )}
+        </div>
+
+        {/* Toutes les vues : les ouvertes cochées (un clic les montre), les
+            fermées à rouvrir ; puis scinder et réinitialiser. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            title="Ouvrir une vue"
+            aria-label="Ouvrir une vue"
+            className="my-1 ml-0.5 flex w-7 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
+          >
+            <Plus className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-64">
+            {familles.map(({ nom, f }, i) => {
+              const l = toutes.filter((d) => d.famille === f)
+              if (l.length === 0) return null
+              return (
+                <div key={f}>
+                  {i > 0 && <DropdownMenuSeparator />}
+                  <DropdownMenuLabel className="text-note font-normal text-muted-foreground">{nom}</DropdownMenuLabel>
+                  {l.map((d) => (
+                    <DropdownMenuItem key={d.id} onSelect={() => ouvrir(d.id)}>
+                      <d.Icone />
+                      <span className="min-w-0 flex-1 truncate">{d.nom}</span>
+                      {ouvertes.has(d.id) && <Check className="size-3.5 shrink-0" aria-label="ouverte" />}
+                      {d.raccourci && <Raccourci touches={d.raccourci} className="text-muted-foreground" />}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              )
+            })}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={basculerScission} disabled={!scinde && ouvertes.size < 2}>
+              <Columns2 />
+              {scinde ? 'Rassembler les onglets' : 'Scinder à droite'}
+              <Raccourci touches="⌘\" className="ml-auto text-muted-foreground" />
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={reinitialiser}>
+              <RotateCcw />
+              Réinitialiser la disposition
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <span className="flex-1" />
+      </nav>
+
+      <div className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col', classeContenu)}>
+        {groupe.onglets.map((v) => {
+          const d = defs(v)
+          const devant = groupe.actif === v
+          // Une page web reste montée, cachée, pour garder son historique ;
+          // le reste ne se rend que devant.
+          if (!d.garde && !devant) return null
+          return (
+            <div key={v} className={cn('min-h-0 min-w-0 flex-1 flex-col', devant ? 'flex' : 'hidden')}>
+              {contenu(v, devant)}
+            </div>
+          )
+        })}
+
+        {/* Pendant un glisser, le contenu devient une cible : un bord scinde,
+            le milieu pose ici. Il passe AU-DESSUS des pages web, qui sinon
+            avaleraient le glisser. */}
+        {glisse && (
+          <div
+            className="absolute inset-0 z-20"
+            onDragOver={(e) => {
+              if (!e.dataTransfer.types.includes(TYPE_GLISSE)) return
+              e.preventDefault()
+              setZone(zoneSous(e))
+            }}
+            onDragLeave={() => setZone(null)}
+            onDrop={(e) => {
+              const z = zoneSous(e)
+              const v = lache(e)
+              if (!v) return
+              e.preventDefault()
+              if (z === 'ici') groupe.onglets.includes(v) ? activer(v) : poser(v, groupe.onglets.length)
+              else scinder(v, z)
+            }}
+          >
+            {zone && (
+              <div
+                aria-hidden
+                className={cn(
+                  'pointer-events-none absolute inset-y-1 rounded-md border-2 border-dashed border-foreground/25 bg-foreground/[0.05]',
+                  zone === 'gauche' ? 'left-1 w-[calc(50%-0.5rem)]' : zone === 'droite' ? 'right-1 w-[calc(50%-0.5rem)]' : 'inset-x-1',
+                )}
+              />
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

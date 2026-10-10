@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
+  CirclePlay,
   CornerDownRight,
+  FileText,
+  FolderTree,
+  Frame,
+  GitCompareArrows,
+  ListChecks,
+  PenLine,
+  ScrollText,
+  Smartphone,
   Check,
   Clipboard,
   EyeOff,
@@ -18,6 +27,7 @@ import {
   Square,
   SquareArrowOutUpRight,
   Terminal as TerminalIcon,
+  type LucideIcon,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -83,6 +93,34 @@ import VueLisible from './VueLisible'
 import { RepoTree } from './RepoPanel'
 import Modifs from './Modifs'
 import Demo from './Demo'
+import FigmaVue from './FigmaVue'
+import { BarreOutils, ZoneOnglets, type DefVue, type Outil } from './Onglets'
+import { useFichiersFigma, figmaDisponible } from './lib/figma'
+import {
+  DOCUMENTS,
+  NOMS_DOCUMENTS,
+  activer,
+  active,
+  apparaitre,
+  basculerScission,
+  fermable,
+  fermer,
+  initiale,
+  lire as lireDisposition,
+  nettoyer,
+  ouvertes,
+  ouvrir,
+  poser,
+  raccourciDocument,
+  redimensionner,
+  rouvrir,
+  scinder,
+  visible,
+  type Disposition,
+  type Document as DocumentTicket,
+  type Vue,
+} from '../../shared/disposition'
+import { choixFigma, estAppareil, estLienFigma, nomDuLien, projetMobile, projetWeb } from '../../shared/outils'
 import { declarerTicket, type ContexteTicket } from './lib/actionsTicket'
 import { JaugeContexte, dollars, useConsommation, useContexte } from './Tableau'
 
@@ -98,8 +136,6 @@ const hote = (url: string): string => {
   }
 }
 
-/** Le ticket, le plan, le journal du workflow, les modifs, les fichiers, ou un aperçu web ouvert par une session (`vue:<id>`). */
-type Section = 'ticket' | 'plan' | 'journal' | 'demo' | 'modifs' | 'fichiers' | `vue:${number}`
 import Terminal from './Terminal'
 import { Button } from '@/components/ui/button'
 import {
@@ -160,6 +196,8 @@ export default function TicketCapture({
   // journal, sa progression —, relu par le même sondage que le ticket. Nul tant
   // qu'aucun workflow n'a été lancé sur ce ticket.
   const [wf, setWf] = useState<LectureWorkflow>(null)
+  // Vrai dès le premier relevé : avant, l'absence d'un aperçu ne prouve rien.
+  const [apercusLus, setApercusLus] = useState(false)
   // La colonne du tableau et la progression, lues sur des faits par le
   // processus principal (décision 010).
   const [gestion, setGestion] = useState<Gestion | null>(null)
@@ -182,10 +220,39 @@ export default function TicketCapture({
   // tant qu'on n'a pas répondu, il attend.
   const [asks, setAsks] = useState<Ask[]>([])
   const [failure, setPanne] = useState<string | null>(null)
-  // Les sections du calque. Le rail les montre toutes d'un coup : on voit ce qui
-  // existe avant de cliquer, là où deux onglets en bas de panneau cachaient
-  // autant qu'ils montraient.
-  const [onglet, setOnglet] = useState<Section>('ticket')
+  // La disposition des onglets du ticket (#24) : les vues ouvertes, une ou deux
+  // moitiés, la pile des fermées. Chaque ticket retient la sienne, dans ce
+  // navigateur : c'est une affaire d'écran, pas de données.
+  const cleDisposition = `atelier.disposition.${onResume.id}`
+  const [disp, setDisp] = useState<Disposition>(() => {
+    try {
+      return lireDisposition(localStorage.getItem(cleDisposition))
+    } catch {
+      return initiale()
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(cleDisposition, JSON.stringify(disp))
+    } catch {
+      /* stockage indisponible : la disposition vaut pour cette ouverture */
+    }
+  }, [cleDisposition, disp])
+  /** Ouvrir une vue, ou la montrer là où elle est. */
+  const montrer = (v: Vue): void => setDisp((d) => ouvrir(d, v))
+  /** Un onglet ou une icône glisse : les moitiés deviennent des cibles. */
+  const [glisse, setGlisse] = useState(false)
+  // L'écran Figma du ticket, la fiche du projet et ses fichiers Figma : ils
+  // décident des outils du bas de la barre.
+  const [lienFigma, setLienFigma] = useState('')
+  const [fiche, setFiche] = useState<{ voir: string; url: string } | null>(null)
+  const fichiersDuProjet = useFichiersFigma(onResume.project)
+  useEffect(() => {
+    void window.atelier
+      .ficheProjet(onResume.project)
+      .then((f) => setFiche(f ? { voir: f.voir, url: f.url } : null))
+      .catch(() => setFiche(null))
+  }, [onResume.project])
   // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
   // « ça vient d'arriver » de « je suis en train de taper ».
   const [writing, setEcrit] = useState(false)
@@ -297,6 +364,7 @@ export default function TicketCapture({
         // ouvrait son propre ticket sur un titre absent.
         setTitreBase(t.title)
         setNumero(t.numero ?? null)
+        setLienFigma(t.figma ?? '')
         if (t.worktree) setWorktree({ path: t.worktree, branch: t.branch })
 
         // Une demande en réserve ouvre sa session d'emblée, consigne posée dans
@@ -367,6 +435,7 @@ export default function TicketCapture({
       void window.atelier.contenu(id).then((c) => {
         if (!vivant) return
         setApercus(c.apercus)
+        setApercusLus(true)
         setWf(c.workflow)
         setGestion(c.gestion)
         // Mis au propre : c'est la mise au propre qui le dit en appelant
@@ -395,7 +464,7 @@ export default function TicketCapture({
   const lancerMiseAuPropre = (): void => {
     if (!id || !project) return
     setPanne(null)
-    setOnglet('ticket')
+    montrer('ticket')
     setOngletSession(MISE_AU_PROPRE)
     setRanges((l) => l.filter((x) => x !== MISE_AU_PROPRE))
     setDemarree(true)
@@ -770,13 +839,37 @@ export default function TicketCapture({
 
   // ── La démo (décision 015) ────────────────────────────────────────────────
   const faitsDemo = gestion?.demo ?? null
+  const demoExiste = !!faitsDemo && faitsDemo.etat !== 'aucune'
+
+  // ── Les vues qui apparaissent d'elles-mêmes ───────────────────────────────
+  // Un aperçu qu'une session pose, le journal quand le code commence, la démo
+  // quand elle se met en file : chacun s'ouvre une fois, sans passer devant.
+  // Fermé, il ne revient pas seul — la barre d'outils et « + » le rouvrent.
+  const idsApercus = apercus.map((a) => a.id).join(',')
+  useEffect(() => {
+    if (!apercusLus) return
+    const existe = new Set(apercus.map((a) => `vue:${a.id}`))
+    setDisp((d0) => {
+      let d = nettoyer(d0, (v) => !v.startsWith('vue:') || existe.has(v))
+      for (const v of existe) d = apparaitre(d, v)
+      if (wf?.journal) d = apparaitre(d, 'journal')
+      if (demoExiste) d = apparaitre(d, 'demo')
+      return JSON.stringify(d) === JSON.stringify(d0) ? d0 : d
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apercusLus, idsApercus, !!wf?.journal, demoExiste])
+
+  /** Revenir à la disposition de départ, sans faire réapparaître ce qu'on a fermé. */
+  const reinitialiser = (): void => setDisp((d) => ({ ...initiale(), connues: d.connues }))
+  /** Une vue existe-t-elle encore ? Un aperçu peut avoir été effacé. */
+  const existeVue = (v: Vue): boolean => !v.startsWith('vue:') || apercus.some((a) => `vue:${a.id}` === v)
   const demoTourne = faitsDemo?.etat === 'en_cours' || faitsDemo?.etat === 'au_repos'
   // Elle se lance à la main dès que le ticket a son dossier de travail ; elle
   // passe alors devant la file, sans couper celle qui tourne.
   const peutLancerDemo = !!worktree && !demoTourne
   const lancerDemo = (): void => {
     if (!id) return
-    setOnglet('demo')
+    montrer('demo')
     void window.atelier.lancerDemo(id).then((r) => !r.ok && setPanne(r.raison))
   }
 
@@ -825,7 +918,7 @@ export default function TicketCapture({
           : faitsDemo.raison
       }
       action={
-        <Button size="sm" variant="outline" className="h-7" onClick={() => setOnglet('demo')}>
+        <Button size="sm" variant="outline" className="h-7" onClick={() => montrer('demo')}>
           Voir la démo
         </Button>
       }
@@ -871,62 +964,6 @@ export default function TicketCapture({
   )
   const dossier = worktree?.path ?? project?.path ?? ''
 
-  // ── Les actions du ticket, offertes à ⌘K ─────────────────────────────────
-  const identTicket = identifiant(project?.name ?? onResume.project.split('/').pop() ?? '', numero)
-  const pourPalette = useRef<ContexteTicket>({ ident: '', dossier: '', actions: [] })
-  pourPalette.current = {
-    ident: identTicket,
-    dossier,
-    actions: [
-      ...(peutMettreAuPropre && project
-        ? [{ id: 'propre', nom: 'Mettre au propre', icone: 'propre' as const, faire: lancerMiseAuPropre }]
-        : []),
-      ...(peutLancer
-        ? [{ id: 'lancer', nom: `Lancer ${nomWorkflow}`, icone: 'lancer' as const, faire: lancerWorkflow }]
-        : []),
-      ...(peutArreter
-        ? [{ id: 'arreter', nom: 'Arrêter le workflow…', icone: 'arreter' as const, faire: () => setConfirmeArret(true) }]
-        : []),
-      ...(peutLancerDemo && aWorkflow
-        ? [{ id: 'demo', nom: 'Lancer la démo maintenant', icone: 'lancer' as const, faire: lancerDemo }]
-        : []),
-      ...(tour
-        ? [
-            {
-              id: 'repondre',
-              nom: nbQuestions > 1 ? `Répondre aux ${nbQuestions} questions` : 'Répondre à la question',
-              icone: 'repondre' as const,
-              faire: () => setOuverte({ qid: tour.qid, i: Math.max(0, prochaine) }),
-            },
-          ]
-        : []),
-      ...(aDesOnglets
-        ? [
-            {
-              id: 'session',
-              nom: montreBloc ? 'Masquer la session' : 'Montrer la session',
-              icone: 'session' as const,
-              raccourci: '⌘J',
-              faire: basculeSession,
-            },
-          ]
-        : []),
-      ...(worktree?.branch
-        ? [
-            {
-              id: 'branche',
-              nom: 'Copier la branche',
-              icone: 'copier' as const,
-              faire: () => window.atelier.copyToClipboard(worktree.branch),
-            },
-          ]
-        : []),
-    ],
-  }
-  useEffect(() => {
-    declarerTicket(() => pourPalette.current)
-    return () => declarerTicket(null)
-  }, [])
 
   const enTete = (
     <header className="shrink-0 border-b">
@@ -1053,6 +1090,20 @@ export default function TicketCapture({
           </Propriete>
         )}
       </GroupeProprietes>
+      <GroupeProprietes titre="Maquette">
+        <Propriete nom="Figma" title={lienFigma || undefined}>
+          <LienFigma
+            lien={lienFigma}
+            ouvrir={() => montrer('figma')}
+            changer={(l) => {
+              if (!id) return
+              setLienFigma(l)
+              void window.atelier.lierFigmaTicket(id, l)
+              if (l) montrer('figma')
+            }}
+          />
+        </Propriete>
+      </GroupeProprietes>
       <GroupeProprietes titre="Dépôt">
         {branche && (
           <Propriete nom="Base" mono>
@@ -1094,8 +1145,36 @@ export default function TicketCapture({
       // Celles du ticket se lisent dans son état ; les autres — la création
       // ouverte par ⌘N par-dessus, la palette — dans le DOM, où elles sont
       // encore au moment où Échap les ferme.
+      const meta = e.metaKey || e.ctrlKey
+      // ⌘W ferme un onglet, jamais la fenêtre : le menu par défaut d'Electron
+      // la fermerait si on le laissait passer, boîte ouverte ou non.
+      if (meta && !e.altKey && e.key.toLowerCase() === 'w') e.preventDefault()
       if (confirmeArret || ouverte) return
       if (document.querySelector('[data-slot="dialog-content"], [data-slot="alert-dialog-content"]')) return
+      // Un menu ouvert (« + », Ouvrir, le type) se ferme d'abord : Échap ne
+      // doit pas quitter le ticket par-dessus lui.
+      if (e.defaultPrevented || document.querySelector('[data-slot="dropdown-menu-content"], [data-slot="select-content"]'))
+        return
+      if (meta && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'w') {
+        setDisp((d) => fermer(d, active(d)))
+        return
+      }
+      if (meta && e.shiftKey && e.key.toLowerCase() === 't') {
+        e.preventDefault()
+        setDisp((d) => rouvrir(d, existeVue))
+        return
+      }
+      if (meta && (e.key === '\\' || e.code === 'Backslash')) {
+        e.preventDefault()
+        setDisp(basculerScission)
+        return
+      }
+      // ⌥1…⌥6 : les documents. Pas dans un champ, où ⌥ tape un caractère.
+      if (e.altKey && !meta && /^Digit[1-6]$/.test(e.code) && !editable(e.target)) {
+        e.preventDefault()
+        montrer(DOCUMENTS[Number(e.code.slice(5)) - 1])
+        return
+      }
       if (e.key === 'Escape') leave()
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault()
@@ -1144,6 +1223,341 @@ export default function TicketCapture({
     return null
   })()
 
+  /** Le ticket, le plan ou le journal, en largeur de lecture. */
+  const lecture = (onglet: 'ticket' | 'plan' | 'journal'): React.ReactNode => (
+    <ScrollArea className="min-h-0 w-full flex-1">
+      {/* La largeur de lecture, pas celle de la fenêtre. */}
+      <div className="mesure min-w-0 px-6 py-5">
+        {wf && (onglet === 'plan' || onglet === 'journal') ? (
+          /* Les documents du WORKFLOW, en lecture seule : l'atelier
+             les lit, il ne les réécrit pas (décision 011). */
+          (() => {
+            const doc = onglet === 'plan' ? wf.plan : wf.journal
+            if (!doc)
+              return (
+                <p className="text-ui text-muted-foreground">
+                  {onglet === 'plan'
+                    ? "Pas encore de plan : il s'écrit après l'entretien."
+                    : 'Pas encore de journal : il commence avec le code.'}
+                </p>
+              )
+            return (
+              <>
+                <p className="mb-4 flex items-center gap-2 text-note text-muted-foreground">
+                  <Copiable texte={doc.chemin} className="-mx-1">
+                    {doc.chemin.replace(/^\/Users\/[^/]+/, '~')}
+                  </Copiable>
+                  {wf.journal?.copie && onglet === 'journal' && (
+                    <span>copie gardée par l&apos;atelier, l&apos;original a été effacé</span>
+                  )}
+                </p>
+                <Document
+                  key={onglet}
+                  /* Un journal est une ligne par événement, sans
+                     ligne vide : en Markdown, elles se fondraient
+                     en un paragraphe. */
+                  texte={
+                    onglet === 'journal'
+                      ? doc.texte.replace(/\n(?=[^\n])/g, '\n\n')
+                      : doc.texte
+                  }
+                  lecture
+                  surChangement={() => {}}
+                />
+              </>
+            )
+          })()
+        ) : onglet === 'plan' || onglet === 'journal' ? (
+          <p className="text-ui text-muted-foreground">
+            {phase === 'brut'
+              ? 'Le plan viendra du workflow, une fois le ticket mis au propre.'
+              : `Le plan viendra du workflow : lance ${nomDuWorkflow}.`}
+          </p>
+        ) : body.trim() === '' ? (
+          travaille(MISE_AU_PROPRE) ? (
+            <Redaction quoi="Mise au propre…" />
+          ) : (
+            <p className="text-ui text-muted-foreground">
+              {aSession(MISE_AU_PROPRE) || vit(MISE_AU_PROPRE)
+                ? 'La mise au propre est ouverte mais au repos. Sa session dira ce qu’elle attend.'
+                : 'Lance la mise au propre : c’est elle qui rédigera le ticket, ici même.'}
+            </p>
+          )
+        ) : (
+          <Document
+            texte={body}
+            placeholder="Écris le ticket…"
+            surFocus={setEdition}
+            surChangement={(md) => {
+              /* ON RECOUD LE TITRE. L'éditeur ne reçoit que le
+                 CORPS — le titre vit dans l'en-tête. Écrire le
+                 corps seul effaçait la première ligne du ticket. */
+              const entier = joindre(title, md)
+              ours.current = entier
+              if (id) void window.atelier.ecrireTicket(id, entier)
+            }}
+          />
+        )}
+      </div>
+    </ScrollArea>
+  )
+
+  // ── Les vues, les onglets, la barre d'outils (#24) ──────────────────────
+  const appareils = apercus.filter(estAppareil)
+  const pages = apercus.filter((a) => !estAppareil(a))
+  const stacks = project?.scopes.map((x) => x.stack) ?? []
+  const mobile = projetMobile(fiche?.voir ?? '', stacks, apercus)
+  const web = projetWeb(fiche?.voir ?? '', fiche?.url ?? '', stacks, apercus)
+  const maquettes = choixFigma(lienFigma, fichiersDuProjet)
+
+  /** Ce qu'il faut pour montrer une vue : son nom, son icône, ce qu'elle garde monté. */
+  const defVue = (v: Vue): DefVue => {
+    if ((DOCUMENTS as readonly string[]).includes(v)) {
+      const d = v as DocumentTicket
+      const eteint =
+        d === 'plan' ? !wf?.plan : d === 'journal' ? !wf?.journal : d === 'demo' ? !demoExiste : false
+      return {
+        id: v,
+        nom: NOMS_DOCUMENTS[d],
+        Icone: ICONES_DOCUMENTS[d],
+        raccourci: raccourciDocument(d),
+        famille: 'document',
+        eteint,
+        marque:
+          d === 'demo' && faitsDemo && faitsDemo.etat !== 'aucune' && faitsDemo.etat !== 'a_venir' ? (
+            <Etat etat={ETAT_ONGLET_DEMO[faitsDemo.etat]} mot={false} />
+          ) : undefined,
+      }
+    }
+    if (v === 'figma') return { id: v, nom: 'Figma', Icone: Frame, famille: 'outil', garde: true }
+    if (v === 'navigateur') return { id: v, nom: 'Navigateur', Icone: Globe, famille: 'outil', garde: true }
+    if (v === 'simulateur') return { id: v, nom: 'Simulateur', Icone: Smartphone, famille: 'outil' }
+    const a = apercus.find((x) => `vue:${x.id}` === v)
+    return {
+      id: v,
+      nom: a ? a.titre || hote(a.url) : 'Page',
+      Icone: a && estAppareil(a) ? Smartphone : Globe,
+      famille: 'apercu',
+      garde: true,
+    }
+  }
+
+  /** Ce que montre une vue. */
+  const contenuVue = (v: Vue): React.ReactNode => {
+    if (v === 'ticket' || v === 'plan' || v === 'journal') return lecture(v)
+    if (v === 'modifs') return <Modifs cwd={dossier} />
+    if (v === 'fichiers') return <RepoTree cwd={dossier} />
+    if (v === 'demo') return id ? <Demo ticket={id} peutLancer={peutLancerDemo} /> : null
+    if (v === 'figma') return <FigmaVue choix={maquettes} />
+    if (v === 'navigateur') return <Navigateur url={fiche?.url ?? ''} ticket={id ?? ''} />
+    if (v === 'simulateur')
+      return (
+        <div className="flex flex-1 items-center justify-center p-6">
+          <p className="max-w-[60ch] text-center text-ui text-muted-foreground">
+            Aucun appareil à l’écran. La démo ou le workflow le démarre avec l’outil appareil.
+          </p>
+        </div>
+      )
+    const a = apercus.find((x) => `vue:${x.id}` === v)
+    return a ? (
+      <Navigateur url={a.url} ticket={id ?? ''} />
+    ) : (
+      <div className="flex flex-1 items-center justify-center p-6">
+        <p className="text-ui text-muted-foreground">Cette page n’est plus ouverte par la session.</p>
+      </div>
+    )
+  }
+
+  const vueSimulateur: Vue = appareils.at(-1) ? `vue:${appareils.at(-1)!.id}` : 'simulateur'
+  const vueNavigateur: Vue = pages.at(-1) ? `vue:${pages.at(-1)!.id}` : 'navigateur'
+  const ouv = new Set(ouvertes(disp))
+  const devant = (v: Vue): boolean => visible(disp, v)
+
+  const barreDocuments: Outil[] = DOCUMENTS.map((d) => ({
+    cle: d,
+    nom: NOMS_DOCUMENTS[d],
+    Icone: ICONES_DOCUMENTS[d],
+    raccourci: raccourciDocument(d),
+    ouverte: ouv.has(d),
+    devant: devant(d),
+    ouvrir: () => montrer(d),
+    vue: d,
+  }))
+  const barreOutils: Outil[] = [
+    ...(mobile
+      ? [
+          {
+            cle: 'simulateur',
+            nom: 'Simulateur',
+            Icone: Smartphone,
+            ouverte: ouv.has('simulateur') || appareils.some((a) => ouv.has(`vue:${a.id}`)),
+            devant: devant(vueSimulateur),
+            ouvrir: () => montrer(vueSimulateur),
+            vue: vueSimulateur,
+          },
+        ]
+      : []),
+    ...(web
+      ? [
+          {
+            cle: 'navigateur',
+            nom: 'Navigateur',
+            Icone: Globe,
+            ouverte: ouv.has('navigateur') || pages.some((a) => ouv.has(`vue:${a.id}`)),
+            devant: devant(vueNavigateur),
+            ouvrir: () => montrer(vueNavigateur),
+            vue: vueNavigateur,
+          },
+        ]
+      : []),
+    ...(maquettes.length > 0
+      ? [
+          {
+            cle: 'figma',
+            nom: 'Figma',
+            Icone: Frame,
+            ouverte: ouv.has('figma'),
+            devant: devant('figma'),
+            ouvrir: () => montrer('figma'),
+            vue: 'figma',
+          },
+        ]
+      : []),
+  ]
+
+  /** Toutes les vues qu'on peut ouvrir, pour le menu « + ». */
+  const toutes: DefVue[] = [
+    ...DOCUMENTS.map(defVue),
+    ...(maquettes.length > 0 ? [defVue('figma')] : []),
+    ...(web ? [defVue('navigateur')] : []),
+    ...(mobile && appareils.length === 0 ? [defVue('simulateur')] : []),
+    ...apercus.map((a) => defVue(`vue:${a.id}`)),
+  ]
+
+  const zoneOnglets = (i: number): React.ReactNode => (
+    <ZoneOnglets
+      groupe={disp.groupes[i]}
+      focus={disp.focus === i}
+      scinde={disp.groupes.length === 2}
+      defs={defVue}
+      toutes={toutes}
+      ouvertes={ouv}
+      fermable={(v) => fermable(disp, v)}
+      glisse={glisse}
+      glisser={setGlisse}
+      activer={(v) => setDisp((d) => activer(d, i, v))}
+      ouvrir={(v) => setDisp((d) => ouvrir(d, v, i))}
+      fermer={(v) => setDisp((d) => fermer(d, v))}
+      poser={(v, k) => setDisp((d) => poser(d, v, i, k))}
+      scinder={(v, cote) => setDisp((d) => scinder(d, v, cote))}
+      basculerScission={() => setDisp(basculerScission)}
+      reinitialiser={reinitialiser}
+      contenu={contenuVue}
+      classeContenu={writing ? 'volet-ecrit' : ''}
+    />
+  )
+
+  // ── Les actions du ticket, offertes à ⌘K ─────────────────────────────────
+  const identTicket = identifiant(project?.name ?? onResume.project.split('/').pop() ?? '', numero)
+  const pourPalette = useRef<ContexteTicket>({ ident: '', dossier: '', actions: [] })
+  pourPalette.current = {
+    ident: identTicket,
+    dossier,
+    actions: [
+      ...(peutMettreAuPropre && project
+        ? [{ id: 'propre', nom: 'Mettre au propre', icone: 'propre' as const, faire: lancerMiseAuPropre }]
+        : []),
+      ...(peutLancer
+        ? [{ id: 'lancer', nom: `Lancer ${nomWorkflow}`, icone: 'lancer' as const, faire: lancerWorkflow }]
+        : []),
+      ...(peutArreter
+        ? [{ id: 'arreter', nom: 'Arrêter le workflow…', icone: 'arreter' as const, faire: () => setConfirmeArret(true) }]
+        : []),
+      ...(peutLancerDemo && aWorkflow
+        ? [{ id: 'demo', nom: 'Lancer la démo maintenant', icone: 'lancer' as const, faire: lancerDemo }]
+        : []),
+      ...(tour
+        ? [
+            {
+              id: 'repondre',
+              nom: nbQuestions > 1 ? `Répondre aux ${nbQuestions} questions` : 'Répondre à la question',
+              icone: 'repondre' as const,
+              faire: () => setOuverte({ qid: tour.qid, i: Math.max(0, prochaine) }),
+            },
+          ]
+        : []),
+      ...(aDesOnglets
+        ? [
+            {
+              id: 'session',
+              nom: montreBloc ? 'Masquer la session' : 'Montrer la session',
+              icone: 'session' as const,
+              raccourci: '⌘J',
+              faire: basculeSession,
+            },
+          ]
+        : []),
+      // Les vues, avec leur raccourci, puis la disposition.
+      ...DOCUMENTS.map((d) => ({
+        id: `vue-${d}`,
+        nom: OUVRIR_DOCUMENT[d],
+        icone: 'vue' as const,
+        raccourci: raccourciDocument(d),
+        faire: () => montrer(d),
+      })),
+      ...barreOutils.map((o) => ({
+        id: `outil-${o.cle}`,
+        nom: o.cle === 'figma' ? 'Ouvrir Figma' : `Ouvrir le ${o.nom.toLowerCase()}`,
+        icone: 'vue' as const,
+        faire: o.ouvrir,
+      })),
+      ...(fermable(disp, active(disp))
+        ? [
+            {
+              id: 'fermer-onglet',
+              nom: `Fermer l’onglet ${defVue(active(disp)).nom}`,
+              icone: 'fermer' as const,
+              raccourci: '⌘W',
+              faire: () => setDisp((d) => fermer(d, active(d))),
+            },
+          ]
+        : []),
+      ...(disp.fermes.some(existeVue)
+        ? [
+            {
+              id: 'rouvrir-onglet',
+              nom: 'Rouvrir l’onglet fermé',
+              icone: 'vue' as const,
+              raccourci: '⌘⇧T',
+              faire: () => setDisp((d) => rouvrir(d, existeVue)),
+            },
+          ]
+        : []),
+      {
+        id: 'scinder',
+        nom: disp.groupes.length === 2 ? 'Rassembler les onglets' : 'Scinder à droite',
+        icone: 'scinder' as const,
+        raccourci: '⌘\\',
+        faire: () => setDisp(basculerScission),
+      },
+      { id: 'disposition', nom: 'Réinitialiser la disposition', icone: 'disposition' as const, faire: reinitialiser },
+      ...(worktree?.branch
+        ? [
+            {
+              id: 'branche',
+              nom: 'Copier la branche',
+              icone: 'copier' as const,
+              faire: () => window.atelier.copyToClipboard(worktree.branch),
+            },
+          ]
+        : []),
+    ],
+  }
+  useEffect(() => {
+    declarerTicket(() => pourPalette.current)
+    return () => declarerTicket(null)
+  }, [])
+
   return (
     /* Un plan de travail, pas un objet posé : tout est collé, les zones se
        partagent un filet, et la place va au contenu plutôt qu'aux marges. */
@@ -1171,158 +1585,41 @@ export default function TicketCapture({
             className="min-h-0 overflow-hidden"
           >
             <div className="flex h-full min-h-0 overflow-hidden">
-              <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-                {/* Les onglets du ticket. Modifs et Fichiers en sont, comme
-                    « Files changed » sur une PR GitHub : on les consulte pour
-                    vérifier, pas en permanence, et un panneau fixe leur donnait
-                    340 px pris à la lecture et au terminal. */}
-                <nav className="flex h-9 shrink-0 items-stretch gap-0.5 border-b px-2">
-                  <Onglet actif={onglet === 'ticket'} sur={() => setOnglet('ticket')} nom="Ticket" />
-                  <Onglet
-                    actif={onglet === 'plan'}
-                    sur={() => setOnglet('plan')}
-                    nom="Plan"
-                    eteint={!wf?.plan}
-                  />
-                  {wf && (
-                    <Onglet
-                      actif={onglet === 'journal'}
-                      sur={() => setOnglet('journal')}
-                      nom="Journal"
-                      eteint={!wf.journal}
-                    />
-                  )}
-                  {wf && (
-                    <Onglet
-                      actif={onglet === 'demo'}
-                      sur={() => setOnglet('demo')}
-                      nom="Démo"
-                      icone={
-                        faitsDemo && faitsDemo.etat !== 'aucune' && faitsDemo.etat !== 'a_venir' ? (
-                          <Etat etat={ETAT_ONGLET_DEMO[faitsDemo.etat]} mot={false} />
-                        ) : undefined
-                      }
-                      eteint={!faitsDemo || faitsDemo.etat === 'aucune'}
-                    />
-                  )}
-                  <Onglet
-                    actif={onglet === 'modifs'}
-                    sur={() => setOnglet('modifs')}
-                    nom="Modifs"
-                  />
-                  <Onglet actif={onglet === 'fichiers'} sur={() => setOnglet('fichiers')} nom="Fichiers" />
-                  {/* Les aperçus web qu'une session annonce avec l'outil
-                      `apercu`, plutôt qu'une URL perdue dans un terminal. */}
-                  {apercus.map((a) => (
-                    <Onglet
-                      key={a.id}
-                      actif={onglet === `vue:${a.id}`}
-                      sur={() => setOnglet(`vue:${a.id}`)}
-                      nom={a.titre || hote(a.url)}
-                      icone={<Globe className="size-3.5 text-trait" />}
-                      fermer={() => {
-                        void window.atelier.fermerApercu(a.id)
-                        setApercus((l) => l.filter((x) => x.id !== a.id))
-                        if (onglet === `vue:${a.id}`) setOnglet('ticket')
-                      }}
-                      fermerTitre="Ranger cet aperçu"
-                    />
-                  ))}
-                </nav>
-
-                <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${writing ? 'volet-ecrit' : ''}`}>
-                  {/* Les aperçus restent montés pour garder leur historique et
-                      ne pas recharger un serveur à chaque aller-retour. */}
-                  {apercus.map((a) => (
-                    <div
-                      key={a.id}
-                      className={cn('min-h-0 flex-1', onglet === `vue:${a.id}` ? 'flex' : 'hidden')}
+              {/* La barre d'outils au bord, puis une ou deux moitiés d'onglets
+                  (#24). Modifs et Fichiers sont des onglets comme « Files
+                  changed » sur une PR : on les consulte, on ne les garde pas
+                  ouverts en permanence. */}
+              <BarreOutils documents={barreDocuments} outils={barreOutils} glisser={setGlisse} />
+              <ResizablePanelGroup
+                orientation="horizontal"
+                className="min-h-0 min-w-0 flex-1 bg-background"
+                onLayoutChanged={(l, meta) => {
+                  if (meta.isUserInteraction && typeof l.gauche === 'number' && disp.groupes.length === 2)
+                    setDisp((d) => redimensionner(d, l.gauche))
+                }}
+              >
+                <ResizablePanel
+                  id="gauche"
+                  defaultSize={disp.groupes.length === 2 ? String(disp.taille) : '100'}
+                  minSize="20"
+                  className="min-h-0 min-w-0 overflow-hidden"
+                >
+                  {zoneOnglets(0)}
+                </ResizablePanel>
+                {disp.groupes.length === 2 && (
+                  <>
+                    <ResizableHandle />
+                    <ResizablePanel
+                      id="droite"
+                      defaultSize={String(100 - disp.taille)}
+                      minSize="20"
+                      className="min-h-0 min-w-0 overflow-hidden"
                     >
-                      <Navigateur url={a.url} ticket={id ?? ''} />
-                    </div>
-                  ))}
-                  {onglet === 'modifs' && <Modifs cwd={dossier} />}
-                  {onglet === 'demo' && id && <Demo ticket={id} peutLancer={peutLancerDemo} />}
-                  {onglet === 'fichiers' && <RepoTree cwd={dossier} />}
-                  {(onglet === 'ticket' || onglet === 'plan' || onglet === 'journal') && (
-                    <ScrollArea className="min-h-0 w-full flex-1">
-                      {/* La largeur de lecture, pas celle de la fenêtre. */}
-                      <div className="mesure min-w-0 px-6 py-5">
-                        {wf && (onglet === 'plan' || onglet === 'journal') ? (
-                          /* Les documents du WORKFLOW, en lecture seule : l'atelier
-                             les lit, il ne les réécrit pas (décision 011). */
-                          (() => {
-                            const doc = onglet === 'plan' ? wf.plan : wf.journal
-                            if (!doc)
-                              return (
-                                <p className="text-ui text-muted-foreground">
-                                  {onglet === 'plan'
-                                    ? "Pas encore de plan : il s'écrit après l'entretien."
-                                    : 'Pas encore de journal : il commence avec le code.'}
-                                </p>
-                              )
-                            return (
-                              <>
-                                <p className="mb-4 flex items-center gap-2 text-note text-muted-foreground">
-                                  <Copiable texte={doc.chemin} className="-mx-1">
-                                    {doc.chemin.replace(/^\/Users\/[^/]+/, '~')}
-                                  </Copiable>
-                                  {wf.journal?.copie && onglet === 'journal' && (
-                                    <span>copie gardée par l&apos;atelier, l&apos;original a été effacé</span>
-                                  )}
-                                </p>
-                                <Document
-                                  key={onglet}
-                                  /* Un journal est une ligne par événement, sans
-                                     ligne vide : en Markdown, elles se fondraient
-                                     en un paragraphe. */
-                                  texte={
-                                    onglet === 'journal'
-                                      ? doc.texte.replace(/\n(?=[^\n])/g, '\n\n')
-                                      : doc.texte
-                                  }
-                                  lecture
-                                  surChangement={() => {}}
-                                />
-                              </>
-                            )
-                          })()
-                        ) : onglet === 'plan' || onglet === 'journal' ? (
-                          <p className="text-ui text-muted-foreground">
-                            {phase === 'brut'
-                              ? 'Le plan viendra du workflow, une fois le ticket mis au propre.'
-                              : `Le plan viendra du workflow : lance ${nomDuWorkflow}.`}
-                          </p>
-                        ) : body.trim() === '' ? (
-                          travaille(MISE_AU_PROPRE) ? (
-                            <Redaction quoi="Mise au propre…" />
-                          ) : (
-                            <p className="text-ui text-muted-foreground">
-                              {aSession(MISE_AU_PROPRE) || vit(MISE_AU_PROPRE)
-                                ? 'La mise au propre est ouverte mais au repos. Sa session dira ce qu’elle attend.'
-                                : 'Lance la mise au propre : c’est elle qui rédigera le ticket, ici même.'}
-                            </p>
-                          )
-                        ) : (
-                          <Document
-                            texte={body}
-                            placeholder="Écris le ticket…"
-                            surFocus={setEdition}
-                            surChangement={(md) => {
-                              /* ON RECOUD LE TITRE. L'éditeur ne reçoit que le
-                                 CORPS — le titre vit dans l'en-tête. Écrire le
-                                 corps seul effaçait la première ligne du ticket. */
-                              const entier = joindre(title, md)
-                              ours.current = entier
-                              if (id) void window.atelier.ecrireTicket(id, entier)
-                            }}
-                          />
-                        )}
-                      </div>
-                    </ScrollArea>
-                  )}
-                </div>
-              </div>
+                      {zoneOnglets(1)}
+                    </ResizablePanel>
+                  </>
+                )}
+              </ResizablePanelGroup>
               {!aCote && proprietes}
             </div>
           </ResizablePanel>
@@ -1653,6 +1950,101 @@ export default function TicketCapture({
 }
 
 const estShellOnglet = (o: string): boolean => o.startsWith('shell')
+
+/** Une icône au trait par document, la même dans la barre d'outils, « + » et ⌘K. */
+const ICONES_DOCUMENTS: Record<DocumentTicket, LucideIcon> = {
+  ticket: FileText,
+  plan: ListChecks,
+  journal: ScrollText,
+  modifs: GitCompareArrows,
+  fichiers: FolderTree,
+  demo: CirclePlay,
+}
+
+/** Le nom de la commande ⌘K qui ouvre chaque document. */
+const OUVRIR_DOCUMENT: Record<DocumentTicket, string> = {
+  ticket: 'Ouvrir le ticket',
+  plan: 'Ouvrir le plan',
+  journal: 'Ouvrir le journal',
+  modifs: 'Ouvrir les modifs',
+  fichiers: 'Ouvrir les fichiers',
+  demo: 'Ouvrir la démo',
+}
+
+/** Un champ où l'on tape : ⌥ y compose un caractère, il ne doit pas changer d'onglet. */
+const editable = (t: EventTarget | null): boolean =>
+  t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
+
+/**
+ * L'écran Figma du ticket, dans ses propriétés : son nom (un clic ouvre
+ * l'onglet Figma), un crayon pour le changer. Entrée enregistre, Échap renonce,
+ * un champ vide l'efface.
+ */
+function LienFigma({
+  lien,
+  ouvrir,
+  changer,
+}: {
+  lien: string
+  ouvrir: () => void
+  changer: (l: string) => void
+}): React.JSX.Element {
+  const [edition, setEdition] = useState(false)
+  const [saisie, setSaisie] = useState(lien)
+  if (!figmaDisponible()) return <span className="text-note text-muted-foreground">redémarrer l’atelier</span>
+  if (edition) {
+    const valide = saisie.trim() === '' || estLienFigma(saisie)
+    return (
+      <input
+        autoFocus
+        value={saisie}
+        onChange={(e) => setSaisie(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.stopPropagation()
+            setEdition(false)
+          }
+          if (e.key === 'Enter' && valide) {
+            changer(saisie.trim())
+            setEdition(false)
+          }
+        }}
+        onBlur={() => setEdition(false)}
+        placeholder="https://www.figma.com/design/…"
+        aria-label="Lien Figma de l'écran"
+        aria-invalid={!valide || undefined}
+        className="h-6 min-w-0 flex-1 rounded border bg-background px-1.5 font-mono text-note outline-none focus:ring-1 focus:ring-ring/40 aria-invalid:border-etat-danger"
+      />
+    )
+  }
+  return (
+    <>
+      {lien ? (
+        <button
+          onClick={ouvrir}
+          className="-mx-1 min-w-0 truncate rounded px-1 text-left hover:bg-accent"
+          title="Ouvrir l’onglet Figma"
+        >
+          {nomDuLien(lien)}
+        </button>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      )}
+      <span className="flex-1" />
+      <button
+        onClick={() => {
+          setSaisie(lien)
+          setEdition(true)
+        }}
+        title={lien ? 'Changer le lien Figma de l’écran' : 'Lier un écran Figma à ce ticket'}
+        aria-label="Lien Figma"
+        className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+      >
+        <PenLine className="size-3.5" />
+      </button>
+    </>
+  )
+}
 
 /** L'icône de l'onglet Démo : où en est la démo, sans le mot (il est dans l'en-tête). */
 const ETAT_ONGLET_DEMO: Record<Exclude<NonNullable<Gestion['demo']>['etat'], 'aucune' | 'a_venir'>, NomEtat> = {

@@ -35,6 +35,9 @@ const SECTIONS: { id: SectionId; title: string; groupe: string }[] = [
   { id: 'editors', title: 'Éditeurs', groupe: 'Machine' },
 ]
 
+/** Les pages de données : elles prennent toute la largeur. */
+const PLEINE_LARGEUR: SectionId[] = ['projets']
+
 export default function Settings({
   onClose,
   gh,
@@ -92,7 +95,11 @@ export default function Settings({
       </nav>
 
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <div className="w-full max-w-[720px] px-8 py-6">
+        {/* Deux largeurs. Une page de réglages simples garde une largeur de
+            lecture, calée à gauche contre le menu ; une page de données (un
+            projet : périmètres, serveurs MCP, fiche, Figma) prend toute la
+            largeur, comme un tableau. */}
+        <div className={cn('w-full px-8 py-6', !PLEINE_LARGEUR.includes(section) && 'max-w-[720px]')}>
           {section === 'projets' && (
             <Projects
               projects={projects}

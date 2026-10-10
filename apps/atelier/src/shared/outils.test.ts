@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choixFigma, estAppareil, estLienFigma, lienIntegre, nomDuLien, projetMobile, visUneFrame } from './outils'
+import { choixFigma, estAppareil, estLienFigma, lienIntegre, nomDuLien, projetMobile, projetWeb, visUneFrame } from './outils'
 
 describe('Figma', () => {
   const lien = 'https://www.figma.com/design/AbC123xyz/Basta-App?node-id=12-34&t=x'
@@ -53,5 +53,15 @@ describe('le simulateur', () => {
     expect(projetMobile('', ['Flutter', 'Firebase'], [])).toBe(true)
     expect(projetMobile('navigateur', ['Next.js'], [])).toBe(false)
     expect(projetMobile('', ['Next.js'], [{ titre: 'Simulateur', url: 'http://x' }])).toBe(true)
+  })
+})
+
+describe('le navigateur', () => {
+  it('n’a de sens que pour une app web, ou une page à l’écran', () => {
+    expect(projetWeb('navigateur', '', [], [])).toBe(true)
+    expect(projetWeb('', 'http://localhost:5173', [], [])).toBe(true)
+    expect(projetWeb('', '', ['Next.js'], [])).toBe(true)
+    expect(projetWeb('simulateur-ios', '', ['Flutter'], [])).toBe(false)
+    expect(projetWeb('', '', ['Flutter'], [{ titre: 'Accueil', url: 'http://localhost:5173' }])).toBe(true)
   })
 })

@@ -189,6 +189,16 @@ export function deplacer(d: Disposition, v: Vue, groupe: number, index: number):
 }
 
 /**
+ * Poser une vue à une place précise — un onglet ou une icône de la barre
+ * d'outils lâchés sur une barre d'onglets. Une vue fermée s'ouvre au passage.
+ */
+export function poser(d: Disposition, v: Vue, groupe: number, index: number): Disposition {
+  if (groupe < 0 || groupe >= d.groupes.length) return d
+  const ouverte = groupeDe(d, v) >= 0 ? d : ouvrir(d, v, groupe)
+  return deplacer(ouverte, v, groupe, index)
+}
+
+/**
  * Scinder : poser une vue dans la moitié gauche ou droite. Avec une seule
  * moitié, la vue part dans une nouvelle moitié de ce côté — pourvu qu'il en
  * reste une autre derrière elle ; une vue fermée s'ouvre au passage.

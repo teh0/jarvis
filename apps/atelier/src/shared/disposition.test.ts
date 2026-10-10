@@ -11,6 +11,7 @@ import {
   nettoyer,
   ouvertes,
   ouvrir,
+  poser,
   raccourciDocument,
   redimensionner,
   rouvrir,
@@ -208,5 +209,16 @@ describe('retenir et relire', () => {
     const d = nettoyer(une(['ticket', 'vue:1', 'vue:2'], 'vue:1'), (v) => v !== 'vue:1')
     expect(d.groupes[0]).toEqual({ onglets: ['ticket', 'vue:2'], actif: 'ticket' })
     expect(nettoyer(une(['vue:1']), () => false).groupes[0].onglets).toEqual(['ticket'])
+  })
+})
+
+describe('poser', () => {
+  it('ouvre une vue fermée à la place voulue', () => {
+    const d = poser(une(['a', 'b']), 'plan', 0, 1)
+    expect(d.groupes[0]).toEqual({ onglets: ['a', 'plan', 'b'], actif: 'plan' })
+  })
+  it('déplace une vue déjà ouverte', () => {
+    const d = poser(une(['a', 'b', 'c']), 'c', 0, 0)
+    expect(d.groupes[0].onglets).toEqual(['c', 'a', 'b'])
   })
 })

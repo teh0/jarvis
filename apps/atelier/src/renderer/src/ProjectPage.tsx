@@ -13,6 +13,8 @@ import type { Project, RepoLink } from '../../shared/types'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
 import FicheProjet from './FicheProjet'
+import FigmaProjet from './FigmaProjet'
+import { fichiersFigma } from './lib/figma'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -42,15 +44,17 @@ export default function ProjectPage({
   remove: () => void
 }): React.JSX.Element {
   const [servers, setServers] = useState(0)
+  const [figmas, setFigmas] = useState(0)
 
   useEffect(() => {
     void window.atelier.readMcp(project.path).then((r) => setServers(Object.keys(r.servers).length))
+    void fichiersFigma(project.path).then((l) => setFigmas(l.length))
   }, [project.path])
 
   const moved = project.git.dirty + project.git.ahead + project.git.behind
   const sansSkill = project.scopes.filter((s) => s.skill !== '—' && !s.skillInstalled).length
 
-  const [onglet, setOnglet] = useState<'perimetres' | 'mcp' | 'fiche'>('perimetres')
+  const [onglet, setOnglet] = useState<'perimetres' | 'mcp' | 'fiche' | 'figma'>('perimetres')
 
   return (
     <div>
@@ -119,6 +123,7 @@ export default function ProjectPage({
             ['perimetres', 'Périmètres', project.scopes.length],
             ['mcp', 'Connexions', servers],
             ['fiche', 'Fiche', null],
+            ['figma', 'Figma', figmas],
           ] as const
         ).map(([id, nom, n]) => (
           <div
@@ -174,6 +179,8 @@ export default function ProjectPage({
       {onglet === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
 
       {onglet === 'fiche' && <FicheProjet projet={project.path} />}
+
+      {onglet === 'figma' && <FigmaProjet projet={project.path} onCount={setFigmas} />}
     </div>
   )
 }

@@ -37,10 +37,14 @@ export default function Navigateur({
   const vue = useRef<Vue | null>(null)
   const [adresse, setAdresse] = useState(url)
   const [saisie, setSaisie] = useState(url)
-  const [charge, setCharge] = useState(true)
+  const [charge, setCharge] = useState(url !== '')
   const [panne, setPanne] = useState('')
   const [peutReculer, setPeutReculer] = useState(false)
   const [peutAvancer, setPeutAvancer] = useState(false)
+  // Ouvert depuis la barre d'outils, sans page posée par une session : pas
+  // d'adresse tant qu'on n'en a pas tapé une.
+  const [depart, setDepart] = useState(url)
+  const montee = depart !== ''
 
   useEffect(() => {
     const v = vue.current
@@ -76,12 +80,13 @@ export default function Navigateur({
       v.removeEventListener('did-stop-loading', fin)
       v.removeEventListener('did-fail-load', rate)
     }
-  }, [])
+  }, [montee])
 
   const aller = (ou: string): void => {
     const propre = /^https?:\/\//i.test(ou) ? ou : `https://${ou}`
     setSaisie(propre)
-    void vue.current?.loadURL(propre)
+    if (!montee) setDepart(propre)
+    else void vue.current?.loadURL(propre)
   }
 
   const bouton =
@@ -112,6 +117,8 @@ export default function Navigateur({
           {charge ? <Loader2 className="size-4 animate-spin" /> : <RotateCw className="size-4" />}
         </button>
         <input
+          autoFocus={!montee}
+          placeholder="Adresse de la page, puis Entrée"
           value={saisie}
           onChange={(e) => setSaisie(e.target.value)}
           onKeyDown={(e) => {
@@ -123,6 +130,7 @@ export default function Navigateur({
         />
         <button
           className={bouton}
+          disabled={!montee}
           onClick={() => window.open(adresse, '_blank')}
           title="Ouvrir dans le navigateur du système"
           aria-label="Ouvrir dans le navigateur du système"
@@ -132,16 +140,21 @@ export default function Navigateur({
       </div>
 
       <div className="relative min-h-0 flex-1 bg-white dark:bg-neutral-900">
-        <webview
+        {!montee && (
+          <div className="absolute inset-0 flex items-center justify-center bg-background">
+            <p className="text-ui text-muted-foreground">Aucune page ouverte.</p>
+          </div>
+        )}
+        {montee && <webview
           ref={vue as unknown as React.Ref<HTMLWebViewElement>}
-          src={url}
+          src={depart}
           /* Chaque ticket a son propre stockage : deux tickets sur deux projets
              ne se partagent ni session ni cookie. React ne connaît pas cet
              attribut propre à Electron, d'où le passage par un objet élargi
              plutôt qu'une redéclaration du type, qui entrait en conflit. */
           {...({ partition: `persist:apercu-${ticket}` } as Record<string, string>)}
           className={cn('size-full', panne && 'invisible')}
-        />
+        />}
         {panne !== '' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background text-center">
             <TriangleAlert className="size-5 text-trait" />
