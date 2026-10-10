@@ -116,11 +116,51 @@ moins d'icônes, plus petites (Linear 2025 [2]).
 | Durée | `53 s`, `2 min 13 s`, `1 h 04` | GitHub Actions [9] |
 | Jetons | `812`, `42 k`, `1,2 M` | Zed, Copilot [22][17] |
 | Diff | `+81 −3` (vrai signe moins) | GitHub, Zed [22] |
-| Progression | `code 2/5`, `plan`, `fini` | liste de cases Linear / Copilot [7][18] |
+| Progression | quatre segments gris + l'étape en clair : `▪▪▪▫ Code 2/5` (`<Progression>`) | liste de cases Linear / Copilot [7][18] |
 
 Le numéro d'un ticket est posé à sa création et ne change jamais ; le préfixe se dérive du nom du
 projet à l'affichage. Pas de prose quand un chiffre suffit : « 3 t'attendent », pas « 3 tickets
 ont besoin de ton attention » [12][28].
+
+## Motifs
+
+Composants réutilisables posés en vague 2 (vue d'un ticket).
+
+**Progression** — `<Progression p={…} />` (`components/langage/progression.tsx`). Quatre
+segments (entretien, plan, code, fini) puis le nom de l'étape en clair, en gris neutre : c'est le
+travail de l'agent, pas ce que tu as à faire — ça, c'est l'`Etat` de gestion. Jamais un mot seul.
+
+**En-tête de page d'objet** — façon PR GitHub / issue Linear : une ligne de 44 px (fermer,
+identifiant mono, titre à 15 px tronqué, actions du moment à droite), puis une ligne de faits à
+12 px (état, type, projet, branche copiable, progression, puis les **chiffres** : commits, `+N −M`,
+durée, jetons, coût), séparés des faits par un filet vertical [9][22]. Le bouton primaire dit le
+verbe (« Lancer ») et met le nom du workflow en secondaire.
+
+**Bannière « t'attend »** — `<Banniere titre detail action />`. Une ligne ambre sobre de 40 px,
+pleine largeur, sous l'en-tête, avec une seule action ; visible quel que soit l'onglet. C'est le
+seul fond ambre de l'atelier, et il ne sert qu'à une question qui bloque un agent.
+
+**Panneau de propriétés** — `<GroupeProprietes titre>` / `<Propriete nom mono>`, façon Linear :
+libellé gris 12 px (92 px de large), valeur 13 px, lignes de 28 px, groupes séparés d'un filet,
+mono pour chemins, branches et hashs. Il ne répète pas l'en-tête. Le bouton du panneau droit de la
+barre du haut le replie.
+
+**Ligne d'étape repliable** — la vue lisible d'une session, sur le modèle des étapes de GitHub
+Actions [9] : une ligne de 32 px par étape — chevron, `IconeEtat`, nom en clair, nom technique en
+mono gris, durée à droite. L'étape active ou qui t'attend est ouverte d'office, les autres
+repliées ; un choix à la main l'emporte. Dedans, les sous-agents en lignes compactes (rôle, nom
+mono, modèle, résumé : fichiers, tests, commit en mono ; jetons et durée à droite), dépliables vers
+leurs actions ; questions, décisions, documents et commits en lignes sobres avec une icône Lucide.
+
+**Copiable** — `<Copiable texte />` : un identifiant mono qu'un clic copie ; l'icône de copie
+n'apparaît qu'au survol, « Copié » remplace le texte une seconde.
+
+**Jauge de contexte** — `<JaugeContexte />` : `97 k / 200 k · 49 %` au-dessus d'une barre de
+2 px, dans la barre des onglets de session ; le détail (socle, échange, libre, coût API) au clic.
+Le chiffre passe à l'ambre au-delà des trois quarts : le résumé automatique approche.
+
+**Onglets** — 36 px, un mot, le filet d'encre de 2 px sous l'actif ; une marque mono à droite du
+mot (`Modifs +81 −3`), l'état d'une session par son `IconeEtat` seule (le mot en info-bulle).
 
 ## Rédaction
 
@@ -142,7 +182,5 @@ déclenche — bouton, entrée de palette — pour qu'on l'apprenne en le voyant
 
 ## Ce qui reste à reprendre
 
-La vue d'un ticket (vague 2) garde ses titres d'affiche, ses étincelles (« Lancer superpowers »,
-icônes de progression), ses emojis de la vue lisible (❓ 📝 📄), le halo du bouton « Créer le
-ticket » et ses pastilles de couleur seule ; les réglages et les connexions gardent leurs gros
-titres et leurs phrases d'accroche.
+La vue d'un ticket est reprise (vague 2). Restent : les réglages et les connexions (gros titres, phrases d'accroche), l'onglet
+Modifs qui ne montre que le non-commité (pas encore le diff de la branche ni ses commits).
