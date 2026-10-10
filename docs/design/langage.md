@@ -173,6 +173,29 @@ Le chiffre passe à l'ambre au-delà des trois quarts : le résumé automatique 
 mot seulement si l'en-tête ne la dit pas déjà (`Modifs` n'en porte plus : `+81 −3` est dans
 l'en-tête), l'état d'une session par son `IconeEtat` seule (le mot en info-bulle).
 
+**Onglets et barre d'outils** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
+dans `shared/disposition.ts` (testée), l'écran dans `Onglets.tsx`.
+- La **barre d'outils** : une colonne de 40 px au bord gauche, fond `sidebar`, filet à droite.
+  Les documents en haut (Ticket, Plan, Journal, Modifs, Fichiers, Démo), les outils en bas après
+  un filet (Simulateur pour une app mobile ou un appareil à l'écran, Navigateur pour une app web
+  ou une page à l'écran, Figma si une maquette est liée). Icônes Lucide de 16 px au trait fin dans
+  des boutons de 28 px, sans grossissement ni rebond ; la vue devant sur fond `accent`, un point
+  gris de 4 px à gauche pour les vues ouvertes ; l'info-bulle dit le nom et le raccourci.
+- Les **onglets** gardent le motif « Onglets » ; un outil ou un aperçu porte son icône devant le
+  mot. La croix n'apparaît qu'au survol, et jamais sur le dernier onglet. Le clic du milieu ferme.
+  On glisse un onglet pour le réordonner ou le passer dans l'autre moitié. « + » au bout de la
+  barre liste toutes les vues (ouvertes cochées, fermées à rouvrir), puis « Scinder à droite » et
+  « Réinitialiser la disposition ».
+- **Deux moitiés** au plus, côte à côte, chacune avec sa barre d'onglets, un séparateur d'un filet
+  qu'on tire. Glisser un onglet ou une icône sur le tiers gauche ou droit du contenu scinde ; la
+  cible se dessine en pointillé gris, sans couleur. La moitié qui a le focus reçoit les
+  raccourcis ; l'onglet actif de l'autre garde un filet plus pâle.
+- Une vue qui naît seule (un aperçu posé par une session, le journal, la démo) s'ouvre une fois
+  sans passer devant ; fermée, elle ne revient que par la barre, « + » ou ⌘⇧T. Fermer ne
+  supprime rien. La disposition se retient par ticket.
+- **Figma** : le lecteur intégrable dans une `webview` (stockage partagé entre tickets), l'écran
+  du ticket d'abord, sinon le premier fichier du projet ; un menu dans sa barre passe aux autres.
+
 **Document** — classe `.doc` (`index.css`), posée par `Document.tsx` sur le ticket, le plan et le
 journal. Typographie de documentation dense, comme le Markdown de GitHub et une issue Linear :
 h1 / h2 / h3 à 15 / 14 / 13 px semi-gras (marges 24 / 20 / 16 px au-dessus), corps `text-lecture`
@@ -206,6 +229,9 @@ en segments de 20 px, sans couleur, une icône possible devant le mot. Un état 
 droit manquant, skill absent, identifiant en clair) passe par `Etat`. Un fichier de configuration
 (le `.mcp.json` d'un projet) n'est pas un bloc brut : ses entrées sont des lignes de réglage, et
 le fichier une dernière ligne dont l'action « Modifier le fichier » l'ouvre dans l'éditeur.
+Deux largeurs : une page de réglages simples (Apparence, Éditeurs, Compte…) garde une largeur de
+lecture de 720 px, calée à gauche contre la navigation ; une page de données (un projet :
+périmètres, serveurs MCP, fiche, Figma) prend toute la largeur, comme un tableau.
 
 **Tableau de données** — l'inventaire des connexions. Une barre d'outils collante de 44 px en haut
 (filtres en `Segments` avec leur nombre, recherche, âge du relevé à droite), puis un `Cadre` : un
@@ -266,11 +292,15 @@ déclenche — bouton, entrée de palette — pour qu'on l'apprenne en le voyant
 
 | Touches | Action |
 |---|---|
-| `⌘K` | palette : les actions du ticket ouvert (mettre au propre, lancer, arrêter, répondre, montrer la session, copier la branche, ouvrir dans l'éditeur par défaut, puis un autre — retour arrière remonte), puis aller à un ticket, nouveau ticket, thème, réglages |
+| `⌘K` | palette : les actions du ticket ouvert (mettre au propre, lancer, arrêter, répondre, montrer la session, ouvrir une vue — « Ouvrir le plan »… —, fermer ou rouvrir un onglet, scinder, réinitialiser la disposition, copier la branche, ouvrir dans l'éditeur par défaut, puis un autre — retour arrière remonte), puis aller à un ticket, nouveau ticket, thème, réglages |
 | `⌘N` | nouveau ticket, par-dessus l'écran ouvert |
 | `⌘↵` | valider une boîte de dialogue ou la création |
 | `⌘,` | réglages |
 | `⌘J` | basculer la session (vue d'un ticket) |
+| `⌥1`…`⌥6` | ouvrir ou montrer Ticket, Plan, Journal, Modifs, Fichiers, Démo (hors d'un champ) |
+| `⌘W` | fermer l'onglet actif (jamais le dernier, jamais la fenêtre) |
+| `⌘⇧T` | rouvrir le dernier onglet fermé |
+| `⌘\` | scinder l'onglet actif à droite, ou rassembler les deux moitiés |
 | `Esc` | fermer la boîte ouverte, sinon le ticket |
 
 ## Ce qui reste à reprendre

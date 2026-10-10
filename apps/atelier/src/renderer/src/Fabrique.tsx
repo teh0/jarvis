@@ -13,7 +13,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { ChevronRight, ImagePlus, Loader2, Paperclip, X } from 'lucide-react'
+import { ChevronRight, Frame, ImagePlus, Loader2, Paperclip, X } from 'lucide-react'
+import { estLienFigma } from '../../shared/outils'
+import { figmaDisponible } from './lib/figma'
 import { cn } from 'cn'
 import { Raccourci } from '@/components/langage/divers'
 import { IconeType } from '@/components/langage/type'
@@ -54,6 +56,11 @@ export default function Fabrique({
   // rien sur le disque pour une demande qu'on peut abandonner.
   const [images, setImages] = useState<{ nom: string; data: Uint8Array; apercu: string }[]>([])
   const [occupe, setOccupe] = useState(false)
+  // L'écran Figma de la feature, facultatif : l'onglet Figma s'ouvrira dessus
+  // et l'agent saura quelle maquette suivre.
+  const [avecFigma, setAvecFigma] = useState(false)
+  const [figma, setFigma] = useState('')
+  const figmaValide = figma.trim() === '' || estLienFigma(figma)
 
   const joindre = async (fichiers: FileList | File[]): Promise<void> => {
     for (const f of Array.from(fichiers)) {
@@ -82,7 +89,7 @@ export default function Fabrique({
    * phrase écrite pour rien.
    */
   const assezPourCreer =
-    project !== null && (demande.trim() !== '' || images.length > 0)
+    project !== null && (demande.trim() !== '' || images.length > 0) && figmaValide
 
   const creer = (): void => {
     if (!assezPourCreer || occupe) return
@@ -96,6 +103,7 @@ export default function Fabrique({
         title: '',
         phase: 'brut',
       })
+      if (figma.trim() !== '' && figmaDisponible()) await window.atelier.lierFigmaTicket(id, figma.trim())
       // Les captures s'écrivent dans le dossier du ticket, et la demande porte
       // leurs CHEMINS : un agent ne reçoit pas de pièce jointe, il ouvre un
       // fichier avec Read. Le dossier lui est déjà accessible.
@@ -252,6 +260,21 @@ export default function Fabrique({
           )}
         </div>
 
+        {avecFigma && (
+          <div className="flex items-center gap-2 border-t px-4 py-2">
+            <Frame className="size-3.5 shrink-0 text-trait" aria-hidden />
+            <input
+              autoFocus
+              value={figma}
+              onChange={(e) => setFigma(e.target.value)}
+              placeholder="Lien Figma de l’écran, facultatif"
+              aria-label="Lien Figma de l'écran"
+              aria-invalid={!figmaValide || undefined}
+              className="h-7 min-w-0 flex-1 bg-transparent font-mono text-note outline-none placeholder:font-sans placeholder:text-muted-foreground aria-invalid:text-etat-danger-texte"
+            />
+          </div>
+        )}
+
         <div className="flex h-12 items-center gap-2 border-t px-3">
           <label
             className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-note text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -267,6 +290,17 @@ export default function Fabrique({
               onChange={(e) => e.target.files && void joindre(e.target.files)}
             />
           </label>
+          {figmaDisponible() && !avecFigma && (
+            <button
+              type="button"
+              onClick={() => setAvecFigma(true)}
+              title="Lier l’écran Figma de la feature"
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-note text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <Frame className="size-3.5" />
+              Figma
+            </button>
+          )}
           <span className="flex-1" />
           {/* La préparation du dossier de travail prend plusieurs secondes : sans
               l'afficher, le clic avait l'air de ne rien faire. */}
