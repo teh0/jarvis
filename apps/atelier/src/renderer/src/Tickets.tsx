@@ -12,6 +12,7 @@ import { COLONNES, type EtatGestion, type Gestion } from '../../shared/gestion'
 import { identifiant } from '../../shared/format'
 import { TypeTicket } from '@/components/langage/type'
 import { Etat, IconeEtat } from '@/components/langage/etat'
+import { surValider } from '@/components/langage/dialogue'
 import { Ident, Raccourci, TempsRelatif } from '@/components/langage/divers'
 import { Progression } from '@/components/langage/progression'
 import type { Progression as LaProgression } from '../../shared/progression'
@@ -123,6 +124,20 @@ export default function Tickets({
       setEmporte({ worktree: true, branche: r.branche !== '' && !r.seule })
     })
   }, [doomed])
+
+  const supprimer = async (): Promise<void> => {
+    if (!doomed || efface) return
+    setEfface(true)
+    setEchec('')
+    const r = await window.atelier.deleteTicket(doomed.id, sale.combien > 0, emporte.worktree, emporte.branche)
+    setEfface(false)
+    if (!r.ok) {
+      setEchec(r.raison || "La suppression n'a pas abouti.")
+      return
+    }
+    setDoomed(null)
+    load()
+  }
 
   const load = (): void => {
     void window.atelier.localTickets().then(setTickets)
@@ -314,12 +329,11 @@ export default function Tickets({
           if (!o && !efface) setDoomed(null)
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent onKeyDown={surValider(() => void supprimer(), !efface)}>
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer ce ticket ?</AlertDialogTitle>
             <AlertDialogDescription>
-              {doomed?.title?.trim() || 'Ce ticket sans titre'} sera supprimé de l&apos;atelier,
-              avec son brouillon et ses sessions.
+              {doomed?.title?.trim() || 'Sans titre'} — avec son brouillon et ses sessions.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -362,40 +376,27 @@ export default function Tickets({
           </div>
 
           {echec !== '' && (
-            <p className="rounded-md border border-danger/40 bg-danger/10 p-3 text-note text-danger">
+            <p className="flex items-start gap-2 text-ui text-etat-danger-texte">
+              <IconeEtat etat="erreur" className="mt-[3px]" />
               {echec}
             </p>
           )}
 
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={efface}>Annuler</AlertDialogCancel>
+            <AlertDialogCancel disabled={efface} className="h-7 text-ui">
+              Annuler
+              <Raccourci touches="Esc" className="text-muted-foreground" />
+            </AlertDialogCancel>
+            {/* Rouge sobre : supprimer détruit, c'est la seule action rouge. */}
             <AlertDialogAction
               disabled={efface}
-              className={
-                (emporte.worktree && sale.combien > 0) || (emporte.branche && sale.seule)
-                  ? 'bg-destructive text-white hover:bg-destructive/90'
-                  : ''
-              }
-              onClick={async (e) => {
+              variant="destructive"
+              className="h-7 text-ui"
+              onClick={(e) => {
                 // La boîte reste OUVERTE le temps du travail : `preventDefault`
                 // empêche la fermeture que le composant ferait de lui-même.
                 e.preventDefault()
-                if (!doomed || efface) return
-                setEfface(true)
-                setEchec('')
-                const r = await window.atelier.deleteTicket(
-                  doomed.id,
-                  sale.combien > 0,
-                  emporte.worktree,
-                  emporte.branche,
-                )
-                setEfface(false)
-                if (!r.ok) {
-                  setEchec(r.raison || "La suppression n'a pas abouti.")
-                  return
-                }
-                setDoomed(null)
-                load()
+                void supprimer()
               }}
             >
               {efface ? (
@@ -403,10 +404,13 @@ export default function Tickets({
                   <Loader2 className="size-3.5 animate-spin" />
                   Suppression du dossier…
                 </span>
-              ) : (emporte.worktree && sale.combien > 0) || (emporte.branche && sale.seule) ? (
-                'Supprimer quand même'
               ) : (
-                'Supprimer'
+                <>
+                  {(emporte.worktree && sale.combien > 0) || (emporte.branche && sale.seule)
+                    ? 'Supprimer quand même'
+                    : 'Supprimer'}
+                  <Raccourci touches="⌘↵" />
+                </>
               )}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -494,7 +498,7 @@ function LigneTicket({ l, etat }: { l: Ligne; etat: EtatGestion }): React.JSX.El
     >
       <IconeEtat etat={etat} />
       <Ident className="w-14">{l.ident}</Ident>
-      <span className="w-[72px] shrink-0">
+      <span className="flex w-[72px] shrink-0">
         <TypeTicket type={t.type} />
       </span>
       <span className="min-w-0 flex-1 truncate">
@@ -598,7 +602,7 @@ function Aussi({
         <span className="text-ui">{nom}</span>
         <span className="truncate font-mono text-note text-muted-foreground">{detail}</span>
         {alerte ? (
-          <span className="text-note text-alerte-texte">{alerte}</span>
+          <span className="text-note text-etat-danger-texte">{alerte}</span>
         ) : note ? (
           <span className="truncate text-note text-muted-foreground/60">{note}</span>
         ) : null}

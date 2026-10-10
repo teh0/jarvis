@@ -41,6 +41,9 @@
   --input: #dcdce0;
   --ring: #0969da;               /* le focus : le seul bleu hors des états */
   --trait: #a1a1aa;              /* icônes et contours, jamais du texte */
+  /* Le voile derrière une boîte de dialogue : il éloigne l'écran, il ne
+     l'éteint pas. Léger et neutre — un gris à 50 % salissait le clair. */
+  --voile: rgb(10 10 12 / 0.1);
 
   /* Les cinq tons d'état. `-texte` quand le ton porte un mot (contraste 4,5:1). */
   --etat-neutre: #8b8b94;
@@ -106,6 +109,7 @@
   --input: #2e2e33;
   --ring: #4493f8;
   --trait: #63636c;
+  --voile: rgb(0 0 0 / 0.45);
 
   --etat-neutre: #7d7d87;
   --etat-neutre-texte: #9a9aa3;
@@ -158,6 +162,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-voile: var(--voile);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);

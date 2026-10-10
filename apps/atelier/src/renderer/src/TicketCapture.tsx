@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
+  CornerDownRight,
   Check,
   Clipboard,
   EyeOff,
@@ -54,6 +55,7 @@ import { Banniere } from '@/components/langage/banniere'
 import { GroupeProprietes, Propriete } from '@/components/langage/proprietes'
 import { IconeType } from '@/components/langage/type'
 import { ItemsOuvrir } from '@/components/langage/ouvrir'
+import { surValider } from '@/components/langage/dialogue'
 
 /** Ce que le workflow a écrit, tel que `ticket:contenu` le rend. */
 type LectureWorkflow = Awaited<ReturnType<Window['atelier']['contenu']>>['workflow']
@@ -1551,26 +1553,37 @@ export default function TicketCapture({
 
       {/* Arrêter coupe un travail peut-être en cours : on dit quoi avant. */}
       <AlertDialog open={confirmeArret} onOpenChange={setConfirmeArret}>
-        <AlertDialogContent>
+        <AlertDialogContent
+          onKeyDown={surValider(() => {
+            setConfirmeArret(false)
+            arreterWorkflow()
+          })}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>Arrêter {nomDuWorkflow} ?</AlertDialogTitle>
             <AlertDialogDescription>
-              La session du workflow s’arrête, et le ticket passe « à vérifier ».
+              Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {coupe.length > 0 && (
-            <ul className="flex list-disc flex-col gap-1 pl-5 text-ui text-etat-attention-texte">
+            <ul className="flex flex-col gap-1 text-ui">
               {coupe.map((c) => (
-                <li key={c}>{c}</li>
+                <li key={c} className="flex items-start gap-2">
+                  <CornerDownRight className="mt-[3px] size-3.5 shrink-0 text-trait" aria-hidden />
+                  <span className="first-letter:uppercase">{c}</span>
+                </li>
               ))}
             </ul>
           )}
-          <p className="text-ui text-muted-foreground">
-            Ce qui est commité reste sur la branche, et le reste dans le dossier de travail.
-          </p>
           <AlertDialogFooter>
-            <AlertDialogCancel>Laisser tourner</AlertDialogCancel>
-            <AlertDialogAction onClick={arreterWorkflow}>Arrêter</AlertDialogAction>
+            <AlertDialogCancel className="h-7 text-ui">
+              Laisser tourner
+              <Raccourci touches="Esc" className="text-muted-foreground" />
+            </AlertDialogCancel>
+            <AlertDialogAction className="h-7 text-ui" onClick={arreterWorkflow}>
+              Arrêter
+              <Raccourci touches="⌘↵" />
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

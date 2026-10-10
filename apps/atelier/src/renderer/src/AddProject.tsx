@@ -18,6 +18,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Raccourci } from '@/components/langage/divers'
+import { surValider } from '@/components/langage/dialogue'
 
 export default function AddProject({
   onClose,
@@ -47,9 +49,12 @@ export default function AddProject({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex max-h-[80vh] flex-col gap-4 sm:max-w-[640px]">
+      <DialogContent
+        className="flex max-h-[80vh] flex-col gap-3 sm:max-w-[640px]"
+        onKeyDown={surValider(() => picked && onAdd(picked), !!picked)}
+      >
         <DialogHeader>
-          <DialogTitle className="text-page">Ajouter un projet</DialogTitle>
+          <DialogTitle>Ajouter un projet</DialogTitle>
           <DialogDescription className="sr-only">
             Les dépôts de cette machine qui ont un remote GitHub.
           </DialogDescription>
@@ -58,9 +63,10 @@ export default function AddProject({
         <Command className="min-h-0 rounded-md border">
           <CommandInput
             placeholder={all ? `Chercher parmi ${all.length} dépôts` : 'Lecture du disque…'}
+            className="text-ui"
           />
           <CommandList className="max-h-[48vh]">
-            <CommandEmpty>
+            <CommandEmpty className="py-6 text-center text-ui text-muted-foreground">
               {all ? 'Aucun dépôt ne correspond.' : 'Lecture du disque…'}
             </CommandEmpty>
             {groups.map(([org, list]) => (
@@ -70,14 +76,14 @@ export default function AddProject({
                     key={c.path}
                     value={`${c.slug} ${c.path}`}
                     onSelect={() => setPickedPath(c.path)}
-                    className="gap-3"
+                    className="gap-3 text-ui"
                   >
                     <Check
                       className={c.path === pickedPath ? 'opacity-100' : 'opacity-0'}
                       aria-hidden
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-mono text-ui">{c.slug}</span>
+                      <span className="block truncate font-mono text-note text-foreground">{c.slug}</span>
                       <span className="block font-mono text-note text-muted-foreground">
                         {c.path.replace(/^\/Users\/[^/]+/, '~')} · {c.branch}
                       </span>
@@ -89,12 +95,14 @@ export default function AddProject({
           </CommandList>
         </Command>
 
-        <DialogFooter className="sm:justify-between">
-          <Button variant="outline" onClick={onClose}>
+        <DialogFooter>
+          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose}>
             Annuler
+            <Raccourci touches="Esc" className="text-muted-foreground" />
           </Button>
-          <Button disabled={!picked} onClick={() => picked && onAdd(picked)}>
-            {picked ? `Ajouter ${picked.name}` : 'Choisis un dépôt'}
+          <Button size="sm" className="h-7 text-ui" disabled={!picked} onClick={() => picked && onAdd(picked)}>
+            {picked ? `Ajouter ${picked.name}` : 'Ajouter'}
+            <Raccourci touches="⌘↵" />
           </Button>
         </DialogFooter>
       </DialogContent>

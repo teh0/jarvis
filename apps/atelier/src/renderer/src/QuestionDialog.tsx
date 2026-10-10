@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import Markdown from 'react-markdown'
 import { Etat } from '@/components/langage/etat'
+import { Raccourci } from '@/components/langage/divers'
+import { surValider } from '@/components/langage/dialogue'
 import remarkGfm from 'remark-gfm'
 
 type Question = {
@@ -111,9 +113,15 @@ export default function QuestionDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[86vh] w-[min(760px,92vw)] max-w-none gap-0 overflow-y-auto p-0 sm:max-w-none">
+      <DialogContent
+        className="max-h-[86vh] w-[min(760px,92vw)] max-w-none gap-0 overflow-y-auto p-0 sm:max-w-none"
+        onKeyDown={surValider(() => {
+          onReponse(retenu)
+          onClose()
+        }, !!retenu)}
+      >
         {/* Un en-tête compact : l'état, l'étiquette de l'agent, le rang. */}
-        <DialogHeader className="gap-2 border-b px-5 pb-4 pt-4">
+        <DialogHeader className="gap-2 border-b px-4 pb-3 pt-3 pr-12">
           <span className="flex items-center gap-2 text-note text-muted-foreground">
             <Etat etat="t_attend" />
             <span aria-hidden>·</span>
@@ -134,7 +142,7 @@ export default function QuestionDialog({
             En Markdown : une découpe en trois étapes est une LISTE, pas une
             phrase de quinze lignes avec des numéros au milieu. */}
         {contexte !== '' && (
-          <div className="prose prose-sm max-w-none border-b px-5 py-3 text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.9em] prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
+          <div className="prose prose-sm max-w-none border-b px-4 py-3 text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.9em] prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
             <Markdown remarkPlugins={[remarkGfm]}>{contexte}</Markdown>
           </div>
         )}
@@ -155,7 +163,7 @@ export default function QuestionDialog({
                   setChoisi(label(o.label))
                   setLibre('')
                 }}
-                className={`flex gap-3 border-b px-5 py-3 text-left transition-colors ${
+                className={`flex gap-3 border-b px-4 py-3 text-left transition-colors ${
                   pris ? 'bg-accent' : 'hover:bg-accent/50'
                 }`}
               >
@@ -191,7 +199,7 @@ export default function QuestionDialog({
         </div>
 
         {/* La bonne réponse n'est pas forcément dans la liste qu'il a imaginée. */}
-        <div className="px-5 pt-3">
+        <div className="px-4 pt-3">
           <Textarea
             rows={2}
             value={libre}
@@ -201,12 +209,14 @@ export default function QuestionDialog({
           />
         </div>
 
-        <DialogFooter className="px-5 py-3">
-          <Button variant="ghost" size="sm" onClick={onClose}>
+        <DialogFooter className="px-4 py-3">
+          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose}>
             Plus tard
+            <Raccourci touches="Esc" className="text-muted-foreground" />
           </Button>
           <Button
             size="sm"
+            className="h-7 text-ui"
             disabled={!retenu}
             onClick={() => {
               onReponse(retenu)
@@ -214,6 +224,7 @@ export default function QuestionDialog({
             }}
           >
             Retenir cette réponse
+            <Raccourci touches="⌘↵" />
           </Button>
         </DialogFooter>
       </DialogContent>
