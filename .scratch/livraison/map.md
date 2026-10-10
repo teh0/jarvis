@@ -36,6 +36,8 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 
 <!-- une ligne par ticket résolu -->
 
+- [Codemagic : un serveur MCP, ou seulement une API ?](issues/01-codemagic-mcp-ou-api.md) : pas de MCP officiel ; l'API v3 suffit pour suivre un build par son tag (logs exceptés) ; `lexandro/codemagic-mcp` en lecture seule par défaut, sinon l'API en direct ; GitHub Actions : `gh` suffit.
+
 ## Not yet specified
 
 - **Le versioning.** Comment un projet numérote ses livraisons, qui décide du numéro (l'IA selon

@@ -1,7 +1,7 @@
 # L'agent de livraison, du clic à la fin
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by:
 
 ## Question
