@@ -1,7 +1,8 @@
 # « Ne jamais toucher » ne contredit plus « Livraison »
 
 Type: grilling
-Status: open
+Status: claimed
+Assignee: Theo
 Blocked by:
 
 ## Question
