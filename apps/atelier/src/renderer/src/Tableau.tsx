@@ -80,7 +80,7 @@ export const dollars = (n: number): string =>
   `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`
 
 /**
- * `contexte 97 k / 200 k` et une barre de 2 px. Au-delà des trois quarts, le
+ * `contexte 97 k / 200 k` et une barre de 2 px (« 49 % » dans une barre étroite). Au-delà des trois quarts, le
  * compactage approche : le chiffre passe à l'ambre, c'est le seul moment où la
  * jauge doit attirer l'œil.
  */
@@ -98,7 +98,7 @@ export function JaugeContexte({ c }: { c: Contexte | null }): React.JSX.Element 
   return (
     <Popover>
       <PopoverTrigger
-        className="flex h-7 shrink-0 flex-col justify-center gap-[3px] rounded-md px-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
+        className="flex h-7 shrink-0 flex-col justify-center gap-[3px] whitespace-nowrap rounded-md px-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
         title={`Fenêtre de contexte : ${pc} % rempli — détail`}
       >
         <span
@@ -107,7 +107,11 @@ export function JaugeContexte({ c }: { c: Contexte | null }): React.JSX.Element 
             proche ? 'text-etat-attention-texte' : 'text-muted-foreground',
           )}
         >
-          contexte {jetons(plein)} / {jetons(c.fenetre)}
+          {/* Dans une barre étroite (requête de conteneur), « 49 % » seul. */}
+          <span className="@max-[820px]:hidden">
+            contexte {jetons(plein)} / {jetons(c.fenetre)}
+          </span>
+          <span className="hidden @max-[820px]:inline">{pc} %</span>
         </span>
         <span className="block h-[2px] w-full overflow-hidden rounded-full bg-muted-foreground/15">
           <span

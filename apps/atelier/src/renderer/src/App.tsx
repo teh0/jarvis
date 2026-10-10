@@ -53,8 +53,6 @@ export default function App(): React.JSX.Element {
     localStorage.setItem('atelier.rail', railOuvert ? 'ouvert' : 'ferme')
     localStorage.setItem('atelier.panneau', panneauDroit ? 'ouvert' : 'ferme')
   }, [railOuvert, panneauDroit])
-  // L'emplacement, dans la barre latérale, où le ticket ouvert pose ses vues.
-  const [railTicket, setRailTicket] = useState<HTMLDivElement | null>(null)
   const [repoLinks, setLiens] = useState<Map<string, RepoLink>>(new Map())
 
   const reload = (): void => {
@@ -219,7 +217,6 @@ export default function App(): React.JSX.Element {
               badges={{ connexions: issue }}
               onSettings={() => setReglages(true)}
               ticketOuvert={!!capture}
-              emplacementTicket={setRailTicket}
             />
 
             {/* `relative` : la feuille d'un ticket se pose ICI, sur le contenu,
@@ -276,7 +273,6 @@ export default function App(): React.JSX.Element {
                   onResume={capture}
                   onClose={() => setCapture(null)}
                   panneauDroit={panneauDroit}
-                  rail={railTicket}
                 />
               )}
             </SidebarInset>

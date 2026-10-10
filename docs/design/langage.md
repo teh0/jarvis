@@ -181,7 +181,9 @@ travail de l'agent, pas ce que tu as à faire — ça, c'est l'`Etat` de gestion
 identifiant mono, titre à 15 px tronqué, actions du moment à droite), puis une ligne de faits à
 12 px (état, type, projet, branche copiable, progression, puis les **chiffres** : commits, `+N −M`,
 durée, jetons, coût), séparés des faits par un filet vertical [9][22]. Le bouton primaire dit le
-verbe (« Lancer ») et met le nom du workflow en secondaire.
+verbe (« Lancer ») et met le nom du workflow en secondaire. Dans les chiffres, `+N` en vert et
+`−M` en rouge (`--diff-ajout-texte`, `--diff-retrait-texte`, les couleurs du diff), une icône au
+trait devant les commits (`GitCommitHorizontal`) et la durée (`Clock`), des « · » entre eux.
 
 **Bannière « t'attend »** — `<Banniere titre detail action />`. Une ligne ambre sobre de 40 px,
 pleine largeur, sous l'en-tête, avec une seule action ; visible quel que soit l'onglet. C'est le
@@ -210,24 +212,34 @@ Le chiffre passe à l'ambre au-delà des trois quarts : le résumé automatique 
 
 **Onglets** — 36 px, un mot, le filet d'encre de 2 px sous l'actif ; une marque mono à droite du
 mot seulement si l'en-tête ne la dit pas déjà (`Modifs` n'en porte plus : `+81 −3` est dans
-l'en-tête), l'état d'une session par son `IconeEtat` seule (le mot en info-bulle).
+l'en-tête), l'état d'une session par son `IconeEtat` seule (le mot en info-bulle). Toutes les
+barres d'onglets (documents et sessions) ont la même hauteur, le même filet bas, et partent du
+bord sans retrait (le premier onglet n'a pas de filet gauche : le bord en tient lieu). Un onglet
+ne passe jamais à la ligne : il se tronque (180 à 220 px au plus), l'info-bulle dit le nom
+entier, et la rangée défile sans barre visible quand elle déborde. Le pouce d'une barre de
+défilement reste dans le contenu, en retrait de 4 px du filet. À droite de la barre des
+sessions, quand la place manque (requête de conteneur) : la jauge passe en « 49 % », puis
+Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais de chevauchement.
 
-**Onglets et barre latérale** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
+**Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/disposition.ts` (testée), l'écran dans `Onglets.tsx`.
-- **Une seule barre, contextuelle**, comme la barre d'activité de VS Code : jamais deux colonnes
-  d'icônes côte à côte. En haut la navigation de l'atelier (Tickets, Connexions), en bas
-  Réglages. Quand un ticket est ouvert, ses vues s'y ajoutent sous la navigation (rendues par
-  l'écran du ticket, par un portail, dans l'emplacement que la barre leur réserve) : un filet
-  avec l'identifiant en mono de 10 px s'il tient dans la colonne repliée, puis les documents
-  (Ticket, Plan, Journal, Modifs, Fichiers, Démo, ⌥1…⌥6), un filet, et les outils (Simulateur
-  pour une app mobile ou un appareil à l'écran, Navigateur pour une app web ou une page à
-  l'écran, Figma si une maquette est liée). Sans ticket, cette partie disparaît. Mêmes entrées
-  de 28 px et icônes de 14 px au trait que la navigation ; la vue devant prend le fond actif
-  (la navigation le cède tant qu'un ticket est ouvert), un point gris de 4 px à gauche marque
-  les vues ouvertes. Repliée, l'info-bulle dit le nom et le raccourci ; dépliée, une section
-  au nom du ticket (identifiant mono puis titre) montre chaque vue avec son libellé et son
-  raccourci à droite. On glisse une icône sur un bord du contenu pour scinder. La page d'où vient
-  le ticket (Tickets) garde un fond à moitié et le gras ; un clic dessus ferme le ticket.
+- **La barre latérale ne change jamais** : Tickets, Connexions, Réglages, rien d'autre, ticket
+  ouvert ou non. C'est la navigation de référence ; la voir changer avec le contexte désoriente
+  (essayé : une barre contextuelle façon VS Code, retirée). La page courante garde son fond
+  actif ; un clic sur Tickets, ticket ouvert, ferme le ticket.
+- Le **dock** porte les vues du ticket, dans l'écran du ticket : une pastille centrée en bas de
+  la zone de travail, au-dessus de la zone des sessions, sur la surface élevée (`surface-elevee`,
+  bordure, ombre douce, rayon de 8 px). Les documents (Ticket, Plan, Journal, Modifs, Fichiers,
+  Démo, ⌥1…⌥6), un filet vertical, puis les outils (Simulateur pour une app mobile ou un appareil
+  à l'écran, Navigateur pour une app web ou une page à l'écran, Figma si une maquette est liée).
+  Icônes Lucide de 16 px au trait fin dans des boutons de 32 px, sans grossissement ni rebond :
+  le survol éclaircit le fond, la vue devant prend le fond `accent`, un point de 3 px sous
+  chaque vue ouverte. L'info-bulle (au-dessus) dit le nom et le raccourci. Scindé, un seul dock
+  centré sous l'ensemble, qui ouvre dans la moitié qui a le focus.
+- Le dock **ne cache jamais le contenu** : il a sa bande à lui sous les moitiés (pas posé
+  par-dessus), donc la dernière ligne d'un document défilé jusqu'au bout reste au-dessus. Quand
+  la zone de travail fait moins de 280 px (session agrandie), il se resserre : boutons de 24 px,
+  icônes de 14 px, marges réduites.
 - Les **onglets** gardent le motif « Onglets » ; un outil ou un aperçu porte son icône devant le
   mot. La croix n'apparaît qu'au survol, et jamais sur le dernier onglet. Le clic du milieu ferme.
   On glisse un onglet pour le réordonner ou le passer dans l'autre moitié. « + » au bout de la
@@ -240,13 +252,13 @@ dans `shared/disposition.ts` (testée), l'écran dans `Onglets.tsx`.
   ou, scindé, Déplacer dans l'autre moitié et Fusionner les moitiés ⌘\ ; Rouvrir l'onglet fermé
   ⌘⇧T, Réinitialiser la disposition. Une entrée qui fermerait le dernier onglet du ticket ou
   n'aurait rien à faire est grisée, pas cachée. Le même menu, sans « fermer les autres / à droite
-  / à gauche », s'ouvre sur les vues de la barre latérale.
+  / à gauche », s'ouvre sur les icônes du dock.
 - **Deux moitiés** au plus, côte à côte, chacune avec sa barre d'onglets, un séparateur d'un filet
-  qu'on tire. Glisser un onglet ou une icône sur le tiers gauche ou droit du contenu scinde ; la
+  qu'on tire. Glisser un onglet ou une icône du dock sur le tiers gauche ou droit du contenu scinde ; la
   cible se dessine en pointillé gris, sans couleur. La moitié qui a le focus reçoit les
   raccourcis ; l'onglet actif de l'autre garde un filet plus pâle.
 - Une vue qui naît seule (un aperçu posé par une session, le journal, la démo) s'ouvre une fois
-  sans passer devant ; fermée, elle ne revient que par la barre, « + » ou ⌘⇧T. Fermer ne
+  sans passer devant ; fermée, elle ne revient que par le dock, « + » ou ⌘⇧T. Fermer ne
   supprime rien. La disposition se retient par ticket.
 - **Figma** : le lecteur intégrable dans une `webview` (stockage partagé entre tickets), l'écran
   du ticket d'abord, sinon le premier fichier du projet ; un menu dans sa barre passe aux autres.

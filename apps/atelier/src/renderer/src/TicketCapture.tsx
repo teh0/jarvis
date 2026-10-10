@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
@@ -36,6 +35,9 @@ import {
   Undo2,
   GitPullRequest,
   type LucideIcon,
+  GitCommitHorizontal,
+  Clock,
+  AlignLeft,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -66,7 +68,7 @@ import {
   type TicketPhase,
 } from '../../shared/entities'
 import type { Gestion } from '../../shared/gestion'
-import { diff, duree, identifiant, jetons } from '../../shared/format'
+import { duree, identifiant, jetons } from '../../shared/format'
 import { Copiable, Ident, Raccourci } from '@/components/langage/divers'
 import { Etat, IconeEtat, etatDePR, type NomEtat } from '@/components/langage/etat'
 import { Progression } from '@/components/langage/progression'
@@ -103,7 +105,7 @@ import { RepoTree } from './RepoPanel'
 import Modifs from './Modifs'
 import Demo from './Demo'
 import FigmaVue from './FigmaVue'
-import { RailTicket, ZoneOnglets, type DefVue, type EntreeMenu, type Outil } from './Onglets'
+import { Dock, ZoneOnglets, type DefVue, type EntreeMenu, type Outil } from './Onglets'
 import { useFichiersFigma, figmaDisponible } from './lib/figma'
 import {
   DOCUMENTS,
@@ -177,7 +179,6 @@ export default function TicketCapture({
   onResume,
   onClose,
   panneauDroit,
-  rail,
 }: {
   projects: Project[]
   /** le ticket ouvert — il existe toujours, on ne l'ouvre plus pour le créer */
@@ -191,8 +192,6 @@ export default function TicketCapture({
   onClose: () => void
   /** le panneau de droite, piloté depuis la barre du haut */
   panneauDroit: boolean
-  /** l'emplacement de la barre latérale où poser les vues du ticket */
-  rail: HTMLElement | null
 }): React.JSX.Element {
   const [id, setId] = useState<string | null>(onResume.id ?? null)
   // Le dépôt est posé à la création. Le type, lui, peut changer en route : la
@@ -261,6 +260,15 @@ export default function TicketCapture({
   const montrer = (v: Vue): void => setDisp((d) => ouvrir(d, v))
   /** Un onglet ou une icône glisse : les moitiés deviennent des cibles. */
   const [glisse, setGlisse] = useState(false)
+  // La zone de travail trop basse (session agrandie) : le dock se resserre.
+  const [zoneTravail, setZoneTravail] = useState<HTMLDivElement | null>(null)
+  const [dockCompact, setDockCompact] = useState(false)
+  useEffect(() => {
+    if (!zoneTravail) return
+    const ro = new ResizeObserver(() => setDockCompact(zoneTravail.clientHeight < 280))
+    ro.observe(zoneTravail)
+    return () => ro.disconnect()
+  }, [zoneTravail])
   // L'écran Figma du ticket, la fiche du projet et ses fichiers Figma : ils
   // décident des outils du bas de la barre.
   const [lienFigma, setLienFigma] = useState('')
@@ -818,23 +826,48 @@ export default function TicketCapture({
 
   const chiffres: { cle: string; texte: React.ReactNode; title: string }[] = [
     ...(branche && branche.commits > 0
-      ? [{ cle: 'commits', texte: `${branche.commits} commit${branche.commits > 1 ? 's' : ''}`, title: `depuis ${branche.base}` }]
+      ? [
+          {
+            cle: 'commits',
+            texte: (
+              <span className="inline-flex items-center gap-1">
+                <GitCommitHorizontal className="size-3 text-trait" aria-hidden />
+                {`${branche.commits} commit${branche.commits > 1 ? 's' : ''}`}
+              </span>
+            ),
+            title: `depuis ${branche.base}`,
+          },
+        ]
       : []),
     ...(branche && (branche.ajouts > 0 || branche.retraits > 0)
       ? [
           {
             cle: 'diff',
             texte: (
-              <>
-                {diff(branche.ajouts, branche.retraits)}
-              </>
+              // Le vert et le rouge du diff, comme sur une PR GitHub : la seule
+              // exception aux couleurs d'état (langage.md, motif « Diff »).
+              <span className="inline-flex gap-1">
+                <span className="text-[var(--diff-ajout-texte)]">+{branche.ajouts}</span>
+                <span className="text-[var(--diff-retrait-texte)]">−{branche.retraits}</span>
+              </span>
             ),
             title: `lignes changées depuis ${branche.base}, commitées ou non`,
           },
         ]
       : []),
     ...(dureeTravail !== null && Number.isFinite(dureeTravail) && dureeTravail > 0
-      ? [{ cle: 'duree', texte: duree(dureeTravail), title: 'durée de la session du workflow' }]
+      ? [
+          {
+            cle: 'duree',
+            texte: (
+              <span className="inline-flex items-center gap-1">
+                <Clock className="size-3 text-trait" aria-hidden />
+                {duree(dureeTravail)}
+              </span>
+            ),
+            title: 'durée de la session du workflow',
+          },
+        ]
       : []),
     // Le TOTAL consommé par la session, sous-agents compris ; la fenêtre de
     // contexte, elle, reste dans la jauge de la barre des onglets de session.
@@ -986,12 +1019,14 @@ export default function TicketCapture({
     <Button
       size="sm"
       variant="ghost"
-      className="h-7 px-2 text-note"
+      className="h-7 shrink-0 whitespace-nowrap px-2 text-note"
       title="Arrête la session du workflow : le ticket passe « à vérifier »"
+      aria-label="Arrêter"
       onClick={() => setConfirmeArret(true)}
     >
       <Square className="size-2.5 fill-current" />
-      Arrêter
+      {/* Dans la barre des sessions étroite, l'icône seule (l'infobulle dit le reste). */}
+      <span className="@max-[640px]:hidden">Arrêter</span>
     </Button>
   )
   const dossier = worktree?.path ?? project?.path ?? ''
@@ -1085,9 +1120,16 @@ export default function TicketCapture({
         )}
         {gestion?.progression && <Progression p={gestion.progression} />}
         {chiffres.length > 0 && <span className="h-3 w-px shrink-0 bg-border" aria-hidden />}
-        {chiffres.map((c) => (
-          <span key={c.cle} className="shrink-0 font-mono tabular-nums" title={c.title}>
-            {c.texte}
+        {chiffres.map((c, i) => (
+          <span key={c.cle} className="flex shrink-0 items-center gap-2">
+            {i > 0 && (
+              <span className="text-trait" aria-hidden>
+                ·
+              </span>
+            )}
+            <span className="font-mono tabular-nums" title={c.title}>
+              {c.texte}
+            </span>
           </span>
         ))}
       </div>
@@ -1684,17 +1726,6 @@ export default function TicketCapture({
         closing ? 'animate-[part_.14s_ease-in_forwards]' : 'animate-[voile_.16s_ease-out]'
       }`}
     >
-      {rail &&
-        createPortal(
-          <RailTicket
-            ident={identTicket}
-            titre={title}
-            documents={barreDocuments}
-            outils={barreOutils}
-            glisser={setGlisse}
-          />,
-          rail,
-        )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {enTete}
         {banniere}
@@ -1712,11 +1743,14 @@ export default function TicketCapture({
             className="min-h-0 overflow-hidden"
           >
             <div className="flex h-full min-h-0 overflow-hidden">
-              {/* Une ou deux moitiés d'onglets (#24). Les vues du ticket sont
-                  dans la barre latérale de l'atelier (portail plus bas), pas
-                  dans une seconde colonne d'icônes. Modifs et Fichiers sont des
-                  onglets comme « Files changed » sur une PR : on les consulte,
-                  on ne les garde pas ouverts en permanence. */}
+              {/* Une ou deux moitiés d'onglets (#24), et sous elles le dock des
+                  vues du ticket. La barre latérale ne change jamais : ce qui
+                  dépend du ticket vit ici. Le dock a sa bande à lui, sous le
+                  contenu : il ne cache jamais une ligne, même défilée jusqu'au
+                  bout. Modifs et Fichiers sont des onglets comme « Files
+                  changed » sur une PR : on les consulte, on ne les garde pas
+                  ouverts en permanence. */}
+              <div ref={setZoneTravail} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
               <ResizablePanelGroup
                 orientation="horizontal"
                 className="min-h-0 min-w-0 flex-1 bg-background"
@@ -1747,6 +1781,10 @@ export default function TicketCapture({
                   </>
                 )}
               </ResizablePanelGroup>
+              <div className={cn('flex shrink-0 justify-center px-2', dockCompact ? 'py-1' : 'pt-1.5 pb-2.5')}>
+                <Dock documents={barreDocuments} outils={barreOutils} glisser={setGlisse} compact={dockCompact} />
+              </div>
+              </div>
               {!aCote && proprietes}
             </div>
           </ResizablePanel>
@@ -1762,8 +1800,13 @@ export default function TicketCapture({
                 <div className="flex h-full flex-col overflow-hidden bg-surface-panneau">
                   {/* La barre des onglets de session : un onglet par session,
                       son état avec le composant du langage ; puis la jauge,
-                      Lisible / Terminal, Arrêter et le menu. */}
-                  <div className="flex h-9 shrink-0 items-stretch bg-surface-cadre pl-1 pr-1.5 shadow-[inset_0_-1px_0_var(--border)]">
+                      Lisible / Terminal, Arrêter et le menu. Un onglet ne
+                      passe jamais à la ligne : il se tronque, et la rangée
+                      défile si elle déborde. À droite, quand la place manque
+                      (requêtes de conteneur sur la barre), la jauge passe en
+                      pour cent, puis les libellés en icônes. */}
+                  <div className="@container flex h-9 shrink-0 items-stretch bg-surface-cadre pr-1.5 pb-px shadow-[inset_0_-1px_0_var(--border)]">
+                    <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
                     {ongletsSession.map((p) => {
                       const e = etatSession(p)
                       return (
@@ -1820,14 +1863,13 @@ export default function TicketCapture({
                       }}
                       title="Ouvrir un terminal dans le dossier du ticket"
                       aria-label="Nouveau terminal"
-                      className="my-1 flex w-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+                      className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <Plus className="size-3.5" />
                     </button>
+                    </div>
 
-                    <span className="flex-1" />
-
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5 pl-2">
                       {!estShell && <JaugeContexte c={contexteOnglet} />}
 
                       {/* Lisible ou Terminal : la même session, en clair ou
@@ -1837,24 +1879,27 @@ export default function TicketCapture({
                         <div className="flex h-7 items-center rounded-md border p-0.5 text-note">
                           {(
                             [
-                              { id: 'lisible', nom: 'Lisible' },
-                              { id: 'terminal', nom: 'Terminal' },
+                              { id: 'lisible', nom: 'Lisible', Icone: AlignLeft },
+                              { id: 'terminal', nom: 'Terminal', Icone: TerminalIcon },
                             ] as const
                           ).map((x) => (
                             <button
                               key={x.id}
+                              title={x.nom}
+                              aria-label={x.nom}
                               onClick={() =>
                                 setModes((s) => ({ ...s, [ongletSession as SessionPhase]: x.id }))
                               }
                               aria-pressed={mode === x.id}
                               className={cn(
-                                'h-full rounded px-2 transition-colors',
+                                'flex h-full items-center whitespace-nowrap rounded px-2 transition-colors @max-[640px]:px-1.5',
                                 mode === x.id
                                   ? 'bg-accent font-medium text-foreground'
                                   : 'text-muted-foreground hover:text-foreground',
                               )}
                             >
-                              {x.nom}
+                              <x.Icone className="hidden size-3.5 @max-[640px]:block" />
+                              <span className="@max-[640px]:hidden">{x.nom}</span>
                             </button>
                           ))}
                         </div>
@@ -2227,21 +2272,22 @@ function Onglet({
   return (
     <div
       className={cn(
-        'group/onglet flex items-center px-0.5',
-        actif && 'bg-surface-panneau shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]',
+        'group/onglet -mb-px flex shrink-0 items-center px-0.5 first:pl-1',
+        actif && 'bg-surface-panneau shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)] first:shadow-[inset_-1px_0_0_var(--border)]',
       )}
     >
       <button
         onClick={sur}
         aria-current={actif}
+        title={nom}
         className={cn(
-          'my-1 flex h-7 items-center gap-1.5 rounded px-2 text-ui transition-colors hover:bg-accent',
+          'flex h-7 min-w-0 max-w-[180px] items-center gap-1.5 whitespace-nowrap rounded px-2 text-ui leading-none transition-colors hover:bg-accent',
           actif ? 'font-medium text-foreground' : eteint ? 'text-muted-foreground/60' : 'text-muted-foreground',
           fermer && 'pr-1',
         )}
       >
         {icone}
-        <span className={cn(mono && 'font-mono text-note')}>{nom}</span>
+        <span className={cn('min-w-0 truncate', mono && 'font-mono text-note')}>{nom}</span>
         {marque && <span className="font-mono text-note font-normal text-muted-foreground">{marque}</span>}
         {fermer && (
           <span

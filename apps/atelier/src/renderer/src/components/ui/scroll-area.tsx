@@ -43,7 +43,9 @@ function ScrollBar({
       className={cn(
         "flex touch-none p-px transition-colors select-none",
         orientation === "vertical" &&
-          "h-full w-2.5 border-l border-l-transparent",
+          // Un léger retrait en haut et en bas : le pouce ne touche jamais
+          // le filet d'une barre posée juste au-dessus (barre d'onglets).
+          "h-full w-2.5 border-l border-l-transparent py-1",
         orientation === "horizontal" &&
           "h-2.5 flex-col border-t border-t-transparent",
         className

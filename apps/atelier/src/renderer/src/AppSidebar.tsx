@@ -34,16 +34,13 @@ export default function AppSidebar({
   badges,
   onSettings,
   ticketOuvert,
-  emplacementTicket,
 }: {
   page: Page
   go: (p: Page) => void
   badges: Partial<Record<Page, number>>
   onSettings: () => void
-  /** un ticket est ouvert : ses vues prennent la mise en avant */
+  /** un ticket est ouvert : cliquer sa page le ferme */
   ticketOuvert: boolean
-  /** l'emplacement où l'écran du ticket pose ses vues (portail) */
-  emplacementTicket: (el: HTMLDivElement | null) => void
 }): React.JSX.Element {
   return (
     /* « icon » et pas « offcanvas » : replié, le rail garde ses icônes. Faire
@@ -56,14 +53,14 @@ export default function AppSidebar({
             <SidebarMenu className="gap-px">
               {ITEMS.map(({ id, label, Icon }) => (
                 <SidebarMenuItem key={id}>
-                  {/* La page courante a le fond actif. Un ticket ouvert prend
-                      ce fond pour sa vue ; la page dont il vient garde alors un fond
-                      à moitié et le gras, pour qu'on voie où l'on revient. */}
+                  {/* La page courante a le fond actif, ticket ouvert ou non :
+                      la navigation de référence ne change jamais d'aspect. Les
+                      vues du ticket sont dans son dock, pas ici. */}
                   <SidebarMenuButton
-                    isActive={!ticketOuvert && id === page}
+                    isActive={id === page}
                     onClick={() => go(id)}
                     tooltip={ticketOuvert && id === page ? `${label} — fermer le ticket` : label}
-                    className={`${BOUTON} ${ticketOuvert && id === page ? 'bg-sidebar-accent/50 font-medium text-sidebar-foreground' : ''}`}
+                    className={BOUTON}
                   >
                     <Icon />
                     <span>{label}</span>
@@ -78,11 +75,6 @@ export default function AppSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-
-        {/* Une seule barre, contextuelle (VS Code) : quand un ticket est
-            ouvert, ses vues et ses outils viennent ici, sous la navigation.
-            Sans ticket, l'emplacement est vide et ne prend aucune place. */}
-        <div ref={emplacementTicket} className="flex flex-col" />
       </SidebarContent>
 
       <SidebarFooter className="px-2 py-2">

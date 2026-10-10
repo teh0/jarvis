@@ -30,9 +30,9 @@ ferme, rouvre, réordonne et scinde ; fermer un onglet ne supprime rien, et il e
 un. Chaque ticket retient sa **disposition**.
 _À éviter_ : panneau, fenêtre.
 
-**Barre d'outils** — la colonne d'icônes au bord gauche d'un ticket : les documents en haut, les
-outils en bas. Un clic ouvre la vue ou la montre.
-_À éviter_ : dock, rail.
+**Dock** — la pastille d'icônes en bas de la zone de travail d'un ticket : les documents, puis
+les outils. Un clic ouvre la vue ou la montre. La barre latérale, elle, ne change jamais.
+_À éviter_ : barre d'outils, rail, barre contextuelle.
 
 **Journal** — ce que le workflow a fait et les décisions qu'il a prises sans toi. Chez
 superpowers, `.superpowers/sdd/progress.md`.

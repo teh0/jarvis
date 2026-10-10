@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Check, Columns2, Plus, RotateCcw, Square, X, type LucideIcon } from 'lucide-react'
 import { cn } from 'cn'
 import {
@@ -9,13 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from '@/components/ui/sidebar'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -27,13 +21,13 @@ import { Raccourci } from '@/components/langage/divers'
 import type { Groupe, Vue } from '../../shared/disposition'
 
 /**
- * Les onglets d'un ticket et ses vues dans la barre latérale, façon WebStorm / VS Code.
+ * Les onglets d'un ticket et son dock, façon WebStorm / VS Code.
  * L'écran ne décide rien ici : la disposition se calcule dans
  * `shared/disposition.ts`, ces composants la montrent et rendent les gestes.
- * Voir docs/design/langage.md, « Onglets et barre latérale ».
+ * Voir docs/design/langage.md, « Onglets et dock ».
  */
 
-/** Le type de donnée d'une vue qu'on glisse : un onglet, ou une icône de la barre. */
+/** Le type de donnée d'une vue qu'on glisse : un onglet, ou une icône du dock. */
 export const TYPE_GLISSE = 'application/x-atelier-vue'
 
 /** Une entrée du menu du clic droit d'une vue. */
@@ -98,7 +92,7 @@ export type DefVue = {
   famille: 'document' | 'outil' | 'apercu'
 }
 
-// ── La barre d'outils ───────────────────────────────────────────────────────
+// ── Le dock ─────────────────────────────────────────────────────────────────
 
 export type Outil = {
   cle: string
@@ -117,128 +111,82 @@ export type Outil = {
 }
 
 /**
- * Les vues du ticket ouvert, DANS la barre latérale de l'atelier : une seule
- * barre, contextuelle, comme la barre d'activité de VS Code. Deux colonnes
- * d'icônes côte à côte faisaient un double rail qu'aucun outil ne montre.
- * L'écran du ticket la rend par un portail dans l'emplacement que la barre lui
- * réserve ; il garde ainsi tout son état (disposition, glisser, raccourcis).
- * Repliée : un filet, l'identifiant en petit mono s'il tient, les icônes.
- * Dépliée : une section au nom du ticket, chaque vue avec son libellé.
+ * Le dock : les vues du ticket dans une pastille flottante, centrée en bas de
+ * la zone de travail. La barre latérale est la navigation de référence et ne
+ * change jamais ; ce qui dépend du ticket ouvert vit DANS l'écran du ticket.
+ * Il ne cache rien : l'écran lui réserve une bande à lui, sous le contenu.
+ * Scindé, un seul dock pour l'ensemble, qui ouvre dans la moitié qui a la main.
+ * Compact, quand la zone est trop basse (session agrandie) : boutons plus petits.
  */
-export function RailTicket({
-  ident,
-  titre,
+export function Dock({
   documents,
   outils,
   glisser,
+  compact,
 }: {
-  ident: string
-  titre: string
   documents: Outil[]
   outils: Outil[]
   glisser: (enCours: boolean) => void
+  compact?: boolean
 }): React.JSX.Element {
-  const entree = (o: Outil): React.JSX.Element => (
-    <SidebarMenuItem key={o.cle}>
-      <MenuVue sections={o.menu}>
-      <SidebarMenuButton
-        onClick={o.ouvrir}
-        isActive={o.devant}
-        aria-pressed={o.devant}
-        draggable
-        onDragStart={(e) => {
-          e.dataTransfer.setData(TYPE_GLISSE, o.vue)
-          e.dataTransfer.effectAllowed = 'move'
-          glisser(true)
-        }}
-        onDragEnd={() => glisser(false)}
-        tooltip={{
-          className: 'flex items-center gap-2 px-2 py-1',
-          children: (
-            <>
-              {o.nom}
-              {o.raccourci && <Raccourci touches={o.raccourci} />}
-            </>
-          ),
-        }}
-        className={BOUTON_RAIL}
-      >
-        <o.Icone strokeWidth={1.75} />
-        <span className="flex-1 group-data-[collapsible=icon]:hidden">{o.nom}</span>
-        {o.raccourci && (
-          <Raccourci touches={o.raccourci} className="text-muted-foreground group-data-[collapsible=icon]:hidden" />
-        )}
-      </SidebarMenuButton>
-      </MenuVue>
-      {o.ouverte && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -left-[5px] top-1/2 size-1 -translate-y-1/2 rounded-full bg-muted-foreground"
-        />
-      )}
-    </SidebarMenuItem>
+  const bouton = (o: Outil): React.JSX.Element => (
+    <MenuVue key={o.cle} sections={o.menu}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={o.ouvrir}
+            aria-label={o.nom}
+            aria-pressed={o.devant}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData(TYPE_GLISSE, o.vue)
+              e.dataTransfer.effectAllowed = 'move'
+              glisser(true)
+            }}
+            onDragEnd={() => glisser(false)}
+            className={cn(
+              'relative flex shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
+              compact ? 'size-6' : 'size-8',
+              o.devant
+                ? 'bg-accent text-foreground'
+                : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground data-[state=open]:bg-accent/50',
+            )}
+          >
+            <o.Icone strokeWidth={1.5} className={compact ? 'size-3.5' : 'size-4'} />
+            {o.ouverte && (
+              <span
+                aria-hidden
+                className={cn(
+                  'pointer-events-none absolute left-1/2 size-[3px] -translate-x-1/2 rounded-full',
+                  compact ? 'bottom-px' : 'bottom-[3px]',
+                  o.devant ? 'bg-foreground' : 'bg-muted-foreground',
+                )}
+              />
+            )}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={8} className="flex items-center gap-2 px-2 py-1">
+          {o.nom}
+          {o.raccourci && <Raccourci touches={o.raccourci} />}
+        </TooltipContent>
+      </Tooltip>
+    </MenuVue>
   )
   return (
-    <nav aria-label="Vues du ticket" className="flex flex-col">
-      <EnTeteRail ident={ident} titre={titre} />
-      <SidebarGroup className="px-2 pt-1 pb-2">
-        <SidebarGroupContent>
-          <SidebarMenu className="gap-px">{documents.map(entree)}</SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+    <nav
+      aria-label="Vues du ticket"
+      className={cn(
+        'flex items-center rounded-lg border bg-surface-elevee shadow-haute',
+        compact ? 'gap-px p-0.5' : 'gap-0.5 p-1',
+      )}
+    >
+      {documents.map(bouton)}
       {outils.length > 0 && (
-        <SidebarGroup className="px-2 pt-0 pb-2">
-          <span aria-hidden className="mx-auto mb-2 h-px w-5 bg-border group-data-[collapsible=icon]:block hidden" />
-          <SidebarGroupContent>
-            <SidebarMenu className="gap-px">{outils.map(entree)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <span aria-hidden className={cn('w-px shrink-0 bg-border', compact ? 'mx-0.5 h-3.5' : 'mx-1 h-4')} />
       )}
+      {outils.map(bouton)}
     </nav>
-  )
-}
-
-/** Les entrées du rail : la densité des entrées de l'atelier (28 px, 13 px). */
-const BOUTON_RAIL = 'h-7 gap-2 px-2 text-ui [&>svg]:size-3.5 text-sidebar-foreground/90'
-
-/** Le séparateur qui ouvre la partie ticket. Replié, l'identifiant en petit
- *  mono s'il tient dans la colonne, sinon un filet seul. */
-function EnTeteRail({ ident, titre }: { ident: string; titre: string }): React.JSX.Element {
-  const ref = useRef<HTMLSpanElement>(null)
-  const [tient, setTient] = useState(true)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const mesurer = (): void => setTient(el.scrollWidth <= el.clientWidth + 1)
-    mesurer()
-    const ro = new ResizeObserver(mesurer)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [ident])
-  return (
-    <>
-      {/* Replié */}
-      <div className="hidden flex-col items-center gap-1.5 pt-1 pb-1 group-data-[collapsible=icon]:flex">
-        <span aria-hidden className="h-px w-5 bg-border" />
-        <span
-          ref={ref}
-          title={titre || ident}
-          className={cn(
-            'block w-full overflow-hidden whitespace-nowrap px-0.5 text-center font-mono text-[10px] leading-none text-muted-foreground',
-            !tient && 'invisible h-0',
-          )}
-        >
-          {ident}
-        </span>
-      </div>
-      {/* Déplié */}
-      <div className="mx-2 flex min-w-0 items-baseline gap-1.5 border-t border-border px-2 pt-3 pb-0.5 group-data-[collapsible=icon]:hidden">
-        {ident && <span className="shrink-0 font-mono text-note text-muted-foreground">{ident}</span>}
-        <span className="min-w-0 truncate text-note text-muted-foreground" title={titre}>
-          {titre || 'Ticket'}
-        </span>
-      </div>
-    </>
   )
 }
 
@@ -337,9 +285,12 @@ export function ZoneOnglets({
     <div className="flex h-full min-h-0 min-w-0 flex-col" onMouseDownCapture={() => !focus && activer()}>
       {/* La barre est au niveau des panneaux, un cran en retrait du contenu ;
           son filet du bas est une ombre intérieure, pour que l'onglet actif,
-          peint au fond du contenu, le recouvre et « sorte » de la barre. */}
+          peint au fond du contenu, le recouvre et « sorte » de la barre.
+          Même hauteur et même filet dans les deux moitiés ; le premier onglet
+          part du bord (de la barre latérale, ou du séparateur de scission),
+          sans retrait, et le centre se prend au-dessus du filet (pb-px). */}
       <nav
-        className="relative flex h-9 shrink-0 items-stretch bg-surface-panneau pl-2 pr-1 shadow-[inset_0_-1px_0_var(--border)]"
+        className="relative flex h-9 shrink-0 items-stretch bg-surface-panneau pr-1 pb-px shadow-[inset_0_-1px_0_var(--border)]"
         onDragOver={surBarre}
         onDragLeave={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node)) setCible(null)
@@ -380,12 +331,17 @@ export function ZoneOnglets({
                 // Le clic du milieu ferme, comme dans un navigateur.
                 onAuxClick={(e) => e.button === 1 && peutFermer && fermer(v)}
                 className={cn(
-                  'group/onglet relative flex shrink-0 items-center px-0.5',
-                  actif && 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]',
+                  'group/onglet relative -mb-px flex shrink-0 items-center px-0.5',
+                  // Le premier onglet n'a pas de filet à gauche : le bord (ou
+                  // le séparateur) en tient lieu, sans double trait.
+                  actif &&
+                    (k === 0
+                      ? 'bg-surface-travail shadow-[inset_-1px_0_0_var(--border)]'
+                      : 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
                 )}
               >
                 {cible === k && (
-                  <span aria-hidden className="absolute -left-[2px] top-1.5 bottom-1.5 w-[2px] rounded bg-foreground/60" />
+                  <span aria-hidden className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded bg-foreground/60" />
                 )}
                 <button
                   type="button"
@@ -393,7 +349,7 @@ export function ZoneOnglets({
                   aria-current={actif}
                   title={d.raccourci ? `${d.nom}  ${d.raccourci}` : d.nom}
                   className={cn(
-                    'my-1 flex h-7 max-w-[220px] items-center gap-1.5 rounded px-2 text-ui transition-colors hover:bg-accent',
+                    'flex h-7 max-w-[220px] items-center gap-1.5 rounded px-2 text-ui leading-none transition-colors hover:bg-accent',
                     actif
                       ? 'font-medium text-foreground'
                       : d.eteint
@@ -439,7 +395,7 @@ export function ZoneOnglets({
           <DropdownMenuTrigger
             title="Ouvrir une vue"
             aria-label="Ouvrir une vue"
-            className="my-1 ml-0.5 flex w-7 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
+            className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
           >
             <Plus className="size-3.5" />
           </DropdownMenuTrigger>
@@ -481,7 +437,7 @@ export function ZoneOnglets({
           disabled={!scinde && ouvertes.size < 2}
           title={scinde ? 'Rassembler les onglets  ⌘\\' : 'Scinder à droite  ⌘\\'}
           aria-label={scinde ? 'Rassembler les onglets' : 'Scinder à droite'}
-          className="my-1 ml-0.5 flex w-7 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
+          className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
         >
           {scinde ? <Square className="size-3.5" /> : <Columns2 className="size-3.5" />}
         </button>
