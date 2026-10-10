@@ -13,7 +13,9 @@ demarrer: [essai:un, essai:deux]
 onglets:
   plan: docs/plans/*.md
   journal: .essai/journal.md
-progression: journal-superpowers
+progression:
+  total: '^###\\s+Task\\s+(\\d+):'
+  faite: 'Task\\s+(\\d+): done'
 consignes: |
   Sois bref.
 `
@@ -27,7 +29,7 @@ describe('lireFiche', () => {
       onglets: { plan: 'docs/plans/*.md', journal: '.essai/journal.md' },
       exclure: [],
       garder: [],
-      progression: 'journal-superpowers',
+      progression: { total: '^###\\s+Task\\s+(\\d+):', faite: 'Task\\s+(\\d+): done' },
       consignes: 'Sois bref.\n',
     })
   })
@@ -36,8 +38,21 @@ describe('lireFiche', () => {
     expect(() => lireFiche(TEXTE.replace('demarrer: [essai:un, essai:deux]', ''))).toThrow(/demarrer/)
   })
 
-  it('refuse une progression que l’atelier ne sait pas lire', () => {
-    expect(() => lireFiche(TEXTE.replace('journal-superpowers', 'autre'))).toThrow(/progression/)
+  it('refuse un motif de progression qui ne se compile pas', () => {
+    expect(() => lireFiche(TEXTE.replace("'Task\\s+(\\d+): done'", "'Task (('"))).toThrow(
+      /progression\.faite.*expression/,
+    )
+  })
+
+  it('refuse un motif sans groupe à compter', () => {
+    expect(() => lireFiche(TEXTE.replace("'Task\\s+(\\d+): done'", "'Task done'"))).toThrow(
+      /progression\.faite.*groupe 1/,
+    )
+  })
+
+  it('une fiche sans progression se lit : la carte dira « en cours »', () => {
+    const sans = TEXTE.replace(/progression:\n.*\n.*\n/, '')
+    expect(lireFiche(sans).progression).toBeNull()
   })
 })
 
@@ -63,6 +78,7 @@ describe('fiches', () => {
     expect(f?.onglets.journal).toBe('.superpowers/sdd/*/progress.md')
     expect(f?.consignes).toMatch(/demander/)
     expect(f?.exclure).toEqual(['docs/superpowers/', '.superpowers/'])
+    expect(f?.progression?.total).toMatch(/Task/)
   })
 })
 

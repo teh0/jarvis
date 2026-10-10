@@ -6,6 +6,7 @@ import { chercher, lireWorkflow } from './journal.js'
 
 const ONGLETS = { plan: 'docs/superpowers/plans/*.md', journal: '.superpowers/sdd/*/progress.md' }
 const GARDER = ['docs/superpowers/specs/*.md', '.superpowers/sdd/*/task-*-report.md']
+const PROGRESSION = { total: '^#{2,4}\\s+Task\\s+(\\d+)\\s*:', faite: '\\bTask\\s+(\\d+):\\s*complete\\b' }
 const PLAN = '# Plan\n\n### Task 1: un\n\n### Task 2: deux\n'
 
 let wt = ''
@@ -37,7 +38,7 @@ describe('chercher', () => {
 
 describe('lireWorkflow', () => {
   it('rien d’écrit : l’entretien', () => {
-    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, terminee: false })
+    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, progression: PROGRESSION, terminee: false })
     expect(l.progression.libelle).toBe('entretien')
     expect(l.plan).toBeNull()
     expect(l.journal).toBeNull()
@@ -45,7 +46,7 @@ describe('lireWorkflow', () => {
 
   it('un plan : le plan, et son texte pour l’onglet', () => {
     poser('docs/superpowers/plans/2026-10-10-x.md', PLAN)
-    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, terminee: false })
+    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, progression: PROGRESSION, terminee: false })
     expect(l.progression.libelle).toBe('plan')
     expect(l.plan?.texte).toBe(PLAN)
   })
@@ -56,7 +57,7 @@ describe('lireWorkflow', () => {
     poser('.superpowers/sdd/2026-10-10-x/progress.md', '# SDD ledger\nTask 1: complete (commits a..b, review clean)\n')
     poser('.superpowers/sdd/2026-10-10-x/task-1-report.md', 'rapport 1')
     poser('.superpowers/sdd/2026-10-10-x/task-1-brief.md', 'brief, pas gardé')
-    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, garder: GARDER, terminee: false })
+    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, progression: PROGRESSION, garder: GARDER, terminee: false })
     expect(l.progression.libelle).toBe('code 1/2')
     expect(l.journal?.copie).toBe(false)
     const garde = join(donnees, 'garde')
@@ -71,9 +72,9 @@ describe('lireWorkflow', () => {
   it('le dossier de travail supprimé : le plan et le journal se lisent dans ce que l’atelier a gardé', () => {
     poser('docs/superpowers/plans/2026-10-10-x.md', PLAN)
     poser('.superpowers/sdd/2026-10-10-x/progress.md', 'Task 1: complete\n')
-    lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, terminee: false })
+    lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, progression: PROGRESSION, terminee: false })
     rmSync(wt, { recursive: true })
-    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, terminee: true })
+    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, progression: PROGRESSION, terminee: true })
     expect(l.plan?.copie).toBe(true)
     expect(l.plan?.texte).toBe(PLAN)
     expect(l.journal?.copie).toBe(true)
@@ -82,9 +83,9 @@ describe('lireWorkflow', () => {
   it('le journal effacé par superpowers : on lit la copie', () => {
     poser('docs/superpowers/plans/2026-10-10-x.md', PLAN)
     poser('.superpowers/sdd/2026-10-10-x/progress.md', 'Task 1: complete\nTask 2: complete\n')
-    lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, terminee: false })
+    lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, progression: PROGRESSION, terminee: false })
     rmSync(join(wt, '.superpowers'), { recursive: true })
-    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, terminee: false })
+    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, progression: PROGRESSION, terminee: false })
     expect(l.journal?.copie).toBe(true)
     expect(l.progression.libelle).toBe('code 2/2')
   })
@@ -92,7 +93,7 @@ describe('lireWorkflow', () => {
   it('sans dossier de travail, la copie suffit ; une session close : fini', () => {
     mkdirSync(join(donnees, 'journal', 'p'), { recursive: true })
     writeFileSync(join(donnees, 'journal', 'p', 'progress.md'), 'Task 1: complete\n')
-    const l = lireWorkflow({ worktree: '', dossierTicket: donnees, onglets: ONGLETS, terminee: true })
+    const l = lireWorkflow({ worktree: '', dossierTicket: donnees, onglets: ONGLETS, progression: PROGRESSION, terminee: true })
     expect(l.journal?.copie).toBe(true)
     expect(l.progression.libelle).toBe('fini')
   })

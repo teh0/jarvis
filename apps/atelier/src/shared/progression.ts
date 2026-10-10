@@ -1,36 +1,36 @@
 /**
- * La progression d'un ticket chez superpowers (`progression: journal-superpowers`
- * dans sa fiche). L'atelier la LIT, il ne la définit pas : voir
- * docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md.
+ * La progression d'un ticket, lue dans les documents de son workflow. L'atelier
+ * la LIT, il ne la définit pas : la fiche dit où compter, par deux motifs
+ * (voir docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md).
  *
- * Superpowers ne coche jamais les cases de son plan sous Claude Code. Ce qui
- * avance, c'est son journal : une ligne `Task N: complete (…)` par tâche finie.
- * Le total vient du plan, dont chaque tâche est un titre `### Task N: …`.
+ * - `total` se cherche dans le plan, hors blocs de code : un exemple de plan
+ *   dans le plan ne compte pas ;
+ * - `faite` se cherche dans le journal.
+ *
+ * Chaque nombre est celui des valeurs DISTINCTES du groupe 1 : une tâche notée
+ * finie deux fois ne compte qu'une fois. Sans motifs, la carte dit seulement
+ * « entretien », « en cours » ou « fini ».
  */
-export type Etape = 'entretien' | 'plan' | 'code' | 'fini'
+export type Etape = 'entretien' | 'plan' | 'code' | 'en_cours' | 'fini'
 
 export type Progression = {
   etape: Etape
   faites: number
   total: number
-  /** ce que la carte affiche : « entretien », « plan », « code 2/5 », « fini » */
+  /** ce que la carte affiche : « entretien », « plan », « code 2/5 », « en cours », « fini » */
   libelle: string
 }
 
-/** Le texte hors des blocs de code : un exemple de plan dans le plan ne compte pas. */
+/** Les deux motifs de la fiche, en expressions régulières (sources). */
+export type MotifsProgression = { total: string; faite: string }
+
+/** Le texte hors des blocs de code. */
 const horsCode = (md: string): string => md.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
 
-/** Le nombre de tâches d'un plan : ses titres « ### Task N: », numéros distincts. */
-export function compterTaches(plan: string): number {
+/** Le nombre de valeurs distinctes du groupe 1 d'un motif dans un texte. */
+export function compter(texte: string, motif: string): number {
   const n = new Set<string>()
-  for (const m of horsCode(plan).matchAll(/^#{2,4}\s+Task\s+(\d+)\s*:/gm)) n.add(m[1])
-  return n.size
-}
-
-/** Le nombre de tâches finies d'après le journal : numéros distincts. */
-export function tachesFinies(journal: string): number {
-  const n = new Set<string>()
-  for (const m of journal.matchAll(/\bTask\s+(\d+):\s*complete\b/g)) n.add(m[1])
+  for (const m of texte.matchAll(new RegExp(motif, 'gm'))) if (m[1] !== undefined) n.add(m[1])
   return n.size
 }
 
@@ -38,9 +38,16 @@ export function progression(d: {
   plan: string | null
   journal: string | null
   terminee: boolean
+  motifs?: MotifsProgression | null
 }): Progression {
-  const total = d.plan ? compterTaches(d.plan) : 0
-  const faites = d.journal ? tachesFinies(d.journal) : 0
+  if (!d.motifs) {
+    if (d.terminee) return { etape: 'fini', faites: 0, total: 0, libelle: 'fini' }
+    if (d.plan !== null || d.journal !== null)
+      return { etape: 'en_cours', faites: 0, total: 0, libelle: 'en cours' }
+    return { etape: 'entretien', faites: 0, total: 0, libelle: 'entretien' }
+  }
+  const total = d.plan ? compter(horsCode(d.plan), d.motifs.total) : 0
+  const faites = d.journal ? compter(d.journal, d.motifs.faite) : 0
   if (d.terminee) return { etape: 'fini', faites, total, libelle: 'fini' }
   if (d.journal !== null)
     return { etape: 'code', faites, total, libelle: total > 0 ? `code ${faites}/${total}` : `code ${faites}` }

@@ -1,6 +1,6 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
-import { progression, type Progression } from '../shared/progression.js'
+import { progression, type Progression, type MotifsProgression } from '../shared/progression.js'
 
 /**
  * Ce qu'un workflow a écrit dans le dossier de travail d'un ticket : son plan,
@@ -114,6 +114,8 @@ export function lireWorkflow(d: {
   onglets: { plan: string; journal: string }
   /** les motifs à garder ; les onglets en font toujours partie */
   garder?: string[]
+  /** où compter la progression ; sans motifs, la carte dit « en cours » */
+  progression?: MotifsProgression | null
   terminee: boolean
 }): LectureWorkflow {
   const garde = join(d.dossierTicket, 'garde')
@@ -129,6 +131,7 @@ export function lireWorkflow(d: {
       plan: plan?.texte ?? null,
       journal: journal?.texte ?? null,
       terminee: d.terminee,
+      motifs: d.progression,
     }),
     plan,
     journal,

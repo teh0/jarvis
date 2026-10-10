@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'yaml'
 import type { TicketType } from '../shared/templates.js'
+import type { MotifsProgression } from '../shared/progression.js'
 
 /**
  * La fiche d'un workflow : le petit fichier qui le branche à l'atelier. Voir
@@ -26,13 +27,33 @@ export type Fiche = {
   exclure: string[]
   /** ce que l'atelier garde pour toujours, en plus des onglets (motifs relatifs) */
   garder: string[]
-  /** la façon de lire la progression ; une seule existe aujourd'hui */
-  progression: 'journal-superpowers'
+  /**
+   * Où compter la progression : `total` dans le plan, `faite` dans le journal,
+   * deux expressions régulières dont le groupe 1 numérote les tâches. Nul : la
+   * carte dit seulement « entretien », « en cours » ou « fini ».
+   */
+  progression: MotifsProgression | null
   /** ajoutées au prompt système de la session */
   consignes: string
 }
 
-const PROGRESSIONS = ['journal-superpowers'] as const
+/**
+ * Un motif de progression : une expression régulière qui se compile, et qui a
+ * un groupe 1 — c'est lui qu'on compte. Une fiche fausse se refuse à la
+ * lecture, pas au premier ticket qui l'utilise.
+ */
+function motif(v: unknown, champ: string): string {
+  if (typeof v !== 'string' || v.trim() === '') throw new Error(`fiche : « ${champ} » manque`)
+  let groupes = 0
+  try {
+    // Une alternative vide fait toujours correspondre : on lit le nombre de groupes.
+    groupes = (new RegExp(`${v}|`).exec('') ?? []).length - 1
+  } catch (e) {
+    throw new Error(`fiche : « ${champ} » n'est pas une expression régulière (${(e as Error).message})`)
+  }
+  if (groupes < 1) throw new Error(`fiche : « ${champ} » doit capturer le numéro de la tâche (groupe 1)`)
+  return v
+}
 
 /** Lit et vérifie une fiche. Un refus dit quel champ manque. */
 export function lireFiche(texte: string): Fiche {
@@ -51,9 +72,16 @@ export function lireFiche(texte: string): Fiche {
   const garder = d['garder'] ?? []
   if (!Array.isArray(garder) || garder.some((s) => typeof s !== 'string'))
     throw new Error('fiche : « garder » doit être une liste de motifs')
-  const progression = chaine(d['progression'], 'progression')
-  if (!(PROGRESSIONS as readonly string[]).includes(progression))
-    throw new Error(`fiche : progression « ${progression} » inconnue de l'atelier`)
+  const p = d['progression']
+  if (p !== undefined && p !== null && (typeof p !== 'object' || Array.isArray(p)))
+    throw new Error('fiche : « progression » doit porter « total » et « faite »')
+  const progression =
+    p == null
+      ? null
+      : {
+          total: motif((p as Record<string, unknown>)['total'], 'progression.total'),
+          faite: motif((p as Record<string, unknown>)['faite'], 'progression.faite'),
+        }
   return {
     nom: chaine(d['nom'], 'nom'),
     source: chaine(d['source'], 'source'),
@@ -64,7 +92,7 @@ export function lireFiche(texte: string): Fiche {
     },
     exclure: exclure as string[],
     garder: garder as string[],
-    progression: progression as Fiche['progression'],
+    progression,
     consignes: typeof d['consignes'] === 'string' ? d['consignes'] : '',
   }
 }
