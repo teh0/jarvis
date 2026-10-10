@@ -522,6 +522,10 @@ app.whenReady().then(() => {
   // ── L'état d'un dépôt, pour vérifier ce que l'agent raconte ───────────────
   ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
   ipcMain.handle('repo:branche', (_e, cwd: string) => repo.branche(cwd))
+  ipcMain.handle('repo:diffBranche', (_e, cwd: string) => repo.diffBranche(cwd))
+  ipcMain.handle('repo:diffFichier', (_e, cwd: string, chemin: string, depuis: 'branche' | 'travail') =>
+    repo.diffFichier(cwd, chemin, depuis),
+  )
 
   /**
    * Le worktree d'un ticket, créé au premier besoin.

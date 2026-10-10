@@ -55,6 +55,13 @@
   --etat-danger: #d1242f;
   --etat-danger-texte: #c11f2a;
 
+  /* Le diff : le seul vert et le seul rouge hors des états. Un + et un − les
+     doublent toujours, comme sur GitHub ; les fonds restent discrets. */
+  --diff-ajout-fond: #e9f7ee;
+  --diff-ajout-texte: #1a7f37;
+  --diff-retrait-fond: #fcecec;
+  --diff-retrait-texte: #c11f2a;
+
   /* Anciens noms, branchés sur les tons d'état : les écrans de la vague 2
      continuent de marcher en attendant d'être repris. */
   --succes: var(--etat-succes);
@@ -111,6 +118,11 @@
   --etat-succes-texte: #56d364;
   --etat-danger: #f85149;
   --etat-danger-texte: #ff7b72;
+
+  --diff-ajout-fond: rgb(63 185 80 / 0.12);
+  --diff-ajout-texte: #56d364;
+  --diff-retrait-fond: rgb(248 81 73 / 0.12);
+  --diff-retrait-texte: #ff7b72;
 
   --succes-fond: #12261a;
 
@@ -190,6 +202,10 @@
   --color-etat-succes-texte: var(--etat-succes-texte);
   --color-etat-danger: var(--etat-danger);
   --color-etat-danger-texte: var(--etat-danger-texte);
+  --color-diff-ajout-fond: var(--diff-ajout-fond);
+  --color-diff-ajout-texte: var(--diff-ajout-texte);
+  --color-diff-retrait-fond: var(--diff-retrait-fond);
+  --color-diff-retrait-texte: var(--diff-retrait-texte);
 
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "Google Sans Code", ui-monospace, monospace;

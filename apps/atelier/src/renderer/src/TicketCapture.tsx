@@ -77,7 +77,8 @@ import QuestionDialog from './QuestionDialog'
 import Navigateur from './Navigateur'
 import Document from './Document'
 import VueLisible from './VueLisible'
-import RepoPanel, { RepoTree } from './RepoPanel'
+import { RepoTree } from './RepoPanel'
+import Modifs from './Modifs'
 import { JaugeContexte, dollars, useContexte } from './Tableau'
 
 /** Les sections d'un ticket. Les questions n'en sont pas une : elles
@@ -1117,7 +1118,7 @@ export default function TicketCapture({
                       <Navigateur url={a.url} ticket={id ?? ''} />
                     </div>
                   ))}
-                  {onglet === 'modifs' && <RepoPanel cwd={dossier} />}
+                  {onglet === 'modifs' && <Modifs cwd={dossier} />}
                   {onglet === 'fichiers' && <RepoTree cwd={dossier} />}
                   {(onglet === 'ticket' || onglet === 'plan' || onglet === 'journal') && (
                     <ScrollArea className="min-h-0 w-full flex-1">

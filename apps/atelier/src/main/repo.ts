@@ -2,6 +2,9 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
+import type { Commit, DiffBranche, FichierModifie } from '../shared/types.js'
+
+export type { DiffBranche }
 
 const run = promisify(execFile)
 
@@ -97,30 +100,17 @@ export type Branche = {
  */
 export async function branche(cwd: string): Promise<Branche | null> {
   try {
-    const nom = await defaultBranch(cwd)
-    let base = nom
-    for (const essai of [`origin/${nom}`, nom]) {
-      try {
-        await git(cwd, ['rev-parse', '--verify', '--quiet', essai])
-        base = essai
-        break
-      } catch {
-        /* le suivant */
-      }
-    }
-    const depart = (await git(cwd, ['merge-base', base, 'HEAD'])).trim()
+    const { base, depart } = await pointDeDepart(cwd)
     const commits = Number((await git(cwd, ['rev-list', '--count', `${depart}..HEAD`])).trim()) || 0
     let ajouts = 0
     let retraits = 0
-    for (const l of (await git(cwd, ['diff', '--numstat', depart])).split('\n')) {
-      const [a, r, p] = l.split('\t')
-      if (!p) continue
-      ajouts += Number(a) || 0
-      retraits += Number(r) || 0
+    for (const f of lireNumstat(await git(cwd, ['diff', '--numstat', '--no-renames', depart]))) {
+      ajouts += f.ajouts
+      retraits += f.retraits
     }
     const dates = commits > 0 ? (await git(cwd, ['log', '--format=%cI', `${depart}..HEAD`])).trim().split('\n') : []
     return {
-      base: nom,
+      base,
       commits,
       ajouts,
       retraits,
@@ -130,6 +120,130 @@ export async function branche(cwd: string): Promise<Branche | null> {
   } catch {
     return null
   }
+}
+
+/**
+ * D'où part la branche : la base distante si elle existe, sinon la locale, et
+ * leur ancêtre commun avec HEAD. C'est le même point que celui d'une PR.
+ */
+async function pointDeDepart(cwd: string): Promise<{ base: string; depart: string }> {
+  const nom = await defaultBranch(cwd)
+  let base = nom
+  for (const essai of [`origin/${nom}`, nom]) {
+    try {
+      await git(cwd, ['rev-parse', '--verify', '--quiet', essai])
+      base = essai
+      break
+    } catch {
+      /* le suivant */
+    }
+  }
+  const depart = (await git(cwd, ['merge-base', base, 'HEAD'])).trim()
+  return { base: nom, depart }
+}
+
+/** Les lignes de `git diff --numstat` : un binaire compte « - », donc zéro. */
+export function lireNumstat(brut: string): { chemin: string; ajouts: number; retraits: number }[] {
+  const out: { chemin: string; ajouts: number; retraits: number }[] = []
+  for (const l of brut.split('\n')) {
+    const [a, r, ...reste] = l.split('\t')
+    const chemin = reste.join('\t')
+    if (!chemin) continue
+    out.push({ chemin, ajouts: Number(a) || 0, retraits: Number(r) || 0 })
+  }
+  return out
+}
+
+/** Assemble `--numstat` et `--name-status` : l'un donne les chiffres, l'autre la nature. */
+export function fusionner(numstat: string, nameStatus: string): FichierModifie[] {
+  const statuts = new Map<string, FichierModifie['statut']>()
+  for (const l of nameStatus.split('\n')) {
+    const [s, ...reste] = l.split('\t')
+    const chemin = reste.join('\t')
+    if (!chemin) continue
+    statuts.set(chemin, s.startsWith('A') ? 'A' : s.startsWith('D') ? 'D' : 'M')
+  }
+  return lireNumstat(numstat).map((f) => ({ ...f, statut: statuts.get(f.chemin) ?? 'M' }))
+}
+
+/** Les lignes d'un fichier non suivi : tout est ajout. Un gros fichier n'est pas compté. */
+function lignesDe(chemin: string): number {
+  try {
+    if (statSync(chemin).size > 2_000_000) return 0
+    const t = readFileSync(chemin, 'utf8')
+    if (t === '') return 0
+    return t.split('\n').length - (t.endsWith('\n') ? 1 : 0)
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * Le diff de la branche d'un ticket, façon « Files changed » : les commits
+ * depuis la base, les fichiers qu'ils touchent, et à part ce qui traîne sans
+ * être commité. Lu par `git`, comme le reste : la vérité de l'agent.
+ */
+export async function diffBranche(cwd: string): Promise<DiffBranche | null> {
+  try {
+    const { base, depart } = await pointDeDepart(cwd)
+    const log = (await git(cwd, ['log', '--format=%H%x09%h%x09%cI%x09%s', `${depart}..HEAD`])).trim()
+    const commits: Commit[] = log
+      ? log.split('\n').map((l) => {
+          const [hash, court, date, ...sujet] = l.split('\t')
+          return { hash, court, date, sujet: sujet.join('\t') }
+        })
+      : []
+    const fichiers = fusionner(
+      await git(cwd, ['diff', '--numstat', '--no-renames', depart, 'HEAD']),
+      await git(cwd, ['diff', '--name-status', '--no-renames', depart, 'HEAD']),
+    )
+    const nonCommite = fusionner(
+      await git(cwd, ['diff', '--numstat', '--no-renames', 'HEAD']),
+      await git(cwd, ['diff', '--name-status', '--no-renames', 'HEAD']),
+    )
+    for (const chemin of (await git(cwd, ['ls-files', '--others', '--exclude-standard']))
+      .split('\n')
+      .filter(Boolean)) {
+      nonCommite.push({ chemin, statut: '?', ajouts: lignesDe(join(cwd, chemin)), retraits: 0 })
+    }
+    return { base, commits, fichiers, nonCommite }
+  } catch {
+    return null
+  }
+}
+
+/** Au-delà, le diff d'un fichier se coupe : on ne relit pas 10 000 lignes ici. */
+const LIGNES_MAX = 1500
+
+/**
+ * Le diff d'un fichier, lu à la demande quand on le déplie. `depuis` vaut
+ * « branche » (base → HEAD) ou « travail » (HEAD → disque). Un fichier non
+ * suivi se compare à /dev/null ; git sort alors en code 1, ce n'est pas une
+ * erreur.
+ */
+export async function diffFichier(
+  cwd: string,
+  chemin: string,
+  depuis: 'branche' | 'travail',
+): Promise<{ texte: string; coupe: boolean }> {
+  let texte = ''
+  try {
+    if (depuis === 'branche') {
+      const { depart } = await pointDeDepart(cwd)
+      texte = await git(cwd, ['diff', '--no-renames', depart, 'HEAD', '--', chemin])
+    } else {
+      texte = await git(cwd, ['diff', '--no-renames', 'HEAD', '--', chemin])
+      if (texte.trim() === '') texte = await git(cwd, ['diff', '--no-index', '--', '/dev/null', chemin])
+    }
+  } catch (e) {
+    texte = (e as { stdout?: string }).stdout ?? ''
+  }
+  const lignes = texte.split('\n')
+  // L'en-tête de git (diff --git, index, ---, +++) ne dit rien de plus que la ligne du fichier.
+  const debut = lignes.findIndex((l) => l.startsWith('@@'))
+  const corps = debut === -1 ? lignes : lignes.slice(debut)
+  if (debut === -1 && /Binary files/.test(texte)) return { texte: 'Fichier binaire', coupe: false }
+  return { texte: corps.slice(0, LIGNES_MAX).join('\n').trimEnd(), coupe: corps.length > LIGNES_MAX }
 }
 
 export type Entry = { name: string; dir: boolean }

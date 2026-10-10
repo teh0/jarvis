@@ -101,3 +101,22 @@ export type Candidate = {
 }
 
 export const isExposed = (s: Server): boolean => s.secret === 'en-dur' || s.secret === 'argv'
+
+/** Un fichier changé, comme une ligne de « Files changed » d'une PR. */
+export type FichierModifie = {
+  chemin: string
+  /** A ajouté, M modifié, D supprimé, ? non suivi */
+  statut: 'A' | 'M' | 'D' | '?'
+  ajouts: number
+  retraits: number
+}
+
+export type Commit = { hash: string; court: string; sujet: string; date: string }
+
+/** Ce que la branche porte depuis sa base : ses commits, ses fichiers, et ce qui n'est pas commité. */
+export type DiffBranche = {
+  base: string
+  commits: Commit[]
+  fichiers: FichierModifie[]
+  nonCommite: FichierModifie[]
+}

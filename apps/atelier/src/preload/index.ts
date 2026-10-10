@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Survey, Project, Candidate, Editor, GhState, RepoLink } from '../shared/types.js'
+import type { Survey, Project, Candidate, Editor, GhState, RepoLink, DiffBranche } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
@@ -208,6 +208,16 @@ const atelier = {
     premier: string | null
     dernier: string | null
   } | null> => ipcRenderer.invoke('repo:branche', cwd),
+  /** Le diff de la branche, façon « Files changed » : commits, fichiers, non-commité. */
+  repoDiffBranche: (cwd: string): Promise<DiffBranche | null> =>
+    ipcRenderer.invoke('repo:diffBranche', cwd),
+  /** Le diff d'un fichier, lu quand on le déplie. */
+  repoDiffFichier: (
+    cwd: string,
+    chemin: string,
+    depuis: 'branche' | 'travail',
+  ): Promise<{ texte: string; coupe: boolean }> =>
+    ipcRenderer.invoke('repo:diffFichier', cwd, chemin, depuis),
   repoTree: (cwd: string, sub: string): Promise<{ name: string; dir: boolean }[]> =>
     ipcRenderer.invoke('repo:tree', cwd, sub),
 
