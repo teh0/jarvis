@@ -32,6 +32,8 @@ garder:                             # ce que l'atelier garde pour toujours, en p
 progression:                        # facultatif ; « 3/5 » = numéros distincts du groupe 1
   total: '^#{2,4}\s+Task\s+(\d+)\s*:'   # dans le plan, hors blocs de code
   faite: '\bTask\s+(\d+):\s*complete\b' # dans le journal
+reperes:                            # facultatif : ce que le fil en direct fait ressortir
+  - { motif: '^Ruling:', libelle: décision }
 consignes: |                        # texte libre, ajouté à la consigne de la session
   …
 ```

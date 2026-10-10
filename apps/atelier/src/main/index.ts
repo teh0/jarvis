@@ -82,6 +82,12 @@ const lectureDe = (t: TicketRow): (LectureWorkflow & { nom: string }) | null => 
   }
 }
 
+/** Ce que le fil d'un ticket sait de lui : son dossier de travail, les repères de sa fiche. */
+const filDe = (t: TicketRow): { racine: string; reperes: Fiche['reperes'] } => ({
+  racine: t.worktree,
+  reperes: (t.workflow ? ficheDe(t)?.reperes : null) ?? [],
+})
+
 /**
  * Range en base ce que le workflow d'un ticket a écrit (voir `capture.ts`).
  * Une erreur ici ne doit jamais casser l'appelant : la capture suivante
@@ -174,7 +180,7 @@ const gestionDe = (
   const question = draft.pendingAsks(t.id).length > 0
   // Lus d'une session vivante seulement : les sous-agents d'une session morte
   // sont morts avec elle. La lecture reprend où elle s'était arrêtée.
-  const sousAgents = vivante && s.ended_at === null ? fil.sousAgents(s.id) : 0
+  const sousAgents = vivante && s.ended_at === null ? fil.sousAgents(s.id, filDe(t)) : 0
   const etat = etatDeGestion({
     aUneSession: true,
     terminee: s.ended_at !== null,
@@ -996,6 +1002,19 @@ app.whenReady().then(() => {
           ]
         : []),
     ]
+  })
+
+  /**
+   * Le fil en direct d'un ticket : qui travaille, et sur quoi. Il vient de la
+   * transcription de la session du workflow et de celles de ses sous-agents —
+   * de Claude Code, pas du workflow —, lues là où on s'était arrêté. `depuis`
+   * est le nombre d'événements déjà reçus.
+   */
+  ipcMain.handle('fil:lire', (_e, ticket: string, depuis = 0) => {
+    const t = localTicket(ticket)
+    const s = t ? sessionFor(ticket, WORKFLOW) : null
+    if (!t || !s) return { generation: '', total: 0, evenements: [] }
+    return fil.lireFil(s.id, depuis, filDe(t))
   })
 
   /** Ce qui remplit la fenêtre d'une session : le socle, la conversation, le libre. */

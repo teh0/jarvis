@@ -26,6 +26,7 @@ import {
   ListChecks,
   ScrollText,
   Sparkles,
+  Activity,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -99,6 +100,7 @@ const NOMS: Record<SessionPhase, string> = { brut: 'Mise au propre', workflow: '
 import QuestionDialog from './QuestionDialog'
 import Navigateur from './Navigateur'
 import Document from './Document'
+import FilEnDirect from './FilEnDirect'
 import RepoPanel, { RepoTree } from './RepoPanel'
 import Tableau from './Tableau'
 
@@ -115,7 +117,7 @@ const hote = (url: string): string => {
 }
 
 /** Le ticket, le plan, le journal du workflow, ou un aperçu web ouvert par une session (`vue:<id>`). */
-type Section = 'ticket' | 'plan' | 'journal' | `vue:${number}`
+type Section = 'ticket' | 'plan' | 'journal' | 'direct' | `vue:${number}`
 import Terminal from './Terminal'
 import { Button } from '@/components/ui/button'
 import {
@@ -994,6 +996,16 @@ export default function TicketCapture({
                   eteint={!wf.journal}
                 />
               )}
+              {/* Qui travaille, et sur quoi : le fil de la session et de ses
+                  sous-agents, lu dans leurs transcriptions. */}
+              {wf && (
+                <Onglet
+                  actif={onglet === 'direct'}
+                  sur={() => setOnglet('direct')}
+                  nom="En direct"
+                  icone={<Activity className="size-3.5" />}
+                />
+              )}
               {/* Les aperçus web. Une session qui lance un serveur l'annonce
                   avec l'outil `apercu`, et il arrive ici — plutôt qu'une URL
                   écrite dans un terminal, qu'il faut aller ouvrir à côté et
@@ -1031,7 +1043,9 @@ export default function TicketCapture({
                   <Navigateur url={a.url} ticket={id ?? ''} />
                 </div>
               ))}
-              {onglet.startsWith('vue:') ? null : (
+              {onglet.startsWith('vue:') ? null : onglet === 'direct' && id ? (
+                <FilEnDirect ticket={id} />
+              ) : (
               <ScrollArea className="min-h-0 w-full flex-1">
                 {/* La largeur de lecture, pas celle de la fenêtre. Une ligne de
                     120 signes fait perdre le début de la suivante à chaque

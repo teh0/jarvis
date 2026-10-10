@@ -37,6 +37,10 @@ dit quel fichier remplit quel onglet. On retrouve toujours le même écran.
 sous-agents qu'elle délègue en dessous. Il ne dépend d'aucun workflow, puisque c'est Claude Code
 qui lance les sous-agents.
 
+*Précisé le 2026-10-10* : l'arbre est devenu le **fil en direct**, un onglet du ticket — une ligne
+par événement, une couleur par agent, lu dans les transcriptions de Claude Code. Même principe,
+aucun workflow à connaître, et on y voit aussi ce que chacun fait.
+
 ## Ce qu'on accepte
 La vue d'un ticket est à repenser. Ce document fixe ce qu'elle doit montrer, pas comment. Theo
 n'est pas convaincu par la vue actuelle, et c'est un chantier à part.

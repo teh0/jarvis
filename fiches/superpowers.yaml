@@ -37,6 +37,13 @@ progression:
   total: '^#{2,4}\s+Task\s+(\d+)\s*:'
   faite: '\bTask\s+(\d+):\s*complete\b'
 
+# Facultatif : les lignes que le fil en direct fait ressortir, dans ce que la
+# session écrit (ses textes, ses fichiers). Le fil vient de Claude Code et se
+# passe de ce champ ; ceci ne fait que l'enrichir.
+reperes:
+  - motif: '^Ruling:'
+    libelle: décision
+
 # Ajouté au prompt système de la session. Les skills de superpowers cèdent le pas
 # aux consignes de la session.
 consignes: |

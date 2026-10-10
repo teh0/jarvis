@@ -6,6 +6,7 @@ import type { McpServer } from '../shared/mcp.js'
 import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { Gestion } from '../shared/gestion.js'
 import type { Progression } from '../shared/progression.js'
+import type { Evenement } from '../shared/fil.js'
 
 
 /** Ce que l'atelier voit du dossier d'un ticket : ses questions en attente. */
@@ -75,6 +76,15 @@ const atelier = {
   /** Oublier une session pour en ouvrir une neuve, avec le rôle du jour. */
   oublierSession: (ticket: string, phase: SessionPhase): Promise<void> =>
     ipcRenderer.invoke('session:forget', ticket, phase),
+  /**
+   * Le fil en direct d'un ticket, à partir du rang `depuis`. Une `generation`
+   * qui change veut dire : le fil est reparti de zéro.
+   */
+  lireFil: (
+    ticket: string,
+    depuis?: number,
+  ): Promise<{ generation: string; total: number; evenements: Evenement[] }> =>
+    ipcRenderer.invoke('fil:lire', ticket, depuis),
   /** Changer le type d'un ticket à la main. */
   changerType: (id: string, type: TicketType): Promise<void> =>
     ipcRenderer.invoke('ticket:type', id, type),

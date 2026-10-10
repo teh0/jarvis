@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { parse } from 'yaml'
 import type { TicketType } from '../shared/templates.js'
 import type { MotifsProgression } from '../shared/progression.js'
+import type { Repere } from '../shared/fil.js'
 
 /**
  * La fiche d'un workflow : le petit fichier qui le branche à l'atelier. Voir
@@ -33,6 +34,12 @@ export type Fiche = {
    * carte dit seulement « entretien », « en cours » ou « fini ».
    */
   progression: MotifsProgression | null
+  /**
+   * Facultatif : des lignes à faire ressortir dans le fil en direct (« Ruling: »
+   * → une décision). Lues dans ce que la session écrit — ses textes, ses
+   * fichiers. Sans elles, le fil vient de Claude Code et il est complet.
+   */
+  reperes: Repere[]
   /** ajoutées au prompt système de la session */
   consignes: string
 }
@@ -82,6 +89,19 @@ export function lireFiche(texte: string): Fiche {
           total: motif((p as Record<string, unknown>)['total'], 'progression.total'),
           faite: motif((p as Record<string, unknown>)['faite'], 'progression.faite'),
         }
+  const r = d['reperes'] ?? []
+  if (!Array.isArray(r)) throw new Error('fiche : « reperes » doit être une liste de { motif, libelle }')
+  const reperes = r.map((x, i): Repere => {
+    const o = (x ?? {}) as Record<string, unknown>
+    const m = o['motif']
+    if (typeof m !== 'string' || m.trim() === '') throw new Error(`fiche : « reperes[${i}].motif » manque`)
+    try {
+      new RegExp(m)
+    } catch (e) {
+      throw new Error(`fiche : « reperes[${i}].motif » n'est pas une expression régulière (${(e as Error).message})`)
+    }
+    return { motif: m, libelle: typeof o['libelle'] === 'string' ? o['libelle'] : '' }
+  })
   return {
     nom: chaine(d['nom'], 'nom'),
     source: chaine(d['source'], 'source'),
@@ -93,6 +113,7 @@ export function lireFiche(texte: string): Fiche {
     exclure: exclure as string[],
     garder: garder as string[],
     progression,
+    reperes,
     consignes: typeof d['consignes'] === 'string' ? d['consignes'] : '',
   }
 }

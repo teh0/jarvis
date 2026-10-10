@@ -30,6 +30,7 @@ describe('lireFiche', () => {
       exclure: [],
       garder: [],
       progression: { total: '^###\\s+Task\\s+(\\d+):', faite: 'Task\\s+(\\d+): done' },
+      reperes: [],
       consignes: 'Sois bref.\n',
     })
   })
@@ -48,6 +49,12 @@ describe('lireFiche', () => {
     expect(() => lireFiche(TEXTE.replace("'Task\\s+(\\d+): done'", "'Task done'"))).toThrow(
       /progression\.faite.*groupe 1/,
     )
+  })
+
+  it('lit ses repères facultatifs, et refuse un motif qui ne se compile pas', () => {
+    const avec = `${TEXTE}reperes:\n  - motif: '^Ruling:'\n    libelle: décision\n`
+    expect(lireFiche(avec).reperes).toEqual([{ motif: '^Ruling:', libelle: 'décision' }])
+    expect(() => lireFiche(avec.replace("'^Ruling:'", "'(('"))).toThrow(/reperes\[0\]\.motif/)
   })
 
   it('une fiche sans progression se lit : la carte dira « en cours »', () => {
@@ -79,6 +86,7 @@ describe('fiches', () => {
     expect(f?.consignes).toMatch(/demander/)
     expect(f?.exclure).toEqual(['docs/superpowers/', '.superpowers/'])
     expect(f?.progression?.total).toMatch(/Task/)
+    expect(f?.reperes).toEqual([{ motif: '^Ruling:', libelle: 'décision' }])
   })
 })
 

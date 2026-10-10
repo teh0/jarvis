@@ -29,8 +29,9 @@ dans [`GLOSSARY.md`](GLOSSARY.md).
 - le tien, en 4 colonnes qui ne changent jamais : à faire, en cours, t'attend, à vérifier ;
 - celui de l'IA, une barre de progression dans la carte.
 
-Ses onglets sont fixes (Ticket, Plan, Journal, Démo), et l'arbre des agents montre qui travaille
-sur quoi.
+Ses onglets sont fixes (Ticket, Plan, Journal, Démo), et le fil en direct montre qui travaille
+sur quoi : une ligne par événement, une couleur par agent, lue dans les transcriptions de Claude
+Code et pas dans le workflow.
 
 **Les workflows se branchent par une fiche** ([011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md)).
 L'atelier ne connaît aucun workflow en dur. Une fiche dit quelles skills lancer, quel fichier
@@ -64,7 +65,8 @@ relecture, livraison) ont disparu.
 | Pas de fiche projet | Une fiche par projet, testée à l'import |
 | Aucune PR n'est créée | La PR est la sortie du ticket |
 
-Ce qui marche déjà et qui reste : la création d'un ticket depuis une capture, sa mise au propre,
+Ce qui marche déjà et qui reste : la création d'un ticket depuis une capture, sa mise au propre
+(qui corrige aussi son type, bug ou feature), le fil en direct de la session et de ses sous-agents,
 un dossier de travail et une branche par ticket, les questions de l'IA en cartes, le plan et le
 journal du workflow en lecture, le coût d'une session, l'inventaire des connexions MCP.
 

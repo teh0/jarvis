@@ -44,8 +44,14 @@ moteur se branchera par sa propre fiche.
 
 **Session** — une conversation de l'IA, lancée par l'atelier dans le dossier de travail du ticket.
 
-**Sous-agent** — une session neuve qu'une session délègue pour une tâche précise. Les sous-agents
-forment l'**arbre des agents** d'un ticket.
+**Sous-agent** — une session neuve qu'une session délègue pour une tâche précise. Dans le fil, il
+porte sa sorte et un numéro (`reviewer·1`), ou le premier mot de sa description.
+
+**Fil en direct** — ce qui se passe sur un ticket, une ligne par événement et une couleur par
+agent : skills, sous-agents lancés et finis, commandes, fichiers écrits, commits, questions. Il est
+lu dans les transcriptions de Claude Code, donc il marche avec n'importe quel workflow ; la fiche
+peut l'enrichir de **repères** (« Ruling: » → une décision).
+_À éviter_ : arbre des agents, l'idée qu'il remplace.
 
 ## Les projets
 
