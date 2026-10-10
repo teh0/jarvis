@@ -12,6 +12,8 @@ import { COLONNES, type EtatGestion, type Gestion } from '../../shared/gestion'
 import { identifiant } from '../../shared/format'
 import { Etat, IconeEtat } from '@/components/langage/etat'
 import { Ident, Raccourci, TempsRelatif } from '@/components/langage/divers'
+import { Progression } from '@/components/langage/progression'
+import type { Progression as LaProgression } from '../../shared/progression'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -177,7 +179,8 @@ export default function Tickets({
       t,
       ident: identifiant(nomProjet, t.numero),
       projet: nomProjet,
-      progression: gestion[t.id]?.progression?.libelle ?? '',
+      progression: gestion[t.id]?.progression ?? null,
+      plusieursProjets: projects.length > 1,
       sousAgents: gestion[t.id]?.sousAgents ?? 0,
       travaille: works(t),
       attend: waiting.has(t.id),
@@ -420,8 +423,10 @@ type Ligne = {
   /** « BAS-12 », vide pour un ticket que la base n'a pas encore numéroté */
   ident: string
   projet: string
-  /** où en est le workflow — « plan », « code 2/5 » —, vide sans workflow */
-  progression: string
+  /** où en est le workflow, nulle sans workflow */
+  progression: LaProgression | null
+  /** la colonne projet ne dit quelque chose que s'il y en a plusieurs */
+  plusieursProjets: boolean
   sousAgents: number
   travaille: boolean
   /** l'agent a posé une question et n'avance plus tant qu'on ne répond pas */
@@ -509,16 +514,16 @@ function LigneTicket({ l, etat }: { l: Ligne; etat: EtatGestion }): React.JSX.El
         {t.title.trim() || <span className="text-muted-foreground">Sans titre</span>}
       </span>
       <Activite l={l} />
-      {l.progression && (
-        <span className="shrink-0 font-mono text-note text-muted-foreground">{l.progression}</span>
-      )}
+      <Progression p={l.progression} className="w-[104px]" />
       {t.branch && (
         <span className="hidden min-w-0 max-w-[200px] items-center gap-1 lg:inline-flex" title={t.branch}>
           <GitBranch className="size-3 shrink-0 text-trait" />
           <span className="truncate font-mono text-note text-muted-foreground">{t.branch}</span>
         </span>
       )}
-      <span className="w-20 shrink-0 truncate text-right text-note text-muted-foreground">{l.projet}</span>
+      {l.plusieursProjets && (
+        <span className="w-20 shrink-0 truncate text-right text-note text-muted-foreground">{l.projet}</span>
+      )}
       <TempsRelatif date={t.updated_at} className="w-16 text-right" />
       <MenuTicket l={l} />
     </div>
@@ -538,7 +543,9 @@ function CarteTicket({ l }: { l: Ligne }): React.JSX.Element {
     >
       <div className="flex h-5 items-center gap-2">
         <Ident>{l.ident}</Ident>
-        <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{l.projet}</span>
+        <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">
+          {l.plusieursProjets ? l.projet : ''}
+        </span>
         <TempsRelatif date={t.updated_at} />
         <span className="-mr-1">
           <MenuTicket l={l} />
@@ -549,9 +556,7 @@ function CarteTicket({ l }: { l: Ligne }): React.JSX.Element {
       </span>
       <div className="flex min-w-0 items-center gap-2.5">
         <TypeTicket type={t.type} />
-        {l.progression && (
-          <span className="shrink-0 font-mono text-note text-muted-foreground">{l.progression}</span>
-        )}
+        <Progression p={l.progression} />
         <span className="flex-1" />
         <Activite l={l} />
       </div>
