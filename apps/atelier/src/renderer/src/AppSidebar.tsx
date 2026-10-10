@@ -33,11 +33,17 @@ export default function AppSidebar({
   go,
   badges,
   onSettings,
+  ticketOuvert,
+  emplacementTicket,
 }: {
   page: Page
   go: (p: Page) => void
   badges: Partial<Record<Page, number>>
   onSettings: () => void
+  /** un ticket est ouvert : ses vues prennent la mise en avant */
+  ticketOuvert: boolean
+  /** l'emplacement où l'écran du ticket pose ses vues (portail) */
+  emplacementTicket: (el: HTMLDivElement | null) => void
 }): React.JSX.Element {
   return (
     /* « icon » et pas « offcanvas » : replié, le rail garde ses icônes. Faire
@@ -51,7 +57,7 @@ export default function AppSidebar({
               {ITEMS.map(({ id, label, Icon }) => (
                 <SidebarMenuItem key={id}>
                   <SidebarMenuButton
-                    isActive={id === page}
+                    isActive={!ticketOuvert && id === page}
                     onClick={() => go(id)}
                     tooltip={label}
                     className={BOUTON}
@@ -69,6 +75,11 @@ export default function AppSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {/* Une seule barre, contextuelle (VS Code) : quand un ticket est
+            ouvert, ses vues et ses outils viennent ici, sous la navigation.
+            Sans ticket, l'emplacement est vide et ne prend aucune place. */}
+        <div ref={emplacementTicket} className="flex flex-col" />
       </SidebarContent>
 
       <SidebarFooter className="px-2 py-2">

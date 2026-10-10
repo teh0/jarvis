@@ -173,14 +173,21 @@ Le chiffre passe à l'ambre au-delà des trois quarts : le résumé automatique 
 mot seulement si l'en-tête ne la dit pas déjà (`Modifs` n'en porte plus : `+81 −3` est dans
 l'en-tête), l'état d'une session par son `IconeEtat` seule (le mot en info-bulle).
 
-**Onglets et barre d'outils** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
+**Onglets et barre latérale** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/disposition.ts` (testée), l'écran dans `Onglets.tsx`.
-- La **barre d'outils** : une colonne de 40 px au bord gauche, fond `sidebar`, filet à droite.
-  Les documents en haut (Ticket, Plan, Journal, Modifs, Fichiers, Démo), les outils en bas après
-  un filet (Simulateur pour une app mobile ou un appareil à l'écran, Navigateur pour une app web
-  ou une page à l'écran, Figma si une maquette est liée). Icônes Lucide de 16 px au trait fin dans
-  des boutons de 28 px, sans grossissement ni rebond ; la vue devant sur fond `accent`, un point
-  gris de 4 px à gauche pour les vues ouvertes ; l'info-bulle dit le nom et le raccourci.
+- **Une seule barre, contextuelle**, comme la barre d'activité de VS Code : jamais deux colonnes
+  d'icônes côte à côte. En haut la navigation de l'atelier (Tickets, Connexions), en bas
+  Réglages. Quand un ticket est ouvert, ses vues s'y ajoutent sous la navigation (rendues par
+  l'écran du ticket, par un portail, dans l'emplacement que la barre leur réserve) : un filet
+  avec l'identifiant en mono de 10 px s'il tient dans la colonne repliée, puis les documents
+  (Ticket, Plan, Journal, Modifs, Fichiers, Démo, ⌥1…⌥6), un filet, et les outils (Simulateur
+  pour une app mobile ou un appareil à l'écran, Navigateur pour une app web ou une page à
+  l'écran, Figma si une maquette est liée). Sans ticket, cette partie disparaît. Mêmes entrées
+  de 28 px et icônes de 14 px au trait que la navigation ; la vue devant prend le fond actif
+  (la navigation le cède tant qu'un ticket est ouvert), un point gris de 4 px à gauche marque
+  les vues ouvertes. Repliée, l'info-bulle dit le nom et le raccourci ; dépliée, une section
+  au nom du ticket (identifiant mono puis titre) montre chaque vue avec son libellé et son
+  raccourci à droite. On glisse une icône sur un bord du contenu pour scinder.
 - Les **onglets** gardent le motif « Onglets » ; un outil ou un aperçu porte son icône devant le
   mot. La croix n'apparaît qu'au survol, et jamais sur le dernier onglet. Le clic du milieu ferme.
   On glisse un onglet pour le réordonner ou le passer dans l'autre moitié. « + » au bout de la

@@ -6,7 +6,7 @@
  * Tout se décide ici, sans React : l'écran appelle ces fonctions et range le
  * résultat. Elles ne modifient jamais leur entrée et rendent toujours une
  * disposition valide — au moins un onglet, une ou deux moitiés, aucune vue en
- * double. Voir docs/design/langage.md, « Onglets et barre d'outils ».
+ * double. Voir docs/design/langage.md, « Onglets et barre latérale ».
  */
 
 /**

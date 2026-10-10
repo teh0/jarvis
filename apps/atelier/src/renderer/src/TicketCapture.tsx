@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   X,
@@ -94,7 +95,7 @@ import { RepoTree } from './RepoPanel'
 import Modifs from './Modifs'
 import Demo from './Demo'
 import FigmaVue from './FigmaVue'
-import { BarreOutils, ZoneOnglets, type DefVue, type Outil } from './Onglets'
+import { RailTicket, ZoneOnglets, type DefVue, type Outil } from './Onglets'
 import { useFichiersFigma, figmaDisponible } from './lib/figma'
 import {
   DOCUMENTS,
@@ -164,6 +165,7 @@ export default function TicketCapture({
   onResume,
   onClose,
   panneauDroit,
+  rail,
 }: {
   projects: Project[]
   /** le ticket ouvert — il existe toujours, on ne l'ouvre plus pour le créer */
@@ -177,6 +179,8 @@ export default function TicketCapture({
   onClose: () => void
   /** le panneau de droite, piloté depuis la barre du haut */
   panneauDroit: boolean
+  /** l'emplacement de la barre latérale où poser les vues du ticket */
+  rail: HTMLElement | null
 }): React.JSX.Element {
   const [id, setId] = useState<string | null>(onResume.id ?? null)
   // Le dépôt est posé à la création. Le type, lui, peut changer en route : la
@@ -1568,6 +1572,17 @@ export default function TicketCapture({
         closing ? 'animate-[part_.14s_ease-in_forwards]' : 'animate-[voile_.16s_ease-out]'
       }`}
     >
+      {rail &&
+        createPortal(
+          <RailTicket
+            ident={identTicket}
+            titre={title}
+            documents={barreDocuments}
+            outils={barreOutils}
+            glisser={setGlisse}
+          />,
+          rail,
+        )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {enTete}
         {banniere}
@@ -1585,11 +1600,11 @@ export default function TicketCapture({
             className="min-h-0 overflow-hidden"
           >
             <div className="flex h-full min-h-0 overflow-hidden">
-              {/* La barre d'outils au bord, puis une ou deux moitiés d'onglets
-                  (#24). Modifs et Fichiers sont des onglets comme « Files
-                  changed » sur une PR : on les consulte, on ne les garde pas
-                  ouverts en permanence. */}
-              <BarreOutils documents={barreDocuments} outils={barreOutils} glisser={setGlisse} />
+              {/* Une ou deux moitiés d'onglets (#24). Les vues du ticket sont
+                  dans la barre latérale de l'atelier (portail plus bas), pas
+                  dans une seconde colonne d'icônes. Modifs et Fichiers sont des
+                  onglets comme « Files changed » sur une PR : on les consulte,
+                  on ne les garde pas ouverts en permanence. */}
               <ResizablePanelGroup
                 orientation="horizontal"
                 className="min-h-0 min-w-0 flex-1 bg-background"

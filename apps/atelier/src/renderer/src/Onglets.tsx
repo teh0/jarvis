@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Check, Columns2, Plus, RotateCcw, X, type LucideIcon } from 'lucide-react'
 import { cn } from 'cn'
 import {
@@ -9,15 +9,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from '@/components/ui/sidebar'
 import { Raccourci } from '@/components/langage/divers'
 import type { Groupe, Vue } from '../../shared/disposition'
 
 /**
- * Les onglets d'un ticket et sa barre d'outils, façon WebStorm / VS Code.
+ * Les onglets d'un ticket et ses vues dans la barre latérale, façon WebStorm / VS Code.
  * L'écran ne décide rien ici : la disposition se calcule dans
  * `shared/disposition.ts`, ces composants la montrent et rendent les gestes.
- * Voir docs/design/langage.md, « Onglets et barre d'outils ».
+ * Voir docs/design/langage.md, « Onglets et barre latérale ».
  */
 
 /** Le type de donnée d'une vue qu'on glisse : un onglet, ou une icône de la barre. */
@@ -57,68 +63,126 @@ export type Outil = {
 }
 
 /**
- * La fine colonne d'icônes au bord du ticket : les documents en haut, les
- * outils en bas. Pas de grossissement ni de rebond : une icône au trait, un
- * fond `accent` pour la vue devant, un point pour celles qui sont ouvertes.
+ * Les vues du ticket ouvert, DANS la barre latérale de l'atelier : une seule
+ * barre, contextuelle, comme la barre d'activité de VS Code. Deux colonnes
+ * d'icônes côte à côte faisaient un double rail qu'aucun outil ne montre.
+ * L'écran du ticket la rend par un portail dans l'emplacement que la barre lui
+ * réserve ; il garde ainsi tout son état (disposition, glisser, raccourcis).
+ * Repliée : un filet, l'identifiant en petit mono s'il tient, les icônes.
+ * Dépliée : une section au nom du ticket, chaque vue avec son libellé.
  */
-export function BarreOutils({
+export function RailTicket({
+  ident,
+  titre,
   documents,
   outils,
   glisser,
 }: {
+  ident: string
+  titre: string
   documents: Outil[]
   outils: Outil[]
   glisser: (enCours: boolean) => void
 }): React.JSX.Element {
-  const icone = (o: Outil): React.JSX.Element => (
-    <Tooltip key={o.cle}>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          onClick={o.ouvrir}
-          draggable
-          onDragStart={(e) => {
-            e.dataTransfer.setData(TYPE_GLISSE, o.vue)
-            e.dataTransfer.effectAllowed = 'move'
-            glisser(true)
-          }}
-          onDragEnd={() => glisser(false)}
-          aria-label={o.nom}
-          aria-pressed={o.devant}
-          className={cn(
-            'relative flex size-7 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
-            o.devant
-              ? 'bg-accent text-foreground'
-              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-          )}
-        >
-          <o.Icone className="size-4" strokeWidth={1.75} />
-          {o.ouverte && (
-            <span
-              aria-hidden
-              className="absolute -left-[5px] top-1/2 size-1 -translate-y-1/2 rounded-full bg-muted-foreground"
-            />
-          )}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="right" className="flex items-center gap-2 px-2 py-1">
-        {o.nom}
-        {o.raccourci && <Raccourci touches={o.raccourci} />}
-      </TooltipContent>
-    </Tooltip>
+  const entree = (o: Outil): React.JSX.Element => (
+    <SidebarMenuItem key={o.cle}>
+      <SidebarMenuButton
+        onClick={o.ouvrir}
+        isActive={o.devant}
+        aria-pressed={o.devant}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData(TYPE_GLISSE, o.vue)
+          e.dataTransfer.effectAllowed = 'move'
+          glisser(true)
+        }}
+        onDragEnd={() => glisser(false)}
+        tooltip={{
+          className: 'flex items-center gap-2 px-2 py-1',
+          children: (
+            <>
+              {o.nom}
+              {o.raccourci && <Raccourci touches={o.raccourci} />}
+            </>
+          ),
+        }}
+        className={BOUTON_RAIL}
+      >
+        <o.Icone strokeWidth={1.75} />
+        <span className="flex-1 group-data-[collapsible=icon]:hidden">{o.nom}</span>
+        {o.raccourci && (
+          <Raccourci touches={o.raccourci} className="text-muted-foreground group-data-[collapsible=icon]:hidden" />
+        )}
+      </SidebarMenuButton>
+      {o.ouverte && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -left-[5px] top-1/2 size-1 -translate-y-1/2 rounded-full bg-muted-foreground"
+        />
+      )}
+    </SidebarMenuItem>
   )
   return (
-    <TooltipProvider delayDuration={400}>
-      <nav
-        aria-label="Vues du ticket"
-        className="flex w-10 shrink-0 flex-col items-center gap-1 border-r bg-sidebar py-1.5"
-      >
-        {documents.map(icone)}
-        <span className="flex-1" />
-        {outils.length > 0 && <span className="mb-0.5 h-px w-5 bg-border" aria-hidden />}
-        {outils.map(icone)}
-      </nav>
-    </TooltipProvider>
+    <nav aria-label="Vues du ticket" className="flex flex-col">
+      <EnTeteRail ident={ident} titre={titre} />
+      <SidebarGroup className="px-2 pt-1 pb-2">
+        <SidebarGroupContent>
+          <SidebarMenu className="gap-px">{documents.map(entree)}</SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+      {outils.length > 0 && (
+        <SidebarGroup className="px-2 pt-0 pb-2">
+          <span aria-hidden className="mx-auto mb-2 h-px w-5 bg-border group-data-[collapsible=icon]:block hidden" />
+          <SidebarGroupContent>
+            <SidebarMenu className="gap-px">{outils.map(entree)}</SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      )}
+    </nav>
+  )
+}
+
+/** Les entrées du rail : la densité des entrées de l'atelier (28 px, 13 px). */
+const BOUTON_RAIL = 'h-7 gap-2 px-2 text-ui [&>svg]:size-3.5 text-sidebar-foreground/90'
+
+/** Le séparateur qui ouvre la partie ticket. Replié, l'identifiant en petit
+ *  mono s'il tient dans la colonne, sinon un filet seul. */
+function EnTeteRail({ ident, titre }: { ident: string; titre: string }): React.JSX.Element {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [tient, setTient] = useState(true)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const mesurer = (): void => setTient(el.scrollWidth <= el.clientWidth + 1)
+    mesurer()
+    const ro = new ResizeObserver(mesurer)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ident])
+  return (
+    <>
+      {/* Replié */}
+      <div className="hidden flex-col items-center gap-1.5 pt-1 pb-1 group-data-[collapsible=icon]:flex">
+        <span aria-hidden className="h-px w-5 bg-border" />
+        <span
+          ref={ref}
+          title={titre || ident}
+          className={cn(
+            'block w-full overflow-hidden whitespace-nowrap px-0.5 text-center font-mono text-[10px] leading-none text-muted-foreground',
+            !tient && 'invisible h-0',
+          )}
+        >
+          {ident}
+        </span>
+      </div>
+      {/* Déplié */}
+      <div className="mx-2 flex min-w-0 items-baseline gap-1.5 border-t border-border px-2 pt-3 pb-0.5 group-data-[collapsible=icon]:hidden">
+        {ident && <span className="shrink-0 font-mono text-note text-muted-foreground">{ident}</span>}
+        <span className="min-w-0 truncate text-note text-muted-foreground" title={titre}>
+          {titre || 'Ticket'}
+        </span>
+      </div>
+    </>
   )
 }
 
