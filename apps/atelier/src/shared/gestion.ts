@@ -1,0 +1,51 @@
+/**
+ * L'état de gestion d'un ticket : ce que TOI tu as à faire dessus. Voir
+ * docs/decisions/010-deux-etats-par-ticket.md.
+ *
+ * Il n'est jamais stocké. Il se lit sur des faits — la session du workflow
+ * existe-t-elle, vit-elle, répond-elle, attend-elle une réponse — parce qu'une
+ * colonne qui dépend de quelqu'un qui pense à changer une étiquette finit
+ * toujours par mentir.
+ */
+export type EtatGestion = 'a_faire' | 'en_cours' | 't_attend' | 'a_verifier'
+
+/**
+ * Les quatre colonnes du tableau. Elles ne changent jamais, quel que soit le
+ * workflow : ajouter une étape à un workflow n'ajoute pas de colonne.
+ *
+ * L'ambre garde son seul rôle dans tout l'atelier : ce qui attend une décision
+ * de toi.
+ */
+export const COLONNES: { id: EtatGestion; title: string; tint: string }[] = [
+  { id: 'a_faire', title: 'À faire', tint: '#A1A1AA' },
+  { id: 'en_cours', title: 'En cours', tint: '#6366F1' },
+  { id: 't_attend', title: "T'attend", tint: '#F59E0B' },
+  { id: 'a_verifier', title: 'À vérifier', tint: '#14B8A6' },
+]
+
+/** Les faits dont l'état se déduit, relevés par le processus principal. */
+export type FaitsDeSession = {
+  /** le ticket a-t-il une session de workflow, ouverte ou close ? */
+  aUneSession: boolean
+  /** sa session est-elle close (`ended_at`) ? */
+  terminee: boolean
+  /** son pseudo-terminal tourne-t-il ? */
+  vivante: boolean
+  /** est-elle en train de répondre (hooks UserPromptSubmit / Stop) ? */
+  occupee: boolean
+  /** a-t-elle déjà répondu au moins une fois ? Sinon elle démarre */
+  demarree: boolean
+  /** une question attend-elle une réponse ? */
+  question: boolean
+}
+
+export function etatDeGestion(f: FaitsDeSession): EtatGestion {
+  if (!f.aUneSession) return 'a_faire'
+  // Avant tout le reste : une session qui pose une question est encore « en
+  // plein tour » pour Claude Code, mais c'est toi qu'elle attend.
+  if (f.question) return 't_attend'
+  if (f.terminee) return 'a_verifier'
+  if (f.vivante) return f.occupee || !f.demarree ? 'en_cours' : 't_attend'
+  // Ouverte en base, terminal mort : une session en pause, qu'un clic reprend.
+  return 't_attend'
+}
