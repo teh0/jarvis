@@ -6,8 +6,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   Select,
   SelectContent,
@@ -15,7 +13,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { CornerDownLeft, ImagePlus, Loader2, X } from 'lucide-react'
+import { ChevronRight, ImagePlus, Loader2, Paperclip, X } from 'lucide-react'
+import { cn } from 'cn'
+import { Raccourci } from '@/components/langage/divers'
 import type { Project } from '../../shared/types'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
 
@@ -42,7 +42,12 @@ export default function Fabrique({
 }): React.JSX.Element {
   const [type, setType] = useState<TicketType>('feature')
   const [project, setProjet] = useState<Project | null>(projects[0] ?? null)
-  const [demande, setDemande] = useState('')
+  const [titre, setTitre] = useState('')
+  const [description, setDescription] = useState('')
+  // La demande reste UN texte, comme avant : le titre en première ligne, la
+  // description dessous. C'est ce que la mise au propre lit.
+  const demande = [titre.trim(), description.trim()].filter(Boolean).join('\n\n')
+  const [survol, setSurvol] = useState(false)
   // Les captures restent en mémoire tant que le ticket n'existe pas : on n'écrit
   // rien sur le disque pour une demande qu'on peut abandonner.
   const [images, setImages] = useState<{ nom: string; data: Uint8Array; apercu: string }[]>([])
@@ -125,104 +130,144 @@ export default function Fabrique({
     })
   }
 
+  const raccourcis = (e: React.KeyboardEvent): void => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault()
+      creer()
+    }
+  }
+
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="w-[min(660px,92vw)]">
-        {/* Un mode d'emploi en haut d'une boîte qu'on ouvre dix fois par jour
-            ne se lit qu'une fois. Et celui-ci était devenu faux : la mise au
-            propre ne lit plus le dépôt et ne pose plus de question. */}
-        <DialogTitle>Nouveau ticket</DialogTitle>
+      {/* Façon « New issue » de Linear : le contexte en puces, un titre, une
+          description, et le bouton avec son raccourci. Pas de mode d'emploi :
+          une boîte qu'on ouvre dix fois par jour ne se lit qu'une fois. */}
+      <DialogContent
+        showCloseButton={false}
+        onKeyDown={raccourcis}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) {
+            e.preventDefault()
+            setSurvol(true)
+          }
+        }}
+        onDragLeave={(e) => {
+          if (e.currentTarget === e.target) setSurvol(false)
+        }}
+        onDrop={(e) => {
+          setSurvol(false)
+          if (e.dataTransfer.files.length === 0) return
+          e.preventDefault()
+          void joindre(e.dataTransfer.files)
+        }}
+        onPaste={(e) => {
+          if (e.clipboardData.files.length > 0) void joindre(e.clipboardData.files)
+        }}
+        className={cn(
+          'top-[14%] w-[min(640px,92vw)] translate-y-0 gap-0 p-0 sm:max-w-[640px]',
+          survol && 'ring-2 ring-ring/50',
+        )}
+      >
+        <DialogTitle className="sr-only">Nouveau ticket</DialogTitle>
         <DialogDescription className="sr-only">
-          Le titre, la demande, le dépôt et le type.
+          Titre, description, captures, projet et type. ⌘↵ pour créer.
         </DialogDescription>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            size="sm"
-            value={type}
-            onValueChange={(v) => v && setType(v as TicketType)}
-          >
-            {TEMPLATES.map((x) => (
-              <ToggleGroupItem key={x.id} value={x.id} className="gap-1.5 px-2.5">
-                <span className="size-2 shrink-0 rounded-full" style={{ background: x.tint }} />
-                {x.name}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-
+        <div className="flex h-11 items-center gap-1.5 px-4">
           <Select
             value={project?.path ?? ''}
             onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
           >
-            <SelectTrigger size="sm" className="min-w-[240px] flex-1 font-mono text-ui">
-              <SelectValue placeholder="Choisis un dépôt" />
+            <SelectTrigger
+              size="sm"
+              className="h-6 gap-1.5 border-input px-2 font-mono text-note shadow-none py-0 data-[size=sm]:h-6 [&_svg]:size-3"
+              aria-label="Projet"
+            >
+              <SelectValue placeholder="Projet" />
             </SelectTrigger>
             <SelectContent>
               {projects.map((p) => (
-                <SelectItem key={p.path} value={p.path} className="font-mono text-ui">
+                <SelectItem key={p.path} value={p.path} className="font-mono text-note">
                   {p.slug}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-        </div>
-
-        <Textarea
-          autoFocus
-          rows={6}
-          value={demande}
-          onChange={(e) => setDemande(e.target.value)}
-          onPaste={(e) => {
-            if (e.clipboardData.files.length > 0) void joindre(e.clipboardData.files)
-          }}
-          onDrop={(e) => {
-            if (e.dataTransfer.files.length === 0) return
-            e.preventDefault()
-            void joindre(e.dataTransfer.files)
-          }}
-          onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') creer()
-          }}
-          placeholder="Je veux…"
-          className="min-h-[150px] text-lecture"
-        />
-
-        {/* Une capture vaut souvent mieux qu'un paragraphe : une conversation
-            client, une erreur à l'écran, une maquette. Collée ou déposée. */}
-        {images.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {images.map((img, i) => (
-              <div key={i} className="group/img relative">
-                {/* Une vignette reste une vignette même quand la source manque :
-                    le cadre tient, et le nom du fichier se lit dessous. */}
-                <div
-                  title={img.nom}
-                  className="flex size-16 items-center justify-center overflow-hidden rounded-md border bg-muted"
-                >
-                  {img.apercu ? (
-                    <img src={img.apercu} alt="" className="size-full object-cover" />
-                  ) : (
-                    <ImagePlus className="size-4 text-muted-foreground/50" />
-                  )}
-                </div>
-                <button
-                  onClick={() => setImages((l) => l.filter((_, k) => k !== i))}
-                  title="Retirer cette capture"
-                  className="absolute -right-1.5 -top-1.5 rounded-full border bg-background p-0.5 opacity-0 transition-opacity group-hover/img:opacity-100"
-                >
-                  <X className="size-3" />
-                </button>
-              </div>
+          <ChevronRight className="size-3 text-trait" aria-hidden />
+          <span className="text-note text-muted-foreground">Nouveau ticket</span>
+          <span className="flex-1" />
+          <div role="radiogroup" aria-label="Type" className="flex items-center gap-0.5 rounded-md border p-0.5">
+            {TEMPLATES.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                role="radio"
+                aria-checked={type === x.id}
+                onClick={() => setType(x.id)}
+                className={cn(
+                  'h-5 rounded-[4px] px-2 text-note outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                  type === x.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {x.name}
+              </button>
             ))}
           </div>
-        )}
+        </div>
 
-        <div className="flex items-center gap-3">
-          <label className="flex cursor-pointer items-center gap-1.5 text-ui text-muted-foreground hover:text-foreground">
-            <ImagePlus className="size-3.5" />
-            Joindre une capture
+        <div className="flex flex-col gap-1 px-4 pb-3">
+          <input
+            autoFocus
+            value={titre}
+            onChange={(e) => setTitre(e.target.value)}
+            placeholder="Titre du ticket"
+            aria-label="Titre"
+            className="h-8 w-full bg-transparent text-page font-medium outline-none placeholder:text-muted-foreground/60"
+          />
+          <textarea
+            rows={5}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Description, ou colle une capture…"
+            aria-label="Description"
+            className="field-sizing-content max-h-[40vh] min-h-[96px] w-full resize-none bg-transparent text-ui outline-none placeholder:text-muted-foreground/60"
+          />
+
+          {images.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {images.map((img, i) => (
+                <div key={i} className="group/img relative">
+                  <div
+                    title={img.nom}
+                    className="flex size-14 items-center justify-center overflow-hidden rounded-md border bg-muted"
+                  >
+                    {img.apercu ? (
+                      <img src={img.apercu} alt="" className="size-full object-cover" />
+                    ) : (
+                      <ImagePlus className="size-4 text-muted-foreground/50" />
+                    )}
+                  </div>
+                  <button
+                    onClick={() => setImages((l) => l.filter((_, k) => k !== i))}
+                    title="Retirer cette capture"
+                    aria-label="Retirer cette capture"
+                    className="absolute -right-1.5 -top-1.5 rounded-full border bg-background p-0.5 opacity-0 transition-opacity group-hover/img:opacity-100 focus-visible:opacity-100"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex h-12 items-center gap-2 border-t px-3">
+          <label
+            className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-note text-muted-foreground hover:bg-accent hover:text-foreground"
+            title="Joindre une capture — ou colle-la, ou glisse-la ici"
+          >
+            <Paperclip className="size-3.5" />
+            {images.length > 0 ? `${images.length} capture${images.length > 1 ? 's' : ''}` : 'Joindre'}
             <input
               type="file"
               accept="image/*"
@@ -232,13 +277,12 @@ export default function Fabrique({
             />
           </label>
           <span className="flex-1" />
-          {!occupe && <span className="text-note text-muted-foreground">⌘↵</span>}
-          {/* La préparation du dossier de travail prend plusieurs secondes — on
-              clone le dépôt. Sans l'afficher, le clic avait l'air de ne rien
-              faire, et le réflexe est de recliquer. */}
-          <Button disabled={!assezPourCreer || occupe} onClick={creer}>
-            {occupe ? <Loader2 className="animate-spin" /> : <CornerDownLeft />}
-            {occupe ? 'Préparation du dossier…' : 'Créer le ticket'}
+          {/* La préparation du dossier de travail prend plusieurs secondes : sans
+              l'afficher, le clic avait l'air de ne rien faire. */}
+          <Button size="sm" className="h-7 gap-2 text-ui" disabled={!assezPourCreer || occupe} onClick={creer}>
+            {occupe && <Loader2 className="animate-spin" />}
+            {occupe ? 'Préparation…' : 'Créer le ticket'}
+            {!occupe && <Raccourci touches="⌘↵" />}
           </Button>
         </div>
       </DialogContent>
