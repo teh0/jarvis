@@ -74,8 +74,12 @@ export default function Tickets({
   // attendre au prompt. Le rouet ne tourne que pour la première — sinon il tourne
   // pour un agent qui ne fait rien, et on croit un travail en cours.
   const busy = useMemo(() => new Set(running.filter((e) => e.busy).map((e) => e.id)), [running])
+  // Une démo qui attend son tour ne travaille pas : la progression dit « en file ».
   const works = (t: TicketRow): boolean =>
-    busy.has(termKey(t.id, MISE_AU_PROPRE)) || gestion[t.id]?.etat === 'en_cours'
+    busy.has(termKey(t.id, MISE_AU_PROPRE)) ||
+    (gestion[t.id]?.etat === 'en_cours' &&
+      gestion[t.id]?.demo?.etat !== 'en_file' &&
+      gestion[t.id]?.demo?.etat !== 'a_venir')
   const [filter, setFilter] = useState('Tous')
   // Liste ou tableau : un choix de lecture, retenu d'une fois sur l'autre.
   const [vue, setVue] = useState<Vue>(() => {

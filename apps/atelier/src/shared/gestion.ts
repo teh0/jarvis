@@ -8,6 +8,7 @@
  * toujours par mentir.
  */
 import type { Progression } from './progression.js'
+import type { FaitsDemo } from './demo.js'
 
 export type EtatGestion = 'a_faire' | 'en_cours' | 't_attend' | 'a_verifier'
 
@@ -17,6 +18,8 @@ export type Gestion = {
   progression: Progression | null
   /** les sous-agents qui travaillent pour la session vivante du workflow */
   sousAgents: number
+  /** ce que la démo du ticket en dit ; nul pour un ticket sans démo (décision 015) */
+  demo: FaitsDemo | null
 }
 
 /**
@@ -56,12 +59,37 @@ export type FaitsDeSession = {
   question: boolean
   /** toutes les tâches du plan sont-elles finies, d'après le journal ? */
   travailFini: boolean
+  /**
+   * La démo du ticket (décision 015). Absente, l'état se lit comme avant la
+   * démo : le code fini suffit à « à vérifier ». C'est aussi ce qui dit si le
+   * workflow a fini, pour mettre la démo en file.
+   */
+  demo?: Pick<FaitsDemo, 'etat'> | null
 }
 
 export function etatDeGestion(f: FaitsDeSession): EtatGestion {
   if (!f.aUneSession) return 'a_faire'
   // Avant tout le reste : une session qui pose une question est encore « en
-  // plein tour » pour Claude Code, mais c'est toi qu'elle attend.
+  // plein tour » pour Claude Code, mais c'est toi qu'elle attend. La démo
+  // aussi pose ses questions (la fiche du projet, au premier besoin).
+  if (f.question) return 't_attend'
+  const demo = f.demo?.etat ?? 'aucune'
+  // La démo qui attend ou tourne : l'IA travaille encore, même si le workflow,
+  // lui, a rendu la main. Bloquée ou ratée deux fois : c'est toi.
+  if (demo === 'en_file' || demo === 'en_cours') return 'en_cours'
+  if (demo === 't_attend' || demo === 'au_repos') return 't_attend'
+  const avant = etatSansDemo(f)
+  if (avant === 'en_cours') return 'en_cours'
+  // « À vérifier » seulement quand la démo est passée : le code fini n'est
+  // plus une preuve, c'est ce qui la déclenche.
+  if (demo === 'passee') return 'a_verifier'
+  if (demo === 'a_venir' || demo === 'retour_code') return 'en_cours'
+  return avant
+}
+
+/** L'état tel qu'il se lisait avant la démo : la session du workflow seule. */
+export function etatSansDemo(f: FaitsDeSession): EtatGestion {
+  if (!f.aUneSession) return 'a_faire'
   if (f.question) return 't_attend'
   if (f.terminee) return 'a_verifier'
   // Une session interactive ne sort jamais d'elle-même : quand le workflow a

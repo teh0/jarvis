@@ -1,0 +1,149 @@
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Etat } from '@/components/langage/etat'
+import { TempsRelatif } from '@/components/langage/divers'
+import { Cadre, LigneReglage } from '@/components/langage/reglage'
+import { CHAMPS_FICHE, NOMS_VOIR, VOIR, secretEnClair, type FicheProjet as Fiche, type Voir } from '../../shared/demo'
+
+type Champs = Pick<Fiche, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'jamais'>
+const VIDE: Champs = { voir: '', lancer: '', url: '', entrer: '', verifier: '', jamais: '' }
+
+/**
+ * La fiche d'un projet (décision 012), au gabarit des réglages : ce que l'IA
+ * doit savoir pour lancer l'app, la voir, y entrer, la vérifier et ne pas
+ * l'abîmer. La première démo du projet la remplit avec toi et l'essaie ; ici on
+ * la lit et on la corrige.
+ *
+ * Un seul champ fixe, « Voir », parce que l'atelier ouvre le panneau qui va
+ * avec ; le reste est du texte libre (décision 014).
+ */
+export default function FicheProjet({ projet }: { projet: string }): React.JSX.Element {
+  const [fiche, setFiche] = useState<Fiche | null>(null)
+  const [champs, setChamps] = useState<Champs>(VIDE)
+  const [touche, setTouche] = useState(false)
+  const [lu, setLu] = useState(false)
+
+  useEffect(() => {
+    let vivant = true
+    void window.atelier.ficheProjet(projet).then((f) => {
+      if (!vivant) return
+      setFiche(f)
+      setChamps(f ? { voir: f.voir, lancer: f.lancer, url: f.url, entrer: f.entrer, verifier: f.verifier, jamais: f.jamais } : VIDE)
+      setLu(true)
+    })
+    return () => {
+      vivant = false
+    }
+  }, [projet])
+
+  const changer = (k: keyof Champs, v: string): void => {
+    setChamps((c) => ({ ...c, [k]: v }))
+    setTouche(true)
+  }
+  const secret = Object.values(champs).some((v) => secretEnClair(v))
+  const enregistrer = (): void => {
+    void window.atelier.ecrireFicheProjet(projet, champs).then((f) => {
+      setFiche(f)
+      setTouche(false)
+    })
+  }
+
+  if (!lu) return <Cadre className="h-40">{null}</Cadre>
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!secret) enregistrer()
+      }}
+    >
+      <Cadre>
+        <LigneReglage
+          libelle="État"
+          description={
+            fiche?.essayee_le
+              ? fiche.essai || 'Essayée par une démo'
+              : 'La première démo du projet la remplit avec toi, et l’essaie avant de l’enregistrer.'
+          }
+        >
+          {fiche?.essayee_le ? (
+            <>
+              <Etat etat="fini" libelle="Essayée" />
+              <TempsRelatif date={fiche.essayee_le} />
+            </>
+          ) : (
+            <Etat etat="en_attente" libelle={fiche ? 'Jamais essayée' : 'À écrire'} />
+          )}
+        </LigneReglage>
+
+        <LigneReglage libelle="Voir" description="Où la démo montre le résultat : l'atelier ouvre le panneau qui va avec.">
+          <Select value={champs.voir || undefined} onValueChange={(v) => changer('voir', v as Voir)}>
+            <SelectTrigger size="sm" className="w-48 text-ui data-[size=sm]:h-7" aria-label="Où voir le résultat">
+              <SelectValue placeholder="Non dit" />
+            </SelectTrigger>
+            <SelectContent>
+              {VOIR.map((v) => (
+                <SelectItem key={v} value={v} className="text-ui">
+                  {NOMS_VOIR[v]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </LigneReglage>
+
+        {champs.voir === 'navigateur' && (
+          <>
+            <LigneReglage libelle="Adresse" description="Ce qu'on ouvre une fois l'app lancée." />
+            <div className="px-3 pb-2">
+              <Input
+                value={champs.url}
+                onChange={(e) => changer('url', e.target.value)}
+                placeholder="http://localhost:5173"
+                aria-label="Adresse"
+                className="h-7 font-mono text-note md:text-note"
+              />
+            </div>
+          </>
+        )}
+
+        {CHAMPS_FICHE.map((c) => (
+          <div key={c.id}>
+            <LigneReglage
+              libelle={c.nom}
+              description={c.id === 'entrer' ? `${c.aide}. Aucun secret : dis où le trouver.` : c.aide}
+            />
+            <div className="px-3 pb-2">
+              <Textarea
+                value={champs[c.id]}
+                onChange={(e) => changer(c.id, e.target.value)}
+                aria-label={c.nom}
+                aria-invalid={secretEnClair(champs[c.id]) || undefined}
+                rows={2}
+                className="min-h-14 resize-none py-1.5"
+              />
+              {secretEnClair(champs[c.id]) && (
+                <p className="mt-1 text-note text-etat-danger-texte">
+                  Un secret est écrit en clair. Écris où le trouver (.env.local, trousseau), pas le secret.
+                </p>
+              )}
+            </div>
+          </div>
+        ))}
+
+        <div className="flex h-11 items-center justify-end gap-2 px-3">
+          {fiche && (
+            <span className="mr-auto text-note text-muted-foreground">
+              Modifiée <TempsRelatif date={fiche.maj_le} className="inline" />
+            </span>
+          )}
+          <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!touche || secret}>
+            Enregistrer
+          </Button>
+        </div>
+      </Cadre>
+    </form>
+  )
+}

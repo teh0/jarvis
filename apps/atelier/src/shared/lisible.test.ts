@@ -138,3 +138,22 @@ describe('structurer, cas limites', () => {
     expect(libelleEtape('superpowers:writing-plans', ETAPES)).toBe('Plan')
   })
 })
+
+describe('structurer, sur une session de démo', () => {
+  const appel = (id: string, name: string, input: Record<string, unknown>, quand: string): string =>
+    JSON.stringify({ type: 'assistant', timestamp: quand, message: { content: [{ type: 'tool_use', id, name, input }] } })
+  const lignes = [
+    appel('a1', 'mcp__atelier__demo_plan', { etapes: [{}, {}, {}] }, '2026-10-10T10:00:00Z'),
+    appel('a2', 'mcp__atelier__demo_etape', { n: 1, statut: 'ok', note: 'la liste est juste' }, '2026-10-10T10:01:00Z'),
+    appel('a3', 'mcp__atelier__demo_etape', { n: 2, statut: 'echec', note: 'une ligne à 0\nencore' }, '2026-10-10T10:02:00Z'),
+  ]
+
+  it('le plan de vérification et chaque étape remontent, sans déplier', () => {
+    const [c] = structurer(evenements(lignes), {})
+    expect(c.faits).toEqual([
+      { genre: 'verification', quand: '2026-10-10T10:00:00Z', n: 0, statut: '', texte: 'Plan de vérification', etapes: 3 },
+      { genre: 'verification', quand: '2026-10-10T10:01:00Z', n: 1, statut: 'ok', texte: 'la liste est juste', etapes: 0 },
+      { genre: 'verification', quand: '2026-10-10T10:02:00Z', n: 2, statut: 'echec', texte: 'une ligne à 0', etapes: 0 },
+    ])
+  })
+})

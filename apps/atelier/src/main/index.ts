@@ -1,6 +1,6 @@
 import { app, shell, BrowserWindow, ipcMain, protocol } from 'electron'
 import { join, extname } from 'node:path'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdirSync } from 'node:fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey } from './inventory.js'
 import {
@@ -12,8 +12,22 @@ import {
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
 } from './db.js'
 import type { TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
-import { termTicket, termPhase, termKey, isShell, MISE_AU_PROPRE, WORKFLOW } from '../shared/entities.js'
+import { termTicket, termPhase, termKey, isShell, MISE_AU_PROPRE, WORKFLOW, DEMO } from '../shared/entities.js'
 import { etatDeGestion, type Gestion } from '../shared/gestion.js'
+import * as demos from './demo.js'
+import {
+  aMettreEnFile,
+  durees,
+  faitsDemo,
+  issue as issueDeDemo,
+  messageDeRetour,
+  prochaine,
+  progressionDemo,
+  rang as rangDansLaFile,
+  suite as suiteDeDemo,
+  type DemoRow,
+  type FaitsDemo,
+} from '../shared/demo.js'
 import { fiche, fiches, consigneDeSession, kickoffDeFiche, documentsDe, type Fiche } from './fiche.js'
 import { lireWorkflow, type LectureWorkflow } from './journal.js'
 import { capturer } from './capture.js'
@@ -108,6 +122,25 @@ const captureDe = (id: string): void => {
 }
 
 /**
+ * Où vont les octets d'un terminal. Une session ouverte depuis l'écran lui
+ * parle ; une session que l'atelier ouvre seul — la démo, partie de la file —
+ * parle à toutes les fenêtres, et l'écran d'un ticket s'y rebranche quand il
+ * s'ouvre (`term:attach`).
+ */
+type Envoi = (canal: string, ...args: unknown[]) => void
+
+const versLEcran =
+  (e: Electron.IpcMainInvokeEvent): Envoi =>
+  (canal, ...args) => {
+    if (!e.sender.isDestroyed()) e.sender.send(canal, ...args)
+  }
+
+const aToutes: Envoi = (canal, ...args) => {
+  for (const w of BrowserWindow.getAllWindows())
+    if (!w.webContents.isDestroyed()) w.webContents.send(canal, ...args)
+}
+
+/**
  * Pendant qu'une session de workflow tourne, l'atelier surveille le dossier du
  * ticket : le hook d'écriture y pose ses témoins, et la fin d'un tour (`Stop`)
  * y retire le sien. Chaque passage déclenche la capture — elle ne relit que ce
@@ -177,15 +210,16 @@ const gestionDe = (
   vivants: Set<string>,
 ): Gestion => {
   const s = sessionFor(t.id, WORKFLOW)
-  if (!s) return { etat: 'a_faire', progression: null, sousAgents: 0 }
+  if (!s) return { etat: 'a_faire', progression: null, sousAgents: 0, demo: null }
   const vivante = vivants.has(termKey(t.id, WORKFLOW))
   const occupee = vivante && occupees(t.id).has(s.id)
-  const progression = lectureDe(t)?.progression ?? null
+  const lecture = lectureDe(t)
+  const progression = lecture?.progression ?? null
   const question = draft.pendingAsks(t.id).length > 0
   // Lus d'une session vivante seulement : les sous-agents d'une session morte
   // sont morts avec elle. La lecture reprend où elle s'était arrêtée.
   const sousAgents = vivante && s.ended_at === null ? fil.sousAgents(s.id, filDe(t)) : 0
-  const etat = etatDeGestion({
+  const faits = {
     aUneSession: true,
     terminee: s.ended_at !== null,
     vivante,
@@ -198,8 +232,45 @@ const gestionDe = (
     question,
     travailFini:
       progression?.etape === 'code' && progression.total > 0 && progression.faites >= progression.total,
+  }
+  // Le workflow a-t-il fini ? Même condition que « à vérifier » avant la démo,
+  // question à part : une question de la démo ne dit rien du workflow.
+  const workflowFini =
+    etatDeGestion({ ...faits, question: false }) === 'a_verifier' &&
+    (s.ended_at === null || lecture?.journal != null)
+  const demo = demoDe(t, s, workflowFini, vivants)
+  const etat = etatDeGestion({ ...faits, demo })
+  return { etat, progression: progressionDemo(demo) ?? progression, sousAgents, demo }
+}
+
+/**
+ * Ce que la démo d'un ticket dit à son état de gestion (décision 015). Le
+ * ticket a droit à sa démo automatique si son workflow est né après la démo,
+ * ou s'il en a déjà eu une ; ceux d'avant la lancent à la main.
+ */
+const demoDe = (
+  t: TicketRow,
+  s: { id: string; started_at: string },
+  workflowFini: boolean,
+  vivants: Set<string>,
+): FaitsDemo => {
+  const toutes = demos.demosDe(t.id)
+  const derniere = toutes.at(-1) ?? null
+  const eligible = derniere !== null || s.started_at >= setting('demo_depuis', '9999')
+  const sDemo = derniere?.etat === 'en_cours' ? sessionFor(t.id, DEMO) : null
+  const auRepos =
+    sDemo !== null &&
+    vivants.has(termKey(t.id, DEMO)) &&
+    !occupees(t.id).has(sDemo.id) &&
+    draft.aRepondu(t.id, sDemo.id)
+  return faitsDemo({
+    derniere,
+    etapes: derniere ? demos.etapesDe(derniere.id) : [],
+    rang: rangDansLaFile(demos.demosActives(), t.id),
+    aMettreEnFile: aMettreEnFile({ eligible, workflowFini, derniere }) !== null,
+    auRepos,
+    precedenteRenvoyee: (toutes.at(-2)?.retour ?? '') !== '',
   })
-  return { etat, progression, sousAgents }
 }
 import type { TicketType } from '../shared/templates.js'
 
@@ -292,6 +363,12 @@ app.whenReady().then(() => {
       .flatMap((x) => x.split('/'))
       .filter((x) => x !== '')
       .map((x) => decodeURIComponent(x))
+    // atelier://demo/<étape> : la capture d'une étape de démo, lue en base.
+    if (bouts[0] === 'demo' && bouts.length === 2) {
+      const octets = demos.captureDe(Number(bouts[1]))
+      if (!octets) return new Response('', { status: 404 })
+      return new Response(octets as unknown as BodyInit, { headers: { 'content-type': 'image/png' } })
+    }
     if (bouts[0] !== 'image' || bouts.length < 3) {
       console.log('[atelier] adresse d’image incomprise :', requete.url)
       return new Response('', { status: 404 })
@@ -589,8 +666,25 @@ app.whenReady().then(() => {
     id: string,
     phase: SessionPhase,
     d: { type: TicketType },
-  ): { role: string; kickoff: string | null; ecrit: boolean; plugins: string[] } => {
+  ): { role: string; kickoff: string | null; ecrit: boolean; plugins: string[]; outils: string } => {
     const plugin = pluginDir()
+    if (phase === DEMO) {
+      // Une session neuve, qui n'a pas vu le code s'écrire. Elle lance, elle
+      // regarde, elle rapporte : Bash pour piloter l'appareil et prendre ses
+      // captures, mais ni Write ni Edit, et la règle de refus garde le dépôt.
+      const enCours = demos.demosActives().find((x) => x.ticket === id && x.etat === 'en_cours')
+      mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
+      return {
+        role: demos.consigneDemo(),
+        kickoff: demos.kickoffDemo({
+          tentative: enCours?.tentative ?? 1,
+          captures: join(draft.folderOf(id), 'demo'),
+        }),
+        ecrit: false,
+        plugins: plugin ? [plugin] : [],
+        outils: 'Read,Grep,Glob,Bash,Skill,AskUserQuestion',
+      }
+    }
     if (phase === WORKFLOW) {
       const f = ficheDe(localTicket(id))
       if (!f || !plugin) throw new Error('Aucune fiche de workflow lisible dans fiches/.')
@@ -601,6 +695,7 @@ app.whenReady().then(() => {
         kickoff: kickoffDeFiche(f, localTicket(id)?.type ?? d.type),
         ecrit: true,
         plugins: [plugin, join(plugin, f.source)],
+        outils: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
       }
     }
     return {
@@ -608,6 +703,7 @@ app.whenReady().then(() => {
       kickoff: KICKOFF_MISE_AU_PROPRE,
       ecrit: false,
       plugins: plugin ? [plugin] : [],
+      outils: 'Read,Grep,Glob,Write,Edit,Agent,Skill,AskUserQuestion',
     }
   }
 
@@ -624,7 +720,7 @@ app.whenReady().then(() => {
    * clique, et le workflow part du bouton qui le lance.
    */
   const ouvrirTerminal = async (
-      e: Electron.IpcMainInvokeEvent,
+      envoi: Envoi,
       key: string,
       d: {
         cwd: string
@@ -635,6 +731,8 @@ app.whenReady().then(() => {
         session?: string
         /** la demande tapée par l'humain, envoyée telle quelle au démarrage */
         demande?: string
+        /** une session NEUVE, même s'il y en a déjà une de cette sorte (la démo, à chaque tentative) */
+        neuve?: boolean
       },
     ): Promise<{ session: string; consigne: string; worktree: string; branch: string }> => {
       // La clé porte la session ; le ticket et la session s'en déduisent, et
@@ -656,8 +754,8 @@ app.whenReady().then(() => {
             cols: d.cols,
             rows: d.rows,
           },
-          (text) => e.sender.send('term:onData', key, text),
-          (code) => e.sender.send('term:onExit', key, code),
+          (text) => envoi('term:onData', key, text),
+          (code) => envoi('term:onExit', key, code),
         )
         return { session: '', consigne: '', worktree: '', branch: '' }
       }
@@ -695,7 +793,7 @@ app.whenReady().then(() => {
       // seulement parce qu'il tourne dans le worktree du ticket.
       const ecritDansLeDepot = profil.ecrit
 
-      const own = sessionFor(id, phase)
+      const own = d.neuve ? null : sessionFor(id, phase)
       const known = own?.id ?? null
       const session = known ?? randomUUID()
 
@@ -705,7 +803,8 @@ app.whenReady().then(() => {
       // pas. Une session neuve, elle, prend le worktree s'il est là.
       const atelierDuTicket = own?.cwd || localTicket(id)?.worktree || d.cwd
 
-      setTicketSession(id, session)
+      // La colonne du ticket garde la session de son travail, pas celle de sa démo.
+      if (phase !== DEMO) setTicketSession(id, session)
       openSession(session, id, phase, atelierDuTicket)
       if (phase === MISE_AU_PROPRE && localTicket(id)?.phase === 'brut') fermerQuandPret.add(key)
 
@@ -724,7 +823,7 @@ app.whenReady().then(() => {
       // posées dans le prompt, pas envoyées.
       // Une demande posée « pour plus tard » part avec la première session, et
       // seulement elle : prendreDemande la consomme.
-      const enAttente = reprise ? '' : prendreDemande(id)
+      const enAttente = reprise || phase === DEMO ? '' : prendreDemande(id)
       const kickoff = reprise
         ? draft.prendreRelance(id, session)
         : profil.kickoff
@@ -760,11 +859,9 @@ app.whenReady().then(() => {
             // mise au propre ne l'a pas — elle n'a rien à exécuter, et le shell
             // est le seul outil qui contourne la règle de refus d'écriture.
             '--allowedTools',
-            ecritDansLeDepot
-              ? 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion'
-              : 'Read,Grep,Glob,Write,Edit,Agent,Skill,AskUserQuestion',
+            profil.outils,
             '--add-dir', draft.folderOf(id),
-            '--settings', draft.settingsFile(id, ecritDansLeDepot),
+            '--settings', draft.settingsFile(id, ecritDansLeDepot, phase === DEMO ? DEMO : ''),
             // La source de confiance est le dépôt, pas la machine. « Only use
             // MCP servers from --mcp-config, ignoring all other MCP
             // configurations » : un projet obtient ce qu'il déclare, et rien
@@ -799,7 +896,7 @@ app.whenReady().then(() => {
           cols: d.cols,
           rows: d.rows,
         },
-        (text) => e.sender.send('term:onData', key, text),
+        (text) => envoi('term:onData', key, text),
         (code) => {
           // La session s'est arrêtée — qu'on l'ait tuée, qu'elle ait fini, ou
           // qu'on ait fait ctrl-C dans le terminal. La base doit le savoir : une
@@ -815,7 +912,7 @@ app.whenReady().then(() => {
           // n'attend plus personne.
           draft.clearBusy(id, session)
           draft.clearAsks(id, session)
-          e.sender.send('term:onExit', key, code)
+          envoi('term:onExit', key, code)
         },
       )
       if (phase === WORKFLOW) surveillerCapture(id)
@@ -835,7 +932,21 @@ app.whenReady().then(() => {
         branch: apres?.branch ?? '',
       }
   }
-  ipcMain.handle('term:open', (e, key: string, d) => ouvrirTerminal(e, key, d))
+  ipcMain.handle('term:open', (e, key: string, d) => {
+    // La démo ne s'ouvre jamais depuis l'écran : c'est la file qui la lance, une
+    // à la fois. Un onglet monté sur une démo finie la relirait, il ne la
+    // relance pas.
+    if (termPhase(key) === DEMO && !terminal.alive().includes(key)) {
+      const t = localTicket(termTicket(key))
+      return {
+        session: sessionFor(termTicket(key), DEMO)?.id ?? '',
+        consigne: '',
+        worktree: t?.worktree ?? '',
+        branch: t?.branch ?? '',
+      }
+    }
+    return ouvrirTerminal(versLEcran(e), key, d)
+  })
 
   // Se rebrancher sur une session qui a continué sans écran.
   ipcMain.handle('term:attach', (e, id: string) =>
@@ -923,7 +1034,7 @@ app.whenReady().then(() => {
   ipcMain.handle('miseAuPropre:lancer', async (e, id: string) => {
     const t = localTicket(id)
     if (!t) return
-    await ouvrirTerminal(e, termKey(id, MISE_AU_PROPRE), {
+    await ouvrirTerminal(versLEcran(e), termKey(id, MISE_AU_PROPRE), {
       cwd: t.worktree || t.project,
       slug: t.slug,
       type: t.type,
@@ -957,7 +1068,7 @@ app.whenReady().then(() => {
       // Pas bloquant : la consigne interdit aussi de les committer.
       console.log('[atelier] exclusion locale impossible :', String(err))
     }
-    await ouvrirTerminal(e, termKey(id, WORKFLOW), {
+    await ouvrirTerminal(versLEcran(e), termKey(id, WORKFLOW), {
       cwd: w.path,
       slug: t.slug,
       type: t.type,
@@ -966,6 +1077,163 @@ app.whenReady().then(() => {
     })
     return { ok: true, raison: '' }
   })
+
+  // ── La démo (décision 015) ───────────────────────────────────────────────
+
+  /**
+   * Démarrer une démo de la file : une session NEUVE, dans le dossier de
+   * travail du ticket. Ce qui empêche de la lancer la bloque, en le disant :
+   * une démo qui ne part pas sans raison écrite, personne ne la relance.
+   */
+  const demarrerDemo = async (d: DemoRow): Promise<void> => {
+    const t = localTicket(d.ticket)
+    if (!t) return demos.clore(d.id, 'annulee', 'Le ticket a disparu.')
+    if (!t.worktree) return demos.clore(d.id, 'bloquee', "Le ticket n'a pas de dossier de travail.")
+    demos.demarrer(d.id)
+    try {
+      const r = await ouvrirTerminal(aToutes, termKey(d.ticket, DEMO), {
+        cwd: t.worktree,
+        slug: t.slug,
+        type: t.type,
+        cols: 120,
+        rows: 32,
+        neuve: true,
+      })
+      demos.lierSession(d.id, r.session)
+    } catch (e) {
+      demos.clore(d.id, 'bloquee', `La session de démo n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+
+  /**
+   * Renvoyer l'échec d'une démo au workflow, une fois. Sa session reprend avec
+   * un message qui dit l'étape, l'attendu, ce qui a été vu et la capture. Le
+   * workflow corrige ; quand il a fini, la démo repart en file.
+   */
+  const retourAuCode = async (d: DemoRow): Promise<void> => {
+    const t = localTicket(d.ticket)
+    const s = sessionFor(d.ticket, WORKFLOW)
+    if (!t || !s) return
+    const message = messageDeRetour(d.tentative, demos.etapesDe(d.id))
+    const key = termKey(d.ticket, WORKFLOW)
+    demos.poserRetour(d.id, 'envoye')
+    if (terminal.alive().includes(key)) {
+      terminal.envoyer(key, message)
+      return
+    }
+    // Terminal mort : la session reprend, et le message l'attend comme une
+    // consigne de relance.
+    draft.poserRelance(d.ticket, s.id, message)
+    try {
+      await ouvrirTerminal(aToutes, key, { cwd: t.worktree, slug: t.slug, type: t.type, cols: 120, rows: 32 })
+    } catch (e) {
+      console.log('[atelier] retour au code impossible :', e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  /** Le passage de la file en cours : un seul à la fois, la file avance par à-coups. */
+  let fileOccupee = false
+
+  /**
+   * La file des démos, relue toutes les secondes et demie dans le processus
+   * principal, écran ouvert ou non :
+   *  1. un workflow qui a repris après un retour au code est noté ;
+   *  2. un ticket dont le code est fini entre en file ;
+   *  3. la démo en cours est close quand toutes ses étapes sont rapportées (et
+   *     son tour fini), ou bloquée si sa session est morte avant ;
+   *  4. sinon, la suivante démarre.
+   */
+  const avancerLaFile = async (): Promise<void> => {
+    const vivants = new Set(terminal.alive())
+    for (const t of localTickets()) {
+      if (!t.workflow) continue
+      const s = sessionFor(t.id, WORKFLOW)
+      if (!s) continue
+      const derniere = demos.demosDe(t.id).at(-1) ?? null
+      if (derniere?.etat === 'echec' && derniere.retour === 'envoye' && occupees(t.id).has(s.id))
+        demos.poserRetour(derniere.id, 'repris')
+      const g = gestionDe(t, vivants)
+      if (g.demo?.etat !== 'a_venir') continue
+      const n = aMettreEnFile({ eligible: true, workflowFini: true, derniere: demos.demosDe(t.id).at(-1) ?? null })
+      if (n !== null) demos.mettreEnFile(t.id, n)
+    }
+
+    const enCours = demos.demosActives().find((d) => d.etat === 'en_cours')
+    if (enCours) {
+      const key = termKey(enCours.ticket, DEMO)
+      const etapes = demos.etapesDe(enCours.id)
+      const i = issueDeDemo(etapes)
+      const sDemo = sessionFor(enCours.ticket, DEMO)
+      if (i) {
+        // Elle a tout rapporté ; on la laisse finir son tour avant de la fermer.
+        if (vivants.has(key) && sDemo && occupees(enCours.ticket).has(sDemo.id)) return
+        finirSession(key)
+        demos.clore(enCours.id, i)
+        const avant = demos.demosDe(enCours.ticket).filter((x) => x.id < enCours.id).at(-1)
+        if (suiteDeDemo(i, (avant?.retour ?? '') !== '') === 'retour_code')
+          await retourAuCode({ ...enCours, etat: i })
+        return
+      }
+      // Morte avant la fin : on le dit, plutôt que d'attendre pour toujours.
+      const depuis = Date.now() - Date.parse(enCours.debut ?? '')
+      if (!vivants.has(key) && depuis > 15_000) {
+        if (sDemo) closeSession(sDemo.id)
+        demos.clore(
+          enCours.id,
+          'bloquee',
+          "La session de démo s'est arrêtée avant d'avoir rapporté toutes ses étapes.",
+        )
+      }
+      return
+    }
+
+    const p = prochaine(demos.demosActives())
+    if (p) await demarrerDemo(p)
+  }
+
+  // Une démo « en cours » au démarrage a perdu sa session avec l'atelier
+  // d'avant : elle repart en tête de file.
+  demos.reprendreLesInterrompues()
+  setInterval(() => {
+    if (fileOccupee) return
+    fileOccupee = true
+    avancerLaFile()
+      .catch((e) => console.log('[atelier] file des démos :', e instanceof Error ? e.message : String(e)))
+      .finally(() => {
+        fileOccupee = false
+      })
+  }, 1500)
+
+  /** La démo d'un ticket, toutes tentatives, et son rang dans la file. */
+  ipcMain.handle('demo:lire', (_e, ticket: string) => {
+    const l = demos.demosDe(ticket)
+    return {
+      rang: rangDansLaFile(demos.demosActives(), ticket),
+      tentatives: l
+        .map((d) => {
+          const etapes = demos.etapesDe(d.id)
+          const ds = durees(d.plan_le, etapes)
+          return {
+            ...d,
+            etapes: etapes.map((e, i) => ({ ...e, duree: ds[i] })),
+          }
+        })
+        .reverse(),
+    }
+  })
+
+  /** « Lancer la démo maintenant » : elle passe devant ; celle qui tourne n'est pas coupée. */
+  ipcMain.handle('demo:lancer', (_e, ticket: string) => {
+    const t = localTicket(ticket)
+    if (!t?.worktree) return { ok: false, raison: "Le ticket n'a pas encore de dossier de travail." }
+    return demos.passerDevant(ticket)
+      ? { ok: true, raison: '' }
+      : { ok: false, raison: 'La démo de ce ticket tourne déjà.' }
+  })
+
+  // ── La fiche d'un projet (décision 012) ──────────────────────────────────
+  ipcMain.handle('ficheProjet:lire', (_e, projet: string) => demos.ficheProjet(projet))
+  ipcMain.handle('ficheProjet:ecrire', (_e, projet: string, f) => demos.ecrireFicheProjet(projet, f))
 
   /** Les fiches de workflow du dépôt, par nom. */
   ipcMain.handle('fiches:noms', () => {
@@ -995,6 +1263,13 @@ app.whenReady().then(() => {
    * a passé une journée à deviner ce que les sessions lisaient vraiment.
    */
   ipcMain.handle('prompts:apercu', (_e, type: TicketType) => {
+    const demo = {
+      nom: 'Démo',
+      role: demos.consigneDemo(),
+      consigne: demos.kickoffDemo({ tentative: 1, captures: '<dossier du ticket>/demo' }),
+      outils: 'Read, Grep, Glob, Bash, Skill, AskUserQuestion',
+      ecrit: false,
+    }
     const f = ficheDe(null)
     return [
       {
@@ -1015,6 +1290,7 @@ app.whenReady().then(() => {
             },
           ]
         : []),
+      demo,
     ]
   })
 

@@ -47,6 +47,8 @@ export type Fait =
   | { genre: 'question'; quand: string; texte: string; reponse: string | null }
   | { genre: 'commit'; quand: string; hash: string; texte: string }
   | { genre: 'document'; quand: string; libelle: string; chemin: string; taches: number | null }
+  /** la démo : le plan (`n` = 0, `etapes`), puis chaque étape rapportée avec son issue */
+  | { genre: 'verification'; quand: string; n: number; statut: string; texte: string; etapes: number }
 
 export type Chapitre = {
   /** stable d'un rafraîchissement à l'autre : le rang et la skill */
@@ -188,6 +190,15 @@ export function structurer(
     const ch = courant(e.quand)
     if (e.genre === 'commit') {
       ch.faits.push({ genre: 'commit', quand: e.quand, hash: e.hash ?? e.texte.split(' ')[0], texte: e.texte })
+    } else if (e.genre === 'verification') {
+      ch.faits.push({
+        genre: 'verification',
+        quand: e.quand,
+        n: e.n ?? 0,
+        statut: e.statut ?? '',
+        texte: e.texte,
+        etapes: e.etapes ?? 0,
+      })
     } else if (e.genre === 'document') {
       // Un document réécrit dans le même chapitre : sa dernière version seulement.
       const chemin = e.chemin ?? e.texte

@@ -11,22 +11,28 @@ import type { Etape, Progression as P } from '../../../../shared/progression'
  * où l'on est parmi elles ; la case à cocher de Linear et Copilot le dit d'un
  * coup d'œil.
  */
-export const ETAPES: { id: Exclude<Etape, 'en_cours'>; nom: string }[] = [
+export const ETAPES: { id: Exclude<Etape, 'en_cours' | 'demo'>; nom: string }[] = [
   { id: 'entretien', nom: 'Entretien' },
   { id: 'plan', nom: 'Plan' },
   { id: 'code', nom: 'Code' },
   { id: 'fini', nom: 'Fini' },
 ]
 
-/** Le rang de l'étape (0 à 3). « en cours », sans motifs, se range au code. */
+/**
+ * Le rang de l'étape (0 à 3). « en cours », sans motifs, se range au code ; la
+ * démo, au dernier segment, en cours : le code est fait, la preuve se prépare.
+ */
 export function rangEtape(e: Etape): number {
   if (e === 'en_cours') return 2
+  if (e === 'demo') return 3
   return ETAPES.findIndex((x) => x.id === e)
 }
 
 /** « Code 2/5 », « Plan », « Fini » : le nom de l'étape, le décompte s'il y en a un. */
 export function nomEtape(p: P): string {
   if (p.etape === 'en_cours') return 'En cours'
+  // « Démo · en file, 2e », « Démo 3/5 » : l'atelier l'écrit lui-même (shared/demo.ts).
+  if (p.etape === 'demo') return p.libelle.charAt(0).toUpperCase() + p.libelle.slice(1)
   const nom = ETAPES[rangEtape(p.etape)]?.nom ?? p.libelle
   if (p.etape === 'code') return p.total > 0 ? `${nom} ${p.faites}/${p.total}` : nom
   return nom

@@ -130,11 +130,19 @@ export const MISE_AU_PROPRE = 'brut' as const
 export const WORKFLOW = 'workflow' as const
 
 /**
- * Les deux sessions d'un ticket : sa mise au propre, puis son workflow. La
+ * La session de DÉMO (décision 015) : une session neuve à chaque tentative,
+ * qui n'a pas vu le code s'écrire, sous la clé « ticket:demo ». C'est la file
+ * des démos qui l'ouvre, jamais l'écran : deux démos à la fois se battraient
+ * pour le simulateur.
+ */
+export const DEMO = 'demo' as const
+
+/**
+ * Les sessions d'un ticket : sa mise au propre, son workflow, puis sa démo. La
  * colonne `session.phase` porte l'une ou l'autre ; les sessions des anciennes
  * phases restent en base, comme historique.
  */
-export type SessionPhase = typeof MISE_AU_PROPRE | typeof WORKFLOW
+export type SessionPhase = typeof MISE_AU_PROPRE | typeof WORKFLOW | typeof DEMO
 
 /**
  * Un terminal LIBRE : un shell ordinaire dans le worktree du ticket.

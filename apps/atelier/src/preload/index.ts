@@ -7,6 +7,10 @@ import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { Gestion } from '../shared/gestion.js'
 import type { Progression } from '../shared/progression.js'
 import type { Evenement } from '../shared/fil.js'
+import type { DemoRow, EtapeRow, FicheProjet } from '../shared/demo.js'
+
+/** Une tentative de démo, avec ses étapes et la durée de chacune. */
+export type TentativeDemo = DemoRow & { etapes: (EtapeRow & { duree: number | null })[] }
 
 
 /** Ce que l'atelier voit du dossier d'un ticket : ses questions en attente. */
@@ -119,6 +123,18 @@ const atelier = {
   /** Lancer le workflow du ticket : une session, qui enchaîne les skills de sa fiche. */
   lancerWorkflow: (id: string): Promise<{ ok: boolean; raison: string }> =>
     ipcRenderer.invoke('ticket:lancer', id),
+  /** La démo du ticket : ses tentatives, la plus récente d'abord, et son rang dans la file. */
+  demo: (ticket: string): Promise<{ rang: number | null; tentatives: TentativeDemo[] }> =>
+    ipcRenderer.invoke('demo:lire', ticket),
+  /** « Lancer la démo maintenant » : elle passe devant ; celle qui tourne n'est pas coupée. */
+  lancerDemo: (ticket: string): Promise<{ ok: boolean; raison: string }> =>
+    ipcRenderer.invoke('demo:lancer', ticket),
+  /** La fiche d'un projet, nulle tant que personne ne l'a écrite. */
+  ficheProjet: (projet: string): Promise<FicheProjet | null> => ipcRenderer.invoke('ficheProjet:lire', projet),
+  ecrireFicheProjet: (
+    projet: string,
+    f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'jamais'>,
+  ): Promise<FicheProjet> => ipcRenderer.invoke('ficheProjet:ecrire', projet, f),
   /** Les fiches de workflow du dépôt, par nom. */
   fichesNoms: (): Promise<string[]> => ipcRenderer.invoke('fiches:noms'),
   /** La colonne et la progression de chaque ticket, par identifiant. */

@@ -38,6 +38,7 @@ import {
   type TicketType,
 } from '../../shared/templates'
 import {
+  DEMO,
   MISE_AU_PROPRE,
   shellKey,
   termKey,
@@ -73,7 +74,7 @@ function rendu(base: string, ajouts: { phase: string; texte: string; quand: stri
 }
 
 /** Les deux sessions d'un ticket, à l'écran : leur nom. */
-const NOMS: Record<SessionPhase, string> = { brut: 'Mise au propre', workflow: 'Workflow' }
+const NOMS: Record<SessionPhase, string> = { brut: 'Mise au propre', workflow: 'Workflow', demo: 'Démo' }
 
 import QuestionDialog from './QuestionDialog'
 import Navigateur from './Navigateur'
@@ -81,6 +82,7 @@ import Document from './Document'
 import VueLisible from './VueLisible'
 import { RepoTree } from './RepoPanel'
 import Modifs from './Modifs'
+import Demo from './Demo'
 import { declarerTicket, type ContexteTicket } from './lib/actionsTicket'
 import { JaugeContexte, dollars, useConsommation, useContexte } from './Tableau'
 
@@ -97,7 +99,7 @@ const hote = (url: string): string => {
 }
 
 /** Le ticket, le plan, le journal du workflow, les modifs, les fichiers, ou un aperçu web ouvert par une session (`vue:<id>`). */
-type Section = 'ticket' | 'plan' | 'journal' | 'modifs' | 'fichiers' | `vue:${number}`
+type Section = 'ticket' | 'plan' | 'journal' | 'demo' | 'modifs' | 'fichiers' | `vue:${number}`
 import Terminal from './Terminal'
 import { Button } from '@/components/ui/button'
 import {
@@ -309,6 +311,10 @@ export default function TicketCapture({
       const flux = await window.atelier.sessionForPhase(quel, WORKFLOW)
       if (!vivant) return
       if (flux) setOngletSession(WORKFLOW)
+      // Une démo qui tourne passe devant : c'est elle qui travaille.
+      const demo = await window.atelier.sessionForPhase(quel, DEMO)
+      if (!vivant) return
+      if (demo && demo.ended_at === null) setOngletSession(DEMO)
 
       // La mise au propre. On l'affiche même si elle ne tourne plus, pour que
       // le panneau dise la vérité.
@@ -506,6 +512,8 @@ export default function TicketCapture({
   const ongletsSession: SessionPhase[] = [
     ...ongletsPhases,
     ...(aWorkflow && !ranges.includes(WORKFLOW) ? [WORKFLOW] : []),
+    // La démo, dès qu'elle a eu une session : c'est la file qui l'ouvre.
+    ...(aSession(DEMO) && !ranges.includes(DEMO) ? [DEMO] : []),
   ]
   const aDesOnglets = ongletsSession.length > 0 || shells.length > 0
 
@@ -558,7 +566,10 @@ export default function TicketCapture({
     // Le workflow ne se rouvre pas tout seul une fois clos : monter son terminal
     // le reprendrait, et un ticket « à vérifier » repartirait sans qu'on l'ait
     // demandé. On le montre vivant, ouvert, ou quand on a cliqué pour reprendre.
-    (ongletSession === WORKFLOW
+    (ongletSession === DEMO
+      ? // Une démo ne se rouvre jamais depuis l'écran : seulement vivante.
+        vit(DEMO)
+      : ongletSession === WORKFLOW
       ? !lancement && (vit(WORKFLOW) || voirWorkflow || (aSession(WORKFLOW) && !workflowClos))
       : (ongletSession === MISE_AU_PROPRE && started) ||
         vit(ongletSession as SessionPhase) ||
@@ -677,6 +688,7 @@ export default function TicketCapture({
     if (vit(p)) return 'en_attente'
     if (p === MISE_AU_PROPRE) return phase !== 'brut' ? 'fini' : aSession(p) ? 'arrete' : 'en_attente'
     if (!aSession(p)) return 'en_attente'
+    if (p === DEMO) return 'fini'
     return workflowClos ? 'fini' : 'arrete'
   }
   const MOT_SESSION: Partial<Record<NomEtat, string>> = { en_attente: 'Au repos', fini: 'Close' }
@@ -756,6 +768,18 @@ export default function TicketCapture({
       : []),
   ]
 
+  // ── La démo (décision 015) ────────────────────────────────────────────────
+  const faitsDemo = gestion?.demo ?? null
+  const demoTourne = faitsDemo?.etat === 'en_cours' || faitsDemo?.etat === 'au_repos'
+  // Elle se lance à la main dès que le ticket a son dossier de travail ; elle
+  // passe alors devant la file, sans couper celle qui tourne.
+  const peutLancerDemo = !!worktree && !demoTourne
+  const lancerDemo = (): void => {
+    if (!id) return
+    setOnglet('demo')
+    void window.atelier.lancerDemo(id).then((r) => !r.ok && setPanne(r.raison))
+  }
+
   // ── Les questions : une bannière sous l'en-tête, où qu'on soit ─────────────
   const tour = asks[0]
   const nbQuestions = asks.reduce((n, a) => n + a.questions.length, 0)
@@ -788,6 +812,32 @@ export default function TicketCapture({
             Répondre
           </Button>
         )
+      }
+    />
+  ) : faitsDemo?.etat === 't_attend' ? (
+    /* La démo bloquée, ou ratée deux fois : le ticket t'attend, et on dit
+       sur quelle étape — sans avoir à ouvrir l'onglet pour le savoir. */
+    <Banniere
+      titre={faitsDemo.etape?.statut === 'echec' ? 'La démo a échoué deux fois' : 'La démo est bloquée'}
+      detail={
+        faitsDemo.etape
+          ? `Étape ${faitsDemo.etape.n} — ${faitsDemo.etape.note || faitsDemo.etape.action}`
+          : faitsDemo.raison
+      }
+      action={
+        <Button size="sm" variant="outline" className="h-7" onClick={() => setOnglet('demo')}>
+          Voir la démo
+        </Button>
+      }
+    />
+  ) : faitsDemo?.etat === 'au_repos' ? (
+    <Banniere
+      titre="La démo s’est arrêtée en route"
+      detail="Sa session a rendu la main sans rapporter toutes ses étapes."
+      action={
+        <Button size="sm" variant="outline" className="h-7" onClick={() => basculeTerminal(DEMO)}>
+          Voir la session
+        </Button>
       }
     />
   ) : null
@@ -836,6 +886,9 @@ export default function TicketCapture({
         : []),
       ...(peutArreter
         ? [{ id: 'arreter', nom: 'Arrêter le workflow…', icone: 'arreter' as const, faire: () => setConfirmeArret(true) }]
+        : []),
+      ...(peutLancerDemo && aWorkflow
+        ? [{ id: 'demo', nom: 'Lancer la démo maintenant', icone: 'lancer' as const, faire: lancerDemo }]
         : []),
       ...(tour
         ? [
@@ -965,12 +1018,12 @@ export default function TicketCapture({
   const proprietes = panneauDroit ? (
     <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-background">
       <GroupeProprietes titre="Sessions">
-        {([MISE_AU_PROPRE, WORKFLOW] as SessionPhase[]).map((p) => {
-          const ouvrable = p === WORKFLOW ? aWorkflow : phase === 'brut' || aSession(p)
+        {([MISE_AU_PROPRE, WORKFLOW, ...(aSession(DEMO) ? [DEMO] : [])] as SessionPhase[]).map((p) => {
+          const ouvrable = p === WORKFLOW ? aWorkflow : p === DEMO ? true : phase === 'brut' || aSession(p)
           const affiche = montreBloc && ongletSession === p
           const e = etatSession(p)
           return (
-            <Propriete key={p} nom={p === WORKFLOW ? 'Workflow' : 'Mise au propre'}>
+            <Propriete key={p} nom={NOMS[p]}>
               <Etat etat={e} libelle={MOT_SESSION[e]} />
               <span className="flex-1" />
               <button
@@ -1062,10 +1115,12 @@ export default function TicketCapture({
     if (!id || estShell) return null
     const p = ongletSession as SessionPhase
     if (p === WORKFLOW && lancement) return null
+    // Une démo finie ne se reprend pas : la suivante est une session neuve.
+    if (p === DEMO) return null
     if (p === WORKFLOW && workflowClos && !voirWorkflow)
       return {
         etat: 'fini' as NomEtat,
-        texte: 'Session close. Le ticket attend que tu vérifies.',
+        texte: 'Session close : le code est fini. La démo prend la suite.',
         bouton: 'Reprendre la conversation',
         faire: () => {
           // Le terminal mort est encore en mémoire : on le retire, pour que le
@@ -1137,6 +1192,19 @@ export default function TicketCapture({
                       eteint={!wf.journal}
                     />
                   )}
+                  {wf && (
+                    <Onglet
+                      actif={onglet === 'demo'}
+                      sur={() => setOnglet('demo')}
+                      nom="Démo"
+                      icone={
+                        faitsDemo && faitsDemo.etat !== 'aucune' && faitsDemo.etat !== 'a_venir' ? (
+                          <Etat etat={ETAT_ONGLET_DEMO[faitsDemo.etat]} mot={false} />
+                        ) : undefined
+                      }
+                      eteint={!faitsDemo || faitsDemo.etat === 'aucune'}
+                    />
+                  )}
                   <Onglet
                     actif={onglet === 'modifs'}
                     sur={() => setOnglet('modifs')}
@@ -1174,6 +1242,7 @@ export default function TicketCapture({
                     </div>
                   ))}
                   {onglet === 'modifs' && <Modifs cwd={dossier} />}
+                  {onglet === 'demo' && id && <Demo ticket={id} peutLancer={peutLancerDemo} />}
                   {onglet === 'fichiers' && <RepoTree cwd={dossier} />}
                   {(onglet === 'ticket' || onglet === 'plan' || onglet === 'journal') && (
                     <ScrollArea className="min-h-0 w-full flex-1">
@@ -1417,7 +1486,7 @@ export default function TicketCapture({
                           {/* Une session reprise rejoue le rôle qu'elle avait au
                               démarrage : recommencer est le SEUL moyen de lui
                               faire entendre une consigne corrigée. */}
-                          {!estShell && (
+                          {!estShell && ongletSession !== DEMO && (
                             <DropdownMenuItem
                               onSelect={() => {
                                 const p = ongletSession as SessionPhase
@@ -1453,7 +1522,11 @@ export default function TicketCapture({
                   <div className="relative min-h-0 min-w-0 flex-1">
                     {id && !montreTerminal && !ligneArret && (
                       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                        {ongletSession === WORKFLOW ? (
+                        {ongletSession === DEMO ? (
+                          <p className="text-ui text-muted-foreground">
+                            La session de démo est close. Ses étapes sont dans l’onglet Démo.
+                          </p>
+                        ) : ongletSession === WORKFLOW ? (
                           <p className="text-ui text-muted-foreground">
                             {lancement ? 'Préparation du dossier de travail…' : 'Pas de session ouverte.'}
                           </p>
@@ -1580,6 +1653,16 @@ export default function TicketCapture({
 }
 
 const estShellOnglet = (o: string): boolean => o.startsWith('shell')
+
+/** L'icône de l'onglet Démo : où en est la démo, sans le mot (il est dans l'en-tête). */
+const ETAT_ONGLET_DEMO: Record<Exclude<NonNullable<Gestion['demo']>['etat'], 'aucune' | 'a_venir'>, NomEtat> = {
+  en_file: 'en_attente',
+  en_cours: 'actif',
+  au_repos: 't_attend',
+  retour_code: 'erreur',
+  passee: 'fini',
+  t_attend: 't_attend',
+}
 
 /**
  * Un onglet : un mot, et au besoin une icône (l'état d'une session), une marque

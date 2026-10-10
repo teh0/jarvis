@@ -12,6 +12,7 @@ import { cn } from 'cn'
 import type { Project, RepoLink } from '../../shared/types'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
+import FicheProjet from './FicheProjet'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -49,7 +50,7 @@ export default function ProjectPage({
   const moved = project.git.dirty + project.git.ahead + project.git.behind
   const sansSkill = project.scopes.filter((s) => s.skill !== '—' && !s.skillInstalled).length
 
-  const [onglet, setOnglet] = useState<'perimetres' | 'mcp'>('perimetres')
+  const [onglet, setOnglet] = useState<'perimetres' | 'mcp' | 'fiche'>('perimetres')
 
   return (
     <div>
@@ -117,6 +118,7 @@ export default function ProjectPage({
           [
             ['perimetres', 'Périmètres', project.scopes.length],
             ['mcp', 'Connexions', servers],
+            ['fiche', 'Fiche', null],
           ] as const
         ).map(([id, nom, n]) => (
           <div
@@ -133,7 +135,7 @@ export default function ProjectPage({
               )}
             >
               {nom}
-              <span className="font-mono text-note font-normal text-muted-foreground">{n}</span>
+              {n !== null && <span className="font-mono text-note font-normal text-muted-foreground">{n}</span>}
             </button>
           </div>
         ))}
@@ -170,6 +172,8 @@ export default function ProjectPage({
       )}
 
       {onglet === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
+
+      {onglet === 'fiche' && <FicheProjet projet={project.path} />}
     </div>
   )
 }

@@ -52,6 +52,8 @@ export type GenreEvenement =
   | 'test'
   /** un document de la fiche écrit (spec, plan…) */
   | 'document'
+  /** la démo : son plan de vérification (`n` = 0, `etapes`), puis chaque étape rapportée */
+  | 'verification'
 
 /** Une ligne du fil. */
 export type Evenement = {
@@ -77,6 +79,10 @@ export type Evenement = {
   hash?: string
   /** une commande de test : aucun échec visible dans sa sortie */
   ok?: boolean
+  /** une étape de démo : son numéro (0 pour le plan) ; son issue est dans `statut` */
+  n?: number
+  /** le plan de vérification : son nombre d'étapes */
+  etapes?: number
   /** un document : son chemin, et ses tâches quand la fiche sait les compter */
   chemin?: string
   taches?: number
@@ -432,6 +438,18 @@ export function avaler(etat: EtatFil, brut: string, reperes: Repere[] = []): Eve
           out.push(...documentDe(etat, relatif(chemin, racines), nom === 'Write' ? ecrit : '', { quand, agent }))
         }
         out.push(...reperer(etat, ecrit, reperes, { quand, agent }))
+      } else if (nom.endsWith('__demo_plan')) {
+        const n = Array.isArray(e.etapes) ? e.etapes.length : 0
+        out.push({ quand, agent, genre: 'verification', texte: 'Plan de vérification', n: 0, etapes: n })
+      } else if (nom.endsWith('__demo_etape')) {
+        out.push({
+          quand,
+          agent,
+          genre: 'verification',
+          texte: court(premiereLigne(String(e.note ?? '')), 140),
+          n: Number(e.n) || 0,
+          statut: String(e.statut ?? ''),
+        })
       } else if (nom === 'AskUserQuestion' || nom.endsWith('__demander')) {
         const qs = Array.isArray(e.questions) ? (e.questions as Ligne[]) : []
         const titres = qs.map((q) => String(q?.header || q?.question || '').trim()).filter(Boolean)

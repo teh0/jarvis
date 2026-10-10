@@ -6,6 +6,7 @@ import {
   FileText,
   FlaskConical,
   GitCommitHorizontal,
+  ListChecks,
   MessageCircleQuestion,
   Pencil,
   Play,
@@ -45,6 +46,7 @@ const SIGNES: Partial<Record<GenreEvenement, LucideIcon>> = {
   reponse: CornerDownRight,
   test: FlaskConical,
   document: FileText,
+  verification: ListChecks,
 }
 
 const heure = (iso: string | null): string => {
@@ -244,6 +246,24 @@ function LeFait({ f }: { f: Fait }): React.JSX.Element {
         )}
       </LigneFait>
     )
+  if (f.genre === 'verification') {
+    if (f.n === 0)
+      return (
+        <LigneFait icone={<ListChecks className="size-3.5 text-trait" aria-label="plan de vérification" />}>
+          <span>Plan de vérification</span>
+          <span className="text-muted-foreground"> · {pluriel(f.etapes, 'étape')}</span>
+        </LigneFait>
+      )
+    const e = ETAT_VERIFICATION[f.statut] ?? ETAT_VERIFICATION.ok
+    return (
+      <LigneFait icone={<IconeEtat etat={e.etat} />} title={e.mot}>
+        <span>
+          Étape {f.n} · {e.mot}
+        </span>
+        {f.texte && <span className="text-muted-foreground"> — {f.texte}</span>}
+      </LigneFait>
+    )
+  }
   if (f.genre === 'commit')
     return (
       <LigneFait icone={<GitCommitHorizontal className="size-3.5 text-trait" aria-label="commit" />}>
@@ -261,6 +281,13 @@ function LeFait({ f }: { f: Fait }): React.JSX.Element {
       </span>
     </LigneFait>
   )
+}
+
+/** L'issue d'une étape de démo, dans le vocabulaire des états. */
+const ETAT_VERIFICATION: Record<string, { etat: NomEtat; mot: string }> = {
+  ok: { etat: 'fini', mot: 'vérifiée' },
+  echec: { etat: 'erreur', mot: 'échec' },
+  bloque: { etat: 't_attend', mot: 'bloquée' },
 }
 
 /** Les décisions prises seul : visibles jusqu'à deux, regroupées au-delà. */
