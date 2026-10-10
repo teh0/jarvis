@@ -119,11 +119,18 @@ depuis les données du ticket, sans IA : le **signalement**, la cause et le corr
 résumé du workflow, sinon la spec), la preuve (tests, étapes de démo vérifiées), les décisions prises
 sans toi (les lignes `Ruling:` du journal) et les commits. Son titre suit la convention du dépôt
 (gitmoji, conventional commits). Les captures restent dans l'atelier.
-_À éviter_ : merge request, livraison (c'est le groupe).
+_À éviter_ : merge request, livraison (c'est le parcours vers la prod).
 
-**Livrés** — les tickets dont la PR est ouverte. Ils sortent des quatre colonnes : un groupe replié
-en bas de la liste, absent du tableau. Leur état est celui de la PR sur GitHub : ouverte,
-fusionnée, fermée.
+**À livrer** — les tickets dont la PR est ouverte ou fusionnée, et qui ne sont encore dans aucune
+livraison. Ils attendent là qu'on les mette en prod, plusieurs à la fois.
+_À éviter_ : livrés (rien n'est encore en prod).
+
+**Livraison** — le parcours qui mène des tickets à PR jusqu'à la prod, pour un projet : voir
+ce qui attend, préparer ce qui sort, le faire partir, le suivre jusqu'à ce qu'il soit en ligne.
+Elle commence où le ticket s'arrête, à la PR. **Une livraison**, c'est une fois : les tickets
+partis ensemble en prod, à une date, avec un numéro de version quand le projet en a un.
+_À éviter_ : workflow (c'est la méthode de l'IA qui code), release, lot, déploiement (une étape de
+la livraison, pas la livraison). Version : seulement pour le numéro.
 
 **Leçon** — ce qu'un ticket a appris de durable sur un projet. L'IA la propose en une ligne
 `Leçon: …` à la fin de son résumé ; tu la retrouves dans le dialogue de la PR, case décochée.

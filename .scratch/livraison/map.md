@@ -1,0 +1,54 @@
+# Carte — la livraison dans l'atelier
+
+Label : `wayfinder:map`
+
+## Destination
+
+Une liste de **tickets de l'atelier**, un par morceau livrable de la livraison, chacun appuyé sur les
+décisions de cette carte. L'atelier les construit ensuite lui-même (mise au propre, superpowers,
+démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire ces tickets.
+
+## Notes
+
+- Le vocabulaire est dans `GLOSSARY.md` : **Livraison**, **une livraison**, **À livrer**, **Fiche projet**.
+- Chaque ticket se résout avec `/grilling` et `/domain-modeling`, sauf indication de son `Type:`.
+- Préférences de Theo pour cet effort : simple d'abord ; **aucune règle prédéfinie** dans l'atelier
+  sur la façon de livrer — chaque projet l'écrit dans sa fiche, l'agent la lit et s'adapte.
+  Parler simplement, une question par décision, une recommandation à chaque fois.
+- Ce qui est **décidé au cadrage** (2026-10-11), et que les tickets ne rediscutent pas :
+  - Une PR ouverte ne fait plus sortir le ticket du tableau : il attend dans une colonne
+    **« À livrer »** (PR ouverte ou fusionnée, dans aucune livraison). Le groupe « Livrés » disparaît.
+  - On y **coche plusieurs tickets**, puis **« Mettre en prod »** lance un **agent de livraison**
+    qui met ce lot en prod en suivant le process du projet.
+  - Ce lot s'appelle **une livraison** (« la livraison du 11 octobre ») ; le numéro de version en est
+    une information facultative.
+  - Le process vit dans la **fiche projet**, nouveau champ **« Livraison »**, en texte libre, rempli
+    avec l'IA au premier besoin comme les autres questions de mise en place. Il dit aussi ce que
+    l'agent peut faire seul et quand il s'arrête pour demander : aucune règle commune.
+  - « Ne jamais toucher » a été écrit pour la démo et contredit la livraison (version du pubspec,
+    la prod) : il sera réécrit pour ne pas contredire « Livraison ».
+  - Les outils de déploiement (Codemagic…) se branchent par l'onglet **Connexions** du projet (des
+    serveurs MCP) ; l'agent s'en sert pour suivre un déploiement.
+  - La fiche projet **se met à jour** : l'agent qui s'en sert (démo, livraison) la corrige quand la
+    réalité a changé, avec sa preuve d'essai ; on peut revenir en arrière.
+
+## Decisions so far
+
+<!-- une ligne par ticket résolu -->
+
+## Not yet specified
+
+- **Le versioning.** Comment un projet numérote ses livraisons, qui décide du numéro (l'IA selon
+  le contenu ? toi ?), et le monorepo à plusieurs apps qui ont chacune leurs versions. Theo ne sait
+  pas encore comment faire ; on y revient avec un exemple concret, une fois l'agent de livraison
+  posé.
+- **Les notes de livraison.** Le texte « Nouveautés » des stores, un historique interne, ou les
+  deux ; tirés des tickets ou des PR.
+- **Ce qui part sans ticket.** Les commits poussés directement sur la branche principale et les PR
+  faites hors de l'atelier : apparaissent-ils dans une livraison ?
+- **Les produits déployés en continu** (un back-office qui part à chaque fusion) : ont-ils seulement
+  besoin d'une livraison ?
+
+## Out of scope
+
+<!-- travail écarté de cet effort -->
