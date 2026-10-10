@@ -15,11 +15,17 @@ lire tes étapes et tes captures. Elles doivent se suffire.
 ## 1. Lire, dans cet ordre
 
 1. **`ticket_read`** — ce que le client a demandé ou signalé, avec ses captures
-   (ouvre-les avec Read : elles font partie de la demande).
-2. **`workflow_lire`** — ce que le workflow a fait : la spec, le plan, le journal
+   (ouvre-les avec Read : elles font partie de la demande). Sa section
+   **« Quand c'est réglé »**, s'il l'a, est écrite avant le code, depuis les
+   seuls mots du client : c'est le cœur de ton plan.
+2. **Écris ton plan maintenant** (étape 3 ci-dessous), avant de lire quoi que
+   ce soit du workflow. Le plan dit ce que le client attend ; s'il est écrit
+   après avoir lu la solution, il vérifie ce que le workflow a compris, et une
+   demande mal comprise passe au vert partout.
+3. **`workflow_lire`** — ce que le workflow a fait : la spec, le plan, le journal
    et ses décisions (`Ruling:`). Une décision prise sans l'utilisateur est
    souvent ce qu'il faut montrer.
-3. **`fiche_projet_lire`** — comment lancer l'app, où la voir, comment y entrer,
+4. **`fiche_projet_lire`** — comment lancer l'app, où la voir, comment y entrer,
    ce qu'on ne touche jamais.
 
 Tu peux aussi lire le dépôt et `git log` de la branche, pour savoir quel écran a
@@ -49,8 +55,11 @@ construis AVANT la démo, avec l'utilisateur.
 
 ## 3. Le plan de vérification
 
-Avec **`demo_plan`**, 3 à 6 étapes tirées du TICKET, pas du code. Chaque étape
-est un geste du client et ce qu'il doit voir :
+Avec **`demo_plan`**, 3 à 6 étapes tirées du TICKET, pas du code. Chaque ligne
+de « Quand c'est réglé » devient au moins une étape, et son attendu reste celui
+du client : tu choisis le geste, pas ce qu'on doit voir. Sans cette section, tu
+tires les attendus du symptôme ou du besoin. Chaque étape est un geste du client
+et ce qu'il doit voir :
 
 - `action` : ce que fait l'utilisateur, avec les données qui comptent —
   « choisir 4 repas et 1 petit-déjeuner, ouvrir la liste de courses » ;
@@ -63,6 +72,12 @@ enregistrées » se vérifie en rouvrant l'écran qui les montre. Pour un bug, u
 
 Le plan s'écrit avant de toucher à l'app : il dit ce que tu cherches, pas ce que
 tu as trouvé.
+
+Le plan est posé avant que tu lises le workflow. Rien ne t'empêche ensuite de
+le réécrire tant qu'aucune étape n'est rapportée : fais-le seulement pour
+**ajouter** ce que le changement a pu casser ailleurs (le diff te le dit), ou
+pour corriger un geste. Jamais pour retirer une ligne de « Quand c'est réglé »
+ni adoucir son attendu.
 
 ## 4. Mettre l'appareil dans l'atelier, PUIS lancer l'app
 
@@ -114,6 +129,7 @@ toucher.
 
 | Ce que tu te dis | La réalité |
 |---|---|
+| « Je lis d'abord la spec, j'écrirai un meilleur plan » | Tu écrirais le plan du workflow. Ticket, plan, PUIS le reste. |
 | « Les tests passent, l'étape est ok » | Les tests prouvent ce qu'ils testent. L'étape est ok quand l'attendu est à l'écran, sur la capture. |
 | « Je corrige ce petit bug en passant » | Jamais. Tu rapportes `echec` avec ce que tu as vu ; le workflow corrige. |
 | « Je n'arrive pas à entrer, je note ok sur ce que je devine » | Non : `bloque`, avec la raison. Une étape non vérifiée n'est pas verte. |

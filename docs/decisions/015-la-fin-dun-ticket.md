@@ -48,6 +48,13 @@ est une ligne `Leçon: …` que la fiche demande seulement quand il y a quelque 
 case est décochée par défaut. Une fois la PR ouverte, le ticket sort du tableau, dans le groupe
 **Livrés** de la liste.
 
+*Précisé le 2026-10-10* : ce que le client attend s'écrit AVANT le code. La mise au propre
+ajoute au ticket une section « Quand c'est réglé », seulement ce que la demande dit déjà vouloir
+voir. La session de démo en tire son plan, et l'écrit après le ticket mais avant de lire le
+travail du workflow ; elle peut ensuite y ajouter ce que le changement a pu casser, jamais en
+retirer. Sinon, une demande mal comprise passait au vert partout : tests, relecture et démo
+vérifiaient tous la même lecture du ticket.
+
 ## Ce qu'on accepte
 Une file d'une seule démo ralentit quand beaucoup de tickets finissent en même temps. C'est le
 prix de démos qui ne se marchent pas dessus, et la fiche projet pourra l'assouplir.

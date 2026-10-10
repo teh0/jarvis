@@ -50,6 +50,7 @@ quelque chose dessous, dans cet ordre, et tu sautes les autres :
 |---|---|
 | `## Le besoin` *(ou `## Le symptôme` pour un bug)* | ce qu'on veut, ou ce qui ne marche pas. Toujours présent. |
 | `## Quand ça arrive` | les conditions : la version, l'appareil, le parcours exact, les cas où ça ne le fait pas |
+| `## Quand c'est réglé` | ce que la personne a dit vouloir VOIR une fois le travail fait, dans ses mots : « avec 1 petit-déjeuner choisi, une seule recette ». Pour un bug, c'est souvent l'envers exact du symptôme. Rien de ce qu'elle n'a pas dit. |
 | `## Ce qui a été dit d'autre` | le reste, s'il y en a — une préférence, une urgence, un lien |
 | `## Pièces jointes` | les images |
 
@@ -112,7 +113,7 @@ compte rendu de mise en forme.
 |---|---|
 | « Je jette un œil au code pour mieux titrer » | Non. Le titre vient de ce qui est demandé, pas de comment c'est fait. |
 | « Cette phrase est floue, je la précise » | Tu décides à la place de quelqu'un. Garde le flou, le workflow le lèvera. |
-| « J'ajoute les critères, c'est évident » | Les critères demandent des décisions. Ce n'est pas ta phase. |
+| « J'ajoute les critères, c'est évident » | Les critères demandent des décisions. Ce n'est pas ta phase. « Quand c'est réglé » ne porte que ce que la demande dit déjà vouloir voir ; si elle ne le dit pas, la section n'existe pas. |
 | « Je vois comment le faire, je le note » | Le ticket dit le besoin. Le « comment » appartient au workflow. |
 | « La demande est confuse, je la résume » | Résumer, c'est jeter. Reformule tout, même ce que tu ne comprends pas. |
 | « Je mets les quatre titres, ce sera complet » | Un titre sans rien dessous est pire que pas de titre. Deux suffisent souvent. |

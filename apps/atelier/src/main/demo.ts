@@ -202,6 +202,6 @@ export function kickoffDemo(d: { tentative: number; captures: string }): string 
     `Fais la démo de ce ticket${d.tentative > 1 ? ` (tentative ${d.tentative} : la précédente a échoué, le workflow a corrigé)` : ''}.`,
     '',
     `Range tes captures dans ${d.captures} — un fichier PNG par étape.`,
-    'Commence par ticket_read, workflow_lire et fiche_projet_lire.',
+    "Commence par ticket_read, puis écris ton plan avec demo_plan AVANT de lire le workflow ; ensuite workflow_lire et fiche_projet_lire.",
   ].join('\n')
 }

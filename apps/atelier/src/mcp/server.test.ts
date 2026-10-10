@@ -151,3 +151,41 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect((await appeler('workflow_lire')).texte).toContain('LA MAQUETTE FIGMA')
   })
 })
+
+describe('le serveur MCP, pour une mise au propre', () => {
+  const brut = new Client({ name: 'test-brut', version: '1' })
+
+  beforeAll(async () => {
+    await brut.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [
+          join(import.meta.dirname, 'server.mjs'),
+          '--ticket', 't1', '--phase', 'brut', '--db', base, '--dossier', dossier, '--session', 's2',
+        ],
+        stderr: 'ignore',
+      }),
+    )
+  }, 20_000)
+
+  afterAll(async () => {
+    await brut.close()
+  })
+
+  it('accepte « Quand c’est réglé », ce que le client a dit vouloir voir', async () => {
+    const r = (await brut.callTool({
+      name: 'ticket_write',
+      arguments: {
+        body: [
+          '# Un petit-déjeuner en trop',
+          '## Le symptôme',
+          'Un petit-déjeuner à 0 apparaît.',
+          '## Quand c’est réglé',
+          '- Avec 1 petit-déjeuner choisi, une seule recette de petit-déjeuner.',
+        ].join('\n'),
+      },
+    })) as { content: { text: string }[]; isError?: boolean }
+    expect(r.content[0]?.text).not.toContain('inconnue')
+    expect(r.isError).not.toBe(true)
+  })
+})

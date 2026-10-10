@@ -164,7 +164,17 @@ const attendreReponse = async (qid) => {
  * ticket qui ne se survole pas oblige à tout relire pour retrouver « dans quel
  * cas ça arrive ».
  */
-const TITRES = ['Le besoin', 'Le symptôme', 'Quand ça arrive', "Ce qui a été dit d'autre", 'Pièces jointes']
+const TITRES = [
+  'Le besoin',
+  'Le symptôme',
+  'Quand ça arrive',
+  "Quand c'est réglé",
+  "Ce qui a été dit d'autre",
+  'Pièces jointes',
+]
+
+/** L'apostrophe typographique et la droite se valent : l'IA écrit l'une ou l'autre. */
+const apostrophes = (t) => t.replace(/’/g, "'")
 
 function ceQuiManque(corps) {
   const lignes = corps.split('\n')
@@ -182,7 +192,7 @@ function ceQuiManque(corps) {
   }
   const inconnus = sections
     .map((l) => l.replace(/^##\s+/, '').trim())
-    .filter((t) => !TITRES.includes(t))
+    .filter((t) => !TITRES.includes(apostrophes(t)))
   if (inconnus.length > 0) {
     return (
       `section${inconnus.length > 1 ? 's' : ''} inconnue${inconnus.length > 1 ? 's' : ''} : ` +
@@ -278,7 +288,7 @@ const OUTILS = [
   {
     name: 'ticket_write',
     description:
-      "Écrire le ticket ENTIER. SA FORME EST VÉRIFIÉE et un refus dit ce qui manque : première ligne « # mon titre », puis des sections de niveau 2 prises dans « Le besoin » (ou « Le symptôme » pour un bug), « Quand ça arrive », « Ce qui a été dit d'autre », « Pièces jointes ». Prends celles qui ont vraiment quelque chose dessous ; deux suffisent souvent.",
+      "Écrire le ticket ENTIER. SA FORME EST VÉRIFIÉE et un refus dit ce qui manque : première ligne « # mon titre », puis des sections de niveau 2 prises dans « Le besoin » (ou « Le symptôme » pour un bug), « Quand ça arrive », « Quand c'est réglé », « Ce qui a été dit d'autre », « Pièces jointes ». Prends celles qui ont vraiment quelque chose dessous ; deux suffisent souvent.",
     inputSchema: {
       type: 'object',
       properties: {
