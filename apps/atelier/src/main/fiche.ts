@@ -24,6 +24,8 @@ export type Fiche = {
   onglets: { plan: string; journal: string }
   /** les chemins que l'atelier exclut de git localement avant de lancer */
   exclure: string[]
+  /** ce que l'atelier garde pour toujours, en plus des onglets (motifs relatifs) */
+  garder: string[]
   /** la façon de lire la progression ; une seule existe aujourd'hui */
   progression: 'journal-superpowers'
   /** ajoutées au prompt système de la session */
@@ -46,6 +48,9 @@ export function lireFiche(texte: string): Fiche {
   const exclure = d['exclure'] ?? []
   if (!Array.isArray(exclure) || exclure.some((s) => typeof s !== 'string'))
     throw new Error('fiche : « exclure » doit être une liste de chemins')
+  const garder = d['garder'] ?? []
+  if (!Array.isArray(garder) || garder.some((s) => typeof s !== 'string'))
+    throw new Error('fiche : « garder » doit être une liste de motifs')
   const progression = chaine(d['progression'], 'progression')
   if (!(PROGRESSIONS as readonly string[]).includes(progression))
     throw new Error(`fiche : progression « ${progression} » inconnue de l'atelier`)
@@ -58,6 +63,7 @@ export function lireFiche(texte: string): Fiche {
       journal: chaine(onglets['journal'], 'onglets.journal'),
     },
     exclure: exclure as string[],
+    garder: garder as string[],
     progression: progression as Fiche['progression'],
     consignes: typeof d['consignes'] === 'string' ? d['consignes'] : '',
   }

@@ -27,6 +27,8 @@ demarrer:                           # les skills à enchaîner
 onglets:                            # quel fichier remplit quel onglet
   plan:    docs/superpowers/plans/*.md
   journal: .superpowers/sdd/*/progress.md
+garder:                             # ce que l'atelier garde pour toujours, en plus des onglets
+  - docs/superpowers/specs/*.md
 progression: journal-superpowers    # « 3/5 » = les « Task N: complete » du journal
 consignes: |                        # texte libre, ajouté à la consigne de la session
   …

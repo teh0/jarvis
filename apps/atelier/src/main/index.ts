@@ -71,6 +71,7 @@ const lectureDe = (t: TicketRow): (LectureWorkflow & { nom: string }) | null => 
       worktree: t.worktree,
       dossierTicket: draft.folderOf(t.id),
       onglets: f.onglets,
+      garder: f.garder,
       terminee: s?.ended_at != null,
     }),
   }

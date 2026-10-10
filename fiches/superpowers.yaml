@@ -16,6 +16,12 @@ onglets:
   plan: docs/superpowers/plans/*.md
   journal: .superpowers/sdd/*/progress.md
 
+# Ce que l'atelier garde pour toujours dans le ticket, en plus des onglets : le
+# dossier de travail disparaîtra, et superpowers efface son journal (décision 013).
+garder:
+  - docs/superpowers/specs/*.md
+  - .superpowers/sdd/*/task-*-report.md
+
 # Ce que l'atelier exclut de git localement (info/exclude) avant de lancer :
 # les documents du workflow restent hors du dépôt du client (décision 013).
 exclure:

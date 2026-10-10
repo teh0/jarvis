@@ -26,6 +26,7 @@ describe('lireFiche', () => {
       demarrer: ['essai:un', 'essai:deux'],
       onglets: { plan: 'docs/plans/*.md', journal: '.essai/journal.md' },
       exclure: [],
+      garder: [],
       progression: 'journal-superpowers',
       consignes: 'Sois bref.\n',
     })

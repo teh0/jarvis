@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { chercher, lireWorkflow } from './journal.js'
 
 const ONGLETS = { plan: 'docs/superpowers/plans/*.md', journal: '.superpowers/sdd/*/progress.md' }
+const GARDER = ['docs/superpowers/specs/*.md', '.superpowers/sdd/*/task-*-report.md']
 const PLAN = '# Plan\n\n### Task 1: un\n\n### Task 2: deux\n'
 
 let wt = ''
@@ -49,18 +50,33 @@ describe('lireWorkflow', () => {
     expect(l.plan?.texte).toBe(PLAN)
   })
 
-  it('un journal : « code N/M », et une copie du journal et des rapports chez le ticket', () => {
+  it('un journal : « code N/M », et l’atelier garde la spec, le plan, le journal et les rapports', () => {
+    poser('docs/superpowers/specs/2026-10-10-x-design.md', 'la spec')
     poser('docs/superpowers/plans/2026-10-10-x.md', PLAN)
     poser('.superpowers/sdd/2026-10-10-x/progress.md', '# SDD ledger\nTask 1: complete (commits a..b, review clean)\n')
     poser('.superpowers/sdd/2026-10-10-x/task-1-report.md', 'rapport 1')
-    poser('.superpowers/sdd/2026-10-10-x/task-1-brief.md', 'brief, pas copié')
-    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, terminee: false })
+    poser('.superpowers/sdd/2026-10-10-x/task-1-brief.md', 'brief, pas gardé')
+    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, garder: GARDER, terminee: false })
     expect(l.progression.libelle).toBe('code 1/2')
     expect(l.journal?.copie).toBe(false)
-    const copie = join(donnees, 'journal', '2026-10-10-x')
-    expect(readFileSync(join(copie, 'progress.md'), 'utf8')).toMatch(/Task 1: complete/)
-    expect(readFileSync(join(copie, 'task-1-report.md'), 'utf8')).toBe('rapport 1')
-    expect(existsSync(join(copie, 'task-1-brief.md'))).toBe(false)
+    const garde = join(donnees, 'garde')
+    expect(readFileSync(join(garde, 'docs/superpowers/specs/2026-10-10-x-design.md'), 'utf8')).toBe('la spec')
+    expect(readFileSync(join(garde, 'docs/superpowers/plans/2026-10-10-x.md'), 'utf8')).toBe(PLAN)
+    const sdd = join(garde, '.superpowers/sdd/2026-10-10-x')
+    expect(readFileSync(join(sdd, 'progress.md'), 'utf8')).toMatch(/Task 1: complete/)
+    expect(readFileSync(join(sdd, 'task-1-report.md'), 'utf8')).toBe('rapport 1')
+    expect(existsSync(join(sdd, 'task-1-brief.md'))).toBe(false)
+  })
+
+  it('le dossier de travail supprimé : le plan et le journal se lisent dans ce que l’atelier a gardé', () => {
+    poser('docs/superpowers/plans/2026-10-10-x.md', PLAN)
+    poser('.superpowers/sdd/2026-10-10-x/progress.md', 'Task 1: complete\n')
+    lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, terminee: false })
+    rmSync(wt, { recursive: true })
+    const l = lireWorkflow({ worktree: wt, dossierTicket: donnees, onglets: ONGLETS, terminee: true })
+    expect(l.plan?.copie).toBe(true)
+    expect(l.plan?.texte).toBe(PLAN)
+    expect(l.journal?.copie).toBe(true)
   })
 
   it('le journal effacé par superpowers : on lit la copie', () => {
