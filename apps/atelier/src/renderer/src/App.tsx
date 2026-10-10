@@ -224,7 +224,7 @@ export default function App(): React.JSX.Element {
 
           {page === 'connexions' &&
             (survey ? (
-              <Connections inv={survey} gh={gh} rechargerGh={() => window.atelier.gh().then(setGh)} />
+              <Connections inv={survey} />
             ) : (
               <Loading kind="Relevé des connexions…" />
             ))}

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
-import { isExposed, type Survey, type Server, type GhState } from '../../shared/types'
-import GitHubAccount from './GitHubAccount'
+import { isExposed, type Survey, type Server } from '../../shared/types'
 import { Etat } from '@/components/langage/etat'
 import { TempsRelatif } from '@/components/langage/divers'
 import { Cadre, LigneVide, Segments } from '@/components/langage/reglage'
@@ -33,17 +32,10 @@ type Filtre = 'tous' | 'risque' | 'sains'
  * L'inventaire des serveurs MCP et des secrets en clair, en tableau dense :
  * serveur, projet, déclaration, risque. Des filtres en haut, pas de titre :
  * la barre latérale dit déjà où l'on est. Voir docs/design/langage.md,
- * « Tableau de données ».
+ * « Tableau de données ». Le compte GitHub n'est pas ici : il vit dans les
+ * réglages, à un seul endroit.
  */
-export default function Connections({
-  inv,
-  gh,
-  rechargerGh,
-}: {
-  inv: Survey
-  gh: GhState | null
-  rechargerGh: () => void
-}): React.JSX.Element {
+export default function Connections({ inv }: { inv: Survey }): React.JSX.Element {
   const [filtre, setFiltre] = useState<Filtre>('tous')
   const [texte, setTexte] = useState('')
 
@@ -118,9 +110,6 @@ export default function Connections({
             </div>
           ))}
         </Cadre>
-
-        <h2 className="mb-2 mt-6 text-ui font-semibold">GitHub</h2>
-        <GitHubAccount gh={gh} recharger={rechargerGh} />
       </div>
     </div>
   )
