@@ -64,3 +64,7 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 - **L'onboarding d'un projet** : à la création d'un projet, remplir toute sa fiche (lancer, entrer,
   vérifier, garde-fous, livraison…) au lieu d'attendre le premier besoin. Theo veut en faire un
   gros point à part, après cette carte (2026-10-11).
+- **Le code en anglais** : tout l'atelier (noms, commentaires, colonnes de la base, outils MCP)
+  passe en anglais, en une passe complète à part, le glossaire servant de dictionnaire. Les
+  textes de l'écran restent en français. Décidé par Theo le 2026-10-11 ; d'ici là, le code neuf
+  suit le français du code existant pour ne pas mélanger.
