@@ -1,6 +1,9 @@
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
-import { STEP_NAMES, localTickets, migrate, takeRequest, putTicket, setRequest } from './db.js'
+import {
+  STEP_NAMES, localTickets, migrate, takeRequest, putTicket, setRequest,
+  declareProject, forgetProject, setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices,
+} from './db.js'
 
 /**
  * The historical steps already ran on every real base; what can still break is
@@ -97,5 +100,58 @@ describe('the pending request of a ticket', () => {
     setRequest('r1', 'le panier se vide')
     expect(takeRequest('r1')).toBe('le panier se vide')
     expect(takeRequest('r1')).toBe('')
+  })
+})
+
+describe('the set-up migration', () => {
+  it('adds the set-up tables to an existing base, projects kept and without a set-up', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf('project set-up: step reached, choices on sub-projects'))
+    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Les-Ignobles/basta', 'basta', '')").run()
+
+    migrate(d)
+
+    expect(d.prepare('select path from project').all()).toEqual([{ path: '/basta' }])
+    expect(d.prepare('select * from project_setup').all()).toEqual([])
+    expect(d.prepare('select * from project_scope').all()).toEqual([])
+  })
+})
+
+describe("a project's set-up", () => {
+  it('has none for a project imported before the tunnel', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    declareProject('/old', 'o/old', 'old')
+    expect(setupOf('/old')).toBeNull()
+  })
+
+  it('remembers the step reached, then that it is finished', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    declareProject('/new', 'o/new', 'new')
+    setSetupStep('/new', 'found')
+    expect(setupOf('/new')).toEqual({ step: 'found', finished: false })
+    setSetupStep('/new', 'tools')
+    expect(setupOf('/new')).toEqual({ step: 'tools', finished: false })
+    finishSetup('/new')
+    expect(setupOf('/new')).toEqual({ step: 'tools', finished: true })
+  })
+
+  it('stores the choices on sub-projects, replaced as a whole', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    setScopeChoices('/p', [
+      { path: 'apps/mobile/', kept: true, isLibrary: false, added: false },
+      { path: 'packages/ui/', kept: false, isLibrary: true, added: false },
+    ])
+    setScopeChoices('/p', [{ path: 'tools/', kept: true, isLibrary: false, added: true }])
+    expect(scopeChoices('/p')).toEqual([{ path: 'tools/', kept: true, isLibrary: false, added: true }])
+  })
+
+  it('is forgotten with its project', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    declareProject('/gone', 'o/gone', 'gone')
+    setSetupStep('/gone', 'found')
+    setScopeChoices('/gone', [{ path: 'a/', kept: true, isLibrary: false, added: false }])
+    forgetProject('/gone')
+    expect(setupOf('/gone')).toBeNull()
+    expect(scopeChoices('/gone')).toEqual([])
   })
 })

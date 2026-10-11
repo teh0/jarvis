@@ -8,6 +8,7 @@ import type {
   TicketInput,
 } from '../shared/entities.js'
 import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/figma.js'
+import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -607,6 +608,29 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         update survey_server set scope = 'local' where scope = 'locale';
       `),
   },
+  {
+    // The set-up tunnel (.scratch/onboarding-tickets/issues/03). A project
+    // created by the tunnel has a row in project_setup; a project imported
+    // before has none, and is left alone.
+    name: 'project set-up: step reached, choices on sub-projects',
+    run: (d) =>
+      d.exec(`
+        create table if not exists project_setup (
+          project     text primary key,
+          step        text not null,
+          finished_at text,
+          updated_at  text not null
+        );
+        create table if not exists project_scope (
+          project    text    not null,
+          path       text    not null,
+          kept       integer not null,
+          is_library integer not null,
+          added      integer not null default 0,
+          primary key (project, path)
+        );
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -722,7 +746,58 @@ export function declareProject(path: string, slug: string, name: string): void {
 }
 
 export function forgetProject(path: string): void {
-  open(dbPath()).prepare('delete from project where path = ?').run(path)
+  const d = open(dbPath())
+  d.prepare('delete from project where path = ?').run(path)
+  d.prepare('delete from project_setup where project = ?').run(path)
+  d.prepare('delete from project_scope where project = ?').run(path)
+}
+
+/** Where a project's set-up stands; null for a project imported before the tunnel. */
+export function setupOf(project: string): SetupState | null {
+  const r = open(dbPath())
+    .prepare('select step, finished_at from project_setup where project = ?')
+    .get(project) as { step: string; finished_at: string | null } | undefined
+  if (!r) return null
+  return { step: isSetupStep(r.step) ? r.step : 'found', finished: r.finished_at !== null }
+}
+
+/** The step the tunnel reached: « Reprendre » reopens there. */
+export function setSetupStep(project: string, step: SetupStep): void {
+  open(dbPath())
+    .prepare(
+      `insert into project_setup (project, step, updated_at) values (?, ?, ?)
+       on conflict(project) do update set step = excluded.step, updated_at = excluded.updated_at`,
+    )
+    .run(project, step, new Date().toISOString())
+}
+
+export function finishSetup(project: string): void {
+  const now = new Date().toISOString()
+  open(dbPath())
+    .prepare('update project_setup set finished_at = coalesce(finished_at, ?), updated_at = ? where project = ?')
+    .run(now, now, project)
+}
+
+/** What was decided at « Ce qu'on a trouvé ». */
+export function scopeChoices(project: string): ScopeChoice[] {
+  const rows = open(dbPath())
+    .prepare('select path, kept, is_library, added from project_scope where project = ? order by rowid')
+    .all(project) as { path: string; kept: number; is_library: number; added: number }[]
+  return rows.map((r) => ({ path: r.path, kept: !!r.kept, isLibrary: !!r.is_library, added: !!r.added }))
+}
+
+export function setScopeChoices(project: string, choices: ScopeChoice[]): void {
+  const d = open(dbPath())
+  d.exec('begin')
+  try {
+    d.prepare('delete from project_scope where project = ?').run(project)
+    const row = d.prepare('insert or replace into project_scope (project, path, kept, is_library, added) values (?, ?, ?, ?, ?)')
+    for (const c of choices) row.run(project, c.path, c.kept ? 1 : 0, c.isLibrary ? 1 : 0, c.added ? 1 : 0)
+    d.exec('commit')
+  } catch (e) {
+    d.exec('rollback')
+    throw e
+  }
 }
 
 export function setting(key: string, fallback: string): string {
