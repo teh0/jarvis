@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mise en place point par point</title>
+<!-- Maquette, pas du code de l'app : le point centré, la structure à droite (elle EST le point
+     « Les sous-projets »), Jarvis réduit à une barre de message en bas, qu'on déplie. Thème sombre de Jarvis. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cadre: oklch(0.15 0 0); --panneau: oklch(0.18 0 0); --travail: oklch(0.21 0 0); --eleve: oklch(0.25 0 0); --sidebar: oklch(0.15 0 0);
+    --fg: #ededef; --fg2: #c9c9cf; --muted: #9a9aa3; --trait: #6b6b74;
+    --border: oklch(0.285 0 0); --accent: oklch(0.28 0 0);
+    --succes: #3fb950; --attention: #e3a008; --attention-fond: oklch(0.27 0.05 80);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 13px/20px Inter, system-ui, sans-serif; color: var(--fg); background: var(--travail); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  .mono { font-family: "Google Sans Code", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  code { font-family: "Google Sans Code", monospace; font-size: 12px; background: var(--accent); padding: 1px 5px; border-radius: 4px; }
+  svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  [hidden] { display: none !important; }
+  .ti { display: inline-block; width: 14px; height: 14px; background: var(--c, currentColor); -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; flex: none; }
+
+  header { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 96px; border-bottom: 1px solid var(--border); position: relative; }
+  .lights { position: absolute; left: 14px; display: flex; gap: 8px; } .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .crumb { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+  .crumb .p { color: var(--muted); font-weight: 400; }
+  .state { margin-left: 8px; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+  .spacer { flex: 1; }
+  .ibtn { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: var(--fg2); }
+  .ibtn:hover { background: var(--accent); }
+  .btn { height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--travail); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+  .btn.primary { background: var(--fg); color: #111; border-color: var(--fg); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--fg); background: var(--accent); }
+  kbd { font-family: "Google Sans Code", monospace; font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+  .btn.primary kbd { border-color: #0003; color: #333; }
+
+  .body { flex: 1; display: flex; min-height: 0; }
+  .center { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+  .scroll { flex: 1; overflow: auto; padding: 24px 32px 140px; }
+  .col { max-width: 760px; margin: 0 auto; }
+
+  /* La progression : le motif d'un ticket, en large. */
+  .prog { display: flex; gap: 12px; margin-bottom: 36px; }
+  .pc { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .pc .h { font-size: 12px; color: var(--muted); display: flex; gap: 6px; }
+  .pc.on .h { color: var(--fg); font-weight: 500; }
+  .pc .h .n { font-family: "Google Sans Code", monospace; color: var(--muted); font-weight: 400; }
+  .segs { display: flex; gap: 3px; }
+  .seg { height: 6px; flex: 1; min-width: 8px; border-radius: 1.5px; background: oklch(0.6 0 0 / 0.15); }
+  .seg.d { background: oklch(0.7 0 0 / 0.7); }
+  .seg.c { outline: 1px solid oklch(0.95 0 0 / 0.6); outline-offset: 2px; }
+
+  .where { font-family: "Google Sans Code", monospace; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .title h2 { font-size: 15px; font-weight: 600; flex: 1; }
+  .frame { border: 1px solid var(--border); border-radius: 6px; background: var(--travail); }
+  .text { padding: 14px 18px; font-size: 14px; line-height: 23px; }
+  .text p + p, .text ul + p, .text p + ul { margin-top: 10px; }
+  .text ul { padding-left: 20px; }
+  .text li + li { margin-top: 3px; }
+  .src { font-size: 12px; color: var(--muted); font-family: "Google Sans Code", monospace; margin-top: 8px; }
+  .nav { display: flex; align-items: center; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .sum { display: flex; flex-direction: column; }
+  .sum .r { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; }
+  .sum .r + .r { border-top: 1px solid var(--border); }
+  .sum .r .k { flex: 1; }
+  .hint { margin-top: 12px; color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+
+  /* Jarvis : une barre de message en bas du centre ; dépliée, la conversation monte au-dessus. */
+  .jarvis { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 32px 16px; pointer-events: none; }
+  .jbox { max-width: 760px; margin: 0 auto; pointer-events: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--eleve); box-shadow: 0 8px 30px #0006; overflow: hidden; }
+  .jlast { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px 0; font-size: 13px; color: var(--fg2); cursor: pointer; }
+  .jlast .who { font-weight: 600; color: var(--fg); flex: none; }
+  .jlast .msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jlast .x { color: var(--muted); font-size: 12px; flex: none; display: flex; align-items: center; gap: 4px; }
+  .jin { display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: var(--muted); }
+  .jin .send { width: 24px; height: 24px; border-radius: 6px; background: var(--accent); display: grid; place-items: center; margin-left: auto; color: var(--fg2); }
+  .jconv { max-height: 52vh; overflow: auto; padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+  .act { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .act .d { margin-left: auto; font-family: "Google Sans Code", monospace; }
+  .m .who { display: block; font-weight: 600; }
+  .ask { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; background: var(--travail); }
+  .ask .q { font-weight: 500; margin: 2px 0 8px; }
+  .opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; }
+  .opt.on { background: var(--accent); }
+  .opt .dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--trait); }
+  .opt.on .dot { border-color: var(--fg); box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 6px var(--fg); }
+
+  /* La structure : l'élément central de la phase. */
+  .tree { width: 340px; flex: none; border-left: 1px solid var(--border); background: var(--sidebar); display: flex; flex-direction: column; }
+  .th { height: 36px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; box-shadow: inset 0 -1px 0 var(--border); font-size: 12px; color: var(--muted); }
+  .th b { font-weight: 500; }
+  .tb { flex: 1; overflow: auto; padding: 4px 0; }
+  .row { display: flex; align-items: center; gap: 8px; height: 32px; padding-right: 12px; color: var(--fg2); }
+  .row:hover { background: oklch(0.22 0 0); }
+  .row .chev { width: 16px; color: var(--muted); display: grid; place-items: center; }
+  .row .name { font-family: "Google Sans Code", monospace; font-size: 13px; }
+  .row .stack { font-size: 12px; color: var(--muted); }
+  .row .end { margin-left: auto; display: flex; align-items: center; gap: 4px; font-family: "Google Sans Code", monospace; font-size: 12px; color: var(--muted); }
+  .cb { width: 14px; height: 14px; border-radius: 4px; background: var(--fg2); color: #111; display: grid; place-items: center; flex: none; }
+  .cb svg { width: 10px; height: 10px; stroke-width: 3; }
+  .cb.off { background: transparent; border: 1px solid var(--trait); }
+  .tree.focus .th { color: var(--fg); }
+  .tree.focus { box-shadow: inset 2px 0 0 oklch(0.95 0 0 / 0.35); }
+
+  .note { position: fixed; left: 16px; top: 60px; width: 280px; background: #2a2410; border: 1px dashed var(--attention); border-radius: 6px; padding: 10px 12px; font-size: 12px; line-height: 18px; color: #f0d58a; z-index: 5; }
+  .note b { display: block; margin-bottom: 6px; }
+  .note button { display: block; width: 100%; text-align: left; padding: 4px 6px; margin-top: 4px; border: 1px solid #e3a00866; border-radius: 4px; }
+  .note button.on { background: #e3a00833; }
+</style>
+</head>
+<body>
+  <header>
+    <span class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></span>
+    <span class="crumb"><span class="p">Projets</span><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m9 18 6-6-6-6"/></svg>appwin-v2</span>
+    <span class="state"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Fini</span>
+    <span class="spacer"></span>
+    <button class="ibtn" title="Plus d'actions"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+    <button class="btn primary">Ajouter le projet…</button>
+  </header>
+
+  <div class="body">
+    <div class="center">
+      <div class="scroll">
+        <div class="col">
+          <div class="prog">
+            <div class="pc on" style="flex:6"><span class="h">Le projet <span class="n">2/6</span></span><div class="segs"><i class="seg d"></i><i class="seg d" data-p="parts"></i><i class="seg" data-p="produit"></i><i class="seg"></i><i class="seg"></i><i class="seg"></i></div></div>
+            <div class="pc" style="flex:6"><span class="h">La fiche <span class="n">0/6</span></span><div class="segs"><i class="seg"></i><i class="seg"></i><i class="seg"></i><i class="seg"></i><i class="seg"></i><i class="seg"></i></div></div>
+            <div class="pc" style="flex:2"><span class="h">Les outils <span class="n">1/2</span></span><div class="segs"><i class="seg"></i><i class="seg d"></i></div></div>
+            <div class="pc" style="flex:1"><span class="h">Ajouter</span><div class="segs"><i class="seg"></i></div></div>
+          </div>
+
+          <!-- Point : Le produit -->
+          <section data-pane="produit">
+            <div class="where">Le projet · 3/6</div>
+            <div class="title"><h2>Le produit</h2><button class="ibtn" title="En parler à Jarvis"><svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></button></div>
+            <div class="frame text">
+              <p><b>Appwin</b> (appwin.io) est le « Studio OS » des studios d'apps mobiles : un SaaS où un studio branche ses apps (SDK + App Store Connect, Google Play, RevenueCat, réseaux pub) et les pilote au même endroit.</p>
+              <ul>
+                <li><b>ASO</b> : fiches store multilingues, captures (éditeur + IA), mots-clés, concurrents, notes.</li>
+                <li><b>Support</b> : boîte de réception (in-app, email), macros, tags, FAQ, widget.</li>
+                <li><b>Communauté</b>, <b>Notifications</b>, <b>Revenue</b> et <b>Attribution</b>, <b>Analytics</b>, <b>Planner</b>, <b>Discover</b>.</li>
+              </ul>
+              <p>Utilisateurs : les équipes des studios, leurs utilisateurs finaux via les SDK, et le staff Appwin. En prod : une ancienne version de SDK doit continuer de marcher.</p>
+            </div>
+            <div class="src">Écrit par Jarvis à partir du code et des maquettes · clique le texte pour le corriger</div>
+            <div class="nav">
+              <button class="btn ghost" data-go="parts"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>Les sous-projets <kbd>⌥←</kbd></button>
+              <span class="spacer"></span>
+              <button class="btn ghost">Passer <kbd>⌥→</kbd></button>
+              <button class="btn primary">Valider et continuer <kbd>⌘↵</kbd></button>
+            </div>
+          </section>
+
+          <!-- Point : Les sous-projets — le contenu est l'arbre, à droite -->
+          <section data-pane="parts" hidden>
+            <div class="where">Le projet · 2/6</div>
+            <div class="title"><h2>Les sous-projets</h2><button class="ibtn" title="En parler à Jarvis"><svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></button></div>
+            <div class="frame sum">
+              <div class="r"><span class="mono" style="width:90px">apps/</span><span class="k" style="color:var(--muted)">applications et services</span><span class="mono">14</span></div>
+              <div class="r"><span class="mono" style="width:90px">packages/</span><span class="k" style="color:var(--muted)">bibliothèques partagées</span><span class="mono">9</span></div>
+              <div class="r"><span class="mono" style="width:90px">sdk/</span><span class="k" style="color:var(--muted)">SDK publiés, dont 6 exemples</span><span class="mono">17</span></div>
+            </div>
+            <div class="hint"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>Coche ou décoche dans la structure, à droite. Il en manque un ? <u>Afficher tous les dossiers</u>.</div>
+            <div class="nav">
+              <button class="btn ghost"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>Nom et workflow <kbd>⌥←</kbd></button>
+              <span class="spacer"></span>
+              <span class="state" style="margin-right:8px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Validé</span>
+              <button class="btn primary" data-go="produit">Suivant : Le produit<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Jarvis -->
+      <div class="jarvis">
+        <div class="jbox">
+          <div class="jconv" id="conv" hidden>
+            <div class="act"><span style="color:var(--succes)">✓</span>Lire le dépôt<span class="d">4 min 12 s</span></div>
+            <div class="act"><span style="color:var(--succes)">✓</span>Écrire la fiche · 6 parties<span class="d">2 min 28 s</span></div>
+            <div class="m"><span class="who">Jarvis</span>J'ai lu le dépôt et proposé chaque point. Une chose que le code ne dit pas :</div>
+            <div class="ask">
+              <div style="font-size:12px;color:var(--muted)">Comptes de test</div>
+              <div class="q">Les agents ont-ils un compte sur staging ?</div>
+              <div class="opt on"><span class="dot"></span>Non, local seulement <span style="color:var(--muted);font-size:12px">recommandé</span><span class="mono" style="margin-left:auto;color:var(--muted);font-size:11px">1</span></div>
+              <div class="opt"><span class="dot"></span>Oui, un compte dédié<span class="mono" style="margin-left:auto;color:var(--muted);font-size:11px">2</span></div>
+            </div>
+          </div>
+          <div class="jlast" id="last"><span class="who">Jarvis</span><span class="msg">Une question : les agents ont-ils un compte sur staging ?</span><span class="x" id="toggleTxt">Voir la conversation <kbd>⌘J</kbd></span></div>
+          <div class="jin">Écris à Jarvis, ou glisse un fichier…<span class="send"><svg viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></svg></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- La structure -->
+    <aside class="tree" id="tree">
+      <div class="th"><b>Structure</b><span class="mono">~/Sites/…/appwin-v2</span><span class="spacer"></span><span class="mono">40</span></div>
+      <div class="tb">
+        <div class="row" style="padding-left:8px"><span class="chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">apps/</span><span class="end">14</span></div>
+        <div class="row" style="padding-left:24px"><span class="chev"></span><span class="cb"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><i class="ti" data-i="nextdotjs" style="--c:#fff"></i><span class="name">account/</span><span class="stack">Next.js</span></div>
+        <div class="row" style="padding-left:24px"><span class="chev"></span><span class="cb"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><i class="ti" data-i="nextdotjs" style="--c:#fff"></i><span class="name">admin/</span><span class="stack">Next.js</span></div>
+        <div class="row" style="padding-left:24px"><span class="chev"></span><span class="cb"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><i class="ti" data-i="nestjs" style="--c:#E0234E"></i><span class="name">analytics/</span><span class="stack">NestJS</span></div>
+        <div class="row" style="padding-left:24px"><span class="chev"></span><span class="cb"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><i class="ti" data-i="nestjs" style="--c:#E0234E"></i><span class="name">api/</span><span class="stack">NestJS</span></div>
+        <div class="row" style="padding-left:24px"><span class="chev"></span><span class="cb"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><i class="ti" data-i="nestjs" style="--c:#E0234E"></i><span class="name">billing/</span><span class="stack">NestJS</span></div>
+        <div class="row" style="padding-left:24px"><span class="chev"></span><span class="cb"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><i class="ti" data-i="nextdotjs" style="--c:#fff"></i><span class="name">dashboard/</span><span class="stack">Next.js</span></div>
+        <div class="row" style="padding-left:24px"><span class="chev"></span><span class="cb"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><i class="ti" data-i="nextdotjs" style="--c:#fff"></i><span class="name">discover/</span><span class="stack">Next.js</span></div>
+        <div class="row" style="padding-left:24px"><span class="chev"></span><span class="cb"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><i class="ti" data-i="nodedotjs" style="--c:#5FA04E"></i><span class="name">mail-inbound/</span><span class="stack">Node.js</span></div>
+        <div class="row" style="padding-left:24px"><span class="chev"></span><span class="cb"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><i class="ti" data-i="nodedotjs" style="--c:#5FA04E"></i><span class="name">mcp/</span><span class="stack">Node.js</span></div>
+        <div class="row" style="padding-left:24px;color:var(--muted)"><span class="chev"></span><span class="cb" style="visibility:hidden"></span><span style="font-size:12px">+ 5 autres</span></div>
+        <div class="row" style="padding-left:8px"><span class="chev"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">packages/</span><span class="end"><i class="ti" data-i="typescript" style="--c:#3178C6;width:12px;height:12px"></i>9</span></div>
+        <div class="row" style="padding-left:8px"><span class="chev"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="name">sdk/</span><span class="end"><i class="ti" data-i="swift" style="--c:#F05138;width:12px;height:12px"></i><i class="ti" data-i="kotlin" style="--c:#7F52FF;width:12px;height:12px"></i><i class="ti" data-i="flutter" style="--c:#02569B;width:12px;height:12px"></i>17</span></div>
+        <div class="row" style="padding-left:8px"><span class="chev"></span><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><span class="name">AGENTS.md</span></div>
+        <div class="row" style="padding-left:8px"><span class="chev"></span><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><span class="name">.mcp.json</span></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="note"><b>Maquette — à essayer</b>
+    <button data-go="produit" class="on">Un point de texte : Le produit</button>
+    <button data-go="parts">Le point « Les sous-projets »</button>
+    <button id="openConv">Déplier Jarvis (⌘J)</button>
+  </div>
+
+  <script>
+    document.querySelectorAll('.ti').forEach((i) => i.style.setProperty('--m', `url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/${i.dataset.i}.svg)`))
+    const segs = document.querySelectorAll('.seg')
+    const go = (id) => {
+      document.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== id))
+      segs.forEach((s) => s.classList.toggle('c', s.dataset.p === id))
+      document.querySelectorAll('.note [data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === id))
+      document.getElementById('tree').classList.toggle('focus', id === 'parts')
+    }
+    document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)))
+    const conv = document.getElementById('conv')
+    const toggle = () => { conv.hidden = !conv.hidden; document.getElementById('toggleTxt').firstChild.textContent = conv.hidden ? 'Voir la conversation ' : 'Replier ' }
+    document.getElementById('last').addEventListener('click', toggle)
+    document.getElementById('openConv').addEventListener('click', toggle)
+    go('produit')
+  </script>
+</body>
+</html>
