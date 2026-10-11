@@ -1350,7 +1350,7 @@ app.whenReady().then(() => {
     }
   })
 
-  // A finished release (via `livraison_finir`) is tidied up once the agent has
+  // A finished release (via `release_finish`) is tidied up once the agent has
   // finished its turn: its session is no longer needed, nor its folder. A
   // release "running" at startup lost its session with the previous atelier.
   for (const l of releases.runningReleases())

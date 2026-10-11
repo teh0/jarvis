@@ -105,7 +105,7 @@ describe('readEvents', () => {
     expect(l.some((x) => x.startsWith('implement·1 bash flutter test test/session_creation_provider_test.dart'))).toBe(true)
   })
 
-  it('the question asked through `demander`, by its header', () => {
+  it('the question asked through `ask`, by its header', () => {
     expect(show(thread().filter((x) => x.kind === 'question'))).toEqual(['main question Spec'])
   })
 
@@ -183,5 +183,25 @@ describe('readEvents', () => {
       ['Plan', 'docs/plans/q.md', 2],
     ])
     expect(redirections('echo x 2>&1 > "$W/a.md"; cat > out.txt; ls >> /dev/null')).toEqual(['out.txt'])
+  })
+})
+
+describe('tool names from before and after the English rename', () => {
+  const call = (name: string, input: object): string =>
+    JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: `id-${name}`, name, input }] } })
+  it('reads a question, a plan and a step under either name', () => {
+    const kinds = (lines: string[]) => readEvents(lines).map((e) => [e.kind, e.text])
+    const before = kinds([
+      call('mcp__atelier__demander', { questions: [{ header: 'Spec' }] }),
+      call('mcp__atelier__demo_plan', { etapes: [{}, {}, {}] }),
+      call('mcp__atelier__demo_etape', { n: 1, statut: 'ok', note: 'vu' }),
+    ])
+    const after = kinds([
+      call('mcp__atelier__ask', { questions: [{ header: 'Spec' }] }),
+      call('mcp__atelier__demo_plan', { steps: [{}, {}, {}] }),
+      call('mcp__atelier__demo_step', { n: 1, status: 'ok', note: 'vu' }),
+    ])
+    expect(after).toEqual(before)
+    expect(after.map(([k]) => k)).toEqual(['question', 'verification', 'verification'])
   })
 })

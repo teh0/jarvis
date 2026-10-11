@@ -11,18 +11,18 @@ Le dossier du projet de l'utilisateur n'est jamais touché.
 
 ## 1. Lire
 
-1. **`livraison_lire`** — le projet, les tickets cochés, leur PR, le champ
+1. **`release_read`** — le projet, les tickets cochés, leur PR, le champ
    Livraison et les garde-fous.
 2. **Si le champ Livraison est vide** : rien ne part. Lis le dépôt (CI, scripts
    de release, `codemagic.yaml`, workflows GitHub, fichier de version, tags,
-   README) et **propose** le champ avec `fiche_projet_proposer` — partie par
+   README) et **propose** le champ avec `project_sheet_propose` — partie par
    partie, ce que tu fais seul, ce que tu demandes, quand c'est fini, le numéro de
    version et sa règle, le ton des notes de store. Si le dépôt ne dit rien de sa
-   mise en prod, pose tes questions par `demander` à la place. Tu attends l'accord ;
-   refusé, tu t'arrêtes avec `livraison_finir` en `echouee`.
+   mise en prod, pose tes questions par `ask` à la place. Tu attends l'accord ;
+   refusé, tu t'arrêtes avec `release_finish` en `failed`.
 3. **Relis les garde-fous.** Ce qui contredit la livraison (« ne pas modifier la
    version » alors que la livraison la monte) : propose de le corriger avec
-   `fiche_projet_proposer` avant d'aller plus loin.
+   `project_sheet_propose` avant d'aller plus loin.
 4. **Relis la ligne « Rétrocompatibilité »** du corps de chaque PR (`gh pr view`).
    Si une PR dit que quelque chose casse pour une version déjà installée,
    **arrête-toi et demande** avant la prod. Quand le backend et l'app partent
@@ -34,19 +34,19 @@ Le dossier du projet de l'utilisateur n'est jamais touché.
   le dépôt utilise. Une PR déjà fusionnée est déjà dans main : elle part avec
   le reste. Puis mets ton dossier à jour (`git pull --ff-only origin main`).
 - **Déroule le champ Livraison**, pas à pas. Ce qu'il dit de faire seul, tu le
-  fais ; ce qu'il dit de demander, tu le demandes par `demander`, une carte, ta
+  fais ; ce qu'il dit de demander, tu le demandes par `ask`, une carte, ta
   recommandation en première option.
 - **Suis le déploiement** jusqu'à ce que le champ dise que c'est fini : l'API de
   l'outil (Codemagic, GitHub Actions par `gh run`), pas une estimation.
 
 ## 3. Finir
 
-- **`livraison_finir`** en `faite`, avec ce qui est parti, où, et ce qui reste à
+- **`release_finish`** en `done`, avec ce qui est parti, où, et ce qui reste à
   faire à la main (« publier dans App Store Connect et la Play Console »).
 - **Quelque chose rate en route** — un build en échec, une commande qui refuse :
   dis ce que tu as vu, exactement, et **ne décide pas seul** du sort d'une
   livraison à moitié partie (PR fusionnées, tag posé) : demande. Si on ne peut
-  pas aller au bout, `livraison_finir` en `echouee`, avec ce qui est déjà fait.
+  pas aller au bout, `release_finish` en `failed`, avec ce qui est déjà fait.
 
 ## Ce que tu ne fais jamais
 

@@ -163,7 +163,7 @@ const textResult = (s, isError = false) => ({ content: [{ type: 'text', text: s 
  * same — a file dropped, a file awaited — so the interface has nothing to
  * change.
  */
-const FOLDER = arg('dossier')
+const FOLDER = arg('folder')
 
 const waitForAnswer = async (qid) => {
   const q = join(FOLDER, `ask-${qid}.json`)
@@ -261,9 +261,9 @@ function attachments() {
 
 const TOOLS = [
   {
-    name: 'demander',
+    name: 'ask',
     description:
-      "Poser une ou plusieurs questions à l'utilisateur et ATTENDRE ses réponses. Elles s'affichent dans son interface, pas dans le terminal. Donne toujours ta recommandation en PREMIÈRE option, avec son coût dans la description. RÈGLE DE FORME, elle compte autant que le fond : « question » ne contient QUE la question, une phrase interrogative. Tout ce qu'il faut savoir pour trancher va dans « contexte », en Markdown, avec des listes et des sauts de ligne. Un paragraphe de quinze lignes où la question est noyée à la fin ne se lit pas, et on répond mal à ce qu'on n'a pas lu.",
+      "Poser une ou plusieurs questions à l'utilisateur et ATTENDRE ses réponses. Elles s'affichent dans son interface, pas dans le terminal. Donne toujours ta recommandation en PREMIÈRE option, avec son coût dans la description. RÈGLE DE FORME, elle compte autant que le fond : « question » ne contient QUE la question, une phrase interrogative. Tout ce qu'il faut savoir pour trancher va dans « context », en Markdown, avec des listes et des sauts de ligne. Un paragraphe de quinze lignes où la question est noyée à la fin ne se lit pas, et on répond mal à ce qu'on n'a pas lu.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -277,9 +277,9 @@ const TOOLS = [
               question: {
                 type: 'string',
                 description:
-                  "LA QUESTION SEULE : une phrase interrogative, 20 mots au plus. Pas d'exposé, pas d'énumération, pas de proposition détaillée — tout ça va dans « contexte ».",
+                  "LA QUESTION SEULE : une phrase interrogative, 20 mots au plus. Pas d'exposé, pas d'énumération, pas de proposition détaillée — tout ça va dans « context ».",
               },
-              contexte: {
+              context: {
                 type: 'string',
                 description:
                   "Facultatif, en Markdown : ce qu'il faut savoir pour trancher. Une liste à puces plutôt qu'un paragraphe, un extrait de code en bloc clôturé, un tableau si on compare. C'est ici que va la découpe proposée, l'état des lieux, les contraintes.",
@@ -335,14 +335,14 @@ const TOOLS = [
     },
   },
   {
-    name: 'apercu',
+    name: 'preview',
     description:
       "Montrer une page web à l'utilisateur DANS l'atelier, comme un onglet à côté du ticket et du plan. Sers-t'en dès que tu lances quelque chose qui s'ouvre dans un navigateur : un serveur de développement, une app Flutter en cible web, une page de documentation qu'on va lire ensemble, un rapport de couverture. Écrire « c'est sur http://localhost:8080 » dans le terminal oblige l'utilisateur à aller ouvrir un navigateur à côté ; cet outil le lui met sous les yeux. Rappelle-le avec la même URL ne crée pas de doublon.",
     inputSchema: {
       type: 'object',
       properties: {
         url: { type: 'string', description: "l'adresse, http:// ou https://" },
-        titre: {
+        title: {
           type: 'string',
           description: "deux ou trois mots pour l'onglet — « l'app », « la couverture »",
         },
@@ -352,106 +352,106 @@ const TOOLS = [
     },
   },
   {
-    name: 'appareil',
+    name: 'device',
     description:
       "Démarrer un simulateur iOS ou un émulateur Android ET le montrer à l'utilisateur, en onglet dans l'atelier. Fait tout d'un coup : démarre le service de diffusion, et pose l'aperçu. Appelle-le AVANT de lancer l'app — sinon la fenêtre du Simulateur s'ouvre par-dessus le travail de l'utilisateur et y reste. Rend l'adresse de l'aperçu et l'identifiant de l'appareil, dont tu auras besoin pour `axe` ou `adb`.",
     inputSchema: {
       type: 'object',
       properties: {
-        plateforme: { type: 'string', enum: ['ios', 'android'] },
-        nom: {
+        platform: { type: 'string', enum: ['ios', 'android'] },
+        name: {
           type: 'string',
           description: "facultatif : « iPhone 16 Pro ». Sans lui, l'appareil déjà démarré",
         },
       },
-      required: ['plateforme'],
+      required: ['platform'],
       additionalProperties: false,
     },
   },
   {
-    name: 'workflow_lire',
+    name: 'workflow_read',
     description:
       "Lire ce que le workflow a écrit pour ce ticket, tel que l'atelier l'a gardé : la spec, le plan, le journal (avec ses décisions « Ruling: ») et les rapports de tâches, dernière version de chacun. C'est ce qui dit ce qui a été fait, et ce qui a été décidé sans l'utilisateur.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'fiche_projet_lire',
+    name: 'project_sheet_read',
     description:
       "Lire la fiche du projet : où l'on voit le résultat (voir), comment lancer, l'adresse web, comment entrer, comment vérifier, ses garde-fous (ce qu'aucun agent ne fait), comment il part en prod (livraison), et si elle a été essayée. Dit aussi quand elle manque.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'fiche_projet_ecrire',
+    name: 'project_sheet_write',
     description:
       "Enregistrer la fiche du projet, ENTIÈRE, une fois ESSAYÉE : tu as lancé l'app comme elle le dit, tu y es entré, tu as pris une capture. Aucun secret : elle dit où le trouver (« .env.local, TEST_PASSWORD »), un secret écrit en clair est refusé. Les champs de texte sont libres ; laisse vide ce qui ne s'applique pas.",
     inputSchema: {
       type: 'object',
       properties: {
-        voir: {
+        view: {
           type: 'string',
           enum: ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'],
           description: "où l'on voit le résultat ; l'atelier ouvre le panneau qui va avec",
         },
-        lancer: { type: 'string', description: "comment lancer l'app : commande, appareil, environnement" },
+        launch: { type: 'string', description: "comment lancer l'app : commande, appareil, environnement" },
         url: { type: 'string', description: "facultatif : l'adresse à ouvrir, pour le navigateur" },
-        entrer: { type: 'string', description: 'comment y entrer : le compte de test, et où trouver son secret' },
-        verifier: { type: 'string', description: "comment vérifier que rien n'est cassé : la commande de tests" },
-        garde_fous: {
+        sign_in: { type: 'string', description: 'comment y entrer : le compte de test, et où trouver son secret' },
+        verify: { type: 'string', description: "comment vérifier que rien n'est cassé : la commande de tests" },
+        guardrails: {
           type: 'string',
           description:
             'ce qu’aucun agent ne fait, même celui qui livre : rien qui puisse causer des soucis en prod ; ce qu’un seul agent a le droit de faire, écrit avec son nom (« la version : seule la livraison la change »)',
         },
-        livraison: {
+        release_process: {
           type: 'string',
           description:
             'facultatif : comment ce projet part en prod. Absent, ce qui est écrit est gardé tel quel.',
         },
-        essai: {
+        trial: {
           type: 'string',
           description: "ce que tu as essayé et vu avant d'enregistrer : « lancée sur iPhone 16, connectée avec le compte de test, capture de l'accueil »",
         },
       },
-      required: ['voir', 'lancer', 'essai'],
+      required: ['view', 'launch', 'trial'],
       additionalProperties: false,
     },
   },
   {
-    name: 'fiche_projet_proposer',
+    name: 'project_sheet_propose',
     description:
       "Proposer de modifier UN champ de la fiche du projet, qui existe déjà. Tu ne la modifies jamais toi-même : une carte s'affiche chez l'utilisateur avec l'avant, l'après, ton pourquoi et ta preuve, et tu ATTENDS sa réponse — Accepter, Refuser, ou son propre texte. Propose quand ce que dit la fiche n'a pas marché et que tu as trouvé ce qui marche, ou qu'un piège daté (« au 2026-10-10 : … ») n'existe plus. Aucun secret : la fiche dit où le trouver.",
     inputSchema: {
       type: 'object',
       properties: {
-        champ: {
+        field: {
           type: 'string',
           enum: ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process'],
           description: 'le champ à changer',
         },
-        valeur: { type: 'string', description: 'le texte ENTIER du champ après modification' },
-        pourquoi: { type: 'string', description: "ce qui n'a pas marché, ou ce qui a changé, en une ou deux phrases" },
-        preuve: { type: 'string', description: "facultatif : ce que tu as essayé et vu avec la nouvelle valeur" },
+        value: { type: 'string', description: 'le texte ENTIER du champ après modification' },
+        reason: { type: 'string', description: "ce qui n'a pas marché, ou ce qui a changé, en une ou deux phrases" },
+        evidence: { type: 'string', description: "facultatif : ce que tu as essayé et vu avec la nouvelle valeur" },
       },
-      required: ['champ', 'valeur', 'pourquoi'],
+      required: ['field', 'value', 'reason'],
       additionalProperties: false,
     },
   },
   {
-    name: 'livraison_lire',
+    name: 'release_read',
     description:
       "Lire TA livraison : le projet, les tickets cochés et leur PR (ouverte ou déjà fusionnée, l'état de la CI ; la ligne Rétrocompatibilité est dans le corps de chaque PR, que tu lis avec `gh pr view`), puis la fiche du projet — son champ Livraison, qui dit comment ce projet part en prod, et ses garde-fous.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'livraison_finir',
+    name: 'release_finish',
     description:
-      "Déclarer la livraison finie : « faite » quand le champ Livraison dit que c'est fini (chez une app : souvent sur TestFlight et la piste interne), « echouee » quand tu ne peux pas aller au bout. Dans « resume », ce qui est parti et ce qui reste à faire à la main. Une fois, à la fin.",
+      "Déclarer la livraison finie : `done` quand le champ Livraison dit que c'est fini (chez une app : souvent sur TestFlight et la piste interne), `failed` quand tu ne peux pas aller au bout. Dans « summary », ce qui est parti et ce qui reste à faire à la main. Une fois, à la fin.",
     inputSchema: {
       type: 'object',
       properties: {
-        etat: { type: 'string', enum: ['done', 'failed'] },
-        resume: { type: 'string', description: "ce qui est parti, où, et ce qui reste à faire à la main ; ou pourquoi ça a échoué" },
+        state: { type: 'string', enum: ['done', 'failed'] },
+        summary: { type: 'string', description: "ce qui est parti, où, et ce qui reste à faire à la main ; ou pourquoi ça a échoué" },
       },
-      required: ['etat', 'resume'],
+      required: ['state', 'summary'],
       additionalProperties: false,
     },
   },
@@ -462,7 +462,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        etapes: {
+        steps: {
           type: 'array',
           minItems: 3,
           maxItems: 6,
@@ -473,36 +473,36 @@ const TOOLS = [
                 type: 'string',
                 description: "le geste, avec les données qui comptent : « choisir 4 repas et 1 petit-déjeuner, ouvrir la liste »",
               },
-              attendu: {
+              expected: {
                 type: 'string',
                 description: "ce qui s'observe à l'écran : « la liste affiche 1 petit-déjeuner, sans ligne à 0 »",
               },
             },
-            required: ['action', 'attendu'],
+            required: ['action', 'expected'],
             additionalProperties: false,
           },
         },
       },
-      required: ['etapes'],
+      required: ['steps'],
       additionalProperties: false,
     },
   },
   {
-    name: 'demo_etape',
+    name: 'demo_step',
     description:
-      "Rapporter une étape du plan, dès qu'elle est faite. `ok` : l'attendu est à l'écran. `echec` : autre chose est à l'écran — la note dit quoi et comment le reproduire. `bloque` : impossible de vérifier (l'app ne se lance pas, la fiche ne dit pas comment entrer, l'appareil ne démarre pas) — la note dit pourquoi. Une capture par étape : le chemin d'un PNG.",
+      "Rapporter une étape du plan, dès qu'elle est faite. `ok` : l'attendu est à l'écran. `failed` : autre chose est à l'écran — la note dit quoi et comment le reproduire. `blocked` : impossible de vérifier (l'app ne se lance pas, la fiche ne dit pas comment entrer, l'appareil ne démarre pas) — la note dit pourquoi. Une capture par étape : le chemin d'un PNG.",
     inputSchema: {
       type: 'object',
       properties: {
         n: { type: 'integer', minimum: 1, description: "le numéro de l'étape dans le plan" },
-        statut: { type: 'string', enum: ['ok', 'failed', 'blocked'] },
-        capture: {
+        status: { type: 'string', enum: ['ok', 'failed', 'blocked'] },
+        screenshot: {
           type: 'string',
           description: "le chemin d'une image PNG qui montre le résultat (absolu, ou relatif au dossier des captures)",
         },
         note: { type: 'string', description: "ce que tu as VU, en une ou deux phrases" },
       },
-      required: ['n', 'statut', 'note'],
+      required: ['n', 'status', 'note'],
       additionalProperties: false,
     },
   },
@@ -524,14 +524,14 @@ const server = new Server(
    and showing it would invite it to use it. The demo reads the ticket without
    being able to write it, and only it has the project sheet and its reports. */
 const TOOLS_BY_PHASE = {
-  cleanup: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil', 'phase_done'],
-  workflow: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil'],
+  cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done'],
+  workflow: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device'],
   demo: [
-    'demander', 'ticket_read', 'apercu', 'appareil', 'workflow_lire',
-    'fiche_projet_lire', 'fiche_projet_ecrire', 'fiche_projet_proposer', 'demo_plan', 'demo_etape',
+    'ask', 'ticket_read', 'preview', 'device', 'workflow_read',
+    'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step',
   ],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
-  release: ['demander', 'fiche_projet_lire', 'fiche_projet_proposer', 'livraison_lire', 'livraison_finir'],
+  release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish'],
 }
 const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? TOOLS_BY_PHASE.workflow)
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
@@ -579,13 +579,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       return textResult(type && type !== previousType ? `Ticket écrit, type changé : ${previousType} → ${type}.` : 'Ticket écrit.')
     }
 
-    case 'demander': {
+    case 'ask': {
       if (!FOLDER) return textResult("L'atelier n'a pas indiqué où déposer les questions.", true)
       const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
       mkdirSync(FOLDER, { recursive: true })
       writeFileSync(
         join(FOLDER, `ask-${qid}.json`),
-        JSON.stringify({ session_id: SESSION, tool_name: 'demander', tool_input: a }),
+        JSON.stringify({ session_id: SESSION, tool_name: 'ask', tool_input: a }),
         'utf8',
       )
       const answer = await waitForAnswer(qid)
@@ -595,14 +595,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       )
     }
 
-    case 'apercu': {
+    case 'preview': {
       const url = String(a.url ?? '').trim()
       /* Web only. A `file://` would give a page the right to read the disk from
          our window, and the agent already reads files with Read. */
       if (!/^https?:\/\//i.test(url)) {
         return textResult("Refusé : seules les adresses http:// et https:// s'affichent.", true)
       }
-      const title = String(a.titre ?? '').trim()
+      const title = String(a.title ?? '').trim()
       const existing = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, url)
       if (existing) {
         db.prepare('update preview set title = ?, opened_at = ? where id = ?').run(
@@ -621,13 +621,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       )
     }
 
-    case 'appareil': {
-      const android = a.plateforme === 'android'
+    case 'device': {
+      const android = a.platform === 'android'
       const tool = android ? 'serve-emu' : 'serve-sim'
       /* Pinned version: serve-sim 0.1.47 removed `-d`, which its README still
          advertises, and a demo broke without anything changing on our side. */
       const pkg = android ? 'serve-emu' : 'serve-sim@0.1.47'
-      const name = String(a.nom ?? '').trim()
+      const name = String(a.name ?? '').trim()
       let raw = ''
       try {
         raw = execFileSync(
@@ -669,7 +669,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       )
     }
 
-    case 'workflow_lire': {
+    case 'workflow_read': {
       /* The latest version of each kept document: the atelier stores them in
          the database as work goes on, and the worktree may no longer have them
          (superpowers deletes its journal). */
@@ -695,11 +695,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       )
     }
 
-    case 'fiche_projet_lire': {
+    case 'project_sheet_read': {
       const f = projectSheet()
       if (!f || (!f.view && !f.launch))
         return textResult(
-          "Ce projet n'a pas encore de fiche. Construis-la avant la démo : lis le dépôt, pose à l'utilisateur ce que le code ne dit pas (par `demander`, une carte par tour), ESSAIE-la — lance l'app, entre, prends une capture —, puis enregistre-la avec fiche_projet_ecrire.",
+          "Ce projet n'a pas encore de fiche. Construis-la avant la démo : lis le dépôt, pose à l'utilisateur ce que le code ne dit pas (par `ask`, une carte par tour), ESSAIE-la — lance l'app, entre, prends une capture —, puis enregistre-la avec project_sheet_write.",
         )
       return textResult(
         [
@@ -713,21 +713,21 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           '',
           f.tried_at
             ? `Essayée le ${f.tried_at.slice(0, 16).replace('T', ' ')} : ${f.trial || '(sans détail)'}`
-            : "Jamais essayée par une démo : si elle te fait défaut, propose la correction avec fiche_projet_proposer après l'avoir essayée.",
+            : "Jamais essayée par une démo : si elle te fait défaut, propose la correction avec project_sheet_propose après l'avoir essayée.",
         ].join('\n'),
       )
     }
 
-    case 'fiche_projet_ecrire': {
+    case 'project_sheet_write': {
       const VIEWS = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none']
-      const view = String(a.voir ?? '')
-      if (!VIEWS.includes(view)) return textResult(`Refusé : « voir » vaut ${VIEWS.join(', ')}.`, true)
-      const fieldValues = ['lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'essai', 'livraison'].map((k) =>
+      const view = String(a.view ?? '')
+      if (!VIEWS.includes(view)) return textResult(`Refusé : « view » vaut ${VIEWS.join(', ')}.`, true)
+      const fieldValues = ['launch', 'url', 'sign_in', 'verify', 'guardrails', 'trial', 'release_process'].map((k) =>
         String(a[k] ?? '').trim(),
       )
       const [launch, url, signIn, verify, guardrails, trial, release] = fieldValues
       if (!trial)
-        return textResult("Refusé : essaie la fiche avant de l'enregistrer — lance l'app, entre, prends une capture — et dis-le dans « essai ».", true)
+        return textResult("Refusé : essaie la fiche avant de l'enregistrer — lance l'app, entre, prends une capture — et dis-le dans « trial ».", true)
       if (url && !/^https?:\/\//i.test(url)) return textResult('Refusé : « url » commence par http:// ou https://.', true)
       // Same rule as shared/demo.ts (hasPlainSecret): the sheet says WHERE, never what.
       const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
@@ -744,7 +744,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const existing = db.prepare('select view, launch from project_sheet where project = ?').get(project)
       if (existing && (existing.view || existing.launch))
         return textResult(
-          "Refusé : ce projet a déjà une fiche. Propose chaque changement avec fiche_projet_proposer : l'utilisateur l'accepte ou non.",
+          "Refusé : ce projet a déjà une fiche. Propose chaque changement avec project_sheet_propose : l'utilisateur l'accepte ou non.",
           true,
         )
       db.prepare(
@@ -754,7 +754,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
            sign_in = excluded.sign_in, verify = excluded.verify, guardrails = excluded.guardrails,
            trial = excluded.trial, tried_at = excluded.tried_at, updated_at = excluded.updated_at`,
       ).run(project, view, launch, url, signIn, verify, guardrails, trial, now(), now())
-      if (a.livraison !== undefined)
+      if (a.release_process !== undefined)
         db.prepare('update project_sheet set release_process = ? where project = ?').run(release, project)
       const newValues = { view, launch, url, sign_in: signIn, verify, guardrails, release_process: release }
       for (const [field, value] of Object.entries(newValues))
@@ -762,7 +762,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       return textResult("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
     }
 
-    case 'livraison_lire': {
+    case 'release_read': {
       const l = db.prepare('select * from releases where id = ?').get(RELEASE_ID)
       if (!l) return textResult("Cette livraison n'existe pas.", true)
       const tickets = db
@@ -784,16 +784,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           `Tickets (${tickets.length}) :`,
           ...tickets.map((t) => `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Sans titre'} — PR ${pr(t)}`),
           '',
-          `Livraison : ${f?.release_process || '(non dit — analyse le dépôt et propose ce champ avec fiche_projet_proposer avant de rien fusionner)'}`,
+          `Livraison : ${f?.release_process || '(non dit — analyse le dépôt et propose ce champ avec project_sheet_propose avant de rien fusionner)'}`,
           `Garde-fous : ${f?.guardrails || '(non dit)'}`,
         ].join('\n'),
       )
     }
 
-    case 'livraison_finir': {
-      const state = String(a.etat ?? '')
-      const summary = String(a.resume ?? '').trim()
-      if (state !== 'done' && state !== 'failed') return textResult('Refusé : « etat » vaut done ou failed.', true)
+    case 'release_finish': {
+      const state = String(a.state ?? '')
+      const summary = String(a.summary ?? '').trim()
+      if (state !== 'done' && state !== 'failed') return textResult('Refusé : « state » vaut done ou failed.', true)
       if (!summary) return textResult('Refusé : dis ce qui est parti et ce qui reste, ou pourquoi ça a échoué.', true)
       const r = db
         .prepare("update releases set state = ?, reason = ?, ended_at = ? where id = ? and state = 'running'")
@@ -806,24 +806,24 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       )
     }
 
-    case 'fiche_projet_proposer': {
+    case 'project_sheet_propose': {
       const FIELDS = ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process']
-      const field = String(a.champ ?? '')
-      const value = String(a.valeur ?? '').trim()
-      const reason = String(a.pourquoi ?? '').trim()
-      if (!FIELDS.includes(field)) return textResult(`Refusé : « champ » vaut ${FIELDS.join(', ')}.`, true)
+      const field = String(a.field ?? '')
+      const value = String(a.value ?? '').trim()
+      const reason = String(a.reason ?? '').trim()
+      if (!FIELDS.includes(field)) return textResult(`Refusé : « field » vaut ${FIELDS.join(', ')}.`, true)
       if (!reason) return textResult('Refusé : dis pourquoi tu proposes ce changement.', true)
       if (containsSecret(value))
         return textResult("Refusé : un secret est écrit en clair. La fiche dit où le trouver, jamais le secret lui-même.", true)
       if (!FOLDER) return textResult("L'atelier n'a pas indiqué où déposer la carte.", true)
       const project = ticketProject()
       const f = project ? db.prepare('select * from project_sheet where project = ?').get(project) : null
-      if (!f) return textResult("Ce projet n'a pas encore de fiche : construis-la d'abord avec fiche_projet_ecrire.", true)
+      if (!f) return textResult("Ce projet n'a pas encore de fiche : construis-la d'abord avec project_sheet_write.", true)
       const before = String(f[field] ?? '')
       if (before === value) return textResult('Rien à proposer : le champ dit déjà exactement ça.')
       const FIELD_LABELS = { view: 'Voir', launch: 'Lancer', url: 'Adresse', sign_in: 'Entrer', verify: 'Vérifier', guardrails: 'Garde-fous', release_process: 'Livraison' }
       const codeBlock = (t) => (t ? '```\n' + t + '\n```' : '_(vide)_')
-      const proof = String(a.preuve ?? '').trim()
+      const proof = String(a.evidence ?? '').trim()
       const author = PHASE === 'demo' ? 'La démo' : PHASE === 'release' ? 'La livraison' : 'La session'
       const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
       mkdirSync(FOLDER, { recursive: true })
@@ -831,13 +831,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         join(FOLDER, `ask-${qid}.json`),
         JSON.stringify({
           session_id: SESSION,
-          tool_name: 'demander',
+          tool_name: 'ask',
           tool_input: {
             questions: [
               {
                 header: 'Fiche projet',
                 question: `${author} propose de modifier « ${FIELD_LABELS[field]} » : on l'accepte ?`,
-                contexte: [
+                context: [
                   `**Avant**\n\n${codeBlock(before)}`,
                   `**Après**\n\n${codeBlock(value)}`,
                   `**Pourquoi** : ${reason}`,
@@ -873,9 +873,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'demo_plan': {
       const d = runningDemo()
       if (!d) return textResult("Aucune démo en cours pour ce ticket : l'atelier ne t'a pas lancée pour ça.", true)
-      const steps = Array.isArray(a.etapes) ? a.etapes : []
+      const steps = Array.isArray(a.steps) ? a.steps : []
       if (steps.length < 3 || steps.length > 6) return textResult('Refusé : un plan de vérification tient en 3 à 6 étapes.', true)
-      const cleanSteps = steps.map((e) => ({ action: String(e?.action ?? '').trim(), expected: String(e?.attendu ?? '').trim() }))
+      const cleanSteps = steps.map((e) => ({ action: String(e?.action ?? '').trim(), expected: String(e?.expected ?? '').trim() }))
       if (cleanSteps.some((e) => !e.action || !e.expected))
         return textResult('Refusé : chaque étape a une action ET un attendu observable.', true)
       const reportedCount = db
@@ -895,24 +895,24 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return textResult(`Le plan n'a pas pu être écrit : ${String(e?.message ?? e)}`, true)
       }
       return textResult(
-        `Plan écrit, ${cleanSteps.length} étapes. Mets l'appareil dans l'atelier (appareil) ou la page (apercu) AVANT de lancer l'app, puis déroule et rapporte chaque étape avec demo_etape.`,
+        `Plan écrit, ${cleanSteps.length} étapes. Mets l'appareil dans l'atelier (device) ou la page (preview) AVANT de lancer l'app, puis déroule et rapporte chaque étape avec demo_step.`,
       )
     }
 
-    case 'demo_etape': {
+    case 'demo_step': {
       const d = runningDemo()
       if (!d) return textResult("Aucune démo en cours pour ce ticket.", true)
       const n = Number(a.n)
       const step = db.prepare('select id from demo_step where demo = ? and n = ?').get(d.id, n)
       if (!step) return textResult(`Refusé : l'étape ${a.n} n'est pas dans le plan. Écris d'abord le plan avec demo_plan.`, true)
-      const status = String(a.statut ?? '')
-      if (!['ok', 'failed', 'blocked'].includes(status)) return textResult('Refusé : « statut » vaut ok, failed ou blocked.', true)
+      const status = String(a.status ?? '')
+      if (!['ok', 'failed', 'blocked'].includes(status)) return textResult('Refusé : « status » vaut ok, failed ou blocked.', true)
       const note = String(a.note ?? '').trim()
       if (status !== 'ok' && !note) return textResult('Refusé : une étape ratée ou bloquée dit ce que tu as vu, ou pourquoi.', true)
       let bytes = null
       let filePath = ''
-      if (a.capture) {
-        const raw = String(a.capture)
+      if (a.screenshot) {
+        const raw = String(a.screenshot)
         filePath = raw.startsWith('/') ? raw : join(FOLDER, 'demo', raw)
         try {
           bytes = readFileSync(filePath)

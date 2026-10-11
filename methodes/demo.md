@@ -22,10 +22,10 @@ lire tes étapes et tes captures. Elles doivent se suffire.
    ce soit du workflow. Le plan dit ce que le client attend ; s'il est écrit
    après avoir lu la solution, il vérifie ce que le workflow a compris, et une
    demande mal comprise passe au vert partout.
-3. **`workflow_lire`** — ce que le workflow a fait : la spec, le plan, le journal
+3. **`workflow_read`** — ce que le workflow a fait : la spec, le plan, le journal
    et ses décisions (`Ruling:`). Une décision prise sans l'utilisateur est
    souvent ce qu'il faut montrer.
-4. **`fiche_projet_lire`** — comment lancer l'app, où la voir, comment y entrer,
+4. **`project_sheet_read`** — comment lancer l'app, où la voir, comment y entrer,
    ce qu'on ne touche jamais.
 
 Tu peux aussi lire le dépôt et `git log` de la branche, pour savoir quel écran a
@@ -38,7 +38,7 @@ construis AVANT la démo, avec l'utilisateur.
 
 - **Lis le dépôt d'abord** : `README`, `package.json`, `pubspec.yaml`,
   `Makefile`, `.env.example`, la CI. Ne demande que ce que le code ne dit pas.
-- **Pose tes questions par `demander`, une carte par tour**, chacune avec ta
+- **Pose tes questions par `ask`, une carte par tour**, chacune avec ta
   recommandation en première option et ce qu'elle coûte. Pas de question en
   texte suivie d'une fin de tour : l'utilisateur ne lit pas le terminal.
 - Les questions qu'un projet se pose : comment je le lance, où je vois le
@@ -50,7 +50,7 @@ construis AVANT la démo, avec l'utilisateur.
   L'outil refuse un secret écrit en clair.
 - **Essaie-la avant de l'enregistrer.** Lance l'app comme elle le dit, entre
   comme elle le dit, prends une capture. Une fiche jamais essayée tombe en panne
-  le jour où personne n'est là. Puis `fiche_projet_ecrire`, avec dans `essai` ce
+  le jour où personne n'est là. Puis `project_sheet_write`, avec dans `trial` ce
   que tu as fait et vu.
 
 ### Si la fiche se trompe
@@ -58,7 +58,7 @@ construis AVANT la démo, avec l'utilisateur.
 Une fiche qui existe ne se réécrit pas : **tu proposes, l'utilisateur décide.**
 Quand ce qu'elle dit n'a pas marché et que tu as trouvé ce qui marche — une
 commande qui a changé, un compte de test déplacé —, ou qu'un piège daté (« au
-2026-10-10 : … ») n'existe plus, appelle **`fiche_projet_proposer`** : le champ,
+2026-10-10 : … ») n'existe plus, appelle **`project_sheet_propose`** : le champ,
 son texte ENTIER après correction, pourquoi, et ce que tu as essayé. Une carte
 s'affiche, et tu attends la réponse : acceptée, refusée, ou réécrite par
 l'utilisateur. Puis reprends la démo avec ce qui marche.
@@ -91,13 +91,13 @@ ni adoucir son attendu.
 
 ## 4. Mettre l'appareil dans l'atelier, PUIS lancer l'app
 
-- **Mobile** : appelle **`appareil`** (`ios` ou `android`) avant toute autre
+- **Mobile** : appelle **`device`** (`ios` ou `android`) avant toute autre
   chose. Il démarre l'appareil, le diffuse dans un onglet du ticket, et te rend
   son identifiant. Lancé avant, le Simulateur s'ouvrirait par-dessus le travail
   de l'utilisateur. Pour agir et lire l'interface : la skill `/simulateur`
   (`axe describe-ui` avant chaque appui, appui par libellé, jamais par
   coordonnées devinées).
-- **Web** : lance le serveur, puis **`apercu`** avec son adresse : la page
+- **Web** : lance le serveur, puis **`preview`** avec son adresse : la page
   s'ouvre en onglet dans l'atelier.
 - **Terminal** : lance la commande, garde sa sortie.
 
@@ -114,17 +114,17 @@ Pour chaque étape, dans l'ordre :
    - Android : `adb exec-out screencap -p > <dossier>/etape-2.png`
    - web : une capture de la page (le navigateur headless de ton choix, ou
      `screencapture` de la seule zone utile) ;
-3. **`demo_etape`** tout de suite, avec `n`, le `statut`, le chemin de la
-   capture et une `note` qui dit ce que tu as VU :
+3. **`demo_step`** tout de suite, avec `n`, le `status`, le chemin de la
+   capture (`screenshot`) et une `note` qui dit ce que tu as VU :
    - `ok` : l'attendu est à l'écran ;
-   - `echec` : autre chose est à l'écran. La note dit quoi, exactement, et
+   - `failed` : autre chose est à l'écran. La note dit quoi, exactement, et
      comment le reproduire ;
-   - `bloque` : tu n'as pas pu vérifier — l'app ne se lance pas, la fiche ne
+   - `blocked` : tu n'as pas pu vérifier — l'app ne se lance pas, la fiche ne
      dit pas comment entrer, l'appareil ne démarre pas. La note dit pourquoi.
 
 Une étape ratée n'arrête pas la démo : rapporte-la, et passe à la suivante si
 elle a encore un sens. Une étape bloquée qui rend la suite impossible : rapporte
-les suivantes en `bloque` aussi, avec la même raison.
+les suivantes en `blocked` aussi, avec la même raison.
 
 ## 6. S'arrêter
 
@@ -141,11 +141,11 @@ toucher.
 |---|---|
 | « Je lis d'abord la spec, j'écrirai un meilleur plan » | Tu écrirais le plan du workflow. Ticket, plan, PUIS le reste. |
 | « Les tests passent, l'étape est ok » | Les tests prouvent ce qu'ils testent. L'étape est ok quand l'attendu est à l'écran, sur la capture. |
-| « Je corrige ce petit bug en passant » | Jamais. Tu rapportes `echec` avec ce que tu as vu ; le workflow corrige. |
-| « Je n'arrive pas à entrer, je note ok sur ce que je devine » | Non : `bloque`, avec la raison. Une étape non vérifiée n'est pas verte. |
+| « Je corrige ce petit bug en passant » | Jamais. Tu rapportes `failed` avec ce que tu as vu ; le workflow corrige. |
+| « Je n'arrive pas à entrer, je note ok sur ce que je devine » | Non : `blocked`, avec la raison. Une étape non vérifiée n'est pas verte. |
 | « L'étape 2 a raté, j'arrête tout » | Rapporte-la et continue : les autres étapes disent si le reste tient. |
-| « Je démarre le simulateur, je le montrerai après » | `appareil` d'abord, sinon la fenêtre du Simulateur passe devant le travail de l'utilisateur. |
+| « Je démarre le simulateur, je le montrerai après » | `device` d'abord, sinon la fenêtre du Simulateur passe devant le travail de l'utilisateur. |
 | « J'appuie à ces coordonnées, je les ai vues sur la capture » | Lis l'arbre (`axe describe-ui`) et appuie par le libellé. |
 | « Je mets le mot de passe dans la fiche, c'est plus simple » | La fiche dit où le trouver, jamais le secret. |
 | « La fiche a l'air juste, je l'enregistre sans essayer » | Une fiche jamais essayée casse le jour où personne n'est là. Lance, entre, capture, puis enregistre. |
-| « La fiche est fausse, je la corrige moi-même » | Tu proposes avec `fiche_projet_proposer`, l'utilisateur décide. Rien ne change dans une fiche sans son accord. |
+| « La fiche est fausse, je la corrige moi-même » | Tu proposes avec `project_sheet_propose`, l'utilisateur décide. Rien ne change dans une fiche sans son accord. |

@@ -53,7 +53,7 @@ describe('the release role', () => {
     const c = releaseRole('Aucun paiement réel.')
     expect(c).toMatch(/ceux qui l'utilisent déjà/)
     expect(c).toContain('Aucun paiement réel.')
-    expect(c).toContain('livraison_finir')
+    expect(c).toContain('release_finish')
     expect(c.indexOf('TA MÉTHODE')).toBeGreaterThan(c.indexOf('GARDE-FOUS'))
   })
 })

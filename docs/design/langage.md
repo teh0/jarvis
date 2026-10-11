@@ -370,7 +370,7 @@ seulement sur un échec, « Dans main » pour une PR fusionnée à la main) et l
 de la progression. Une PR fermée sans fusion rend le ticket à sa colonne.
 
 **Proposition de fiche** — un agent ne modifie jamais la fiche d'un projet : il la propose, par
-la même carte qu'une question (`fiche_projet_proposer`) — « La démo propose de modifier « Lancer » :
+la même carte qu'une question (`project_sheet_propose`) — « La démo propose de modifier « Lancer » :
 on l'accepte ? », l'avant et l'après en blocs mono, le pourquoi, ce qu'il a essayé ; Accepter,
 Refuser, ou ton propre texte à la place d'un choix. L'agent attend. Dans Réglages › Projets › Fiche,
 une section **Historique** sous le cadre : une ligne par modification acceptée — le champ, la

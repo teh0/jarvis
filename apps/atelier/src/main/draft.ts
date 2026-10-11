@@ -74,7 +74,7 @@ export function watch(id: string, notify: (text: string) => void): FSWatcher | n
 /**
  * A QUESTION WAITS FOR ITS ANSWER, AND THE SESSION WITH IT.
  *
- * `demander` (the atelier's MCP server) waits for the human's answer for up to
+ * `ask` (the atelier's MCP server) waits for the human's answer for up to
  * an hour. Since v2.1.212, Claude Code moves any MCP call lasting more than two
  * minutes to the background: the model gets a task number and CARRIES ON
  * WITHOUT THE ANSWER. Seen on 2026-10-10 during a demo ("is still running after
@@ -93,7 +93,7 @@ export const SESSION_ENV: Readonly<Record<string, string>> = {
 }
 
 /**
- * The timeout given to OUR MCP server, per call: the hour `demander` waits,
+ * The timeout given to OUR MCP server, per call: the hour `ask` waits,
  * plus a margin. Without it, a stdio call that stays silent for 30 minutes is
  * cut off with an error (`CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`, the default for
  * stdio servers) — before the wait is over. The docs say so: a per-server
@@ -214,11 +214,11 @@ export function mcpConfig(
           '--db', d.dbPath,
           // The ticket's folder: that's where questions are dropped and answers
           // arrive. Same meeting point as the hook, another door.
-          '--dossier', folderOf(id),
+          '--folder', folderOf(id),
           '--session', d.session,
         ],
         env: { ELECTRON_RUN_AS_NODE: '1' },
-        // `demander` waits for a human for up to an hour: see ATELIER_SERVER_TIMEOUT_MS.
+        // `ask` waits for a human for up to an hour: see ATELIER_SERVER_TIMEOUT_MS.
         timeout: ATELIER_SERVER_TIMEOUT_MS,
       },
     },

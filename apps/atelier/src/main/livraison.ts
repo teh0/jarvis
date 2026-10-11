@@ -68,7 +68,7 @@ export function finishRelease(id: number, state: Exclude<ReleaseState, 'running'
 /**
  * What the release session receives before starting: its role, the atelier
  * rule and the project's guardrails, then its method. The Release field it
- * reads itself (`livraison_lire`): it can change along the way, through an
+ * reads itself (`release_read`): it can change along the way, through an
  * accepted proposal.
  */
 export function releaseRole(guardrails: string): string {
@@ -78,10 +78,10 @@ export function releaseRole(guardrails: string): string {
     'dépôt sur la branche principale, détachée.',
     '',
     "Les outils de l'atelier (serveur MCP « atelier ») :",
-    '- `livraison_lire` : ta livraison — ses tickets, leurs PR, le champ Livraison et les garde-fous.',
-    '- `fiche_projet_lire` / `fiche_projet_proposer` : la fiche du projet ; tu proposes, tu attends l’accord.',
-    "- `demander` : poser des questions à l'utilisateur, en cartes dans son interface.",
-    '- `livraison_finir` : déclarer la livraison faite, ou échouée. Une fois, à la fin.',
+    '- `release_read` : ta livraison — ses tickets, leurs PR, le champ Livraison et les garde-fous.',
+    '- `project_sheet_read` / `project_sheet_propose` : la fiche du projet ; tu proposes, tu attends l’accord.',
+    "- `ask` : poser des questions à l'utilisateur, en cartes dans son interface.",
+    '- `release_finish` : déclarer la livraison faite, ou échouée. Une fois, à la fin.',
     '',
     ...guardrailsRole(guardrails),
     ...method('livraison'),
@@ -90,5 +90,5 @@ export function releaseRole(guardrails: string): string {
 
 /** What the session receives when it starts. */
 export function releaseKickoff(id: number, projectName: string): string {
-  return `Livre la livraison ${id} de ${projectName}. Commence par livraison_lire.`
+  return `Livre la livraison ${id} de ${projectName}. Commence par release_read.`
 }

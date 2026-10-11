@@ -23,7 +23,7 @@ _À éviter_ : phase, qui désigne les étapes que l'atelier imposait avant [011
 
 **Vue** — ce qu'un onglet du ticket montre. Les **documents** : Ticket, Plan, Journal, Modifs,
 Fichiers, Démo (⌥1 à ⌥6). Les **outils** : Simulateur, Navigateur, Figma, seulement s'ils ont un
-sens pour le projet. Et les **aperçus** qu'une session pose (outils `apercu` et `appareil`).
+sens pour le projet. Et les **aperçus** qu'une session pose (outils `preview` et `device`).
 
 **Onglets** — les vues ouvertes d'un ticket, dans une ou deux **moitiés** côte à côte. On les
 ferme, rouvre, réordonne et scinde ; fermer un onglet ne supprime rien, et il en reste toujours

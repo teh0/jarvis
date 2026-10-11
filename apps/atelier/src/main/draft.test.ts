@@ -74,11 +74,11 @@ describe('a question blocks the session until its answer', () => {
 
   it('turns off moving long MCP calls to the background', () => {
     // Claude Code 2.1.212+: an MCP call longer than 2 min goes to the background,
-    // and the session carried on without the answer from `demander`.
+    // and the session carried on without the answer from `ask`.
     expect(SESSION_ENV.CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS).toBe('0')
   })
 
-  it('gives our server more than the hour `demander` waits', () => {
+  it('gives our server more than the hour `ask` waits', () => {
     const repo = mkdtempSync(join(tmpdir(), 'atelier-repo-'))
     for (const phase of ['brut', 'workflow', 'demo']) {
       const config = JSON.parse(
@@ -99,7 +99,7 @@ describe('the questions of a closed session', () => {
   const writeAsk = (qid: string, session: string): void =>
     writeFileSync(
       join(folderOf('t4'), `ask-${qid}.json`),
-      JSON.stringify({ session_id: session, tool_name: 'demander', tool_input: { questions: [{ question: '?' }] } }),
+      JSON.stringify({ session_id: session, tool_name: 'ask', tool_input: { questions: [{ question: '?' }] } }),
     )
 
   it('are no longer shown, and their file goes away', () => {

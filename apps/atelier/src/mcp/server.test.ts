@@ -41,7 +41,7 @@ beforeAll(async () => {
       command: process.execPath,
       args: [
         join(import.meta.dirname, 'server.mjs'),
-        '--ticket', 't1', '--phase', 'demo', '--db', dbPath, '--dossier', folder, '--session', 's1',
+        '--ticket', 't1', '--phase', 'demo', '--db', dbPath, '--folder', folder, '--session', 's1',
       ],
       stderr: 'ignore',
     }),
@@ -57,48 +57,48 @@ describe('the MCP server, for a demo session', () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
     expect(names).toEqual(
       [
-        'apercu', 'appareil', 'demander', 'demo_etape', 'demo_plan',
-        'fiche_projet_ecrire', 'fiche_projet_lire', 'fiche_projet_proposer', 'ticket_read', 'workflow_lire',
+        'preview', 'device', 'ask', 'demo_step', 'demo_plan',
+        'project_sheet_write', 'project_sheet_read', 'project_sheet_propose', 'ticket_read', 'workflow_read',
       ].sort(),
     )
     expect((await callTool('ticket_write', { body: '# x' })).isError).toBe(true)
   })
 
   it('without a sheet, says to build one', async () => {
-    expect((await callTool('fiche_projet_lire')).text).toContain("n'a pas encore de fiche")
+    expect((await callTool('project_sheet_read')).text).toContain("n'a pas encore de fiche")
   })
 
   it('refuses a sheet never tried, or one carrying a secret', async () => {
-    const f = { voir: 'ios-simulator', lancer: 'flutter run' }
-    expect((await callTool('fiche_projet_ecrire', { ...f, essai: '' })).isError).toBe(true)
-    const r = await callTool('fiche_projet_ecrire', { ...f, entrer: 'mot de passe : Basta2026!', essai: 'lancée' })
+    const f = { view: 'ios-simulator', launch: 'flutter run' }
+    expect((await callTool('project_sheet_write', { ...f, trial: '' })).isError).toBe(true)
+    const r = await callTool('project_sheet_write', { ...f, sign_in: 'mot de passe : Basta2026!', trial: 'lancée' })
     expect(r).toMatchObject({ isError: true })
     expect(r.text).toContain('secret')
   })
 
   it('saves a tried sheet, and reads it back', async () => {
-    const r = await callTool('fiche_projet_ecrire', {
-      voir: 'ios-simulator',
-      lancer: 'flutter run -d "iPhone 16"',
-      entrer: 'compte test@basta.fr, mot de passe dans .env.local (TEST_PASSWORD)',
-      garde_fous: 'Aucun paiement réel.',
-      essai: "lancée, connectée, capture de l'accueil",
+    const r = await callTool('project_sheet_write', {
+      view: 'ios-simulator',
+      launch: 'flutter run -d "iPhone 16"',
+      sign_in: 'compte test@basta.fr, mot de passe dans .env.local (TEST_PASSWORD)',
+      guardrails: 'Aucun paiement réel.',
+      trial: "lancée, connectée, capture de l'accueil",
     })
     expect(r.isError).toBe(false)
     expect(db.prepare("select view, tried_at is not null as tried from project_sheet where project = '/projets/basta'").get()).toEqual({
       view: 'ios-simulator',
       tried: 1,
     })
-    const sheetText = (await callTool('fiche_projet_lire')).text
+    const sheetText = (await callTool('project_sheet_read')).text
     expect(sheetText).toContain('Lancer : flutter run')
     expect(sheetText).toContain('Garde-fous : Aucun paiement réel.')
     expect(sheetText).toContain('Livraison : (non dit)')
   })
 
   it('does not rewrite an existing sheet: it changes through proposals', async () => {
-    const r = await callTool('fiche_projet_ecrire', { voir: 'ios-simulator', lancer: 'flutter run', essai: 'lancée' })
+    const r = await callTool('project_sheet_write', { view: 'ios-simulator', launch: 'flutter run', trial: 'lancée' })
     expect(r.isError).toBe(true)
-    expect(r.text).toContain('fiche_projet_proposer')
+    expect(r.text).toContain('project_sheet_propose')
   })
 
   /** Answers the card the tool posted, the way the interface does. */
@@ -121,43 +121,43 @@ describe('the MCP server, for a demo session', () => {
     db.prepare("select field, value_before, value_after, source from sheet_history where project = '/projets/basta' order by id").all() as never
 
   it('proposes a change as a card: accepted, it is written and enters the history', async () => {
-    const pendingCall = callTool('fiche_projet_proposer', {
-      champ: 'launch', valeur: 'flutter run --flavor prod', pourquoi: "l'ancienne commande échoue", preuve: 'lancée, capture',
+    const pendingCall = callTool('project_sheet_propose', {
+      field: 'launch', value: 'flutter run --flavor prod', reason: "l'ancienne commande échoue", evidence: 'lancée, capture',
     })
     await answerCard('Accepter')
     const r = await pendingCall
     expect(r.text).toContain('acceptée')
-    expect((await callTool('fiche_projet_lire')).text).toContain('Lancer : flutter run --flavor prod')
+    expect((await callTool('project_sheet_read')).text).toContain('Lancer : flutter run --flavor prod')
     expect(sheetHistory().at(-1)).toEqual({ field: 'launch', value_before: 'flutter run -d "iPhone 16"', value_after: 'flutter run --flavor prod', source: 'demo' })
   })
 
   it('refused, nothing changes; edited, the user’s text is written', async () => {
     const n = sheetHistory().length
-    let pendingCall = callTool('fiche_projet_proposer', { champ: 'guardrails', valeur: 'rien', pourquoi: 'x' })
+    let pendingCall = callTool('project_sheet_propose', { field: 'guardrails', value: 'rien', reason: 'x' })
     await answerCard('Refuser')
     expect((await pendingCall).text).toContain('refusée')
     expect(sheetHistory().length).toBe(n)
-    pendingCall = callTool('fiche_projet_proposer', { champ: 'release_process', valeur: 'tag app-v', pourquoi: 'lu dans codemagic.yaml' })
+    pendingCall = callTool('project_sheet_propose', { field: 'release_process', value: 'tag app-v', reason: 'lu dans codemagic.yaml' })
     await answerCard('Tag app-v<version>, puis Codemagic')
     expect((await pendingCall).text).toContain('modifiée')
-    expect((await callTool('fiche_projet_lire')).text).toContain('Livraison : Tag app-v<version>, puis Codemagic')
+    expect((await callTool('project_sheet_read')).text).toContain('Livraison : Tag app-v<version>, puis Codemagic')
   })
 
   it('refuses an unknown field or a secret, without posting a card', async () => {
-    expect((await callTool('fiche_projet_proposer', { champ: 'essai', valeur: 'x', pourquoi: 'x' })).isError).toBe(true)
-    const r = await callTool('fiche_projet_proposer', { champ: 'sign_in', valeur: 'token: abcd1234efgh', pourquoi: 'x' })
+    expect((await callTool('project_sheet_propose', { field: 'essai', value: 'x', reason: 'x' })).isError).toBe(true)
+    const r = await callTool('project_sheet_propose', { field: 'sign_in', value: 'token: abcd1234efgh', reason: 'x' })
     expect(r.isError).toBe(true)
   })
 
   it('the plan: 3 to 6 steps, each an action and an expected result', async () => {
-    expect((await callTool('demo_plan', { etapes: [{ action: 'a', attendu: 'b' }] })).isError).toBe(true)
-    const steps = [1, 2, 3].map((n) => ({ action: `geste ${n}`, attendu: `écran ${n}` }))
-    expect((await callTool('demo_plan', { etapes: steps })).isError).toBe(false)
+    expect((await callTool('demo_plan', { steps: [{ action: 'a', expected: 'b' }] })).isError).toBe(true)
+    const steps = [1, 2, 3].map((n) => ({ action: `geste ${n}`, expected: `écran ${n}` }))
+    expect((await callTool('demo_plan', { steps: steps })).isError).toBe(false)
     expect(db.prepare('select count(*) as n from demo_step').get()).toEqual({ n: 3 })
   })
 
   it('a reported step keeps its screenshot in the database', async () => {
-    const r = await callTool('demo_etape', { n: 1, statut: 'ok', capture: 'etape-1.png', note: 'la liste est juste' })
+    const r = await callTool('demo_step', { n: 1, status: 'ok', screenshot: 'etape-1.png', note: 'la liste est juste' })
     expect(r.text).toContain('capture gardée')
     const e = db.prepare('select status, screenshot, screenshot_path from demo_step where n = 1').get() as {
       status: string
@@ -170,18 +170,18 @@ describe('the MCP server, for a demo session', () => {
   })
 
   it('refuses a screenshot that is not a PNG, and a failure without a note', async () => {
-    expect((await callTool('demo_etape', { n: 2, statut: 'ok', capture: join(folder, 'pas-une-image.png'), note: 'x' })).isError).toBe(true)
-    expect((await callTool('demo_etape', { n: 2, statut: 'failed', note: '' })).isError).toBe(true)
+    expect((await callTool('demo_step', { n: 2, status: 'ok', screenshot: join(folder, 'pas-une-image.png'), note: 'x' })).isError).toBe(true)
+    expect((await callTool('demo_step', { n: 2, status: 'failed', note: '' })).isError).toBe(true)
   })
 
   it('the plan can no longer be rewritten once a step is reported', async () => {
-    const steps = [1, 2, 3].map((n) => ({ action: `autre ${n}`, attendu: `x ${n}` }))
-    expect((await callTool('demo_plan', { etapes: steps })).isError).toBe(true)
+    const steps = [1, 2, 3].map((n) => ({ action: `autre ${n}`, expected: `x ${n}` }))
+    expect((await callTool('demo_plan', { steps: steps })).isError).toBe(true)
   })
 
   it('the last reported step says to stop', async () => {
-    await callTool('demo_etape', { n: 2, statut: 'failed', note: 'une ligne à 0' })
-    expect((await callTool('demo_etape', { n: 3, statut: 'ok', note: 'ok' })).text).toContain('Arrête-toi')
+    await callTool('demo_step', { n: 2, status: 'failed', note: 'une ligne à 0' })
+    expect((await callTool('demo_step', { n: 3, status: 'ok', note: 'ok' })).text).toContain('Arrête-toi')
   })
 
   it('reads what the workflow wrote, latest version of each document', async () => {
@@ -191,7 +191,7 @@ describe('the MCP server, for a demo session', () => {
     ins.run('docs/plan.md', 'plan', 'plan v1', '2026-10-10T10:00:00Z')
     ins.run('docs/plan.md', 'plan', 'plan v2', '2026-10-10T11:00:00Z')
     ins.run('progress.md', 'journal', 'Ruling: on filtre les 0', '2026-10-10T11:00:00Z')
-    const t = (await callTool('workflow_lire')).text
+    const t = (await callTool('workflow_read')).text
     expect(t).toContain('plan v2')
     expect(t).not.toContain('plan v1')
     expect(t).toContain('Ruling: on filtre les 0')
@@ -206,7 +206,7 @@ describe('the MCP server, for a demo session', () => {
     const t = (await callTool('ticket_read')).text
     expect(t).toContain("L'écran de ce ticket : https://www.figma.com/design/AbC/Basta?node-id=1-2")
     expect(t).toContain('- Basta : https://www.figma.com/design/AbC/Basta')
-    expect((await callTool('workflow_lire')).text).toContain('LA MAQUETTE FIGMA')
+    expect((await callTool('workflow_read')).text).toContain('LA MAQUETTE FIGMA')
   })
 })
 
@@ -219,7 +219,7 @@ describe('the MCP server, for a cleanup', () => {
         command: process.execPath,
         args: [
           join(import.meta.dirname, 'server.mjs'),
-          '--ticket', 't1', '--phase', 'brut', '--db', dbPath, '--dossier', folder, '--session', 's2',
+          '--ticket', 't1', '--phase', 'brut', '--db', dbPath, '--folder', folder, '--session', 's2',
         ],
         stderr: 'ignore',
       }),

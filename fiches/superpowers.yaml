@@ -71,10 +71,10 @@ consignes: |
     migration.
 
   Les questions
-  - Toute question à l'utilisateur passe par l'outil `demander` de l'atelier. Jamais une question
+  - Toute question à l'utilisateur passe par l'outil `ask` de l'atelier. Jamais une question
     écrite en texte suivie d'une fin de tour : l'utilisateur ne lit pas le terminal, il ne la
     verrait pas.
-  - Regroupe les questions d'un même tour dans UN SEUL appel à `demander`, jusqu'à quatre. Même si
+  - Regroupe les questions d'un même tour dans UN SEUL appel à `ask`, jusqu'à quatre. Même si
     une skill te dit de poser une question par message : ici, c'est un tour, une carte.
   - Chaque question porte ta recommandation en première option, avec son coût dans la description.
   - Ne propose jamais le compagnon visuel (visual companion) du brainstorming.

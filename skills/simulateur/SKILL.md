@@ -11,7 +11,7 @@ le téléphone.
 
 ## D'abord : mettre l'appareil DANS l'atelier
 
-Un seul appel : l'outil **`appareil`** de l'atelier. Il démarre la diffusion et
+Un seul appel : l'outil **`device`** de l'atelier. Il démarre la diffusion et
 pose l'onglet, et il te rend l'identifiant de l'appareil — celui que tu passeras
 ensuite à `axe` ou à `adb`.
 
@@ -88,7 +88,7 @@ critère du ticket que tu as déroulé :
 - et, quand quelque chose ne va pas, **comment le reproduire** — un constat qu'on
   ne peut pas reproduire est une impression.
 
-Pendant une démo, rapporte-les étape par étape avec `demo_etape`. Et si tu n'as pas pu vérifier un critère — il faut
+Pendant une démo, rapporte-les étape par étape avec `demo_step`. Et si tu n'as pas pu vérifier un critère — il faut
 un vrai appareil, un compte, un accès que tu n'as pas — **dis-le**. Un critère
 non vérifié est un critère non vérifié, pas un critère vert.
 
@@ -100,7 +100,7 @@ non vérifié est un critère non vérifié, pas un critère vert.
 | « J'appuie à ces coordonnées, je les ai vues sur la capture » | Lis l'arbre et appuie par le libellé. Une coordonnée devient fausse au premier changement de mise en page. |
 | « Ça n'a pas réagi, je retape au même endroit » | Relis l'arbre : l'écran a peut-être changé, ou un dialogue couvre tout. |
 | « Je décris à l'utilisateur ce que je vois à l'écran » | Il le voit aussi, dans son onglet. Dis-lui ce que tu cherches. |
-| « Je démarre l'appareil, je l'afficherai après » | La fenêtre du Simulateur s'ouvre alors par-dessus son travail. Sers l'appareil et appelle `apercu` AVANT. |
+| « Je démarre l'appareil, je l'afficherai après » | La fenêtre du Simulateur s'ouvre alors par-dessus son travail. Sers l'appareil et appelle `preview` AVANT. |
 | « Je n'arrive pas à tester ce cas, je le note comme OK » | Non. Dis lequel tu n'as pas pu vérifier, et pourquoi. |
 
 ---

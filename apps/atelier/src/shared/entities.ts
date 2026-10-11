@@ -184,6 +184,8 @@ export type Ask = {
     /** the question ALONE, one interrogative sentence */
     question: string
     /** what you need to know to decide, in Markdown. Optional. */
+    context?: string
+    /** the same, as asked by sessions started before the English rename */
     contexte?: string
     header: string
     multiSelect?: boolean

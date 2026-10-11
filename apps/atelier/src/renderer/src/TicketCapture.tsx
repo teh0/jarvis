@@ -210,7 +210,7 @@ export default function TicketCapture({
   const [file, setFile] = useState('')
   // The pages a session put on screen. They come from the database through the
   // same poll as the ticket: a tab appears on its own when the agent calls
-  // `apercu`, with nothing to listen to.
+  // `preview`, with nothing to listen to.
   const [previews, setPreviews] = useState<
     { id: number; url: string; title: string; phase: string }[]
   >([])
@@ -1477,7 +1477,7 @@ export default function TicketCapture({
       return (
         <div className="flex flex-1 items-center justify-center p-6">
           <p className="max-w-[60ch] text-center text-ui text-muted-foreground">
-            Aucun appareil à l’écran. La démo ou le workflow le démarre avec l’outil appareil.
+            Aucun appareil à l’écran. La démo ou le workflow le démarre avec l’outil device.
           </p>
         </div>
       )

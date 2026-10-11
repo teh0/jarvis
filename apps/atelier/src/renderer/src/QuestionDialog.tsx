@@ -17,6 +17,8 @@ import remarkGfm from 'remark-gfm'
 
 type Question = {
   question: string
+  context?: string
+  /** sessions started before the English rename */
   contexte?: string
   header: string
   multiSelect?: boolean
@@ -26,7 +28,7 @@ type Question = {
 /**
  * Split the question from its explanation, when the agent lumped it all together.
  *
- * The `contexte` field exists and the role requires it, but a role is frozen
+ * The `context` field exists and the role requires it, but a role is frozen
  * when a session starts: those already running will never hear it, and a
  * Claude version may ignore it. Rather than show a fifteen-line block with the
  * question drowned at the end, we pull it out: it's the LAST interrogative
@@ -37,7 +39,8 @@ type Question = {
  */
 function splitQuestion(q: Question): { question: string; context: string } {
   const raw = q.question.trim()
-  if (q.contexte?.trim()) return { question: raw, context: q.contexte.trim() }
+  const given = (q.context ?? q.contexte)?.trim()
+  if (given) return { question: raw, context: given }
   if (raw.length < 180) return { question: raw, context: '' }
   const i = raw.lastIndexOf('?')
   if (i === -1) return { question: raw, context: '' }

@@ -38,7 +38,7 @@ beforeAll(async () => {
       command: process.execPath,
       args: [
         join(import.meta.dirname, 'server.mjs'),
-        '--ticket', 'release-1', '--phase', 'release', '--db', dbPath, '--dossier', folder, '--session', 's1',
+        '--ticket', 'release-1', '--phase', 'release', '--db', dbPath, '--folder', folder, '--session', 's1',
       ],
       stderr: 'ignore',
     }),
@@ -52,11 +52,11 @@ afterAll(async () => {
 describe('the MCP server, for a release session', () => {
   it('shows only the release tools', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['demander', 'fiche_projet_lire', 'fiche_projet_proposer', 'livraison_finir', 'livraison_lire'])
+    expect(names).toEqual(['ask', 'project_sheet_propose', 'project_sheet_read', 'release_finish', 'release_read'])
   })
 
   it('reads the release: its tickets, their PRs, and the project sheet', async () => {
-    const t = (await callTool('livraison_lire')).text
+    const t = (await callTool('release_read')).text
     expect(t).toContain('BAS-44')
     expect(t).toContain('Le minuteur ne repart plus')
     expect(t).toContain('https://github.com/o/basta/pull/215 (ouverte, CI verte)')
@@ -66,12 +66,12 @@ describe('the MCP server, for a release session', () => {
   })
 
   it('reads the release’s project sheet', async () => {
-    expect((await callTool('fiche_projet_lire')).text).toContain('Lancer : flutter run')
+    expect((await callTool('project_sheet_read')).text).toContain('Lancer : flutter run')
   })
 
   it('finishes the release, only once', async () => {
-    expect((await callTool('livraison_finir', { etat: 'done', resume: 'Sur TestFlight.' })).isError).toBe(false)
+    expect((await callTool('release_finish', { state: 'done', summary: 'Sur TestFlight.' })).isError).toBe(false)
     expect(db.prepare('select state, reason from releases where id = 1').get()).toEqual({ state: 'done', reason: 'Sur TestFlight.' })
-    expect((await callTool('livraison_finir', { etat: 'failed', resume: 'x' })).isError).toBe(true)
+    expect((await callTool('release_finish', { state: 'failed', summary: 'x' })).isError).toBe(true)
   })
 })

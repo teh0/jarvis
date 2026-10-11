@@ -89,7 +89,7 @@ describe('workflowSheets', () => {
       'superpowers:subagent-driven-development',
     ])
     expect(f?.tabs.journal).toBe('.superpowers/sdd/*/progress.md')
-    expect(f?.role).toMatch(/demander/)
+    expect(f?.role).toMatch(/`ask`/)
     expect(f?.exclude).toEqual(['docs/superpowers/', '.superpowers/'])
     expect(f?.progress?.total).toMatch(/Task/)
     expect(f?.markers).toEqual([{ pattern: '^Ruling:', label: 'décision' }])
@@ -109,9 +109,9 @@ describe('the session\'s role', () => {
   it('sets the atelier\'s base, then the sheet\'s instructions', () => {
     const c = workflowRole(f, '')
     expect(c).toMatch(/ticket_read/)
-    expect(c).toMatch(/demander/)
+    expect(c).toMatch(/`ask`/)
     expect(c).not.toMatch(/phase_done|renvoyer|plan_write|plan_read/)
-    expect(c.indexOf('Sois bref.')).toBeGreaterThan(c.indexOf('demander'))
+    expect(c.indexOf('Sois bref.')).toBeGreaterThan(c.indexOf('ask'))
   })
 
   it('gives the guardrails: the atelier\'s rule, then the project\'s', () => {
