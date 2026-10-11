@@ -26,7 +26,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { StateLabel, StateIcon } from '@/components/design/state'
+import { StateIcon } from '@/components/design/state'
 import { RowGroup, EmptyRow } from '@/components/design/settings'
 import { ProjectIcon, notifyIconChanged, useProjectIcon } from '@/components/design/projectIcon'
 
@@ -56,7 +56,6 @@ export default function ProjectPage({
   }, [project.path])
 
   const moved = project.git.dirty + project.git.ahead + project.git.behind
-  const missingSkills = project.scopes.filter((s) => s.stacks.some((h) => h.skill !== '—' && !h.skillInstalled)).length
 
   const [tab, setTab] = useState<'scopes' | 'mcp' | 'sheet' | 'figma'>('scopes')
 
@@ -169,7 +168,6 @@ export default function ProjectPage({
           {moved ? ` · ${t('projects.toPush', { moved })}` : ''}
         </span>
         {/* Scope and server counts are on the tabs. */}
-        {missingSkills > 0 && <span>{t('projectPage.noSkill', { missing: missingSkills })}</span>}
         {link?.openIssues != null && (
           <span>
             {t('projects.issues', { count: link.openIssues })}
@@ -226,21 +224,14 @@ export default function ProjectPage({
                 <span className="truncate">{x.stacks.map((h) => h.stack).join(' + ')}</span>
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-3">
-                {x.stacks.every((h) => h.skill === '—') && (
-                  <span className="text-note text-muted-foreground">{t('projectPage.noStackSkill')}</span>
-                )}
+                {/* Stack skills are set aside (« Skills, MCP et architecture »): the
+                    row says what the folder is for, and an installed skill as a reminder. */}
+                <span className="text-note text-muted-foreground">{t(`setup.found.${x.kind}`)}</span>
                 {x.stacks
-                  .filter((h) => h.skill !== '—')
-                  .map((h) =>
-                    h.skillInstalled ? (
-                      <span key={h.stack} className="font-mono text-note text-muted-foreground">{h.skill}</span>
-                    ) : (
-                      <span key={h.stack} className="flex items-center gap-2" title={t('projectPage.skillMissing')}>
-                        <StateLabel state="error" label={t('settings.absent')} />
-                        <span className="font-mono text-note text-muted-foreground">{h.skill}</span>
-                      </span>
-                    ),
-                  )}
+                  .filter((h) => h.skill !== '—' && h.skillInstalled)
+                  .map((h) => (
+                    <span key={h.stack} className="font-mono text-note text-muted-foreground">{h.skill}</span>
+                  ))}
               </span>
               <span className="truncate text-right font-mono text-note text-muted-foreground">
                 {[...x.stacks.map((h) => h.evidence), x.kindEvidence].filter(Boolean).join(' · ')}
