@@ -45,12 +45,10 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 - [La fiche projet qui se corrige toute seule](issues/05-la-fiche-qui-se-corrige.md) : elle ne se corrige plus seule — l'agent propose en carte et attend l'accord de Theo ; il propose quand la fiche n'a pas marché et qu'il a trouvé ce qui marche, ou qu'un piège daté a disparu ; un historique avec « Revenir à cette version ».
 - [L'historique des livraisons](issues/07-l-historique-des-livraisons.md) : une troisième vue « Livraisons » de la page Tickets ; une section par livraison, ses tickets, une ligne par partie du monorepo (numéro facultatif, état, étapes) ; chaque projet définit ce qu'est une livraison dans son champ (appwin-v2 : pousser le staging en prod) ; un dépôt muet fait poser des questions ; les parties montrées sont celles vraiment déployées. Maquette sur `prototype/historique-livraisons`.
 - [Ce qui part sans ticket](issues/09-ce-qui-part-sans-ticket.md) : la livraison le montre, en ligne « Hors ticket » (commits et PR), calculé sans IA depuis la dernière livraison.
+- [Vérifier la rétrocompatibilité](issues/10-verifier-la-retrocompatibilite.md) : l'agent qui code écrit une ligne « Rétrocompatibilité » dans chaque PR ; l'agent de livraison la relit, fait partir le backend avant l'app, et s'arrête pour demander si une PR dit que quelque chose casse.
 
 ## Not yet specified
 
-- **Vérifier la rétrocompatibilité.** Règle de l'atelier décidée (ne pas casser ceux qui ont déjà
-  le produit) ; reste qui la vérifie et quand : l'agent qui code, la revue, l'agent de livraison
-  avant de déployer (le back avant l'app ?).
 - **Les notes de livraison.** Le texte « Nouveautés » des stores, un historique interne, ou les
   deux ; tirés des tickets ou des PR.
 
