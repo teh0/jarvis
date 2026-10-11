@@ -9,6 +9,7 @@ import type {
 } from '../shared/entities.js'
 import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/figma.js'
 import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
+import type { WorkflowChoice } from '../shared/workflows.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -657,6 +658,21 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'set-up step tools renamed workflows',
     run: (d) => d.exec(`update project_setup set step = 'workflows' where step = 'tools'`),
   },
+  {
+    // « Les workflows » (.scratch/onboarding-tickets/issues/05): the sheets
+    // checked on a project, and its default. No row: every sheet, the first
+    // by default — a project from before keeps working as it did.
+    name: 'project workflows: checked sheets and the default',
+    run: (d) =>
+      d.exec(`
+        create table if not exists project_workflow (
+          project    text    not null,
+          name       text    not null,
+          by_default integer not null default 0,
+          primary key (project, name)
+        );
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -776,6 +792,7 @@ export function forgetProject(path: string): void {
   d.prepare('delete from project where path = ?').run(path)
   d.prepare('delete from project_setup where project = ?').run(path)
   d.prepare('delete from project_scope where project = ?').run(path)
+  d.prepare('delete from project_workflow where project = ?').run(path)
 }
 
 /** Where a project's set-up stands; null for a project imported before the tunnel. */
@@ -819,6 +836,29 @@ export function setScopeChoices(project: string, choices: ScopeChoice[]): void {
     d.prepare('delete from project_scope where project = ?').run(project)
     const row = d.prepare('insert or replace into project_scope (project, path, kept, kind, added) values (?, ?, ?, ?, ?)')
     for (const c of choices) row.run(project, c.path, c.kept ? 1 : 0, c.kind, c.added ? 1 : 0)
+    d.exec('commit')
+  } catch (e) {
+    d.exec('rollback')
+    throw e
+  }
+}
+
+/** The workflows checked on a project, and its default; null if none was chosen. */
+export function workflowChoice(project: string): WorkflowChoice | null {
+  const rows = open(dbPath())
+    .prepare('select name, by_default from project_workflow where project = ? order by rowid')
+    .all(project) as { name: string; by_default: number }[]
+  if (rows.length === 0) return null
+  return { enabled: rows.map((r) => r.name), byDefault: rows.find((r) => r.by_default)?.name ?? rows[0].name }
+}
+
+export function setWorkflowChoice(project: string, choice: WorkflowChoice): void {
+  const d = open(dbPath())
+  d.exec('begin')
+  try {
+    d.prepare('delete from project_workflow where project = ?').run(project)
+    const row = d.prepare('insert or replace into project_workflow (project, name, by_default) values (?, ?, ?)')
+    for (const n of choice.enabled) row.run(project, n, n === choice.byDefault ? 1 : 0)
     d.exec('commit')
   } catch (e) {
     d.exec('rollback')

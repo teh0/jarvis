@@ -5,6 +5,7 @@ import type { TicketType } from '../shared/templates.js'
 import type { ProgressPatterns } from '../shared/progress.js'
 import type { WorkflowDocument, Marker } from '../shared/thread.js'
 import { guardrailsRole } from '../shared/demo.js'
+import type { WorkflowSummary } from '../shared/workflows.js'
 
 /**
  * A workflow sheet: the small file that plugs a workflow into the atelier. See
@@ -178,6 +179,18 @@ export function workflowSheets(root: string): WorkflowSheet[] {
       }
     })
     .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/**
+ * A sheet as « Les workflows » shows it: its stages, by their readable name
+ * when the sheet gives one, then its frozen copy.
+ */
+export function summaryOf(f: WorkflowSheet): WorkflowSummary {
+  const stages = f.skills.map((s) => {
+    const short = s.split(':').at(-1) ?? s
+    return f.stages[short] ?? short
+  })
+  return { name: f.name, detail: `${stages.join(', ')} · ${f.source}` }
 }
 
 export const workflowSheet = (root: string, name: string): WorkflowSheet | null =>

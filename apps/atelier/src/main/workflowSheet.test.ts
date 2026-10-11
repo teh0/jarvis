@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { parseWorkflowSheet, workflowSheets, workflowSheet, workflowRole, workflowKickoff, documentsOf } from './workflowSheet.js'
+import { parseWorkflowSheet, workflowSheets, workflowSheet, workflowRole, workflowKickoff, documentsOf, summaryOf } from './workflowSheet.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..')
 
@@ -128,5 +128,19 @@ describe('the session\'s role', () => {
       'Type du ticket : bug\n\nLis le ticket avec ticket_read, puis utilise dans l’ordre : essai:un, essai:deux.',
     )
     expect(workflowKickoff(f, 'feature').split('\n')[0]).toBe('Type du ticket : feature')
+  })
+})
+
+describe('summaryOf', () => {
+  it('says the stages by their readable name, then the frozen copy', () => {
+    const f = parseWorkflowSheet(TEXT + 'stages:\n  un: Entretien\n')
+    expect(summaryOf(f)).toEqual({ name: 'essai', detail: 'Entretien, deux · vendor/essai' })
+  })
+
+  it('reads the real superpowers sheet', () => {
+    expect(workflowSheet(ROOT, 'superpowers') && summaryOf(workflowSheet(ROOT, 'superpowers')!)).toEqual({
+      name: 'superpowers',
+      detail: 'Entretien, Plan, Code · vendor/superpowers',
+    })
   })
 })
