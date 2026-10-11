@@ -583,7 +583,14 @@ app.whenReady().then(() => {
       }
     },
   )
-  ipcMain.handle('ticket:list', () => localTickets())
+  // La liste se relit toutes les 1,5 s : c'est là que l'état des PR à livrer
+  // et de leur CI se rafraîchit (au plus une fois par minute et par ticket),
+  // pas seulement quand on ouvre un ticket.
+  ipcMain.handle('ticket:list', () => {
+    const l = localTickets()
+    for (const t of l) if (t.pr != null) relireEtatPR(t)
+    return l
+  })
   /** Ce que le worktree d'un ticket porte et qui n'est pas commité. */
   ipcMain.handle('ticket:sale', async (_e, id: string) => {
     const t = localTicket(id)
