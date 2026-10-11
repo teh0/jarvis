@@ -60,7 +60,9 @@ function pointTitle(id: string): string {
   const keys: Record<string, MessageKey> = {
     root: 'review.block.root',
     parts: 'review.group.parts',
-    manifest: 'review.block.manifest',
+    'manifest.product': 'review.block.product',
+    'manifest.tech': 'review.block.tech',
+    'manifest.structure': 'review.block.structure',
     choices: 'review.block.choices',
     mcp: 'review.block.mcp',
     figma: 'review.block.figma',

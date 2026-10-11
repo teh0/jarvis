@@ -1396,7 +1396,10 @@
       "choices": "Les choix structurants",
       "mcp": "Les outils des agents",
       "figma": "Les maquettes",
-      "root": "Nom et workflow"
+      "root": "Nom et workflow",
+      "product": "Le produit",
+      "tech": "La technique",
+      "structure": "La structure"
     },
     "field": {
       "folder": "Dossier"

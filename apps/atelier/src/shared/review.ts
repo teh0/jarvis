@@ -15,7 +15,7 @@ import type { FolderNode } from './types.js'
 export type ReviewGroup = 'sheet' | 'parts' | 'project' | 'tools' | 'settings'
 
 export type ReviewBlock = {
-  /** sheet.<part>, part:<id>, parts, manifest, choices, mcp, figma, root */
+  /** sheet.<part>, part:<id>, parts, manifest.<part>, choices, mcp, figma, root */
   id: string
   group: ReviewGroup
   /** the tree's nodes it stands for: a click on one of them comes here */
@@ -39,8 +39,15 @@ export function reviewBlocks(tree: TreeNode[], decisions: Decision[]): ReviewBlo
   if (parts.length <= PARTS_ONE_BY_ONE) for (const n of parts) push({ id: n.id, group: 'parts', nodes: [n.id], decisions: n.decisions })
   else push({ id: 'parts', group: 'parts', nodes: parts.map((n) => n.id), decisions: parts.flatMap((n) => n.decisions) })
 
-  push({ id: 'manifest', group: 'project', nodes: ['agents'], decisions: MANIFEST_PARTS.flatMap((m) => of(`manifest.${m}`)) })
-  push({ id: 'choices', group: 'project', nodes: ['agents'], decisions: decisions.filter((d) => parseKey(d.key)?.kind === 'choice').sort((a, b) => a.position - b.position) })
+  // What the project is: one block per part of the manifest — each is a long text of its own.
+  for (const m of MANIFEST_PARTS.filter((x) => x !== 'choices')) push({ id: `manifest.${m}`, group: 'project', nodes: ['agents'], decisions: of(`manifest.${m}`) })
+  // The choices: the manifest's summary of them, then each one.
+  push({
+    id: 'choices',
+    group: 'project',
+    nodes: ['agents'],
+    decisions: [...of('manifest.choices'), ...decisions.filter((d) => parseKey(d.key)?.kind === 'choice').sort((a, b) => a.position - b.position)],
+  })
   push({ id: 'mcp', group: 'tools', nodes: ['mcp'], decisions: decisions.filter((d) => parseKey(d.key)?.kind === 'mcp').sort((a, b) => a.position - b.position) })
   push({ id: 'figma', group: 'tools', nodes: ['figma'], decisions: of('figma.') })
   push({ id: 'root', group: 'settings', nodes: ['root'], decisions: tree.find((n) => n.id === 'root')?.decisions ?? [] })

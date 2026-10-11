@@ -365,7 +365,8 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   « En parler à Jarvis » —, un cadre de lignes (libellé gris, valeur qu'un clic corrige, pourquoi
   en 12 px ; le texte de l'IA en Markdown), puis **Valider ⌘↵**, qui passe au point suivant à
   valider, et « Passer ». Validé : l'`Etat` « Validé » en gris et « Suivant : … ». Un point que
-  Jarvis réécrit redevient à valider. Les sous-projets d'un import : un tableau de données, un
+  Jarvis réécrit redevient à valider. Ce qu'est le projet se lit en un point par texte : Le produit, La technique, La structure,
+  puis Les choix structurants (leur résumé et chacun). Les sous-projets d'un import : un tableau de données, un
   groupe par dossier (en-tête de 32 px sur `muted`, son nombre), une ligne de 32 px par
   sous-projet — gardé ou non, logo, nom, dossier mono, stack et architecture ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et son architecture.
 - **À gauche, Jarvis** (360 px, `surface-panneau`), toujours là sauf si on le masque (⌘J) : la

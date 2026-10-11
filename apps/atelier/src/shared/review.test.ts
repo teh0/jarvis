@@ -25,6 +25,7 @@ const DRAFT: Decision[] = [
   d('part.mobile', 'apps/mobile', { position: 2 }),
   d('part.mobile.stack', 'Flutter'),
   d('manifest.product', 'Une app de coaching.'),
+  d('manifest.choices', '- Stripe : paiement sur la landing.'),
   d('choice.payments', 'Stripe'),
   d('mcp.figma', 'figma'),
   d('sheet.verify', 'pnpm test'),
@@ -38,7 +39,7 @@ describe('the review', () => {
   const blocks = reviewBlocks(treeOf(DRAFT), DRAFT)
 
   it('cuts the draft into blocks, in the order the agents need them, the empty ones left out', () => {
-    expect(blocks.map((b) => b.id)).toEqual(['sheet.launch', 'sheet.verify', 'part:landing', 'part:mobile', 'manifest', 'choices', 'mcp', 'root'])
+    expect(blocks.map((b) => b.id)).toEqual(['sheet.launch', 'sheet.verify', 'part:landing', 'part:mobile', 'manifest.product', 'choices', 'mcp', 'root'])
     expect(blocks.find((b) => b.id === 'part:mobile')?.decisions.map((x) => x.key)).toEqual(['part.mobile', 'part.mobile.stack'])
   })
 
@@ -51,12 +52,12 @@ describe('the review', () => {
 
   it('counts a block seen once nothing in it is only proposed', () => {
     expect(isSeen(blocks.find((b) => b.id === 'root')!)).toBe(true)
-    expect(isSeen(blocks.find((b) => b.id === 'manifest')!)).toBe(false)
+    expect(isSeen(blocks.find((b) => b.id === 'manifest.product')!)).toBe(false)
     expect(reviewCount(blocks)).toEqual({ seen: 1, total: 8 })
   })
 
   it('leads a node of the tree to its block, and says it seen when all its blocks are', () => {
-    expect(blockOfNode(blocks, 'agents')).toBe('manifest')
+    expect(blockOfNode(blocks, 'agents')).toBe('manifest.product')
     expect(blockOfNode(blocks, 'group:apps')).toBeNull()
     expect(nodeSeen(blocks, 'root')).toBe(true)
     expect(nodeSeen(blocks, 'sheet')).toBe(false)
@@ -87,6 +88,18 @@ describe('the tree while Jarvis creates the project', () => {
   })
 })
 
+describe('what the project is, a point per text', () => {
+  it('cuts the manifest into its parts, the choices with their summary', () => {
+    const all = [...DRAFT, d('manifest.tech', 'Flutter.')]
+    const blocks = reviewBlocks(treeOf(all), all)
+    expect(blocks.filter((b) => b.group === 'project').map((b) => [b.id, b.decisions.map((x) => x.key)])).toEqual([
+      ['manifest.product', ['manifest.product']],
+      ['manifest.tech', ['manifest.tech']],
+      ['choices', ['manifest.choices', 'choice.payments']],
+    ])
+  })
+})
+
 describe('point by point', () => {
   const blocks = reviewBlocks(treeOf(DRAFT), DRAFT)
 
@@ -94,7 +107,7 @@ describe('point by point', () => {
     expect(pointsOf(blocks).map((p) => [p.id, p.group, p.blocks.length])).toEqual([
       ['root', 'project', 1],
       ['parts', 'project', 2],
-      ['manifest', 'project', 1],
+      ['manifest.product', 'project', 1],
       ['choices', 'project', 1],
       ['sheet.launch', 'sheet', 1],
       ['sheet.verify', 'sheet', 1],
@@ -106,7 +119,7 @@ describe('point by point', () => {
     const points = pointsOf(blocks)
     expect(pointDone(points[0])).toBe(true)
     expect(nextPoint(points, null)).toBe('parts')
-    expect(nextPoint(points, 'parts')).toBe('manifest')
+    expect(nextPoint(points, 'parts')).toBe('manifest.product')
     expect(nextPoint(points, 'mcp')).toBe('parts')
     const seen = DRAFT.map((x) => ({ ...x, state: 'kept' as const }))
     expect(nextPoint(pointsOf(reviewBlocks(treeOf(seen), seen)), 'root')).toBe('finish')
