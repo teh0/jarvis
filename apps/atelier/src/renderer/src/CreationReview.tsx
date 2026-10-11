@@ -98,7 +98,7 @@ export function StructureTree({
         key={n.id}
         className={cn(
           'flex h-8 items-center gap-2 rounded-[4px] pr-3 text-ui',
-          block && selected === block ? 'bg-accent text-foreground' : block && 'hover:bg-accent/50',
+          block && selected === block && block !== 'parts' ? 'bg-accent text-foreground' : block && 'hover:bg-accent/50',
           lit && 'bg-accent/40',
           !exists && 'text-muted-foreground/70',
           checkable && !n.checked && 'text-muted-foreground',

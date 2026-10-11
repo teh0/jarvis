@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, ChevronLeft, ChevronRight, CornerDownRight, MessageSquare, MoreHorizontal, PanelLeft, RotateCcw, Search, Square, SquareTerminal, X } from 'lucide-react'
+import { ArrowUp, ChevronLeft, ChevronRight, CornerDownRight, MessageSquare, MoreHorizontal, PanelBottom, RotateCcw, Search, Square, SquareTerminal, X } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -39,6 +39,7 @@ import { StateIcon, StateLabel, type StateName } from '@/components/design/state
 import { Shortcut } from '@/components/design/misc'
 import { submitOnCmdEnter } from '@/components/design/dialog'
 import Terminal from './Terminal'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 
 /** The project as the screen reads it: its tree, its blocks, its points. */
 function reviewOf(s: CreationStatus, mode: CreationMode, folders: FolderNode[]) {
@@ -525,7 +526,7 @@ export default function Creation({
             aria-label={t('steps.jarvis')}
             aria-pressed={chat}
           >
-            <PanelLeft className="size-4" />
+            <PanelBottom className="size-4" />
           </Button>
           {started && creation.state === 'open' && (
             <DropdownMenu>
@@ -559,10 +560,41 @@ export default function Creation({
       )}
 
       <div className="flex min-h-0 flex-1">
-        {/* On the left, Jarvis, always there unless you hide it (⌘J). */}
-        {chat && (
-          <aside className="flex w-[360px] shrink-0 flex-col border-r bg-surface-panneau">
-            <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
+        {/* The point on top, Jarvis under it — like a ticket's work and its session (⌘J). */}
+        <ResizablePanelGroup orientation="vertical" key={chat ? 'chat' : 'alone'} className="min-w-0 flex-1">
+          <ResizablePanel defaultSize={chat ? '62' : '100'} minSize="25" className="min-h-0 overflow-hidden">
+            {/* The point: one thing to read. */}
+            <main className="h-full overflow-y-auto px-6 py-5">
+              <div className="max-w-[720px]">
+                {/* The big steps and their points, then the point shown. */}
+                {(points.length > 0 || current === 'finish') && (
+                  <div className="mb-8">
+                    <ReviewProgress
+                      current={current}
+                      onGo={setPoint}
+                      columns={[
+                        ...(['project', 'sheet', 'tools'] as PointGroup[])
+                          .map((g) => ({
+                            id: g,
+                            name: t(GROUP_TITLES[g]),
+                            points: points.filter((p) => p.group === g).map((p) => ({ id: p.id, done: pointDone(p), name: pointTitle(p.id) })),
+                          }))
+                          .filter((c) => c.points.length > 0),
+                        { id: 'finish', name: finishName, points: [] },
+                      ]}
+                    />
+                  </div>
+                )}
+                {pane()}
+              </div>
+            </main>
+          </ResizablePanel>
+          {chat && (
+            <>
+              <ResizableHandle />
+              <ResizablePanel defaultSize="38" minSize="18" className="min-h-0 overflow-hidden">
+                <section className="flex h-full flex-col bg-surface-panneau">
+                  <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
               <span className="text-note font-medium text-muted-foreground">{t('steps.jarvis')}</span>
               {started && (
                 <span className="truncate font-mono text-note tabular-nums text-muted-foreground" title={t('creation.tokens', { tokens: formatTokens(s.tokens) })}>
@@ -576,35 +608,12 @@ export default function Creation({
                 </Button>
               )}
             </div>
-            <div className="flex min-h-0 flex-1 flex-col pt-1">{chatPane()}</div>
-          </aside>
-        )}
-
-        {/* The point: one thing to read. */}
-        <main className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
-          <div className="max-w-[720px]">
-            {/* The big steps and their points, then the point shown. */}
-            {(points.length > 0 || current === 'finish') && (
-              <div className="mb-8">
-                <ReviewProgress
-                  current={current}
-                  onGo={setPoint}
-                  columns={[
-                    ...(['project', 'sheet', 'tools'] as PointGroup[])
-                      .map((g) => ({
-                        id: g,
-                        name: t(GROUP_TITLES[g]),
-                        points: points.filter((p) => p.group === g).map((p) => ({ id: p.id, done: pointDone(p), name: pointTitle(p.id) })),
-                      }))
-                      .filter((c) => c.points.length > 0),
-                    { id: 'finish', name: finishName, points: [] },
-                  ]}
-                />
-              </div>
-            )}
-            {pane()}
-          </div>
-        </main>
+                  <div className="flex min-h-0 w-full max-w-[756px] flex-1 flex-col pl-3 pt-1">{chatPane()}</div>
+                </section>
+              </ResizablePanel>
+            </>
+          )}
+        </ResizablePanelGroup>
 
         {/* On the right, the structure, always in view: what is on disk, what lives in Jarvis. */}
         <aside className="flex w-[340px] shrink-0 flex-col border-l bg-sidebar">

@@ -348,7 +348,7 @@ existants, **un point à la fois**, Jarvis toujours à côté :
 - **Une seule ligne d'en-tête**, comme la page d'un projet : le fil « Projets › appwin-v2 » est le
   titre (« Projets » ramène à la liste, Jarvis garde le brouillon), l'`Etat` en rappel gris (Décris
   le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), puis à droite Arrêter quand
-  Jarvis travaille, l'icône du panneau Jarvis (`PanelLeft`, ⌘J), le menu `⋯` (« Recommencer… »)
+  Jarvis travaille, l'icône de la zone Jarvis (`PanelBottom`, ⌘J), le menu `⋯` (« Recommencer… »)
   et **la seule action** (« Ajouter le projet… », « Créer le projet… », « Fermer »). Rien n'y
   est répété : le compte des points validés est dans la progression, le dossier dans « Nom et
   workflow », la durée et les jetons de Jarvis dans l'en-tête de son panneau.
@@ -374,9 +374,11 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   `muted`, son nombre), une ligne de 32 px par sous-projet — gardé ou non, logo, nom, dossier
   mono, stack et architecture ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et
   son architecture.
-- **À gauche, Jarvis** (360 px, `surface-panneau`), toujours là sauf si on le masque (⌘J) : la
-  conversation, la question en carte, « Terminal ». Masqué pendant qu'il pose une question : la
-  bannière « t'attend » avec « Répondre ».
+- **En bas, Jarvis**, comme la session sous le travail d'un ticket : une zone de `surface-panneau`
+  sous le point, à la largeur du centre, qu'un filet sépare et qu'on tire (38 % par défaut) ; son
+  en-tête de 36 px (« Jarvis », la durée et les jetons en mono, « Terminal »), la conversation, la
+  question en carte, le message. L'icône `PanelBottom` de l'en-tête et ⌘J la montrent ou la
+  masquent. Masquée pendant qu'il pose une question : la bannière « t'attend » avec « Répondre ».
 - **Ajouter / Créer** : un groupe par ligne (`2/4`, « Relire » vers le premier point qui reste) ;
   pendant la création, le déroulé façon GitHub Actions, puis l'arbre qui se remplit (gris tant que
   le dossier n'existe pas, l'`IconeEtat` de son étape en rappel). Pas de `+` vert : le vert et le
