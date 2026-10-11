@@ -53,6 +53,16 @@ construis AVANT la démo, avec l'utilisateur.
   le jour où personne n'est là. Puis `fiche_projet_ecrire`, avec dans `essai` ce
   que tu as fait et vu.
 
+### Si la fiche se trompe
+
+Une fiche qui existe ne se réécrit pas : **tu proposes, l'utilisateur décide.**
+Quand ce qu'elle dit n'a pas marché et que tu as trouvé ce qui marche — une
+commande qui a changé, un compte de test déplacé —, ou qu'un piège daté (« au
+2026-10-10 : … ») n'existe plus, appelle **`fiche_projet_proposer`** : le champ,
+son texte ENTIER après correction, pourquoi, et ce que tu as essayé. Une carte
+s'affiche, et tu attends la réponse : acceptée, refusée, ou réécrite par
+l'utilisateur. Puis reprends la démo avec ce qui marche.
+
 ## 3. Le plan de vérification
 
 Avec **`demo_plan`**, 3 à 6 étapes tirées du TICKET, pas du code. Chaque ligne
@@ -138,3 +148,4 @@ toucher.
 | « J'appuie à ces coordonnées, je les ai vues sur la capture » | Lis l'arbre (`axe describe-ui`) et appuie par le libellé. |
 | « Je mets le mot de passe dans la fiche, c'est plus simple » | La fiche dit où le trouver, jamais le secret. |
 | « La fiche a l'air juste, je l'enregistre sans essayer » | Une fiche jamais essayée casse le jour où personne n'est là. Lance, entre, capture, puis enregistre. |
+| « La fiche est fausse, je la corrige moi-même » | Tu proposes avec `fiche_projet_proposer`, l'utilisateur décide. Rien ne change dans une fiche sans son accord. |

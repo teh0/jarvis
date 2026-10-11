@@ -7,6 +7,8 @@ import {
   type FicheProjet,
   type Voir,
   REGLE_DE_L_ATELIER,
+  CHAMPS_MODIFIABLES,
+  type ModificationFiche,
 } from '../shared/demo.js'
 
 /**
@@ -27,32 +29,77 @@ export function ficheProjet(projet: string): FicheProjet | null {
 /**
  * Écrire la fiche à la main, depuis les réglages du projet. Ce qui est écrit à
  * la main a été vu par quelqu'un : l'essai de l'IA, lui, reste tel quel.
+ * Chaque champ qui change entre dans l'historique, au nom de Theo.
  */
 export function ecrireFicheProjet(
   projet: string,
   f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'>,
 ): FicheProjet {
   const voir: Voir | '' = (VOIR as readonly string[]).includes(f.voir) ? f.voir : ''
+  const avant = ficheProjet(projet)
+  const apres = {
+    voir,
+    lancer: f.lancer.trim(),
+    url: f.url.trim(),
+    entrer: f.entrer.trim(),
+    verifier: f.verifier.trim(),
+    garde_fous: f.garde_fous.trim(),
+    livraison: f.livraison.trim(),
+  }
+  const d = open(dbPath())
+  d.prepare(
+    `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, garde_fous, livraison, maj_le)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+     on conflict(projet) do update set voir = excluded.voir, lancer = excluded.lancer,
+       url = excluded.url, entrer = excluded.entrer, verifier = excluded.verifier,
+       garde_fous = excluded.garde_fous, livraison = excluded.livraison, maj_le = excluded.maj_le`,
+  ).run(projet, ...Object.values(apres), new Date().toISOString())
+  for (const champ of CHAMPS_MODIFIABLES) {
+    const a = String(avant?.[champ] ?? '')
+    if (a !== apres[champ]) noterModification(projet, champ, a, apres[champ], 'main', '', '')
+  }
+  return ficheProjet(projet)!
+}
+
+function noterModification(
+  projet: string,
+  champ: string,
+  avant: string,
+  apres: string,
+  source: string,
+  ticket: string,
+  pourquoi: string,
+): void {
   open(dbPath())
     .prepare(
-      `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, garde_fous, livraison, maj_le)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-       on conflict(projet) do update set voir = excluded.voir, lancer = excluded.lancer,
-         url = excluded.url, entrer = excluded.entrer, verifier = excluded.verifier,
-         garde_fous = excluded.garde_fous, livraison = excluded.livraison, maj_le = excluded.maj_le`,
+      `insert into fiche_historique (projet, champ, avant, apres, source, ticket, pourquoi, le)
+       values (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(
-      projet,
-      voir,
-      f.lancer.trim(),
-      f.url.trim(),
-      f.entrer.trim(),
-      f.verifier.trim(),
-      f.garde_fous.trim(),
-      f.livraison.trim(),
-      new Date().toISOString(),
-    )
-  return ficheProjet(projet)!
+    .run(projet, champ, avant, apres, source, ticket, pourquoi, new Date().toISOString())
+}
+
+/** L'historique d'une fiche, le plus récent d'abord. */
+export function historiqueFiche(projet: string): ModificationFiche[] {
+  return open(dbPath())
+    .prepare('select * from fiche_historique where projet = ? order by id desc')
+    .all(projet) as ModificationFiche[]
+}
+
+/**
+ * Revenir à ce qu'un champ valait avant une modification : une ligne de plus
+ * dans l'historique, au nom de Theo. L'historique ne se réécrit pas.
+ */
+export function revenirAvant(id: number): void {
+  const d = open(dbPath())
+  const m = d.prepare('select * from fiche_historique where id = ?').get(id) as ModificationFiche | undefined
+  if (!m || !(CHAMPS_MODIFIABLES as readonly string[]).includes(m.champ)) return
+  const actuel = String((ficheProjet(m.projet) as Record<string, unknown> | null)?.[m.champ] ?? '')
+  d.prepare(`update fiche_projet set ${m.champ} = ?, maj_le = ? where projet = ?`).run(
+    m.avant,
+    new Date().toISOString(),
+    m.projet,
+  )
+  noterModification(m.projet, m.champ, actuel, m.avant, 'main', '', `Retour avant la modification du ${m.le.slice(0, 10)}`)
 }
 
 // ── Les démos ───────────────────────────────────────────────────────────────
@@ -189,7 +236,8 @@ export function consigneDemo(): string {
     '- `ticket_read` : le ticket, et le chemin de ses pièces jointes.',
     "- `workflow_lire` : ce que le workflow a écrit — la spec, le plan, le journal et ses décisions.",
     '- `fiche_projet_lire` / `fiche_projet_ecrire` : la fiche du projet — lancer, voir, entrer, vérifier,',
-    '  et ses garde-fous, que tu respectes.',
+    '  et ses garde-fous, que tu respectes. `fiche_projet_ecrire` seulement pour une fiche qui n’existe pas.',
+    '- `fiche_projet_proposer` : proposer de corriger un champ de la fiche ; tu attends l’accord.',
     "- `demander` : poser des questions à l'utilisateur, en cartes dans son interface.",
     "- `appareil` : démarrer un simulateur iOS ou un émulateur Android et le montrer dans l'atelier.",
     "- `apercu` : montrer une page web locale en onglet dans l'atelier.",

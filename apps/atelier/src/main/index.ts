@@ -1384,6 +1384,19 @@ app.whenReady().then(() => {
   // ── La fiche d'un projet (décision 012) ──────────────────────────────────
   ipcMain.handle('ficheProjet:lire', (_e, projet: string) => demos.ficheProjet(projet))
   ipcMain.handle('ficheProjet:ecrire', (_e, projet: string, f) => demos.ecrireFicheProjet(projet, f))
+  // Qui a proposé chaque modification, dit comme on le lit : « Toi », « Démo de BAS-44 ».
+  ipcMain.handle('ficheProjet:historique', (_e, projet: string) =>
+    demos.historiqueFiche(projet).map((m) => {
+      const t = m.ticket ? localTicket(m.ticket) : null
+      const ident = t ? identDe(t) : ''
+      const qui =
+        m.source === 'main'
+          ? 'Toi'
+          : `${m.source === 'demo' ? 'Démo' : m.source === 'livraison' ? 'Livraison' : 'Session'}${ident ? ` de ${ident}` : ''}`
+      return { ...m, qui }
+    }),
+  )
+  ipcMain.handle('ficheProjet:revenir', (_e, id: number) => demos.revenirAvant(id))
   ipcMain.handle('projet:icone', (_e, projet: string) => icones.iconeProjet(projet))
   ipcMain.handle('projet:poserIcone', (_e, projet: string, octets: Uint8Array, type: string) => {
     try {

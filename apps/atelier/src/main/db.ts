@@ -483,6 +483,27 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'la CI de la PR d’un ticket',
     run: (d) => addColumn(d, 'ticket', 'pr_ci', "text not null default ''"),
   },
+  {
+    // Rien ne change dans une fiche sans l'accord de Theo, et ce qui change se
+    // garde : un champ, l'avant, l'après, qui l'a proposé et pourquoi. On
+    // revient en arrière par une ligne de plus, jamais en réécrivant celles-ci.
+    name: 'l’historique de la fiche projet',
+    run: (d) =>
+      d.exec(`
+        create table if not exists fiche_historique (
+          id       integer primary key autoincrement,
+          projet   text not null,
+          champ    text not null,
+          avant    text not null,
+          apres    text not null,
+          source   text not null,
+          ticket   text not null default '',
+          pourquoi text not null default '',
+          le       text not null
+        );
+        create index if not exists idx_fiche_historique on fiche_historique(projet, id);
+      `),
+  },
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */

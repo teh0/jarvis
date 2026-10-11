@@ -6,6 +6,8 @@ import { open, dbPath } from './db.js'
 import {
   clore,
   consigneDemo,
+  historiqueFiche,
+  revenirAvant,
   demarrer,
   demosActives,
   demosDe,
@@ -42,6 +44,23 @@ describe('la fiche projet', () => {
     expect(f.garde_fous).toBe('la prod')
     expect(f.livraison).toBe('tag app-v<version>, Codemagic')
     expect(ecrireFicheProjet('/p', { ...f, voir: 'fusée' as never }).voir).toBe('')
+  })
+})
+
+describe('l’historique de la fiche', () => {
+  it('garde chaque champ changé à la main, et sait revenir avant un changement', () => {
+    const f = ecrireFicheProjet('/h', { voir: 'terminal', lancer: 'a', url: '', entrer: '', verifier: '', garde_fous: '', livraison: '' })
+    ecrireFicheProjet('/h', { ...f, lancer: 'b', livraison: 'tag' })
+    const h = historiqueFiche('/h')
+    expect(h.map((e) => [e.champ, e.avant, e.apres, e.source])).toEqual([
+      ['livraison', '', 'tag', 'main'],
+      ['lancer', 'a', 'b', 'main'],
+      ['lancer', '', 'a', 'main'],
+      ['voir', '', 'terminal', 'main'],
+    ])
+    revenirAvant(h.find((e) => e.champ === 'lancer' && e.apres === 'b')!.id)
+    expect(ficheProjet('/h')?.lancer).toBe('a')
+    expect(historiqueFiche('/h')[0]).toMatchObject({ champ: 'lancer', avant: 'b', apres: 'a', source: 'main' })
   })
 })
 

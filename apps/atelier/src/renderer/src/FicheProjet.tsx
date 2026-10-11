@@ -6,7 +6,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Etat } from '@/components/langage/etat'
 import { TempsRelatif } from '@/components/langage/divers'
 import { Cadre, LigneReglage } from '@/components/langage/reglage'
-import { CHAMPS_FICHE, NOMS_VOIR, VOIR, secretEnClair, type FicheProjet as Fiche, type Voir } from '../../shared/demo'
+import {
+  CHAMPS_FICHE,
+  NOMS_VOIR,
+  VOIR,
+  secretEnClair,
+  type FicheProjet as Fiche,
+  type ModificationFiche,
+  type Voir,
+} from '../../shared/demo'
 
 type Champs = Pick<Fiche, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'>
 const VIDE: Champs = { voir: '', lancer: '', url: '', entrer: '', verifier: '', garde_fous: '', livraison: '' }
@@ -25,9 +33,13 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
   const [champs, setChamps] = useState<Champs>(VIDE)
   const [touche, setTouche] = useState(false)
   const [lu, setLu] = useState(false)
+  const [historique, setHistorique] = useState<(ModificationFiche & { qui: string })[]>([])
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     let vivant = true
+    // Un atelier lancé avant l'historique n'a pas l'appel : la fiche s'affiche sans.
+    void (window.atelier.historiqueFiche?.(projet) ?? Promise.resolve([])).then((h) => vivant && setHistorique(h))
     void window.atelier.ficheProjet(projet).then((f) => {
       if (!vivant) return
       setFiche(f)
@@ -37,7 +49,7 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
     return () => {
       vivant = false
     }
-  }, [projet])
+  }, [projet, version])
 
   const changer = (k: keyof Champs, v: string): void => {
     setChamps((c) => ({ ...c, [k]: v }))
@@ -45,9 +57,9 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
   }
   const secret = Object.values(champs).some((v) => secretEnClair(v))
   const enregistrer = (): void => {
-    void window.atelier.ecrireFicheProjet(projet, champs).then((f) => {
-      setFiche(f)
+    void window.atelier.ecrireFicheProjet(projet, champs).then(() => {
       setTouche(false)
+      setVersion((v) => v + 1)
     })
   }
 
@@ -144,6 +156,42 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
           </Button>
         </div>
       </Cadre>
+
+      {/* Ce qui a changé, et qui l'a proposé : rien ne change sans ton accord,
+          mais on accepte parfois trop vite. Revenir ajoute une ligne. */}
+      {historique.length > 0 && (
+        <section className="mt-6 flex flex-col gap-2">
+          <h3 className="text-ui font-medium">Historique</h3>
+          <Cadre>
+            {historique.map((m) => {
+              const nom = m.champ === 'voir' ? 'Voir' : (CHAMPS_FICHE.find((c) => c.id === m.champ)?.nom ?? m.champ)
+              return (
+                <div key={m.id} className="group flex min-h-8 items-center gap-3 px-3 py-1.5 text-ui">
+                  <span className="w-24 shrink-0 font-medium">{nom}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-mono text-note" title={m.apres}>
+                      {m.apres || <span className="text-muted-foreground">(vidé)</span>}
+                    </span>
+                    {m.pourquoi && <span className="block truncate text-note text-muted-foreground">{m.pourquoi}</span>}
+                  </span>
+                  <span className="shrink-0 text-note text-muted-foreground">{m.qui}</span>
+                  <TempsRelatif date={m.le} className="w-16 text-right" />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-note opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    title={m.avant ? `Revenir à : ${m.avant}` : 'Revenir au champ vide'}
+                    onClick={() => void window.atelier.revenirAvantModification(m.id).then(() => setVersion((v) => v + 1))}
+                  >
+                    Revenir avant
+                  </Button>
+                </div>
+              )
+            })}
+          </Cadre>
+        </section>
+      )}
     </form>
   )
 }

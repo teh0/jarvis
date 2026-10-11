@@ -369,6 +369,14 @@ portent l'icône de la PR en rappel gris à la place de l'état, la CI en rappel
 seulement sur un échec, « Dans main » pour une PR fusionnée à la main) et le numéro de PR à la place
 de la progression. Une PR fermée sans fusion rend le ticket à sa colonne.
 
+**Proposition de fiche** — un agent ne modifie jamais la fiche d'un projet : il la propose, par
+la même carte qu'une question (`fiche_projet_proposer`) — « La démo propose de modifier « Lancer » :
+on l'accepte ? », l'avant et l'après en blocs mono, le pourquoi, ce qu'il a essayé ; Accepter,
+Refuser, ou ton propre texte à la place d'un choix. L'agent attend. Dans Réglages › Projets › Fiche,
+une section **Historique** sous le cadre : une ligne par modification acceptée — le champ, la
+nouvelle valeur en mono, le pourquoi en gris, qui (« Toi », « Démo de BAS-44 »), quand — et
+« Revenir avant » au survol, qui ajoute une ligne : l'historique ne se réécrit pas.
+
 **Éditeur par défaut** — réglé dans Réglages › Éditeurs (sans choix : le premier trouvé), lu par
 `lib/editeurs.ts`. Partout où l'on ouvre quelque chose — ⌘K, le bouton « Ouvrir » d'un ticket, un
 chemin, le diff — l'éditeur par défaut est l'action directe, « Ouvrir dans un autre éditeur… » le

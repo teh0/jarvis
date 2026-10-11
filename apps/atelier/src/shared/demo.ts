@@ -50,6 +50,24 @@ export type FicheProjet = {
   maj_le: string
 }
 
+/** Une modification acceptée d'un champ de la fiche. */
+export type ModificationFiche = {
+  id: number
+  projet: string
+  champ: string
+  avant: string
+  apres: string
+  /** qui l'a proposée : `main` (Theo, dans les réglages), `demo`, `livraison`… */
+  source: string
+  /** le ticket de la session qui l'a proposée, vide à la main */
+  ticket: string
+  pourquoi: string
+  le: string
+}
+
+/** Les champs qu'un agent peut proposer de changer : tout sauf l'essai. */
+export const CHAMPS_MODIFIABLES = ['voir', 'lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'livraison'] as const
+
 /** Les champs de texte libre, dans l'ordre où l'écran et l'IA les lisent. */
 export const CHAMPS_FICHE: {
   id: 'lancer' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'

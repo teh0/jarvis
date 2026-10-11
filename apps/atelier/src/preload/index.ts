@@ -7,7 +7,7 @@ import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { Gestion } from '../shared/gestion.js'
 import type { Progression } from '../shared/progression.js'
 import type { Evenement } from '../shared/fil.js'
-import type { DemoRow, EtapeRow, FicheProjet } from '../shared/demo.js'
+import type { DemoRow, EtapeRow, FicheProjet, ModificationFiche } from '../shared/demo.js'
 import type { FichierFigma } from '../shared/outils.js'
 
 /** Une tentative de démo, avec ses étapes et la durée de chacune. */
@@ -162,6 +162,11 @@ const atelier = {
     projet: string,
     f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'>,
   ): Promise<FicheProjet> => ipcRenderer.invoke('ficheProjet:ecrire', projet, f),
+  /** Les modifications acceptées d'une fiche, la plus récente d'abord, avec qui les a proposées. */
+  historiqueFiche: (projet: string): Promise<(ModificationFiche & { qui: string })[]> =>
+    ipcRenderer.invoke('ficheProjet:historique', projet),
+  /** Revenir à ce qu'un champ valait avant une modification ; une ligne de plus dans l'historique. */
+  revenirAvantModification: (id: number): Promise<void> => ipcRenderer.invoke('ficheProjet:revenir', id),
   /** L'icône d'un projet : l'image choisie, sinon celle de l'app trouvée dans le dépôt, sinon nulle. */
   iconeProjet: (projet: string): Promise<{ source: 'image' | 'depot'; url: string } | null> =>
     ipcRenderer.invoke('projet:icone', projet),

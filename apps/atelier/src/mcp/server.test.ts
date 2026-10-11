@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -58,7 +58,7 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect(noms).toEqual(
       [
         'apercu', 'appareil', 'demander', 'demo_etape', 'demo_plan',
-        'fiche_projet_ecrire', 'fiche_projet_lire', 'ticket_read', 'workflow_lire',
+        'fiche_projet_ecrire', 'fiche_projet_lire', 'fiche_projet_proposer', 'ticket_read', 'workflow_lire',
       ].sort(),
     )
     expect((await appeler('ticket_write', { body: '# x' })).erreur).toBe(true)
@@ -95,14 +95,57 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect(lu).toContain('Livraison : (non dit)')
   })
 
-  it('garde le champ Livraison quand une démo réécrit la fiche sans lui', async () => {
-    db.prepare("update fiche_projet set livraison = 'tag app-v<version>' where projet = '/projets/basta'").run()
-    const fiche = { voir: 'simulateur-ios', lancer: 'flutter run', essai: 'lancée, capture' }
-    expect((await appeler('fiche_projet_ecrire', fiche)).erreur).toBe(false)
-    expect((await appeler('fiche_projet_lire')).texte).toContain('Livraison : tag app-v<version>')
-    expect((await appeler('fiche_projet_ecrire', { ...fiche, livraison: 'Codemagic' })).erreur).toBe(false)
-    expect((await appeler('fiche_projet_lire')).texte).toContain('Livraison : Codemagic')
-    const r = await appeler('fiche_projet_ecrire', { ...fiche, livraison: 'token: abcd1234efgh' })
+  it('ne réécrit pas une fiche qui existe : elle se modifie par proposition', async () => {
+    const r = await appeler('fiche_projet_ecrire', { voir: 'simulateur-ios', lancer: 'flutter run', essai: 'lancée' })
+    expect(r.erreur).toBe(true)
+    expect(r.texte).toContain('fiche_projet_proposer')
+  })
+
+  /** Répond à la carte que l'outil a posée, comme l'interface le fait. */
+  const repondre = async (reponse: string): Promise<void> => {
+    for (let i = 0; i < 40; i += 1) {
+      const ask = readdirSync(dossier).find((n) => n.startsWith('ask-') && n.endsWith('.json'))
+      if (ask) {
+        const texte = `Réponse de l'utilisateur, recueillie par l'atelier dans son interface : Fiche projet — Modifier ?\nRéponse : ${reponse}`
+        writeFileSync(
+          join(dossier, ask.replace(/\.json$/, '.reply')),
+          JSON.stringify({ hookSpecificOutput: { permissionDecisionReason: texte } }),
+        )
+        return
+      }
+      await new Promise((f) => setTimeout(f, 100))
+    }
+    throw new Error('aucune carte posée')
+  }
+  const historique = (): { champ: string; avant: string; apres: string; source: string }[] =>
+    db.prepare("select champ, avant, apres, source from fiche_historique where projet = '/projets/basta' order by id").all() as never
+
+  it('propose une modification en carte : acceptée, elle s’écrit et entre dans l’historique', async () => {
+    const appel = appeler('fiche_projet_proposer', {
+      champ: 'lancer', valeur: 'flutter run --flavor prod', pourquoi: "l'ancienne commande échoue", preuve: 'lancée, capture',
+    })
+    await repondre('Accepter')
+    const r = await appel
+    expect(r.texte).toContain('acceptée')
+    expect((await appeler('fiche_projet_lire')).texte).toContain('Lancer : flutter run --flavor prod')
+    expect(historique().at(-1)).toEqual({ champ: 'lancer', avant: 'flutter run -d "iPhone 16"', apres: 'flutter run --flavor prod', source: 'demo' })
+  })
+
+  it('refusée, rien ne change ; modifiée, c’est le texte de l’utilisateur qui s’écrit', async () => {
+    const n = historique().length
+    let appel = appeler('fiche_projet_proposer', { champ: 'garde_fous', valeur: 'rien', pourquoi: 'x' })
+    await repondre('Refuser')
+    expect((await appel).texte).toContain('refusée')
+    expect(historique().length).toBe(n)
+    appel = appeler('fiche_projet_proposer', { champ: 'livraison', valeur: 'tag app-v', pourquoi: 'lu dans codemagic.yaml' })
+    await repondre('Tag app-v<version>, puis Codemagic')
+    expect((await appel).texte).toContain('modifiée')
+    expect((await appeler('fiche_projet_lire')).texte).toContain('Livraison : Tag app-v<version>, puis Codemagic')
+  })
+
+  it('refuse un champ inconnu ou un secret, sans poser de carte', async () => {
+    expect((await appeler('fiche_projet_proposer', { champ: 'essai', valeur: 'x', pourquoi: 'x' })).erreur).toBe(true)
+    const r = await appeler('fiche_projet_proposer', { champ: 'entrer', valeur: 'token: abcd1234efgh', pourquoi: 'x' })
     expect(r.erreur).toBe(true)
   })
 

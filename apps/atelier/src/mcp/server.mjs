@@ -78,6 +78,22 @@ function rendu() {
 /** Le projet du ticket : son chemin sur le disque, qui nomme sa fiche. */
 const projetDuTicket = () => db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? ''
 
+/** Même règle que shared/demo.ts (secretEnClair) : la fiche dit OÙ, jamais quoi. */
+const secretDans = (t) => {
+  const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
+  for (const m of t.matchAll(re)) if (!/^[A-Z0-9_]+$/.test(m[1])) return true
+  return false
+}
+
+/** Une modification de la fiche entre dans son historique, au nom de cette session. */
+const noterModification = (projet, champ, avant, apres, pourquoi) =>
+  db
+    .prepare(
+      `insert into fiche_historique (projet, champ, avant, apres, source, ticket, pourquoi, le)
+       values (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(projet, champ, avant, apres, PHASE, TICKET, pourquoi, maintenant())
+
 /**
  * La maquette à suivre : l'écran Figma du ticket, puis les fichiers Figma du
  * projet. Une base qui n'a pas encore passé la migration n'a ni l'un ni
@@ -386,6 +402,26 @@ const OUTILS = [
     },
   },
   {
+    name: 'fiche_projet_proposer',
+    description:
+      "Proposer de modifier UN champ de la fiche du projet, qui existe déjà. Tu ne la modifies jamais toi-même : une carte s'affiche chez l'utilisateur avec l'avant, l'après, ton pourquoi et ta preuve, et tu ATTENDS sa réponse — Accepter, Refuser, ou son propre texte. Propose quand ce que dit la fiche n'a pas marché et que tu as trouvé ce qui marche, ou qu'un piège daté (« au 2026-10-10 : … ») n'existe plus. Aucun secret : la fiche dit où le trouver.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        champ: {
+          type: 'string',
+          enum: ['voir', 'lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'livraison'],
+          description: 'le champ à changer',
+        },
+        valeur: { type: 'string', description: 'le texte ENTIER du champ après modification' },
+        pourquoi: { type: 'string', description: "ce qui n'a pas marché, ou ce qui a changé, en une ou deux phrases" },
+        preuve: { type: 'string', description: "facultatif : ce que tu as essayé et vu avec la nouvelle valeur" },
+      },
+      required: ['champ', 'valeur', 'pourquoi'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'demo_plan',
     description:
       "Écrire le plan de vérification de la démo : 3 à 6 étapes tirées du TICKET, chacune un geste du client et ce qu'il doit voir à l'écran. Avant de toucher à l'app. Se réécrit tant qu'aucune étape n'est rapportée.",
@@ -458,7 +494,7 @@ const PAR_PHASE = {
   workflow: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil'],
   demo: [
     'demander', 'ticket_read', 'apercu', 'appareil', 'workflow_lire',
-    'fiche_projet_lire', 'fiche_projet_ecrire', 'demo_plan', 'demo_etape',
+    'fiche_projet_lire', 'fiche_projet_ecrire', 'fiche_projet_proposer', 'demo_plan', 'demo_etape',
   ],
 }
 const PERMIS = new Set(PAR_PHASE[PHASE] ?? PAR_PHASE.workflow)
@@ -641,7 +677,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
           '',
           f.essayee_le
             ? `Essayée le ${f.essayee_le.slice(0, 16).replace('T', ' ')} : ${f.essai || '(sans détail)'}`
-            : "Jamais essayée par une démo : si elle te fait défaut, corrige-la avec fiche_projet_ecrire après l'avoir essayée.",
+            : "Jamais essayée par une démo : si elle te fait défaut, propose la correction avec fiche_projet_proposer après l'avoir essayée.",
         ].join('\n'),
       )
     }
@@ -668,6 +704,13 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
             )
       const projet = projetDuTicket()
       if (!projet) return texte("Ce ticket n'a pas de projet.", true)
+      // Une fiche qui existe ne se réécrit pas d'un coup : chaque changement passe par l'utilisateur.
+      const deja = db.prepare('select voir, lancer from fiche_projet where projet = ?').get(projet)
+      if (deja && (deja.voir || deja.lancer))
+        return texte(
+          "Refusé : ce projet a déjà une fiche. Propose chaque changement avec fiche_projet_proposer : l'utilisateur l'accepte ou non.",
+          true,
+        )
       db.prepare(
         `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, garde_fous, essai, essayee_le, maj_le)
          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -675,10 +718,76 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
            entrer = excluded.entrer, verifier = excluded.verifier, garde_fous = excluded.garde_fous,
            essai = excluded.essai, essayee_le = excluded.essayee_le, maj_le = excluded.maj_le`,
       ).run(projet, voir, lancer, url, entrer, verifier, gardeFous, essai, maintenant(), maintenant())
-      // Une démo réécrit la fiche sans connaître la livraison : ce qui est écrit reste.
       if (a.livraison !== undefined)
         db.prepare('update fiche_projet set livraison = ? where projet = ?').run(livraison, projet)
+      const nouveaux = { voir, lancer, url, entrer, verifier, garde_fous: gardeFous, livraison }
+      for (const [champ, valeur] of Object.entries(nouveaux))
+        if (valeur) noterModification(projet, champ, '', valeur, `Fiche construite et essayée : ${essai}`)
       return texte("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
+    }
+
+    case 'fiche_projet_proposer': {
+      const CHAMPS = ['voir', 'lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'livraison']
+      const champ = String(a.champ ?? '')
+      const valeur = String(a.valeur ?? '').trim()
+      const pourquoi = String(a.pourquoi ?? '').trim()
+      if (!CHAMPS.includes(champ)) return texte(`Refusé : « champ » vaut ${CHAMPS.join(', ')}.`, true)
+      if (!pourquoi) return texte('Refusé : dis pourquoi tu proposes ce changement.', true)
+      if (secretDans(valeur))
+        return texte("Refusé : un secret est écrit en clair. La fiche dit où le trouver, jamais le secret lui-même.", true)
+      if (!DOSSIER) return texte("L'atelier n'a pas indiqué où déposer la carte.", true)
+      const projet = projetDuTicket()
+      const f = projet ? db.prepare('select * from fiche_projet where projet = ?').get(projet) : null
+      if (!f) return texte("Ce projet n'a pas encore de fiche : construis-la d'abord avec fiche_projet_ecrire.", true)
+      const avant = String(f[champ] ?? '')
+      if (avant === valeur) return texte('Rien à proposer : le champ dit déjà exactement ça.')
+      const NOMS = { voir: 'Voir', lancer: 'Lancer', url: 'Adresse', entrer: 'Entrer', verifier: 'Vérifier', garde_fous: 'Garde-fous', livraison: 'Livraison' }
+      const bloc = (t) => (t ? '```\n' + t + '\n```' : '_(vide)_')
+      const preuve = String(a.preuve ?? '').trim()
+      const qui = PHASE === 'demo' ? 'La démo' : PHASE === 'livraison' ? 'La livraison' : 'La session'
+      const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+      mkdirSync(DOSSIER, { recursive: true })
+      writeFileSync(
+        join(DOSSIER, `ask-${qid}.json`),
+        JSON.stringify({
+          session_id: SESSION,
+          tool_name: 'demander',
+          tool_input: {
+            questions: [
+              {
+                header: 'Fiche projet',
+                question: `${qui} propose de modifier « ${NOMS[champ]} » : on l'accepte ?`,
+                contexte: [
+                  `**Avant**\n\n${bloc(avant)}`,
+                  `**Après**\n\n${bloc(valeur)}`,
+                  `**Pourquoi** : ${pourquoi}`,
+                  ...(preuve ? [`**Essayé** : ${preuve}`] : []),
+                  "Pour modifier le texte, écris ta version à la place d'un choix.",
+                ].join('\n\n'),
+                options: [
+                  { label: 'Accepter', description: 'La fiche prend la nouvelle valeur ; l’ancienne reste dans l’historique.' },
+                  { label: 'Refuser', description: 'La fiche ne change pas.' },
+                ],
+              },
+            ],
+          },
+        }),
+        'utf8',
+      )
+      const brut = await attendreReponse(qid)
+      if (brut === null)
+        return texte("Personne n'a répondu dans l'heure : la fiche ne change pas. Continue avec ce qui marche, et dis-le dans ton rapport.")
+      const reponse = (brut.split(/Réponse :/).at(-1) ?? '').trim()
+      if (/^refuser$/i.test(reponse)) return texte("Proposition refusée : la fiche ne change pas. Continue sans, et dis-le dans ton rapport.")
+      const finale = /^accepter$/i.test(reponse) ? valeur : reponse
+      if (!finale || secretDans(finale)) return texte('La réponse ne peut pas aller dans la fiche : elle ne change pas.')
+      db.prepare(`update fiche_projet set ${champ} = ?, maj_le = ? where projet = ?`).run(finale, maintenant(), projet)
+      noterModification(projet, champ, avant, finale, pourquoi)
+      return texte(
+        finale === valeur
+          ? `Proposition acceptée : « ${NOMS[champ]} » est à jour dans la fiche.`
+          : `Proposition modifiée par l'utilisateur : « ${NOMS[champ]} » vaut maintenant :\n${finale}`,
+      )
     }
 
     case 'demo_plan': {
