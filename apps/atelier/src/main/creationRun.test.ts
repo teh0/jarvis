@@ -103,7 +103,7 @@ describe('creating the project', () => {
     const r = await execute(plan.steps, root, 0, depsFor(id, root, run, plan.steps, reports))
 
     expect(r.failed).toBeNull()
-    expect(calls.map((c) => c[0])).toEqual(['git', 'npx', 'flutter', 'pnpm', 'git', 'git', 'gh'])
+    expect(calls.map((c) => c[0])).toEqual(['git', 'npx', 'flutter', 'npx', 'git', 'git', 'gh'])
     expect(reports.filter(([, s]) => s === 'done')).toHaveLength(plan.steps.length)
     // One workspace at the root; Next's own folded in and removed.
     expect(existsSync(join(root, 'apps/landing/pnpm-workspace.yaml'))).toBe(false)
