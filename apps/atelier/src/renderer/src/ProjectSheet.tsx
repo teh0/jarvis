@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { StateLabel } from '@/components/design/state'
@@ -10,6 +11,7 @@ import {
   hasPlainSecret,
   isSheetPart,
   type ProjectSheet as Sheet,
+  type SheetPart,
   type SheetHistoryEntry,
   type SheetText,
 } from '../../shared/demo'
@@ -35,6 +37,8 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
   const [loaded, setLoaded] = useState(false)
   const [history, setHistory] = useState<(SheetHistoryEntry & { author: string })[]>([])
   const [version, setVersion] = useState(0)
+  const [tab, setTab] = useState<SheetPart>('launch')
+  const part = SHEET_FIELDS.find((c) => c.id === tab) ?? SHEET_FIELDS[0]
 
   useEffect(() => {
     let alive = true
@@ -94,29 +98,45 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
           )}
         </SettingsRow>
 
-        {SHEET_FIELDS.map((c) => (
-          <div key={c.id}>
-            <SettingsRow
-              label={c.name}
-              description={c.id === 'sign_in' ? t('projectSheet.signInHelp', { help: c.help }) : c.help}
-            />
-            <div className="px-3 pb-2">
-              <Textarea
-                value={fields[c.id]}
-                onChange={(e) => updateField(c.id, e.target.value)}
-                aria-label={c.name}
-                aria-invalid={hasPlainSecret(fields[c.id]) || undefined}
-                rows={2}
-                className="min-h-14 resize-none py-1.5"
-              />
-              {hasPlainSecret(fields[c.id]) && (
-                <p className="mt-1 text-note text-etat-danger-texte">
-                  {t('projectSheet.plainSecret')}
-                </p>
-              )}
+        {/* One part at a time, a tab each: a dot on a part changed and not saved. */}
+        <nav className="flex h-9 items-stretch gap-0.5 overflow-x-auto px-1.5 [scrollbar-width:none]">
+          {SHEET_FIELDS.map((c) => (
+            <div key={c.id} className={cn('-mb-px flex shrink-0 items-center border-b-2', c.id === part.id ? 'border-foreground' : 'border-transparent')}>
+              <button
+                type="button"
+                aria-current={c.id === part.id}
+                onClick={() => setTab(c.id)}
+                className={cn(
+                  'flex h-7 items-center gap-1.5 rounded px-2 text-ui hover:bg-accent',
+                  c.id === part.id ? 'font-medium text-foreground' : 'text-muted-foreground',
+                  !fields[c.id].trim() && c.id !== part.id && 'text-muted-foreground/60',
+                )}
+              >
+                {c.name}
+                {fields[c.id] !== (sheet?.[c.id] ?? '') && <span className="size-1.5 rounded-full bg-foreground" aria-label={t('projectSheet.unsaved')} />}
+              </button>
             </div>
-          </div>
-        ))}
+          ))}
+        </nav>
+        <div className="px-3 pb-2 pt-2">
+          <p className="mb-2 text-note text-muted-foreground">
+            {part.id === 'sign_in' ? t('projectSheet.signInHelp', { help: part.help }) : part.help}
+          </p>
+          <Textarea
+            key={part.id}
+            value={fields[part.id]}
+            onChange={(e) => updateField(part.id, e.target.value)}
+            aria-label={part.name}
+            aria-invalid={hasPlainSecret(fields[part.id]) || undefined}
+            rows={10}
+            className="min-h-40 resize-y py-1.5 text-ui"
+          />
+          {SHEET_PARTS.filter((p) => hasPlainSecret(fields[p])).map((p) => (
+            <p key={p} className="mt-1 text-note text-etat-danger-texte">
+              {SHEET_FIELDS.find((c) => c.id === p)?.name} : {t('projectSheet.plainSecret')}
+            </p>
+          ))}
+        </div>
 
         <div className="flex h-11 items-center justify-end gap-2 px-3">
           {sheet && (

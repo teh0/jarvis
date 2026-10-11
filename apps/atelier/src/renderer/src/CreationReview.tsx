@@ -226,9 +226,14 @@ export function ReviewColumn({
   run,
   empty,
   created = false,
+  sheetTab,
+  onSheetTab,
 }: {
   /** the project exists: nothing left to mark « Vu » */
   created?: boolean
+  /** the part of the sheet shown in its tabs; null: the first left to read */
+  sheetTab: string | null
+  onSheetTab: (id: string) => void
   blocks: ReviewBlock[]
   tree: TreeNode[]
   mode: CreationMode
@@ -250,6 +255,24 @@ export function ReviewColumn({
       {blocks.map((b) => {
         const heading = b.group !== group
         group = b.group
+        // The sheet's parts: one block, a tab each.
+        if (b.id.startsWith('sheet.') && !heading) return null
+        if (b.id.startsWith('sheet.'))
+          return (
+            <div key="sheet" className="flex flex-col gap-3">
+              <h3 className="pt-2 text-note font-medium text-muted-foreground">{t(GROUPS.sheet)}</h3>
+              <SheetTabs
+                parts={blocks.filter((x) => x.id.startsWith('sheet.'))}
+                current={sheetTab}
+                onCurrent={onSheetTab}
+                mode={mode}
+                sheet={sheet}
+                flash={flash}
+                onTalk={onTalk}
+                created={created}
+              />
+            </div>
+          )
         return (
           <div key={b.id} className="flex flex-col gap-3">
             {heading && <h3 className="pt-2 text-note font-medium text-muted-foreground">{t(GROUPS[b.group])}</h3>}
@@ -270,6 +293,101 @@ export function ReviewColumn({
         )
       })}
     </div>
+  )
+}
+
+/**
+ * The sheet in one block, a tab per part (Lancer, Voir…): a check on the
+ * parts read; « Vu » accepts the part shown and goes to the next one left.
+ */
+function SheetTabs({
+  parts,
+  current,
+  onCurrent,
+  mode,
+  sheet,
+  flash,
+  onTalk,
+  created,
+}: {
+  parts: ReviewBlock[]
+  current: string | null
+  onCurrent: (id: string) => void
+  mode: CreationMode
+  sheet: ProjectSheet | null
+  flash: Set<string>
+  onTalk: (title: string) => void
+  created: boolean
+}): React.JSX.Element {
+  const shown = parts.find((p) => p.id === current) ?? parts.find((p) => !isSeen(p)) ?? parts[0]
+  const name = (b: ReviewBlock): string => SHEET_FIELDS.find((f) => `sheet.${f.id}` === b.id)?.name ?? b.id
+  const seen = isSeen(shown)
+  const proposal = shown.decisions[0] ?? null
+  const accept = (): void => {
+    for (const d of shown.decisions) if (d.state === 'proposed') void window.atelier.creationAccept(d.key, mode)
+    // On to the next part left to read, as « Viewed » moves on to the next file.
+    const at = parts.indexOf(shown)
+    const next = [...parts.slice(at + 1), ...parts.slice(0, at)].find((p) => !isSeen(p))
+    if (next) onCurrent(next.id)
+  }
+  const done = parts.filter(isSeen).length
+  return (
+    <section id="block-sheet" className={cn('scroll-mt-4 rounded-md border bg-card', shown.decisions.some((d) => flash.has(d.key)) && 'ring-2 ring-ring/30')}>
+      <div className="flex h-9 items-stretch gap-0.5 rounded-t-md border-b bg-surface-panneau px-1.5">
+        {parts.map((p) => (
+          <div key={p.id} className={cn('-mb-px flex items-center border-b-2', p === shown ? 'border-foreground' : 'border-transparent')}>
+            <button
+              type="button"
+              aria-current={p === shown}
+              onClick={() => onCurrent(p.id)}
+              className={cn('flex h-7 items-center gap-1.5 rounded px-2 text-ui hover:bg-accent', p === shown ? 'font-medium text-foreground' : 'text-muted-foreground')}
+            >
+              {name(p)}
+              {isSeen(p) && <Check className="size-3 text-muted-foreground" aria-label={t('review.seen')} />}
+            </button>
+          </div>
+        ))}
+        <span className="ml-auto flex items-center pr-1 font-mono text-note text-muted-foreground">
+          {t('review.seenCount', { seen: done, total: parts.length })}
+        </span>
+      </div>
+      <div className="flex min-h-9 items-center gap-2 px-4 pt-2">
+        <span className="min-w-0 flex-1 truncate font-mono text-note text-muted-foreground">{proposal?.why}</span>
+        {proposal?.by === 'you' && (
+          <span className="flex shrink-0 items-center gap-1 text-note text-etat-succes-texte">
+            <Check className="size-3" /> {t('review.corrected')}
+          </span>
+        )}
+        <Button variant="outline" size="sm" className="h-6 shrink-0 gap-1 px-2 text-note" onClick={() => onTalk(name(shown))}>
+          <MessageSquare className="size-3" /> {t('review.talk')}
+        </Button>
+        {!created && (
+          <button
+            type="button"
+            onClick={accept}
+            disabled={seen}
+            title={seen ? t('review.seenHint') : t('review.markSeen')}
+            className="flex h-6 shrink-0 items-center gap-1.5 rounded-md border bg-card px-2 text-note text-secondary-foreground enabled:hover:bg-accent/60"
+          >
+            <span className={cn('flex size-3.5 items-center justify-center rounded-[4px] border', seen ? 'border-secondary-foreground bg-secondary-foreground text-card' : 'border-trait')}>
+              {seen && <Check className="size-2.5" strokeWidth={3} />}
+            </span>
+            {t('review.seen')}
+          </button>
+        )}
+      </div>
+      <div className="px-4 pb-3 pt-1">
+        <SheetPartRow
+          key={shown.id}
+          bare
+          name=""
+          current={sheet?.[shown.id.slice('sheet.'.length) as keyof ProjectSheet]?.trim() ?? ''}
+          proposal={proposal}
+          mode={mode}
+          lit={false}
+        />
+      </div>
+    </section>
   )
 }
 

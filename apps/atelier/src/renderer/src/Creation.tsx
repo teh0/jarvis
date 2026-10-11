@@ -56,6 +56,8 @@ export default function Creation({
   const [s, setS] = useState<CreationStatus | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [opened, setOpened] = useState<Record<string, boolean>>({})
+  // The part of the sheet shown in its tabs.
+  const [sheetTab, setSheetTab] = useState<string | null>(null)
   const [flash, setFlash] = useState<Set<string>>(new Set())
   const [input, setInput] = useState('')
   // The block your next message is about (« En parler »).
@@ -193,7 +195,10 @@ export default function Creation({
   const select = (block: string): void => {
     setSelected(block)
     setOpened((o) => ({ ...o, [block]: true }))
-    setTimeout(() => document.getElementById(`block-${block}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
+    // A part of the sheet: its tab, in the sheet's block.
+    if (block.startsWith('sheet.')) setSheetTab(block)
+    const id = block.startsWith('sheet.') ? 'sheet' : block
+    setTimeout(() => document.getElementById(`block-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50)
   }
   const goTo = (key: string): void => {
     const block = blocks.find((b) => b.decisions.some((d) => d.key === key))
@@ -305,6 +310,11 @@ export default function Creation({
             }
             empty={importing ? t('review.empty.import') : t('review.empty.create')}
             created={creation.state === 'created'}
+            sheetTab={sheetTab}
+            onSheetTab={(id) => {
+              setSheetTab(id)
+              setSelected(id)
+            }}
           />
         </main>
 

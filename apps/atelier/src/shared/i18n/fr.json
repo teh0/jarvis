@@ -562,7 +562,8 @@
     "emptied": "(vidé)",
     "revertTo": "Revenir à : {{value}}",
     "revertToEmpty": "Revenir au champ vide",
-    "revert": "Revenir avant"
+    "revert": "Revenir avant",
+    "unsaved": "modifiée, pas encore enregistrée"
   },
   "projectFigmaFiles": {
     "restart": "Redémarre Jarvis pour lier des fichiers Figma.",
