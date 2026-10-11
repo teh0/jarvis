@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, Plus, Rows3, Trash2 } from 'lucide-react'
+import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, History, Loader2, Plus, Rows3, Trash2 } from 'lucide-react'
+import PrototypeLivraisons from './PrototypeLivraisons'
 import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
 import {
@@ -273,6 +274,13 @@ export default function Tickets({
             <Columns3 className="size-3.5" />
             Tableau
           </ToggleGroupItem>
+          {/* PROTOTYPE (à jeter) : l'historique des livraisons, en dev seulement. */}
+          {(import.meta as { env?: { DEV?: boolean } }).env?.DEV && (
+            <ToggleGroupItem value="livraisons" className="h-6 gap-1.5 px-2 text-note" title="Les livraisons, la plus récente d'abord">
+              <History className="size-3.5" />
+              Livraisons
+            </ToggleGroupItem>
+          )}
         </ToggleGroup>
         {/* Pas de bouton « relire » : la liste se relit d'elle-même toutes
             les 1,5 s, et la barre du haut a déjà « Relire le disque ». */}
@@ -295,6 +303,8 @@ export default function Tickets({
             </Button>
           }
         />
+      ) : vue === 'livraisons' ? (
+        <PrototypeLivraisons projects={projects} />
       ) : vue === 'liste' ? (
         <div className="min-h-0 flex-1 overflow-auto">
           {/* Une liste groupée par état, dans l'ordre fixe des quatre états de
@@ -458,7 +468,7 @@ export default function Tickets({
   )
 }
 
-type Vue = 'liste' | 'tableau'
+type Vue = 'liste' | 'tableau' | 'livraisons'
 
 /** L'état de la PR d'un ticket livré, tel que le dernier relevé l'a rangé. */
 const prEtat = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
