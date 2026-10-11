@@ -4,14 +4,19 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RelativeTime } from '@/components/design/misc'
 import { RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
-import { isFigmaLink, nameFromLink, targetsFrame, type FigmaFile } from '../../shared/figma'
-import { loadFigmaFiles, isFigmaAvailable } from './lib/figma'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  accountOfLink, guessAccount, isFigmaLink, nameFromLink, targetsFrame, type FigmaAccount, type FigmaFile,
+} from '../../shared/figma'
+import { loadFigmaFiles, isFigmaAvailable, useFigmaAccounts } from './lib/figma'
 import { t } from '../../shared/i18n'
 
 /**
  * A project's Figma files (Réglages › Projet › Figma): one name and one link
- * per row. A ticket's Figma tab opens on the first one when the ticket has no
- * screen of its own, and the agent reads them along with the ticket.
+ * per row, and the Figma account it depends on — its tab opens in that
+ * account's connection, its sessions read it through that account's
+ * Framelink. A ticket's Figma tab opens on the first one when the ticket has
+ * no screen of its own, and the agent reads them along with the ticket.
  */
 export default function ProjectFigmaFiles({
   project,
@@ -24,6 +29,10 @@ export default function ProjectFigmaFiles({
   const [name, setName] = useState('')
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
+  const accounts = useFigmaAccounts()
+  // The account of the link being added: guessed when there's only one, chosen otherwise.
+  const [account, setAccount] = useState<number | null>(null)
+  const chosen = account ?? guessAccount(accounts)
 
   useEffect(() => {
     let alive = true
@@ -44,11 +53,12 @@ export default function ProjectFigmaFiles({
   }
 
   const linkValid = isFigmaLink(link)
+  const accountMissing = accounts.length > 1 && chosen === null
   const add = (): void => {
-    if (!linkValid) return
+    if (!linkValid || accountMissing) return
     setError('')
     void window.atelier
-      .addFigmaFile(project, name.trim() || nameFromLink(link), link.trim())
+      .addFigmaFile(project, name.trim() || nameFromLink(link), link.trim(), chosen)
       .then((l) => {
         showFiles(l)
         setName('')
@@ -82,6 +92,18 @@ export default function ProjectFigmaFiles({
             </span>
           }
         >
+          {accounts.length > 0 && (
+            <AccountPicker
+              accounts={accounts}
+              value={accountOfLink(f.account, accounts)}
+              label={t('projectFigmaFiles.accountOf', { name: f.name })}
+              onPick={(a) =>
+                void window.atelier
+                  .setFigmaFileAccount(f.id, a)
+                  .then(() => showFiles((files ?? []).map((x) => (x.id === f.id ? { ...x, account: a } : x))))
+              }
+            />
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -133,7 +155,10 @@ export default function ProjectFigmaFiles({
           aria-invalid={(link.trim() !== '' && !linkValid) || undefined}
           className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
         />
-        <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!linkValid}>
+        {accounts.length > 0 && (
+          <AccountPicker accounts={accounts} value={chosen} label={t('projectFigmaFiles.account')} onPick={setAccount} />
+        )}
+        <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!linkValid || accountMissing}>
           {t('settings.add')}
         </Button>
       </form>
@@ -143,5 +168,38 @@ export default function ProjectFigmaFiles({
         </p>
       )}
     </RowGroup>
+  )
+}
+
+/** The Figma account of a link: a compact choice among the accounts. */
+function AccountPicker({
+  accounts,
+  value,
+  label,
+  onPick,
+}: {
+  accounts: FigmaAccount[]
+  value: number | null
+  label: string
+  onPick: (account: number) => void
+}): React.JSX.Element {
+  return (
+    <Select value={value === null ? '' : String(value)} onValueChange={(v) => onPick(Number(v))}>
+      <SelectTrigger
+        size="sm"
+        className="h-7 w-36 gap-1.5 px-2 py-0 text-note shadow-none data-[size=sm]:h-7 [&_svg]:size-3"
+        aria-label={label}
+        title={label}
+      >
+        <SelectValue placeholder={t('projectFigmaFiles.pickAccount')} />
+      </SelectTrigger>
+      <SelectContent>
+        {accounts.map((a) => (
+          <SelectItem key={a.id} value={String(a.id)} className="text-note">
+            {a.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }

@@ -579,7 +579,6 @@
     "badLink": "Un lien figma.com/design, /file ou /proto.",
     "account": "Compte Figma",
     "accountOf": "Compte Figma de {{name}}",
-    "noAccount": "Sans compte",
     "pickAccount": "Compte…"
   },
   "theme": {
