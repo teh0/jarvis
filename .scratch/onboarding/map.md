@@ -55,6 +55,7 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - [Le manifeste vivant](issues/15-le-manifeste-vivant.md) : Produit, Technique, Structure, Choix structurants, dans le dépôt ; pas de dossier d'ADR ; mis à jour en fin de ticket dans la PR ; un budget, un socle toujours lu et un détail par partie.
 - La création menée par l'IA, maquette validée par Theo (`prototype/creation`) : la conversation à gauche, l'arborescence du projet à droite (le détail au clic) ; une demande (« pars sur Firebase ») restructure l'arbre en direct ; le projet d'abord, la technique ensuite ; des règles par défaut dans `methods/creation.md`, que la discussion remplace. Tickets 15 (la session et ses outils, sans création) et 16 (la création réelle).
 - [Une seule init : créer ou importer, jusqu'au premier ticket](issues/16-une-seule-init.md) : une méthode, deux départs ; l'import décrit sans restructurer ; le tunnel en étapes est remplacé ; finie quand un premier ticket peut aller au bout sans Theo (« Prêt pour un premier ticket »).
+- [Figma : l'affichage et l'accès MCP](issues/17-figma-affichage-et-acces-mcp.md) : plusieurs comptes ; « Affichage » (connexion web, pour les onglets) et « Accès MCP » (jeton, pour Framelink) ; Framelink branché par Jarvis avec le bon jeton ; l'init lit le Figma dès le début.
 
 ## Not yet specified
 

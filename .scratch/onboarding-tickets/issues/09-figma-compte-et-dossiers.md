@@ -4,7 +4,7 @@
 
 **Blocked by:** 03.
 
-**Status:** todo
+**Status:** superseded — remplacé par 18 (Figma : l'affichage et l'accès MCP)
 
 **Décisions :** [Figma : le compte, puis les projets](../../onboarding/issues/08-figma-le-compte-et-les-projets.md), [L'API et le MCP de Figma](../../onboarding/issues/09-l-api-et-le-mcp-de-figma.md).
 
