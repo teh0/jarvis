@@ -171,51 +171,6 @@ export function StructureTree({
 
 
 /**
- * The sub-projects of an imported project, as a data table: a group per top
- * folder (sticky 32 px header on `muted`, its count), a 32 px row per
- * sub-project — kept or not, logo, name, folder in mono, stack, architecture.
- */
-export function PartTable({ tree }: { tree: TreeNode[] }): React.JSX.Element {
-  const parts = tree.filter((n) => n.id.startsWith('part:'))
-  const groups = [...new Set(parts.map((n) => (n.path ?? '').split('/')[0] || '.'))]
-  return (
-    <>
-      {groups.map((g) => {
-        const mine = parts.filter((n) => ((n.path ?? '').split('/')[0] || '.') === g)
-        return (
-          <div key={g}>
-            <div className="sticky top-0 flex h-8 items-center gap-2 border-b bg-muted px-3 text-note text-muted-foreground">
-              <span className="font-mono">{g === '.' ? './' : `${g}/`}</span>
-              <span className="font-mono">{mine.length}</span>
-            </div>
-            {mine.map((n) => {
-              const part = n.decisions[0]
-              const arch = n.decisions.find((d) => d.key.endsWith('.architecture'))
-              return (
-                <div key={n.id} className={cn('grid h-8 grid-cols-[16px_16px_minmax(0,160px)_minmax(0,200px)_minmax(0,1fr)] items-center gap-2 border-b px-3 last:border-b-0', n.checked === false && 'text-muted-foreground')}>
-                  <Checkbox
-                    checked={n.checked}
-                    onCheckedChange={(c) => part && void window.atelier.importKeepPart(part.key, c === true)}
-                    aria-label={n.path}
-                    className="size-3.5"
-                  />
-                  {n.stack ? <StackLogo stack={n.stack} size={13} /> : <Folder className="size-3 text-trait" />}
-                  <span className="truncate text-ui">{part?.label || n.name}</span>
-                  <span className="truncate font-mono text-note text-muted-foreground">{part?.value}</span>
-                  <span className="truncate text-note text-muted-foreground" title={arch?.value}>
-                    {[n.stack, arch?.value].filter(Boolean).join(' · ')}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        )
-      })}
-    </>
-  )
-}
-
-/**
  * Where the review stands, as the « Progression » of a ticket but wide: a
  * column per big step — its name and count —, a segment per point, gray
  * (validated, shown, left), never a state color. A click goes to the point.

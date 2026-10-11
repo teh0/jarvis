@@ -1380,8 +1380,8 @@
       "create": "Nouveau projet"
     },
     "tree": {
-      "allFolders": "Il en manque un ? Affiche tous les dossiers à droite et coche-le.",
-      "lessFolders": "Ne plus afficher que les sous-projets à droite"
+      "allFolders": "Afficher tous les dossiers",
+      "lessFolders": "N’afficher que les sous-projets"
     },
     "group": {
       "sheet": "La fiche · ce que les agents suivent",
@@ -1434,7 +1434,7 @@
     "next": "Suivant : {{step}}",
     "describe": {
       "title": "Décrire",
-      "empty": "Décris le projet à Jarvis, à droite : ce qu’il propose arrive ici, point par point."
+      "empty": "Décris le projet à Jarvis, en bas : ce qu’il propose arrive ici, point par point."
     },
     "project": {
       "title": "Le projet"
@@ -1462,6 +1462,10 @@
     "points": "Les points",
     "reading": "Jarvis lit encore le projet.",
     "actions": "Plus d’actions",
-    "structure": "Structure"
+    "structure": "Structure",
+    "partsHint": "Coche ou décoche-les dans la structure, à droite. Il en manque un ?",
+    "seeConversation": "Voir la conversation",
+    "fold": "Replier",
+    "writeJarvis": "Écris à Jarvis…"
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, ChevronLeft, ChevronRight, CornerDownRight, MessageSquare, MoreHorizontal, PanelBottom, RotateCcw, Search, Square, SquareTerminal, X } from 'lucide-react'
+import { ArrowUp, ChevronLeft, ChevronRight, CornerDownRight, MessageSquare, MoreHorizontal, RotateCcw, Search, Square, SquareTerminal, X } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -13,10 +13,10 @@ import type { FolderNode } from '../../shared/types'
 import { SHEET_FIELDS, type ProjectSheet } from '../../shared/demo'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AddProjectDialog, ImportFolderChoice } from './CreationImport'
-import { DecisionRow, PartRows, PartTable, ReviewProgress, RunBlock, StructureTree } from './CreationReview'
+import StackLogo from './StackLogo'
+import { DecisionRow, PartRows, ReviewProgress, RunBlock, StructureTree } from './CreationReview'
 import { SheetPartRow } from './CreationReady'
-import { Banner } from '@/components/design/banner'
-import { EmptyRow, RowGroup, SettingsSection } from '@/components/design/settings'
+import { RowGroup, SettingsSection } from '@/components/design/settings'
 import type { ConversationLine } from '../../shared/conversation'
 import { planOf } from '../../shared/creationPlan'
 /** What the main process reads for this screen (preload: CreationStatus). */
@@ -39,7 +39,6 @@ import { StateIcon, StateLabel, type StateName } from '@/components/design/state
 import { Shortcut } from '@/components/design/misc'
 import { submitOnCmdEnter } from '@/components/design/dialog'
 import Terminal from './Terminal'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 
 /** The project as the screen reads it: its tree, its blocks, its points. */
 function reviewOf(s: CreationStatus, mode: CreationMode, folders: FolderNode[]) {
@@ -90,7 +89,7 @@ export default function Creation({
 }): React.JSX.Element {
   const [s, setS] = useState<CreationStatus | null>(null)
   const [point, setPoint] = useState<string | null>(null)
-  const [chat, setChat] = useState(true)
+  const [chat, setChat] = useState(false)
   const [flash, setFlash] = useState<Set<string>>(new Set())
   const [input, setInput] = useState('')
   // The point your next message is about (« En parler »).
@@ -336,7 +335,7 @@ export default function Creation({
           </RowGroup>
         </SettingsSection>
       )
-    if (!shown) return <RowGroup><EmptyRow>{importing ? t('steps.reading') : t('steps.describe.empty')}</EmptyRow></RowGroup>
+    if (!shown) return <p className="pt-2 text-ui text-muted-foreground">{importing ? t('steps.reading') : t('steps.describe.empty')}</p>
     const title = pointTitle(shown.id)
     const body = shown.id.startsWith('sheet.') ? (
       <RowGroup className="px-4 py-3">
@@ -355,16 +354,30 @@ export default function Creation({
       importing ? (
       <>
         <RowGroup>
-          <PartTable tree={base} />
+          {[...new Set(base.filter((n) => n.id.startsWith('part:')).map((n) => (n.path ?? '').split('/')[0] || '.'))].map((g) => {
+            const mine = base.filter((n) => n.id.startsWith('part:') && ((n.path ?? '').split('/')[0] || '.') === g)
+            const kept = mine.filter((n) => n.checked !== false).length
+            return (
+              <div key={g} className="flex h-10 items-center gap-3 px-3">
+                <span className="w-28 shrink-0 font-mono text-ui">{g === '.' ? './' : `${g}/`}</span>
+                <span className="flex min-w-0 flex-1 items-center gap-1">
+                  {[...new Set(mine.flatMap((n) => (n.stack ? [n.stack] : [])))].slice(0, 6).map((x) => (
+                    <StackLogo key={x} stack={x} size={13} />
+                  ))}
+                </span>
+                <span className="font-mono text-note text-muted-foreground">{kept === mine.length ? mine.length : `${kept}/${mine.length}`}</span>
+              </div>
+            )
+          })}
         </RowGroup>
-        {/* A sub-project the detection missed: every folder in the structure, to check it there. */}
-        <button
-          type="button"
-          onClick={() => setAllFolders((v) => !v)}
-          className="mt-2 text-note text-muted-foreground underline decoration-border underline-offset-[3px] hover:text-foreground"
-        >
-          {allFolders ? t('review.tree.lessFolders') : t('review.tree.allFolders')}
-        </button>
+        {/* The structure on the right is where they are checked; a missed one, among every folder. */}
+        <p className="mt-3 flex flex-wrap items-center gap-1 text-note text-muted-foreground">
+          <ChevronRight className="size-3 text-trait" aria-hidden />
+          {t('steps.partsHint')}
+          <button type="button" onClick={() => setAllFolders((v) => !v)} className="underline decoration-border underline-offset-[3px] hover:text-foreground">
+            {allFolders ? t('review.tree.lessFolders') : t('review.tree.allFolders')}
+          </button>
+        </p>
       </>
     ) : <RowGroup><PartRows blocks={shown.blocks} tree={base} mode={mode} flash={flash} /></RowGroup>
     ) : (
@@ -423,58 +436,98 @@ export default function Creation({
     )
   }
 
-  // ── Jarvis: the conversation, its questions, your message ──
-  // A function, not a component: the message box keeps its focus as you type.
-  const chatPane = (): React.JSX.Element => (
-    <>
-      <div className="relative min-h-0 flex-1">
-        {terminal && alive ? (
-          <Terminal id={CREATION_TERMINAL_KEY(creation.id)} cwd={creation.folder} slug="" type="feature" active session={creation.session} />
-        ) : (
-          <Conversation
-            key={creation.id}
-            empty={importing ? t('import.conversation.empty') : t('creation.conversation.empty')}
-            lines={lines}
-            ask={pending}
-            folderId={folderId}
-            thinking={busy && !pending}
-            onGo={goTo}
-          />
-        )}
+  // ── Jarvis: a message bar at the bottom of the point; unfolded, the conversation above it (⌘J) ──
+  // Functions, not components: the message box keeps its focus as you type.
+  const conversation = (): React.JSX.Element =>
+    terminal && alive ? (
+      <Terminal id={CREATION_TERMINAL_KEY(creation.id)} cwd={creation.folder} slug="" type="feature" active session={creation.session} />
+    ) : (
+      <Conversation
+        key={creation.id}
+        empty={importing ? t('import.conversation.empty') : t('creation.conversation.empty')}
+        lines={lines}
+        ask={pending}
+        folderId={folderId}
+        thinking={busy && !pending}
+        onGo={goTo}
+      />
+    )
+  // What Jarvis said last, on one line: its question, or the first sentence of its last message.
+  const lastAi = [...lines].reverse().find((l) => l.kind === 'ai')
+  const last = pending
+    ? (pending.questions[0]?.question ?? '')
+    : busy
+      ? t('creation.conversation.thinking')
+      : (lastAi?.text ?? '').replace(/[*_`#>]/g, '').split(/(?<=[.:!?])\s|\n/)[0]?.trim() ?? ''
+  const messageBox = (): React.JSX.Element => (
+    <div className="px-3 pb-3 pt-2">
+      {sendError && <p className="mb-2 text-note text-etat-danger-texte">{sendError}</p>}
+      {about && (
+        <span className="mb-1.5 inline-flex h-5 items-center gap-1 rounded-[4px] bg-accent px-1.5 text-note text-secondary-foreground">
+          {t('review.aboutChip', { title: about })}
+          <button type="button" aria-label={t('creation.confirm.cancel')} onClick={() => setAbout('')} className="hover:text-foreground">
+            <X className="size-3" />
+          </button>
+        </span>
+      )}
+      <div className="flex items-end gap-2">
+        <Textarea
+          ref={composer}
+          rows={started ? 1 : 3}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              send()
+            }
+          }}
+          placeholder={!started ? t('creation.input.first') : pending ? t('creation.input.question') : t('steps.writeJarvis')}
+          className="max-h-40 min-h-0 flex-1 resize-none border-0 bg-transparent p-0 text-ui shadow-none focus-visible:ring-0 dark:bg-transparent"
+        />
+        <Button size="icon" className="size-6 shrink-0" aria-label={t('creation.input.send')} onClick={send} disabled={!input.trim()}>
+          <ArrowUp className="size-3.5" />
+        </Button>
       </div>
-      <div className="p-3 pt-0">
-        {sendError && <p className="mb-2 text-note text-etat-danger-texte">{sendError}</p>}
-        <div className="rounded-md border bg-card px-3 py-2">
-          {about && (
-            <span className="mb-1.5 inline-flex h-5 items-center gap-1 rounded-[4px] bg-accent px-1.5 text-note text-secondary-foreground">
-              {t('review.aboutChip', { title: about })}
-              <button type="button" aria-label={t('creation.confirm.cancel')} onClick={() => setAbout('')} className="hover:text-foreground">
-                <X className="size-3" />
-              </button>
-            </span>
-          )}
-          <div className="flex items-end gap-2">
-            <Textarea
-              ref={composer}
-              rows={started ? 2 : 4}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
-                  send()
-                }
-              }}
-              placeholder={!started ? t('creation.input.first') : pending ? t('creation.input.question') : t('creation.input.next')}
-              className="max-h-40 min-h-0 flex-1 resize-none border-0 bg-transparent p-0 text-ui shadow-none focus-visible:ring-0 dark:bg-transparent"
-            />
-            <Button size="icon" className="size-6 shrink-0" aria-label={t('creation.input.send')} onClick={send} disabled={!input.trim()}>
-              <ArrowUp className="size-3.5" />
-            </Button>
+    </div>
+  )
+  const jarvisBar = (
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 px-8 pb-4">
+      <div className="pointer-events-auto mx-auto max-w-[760px] overflow-hidden rounded-lg border bg-surface-elevee shadow-lg">
+        {chat || !started ? (
+          <div className={cn('flex flex-col border-b', started ? 'h-[52vh]' : 'h-[40vh]')}>
+            {started && (
+              <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
+                <span className="text-note font-medium">{t('steps.jarvis')}</span>
+                <span className="truncate font-mono text-note tabular-nums text-muted-foreground" title={t('creation.tokens', { tokens: formatTokens(s.tokens) })}>
+                  {formatDuration(s.workedMs)} · {formatTokens(s.tokens)}
+                </span>
+                <span className="flex-1" />
+                {alive && (
+                  <Button variant="ghost" size="sm" className={cn('h-6 gap-1 px-1.5 text-note', terminal && 'bg-accent')} onClick={() => setTerminal((v) => !v)}>
+                    <SquareTerminal className="size-3.5" /> {t('creation.showTerminal')}
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" className="h-6 gap-1 px-1.5 text-note" onClick={() => setChat(false)}>
+                  {t('steps.fold')} <Shortcut keys="⌘J" />
+                </Button>
+              </div>
+            )}
+            <div className="relative min-h-0 flex-1">{conversation()}</div>
           </div>
-        </div>
+        ) : (
+          <button type="button" onClick={() => setChat(true)} className="flex w-full items-center gap-2 px-3 pt-2.5 text-left text-ui hover:text-foreground">
+            {pending ? <StateIcon state="waitingOnYou" size={13} /> : busy ? <StateIcon state="active" muted size={13} /> : null}
+            <span className="shrink-0 font-semibold">{t('steps.jarvis')}</span>
+            <span className="min-w-0 flex-1 truncate text-muted-foreground">{last}</span>
+            <span className="flex shrink-0 items-center gap-1 text-note text-muted-foreground">
+              {pending ? t('steps.answer') : t('steps.seeConversation')} <Shortcut keys="⌘J" />
+            </span>
+          </button>
+        )}
+        {messageBox()}
       </div>
-    </>
+    </div>
   )
 
   // The action of the moment, in the header.
@@ -517,17 +570,6 @@ export default function Creation({
               <Square className="size-2.5 fill-current" /> {t('creation.stop')}
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn('size-7', chat && 'bg-accent')}
-            onClick={() => setChat((v) => !v)}
-            title={`${chat ? t('steps.hideJarvis') : t('steps.jarvis')}  ⌘J`}
-            aria-label={t('steps.jarvis')}
-            aria-pressed={chat}
-          >
-            <PanelBottom className="size-4" />
-          </Button>
           {started && creation.state === 'open' && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -546,79 +588,40 @@ export default function Creation({
         </span>
       </header>
 
-      {/* Jarvis hidden and asking: the one amber line, with the one thing to do. */}
-      {pending && !chat && (
-        <Banner
-          title={t('steps.asks')}
-          detail={pending.questions[0]?.question}
-          action={
-            <Button size="sm" className="h-7 text-ui" onClick={() => setChat(true)}>
-              {t('steps.answer')}
-            </Button>
-          }
-        />
-      )}
-
       <div className="flex min-h-0 flex-1">
-        {/* The point on top, Jarvis under it — like a ticket's work and its session (⌘J). */}
-        <ResizablePanelGroup orientation="vertical" key={chat ? 'chat' : 'alone'} className="min-w-0 flex-1">
-          <ResizablePanel defaultSize={chat ? '62' : '100'} minSize="25" className="min-h-0 overflow-hidden">
-            {/* The point: one thing to read. */}
-            <main className="h-full overflow-y-auto px-6 py-5">
-              <div className="max-w-[720px]">
-                {/* The big steps and their points, then the point shown. */}
-                {(points.length > 0 || current === 'finish') && (
-                  <div className="mb-8">
-                    <ReviewProgress
-                      current={current}
-                      onGo={setPoint}
-                      columns={[
-                        ...(['project', 'sheet', 'tools'] as PointGroup[])
-                          .map((g) => ({
-                            id: g,
-                            name: t(GROUP_TITLES[g]),
-                            points: points.filter((p) => p.group === g).map((p) => ({ id: p.id, done: pointDone(p), name: pointTitle(p.id) })),
-                          }))
-                          .filter((c) => c.points.length > 0),
-                        { id: 'finish', name: finishName, points: [] },
-                      ]}
-                    />
-                  </div>
-                )}
-                {pane()}
-              </div>
-            </main>
-          </ResizablePanel>
-          {chat && (
-            <>
-              <ResizableHandle />
-              <ResizablePanel defaultSize="38" minSize="18" className="min-h-0 overflow-hidden">
-                <section className="flex h-full flex-col bg-surface-panneau">
-                  <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
-              <span className="text-note font-medium text-muted-foreground">{t('steps.jarvis')}</span>
-              {started && (
-                <span className="truncate font-mono text-note tabular-nums text-muted-foreground" title={t('creation.tokens', { tokens: formatTokens(s.tokens) })}>
-                  {formatDuration(s.workedMs)} · {formatTokens(s.tokens)}
-                </span>
+        {/* The point, centred at a reading width; Jarvis's bar at its foot. */}
+        <div className="relative min-w-0 flex-1">
+          <main className="h-full overflow-y-auto px-8 pb-44 pt-6">
+            <div className="mx-auto max-w-[760px]">
+              {/* The big steps and their points, then the point shown. */}
+              {(points.length > 0 || current === 'finish') && (
+                <div className="mb-9">
+                  <ReviewProgress
+                    current={current}
+                    onGo={setPoint}
+                    columns={[
+                      ...(['project', 'sheet', 'tools'] as PointGroup[])
+                        .map((g) => ({
+                          id: g,
+                          name: t(GROUP_TITLES[g]),
+                          points: points.filter((p) => p.group === g).map((p) => ({ id: p.id, done: pointDone(p), name: pointTitle(p.id) })),
+                        }))
+                        .filter((c) => c.points.length > 0),
+                      { id: 'finish', name: finishName, points: [] },
+                    ]}
+                  />
+                </div>
               )}
-              <span className="flex-1" />
-              {alive && (
-                <Button variant="ghost" size="sm" className={cn('h-6 gap-1 px-1.5 text-note', terminal && 'bg-accent')} onClick={() => setTerminal((v) => !v)}>
-                  <SquareTerminal className="size-3.5" /> {t('creation.showTerminal')}
-                </Button>
-              )}
+              {pane()}
             </div>
-                  <div className="flex min-h-0 w-full max-w-[756px] flex-1 flex-col pl-3 pt-1">{chatPane()}</div>
-                </section>
-              </ResizablePanel>
-            </>
-          )}
-        </ResizablePanelGroup>
+          </main>
+          {jarvisBar}
+        </div>
 
         {/* On the right, the structure, always in view: what is on disk, what lives in Jarvis. */}
-        <aside className="flex w-[340px] shrink-0 flex-col border-l bg-sidebar">
+        <aside className={cn('flex w-[340px] shrink-0 flex-col border-l bg-sidebar', current === 'parts' && 'shadow-[inset_2px_0_0_color-mix(in_oklch,var(--foreground)_35%,transparent)]')}>
           <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
-            <span className="shrink-0 text-note font-medium text-muted-foreground">{t('steps.structure')}</span>
+            <span className={cn('shrink-0 text-note font-medium', current === 'parts' ? 'text-foreground' : 'text-muted-foreground')}>{t('steps.structure')}</span>
             <span className="min-w-0 truncate font-mono text-note text-muted-foreground" title={where}>
               {where.replace(/^\/Users\/[^/]+/, '~')}
             </span>

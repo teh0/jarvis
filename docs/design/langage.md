@@ -348,7 +348,7 @@ existants, **un point à la fois**, Jarvis toujours à côté :
 - **Une seule ligne d'en-tête**, comme la page d'un projet : le fil « Projets › appwin-v2 » est le
   titre (« Projets » ramène à la liste, Jarvis garde le brouillon), l'`Etat` en rappel gris (Décris
   le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), puis à droite Arrêter quand
-  Jarvis travaille, l'icône de la zone Jarvis (`PanelBottom`, ⌘J), le menu `⋯` (« Recommencer… »)
+  Jarvis travaille, le menu `⋯` (« Recommencer… »)
   et **la seule action** (« Ajouter le projet… », « Créer le projet… », « Fermer »). Rien n'y
   est répété : le compte des points validés est dans la progression, le dossier dans « Nom et
   workflow », la durée et les jetons de Jarvis dans l'en-tête de son panneau.
@@ -362,7 +362,7 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   colonne par grande étape (Le projet `1/4`, La fiche `0/6`, Les outils `1/2`, Ajouter), un
   segment gris par point (plein : validé ; pâle : à faire ; le point affiché cerclé), jamais une
   couleur d'état. Un clic sur une colonne ou un segment y va.
-- **Au centre, dessous, le point** (720 px, calé à gauche) : en 12 px mono, où l'on est (« Le
+- **Au centre, dessous, le point** (760 px, centré dans l'espace du milieu) : en 12 px mono, où l'on est (« Le
   projet · 3/6 ») ; le titre du point et l'icône « En parler à Jarvis » ; un cadre de lignes
   (libellé gris, valeur qu'un clic corrige, pourquoi en 12 px ; le texte de l'IA en Markdown).
   Dessous, séparé d'un filet, **le chemin dit en mots** : à gauche « ‹ <point d'avant> ⌥← », à
@@ -370,15 +370,15 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   « Suivant : <point> › ». On avance dans l'ordre des points, puis vers Ajouter ou Créer. Un point
   que Jarvis réécrit redevient à valider. Ce qu'est le projet se lit en un point par texte : Le
   produit, La technique, La structure, puis Les choix structurants (leur résumé et chacun). Les
-  sous-projets d'un import : un tableau de données, un groupe par dossier (en-tête de 32 px sur
-  `muted`, son nombre), une ligne de 32 px par sous-projet — gardé ou non, logo, nom, dossier
-  mono, stack et architecture ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et
+  sous-projets d'un import : un résumé par dossier (logos, nombre gardés / trouvés) ; la structure
+  à droite est le contenu du point — on y coche, et elle porte un filet sur son bord tant qu'on est
+  sur ce point ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et
   son architecture.
-- **En bas, Jarvis**, comme la session sous le travail d'un ticket : une zone de `surface-panneau`
-  sous le point, à la largeur du centre, qu'un filet sépare et qu'on tire (38 % par défaut) ; son
-  en-tête de 36 px (« Jarvis », la durée et les jetons en mono, « Terminal »), la conversation, la
-  question en carte, le message. L'icône `PanelBottom` de l'en-tête et ⌘J la montrent ou la
-  masquent. Masquée pendant qu'il pose une question : la bannière « t'attend » avec « Répondre ».
+- **Jarvis, une barre de message au pied du point** (760 px, centrée, `surface-elevee`) : « Jarvis »,
+  sa dernière phrase ou sa question sur une ligne, « Voir la conversation ⌘J », puis la zone de
+  message. Dépliée (⌘J, ou un clic sur la ligne), la conversation monte au-dessus (52 % de la
+  hauteur) avec la durée, les jetons, « Terminal » et « Replier ». Le point garde toute la hauteur.
+  Avant que Jarvis ait écrit, elle est dépliée : on décrit le projet.
 - **Ajouter / Créer** : un groupe par ligne (`2/4`, « Relire » vers le premier point qui reste) ;
   pendant la création, le déroulé façon GitHub Actions, puis l'arbre qui se remplit (gris tant que
   le dossier n'existe pas, l'`IconeEtat` de son étape en rappel). Pas de `+` vert : le vert et le
