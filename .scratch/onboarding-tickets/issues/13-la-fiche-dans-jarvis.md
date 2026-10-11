@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** todo
+**Status:** done
 
 **Décisions :** [La fiche : un texte libre, dans .jarvis/](../../onboarding/issues/12-la-fiche-texte-libre-dans-jarvis.md).
 
-- [ ] Plus aucune valeur fixe : « Voir » devient un texte, la liste à cocher disparaît.
-- [ ] Chaque session reçoit ses parties de la fiche dans sa consigne.
-- [ ] Une proposition acceptée modifie le bon texte ; l'historique et « Revenir avant » marchent.
-- [ ] La fiche de Basta est reprise sans perte.
+- [x] Plus aucune valeur fixe : « Voir » devient un texte, la liste à cocher disparaît.
+- [x] Chaque session reçoit ses parties de la fiche dans sa consigne.
+- [x] Une proposition acceptée modifie le bon texte ; l'historique et « Revenir avant » marchent.
+- [x] La fiche de Basta est reprise sans perte.

@@ -374,8 +374,8 @@ de la progression. Une PR fermée sans fusion rend le ticket à sa colonne.
 la même carte qu'une question (`project_sheet_propose`) — « La démo propose de modifier « Lancer » :
 on l'accepte ? », l'avant et l'après en blocs mono, le pourquoi, ce qu'il a essayé ; Accepter,
 Refuser, ou ton propre texte à la place d'un choix. L'agent attend. Dans Réglages › Projets › Fiche,
-une section **Historique** sous le cadre : une ligne par modification acceptée — le champ, la
-nouvelle valeur en mono, le pourquoi en gris, qui (« Toi », « Démo de BAS-44 »), quand — et
+une section **Historique** sous le cadre : une ligne par modification acceptée — la partie, le
+nouveau texte en mono, le pourquoi en gris, qui (« Toi », « Démo de BAS-44 »), quand — et
 « Revenir avant » au survol, qui ajoute une ligne : l'historique ne se réécrit pas.
 
 **Éditeur par défaut** — réglé dans Réglages › Éditeurs (sans choix : le premier trouvé), lu par
