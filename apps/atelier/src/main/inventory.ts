@@ -5,22 +5,16 @@ import { execFileSync } from 'node:child_process'
 
 import type { Server, ProjectServers, Inventory } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
+import { secretKind } from '../shared/mcp.js'
 export type { Server, ProjectServers, Inventory }
 
-/** A plaintext secret: known tokens, or a JWT. */
-const SECRET = /(sbp_|figd_|sk-[A-Za-z0-9]|ghp_|github_pat_|pat_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{10})/
-/** A secret passed as an argument: visible through `ps` to any process on the machine. */
-const SECRET_ARGV = /--[\w-]*(key|token|secret|password)=\S/i
+/**
+ * The same reading as a project's MCP tab and the tunnel: what « Passer en
+ * variable » fixes, the survey no longer counts.
+ */
+const classifySecret = (conf: unknown): Server['secret'] => secretKind(conf)
 
-function classifySecret(conf: unknown): Server['secret'] {
-  const raw = JSON.stringify(conf ?? {})
-  if (SECRET_ARGV.test(raw)) return 'argv'
-  if (SECRET.test(raw)) return 'inline'
-  if (raw.includes('${')) return 'variable'
-  return 'none'
-}
-
-function trackedByGit(dir: string, file: string): boolean | null {
+export function trackedByGit(dir: string, file: string): boolean | null {
   try {
     execFileSync('git', ['-C', dir, 'ls-files', '--error-unmatch', file], {
       stdio: 'ignore',

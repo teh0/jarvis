@@ -833,8 +833,12 @@
   "mcp": {
     "notes": {
       "supabase": "Le project_ref identifie la base : il diffère d'un projet à l'autre.",
-      "figma": "La clé passe par l'environnement, pas par un argument : un argument de ligne de commande est lisible par tout process avec « ps ».",
+      "figma": "Le serveur officiel : connexion à ton compte Figma au premier usage (/mcp dans une session).",
       "firebase": "S'appuie sur ta session « firebase login », pas sur une clé.",
+      "posthog": "Une clé personnelle, préréglage « MCP Server » dans les réglages de PostHog.",
+      "dart": "Demande Dart 3.9 ou plus.",
+      "nextDevtools": "Next.js 16 ou plus : il lit le serveur de dev lancé.",
+      "expo": "Connexion à ton compte Expo au premier usage (/mcp dans une session).",
       "context7": "La documentation à jour des bibliothèques."
     }
   },

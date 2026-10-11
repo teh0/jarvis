@@ -3,7 +3,7 @@ import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff,
 import type { FoundRow, ScopeChoice, SetupStep } from '../shared/setup.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
-import type { McpServer } from '../shared/mcp.js'
+import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { BoardStatus } from '../shared/board.js'
 import type { Progress } from '../shared/progress.js'
@@ -386,6 +386,13 @@ const atelier = {
     ipcRenderer.invoke('mcp:preview', servers),
   writeMcp: (repo: string, servers: Record<string, McpServer>): Promise<string> =>
     ipcRenderer.invoke('mcp:write', repo, servers),
+  /** Put one server in the repo's `.mcp.json`, or take it out with null. */
+  putMcp: (repo: string, name: string, server: McpServer | null): Promise<string> =>
+    ipcRenderer.invoke('mcp:put', repo, name, server),
+  /** What the servers proposed for a project are made from. */
+  mcpContext: (repo: string): Promise<McpContext> => ipcRenderer.invoke('mcp:context', repo),
+  /** Whether each variable is set in the atelier's environment — never its value. */
+  envHas: (names: string[]): Promise<Record<string, boolean>> => ipcRenderer.invoke('mcp:envHas', names),
 
   editors: (): Promise<Editor[]> => ipcRenderer.invoke('open:editors'),
   revealInFinder: (path: string): void => ipcRenderer.send('open:revealInFinder', path),

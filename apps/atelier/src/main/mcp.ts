@@ -5,7 +5,8 @@ import type { McpFile, McpServer } from '../shared/mcp.js'
 /**
  * A repo's `.mcp.json`. The atelier reads and writes it, but doesn't invent it:
  * it's the same file as "claude mcp add --scope project", readable and editable
- * by hand. The app is a view, never a proprietary format.
+ * by hand. The app is a view, never a proprietary format. It is the only file
+ * of the client's repo the atelier writes to.
  */
 const pathOf = (repo: string): string => join(repo, '.mcp.json')
 
@@ -26,8 +27,65 @@ export function read(repo: string): { servers: Record<string, McpServer>; raw: s
 export const preview = (servers: Record<string, McpServer>): string =>
   JSON.stringify({ mcpServers: servers }, null, 2) + '\n'
 
+/**
+ * Write the servers. The file's other keys are kept as they are; a file that
+ * doesn't parse is never overwritten — it is fixed by hand.
+ */
 export function write(repo: string, servers: Record<string, McpServer>): string {
-  const text = preview(servers)
-  writeFileSync(pathOf(repo), text, 'utf8')
+  const p = pathOf(repo)
+  let rest: Record<string, unknown> = {}
+  if (existsSync(p)) {
+    const raw = readFileSync(p, 'utf8')
+    if (raw.trim() !== '') {
+      const d = JSON.parse(raw) as Record<string, unknown>
+      rest = d && typeof d === 'object' ? d : {}
+    }
+  }
+  const text = JSON.stringify({ ...rest, mcpServers: servers }, null, 2) + '\n'
+  writeFileSync(p, text, 'utf8')
   return text
 }
+
+/**
+ * Put one server in the file — or take it out with `null` — reading the file
+ * fresh: what was changed by hand meanwhile stays.
+ */
+export function put(repo: string, name: string, server: McpServer | null): string {
+  const { servers, raw } = read(repo)
+  if (server === null && !(name in servers)) return raw
+  const next = { ...servers }
+  if (server === null) delete next[name]
+  else next[name] = server
+  return write(repo, next)
+}
+
+/** The packages a sub-project depends on: package.json, then pubspec.yaml. */
+function dependenciesIn(dir: string): string[] {
+  const out: string[] = []
+  try {
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Record<string, unknown>
+    for (const k of ['dependencies', 'devDependencies'])
+      out.push(...Object.keys((pkg[k] as Record<string, string> | undefined) ?? {}))
+  } catch {
+    /* no package.json, or a broken one */
+  }
+  try {
+    // The two top-level sections; a package is a key indented by two spaces.
+    let inDeps = false
+    for (const line of readFileSync(join(dir, 'pubspec.yaml'), 'utf8').split('\n')) {
+      if (/^\S/.test(line)) inDeps = /^(dev_)?dependencies:\s*$/.test(line)
+      else if (inDeps) {
+        const m = /^ {2}([A-Za-z0-9_]+):/.exec(line)
+        if (m) out.push(m[1])
+      }
+    }
+  } catch {
+    /* no pubspec.yaml */
+  }
+  return out
+}
+
+/** Every package the project's sub-projects depend on: what proposes PostHog, say. */
+export const dependenciesOf = (repo: string, scopes: string[]): string[] => [
+  ...new Set(scopes.flatMap((s) => dependenciesIn(join(repo, s)))),
+]

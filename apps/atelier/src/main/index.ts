@@ -2,7 +2,8 @@ import { app, shell, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join, extname, basename } from 'node:path'
 import { readFileSync, mkdirSync } from 'node:fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { survey } from './inventory.js'
+import { survey, trackedByGit } from './inventory.js'
+import type { McpContext, McpServer } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
@@ -748,6 +749,21 @@ app.whenReady().then(() => {
   ipcMain.handle('mcp:read', (_e, repo: string) => mcp.read(repo))
   ipcMain.handle('mcp:preview', (_e, servers) => mcp.preview(servers))
   ipcMain.handle('mcp:write', (_e, repo: string, servers) => mcp.write(repo, servers))
+  ipcMain.handle('mcp:put', (_e, repo: string, name: string, server: McpServer | null) => mcp.put(repo, name, server))
+  ipcMain.handle('mcp:context', (_e, repo: string): McpContext => {
+    const d = declaredProjects().find((x) => x.path === repo)
+    const p = d ? projectOf(d.path, d.slug) : null
+    const scopes = p?.scopes ?? []
+    return {
+      stacks: [...new Set(scopes.flatMap((s) => s.stacks.map((h) => h.stack)))],
+      dependencies: mcp.dependenciesOf(repo, scopes.map((s) => s.path)),
+      committed: trackedByGit(repo, '.mcp.json'),
+    }
+  })
+  // Whether a variable is set for the sessions — never its value.
+  ipcMain.handle('mcp:envHas', (_e, names: string[]) =>
+    Object.fromEntries(names.map((n) => [n, !!process.env[n]])),
+  )
 
   // ── The real terminal, with the full TUI ─────────────────────────────────
   /**
