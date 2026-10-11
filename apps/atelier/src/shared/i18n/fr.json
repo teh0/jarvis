@@ -1315,7 +1315,8 @@
       "name": "Le nom du dossier.",
       "org": "Le remote GitHub : {{slug}}.",
       "mcp": "Déjà dans le .mcp.json du dépôt.",
-      "workflow": "Déjà choisi pour ce projet dans Jarvis."
+      "workflow": "Déjà choisi pour ce projet dans Jarvis.",
+      "workflowDefault": "Le workflow par défaut de Jarvis."
     },
     "sheet": {
       "corrected": "Corrigée par toi à la mise en place.",

@@ -1876,8 +1876,12 @@ app.whenReady().then(() => {
       rows: foundOf(folder),
       servers: mcp.read(folder).servers,
     })
-    const workflow = workflowChoice(folder)?.byDefault
-    if (workflow) seeds.push({ key: 'project.workflow', label: '', value: workflow, why: tr('import.seed.workflow'), state: 'proposed', by: 'ai', data: '' })
+    // Never left empty: the project's own choice, or Jarvis's default (superpowers); you change it on screen.
+    const chosen = workflowChoice(folder)?.byDefault
+    const names = pluginDir() ? workflowSheets(pluginDir()!).map((f) => f.name) : []
+    const workflow = chosen ?? (names.includes('superpowers') ? 'superpowers' : names[0])
+    if (workflow)
+      seeds.push({ key: 'project.workflow', label: '', value: workflow, why: tr(chosen ? 'import.seed.workflow' : 'import.seed.workflowDefault'), state: 'proposed', by: 'ai', data: '' })
     setCreationProject(c.id, folder)
     seedDecisions(c.id, seeds)
     try {
