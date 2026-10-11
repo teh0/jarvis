@@ -350,10 +350,11 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   (« Ajouter le projet… », « Créer le projet… », « Fermer »). Ligne de faits : l'`Etat` (Décris
   le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), « Import » ou « Nouveau
   projet », le dossier copiable, puis `5 / 12 validés`, la durée, les jetons.
-- **À droite, la structure, toujours** (264 px, fond `sidebar`) : « Dans le dépôt » — les dossiers
-  qui tiennent un sous-projet, repliés avec leurs logos et leur nombre, `AGENTS.md`, `.mcp.json`,
-  « Tous les dossiers » pour en cocher un oublié — puis « Dans Jarvis » : Figma, la Fiche et ses
-  parties, Nom et workflow. Une coche grise : validé. Un clic ouvre le point.
+- **À droite, la structure du dossier, toujours** (264 px, fond `sidebar`) : le chemin en mono, puis
+  les dossiers qui tiennent un sous-projet, repliés avec leurs logos et leur nombre, `AGENTS.md` et
+  `.mcp.json`. Rien d'autre : ce qui vit dans Jarvis (fiche, maquettes, workflow) est dans la
+  progression. Une coche grise : validé. Un clic ouvre le point. Au point « Les sous-projets »,
+  « Il en manque un ? » y montre tous les dossiers, pour cocher celui que la détection a raté.
 - **En haut du centre, la progression** : le motif « Progression » d'un ticket en large — une
   colonne par grande étape (Le projet `1/4`, La fiche `0/6`, Les outils `1/2`, Ajouter), un
   segment gris par point (plein : validé ; pâle : à faire ; le point affiché cerclé), jamais une

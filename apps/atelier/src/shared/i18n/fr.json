@@ -1380,10 +1380,8 @@
       "create": "Nouveau projet"
     },
     "tree": {
-      "disk": "Dans le dépôt",
-      "jarvis": "Dans Jarvis",
-      "allFolders": "Tous les dossiers, pour ajouter un sous-projet oublié",
-      "lessFolders": "Seulement les sous-projets"
+      "allFolders": "Il en manque un ? Affiche tous les dossiers à droite et coche-le.",
+      "lessFolders": "Ne plus afficher que les sous-projets à droite"
     },
     "group": {
       "sheet": "La fiche · ce que les agents suivent",

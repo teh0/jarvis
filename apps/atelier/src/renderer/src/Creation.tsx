@@ -99,6 +99,8 @@ export default function Creation({
   const [adding, setAdding] = useState(false)
   // The project's folders: an imported one's, or one being created as Jarvis makes them.
   const [folders, setFolders] = useState<FolderNode[]>([])
+  // Every folder in the structure, to check a sub-project the detection missed.
+  const [allFolders, setAllFolders] = useState(false)
   const seen = useRef<Map<string, string> | null>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
   // The latest « Valider », for ⌘↵.
@@ -335,7 +337,21 @@ export default function Creation({
         />
       </RowGroup>
     ) : shown.id === 'parts' ? (
-      importing ? <RowGroup><PartTable tree={base} /></RowGroup> : <RowGroup><PartRows blocks={shown.blocks} tree={base} mode={mode} flash={flash} /></RowGroup>
+      importing ? (
+      <>
+        <RowGroup>
+          <PartTable tree={base} />
+        </RowGroup>
+        {/* A sub-project the detection missed: every folder in the structure, to check it there. */}
+        <button
+          type="button"
+          onClick={() => setAllFolders((v) => !v)}
+          className="mt-2 text-note text-muted-foreground underline decoration-border underline-offset-[3px] hover:text-foreground"
+        >
+          {allFolders ? t('review.tree.lessFolders') : t('review.tree.allFolders')}
+        </button>
+      </>
+    ) : <RowGroup><PartRows blocks={shown.blocks} tree={base} mode={mode} flash={flash} /></RowGroup>
     ) : (
       rows(shown.blocks)
     )
@@ -568,6 +584,7 @@ export default function Creation({
             selected={shown?.blocks[0]?.id ?? null}
             flash={flash}
             onSelect={select}
+            allFolders={allFolders}
           />
         </aside>
       </div>

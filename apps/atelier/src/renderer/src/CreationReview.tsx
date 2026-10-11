@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Check, ChevronRight, FileText, Folder, PenTool } from 'lucide-react'
 import { cn } from 'cn'
 import { isMono, parseKey, serverOf, type CreationMode, type Decision, type TreeNode } from '../../shared/creation'
-import { SHEET_FIELDS } from '../../shared/demo'
 import { visibleNodes } from '../../shared/import'
 import { blockOfNode, isSeen, liveStateOf, nodeSeen, type LiveState, type ReviewBlock } from '../../shared/review'
 import type { CreationStepRow, CreationTodoRow } from '../../shared/creationPlan'
@@ -41,7 +40,10 @@ export function StructureTree({
   flash,
   onSelect,
   diskOnly = false,
+  allFolders = false,
 }: {
+  /** every folder, to check a sub-project the detection missed */
+  allFolders?: boolean
   /** only « Dans le dépôt »: the steps show the rest on their own */
   diskOnly?: boolean
   tree: TreeNode[]
@@ -67,13 +69,11 @@ export function StructureTree({
     return tree.slice(at + 1, end === -1 ? undefined : end).filter((x) => x.id.startsWith('part:'))
   }
   // In a step, only what matters: the sub-projects and the folders holding one — all, on demand.
-  const [all, setAll] = useState(false)
   const scopes = tree.flatMap((n) => (n.id.startsWith('part:') && n.path ? [n.path] : []))
   const matters = (n: TreeNode): boolean =>
     n.id.startsWith('part:') || n.id.startsWith('disk:') || n.id.startsWith('group:') || n.file === true || (n.path !== undefined && scopes.some((p) => p !== n.path && p.startsWith(n.path!)))
-  const onDisk = tree.filter((n) => !n.inJarvis && n.id !== 'sheet' && n.id !== 'root' && (all || !importing || matters(n)))
+  const onDisk = tree.filter((n) => !n.inJarvis && n.id !== 'sheet' && n.id !== 'root' && (allFolders || !importing || matters(n)))
   const shown = importing ? visibleNodes(onDisk, isOpen) : onDisk
-  const inJarvis = diskOnly ? [] : tree.filter((n) => n.inJarvis || n.id === 'sheet')
   const hasChildren = (n: TreeNode): boolean => {
     const at = tree.indexOf(n)
     return tree[at + 1] !== undefined && tree[at + 1].depth > n.depth && tree[at + 1].path !== undefined
@@ -91,7 +91,7 @@ export function StructureTree({
     const ms = step ? durationOf(step) : null
     // A project being created: grey while it doesn't exist.
     const exists = importing || n.id.startsWith('disk:') || live === 'done' || live === 'running' || (live === null && steps !== null && !n.id.startsWith('folder:'))
-    const checkable = importing && n.checked !== undefined && (all || n.id.startsWith('part:'))
+    const checkable = importing && n.checked !== undefined && (allFolders || n.id.startsWith('part:'))
     const lit = n.decisions.some((d) => flash.has(d.key))
     return (
       <div
@@ -159,29 +159,10 @@ export function StructureTree({
     <div className="flex flex-col py-1">
       {!diskOnly && (
         <h3 className="flex items-center gap-1.5 px-3 pb-1 pt-3 text-note font-medium text-muted-foreground">
-          <span className="shrink-0">{t('review.tree.disk')}</span>
           <span className="min-w-0 truncate font-mono font-normal">{root.replace(/^\/Users\/[^/]+/, '~') || rootNode?.name}</span>
         </h3>
       )}
       {shown.map((n) => row(n, n.depth - 1))}
-      {importing && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="mx-3 mt-1 self-start text-left text-note text-muted-foreground underline decoration-border underline-offset-[3px] hover:text-foreground">
-          {all ? t('review.tree.lessFolders') : t('review.tree.allFolders')}
-        </button>
-      )}
-      {!diskOnly && (inJarvis.length > 0 || (rootNode?.decisions.length ?? 0) > 0) && (
-        <h3 className="px-3 pb-1 pt-4 text-note font-medium text-muted-foreground">{t('review.tree.jarvis')}</h3>
-      )}
-      {inJarvis.flatMap((n) => [
-        row(n, 0),
-        // The sheet's parts under it, one line each.
-        ...(n.id === 'sheet'
-          ? blocks
-              .filter((b) => b.id.startsWith('sheet.'))
-              .map((b) => row({ id: b.id, name: SHEET_FIELDS.find((f) => `sheet.${f.id}` === b.id)?.name ?? b.id, depth: 1, inJarvis: true, decisions: b.decisions }, 1))
-          : []),
-      ])}
-      {!diskOnly && rootNode && rootNode.decisions.length > 0 && row({ ...rootNode, name: t('review.block.root'), inJarvis: true }, 0)}
     </div>
   )
 }
