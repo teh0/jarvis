@@ -176,7 +176,9 @@ export function planOf(decisions: Decision[], opts: { github: boolean; home?: st
       command: t('creation.plan.workspaceCommand', { folders: workspace.join(', ') }),
       paths: workspace,
     })
-  if (jsFolders.length > 0) run('install', t('creation.plan.install'), ['pnpm', 'install'])
+  // pnpm is not always on the machine (nvm keeps it per Node version): npx
+  // fetches the pinned one if it is missing.
+  if (jsFolders.length > 0) run('install', t('creation.plan.install'), ['npx', '--yes', 'pnpm@10', 'install'])
 
   step({
     id: 'manifest',

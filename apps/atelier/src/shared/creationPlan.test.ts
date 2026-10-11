@@ -66,7 +66,7 @@ describe('the steps that create the project', () => {
       'mkdir -p services',
       'npx --yes @nestjs/cli@11 new api --directory services/api --package-manager pnpm --skip-install --skip-git --strict',
       'package.json, pnpm-workspace.yaml ← apps/landing, services/api',
-      'pnpm install',
+      'npx --yes pnpm@10 install',
       'AGENTS.md ← le manifeste ; CLAUDE.md → @AGENTS.md',
       '.mcp.json ← stripe',
       'git add -A',
@@ -114,7 +114,7 @@ describe('the steps that create the project', () => {
     expect(cmds).toContain('mkdir -p docs && touch docs/.gitkeep')
     expect(cmds.some((c) => c.startsWith('firebase'))).toBe(false)
     // No JS part: no workspace, no install.
-    expect(cmds).not.toContain('pnpm install')
+    expect(cmds).not.toContain('npx --yes pnpm@10 install')
     expect(plan.todos.map((x) => x.id)).toEqual(['firebase:backend', 'flutterfire:backend', 'supabase:db', 'github', 'sheet'])
   })
 
