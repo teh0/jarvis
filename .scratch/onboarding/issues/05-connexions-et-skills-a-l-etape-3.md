@@ -1,7 +1,7 @@
 # Les connexions et les skills proposées par stack
 
 Type: grilling
-Status: partly resolved
+Status: resolved
 Blocked by: 02
 
 ## Question
@@ -23,3 +23,8 @@ pour que Theo fournisse la valeur ?
   d'éditeur quand elle est bonne. Une stack sans skill ne bloque rien.
 - Reste ouvert : les **serveurs MCP** proposés par stack et les jetons — à juger sur la maquette.
 Theo veut essayer avant de trancher davantage : la maquette du tunnel passe devant.
+
+Complément (maquette validée) : l'étape Connexions montre les serveurs trouvés (secret en clair →
+« Passer en variable ») et propose ceux de la stack (Firebase, Codemagic…) cochables, le jeton
+toujours dans une variable d'environnement dont on donne le nom. La liste exacte par stack se fixe
+en construisant.

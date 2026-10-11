@@ -40,8 +40,9 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - [Créer un projet de zéro : les commandes officielles et le dépôt GitHub](issues/04-creer-un-projet-de-zero-les-commandes.md) : Flutter, Next, Nest, Supabase se posent sans IA ni compte en quelques secondes ; Firebase et les projets en ligne demandent Theo ; monorepo `apps/*` + `packages/*` + un seul git ; `gh repo create --private --source=. --push` après confirmation. Détail sur `research/creer-un-projet-de-zero`.
 - [Une fiche par projet, ou une par sous-projet ?](issues/01-une-fiche-par-sous-projet.md) : une par projet, un paragraphe par sous-projet dans le texte libre ; « Voir » devient une liste, la démo choisit selon le ticket.
 - [Comment l'agent écrit les fiches à l'étape 4](issues/03-comment-l-agent-ecrit-les-fiches.md) : il lit et propose, Theo valide ; un contrôle rapide sans build dans le tunnel ; l'essai complet sur « Essayer la fiche » ou à la première démo.
-- [Les connexions et les skills proposées par stack](issues/05-connexions-et-skills-a-l-etape-3.md) (en partie) : une étape « Les outils de l'IA » — workflows cochés + un par défaut, skills de stack écrites par le studio et livrées avec l'atelier ; les MCP restent à juger sur la maquette.
+- [Les connexions et les skills proposées par stack](issues/05-connexions-et-skills-a-l-etape-3.md) une étape « Les outils de l'IA » — workflows cochés + un par défaut, skills de stack écrites par le studio et livrées avec l'atelier ; les MCP trouvés et proposés pour la stack, jetons en variable.
 - [Figma : le compte, puis les projets du client](issues/08-figma-le-compte-et-les-projets.md) : compte et équipes connectés une fois dans Réglages › Comptes ; dans le tunnel on coche les projets Figma du client, leurs fichiers suivent ; un lien collé reste possible.
+- [Le tunnel à l'écran](issues/07-le-tunnel-a-l-ecran.md) : maquette validée (`prototype/mise-en-place`) — plein écran, rail d'étapes, chaque étape pré-remplie, les fiches écrites champ par champ avec ce qui a été contrôlé.
 
 ## Not yet specified
 
