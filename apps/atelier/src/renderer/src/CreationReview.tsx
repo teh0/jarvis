@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, ChevronRight, FileText, Folder, MessageSquare, PenTool } from 'lucide-react'
+import { Check, ChevronRight, FileText, Folder, PenTool } from 'lucide-react'
 import { cn } from 'cn'
 import { isMono, parseKey, serverOf, type CreationMode, type Decision, type TreeNode } from '../../shared/creation'
 import { SHEET_FIELDS, type ProjectSheet } from '../../shared/demo'
@@ -90,9 +90,8 @@ export function StructureTree({
     const live = steps ? liveStateOf(n, steps) : null
     const step = live && steps ? steps.find((x) => x.id === n.id || (n.id === 'root' && x.id === 'folder')) : null
     const ms = step ? durationOf(step) : null
-    // A project being created: grey while it doesn't exist, + once it does.
+    // A project being created: grey while it doesn't exist.
     const exists = importing || n.id.startsWith('disk:') || live === 'done' || live === 'running' || (live === null && steps !== null && !n.id.startsWith('folder:'))
-    const created = !importing && (n.id.startsWith('disk:') || live === 'done' || live === 'running')
     const checkable = importing && n.checked !== undefined && (!diskOnly || all || n.id.startsWith('part:'))
     const lit = n.decisions.some((d) => flash.has(d.key))
     return (
@@ -121,9 +120,6 @@ export function StructureTree({
           <span className="size-4 shrink-0" />
         )}
         {checkable && <Checkbox checked={n.checked} onCheckedChange={(c) => check(n, c === true)} aria-label={n.path ?? n.name} className="size-3.5" />}
-        <span className={cn('w-2.5 shrink-0 text-center font-mono', created || n.inJarvis || n.id === 'sheet' ? 'text-diff-ajout-texte' : 'text-transparent')}>
-          {created || ((n.inJarvis || n.id === 'sheet') && exists) ? '+' : ''}
-        </span>
         <button type="button" disabled={!block} onClick={() => block && onSelect(block)} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
           {n.stack ? (
             <StackLogo stack={n.stack} size={12} />
@@ -194,77 +190,10 @@ export function StructureTree({
 // ── The blocks, in the middle ─────────────────────────────────────────────
 
 
-/** A block's name and where it comes from. */
-function titleOf(b: ReviewBlock, tree: TreeNode[]): { title: string; mono: boolean; source: string; stack?: string } {
-  const first = b.decisions[0]
-  if (b.id.startsWith('sheet.')) {
-    const f = SHEET_FIELDS.find((x) => `sheet.${x.id}` === b.id)
-    return { title: f?.name ?? b.id, mono: false, source: first?.why ?? '' }
-  }
-  if (b.id.startsWith('part:')) {
-    const n = tree.find((x) => x.id === b.id)
-    return { title: first?.value ?? b.id, mono: true, source: [first?.label, n?.stack].filter(Boolean).join(' · '), stack: n?.stack }
-  }
-  switch (b.id) {
-    case 'parts':
-      return { title: t('review.block.parts'), mono: false, source: String(b.decisions.filter((d) => parseKey(d.key)?.kind === 'part').length) }
-    case 'manifest':
-      return { title: t('review.block.manifest'), mono: false, source: 'AGENTS.md' }
-    case 'choices':
-      return { title: t('review.block.choices'), mono: false, source: String(b.decisions.length) }
-    case 'mcp':
-      return { title: t('review.block.mcp'), mono: false, source: `.mcp.json · ${b.decisions.map((d) => d.value).join(', ')}` }
-    case 'figma':
-      return { title: t('review.block.figma'), mono: false, source: t('review.inJarvis') }
-    default:
-      return { title: t('review.block.root'), mono: false, source: t('review.inJarvis') }
-  }
-}
-
-/** A block as the steps show it: its title, open until it is read. */
-export function ReviewBlockView({
-  block,
-  tree,
-  mode,
-  sheet,
-  flash,
-  opened,
-  onToggle,
-  onTalk,
-  steps,
-  created,
-}: {
-  block: ReviewBlock
-  tree: TreeNode[]
-  mode: CreationMode
-  sheet: ProjectSheet | null
-  flash: Set<string>
-  opened: Record<string, boolean>
-  onToggle: (id: string, open: boolean) => void
-  onTalk: (title: string) => void
-  steps: CreationStepRow[] | null
-  created: boolean
-}): React.JSX.Element {
-  return (
-    <Block
-      block={block}
-      head={titleOf(block, tree)}
-      tree={tree}
-      mode={mode}
-      sheet={sheet}
-      flash={flash}
-      open={opened[block.id] ?? !isSeen(block)}
-      onToggle={(o) => onToggle(block.id, o)}
-      onTalk={onTalk}
-      step={steps?.find((x) => x.id === block.id) ?? null}
-      created={created}
-    />
-  )
-}
-
 /**
- * The sheet in one block, a tab per part (Lancer, Voir…): a check on the
- * parts read; « Vu » accepts the part shown and goes to the next one left.
+ * The sheet, a tab per part (Lancer, Voir…), in its frame — the « Onglets »
+ * motif of a document bar: a check on the parts validated. Which part shows
+ * and « Valider » belong to the section around it.
  */
 export function SheetTabs({
   parts,
@@ -273,212 +202,91 @@ export function SheetTabs({
   mode,
   sheet,
   flash,
-  onTalk,
-  created,
 }: {
   parts: ReviewBlock[]
-  current: string | null
+  current: ReviewBlock
   onCurrent: (id: string) => void
   mode: CreationMode
   sheet: ProjectSheet | null
   flash: Set<string>
-  onTalk: (title: string) => void
-  created: boolean
 }): React.JSX.Element {
-  const shown = parts.find((p) => p.id === current) ?? parts.find((p) => !isSeen(p)) ?? parts[0]
   const name = (b: ReviewBlock): string => SHEET_FIELDS.find((f) => `sheet.${f.id}` === b.id)?.name ?? b.id
-  const seen = isSeen(shown)
-  const proposal = shown.decisions[0] ?? null
-  const accept = (): void => {
-    for (const d of shown.decisions) if (d.state === 'proposed') void window.atelier.creationAccept(d.key, mode)
-    // On to the next part left to read, as « Viewed » moves on to the next file.
-    const at = parts.indexOf(shown)
-    const next = [...parts.slice(at + 1), ...parts.slice(0, at)].find((p) => !isSeen(p))
-    if (next) onCurrent(next.id)
-  }
-  const done = parts.filter(isSeen).length
+  const proposal = current.decisions[0] ?? null
   return (
-    <section id="block-sheet" className={cn('scroll-mt-4 rounded-md border bg-card', shown.decisions.some((d) => flash.has(d.key)) && 'ring-2 ring-ring/30')}>
-      <div className="flex h-9 items-stretch gap-0.5 rounded-t-md border-b bg-surface-panneau px-1.5">
-        {parts.map((p) => (
-          <div key={p.id} className={cn('-mb-px flex items-center border-b-2', p === shown ? 'border-foreground' : 'border-transparent')}>
-            <button
-              type="button"
-              aria-current={p === shown}
-              onClick={() => onCurrent(p.id)}
-              className={cn('flex h-7 items-center gap-1.5 rounded px-2 text-ui hover:bg-accent', p === shown ? 'font-medium text-foreground' : 'text-muted-foreground')}
+    <div id="block-sheet" className={cn('scroll-mt-4 overflow-hidden rounded-md border bg-card', current.decisions.some((d) => flash.has(d.key)) && 'ring-2 ring-ring/30')}>
+      <nav className="flex h-9 items-stretch overflow-x-auto bg-surface-panneau shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]">
+        {parts.map((p, k) => {
+          const on = p === current
+          return (
+            <div
+              key={p.id}
+              className={cn(
+                'flex shrink-0 items-center px-0.5 pb-px',
+                on && (k === 0 ? 'bg-card shadow-[inset_-1px_0_0_var(--border)]' : 'bg-card shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
+              )}
             >
-              {name(p)}
-              {isSeen(p) && <Check className="size-3 text-muted-foreground" aria-label={t('review.seen')} />}
-            </button>
-          </div>
-        ))}
-        <span className="ml-auto flex items-center pr-1 font-mono text-note text-muted-foreground">
-          {t('review.seenCount', { seen: done, total: parts.length })}
-        </span>
-      </div>
-      <div className="flex min-h-9 items-center gap-2 px-4 pt-2">
-        <span className="min-w-0 flex-1 truncate font-mono text-note text-muted-foreground">{proposal?.why}</span>
-        {proposal?.by === 'you' && (
-          <span className="flex shrink-0 items-center gap-1 text-note text-etat-succes-texte">
-            <Check className="size-3" /> {t('review.corrected')}
-          </span>
-        )}
-        <Button variant="outline" size="sm" className="h-6 shrink-0 gap-1 px-2 text-note" onClick={() => onTalk(name(shown))}>
-          <MessageSquare className="size-3" /> {t('review.talk')}
-        </Button>
-        {!created && (
-          <button
-            type="button"
-            onClick={accept}
-            disabled={seen}
-            title={seen ? t('review.seenHint') : t('review.markSeen')}
-            className="flex h-6 shrink-0 items-center gap-1.5 rounded-md border bg-card px-2 text-note text-secondary-foreground enabled:hover:bg-accent/60"
-          >
-            <span className={cn('flex size-3.5 items-center justify-center rounded-[4px] border', seen ? 'border-secondary-foreground bg-secondary-foreground text-card' : 'border-trait')}>
-              {seen && <Check className="size-2.5" strokeWidth={3} />}
-            </span>
-            {t('review.seen')}
-          </button>
-        )}
-      </div>
-      <div className="px-4 pb-3 pt-1">
+              <button
+                type="button"
+                aria-current={on}
+                onClick={() => onCurrent(p.id)}
+                className={cn('flex h-7 items-center gap-1.5 rounded px-2 text-ui leading-none hover:bg-accent', on ? 'font-medium text-foreground' : 'text-muted-foreground')}
+              >
+                {isSeen(p) && <StateIcon state="done" muted size={12} />}
+                {name(p)}
+              </button>
+            </div>
+          )
+        })}
+      </nav>
+      <div className="px-4 py-3">
+        {proposal?.why && <p className="mb-2 font-mono text-note text-muted-foreground">{proposal.why}</p>}
         <SheetPartRow
-          key={shown.id}
+          key={current.id}
           bare
           name=""
-          current={sheet?.[shown.id.slice('sheet.'.length) as keyof ProjectSheet]?.trim() ?? ''}
+          current={sheet?.[current.id.slice('sheet.'.length) as keyof ProjectSheet]?.trim() ?? ''}
           proposal={proposal}
           mode={mode}
           lit={false}
         />
       </div>
-    </section>
+    </div>
   )
 }
 
-function Block({
-  block,
-  head,
-  tree,
-  mode,
-  sheet,
-  flash,
-  open,
-  onToggle,
-  onTalk,
-  step,
-  created,
-}: {
-  created: boolean
-  block: ReviewBlock
-  head: ReturnType<typeof titleOf>
-  tree: TreeNode[]
-  mode: CreationMode
-  sheet: ProjectSheet | null
-  flash: Set<string>
-  open: boolean
-  onToggle: (open: boolean) => void
-  onTalk: (title: string) => void
-  step: CreationStepRow | null
-}): React.JSX.Element {
-  const seen = isSeen(block)
-  const lit = block.decisions.some((d) => flash.has(d.key))
-  // The folder you chose is yours from the start: not a correction.
-  const byYou = block.decisions.some((d) => d.by === 'you' && d.key !== 'project.location')
-  const accept = (): void => {
-    for (const d of block.decisions) if (d.state === 'proposed') void window.atelier.creationAccept(d.key, mode)
-    onToggle(false)
-  }
+/**
+ * The parts of a project being created, one row each — logo, folder in mono,
+ * name, stack — that opens on its decisions, editable in place.
+ */
+export function PartRows({ blocks, tree, mode, flash }: { blocks: ReviewBlock[]; tree: TreeNode[]; mode: CreationMode; flash: Set<string> }): React.JSX.Element {
+  const [open, setOpen] = useState<string | null>(null)
   return (
-    <section id={`block-${block.id}`} className={cn('scroll-mt-4 rounded-md border bg-card transition-colors', lit && 'ring-2 ring-ring/30')}>
-      <div className={cn('flex h-9 items-center gap-2 rounded-md bg-surface-panneau pl-2 pr-2', open && 'rounded-b-none border-b')}>
-        <button type="button" aria-expanded={open} onClick={() => onToggle(!open)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-          <ChevronRight className={cn('size-3.5 shrink-0 text-trait transition-transform', open && 'rotate-90')} />
-          {head.stack && <StackLogo stack={head.stack} size={13} />}
-          <span className={cn('shrink-0 text-ui', seen ? 'font-medium text-muted-foreground' : 'font-semibold', head.mono && 'font-mono text-note')}>{head.title}</span>
-          <span className="min-w-0 truncate font-mono text-note text-muted-foreground">{head.source}</span>
-        </button>
-        {step && step.state !== 'todo' && (
-          <span className="flex shrink-0 items-center gap-1 font-mono text-note text-muted-foreground">
-            <StateIcon state={LIVE_STATE[step.state]} muted={step.state !== 'failed'} size={12} />
-            {(durationOf(step) ?? 0) >= 1000 && formatDuration(durationOf(step)!)}
-          </span>
-        )}
-        {byYou && (
-          <span className="flex shrink-0 items-center gap-1 text-note text-etat-succes-texte">
-            <Check className="size-3" /> {t('review.corrected')}
-          </span>
-        )}
-        <Button variant="outline" size="sm" className="h-6 shrink-0 gap-1 px-2 text-note" onClick={() => onTalk(head.title)}>
-          <MessageSquare className="size-3" /> {t('review.talk')}
-        </Button>
-        {!created && <button
-          type="button"
-          onClick={accept}
-          disabled={seen}
-          title={seen ? t('review.seenHint') : t('review.markSeen')}
-          className="flex h-6 shrink-0 items-center gap-1.5 rounded-md border bg-card px-2 text-note text-secondary-foreground enabled:hover:bg-accent/60"
-        >
-          <span className={cn('flex size-3.5 items-center justify-center rounded-[4px] border', seen ? 'border-secondary-foreground bg-secondary-foreground text-card' : 'border-trait')}>
-            {seen && <Check className="size-2.5" strokeWidth={3} />}
-          </span>
-          {t('review.seen')}
-        </button>}
-      </div>
-      {open && (
-        <div className="px-4 py-3">
-          {block.id.startsWith('sheet.') ? (
-            <SheetPartRow
-              bare
-              name=""
-              current={sheet?.[block.id.slice('sheet.'.length) as keyof ProjectSheet]?.trim() ?? ''}
-              proposal={block.decisions[0] ?? null}
-              mode={mode}
-              lit={false}
-            />
-          ) : block.id === 'parts' ? (
-            <PartsList tree={tree} nodes={block.nodes} mode={mode} />
-          ) : (
-            <div className="-mx-1 divide-y">
-              {block.decisions.map((d) => (
-                <DecisionRow key={d.key} d={d} lit={flash.has(d.key)} mode={mode} />
-              ))}
-            </div>
-          )}
-          {step && step.state !== 'todo' && (
-            <div className="-mx-4 -mb-3 mt-3 border-t">
-              <StepLine step={step} opened={step.state === 'running' || step.state === 'failed'} />
-            </div>
-          )}
-        </div>
-      )}
-    </section>
-  )
-}
-
-/** Many sub-projects, one line each: logo, name, folder, stack, architecture. */
-function PartsList({ tree, nodes, mode }: { tree: TreeNode[]; nodes: string[]; mode: CreationMode }): React.JSX.Element {
-  const parts = nodes.map((id) => tree.find((n) => n.id === id)).filter((n): n is TreeNode => n !== undefined)
-  return (
-    <div className="-mx-1 flex flex-col">
-      {parts.map((n) => {
-        const part = n.decisions[0]
-        const arch = n.decisions.find((d) => d.key.endsWith('.architecture'))
+    <>
+      {blocks.map((b) => {
+        const n = tree.find((x) => x.id === b.id)
+        const part = b.decisions[0]
+        const on = open === b.id
         return (
-          <div key={n.id} className={cn('grid grid-cols-[16px_minmax(0,180px)_minmax(0,1fr)] items-baseline gap-x-2 rounded-[4px] px-1 py-1', mode === 'import' && n.checked === false && 'opacity-50')}>
-            <span className="self-center">{n.stack ? <StackLogo stack={n.stack} size={13} /> : <Folder className="size-3 text-trait" />}</span>
-            <span className="min-w-0">
-              <span className="block truncate text-ui">{part?.label || n.name}</span>
-              <span className="block truncate font-mono text-micro text-muted-foreground">{part?.value}</span>
-            </span>
-            <span className="min-w-0 text-note text-muted-foreground">
-              {[n.stack, arch?.value].filter(Boolean).join(' · ') || part?.why}
-            </span>
+          <div key={b.id} id={`block-${b.id}`}>
+            <button type="button" onClick={() => setOpen(on ? null : b.id)} aria-expanded={on} className="flex h-8 w-full items-center gap-2 px-3 text-left hover:bg-accent/40">
+              <ChevronRight className={cn('size-3.5 shrink-0 text-trait transition-transform', on && 'rotate-90')} />
+              {n?.stack ? <StackLogo stack={n.stack} size={14} /> : <Folder className="size-3.5 text-trait" />}
+              <span className="shrink-0 font-mono text-note">{part?.value}</span>
+              <span className="truncate text-ui">{part?.label}</span>
+              <span className="ml-auto truncate text-note text-muted-foreground">{n?.stack}</span>
+              {isSeen(b) && <StateIcon state="done" muted size={12} />}
+            </button>
+            {on && (
+              <div className="divide-y border-t px-2">
+                {b.decisions.map((d) => (
+                  <DecisionRow key={d.key} d={d} lit={flash.has(d.key)} mode={mode} />
+                ))}
+              </div>
+            )}
           </div>
         )
       })}
-    </div>
+    </>
   )
 }
 

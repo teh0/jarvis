@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, Check, ChevronLeft, ChevronRight, CornerDownRight, FolderInput, FolderPlus, MessageSquare, RotateCcw, Search, Square, SquareTerminal, X } from 'lucide-react'
+import { ArrowUp, ChevronRight, CornerDownRight, FolderInput, FolderPlus, MessageSquare, Search, Square, SquareTerminal, X } from 'lucide-react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
@@ -9,10 +9,12 @@ import { importTreeOf } from '../../shared/import'
 import { aiDone, readyLines } from '../../shared/readiness'
 import { firstStep, isSeen, reviewBlocks, stepsOf, withDisk, type ReviewBlock, type ReviewStep, type StepId } from '../../shared/review'
 import type { FolderNode } from '../../shared/types'
-import type { ProjectSheet } from '../../shared/demo'
+import { SHEET_FIELDS, type ProjectSheet } from '../../shared/demo'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AddProjectDialog, ImportFolderChoice } from './CreationImport'
-import { ReviewBlockView, RunBlock, SheetTabs, StructureTree } from './CreationReview'
+import { DecisionRow, PartRows, RunBlock, SheetTabs, StructureTree } from './CreationReview'
+import { Banner } from '@/components/design/banner'
+import { EmptyRow, RowGroup, SettingsSection } from '@/components/design/settings'
 import type { ConversationLine } from '../../shared/conversation'
 import { planOf } from '../../shared/creationPlan'
 /** What the main process reads for this screen (preload: CreationStatus). */
@@ -32,7 +34,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
-import { Shortcut } from '@/components/design/misc'
+import { Copyable, Shortcut } from '@/components/design/misc'
 import { submitOnCmdEnter } from '@/components/design/dialog'
 import Terminal from './Terminal'
 
@@ -50,7 +52,7 @@ const STEP_TITLES: Record<StepId, MessageKey> = {
   project: 'steps.project.title',
   sheet: 'steps.sheet.title',
   tools: 'steps.tools.title',
-  finish: 'steps.finish.title',
+  finish: 'steps.finish.titleImport',
 }
 
 /**
@@ -73,7 +75,6 @@ export default function Creation({
   const [s, setS] = useState<CreationStatus | null>(null)
   const [step, setStep] = useState<StepId | null>(null)
   const [chat, setChat] = useState(false)
-  const [opened, setOpened] = useState<Record<string, boolean>>({})
   // The part of the sheet shown in its tabs.
   const [sheetTab, setSheetTab] = useState<string | null>(null)
   const [flash, setFlash] = useState<Set<string>>(new Set())
@@ -130,11 +131,17 @@ export default function Creation({
     setStep(running ? 'finish' : firstStep(reviewOf(s, mode, folders).steps))
   }, [s, step, mode, folders])
 
-  // A question from Jarvis opens its panel.
-  const asking = s?.asks[0]?.qid ?? ''
+  // ⌘J opens or closes Jarvis, as it does a ticket's session.
   useEffect(() => {
-    if (asking) setChat(true)
-  }, [asking])
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.metaKey && e.key.toLowerCase() === 'j') {
+        e.preventDefault()
+        setChat((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   // Whether each token's variable is set: its presence only, never its value.
   const vars = useMemo(() => tokenVarsOf(s?.decisions ?? []).join(','), [s?.decisions])
@@ -211,7 +218,6 @@ export default function Creation({
   const select = (block: string): void => {
     const where = steps.find((x) => x.blocks.some((b) => b.id === block))
     if (where) setStep(where.id)
-    setOpened((o) => ({ ...o, [block]: true }))
     if (block.startsWith('sheet.')) setSheetTab(block)
     const id = block.startsWith('sheet.') ? 'sheet' : block
     setTimeout(() => document.getElementById(`block-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80)
@@ -233,23 +239,57 @@ export default function Creation({
     for (const b of list) for (const d of b.decisions) if (d.state === 'proposed') void window.atelier.creationAccept(d.key, mode)
   }
 
-  const blockView = (b: ReviewBlock): React.JSX.Element => (
-    <ReviewBlockView
-      key={b.id}
-      block={b}
-      tree={base}
-      mode={mode}
-      sheet={s.sheet as ProjectSheet | null}
-      flash={flash}
-      opened={opened}
-      onToggle={(id, o) => setOpened((x) => ({ ...x, [id]: o }))}
-      onTalk={talk}
-      steps={running || failedRun ? runSteps : null}
-      created={created}
-    />
+  // ── The pieces each step is made of ──
+  const stepOf = (id: StepId): ReviewStep => steps.find((x) => x.id === id)!
+  /** A step's mark in its tab, in mono: what is read, out of what there is. */
+  const mark = (x: ReviewStep): string => {
+    const parts = base.filter((n) => n.id.startsWith('part:')).length
+    switch (x.id) {
+      case 'project':
+        return parts > 0 ? String(parts) : ''
+      case 'sheet':
+        return x.blocks.length > 0 ? `${x.blocks.filter(isSeen).length}/${x.blocks.length}` : ''
+      case 'tools':
+        return String(x.blocks.reduce((n, b) => n + b.decisions.filter((d) => d.key !== 'figma.none').length, 0) || '')
+      case 'finish':
+        return running || failedRun ? `${runSteps.filter((r) => r.state === 'done' || r.state === 'skipped').length}/${runSteps.length}` : ''
+      default:
+        return ''
+    }
+  }
+  const stepName = (id: StepId): string => (id === 'finish' ? t(importing ? 'steps.finish.titleImport' : 'steps.finish.titleCreate') : t(STEP_TITLES[id]))
+
+  /** A section's actions: talk about it with Jarvis, and validate it — or that it is validated. */
+  const actions = (title: string, list: ReviewBlock[], accept?: () => void): React.JSX.Element => (
+    <span className="flex items-center gap-1">
+      <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" title={t('review.talk')} aria-label={t('review.talk')} onClick={() => talk(title)}>
+        <MessageSquare className="size-3.5" />
+      </Button>
+      {!created &&
+        (list.every(isSeen) ? (
+          <StateLabel state="done" label={t('review.validated')} muted />
+        ) : (
+          <Button variant="outline" size="sm" className="h-7 text-ui" onClick={accept ?? (() => acceptAll(list))}>
+            {t('review.validate')}
+          </Button>
+        ))}
+    </span>
   )
-  const structure = (
-    <section className="rounded-md border bg-card">
+  const rows = (list: ReviewBlock[]): React.JSX.Element => (
+    <RowGroup className="px-2">
+      {list.flatMap((b) => b.decisions).map((d) => (
+        <DecisionRow key={d.key} d={d} lit={flash.has(d.key)} mode={mode} />
+      ))}
+    </RowGroup>
+  )
+  const section = (title: string, list: ReviewBlock[], body?: React.JSX.Element): React.JSX.Element | null =>
+    list.length === 0 ? null : (
+      <SettingsSection title={title} action={actions(title, list)}>
+        {body ?? rows(list)}
+      </SettingsSection>
+    )
+  const tree0 = (
+    <RowGroup className="py-1">
       <StructureTree
         tree={tree}
         blocks={blocks}
@@ -261,135 +301,95 @@ export default function Creation({
         onSelect={select}
         diskOnly
       />
-    </section>
+    </RowGroup>
   )
-
-  // ── Each step's screen ──
-  const stepOf = (id: StepId): ReviewStep => steps.find((x) => x.id === id)!
-  const subtitle = (x: ReviewStep): string => {
-    const parts = base.filter((n) => n.id.startsWith('part:')).length
-    switch (x.id) {
-      case 'describe':
-        return x.done ? t('steps.describe.done') : t('steps.describe.todo')
-      case 'project':
-        return t('steps.project.sub', { count: parts })
-      case 'sheet':
-        return x.blocks.length === 0 ? t('steps.sheet.writing') : t('steps.sheet.sub', { seen: x.blocks.filter(isSeen).length, total: x.blocks.length })
-      case 'tools': {
-        const mcp = x.blocks.find((b) => b.id === 'mcp')?.decisions.length ?? 0
-        const figma = x.blocks.find((b) => b.id === 'figma')?.decisions.filter((d) => d.key !== 'figma.none').length ?? 0
-        return `${t('steps.tools.servers', { count: mcp })} · ${t('steps.tools.designs', { count: figma })}`
-      }
-      default:
-        return running || failedRun
-          ? t('review.steps', { done: runSteps.filter((r) => r.state === 'done' || r.state === 'skipped').length, total: runSteps.length })
-          : importing
-            ? t('steps.finish.subImport')
-            : t('steps.finish.subCreate')
-    }
-  }
-  const lead = (title: MessageKey, detail: MessageKey): React.JSX.Element => (
-    <div className="mb-4 flex items-baseline gap-2.5">
-      <h2 className="text-page font-semibold">{t(title)}</h2>
-      <p className="text-ui text-muted-foreground">{t(detail)}</p>
-    </div>
-  )
-  const allJust = (list: ReviewBlock[]): React.JSX.Element | null =>
-    !created && list.some((b) => !isSeen(b)) ? (
-      <div className="flex justify-end">
-        <Button variant="outline" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => acceptAll(list)}>
-          <Check className="size-3.5" /> {t('steps.allJust')}
-        </Button>
-      </div>
+  const onwards = (): React.JSX.Element | null => {
+    const next = steps[at + 1]
+    return next ? (
+      <Button variant="ghost" size="sm" className="-ml-2 h-7 gap-1 text-ui text-muted-foreground" onClick={() => setStep(next.id)}>
+        {t('steps.next', { step: stepName(next.id) })} <ChevronRight className="size-3.5" />
+      </Button>
     ) : null
+  }
 
   const pane = (): React.JSX.Element => {
     switch (current) {
       case 'describe':
-        return (
-          <div className="flex h-full flex-col">
-            {chatPane()}
-          </div>
-        )
+        return <div className="flex h-full flex-col">{chatPane()}</div>
       case 'project': {
         const x = stepOf('project')
-        const settings = x.blocks.filter((b) => b.group === 'settings')
-        const parts = x.blocks.filter((b) => b.group === 'parts' && b.id !== 'parts')
-        const known = x.blocks.filter((b) => b.group === 'project')
+        const of = (g: string): ReviewBlock[] => x.blocks.filter((b) => b.group === g)
+        const parts = of('parts')
         return (
-          <div className="flex flex-col gap-3">
-            {lead('steps.project.title', importing ? 'steps.project.leadImport' : 'steps.project.leadCreate')}
-            {settings.map(blockView)}
-            <h3 className="pt-2 text-note font-medium text-muted-foreground">{t('review.group.parts')}</h3>
-            {structure}
-            {parts.map(blockView)}
-            {known.length > 0 && <h3 className="pt-2 text-note font-medium text-muted-foreground">{t('review.group.project')}</h3>}
-            {known.map(blockView)}
-            {allJust(x.blocks)}
-          </div>
+          <>
+            {section(t('review.block.root'), of('settings'))}
+            {section(
+              t('review.group.parts'),
+              parts,
+              importing ? tree0 : <RowGroup><PartRows blocks={parts} tree={base} mode={mode} flash={flash} /></RowGroup>,
+            )}
+            {section(t('review.block.manifest'), x.blocks.filter((b) => b.id === 'manifest'))}
+            {section(t('review.block.choices'), x.blocks.filter((b) => b.id === 'choices'))}
+            {x.blocks.length === 0 && <EmptyRow>{t('steps.project.empty')}</EmptyRow>}
+          </>
         )
       }
       case 'sheet': {
         const x = stepOf('sheet')
+        if (x.blocks.length === 0) return <RowGroup><EmptyRow>{t('steps.sheet.writing')}</EmptyRow></RowGroup>
+        const shown = x.blocks.find((b) => b.id === sheetTab) ?? x.blocks.find((b) => !isSeen(b)) ?? x.blocks[0]
+        // « Valider » takes the part shown, then the next one left, as « Viewed » on GitHub.
+        const accept = (): void => {
+          acceptAll([shown])
+          const i = x.blocks.indexOf(shown)
+          const next = [...x.blocks.slice(i + 1), ...x.blocks.slice(0, i)].find((b) => !isSeen(b))
+          if (next) setSheetTab(next.id)
+        }
+        const name = SHEET_FIELDS.find((f) => `sheet.${f.id}` === shown.id)?.name ?? ''
         return (
-          <div className="flex flex-col gap-3">
-            {lead('steps.sheet.title', 'steps.sheet.lead')}
-            {x.blocks.length === 0 ? (
-              <p className="text-ui text-muted-foreground">{t('steps.sheet.writing')}</p>
-            ) : (
-              <SheetTabs
-                parts={x.blocks}
-                current={sheetTab}
-                onCurrent={setSheetTab}
-                mode={mode}
-                sheet={s.sheet as ProjectSheet | null}
-                flash={flash}
-                onTalk={talk}
-                created={created}
-              />
-            )}
-          </div>
+          <SettingsSection title={t('steps.sheet.title')} action={actions(name, [shown], accept)}>
+            <SheetTabs parts={x.blocks} current={shown} onCurrent={setSheetTab} mode={mode} sheet={s.sheet as ProjectSheet | null} flash={flash} />
+          </SettingsSection>
         )
       }
       case 'tools': {
         const x = stepOf('tools')
         return (
-          <div className="flex flex-col gap-3">
-            {lead('steps.tools.title', 'steps.tools.lead')}
-            {x.blocks.length === 0 && <p className="text-ui text-muted-foreground">{t('steps.tools.none')}</p>}
-            {x.blocks.map(blockView)}
-            {allJust(x.blocks)}
-          </div>
+          <>
+            {section(t('review.block.mcp'), x.blocks.filter((b) => b.id === 'mcp'))}
+            {section(t('review.block.figma'), x.blocks.filter((b) => b.id === 'figma'))}
+            {x.blocks.length === 0 && <RowGroup><EmptyRow>{t('steps.tools.none')}</EmptyRow></RowGroup>}
+          </>
         )
       }
       default:
-        return (
-          <div className="flex flex-col gap-3">
-            {lead(importing ? 'steps.finish.titleImport' : 'steps.finish.titleCreate', importing ? 'steps.finish.leadImport' : 'steps.finish.leadCreate')}
-            {run && (running || failedRun) ? (
-              <>
-                <RunBlock steps={run.steps} todos={run.todos} state={creation.state} onResume={() => void window.atelier.creationResume()} />
-                {structure}
-              </>
-            ) : (
-              <section className="divide-y rounded-md border bg-card">
-                {steps
-                  .filter((x) => x.id !== 'finish' && x.id !== 'describe')
-                  .map((x) => (
-                    <div key={x.id} className="flex min-h-11 items-center gap-3 px-4 py-2">
-                      <StateIcon state={x.done ? 'done' : 'waitingOnYou'} size={14} />
-                      <span className="w-28 shrink-0 text-ui font-medium">{t(STEP_TITLES[x.id])}</span>
-                      <span className="min-w-0 flex-1 text-ui text-muted-foreground">{subtitle(x)}</span>
-                      {!x.done && (
-                        <Button variant="outline" size="sm" className="h-6 px-2 text-note" onClick={() => setStep(x.id)}>
-                          {t('steps.finish.review')}
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-              </section>
-            )}
-          </div>
+        return run && (running || failedRun) ? (
+          <>
+            <SettingsSection title={t('steps.finish.run')}>
+              <RunBlock steps={run.steps} todos={run.todos} state={creation.state} onResume={() => void window.atelier.creationResume()} />
+            </SettingsSection>
+            <SettingsSection title={t('review.group.parts')}>{tree0}</SettingsSection>
+          </>
+        ) : (
+          <SettingsSection title={t(importing ? 'steps.finish.summaryImport' : 'steps.finish.summaryCreate')}>
+            <RowGroup>
+              {steps
+                .filter((x) => x.id !== 'finish' && x.id !== 'describe')
+                .map((x) => (
+                  <div key={x.id} className="flex h-10 items-center gap-2.5 px-3">
+                    <StateIcon state={x.done ? 'done' : 'pending'} muted size={14} />
+                    <span className="w-28 shrink-0 text-ui">{stepName(x.id)}</span>
+                    <span className="min-w-0 flex-1 font-mono text-note text-muted-foreground">{mark(x)}</span>
+                    <span className="text-note text-muted-foreground">{x.done ? t('review.validated') : t('steps.finish.left')}</span>
+                    {!x.done && (
+                      <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setStep(x.id)}>
+                        {t('steps.finish.review')}
+                      </Button>
+                    )}
+                  </div>
+                ))}
+            </RowGroup>
+          </SettingsSection>
         )
     }
   }
@@ -397,194 +397,196 @@ export default function Creation({
   // ── Jarvis: the conversation, its questions, your message ──
   // A function, not a component: the message box keeps its focus as you type.
   const chatPane = (): React.JSX.Element => (
-      <>
-        <div className="relative min-h-0 flex-1">
-          {terminal && alive ? (
-            <Terminal id={CREATION_TERMINAL_KEY(creation.id)} cwd={creation.folder} slug="" type="feature" active session={creation.session} />
-          ) : (
-            <Conversation
-              key={creation.id}
-              empty={importing ? t('import.conversation.empty') : t('creation.conversation.empty')}
-              lines={lines}
-              ask={pending}
-              folderId={folderId}
-              thinking={busy && !pending}
-              onGo={goTo}
-            />
+    <>
+      <div className="relative min-h-0 flex-1">
+        {terminal && alive ? (
+          <Terminal id={CREATION_TERMINAL_KEY(creation.id)} cwd={creation.folder} slug="" type="feature" active session={creation.session} />
+        ) : (
+          <Conversation
+            key={creation.id}
+            empty={importing ? t('import.conversation.empty') : t('creation.conversation.empty')}
+            lines={lines}
+            ask={pending}
+            folderId={folderId}
+            thinking={busy && !pending}
+            onGo={goTo}
+          />
+        )}
+      </div>
+      <div className="p-3 pt-0">
+        {sendError && <p className="mb-2 text-note text-etat-danger-texte">{sendError}</p>}
+        <div className="rounded-md border bg-card px-3 py-2">
+          {about && (
+            <span className="mb-1.5 inline-flex h-5 items-center gap-1 rounded-[4px] bg-accent px-1.5 text-note text-secondary-foreground">
+              {t('review.aboutChip', { title: about })}
+              <button type="button" aria-label={t('creation.confirm.cancel')} onClick={() => setAbout('')} className="hover:text-foreground">
+                <X className="size-3" />
+              </button>
+            </span>
           )}
-        </div>
-        <div className="p-3 pt-0">
-          {sendError && <p className="mb-2 text-note text-etat-danger-texte">{sendError}</p>}
-          <div className="rounded-md border bg-card px-3 py-2">
-            {about && (
-              <span className="mb-1.5 inline-flex h-5 items-center gap-1 rounded-[4px] bg-accent px-1.5 text-note text-secondary-foreground">
-                {t('review.aboutChip', { title: about })}
-                <button type="button" aria-label={t('creation.confirm.cancel')} onClick={() => setAbout('')} className="hover:text-foreground">
-                  <X className="size-3" />
-                </button>
-              </span>
-            )}
-            <div className="flex items-end gap-2">
-              <Textarea
-                ref={composer}
-                rows={started ? 2 : 4}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    send()
-                  }
-                }}
-                placeholder={!started ? t('creation.input.first') : pending ? t('creation.input.question') : t('creation.input.next')}
-                className="max-h-40 min-h-0 flex-1 resize-none border-0 bg-transparent p-0 text-ui shadow-none focus-visible:ring-0 dark:bg-transparent"
-              />
-              <Button size="icon" className="size-6 shrink-0" aria-label={t('creation.input.send')} onClick={send} disabled={!input.trim()}>
-                <ArrowUp className="size-3.5" />
-              </Button>
-            </div>
+          <div className="flex items-end gap-2">
+            <Textarea
+              ref={composer}
+              rows={started ? 2 : 4}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  send()
+                }
+              }}
+              placeholder={!started ? t('creation.input.first') : pending ? t('creation.input.question') : t('creation.input.next')}
+              className="max-h-40 min-h-0 flex-1 resize-none border-0 bg-transparent p-0 text-ui shadow-none focus-visible:ring-0 dark:bg-transparent"
+            />
+            <Button size="icon" className="size-6 shrink-0" aria-label={t('creation.input.send')} onClick={send} disabled={!input.trim()}>
+              <ArrowUp className="size-3.5" />
+            </Button>
           </div>
         </div>
-      </>
+      </div>
+    </>
   )
 
-  // ── The footer: back, and on — or the last step's action ──
-  const prev = at > 0 ? steps[at - 1] : null
-  const next = at < steps.length - 1 ? steps[at + 1] : null
+  // The action of the moment, in the header: the last step's verb.
   const action = importing ? (
-    <Button size="sm" className="h-8 gap-1.5 text-ui" onClick={() => setAdding(true)}>
+    <Button size="sm" className="h-7 text-ui" onClick={() => setAdding(true)}>
       {t('import.add.open')}
     </Button>
   ) : created ? (
-    <Button size="sm" className="h-8 gap-1.5 text-ui" onClick={() => void window.atelier.creationClose().then(onClose)}>
+    <Button size="sm" className="h-7 text-ui" onClick={() => void window.atelier.creationClose().then(onClose)}>
       {t('review.close')}
     </Button>
   ) : creation.state === 'creating' || failedRun ? null : (
-    <Button size="sm" className="h-8 gap-1.5 text-ui" disabled={decisions.length === 0} onClick={() => setConfirm(true)}>
+    <Button size="sm" className="h-7 text-ui" disabled={decisions.length === 0} onClick={() => setConfirm(true)}>
       {t('creation.panel.create')}
     </Button>
   )
+  const where = importing ? creation.project : (decisions.find((d) => d.key === 'project.location')?.value ?? '')
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-surface-travail text-foreground">
-      {/* The page header: the project, its state; Jarvis on demand. */}
-      <header className="flex h-11 shrink-0 items-center gap-3 border-b pl-24 pr-3" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
-        <span className="flex items-center gap-1.5 text-ui text-muted-foreground">
-          {importing ? <FolderInput className="size-4" /> : <FolderPlus className="size-4" />}
-          {importing ? t('review.crumb.import') : t('review.crumb.create')} /
-        </span>
-        {name && <h1 className="truncate text-page font-semibold">{name}</h1>}
-        <StateLabel state={status.state} label={status.label} muted={status.muted} />
-        <span className="flex-1" />
-        <span className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
-          {busy && (
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.creationStop(mode)}>
-              <Square className="size-3" /> {t('creation.stop')}
-            </Button>
-          )}
-          {!describing && (
-            <Button variant="ghost" size="sm" className={cn('h-7 gap-1.5 text-ui', chat && 'bg-accent')} onClick={() => setChat((v) => !v)}>
-              <MessageSquare className="size-3.5" /> {t('steps.jarvis')}
-              {pending && <span className="flex size-4 items-center justify-center rounded-full bg-etat-attention text-micro font-semibold text-black">1</span>}
-            </Button>
-          )}
-          {started && creation.state === 'open' && (
-            <Button variant="ghost" size="icon" className="size-7" title={t('creation.restart')} onClick={() => setRestart(true)}>
-              <RotateCcw className="size-3.5" />
-            </Button>
-          )}
-          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={onClose}>
-            <X className="size-3.5" /> <Shortcut keys="Esc" />
+      {/* The object header, like a ticket's: close, the name, the verbs of the moment; then the facts. */}
+      <header className="shrink-0 border-b" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+        <div className="flex h-11 items-center gap-2 pl-24 pr-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7 shrink-0"
+            onClick={onClose}
+            title={t('steps.closeKeeps')}
+            aria-label={t('creation.quit')}
+            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+          >
+            <X className="size-4" />
           </Button>
-        </span>
+          <h1 className="min-w-0 flex-1 truncate text-page font-medium">
+            {name || <span className="text-muted-foreground">{importing ? t('import.title') : t('creation.title')}</span>}
+          </h1>
+          <span className="flex shrink-0 items-center gap-1.5" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+            {busy && (
+              <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note" onClick={() => void window.atelier.creationStop(mode)}>
+                <Square className="size-2.5 fill-current" /> {t('creation.stop')}
+              </Button>
+            )}
+            {started && creation.state === 'open' && (
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-note" onClick={() => setRestart(true)}>
+                {t('creation.restart')}
+              </Button>
+            )}
+            {!describing && (
+              <Button variant="ghost" size="sm" className={cn('h-7 px-2 text-note', chat && 'bg-accent')} onClick={() => setChat((v) => !v)}>
+                {chat ? t('steps.hideJarvis') : t('steps.jarvis')} <Shortcut keys="⌘J" />
+              </Button>
+            )}
+            {action}
+          </span>
+        </div>
+        {/* The facts: the state, what this is, the folder; then the figures. */}
+        <div className="flex h-7 min-w-0 items-center gap-3 overflow-hidden pb-1 pl-[132px] pr-4 text-note text-muted-foreground">
+          <StateLabel state={status.state} label={status.label} muted={status.muted} />
+          <span className="flex shrink-0 items-center gap-1">
+            {importing ? <FolderInput className="size-3 text-trait" aria-hidden /> : <FolderPlus className="size-3 text-trait" aria-hidden />}
+            {importing ? t('steps.kind.import') : t('steps.kind.create')}
+          </span>
+          {where && <Copyable text={where.replace(/^\/Users\/[^/]+/, '~')} className="max-w-[360px]" />}
+          {started && (
+            <>
+              <span className="h-3 w-px shrink-0 bg-border" aria-hidden />
+              <span className="shrink-0 font-mono tabular-nums">{formatDuration(s.workedMs)}</span>
+              <span className="text-trait" aria-hidden>
+                ·
+              </span>
+              <span className="shrink-0 font-mono tabular-nums">{t('creation.tokens', { tokens: formatTokens(s.tokens) })}</span>
+            </>
+          )}
+        </div>
       </header>
 
-      {/* The steps: always in view, each one's state, any one a click away. */}
-      <nav className="flex h-[52px] shrink-0 items-stretch border-b px-6">
-        {steps.map((x, i) => {
+      {/* Jarvis asks: the one amber line, with the one thing to do. */}
+      {pending && (
+        <Banner
+          title={t('steps.asks')}
+          detail={pending.questions[0]?.question}
+          action={
+            <Button size="sm" className="h-7 text-ui" onClick={() => setChat(true)}>
+              {t('steps.answer')}
+            </Button>
+          }
+        />
+      )}
+
+      {/* The steps, as the document tabs of a ticket: a word, its state, a mark in mono. */}
+      <nav className="flex h-9 shrink-0 items-stretch overflow-x-auto bg-surface-panneau shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]">
+        {steps.map((x, k) => {
           const on = x.id === current
           return (
-            <button
+            <div
               key={x.id}
-              type="button"
-              aria-current={on ? 'step' : undefined}
-              onClick={() => setStep(x.id)}
-              className={cn('group relative flex items-center gap-2.5 pr-4 text-left', i > 0 && 'pl-4', on ? 'text-foreground' : 'text-muted-foreground')}
+              className={cn(
+                'flex shrink-0 items-center px-0.5 pb-px',
+                on && (k === 0 ? 'bg-surface-travail shadow-[inset_-1px_0_0_var(--border)]' : 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
+              )}
             >
-              {i > 0 && <span className="absolute -left-2 top-1/2 h-px w-4 bg-border" />}
-              <span
-                className={cn(
-                  'flex size-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] text-note font-medium',
-                  on ? 'border-foreground bg-foreground text-background' : x.done ? 'border-etat-succes text-etat-succes' : 'border-trait',
-                )}
+              <button
+                type="button"
+                aria-current={on ? 'step' : undefined}
+                onClick={() => setStep(x.id)}
+                className={cn('flex h-7 items-center gap-1.5 rounded px-2 text-ui leading-none hover:bg-accent', on ? 'font-medium text-foreground' : 'text-muted-foreground')}
               >
-                {x.done && !on ? <Check className="size-3" strokeWidth={3} /> : i + 1}
-              </span>
-              <span className="leading-tight">
-                <span className="block text-ui font-medium group-hover:text-foreground">
-                  {x.id === 'finish' ? t(importing ? 'steps.finish.titleImport' : 'steps.finish.titleCreate') : t(STEP_TITLES[x.id])}
-                </span>
-                <span className="block font-mono text-note text-muted-foreground">{subtitle(x)}</span>
-              </span>
-              {on && <span className={cn('absolute -bottom-px right-4 h-0.5 bg-foreground', i > 0 ? 'left-4' : 'left-0')} />}
-            </button>
+                {x.id !== 'finish' && <StateIcon state={x.done ? 'done' : 'pending'} muted size={12} />}
+                {stepName(x.id)}
+                {mark(x) && <span className="font-mono text-note font-normal text-muted-foreground">{mark(x)}</span>}
+              </button>
+            </div>
           )
         })}
       </nav>
 
       <div className="flex min-h-0 flex-1">
-        <main className={cn('min-w-0 flex-1', describing ? 'flex flex-col' : 'overflow-y-auto px-6 py-7')}>
-          {describing ? (
-            <div className="mx-auto flex h-full w-full max-w-[760px] flex-col pt-4">{pane()}</div>
-          ) : (
-            <div className="mx-auto max-w-[760px]">{pane()}</div>
-          )}
+        <main className={cn('min-w-0 flex-1', describing ? 'flex flex-col px-4 pt-4' : 'overflow-y-auto px-4 py-5')}>
+          <div className={cn('max-w-[720px]', describing && 'flex h-full w-full flex-col')}>
+            {pane()}
+            {!describing && <div className="mt-6">{onwards()}</div>}
+          </div>
         </main>
 
-        {/* Jarvis, on demand: what it did, its question, your message. */}
+        {/* Jarvis, like a ticket's session: a panel you open, ⌘J. */}
         {chat && !describing && (
           <aside className="flex w-[360px] shrink-0 flex-col border-l bg-surface-panneau">
-            <div className="flex h-10 shrink-0 items-center gap-2 border-b px-3">
-              <span className="text-ui font-semibold">{t('steps.jarvis')}</span>
-              {started && (
-                <span className="truncate font-mono text-note text-muted-foreground">
-                  {formatDuration(s.workedMs)} · {t('creation.tokens', { tokens: formatTokens(s.tokens) })}
-                </span>
-              )}
+            <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
+              <span className="text-note font-medium text-muted-foreground">{t('steps.jarvis')}</span>
               <span className="flex-1" />
               {alive && (
-                <Button variant="ghost" size="icon" className={cn('size-6', terminal && 'bg-accent')} title={t('review.showWork')} onClick={() => setTerminal((v) => !v)}>
-                  <SquareTerminal className="size-3.5" />
+                <Button variant="ghost" size="sm" className={cn('h-6 gap-1 px-1.5 text-note', terminal && 'bg-accent')} onClick={() => setTerminal((v) => !v)}>
+                  <SquareTerminal className="size-3.5" /> {t('creation.showTerminal')}
                 </Button>
               )}
-              <Button variant="ghost" size="icon" className="size-6" aria-label={t('creation.confirm.cancel')} onClick={() => setChat(false)}>
-                <X className="size-3.5" />
-              </Button>
             </div>
-            {chatPane()}
+            <div className="flex min-h-0 flex-1 flex-col pt-1">{chatPane()}</div>
           </aside>
         )}
       </div>
-
-      <footer className="flex h-14 shrink-0 items-center gap-2 border-t px-6">
-        {prev && (
-          <Button variant="ghost" size="sm" className="h-8 gap-1 text-ui" onClick={() => setStep(prev.id)}>
-            <ChevronLeft className="size-3.5" /> {t(STEP_TITLES[prev.id])}
-          </Button>
-        )}
-        <span className="flex-1" />
-        {next ? (
-          <>
-            <span className="text-note text-muted-foreground">{t('steps.skip')}</span>
-            <Button size="sm" className="h-8 gap-1 text-ui" onClick={() => setStep(next.id)}>
-              {t('steps.next', { step: next.id === 'finish' ? t(importing ? 'steps.finish.titleImport' : 'steps.finish.titleCreate') : t(STEP_TITLES[next.id]) })}
-              <ChevronRight className="size-3.5" />
-            </Button>
-          </>
-        ) : (
-          action
-        )}
-      </footer>
 
       <ConfirmDialog
         open={confirm}

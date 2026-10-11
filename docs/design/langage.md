@@ -342,23 +342,34 @@ son mot (À faire, En cours, Vérifiée, Échec, Bloquée), numéro mono, le ges
 fois prend la bannière « t'attend » du ticket, avec l'étape. La progression dit « Démo · en file,
 2e » ou « Démo 3/5 », au dernier segment.
 
-**Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`,
-maquette `docs/design/maquettes/mise-en-place-etapes.html` (Theo, 2026-10-12). Des étapes qu'on
-peut sauter, une chose par écran : **Décrire** (pour créer : la conversation au centre), **Le
-projet** (nom, organisation, workflow ; les sous-projets, seulement les dossiers qui en tiennent,
-repliés avec leurs logos et leur nombre, « Tous les dossiers » pour en ajouter un oublié ; ce
-qu'est le projet et les choix), **La fiche** (un onglet par partie, « C'est juste » passe à la
-suivante), **Les outils** (serveurs MCP, maquettes), puis **Ajouter** ou **Créer** (ce qui est
-prêt, ce qui ne l'est pas avec « Relire » ; pendant la création, le déroulé façon GitHub Actions
-et l'arbre qui se remplit). La barre d'étapes est toujours là, cliquable, chaque étape avec son
-état (une coche, ou son numéro) et un sous-titre en chiffres (`2 / 6 relues`). En bas, l'étape
-d'avant, « Rien ne bloque : tu peux passer et revenir », « Suivant : … » — sur la dernière, la
-seule action (« Ajouter le projet… », « Créer le projet… », « Fermer »). L'en-tête ne garde que le
-projet, son état et **Jarvis** : la conversation est un panneau de 360 px qu'on ouvre, avec sa
-durée, ses jetons et le terminal ; il s'ouvre seul quand Jarvis pose une question (pastille
-ambre sur le bouton). Un bloc : son titre, sa source, « En parler », **C'est juste** ; relu, il
-se replie, et s'il est réécrit il redevient à relire. « Tout est juste » accepte une étape
-entière. « Créer le projet… » ne montre que le plan ; validé, l'écran passe à « Créer ».
+**Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`
+(Theo, 2026-10-12 ; l'idée des étapes vient de `maquettes/mise-en-place-etapes.html`, la forme
+de ce document). Une page d'objet, comme un ticket, faite des motifs existants et d'aucun autre :
+- **En-tête de page d'objet** : fermer (Jarvis garde le brouillon), le nom du projet, puis à
+  droite Arrêter quand Jarvis travaille, « Recommencer… », « Jarvis ⌘J » et **la seule action**
+  (« Ajouter le projet… », « Créer le projet… », « Fermer »). La ligne de faits : l'`Etat`
+  (Décris le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), « Import » ou
+  « Nouveau projet », le dossier copiable, puis la durée et les jetons.
+- **Bannière « t'attend »** quand Jarvis pose une question, avec « Répondre », qui ouvre Jarvis.
+- **Les étapes sont des onglets**, ceux des documents d'un ticket : Décrire (pour créer), Le
+  projet, La fiche, Les outils, puis Ajouter ou Créer — un mot, l'`IconeEtat` en rappel gris
+  (fini, ou en attente), une marque mono (`40`, `2/6`). Rien n'oblige à les suivre ; au bas de
+  chaque étape, « Suivant : … » en bouton fantôme.
+- **Une étape est une page de réglages** calée à gauche (720 px) : des sections (« Nom,
+  organisation, workflow », « Les sous-projets », « Ce qu'est le projet », « Les choix
+  structurants », « Les serveurs MCP », « Les maquettes ») dont l'action est « En parler à
+  Jarvis » (icône) et **Valider** — ou l'`Etat` « Validé » en gris. Dans le cadre, une ligne par
+  décision : libellé gris, valeur qu'un clic corrige, pourquoi en 12 px ; le texte de l'IA en
+  Markdown. Une section réécrite par Jarvis redevient à valider.
+- **Les sous-projets** : l'arbre du dépôt, seulement les dossiers qui en tiennent, repliés avec
+  les logos et le nombre de ce qu'ils contiennent ; « Tous les dossiers » pour en cocher un oublié.
+  À la création : une ligne par partie, qui s'ouvre sur sa stack et son architecture.
+- **La fiche** : un cadre, un onglet par partie (le même motif), « Valider » passe à la suivante.
+- **Jarvis** est la session de cette page : un panneau de 360 px qu'on ouvre (⌘J), la conversation
+  et « Terminal ». Le chat n'est pas l'écran principal, sauf à « Décrire ».
+- **Créer** : le déroulé façon GitHub Actions, puis l'arbre qui se remplit en direct (gris tant
+  que le dossier n'existe pas, l'`IconeEtat` de son étape en rappel). Pas de `+` vert : le vert
+  et le rouge restent au diff.
 
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
 puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la

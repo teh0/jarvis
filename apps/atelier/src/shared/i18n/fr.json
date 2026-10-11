@@ -1404,10 +1404,10 @@
       "folder": "Dossier"
     },
     "inJarvis": "dans Jarvis",
-    "seen": "C’est juste",
-    "markSeen": "Ce que Jarvis a écrit est juste : il le garde",
+    "seen": "Validé",
+    "markSeen": "Valider : Jarvis garde ce qu’il a écrit",
     "seenHint": "Relu. Si Jarvis le réécrit, il redevient à relire.",
-    "talk": "En parler",
+    "talk": "En parler à Jarvis",
     "corrected": "Corrigé",
     "seenCount": "{{seen}} / {{total}} relus",
     "steps": "{{done}} / {{total}} étapes",
@@ -1423,49 +1423,44 @@
       "creating": "Crée le projet",
       "created": "Créé"
     },
-    "close": "Fermer"
+    "close": "Fermer",
+    "validate": "Valider",
+    "validated": "Validé"
   },
   "steps": {
     "jarvis": "Jarvis",
     "next": "Suivant : {{step}}",
-    "skip": "Rien ne bloque : tu peux passer et revenir.",
-    "allJust": "Tout est juste",
     "describe": {
-      "title": "Décrire",
-      "todo": "dis ce que tu veux",
-      "done": "structure proposée"
+      "title": "Décrire"
     },
     "project": {
       "title": "Le projet",
-      "sub_one": "{{count}} sous-projet",
-      "sub_other": "{{count}} sous-projets",
-      "leadImport": "Ce que Jarvis a lu dans le dépôt.",
-      "leadCreate": "Ce que Jarvis propose de créer."
+      "empty": "Jarvis lit encore le projet."
     },
     "sheet": {
       "title": "La fiche",
-      "sub": "{{seen}} / {{total}} relues",
-      "writing": "Jarvis l’écrit…",
-      "lead": "Ce que les agents suivent pour lancer, voir et vérifier le projet."
+      "writing": "Jarvis l’écrit…"
     },
     "tools": {
       "title": "Les outils",
-      "lead": "Ce que les agents pourront utiliser.",
-      "none": "Pas d’outil proposé pour l’instant.",
-      "servers_one": "{{count}} serveur",
-      "servers_other": "{{count}} serveurs",
-      "designs_one": "{{count}} maquette",
-      "designs_other": "{{count}} maquettes"
+      "none": "Pas d’outil proposé pour l’instant."
     },
     "finish": {
-      "title": "Fin",
       "titleImport": "Ajouter",
       "titleCreate": "Créer",
-      "subImport": "à Jarvis",
-      "subCreate": "Jarvis lance tout",
-      "leadImport": "Ce qui entre dans Jarvis.",
-      "leadCreate": "Ce que Jarvis va créer, puis la création en direct.",
-      "review": "Relire"
-    }
+      "review": "Relire",
+      "run": "La création",
+      "summaryImport": "Ce qui entre dans Jarvis",
+      "summaryCreate": "Ce que Jarvis va créer",
+      "left": "à relire"
+    },
+    "closeKeeps": "Fermer : Jarvis garde le brouillon (Esc)",
+    "hideJarvis": "Masquer Jarvis",
+    "kind": {
+      "import": "Import",
+      "create": "Nouveau projet"
+    },
+    "asks": "Jarvis te pose une question",
+    "answer": "Répondre"
   }
 }
