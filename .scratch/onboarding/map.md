@@ -52,12 +52,14 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - [La fiche : trois textes libres](issues/12-la-fiche-texte-libre-dans-jarvis.md) : plus de champ fixe (« Voir » retiré) ; trois textes (Travailler sur le projet, Garde-fous, Livraison) glissés dans chaque session ; elle reste dans la base de Jarvis (le dépôt et ses branches écartés pour l'instant) ; l'outil s'appelle Jarvis.
 - [Créer un projet de zéro : un tunnel pour itérer](issues/13-creer-un-projet-en-iterant.md) : Theo décrit, un agent propose parties, stacks et architectures, on itère ; recettes du studio ou « À concevoir » (premier ticket de conversation, qui devient une recette) ; Jarvis crée tout sans IA ; un premier ticket par partie.
 - [La mise en place menée par l'IA](issues/14-la-mise-en-place-menee-par-l-ia.md) : Jarvis est un harness — l'IA mène avec une méthode, normalise par des outils, l'écran se remplit en direct (conversation à gauche, projet à droite) ; le code ne fait qu'exécuter, l'irréversible passe par une carte ; d'abord la création de zéro.
+- [Le manifeste vivant](issues/15-le-manifeste-vivant.md) : Produit, Technique, Structure, Choix structurants, dans le dépôt ; pas de dossier d'ADR ; mis à jour en fin de ticket dans la PR ; un budget, un socle toujours lu et un détail par partie.
 
 ## Not yet specified
 
 - **La forme d'une recette** : ce qu'elle contient (texte, squelette, règles de lint), à écrire avec Theo sur sa première vraie recette.
-- **La maquette de la création menée par l'IA** : la conversation et le projet qui se construit, sur `langage.md` et `ux-outils-dev.md` ; puis la méthode (`methods/creation.md`) et les outils de normalisation.
+- **La maquette de la création menée par l'IA** (en cours) : la conversation et le projet qui se construit, sur `langage.md` et `ux-outils-dev.md` ; puis la méthode (`methods/creation.md`) et les outils de normalisation.
 - **L'import sous le même modèle ?** À trancher sur la maquette.
+- **Le format exact du manifeste** dans le dépôt (un fichier ou un dossier, son nom, comment il est relié au `CLAUDE.md` / `AGENTS.md`), à trancher en construisant.
 
 ## Out of scope
 
