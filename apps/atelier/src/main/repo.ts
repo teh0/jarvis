@@ -4,21 +4,21 @@ import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, writeFileSy
 import { join, dirname, resolve } from 'node:path'
 import type { Commit, BranchDiff, ChangedFile } from '../shared/types.js'
 
-export type { BranchDiff as DiffBranche }
+export type { BranchDiff }
 
 const run = promisify(execFile)
 
 /**
- * L'état d'un dépôt, lu à la demande.
+ * A repo's state, read on demand.
  *
- * Tout passe par la commande `git`, jamais par une bibliothèque : c'est la même
- * vérité que celle que l'agent voit dans son terminal, et elle ne peut pas
- * diverger. On lit, on n'écrit jamais — cet écran sert à vérifier ce que l'agent
- * raconte, pas à committer à sa place.
+ * Everything goes through the `git` command, never through a library: it's the
+ * same truth the agent sees in its terminal, and it can't diverge. We read, we
+ * never write — this screen is for checking what the agent claims, not for
+ * committing in its place.
  */
 export type Change = {
   path: string
-  /** le code à deux lettres de `git status --porcelain` : « M », « A », « ?? »… */
+  /** the two-letter code from `git status --porcelain`: "M", "A", "??"… */
   code: string
   added: number
   removed: number
@@ -53,11 +53,11 @@ export async function state(cwd: string): Promise<RepoState | null> {
       behind = b || 0
       ahead = a || 0
     } catch {
-      // pas de branche distante : ce n'est pas une erreur, c'est une branche neuve
+      // no remote branch: not an error, it's a new branch
     }
 
-    // Les lignes ajoutées et retirées, pour ce qui est suivi. Un fichier non
-    // suivi n'a pas de diff : il compte zéro, et son code le dit déjà.
+    // Lines added and removed, for what is tracked. An untracked file has no
+    // diff: it counts zero, and its code already says so.
     const lineCounts = new Map<string, { added: number; removed: number }>()
     for (const l of (await git(cwd, ['diff', '--numstat', 'HEAD'])).split('\n')) {
       const [a, r, p] = l.split('\t')
@@ -76,31 +76,31 @@ export async function state(cwd: string): Promise<RepoState | null> {
 
     return { branch, ahead, behind, upstream, changes }
   } catch {
-    // pas un dépôt, ou git absent : l'écran le dira, il ne plantera pas
+    // not a repo, or git missing: the screen will say so, it won't crash
     return null
   }
 }
 
-/** Ce que la branche d'un ticket apporte par rapport à sa base : ses chiffres de PR. */
+/** What a ticket's branch brings compared to its base: its PR numbers. */
 export type BranchStats = {
   base: string
   commits: number
   additions: number
   deletions: number
-  /** le premier commit propre à la branche, pour dater le travail */
+  /** the branch's first own commit, to date the work */
   firstCommitAt: string | null
   lastCommitAt: string | null
 }
 
 /**
- * Les chiffres d'une branche, comme l'en-tête d'une PR GitHub : commits et
- * `+N −M` depuis le point de départ (la base distante si elle existe, sinon la
- * locale). Le diff compte aussi ce qui n'est pas encore commité : c'est le
- * travail du ticket, commité ou non.
+ * A branch's numbers, like a GitHub PR header: commits and `+N −M` since the
+ * starting point (the remote base if it exists, otherwise the local one). The
+ * diff also counts what isn't committed yet: it's the ticket's work, committed
+ * or not.
  */
 export async function branchStats(cwd: string): Promise<BranchStats | null> {
   try {
-    const { base, mergeBase: mergeBase } = await findMergeBase(cwd)
+    const { base, mergeBase } = await findMergeBase(cwd)
     const commits = Number((await git(cwd, ['rev-list', '--count', `${mergeBase}..HEAD`])).trim()) || 0
     let additions = 0
     let deletions = 0
@@ -112,8 +112,8 @@ export async function branchStats(cwd: string): Promise<BranchStats | null> {
     return {
       base,
       commits,
-      additions: additions,
-      deletions: deletions,
+      additions,
+      deletions,
       firstCommitAt: dates.at(-1) ?? null,
       lastCommitAt: dates[0] ?? null,
     }
@@ -123,8 +123,8 @@ export async function branchStats(cwd: string): Promise<BranchStats | null> {
 }
 
 /**
- * D'où part la branche : la base distante si elle existe, sinon la locale, et
- * leur ancêtre commun avec HEAD. C'est le même point que celui d'une PR.
+ * Where the branch starts from: the remote base if it exists, otherwise the
+ * local one, and their common ancestor with HEAD. Same point as a PR's.
  */
 async function findMergeBase(cwd: string): Promise<{ base: string; mergeBase: string }> {
   const name = await defaultBranch(cwd)
@@ -135,26 +135,26 @@ async function findMergeBase(cwd: string): Promise<{ base: string; mergeBase: st
       base = candidate
       break
     } catch {
-      /* le suivant */
+      /* the next one */
     }
   }
   const mergeBase = (await git(cwd, ['merge-base', base, 'HEAD'])).trim()
-  return { base: name, mergeBase: mergeBase }
+  return { base: name, mergeBase }
 }
 
-/** Les lignes de `git diff --numstat` : un binaire compte « - », donc zéro. */
+/** The lines of `git diff --numstat`: a binary counts "-", so zero. */
 export function parseNumstat(raw: string): { path: string; additions: number; deletions: number }[] {
   const out: { path: string; additions: number; deletions: number }[] = []
   for (const l of raw.split('\n')) {
     const [a, r, ...rest] = l.split('\t')
     const path = rest.join('\t')
     if (!path) continue
-    out.push({ path: path, additions: Number(a) || 0, deletions: Number(r) || 0 })
+    out.push({ path, additions: Number(a) || 0, deletions: Number(r) || 0 })
   }
   return out
 }
 
-/** Assemble `--numstat` et `--name-status` : l'un donne les chiffres, l'autre la nature. */
+/** Combines `--numstat` and `--name-status`: one gives the numbers, the other the kind. */
 export function mergeNumstat(numstat: string, nameStatus: string): ChangedFile[] {
   const statuses = new Map<string, ChangedFile['status']>()
   for (const l of nameStatus.split('\n')) {
@@ -166,7 +166,7 @@ export function mergeNumstat(numstat: string, nameStatus: string): ChangedFile[]
   return parseNumstat(numstat).map((f) => ({ ...f, status: statuses.get(f.path) ?? 'M' }))
 }
 
-/** Les lignes d'un fichier non suivi : tout est ajout. Un gros fichier n'est pas compté. */
+/** The lines of an untracked file: all additions. A large file isn't counted. */
 function countLines(path: string): number {
   try {
     if (statSync(path).size > 2_000_000) return 0
@@ -179,23 +179,23 @@ function countLines(path: string): number {
 }
 
 /**
- * Le diff de la branche d'un ticket, façon « Files changed » : les commits
- * depuis la base, les fichiers qu'ils touchent, et à part ce qui traîne sans
- * être commité. Lu par `git`, comme le reste : la vérité de l'agent.
+ * A ticket branch's diff, "Files changed" style: the commits since the base,
+ * the files they touch, and separately what's lying around uncommitted. Read
+ * through `git`, like the rest: the agent's truth.
  */
 export async function branchDiff(cwd: string): Promise<BranchDiff | null> {
   try {
-    const { base, mergeBase: depart } = await findMergeBase(cwd)
-    const log = (await git(cwd, ['log', '--format=%H%x09%h%x09%cI%x09%s', `${depart}..HEAD`])).trim()
+    const { base, mergeBase } = await findMergeBase(cwd)
+    const log = (await git(cwd, ['log', '--format=%H%x09%h%x09%cI%x09%s', `${mergeBase}..HEAD`])).trim()
     const commits: Commit[] = log
       ? log.split('\n').map((l) => {
           const [hash, short, date, ...subject] = l.split('\t')
-          return { hash, short: short, date, subject: subject.join('\t') }
+          return { hash, short, date, subject: subject.join('\t') }
         })
       : []
     const files = mergeNumstat(
-      await git(cwd, ['diff', '--numstat', '--no-renames', depart, 'HEAD']),
-      await git(cwd, ['diff', '--name-status', '--no-renames', depart, 'HEAD']),
+      await git(cwd, ['diff', '--numstat', '--no-renames', mergeBase, 'HEAD']),
+      await git(cwd, ['diff', '--name-status', '--no-renames', mergeBase, 'HEAD']),
     )
     const uncommitted = mergeNumstat(
       await git(cwd, ['diff', '--numstat', '--no-renames', 'HEAD']),
@@ -204,22 +204,21 @@ export async function branchDiff(cwd: string): Promise<BranchDiff | null> {
     for (const path of (await git(cwd, ['ls-files', '--others', '--exclude-standard']))
       .split('\n')
       .filter(Boolean)) {
-      uncommitted.push({ path: path, status: '?', additions: countLines(join(cwd, path)), deletions: 0 })
+      uncommitted.push({ path, status: '?', additions: countLines(join(cwd, path)), deletions: 0 })
     }
-    return { base, commits, files: files, uncommitted: uncommitted }
+    return { base, commits, files, uncommitted }
   } catch {
     return null
   }
 }
 
-/** Au-delà, le diff d'un fichier se coupe : on ne relit pas 10 000 lignes ici. */
+/** Past this, a file's diff is cut: we don't reread 10,000 lines here. */
 const MAX_DIFF_LINES = 1500
 
 /**
- * Le diff d'un fichier, lu à la demande quand on le déplie. `depuis` vaut
- * « branche » (base → HEAD) ou « travail » (HEAD → disque). Un fichier non
- * suivi se compare à /dev/null ; git sort alors en code 1, ce n'est pas une
- * erreur.
+ * A file's diff, read on demand when it's expanded. `against` is "branche"
+ * (base → HEAD) or "travail" (HEAD → disk). An untracked file is compared to
+ * /dev/null; git then exits with code 1, which isn't an error.
  */
 export async function fileDiff(
   cwd: string,
@@ -229,8 +228,8 @@ export async function fileDiff(
   let text = ''
   try {
     if (against === 'branche') {
-      const { mergeBase: depart } = await findMergeBase(cwd)
-      text = await git(cwd, ['diff', '--no-renames', depart, 'HEAD', '--', path])
+      const { mergeBase } = await findMergeBase(cwd)
+      text = await git(cwd, ['diff', '--no-renames', mergeBase, 'HEAD', '--', path])
     } else {
       text = await git(cwd, ['diff', '--no-renames', 'HEAD', '--', path])
       if (text.trim() === '') text = await git(cwd, ['diff', '--no-index', '--', '/dev/null', path])
@@ -239,7 +238,7 @@ export async function fileDiff(
     text = (e as { stdout?: string }).stdout ?? ''
   }
   const lines = text.split('\n')
-  // L'en-tête de git (diff --git, index, ---, +++) ne dit rien de plus que la ligne du fichier.
+  // git's header (diff --git, index, ---, +++) says nothing more than the file's row.
   const start = lines.findIndex((l) => l.startsWith('@@'))
   const body = start === -1 ? lines : lines.slice(start)
   if (start === -1 && /Binary files/.test(text)) return { text: 'Fichier binaire', truncated: false }
@@ -248,7 +247,7 @@ export async function fileDiff(
 
 export type Entry = { name: string; dir: boolean }
 
-/** Le contenu d'un dossier du dépôt, trié dossiers d'abord. */
+/** The contents of a repo folder, sorted folders first. */
 export function tree(cwd: string, sub: string): Entry[] {
   try {
     return readdirSync(join(cwd, sub), { withFileTypes: true })
@@ -260,21 +259,20 @@ export function tree(cwd: string, sub: string): Entry[] {
   }
 }
 
-// ── Le worktree d'un ticket ─────────────────────────────────────────────────
+// ── A ticket's worktree ─────────────────────────────────────────────────────
 //
-// Un ticket = une branche = un worktree = une PR. Le worktree est créé au
-// passage au PLAN, et pas à l'implémentation : l'agent du plan LIT le dépôt, donc
-// il voit tout ce qui traîne sur la branche courante. Un chantier sans rapport,
-// en cours sur `main`, se retrouvait dans son analyse.
+// One ticket = one branch = one worktree = one PR. The worktree is created on
+// moving to the PLAN, not at implementation: the plan agent READS the repo, so
+// it sees everything lying around on the current branch. Unrelated work in
+// progress on `main` ended up in its analysis.
 //
-// Le dossier vit hors du dépôt, dans les données de l'atelier : un worktree
-// dans le dépôt se retrouverait dans les recherches, les builds et les .gitignore
-// de tout le monde.
+// The folder lives outside the repo, in the atelier's data: a worktree inside
+// the repo would show up in everyone's searches, builds and .gitignore.
 
 /**
- * Les sujets des derniers commits de la base, les plus récents d'abord : de quoi
- * lire la convention du dépôt pour le titre d'une PR. La base distante d'abord,
- * puisque c'est elle qui reçoit la PR.
+ * The subjects of the base's latest commits, most recent first: enough to read
+ * the repo's convention for a PR title. The remote base first, since it's the
+ * one receiving the PR.
  */
 export async function baseSubjects(cwd: string, n = 30): Promise<string[]> {
   const name = await defaultBranch(cwd)
@@ -283,13 +281,13 @@ export async function baseSubjects(cwd: string, n = 30): Promise<string[]> {
       const out = await git(cwd, ['log', '-n', String(n), '--no-merges', '--format=%s', ref])
       return out.split('\n').filter((l) => l.trim() !== '')
     } catch {
-      /* la suivante */
+      /* the next one */
     }
   }
   return []
 }
 
-/** La branche par défaut du dépôt, celle d'où partent les tickets. */
+/** The repo's default branch, the one tickets start from. */
 export async function defaultBranch(cwd: string): Promise<string> {
   for (const args of [
     ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'],
@@ -299,15 +297,15 @@ export async function defaultBranch(cwd: string): Promise<string> {
       const out = (await git(cwd, args)).trim()
       if (out) return out.replace(/^origin\//, '')
     } catch {
-      /* on essaie le suivant */
+      /* try the next one */
     }
   }
   return 'main'
 }
 
 /**
- * Le texte d'un fichier `info/exclude` avec ces motifs en plus. Ceux qui y sont
- * déjà ne sont pas répétés : on l'appelle à chaque lancement.
+ * The text of an `info/exclude` file with these patterns added. Those already
+ * there aren't repeated: it's called on every launch.
  */
 export function addExcludes(text: string, patterns: string[]): string {
   const existing = new Set(text.split('\n').map((l) => l.trim()))
@@ -318,11 +316,11 @@ export function addExcludes(text: string, patterns: string[]): string {
 }
 
 /**
- * Exclure des chemins de git LOCALEMENT, pour tous les worktrees du dépôt.
+ * Exclude paths from git LOCALLY, for all of the repo's worktrees.
  *
- * Par `info/exclude` et pas par le `.gitignore` : celui-là est un fichier suivi,
- * et le dépôt du client ne reçoit que du code (décision 013). Le fichier vit dans
- * le dossier git COMMUN — celui d'un worktree n'est lu par personne.
+ * Through `info/exclude` and not `.gitignore`: that one is a tracked file, and
+ * the client's repo only receives code (decision 013). The file lives in the
+ * COMMON git folder — a worktree's own is read by nobody.
  */
 export async function excludeLocally(cwd: string, patterns: string[]): Promise<void> {
   const commonDir = resolve(cwd, (await git(cwd, ['rev-parse', '--git-common-dir'])).trim())
@@ -331,7 +329,7 @@ export async function excludeLocally(cwd: string, patterns: string[]): Promise<v
   try {
     text = readFileSync(excludeFile, 'utf8')
   } catch {
-    /* pas encore de fichier : git n'en crée pas toujours un */
+    /* no file yet: git doesn't always create one */
   }
   const updated = addExcludes(text, patterns)
   if (updated === text) return
@@ -339,7 +337,7 @@ export async function excludeLocally(cwd: string, patterns: string[]): Promise<v
   writeFileSync(excludeFile, updated, 'utf8')
 }
 
-/** Un nom de branche lisible, tiré du titre du ticket. */
+/** A readable branch name, taken from the ticket's title. */
 export function branchName(type: string, title: string, id: string): string {
   const base = title
     .toLowerCase()
@@ -349,27 +347,27 @@ export function branchName(type: string, title: string, id: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 48)
     .replace(/-+$/g, '')
-  // L'identifiant du ticket ferme le nom : deux tickets au titre voisin ne se
-  // disputent pas la même branche, et on remonte au ticket depuis la PR.
+  // The ticket's id ends the name: two tickets with similar titles don't fight
+  // over the same branch, and we can trace the PR back to the ticket.
   return `${type === 'bug' ? 'fix' : 'feat'}/${base || 'ticket'}-${id}`
 }
 
 export type Worktree = { path: string; branch: string }
 
 /**
- * Crée le worktree d'un ticket, ou rend celui qui existe déjà.
+ * Creates a ticket's worktree, or returns the one that already exists.
  *
- * La branche part de la branche par défaut À JOUR si une distante existe, pas
- * de l'endroit où le dépôt se trouve en ce moment : un ticket ne doit pas hériter
- * du chantier en cours de quelqu'un d'autre.
+ * The branch starts from the UP-TO-DATE default branch if a remote exists, not
+ * from wherever the repo happens to be right now: a ticket must not inherit
+ * someone else's work in progress.
  */
 export async function worktree(cwd: string, path: string, branch: string): Promise<Worktree> {
   try {
-    // Déjà là : on le rend tel quel, sans rien recréer.
+    // Already there: return it as is, recreate nothing.
     const list = await git(cwd, ['worktree', 'list', '--porcelain'])
     if (list.includes(`worktree ${path}\n`)) return { path, branch }
   } catch {
-    /* pas encore de worktree du tout */
+    /* no worktree at all yet */
   }
 
   const base = await defaultBranch(cwd)
@@ -378,13 +376,13 @@ export async function worktree(cwd: string, path: string, branch: string): Promi
     await git(cwd, ['fetch', '--quiet', 'origin', base])
     startPoint = `origin/${base}`
   } catch {
-    // Pas de distante, ou pas de réseau : on part du local, et c'est dit.
+    // No remote, or no network: we start from local, and say so.
   }
 
   try {
     await git(cwd, ['worktree', 'add', '-b', branch, path, startPoint])
   } catch (e) {
-    // La branche existe déjà : on s'y rattache au lieu d'échouer.
+    // The branch already exists: attach to it instead of failing.
     const msg = e instanceof Error ? e.message : String(e)
     if (!/already exists/i.test(msg)) throw e
     await git(cwd, ['worktree', 'add', path, branch])
@@ -393,10 +391,10 @@ export async function worktree(cwd: string, path: string, branch: string): Promi
 }
 
 /**
- * Le dossier d'une livraison : une copie du dépôt sur la branche principale À
- * JOUR, DÉTACHÉE. Le dossier du projet est souvent déjà sur main, et git refuse
- * une même branche dans deux worktrees ; la livraison pousse donc par
- * `git push origin HEAD:main`. Aucune branche à ranger ensuite.
+ * A release's worktree: a copy of the repo on the UP-TO-DATE main branch,
+ * DETACHED. The project's folder is often already on main, and git refuses the
+ * same branch in two worktrees; so the release pushes with
+ * `git push origin HEAD:main`. No branch to clean up afterwards.
  */
 export async function releaseWorktree(cwd: string, path: string): Promise<string> {
   const base = await defaultBranch(cwd)
@@ -405,18 +403,18 @@ export async function releaseWorktree(cwd: string, path: string): Promise<string
     await git(cwd, ['fetch', '--quiet', 'origin', base])
     startPoint = `origin/${base}`
   } catch {
-    // Pas de distante, ou pas de réseau : on part du local.
+    // No remote, or no network: we start from local.
   }
   await git(cwd, ['worktree', 'add', '--detach', path, startPoint])
   return path
 }
 
-/** Retire le worktree d'un ticket. La branche, elle, reste. */
+/** Removes a ticket's worktree. The branch stays. */
 /**
- * Ce qu'un worktree porte et qui n'est pas commité.
+ * What a worktree carries that isn't committed.
  *
- * On le demande AVANT de proposer une suppression : « 3 fichiers modifiés » dit
- * ce qu'on va perdre, « voulez-vous supprimer ? » ne dit rien.
+ * We ask BEFORE offering a deletion: "3 modified files" says what you'll lose,
+ * "do you want to delete?" says nothing.
  */
 export async function dirtyFiles(
   path: string,
@@ -431,12 +429,12 @@ export async function dirtyFiles(
 }
 
 /**
- * Ce que porte la branche d'un ticket, et si elle est seule à le porter.
+ * What a ticket's branch carries, and whether it's the only one carrying it.
  *
- * Le test n'est pas « combien de commits depuis main » — un `main` local
- * périmé en annonce des dizaines qui existent déjà ailleurs. On demande à git
- * QUELLES AUTRES BRANCHES contiennent sa pointe : s'il y en a une, cette
- * branche ne porte rien d'unique et la supprimer ne perd rien.
+ * The test isn't "how many commits since main" — a stale local `main` reports
+ * dozens that already exist elsewhere. We ask git WHICH OTHER BRANCHES contain
+ * its tip: if there's one, this branch carries nothing unique and deleting it
+ * loses nothing.
  */
 export async function branchContainment(
   cwd: string,
@@ -455,7 +453,7 @@ export async function branchContainment(
   }
 }
 
-/** Renommer une branche. Le worktree suit : il pointe la référence, pas le nom. */
+/** Rename a branch. The worktree follows: it points at the ref, not the name. */
 export async function renameBranch(cwd: string, before: string, after: string): Promise<boolean> {
   if (!before || !after || before === after) return false
   try {
@@ -466,22 +464,22 @@ export async function renameBranch(cwd: string, before: string, after: string): 
   }
 }
 
-/** Supprimer une branche. `-D` parce qu'on a déjà dit à l'écran ce qu'elle porte. */
+/** Delete a branch. `-D` because the screen already said what it carries. */
 export async function removeBranch(cwd: string, branch: string): Promise<void> {
   try {
     await git(cwd, ['branch', '-D', branch])
   } catch {
-    /* déjà partie, ou jamais créée */
+    /* already gone, or never created */
   }
 }
 
 /**
- * Retirer le worktree d'un ticket.
+ * Remove a ticket's worktree.
  *
- * `force` n'est PAS le défaut : sans lui, git refuse de supprimer un dossier qui
- * porte du travail non commité, et ce refus est un filet qu'on ne coupe que sur
- * ordre explicite. La branche, elle, survit toujours — ce qui a été commité
- * n'est jamais perdu par ce geste.
+ * `force` is NOT the default: without it, git refuses to delete a folder that
+ * carries uncommitted work, and that refusal is a safety net we only cut on
+ * explicit order. The branch always survives — what was committed is never lost
+ * by this.
  */
 export async function removeWorktree(
   cwd: string,
@@ -493,42 +491,42 @@ export async function removeWorktree(
     return { ok: true, reason: '' }
   } catch (e) {
     const m = e instanceof Error ? e.message : String(e)
-    // Déjà parti : ce n'est pas un échec, c'est le résultat voulu.
+    // Already gone: not a failure, it's the intended result.
     if (/not a working tree|No such file|is not a valid/i.test(m)) return { ok: true, reason: '' }
     return { ok: false, reason: m }
   }
 }
 
 /**
- * Greffer sur un worktree neuf ce que git ne lui donne pas.
+ * Graft onto a fresh worktree what git doesn't give it.
  *
- * `git worktree add` ne pose que les fichiers SUIVIS. Un dépôt réel ne démarre
- * pas sans ce qui est justement ignoré : les variables d'environnement, et les
- * dépendances installées. Sans elles, l'agent hérite d'un dossier qui ne compile
- * pas et qui ne sait rien de Supabase ou de Firebase.
+ * `git worktree add` only lays down TRACKED files. A real repo won't start
+ * without precisely what's ignored: environment variables, and installed
+ * dependencies. Without them, the agent inherits a folder that doesn't compile
+ * and knows nothing about Supabase or Firebase.
  *
- * On lit la liste des fichiers ignorés par git lui-même — `--others --ignored
- * --directory` replie un dossier entier en une entrée — plutôt que de deviner
- * des chemins : un monorepo a plusieurs `node_modules`, à des profondeurs qu'on
- * ne connaît pas d'avance.
+ * We read the list of ignored files from git itself — `--others --ignored
+ * --directory` folds a whole folder into one entry — rather than guessing
+ * paths: a monorepo has several `node_modules`, at depths we don't know in
+ * advance.
  *
- * Les dépendances sont CLONÉES au sens APFS (`cp -c`) : les blocs sont partagés
- * avec l'original, donc 1,5 Go se copie en cinq secondes et ne prend pas de
- * place. Un lien symbolique irait plus vite, mais une installation faite dans le
- * worktree écrirait alors dans le dépôt d'origine.
+ * Dependencies are CLONED in the APFS sense (`cp -c`): blocks are shared with
+ * the original, so 1.5 GB copies in five seconds and takes no space. A symlink
+ * would be faster, but an install run in the worktree would then write into the
+ * original repo.
  */
 /**
- * Ce qu'un worktree emporte, et c'est TRÈS PEU : les variables d'environnement.
+ * What a worktree takes along, and it's VERY LITTLE: the environment variables.
  *
- * Il emportait aussi les dépendances installées — node_modules, Pods,
- * .dart_tool — et jusqu'aux sorties de compilation. Mesuré sur basta : 24 102
- * fichiers pour `app/build` et 31 091 pour `Pods`, soit dix secondes à la
- * création et huit à la suppression, pour des dossiers qu'une commande
- * régénère. Un ticket qui ne sera jamais implémenté payait tout ça pour rien.
+ * It used to take the installed dependencies too — node_modules, Pods,
+ * .dart_tool — and even build outputs. Measured on basta: 24,102 files for
+ * `app/build` and 31,091 for `Pods`, i.e. ten seconds on creation and eight on
+ * deletion, for folders a command regenerates. A ticket that would never be
+ * implemented paid all that for nothing.
  *
- * Reste ce qu'aucune commande ne régénère : un `.env` ne se recrée pas, il se
- * demande à quelqu'un. Le reste s'ajoute à la main dans les réglages, par
- * projet, pour qui en a vraiment besoin.
+ * What remains is what no command regenerates: a `.env` isn't recreated, you
+ * ask someone for it. The rest is added by hand in the settings, per project,
+ * for whoever really needs it.
  */
 const DEPENDENCIES = new Set<string>()
 
@@ -560,7 +558,7 @@ export async function graft(cwd: string, wt: string, extras: string[] = []): Pro
     try {
       mkdirSync(dirname(to), { recursive: true })
       const isDir = statSync(from).isDirectory()
-      // `-c` demande le clone APFS ; sans lui ce serait une vraie copie.
+      // `-c` asks for the APFS clone; without it this would be a real copy.
       await run('cp', isDir ? ['-cR', from, to] : ['-c', from, to])
       if (isDir) result.dirs += 1
       else result.files += 1

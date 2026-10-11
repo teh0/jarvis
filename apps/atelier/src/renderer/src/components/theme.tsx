@@ -15,7 +15,7 @@ const ThemeContext = createContext<{ theme: Theme; persist: (t: Theme) => void }
   persist: () => {},
 })
 
-/** Le thème picked, picked d'un lancement à l'autre. « Système » suit le Mac. */
+/** The chosen theme, kept from one launch to the next. « Système » follows the Mac. */
 export function Theme({ children }: { children: React.ReactNode }): React.JSX.Element {
   const [theme, setTheme] = useState<Theme>(
     () => (localStorage.getItem('atelier:theme') as Theme | null) ?? 'systeme',

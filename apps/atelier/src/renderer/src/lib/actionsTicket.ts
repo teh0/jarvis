@@ -1,23 +1,23 @@
 /**
- * Les actions du ticket ouvert, pour la palette ⌘K.
+ * The open ticket's actions, for the ⌘K palette.
  *
- * Le ticket les déclare à chaque rendu ; la palette les lit au moment où on
- * l'ouvre. Pas d'état React partagé : une liste qui change à chaque frappe
- * dans le ticket n'a pas à refaire le rendu de la palette fermée.
+ * The ticket declares them on every render; the palette reads them when it
+ * opens. No shared React state: a list that changes on every keystroke in the
+ * ticket has no business re-rendering the closed palette.
  */
 export type TicketAction = {
   id: string
   name: string
-  /** le nom d'une icône Lucide, résolu par la palette */
+  /** a Lucide icon name, resolved by the palette */
   icon: 'lancer' | 'arreter' | 'repondre' | 'copier' | 'session' | 'propre' | 'vue' | 'fermer' | 'scinder' | 'disposition' | 'pr'
   shortcut?: string
   run: () => void
 }
 
 export type TicketContext = {
-  /** « BAS-1 », pour l'en-tête du groupe */
+  /** "BAS-1", for the group header */
   ident: string
-  /** le dossier du ticket, à ouvrir dans un éditeur */
+  /** the ticket's worktree, to open in an editor */
   worktree: string
   actions: TicketAction[]
 }

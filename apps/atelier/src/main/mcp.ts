@@ -3,9 +3,9 @@ import { join } from 'node:path'
 import type { McpFile, McpServer } from '../shared/mcp.js'
 
 /**
- * Le `.mcp.json` d'un dépôt. L'atelier le lit et l'écrit, mais ne l'invente
- * pas : c'est le même fichier que « claude mcp add --scope project », lisible
- * et modifiable à la main. L'app est une vue, jamais un format propriétaire.
+ * A repo's `.mcp.json`. The atelier reads and writes it, but doesn't invent it:
+ * it's the same file as "claude mcp add --scope project", readable and editable
+ * by hand. The app is a view, never a proprietary format.
  */
 const pathOf = (repo: string): string => join(repo, '.mcp.json')
 
@@ -17,12 +17,12 @@ export function read(repo: string): { servers: Record<string, McpServer>; raw: s
     const d = JSON.parse(raw) as McpFile
     return { servers: d.mcpServers ?? {}, raw }
   } catch {
-    // Un fichier abîmé se montre tel quel plutôt que d'être écrasé en silence.
+    // A damaged file is shown as is rather than silently overwritten.
     return { servers: {}, raw }
   }
 }
 
-/** Ce qu'on écrirait, sans l'écrire. L'interface montre le diff avant d'agir. */
+/** What we would write, without writing it. The UI shows the diff before acting. */
 export const preview = (servers: Record<string, McpServer>): string =>
   JSON.stringify({ mcpServers: servers }, null, 2) + '\n'
 

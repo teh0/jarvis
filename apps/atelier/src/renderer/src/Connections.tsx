@@ -5,7 +5,7 @@ import { StateLabel } from '@/components/langage/etat'
 import { RelativeTime } from '@/components/langage/divers'
 import { RowGroup, EmptyRow, Segments } from '@/components/langage/reglage'
 
-/** Le risque d'une déclaration, dans le vocabulaire des états : icône et mot. */
+/** A declaration's risk, in the state vocabulary: icon and word. */
 function ServerRisk({ s }: { s: Server }): React.JSX.Element {
   if (s.secret === 'en-dur') return <StateLabel state="erreur" label="Secret en clair" />
   if (s.secret === 'argv') return <StateLabel state="erreur" label="Secret en argument" />
@@ -26,26 +26,25 @@ const SECRET_HINT: Record<Server['secret'], string> = {
   aucun: '',
 }
 
-type RiskFilter = 'tous' | 'risque' | 'sains'
+type RiskFilter = 'all' | 'risky' | 'safe'
 
 /**
- * L'inventaire des serveurs MCP et des secrets en clair, en tableau dense :
- * serveur, projet, déclaration, risque. Des filtres en haut, pas de titre :
- * la barre latérale dit déjà où l'on est. Voir docs/design/langage.md,
- * « Tableau de données ». Le compte GitHub n'est pas ici : il vit dans les
- * réglages, à un seul endroit.
+ * The inventory of MCP servers and plaintext secrets, as a dense table: server,
+ * project, declaration, risk. Filters at the top, no title: the sidebar already
+ * says where you are. See docs/design/langage.md, « Tableau de données ». The
+ * GitHub account isn't here: it lives in settings, in a single place.
  */
 export default function Connections({ inv }: { inv: Survey }): React.JSX.Element {
-  const [filter, setFilter] = useState<RiskFilter>('tous')
+  const [filter, setFilter] = useState<RiskFilter>('all')
   const [search, setSearch] = useState('')
 
   const rows = inv.projects.flatMap((p) => p.servers.map((s) => ({ project: p.name, s })))
   const riskyCount = rows.filter((l) => isExposed(l.s)).length
   const q = search.trim().toLowerCase()
   const visibleRows = rows
-    .filter((l) => (filter === 'risque' ? isExposed(l.s) : filter === 'sains' ? !isExposed(l.s) : true))
+    .filter((l) => (filter === 'risky' ? isExposed(l.s) : filter === 'safe' ? !isExposed(l.s) : true))
     .filter((l) => !q || l.s.name.toLowerCase().includes(q) || l.project.toLowerCase().includes(q))
-    // Ce qui est à corriger d'abord, puis par projet.
+    // What needs fixing first, then by project.
     .sort((a, b) => Number(isExposed(b.s)) - Number(isExposed(a.s)) || a.project.localeCompare(b.project))
 
   return (
@@ -55,9 +54,9 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
           label="Filtrer par risque"
           value={filter}
           options={[
-            { id: 'tous', name: `Tous ${rows.length}` },
-            { id: 'risque', name: `À corriger ${riskyCount}` },
-            { id: 'sains', name: `Sains ${rows.length - riskyCount}` },
+            { id: 'all', name: `Tous ${rows.length}` },
+            { id: 'risky', name: `À corriger ${riskyCount}` },
+            { id: 'safe', name: `Sains ${rows.length - riskyCount}` },
           ]}
           onChoose={setFilter}
         />
@@ -91,7 +90,7 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
           {visibleRows.length === 0 && (
             <EmptyRow>{rows.length === 0 ? 'Aucun serveur MCP déclaré.' : 'Aucun serveur pour ce filtre.'}</EmptyRow>
           )}
-          {visibleRows.map(({ project: project, s }) => (
+          {visibleRows.map(({ project, s }) => (
             <div
               key={`${project}:${s.name}:${s.scope}`}
               role="row"

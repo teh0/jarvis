@@ -7,7 +7,7 @@ import GitHubAccount from './GitHubAccount'
 import Projects from './Projects'
 import StackLogo from './StackLogo'
 import PathChip from './PathChip'
-import { useTheme, type Theme as TypeTheme } from '@/components/theme'
+import { useTheme, type Theme } from '@/components/theme'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
@@ -17,32 +17,32 @@ import { TypeIcon } from '@/components/langage/type'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/langage/reglage'
 
 type SectionId =
-  | 'projets'
-  | 'apparence'
+  | 'projects'
+  | 'appearance'
   | 'github'
   | 'skills'
   | 'prompts'
-  | 'dossiers'
+  | 'folders'
   | 'editors'
 
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
-  { id: 'projets', title: 'Projets', group: 'Atelier' },
-  { id: 'apparence', title: 'Apparence', group: 'Atelier' },
+  { id: 'projects', title: 'Projets', group: 'Atelier' },
+  { id: 'appearance', title: 'Apparence', group: 'Atelier' },
   { id: 'github', title: 'GitHub', group: 'Connexions' },
   { id: 'skills', title: 'Skills', group: 'Agents' },
   { id: 'prompts', title: 'Prompts', group: 'Agents' },
-  { id: 'dossiers', title: 'Dossiers', group: 'Machine' },
+  { id: 'folders', title: 'Dossiers', group: 'Machine' },
   { id: 'editors', title: 'Éditeurs', group: 'Machine' },
 ]
 
-/** Les pages de données : elles prennent toute la largeur. */
-const FULL_WIDTH_SECTIONS: SectionId[] = ['projets']
+/** Data pages: they take the full width. */
+const FULL_WIDTH_SECTIONS: SectionId[] = ['projects']
 
 export default function Settings({
   onClose,
   gh,
-  reloadGh: reloadGh,
-  reloadProjects: reloadProjects,
+  reloadGh,
+  reloadProjects,
   projects,
   repoLinks,
   openAdd,
@@ -57,13 +57,13 @@ export default function Settings({
   openAdd: () => void
   removeProject: (path: string) => void
 }): React.JSX.Element {
-  const [section, setSection] = useState<SectionId>('projets')
+  const [section, setSection] = useState<SectionId>('projects')
   const groups = [...new Set(SECTIONS.map((s) => s.group))]
 
   return (
     <div className="flex min-h-0 flex-1">
-      {/* La navigation des réglages, façon Linear : compacte, des groupes en
-          gris, une entrée de 28 px par section. */}
+      {/* Settings navigation, Linear style: compact, groups in gray, one
+          28 px entry per section. */}
       <nav className="flex w-[200px] shrink-0 flex-col gap-3 border-r bg-sidebar px-2 py-2" aria-label="Sections des réglages">
         <button
           type="button"
@@ -95,12 +95,11 @@ export default function Settings({
       </nav>
 
       <main className="min-h-0 flex-1 overflow-y-auto">
-        {/* Deux largeurs. Une page de réglages simples garde une largeur de
-            lecture, calée à gauche contre le menu ; une page de données (un
-            projet : périmètres, serveurs MCP, fiche, Figma) prend toute la
-            largeur, comme un tableau. */}
+        {/* Two widths. A page of simple settings keeps a reading width,
+            aligned left against the menu; a data page (a project: scopes, MCP
+            servers, sheet, Figma) takes the full width, like a table. */}
         <div className={cn('w-full px-8 py-6', !FULL_WIDTH_SECTIONS.includes(section) && 'max-w-[720px]')}>
-          {section === 'projets' && (
+          {section === 'projects' && (
             <Projects
               projects={projects}
               openAdd={openAdd}
@@ -109,7 +108,7 @@ export default function Settings({
               remove={removeProject}
             />
           )}
-          {section === 'apparence' && <AppearanceSection />}
+          {section === 'appearance' && <AppearanceSection />}
           {section === 'github' && (
             <SettingsSection title="GitHub">
               <GitHubAccount gh={gh} reload={reloadGh} />
@@ -117,7 +116,7 @@ export default function Settings({
           )}
           {section === 'skills' && <SkillsSection />}
           {section === 'prompts' && <Prompts />}
-          {section === 'dossiers' && (
+          {section === 'folders' && (
             <>
               <FoldersSection reloadProjects={reloadProjects} />
               <WorktreesSection />
@@ -144,7 +143,7 @@ function AppearanceSection(): React.JSX.Element {
               { id: 'dark', name: 'Sombre' },
               { id: 'systeme', name: 'Système' },
             ]}
-            onChoose={(v: TypeTheme) => persist(v)}
+            onChoose={(v: Theme) => persist(v)}
           />
         </SettingsRow>
       </RowGroup>
@@ -198,7 +197,7 @@ function SkillsSection(): React.JSX.Element {
   )
 }
 
-function FoldersSection({ reloadProjects: reloadProjects }: { reloadProjects: () => void }): React.JSX.Element {
+function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): React.JSX.Element {
   const [roots, setRoots] = useState<string[] | null>(null)
   const [adding, setAdding] = useState('')
   useEffect(() => {
@@ -255,10 +254,10 @@ function FoldersSection({ reloadProjects: reloadProjects }: { reloadProjects: ()
 }
 
 /**
- * Où les worktrees se posent, et ce qu'un worktree neuf emporte. C'est une
- * question de machine, pas de produit : chacun range son code où il veut.
- * `git worktree add` ne pose que les fichiers suivis ; les `.env*` sont
- * emportés d'office, le reste s'ajoute ici.
+ * Where worktrees go, and what a fresh worktree carries over. It's a machine
+ * matter, not a product one: everyone keeps their code where they like.
+ * `git worktree add` only lays down tracked files; `.env*` files are always
+ * carried over, the rest is added here.
  */
 function WorktreesSection(): React.JSX.Element {
   const [value, setValue] = useState('')
@@ -341,11 +340,11 @@ function WorktreesSection(): React.JSX.Element {
 }
 
 /**
- * Les éditeurs trouvés, et celui qu'on ouvre d'office — ⌘K, le bouton
- * « Ouvrir » d'un ticket, le diff. Les autres restent un cran plus bas.
+ * The editors found, and the one opened by default — ⌘K, a ticket's « Ouvrir »
+ * button, the diff. The others stay one level down.
  */
 function EditorsSection(): React.JSX.Element {
-  const { editors: editors, defaultEditor: defaultEditor } = useEditors()
+  const { editors, defaultEditor } = useEditors()
   const [loaded, setLoaded] = useState(false)
   useEffect(() => {
     void window.atelier.editors().then(() => setLoaded(true))
@@ -384,13 +383,12 @@ function EditorsSection(): React.JSX.Element {
 }
 
 /**
- * Ce qu'une session reçoit AVANT de dire un mot.
+ * What a session receives BEFORE saying a word.
  *
- * C'est le seul endroit où ça se lit. Le rôle part en prompt système, donc il ne
- * s'affiche nulle part — ni dans le terminal, ni dans la transcription. La
- * consigne part en argument de la commande, donc elle n'apparaît qu'une fois,
- * noyée. On a passé une journée à deviner ce que les sessions lisaient vraiment ;
- * cette page répond à la question en deux secondes.
+ * This is the only place to read it. The role goes in as the system prompt, so
+ * it shows nowhere — neither in the terminal nor in the transcript. The kickoff
+ * goes in as a command argument, so it appears only once, buried. We spent a
+ * day guessing what sessions really read; this page answers it in two seconds.
  */
 function Prompts(): React.JSX.Element {
   const [type, setType] = useState<TicketType>('feature')
@@ -415,7 +413,7 @@ function Prompts(): React.JSX.Element {
         />
       }
     >
-      {/* Le rôle part en prompt système : il ne se lit nulle part ailleurs. */}
+      {/* The role goes in as the system prompt: it can't be read anywhere else. */}
       <RowGroup>
         {prompts.map((r) => {
           const isExpanded = expanded === r.name
@@ -430,8 +428,8 @@ function Prompts(): React.JSX.Element {
                   className={cn('size-3.5 shrink-0 text-trait transition-transform', isExpanded && 'rotate-90')}
                 />
                 <span className="flex-1 text-ui font-medium">{r.name}</span>
-                {/* Qui peut écrire dans le dépôt : l'information la plus lourde
-                    de conséquence de toute cette page. */}
+                {/* Who can write to the repo: the most consequential piece of
+                    information on this whole page. */}
                 {r.canWrite && (
                   <span className="flex items-center gap-1 text-note text-muted-foreground">
                     <PenLine className="size-3" />
@@ -462,7 +460,7 @@ function Prompts(): React.JSX.Element {
   )
 }
 
-function PromptBlock({ title: title, children }: { title: string; children: string }): React.JSX.Element {
+function PromptBlock({ title, children }: { title: string; children: string }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-1">
       <span className="text-note text-muted-foreground">{title}</span>

@@ -2,22 +2,22 @@ import type { TicketType } from '../shared/templates.js'
 import { method } from './plugin.js'
 
 /**
- * La mise au propre : la session de fond qui part à la création d'un ticket et
- * réécrit la demande brute en ticket lisible. C'est la seule session que
- * l'atelier définit lui-même ; tout ce qui suit appartient au workflow de la
- * fiche (décision 011).
+ * The cleanup: the background session that starts when a ticket is created and
+ * rewrites the raw request into a readable ticket. It's the only session the
+ * atelier defines itself; everything after belongs to the sheet's workflow
+ * (decision 011).
  *
- * Son rôle est posé une fois au lancement par `--append-system-prompt`, et
- * rejoué tel quel à chaque reprise : une session ne change jamais de métier.
+ * Its role is set once at launch through `--append-system-prompt`, and replayed
+ * as is on every resume: a session never changes jobs.
  */
 
 /**
- * La consigne de départ. La mise au propre part TOUTE SEULE : c'est une tâche
- * de fond, pas une conversation, et la demande la suit dans le même message.
+ * The kickoff. The cleanup starts ON ITS OWN: it's a background task, not a
+ * conversation, and the request follows it in the same message.
  */
 export const CLEANUP_KICKOFF = 'Voici ma demande, mets-la au propre :'
 
-/** Les outils de la mise au propre, tels qu'on les lui annonce. */
+/** The cleanup's tools, as we announce them to it. */
 const CLEANUP_TOOLS = [
   "Le ticket n'est PAS un fichier : il vit dans l'atelier, et tu y accèdes par les",
   'outils du serveur « atelier ».',

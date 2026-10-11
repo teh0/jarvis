@@ -4,11 +4,11 @@ import { cn } from 'cn'
 import { fullDate, relativeTime } from '../../../../shared/format'
 
 /**
- * Les petites briques du langage : un identifiant, un temps, un raccourci.
- * Voir docs/design/langage.md, « Formats » et « Raccourcis ».
+ * The small building blocks of the language: an identifier, a time, a shortcut.
+ * See docs/design/langage.md, « Formats » and « Raccourcis ».
  */
 
-/** Un identifiant de machine — « BAS-12 », un hash, une branche — en mono. */
+/** A machine identifier — "BAS-12", a hash, a branch — in mono. */
 export function Ident({
   children,
   className,
@@ -30,9 +30,8 @@ export function Ident({
 }
 
 /**
- * Une horloge partagée par tous les temps relatifs de l'écran : un seul
- * minuteur, une mise à jour par demi-minute — le format ne descend pas sous la
- * minute.
+ * One clock shared by every relative time on screen: a single timer, one
+ * update every half minute — the format never goes below the minute.
  */
 let subscribers = new Set<(n: number) => void>()
 let timer: ReturnType<typeof setInterval> | null = null
@@ -53,7 +52,7 @@ function useNow(): number {
   return n
 }
 
-/** « 4 min », avec la date complète en info-bulle (Primer RelativeTime). */
+/** "4 min", with the full date as a tooltip (Primer RelativeTime). */
 export function RelativeTime({
   date,
   className,
@@ -74,11 +73,11 @@ export function RelativeTime({
 }
 
 /**
- * Un raccourci clavier, touche par touche : `<Raccourci touches="⌘K" />`.
- * Les touches de modification (⌘ ⌥ ⇧ ⌃) se séparent d'elles-mêmes.
+ * A keyboard shortcut, key by key: `<Shortcut keys="⌘K" />`.
+ * Modifier keys (⌘ ⌥ ⇧ ⌃) split off on their own.
  */
 export function Shortcut({
-  keys: keys,
+  keys,
   className,
 }: {
   keys: string
@@ -100,12 +99,12 @@ export function Shortcut({
 }
 
 /**
- * Un identifiant qu'on copie d'un clic — une branche, un hash, un chemin. Le
- * texte reste en mono ; l'icône de copie n'apparaît qu'au survol, et « Copié »
- * remplace le texte une seconde pour dire que c'est fait.
+ * An identifier copied in one click — a branch, a hash, a path. The text stays
+ * in mono; the copy icon only shows on hover, and « Copié » replaces the text
+ * for a second to say it's done.
  */
 export function Copyable({
-  text: text,
+  text,
   children,
   className,
   title,

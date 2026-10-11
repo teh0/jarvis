@@ -35,7 +35,7 @@ export default function AddProject({
     window.atelier.candidates().then(setAll)
   }, [])
 
-  // Groupés par organisation, la plus fournie en premier.
+  // Grouped by organization, the largest first.
   const groups = useMemo(() => {
     const byOrg = new Map<string, Candidate[]>()
     for (const c of all ?? []) {

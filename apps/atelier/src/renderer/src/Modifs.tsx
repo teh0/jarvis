@@ -7,14 +7,14 @@ import type { BranchDiff, ChangedFile } from '../../shared/types'
 import { openAtLine, useEditors } from './lib/editeurs'
 
 /**
- * L'onglet Modifs : le diff de la branche du ticket, comme « Files changed »
- * sur une PR GitHub. Les totaux (commits, `+N −M`) sont dans l'en-tête du
- * ticket ; ils ne se répètent ni dans l'onglet ni ici. Les commits depuis la base, puis les fichiers avec leur
- * `+N −M`, chacun dépliable vers son diff ; ce qui n'est pas commité vient à
- * part, et seulement s'il y en a. Voir docs/design/langage.md, « Diff ».
+ * The Modifs tab: the diff of the ticket's branch, like "Files changed" on a
+ * GitHub PR. The totals (commits, `+N −M`) are in the ticket header; they're
+ * repeated neither in the tab nor here. The commits since the base, then the
+ * files with their `+N −M`, each expandable to its diff; uncommitted changes
+ * come separately, and only if there are any. See docs/design/langage.md, "Diff".
  *
- * Il sert à VÉRIFIER : le plan dit ce qu'il touchera, cet écran dit ce qui a
- * bougé pour de vrai, lu par `git` — la même vérité que celle de l'agent.
+ * It's for VERIFYING: the plan says what it will touch, this screen says what
+ * actually moved, read by `git` — the same truth the agent sees.
  */
 export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
   const [d, setD] = useState<BranchDiff | null>(null)
@@ -85,20 +85,20 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
   )
 }
 
-/** Un état vide ou un message : une ligne sobre. */
+/** An empty state or a message: one plain line. */
 function Notice({ children }: { children: React.ReactNode }): React.JSX.Element {
   return <p className="px-4 py-3 text-ui text-muted-foreground">{children}</p>
 }
 
 function Section({
-  title: title,
+  title,
   n,
   note,
   children,
 }: {
   title: string
   n: number
-  /** à droite de l'en-tête : la base de comparaison */
+  /** right of the header: the base being compared to */
   note?: string
   children: React.ReactNode
 }): React.JSX.Element {
@@ -114,8 +114,8 @@ function Section({
   )
 }
 
-/** `+12 −3`, le vert et le rouge du diff — leur seul usage hors des états. */
-function DiffStat({ additions: additions, deletions: deletions }: { additions: number; deletions: number }): React.JSX.Element {
+/** `+12 −3`, the diff green and red — their only use outside states. */
+function DiffStat({ additions, deletions }: { additions: number; deletions: number }): React.JSX.Element {
   return (
     <span className="inline-flex shrink-0 gap-1.5 font-mono text-note tabular-nums">
       <span className="text-diff-ajout-texte">+{additions}</span>
@@ -134,7 +134,7 @@ const STATUS_LABEL: Record<ChangedFile['status'], string> = {
 function FileRow({
   cwd,
   f,
-  source: source,
+  source,
 }: {
   cwd: string
   f: ChangedFile
@@ -143,8 +143,8 @@ function FileRow({
   const [expanded, setExpanded] = useState(false)
   const dir = f.path.split('/').slice(0, -1).join('/')
   const name = f.path.split('/').pop()
-  // La ligne du premier changement, lue à la demande : un fichier replié n'a
-  // pas encore son diff.
+  // The line of the first change, read on demand: a collapsed file doesn't
+  // have its diff yet.
   const openAtFirstChange = async (): Promise<void> => {
     const r = await window.atelier.repoFileDiff(cwd, f.path, source)
     const firstLine = parseDiff(r.text).find((l) => l.target !== undefined)?.target ?? 1
@@ -182,7 +182,7 @@ function FileRow({
           </span>
           <DiffStat additions={f.additions} deletions={f.deletions} />
         </button>
-        {f.status !== 'D' && <EditorButton line={null} onClick={() => void openAtFirstChange()} groupe="fichier" />}
+        {f.status !== 'D' && <EditorButton line={null} onClick={() => void openAtFirstChange()} group="fichier" />}
       </div>
       {expanded && <DiffBlock cwd={cwd} path={f.path} source={source} refreshKey={`${f.additions}:${f.deletions}`} />}
     </div>
@@ -194,11 +194,11 @@ type DiffLine = {
   newLine: number | null
   kind: ' ' | '+' | '-' | '@'
   text: string
-  /** sur un en-tête de bloc : la ligne du nouveau fichier où commence le changement */
+  /** on a hunk header: the line in the new file where the change starts */
   target?: number
 }
 
-/** Le diff unifié en lignes numérotées ; chaque en-tête de bloc sait où mène son premier changement. */
+/** The unified diff as numbered lines; each hunk header knows where its first change is. */
 function parseDiff(text: string): DiffLine[] {
   const lines: DiffLine[] = []
   if (!text.startsWith('@@')) return lines
@@ -215,8 +215,8 @@ function parseDiff(text: string): DiffLine[] {
       continue
     }
     if (l.startsWith('\\')) continue
-    // Le premier + ou − du bloc : c'est là qu'on veut atterrir, pas sur le
-    // contexte qui le précède.
+    // The hunk's first + or −: that's where we want to land, not on the
+    // context before it.
     if (hunk && (l.startsWith('+') || l.startsWith('-'))) {
       hunk.target = Math.max(1, n)
       hunk = null
@@ -229,20 +229,20 @@ function parseDiff(text: string): DiffLine[] {
 }
 
 /**
- * « Ouvrir dans l'éditeur » : un bouton-icône qui n'apparaît qu'au survol de sa
- * ligne (ou au clavier), vers l'éditeur par défaut et à la bonne ligne quand
- * il sait s'y rendre (`code -g`, `zed f:l`, `webstorm --line`).
+ * "Ouvrir dans l'éditeur": an icon button that only shows on hovering its row
+ * (or by keyboard), opening the default editor at the right line when it
+ * knows how (`code -g`, `zed f:l`, `webstorm --line`).
  */
 function EditorButton({
-  line: line,
-  onClick: onClick,
-  groupe,
+  line,
+  onClick,
+  group,
 }: {
   line: number | null
   onClick: () => void
-  groupe: 'fichier' | 'bloc'
+  group: 'fichier' | 'bloc'
 }): React.JSX.Element | null {
-  const { defaultEditor: defaultEditor } = useEditors()
+  const { defaultEditor } = useEditors()
   if (!defaultEditor) return null
   const title =
     `Ouvrir dans ${defaultEditor.name}` +
@@ -258,7 +258,7 @@ function EditorButton({
       aria-label={title}
       className={cn(
         'flex size-6 shrink-0 items-center justify-center rounded font-sans text-muted-foreground opacity-0 outline-none hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50',
-        groupe === 'fichier' ? 'group-hover/fichier:opacity-100' : 'size-5 group-hover/bloc:opacity-100',
+        group === 'fichier' ? 'group-hover/fichier:opacity-100' : 'size-5 group-hover/bloc:opacity-100',
       )}
     >
       <SquareArrowOutUpRight className="size-3.5" aria-hidden />
@@ -267,19 +267,19 @@ function EditorButton({
 }
 
 /**
- * Le diff unifié d'un fichier, lu quand on le déplie : numéros de ligne
- * ancien / nouveau, fond vert ou rouge discret, l'en-tête de bloc en gris.
+ * A file's unified diff, read when expanded: old / new line numbers, subtle
+ * green or red background, the hunk header in gray.
  */
 function DiffBlock({
   cwd,
-  path: path,
-  source: source,
-  refreshKey: refreshKey,
+  path,
+  source,
+  refreshKey,
 }: {
   cwd: string
   path: string
   source: 'branche' | 'travail'
-  /** change quand le fichier bouge : on relit */
+  /** changes when the file moves: we re-read */
   refreshKey: string
 }): React.JSX.Element {
   const [r, setR] = useState<{ text: string; truncated: boolean } | null>(null)
@@ -331,7 +331,7 @@ function DiffBlock({
                       <EditorButton
                         line={l.target}
                         onClick={() => void openAtLine(filePath, l.target ?? 1)}
-                        groupe="bloc"
+                        group="bloc"
                       />
                     )}
                   </span>

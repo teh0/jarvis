@@ -1,19 +1,19 @@
 import { cn } from 'cn'
 
 /**
- * Les réglages, façon Linear / VS Code : une section a un en-tête de 15 px et
- * pas de phrase d'introduction ; dedans, des lignes — le libellé et une
- * description courte à gauche, le contrôle à droite — dans un cadre fin,
- * séparées d'un filet. Voir docs/design/langage.md, « Réglage ».
+ * Settings, Linear / VS Code style: a section has a 15 px header and no intro
+ * sentence; inside, rows — the label and a short description on the left, the
+ * control on the right — in a thin frame, separated by a hairline. See
+ * docs/design/langage.md, « Réglage ».
  */
 export function SettingsSection({
-  title: title,
+  title,
   action,
   children,
   className,
 }: {
   title: string
-  /** une action de section, à droite de l'en-tête (« Ajouter… ») */
+  /** a section action, right of the header (« Ajouter… ») */
   action?: React.ReactNode
   children: React.ReactNode
   className?: string
@@ -29,22 +29,22 @@ export function SettingsSection({
   )
 }
 
-/** Le cadre qui groupe des lignes de réglage ou de tableau. */
+/** The frame grouping settings rows or table rows. */
 export function RowGroup({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
   return <div className={cn('divide-y overflow-hidden rounded-md border bg-card', className)}>{children}</div>
 }
 
 export function SettingsRow({
-  label: label,
+  label,
   description,
   children,
   mono = false,
 }: {
   label: React.ReactNode
   description?: React.ReactNode
-  /** le contrôle, à droite */
+  /** the control, on the right */
   children?: React.ReactNode
-  /** le libellé vient de la machine : un chemin, un nom de skill */
+  /** the label comes from the machine: a path, a skill name */
   mono?: boolean
 }): React.JSX.Element {
   return (
@@ -58,7 +58,7 @@ export function SettingsRow({
   )
 }
 
-/** Un état vide, ou un message : une ligne sobre, avec l'action s'il y en a une. */
+/** An empty state, or a message: a plain row, with the action if there is one. */
 export function EmptyRow({
   children,
   action,
@@ -77,14 +77,14 @@ export function EmptyRow({
 }
 
 /**
- * Un choix parmi quelques valeurs, en segments de 20 px : le thème, le type
- * d'un ticket. Sans couleur, la valeur choisie est sur fond `accent`.
+ * A choice among a few values, as 20 px segments: the theme, a ticket's type.
+ * No color; the chosen value sits on an `accent` background.
  */
 export function Segments<T extends string>({
-  value: value,
+  value,
   options,
-  onChoose: onChoose,
-  label: label,
+  onChoose,
+  label,
 }: {
   value: T
   options: { id: T; name: string; icon?: React.ReactNode }[]

@@ -24,29 +24,29 @@ const writeAt = (rel: string, text: string): string => {
   return p
 }
 
-describe('chercher', () => {
-  it('suit un motif « * » segment par segment, le plus récent d’abord', () => {
+describe('findFiles', () => {
+  it('follows a "*" pattern segment by segment, newest first', () => {
     const a = writeAt('docs/superpowers/plans/2026-10-01-a.md', 'a')
     const b = writeAt('docs/superpowers/plans/2026-10-02-b.md', 'b')
     writeAt('docs/superpowers/plans/notes.txt', 'x')
     utimesSync(a, new Date(2000, 1, 1), new Date(2000, 1, 1))
     expect(findFiles(wt, TABS.plan)).toEqual([b, a])
   })
-  it('un dossier absent ne trouve rien', () => {
+  it('a missing folder finds nothing', () => {
     expect(findFiles(join(wt, 'nulle-part'), TABS.plan)).toEqual([])
   })
 })
 
-describe('typeDe', () => {
-  it('le type vient de l’onglet que le fichier remplit', () => {
+describe('documentKindOf', () => {
+  it('the type comes from the tab the file fills', () => {
     expect(documentKindOf('docs/superpowers/plans/x.md', TABS)).toBe('plan')
     expect(documentKindOf('.superpowers/sdd/x/progress.md', TABS)).toBe('journal')
     expect(documentKindOf('docs/superpowers/specs/x.md', TABS)).toBe('autre')
   })
 })
 
-describe('capturer', () => {
-  it('range en base ce que la fiche désigne, et rien d’autre', () => {
+describe('captureDocuments', () => {
+  it('stores what the sheet names, and nothing else', () => {
     writeAt('docs/superpowers/specs/s.md', 'la spec')
     writeAt('docs/superpowers/plans/p.md', 'le plan')
     writeAt('.superpowers/sdd/p/progress.md', 'Task 1: complete')
@@ -58,7 +58,7 @@ describe('capturer', () => {
     expect(versions('c1', '.superpowers/sdd/p/task-1-brief.md')).toEqual([])
   })
 
-  it('une nouvelle version à chaque changement, aucune sinon', () => {
+  it('a new version on each change, none otherwise', () => {
     const p = writeAt('docs/superpowers/plans/p.md', 'v1')
     captureDocuments('c2', wt, WORKFLOW_SHEET)
     expect(captureDocuments('c2', wt, WORKFLOW_SHEET)).toBe(0)
@@ -68,7 +68,7 @@ describe('capturer', () => {
     expect(versions('c2', 'docs/superpowers/plans/p.md').map((v) => v.content)).toEqual(['v1', 'v2, plus long'])
   })
 
-  it('sans dossier de travail, rien', () => {
+  it('without a worktree, nothing', () => {
     expect(captureDocuments('c3', '', WORKFLOW_SHEET)).toBe(0)
   })
 })

@@ -20,8 +20,8 @@ const writeAt = (p: string, text: string, modifiedAt: Date): void => {
   utimesSync(p, modifiedAt, modifiedAt)
 }
 
-describe('verserLesCopies', () => {
-  it('verse garde/ et l’ancien journal/ en base, dans l’ordre, puis les efface', () => {
+describe('importOldCopies', () => {
+  it('imports garde/ and the old journal/ in order, then deletes them', () => {
     const root = mkdtempSync(join(tmpdir(), 'tickets-'))
     const t = join(root, 'r1')
     writeAt(join(t, 'journal', '2026-10-10-x', 'progress.md'), 'Task 1: complete\n', new Date(2026, 9, 10, 10))
@@ -42,7 +42,7 @@ describe('verserLesCopies', () => {
     expect(existsSync(join(t, 'ticket.md'))).toBe(true)
   })
 
-  it('se rejoue sans rien doubler', () => {
+  it('replays without duplicating anything', () => {
     const root = mkdtempSync(join(tmpdir(), 'tickets-'))
     const writeCopy = (): void =>
       writeAt(join(root, 'r2', 'garde', 'docs/superpowers/plans/x.md'), 'le plan', new Date(2026, 9, 10))
@@ -53,7 +53,7 @@ describe('verserLesCopies', () => {
     expect(versions('r2', 'docs/superpowers/plans/x.md')).toHaveLength(1)
   })
 
-  it('rien à reprendre : rien ne bouge', () => {
+  it('nothing to import: nothing moves', () => {
     expect(importOldCopies(join(tmpdir(), 'absent-xyz'), () => WORKFLOW_SHEET)).toBe(0)
   })
 })

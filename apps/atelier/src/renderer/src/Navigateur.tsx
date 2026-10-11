@@ -3,17 +3,17 @@ import { cn } from 'cn'
 import { ArrowLeft, ArrowRight, ExternalLink, Loader2, RotateCw, TriangleAlert } from 'lucide-react'
 
 /**
- * Une page web, dans l'atelier, en onglet à côté du ticket.
+ * A web page, inside the atelier, in a tab next to the ticket.
  *
- * Elle existe pour une raison très concrète : une session qui lance un serveur
- * de développement n'a aucun moyen de nous le montrer. Elle écrit « c'est sur
- * http://localhost:8080 » dans un terminal, et il faut aller ouvrir un
- * navigateur à côté, le retrouver à chaque fois, et deviner lequel va avec quel
- * ticket. Ici, elle appelle l'outil `apercu` et la page est sous les yeux.
+ * It exists for a very concrete reason: a session that starts a dev server has
+ * no way to show it to us. It writes "it's on http://localhost:8080" in a
+ * terminal, and you have to open a browser on the side, find it again every
+ * time, and guess which one goes with which ticket. Here, it calls the
+ * `preview` tool and the page is right there.
  *
- * La page tourne dans une `<webview>` : son propre processus, sans notre
- * preload et sans node. Elle n'a aucun accès à l'atelier — c'est le web, pas une
- * extension de l'app.
+ * The page runs in a `<webview>`: its own process, without our preload and
+ * without node. It has no access to the atelier — it's the web, not an
+ * extension of the app.
  */
 
 type WebviewElement = HTMLElement & {
@@ -31,7 +31,7 @@ export default function Browser({
   ticket,
 }: {
   url: string
-  /** Pour isoler les cookies et le stockage par ticket. */
+  /** To isolate cookies and storage per ticket. */
   ticket: string
 }): React.JSX.Element {
   const webviewRef = useRef<WebviewElement | null>(null)
@@ -41,8 +41,8 @@ export default function Browser({
   const [loadError, setLoadError] = useState('')
   const [canGoBack, setCanGoBack] = useState(false)
   const [canGoForward, setCanGoForward] = useState(false)
-  // Ouvert depuis la barre d'outils, sans page posée par une session : pas
-  // d'adresse tant qu'on n'en a pas tapé une.
+  // Opened from the toolbar, with no page set by a session: no address until
+  // one is typed.
   const [startUrl, setStartUrl] = useState(url)
   const mounted = startUrl !== ''
 
@@ -63,12 +63,12 @@ export default function Browser({
       setInput(v.getURL())
       updateNavigation()
     }
-    // Un serveur de développement qu'on ouvre trop tôt n'est pas encore là. On
-    // le DIT, avec le bouton pour réessayer : une page blanche laisse croire que
-    // l'aperçu est cassé alors que c'est le serveur qui démarre encore.
+    // A dev server opened too early isn't up yet. We SAY so, with a retry
+    // button: a blank page suggests the preview is broken when it's the server
+    // still starting.
     const onFail = (e: Event): void => {
       const d = e as Event & { errorDescription?: string; errorCode?: number }
-      if (d.errorCode === -3) return // navigation abandonnée, pas une erreur
+      if (d.errorCode === -3) return // navigation aborted, not an error
       setLoading(false)
       setLoadError(d.errorDescription || 'La page ne répond pas.')
     }
@@ -148,10 +148,10 @@ export default function Browser({
         {mounted && <webview
           ref={webviewRef as unknown as React.Ref<HTMLWebViewElement>}
           src={startUrl}
-          /* Chaque ticket a son propre stockage : deux tickets sur deux projets
-             ne se partagent ni session ni cookie. React ne connaît pas cet
-             attribut propre à Electron, d'où le passage par un objet élargi
-             plutôt qu'une redéclaration du type, qui entrait en conflit. */
+          /* Each ticket has its own storage: two tickets on two projects share
+             neither session nor cookie. React doesn't know this Electron-only
+             attribute, hence the widened object rather than redeclaring the
+             type, which conflicted. */
           {...({ partition: `persist:apercu-${ticket}` } as Record<string, string>)}
           className={cn('size-full', loadError && 'invisible')}
         />}

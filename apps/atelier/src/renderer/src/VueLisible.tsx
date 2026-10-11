@@ -23,17 +23,17 @@ import { formatDuration, formatTokens } from '../../shared/format'
 import { StateIcon, type StateName } from '@/components/langage/etat'
 
 /**
- * La vue lisible d'une session : la même session que son terminal, en clair,
- * rangée comme les étapes d'un job GitHub Actions. Une étape (une skill) par
- * ligne repliable — son état, son nom en clair, son nom technique, sa durée ;
- * celle qui travaille ou t'attend est ouverte d'office, les autres repliées.
- * Dedans, les sous-agents en lignes compactes, dépliables vers leurs actions.
+ * A session's readable view: the same session as its terminal, in plain words,
+ * laid out like the steps of a GitHub Actions job. One stage (one skill) per
+ * collapsible row — its state, its plain name, its technical name, its duration;
+ * the one working or waiting on you is open by default, the others collapsed.
+ * Inside, the subagents as compact rows, expandable down to their actions.
  *
- * Elle vient des transcriptions de Claude Code, pas du workflow : elle marche
- * avec n'importe lequel. La fiche n'apporte que des libellés et des repères.
+ * It comes from Claude Code transcripts, not from the workflow: it works with
+ * any of them. The workflow sheet only brings labels and markers.
  */
 
-/** L'icône de chaque sorte d'événement, dans le détail. Pas d'emoji : le jeu Lucide. */
+/** Each event kind's icon, in the detail. No emoji: the Lucide set. */
 const EVENT_ICONS: Partial<Record<EventKind, LucideIcon>> = {
   skill: ChevronsRight,
   lance: Play,
@@ -67,8 +67,8 @@ const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' :
 
 const ROLES: Record<Role, string> = { implementation: 'Implémentation', relecture: 'Relecture', autre: 'Sous-agent' }
 
-/** Un chevron qui tourne d'un quart quand la ligne est ouverte. */
-function Chevron({ ouvert: open, cache: hidden }: { ouvert: boolean; cache?: boolean }): React.JSX.Element {
+/** A chevron that turns a quarter when the row is open. */
+function Chevron({ open, hidden }: { open: boolean; hidden?: boolean }): React.JSX.Element {
   return (
     <ChevronRight
       aria-hidden
@@ -81,8 +81,8 @@ function Chevron({ ouvert: open, cache: hidden }: { ouvert: boolean; cache?: boo
   )
 }
 
-/** Le détail : une ligne par événement — l'heure, son icône, son texte. */
-function EventLines({ evenements: events }: { evenements: ThreadEvent[] }): React.JSX.Element {
+/** The detail: one line per event — the time, its icon, its text. */
+function EventLines({ events }: { events: ThreadEvent[] }): React.JSX.Element {
   return (
     <div className="py-1 font-mono text-note">
       {events.map((l, i) => {
@@ -109,13 +109,13 @@ function EventLines({ evenements: events }: { evenements: ThreadEvent[] }): Reac
   )
 }
 
-/** Une ligne qui se déplie : un libellé, et son contenu dessous, en retrait. */
+/** A row that expands: a label, and its content below, indented. */
 function Collapsible({
-  libelle: label,
+  label,
   children,
   className,
 }: {
-  libelle: React.ReactNode
+  label: React.ReactNode
   children: React.ReactNode
   className?: string
 }): React.JSX.Element {
@@ -127,7 +127,7 @@ function Collapsible({
         aria-expanded={open}
         className="flex h-7 w-full items-center gap-2 rounded px-2 text-left text-note text-muted-foreground hover:bg-accent/60 hover:text-foreground"
       >
-        <Chevron ouvert={open} />
+        <Chevron open={open} />
         {label}
       </button>
       {open && <div className="pl-[30px] pr-2">{children}</div>}
@@ -135,11 +135,11 @@ function Collapsible({
   )
 }
 
-/** L'état d'un sous-agent : il travaille, il a fini, ou il a été coupé. */
+/** A subagent's state: working, done, or cut off. */
 const cardState = (c: SubagentCard): StateName => (c.endedAt === null ? 'actif' : c.status ? 'arrete' : 'fini')
 
-/** Un sous-agent en une ligne et son résumé dessous ; ses actions au clic. */
-function AgentLine({ carte: card }: { carte: SubagentCard }): React.JSX.Element {
+/** A subagent on one row with its summary below; its actions on click. */
+function AgentLine({ card }: { card: SubagentCard }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const state = cardState(card)
   const d = card.duration ?? (card.endedAt === null ? elapsed(card.startedAt, null) : null)
@@ -166,7 +166,7 @@ function AgentLine({ carte: card }: { carte: SubagentCard }): React.JSX.Element 
         )}
       >
         <span className="flex h-5 items-center">
-          <Chevron ouvert={open} cache={!expandable} />
+          <Chevron open={open} hidden={!expandable} />
         </span>
         <span className="flex h-5 items-center">
           <StateIcon state={state} muted />
@@ -198,20 +198,20 @@ function AgentLine({ carte: card }: { carte: SubagentCard }): React.JSX.Element 
       </button>
       {open && (
         <div className="pl-[52px] pr-2">
-          <EventLines evenements={card.actions} />
+          <EventLines events={card.actions} />
         </div>
       )}
     </div>
   )
 }
 
-/** Une ligne sobre : une icône du jeu, un texte, un complément gris. */
+/** A plain row: an icon from the set, a text, a grey complement. */
 function FactLine({
-  icone: icon,
+  icon,
   children,
   title,
 }: {
-  icone: React.ReactNode
+  icon: React.ReactNode
   children: React.ReactNode
   title?: string
 }): React.JSX.Element {
@@ -224,13 +224,13 @@ function FactLine({
   )
 }
 
-/** Ce qui remonte d'une étape sans déplier. */
+/** What surfaces from a stage without expanding it. */
 function FactItem({ f }: { f: Highlight }): React.JSX.Element {
-  if (f.kind === 'carte') return <AgentLine carte={f.card} />
+  if (f.kind === 'carte') return <AgentLine card={f.card} />
   if (f.kind === 'question')
     return (
       <FactLine
-        icone={
+        icon={
           f.answer ? (
             <MessageCircleQuestion className="size-3.5 text-trait" aria-label="question" />
           ) : (
@@ -249,14 +249,14 @@ function FactItem({ f }: { f: Highlight }): React.JSX.Element {
   if (f.kind === 'verification') {
     if (f.n === 0)
       return (
-        <FactLine icone={<ListChecks className="size-3.5 text-trait" aria-label="plan de vérification" />}>
+        <FactLine icon={<ListChecks className="size-3.5 text-trait" aria-label="plan de vérification" />}>
           <span>Plan de vérification</span>
           <span className="text-muted-foreground"> · {plural(f.stepCount, 'étape')}</span>
         </FactLine>
       )
     const e = DEMO_STEP_STATES[f.status] ?? DEMO_STEP_STATES.ok
     return (
-      <FactLine icone={<StateIcon state={e.state} muted />} title={e.label}>
+      <FactLine icon={<StateIcon state={e.state} muted />} title={e.label}>
         <span>
           Étape {f.n} · {e.label}
         </span>
@@ -266,14 +266,14 @@ function FactItem({ f }: { f: Highlight }): React.JSX.Element {
   }
   if (f.kind === 'commit')
     return (
-      <FactLine icone={<GitCommitHorizontal className="size-3.5 text-trait" aria-label="commit" />}>
+      <FactLine icon={<GitCommitHorizontal className="size-3.5 text-trait" aria-label="commit" />}>
         <span className="font-mono text-note">{f.hash}</span>
         <span className="text-muted-foreground"> {f.text.slice(f.hash.length).trim()}</span>
       </FactLine>
     )
   const fileName = f.path.split('/').pop() ?? f.path
   return (
-    <FactLine icone={<FileText className="size-3.5 text-trait" aria-label="document" />} title={f.path}>
+    <FactLine icon={<FileText className="size-3.5 text-trait" aria-label="document" />} title={f.path}>
       <span>{f.label || 'Document'}</span>
       <span className="text-muted-foreground">
         {' · '}
@@ -283,49 +283,49 @@ function FactItem({ f }: { f: Highlight }): React.JSX.Element {
   )
 }
 
-/** L'issue d'une étape de démo, dans le vocabulaire des états. */
+/** A demo step's outcome, in the states' vocabulary. */
 const DEMO_STEP_STATES: Record<string, { state: StateName; label: string }> = {
   ok: { state: 'fini', label: 'vérifiée' },
   echec: { state: 'erreur', label: 'échec' },
   bloque: { state: 't_attend', label: 'bloquée' },
 }
 
-/** Les décisions prises seul : visibles jusqu'à deux, regroupées au-delà. */
+/** Decisions made alone: shown up to two, grouped beyond that. */
 function Decisions({ decisions }: { decisions: ThreadEvent[] }): React.JSX.Element | null {
   if (decisions.length === 0) return null
   const rows = decisions.map((d, i) => (
-    <FactLine key={i} icone={<Signpost className="size-3.5 text-trait" aria-label="décision" />} title={d.label || undefined}>
+    <FactLine key={i} icon={<Signpost className="size-3.5 text-trait" aria-label="décision" />} title={d.label || undefined}>
       {d.text}
     </FactLine>
   ))
   if (decisions.length <= 2) return <>{rows}</>
   return (
-    <Collapsible libelle={`${decisions.length} décisions prises seul`}>
+    <Collapsible label={`${decisions.length} décisions prises seul`}>
       <div className="-ml-[30px]">{rows}</div>
     </Collapsible>
   )
 }
 
-/** L'état d'une étape : elle travaille, elle t'attend (question sans réponse), ou elle est faite. */
+/** A stage's state: working, waiting on you (unanswered question), or done. */
 function stageState(c: Chapter): StateName {
   if (c.highlights.some((f) => f.kind === 'question' && f.answer === null) && !c.highlights.some((f) => f.kind === 'carte' && f.card.endedAt === null))
     return c.inProgress ? 't_attend' : 'fini'
   return c.inProgress ? 'actif' : 'fini'
 }
 
-/** Une étape : une ligne repliable de 32 px, et son contenu en retrait. */
+/** A stage: a 32 px collapsible row, and its content indented. */
 function StageRow({
   c,
-  dernier: isLast,
-  travaille: working,
-  ouvert: open,
-  basculer: toggle,
+  isLast,
+  working,
+  open,
+  toggle,
 }: {
   c: Chapter
-  dernier: boolean
-  travaille: boolean
-  ouvert: boolean
-  basculer: () => void
+  isLast: boolean
+  working: boolean
+  open: boolean
+  toggle: () => void
 }): React.JSX.Element {
   const state = stageState(c)
   const d = elapsed(c.startedAt, c.inProgress ? null : c.endedAt)
@@ -339,7 +339,7 @@ function StageRow({
         disabled={empty}
         className="flex h-8 w-full items-center gap-2 px-3 text-left hover:bg-accent/60 disabled:hover:bg-transparent"
       >
-        <Chevron ouvert={open} cache={empty} />
+        <Chevron open={open} hidden={empty} />
         <StateIcon state={state} muted />
         <span className="shrink-0 text-ui font-medium">{c.label}</span>
         {c.skill && <span className="min-w-0 truncate font-mono text-note text-muted-foreground">{c.skill}</span>}
@@ -355,13 +355,13 @@ function StageRow({
           ))}
           <Decisions decisions={c.decisions} />
           {isLast && working && c.lastText && (
-            <FactLine icone={<span className="size-1 rounded-full bg-muted-foreground" />}>
+            <FactLine icon={<span className="size-1 rounded-full bg-muted-foreground" />}>
               <span className="text-muted-foreground">{c.lastText}</span>
             </FactLine>
           )}
           {c.actions.length > 0 && (
-            <Collapsible libelle={plural(c.actions.length, 'action')}>
-              <EventLines evenements={c.actions} />
+            <Collapsible label={plural(c.actions.length, 'action')}>
+              <EventLines events={c.actions} />
             </Collapsible>
           )}
         </div>
@@ -373,21 +373,21 @@ function StageRow({
 export default function ReadableView({
   ticket,
   phase,
-  travaille: working,
+  working,
 }: {
   ticket: string
   phase: SessionPhase
-  /** la session principale est en plein tour */
-  travaille: boolean
+  /** the main session is mid-turn */
+  working: boolean
 }): React.JSX.Element {
   const [events, setEvents] = useState<ThreadEvent[]>([])
   const [stageLabels, setStageLabels] = useState<Record<string, string>>({})
-  // Ce qu'on a ouvert ou fermé à la main l'emporte sur la règle (l'active
-  // ouverte, les autres repliées), le temps que l'écran reste ouvert.
+  // What was opened or closed by hand wins over the rule (the active one
+  // open, the others collapsed), for as long as the screen stays open.
   const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({})
   const scroller = useRef<HTMLDivElement>(null)
-  // Collé en bas tant qu'on n'est pas remonté lire : on suit la session, sans
-  // arracher la lecture de quelqu'un qui regarde plus haut.
+  // Stuck to the bottom until you scroll up to read: we follow the session
+  // without yanking away someone reading further up.
   const stuckToBottom = useRef(true)
 
   useEffect(() => {
@@ -400,8 +400,8 @@ export default function ReadableView({
         if (!alive) return
         setStageLabels((e) => (JSON.stringify(e) === JSON.stringify(r.stages) ? e : r.stages))
         if (r.generation !== generation) {
-          // Le fil est reparti de zéro (réécrit, ou une autre session) : on
-          // relit tout depuis le début au prochain passage.
+          // The thread restarted from zero (rewritten, or another session):
+          // reread everything from the start on the next poll.
           const fresh = generation === '' && received === 0
           generation = r.generation
           if (!fresh) {
@@ -422,7 +422,7 @@ export default function ReadableView({
     }
   }, [ticket, phase])
 
-  const chapters = useMemo(() => structureChapters(events, { stageLabels: stageLabels, busy: working }), [events, stageLabels, working])
+  const chapters = useMemo(() => structureChapters(events, { stageLabels, busy: working }), [events, stageLabels, working])
 
   useLayoutEffect(() => {
     const z = scroller.current
@@ -452,10 +452,10 @@ export default function ReadableView({
               <StageRow
                 key={c.key}
                 c={c}
-                dernier={i === chapters.length - 1}
-                travaille={working}
-                ouvert={open}
-                basculer={() => setManualOpen((m) => ({ ...m, [c.key]: !open }))}
+                isLast={i === chapters.length - 1}
+                working={working}
+                open={open}
+                toggle={() => setManualOpen((m) => ({ ...m, [c.key]: !open }))}
               />
             )
           })}

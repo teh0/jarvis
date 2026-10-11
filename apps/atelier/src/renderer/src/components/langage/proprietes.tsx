@@ -1,13 +1,13 @@
 import { cn } from 'cn'
 
 /**
- * Le panneau de propriétés, façon Linear : un libellé gris de 12 px à gauche,
- * la valeur de 13 px à droite, des lignes de 28 px, des groupes séparés par un
- * filet. Mono pour ce qui vient de la machine — chemins, branches, hashs.
- * Voir docs/design/langage.md, « Panneau de propriétés ».
+ * The properties panel, Linear style: a 12 px gray label on the left, the 13 px
+ * value on the right, 28 px rows, groups separated by a hairline. Mono for what
+ * comes from the machine — paths, branches, hashes.
+ * See docs/design/langage.md, « Panneau de propriétés ».
  */
 export function PropertyGroup({
-  title: title,
+  title,
   children,
   className,
 }: {
@@ -24,7 +24,7 @@ export function PropertyGroup({
 }
 
 export function Property({
-  name: name,
+  name,
   children,
   mono = false,
   title,

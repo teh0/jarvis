@@ -1,10 +1,10 @@
 /**
- * Les boîtes de dialogue ont la forme du reste (docs/design/langage.md,
- * « Dialogue ») : un titre de 15 px, une ligne de 13 px s'il faut, les actions
- * à droite avec leur raccourci — `Esc` pour renoncer, `⌘↵` pour valider.
+ * Dialogs share the shape of everything else (docs/design/langage.md,
+ * « Dialogue »): a 15 px title, one 13 px line if needed, the actions on the
+ * right with their shortcut — `Esc` to cancel, `⌘↵` to confirm.
  *
- * `surValider(f)` se pose en `onKeyDown` sur le contenu de la boîte : ⌘↵ (ou
- * Ctrl↵) valide d'où que soit le focus, même dans un champ de texte.
+ * `submitOnCmdEnter(f)` goes on the dialog content's `onKeyDown`: ⌘↵ (or
+ * Ctrl↵) confirms wherever the focus is, even inside a text field.
  */
 export function submitOnCmdEnter(f: () => void, enabled = true) {
   return (e: React.KeyboardEvent): void => {

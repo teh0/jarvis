@@ -1,22 +1,22 @@
 import { execFile } from 'node:child_process'
 import type { RepoLink, GhState } from '../shared/types.js'
 
-/** Lance `gh` et rend sa onData. Jamais d'exception : un échec est une donnée. */
-function gh(args: string[], ms = 10000): Promise<{ ok: boolean; onData: string; error: string }> {
+/** Runs `gh` and returns its output. Never an exception: a failure is data. */
+function gh(args: string[], ms = 10000): Promise<{ ok: boolean; out: string; error: string }> {
   return new Promise((resolve) => {
     execFile('gh', args, { timeout: ms, encoding: 'utf8' }, (e, stdout, stderr) => {
-      resolve({ ok: !e, onData: stdout ?? '', error: (stderr ?? '') + (e?.message ?? '') })
+      resolve({ ok: !e, out: stdout ?? '', error: (stderr ?? '') + (e?.message ?? '') })
     })
   })
 }
 
 /**
- * L'état de `gh` sur cette machine. Sans lui, aucun ticket ne peut être lu :
- * autant le dire franchement plutôt que d'échouer plus tard, project par project.
+ * The state of `gh` on this machine. Without it, no ticket can be read: better
+ * to say so upfront than fail later, project by project.
  */
 /**
- * Les droits dont la chaîne a besoin. Un agent qui lance `gh` hérite de cette
- * authentification : un scope absent ici devient un échec d'agent plus tard.
+ * The permissions the chain needs. An agent that runs `gh` inherits this
+ * authentication: a scope missing here becomes an agent failure later.
  */
 export const SCOPES: { name: string; reason: string; required: boolean }[] = [
   { name: 'repo', reason: 'lire les issues, ouvrir des PR, atteindre les dépôts privés', required: true },
@@ -25,7 +25,7 @@ export const SCOPES: { name: string; reason: string; required: boolean }[] = [
   { name: 'project', reason: 'lire et écrire sur les projets GitHub', required: false },
 ]
 
-/** Un scope large en couvre de plus petits : on ne réclame pas ce qui est déjà donné. */
+/** A broad scope covers smaller ones: we don't ask for what's already granted. */
 const IMPLIED_SCOPES: Record<string, string[]> = {
   'admin:org': ['read:org', 'write:org'],
   'write:org': ['read:org'],
@@ -44,8 +44,8 @@ export async function ghState(): Promise<GhState> {
     return { installed: false, connected: false, account: null, scopes: [], missing: [], storage: null }
 
   const s = await gh(['auth', 'status'], 8000)
-  // `gh auth status` écrit sur stderr même quand tout va bien.
-  const text = s.onData + s.error
+  // `gh auth status` writes to stderr even when all is well.
+  const text = s.out + s.error
   const account = text.match(/account (\S+)/)?.[1] ?? null
   const storage = text.match(/account \S+ \((\w+)\)/)?.[1] ?? null
   const rawScopes = [...text.matchAll(/'([a-z:_]+)'/g)].map((m) => m[1])
@@ -56,9 +56,9 @@ export async function ghState(): Promise<GhState> {
 }
 
 /**
- * Connecte un account avec un jeton personnel, sans navigateur : `gh` le lit sur
- * stdin. Le jeton ne passe jamais par un argument de ligne de commande, qui
- * serait lisible par `ps` pour tout process de la machine.
+ * Signs an account in with a personal token, without a browser: `gh` reads it
+ * on stdin. The token never goes through a command-line argument, which any
+ * process on the machine could read with `ps`.
  */
 export function loginWithToken(token: string): Promise<{ ok: boolean; reason: string | null }> {
   return new Promise((resolve) => {
@@ -74,8 +74,8 @@ export function loginWithToken(token: string): Promise<{ ok: boolean; reason: st
 }
 
 /**
- * Ce que GitHub sait du dépôt d'un project. On ne déduit rien du slug : on
- * demande, et on rapporte ce qui revient — y compris un refus d'accès.
+ * What GitHub knows about a project's repo. We infer nothing from the slug: we
+ * ask, and report what comes back — including an access refusal.
  */
 export async function repoLink(slug: string): Promise<RepoLink> {
   const r = await gh([
@@ -97,7 +97,7 @@ export async function repoLink(slug: string): Promise<RepoLink> {
   }
 
   try {
-    const d = JSON.parse(r.onData)
+    const d = JSON.parse(r.out)
     return {
       slug: d.nameWithOwner ?? slug,
       accessible: true,
@@ -119,11 +119,11 @@ export async function repoLink(slug: string): Promise<RepoLink> {
   }
 }
 
-/** Les repoLinks de plusieurs projects, en parallèle mais bridé pour ménager l'API. */
+/** The repo links of several projects, in parallel but throttled to spare the API. */
 export async function repoLinks(slugs: string[]): Promise<RepoLink[]> {
-  const onData: RepoLink[] = []
+  const results: RepoLink[] = []
   const batchSize = 4
   for (let i = 0; i < slugs.length; i += batchSize)
-    onData.push(...(await Promise.all(slugs.slice(i, i + batchSize).map(repoLink))))
-  return onData
+    results.push(...(await Promise.all(slugs.slice(i, i + batchSize).map(repoLink))))
+  return results
 }

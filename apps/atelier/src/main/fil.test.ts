@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { newLines } from './fil.js'
 
-describe('lignesNouvelles', () => {
-  it('reprend à l’offset et laisse la ligne à moitié écrite pour plus tard', () => {
+describe('newLines', () => {
+  it('resumes at the offset and leaves the half-written line for later', () => {
     const p = join(mkdtempSync(join(tmpdir(), 'fil-')), 's.jsonl')
     writeFileSync(p, '{"a":"é"}\n{"b":')
     const r1 = newLines(p, 0)
@@ -16,7 +16,7 @@ describe('lignesNouvelles', () => {
     expect(newLines(p, r2.offset).lines).toEqual([])
   })
 
-  it('un fichier réécrit plus court se relit depuis le début', () => {
+  it('a file rewritten shorter is reread from the start', () => {
     const p = join(mkdtempSync(join(tmpdir(), 'fil-')), 's.jsonl')
     writeFileSync(p, 'x\n')
     const r = newLines(p, 500)

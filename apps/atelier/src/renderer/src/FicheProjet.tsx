@@ -11,25 +11,25 @@ import {
   VIEWER_NAMES,
   VIEWERS,
   hasPlainSecret,
-  type ProjectSheet as Fiche,
+  type ProjectSheet as Sheet,
   type SheetHistoryEntry,
   type Viewer,
 } from '../../shared/demo'
 
-type EditableFields = Pick<Fiche, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>
+type EditableFields = Pick<Sheet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>
 const EMPTY: EditableFields = { view: '', launch: '', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' }
 
 /**
- * La fiche d'un projet (décision 012), au gabarit des réglages : ce que l'IA
- * doit savoir pour lancer l'app, la voir, y entrer, la vérifier et ne pas
- * l'abîmer. La première démo du projet la remplit avec toi et l'essaie ; ici on
- * la lit et on la corrige.
+ * A project's sheet (decision 012), laid out like the settings: what the AI
+ * needs to know to launch the app, see it, sign in, verify it and not break
+ * it. The project's first demo fills it in with you and tries it; here you
+ * read it and correct it.
  *
- * Un seul champ fixe, « Voir », parce que l'atelier ouvre le panneau qui va
- * avec ; le reste est du texte libre (décision 014).
+ * Only one fixed field, "Voir", because the atelier opens the matching panel;
+ * the rest is free text (decision 014).
  */
-export default function ProjectSheet({ project: project }: { project: string }): React.JSX.Element {
-  const [sheet, setSheet] = useState<Fiche | null>(null)
+export default function ProjectSheet({ project }: { project: string }): React.JSX.Element {
+  const [sheet, setSheet] = useState<Sheet | null>(null)
   const [fields, setFields] = useState<EditableFields>(EMPTY)
   const [dirty, setDirty] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -38,7 +38,7 @@ export default function ProjectSheet({ project: project }: { project: string }):
 
   useEffect(() => {
     let alive = true
-    // Un atelier lancé avant l'historique n'a pas l'appel : la fiche s'affiche sans.
+    // An atelier started before the history existed lacks the call: the sheet shows without it.
     void (window.atelier.sheetHistory?.(project) ?? Promise.resolve([])).then((h) => alive && setHistory(h))
     void window.atelier.projectSheet(project).then((f) => {
       if (!alive) return
@@ -157,14 +157,14 @@ export default function ProjectSheet({ project: project }: { project: string }):
         </div>
       </RowGroup>
 
-      {/* Ce qui a changé, et qui l'a proposé : rien ne change sans ton accord,
-          mais on accepte parfois trop vite. Revenir ajoute une ligne. */}
+      {/* What changed, and who proposed it: nothing changes without your
+          consent, but sometimes you accept too fast. Reverting adds a row. */}
       {history.length > 0 && (
         <section className="mt-6 flex flex-col gap-2">
           <h3 className="text-ui font-medium">Historique</h3>
           <RowGroup>
             {history.map((m) => {
-              const fieldName = m.field === 'voir' ? 'Voir' : (SHEET_FIELDS.find((c) => c.id === m.field)?.name ?? m.field)
+              const fieldName = m.field === 'view' ? 'Voir' : (SHEET_FIELDS.find((c) => c.id === m.field)?.name ?? m.field)
               return (
                 <div key={m.id} className="group flex min-h-8 items-center gap-3 px-3 py-1.5 text-ui">
                   <span className="w-24 shrink-0 font-medium">{fieldName}</span>

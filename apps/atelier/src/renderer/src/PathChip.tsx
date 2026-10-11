@@ -11,8 +11,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 /**
- * Un chemin cliquable : un menu pour révéler le dossier dans le Finder,
- * l'ouvrir dans un éditeur, ou copier le chemin.
+ * A clickable path: a menu to reveal the folder in the Finder, open it in an
+ * editor, or copy the path.
  */
 export default function PathChip({
   path,
@@ -53,7 +53,7 @@ export default function PathChip({
 
         <DropdownMenuItem
           onSelect={(e) => {
-            // Le menu reste ouvert le temps de montrer que c'est copié.
+            // The menu stays open long enough to show it's copied.
             e.preventDefault()
             window.atelier.copyToClipboard(path)
             setCopy(true)

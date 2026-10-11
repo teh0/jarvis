@@ -1,16 +1,15 @@
 import type { PrCi } from './pr'
 /**
- * Les rows de la base, déclarées une fois.
+ * The database rows, declared once.
  *
- * Elles vivent ici plutôt que dans `main/base.ts` parce que plusieurs
- * traversent le pont vers l'interface. Et surtout : tant qu'un type était
- * écrit en `as { … }` à chaque requête, c'était une promesse et non une
- * vérification — renommer une column ne faisait rien dire à TypeScript, ça
- * cassait à l'exécution.
+ * They live here rather than in `main/base.ts` because several of them cross
+ * the bridge to the UI. Above all: as long as a type was written as
+ * `as { … }` on every query, it was a promise, not a check — renaming a
+ * column made TypeScript say nothing, and it broke at runtime.
  */
 import type { TicketType } from './templates.js'
 
-/** Un project déclaré par l'utilisateur. Juste l'identité : le buffer est relu sur le disque. */
+/** A project declared by the user. Identity only: the rest is read back from disk. */
 export type ProjectRow = {
   path: string
   slug: string
@@ -18,7 +17,7 @@ export type ProjectRow = {
   added_at: string
 }
 
-/** Un relevé des connexions, pour l'historique. */
+/** A survey of the connections, for the history. */
 export type SurveyRow = {
   id: number
   made_at: string
@@ -28,60 +27,60 @@ export type SurveyRow = {
 }
 
 /**
- * Un ticket, du jour de sa capture à sa pull request. Il naît dans l'atelier
- * et n'arrive sur GitHub qu'à la fin, comme trace.
+ * A ticket, from the day it is captured to its pull request. It is born in the
+ * atelier and only reaches GitHub at the end, as a record.
  */
 export type TicketRow = {
   id: string
-  /** le chemin du projet sur le disque */
+  /** the project's path on disk */
   project: string
   slug: string
   type: TicketType
   title: string
   /**
-   * Mis au propre ou non. Ce n'est pas la colonne du tableau : celle-ci se lit
-   * sur des faits (`shared/gestion.ts`).
+   * Cleaned up or not. This is not the board column: that one is read from
+   * facts (`shared/gestion.ts`).
    */
   phase: TicketPhase
-  /** le numéro de l'issue, une fois qu'elle existe — pas avant la PR */
+  /** the issue number, once it exists — not before the PR */
   issue: number | null
-  /** le numéro de la PR, une fois ouverte par l'atelier ; le ticket est alors livré */
+  /** the PR number, once the atelier has opened it; the ticket is then delivered */
   pr: number | null
-  /** son lien sur GitHub, et le dernier état relu (OPEN, MERGED, CLOSED) ; absents d'une vieille base */
+  /** its GitHub link, and the last state read back (OPEN, MERGED, CLOSED); missing from an old database */
   pr_url?: string
   pr_state?: string
-  /** la CI de la PR, relue avec elle : verte, rouge, en_cours, ou vide */
+  /** the PR's CI, read back with it: green, red, running, or empty */
   pr_ci?: PrCi
   branch: string
-  /** le dossier de travail isolé, vide tant qu'il n'existe pas */
+  /** the isolated worktree, empty until it exists */
   worktree: string
-  /** le ticket lui-même, écrit par l'agent via le serveur MCP de l'atelier */
+  /** the ticket itself, written by the agent through the atelier's MCP server */
   body: string
-  /** la demande d'origine, en attente d'une session qui la prenne */
+  /** the original request, waiting for a session to pick it up */
   request: string
   /**
-   * Hérité d'un détour : la boîte de fabrique a un temps gardé le ticket hors du
-   * tableau jusqu'à validation. Elle ne fait plus que formuler la demande, donc
-   * tout ticket créé est réel d'emblée. La colonne reste — une migration livrée
-   * ne se modifie pas — et vaut 1 partout.
+   * Left over from a detour: the drafting box once kept the ticket off the
+   * board until it was validated. It now only phrases the request, so every
+   * ticket created is real from the start. The column stays — a shipped
+   * migration is never edited — and is 1 everywhere.
    */
   valid: number
-  /** les cases à cocher du brouillon : cochées sur le total */
+  /** the draft's checkboxes: checked out of total */
   criteria_done: number
   criteria_total: number
   /**
-   * L'identifiant de la session Claude, imposé par l'atelier avant le
-   * lancement. Il ouvre `claude --resume <id>` et nomme la transcription sous
-   * ~/.claude/projects/<dossier>/<id>.jsonl.
+   * The Claude session id, set by the atelier before launch. It opens
+   * `claude --resume <id>` and names the transcript under
+   * ~/.claude/projects/<dir>/<id>.jsonl.
    */
   session: string
-  /** le nom de la fiche de workflow lancée sur le ticket, nul avant le lancement */
+  /** the name of the workflow sheet launched on the ticket, null before launch */
   workflow: string | null
-  /** son numéro dans le projet, posé à la création : avec le préfixe du projet, « BAS-12 » */
+  /** its number within the project, set at creation: with the project prefix, "BAS-12" */
   number: number | null
   /**
-   * L'écran Figma du ticket (la frame de la feature), facultatif. Absent d'une
-   * base qui n'a pas encore passé la migration.
+   * The ticket's Figma screen (the feature's frame), optional. Missing from a
+   * database that has not run the migration yet.
    */
   figma?: string
   created_at: string
@@ -89,103 +88,102 @@ export type TicketRow = {
 }
 
 /**
- * Où en est la PRÉPARATION d'un ticket. Le flux n'a que deux temps : la mise au
- * propre (`brut`), puis le workflow de la fiche, qui décide seul de ses étapes
- * (décision 011). `pret` dit que la mise au propre est faite et que le workflow
- * peut partir ; ce que le workflow fait ensuite se lit dans sa progression, pas
- * ici.
+ * How far a ticket's PREPARATION has got. The flow has only two steps: the
+ * cleanup (`raw`), then the sheet's workflow, which decides its own stages
+ * (decision 011). `ready` says the cleanup is done and the workflow can start;
+ * what the workflow does next is read from its progress, not here.
  *
- * Les anciennes phases de l'atelier (plan, implement, review, deploy) ont été
- * ramenées à `pret` par une migration. Une valeur inconnue se lit comme `pret` :
- * seul `brut` veut dire quelque chose de particulier.
+ * The atelier's old phases (plan, implement, review, deploy) were brought back
+ * to `ready` by a migration. An unknown value reads as `ready`: only `raw`
+ * means anything special.
  */
 export type TicketPhase = 'raw' | 'ready'
 
-/** Ce qu'on fournit pour persist un ticket : le buffer est tenu par la base. */
+/** What you pass to save a ticket: the database fills in the rest. */
 export type TicketInput = Pick<
   TicketRow,
   'id' | 'project' | 'slug' | 'type' | 'title' | 'phase'
 > &
   Partial<Pick<TicketRow, 'criteria_done' | 'criteria_total'>> & {
-    /** false pour un ticket qui se fabrique encore dans sa boîte */
+    /** false for a ticket still being drafted in its box */
     valid?: boolean
   }
 
 export type SettingRow = { key: string; value: string }
 
 /**
- * La clé d'un terminal est « ticket:session », jamais le ticket seul.
+ * A terminal's key is "ticket:session", never the ticket alone.
  *
- * Un rôle est enregistré au premier lancement (`systemPrompt.snapshot`) : la
- * session de mise au propre restera une rédactrice de ticket pour toujours. Si
- * elle partageait sa clé avec le workflow, ouvrir le workflow rebrancherait sur
- * le terminal de la mise au propre resté vivant.
+ * A role is recorded at first launch (`systemPrompt.snapshot`): the cleanup
+ * session stays a ticket writer forever. If it shared its key with the
+ * workflow, opening the workflow would reattach to the cleanup terminal still
+ * alive.
  */
 export const termKey = (ticket: string, phase: SessionPhase): string => `${ticket}:${phase}`
 
-/** Le ticket d'une clé de terminal. */
+/** The ticket of a terminal key. */
 export const termTicket = (key: string): string => key.split(':')[0]
 
-/** La session d'une clé de terminal. */
+/** The session of a terminal key. */
 export const termPhase = (key: string): SessionPhase =>
   (key.split(':')[1] as SessionPhase) || CLEANUP
 
-/** La session qui met la demande au propre, à la création du ticket. */
+/** The session that cleans up the request when the ticket is created. */
 export const CLEANUP = 'cleanup' as const
 
 /**
- * La session d'un WORKFLOW branché par sa fiche (décision 011) : une seule par
- * ticket, qui enchaîne toutes les étapes du workflow. Elle se range à côté de
- * la mise au propre, sous la clé « ticket:workflow », et en partage toute la
- * mécanique — terminal, hooks, questions, reprise.
+ * The session of a WORKFLOW plugged in by its sheet (decision 011): one per
+ * ticket, running every stage of the workflow in turn. It sits next to the
+ * cleanup, under the key "ticket:workflow", and shares all its machinery —
+ * terminal, hooks, questions, resume.
  */
 export const WORKFLOW = 'workflow' as const
 
 /**
- * La session de DÉMO (décision 015) : une session neuve à chaque tentative,
- * qui n'a pas vu le code s'écrire, sous la clé « ticket:demo ». C'est la file
- * des démos qui l'ouvre, jamais l'écran : deux démos à la fois se battraient
- * pour le simulateur.
+ * The DEMO session (decision 015): a fresh session on every attempt, one that
+ * did not watch the code being written, under the key "ticket:demo". The demo
+ * queue opens it, never the screen: two demos at once would fight over the
+ * simulator.
  */
 export const DEMO = 'demo' as const
 
 /**
- * Les sessions d'un ticket : sa mise au propre, son workflow, puis sa démo. La
- * colonne `session.phase` porte l'une ou l'autre ; les sessions des anciennes
- * phases restent en base, comme historique.
+ * A ticket's sessions: its cleanup, its workflow, then its demo. The
+ * `session.phase` column holds one of them; sessions from the old phases stay
+ * in the database, as history.
  */
 export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO
 
 /**
- * Un terminal LIBRE : un shell ordinaire dans le worktree du ticket.
+ * A FREE terminal: a plain shell in the ticket's worktree.
  *
- * Dès qu'un ticket a son propre dossier, on veut y lancer des choses à la main —
- * une installation, un test, un coup d'œil au git. Sans ça il faut ouvrir un
- * terminal ailleurs et retrouver le chemin soi-même.
+ * As soon as a ticket has its own directory, you want to run things there by
+ * hand — an install, a test, a look at git. Without it you have to open a
+ * terminal elsewhere and find the path yourself.
  *
- * Ils partagent la mécanique des sessions — même pseudo-terminal, même miroir,
- * même rebranchement — mais aucune session de Claude : pas de rôle, pas de ligne
- * en base, rien à reprendre.
+ * They share the session machinery — same pseudo-terminal, same mirror, same
+ * reattach — but no Claude session: no role, no database row, nothing to
+ * resume.
  */
 export const shellKey = (ticket: string, n: number): string => `${ticket}:shell${n}`
 export const isShell = (key: string): boolean => key.split(':')[1]?.startsWith('shell') === true
 
 
 /**
- * Une question posée par l'agent, interceptée avant le terminal.
+ * A question asked by the agent, intercepted before the terminal.
  *
- * C'est la forme exacte de `tool_input` d'`AskUserQuestion`, telle que le hook
- * la reçoit. On ne la retraduit pas : ce que l'agent a demandé est ce que
- * l'écran affiche.
+ * It is the exact shape of `AskUserQuestion`'s `tool_input`, as the hook
+ * receives it. We don't re-map it: what the agent asked is what the screen
+ * shows.
  */
 export type Ask = {
   qid: string
-  /** la session qui a posé la question */
+  /** the session that asked the question */
   session: string
   questions: {
-    /** la question SEULE, une phrase interrogative */
+    /** the question ALONE, one interrogative sentence */
     question: string
-    /** ce qu'il faut savoir pour trancher, en Markdown. Facultatif. */
+    /** what you need to know to decide, in Markdown. Optional. */
     contexte?: string
     header: string
     multiSelect?: boolean
@@ -195,25 +193,25 @@ export type Ask = {
 
 
 /**
- * Un tour de conversation, tiré de la transcription qu'écrit Claude Code.
+ * A conversation turn, taken from the transcript Claude Code writes.
  *
- * Le terminal montre ce qui s'affiche ; ceci montre ce qui s'est DIT. Les gestes
- * de l'agent y tiennent en une ligne — « a lu recipe-form.tsx » — là où le
- * terminal déroule la sortie entière.
+ * The terminal shows what is displayed; this shows what was SAID. The agent's
+ * actions fit on one line — "read recipe-form.tsx" — where the terminal
+ * unrolls the whole output.
  */
 export type Turn =
   | { kind: 'humain'; text: string; at: string }
   | { kind: 'agent'; text: string; at: string }
-  /** Ce que l'agent s'est dit à lui-même. Replié par défaut : c'est du contexte,
-   *  pas de la conversation, mais le cacher tout à fait rend ses choix opaques. */
+  /** What the agent said to itself. Collapsed by default: it is context, not
+   *  conversation, but hiding it entirely makes its choices opaque. */
   | { kind: 'pensee'; text: string; at: string }
   | {
       kind: 'outil'
       name: string
-      /** Le serveur MCP d'où vient l'outil. Vide pour les outils natifs. */
+      /** The MCP server the tool comes from. Empty for built-in tools. */
       server: string
       summary: string
-      /** Ce que l'outil a RENDU, pour qui veut vérifier sans ouvrir le terminal. */
+      /** What the tool RETURNED, for anyone who wants to check without opening the terminal. */
       detail: string
       failed: boolean
       at: string

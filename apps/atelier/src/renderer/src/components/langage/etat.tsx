@@ -1,17 +1,17 @@
 import { cn } from 'cn'
 
 /**
- * Le vocabulaire FERMÉ des états de l'atelier. Un état = une icône + un mot +
- * un ton, jamais la couleur seule (Primer StateLabel, Geist StatusDot). Voir
+ * The atelier's CLOSED vocabulary of states. A state = an icon + a word + a
+ * tone, never color alone (Primer StateLabel, Geist StatusDot). See
  * docs/design/langage.md, « États ».
  *
- * Deux familles qui partagent le même dessin :
- * - l'état de GESTION d'un ticket (décision 010) : à faire, en cours,
- *   t'attend, à vérifier ;
- * - l'état d'une SESSION, d'une étape ou d'un agent, calqué sur les six états
- *   de session de Linear : en attente, actif, t'attend, erreur, fini, arrêté.
+ * Two families that share the same drawing:
+ * - a ticket's BOARD state (decision 010): todo, in progress, waiting on you,
+ *   to review;
+ * - the state of a SESSION, a stage or an agent, modeled on Linear's six
+ *   session states: pending, active, waiting on you, error, done, stopped.
  *
- * Ajouter un état ici est une décision de langage, pas un détail d'écran.
+ * Adding a state here is a language decision, not a screen detail.
  */
 export type StateName =
   | 'a_faire'
@@ -24,62 +24,62 @@ export type StateName =
   | 'fini'
   | 'arrete'
 
-type Tone = 'neutre' | 'actif' | 'attention' | 'succes' | 'danger'
-type Shape = 'pointille' | 'moitie' | 'trois_quarts' | 'tourne' | 'alerte' | 'coche' | 'croix' | 'barre'
+type Tone = 'neutral' | 'active' | 'attention' | 'success' | 'danger'
+type Shape = 'dotted' | 'half' | 'threeQuarters' | 'spinning' | 'alert' | 'check' | 'cross' | 'slash'
 
 export const STATES: Record<StateName, { word: string; tone: Tone; shape: Shape }> = {
-  a_faire: { word: 'À faire', tone: 'neutre', shape: 'pointille' },
-  en_cours: { word: 'En cours', tone: 'actif', shape: 'moitie' },
-  t_attend: { word: "T'attend", tone: 'attention', shape: 'alerte' },
-  a_verifier: { word: 'À vérifier', tone: 'succes', shape: 'trois_quarts' },
-  en_attente: { word: 'En attente', tone: 'neutre', shape: 'pointille' },
-  actif: { word: 'Actif', tone: 'actif', shape: 'tourne' },
-  erreur: { word: 'Erreur', tone: 'danger', shape: 'croix' },
-  fini: { word: 'Fini', tone: 'succes', shape: 'coche' },
-  arrete: { word: 'Arrêté', tone: 'neutre', shape: 'barre' },
+  a_faire: { word: 'À faire', tone: 'neutral', shape: 'dotted' },
+  en_cours: { word: 'En cours', tone: 'active', shape: 'half' },
+  t_attend: { word: "T'attend", tone: 'attention', shape: 'alert' },
+  a_verifier: { word: 'À vérifier', tone: 'success', shape: 'threeQuarters' },
+  en_attente: { word: 'En attente', tone: 'neutral', shape: 'dotted' },
+  actif: { word: 'Actif', tone: 'active', shape: 'spinning' },
+  erreur: { word: 'Erreur', tone: 'danger', shape: 'cross' },
+  fini: { word: 'Fini', tone: 'success', shape: 'check' },
+  arrete: { word: 'Arrêté', tone: 'neutral', shape: 'slash' },
 }
 
 const ICON_TONE: Record<Tone, string> = {
-  neutre: 'text-etat-neutre',
-  actif: 'text-etat-actif',
+  neutral: 'text-etat-neutre',
+  active: 'text-etat-actif',
   attention: 'text-etat-attention',
-  succes: 'text-etat-succes',
+  success: 'text-etat-succes',
   danger: 'text-etat-danger',
 }
 
 const TEXT_TONE: Record<Tone, string> = {
-  neutre: 'text-etat-neutre-texte',
-  actif: 'text-etat-actif-texte',
+  neutral: 'text-etat-neutre-texte',
+  active: 'text-etat-actif-texte',
   attention: 'text-etat-attention-texte',
-  succes: 'text-etat-succes-texte',
+  success: 'text-etat-succes-texte',
   danger: 'text-etat-danger-texte',
 }
 
 /**
- * L'icône d'un état, dessinée ici plutôt que prise chez Lucide : les neuf
- * partagent le même cercle de 14 px, et c'est la forme intérieure qui change.
- * On distingue ainsi les états même sans couleur (daltonisme, capture en noir
- * et blanc). Seul « actif » s'anime — Geist n'anime que ce qui travaille.
+ * A state's icon, drawn here rather than taken from Lucide: all nine share the
+ * same 14 px circle, and only the inner shape changes. So states stay
+ * distinguishable without color (color blindness, black-and-white screenshot).
+ * Only "active" animates — Geist only animates what is working.
  */
 export function StateIcon({
-  state: state,
-  size: size = 14,
-  muted: muted = false,
+  state,
+  size = 14,
+  muted = false,
   className,
 }: {
   state: StateName
   size?: number
-  /** en gris : un rappel, pas l'endroit où l'on lit l'état ni celui où l'on agit */
+  /** in gray: a reminder, not where the state is read nor where you act on it */
   muted?: boolean
   className?: string
 }): React.JSX.Element {
-  const { shape: forme } = STATES[state]
-  const tone: Tone = muted ? 'neutre' : STATES[state].tone
+  const { shape } = STATES[state]
+  const tone: Tone = muted ? 'neutral' : STATES[state].tone
   const ring = <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
   const disc = <circle cx="7" cy="7" r="6.25" fill="currentColor" />
   let inner: React.ReactNode
-  switch (forme) {
-    case 'pointille':
+  switch (shape) {
+    case 'dotted':
       inner = (
         <circle
           cx="7"
@@ -92,7 +92,7 @@ export function StateIcon({
         />
       )
       break
-    case 'moitie':
+    case 'half':
       inner = (
         <>
           {ring}
@@ -100,7 +100,7 @@ export function StateIcon({
         </>
       )
       break
-    case 'trois_quarts':
+    case 'threeQuarters':
       inner = (
         <>
           {ring}
@@ -108,7 +108,7 @@ export function StateIcon({
         </>
       )
       break
-    case 'tourne':
+    case 'spinning':
       inner = (
         <>
           <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.5" />
@@ -116,7 +116,7 @@ export function StateIcon({
         </>
       )
       break
-    case 'alerte':
+    case 'alert':
       inner = (
         <>
           {disc}
@@ -125,7 +125,7 @@ export function StateIcon({
         </>
       )
       break
-    case 'coche':
+    case 'check':
       inner = (
         <>
           {disc}
@@ -140,7 +140,7 @@ export function StateIcon({
         </>
       )
       break
-    case 'croix':
+    case 'cross':
       inner = (
         <>
           {disc}
@@ -148,7 +148,7 @@ export function StateIcon({
         </>
       )
       break
-    case 'barre':
+    case 'slash':
       inner = (
         <>
           {ring}
@@ -163,7 +163,7 @@ export function StateIcon({
       height={size}
       viewBox="0 0 14 14"
       aria-hidden
-      className={cn('shrink-0', ICON_TONE[tone], forme === 'tourne' && 'animate-spin', className)}
+      className={cn('shrink-0', ICON_TONE[tone], shape === 'spinning' && 'animate-spin', className)}
     >
       {inner}
     </svg>
@@ -171,45 +171,45 @@ export function StateIcon({
 }
 
 /**
- * Un état : icône + mot. `mot={false}` ne garde que l'icône, avec le mot en
- * info-bulle et pour les lecteurs d'écran — à réserver aux lignes denses où le
- * mot est déjà lu ailleurs (l'en-tête d'un groupe, d'une colonne).
+ * A state: icon + word. `showWord={false}` keeps only the icon, with the word
+ * as a tooltip and for screen readers — for dense rows where the word is
+ * already read elsewhere (a group's or a column's header).
  *
- * `neutre` garde l'icône et le mot mais les met en gris. Une couleur d'état
- * crie à deux endroits au plus par écran : là où l'on lit l'état (l'en-tête du
- * ticket, la colonne d'une liste) et là où l'on agit (la bannière). Partout
- * ailleurs — onglets, propriétés, tentatives, dock —, l'état est un rappel :
- * même forme, même mot, en neutre (docs/design/langage.md, « Couleur »).
+ * `muted` keeps the icon and the word but grays them. A state color shouts in
+ * at most two places per screen: where the state is read (the ticket header, a
+ * list's column) and where you act (the banner). Everywhere else — tabs,
+ * properties, attempts, dock — the state is a reminder: same shape, same word,
+ * in neutral (docs/design/langage.md, « Couleur »).
  */
 export function StateLabel({
-  state: state,
-  showWord: showWord = true,
-  label: label,
-  large: large = false,
-  ink: ink = false,
-  muted: muted = false,
+  state,
+  showWord = true,
+  label,
+  large = false,
+  ink = false,
+  muted = false,
   className,
 }: {
   state: StateName
   showWord?: boolean
-  /** remplace le mot du vocabulaire, pour préciser (« Actif · 2 agents ») */
+  /** replaces the vocabulary word, to be more specific (« Actif · 2 agents ») */
   label?: string
-  /** en taille d'interface (13 px) plutôt qu'en métadonnée (12 px) */
+  /** at interface size (13 px) rather than metadata size (12 px) */
   large?: boolean
-  /** le mot à l'encre plutôt qu'au ton : un en-tête de groupe, que l'icône suffit à teinter */
+  /** the word in ink rather than in the tone: a group header, which the icon alone is enough to tint */
   ink?: boolean
-  /** en gris : un rappel de l'état, qui ne réclame rien (voir plus haut) */
+  /** in gray: a reminder of the state, asking for nothing (see above) */
   muted?: boolean
   className?: string
 }): React.JSX.Element {
   const e = STATES[state]
   const text = label ?? e.word
-  // Pas de fusion de classes ici : « text-ui » et « text-etat-… » se
-  // ressemblent assez pour qu'un outil de fusion jette l'une pour l'autre.
+  // No class merging here: "text-ui" and "text-etat-…" look alike enough for a
+  // merge tool to drop one in favor of the other.
   const classes = [
     'inline-flex shrink-0 items-center gap-1.5 font-medium',
     large ? 'text-ui' : 'text-note',
-    ink ? 'text-foreground' : TEXT_TONE[muted ? 'neutre' : e.tone],
+    ink ? 'text-foreground' : TEXT_TONE[muted ? 'neutral' : e.tone],
     className ?? '',
   ].join(' ')
   return (
@@ -226,9 +226,9 @@ export function StateLabel({
 }
 
 /**
- * L'état d'une PR sur GitHub, dit avec le vocabulaire existant plutôt qu'un
- * état de plus : ouverte, c'est du travail en cours chez les relecteurs ;
- * fusionnée, c'est fini ; fermée sans fusion, c'est arrêté.
+ * A PR's state on GitHub, told with the existing vocabulary rather than one
+ * more state: open is work in progress with the reviewers; merged is done;
+ * closed without merging is stopped.
  */
 export function prStateOf(e: 'OPEN' | 'MERGED' | 'CLOSED' | ''): { state: StateName; word: string } {
   switch (e) {

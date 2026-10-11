@@ -16,16 +16,16 @@ import QuestionDialog from './QuestionDialog'
 type ReleaseView = ReleaseRow & { name: string; tickets: string[]; alive: boolean }
 
 /**
- * La vue d'une livraison, calquée sur celle d'un ticket (maquette validée,
- * branche `prototype/vue-livraison`) : l'en-tête et sa ligne de faits, la
- * bannière « t'attend » et ses cartes, les tickets qui partent à gauche, la
- * session à droite. Les étapes et les notes viendront (tickets 06 et 11).
+ * A release's view, modeled on a ticket's (approved design, branch
+ * `prototype/vue-livraison`): the header and its facts line, the "t'attend"
+ * banner and its cards, the shipping tickets on the left, the session on the
+ * right. Stages and notes will come (tickets 06 and 11).
  */
 export default function Release({
   id,
   projects,
   tickets,
-  onClose: fermer,
+  onClose,
 }: {
   id: number
   projects: Project[]
@@ -38,8 +38,8 @@ export default function Release({
   const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
   const draftFolder = RELEASE_FOLDER_ID(id)
 
-  // La livraison se relit comme la liste : une écriture en base ne fait pas
-  // frémir un surveillant de dossier.
+  // The release is re-read like the list: a database write doesn't stir a
+  // folder watcher.
   useEffect(() => {
     const read = (): void => void window.atelier.release(id).then(setL)
     read()
@@ -47,7 +47,7 @@ export default function Release({
     return () => clearInterval(t)
   }, [id])
 
-  // Ses questions arrivent par son dossier, comme celles d'un ticket.
+  // Its questions arrive through its folder, like a ticket's.
   useEffect(() => {
     void window.atelier.openDraft(draftFolder).then((d) => setAsks(d.asks))
     return window.atelier.onDraftChange((which, d) => {
@@ -73,7 +73,7 @@ export default function Release({
           ? { state: 't_attend', label: "T'attend" }
           : { state: 'actif', label: 'En cours' }
 
-  /** Un tour complet part tout seul : l'agent attend, rien à confirmer (comme un ticket). */
+  /** A complete round goes out on its own: the agent is waiting, nothing to confirm (like a ticket). */
   const send = (a: Ask, r: Record<number, string>): void => {
     const text = a.questions
       .map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${r[i]}`)
@@ -89,9 +89,9 @@ export default function Release({
 
   return (
     <div className="absolute inset-0 z-30 flex flex-col bg-surface-travail">
-      {/* L'en-tête de page d'objet : fermer, projet, nom, l'action du moment. */}
+      {/* The object page header: close, project, name, the current action. */}
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
-        <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={fermer} aria-label="Fermer">
+        <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label="Fermer">
           <X className="size-4" />
         </Button>
         <ProjectIcon project={l.project} name={projectName} size={16} />
@@ -109,7 +109,7 @@ export default function Release({
           </Button>
         )}
       </div>
-      {/* La ligne de faits : état, projet, ce qui part, depuis quand. */}
+      {/* The facts line: state, project, what's shipping, since when. */}
       <div className="flex h-8 shrink-0 items-center gap-3 border-b px-4 text-note text-muted-foreground">
         <StateLabel state={status.state} label={status.label} />
         <span>{projectName}</span>
@@ -153,7 +153,7 @@ export default function Release({
       )}
 
       <div className="flex min-h-0 flex-1">
-        {/* À gauche, ce qui part. */}
+        {/* On the left, what's shipping. */}
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-9 shrink-0 items-end bg-surface-panneau shadow-[inset_0_-1px_0_var(--border)]">
             <span className="flex h-9 items-center gap-1.5 border-r bg-surface-travail px-3.5 text-ui font-medium">
@@ -187,7 +187,7 @@ export default function Release({
           </div>
         </div>
 
-        {/* À droite, la session : le vrai terminal de l'agent. */}
+        {/* On the right, the session: the agent's real terminal. */}
         <div className="flex w-[520px] shrink-0 flex-col border-l bg-surface-panneau">
           <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
             <StateIcon state={l.alive ? (pendingAsk ? 't_attend' : 'actif') : 'arrete'} muted />

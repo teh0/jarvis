@@ -4,8 +4,8 @@ import { guardrailsRole } from '../shared/demo.js'
 import { method } from './plugin.js'
 
 /**
- * Les livraisons, en base : une ligne par livraison, et ses tickets. La
- * session qui la déroule est lancée par l'écran principal (index.ts).
+ * Releases, in the database: one row per release, and its tickets. The
+ * session that runs it is launched by the main process (index.ts).
  */
 
 const db = () => open(dbPath())
@@ -43,7 +43,7 @@ export function ticketsOfRelease(id: number): string[] {
   )
 }
 
-/** Les tickets partis dans une livraison faite : ils sortent d'« À livrer ». */
+/** The tickets shipped in a done release: they leave "À livrer". */
 export function shippedTickets(): string[] {
   return (
     db()
@@ -58,7 +58,7 @@ export function setReleaseSession(id: number, session: string, worktree: string)
   db().prepare('update releases set session = ?, worktree = ? where id = ?').run(session, worktree, id)
 }
 
-/** Finir une livraison en cours ; une livraison finie ne change plus. */
+/** Finish a running release; a finished release never changes again. */
 export function finishRelease(id: number, state: Exclude<ReleaseState, 'running'>, reason: string): void {
   db()
     .prepare("update releases set state = ?, reason = ?, ended_at = ? where id = ? and state = 'running'")
@@ -66,10 +66,10 @@ export function finishRelease(id: number, state: Exclude<ReleaseState, 'running'
 }
 
 /**
- * Ce que la session de livraison reçoit avant de commencer : son rôle, la
- * règle de l'atelier et les garde-fous du projet, puis sa méthode. Le champ
- * Livraison, elle le lit elle-même (`livraison_lire`) : il peut changer en route,
- * par une proposition acceptée.
+ * What the release session receives before starting: its role, the atelier
+ * rule and the project's guardrails, then its method. The Release field it
+ * reads itself (`livraison_lire`): it can change along the way, through an
+ * accepted proposal.
  */
 export function releaseRole(guardrails: string): string {
   return [
@@ -88,7 +88,7 @@ export function releaseRole(guardrails: string): string {
   ].join('\n')
 }
 
-/** Ce que la session reçoit en démarrant. */
+/** What the session receives when it starts. */
 export function releaseKickoff(id: number, projectName: string): string {
   return `Livre la livraison ${id} de ${projectName}. Commence par livraison_lire.`
 }

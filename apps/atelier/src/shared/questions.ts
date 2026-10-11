@@ -1,17 +1,17 @@
 import type { Ask } from './entities.js'
 
 /**
- * UNE QUESTION N'EXISTE QUE TANT QUE SA SESSION TOURNE.
+ * A QUESTION ONLY EXISTS WHILE ITS SESSION IS RUNNING.
  *
- * Ce qui attend la réponse — le hook d'`AskUserQuestion` ou l'outil `demander`
- * — est un processus de la session : arrêtée (bouton, kill externe, crash), plus
- * personne n'écoute. Le fichier de la question, lui, peut rester ; l'afficher
- * avec « Répondre », c'est faire répondre dans le vide et laisser le ticket
- * « t'attend » à tort. Constaté le 2026-10-10 sur une démo tuée de l'extérieur.
+ * What waits for the answer — the `AskUserQuestion` hook or the `ask` tool —
+ * is a process of the session: once it stops (button, external kill, crash),
+ * nobody is listening. The question's file may stay behind; showing it with
+ * "Répondre" means answering into the void and wrongly leaving the ticket
+ * "waiting on you". Seen on 2026-10-10 with a demo killed from outside.
  *
- * La règle se lit sur la base, pas sur le terminal : une session close
- * (`ended_at` posé) a fini, quelle que soit la façon dont elle s'est arrêtée.
- * Une question sans session connue reste : on ne sait pas qu'elle est morte.
+ * The rule is read from the database, not the terminal: a closed session
+ * (`ended_at` set) is finished, however it stopped. A question with no known
+ * session stays: we don't know it is dead.
  */
 export function splitLiveAsks(
   asks: readonly Ask[],
@@ -20,5 +20,5 @@ export function splitLiveAsks(
   const live: Ask[] = []
   const dead: Ask[] = []
   for (const a of asks) (a.session && closedSessions.has(a.session) ? dead : live).push(a)
-  return { live: live, dead: dead }
+  return { live, dead }
 }

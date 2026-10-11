@@ -17,7 +17,7 @@ import {
   settingsFile,
 } from './draft.js'
 
-describe('le témoin « occupé »', () => {
+describe('the « busy » marker', () => {
   beforeEach(() => {
     init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
     create('t1')
@@ -25,13 +25,13 @@ describe('le témoin « occupé »', () => {
 
   const touchBusy = (sid: string): void => writeFileSync(join(folderOf('t1'), `busy-${sid}`), '')
 
-  it('rend les sessions dont le témoin est posé', () => {
+  it('returns the sessions whose marker is set', () => {
     touchBusy('a')
     touchBusy('b')
     expect(busySessions('t1').sort()).toEqual(['a', 'b'])
   })
 
-  it("ignore et retire le témoin d'une session close", () => {
+  it("ignores and removes a closed session's marker", () => {
     touchBusy('vivante')
     touchBusy('close')
     expect(busySessions('t1', new Set(['close']))).toEqual(['vivante'])
@@ -39,18 +39,18 @@ describe('le témoin « occupé »', () => {
     expect(existsSync(join(folderOf('t1'), 'busy-vivante'))).toBe(true)
   })
 
-  it("ne voit rien pour un ticket sans dossier", () => {
+  it('sees nothing for a ticket without a folder', () => {
     expect(busySessions('inconnu')).toEqual([])
   })
 })
 
-describe('le hook « le workflow vient d’écrire »', () => {
+describe('the « the workflow just wrote » hook', () => {
   beforeEach(() => {
     init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
     create('t2')
   })
 
-  it('n’est posé que pour la session qui écrit, sur les outils d’écriture', () => {
+  it('is only set for the session that writes, on write tools', () => {
     const settings = (writes: boolean) => JSON.parse(readFileSync(settingsFile('t2', writes), 'utf8'))
     expect(settings(false).hooks.PostToolUse).toBeUndefined()
     const [rule] = settings(true).hooks.PostToolUse
@@ -58,7 +58,7 @@ describe('le hook « le workflow vient d’écrire »', () => {
     expect(rule.hooks[0].command).toMatch(/hook-ecrit\.sh"$/)
   })
 
-  it('lit sa charge, pose un témoin, et la capture le prend', () => {
+  it('reads its payload, sets a marker, and the capture takes it', () => {
     execFileSync(writeHookFile('t2'), { input: '{"tool_name":"Write","agent_id":"a"}' })
     expect(readdirSync(folderOf('t2')).some((n) => n.startsWith('ecrit-'))).toBe(true)
     expect(takeWrites('t2')).toBe(true)
@@ -66,19 +66,19 @@ describe('le hook « le workflow vient d’écrire »', () => {
   })
 })
 
-describe('une question bloque la session jusqu’à sa réponse', () => {
+describe('a question blocks the session until its answer', () => {
   beforeEach(() => {
     init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
     create('t3')
   })
 
-  it('coupe le passage en arrière-plan des appels MCP longs', () => {
-    // Claude Code 2.1.212+ : un appel MCP de plus de 2 min part en tâche de fond,
-    // et la session continuait sans la réponse de `demander`.
+  it('turns off moving long MCP calls to the background', () => {
+    // Claude Code 2.1.212+: an MCP call longer than 2 min goes to the background,
+    // and the session carried on without the answer from `demander`.
     expect(SESSION_ENV.CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS).toBe('0')
   })
 
-  it('donne à notre serveur plus que l’heure d’attente de `demander`', () => {
+  it('gives our server more than the hour `demander` waits', () => {
     const repo = mkdtempSync(join(tmpdir(), 'atelier-repo-'))
     for (const phase of ['brut', 'workflow', 'demo']) {
       const config = JSON.parse(
@@ -90,7 +90,7 @@ describe('une question bloque la session jusqu’à sa réponse', () => {
   })
 })
 
-describe('les questions d’une session close', () => {
+describe('the questions of a closed session', () => {
   beforeEach(() => {
     init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
     create('t4')
@@ -102,7 +102,7 @@ describe('les questions d’une session close', () => {
       JSON.stringify({ session_id: session, tool_name: 'demander', tool_input: { questions: [{ question: '?' }] } }),
     )
 
-  it('ne s’affichent plus, et leur fichier part', () => {
+  it('are no longer shown, and their file goes away', () => {
     writeAsk('a', 'tuee')
     writeAsk('b', 'vive')
     expect(pendingAsks('t4', new Set(['tuee'])).map((a) => a.qid)).toEqual(['b'])

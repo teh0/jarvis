@@ -24,12 +24,13 @@ import type { Project } from '../../shared/types'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
 
 /**
- * La boîte qui fabrique un ticket : le dépôt, le type, et le besoin en toutes
- * lettres. Elle ne fait que ça.
+ * The dialog that makes a ticket: the repo, the type, and the need spelled
+ * out. That's all it does.
  *
- * Elle portait aussi la discussion et le ticket qui s'écrit — c'était l'écran du
- * ticket en double. On formule ici, on travaille là-bas : valider ouvre le
- * ticket avec sa session de normalisation déjà lancée, et la demande partie.
+ * It used to also hold the conversation and the ticket being written — a
+ * duplicate of the ticket screen. You phrase it here, you work there:
+ * confirming opens the ticket with its cleanup session already started, and
+ * the request sent.
  */
 export default function NewTicketDialog({
   projects,
@@ -48,16 +49,16 @@ export default function NewTicketDialog({
   const [project, setProject] = useState<Project | null>(projects[0] ?? null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  // La demande reste UN texte, comme avant : le titre en première ligne, la
-  // description dessous. C'est ce que la mise au propre lit.
+  // The request stays ONE text, as before: the title on the first line, the
+  // description below. That's what the cleanup reads.
   const request = [title.trim(), description.trim()].filter(Boolean).join('\n\n')
   const [dragOver, setDragOver] = useState(false)
-  // Les captures restent en mémoire tant que le ticket n'existe pas : on n'écrit
-  // rien sur le disque pour une demande qu'on peut abandonner.
+  // Screenshots stay in memory until the ticket exists: we write nothing to
+  // disk for a request that may be abandoned.
   const [images, setImages] = useState<{ name: string; data: Uint8Array; preview: string }[]>([])
   const [busy, setBusy] = useState(false)
-  // L'écran Figma de la feature, facultatif : l'onglet Figma s'ouvrira dessus
-  // et l'agent saura quelle maquette suivre.
+  // The feature's Figma screen, optional: the Figma tab will open on it and
+  // the agent will know which design to follow.
   const [withFigma, setWithFigma] = useState(false)
   const [figma, setFigma] = useState('')
   const figmaValid = figma.trim() === '' || isFigmaLink(figma)
@@ -66,27 +67,26 @@ export default function NewTicketDialog({
     for (const f of Array.from(files)) {
       if (!f.type.startsWith('image/')) continue
       const data = new Uint8Array(await f.arrayBuffer())
-      // L'aperçu est une URL `data:`, pas un `blob:` : notre CSP autorise la
-      // première et pas la seconde, donc l'image restait cassée et son texte de
-      // remplacement s'étalait à la place. Et une URL d'objet se révoque, ce
-      // qu'on ne faisait jamais.
+      // The preview is a `data:` URL, not a `blob:`: our CSP allows the former
+      // and not the latter, so the image stayed broken and its alt text sprawled
+      // in its place. And an object URL must be revoked, which we never did.
       const preview = await new Promise<string>((resolve) => {
         const l = new FileReader()
         l.onload = () => resolve(String(l.result ?? ''))
         l.onerror = () => resolve('')
         l.readAsDataURL(f)
       })
-      setImages((l) => [...l, { name: f.name || 'capture.png', data, preview: preview }])
+      setImages((l) => [...l, { name: f.name || 'capture.png', data, preview }])
     }
   }
 
   /**
-   * De quoi faire un ticket.
+   * Enough to make a ticket.
    *
-   * Pas forcément du texte : une capture SUFFIT, et c'est même le cas le plus
-   * fréquent — on colle l'écran du bug et on n'a rien à ajouter. L'agent la lit.
-   * Taper une phrase pour débloquer le bouton était une formalité, donc une
-   * phrase écrite pour rien.
+   * Not necessarily text: a screenshot is ENOUGH, and it's even the most common
+   * case — you paste the bug's screen and have nothing to add. The agent reads it.
+   * Typing a sentence to unlock the button was a formality, so a sentence
+   * written for nothing.
    */
   const canCreate =
     project !== null && (request.trim() !== '' || images.length > 0) && figmaValid
@@ -104,9 +104,9 @@ export default function NewTicketDialog({
         phase: 'raw',
       })
       if (figma.trim() !== '' && isFigmaAvailable()) await window.atelier.linkTicketFigma(id, figma.trim())
-      // Les captures s'écrivent dans le dossier du ticket, et la demande porte
-      // leurs CHEMINS : un agent ne reçoit pas de pièce jointe, il ouvre un
-      // fichier avec Read. Le dossier lui est déjà accessible.
+      // Screenshots are written to the ticket's folder, and the request carries
+      // their PATHS: an agent doesn't receive attachments, it opens a file with
+      // Read. The folder is already accessible to it.
       const paths: string[] = []
       for (const img of images) paths.push(await window.atelier.attachImage(id, img.name, img.data))
       const stated = request.trim() === '' ? 'Pas de texte : tout est dans les images.' : request
@@ -116,24 +116,23 @@ export default function NewTicketDialog({
               .map((c) => `- ${c}`)
               .join('\n')}`
           : stated
-      // La demande est gardée sur le ticket : la session de mise au propre part
-      // avec, dans la seconde.
+      // The request is stored on the ticket: the cleanup session starts with it,
+      // within a second.
       await window.atelier.setRequest(id, text)
-      // Le tien s'il y en a un ; sinon la première ligne de la demande tient
-      // lieu de titre sur le tableau jusqu'à ce que l'agent en écrive un.
-      // Le temps que l'agent en écrive un : une carte sans titre ne se
-      // reconnaît pas sur le tableau.
+      // Yours if there is one; otherwise the request's first line stands in as
+      // the title on the board until the agent writes one. A card without a
+      // title can't be recognized on the board.
       const provisionalTitle = request.trim().split('\n')[0].slice(0, 90) || 'Capture à mettre au propre'
       await window.atelier.touchTicket(id, provisionalTitle, 0, 0)
-      // On ATTEND que le dossier et la session existent avant d'ouvrir le
-      // ticket. Sans ça les deux partaient en même temps : l'écran rouvrait le
-      // terminal que la tâche de fond venait de créer, et la consigne était
-      // tapée deux fois.
+      // We WAIT for the worktree and the session to exist before opening the
+      // ticket. Without this both started at once: the screen reopened the
+      // terminal the background task had just created, and the kickoff was
+      // typed twice.
       try {
         await window.atelier.startCleanup(id)
       } finally {
-        // Même si la préparation échoue, le ticket EXISTE : laisser la boîte
-        // ouverte sur un ticket déjà créé invite à le créer deux fois.
+        // Even if the setup fails, the ticket EXISTS: leaving the dialog open on
+        // an already created ticket invites creating it twice.
         setBusy(false)
         onCreate({ id, type, project: project.path })
       }
@@ -149,9 +148,9 @@ export default function NewTicketDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      {/* Façon « New issue » de Linear : le contexte en puces, un titre, une
-          description, et le bouton avec son raccourci. Pas de mode d'emploi :
-          une boîte qu'on ouvre dix fois par jour ne se lit qu'une fois. */}
+      {/* Like Linear's "New issue": the context as chips, a title, a
+          description, and the button with its shortcut. No instructions: a
+          dialog opened ten times a day is only read once. */}
       <DialogContent
         showCloseButton={false}
         onKeyDown={handleShortcuts}
@@ -302,8 +301,8 @@ export default function NewTicketDialog({
             </button>
           )}
           <span className="flex-1" />
-          {/* La préparation du dossier de travail prend plusieurs secondes : sans
-              l'afficher, le clic avait l'air de ne rien faire. */}
+          {/* Setting up the worktree takes several seconds: without showing it,
+              the click seemed to do nothing. */}
           <Button size="sm" className="h-7 gap-2 text-ui" disabled={!canCreate || busy} onClick={create}>
             {busy && <Loader2 className="animate-spin" />}
             {busy ? 'Préparation…' : 'Créer le ticket'}

@@ -13,16 +13,16 @@ import {
 import { transcriptPath } from './transcript.js'
 
 /**
- * La lecture d'une session au fil de l'eau : on reprend chaque fichier là où on
- * l'avait laissé. Le tableau demande toutes les secondes et demie ; relire une
- * transcription de plusieurs mégaoctets à chaque fois serait du travail pour
- * rien. La logique, elle, est pure et vit dans `shared/fil.ts`.
+ * Reading a session as it goes: each file is resumed where we left it. The
+ * board asks every second and a half; rereading a multi-megabyte transcript
+ * every time would be wasted work. The logic itself is pure and lives in
+ * `shared/fil.ts`.
  */
 
 /**
- * Les lignes complètes écrites depuis `depuis` (en octets), et où reprendre.
- * Une ligne à moitié écrite reste pour la prochaine fois. Un fichier plus court
- * qu'avant a été réécrit : on repart du début.
+ * The complete lines written since `fromOffset` (in bytes), and where to
+ * resume. A half-written line waits for next time. A file shorter than before
+ * was rewritten: we start over from the beginning.
  */
 export function newLines(p: string, fromOffset: number): { lines: string[]; offset: number; restarted: boolean } {
   let fd: number
@@ -35,17 +35,17 @@ export function newLines(p: string, fromOffset: number): { lines: string[]; offs
     const size = fstatSync(fd).size
     const restarted = size < fromOffset
     const start = restarted ? 0 : fromOffset
-    if (size === start) return { lines: [], offset: start, restarted: restarted }
+    if (size === start) return { lines: [], offset: start, restarted }
     const buf = Buffer.alloc(size - start)
     readSync(fd, buf, 0, buf.length, start)
-    // On coupe sur l'octet du saut de ligne, pas sur la chaîne décodée : un
-    // caractère accentué coupé en deux à la fin ne décale rien.
+    // Split on the newline byte, not on the decoded string: an accented
+    // character cut in two at the end shifts nothing.
     const end = buf.lastIndexOf(10)
-    if (end < 0) return { lines: [], offset: start, restarted: restarted }
+    if (end < 0) return { lines: [], offset: start, restarted }
     return {
       lines: buf.subarray(0, end).toString('utf8').split('\n'),
       offset: start + end + 1,
-      restarted: restarted,
+      restarted,
     }
   } finally {
     closeSync(fd)
@@ -53,27 +53,27 @@ export function newLines(p: string, fromOffset: number): { lines: string[]; offs
 }
 
 type Tracking = {
-  /** change quand le suivi repart de zéro : l'écran jette alors ce qu'il avait */
+  /** changes when tracking starts over: the screen then drops what it had */
   generation: string
   state: ThreadState
-  /** les sessions de la chaîne (compactages), dans l'ordre */
+  /** the sessions of the chain (compactions), in order */
   sessions: string[]
-  /** le chemin de chaque session, une fois trouvé */
+  /** each session's path, once found */
   paths: Map<string, string>
   offsets: Map<string, number>
-  /** les sous-agents déjà reliés à l'appel qui les a lancés */
+  /** the subagents already linked to the call that launched them */
   linked: Set<string>
   markers: Marker[]
-  /** tout le fil lu jusqu'ici, dans l'ordre de lecture */
+  /** the whole thread read so far, in reading order */
   events: ThreadEvent[]
 }
 
 const trackings = new Map<string, Tracking>()
 
 /**
- * Les transcriptions des sous-agents d'une session : à côté de la sienne, dans
- * `<session>/subagents/agent-<agentId>.jsonl`, chacune avec un `.meta.json` qui
- * nomme l'appel qui l'a lancée. Vérifié sur Claude Code 2.1.287.
+ * A session's subagent transcripts: next to its own, in
+ * `<session>/subagents/agent-<agentId>.jsonl`, each with a `.meta.json` that
+ * names the call that launched it. Checked on Claude Code 2.1.287.
  */
 function subagentsOf(path: string): { agentId: string; p: string; meta: string }[] {
   const dir = join(path.replace(/\.jsonl$/, ''), 'subagents')
@@ -91,7 +91,7 @@ function subagentsOf(path: string): { agentId: string; p: string; meta: string }
   }
 }
 
-/** Lit ce qui s'est écrit dans un fichier depuis la dernière fois ; faux s'il a été réécrit. */
+/** Read what was written to a file since last time; false if it was rewritten. */
 function advance(s: Tracking, p: string): boolean {
   const r = newLines(p, s.offsets.get(p) ?? 0)
   if (r.restarted) return false
@@ -100,13 +100,13 @@ function advance(s: Tracking, p: string): boolean {
   return true
 }
 
-/**
- * Le suivi d'une session, mis à jour de ce qui s'est écrit depuis la dernière
- * lecture : la session d'abord, puis ses sous-agents.
- */
-/** Ce que la fiche apporte au fil : où est le dossier, quels repères, quels documents. */
+/** What the sheet brings to the thread: where the folder is, which markers, which documents. */
 export type ThreadSettings = { root?: string; markers?: Marker[]; documents?: WorkflowDocument[] }
 
+/**
+ * A session's tracking, updated with what was written since the last read:
+ * the session first, then its subagents.
+ */
 export function track(session: string, d: ThreadSettings = {}): Tracking {
   let s = trackings.get(session)
   if (!s) {
@@ -135,7 +135,7 @@ export function track(session: string, d: ThreadSettings = {}): Tracking {
       s.paths.set(id, p)
     }
     if (!advance(s, p)) {
-      // Réécrit : on relit tout, depuis un état neuf.
+      // Rewritten: reread everything, from a fresh state.
       trackings.delete(session)
       return track(session, d)
     }
@@ -146,7 +146,7 @@ export function track(session: string, d: ThreadSettings = {}): Tracking {
           if (m.toolUseId) linkSubagent(s.state, a.agentId, m.toolUseId)
           s.linked.add(a.agentId)
         } catch {
-          /* pas encore de méta : on réessaiera, et le résultat de l'appel le reliera */
+          /* no meta yet: we will retry, and the call's result will link it */
         }
       }
       advance(s, a.p)
@@ -156,13 +156,13 @@ export function track(session: string, d: ThreadSettings = {}): Tracking {
   return s
 }
 
-/** Le nombre de sous-agents qui travaillent encore pour une session. */
+/** The number of subagents still working for a session. */
 export const activeSubagents = (session: string, d: ThreadSettings = {}): number =>
   activeSubagentsIn(track(session, d).state)
 
 /**
- * Le fil d'une session à partir du rang `depuis`. `generation` change quand le
- * suivi repart de zéro : l'écran repart alors de zéro lui aussi.
+ * A session's thread from index `from`. `generation` changes when tracking
+ * starts over: the screen then starts over too.
  */
 export function readThread(
   session: string,

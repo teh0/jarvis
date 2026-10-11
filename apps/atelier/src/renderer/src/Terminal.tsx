@@ -4,7 +4,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import type { TicketType } from '../../shared/templates'
 
-/** Une couleur CSS quelconque (oklch compris) en #rrggbb : xterm ne lit que l'hexa et le rgb. */
+/** Any CSS color (oklch included) to #rrggbb: xterm only reads hex and rgb. */
 function toHex(c: string): string {
   if (!c || c.startsWith('#')) return c
   const ctx = document.createElement('canvas').getContext('2d')
@@ -15,7 +15,7 @@ function toHex(c: string): string {
   return '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')
 }
 
-/** Les couleurs du terminal, prises sur le thème pour qu'il n'ait pas l'air posé là. */
+/** The terminal's colors, taken from the theme so it doesn't look out of place. */
 function palette(): Record<string, string> {
   const v = (n: string): string => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
   const dark = document.documentElement.classList.contains('dark')
@@ -28,8 +28,8 @@ function palette(): Record<string, string> {
 }
 
 /**
- * Un vrai terminal. Ce qui s'shown ici est exactement ce que Claude Code
- * dessine : les commandes slash, shift+tab, les dialogues. Rien n'est réécrit.
+ * A real terminal. What shows here is exactly what Claude Code draws: slash
+ * commands, shift+tab, dialogs. Nothing is rewritten.
  */
 export default function Terminal({
   id,
@@ -45,18 +45,18 @@ export default function Terminal({
   slug: string
   type: TicketType
   active: boolean
-  /** l'identifiant d'une session déjà connue, pour la onResume à l'identique */
+  /** the id of an already known session, to resume it as is */
   session?: string
   onSession?: (session: string, worktree: string, branch: string) => void
 }): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const term = useRef<XTerm | null>(null)
 
-  // Le rappel passe par une référence et NE FIGURE PAS dans les dépendances.
-  // Un appelant qui écrit `onSession={(s) => …}` crée une fonction neuve à
-  // chaque rendu : l'effet se nettoyait et se rejouait à chaque battement, donc
-  // le terminal se détachait et se rebranchait toutes les secondes et demie. Il
-  // clignotait. Un terminal ne doit se remonter que si son IDENTITÉ change.
+  // The callback goes through a ref and is NOT in the dependencies. A caller
+  // that writes `onSession={(s) => …}` creates a new function on every render:
+  // the effect cleaned up and re-ran on every tick, so the terminal detached
+  // and reattached every second and a half. It flickered. A terminal should
+  // only remount when its IDENTITY changes.
   const onSessionRef = useRef(onSession)
   onSessionRef.current = onSession
 
@@ -78,16 +78,16 @@ export default function Terminal({
     fit.fit()
     term.current = t
 
-    // Tout ce qu'on tape part au pseudo-terminal, sans interprétation.
+    // Everything typed goes to the pseudo-terminal, uninterpreted.
     t.onData((d) => window.atelier.writeTerminal(id, d))
 
     const detach = window.atelier.onTerminal(
-      (quel, text) => quel === id && t.write(text),
-      (quel) => quel === id && t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n'),
+      (which, text) => which === id && t.write(text),
+      (which) => which === id && t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n'),
     )
 
-    // Une session peut avoir continué sans écran : on se rebranche topLevel et on
-    // réécrit l'état complet de l'affichage, au lieu d'en openPanel une seconde.
+    // A session may have kept running without a screen: we reattach to it and
+    // replay the full display state, instead of opening a second one.
     void window.atelier.attachTerminal(id).then((r) => {
       if (r.found) {
         if (r.state) t.write(r.state)
@@ -98,13 +98,13 @@ export default function Terminal({
       void window.atelier
         .openTerminal(id, { cwd, slug, type, cols: t.cols, rows: t.rows, session })
         .then((r) => {
-          // Plus rien à taper : la consigne part en argument de la commande, et
-          // la session démarre dessus. On la tapait ici, mais `write` ne valide
-          // pas — le texte restait dans la boîte de saisie et il fallait appuyer
-          // sur Entrée soi-même.
+          // Nothing left to type: the kickoff goes as an argument to the command,
+          // and the session starts on it. We used to type it here, but `write`
+          // doesn't submit — the text stayed in the input box and you had to
+          // press Enter yourself.
           //
-          // Le worktree, lui, vient peut-être de naître avec cette session :
-          // c'est son ouverture qui le crée, au premier besoin.
+          // The worktree may have just been born with this session: opening it
+          // is what creates it, on first need.
           onSessionRef.current?.(r.session, r.worktree, r.branch)
         })
     })
@@ -114,12 +114,12 @@ export default function Terminal({
         fit.fit()
         window.atelier.resizeTerminal(id, t.cols, t.rows)
       } catch {
-        /* le conteneur est caché : rien à ajuster */
+        /* the container is hidden: nothing to fit */
       }
     })
     onResize.observe(host.current)
 
-    // Le thème peut basculer pendant que la session isRunning.
+    // The theme can switch while the session runs.
     const observer = new MutationObserver(() => {
       t.options.theme = palette()
     })
@@ -129,7 +129,7 @@ export default function Terminal({
       onResize.disconnect()
       observer.disconnect()
       detach()
-      // On se détache, on ne tue pas : la session continue en arrière-plan.
+      // Detach, don't kill: the session keeps running in the background.
       window.atelier.detachTerminal(id)
       t.dispose()
       term.current = null

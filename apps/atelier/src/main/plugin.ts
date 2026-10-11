@@ -3,43 +3,43 @@ import { join } from 'node:path'
 import { existsSync, readFileSync } from 'node:fs'
 
 /**
- * Le dossier du plugin de l'atelier — celui qui porte nos skills.
+ * The atelier's plugin folder — the one that carries our skills.
  *
- * Nos sessions tournent avec `--setting-sources project` : elles ne voient que
- * le `.claude/` du dépôt du projet, donc aucune skill installée sur la machine.
- * C'est ce réglage qui tient le prompt système à 16 542 jetons au lieu de 31 131.
- * `--plugin-dir` charge le nôtre explicitement, sans rien rouvrir d'autre —
- * vérifié le 2026-10-07 : une sonde invoquée par `/echo-probe` a répondu alors
- * que `--setting-sources project` était posé.
+ * Our sessions run with `--setting-sources project`: they only see the project
+ * repo's `.claude/`, so no skill installed on the machine. That setting is what
+ * keeps the system prompt at 16,542 tokens instead of 31,131. `--plugin-dir`
+ * loads ours explicitly, without reopening anything else — checked on
+ * 2026-10-07: a probe invoked through `/echo-probe` answered while
+ * `--setting-sources project` was set.
  *
- * Une skill ne coûte que son nom et sa description dans le prompt ; son corps
- * n'arrive qu'à l'invocation. Vrai, et c'est ce qui en fait le bon rangement
- * pour ce qu'on n'invoque QUE PARFOIS — un entretien, le pilotage d'un
- * simulateur. Pour ce qu'on invoque à CHAQUE démarrage, l'économie n'existe
- * pas : on paie le corps de toute façon. Voir `methode`.
+ * A skill only costs its name and description in the prompt; its body only
+ * arrives on invocation. True, and that's what makes it the right home for what
+ * we invoke ONLY SOMETIMES — an interview, driving a simulator. For what we
+ * invoke on EVERY start, the saving doesn't exist: we pay for the body anyway.
+ * See `method`.
  */
 export function pluginDir(): string | null {
-  // Empaqueté : le plugin est copié dans les ressources (extraResources).
+  // Packaged: the plugin is copied into the resources (extraResources).
   const shipped = join(process.resourcesPath ?? '', 'plugin')
   if (existsSync(join(shipped, '.claude-plugin', 'plugin.json'))) return shipped
 
-  // En dev, l'atelier vit dans apps/atelier : le plugin est deux crans au-dessus.
+  // In dev, the atelier lives in apps/atelier: the plugin is two levels up.
   const repo = join(app.getAppPath(), '..', '..')
   if (existsSync(join(repo, '.claude-plugin', 'plugin.json'))) return repo
 
-  // Sans plugin, les sessions marchent quand même : elles perdent les skills,
-  // pas leur rôle. On ne refuse pas de travailler pour ça.
+  // Without the plugin, sessions still work: they lose the skills, not their
+  // role. We don't refuse to work over that.
   return null
 }
 
 
 /**
- * Le serveur MCP de l'atelier, celui qui donne à une session l'accès aux données
- * de son ticket.
+ * The atelier's MCP server, the one that gives a session access to its ticket's
+ * data.
  *
- * Il tourne dans un processus node séparé. On réutilise le binaire d'Electron
- * avec ELECTRON_RUN_AS_NODE plutôt que d'exiger un node sur la machine : c'est le
- * même moteur, et il est là par construction.
+ * It runs in a separate node process. We reuse Electron's binary with
+ * ELECTRON_RUN_AS_NODE rather than requiring node on the machine: it's the same
+ * engine, and it's there by construction.
  */
 export function mcpServerPath(): string {
   const bundled = join(process.resourcesPath ?? '', 'mcp', 'server.mjs')
@@ -48,21 +48,21 @@ export function mcpServerPath(): string {
 }
 
 /**
- * Une méthode : un Markdown de `methodes/` qu'on pose dans le prompt système
- * d'une session, sous un titre. Vide si le fichier manque — la session garde
- * son rôle, elle perd le détail.
+ * A method: a Markdown file from `methodes/` put into a session's system
+ * prompt, under a heading. Empty if the file is missing — the session keeps its
+ * role, it loses the detail.
  *
- * `methodes/` et `skills/` ne sont pas la même chose, et la distinction est la
- * seule qui compte ici :
+ * `methodes/` and `skills/` aren't the same thing, and the distinction is the
+ * only one that matters here:
  *
- *   skills/    ce qu'un agent invoque PARFOIS, quand il en a besoin — /grilling
- *              pour mener un entretien, /simulateur pour piloter un appareil.
- *              Elles sont déclarées dans le manifeste, donc visibles de lui.
- *   methodes/  ce qu'une session reçoit TOUJOURS. Déclarées nulle part : l'agent
- *              ne doit pas pouvoir les invoquer, puisqu'il les a déjà.
+ *   skills/    what an agent invokes SOMETIMES, when it needs to — /grilling
+ *              to run an interview, /simulateur to drive a device. They're
+ *              declared in the manifest, so visible to it.
+ *   methodes/  what a session ALWAYS gets. Declared nowhere: the agent must
+ *              not be able to invoke them, since it already has them.
  *
- * Il n'en reste qu'une, `normalisation`, celle de la mise au propre : la suite
- * appartient au workflow de la fiche.
+ * Only one is left, `normalisation`, the cleanup's: what follows belongs to the
+ * sheet's workflow.
  */
 export function method(name: string): string[] {
   const root = pluginDir()

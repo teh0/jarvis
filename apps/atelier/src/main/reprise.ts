@@ -4,19 +4,18 @@ import { documentKindOf, type CaptureSpec } from './capture.js'
 import { contentHash, keepVersion, versions, type DocumentKind } from './documents.js'
 
 /**
- * La reprise des copies d'avant. L'atelier gardait les documents d'un ticket
- * sur le disque, dans son dossier de données : `garde/<chemin relatif>`, et
- * plus tôt encore le seul journal, dans `journal/<dossier du plan>/`. Tout
- * cela entre en base, daté de la dernière écriture du fichier, puis le
- * dossier part.
+ * Importing the earlier copies. The atelier used to keep a ticket's documents
+ * on disk, in its data folder: `garde/<relative path>`, and even earlier the
+ * journal alone, in `journal/<plan folder>/`. All of it goes into the
+ * database, dated by the file's last write, then the folder goes.
  *
- * On peut la rejouer sans rien doubler : une version déjà en base (même
- * chemin, même empreinte) n'est pas reversée. Une coupure au milieu se
- * reprend au lancement suivant.
+ * It can be replayed without duplicating anything: a version already in the
+ * database (same path, same hash) is not imported again. An interruption
+ * midway resumes at the next launch.
  */
 type OldCopy = { path: string; type: DocumentKind; content: string; modifiedAt: number }
 
-/** Tous les fichiers d'un dossier, à toute profondeur. */
+/** All files in a folder, at any depth. */
 function filesIn(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name)
@@ -25,17 +24,17 @@ function filesIn(dir: string): string[] {
 }
 
 const readOldCopy = (p: string, path: string, type: DocumentKind): OldCopy => ({
-  path: path,
+  path,
   type,
   content: readFileSync(p, 'utf8'),
   modifiedAt: statSync(p).mtimeMs,
 })
 
 /**
- * Le chemin d'origine d'un ancien journal : `journal/<plan>/progress.md` venait
- * de `.superpowers/sdd/<plan>/progress.md`, soit le motif de l'onglet journal
- * dont le `*` vaut le dossier du plan. Sans motif qui s'y prête, on garde le
- * chemin de la copie.
+ * The original path of an old journal: `journal/<plan>/progress.md` came from
+ * `.superpowers/sdd/<plan>/progress.md`, i.e. the journal tab's pattern with
+ * the `*` standing for the plan folder. Without a fitting pattern, the copy's
+ * path is kept.
  */
 function oldJournalPath(f: CaptureSpec | null, planDir: string, name: string): string {
   const pattern = f?.tabs.journal ?? ''
@@ -45,7 +44,7 @@ function oldJournalPath(f: CaptureSpec | null, planDir: string, name: string): s
   return `journal/${planDir}/${name}`
 }
 
-/** Verse les copies de chaque ticket en base, puis les efface. Rend le nombre de versions versées. */
+/** Import each ticket's copies into the database, then delete them. Returns the number of versions imported. */
 export function importOldCopies(root: string, workflowSheetOf: (ticket: string) => CaptureSpec | null): number {
   let tickets: string[]
   try {
@@ -72,17 +71,17 @@ export function importOldCopies(root: string, workflowSheetOf: (ticket: string) 
           const path = relative(keptDir, p).split(sep).join('/')
           copies.push(readOldCopy(p, path, f ? documentKindOf(path, f.tabs) : 'autre'))
         }
-      // Dans l'ordre où elles ont été écrites : la dernière version doit être la plus récente.
+      // In the order they were written: the latest version must be the most recent.
       for (const x of copies.sort((a, b) => a.modifiedAt - b.modifiedAt)) {
-        const e = contentHash(x.content)
-        if (versions(t, x.path).some((v) => v.hash === e)) continue
+        const hash = contentHash(x.content)
+        if (versions(t, x.path).some((v) => v.hash === hash)) continue
         if (keepVersion(t, x.path, x.type, x.content, new Date(x.modifiedAt).toISOString())) imported += 1
       }
       rmSync(keptDir, { recursive: true, force: true })
       rmSync(oldJournalDir, { recursive: true, force: true })
     } catch (e) {
-      // Un ticket qui résiste n'empêche pas les autres ; ses copies restent
-      // sur le disque, et le prochain lancement réessaiera.
+      // A ticket that resists does not block the others; its copies stay on
+      // disk, and the next launch will retry.
       console.log('[atelier] reprise des copies de', t, ':', e instanceof Error ? e.message : String(e))
     }
   }

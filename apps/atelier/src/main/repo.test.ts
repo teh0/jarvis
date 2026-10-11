@@ -6,16 +6,16 @@ import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { addExcludes, branchDiff, fileDiff, excludeLocally, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
 
-describe('ajouterExclusions', () => {
-  it('ajoute ce qui manque, une seule fois', () => {
-    const un = addExcludes('# git\n*.log', ['docs/superpowers/', '.superpowers/'])
-    expect(un).toMatch(/^# git\n\*\.log\n# Ajouté par l'atelier.*\ndocs\/superpowers\/\n\.superpowers\/\n$/)
-    expect(addExcludes(un, ['docs/superpowers/', '.superpowers/'])).toBe(un)
+describe('addExcludes', () => {
+  it('adds what is missing, only once', () => {
+    const once = addExcludes('# git\n*.log', ['docs/superpowers/', '.superpowers/'])
+    expect(once).toMatch(/^# git\n\*\.log\n# Ajouté par l'atelier.*\ndocs\/superpowers\/\n\.superpowers\/\n$/)
+    expect(addExcludes(once, ['docs/superpowers/', '.superpowers/'])).toBe(once)
   })
 })
 
-describe('exclureLocalement', () => {
-  it('écrit dans le dossier git commun, même depuis un worktree', () => {
+describe('excludeLocally', () => {
+  it('writes to the common git folder, even from a worktree', () => {
     const d = mkdtempSync(join(tmpdir(), 'depot-'))
     const g = (...a: string[]): string => execFileSync('git', a, { cwd: d, encoding: 'utf8' })
     g('init', '-q')
@@ -30,8 +30,8 @@ describe('exclureLocalement', () => {
   })
 })
 
-describe('worktreeDeLivraison', () => {
-  it('pose une copie détachée sur la branche principale, même quand le dépôt y est déjà', async () => {
+describe('releaseWorktree', () => {
+  it('lays down a detached copy on the main branch, even when the repo is already on it', async () => {
     const d = mkdtempSync(join(tmpdir(), 'depot-'))
     const g = (...a: string[]): string => execFileSync('git', a, { cwd: d, encoding: 'utf8' }).trim()
     g('init', '-q', '-b', 'main')
@@ -45,8 +45,8 @@ describe('worktreeDeLivraison', () => {
   })
 })
 
-describe('fusionner', () => {
-  it('joint les chiffres et la nature de chaque fichier ; un binaire compte zéro', () => {
+describe('mergeNumstat', () => {
+  it('joins each file\'s numbers and kind; a binary counts zero', () => {
     const f = mergeNumstat('3\t1\tsrc/a.ts\n-\t-\tlogo.png\n0\t9\tvieux.ts\n', 'M\tsrc/a.ts\nA\tlogo.png\nD\tvieux.ts\n')
     expect(f).toEqual([
       { path: 'src/a.ts', status: 'M', additions: 3, deletions: 1 },
@@ -56,8 +56,8 @@ describe('fusionner', () => {
   })
 })
 
-describe('diffBranche', () => {
-  it('rend les commits depuis la base, leurs fichiers, et le non-commité à part', async () => {
+describe('branchDiff', () => {
+  it('returns the commits since the base, their files, and the uncommitted work separately', async () => {
     const d = mkdtempSync(join(tmpdir(), 'depot-'))
     const g = (...a: string[]): string =>
       execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8' })
@@ -70,7 +70,7 @@ describe('diffBranche', () => {
     g('commit', '-q', '-am', 'change a')
     writeFileSync(join(d, 'a.txt'), 'un\ntrois\nquatre\n')
     writeFileSync(join(d, 'neuf.txt'), 'x\ny\n')
-    // La branche par défaut se lit sur origin/HEAD, absent ici : on la nomme.
+    // The default branch is read from origin/HEAD, missing here: we name it.
     g('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
     g('update-ref', 'refs/remotes/origin/main', 'main')
     const r = await branchDiff(d)

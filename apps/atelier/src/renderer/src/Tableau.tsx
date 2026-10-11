@@ -4,12 +4,12 @@ import { formatTokens } from '../../shared/format'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 /**
- * La fenêtre de contexte d'une session, en chiffres d'abord.
+ * A session's context window, numbers first.
  *
- * C'est elle qui décide du moment où la session se fera résumer — donc du
- * moment où elle oubliera ce qu'elle a lu. Elle tenait un quart d'écran avec un
- * anneau ; un chiffre et une barre fine disent la même chose dans la barre des
- * onglets (Zed, Copilot : « 97 k / 200 k »), et le détail vient au clic.
+ * It decides when the session gets summarized — so when it forgets what it has
+ * read. It used to take a quarter of the screen with a ring; a number and a
+ * thin bar say the same thing in the tab bar (Zed, Copilot: "97 k / 200 k"),
+ * and the detail comes on click.
  */
 
 export type ContextWindow = {
@@ -21,7 +21,7 @@ export type ContextWindow = {
   cost: number
 }
 
-/** La fenêtre d'une session, relue toutes les quatre secondes : elle bouge d'un tour à l'autre. */
+/** A session's window, re-read every four seconds: it moves from one turn to the next. */
 export function useContextWindow(session: string): ContextWindow | null {
   const [c, setC] = useState<ContextWindow | null>(null)
   useEffect(() => {
@@ -48,9 +48,9 @@ export function useContextWindow(session: string): ContextWindow | null {
 export type SessionUsage = NonNullable<Awaited<ReturnType<Window['atelier']['usage']>>>
 
 /**
- * Ce qu'une session a consommé en tout, sous-agents compris — à ne pas
- * confondre avec ce que sa fenêtre contient en ce moment. Relu toutes les dix
- * secondes : c'est un cumul, il ne se lit pas à la seconde.
+ * What a session has consumed in total, subagents included — not to be
+ * confused with what its window holds right now. Re-read every ten seconds:
+ * it's a running total, not something to read by the second.
  */
 export function useSessionUsage(session: string): SessionUsage | null {
   const [c, setC] = useState<SessionUsage | null>(null)
@@ -75,14 +75,14 @@ export function useSessionUsage(session: string): SessionUsage | null {
   return c
 }
 
-/** Ce que l'API aurait facturé : « 1,74 $ ». */
+/** What the API would have billed: "1,74 $". */
 export const dollars = (n: number): string =>
   `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`
 
 /**
- * `contexte 97 k / 200 k` et une barre de 2 px (« 49 % » dans une barre étroite). Au-delà des trois quarts, le
- * compactage approche : le chiffre passe à l'ambre, c'est le seul moment où la
- * jauge doit attirer l'œil.
+ * `contexte 97 k / 200 k` and a 2 px bar ("49 %" in a narrow bar). Past three
+ * quarters, compaction is near: the number turns amber, the only time the
+ * gauge should draw the eye.
  */
 export function ContextGauge({ c }: { c: ContextWindow | null }): React.JSX.Element | null {
   if (!c || c.windowSize <= 0) return null
@@ -92,8 +92,8 @@ export function ContextGauge({ c }: { c: ContextWindow | null }): React.JSX.Elem
   const nearFull = ratio > 0.75
   const rows = [
     { label: 'Socle', n: c.baseline, hint: 'rôle, outils, mémoire : chargé à chaque tour' },
-    { quoi: 'Échange', n: c.conversation, aide: 'ce qui s’est dit depuis le début' },
-    { quoi: 'Libre', n: c.free, aide: 'avant le résumé automatique' },
+    { label: 'Échange', n: c.conversation, hint: 'ce qui s’est dit depuis le début' },
+    { label: 'Libre', n: c.free, hint: 'avant le résumé automatique' },
   ]
   return (
     <Popover>
@@ -107,7 +107,7 @@ export function ContextGauge({ c }: { c: ContextWindow | null }): React.JSX.Elem
             nearFull ? 'text-etat-attention-texte' : 'text-muted-foreground',
           )}
         >
-          {/* Dans une barre étroite (requête de conteneur), « 49 % » seul. */}
+          {/* In a narrow bar (container query), "49 %" alone. */}
           <span className="@max-[820px]:hidden">
             contexte {formatTokens(used)} / {formatTokens(c.windowSize)}
           </span>
@@ -136,8 +136,8 @@ export function ContextGauge({ c }: { c: ContextWindow | null }): React.JSX.Elem
             </div>
           ))}
         </dl>
-        {/* Nos sessions passent par l'abonnement : personne ne paie ce coût.
-            C'est une mesure de POIDS, la seule qui compare deux sessions. */}
+        {/* Our sessions go through the subscription: nobody pays this cost.
+            It's a measure of WEIGHT, the only one that compares two sessions. */}
         {c.cost > 0 && (
           <div className="flex h-8 items-center justify-between border-t px-3">
             <span className="text-note text-muted-foreground">Si c&apos;était l&apos;API</span>

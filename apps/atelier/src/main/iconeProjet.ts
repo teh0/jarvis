@@ -3,17 +3,17 @@ import { extname, join } from 'node:path'
 import { open, dbPath } from './db.js'
 
 /**
- * L'icône d'un projet : l'image qu'on a choisie, sinon celle de l'app trouvée
- * dans le dépôt, sinon rien (l'écran met alors l'initiale).
+ * A project's icon: the image chosen for it, else the app icon found in the
+ * repo, else nothing (the screen then shows the initial).
  *
- * Aucune IA : on regarde à des endroits connus, dans un ordre fixe, et le
- * premier fichier trouvé gagne. Même dépôt, même icône.
+ * No AI: we look in known places, in a fixed order, and the first file found
+ * wins. Same repo, same icon.
  */
 
-/** Ce qui n'est pas l'app : les dépendances, les builds, les dossiers cachés. */
+/** What is not the app: dependencies, builds, hidden folders. */
 const IGNORES = new Set(['node_modules', 'build', 'dist', 'out', 'Pods', 'vendor', 'coverage', 'target'])
 
-/** La racine, puis ses sous-dossiers sur deux niveaux (app/, apps/mobile/). */
+/** The root, then its subfolders two levels deep (app/, apps/mobile/). */
 function roots(repo: string): string[] {
   const children = (d: string): string[] => {
     try {
@@ -29,7 +29,7 @@ function roots(repo: string): string[] {
   return [repo, ...firstLevel, ...firstLevel.flatMap(children)]
 }
 
-/** Le plus grand PNG d'un jeu d'icônes Xcode : le 1024 px. */
+/** The largest PNG of an Xcode icon set: the 1024 px one. */
 function largestPng(dir: string): string | null {
   if (!existsSync(dir)) return null
   const pngs = readdirSync(dir)
@@ -44,7 +44,7 @@ const fileIfExists = (path: string): string | null => (existsSync(path) ? path :
 const FAVICONS = ['icon.png', 'apple-touch-icon.png', 'favicon.png', 'favicon.svg', 'icon.svg', 'favicon.ico']
 const WEB_DIRS = ['public', 'app', 'web', 'src/app', 'static']
 
-/** Les sources, dans l'ordre : une icône d'app passe avant un favicon. */
+/** The sources, in order: an app icon comes before a favicon. */
 const SOURCES: ((r: string) => string | null)[] = [
   (r) => largestPng(join(r, 'ios/Runner/Assets.xcassets/AppIcon.appiconset')),
   (r) => fileIfExists(join(r, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')),
@@ -55,7 +55,7 @@ const SOURCES: ((r: string) => string | null)[] = [
   },
 ]
 
-/** Le chemin de l'icône de l'app dans le dépôt, ou null. */
+/** The path of the app icon in the repo, or null. */
 export function repoIcon(repo: string): string | null {
   const rs = roots(repo)
   for (const source of SOURCES)
@@ -94,10 +94,10 @@ export function projectIcon(project: string): ProjectIcon | null {
   }
 }
 
-/** Au-delà, c'est une photo pleine taille : l'icône s'affiche en 16 px. */
+/** Beyond this, it is a full-size photo: the icon is shown at 16 px. */
 const MAX = 2 * 1024 * 1024
 
-/** Garder l'image choisie pour un projet. Elle vit dans la base, comme les captures de démo. */
+/** Keep the image chosen for a project. It lives in the database, like demo screenshots. */
 export function setProjectIcon(project: string, bytes: Uint8Array, type: string): void {
   if (!type.startsWith('image/')) throw new Error("Ce fichier n'est pas une image.")
   if (bytes.byteLength > MAX) throw new Error('Image trop lourde : 2 Mo au plus.')
@@ -109,7 +109,7 @@ export function setProjectIcon(project: string, bytes: Uint8Array, type: string)
     .run(project, bytes, type, new Date().toISOString())
 }
 
-/** Revenir à l'icône du dépôt. */
+/** Go back to the repo's icon. */
 export function removeProjectIcon(project: string): void {
   open(dbPath()).prepare('delete from project_icon where project = ?').run(project)
 }

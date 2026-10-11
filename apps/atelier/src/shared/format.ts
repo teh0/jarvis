@@ -1,17 +1,17 @@
 /**
- * Les formats de l'atelier : une donnée s'écrit toujours de la même façon,
- * quel que soit l'écran. Voir docs/design/langage.md, « Formats ».
+ * The atelier's formats: a piece of data is always written the same way,
+ * whatever the screen. See docs/design/langage.md, "Formats".
  *
- * Tout ce qui vient de la machine — identifiant, durée, compteur — est court
- * et se lit d'un coup d'œil, comme chez Linear (ENG-123), GitHub (RelativeTime)
- * et Geist (chiffres tabulaires).
+ * Everything that comes from the machine — id, duration, counter — is short
+ * and reads at a glance, as in Linear (ENG-123), GitHub (RelativeTime) and
+ * Geist (tabular figures).
  */
 
 /**
- * Le préfixe d'un projet, en trois lettres capitales : « basta » → « BAS »,
- * « les-ignobles-ia » → « LII ». Trois mots ou plus donnent leurs initiales ;
- * sinon on prend le début du nom. Il est dérivé, pas stocké : renommer un
- * projet renomme ses tickets, mais leur numéro reste.
+ * A project's prefix, in three capital letters: "basta" → "BAS",
+ * "les-ignobles-ia" → "LII". Three or more words give their initials;
+ * otherwise we take the start of the name. It is derived, not stored: renaming
+ * a project renames its tickets, but their number stays.
  */
 export function prefixOf(name: string): string {
   const words = name
@@ -24,7 +24,7 @@ export function prefixOf(name: string): string {
   return raw.slice(0, 3).toUpperCase()
 }
 
-/** L'identifiant court d'un ticket : « BAS-12 ». Sans numéro, rien. */
+/** A ticket's short id: "BAS-12". Without a number, nothing. */
 export function shortId(projectName: string, ticketNumber: number | null | undefined): string {
   if (!ticketNumber) return ''
   return `${prefixOf(projectName)}-${ticketNumber}`
@@ -35,9 +35,9 @@ const HOUR = 60 * MIN
 const DAY = 24 * HOUR
 
 /**
- * Un temps relatif court, façon `RelativeTime` de Primer en format micro :
- * « à l'instant », « 4 min », « 2 h », « 3 j ». Au-delà de 30 jours, la date
- * absolue (« 12 sept. ») : un écart si grand ne se compte plus.
+ * A short relative time, like Primer's `RelativeTime` in micro format:
+ * "à l'instant", "4 min", "2 h", "3 j". Beyond 30 days, the absolute date
+ * ("12 sept."): a gap that large is no longer counted.
  */
 export function relativeTime(date: string | number | Date, now = Date.now()): string {
   const t = new Date(date).getTime()
@@ -50,7 +50,7 @@ export function relativeTime(date: string | number | Date, now = Date.now()): st
   return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
 
-/** La date complète, pour l'info-bulle d'un temps relatif. */
+/** The full date, for a relative time's tooltip. */
 export function fullDate(date: string | number | Date): string {
   const d = new Date(date)
   if (Number.isNaN(d.getTime())) return ''
@@ -58,9 +58,8 @@ export function fullDate(date: string | number | Date): string {
 }
 
 /**
- * Une durée, comme une étape de GitHub Actions : « 53 s », « 2 min 13 s »,
- * « 1 h 04 ». Les secondes disparaissent au-delà d'une heure : on ne les lit
- * plus.
+ * A duration, like a GitHub Actions step: "53 s", "2 min 13 s", "1 h 04".
+ * Seconds drop off beyond an hour: nobody reads them anymore.
  */
 export function formatDuration(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))
@@ -71,14 +70,14 @@ export function formatDuration(ms: number): string {
   return `${h} h ${String(m % 60).padStart(2, '0')}`
 }
 
-/** Un nombre de jetons : « 812 », « 42 k », « 1,2 M ». */
+/** A token count: "812", "42 k", "1,2 M". */
 export function formatTokens(n: number): string {
   if (n < 1000) return String(n)
   if (n < 1_000_000) return `${Math.round(n / 1000)} k`
   return `${(n / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M`
 }
 
-/** Un diff : « +81 −3 », avec le vrai signe moins. */
+/** A diff: "+81 −3", with the real minus sign. */
 export function diff(additions: number, deletions: number): string {
   return `+${additions} −${deletions}`
 }

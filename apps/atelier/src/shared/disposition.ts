@@ -1,23 +1,22 @@
 /**
- * La disposition des onglets d'un ticket : quelles vues sont ouvertes, dans
- * quelle moitié, dans quel ordre, laquelle est devant, et la pile de celles
- * qu'on a fermées (⌘⇧T les rouvre, la plus récente d'abord).
+ * A ticket's tab layout: which views are open, in which pane, in what order,
+ * which one is in front, and the stack of closed ones (⌘⇧T reopens them,
+ * most recent first).
  *
- * Tout se décide ici, sans React : l'écran appelle ces fonctions et range le
- * résultat. Elles ne modifient jamais leur entrée et rendent toujours une
- * disposition valide — au moins un onglet, une ou deux moitiés, aucune vue en
- * double. Voir docs/design/langage.md, « Onglets et dock ».
+ * Everything is decided here, without React: the screen calls these functions
+ * and stores the result. They never mutate their input and always return a
+ * valid layout — at least one tab, one or two panes, no duplicate view. See
+ * docs/design/langage.md, "Onglets et dock".
  */
 
 /**
- * Une vue du ticket. Les documents ont un nom fixe ; un aperçu posé par une
- * session (outils `apercu` et `appareil`) est `vue:<id>` ; « figma »,
- * « navigateur » et « simulateur » sont les vues des outils quand il n'y a pas
- * encore d'aperçu à montrer.
+ * A ticket view. Documents have a fixed name; a preview set by a session
+ * (`preview` and `device` tools) is `vue:<id>`; "figma", "navigateur" and
+ * "simulateur" are the tools' views when there is no preview to show yet.
  */
 export type View = string
 
-/** Les documents du ticket, dans l'ordre de la barre d'outils et de ⌥1…⌥6. */
+/** The ticket's documents, in toolbar and ⌥1…⌥6 order. */
 export const DOCUMENTS = ['ticket', 'plan', 'journal', 'modifs', 'fichiers', 'demo'] as const
 export type Document = (typeof DOCUMENTS)[number]
 
@@ -30,28 +29,28 @@ export const DOCUMENT_NAMES: Record<Document, string> = {
   demo: 'Démo',
 }
 
-/** ⌥1 pour le ticket, ⌥6 pour la démo. */
+/** ⌥1 for the ticket, ⌥6 for the demo. */
 export const documentShortcut = (d: Document): string => `⌥${DOCUMENTS.indexOf(d) + 1}`
 
 export type Pane = { tabs: View[]; active: View }
 
 export type Layout = {
-  /** une moitié, ou deux côte à côte (gauche, droite) */
+  /** one pane, or two side by side (left, right) */
   panes: Pane[]
-  /** la moitié où vont les raccourcis : ⌘W, ⌥1… */
+  /** the pane shortcuts apply to: ⌘W, ⌥1… */
   focus: number
-  /** la part de la moitié gauche, en pour cent, quand il y en a deux */
+  /** the left pane's share, in percent, when there are two */
   size: number
-  /** les vues fermées, la plus récente en dernier */
+  /** closed views, most recent last */
   closed: View[]
-  /** les vues apparues une fois d'elles-mêmes : fermées, elles ne reviennent pas seules */
+  /** views that once appeared on their own: once closed, they don't come back by themselves */
   known: View[]
 }
 
-/** Ce qu'on ouvre la première fois : le ticket devant, puis ce qui se consulte. */
+/** What opens the first time: the ticket in front, then what gets looked up. */
 export const DEFAULT_OPEN_VIEWS: View[] = ['ticket', 'plan', 'modifs', 'fichiers']
 
-/** Assez pour rouvrir tout ce qu'on a fermé dans une séance, pas plus. */
+/** Enough to reopen everything closed in one sitting, no more. */
 const CLOSED_STACK_MAX = 20
 
 export function initialLayout(): Layout {
@@ -64,30 +63,30 @@ export function initialLayout(): Layout {
   }
 }
 
-/** Toutes les vues ouvertes, moitié gauche d'abord. */
+/** All open views, left pane first. */
 export const openViews = (d: Layout): View[] => d.panes.flatMap((g) => g.tabs)
 
-/** La moitié qui montre une vue, ou -1. */
+/** The pane showing a view, or -1. */
 export const paneOf = (d: Layout, v: View): number => d.panes.findIndex((g) => g.tabs.includes(v))
 
-/** La vue devant, dans la moitié qui a le focus. */
+/** The front view, in the focused pane. */
 export const active = (d: Layout): View => d.panes[d.focus]?.active ?? d.panes[0].active
 
-/** Une vue est-elle à l'écran (ouverte ET devant dans sa moitié) ? */
+/** Is a view on screen (open AND in front in its pane)? */
 export const visible = (d: Layout, v: View): boolean => d.panes.some((g) => g.active === v)
 
 const dedupe = (l: View[]): View[] => [...new Set(l)]
 
 /**
- * Remet d'aplomb : pas de moitié vide, une vue active qui est bien dans sa
- * moitié, un focus qui existe. Toutes les opérations finissent par là.
+ * Puts things right: no empty pane, an active view that is really in its
+ * pane, a focus that exists. Every operation ends here.
  */
 function normalizeLayout(d: Layout): Layout {
   const seen = new Set<View>()
   let panes = d.panes
     .map((g) => {
       const tabs = g.tabs.filter((v) => !seen.has(v) && (seen.add(v), true))
-      return { tabs: tabs, active: tabs.includes(g.active) ? g.active : (tabs[0] ?? '') }
+      return { tabs, active: tabs.includes(g.active) ? g.active : (tabs[0] ?? '') }
     })
     .filter((g) => g.tabs.length > 0)
     .slice(0, 2)
@@ -96,47 +95,47 @@ function normalizeLayout(d: Layout): Layout {
   const size = Math.min(80, Math.max(20, Number.isFinite(d.size) ? d.size : 50))
   const openSet = new Set(panes.flatMap((g) => g.tabs))
   return {
-    panes: panes,
+    panes,
     focus,
-    size: size,
+    size,
     closed: d.closed.filter((v) => !openSet.has(v)).slice(-CLOSED_STACK_MAX),
     known: dedupe(d.known),
   }
 }
 
 /**
- * Ouvrir une vue, ou l'afficher si elle l'est déjà : dans la moitié qui la
- * montre, sinon dans celle qui a le focus, juste après l'onglet actif.
+ * Open a view, or bring it forward if already open: in the pane showing it,
+ * otherwise in the focused one, right after the active tab.
  */
 export function openView(d: Layout, v: View, pane?: number): Layout {
   const paneIndex = paneOf(d, v)
   if (paneIndex >= 0) {
     const panes = d.panes.map((g, i) => (i === paneIndex ? { ...g, active: v } : g))
-    return normalizeLayout({ ...d, panes: panes, focus: paneIndex })
+    return normalizeLayout({ ...d, panes, focus: paneIndex })
   }
   const target = Math.min(pane ?? d.focus, d.panes.length - 1)
   const panes = d.panes.map((g, i) => {
     if (i !== target) return g
     const after = g.tabs.indexOf(g.active) + 1
     const tabs = [...g.tabs.slice(0, after), v, ...g.tabs.slice(after)]
-    return { tabs: tabs, active: v }
+    return { tabs, active: v }
   })
-  return normalizeLayout({ ...d, panes: panes, focus: target, closed: d.closed.filter((x) => x !== v) })
+  return normalizeLayout({ ...d, panes, focus: target, closed: d.closed.filter((x) => x !== v) })
 }
 
-/** Rendre une moitié active, et une de ses vues. */
+/** Make a pane active, and one of its views. */
 export function activatePane(d: Layout, pane: number, v?: View): Layout {
   const panes = d.panes.map((g, i) => (i === pane && v && g.tabs.includes(v) ? { ...g, active: v } : g))
-  return normalizeLayout({ ...d, panes: panes, focus: pane })
+  return normalizeLayout({ ...d, panes, focus: pane })
 }
 
-/** Peut-on fermer cette vue ? Jamais la dernière : il reste toujours un onglet. */
+/** Can this view be closed? Never the last: one tab always remains. */
 export const closable = (d: Layout, v: View): boolean => openViews(d).length > 1 && paneOf(d, v) >= 0
 
 /**
- * Fermer une vue : elle quitte sa moitié et va sur la pile. Rien n'est
- * supprimé. L'onglet voisin prend sa place (celui de droite, sinon celui de
- * gauche) ; une moitié vidée disparaît, et l'autre prend toute la largeur.
+ * Close a view: it leaves its pane and goes on the stack. Nothing is
+ * deleted. The neighboring tab takes its place (the right one, else the
+ * left one); an emptied pane disappears, and the other takes the full width.
  */
 export function closeView(d: Layout, v: View): Layout {
   if (!closable(d, v)) return d
@@ -146,18 +145,18 @@ export function closeView(d: Layout, v: View): Layout {
     const k = g.tabs.indexOf(v)
     const tabs = g.tabs.filter((x) => x !== v)
     const active = g.active === v ? (tabs[k] ?? tabs[k - 1] ?? '') : g.active
-    return { tabs: tabs, active: active }
+    return { tabs, active }
   })
   const emptied = panes[paneIndex].tabs.length === 0
   return normalizeLayout({
     ...d,
-    panes: panes,
+    panes,
     focus: emptied ? 0 : paneIndex,
     closed: [...d.closed.filter((x) => x !== v), v],
   })
 }
 
-/** Ce que « fermer les autres », « à droite » ou « à gauche » d'un onglet fermerait, dans sa moitié. */
+/** What "close others", "to the right" or "to the left" of a tab would close, in its pane. */
 export type Neighbors = 'autres' | 'droite' | 'gauche'
 
 export function neighbors(d: Layout, v: View, which: Neighbors): View[] {
@@ -170,9 +169,9 @@ export function neighbors(d: Layout, v: View, which: Neighbors): View[] {
 }
 
 /**
- * Le menu du clic droit d'un onglet : fermer les autres onglets de sa moitié,
- * ou ceux à sa droite, ou à sa gauche. L'onglet reste, et passe devant ; les
- * vues fermées vont sur la pile, dans l'ordre de la barre.
+ * A tab's right-click menu: close the other tabs in its pane, or those to its
+ * right, or to its left. The tab stays, and comes to the front; the closed
+ * views go on the stack, in tab bar order.
  */
 export function closeNeighbors(d: Layout, v: View, which: Neighbors): Layout {
   const l = neighbors(d, v, which)
@@ -183,13 +182,13 @@ export function closeNeighbors(d: Layout, v: View, which: Neighbors): Layout {
   )
   return normalizeLayout({
     ...d,
-    panes: panes,
+    panes,
     focus: paneIndex,
     closed: [...d.closed.filter((x) => !l.includes(x)), ...l],
   })
 }
 
-/** Déplacer une vue dans l'autre moitié, au bout de ses onglets. Rien sans scission. */
+/** Move a view to the other pane, after its tabs. Nothing without a split. */
 export function moveToOtherPane(d: Layout, v: View): Layout {
   const from = paneOf(d, v)
   if (d.panes.length < 2 || from < 0) return d
@@ -197,7 +196,7 @@ export function moveToOtherPane(d: Layout, v: View): Layout {
   return moveView(d, v, to, d.panes[to].tabs.length)
 }
 
-/** ⌘⇧T : rouvrir la dernière vue fermée qui ne l'est pas déjà de nouveau. */
+/** ⌘⇧T: reopen the last closed view that isn't already open again. */
 export function reopenView(d: Layout, exists: (v: View) => boolean = () => true): Layout {
   const stack = d.closed.filter((v) => paneOf(d, v) < 0 && exists(v))
   const v = stack.at(-1)
@@ -206,15 +205,15 @@ export function reopenView(d: Layout, exists: (v: View) => boolean = () => true)
 }
 
 /**
- * Glisser un onglet : à une place dans une moitié (la sienne ou l'autre). La
- * moitié qu'il quitte disparaît si elle se vide.
+ * Drag a tab: to a position in a pane (its own or the other). The pane it
+ * leaves disappears if it empties.
  */
 export function moveView(d: Layout, v: View, pane: number, index: number): Layout {
   const from = paneOf(d, v)
   if (from < 0 || pane < 0 || pane >= d.panes.length) return d
   const without = d.panes.map((g) => ({ ...g, tabs: g.tabs.filter((x) => x !== v) }))
-  // L'index se lit dans la liste SANS la vue : glisser vers la droite dans sa
-  // propre moitié décale d'un cran ce qui suit.
+  // The index is read in the list WITHOUT the view: dragging right within its
+  // own pane shifts what follows by one.
   const target = without[pane]
   const i = Math.max(0, Math.min(index, target.tabs.length))
   without[pane] = { tabs: [...target.tabs.slice(0, i), v, ...target.tabs.slice(i)], active: v }
@@ -229,8 +228,8 @@ export function moveView(d: Layout, v: View, pane: number, index: number): Layou
 }
 
 /**
- * Poser une vue à une place précise — un onglet ou une icône de la barre
- * d'outils lâchés sur une barre d'onglets. Une vue fermée s'ouvre au passage.
+ * Put a view at a precise position — a tab or a toolbar icon dropped on a
+ * tab bar. A closed view opens along the way.
  */
 export function placeView(d: Layout, v: View, pane: number, index: number): Layout {
   if (pane < 0 || pane >= d.panes.length) return d
@@ -239,9 +238,9 @@ export function placeView(d: Layout, v: View, pane: number, index: number): Layo
 }
 
 /**
- * Scinder : poser une vue dans la moitié gauche ou droite. Avec une seule
- * moitié, la vue part dans une nouvelle moitié de ce côté — pourvu qu'il en
- * reste une autre derrière elle ; une vue fermée s'ouvre au passage.
+ * Split: put a view in the left or right pane. With a single pane, the view
+ * goes to a new pane on that side — as long as another view stays behind;
+ * a closed view opens along the way.
  */
 export function splitView(d: Layout, v: View, side: 'gauche' | 'droite'): Layout {
   const from = paneOf(d, v)
@@ -251,7 +250,7 @@ export function splitView(d: Layout, v: View, side: 'gauche' | 'droite'): Layout
     return from === target ? activatePane(d, target, v) : moveView(d, v, target, d.panes[target].tabs.length)
   }
   const only = d.panes[0]
-  // Une seule vue en tout, déjà ouverte : rien à mettre de l'autre côté.
+  // Only one view in all, already open: nothing to put on the other side.
   if (from >= 0 && only.tabs.length < 2) return d
   const rest = only.tabs.filter((x) => x !== v)
   const k = only.tabs.indexOf(v)
@@ -269,9 +268,9 @@ export function splitView(d: Layout, v: View, side: 'gauche' | 'droite'): Layout
 }
 
 /**
- * ⌘\ : scinder la vue active à droite, ou, déjà scindé, tout ramener dans une
- * seule moitié (la gauche d'abord, puis la droite, l'actif de la moitié qui
- * avait le focus devant).
+ * ⌘\: split the active view to the right, or, if already split, bring
+ * everything back into one pane (left first, then right, with the focused
+ * pane's active view in front).
  */
 export function toggleSplit(d: Layout): Layout {
   if (d.panes.length === 1) return splitView(d, d.panes[0].active, 'droite')
@@ -283,13 +282,13 @@ export function toggleSplit(d: Layout): Layout {
   })
 }
 
-/** Ce qu'on retient de la largeur des moitiés. */
-export const resizePanes = (d: Layout, size: number): Layout => normalizeLayout({ ...d, size: size })
+/** What is kept of the panes' width. */
+export const resizePanes = (d: Layout, size: number): Layout => normalizeLayout({ ...d, size })
 
 /**
- * Une vue apparaît d'elle-même — un aperçu que la session vient de poser, le
- * journal ou la démo quand ils commencent : elle s'ouvre une fois, sans passer
- * devant. Fermée ensuite, elle ne revient pas seule.
+ * A view appears on its own — a preview the session just set, the journal or
+ * the demo when they start: it opens once, without coming to the front. Once
+ * closed, it doesn't come back by itself.
  */
 export function autoOpen(d: Layout, v: View, toFront = false): Layout {
   if (d.known.includes(v)) return d
@@ -298,10 +297,10 @@ export function autoOpen(d: Layout, v: View, toFront = false): Layout {
   if (toFront) return openView(withKnown, v)
   const target = d.focus
   const panes = withKnown.panes.map((g, i) => (i === target ? { ...g, tabs: [...g.tabs, v] } : g))
-  return normalizeLayout({ ...withKnown, panes: panes })
+  return normalizeLayout({ ...withKnown, panes })
 }
 
-/** Retirer les vues qui n'existent plus (un aperçu effacé). Le ticket reste toujours. */
+/** Remove views that no longer exist (a deleted preview). The ticket always stays. */
 export function pruneViews(d: Layout, exists: (v: View) => boolean): Layout {
   const keep = (v: View): boolean => v === 'ticket' || exists(v)
   return normalizeLayout({
@@ -311,7 +310,7 @@ export function pruneViews(d: Layout, exists: (v: View) => boolean): Layout {
   })
 }
 
-/** Relire une disposition retenue ; n'importe quoi d'illisible rend la disposition de départ. */
+/** Read back a saved layout; anything unreadable returns the initial layout. */
 export function readLayout(raw: string | null | undefined): Layout {
   if (!raw) return initialLayout()
   try {
@@ -323,7 +322,7 @@ export function readLayout(raw: string | null | undefined): Layout {
       : []
     if (panes.every((g) => g.tabs.length === 0)) return initialLayout()
     return normalizeLayout({
-      panes: panes,
+      panes,
       focus: typeof o.focus === 'number' ? o.focus : 0,
       size: typeof o.size === 'number' ? o.size : 50,
       closed: stringList(o.closed),

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ChevronRight, ChevronDown, File, Folder } from 'lucide-react'
 
-/** L'arborescence du dépôt, dépliée à la demande. */
+/** The repo's file tree, expanded on demand. */
 export function RepoTree({ cwd }: { cwd: string }): React.JSX.Element {
   return (
     <ScrollArea className="min-h-0 w-full flex-1">
@@ -14,7 +14,7 @@ export function RepoTree({ cwd }: { cwd: string }): React.JSX.Element {
 function TreeFolder({
   cwd,
   sub,
-  depth: depth,
+  depth,
 }: {
   cwd: string
   sub: string

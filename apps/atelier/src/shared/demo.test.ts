@@ -46,29 +46,29 @@ const step = (x: Partial<DemoStepRow>): DemoStepRow => ({
   ...x,
 })
 
-describe('la file des démos', () => {
+describe('the demo queue', () => {
   const a = demo({ id: 1, ticket: 'a', queued_at: '2026-10-10T10:00:00Z' })
   const b = demo({ id: 2, ticket: 'b', queued_at: '2026-10-10T10:01:00Z' })
   const c = demo({ id: 3, ticket: 'c', queued_at: '2026-10-10T10:02:00Z' })
 
-  it('premier arrivé, premier servi', () => {
+  it('first come, first served', () => {
     expect(demoQueue([c, a, b]).map((d) => d.ticket)).toEqual(['a', 'b', 'c'])
     expect(nextDemo([c, b, a])?.ticket).toBe('a')
   })
 
-  it('« Lancer la démo maintenant » passe devant', () => {
+  it('"Lancer la démo maintenant" jumps the queue', () => {
     expect(nextDemo([a, b, { ...c, priority: 1 }])?.ticket).toBe('c')
   })
 
-  it('une seule démo à la fois : rien ne démarre tant qu’une tourne', () => {
+  it('one demo at a time: nothing starts while one runs', () => {
     expect(nextDemo([{ ...a, state: 'running' }, b, c])).toBeNull()
   })
 
-  it('la suivante démarre quand la précédente est finie', () => {
+  it('the next starts when the previous one is done', () => {
     expect(nextDemo([{ ...a, state: 'passed' }, b, c])?.ticket).toBe('b')
   })
 
-  it('le rang compte la démo en cours : la prochaine est 2e', () => {
+  it('the rank counts the running demo: the next one is 2nd', () => {
     const l = [{ ...a, state: 'running' as const }, b, c]
     expect(queueRank(l, 'b')).toBe(2)
     expect(queueRank(l, 'c')).toBe(3)
@@ -76,104 +76,104 @@ describe('la file des démos', () => {
     expect(queueRank([b, c], 'b')).toBe(1)
   })
 
-  it('les ordinaux', () => {
+  it('ordinals', () => {
     expect([1, 2, 3].map(ordinal)).toEqual(['1re', '2e', '3e'])
   })
 })
 
-describe('issue et suite d’une démo', () => {
-  it('pas d’issue tant qu’une étape reste à rapporter, ni sans plan', () => {
+describe('a demo’s outcome and what follows', () => {
+  it('no outcome while a step is left to report, nor without a plan', () => {
     expect(demoOutcome([])).toBeNull()
     expect(demoOutcome([{ status: 'ok' }, { status: 'todo' }])).toBeNull()
   })
-  it('toutes vérifiées : passée', () => {
+  it('all verified: passed', () => {
     expect(demoOutcome([{ status: 'ok' }, { status: 'ok' }, { status: 'ok' }])).toBe('passed')
   })
-  it('une étape ratée : échec ; une étape bloquée l’emporte', () => {
+  it('a failed step: failed; a blocked step wins', () => {
     expect(demoOutcome([{ status: 'ok' }, { status: 'failed' }])).toBe('failed')
     expect(demoOutcome([{ status: 'failed' }, { status: 'blocked' }])).toBe('blocked')
   })
-  it('un échec retourne au code une fois, puis t’attend', () => {
+  it('a failure goes back to code once, then waits on you', () => {
     expect(nextAfterDemo('failed', false)).toBe('retour_code')
     expect(nextAfterDemo('failed', true)).toBe('t_attend')
   })
-  it('bloquée : t’attend directement ; passée : à vérifier', () => {
+  it('blocked: waits on you directly; passed: to review', () => {
     expect(nextAfterDemo('blocked', false)).toBe('t_attend')
     expect(nextAfterDemo('passed', true)).toBe('a_verifier')
   })
 })
 
-describe('aMettreEnFile', () => {
-  it('le code fini met la première démo en file', () => {
+describe('shouldQueue', () => {
+  it('finished code queues the first demo', () => {
     expect(shouldQueue({ eligible: true, workflowDone: true, latest: null })).toBe(1)
   })
-  it('rien tant que le workflow travaille, ni pour un ticket d’avant la démo', () => {
+  it('nothing while the workflow works, nor for a ticket older than the demo', () => {
     expect(shouldQueue({ eligible: true, workflowDone: false, latest: null })).toBeNull()
     expect(shouldQueue({ eligible: false, workflowDone: true, latest: null })).toBeNull()
   })
-  it('après un retour au code, la suivante attend que le workflow ait REPRIS puis fini', () => {
+  it('after a send-back to code, the next waits for the workflow to PICK IT UP then finish', () => {
     const d = { state: 'failed' as const, attempt: 1 }
     expect(shouldQueue({ eligible: true, workflowDone: true, latest: { ...d, feedback: 'envoye' } })).toBeNull()
     expect(shouldQueue({ eligible: true, workflowDone: true, latest: { ...d, feedback: 'repris' } })).toBe(2)
   })
-  it('une démo passée, bloquée ou déjà en file ne se remet pas en file', () => {
+  it('a passed, blocked or already queued demo is not queued again', () => {
     for (const state of ['passed', 'blocked', 'queued', 'running'] as const)
-      expect(shouldQueue({ eligible: true, workflowDone: true, latest: { state: state, feedback: '', attempt: 1 } })).toBeNull()
+      expect(shouldQueue({ eligible: true, workflowDone: true, latest: { state, feedback: '', attempt: 1 } })).toBeNull()
   })
 })
 
-describe('faitsDemo et progression', () => {
+describe('demoFacts and progress', () => {
   const defaults = { steps: [], queueRank: null, shouldQueue: false, idle: false, previousSentBack: false }
 
-  it('en file : « démo · en file, 2e »', () => {
+  it('queued: "démo · en file, 2e"', () => {
     const f = demoFacts({ ...defaults, latest: demo({}), queueRank: 2 })
     expect(f.state).toBe('en_file')
     expect(demoProgress(f)?.label).toBe('démo · en file, 2e')
   })
 
-  it('en cours : « démo 3/5 »', () => {
+  it('running: "démo 3/5"', () => {
     const steps = [1, 2, 3, 4, 5].map((n) => step({ id: n, n, status: n <= 3 ? 'ok' : 'todo' }))
-    const f = demoFacts({ ...defaults, latest: demo({ state: 'running' }), steps: steps })
+    const f = demoFacts({ ...defaults, latest: demo({ state: 'running' }), steps })
     expect(f.state).toBe('en_cours')
     expect(demoProgress(f)).toMatchObject({ stage: 'demo', done: 3, total: 5, label: 'démo 3/5' })
   })
 
-  it('au repos sans avoir tout rapporté', () => {
+  it('idle without having reported everything', () => {
     expect(demoFacts({ ...defaults, latest: demo({ state: 'running' }), idle: true }).state).toBe('au_repos')
   })
 
-  it('à venir quand le code vient de finir', () => {
+  it('upcoming when the code just finished', () => {
     const f = demoFacts({ ...defaults, latest: null, shouldQueue: true })
     expect(f.state).toBe('a_venir')
     expect(demoProgress(f)?.label).toBe('démo · en file')
   })
 
-  it('un échec renvoyé : retour au code, et la progression rend la main au workflow', () => {
+  it('a sent-back failure: back to code, and progress hands over to the workflow', () => {
     const f = demoFacts({ ...defaults, latest: demo({ state: 'failed', feedback: 'envoye' }) })
     expect(f.state).toBe('retour_code')
     expect(demoProgress(f)).toBeNull()
   })
 
-  it('un second échec : t’attend, avec l’étape ratée', () => {
+  it('a second failure: waits on you, with the failed step', () => {
     const steps = [step({ n: 1, status: 'ok' }), step({ id: 2, n: 2, status: 'failed', note: 'une ligne à 0' })]
-    const f = demoFacts({ ...defaults, latest: demo({ state: 'failed', attempt: 2 }), steps: steps, previousSentBack: true })
+    const f = demoFacts({ ...defaults, latest: demo({ state: 'failed', attempt: 2 }), steps, previousSentBack: true })
     expect(f.state).toBe('t_attend')
     expect(f.step).toMatchObject({ n: 2, note: 'une ligne à 0' })
     expect(demoProgress(f)?.label).toBe('démo · étape 2 ratée')
   })
 
-  it('bloquée : t’attend, avec la raison', () => {
+  it('blocked: waits on you, with the reason', () => {
     const f = demoFacts({ ...defaults, latest: demo({ state: 'blocked', reason: 'la session s’est arrêtée' }) })
     expect(f).toMatchObject({ state: 't_attend', reason: 'la session s’est arrêtée' })
   })
 
-  it('pas de démo : rien à dire', () => {
+  it('no demo: nothing to say', () => {
     expect(demoFacts({ ...defaults, latest: null }).state).toBe('aucune')
   })
 })
 
-describe('durées et retour', () => {
-  it('chaque étape dure de la fin de la précédente (ou du plan) à la sienne', () => {
+describe('durations and feedback', () => {
+  it('each step lasts from the end of the previous one (or the plan) to its own', () => {
     const l = stepDurations('2026-10-10T10:00:00Z', [
       { ended_at: '2026-10-10T10:00:30Z' },
       { ended_at: '2026-10-10T10:02:00Z' },
@@ -182,7 +182,7 @@ describe('durées et retour', () => {
     expect(l).toEqual([30_000, 90_000, null])
   })
 
-  it('le message de retour dit l’étape, l’attendu, le constaté et la capture', () => {
+  it('the feedback message gives the step, the expected, the observed and the screenshot', () => {
     const m = feedbackMessage(1, [
       step({ n: 1, status: 'ok' }),
       step({ id: 2, n: 2, status: 'failed', note: 'une ligne « Petit-déjeuner 0 »', screenshot_path: '/tmp/e2.png' }),
@@ -196,12 +196,12 @@ describe('durées et retour', () => {
   })
 })
 
-describe('aucun secret dans la fiche', () => {
-  it('attrape un secret écrit en clair', () => {
+describe('no secret in the sheet', () => {
+  it('catches a secret written in plain text', () => {
     expect(hasPlainSecret('compte test@basta.fr, mot de passe : Basta2026!')).toBe(true)
     expect(hasPlainSecret('token=ghp_abcdefghijkl')).toBe(true)
   })
-  it('laisse passer ce qui dit où le trouver', () => {
+  it('lets through what says where to find it', () => {
     expect(hasPlainSecret('le mot de passe est dans .env.local (TEST_PASSWORD)')).toBe(false)
     expect(hasPlainSecret('password: TEST_PASSWORD du trousseau')).toBe(false)
     expect(hasPlainSecret('demander le mot de passe à Theo')).toBe(false)

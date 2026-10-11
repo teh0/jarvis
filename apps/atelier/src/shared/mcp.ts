@@ -1,8 +1,8 @@
 /**
- * Les serveurs MCP d'un projet, tels qu'ils vivent dans le `.mcp.json` de son
- * dépôt — la seule source de confiance depuis le 2026-10-07. Une session lancée
- * par l'atelier reçoit ce fichier et rien d'autre : `--strict-mcp-config`
- * ignore toute la configuration de la machine.
+ * A project's MCP servers, as they live in its repo's `.mcp.json` — the only
+ * source of truth since 2026-10-07. A session launched by the atelier gets this
+ * file and nothing else: `--strict-mcp-config` ignores all of the machine's
+ * configuration.
  */
 export type McpServer =
   | { type: 'http' | 'sse'; url: string; headers?: Record<string, string> }
@@ -10,25 +10,25 @@ export type McpServer =
 
 export type McpFile = { mcpServers: Record<string, McpServer> }
 
-/** D'où vient l'identifiant d'un serveur. Le classement est le même qu'au relevé. */
+/** Where a server's credential comes from. Same classification as the survey. */
 export type SecretKind = 'none' | 'variable' | 'inline' | 'argv'
 
 /**
- * Le catalogue. Il ne sert qu'à poser un logo et un point de départ : un
- * serveur absent d'ici s'ajoute quand même, il n'aura pas de marque.
- * Les gabarits sont relevés sur les `.mcp.json` déjà en place, pas inventés.
+ * The catalogue. It only provides a logo and a starting point: a server missing
+ * from here can still be added, it just won't have a brand. The templates are
+ * taken from `.mcp.json` files already in use, not invented.
  */
 export type Catalogue = {
   id: string
   name: string
-  /** la clé simple-icons, pour le logo */
+  /** the simple-icons key, for the logo */
   icon: string
   tint: string
-  /** ce qu'on écrit dans le fichier ; les `${VAR}` ne sont jamais des valeurs */
+  /** what gets written to the file; `${VAR}`s are never values */
   template: McpServer
-  /** les variables que la session devra trouver dans son environnement */
+  /** the variables the session will need to find in its environment */
   vars: string[]
-  /** ce qu'il faut savoir avant de l'ajouter */
+  /** what to know before adding it */
   note?: string
 }
 
@@ -118,7 +118,7 @@ export const CATALOGUE: Catalogue[] = [
 export const catalogueOf = (name: string): Catalogue | null =>
   CATALOGUE.find((c) => c.id === name.toLowerCase() || name.toLowerCase().includes(c.id)) ?? null
 
-/** Où est écrit le secret d'un serveur. Ce qui est en clair est ce qui fuit. */
+/** Where a server's secret is written. What is in plain text is what leaks. */
 export function secretKind(s: McpServer): SecretKind {
   const raw = JSON.stringify(s)
   const inArgv = 'args' in s && (s.args ?? []).some((a) => /(key|token|secret)=.{8,}/i.test(a))
@@ -129,7 +129,7 @@ export function secretKind(s: McpServer): SecretKind {
   return 'none'
 }
 
-/** Les variables que ce serveur attend de son environnement. */
+/** The variables this server expects from its environment. */
 export const varsOf = (s: McpServer): string[] => [
   ...new Set([...JSON.stringify(s).matchAll(/\$\{([A-Z0-9_]+)\}/g)].map((m) => m[1])),
 ]

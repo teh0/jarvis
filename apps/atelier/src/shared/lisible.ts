@@ -1,23 +1,23 @@
 import type { ThreadEvent } from './fil.js'
 
 /**
- * La vue lisible d'une session : son fil (`evenements`) rangé en trois niveaux.
+ * A session's readable view: its thread (`events`) laid out on three levels.
  *
- * 1. Les **chapitres** : une skill invoquée par la session principale ouvre un
- *    chapitre ; ce qui précède la première va dans « Préparation ».
- * 2. Les **cartes** : un sous-agent, dans le chapitre où il a été lancé.
- * 3. Le **détail** : commandes, lectures, fichiers, replié sous son chapitre ou
- *    sous sa carte.
+ * 1. **Chapters**: a skill invoked by the main session opens a chapter;
+ *    whatever comes before the first one goes into "Préparation".
+ * 2. **Cards**: a subagent, in the chapter where it was launched.
+ * 3. **Detail**: commands, reads, files, collapsed under its chapter or
+ *    under its card.
  *
- * Ce qui compte remonte sans déplier : questions, décisions, commits, documents
- * du workflow. Rien ici ne connaît un workflow : skills et sous-agents, Claude
- * Code les connaît pour tous. La fiche n'apporte que des libellés (`etapes`) et
- * des repères, tous deux facultatifs (décisions 011 et 014).
+ * What matters surfaces without expanding: questions, decisions, commits,
+ * workflow documents. Nothing here knows a workflow: Claude Code knows skills
+ * and subagents for all of them. The workflow sheet only brings labels
+ * (`stageLabels`) and markers, both optional (decisions 011 and 014).
  */
 
 export type Role = 'implementation' | 'relecture' | 'autre'
 
-/** Un sous-agent, tel que sa carte le montre. */
+/** A subagent, as its card shows it. */
 export type SubagentCard = {
   name: string
   role: Role
@@ -25,51 +25,51 @@ export type SubagentCard = {
   model: string
   description: string
   startedAt: string
-  /** l'heure de sa fin, nulle tant qu'il travaille */
+  /** when it ended, null while it works */
   endedAt: string | null
-  /** son issue quand il n'a pas fini normalement (« arrêté avec la session ») */
+  /** its outcome when it didn't finish normally ("arrêté avec la session") */
   status: string
   duration: number | null
   tokens: number | null
-  /** les fichiers qu'il a écrits, sans doublon */
+  /** the files it wrote, without duplicates */
   files: string[]
-  /** ses tests : `ok` si la dernière commande de test n'a pas d'échec visible, `neutre` sinon */
+  /** its tests: `ok` if the last test command shows no visible failure, `neutre` otherwise */
   tests: 'ok' | 'neutre' | null
-  /** les hash courts de ses commits */
+  /** its commits' short hashes */
   commits: string[]
-  /** tout ce qu'il a fait, pour le détail */
+  /** everything it did, for the detail */
   actions: ThreadEvent[]
 }
 
-/** Ce qui remonte dans un chapitre sans déplier, dans l'ordre du temps. */
+/** What surfaces in a chapter without expanding, in time order. */
 export type Highlight =
   | { kind: 'carte'; at: string; card: SubagentCard }
   | { kind: 'question'; at: string; text: string; answer: string | null }
   | { kind: 'commit'; at: string; hash: string; text: string }
   | { kind: 'document'; at: string; label: string; path: string; taskCount: number | null }
-  /** la démo : le plan (`n` = 0, `etapes`), puis chaque étape rapportée avec son issue */
+  /** the demo: the plan (`n` = 0, `stepCount`), then each reported step with its outcome */
   | { kind: 'verification'; at: string; n: number; status: string; text: string; stepCount: number }
 
 export type Chapter = {
-  /** stable d'un rafraîchissement à l'autre : le rang et la skill */
+  /** stable across refreshes: the rank and the skill */
   key: string
-  /** « Entretien », ou le nom de la skill sans préfixe, ou « Préparation » */
+  /** "Entretien", or the skill name without prefix, or "Préparation" */
   label: string
-  /** le nom technique de la skill ; nul pour la préparation */
+  /** the skill's technical name; null for the preparation */
   skill: string | null
   startedAt: string
   endedAt: string
   inProgress: boolean
   highlights: Highlight[]
-  /** les repères de la fiche (« Ruling: … ») */
+  /** the workflow sheet's markers ("Ruling: …") */
   decisions: ThreadEvent[]
-  /** le détail de la session principale : commandes, lectures, fichiers, textes */
+  /** the main session's detail: commands, reads, files, texts */
   actions: ThreadEvent[]
-  /** la dernière phrase de la session principale dans ce chapitre */
+  /** the main session's last sentence in this chapter */
   lastText: string | null
 }
 
-/** Le rôle d'un sous-agent, d'après sa sorte ou sa description. */
+/** A subagent's role, from its type or description. */
 export function role(agentType: string, description: string): Role {
   const t = `${agentType} ${description}`.toLowerCase()
   if (/review|relec|relis|verif|vérif|audit|check|critique/.test(t)) return 'relecture'
@@ -78,21 +78,21 @@ export function role(agentType: string, description: string): Role {
   return 'autre'
 }
 
-/** « superpowers:writing-plans » → « Plan » d'après la table de la fiche, sinon « writing-plans ». */
+/** "superpowers:writing-plans" → "Plan" per the workflow sheet's table, else "writing-plans". */
 export function stageLabel(skill: string, stageLabels: Record<string, string> = {}): string {
   const short = skill.split(':').pop() ?? skill
   return stageLabels[short] ?? stageLabels[skill] ?? short
 }
 
 /**
- * Range un fil en chapitres. `travaille` : la session principale est en plein
- * tour (le dernier chapitre est alors en cours même sans sous-agent actif).
+ * Lays a thread out in chapters. `busy`: the main session is mid-turn (the
+ * last chapter is then in progress even without an active subagent).
  */
 export function structureChapters(
   events: ThreadEvent[],
   o: { stageLabels?: Record<string, string>; busy?: boolean } = {},
 ): Chapter[] {
-  // Les sous-agents se lisent après la session : on remet l'ordre du temps.
+  // Subagents are read after the session: restore time order.
   const thread = events
     .map((e, i) => ({ e, i }))
     .sort((a, b) => a.e.at.localeCompare(b.e.at) || a.i - b.i)
@@ -156,7 +156,7 @@ export function structureChapters(
       card.tokens = e.tokens ?? null
       continue
     }
-    // Les décisions remontent, d'où qu'elles viennent.
+    // Decisions surface, wherever they come from.
     if (e.kind === 'repere') {
       currentChapter(e.at).decisions.push(e)
       continue
@@ -174,7 +174,7 @@ export function structureChapters(
     }
 
     if (card) {
-      // Ce que fait un sous-agent reste sous sa carte, résumé.
+      // What a subagent does stays under its card, summarized.
       if (e.kind === 'test') card.tests = e.ok ? 'ok' : 'neutre'
       else if (e.kind === 'ecrit' || e.kind === 'document') {
         const f = e.path ?? e.text
@@ -200,17 +200,17 @@ export function structureChapters(
         stepCount: e.stepCount ?? 0,
       })
     } else if (e.kind === 'document') {
-      // Un document réécrit dans le même chapitre : sa dernière version seulement.
+      // A document rewritten in the same chapter: its latest version only.
       const path = e.path ?? e.text
       ch.highlights = ch.highlights.filter((f) => !(f.kind === 'document' && f.path === path))
-      ch.highlights.push({ kind: 'document', at: e.at, label: e.label ?? '', path: path, taskCount: e.taskCount ?? null })
+      ch.highlights.push({ kind: 'document', at: e.at, label: e.label ?? '', path, taskCount: e.taskCount ?? null })
     } else if (e.kind !== 'test') {
       ch.actions.push(e)
       if (e.kind === 'texte' && e.agent === 'main') ch.lastText = e.text
     }
   }
 
-  // Les heures et l'état de chaque chapitre.
+  // Each chapter's times and state.
   chapters.forEach((c, i) => {
     const next = chapters[i + 1]
     const times = [
@@ -219,8 +219,8 @@ export function structureChapters(
       ...c.decisions.map((a) => a.at),
       ...c.highlights.flatMap((f) => (f.kind === 'carte' ? [f.at, f.card.endedAt ?? f.at] : [f.at])),
     ].filter(Boolean)
-    const lastCommitAt = times.reduce((a, b) => (b > a ? b : a), c.startedAt)
-    c.endedAt = next ? next.startedAt : lastCommitAt
+    const lastAt = times.reduce((a, b) => (b > a ? b : a), c.startedAt)
+    c.endedAt = next ? next.startedAt : lastAt
     const hasActiveCard = c.highlights.some((f) => f.kind === 'carte' && f.card.endedAt === null)
     c.inProgress = hasActiveCard || (!next && o.busy === true)
   })

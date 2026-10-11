@@ -11,7 +11,7 @@ import { ordinal, type DemoState, type DemoStepStatus } from '../../shared/demo'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
 
-/** L'état d'une tentative, dans le vocabulaire fermé du langage : une icône, un mot. */
+/** An attempt's state, in the closed vocabulary of the design language: one icon, one word. */
 const ATTEMPT_STATE: Record<DemoState, { state: StateName; label: string }> = {
   queued: { state: 'en_attente', label: 'En file' },
   running: { state: 'actif', label: 'En cours' },
@@ -21,7 +21,7 @@ const ATTEMPT_STATE: Record<DemoState, { state: StateName; label: string }> = {
   cancelled: { state: 'arrete', label: 'Annulée' },
 }
 
-/** L'issue d'une étape. Celle qui se déroule en ce moment est « En cours ». */
+/** A step's outcome. The one running right now is "En cours". */
 const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string }> = {
   todo: { state: 'en_attente', label: 'À faire' },
   ok: { state: 'fini', label: 'Vérifiée' },
@@ -30,20 +30,20 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
 }
 
 /**
- * L'onglet Démo d'un ticket (décision 015) : la tentative courante en lignes
- * d'étape — l'état, le geste, l'attendu, la durée, la capture —, puis les
- * tentatives d'avant, repliées. Les captures viennent de la base
- * (`atelier://demo/<étape>`), et s'agrandissent au clic.
+ * A ticket's Démo tab (decision 015): the current attempt as step rows — the
+ * state, the action, the expected result, the duration, the screenshot —, then
+ * earlier attempts, collapsed. Screenshots come from the database
+ * (`atelier://demo/<step>`), and enlarge on click.
  *
- * Pendant la démo, l'appareil reste dans son onglet à côté : on la regarde se
- * faire, et on peut toucher.
+ * During the demo, the device stays in its tab alongside: you watch it
+ * happen, and you can touch it.
  */
 export default function Demo({
   ticket,
-  canLaunch: canLaunch,
+  canLaunch,
 }: {
   ticket: string
-  /** le ticket a un dossier de travail et sa démo ne tourne pas */
+  /** the ticket has a worktree and its demo isn't running */
   canLaunch: boolean
 }): React.JSX.Element {
   const [d, setD] = useState<{ queueRank: number | null; attempts: DemoAttempt[] } | null>(null)
@@ -86,8 +86,8 @@ export default function Demo({
   return (
     <ScrollArea className="min-h-0 w-full flex-1">
       {!current && (
-        // Étroite (écran scindé), la ligne passe le bouton dessous plutôt que de
-        // couper le texte mot par mot sous lui.
+        // When narrow (split screen), the row wraps the button below rather than
+        // breaking the text word by word beside it.
         <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 text-ui text-muted-foreground">
           <span className="min-w-[14rem] flex-1">
             Pas encore de démo. Elle se lance seule quand le workflow a fini le code.
@@ -140,19 +140,19 @@ export default function Demo({
   )
 }
 
-/** Une tentative : un en-tête collant de 32 px, puis ses étapes (sauf repliée). */
+/** An attempt: a 32 px sticky header, then its steps (unless collapsed). */
 function Attempt({
   t,
-  queueRank: queueRank,
+  queueRank,
   action,
-  collapsed: collapsed,
-  toggle: toggle,
-  zoom: zoom,
+  collapsed,
+  toggle,
+  zoom,
 }: {
   t: DemoAttempt
   queueRank: number | null
   action?: React.ReactNode
-  /** les tentatives d'avant sont repliées ; la courante ne l'est jamais */
+  /** earlier attempts are collapsed; the current one never is */
   collapsed?: boolean
   toggle?: () => void
   zoom: (e: DemoAttempt['steps'][number]) => void
@@ -162,7 +162,7 @@ function Attempt({
   const doneCount = t.steps.filter((x) => x.status !== 'todo').length
   const total =
     t.started_at && t.ended_at ? Date.parse(t.ended_at) - Date.parse(t.started_at) : null
-  // L'étape qui se déroule : la première à faire, tant que la démo tourne.
+  // The step in progress: the first one still to do, while the demo runs.
   const currentStepId = t.state === 'running' ? t.steps.find((x) => x.status === 'todo')?.id : undefined
 
   const header = (
@@ -176,8 +176,8 @@ function Attempt({
         </span>
       )}
       <span className="ml-auto flex items-center gap-3 font-normal">
-        {/* Finie : sa durée (la date en info-bulle) ; sinon, depuis quand. Les
-            deux côte à côte se lisaient comme deux durées. */}
+        {/* Finished: its duration (the date in a tooltip); otherwise, since when.
+            Both side by side read as two durations. */}
         {total !== null && Number.isFinite(total) && total > 0 ? (
           <span className="font-mono tabular-nums text-muted-foreground" title={`finie ${t.ended_at ? new Date(t.ended_at).toLocaleString('fr-FR') : ''}`}>
             {formatDuration(total)}

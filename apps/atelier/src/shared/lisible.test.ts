@@ -14,7 +14,7 @@ const STAGE_LABELS = { brainstorming: 'Entretien', 'writing-plans': 'Plan', 'sub
 const PLAN = { pattern: 'docs/superpowers/plans/*.md', label: 'Plan', countPattern: '^#{2,4}\\s+Task\\s+(\\d+)\\s*:' }
 const SPEC = { pattern: 'docs/superpowers/specs/*.md', label: 'Spec' }
 
-/** Le fil du vrai ticket (fixture), comme le processus principal le sert. */
+/** The real ticket's thread (fixture), as the main process serves it. */
 function thread(documents = [PLAN, SPEC]): ThreadEvent[] {
   const e = newThreadState('/Users/moi/.ignobles/worktrees/appli/tmv2mwp98')
   e.documents = documents
@@ -25,22 +25,22 @@ function thread(documents = [PLAN, SPEC]): ThreadEvent[] {
 }
 const cards = (c: Chapter): SubagentCard[] => c.highlights.flatMap((f) => (f.kind === 'carte' ? [f.card] : []))
 
-describe('structurer, sur la vraie session', () => {
+describe('structureChapters, on the real session', () => {
   const chapters = structureChapters(thread(), { stageLabels: STAGE_LABELS })
 
-  it('un chapitre par skill de la session principale, libellé par la fiche', () => {
+  it('one chapter per main session skill, labeled by the workflow sheet', () => {
     expect(chapters.map((c) => [c.label, c.skill])).toEqual([
       ['Entretien', 'superpowers:brainstorming'],
       ['Plan', 'superpowers:writing-plans'],
       ['Code', 'superpowers:subagent-driven-development'],
     ])
-    // Chacun finit où le suivant commence ; le dernier, à son dernier événement.
+    // Each ends where the next starts; the last, at its last event.
     expect(chapters[0].endedAt).toBe(chapters[1].startedAt)
     expect(chapters[2].endedAt > chapters[2].startedAt).toBe(true)
     expect(chapters.every((c) => !c.inProgress)).toBe(true)
   })
 
-  it('sans table d’étapes, le nom de la skill sans son préfixe', () => {
+  it('without a stage table, the skill name without its prefix', () => {
     expect(structureChapters(thread()).map((c) => c.label)).toEqual([
       'brainstorming',
       'writing-plans',
@@ -48,7 +48,7 @@ describe('structurer, sur la vraie session', () => {
     ])
   })
 
-  it('les sous-agents en cartes, dans le chapitre où ils ont été lancés', () => {
+  it('subagents as cards, in the chapter where they were launched', () => {
     expect(chapters.map((c) => cards(c).map((x) => x.name))).toEqual([[], [], ['implement·1', 'review·1']])
     const [impl, review] = cards(chapters[2])
     expect(impl).toMatchObject({
@@ -62,17 +62,17 @@ describe('structurer, sur la vraie session', () => {
     expect(review).toMatchObject({ role: 'relecture', model: 'opus' })
   })
 
-  it('le résumé d’une carte : fichiers écrits, tests, commits', () => {
+  it('a card’s summary: files written, tests, commits', () => {
     const [impl] = cards(chapters[2])
     expect(impl.files).toEqual(['app/test/session_creation_provider_test.dart'])
     expect(impl.tests).toBe('ok')
     expect(impl.commits).toEqual(['a6e2b4dc'])
-    // Son détail, replié : ce qu'il a fait, à son nom seulement.
+    // Its detail, collapsed: what it did, under its name only.
     expect(impl.actions.length).toBeGreaterThan(0)
     expect(impl.actions.every((a) => a.agent === 'implement·1')).toBe(true)
   })
 
-  it('remontent sans déplier : la question et sa réponse, les documents, les décisions', () => {
+  it('surface without expanding: the question and its answer, documents, decisions', () => {
     expect(chapters[0].highlights.map((f) => f.kind)).toEqual(['document', 'question'])
     expect(chapters[0].highlights[0]).toMatchObject({ label: 'Spec' })
     expect(chapters[0].highlights[1]).toMatchObject({ text: 'Spec', answer: 'Oui, go' })
@@ -80,36 +80,36 @@ describe('structurer, sur la vraie session', () => {
     expect(chapters[2].decisions).toHaveLength(3)
   })
 
-  it('le reste de la session principale est replié dans son chapitre', () => {
+  it('the rest of the main session is collapsed in its chapter', () => {
     const kinds = new Set(chapters.flatMap((c) => c.actions.map((a) => a.kind)))
     expect([...kinds].every((g) => ['bash', 'ecrit', 'texte'].includes(g))).toBe(true)
     expect(chapters.flatMap((c) => c.actions).every((a) => a.agent === 'main')).toBe(true)
     expect(chapters[0].lastText).toMatch(/^Je tiens la cause/)
   })
 
-  it('sans documents dans la fiche, rien ne manque d’autre', () => {
+  it('without documents in the workflow sheet, nothing else is missing', () => {
     const c = structureChapters(thread([]))
     expect(c.flatMap((x) => x.highlights).some((f) => f.kind === 'document')).toBe(false)
     expect(c.flatMap(cards)).toHaveLength(2)
   })
 })
 
-describe('structurer, cas limites', () => {
+describe('structureChapters, edge cases', () => {
   const ev = (at: string, agent: string, kind: ThreadEvent['kind'], text: string, extra: Partial<ThreadEvent> = {}): ThreadEvent => ({
     at: `2026-10-10T10:00:${at}Z`,
     agent,
-    kind: kind,
-    text: text,
+    kind,
+    text,
     ...extra,
   })
 
-  it('ce qui précède la première skill va dans « Préparation »', () => {
+  it('what comes before the first skill goes into "Préparation"', () => {
     const c = structureChapters([ev('01', 'main', 'bash', 'ls'), ev('02', 'main', 'skill', 'x:un')])
     expect(c.map((x) => x.label)).toEqual(['Préparation', 'un'])
     expect(c[0].actions).toHaveLength(1)
   })
 
-  it('un sous-agent qui travaille met son chapitre en cours, même un chapitre passé', () => {
+  it('a working subagent keeps its chapter in progress, even a past one', () => {
     const c = structureChapters([
       ev('01', 'main', 'skill', 'x:un'),
       ev('02', 'impl·1', 'lance', 'lancé', { description: 'Implement A' }),
@@ -122,7 +122,7 @@ describe('structurer, cas limites', () => {
     expect(structureChapters([ev('01', 'main', 'skill', 'x:un')], { busy: true })[0].inProgress).toBe(true)
   })
 
-  it('un test en échec laisse le résumé neutre', () => {
+  it('a failing test leaves the summary neutral', () => {
     const c = structureChapters([
       ev('01', 'a·1', 'lance', 'lancé'),
       ev('02', 'a·1', 'test', 'npm test', { ok: true }),
@@ -131,7 +131,7 @@ describe('structurer, cas limites', () => {
     expect(cards(c[0])[0].tests).toBe('neutre')
   })
 
-  it('le rôle se lit dans la sorte ou la description', () => {
+  it('the role is read from the type or the description', () => {
     expect(role('code-reviewer', '')).toBe('relecture')
     expect(role('general-purpose', 'Implement Task 2')).toBe('implementation')
     expect(role('Explore', 'Find the router')).toBe('autre')
@@ -139,7 +139,7 @@ describe('structurer, cas limites', () => {
   })
 })
 
-describe('structurer, sur une session de démo', () => {
+describe('structureChapters, on a demo session', () => {
   const toolCall = (id: string, name: string, input: Record<string, unknown>, at: string): string =>
     JSON.stringify({ type: 'assistant', timestamp: at, message: { content: [{ type: 'tool_use', id, name, input }] } })
   const lines = [
@@ -148,7 +148,7 @@ describe('structurer, sur une session de démo', () => {
     toolCall('a3', 'mcp__atelier__demo_etape', { n: 2, statut: 'echec', note: 'une ligne à 0\nencore' }, '2026-10-10T10:02:00Z'),
   ]
 
-  it('le plan de vérification et chaque étape remontent, sans déplier', () => {
+  it('the verification plan and each step surface, without expanding', () => {
     const [c] = structureChapters(readEvents(lines), {})
     expect(c.highlights).toEqual([
       { kind: 'verification', at: '2026-10-10T10:00:00Z', n: 0, status: '', text: 'Plan de vérification', stepCount: 3 },

@@ -22,12 +22,12 @@ import {
   shouldQueue,
   stepDurations,
   demoFacts,
-  demoOutcome as issueDeDemo,
+  demoOutcome,
   feedbackMessage,
   nextDemo,
   demoProgress,
-  queueRank as rangDansLaFile,
-  nextAfterDemo as suiteDeDemo,
+  queueRank,
+  nextAfterDemo,
   type DemoRow,
   type DemoFacts,
 } from '../shared/demo.js'
@@ -51,18 +51,18 @@ import * as thread from './fil.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 
-/** Le dépôt, en un segment de chemin : « Les-Ignobles/basta » → « basta ». */
+/** The repo as a single path segment: "Les-Ignobles/basta" → "basta". */
 const folderSlug = (slug: string): string =>
   (slug.split('/').pop() || slug).replace(/[^A-Za-z0-9._-]+/g, '-')
 
 /**
- * Où les worktrees se posent. Réglable, parce que c'est une question de machine
- * et pas de produit : chacun range son code où il veut.
+ * Where worktrees go. Configurable, because it's a machine question, not a
+ * product one: everyone keeps their code where they like.
  *
- * Le défaut évite deux pièges — le dépôt lui-même, où un worktree se retrouverait
- * dans les recherches et les builds de tout le monde, et le dossier de données de
- * l'app, dont le chemin contient une espace. Un « ~ » en tête est développé : on
- * le tape naturellement, et `join` ne le comprendrait pas.
+ * The default avoids two traps — the repo itself, where a worktree would show
+ * up in everyone's searches and builds, and the app's data folder, whose path
+ * contains a space. A leading "~" is expanded: people type it naturally, and
+ * `join` wouldn't understand it.
  */
 const worktreesRoot = (): string => {
   const raw = setting('worktrees', '').trim() || join(homedir(), '.ignobles', 'worktrees')
@@ -82,9 +82,9 @@ import { cleanupRole, CLEANUP_KICKOFF } from './miseAuPropre.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 
 /**
- * La fiche de workflow d'un ticket : celle qu'on a lancée sur lui, sinon la
- * première du dépôt. Les fiches vivent à la racine du dépôt de l'atelier, à côté
- * du plugin, et leur copie figée aussi (`source`).
+ * A ticket's workflow sheet: the one launched on it, otherwise the repo's
+ * first. Sheets live at the root of the atelier repo, next to the plugin, and
+ * so does their frozen copy (`source`).
  */
 const workflowSheetOf = (t: Pick<TicketRow, 'workflow'> | null): WorkflowSheet | null => {
   const root = pluginDir()
@@ -92,7 +92,7 @@ const workflowSheetOf = (t: Pick<TicketRow, 'workflow'> | null): WorkflowSheet |
   return (t?.workflow ? workflowSheet(root, t.workflow) : null) ?? workflowSheets(root)[0] ?? null
 }
 
-/** Ce que le workflow d'un ticket a écrit, et la progression qui s'en lit. */
+/** What a ticket's workflow wrote, and the progress read from it. */
 const workflowReadingOf = (t: TicketRow): (WorkflowDocs & { name: string }) | null => {
   if (!t.workflow) return null
   const f = workflowSheetOf(t)
@@ -112,9 +112,9 @@ const workflowReadingOf = (t: TicketRow): (WorkflowDocs & { name: string }) | nu
 }
 
 /**
- * Ce que le fil d'un ticket sait de lui : son dossier de travail, et ce que sa
- * fiche apporte (repères, documents). Tout est facultatif : sans fiche, le fil
- * vient de Claude Code et il est complet.
+ * What a ticket's thread knows about it: its worktree, and what its sheet
+ * brings (markers, documents). All optional: without a sheet, the thread comes
+ * from Claude Code and is complete.
  */
 const threadSettingsOf = (t: TicketRow): thread.ThreadSettings => {
   const f = t.workflow ? workflowSheetOf(t) : null
@@ -122,9 +122,8 @@ const threadSettingsOf = (t: TicketRow): thread.ThreadSettings => {
 }
 
 /**
- * Range en base ce que le workflow d'un ticket a écrit (voir `capture.ts`).
- * Une erreur ici ne doit jamais casser l'appelant : la capture suivante
- * rattrapera.
+ * Stores in the database what a ticket's workflow wrote (see `capture.ts`).
+ * An error here must never break the caller: the next capture will catch up.
  */
 const captureWorkflowOf = (id: string): void => {
   try {
@@ -137,10 +136,10 @@ const captureWorkflowOf = (id: string): void => {
 }
 
 /**
- * Où vont les octets d'un terminal. Une session ouverte depuis l'écran lui
- * parle ; une session que l'atelier ouvre seul — la démo, partie de la file —
- * parle à toutes les fenêtres, et l'écran d'un ticket s'y rebranche quand il
- * s'ouvre (`term:attach`).
+ * Where a terminal's bytes go. A session opened from the screen talks to it;
+ * a session the atelier opens on its own — the demo, started from the queue —
+ * talks to every window, and a ticket's screen reattaches when it opens
+ * (`term:attach`).
  */
 type Sender = (channel: string, ...args: unknown[]) => void
 
@@ -156,11 +155,10 @@ const toAllWindows: Sender = (channel, ...args) => {
 }
 
 /**
- * Pendant qu'une session de workflow tourne, l'atelier surveille le dossier du
- * ticket : le hook d'écriture y pose ses témoins, et la fin d'un tour (`Stop`)
- * y retire le sien. Chaque passage déclenche la capture — elle ne relit que ce
- * qui a changé. Ça tourne dans le processus principal, écran du ticket ouvert
- * ou non.
+ * While a workflow session runs, the atelier watches the ticket's folder: the
+ * write hook drops its markers there, and the end of a turn (`Stop`) removes
+ * its own. Each pass triggers the capture — it only rereads what changed. This
+ * runs in the main process, whether the ticket's screen is open or not.
  */
 const captures = new Map<string, { close: () => void }>()
 
@@ -181,8 +179,8 @@ const finishCapture = (id: string): void => {
 }
 
 /**
- * Les sessions d'un ticket qui répondent en ce moment. Le témoin d'une session
- * close ne compte pas, et part au passage (voir `draft.busySessions`).
+ * A ticket's sessions that are answering right now. A closed session's marker
+ * doesn't count, and is removed along the way (see `draft.busySessions`).
  */
 const closedSessions = (ticket: string): Set<string> =>
   new Set(sessionsOf(ticket).filter((s) => s.ended_at !== null).map((s) => s.id))
@@ -191,21 +189,21 @@ const busySessionsOf = (ticket: string): Set<string> =>
   new Set(draft.busySessions(ticket, closedSessions(ticket)))
 
 /**
- * Les questions d'un ticket qui attendent VRAIMENT : celles d'une session close
- * — arrêtée au bouton, tuée de l'extérieur, plantée — partent au passage.
+ * A ticket's questions that are REALLY waiting: those of a closed session
+ * — stopped with the button, killed from outside, crashed — are dropped.
  */
 const pendingAsksOf = (ticket: string): Ask[] => draft.pendingAsks(ticket, closedSessions(ticket))
 
 /**
- * Finir une session : sa ligne en base, son témoin d'activité, ses questions,
- * puis son terminal.
+ * End a session: its database row, its activity marker, its questions, then
+ * its terminal.
  *
- * `terminal.close` coupe le rappel de sortie du pseudo-terminal — c'est voulu,
- * un terminal qu'on tue ne parle plus à un écran peut-être parti —, donc le
- * ménage que fait ce rappel doit se faire ici. Il ne se faisait pas : une mise
- * au propre fermée juste après `phase_done`, pendant qu'elle finissait son tour
- * et avant que son hook `Stop` ait retiré le témoin, restait « occupée » pour
- * toujours, alors que sa session était close en base.
+ * `terminal.close` cuts the pty's exit callback — on purpose, a killed terminal
+ * no longer talks to a screen that may be gone — so the cleanup that callback
+ * does must happen here. It didn't: a cleanup closed right after `phase_done`,
+ * while it was finishing its turn and before its `Stop` hook removed the
+ * marker, stayed "busy" forever, even though its session was closed in the
+ * database.
  */
 const endSession = (key: string): void => {
   if (!isShell(key)) {
@@ -216,16 +214,16 @@ const endSession = (key: string): void => {
       draft.clearBusy(ticket, s.id)
       draft.clearAsks(ticket, s.id)
     }
-    // Le dernier mot du workflow : ce qu'il a écrit avant qu'on l'arrête.
+    // The workflow's last word: what it wrote before being stopped.
     if (termPhase(key) === WORKFLOW) finishCapture(ticket)
   }
   terminal.close(key)
 }
 
 /**
- * L'état de gestion d'un ticket et sa progression, lus sur des faits (décision
- * 010). Un ticket sans session de workflow est à faire, quelle que soit sa
- * phase : c'est la mise au propre qui le prépare, personne n'y travaille.
+ * A ticket's board state and progress, read from facts (decision 010). A
+ * ticket without a workflow session is to do, whatever its phase: the cleanup
+ * prepares it, nobody is working on it.
  */
 const ticketBoardStatus = (
   t: TicketRow,
@@ -238,8 +236,8 @@ const ticketBoardStatus = (
   const reading = workflowReadingOf(t)
   const progress = reading?.progress ?? null
   const question = pendingAsksOf(t.id).length > 0
-  // Lus d'une session vivante seulement : les sous-agents d'une session morte
-  // sont morts avec elle. La lecture reprend où elle s'était arrêtée.
+  // Read from a live session only: a dead session's subagents died with it.
+  // Reading resumes where it left off.
   const subagents = alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
   const facts = {
     hasSession: true,
@@ -247,28 +245,28 @@ const ticketBoardStatus = (
     alive,
     busy,
     subagents,
-    // Ne se demande que d'une session vivante au repos. La transcription
-    // rattrape les sessions nées avant le témoin « vu ».
+    // Only asked of a live, idle session. The transcript covers sessions born
+    // before the "seen" marker.
     started:
       !alive || busy || draft.hasResponded(t.id, s.id) || transcript.transcriptExists(s.id),
     question,
     workDone:
       progress?.stage === 'code' && progress.total > 0 && progress.done >= progress.total,
   }
-  // Le workflow a-t-il fini ? Même condition que « à vérifier » avant la démo,
-  // question à part : une question de la démo ne dit rien du workflow.
+  // Has the workflow finished? Same condition as "to review" before the demo,
+  // minus the question: a question from the demo says nothing about the workflow.
   const workflowDone =
     boardStateOf({ ...facts, question: false }) === 'a_verifier' &&
     (s.ended_at === null || reading?.journal != null)
   const demo = demoFactsOf(t, s, workflowDone, aliveKeys)
   const state = boardStateOf({ ...facts, demo })
-  return { state: state, progress: demoProgress(demo) ?? progress, subagents: subagents, demo }
+  return { state, progress: demoProgress(demo) ?? progress, subagents, demo }
 }
 
 /**
- * Ce que la démo d'un ticket dit à son état de gestion (décision 015). Le
- * ticket a droit à sa démo automatique si son workflow est né après la démo,
- * ou s'il en a déjà eu une ; ceux d'avant la lancent à la main.
+ * What a ticket's demo tells its board state (decision 015). A ticket gets
+ * its automatic demo if its workflow was born after the demo feature, or if it
+ * already had one; older ones start it by hand.
  */
 const demoFactsOf = (
   t: TicketRow,
@@ -286,23 +284,23 @@ const demoFactsOf = (
     !busySessionsOf(t.id).has(demoSession.id) &&
     draft.hasResponded(t.id, demoSession.id)
   return demoFacts({
-    latest: latest,
+    latest,
     steps: latest ? demos.demoStepsOf(latest.id) : [],
-    queueRank: rangDansLaFile(demos.activeDemos(), t.id),
-    shouldQueue: shouldQueue({ eligible, workflowDone: workflowDone, latest: latest }) !== null,
-    idle: idle,
+    queueRank: queueRank(demos.activeDemos(), t.id),
+    shouldQueue: shouldQueue({ eligible, workflowDone, latest }) !== null,
+    idle,
     previousSentBack: (allDemos.at(-2)?.feedback ?? '') !== '',
   })
 }
 import type { TicketType } from '../shared/templates.js'
 
-/** Les dossiers où l'app cherche des dépôts. Réglable, avec un défaut sensé. */
+/** The folders where the app looks for repos. Configurable, with a sensible default. */
 function roots(): string[] {
   try {
     const l = JSON.parse(setting('roots', '[]')) as string[]
     if (Array.isArray(l) && l.length > 0) return l
   } catch {
-    /* réglage abîmé : on retombe sur le défaut */
+    /* broken setting: fall back to the default */
   }
   return [DEFAULT_ROOT]
 }
@@ -316,15 +314,15 @@ function createWindow(): void {
     show: false,
     backgroundColor: '#F9FAFC',
     titleBarStyle: 'hiddenInset',
-    // Les pastilles se centrent dans une barre de 44 px : (44 − 12) / 2 = 16.
-    // Plus haut, elles touchaient l'arrondi du coin de la fenêtre et le système
-    // en rognait une — on ne les colle pas au coin, on les y centre.
+    // The traffic lights are centered in a 44 px bar: (44 − 12) / 2 = 16.
+    // Higher up, they touched the window's rounded corner and the system
+    // clipped one — we don't stick them to the corner, we center them.
     trafficLightPosition: { x: 20, y: 16 },
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.mjs'),
       sandbox: false,
-      // Les aperçus web : une page tierce tourne dans son propre processus,
-      // derrière une balise <webview>, sans accès à notre preload ni à node.
+      // Web previews: a third-party page runs in its own process, behind a
+      // <webview> tag, with no access to our preload or to node.
       webviewTag: true,
     },
   })
@@ -340,13 +338,13 @@ function createWindow(): void {
   else mainWindow.loadFile(join(import.meta.dirname, '../renderer/index.html'))
 }
 
-// Une seule instance, et c'est structurel : toutes partagent le même dossier de
-// données, donc la même base SQLite et les mêmes brouillons. Deux ateliers
-// ouverts, ce sont deux écrans qui se contredisent sur l'état d'un ticket, et un
-// terminal vivant dans l'un qu'on cherche dans l'autre. Un second lancement rend
-// la main à celui qui tourne déjà.
-// En développement seulement : un port de débogage, pour que scripts/capture
-// puisse photographier l'atelier et y cliquer pendant qu'on itère sur l'écran.
+// A single instance, and that's structural: they all share the same data
+// folder, hence the same SQLite database and the same drafts. Two ateliers open
+// means two screens contradicting each other about a ticket's state, and a
+// terminal alive in one that you look for in the other. A second launch hands
+// over to the one already running.
+// In development only: a debugging port, so scripts/capture can screenshot the
+// atelier and click in it while we iterate on the screen.
 if (!app.isPackaged && process.env.ATELIER_CDP)
   app.commandLine.appendSwitch('remote-debugging-port', process.env.ATELIER_CDP)
 
@@ -362,16 +360,16 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 /**
- * Les images d'un ticket passent par un protocole à nous.
+ * A ticket's images go through a protocol of our own.
  *
- * Elles vivaient en `file://`, et Chromium REFUSE de charger un `file://` depuis
- * une page servie en http — ce qui est le cas en développement. La capture
- * s'affichait donc en carré vide, et seulement là : en production, où la page
- * est elle-même un fichier, elle serait passée. Un bug qui ne se voit qu'à moitié
- * est pire qu'un bug franc.
+ * They used to live at `file://`, and Chromium REFUSES to load a `file://`
+ * from a page served over http — which is the case in development. The
+ * screenshot showed as an empty square, and only there: in production, where
+ * the page is itself a file, it would have worked. A bug that only half shows
+ * is worse than an obvious one.
  *
- * `atelier://image/<ticket>/<nom>` marche des deux côtés, et ne donne accès qu'au
- * dossier des images d'un ticket — pas au disque.
+ * `atelier://image/<ticket>/<name>` works on both sides, and only gives access
+ * to a ticket's images folder — not to the disk.
  */
 protocol.registerSchemesAsPrivileged([
   { scheme: 'atelier', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -380,12 +378,12 @@ protocol.registerSchemesAsPrivileged([
 app.whenReady().then(() => {
   protocol.handle('atelier', (request) => {
     const u = new URL(request.url)
-    // atelier://image/<ticket>/<nom>
+    // atelier://image/<ticket>/<name>
     const segments = [u.hostname, ...u.pathname.split('/')]
       .flatMap((x) => x.split('/'))
       .filter((x) => x !== '')
       .map((x) => decodeURIComponent(x))
-    // atelier://demo/<étape> : la capture d'une étape de démo, lue en base.
+    // atelier://demo/<step>: a demo step's screenshot, read from the database.
     if (segments[0] === 'demo' && segments.length === 2) {
       const bytes = demos.screenshotOf(Number(segments[1]))
       if (!bytes) return new Response('', { status: 404 })
@@ -396,14 +394,14 @@ app.whenReady().then(() => {
       return new Response('', { status: 404 })
     }
     const [, ticket, ...rest] = segments
-    // Pas de remontée : un nom qui sort du dossier des images est refusé.
+    // No traversal: a name that escapes the images folder is refused.
     const folder = join(draft.folderOf(ticket), 'images')
     const filePath = join(folder, rest.join('/'))
     if (!filePath.startsWith(`${folder}/`)) return new Response('', { status: 403 })
     try {
-      // Lu nous-mêmes plutôt que relayé : `net.fetch` vers un `file://` dépend
-      // de réglages qui changent d'une version d'Electron à l'autre, et un
-      // relais qui échoue en silence rend un carré vide sans rien dire.
+      // Read ourselves rather than relayed: `net.fetch` to a `file://` depends
+      // on settings that change between Electron versions, and a relay that
+      // fails silently renders an empty square without a word.
       const bytes = readFileSync(filePath)
       const ext = extname(filePath).toLowerCase()
       const type =
@@ -426,20 +424,19 @@ app.whenReady().then(() => {
   electronApp.setAppUserModelId('studio.lesignobles.atelier')
   app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
 
-  // La base vit dans le dossier de données de l'app, pas dans le dépôt.
+  // The database lives in the app's data folder, not in the repo.
   process.env['ATELIER_BASE'] = join(app.getPath('userData'), 'atelier.db')
   draft.init(app.getPath('userData'))
 
-  // Les questions et les témoins d'activité du lancement précédent sont
-  // forcément morts : leurs hooks étaient des processus fils de sessions qui ne
-  // sont plus là. Les garder affichait des questions que personne n'écoutait.
+  // The previous launch's questions and activity markers are necessarily
+  // dead: their hooks were child processes of sessions that are gone. Keeping
+  // them showed questions nobody was listening to.
   draft.sweepAsks()
 
-  // Les tickets d'avant portaient leur contenu dans des fichiers Markdown. On le
-  // rapatrie une fois, au lancement : la migration du schéma ne pouvait pas le
-  // faire, elle tourne avant que le dossier des brouillons soit connu. Un ticket
-  // dont le corps est déjà en base n'est pas touché.
-  // Ce que l'atelier gardait en copie sur le disque entre en base, une fois.
+  // Older tickets kept their content in Markdown files. We bring it back once,
+  // at launch: the schema migration couldn't, it runs before the drafts folder
+  // is known. A ticket whose body is already in the database is left alone.
+  // What the atelier kept as copies on disk goes into the database, once.
   importOldCopies(draft.folderOf(''), (id) => workflowSheetOf(localTicket(id)))
 
   for (const t of localTickets()) {
@@ -448,16 +445,16 @@ app.whenReady().then(() => {
     if (body.trim() !== '') writeBody(t.id, body, t.title)
   }
 
-  // Le relevé est lu à la demande : la vérité est sur le disque, la base n'en
-  // garde que l'historique.
-  // Ce que l'utilisateur a déclaré, relu sur le disque à chaque appel.
+  // The survey is read on demand: the truth is on disk, the database only
+  // keeps its history.
+  // What the user declared, reread from disk on every call.
   ipcMain.handle('projects:list', () =>
     declaredProjects()
       .map((d) => read(d.path))
       .filter((p) => p !== null),
   )
 
-  // Le réservoir : les dépôts trouvables, moins ceux déjà déclarés.
+  // The pool: the repos that can be found, minus those already declared.
   ipcMain.handle('projects:candidates', () => {
     const taken = new Set(declaredProjects().map((d) => d.path))
     return candidates(roots()).filter((c) => !taken.has(c.path))
@@ -489,19 +486,18 @@ app.whenReady().then(() => {
     return worktreesRoot()
   })
 
-  // ── Le draft d'un ticket, et la session qui l'écrit ────────────────────
+  // ── A ticket's draft, and the session writing it ──────────────────────
   const watchers = new Map<string, { close: () => void }>()
 
   ipcMain.handle('draft:open', (e, id: string) => {
     draft.create(id)
     watchers.get(id)?.close()
-    // Le dossier porte le ticket, les questions et les témoins : une seule
-    // surveillance, et l'écran reçoit tout ce qui a pu changer.
+    // The folder holds the ticket, the questions and the markers: a single
+    // watch, and the screen receives everything that may have changed.
     const w = draft.watch(id, () => {
-      // La fenêtre peut être partie entre deux battements du surveillant : à
-      // l'extinction, le minuteur tire encore et Electron lève « Render frame
-      // was disposed ». On vérifie plutôt que de laisser une trace d'erreur à
-      // chaque fermeture.
+      // The window may be gone between two ticks of the watcher: on shutdown,
+      // the timer still fires and Electron throws "Render frame was disposed".
+      // We check rather than leave an error trace on every close.
       if (e.sender.isDestroyed()) return
       e.sender.send('draft:change', id, { asks: pendingAsksOf(id) })
     })
@@ -513,37 +509,37 @@ app.whenReady().then(() => {
   })
 
   /**
-   * Le contenu d'un ticket, son état de gestion, et ce que son workflow a écrit.
+   * A ticket's content, its board state, and what its workflow wrote.
    *
-   * Il vient de la BASE : l'agent l'écrit par le serveur MCP, pas en posant des
-   * fichiers. L'écran le relit régulièrement — une écriture en base ne fait pas
-   * frémir un surveillant de dossier.
+   * It comes from the DATABASE: the agent writes it through the MCP server, not
+   * by dropping files. The screen rereads it regularly — a database write
+   * doesn't stir a folder watcher.
    */
   ipcMain.handle('ticket:contenu', (_e, id: string) => {
     const t = localTicket(id)
     const ticketAmendments = amendments(id)
     return {
-      // Mis au propre ou non. Ça vient de la base et PAS de l'écran : c'est le
-      // serveur MCP qui le pose quand la mise au propre appelle phase_done.
-      // Toute autre valeur qu'un vieux ticket porterait vaut « prêt ».
+      // Cleaned up or not. It comes from the database and NOT from the screen:
+      // the MCP server sets it when the cleanup calls phase_done.
+      // Any other value an old ticket might carry counts as "ready".
       phase: (t?.phase === 'raw' ? 'raw' : 'ready') as TicketPhase,
-      // Le type peut changer en route : la mise au propre le corrige d'après
-      // la demande, et on peut le changer à la main.
+      // The type can change along the way: the cleanup corrects it from the
+      // request, and it can be changed by hand.
       type: (t?.type === 'bug' ? 'bug' : 'feature') as TicketType,
-      // La colonne du tableau, pour les métadonnées du ticket.
+      // The board column, for the ticket's metadata.
       boardState: t ? ticketBoardStatus(t, new Set(terminal.alive())) : null,
-      // Les pages qu'une session a mises à l'écran. Elles arrivent par le même
-      // sondage que le ticket : un onglet apparaît sans rien d'autre à brancher.
+      // The pages a session put on screen. They arrive through the same poll as
+      // the ticket: a tab appears with nothing else to wire up.
       previews: previews(id),
       body: t?.body ?? '',
-      // Les découvertes notées du temps des phases de l'atelier, rendues sous
-      // le ticket. Plus rien n'en écrit ; celles d'avant restent lisibles.
+      // The amendments noted back when the atelier had phases, rendered under
+      // the ticket. Nothing writes them anymore; older ones stay readable.
       amendments: ticketAmendments.map((a) => ({ phase: a.phase, text: a.text, at: a.written_at })),
-      // Ce que le workflow a écrit dans le dossier de travail : son plan, son
-      // journal (ou la copie qu'on en garde), et où il en est.
+      // What the workflow wrote in the worktree: its plan, its journal (or the
+      // copy we keep of it), and where it stands.
       workflow: t ? workflowReadingOf(t) : null,
-      // La PR, une fois ouverte : le ticket est livré. Son état est relu sur
-      // GitHub en tâche de fond, au plus une fois par minute.
+      // The PR, once open: the ticket is delivered. Its state is reread from
+      // GitHub in the background, at most once a minute.
       pr: prOf(t),
     }
   })
@@ -554,7 +550,7 @@ app.whenReady().then(() => {
     return { number: t.pr, url: t.pr_url, state: (t.pr_state ?? '') as PrState | '' }
   }
 
-  // Répondre à une question posée par l'agent : le hook attend ce fichier.
+  // Answer a question asked by the agent: the hook is waiting for this file.
   ipcMain.handle('ask:reply', (_e, id: string, qid: string, answer: string) =>
     draft.replyAsk(id, qid, answer),
   )
@@ -563,7 +559,7 @@ app.whenReady().then(() => {
     draft.attachImage(id, name, data),
   )
 
-  // Y a-t-il une conversation à reprendre, ou faut-il en ouvrir une neuve ?
+  // Is there a conversation to resume, or must a new one be opened?
   ipcMain.handle('session:canResume', (_e, s: string) => transcript.transcriptExists(s))
   ipcMain.handle('draft:newId', () => draft.newId())
   ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
@@ -571,12 +567,12 @@ app.whenReady().then(() => {
     'ticket:touch',
     async (_e, id: string, title: string, done: number, total: number) => {
       touchTicket(id, title, done, total)
-      /* La branche prend le VRAI titre dès qu'il existe.
-         Le worktree naît avec le ticket, donc avant que la mise au propre ait
-         écrit quoi que ce soit : sa branche portait la première ligne de la
-         demande brute — « feat/fait-ce-ticket-… ». Elle naît maintenant sous un
-         nom ouvertement provisoire, et c'est ce préfixe qui dit, une fois et
-         une seule, qu'il reste à la renommer. */
+      /* The branch takes the REAL title as soon as it exists.
+         The worktree is born with the ticket, so before the cleanup has written
+         anything: its branch carried the first line of the raw request —
+         "feat/fait-ce-ticket-…". It is now born under an openly provisional
+         name, and that prefix is what says, once and only once, that it still
+         needs renaming. */
       const t = localTicket(id)
       if (!t?.branch.startsWith('ticket/') || title.trim() === '') return
       const branchName = repo.branchName(t.type, title, id)
@@ -585,15 +581,15 @@ app.whenReady().then(() => {
       }
     },
   )
-  // La liste se relit toutes les 1,5 s : c'est là que l'état des PR à livrer
-  // et de leur CI se rafraîchit (au plus une fois par minute et par ticket),
-  // pas seulement quand on ouvre un ticket.
+  // The list is reread every 1.5 s: that's where the state of PRs to ship and
+  // their CI gets refreshed (at most once a minute per ticket), not only when
+  // a ticket is opened.
   ipcMain.handle('ticket:list', () => {
     const l = localTickets()
     for (const t of l) if (t.pr != null) refreshPrState(t)
     return l
   })
-  /** Ce que le worktree d'un ticket porte et qui n'est pas commité. */
+  /** What a ticket's worktree holds that isn't committed. */
   ipcMain.handle('ticket:sale', async (_e, id: string) => {
     const t = localTicket(id)
     if (!t?.worktree) return { count: 0, files: [], branch: '', unique: false, elsewhere: [] }
@@ -607,25 +603,23 @@ app.whenReady().then(() => {
   ipcMain.handle(
     'ticket:delete',
     async (_e, id: string, force = false, withWorktree = true, withBranch = false) => {
-    // Le dossier du brouillon part avec : sans ça, treize dossiers orphelins
-    // s'accumulent pour trois tickets.
+    // The draft folder goes too: without this, thirteen orphan folders pile up
+    // for three tickets.
     watchers.get(id)?.close()
     watchers.delete(id)
     for (const key of terminal.states().map((x) => x.id))
       if (termTicket(key) === id) endSession(key)
-    // Et le worktree aussi. Depuis qu'il naît AVEC le ticket, une idée jetée en
-    // vitesse laisserait une copie du dépôt derrière elle. Git le refuse s'il
-    // porte du travail non commité, et c'est tant mieux : on préfère un dossier
-    // de trop à un travail perdu.
+    // And the worktree too. Since it's born WITH the ticket, a quickly jotted
+    // idea would leave a copy of the repo behind. Git refuses if it holds
+    // uncommitted work, and that's good: one folder too many beats lost work.
     const t = localTicket(id)
     if (t?.worktree && withWorktree) {
       const r = await repo.removeWorktree(t.project, t.worktree, force)
-      // Un worktree qui refuse de partir ARRÊTE la suppression. Effacer le
-      // ticket en laissant son dossier derrière, c'est perdre le seul lien qui
-      // permettait de le retrouver.
+      // A worktree that refuses to go STOPS the deletion. Erasing the ticket
+      // while leaving its folder behind loses the only link that could find it.
       if (!r.ok) return { ok: false, reason: r.reason }
-      // La branche APRÈS le worktree : git refuse de supprimer une branche
-      // qu'un worktree occupe encore.
+      // The branch AFTER the worktree: git refuses to delete a branch that a
+      // worktree still uses.
       if (withBranch && t.branch) await repo.removeBranch(t.project, t.branch)
     }
     draft.remove(id)
@@ -634,7 +628,7 @@ app.whenReady().then(() => {
   },
   )
 
-  // ── L'état d'un dépôt, pour vérifier ce que l'agent raconte ───────────────
+  // ── A repo's state, to check what the agent claims ───────────────────────
   ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
   ipcMain.handle('repo:branche', (_e, cwd: string) => repo.branchStats(cwd))
   ipcMain.handle('repo:diffBranche', (_e, cwd: string) => repo.branchDiff(cwd))
@@ -643,12 +637,12 @@ app.whenReady().then(() => {
   )
 
   /**
-   * Le worktree d'un ticket, créé au premier besoin.
+   * A ticket's worktree, created when first needed.
    *
-   * On le pose ici et pas dans l'écran : c'est une opération sur le disque, elle
-   * doit survivre à la fermeture de la fenêtre et être racontable en cas d'échec.
+   * Done here and not in the screen: it's a disk operation, it must survive the
+   * window closing and be reportable if it fails.
    */
-  /** Le dossier isolé d'un ticket. Idempotent : il rend celui qui existe déjà. */
+  /** A ticket's isolated folder. Idempotent: returns the existing one. */
   const ensureWorktree = async (
     id: string,
   ): Promise<{ ok: boolean; path?: string; branch?: string; reason?: string; graft?: unknown }> => {
@@ -656,17 +650,17 @@ app.whenReady().then(() => {
     if (!t) return { ok: false, reason: 'Ticket introuvable.' }
     if (t.worktree) return { ok: true, path: t.worktree, branch: t.branch }
 
-    /* Tant que la mise au propre n'a pas écrit le vrai titre, le nom est
-       OUVERTEMENT provisoire. Il l'était déjà en pratique — il reprenait la
-       première ligne de la demande brute —, mais rien ne le disait, donc rien
-       ne pouvait le corriger. « ticket/ » est la marque qui déclenche le
-       renommage dès que le titre existe. */
+    /* Until the cleanup has written the real title, the name is OPENLY
+       provisional. It already was in practice — it reused the first line of
+       the raw request — but nothing said so, so nothing could fix it.
+       "ticket/" is the mark that triggers the rename as soon as the title
+       exists. */
     const branch = t.title.trim() === '' ? `ticket/${t.id}` : repo.branchName(t.type, t.title, t.id)
     const path = join(worktreesRoot(), folderSlug(t.slug), t.id)
     try {
       await repo.worktree(t.project, path, branch)
-      // Ce que git ne donne pas : les variables d'environnement et les
-      // dépendances. Sans elles, l'agent hérite d'un dossier qui ne compile pas.
+      // What git doesn't provide: environment variables and dependencies.
+      // Without them, the agent inherits a folder that doesn't compile.
       const graft = await repo.graft(
         t.project,
         path,
@@ -676,7 +670,7 @@ app.whenReady().then(() => {
           .filter(Boolean),
       )
       setTicketWorktree(id, path, branch)
-      return { ok: true, path, branch, graft: graft }
+      return { ok: true, path, branch, graft }
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e) }
     }
@@ -684,23 +678,22 @@ app.whenReady().then(() => {
   ipcMain.handle('ticket:worktree', (_e, id: string) => ensureWorktree(id))
   ipcMain.handle('repo:tree', (_e, cwd: string, sub: string) => repo.tree(cwd, sub))
 
-  // ── Les serveurs MCP d'un dépôt ───────────────────────────────────────────
+  // ── A repo's MCP servers ──────────────────────────────────────────────────
   ipcMain.handle('mcp:read', (_e, repo: string) => mcp.read(repo))
   ipcMain.handle('mcp:preview', (_e, servers) => mcp.preview(servers))
   ipcMain.handle('mcp:write', (_e, repo: string, servers) => mcp.write(repo, servers))
 
-  // ── Le vrai terminal, avec la TUI complète ────────────────────────────────
+  // ── The real terminal, with the full TUI ─────────────────────────────────
   /**
-   * Ce qui distingue les deux sessions d'un ticket : leur rôle, leur consigne
-   * de départ, leur droit d'écrire dans le dépôt, et les plugins qu'elles
-   * chargent. Tout le reste — terminal, hooks, questions, reprise — est la même
-   * mécanique.
+   * What sets a ticket's two sessions apart: their role, their kickoff, their
+   * right to write in the repo, and the plugins they load. Everything else —
+   * terminal, hooks, questions, resume — is the same machinery.
    *
-   * La mise au propre lit la demande et écrit le ticket par le serveur MCP ; le
-   * workflow va du brainstorming au code dans le même fil, donc il écrit et
-   * lance des commandes.
+   * The cleanup reads the request and writes the ticket through the MCP
+   * server; the workflow goes from brainstorming to code in the same thread,
+   * so it writes and runs commands.
    */
-  /** Les garde-fous de la fiche du projet d'un ticket ; vide si elle n'en a pas. */
+  /** The guardrails from a ticket's project sheet; empty if it has none. */
   const guardrailsOf = (id: string): string => {
     const project = localTicket(id)?.project
     return (project && demos.projectSheet(project)?.guardrails) || ''
@@ -713,9 +706,9 @@ app.whenReady().then(() => {
   ): { role: string; kickoff: string | null; canWrite: boolean; plugins: string[]; tools: string } => {
     const plugin = pluginDir()
     if (phase === DEMO) {
-      // Une session neuve, qui n'a pas vu le code s'écrire. Elle lance, elle
-      // regarde, elle rapporte : Bash pour piloter l'appareil et prendre ses
-      // captures, mais ni Write ni Edit, et la règle de refus garde le dépôt.
+      // A fresh session that didn't see the code being written. It launches,
+      // looks, reports: Bash to drive the device and take its screenshots, but
+      // neither Write nor Edit, and the deny rule guards the repo.
       const runningDemo = demos.activeDemos().find((x) => x.ticket === id && x.state === 'running')
       mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
       return {
@@ -734,8 +727,8 @@ app.whenReady().then(() => {
       if (!f || !plugin) throw new Error('Aucune fiche de workflow lisible dans fiches/.')
       return {
         role: workflowRole(f, guardrailsOf(id)),
-        // La demande en réserve s'ajoute plus bas, comme pour la mise au propre.
-        // Le type en base, pas celui de l'écran : la mise au propre a pu le corriger.
+        // The pending request is appended further down, as for the cleanup.
+        // The type from the database, not the screen's: the cleanup may have corrected it.
         kickoff: workflowKickoff(f, localTicket(id)?.type ?? d.type),
         canWrite: true,
         plugins: [plugin, join(plugin, f.source)],
@@ -752,16 +745,16 @@ app.whenReady().then(() => {
   }
 
   /**
-   * Les mises au propre à fermer d'elles-mêmes une fois finies : celles qu'on a
-   * ouvertes sur un ticket encore brut. Une mise au propre rouverte à la main
-   * sur un ticket déjà prêt n'y est pas — on l'a rouverte pour la lire.
+   * The cleanups to close on their own once finished: those opened on a ticket
+   * that was still raw. A cleanup reopened by hand on a ticket already ready
+   * isn't in here — it was reopened to be read.
    */
   const closeWhenReady = new Set<string>()
 
   /**
-   * Ouvrir une session. Nommée plutôt qu'anonyme parce que l'atelier l'appelle
-   * aussi lui-même : la mise au propre d'un ticket neuf part sans que personne
-   * clique, et le workflow part du bouton qui le lance.
+   * Open a session. Named rather than anonymous because the atelier also calls
+   * it itself: a new ticket's cleanup starts without anyone clicking, and the
+   * workflow starts from the button that launches it.
    */
   const openTerminal = async (
       send: Sender,
@@ -773,26 +766,26 @@ app.whenReady().then(() => {
         cols: number
         rows: number
         session?: string
-        /** la demande tapée par l'humain, envoyée telle quelle au démarrage */
+        /** the request typed by the human, sent as is at startup */
         request?: string
-        /** une session NEUVE, même s'il y en a déjà une de cette sorte (la démo, à chaque tentative) */
+        /** a FRESH session, even if one of this kind already exists (the demo, on every attempt) */
         fresh?: boolean
       },
     ): Promise<{ session: string; kickoff: string; worktree: string; branch: string }> => {
-      // La clé porte la session ; le ticket et la session s'en déduisent, et
-      // l'une n'ouvre jamais le terminal de l'autre.
+      // The key carries the session; the ticket and the session derive from it,
+      // and one never opens the other's terminal.
       const id = termTicket(key)
       const phase = termPhase(key)
 
-      // Un terminal libre : le shell de la machine, dans le dossier du ticket.
-      // Aucune session de Claude — donc aucun rôle, aucune ligne en base, rien à
-      // reprendre. C'est un terminal, pas un agent.
+      // A free terminal: the machine's shell, in the ticket's folder. No Claude
+      // session — so no role, no database row, nothing to resume. It's a
+      // terminal, not an agent.
       if (isShell(key)) {
         const cwd = localTicket(id)?.worktree || d.cwd
         terminal.open(
           key,
           {
-            cwd: cwd,
+            cwd,
             command: process.env['SHELL'] || '/bin/zsh',
             args: ['-l'],
             cols: d.cols,
@@ -804,18 +797,18 @@ app.whenReady().then(() => {
         return { session: '', kickoff: '', worktree: '', branch: '' }
       }
 
-      // Le rôle passe par le prompt système : il agit sans s'afficher comme un
-      // message. Vérifié en interactif, le drapeau n'est pas réservé à --print.
+      // The role goes through the system prompt: it takes effect without showing
+      // as a message. Checked interactively, the flag isn't limited to --print.
       const profile = sessionProfileOf(id, phase, d)
       const role = profile.role
 
-      // CETTE session, et aucune autre. Pas de repli sur la colonne `session`
-      // du ticket : elle garde la DERNIÈRE session, donc reprendre dessus ferait
-      // continuer la mise au propre à la place du workflow — avec son rôle
-      // d'origine, puisqu'un rôle enregistré ne change pas.
-      // Déjà en route : on ne respawn pas, et surtout on ne retape pas la
-      // consigne. `terminal.open` tue le processus existant avant d'en créer un
-      // autre — rouvrir, c'était donc couper une session au travail.
+      // THIS session, and no other. No fallback on the ticket's `session`
+      // column: it holds the LAST session, so resuming it would continue the
+      // cleanup instead of the workflow — with its original role, since a
+      // recorded role doesn't change.
+      // Already running: we don't respawn, and above all we don't retype the
+      // kickoff. `terminal.open` kills the existing process before creating
+      // another — reopening meant cutting off a working session.
       if (terminal.alive().includes(key)) {
         const existing = sessionFor(id, phase)
         const t = localTicket(id)
@@ -827,91 +820,88 @@ app.whenReady().then(() => {
         }
       }
 
-      // LE WORKTREE NAÎT pour le workflow, pas pour la mise au propre : lui
-      // fabriquer une copie du dépôt à la création du ticket, c'était faire
-      // payer à toute idée jetée en vitesse un dossier qu'elle n'ouvrirait
-      // jamais.
+      // THE WORKTREE IS BORN for the workflow, not for the cleanup: making a
+      // copy of the repo when the ticket is created made every quickly jotted
+      // idea pay for a folder it would never open.
       if (phase !== CLEANUP && !localTicket(id)?.worktree) await ensureWorktree(id)
 
-      // Qui a le droit d'écrire dans le dépôt : le workflow seulement, et
-      // seulement parce qu'il tourne dans le worktree du ticket.
+      // Who may write in the repo: the workflow only, and only because it runs
+      // in the ticket's worktree.
       const canWriteRepo = profile.canWrite
 
       const own = d.fresh ? null : sessionFor(id, phase)
       const known = own?.id ?? null
       const session = known ?? randomUUID()
 
-      // Une session REPRISE repart dans le dossier où elle a été enregistrée :
-      // Claude les range par dossier de travail, et la normalisation commence
-      // avant que le worktree existe. La reprendre ailleurs ne la retrouverait
-      // pas. Une session neuve, elle, prend le worktree s'il est là.
+      // A RESUMED session restarts in the folder where it was recorded: Claude
+      // stores them per working directory, and the cleanup starts before the
+      // worktree exists. Resuming it elsewhere wouldn't find it. A fresh
+      // session takes the worktree if it's there.
       const ticketCwd = own?.cwd || localTicket(id)?.worktree || d.cwd
 
-      // La colonne du ticket garde la session de son travail, pas celle de sa démo.
+      // The ticket's column keeps its work session, not its demo session.
       if (phase !== DEMO) setTicketSession(id, session)
       openSession(session, id, phase, ticketCwd)
       if (phase === CLEANUP && localTicket(id)?.phase === 'raw') closeWhenReady.add(key)
 
-      // Electron redémarre, le pseudo-terminal meurt avec lui — mais la session
-      // de Claude, elle, est sur le disque. Si sa transcription existe, on la
-      // REPREND au lieu d'en ouvrir une seconde à côté. Le prompt système n'est
-      // pas rejoué (`systemPrompt.snapshot`), ce qui tombe bien : c'est le même
-      // rôle, enregistré au premier lancement.
+      // Electron restarts, the pty dies with it — but the Claude session is on
+      // disk. If its transcript exists, we RESUME it instead of opening a second
+      // one beside it. The system prompt isn't replayed
+      // (`systemPrompt.snapshot`), which suits us: it's the same role, recorded
+      // at first launch.
       const resuming = known !== null && transcript.transcriptExists(known)
 
-      // Une session neuve s'ouvre avec sa consigne DÉJÀ ÉCRITE dans le prompt.
-      // Elle ne part pas toute seule : on la valide, on la modifie, ou on tape
-      // autre chose. À la reprise, rien : elle a déjà eu la sienne.
-      // Une session neuve reçoit sa consigne ; une session REPRISE
-      // qui attendait une réponse reçoit de quoi reprendre le fil. Les deux sont
-      // posées dans le prompt, pas envoyées.
-      // Une demande posée « pour plus tard » part avec la première session, et
-      // seulement elle : prendreDemande la consomme.
+      // A fresh session opens with its kickoff ALREADY WRITTEN in the prompt.
+      // It doesn't start on its own: you submit it, edit it, or type something
+      // else. On resume, nothing: it already had its own.
+      // A fresh session gets its kickoff; a RESUMED session that was waiting
+      // for an answer gets what it needs to pick up the thread. Both are placed
+      // in the prompt, not sent.
+      // A request saved "for later" goes with the first session, and only that
+      // one: takeRequest consumes it.
       const pendingRequest = resuming || phase === DEMO ? '' : takeRequest(id)
       const kickoff = resuming
         ? draft.takeResumeNote(id, session)
         : profile.kickoff
 
-      // Ce qu'on lui dit en démarrant : sa consigne, la demande en
-      // réserve, ou les deux. L'une sans l'autre donnait soit un agent qui
-      // reçoit un texte brut sans savoir quoi en faire, soit une consigne qui
-      // ne porte sur rien.
+      // What it's told at startup: its kickoff, the pending request, or both.
+      // One without the other gave either an agent receiving raw text without
+      // knowing what to do with it, or a kickoff about nothing.
       const initialPrompt =
         pendingRequest && kickoff ? `${kickoff}\n\n${pendingRequest}` : pendingRequest || kickoff || ''
 
-      // Une session travaille dans le worktree du ticket dès qu'il existe : c'est
-      // tout l'objet du worktree, que l'agent ne voie QUE ce ticket. Tant qu'il
-      // n'y en a pas — la mise au propre — elle part du dépôt tel quel.
+      // A session works in the ticket's worktree as soon as it exists: that's
+      // the whole point of the worktree, that the agent sees ONLY this ticket.
+      // Until there is one — the cleanup — it starts from the repo as is.
       terminal.open(
         key,
         {
           cwd: ticketCwd,
           command: 'claude',
           args: [
-            // L'identifiant est imposé, pas deviné : il ouvre `claude --resume`
-            // et nomme la transcription sur le disque.
+            // The id is imposed, not guessed: it opens `claude --resume` and
+            // names the transcript on disk.
             ...(resuming ? ['--resume', session] : ['--session-id', session]),
             '--append-system-prompt', role,
-            // Agent : une recherche large part en sous-agent, pour que la
-            // fenêtre de la session ne se remplisse pas de ce qu'elle aura lu en
-            // vain. Elle doit survivre à tout un entretien. Le dépôt reste
-            // protégé : la règle de refus des réglages vaut pour les sous-agents.
-            // AskUserQuestion : c'est par cet outil que les questions passent, et
-            // un hook les détourne vers l'interface avant qu'elles n'atteignent
-            // le terminal.
-            // Le workflow a besoin de Bash : il lance les tests et commite. La
-            // mise au propre ne l'a pas — elle n'a rien à exécuter, et le shell
-            // est le seul outil qui contourne la règle de refus d'écriture.
+            // Agent: a broad search goes to a subagent, so the session's window
+            // doesn't fill with what it read in vain. It must survive a whole
+            // interview. The repo stays protected: the settings' deny rule
+            // applies to subagents.
+            // AskUserQuestion: questions go through this tool, and a hook
+            // diverts them to the interface before they reach the terminal.
+            // The workflow needs Bash: it runs the tests and commits. The
+            // cleanup doesn't get it — it has nothing to run, and the shell is
+            // the only tool that bypasses the write deny rule.
             '--allowedTools',
             profile.tools,
             '--add-dir', draft.folderOf(id),
             '--settings', draft.settingsFile(id, canWriteRepo, phase === DEMO ? DEMO : ''),
-            // La source de confiance est le dépôt, pas la machine. « Only use
-            // MCP servers from --mcp-config, ignoring all other MCP
-            // configurations » : un projet obtient ce qu'il déclare, et rien
-            // d'autre. Mesuré le 2026-10-07 : avec les réglages du projet
-            // seuls, le prompt système passe de 31 131 à 16 542 jetons, et le
-            // tour de 0,22 $ à 0,04 $.
+            // The source of trust is the repo, not the machine. "Only use MCP
+            // servers from --mcp-config, ignoring all other MCP
+            // configurations": a project gets what it declares, and nothing
+            // else. Measured on 2026-10-07: with the project's settings alone,
+            // the system prompt drops from 31,131 to 16,542 tokens, and a turn
+            // from $0.22 to $0.04.
             '--mcp-config',
             draft.mcpConfig(id, ticketCwd, {
               phase,
@@ -921,56 +911,54 @@ app.whenReady().then(() => {
             }),
             '--strict-mcp-config',
             '--setting-sources', 'project',
-            // Nos skills, chargées explicitement : les réglages du projet ne les
-            // voient pas, et on ne réouvre pas la machine entière pour elles.
-            // Et le workflow, s'il y en a un : sa copie figée est un plugin.
+            // Our skills, loaded explicitly: the project's settings don't see
+            // them, and we don't reopen the whole machine for them.
+            // And the workflow, if there is one: its frozen copy is a plugin.
             ...profile.plugins.flatMap((p) => ['--plugin-dir', p]),
-            // Aucune demande de permission ne vient couper l'échange ; la règle
-            // de refus des réglages protège quand même le dépôt.
+            // No permission prompt interrupts the exchange; the settings' deny
+            // rule still protects the repo.
             '--dangerously-skip-permissions',
-            /* LA CONSIGNE EN ARGUMENT, et non tapée dans la boîte de saisie.
-               On la tapait : il fallait deviner QUAND la TUI était prête, et
-               c'était un pari — trop tôt le texte tombe dans le vide, trop tard
-               on regarde un écran mort. En argument, Claude Code la reçoit avant
-               même d'afficher quoi que ce soit, et la session démarre dessus.
-               Elle va EN DERNIER : `--allowedTools` est variadique et avalerait
-               un argument qui la suivrait. Vérifié sur la ligne réelle. */
+            /* THE KICKOFF AS AN ARGUMENT, not typed into the input box.
+               We used to type it: we had to guess WHEN the TUI was ready, and it
+               was a gamble — too early the text falls into the void, too late
+               you stare at a dead screen. As an argument, Claude Code receives
+               it before displaying anything, and the session starts on it.
+               It goes LAST: `--allowedTools` is variadic and would swallow an
+               argument that followed it. Checked on the real command line. */
             ...(initialPrompt ? [initialPrompt] : []),
           ],
           cols: d.cols,
           rows: d.rows,
-          // Une question en cartes doit BLOQUER la session jusqu'à la réponse :
-          // voir ENV_DES_SESSIONS. Vaut pour la mise au propre, le workflow et la démo.
+          // A card question must BLOCK the session until answered: see
+          // SESSION_ENV. Applies to the cleanup, the workflow and the demo.
           env: draft.SESSION_ENV,
         },
         (text) => send('term:onData', key, text),
         (code) => {
-          // La session s'est arrêtée — qu'on l'ait tuée, qu'elle ait fini, ou
-          // qu'on ait fait ctrl-C dans le terminal. La base doit le savoir : une
-          // ligne ouverte sur un processus mort fait croire à un travail en
-          // cours, et c'est ce qui donnait l'impression que l'atelier ne voyait
-          // rien.
+          // The session stopped — killed, finished, or ctrl-C'd in the
+          // terminal. The database must know: a row left open on a dead process
+          // suggests work in progress, and that's what made it look like the
+          // atelier saw nothing.
           closeSession(session)
-          // Ce que le workflow a écrit en dernier, par Bash compris, entre en
-          // base avant que plus rien ne le surveille.
+          // What the workflow wrote last, Bash included, goes into the database
+          // before nothing watches it anymore.
           if (phase === WORKFLOW) finishCapture(id)
-          // Le témoin d'activité et les questions en attente survivraient à une
-          // session tuée en plein travail. Une question dont l'agent est mort
-          // n'attend plus personne.
+          // The activity marker and pending questions would outlive a session
+          // killed mid-work. A question whose agent died is waiting for no one.
           draft.clearBusy(id, session)
           draft.clearAsks(id, session)
           send('term:onExit', key, code)
         },
       )
       if (phase === WORKFLOW) watchCapture(id)
-      // La consigne est rendue à l'ÉCRAN, qui la tapera lui-même une fois son
-      // terminal attaché. Écrite ici, elle partait avant que la TUI ait fini de
-      // négocier avec le terminal — et atterrissait sous la boîte de saisie au
-      // lieu d'y entrer. L'écran, lui, sait quand il est prêt, et passe par le
-      // même canal que les frappes.
-      // Plus rien à taper : la consigne est partie avec la commande. On rend
-      // une chaîne vide pour que l'écran n'écrive rien par-dessus — et le
-      // worktree, qui vient peut-être de naître ici.
+      // The kickoff used to be handed back to the SCREEN, which typed it once
+      // its terminal was attached. Written here, it went out before the TUI had
+      // finished negotiating with the terminal — and landed under the input box
+      // instead of in it. The screen knows when it's ready, and uses the same
+      // channel as keystrokes.
+      // Nothing left to type: the kickoff went with the command. We return an
+      // empty string so the screen writes nothing over it — and the worktree,
+      // which may have just been born here.
       const ticketAfter = localTicket(id)
       return {
         session,
@@ -980,16 +968,15 @@ app.whenReady().then(() => {
       }
   }
   ipcMain.handle('term:open', (e, key: string, d) => {
-    // Une livraison ne se lance jamais depuis un terminal : « Mettre en prod »
-    // la lance. L'écran s'y rebranche seulement.
+    // A release is never started from a terminal: "Mettre en prod" starts it.
+    // The screen only reattaches to it.
     const releaseId = releaseIdFromKey(key)
     if (releaseId !== null) {
       const l = releases.release(releaseId)
       return { session: l?.session ?? '', kickoff: '', worktree: l?.worktree ?? '', branch: '' }
     }
-    // La démo ne s'ouvre jamais depuis l'écran : c'est la file qui la lance, une
-    // à la fois. Un onglet monté sur une démo finie la relirait, il ne la
-    // relance pas.
+    // The demo is never opened from the screen: the queue starts it, one at a
+    // time. A tab mounted on a finished demo rereads it, it doesn't restart it.
     if (termPhase(key) === DEMO && !terminal.alive().includes(key)) {
       const t = localTicket(termTicket(key))
       return {
@@ -1002,7 +989,7 @@ app.whenReady().then(() => {
     return openTerminal(toScreen(e), key, d)
   })
 
-  // Se rebrancher sur une session qui a continué sans écran.
+  // Reattach to a session that kept going without a screen.
   ipcMain.handle('term:attach', (e, id: string) =>
     terminal.attach(
       id,
@@ -1013,12 +1000,12 @@ app.whenReady().then(() => {
   ipcMain.handle('term:detach', (_e, id: string) => terminal.detach(id))
   ipcMain.handle('term:alive', () => terminal.alive())
   /**
-   * L'état réel de chaque terminal : son processus vit-il, et la SESSION
-   * qu'il affiche est-elle en train de répondre ?
+   * Each terminal's real state: is its process alive, and is the SESSION it
+   * shows answering right now?
    *
-   * « Travaille » vient des hooks de Claude Code, pas du flux du terminal : le
-   * flux bouge aussi quand on tape, et quand la TUI se redessine. Le témoin est
-   * posé par `UserPromptSubmit` et retiré par `Stop`.
+   * "Working" comes from Claude Code's hooks, not the terminal stream: the
+   * stream also moves when you type, and when the TUI redraws. The marker is
+   * set by `UserPromptSubmit` and removed by `Stop`.
    */
   ipcMain.handle('term:states', () => {
     const aliveKeys = new Set(terminal.alive())
@@ -1042,9 +1029,9 @@ app.whenReady().then(() => {
     terminal.resize(id, c, l),
   )
   ipcMain.handle('term:close', (_e, key: string) => endSession(key))
-  // Les tickets dont une session attend une réponse. Une question bloque un
-  // agent : elle doit se voir d'où qu'on soit, pas seulement quand l'écran de
-  // son ticket est ouvert.
+  // The tickets with a session waiting for an answer. A question blocks an
+  // agent: it must be visible from anywhere, not only when its ticket's screen
+  // is open.
   ipcMain.handle('tickets:enAttente', () =>
     localTickets()
       .filter((t) => pendingAsksOf(t.id).length > 0)
@@ -1052,12 +1039,12 @@ app.whenReady().then(() => {
   )
 
   /**
-   * Fermer d'elle-même une mise au propre finie.
+   * Close a finished cleanup on its own.
    *
-   * Elle appelle phase_done, puis finit son tour. On attend que son hook `Stop`
-   * ait retiré le témoin « occupé » avant de la fermer : couper une session en
-   * plein tour, c'est ce qui laissait son témoin derrière elle. Fait ici et non
-   * dans l'écran, parce qu'un ticket neuf se met au propre écran fermé.
+   * It calls phase_done, then finishes its turn. We wait for its `Stop` hook to
+   * remove the "busy" marker before closing it: cutting a session mid-turn is
+   * what left its marker behind. Done here and not in the screen, because a
+   * new ticket gets cleaned up with its screen closed.
    */
   setInterval(() => {
     const aliveKeys = new Set(terminal.alive())
@@ -1076,14 +1063,14 @@ app.whenReady().then(() => {
   }, 1500)
 
   /**
-   * Démarrer la mise au propre d'un ticket SANS ÉCRAN.
+   * Start a ticket's cleanup WITHOUT A SCREEN.
    *
-   * D'habitude c'est le terminal monté qui ouvre la session. Mais la mise au
-   * propre ne montre pas son terminal : on regarde le ticket se remplir, pas la
-   * console. Sans écran, personne n'ouvrait la session.
+   * Usually the mounted terminal opens the session. But the cleanup doesn't
+   * show its terminal: you watch the ticket fill up, not the console. Without
+   * a screen, nobody opened the session.
    *
-   * On ne rend pas la main en attendant : la boîte de création se ferme tout de
-   * suite, et le ticket se nettoie sous les yeux de l'utilisateur.
+   * We don't block while waiting: the creation dialog closes right away, and
+   * the ticket cleans itself up before the user's eyes.
    */
   ipcMain.handle('miseAuPropre:lancer', async (e, id: string) => {
     const t = localTicket(id)
@@ -1092,20 +1079,20 @@ app.whenReady().then(() => {
       cwd: t.worktree || t.project,
       slug: t.slug,
       type: t.type,
-      // Une taille de départ raisonnable : l'écran la corrigera s'il se branche.
+      // A reasonable starting size: the screen will correct it if it attaches.
       cols: 120,
       rows: 32,
     })
   })
 
   /**
-   * Lancer le workflow d'un ticket : UNE session, dans son dossier de travail,
-   * qui enchaîne les skills de la fiche (décision 011).
+   * Launch a ticket's workflow: ONE session, in its worktree, chaining the
+   * sheet's skills (decision 011).
    *
-   * Avant d'ouvrir la session, on retient la fiche sur le ticket, on s'assure
-   * que le dossier de travail existe, et on exclut de git les documents du
-   * workflow — localement, pour tout le dépôt : le dépôt du client ne reçoit que
-   * du code (décision 013).
+   * Before opening the session, we record the sheet on the ticket, make sure
+   * the worktree exists, and exclude the workflow's documents from git —
+   * locally, for the whole repo: the client's repo only receives code
+   * (decision 013).
    */
   ipcMain.handle('ticket:lancer', async (e, id: string) => {
     const t = localTicket(id)
@@ -1119,7 +1106,7 @@ app.whenReady().then(() => {
     try {
       await repo.excludeLocally(w.path, f.exclude)
     } catch (err) {
-      // Pas bloquant : la consigne interdit aussi de les committer.
+      // Not blocking: the kickoff also forbids committing them.
       console.log('[atelier] exclusion locale impossible :', String(err))
     }
     await openTerminal(toScreen(e), termKey(id, WORKFLOW), {
@@ -1132,12 +1119,12 @@ app.whenReady().then(() => {
     return { ok: true, reason: '' }
   })
 
-  // ── La démo (décision 015) ───────────────────────────────────────────────
+  // ── The demo (decision 015) ─────────────────────────────────────────────
 
   /**
-   * Démarrer une démo de la file : une session NEUVE, dans le dossier de
-   * travail du ticket. Ce qui empêche de la lancer la bloque, en le disant :
-   * une démo qui ne part pas sans raison écrite, personne ne la relance.
+   * Start a demo from the queue: a FRESH session, in the ticket's worktree.
+   * Whatever prevents it from starting blocks it, saying so: a demo that fails
+   * to start without a written reason, nobody restarts.
    */
   const startDemo = async (d: DemoRow): Promise<void> => {
     const t = localTicket(d.ticket)
@@ -1160,9 +1147,9 @@ app.whenReady().then(() => {
   }
 
   /**
-   * Renvoyer l'échec d'une démo au workflow, une fois. Sa session reprend avec
-   * un message qui dit l'étape, l'attendu, ce qui a été vu et la capture. Le
-   * workflow corrige ; quand il a fini, la démo repart en file.
+   * Send a failed demo back to the workflow, once. Its session resumes with a
+   * message giving the step, the expected result, what was seen and the
+   * screenshot. The workflow fixes it; when it's done, the demo is queued again.
    */
   const sendBackToCode = async (d: DemoRow): Promise<void> => {
     const t = localTicket(d.ticket)
@@ -1175,8 +1162,8 @@ app.whenReady().then(() => {
       terminal.send(key, message)
       return
     }
-    // Terminal mort : la session reprend, et le message l'attend comme une
-    // consigne de relance.
+    // Dead terminal: the session resumes, and the message waits for it as a
+    // restart kickoff.
     draft.setResumeNote(d.ticket, s.id, message)
     try {
       await openTerminal(toAllWindows, key, { cwd: t.worktree, slug: t.slug, type: t.type, cols: 120, rows: 32 })
@@ -1185,17 +1172,17 @@ app.whenReady().then(() => {
     }
   }
 
-  /** Le passage de la file en cours : un seul à la fois, la file avance par à-coups. */
+  /** The queue pass in progress: one at a time, the queue moves in steps. */
   let queueBusy = false
 
   /**
-   * La file des démos, relue toutes les secondes et demie dans le processus
-   * principal, écran ouvert ou non :
-   *  1. un workflow qui a repris après un retour au code est noté ;
-   *  2. un ticket dont le code est fini entre en file ;
-   *  3. la démo en cours est close quand toutes ses étapes sont rapportées (et
-   *     son tour fini), ou bloquée si sa session est morte avant ;
-   *  4. sinon, la suivante démarre.
+   * The demo queue, reread every second and a half in the main process,
+   * screen open or not:
+   *  1. a workflow that resumed after being sent back to code is noted;
+   *  2. a ticket whose code is done enters the queue;
+   *  3. the running demo is closed when all its steps are reported (and its
+   *     turn finished), or blocked if its session died first;
+   *  4. otherwise, the next one starts.
    */
   const advanceQueue = async (): Promise<void> => {
     const aliveKeys = new Set(terminal.alive())
@@ -1216,19 +1203,19 @@ app.whenReady().then(() => {
     if (runningDemo) {
       const key = termKey(runningDemo.ticket, DEMO)
       const steps = demos.demoStepsOf(runningDemo.id)
-      const i = issueDeDemo(steps)
+      const i = demoOutcome(steps)
       const demoSession = sessionFor(runningDemo.ticket, DEMO)
       if (i) {
-        // Elle a tout rapporté ; on la laisse finir son tour avant de la fermer.
+        // It reported everything; let it finish its turn before closing it.
         if (aliveKeys.has(key) && demoSession && busySessionsOf(runningDemo.ticket).has(demoSession.id)) return
         endSession(key)
         demos.closeDemo(runningDemo.id, i)
         const previous = demos.demosOf(runningDemo.ticket).filter((x) => x.id < runningDemo.id).at(-1)
-        if (suiteDeDemo(i, (previous?.feedback ?? '') !== '') === 'retour_code')
+        if (nextAfterDemo(i, (previous?.feedback ?? '') !== '') === 'retour_code')
           await sendBackToCode({ ...runningDemo, state: i })
         return
       }
-      // Morte avant la fin : on le dit, plutôt que d'attendre pour toujours.
+      // Died before the end: say so, rather than wait forever.
       const elapsed = Date.now() - Date.parse(runningDemo.started_at ?? '')
       if (!aliveKeys.has(key) && elapsed > 15_000) {
         if (demoSession) closeSession(demoSession.id)
@@ -1245,12 +1232,12 @@ app.whenReady().then(() => {
     if (p) await startDemo(p)
   }
 
-  // ── La livraison (décisions de .scratch/livraison) ──────────────────────
+  // ── The release (decisions in .scratch/livraison) ───────────────────────
 
   /**
-   * Ranger une livraison dont la session s'est arrêtée : une livraison encore
-   * « en cours » n'a pas fini, elle a échoué en route ; ses questions et son
-   * témoin d'activité ne regardent plus personne ; son dossier se retire.
+   * Tidy up a release whose session stopped: a release still "running" didn't
+   * finish, it failed along the way; its questions and activity marker concern
+   * no one anymore; its folder is removed.
    */
   const closeOutRelease = (id: number, reasonIfRunning: string): void => {
     const l = releases.release(id)
@@ -1262,10 +1249,10 @@ app.whenReady().then(() => {
   }
 
   /**
-   * Lancer une livraison : une ligne en base, un dossier détaché sur la branche
-   * principale à jour, et une session NEUVE qui suit la méthode de livraison et
-   * le champ Livraison de la fiche. Une à la fois par projet ; le dossier du
-   * projet n'est jamais touché.
+   * Start a release: a database row, a detached folder on the up-to-date main
+   * branch, and a FRESH session that follows the release method and the
+   * sheet's Release field. One at a time per project; the project's folder is
+   * never touched.
    */
   const startRelease = async (
     project: string,
@@ -1293,12 +1280,12 @@ app.whenReady().then(() => {
           args: [
             '--session-id', session,
             '--append-system-prompt', releases.releaseRole(demos.projectSheet(project)?.guardrails ?? ''),
-            // Bash : fusionner, taguer, suivre un déploiement. Pas d'Agent : la
-            // livraison suit un process, elle n'explore pas.
+            // Bash: merge, tag, follow a deployment. No Agent: the release
+            // follows a process, it doesn't explore.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
             '--add-dir', draft.folderOf(releaseFolderId),
             '--settings', draft.settingsFile(releaseFolderId, true, 'release'),
-            // Les serveurs du dépôt (l'onglet Connexions : Codemagic…) et l'atelier.
+            // The repo's servers (the Connections tab: Codemagic…) and the atelier.
             '--mcp-config',
             draft.mcpConfig(releaseFolderId, folder, {
               phase: 'release',
@@ -1310,7 +1297,7 @@ app.whenReady().then(() => {
             '--setting-sources', 'project',
             ...(plugin ? ['--plugin-dir', plugin] : []),
             '--dangerously-skip-permissions',
-            // En dernier : `--allowedTools` est variadique (voir ouvrirTerminal).
+            // Last: `--allowedTools` is variadic (see openTerminal).
             releases.releaseKickoff(id, p.name),
           ],
           cols: 120,
@@ -1327,20 +1314,20 @@ app.whenReady().then(() => {
     } catch (e) {
       const reason = `La livraison n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`
       closeOutRelease(id, reason)
-      return { ok: false, reason: reason }
+      return { ok: false, reason }
     }
   }
 
   ipcMain.handle('livraison:lancer', (_e, project: string, tickets: string[]) => startRelease(project, tickets))
 
-  /** Arrêter une livraison : elle est notée échouée, sa session coupée, son dossier retiré. */
+  /** Stop a release: it's marked failed, its session cut, its folder removed. */
   ipcMain.handle('livraison:arreter', (_e, id: number) => {
     releases.finishRelease(id, 'failed', 'Arrêtée par toi.')
     terminal.close(RELEASE_TERMINAL_KEY(id))
     closeOutRelease(id, 'Arrêtée par toi.')
   })
 
-  /** Ce que la page Tickets doit savoir : les livraisons en cours, et les tickets déjà livrés. */
+  /** What the Tickets page needs to know: running releases, and tickets already shipped. */
   ipcMain.handle('livraison:etat', () => ({
     running: releases.runningReleases().map((l) => ({
       ...l,
@@ -1351,7 +1338,7 @@ app.whenReady().then(() => {
     shipped: releases.shippedTickets(),
   }))
 
-  /** Une livraison, pour sa vue. */
+  /** A release, for its view. */
   ipcMain.handle('livraison:lire', (_e, id: number) => {
     const l = releases.release(id)
     if (!l) return null
@@ -1363,9 +1350,9 @@ app.whenReady().then(() => {
     }
   })
 
-  // Une livraison finie (par `livraison_finir`) se range quand l'agent a fini
-  // son tour : sa session ne sert plus, son dossier non plus. Une livraison
-  // « en cours » au démarrage a perdu sa session avec l'atelier d'avant.
+  // A finished release (via `livraison_finir`) is tidied up once the agent has
+  // finished its turn: its session is no longer needed, nor its folder. A
+  // release "running" at startup lost its session with the previous atelier.
   for (const l of releases.runningReleases())
     if (!terminal.alive().includes(RELEASE_TERMINAL_KEY(l.id)))
       closeOutRelease(l.id, "L'atelier s'est arrêté pendant la livraison : vérifie ce qui est parti.")
@@ -1382,8 +1369,8 @@ app.whenReady().then(() => {
     }
   }, 1500)
 
-  // Une démo « en cours » au démarrage a perdu sa session avec l'atelier
-  // d'avant : elle repart en tête de file.
+  // A demo "running" at startup lost its session with the previous atelier:
+  // it goes back to the head of the queue.
   demos.requeueInterrupted()
   setInterval(() => {
     if (queueBusy) return
@@ -1395,11 +1382,11 @@ app.whenReady().then(() => {
       })
   }, 1500)
 
-  /** La démo d'un ticket, toutes tentatives, et son rang dans la file. */
+  /** A ticket's demo, all attempts, and its rank in the queue. */
   ipcMain.handle('demo:lire', (_e, ticket: string) => {
     const l = demos.demosOf(ticket)
     return {
-      queueRank: rangDansLaFile(demos.activeDemos(), ticket),
+      queueRank: queueRank(demos.activeDemos(), ticket),
       attempts: l
         .map((d) => {
           const steps = demos.demoStepsOf(d.id)
@@ -1413,7 +1400,7 @@ app.whenReady().then(() => {
     }
   })
 
-  /** « Lancer la démo maintenant » : elle passe devant ; celle qui tourne n'est pas coupée. */
+  /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */
   ipcMain.handle('demo:lancer', (_e, ticket: string) => {
     const t = localTicket(ticket)
     if (!t?.worktree) return { ok: false, reason: "Le ticket n'a pas encore de dossier de travail." }
@@ -1422,18 +1409,18 @@ app.whenReady().then(() => {
       : { ok: false, reason: 'La démo de ce ticket tourne déjà.' }
   })
 
-  // ── La PR (décision 015) ─────────────────────────────────────────────────
+  // ── The PR (decision 015) ───────────────────────────────────────────────
 
-  /** « BAS-1 » : le préfixe vient du nom du projet, comme à l'écran. */
+  /** "BAS-1": the prefix comes from the project's name, as on screen. */
   const displayIdOf = (t: TicketRow): string => {
     const p = declaredProjects().find((x) => x.path === t.project)
     return shortId(p?.name ?? t.project.split('/').pop() ?? '', t.number)
   }
 
   /**
-   * L'aperçu de la PR d'un ticket : titre, corps, branche, base et leçon,
-   * construits depuis ce que l'atelier a déjà — la demande, le dernier mot du
-   * workflow (ou la spec), le journal, la démo, `git log`. Rien n'est envoyé.
+   * A preview of a ticket's PR: title, body, branch, base and lesson, built
+   * from what the atelier already has — the request, the workflow's last word
+   * (or the spec), the journal, the demo, `git log`. Nothing is sent.
    */
   ipcMain.handle('pr:apercu', async (_e, id: string) => {
     const t = localTicket(id)
@@ -1471,17 +1458,17 @@ app.whenReady().then(() => {
       body: prBody({
         ident,
         request: t.body,
-        summary: summary,
+        summary,
         spec,
         tests: extractTests([summary ?? '', journal]),
-        steps: steps,
+        steps,
         rulings: extractRulings(journal),
         commits,
       }),
       branch: currentBranch,
       base,
       commits: commits.length,
-      // Ce qui traîne sans être commité n'ira pas dans la PR : on le dit.
+      // What's lying around uncommitted won't go into the PR: say so.
       uncommitted: (repoState?.changes ?? []).length,
       lesson: extractLesson(summary ?? '') ?? extractLesson(demoSummary ?? ''),
       ident,
@@ -1489,8 +1476,8 @@ app.whenReady().then(() => {
   })
 
   /**
-   * « Ouvrir la PR » : la leçon cochée part d'abord dans un commit, puis la
-   * branche est poussée et la PR créée. Une PR qui existait déjà est retrouvée.
+   * "Ouvrir la PR": the checked lesson goes into a commit first, then the
+   * branch is pushed and the PR created. A PR that already existed is found.
    */
   ipcMain.handle(
     'pr:ouvrir',
@@ -1503,7 +1490,7 @@ app.whenReady().then(() => {
         return { ok: false as const, error: 'Le dossier de travail n’est sur aucune branche.', lesson: false }
       const r = await openPr({
         cwd: t.worktree,
-        branch: branch,
+        branch,
         base: await repo.defaultBranch(t.worktree),
         title: d.title.trim(),
         body: d.body,
@@ -1519,9 +1506,9 @@ app.whenReady().then(() => {
   )
 
   /**
-   * L'état d'une PR et de sa CI se relisent sur GitHub, mais pas à chaque
-   * sondage : au plus une fois par minute et par ticket, en tâche de fond. Une
-   * PR fusionnée ne change plus.
+   * A PR's state and its CI are reread from GitHub, but not on every poll: at
+   * most once a minute per ticket, in the background. A merged PR no longer
+   * changes.
    */
   const prStateReadAt = new Map<string, number>()
   const refreshPrState = (t: TicketRow): void => {
@@ -1534,10 +1521,10 @@ app.whenReady().then(() => {
     })
   }
 
-  // ── La fiche d'un projet (décision 012) ──────────────────────────────────
+  // ── A project's sheet (decision 012) ────────────────────────────────────
   ipcMain.handle('ficheProjet:lire', (_e, project: string) => demos.projectSheet(project))
   ipcMain.handle('ficheProjet:ecrire', (_e, project: string, f) => demos.writeProjectSheet(project, f))
-  // Qui a proposé chaque modification, dit comme on le lit : « Toi », « Démo de BAS-44 ».
+  // Who proposed each change, phrased as it reads: "Toi", "Démo de BAS-44".
   ipcMain.handle('ficheProjet:historique', (_e, project: string) =>
     demos.sheetHistory(project).map((m) => {
       const t = m.ticket ? localTicket(m.ticket) : null
@@ -1560,23 +1547,23 @@ app.whenReady().then(() => {
     }
   })
   ipcMain.handle('projet:retirerIcone', (_e, project: string) => projectIcons.removeProjectIcon(project))
-  // Les fichiers Figma d'un projet, et l'écran Figma d'un ticket : l'onglet
-  // Figma s'ouvre dessus, et l'agent le lit avec le ticket.
+  // A project's Figma files, and a ticket's Figma screen: the Figma tab opens
+  // on it, and the agent reads it with the ticket.
   ipcMain.handle('figma:projet', (_e, project: string) => figmaFiles(project))
   ipcMain.handle('figma:ajouter', (_e, project: string, name: string, link: string) => addFigmaFile(project, name, link))
   ipcMain.handle('figma:retirer', (_e, id: number) => removeFigmaFile(id))
   ipcMain.handle('figma:ticket', (_e, id: string, link: string) => setTicketFigma(id, link))
 
-  /** Les fiches de workflow du dépôt, par nom. */
+  /** The repo's workflow sheets, by name. */
   ipcMain.handle('fiches:noms', () => {
     const r = pluginDir()
     return r ? workflowSheets(r).map((f) => f.name) : []
   })
 
   /**
-   * Le tableau : l'état de gestion et la progression de chaque ticket. Lu sur
-   * des faits à chaque appel — la base, les terminaux vivants, les témoins des
-   * hooks, les fichiers du workflow — et jamais stocké.
+   * The board: each ticket's board state and progress. Read from facts on
+   * every call — the database, live terminals, hook markers, workflow files —
+   * and never stored.
    */
   ipcMain.handle('tickets:tableau', () => {
     const aliveKeys = new Set(terminal.alive())
@@ -1587,14 +1574,14 @@ app.whenReady().then(() => {
 
   ipcMain.handle('apercu:close', (_e, previewId: number) => closePreview(previewId))
   ipcMain.handle('apercu:open', (_e, id: string, url: string, title: string) =>
-    openPreview({ ticket: id, url, title: title, phase: '' }),
+    openPreview({ ticket: id, url, title, phase: '' }),
   )
   /**
-   * Ce que les deux sessions d'un ticket reçoivent AVANT de commencer.
+   * What a ticket's two sessions receive BEFORE they start.
    *
-   * C'est le seul endroit où ça se lit : le rôle part en prompt système, donc il
-   * ne s'affiche nulle part, et la consigne part en argument de la commande. On
-   * a passé une journée à deviner ce que les sessions lisaient vraiment.
+   * This is the only place it can be read: the role goes in the system prompt,
+   * so it's shown nowhere, and the kickoff goes as a command argument. We spent
+   * a day guessing what the sessions really read.
    */
   ipcMain.handle('prompts:apercu', (_e, type: TicketType) => {
     const demo = {
@@ -1629,11 +1616,11 @@ app.whenReady().then(() => {
   })
 
   /**
-   * Le fil d'une session d'un ticket (le workflow, ou la mise au propre) : qui
-   * travaille, et sur quoi. Il vient de sa transcription et de celles de ses
-   * sous-agents — de Claude Code, pas du workflow —, lues là où on s'était
-   * arrêté. `depuis` est le nombre d'événements déjà reçus. Les `etapes` de la
-   * fiche titrent les chapitres de la vue lisible.
+   * The thread of a ticket's session (the workflow, or the cleanup): who is
+   * working, and on what. It comes from its transcript and its subagents' —
+   * from Claude Code, not the workflow — read from where we left off. `from` is
+   * the number of events already received. The sheet's `stages` title the
+   * readable view's chapters.
    */
   ipcMain.handle('fil:lire', (_e, ticket: string, from = 0, phase: SessionPhase = WORKFLOW) => {
     const t = localTicket(ticket)
@@ -1643,7 +1630,7 @@ app.whenReady().then(() => {
     return { ...thread.readThread(s.id, from, threadSettingsOf(t)), stages }
   })
 
-  /** Ce qui remplit la fenêtre d'une session : le socle, la conversation, le libre. */
+  /** What fills a session's window: the baseline, the conversation, the free space. */
   ipcMain.handle('session:contexte', (_e, session: string) =>
     session ? transcript.contextUsage(session) : null,
   )
@@ -1656,19 +1643,19 @@ app.whenReady().then(() => {
     forgetSession(ticket, phase)
   })
   /**
-   * Le ticket, écrit À LA MAIN.
+   * The ticket, written BY HAND.
    *
-   * L'agent l'écrit par le serveur MCP, qui en impose la forme. Ici c'est
-   * l'humain : on ne lui impose rien, c'est son document. Une correction
-   * d'orthographe, une précision ajoutée après coup, un critère reformulé — il
-   * n'y a aucune raison de la faire dire à un agent.
+   * The agent writes it through the MCP server, which enforces its shape. Here
+   * it's the human: nothing is imposed, it's their document. A spelling fix, a
+   * detail added afterwards, a reworded criterion — there's no reason to have
+   * an agent do it.
    */
   ipcMain.handle('ticket:ecrire', (_e, id: string, body: string) => {
     const l = body.split('\n')[0] ?? ''
     writeBody(id, body, l.startsWith('# ') ? l.slice(2).trim() : (localTicket(id)?.title ?? ''))
   })
 
-  /** Toutes les versions d'un document gardé, de la plus ancienne à la plus récente. */
+  /** All versions of a kept document, oldest to newest. */
   ipcMain.handle('documents:versions', (_e, ticket: string, path: string) =>
     versions(ticket, path),
   )
@@ -1695,16 +1682,16 @@ app.whenReady().then(() => {
   ipcMain.on('openPanel:aLaLigne', (_e, file: string, line: number, app: string) =>
     openAtLine(file, line, app),
   )
-  // L'éditeur par défaut : son id, vide tant qu'on n'en a pas choisi (le
-  // premier trouvé fait alors foi).
+  // The default editor: its id, empty until one is chosen (the first one
+  // found then wins).
   ipcMain.handle('openPanel:editeurDefaut', () => setting('editor', ''))
   ipcMain.handle('openPanel:setEditeurDefaut', (_e, id: string) => setSetting('editor', id))
   ipcMain.on('openPanel:copyToClipboard', (_e, text: string) => copy(text))
 
   ipcMain.handle('inventory:survey', () => {
     const inv = survey(roots())
-    const { before: avant, after: apres } = record(inv)
-    return { ...inv, exposedBefore: avant, exposedAfter: apres }
+    const { before, after } = record(inv)
+    return { ...inv, exposedBefore: before, exposedAfter: after }
   })
 
   createWindow()
@@ -1713,23 +1700,23 @@ app.whenReady().then(() => {
   })
 })
 
-// Une session laissée derrière continuerait de consommer le quota.
+// A session left behind would keep consuming the quota.
 app.on('before-quit', () => {
-  // On ferme les lignes AVANT de tuer les terminaux : `close` coupe le rappel de
-  // sortie, donc personne ne le ferait après. Une session laissée ouverte en base
-  // sur un processus mort ferait croire, au prochain lancement, à un travail en
-  // cours — et c'est exactement ce qu'on vient de corriger côté affichage.
+  // Close the rows BEFORE killing the terminals: `close` cuts the exit
+  // callback, so nobody would do it afterwards. A session left open in the
+  // database on a dead process would suggest, on the next launch, work in
+  // progress — exactly what we just fixed on the display side.
   for (const key of terminal.alive()) {
     const ticket = termTicket(key)
     const s = sessionFor(ticket, termPhase(key))
     if (!s) continue
-    // La session d'un workflow reste OUVERTE : quitter l'atelier ne la finit
-    // pas. Close, elle passerait « à vérifier » au prochain lancement ; ouverte
-    // sur un terminal mort, c'est une session en pause, qui t'attend.
+    // A workflow's session stays OPEN: quitting the atelier doesn't end it.
+    // Closed, it would turn "to review" on the next launch; open on a dead
+    // terminal, it's a paused session, waiting on you.
     if (termPhase(key) !== WORKFLOW) closeSession(s.id)
     else finishCapture(ticket)
-    // Les questions de cette session meurent avec elle : leur hook est un
-    // processus fils, il part aussi. Les laisser ferait répondre dans le vide.
+    // This session's questions die with it: their hook is a child process, it
+    // goes too. Leaving them would mean answering into the void.
     draft.clearAsks(ticket, s.id, true)
     draft.clearBusy(ticket, s.id)
   }

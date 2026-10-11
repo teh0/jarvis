@@ -8,13 +8,13 @@ import {
 import { useEditors } from '../../lib/editeurs'
 
 /**
- * « Ouvrir dans » dans un menu : l'éditeur par défaut en action directe, les
- * autres un cran plus bas. Une liste de six éditeurs à chaque menu, c'était
- * six lignes à lire pour en choisir toujours la même. L'éditeur par défaut se
- * règle dans Réglages › Éditeurs ; sans choix, c'est le premier trouvé.
+ * « Ouvrir dans » in a menu: the default editor as a direct action, the others
+ * one level down. A list of six editors in every menu meant six lines to read
+ * to always pick the same one. The default editor is set in Réglages ›
+ * Éditeurs; with no choice, it's the first one found.
  */
-export function OpenWithItems({ path: path }: { path: string }): React.JSX.Element | null {
-  const { defaultEditor: defaultEditor, others: others } = useEditors()
+export function OpenWithItems({ path }: { path: string }): React.JSX.Element | null {
+  const { defaultEditor, others } = useEditors()
   if (!defaultEditor) return null
   return (
     <>

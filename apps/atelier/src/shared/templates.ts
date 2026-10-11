@@ -1,34 +1,33 @@
 /**
- * Nos gabarits de ticket. Ils ne viennent pas de mattpocock : ils sont relevés
- * sur les tickets qui ont bien marché chez nous — #8, #9, #18, #20 de basta —
- * et gardent leurs sections, celles qui portaient vraiment de l'information.
+ * Our ticket templates. They don't come from mattpocock: they are taken from
+ * the tickets that worked well for us — basta's #8, #9, #18, #20 — and keep
+ * their sections, the ones that actually carried information.
  *
- * Un ticket est une unité de travail, et une unité de travail est une pull
- * request. Il n'y a pas de sous-ticket : le découpage vit dans « Le plan », et
- * chaque étape du plan part en sous-agent avec une fenêtre de contexte neuve.
- * C'est la même garantie que des issues filles, sans l'arborescence.
+ * A ticket is a unit of work, and a unit of work is a pull request. There are
+ * no sub-tickets: the breakdown lives in "The plan", and each plan step goes
+ * to a subagent with a fresh context window. Same guarantee as child issues,
+ * without the tree.
  */
 export type TicketType = 'feature' | 'bug'
 
 export type Template = {
   id: TicketType
   name: string
-  /** le label GitHub qui le children — ceux-là existent déjà sur all nos dépôts */
+  /** the GitHub label that carries it — these already exist on all our repos */
   label: string
   hint: string
 }
 
 /**
- * Il n'y a PLUS DE GABARIT.
+ * There is NO TEMPLATE ANYMORE.
  *
- * Un ticket portait quatre sections imposées, que la normalisation devait
- * remplir. Deux d'entre elles — les contraintes, les critères — demandaient de
- * lire le code et de poser des questions, donc elles appartenaient au plan ; et
- * les imposer obligeait la normalisation à faire un travail qu'elle ne pouvait
- * pas faire, ou à écrire des titres vides.
+ * A ticket used to carry four mandatory sections, which the cleanup had to
+ * fill in. Two of them — constraints, criteria — required reading the code and
+ * asking questions, so they belonged to the plan; and imposing them forced the
+ * cleanup to do work it couldn't do, or to write empty headings.
  *
- * Ne reste du type que ce qui sert vraiment : un nom, une couleur sur le
- * tableau, et l'étiquette GitHub correspondante.
+ * All that's left of the type is what's actually used: a name, a color on the
+ * board, and the matching GitHub label.
  */
 
 export const TEMPLATES: Template[] = [
@@ -48,7 +47,7 @@ export const TEMPLATES: Template[] = [
 
 export const model = (id: TicketType): Template => TEMPLATES.find((m) => m.id === id) ?? TEMPLATES[0]
 
-/** Le type d'un ticket, lu sur ses labels. */
+/** A ticket's type, read from its labels. */
 export function typeFromLabels(labels: string[]): TicketType | null {
   if (labels.includes('bug')) return 'bug'
   if (labels.includes('enhancement')) return 'feature'
@@ -56,14 +55,14 @@ export function typeFromLabels(labels: string[]): TicketType | null {
 }
 
 /**
- * Le title vit dans le fichier, en première row, au format markdown. C'est ce
- * qui permet à l'agent de le rédiger avec les mêmes outils que le buffer : s'il
- * était un champ de l'interface, lui seul lui serait inaccessible.
+ * The title lives in the file, on the first line, as markdown. That is what
+ * lets the agent write it with the same tools as the body: if it were a UI
+ * field, it alone would be out of the agent's reach.
  */
 export function split(text: string): { title: string; body: string } {
-  // UN SEUL dièse, suivi d'une espace. Sans ça, « ## Le symptôme » passait pour
-  // un titre et rendait « # Le symptôme » — ce qui est arrivé le jour où le
-  // corps a perdu sa première ligne.
+  // ONE hash only, followed by a space. Without that, "## Le symptôme" passed
+  // for a title and came out as "# Le symptôme" — which is what happened the
+  // day the body lost its first line.
   const m = text.match(/^#(?!#)[ \t]+(.*?)\r?\n/)
   if (!m) return { title: '', body: text }
   return { title: m[1].trim(), body: text.slice(m[0].length).replace(/^\s*\n/, '') }
@@ -72,7 +71,7 @@ export function split(text: string): { title: string; body: string } {
 export const join = (title: string, body: string): string =>
   `# ${title}\n\n${body.replace(/^\s*\n/, '')}`
 
-/** Les cases à cocher d'un brouillon : cochées sur le total. */
+/** A draft's checkboxes: checked out of total. */
 export function criteria(file: string): { done: number; total: number } {
   const all = [...file.matchAll(/^[ \t]*[-*][ \t]+\[([ xX])\]/gm)]
   return { done: all.filter((m) => m[1] !== ' ').length, total: all.length }

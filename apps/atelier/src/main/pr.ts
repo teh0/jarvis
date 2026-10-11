@@ -13,12 +13,11 @@ import {
 } from '../shared/pr.js'
 
 /**
- * Pousser la branche d'un ticket et ouvrir sa PR (décision 015).
+ * Push a ticket's branch and open its PR (decision 015).
  *
- * Tout passe par `git` et `gh`, comme le reste : l'atelier fait ce qu'on
- * ferait à la main, dans le dossier de travail du ticket. Jamais d'exception :
- * un échec est une donnée, qu'on dit en clair, et rien n'est forcé — pas de
- * `--force`, pas d'écrasement.
+ * Everything goes through `git` and `gh`, like the rest: the atelier does what
+ * you'd do by hand, in the ticket's worktree. Never an exception: a failure is
+ * data, stated plainly, and nothing is forced — no `--force`, no overwriting.
  */
 type CommandResult = { ok: boolean; out: string; err: string }
 
@@ -35,8 +34,8 @@ export type PrResult =
   | { ok: false; error: string; lesson: boolean }
 
 /**
- * Ajoute la leçon au bout du `CLAUDE.md` du dossier de travail, dans un commit
- * `docs: …` à elle. Rend vrai si un commit a été fait.
+ * Appends the lesson to the end of the worktree's `CLAUDE.md`, in a `docs: …`
+ * commit of its own. Returns true if a commit was made.
  */
 export async function commitLesson(cwd: string, lesson: string, ident: string): Promise<CommandResult> {
   const p = join(cwd, 'CLAUDE.md')
@@ -49,7 +48,7 @@ export async function commitLesson(cwd: string, lesson: string, ident: string): 
   return runCommand('git', ['commit', '-m', `docs: une leçon de ${ident} dans CLAUDE.md`, '--', 'CLAUDE.md'], cwd)
 }
 
-/** La PR déjà ouverte pour cette branche, s'il y en a une. */
+/** The PR already open for this branch, if there is one. */
 async function prForBranch(cwd: string, branch: string): Promise<{ url: string; number: number; state: PrState } | null> {
   const r = await runCommand('gh', ['pr', 'view', branch, '--json', 'number,url,state'], cwd, 20_000)
   if (!r.ok) return null
@@ -62,13 +61,13 @@ async function prForBranch(cwd: string, branch: string): Promise<{ url: string; 
 }
 
 export async function openPr(d: {
-  /** le dossier de travail du ticket */
+  /** the ticket's worktree */
   cwd: string
   branch: string
   base: string
   title: string
   body: string
-  /** la leçon à committer dans CLAUDE.md avant de pousser, si cochée */
+  /** the lesson to commit to CLAUDE.md before pushing, if checked */
   lesson: string | null
   ident: string
 }): Promise<PrResult> {
@@ -82,8 +81,8 @@ export async function openPr(d: {
   const remote = await runCommand('git', ['remote', 'get-url', 'origin'], d.cwd)
   if (!remote.ok) return { ok: false, error: plainError('remote', remote.err), lesson: lessonCommitted }
 
-  // Une branche déjà poussée et à jour passe sans rien dire ; une branche qui a
-  // divergé sur GitHub est refusée, et on le dit plutôt que d'écraser.
+  // A branch already pushed and up to date goes through silently; a branch that
+  // diverged on GitHub is refused, and we say so rather than overwrite.
   const push = await runCommand('git', ['push', '-u', 'origin', d.branch], d.cwd, 120_000)
   if (!push.ok) return { ok: false, error: plainError('push', push.err), lesson: lessonCommitted }
 
@@ -100,9 +99,9 @@ export async function openPr(d: {
     if (created.ok) {
       const url = prUrlFromOutput(created.out) ?? prUrlFromOutput(created.err)
       const number = url ? prNumberFromUrl(url) : null
-      if (url && number) return { ok: true, url, number: number, state: 'OPEN', existed: false, lesson: lessonCommitted }
+      if (url && number) return { ok: true, url, number, state: 'OPEN', existed: false, lesson: lessonCommitted }
     }
-    // Déjà une PR pour cette branche : on la retrouve, on ne la recrée pas.
+    // Already a PR for this branch: we find it, we don't recreate it.
     if (/already exists/i.test(created.err + created.out)) {
       const l = await prForBranch(d.cwd, d.branch)
       if (l) return { ok: true, ...l, existed: true, lesson: lessonCommitted }
@@ -113,7 +112,7 @@ export async function openPr(d: {
   }
 }
 
-/** L'état d'une PR et de sa CI sur GitHub, relus par `gh` ; nul si on ne peut pas le savoir. */
+/** A PR's state and its CI on GitHub, reread through `gh`; null if we can't tell. */
 export async function readPr(cwd: string, url: string): Promise<{ state: PrState; ci: PrCi } | null> {
   const r = await runCommand(
     'gh',
@@ -126,7 +125,7 @@ export async function readPr(cwd: string, url: string): Promise<{ state: PrState
     const j = JSON.parse(r.out) as { state: string; statusCheckRollup?: Parameters<typeof ciOf>[0] }
     const state = j.state
     if (state !== 'OPEN' && state !== 'MERGED' && state !== 'CLOSED') return null
-    return { state: state, ci: ciOf(j.statusCheckRollup) }
+    return { state, ci: ciOf(j.statusCheckRollup) }
   } catch {
     return null
   }

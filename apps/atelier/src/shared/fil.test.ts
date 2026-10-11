@@ -3,44 +3,44 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ingestLine, commitOf, readEvents, linkSubagent, newThreadState, redirections, activeSubagents, testOk, type ThreadEvent } from './fil.js'
 
-/** Une vraie session superpowers (Claude Code 2.1.287), allégée et anonymisée. */
+/** A real superpowers session (Claude Code 2.1.287), trimmed and anonymized. */
 const session = readFileSync(join(import.meta.dirname, '__fixtures__', 'session.jsonl'), 'utf8')
   .split('\n')
   .filter(Boolean)
 
-/** Le nombre de sous-agents actifs après chaque ligne qui contient `marque`. */
+/** The number of active subagents after the line that contains `marker`. */
 function activeAfter(marker: string): number {
   const e = newThreadState()
   for (const l of session) {
     ingestLine(e, l)
     if (l.includes(marker)) return activeSubagents(e)
   }
-  throw new Error(`marque absente : ${marker}`)
+  throw new Error(`marker missing: ${marker}`)
 }
 
-describe('sousAgentsActifs', () => {
-  it('aucun avant le premier lancement', () => {
+describe('activeSubagents', () => {
+  it('none before the first launch', () => {
     expect(activeAfter('superpowers:writing-plans')).toBe(0)
   })
 
-  it('un sous-agent lancé en fond reste actif après le résultat « lancé »', () => {
-    // Le tour de la session principale finit pendant qu'il travaille : c'est
-    // le cas qui faisait dire « t'attend » à tort.
+  it('a background subagent stays active after the "launched" result', () => {
+    // The main session's turn ends while it works: the case that wrongly
+    // showed "waiting on you".
     expect(activeAfter('"pendingBackgroundAgentCount": 1')).toBe(1)
   })
 
-  it('sa notification de fin le retire', () => {
+  it('its end notification removes it', () => {
     expect(activeAfter('Agent \\"Implement Task 1: provider fix\\" finished')).toBe(0)
   })
 
-  it('le relecteur est actif pendant la relecture, puis fini', () => {
+  it('the reviewer is active during the review, then finished', () => {
     expect(activeAfter('Revue en cours sur le diff')).toBe(1)
     const e = newThreadState()
     for (const l of session) ingestLine(e, l)
     expect(activeSubagents(e)).toBe(0)
   })
 
-  it('un sous-agent au premier plan finit avec le résultat de son outil', () => {
+  it('a foreground subagent finishes with its tool result', () => {
     const e = newThreadState()
     ingestLine(e, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'x1', name: 'Task', input: {} }] } }))
     expect(activeSubagents(e)).toBe(1)
@@ -48,21 +48,21 @@ describe('sousAgentsActifs', () => {
     expect(activeSubagents(e)).toBe(0)
   })
 
-  it('un redémarrage de la session enterre les sous-agents d’avant', () => {
+  it('a session restart buries the earlier subagents', () => {
     const e = newThreadState()
     ingestLine(e, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'x2', name: 'Agent', input: {} }] } }))
     ingestLine(e, JSON.stringify({ type: 'attachment', attachment: { type: 'hook_success', hookEvent: 'SessionStart' } }))
     expect(activeSubagents(e)).toBe(0)
   })
 
-  it('une ligne illisible est ignorée', () => {
+  it('an unreadable line is ignored', () => {
     const e = newThreadState()
     ingestLine(e, '{pas du json')
     expect(activeSubagents(e)).toBe(0)
   })
 })
 
-describe('evenements', () => {
+describe('readEvents', () => {
   const subagentLines = readFileSync(join(import.meta.dirname, '__fixtures__', 'agent-implementer.jsonl'), 'utf8')
     .split('\n')
     .filter(Boolean)
@@ -71,7 +71,7 @@ describe('evenements', () => {
   ) as { toolUseId: string }
   const RULING = [{ pattern: '^Ruling:', label: 'décision' }]
 
-  /** Le fil complet du vrai ticket : la session, puis le sous-agent qui implémente. */
+  /** The real ticket's full thread: the session, then the implementing subagent. */
   function thread(markers = RULING): ThreadEvent[] {
     const e = newThreadState('/Users/moi/.ignobles/worktrees/appli/tmv2mwp98')
     const out = readEvents(session, markers, e)
@@ -80,7 +80,7 @@ describe('evenements', () => {
   }
   const show = (l: ThreadEvent[]): string[] => l.map((x) => `${x.agent} ${x.kind} ${x.text}`)
 
-  it('les skills invoquées, dans l’ordre', () => {
+  it('invoked skills, in order', () => {
     expect(thread().filter((x) => x.kind === 'skill').map((x) => x.text)).toEqual([
       'superpowers:brainstorming',
       'superpowers:writing-plans',
@@ -88,7 +88,7 @@ describe('evenements', () => {
     ])
   })
 
-  it('les sous-agents : nommés, lancés avec leur modèle, finis avec durée et jetons', () => {
+  it('subagents: named, launched with their model, finished with duration and tokens', () => {
     const l = show(thread().filter((x) => x.kind === 'lance' || x.kind === 'fini'))
     expect(l).toEqual([
       'implement·1 lance lancé (sonnet) — Implement Task 1: provider fix',
@@ -98,38 +98,38 @@ describe('evenements', () => {
     ])
   })
 
-  it('ce que fait le sous-agent est à son nom : fichier écrit, commandes, commit', () => {
+  it('what the subagent does is under its name: file written, commands, commit', () => {
     const l = show(thread().filter((x) => x.agent === 'implement·1'))
     expect(l).toContain('implement·1 ecrit app/test/session_creation_provider_test.dart')
     expect(l).toContain('implement·1 commit a6e2b4dc')
     expect(l.some((x) => x.startsWith('implement·1 bash flutter test test/session_creation_provider_test.dart'))).toBe(true)
   })
 
-  it('la question posée par `demander`, par son en-tête', () => {
+  it('the question asked through `demander`, by its header', () => {
     expect(show(thread().filter((x) => x.kind === 'question'))).toEqual(['main question Spec'])
   })
 
-  it('les textes de la session principale, en une ligne', () => {
+  it('main session texts, on one line', () => {
     const t = thread().filter((x) => x.kind === 'texte')
     expect(t[0].text).toBe("Je regarde d'abord le code du parcours.")
     expect(t.every((x) => x.agent === 'main' && !x.text.includes('\n'))).toBe(true)
   })
 
-  it('les repères de la fiche : chaque Ruling une fois, même relu ou réécrit', () => {
+  it('workflow sheet markers: each Ruling once, even if reread or rewritten', () => {
     const r = thread().filter((x) => x.kind === 'repere')
     expect(r).toHaveLength(3)
     expect(r.every((x) => x.label === 'décision' && x.text.startsWith('Ruling:'))).toBe(true)
     expect(r[1].text).toMatch(/^Ruling: on borne la demande \(recipeCountFor\)/)
   })
 
-  it('sans repères, le fil est complet quand même', () => {
+  it('without markers, the thread is still complete', () => {
     const l = thread([])
     expect(l.some((x) => x.kind === 'repere')).toBe(false)
     expect(l.filter((x) => x.kind === 'lance')).toHaveLength(2)
     expect(l.filter((x) => x.kind === 'commit')).toHaveLength(1)
   })
 
-  it('un sous-agent de sorte précise garde sa sorte, numérotée', () => {
+  it('a subagent with a specific type keeps its type, numbered', () => {
     const e = newThreadState()
     const launch = (id: string, agentType: string): string =>
       JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Agent', input: { subagent_type: agentType, description: 'x' } }] } })
@@ -139,7 +139,7 @@ describe('evenements', () => {
     ])
   })
 
-  it('un commit à la sortie habituelle donne son hash et son sujet', () => {
+  it('a commit with the usual output gives its hash and subject', () => {
     expect(commitOf('git commit -m "x"', '[feat/y 1a2b3c4] fix: le sujet\n 1 file changed')).toEqual({
       hash: '1a2b3c4',
       subject: 'fix: le sujet',
@@ -147,7 +147,7 @@ describe('evenements', () => {
     expect(commitOf('git status', '[feat/y 1a2b3c4] fix')).toBeNull()
   })
 
-  it('la réponse à une question, reliée à son appel', () => {
+  it('the answer to a question, linked to its call', () => {
     const r = thread().filter((x) => x.kind === 'question' || x.kind === 'reponse')
     expect(r.map((x) => [x.kind, x.text])).toEqual([
       ['question', 'Spec'],
@@ -156,16 +156,16 @@ describe('evenements', () => {
     expect(r[0].callId).toBe(r[1].callId)
   })
 
-  it('les commandes de test, et si leur sortie montre un échec', () => {
+  it('test commands, and whether their output shows a failure', () => {
     const t = thread().filter((x) => x.kind === 'test' && x.agent === 'implement·1')
-    expect(t[0].ok).toBe(false) // le test rouge d'abord
+    expect(t[0].ok).toBe(false) // the red test first
     expect(t.at(-1)?.ok).toBe(true)
     expect(testOk('All tests passed! 0 failed', false)).toBe(true)
     expect(testOk('Tests: 1 failed, 3 passed', false)).toBe(false)
     expect(testOk('ok', true)).toBe(false)
   })
 
-  it('les documents de la fiche, écrits par Write ou par redirection, avec leurs tâches', () => {
+  it('workflow sheet documents, written by Write or by redirection, with their tasks', () => {
     const e = newThreadState('/w')
     e.documents = [{ pattern: 'docs/plans/*.md', label: 'Plan', countPattern: '^###\\s+Task\\s+(\\d+):' }]
     const plan = '# Plan\n### Task 1: a\n### Task 2: b\n```\n### Task 9: exemple\n```\n'

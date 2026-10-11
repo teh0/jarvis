@@ -4,18 +4,18 @@ import { splitLiveAsks } from './questions.js'
 
 const q = (qid: string, session: string): Ask => ({ qid, session, questions: [] })
 
-describe('une question n’existe que tant que sa session tourne', () => {
-  it('écarte les questions d’une session close, garde les autres', () => {
+describe('a question only exists while its session is running', () => {
+  it('drops the questions of a closed session, keeps the others', () => {
     const r = splitLiveAsks([q('a', 'morte'), q('b', 'vive'), q('c', 'morte')], new Set(['morte']))
     expect(r.live.map((x) => x.qid)).toEqual(['b'])
     expect(r.dead.map((x) => x.qid)).toEqual(['a', 'c'])
   })
 
-  it('garde une question dont on ne connaît pas la session', () => {
+  it('keeps a question whose session is unknown', () => {
     expect(splitLiveAsks([q('a', '')], new Set([''])).live).toHaveLength(1)
   })
 
-  it('ne touche à rien quand aucune session n’est close', () => {
+  it('touches nothing when no session is closed', () => {
     expect(splitLiveAsks([q('a', 's')], new Set()).dead).toEqual([])
   })
 })

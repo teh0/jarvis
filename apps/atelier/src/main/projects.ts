@@ -6,7 +6,7 @@ import { skillInstalled } from './skills.js'
 import { skillOf } from '../shared/stacks.js'
 import type { Scope, Project, GitState, Candidate } from '../shared/types.js'
 
-/** Lance une command en lecture seule. Rend null plutôt que de jeter. */
+/** Runs a read-only command. Returns null rather than throwing. */
 function git(dir: string, ...args: string[]): string | null {
   try {
     return execFileSync('git', ['-C', dir, ...args], {
@@ -28,14 +28,14 @@ function readJson(path: string): Record<string, unknown> | null {
 }
 
 /**
- * Reconnaît la stack d'un dossier d'après ce qu'il contient.
- * On ne devine rien : chaque verdict nomme le fichier qui l'a produit.
+ * Recognizes a folder's stack from what it contains.
+ * We guess nothing: each verdict names the file that produced it.
  */
 function detect(dir: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled'> | null {
   const pubspec = join(dir, 'pubspec.yaml')
   if (existsSync(pubspec)) {
-    // Une bibliothèque Dart n'a pas de point d'entrée : un ticket la touche en
-    // passant, il ne la vise pas.
+    // A Dart library has no entry point: a ticket touches it in passing, it
+    // doesn't target it.
     const application = existsSync(join(dir, 'lib', 'main.dart'))
     return {
       stack: 'Flutter',
@@ -57,8 +57,8 @@ function detect(dir: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled'> |
       return { stack: 'NestJS', evidence: '@nestjs/core dans package.json', isLibrary: false }
   }
 
-  // Un project Supabase se reconnaît à sa configuration, ou à défaut à ses
-  // Edge Functions — le dossier EST le project, il n'en contient pas un.
+  // A Supabase project is recognized by its configuration, or failing that by
+  // its Edge Functions — the folder IS the project, it doesn't contain one.
   for (const [path, evidence] of [
     ['config.toml', 'config.toml'],
     ['supabase/config.toml', 'supabase/config.toml'],
@@ -77,12 +77,12 @@ function detect(dir: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled'> |
 }
 
 /**
- * Cherche les périmètres : la racine ET ses sous-dossiers.
+ * Looks for scopes: the root AND its subfolders.
  *
- * On explore toujours, même quand la racine matche : un monorepo pnpm children
- * souvent un package.json d'outillage (turbo, typescript) qui masquerait les
- * vraies applications. Si des sous-dossiers sont trouvés, la racine n'est
- * gardée que si elle est autre chose qu'un simple assemblage.
+ * We always explore, even when the root matches: a pnpm monorepo often carries
+ * a tooling package.json (turbo, typescript) that would hide the real apps. If
+ * subfolders are found, the root is kept only if it's something more than a
+ * plain assembly.
  */
 function scopes(repo: string): Scope[] {
   const withSkill = (
@@ -119,8 +119,7 @@ function scopes(repo: string): Scope[] {
   explore('', 3)
 
   const root = detect(repo)
-  // Une root qui n'est que de l'outillage ne vaut pas un périmètre : ce qui
-  // account est en dessous.
+  // A root that's only tooling isn't worth a scope: what counts is below it.
   const keepRoot = root && (nested.length === 0 || root.stack !== 'TypeScript')
   return keepRoot ? [withSkill('.', root), ...nested] : nested
 }
@@ -128,8 +127,8 @@ function scopes(repo: string): Scope[] {
 function gitState(repo: string): GitState {
   const branch = git(repo, 'rev-parse', '--abbrev-ref', 'HEAD') ?? '—'
   const dirty = (git(repo, 'status', '--porcelain') ?? '').split('\n').filter(Boolean).length
-  const account = git(repo, 'rev-list', '--left-right', '--count', `${branch}...@{u}`)
-  const [ahead, behind] = account ? account.split(/\s+/).map(Number) : [0, 0]
+  const counts = git(repo, 'rev-list', '--left-right', '--count', `${branch}...@{u}`)
+  const [ahead, behind] = counts ? counts.split(/\s+/).map(Number) : [0, 0]
   return { branch, dirty, ahead: ahead || 0, behind: behind || 0 }
 }
 
@@ -140,7 +139,7 @@ function githubSlug(repo: string): string | null {
   return m ? m[1] : null
 }
 
-/** Les dépôts git d'une root, sur trois niveaux. */
+/** The git repos under a root, three levels deep. */
 function findRepos(root: string, depth: number, found: string[] = []): string[] {
   if (depth < 0 || !existsSync(root)) return found
   let entries: string[]
@@ -151,7 +150,7 @@ function findRepos(root: string, depth: number, found: string[] = []): string[] 
   }
   if (entries.includes('.git')) {
     found.push(root)
-    return found // un dépôt ne contient pas un autre dépôt, on s'arrête
+    return found // a repo doesn't contain another repo, we stop
   }
   for (const e of entries) {
     if (e.startsWith('.') || e === 'node_modules') continue
@@ -159,13 +158,13 @@ function findRepos(root: string, depth: number, found: string[] = []): string[] 
     try {
       if (statSync(path).isDirectory()) findRepos(path, depth - 1, found)
     } catch {
-      /* repoLink dead */
+      /* broken link */
     }
   }
   return found
 }
 
-/** Lit un dépôt sur le disque. Tout est frais : rien n'est pris en base. */
+/** Reads a repo on disk. Everything is fresh: nothing comes from the database. */
 export function read(path: string): Project | null {
   const slug = githubSlug(path)
   if (!slug) return null
@@ -181,23 +180,23 @@ export function read(path: string): Project | null {
 }
 
 /**
- * Les dépôts trouvables sur la machine. Ce n'est STEPS ce que l'app shown :
- * c'est le réservoir dans lequel on choisit quand on onAdd un project.
+ * The repos findable on the machine. This is NOT what the app shows: it's the
+ * pool we pick from when adding a project.
  */
 export function candidates(roots: string[]): Candidate[] {
-  const onData: Candidate[] = []
+  const found: Candidate[] = []
   for (const root of roots)
     for (const repo of findRepos(root, 3)) {
       const slug = githubSlug(repo)
-      if (!slug) continue // sans remote GitHub, pas de tickets : hors périmètre
-      onData.push({
+      if (!slug) continue // no GitHub remote, no tickets: out of scope
+      found.push({
         name: basename(repo),
         path: repo,
         slug,
         branch: git(repo, 'rev-parse', '--abbrev-ref', 'HEAD') ?? '—',
       })
     }
-  return onData.sort((a, b) => a.name.localeCompare(b.name))
+  return found.sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export const DEFAULT_ROOT = join(homedir(), 'Sites')

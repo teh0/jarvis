@@ -4,30 +4,29 @@ import { join } from 'node:path'
 import type { Usage } from '../shared/types.js'
 
 /**
- * Ce qu'une session a consommé, lu dans sa transcription.
+ * What a session consumed, read from its transcript.
  *
- * Claude Code écrit un événement par ligne, en JSONL, et y tient lui-même le
- * compte des jetons, des durées et des outils. On n'y touche pas : on le LIT.
+ * Claude Code writes one event per line, in JSONL, and keeps its own count of
+ * tokens, durations and tools there. We do not touch it: we READ it.
  *
- * Ce format ne nous appartient pas et peut changer d'une version à l'autre. Tout
- * ce qu'on ne reconnaît pas est donc IGNORÉ plutôt que d'interrompre la lecture :
- * une vue incomplète vaut mieux qu'un écran vide.
+ * This format is not ours and can change from one version to the next. So
+ * anything we do not recognize is IGNORED rather than stopping the read: an
+ * incomplete view beats an empty screen.
  */
 
 /**
- * Les fichiers d'une session, dans l'ordre.
+ * A session's files, in order.
  *
- * Une session qui se compacte ne continue PAS dans son fichier : Claude Code y
- * écrit une ligne `continued-in` avec un nouvel identifiant, et la suite part
- * ailleurs. On ne lisait que le premier, donc la conversation s'arrêtait net au
- * compactage alors que le terminal, lui, continuait — c'est ça qui donnait
- * l'impression que des messages manquaient.
+ * A session that compacts does NOT continue in its file: Claude Code writes a
+ * `continued-in` line there with a new id, and the rest goes elsewhere. We
+ * used to read only the first, so the conversation stopped dead at compaction
+ * while the terminal kept going — that is what made messages seem missing.
  */
 function sessionChain(session: string): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   let id: string | null = session
-  // Une borne, parce qu'un fichier abîmé ne doit pas tourner en rond.
+  // A bound, because a damaged file must not loop forever.
   while (id && !seen.has(id) && out.length < 50) {
     seen.add(id)
     const p: string | null = transcriptPath(id)
@@ -38,7 +37,7 @@ function sessionChain(session: string): string[] {
   return out
 }
 
-/** L'identifiant de la session où celle-ci a continué, s'il y en a une. */
+/** The id of the session this one continued in, if any. */
 function continuedIn(p: string): string | null {
   try {
     for (const line of readFileSync(p, 'utf8').split('\n')) {
@@ -49,26 +48,26 @@ function continuedIn(p: string): string | null {
       }
     }
   } catch {
-    /* ligne illisible ou fichier parti : la chaîne s'arrête là */
+    /* unreadable line or file gone: the chain stops here */
   }
   return null
 }
 
 /**
- * La taille de la fenêtre de contexte.
+ * The context window size.
  *
- * Le modèle des tours ne la dit pas : une session en 1 M s'y écrit
- * « claude-opus-5 », exactement comme une session en 200 k. Mais les lignes
- * `cost-state`, elles, nomment le modèle EN ENTIER — « claude-opus-5[1m] ». On
- * lit donc là, et le reste n'est qu'un filet de sécurité : un tour au-delà de
- * 200 000 jetons prouve à lui seul que la fenêtre est plus grande.
+ * The turns' model does not say it: a 1 M session is written there as
+ * "claude-opus-5", exactly like a 200 k one. But the `cost-state` lines name
+ * the model IN FULL — "claude-opus-5[1m]". So we read it there, and the rest is
+ * only a safety net: a turn over 200,000 tokens alone proves the window is
+ * larger.
  */
 const windowSizeOf = (largest: number, models: Iterable<string>): number => {
   for (const m of models) if (m.includes('[1m]')) return 1_000_000
   return largest > 200_000 ? 1_000_000 : 200_000
 }
 
-/** Le fichier d'une session, où qu'il soit rangé. */
+/** A session's file, wherever it is stored. */
 export function transcriptPath(session: string): string | null {
   const root = join(homedir(), '.claude', 'projects')
   try {
@@ -77,34 +76,33 @@ export function transcriptPath(session: string): string | null {
       if (existsSync(p)) return p
     }
   } catch {
-    /* pas de dossier de projets */
+    /* no projects folder */
   }
   return null
 }
 
 /**
- * La transcription d'une session existe-t-elle sur le disque ? C'est la seule
- * façon de savoir si `--resume` a quelque chose à reprendre : un identifiant
- * frappé puis jamais utilisé — session tuée avant son premier tour — ferait
- * échouer la reprise.
+ * Does a session's transcript exist on disk? It is the only way to know
+ * whether `--resume` has something to resume: an id minted but never used —
+ * a session killed before its first turn — would make the resume fail.
  */
 export const transcriptExists = (session: string): boolean => transcriptPath(session) !== null
 
 /**
- * Ce qui remplit la fenêtre d'une session, en trois parts.
+ * What fills a session's window, in three parts.
  *
- * Le chiffre brut « 269 084 jetons » ne dit pas quoi faire. Ces trois-là, si :
+ * The raw figure "269,084 tokens" does not say what to do. These three do:
  *
- *   le socle         ce qu'on a chargé AVANT de parler — prompt système,
- *                    définitions d'outils, serveurs MCP, mémoire. On le mesure
- *                    sur le premier tour, où rien d'autre n'existe encore. Il
- *                    est payé à chaque session de la chaîne, et c'est le seul
- *                    poste qu'on peut faire baisser en changeant un réglage.
- *   la conversation  tout ce qui s'est dit et lu depuis.
- *   le libre         ce qui reste avant le compactage, donc avant l'oubli.
+ *   the baseline      what was loaded BEFORE talking — system prompt, tool
+ *                     definitions, MCP servers, memory. Measured on the first
+ *                     turn, where nothing else exists yet. It is paid for every
+ *                     session in the chain, and it is the only item a setting
+ *                     change can bring down.
+ *   the conversation  everything said and read since.
+ *   the free space    what is left before compaction, hence before forgetting.
  *
- * Le socle se lit sur le PREMIER fichier de la chaîne : après un compactage, le
- * premier tour du fichier suivant porte déjà un résumé de ce qui précède.
+ * The baseline is read from the FIRST file of the chain: after a compaction,
+ * the next file's first turn already carries a summary of what came before.
  */
 export function contextUsage(session: string): {
   windowSize: number
@@ -112,8 +110,8 @@ export function contextUsage(session: string): {
   conversation: number
   free: number
   model: string
-  /** Ce que l'API aurait facturé. Nos sessions passent par l'abonnement : c'est
-   *  une mesure de POIDS, pas une facture. */
+  /** What the API would have billed. Our sessions go through the subscription:
+   *  it is a measure of WEIGHT, not a bill. */
   cost: number
 } | null {
   const files = sessionChain(session)
@@ -134,7 +132,7 @@ export function contextUsage(session: string): {
   let filled = 0
   let largest = 0
   let model = ''
-  /** Les noms COMPLETS des modèles, ceux qui portent « [1m] ». */
+  /** The FULL model names, the ones that carry "[1m]". */
   const fullModelNames = new Set<string>()
   let cost = 0
   for (const [i, p] of files.entries()) {
@@ -153,8 +151,8 @@ export function contextUsage(session: string): {
       } catch {
         continue
       }
-      // Chaque relevé cumule ce qui précède DANS SON FICHIER : on garde le
-      // dernier, et les fichiers s'additionnent entre eux.
+      // Each reading accumulates what came before IN ITS FILE: keep the last
+      // one, and add the files together.
       if (d.type === 'cost-state') {
         for (const name of Object.keys((d.modelUsage ?? {}) as Record<string, unknown>)) {
           fullModelNames.add(name)
@@ -174,27 +172,27 @@ export function contextUsage(session: string): {
   if (filled === 0) return null
 
   const windowSize = windowSizeOf(largest, fullModelNames)
-  // Un socle plus gros que le remplissage courant n'a pas de sens — ça arrive
-  // après un compactage, où la conversation repart plus légère que son socle.
-  // On préfère alors tout mettre dans le socle plutôt que d'afficher un négatif.
+  // A baseline larger than the current fill makes no sense — it happens after
+  // a compaction, when the conversation restarts lighter than its baseline.
+  // We then put everything in the baseline rather than show a negative.
   const cappedBaseline = Math.min(baseline, filled)
   return {
-    windowSize: windowSize,
+    windowSize,
     baseline: cappedBaseline,
     conversation: filled - cappedBaseline,
     free: Math.max(0, windowSize - filled),
-    model: model,
-    cost: cost,
+    model,
+    cost,
   }
 }
 
 const EMPTY_USAGE: Usage = { input: 0, cache: 0, cacheRead: 0, output: 0 }
 
 /**
- * La somme des usages d'une transcription JSONL.
+ * The sum of the usages in a JSONL transcript.
  *
- * Un même message de l'assistant s'écrit sur plusieurs lignes — une par bloc
- * de contenu — avec le MÊME usage : on le compte une fois, par son identifiant.
+ * A single assistant message is written over several lines — one per content
+ * block — with the SAME usage: it is counted once, by its id.
  */
 export function sumUsage(raw: string): Usage {
   const byMessage = new Map<string, Record<string, number>>()
@@ -229,16 +227,16 @@ const addUsage = (a: Usage, b: Usage): Usage => ({
 })
 
 /**
- * Ce qu'une session a CONSOMMÉ en tout, sous-agents compris — distinct de ce
- * que sa fenêtre contient en ce moment.
+ * What a session CONSUMED in total, subagents included — distinct from what
+ * its window holds right now.
  *
- * Le total est l'entrée neuve, la mise en cache et la sortie : ce que le modèle
- * a lu ou écrit pour la première fois. Les relectures du cache sont à part :
- * chaque tour relit tout le contexte, les compter ferait d'une session d'une
- * heure un total de plusieurs millions qui ne dit plus rien.
+ * The total is fresh input, cache writes and output: what the model read or
+ * wrote for the first time. Cache reads are separate: every turn rereads the
+ * whole context, and counting them would turn a one-hour session into a total
+ * of several million that no longer means anything.
  *
- * Les sous-agents écrivent dans `<session>/subagents/*.jsonl`, à côté du
- * fichier de la session.
+ * Subagents write to `<session>/subagents/*.jsonl`, next to the session's
+ * file.
  */
 export function consumption(session: string): {
   total: number
@@ -262,29 +260,29 @@ export function consumption(session: string): {
     try {
       names = readdirSync(dir).filter((n) => n.endsWith('.jsonl'))
     } catch {
-      /* pas de sous-agent */
+      /* no subagent */
     }
     for (const n of names) {
       try {
         subagents = addUsage(subagents, sumUsage(readFileSync(join(dir, n), 'utf8')))
         subagentCount += 1
       } catch {
-        /* fichier parti */
+        /* file gone */
       }
     }
   }
   const t = addUsage(main, subagents)
-  return { total: t.input + t.cache + t.output, main: main, subagents: subagents, subagentCount: subagentCount }
+  return { total: t.input + t.cache + t.output, main, subagents, subagentCount }
 }
 
 /**
- * Le dernier message texte de la session principale, dans le brut d'une
- * transcription : son résumé final, quand elle s'arrête comme la fiche le lui
- * demande. Les sous-agents (`isSidechain`) et les blocs d'outil ne comptent
- * pas. Un message écrit en plusieurs blocs de texte se rend en entier.
+ * The main session's last text message, in a raw transcript: its final
+ * summary, when it stops as the sheet asks it to. Subagents (`isSidechain`)
+ * and tool blocks do not count. A message written in several text blocks is
+ * returned whole.
  */
 export function lastText(raw: string): string | null {
-  let lastCommitAt: { id: string; texts: string[] } | null = null
+  let last: { id: string; texts: string[] } | null = null
   for (const line of raw.split('\n')) {
     if (!line.includes('"assistant"') || !line.includes('"text"')) continue
     let d: Record<string, unknown>
@@ -301,21 +299,21 @@ export function lastText(raw: string): string | null {
       .map((b) => b.text!.trim())
     if (texts.length === 0) continue
     const id = m.id ?? `${Math.random()}`
-    if (lastCommitAt && lastCommitAt.id === id) lastCommitAt.texts.push(...texts)
-    else lastCommitAt = { id, texts: texts }
+    if (last && last.id === id) last.texts.push(...texts)
+    else last = { id, texts }
   }
-  return lastCommitAt ? lastCommitAt.texts.join('\n\n') : null
+  return last ? last.texts.join('\n\n') : null
 }
 
-/** Le dernier message texte d'une session, à travers ses compactages. */
+/** A session's last text message, across its compactions. */
 export function lastMessage(session: string): string | null {
-  let lastCommitAt: string | null = null
+  let last: string | null = null
   for (const p of sessionChain(session)) {
     try {
-      lastCommitAt = lastText(readFileSync(p, 'utf8')) ?? lastCommitAt
+      last = lastText(readFileSync(p, 'utf8')) ?? last
     } catch {
-      /* fichier parti */
+      /* file gone */
     }
   }
-  return lastCommitAt
+  return last
 }

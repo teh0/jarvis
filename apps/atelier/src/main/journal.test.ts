@@ -30,17 +30,17 @@ const writeAt = (rel: string, text: string): string => {
 }
 
 const readAt = (finished = false, worktree = wt) =>
-  readWorkflow({ ticket, worktree, tabs: TABS, keep: KEEP, progress: PROGRESS, finished: finished })
+  readWorkflow({ ticket, worktree, tabs: TABS, keep: KEEP, progress: PROGRESS, finished })
 
-describe('lireWorkflow', () => {
-  it('rien d’écrit : l’entretien', () => {
+describe('readWorkflow', () => {
+  it('nothing written: the interview', () => {
     const l = readAt()
     expect(l.progress.label).toBe('entretien')
     expect(l.plan).toBeNull()
     expect(l.journal).toBeNull()
   })
 
-  it('un plan : le plan, son texte pour l’onglet, et sa version en base', () => {
+  it('a plan: the plan, its text for the tab, and its version in the database', () => {
     writeAt('docs/superpowers/plans/2026-10-10-x.md', PLAN)
     const l = readAt()
     expect(l.progress.label).toBe('plan')
@@ -48,7 +48,7 @@ describe('lireWorkflow', () => {
     expect(versions(ticket, 'docs/superpowers/plans/2026-10-10-x.md')).toHaveLength(1)
   })
 
-  it('un journal : « code N/M », et la spec est gardée avec', () => {
+  it('a journal: "code N/M", and the spec is kept along', () => {
     writeAt('docs/superpowers/specs/2026-10-10-x-design.md', 'la spec')
     writeAt('docs/superpowers/plans/2026-10-10-x.md', PLAN)
     writeAt('.superpowers/sdd/2026-10-10-x/progress.md', '# SDD ledger\nTask 1: complete (commits a..b, review clean)\n')
@@ -58,7 +58,7 @@ describe('lireWorkflow', () => {
     expect(versions(ticket, 'docs/superpowers/specs/2026-10-10-x-design.md')[0].content).toBe('la spec')
   })
 
-  it('le dossier de travail supprimé : le plan et le journal se lisent en base', () => {
+  it('worktree deleted: the plan and the journal are read from the database', () => {
     writeAt('docs/superpowers/plans/2026-10-10-x.md', PLAN)
     writeAt('.superpowers/sdd/2026-10-10-x/progress.md', 'Task 1: complete\n')
     readAt()
@@ -70,7 +70,7 @@ describe('lireWorkflow', () => {
     expect(l.progress.label).toBe('fini')
   })
 
-  it('le journal effacé par superpowers : on lit sa dernière version', () => {
+  it('journal erased by superpowers: its latest version is read', () => {
     writeAt('docs/superpowers/plans/2026-10-10-x.md', PLAN)
     writeAt('.superpowers/sdd/2026-10-10-x/progress.md', 'Task 1: complete\nTask 2: complete\n')
     readAt()
@@ -80,7 +80,7 @@ describe('lireWorkflow', () => {
     expect(l.progress.label).toBe('code 2/2')
   })
 
-  it('sans dossier de travail, la base suffit', () => {
+  it('without a worktree, the database is enough', () => {
     writeAt('.superpowers/sdd/p/progress.md', 'Task 1: complete\n')
     readAt()
     const l = readAt(false, '')

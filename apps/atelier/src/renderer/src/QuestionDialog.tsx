@@ -24,16 +24,16 @@ type Question = {
 }
 
 /**
- * Séparer la question de son exposé, quand l'agent a tout mis dans le même sac.
+ * Split the question from its explanation, when the agent lumped it all together.
  *
- * Le champ « contexte » existe et le rôle l'impose, mais un rôle est figé au
- * démarrage d'une session : celles qui tournent déjà ne l'entendront jamais, et
- * une version de Claude peut l'ignorer. Plutôt que d'afficher un pavé de quinze
- * lignes où la question est noyée à la fin, on la récupère : c'est la DERNIÈRE
- * phrase interrogative, et tout ce qui la précède est son contexte.
+ * The `contexte` field exists and the role requires it, but a role is frozen
+ * when a session starts: those already running will never hear it, and a
+ * Claude version may ignore it. Rather than show a fifteen-line block with the
+ * question drowned at the end, we pull it out: it's the LAST interrogative
+ * sentence, and everything before it is its context.
  *
- * On ne touche à rien quand la question est déjà courte, ni quand le contexte a
- * été fourni — l'agent qui se tient bien garde la main sur sa mise en page.
+ * We touch nothing when the question is already short, or when the context was
+ * given — a well-behaved agent keeps control of its layout.
  */
 function splitQuestion(q: Question): { question: string; context: string } {
   const raw = q.question.trim()
@@ -41,21 +41,21 @@ function splitQuestion(q: Question): { question: string; context: string } {
   if (raw.length < 180) return { question: raw, context: '' }
   const i = raw.lastIndexOf('?')
   if (i === -1) return { question: raw, context: '' }
-  // Le début de cette dernière phrase : après le point, le point-virgule ou le
-  // guillemet fermant qui la précède.
+  // The start of that last sentence: after the period, semicolon or closing
+  // quote that precedes it.
   const before = raw.slice(0, i)
   const d = Math.max(before.lastIndexOf('. '), before.lastIndexOf('» '), before.lastIndexOf('; '))
   if (d === -1) return { question: raw, context: '' }
   return { question: raw.slice(d + 2, i + 1).trim(), context: raw.slice(0, d + 1).trim() }
 }
 
-/** L'agent colle « (recommandé) » dans le libellé ; on le dit par le dessin. */
+/** The agent sticks "(recommandé)" in the label; we show it through the design instead. */
 const label = (s: string): string => s.replace(/\s*\((recommand[ée]|recommended)\)\s*$/i, '')
 
 /**
- * Le coût mérite sa propre ligne : c'est l'information qui fait trancher.
- * L'agent l'annonce comme il veut — on accepte les trois formules plutôt que
- * d'en imposer une qu'il oublierait.
+ * The cost deserves its own line: it's the information that settles the choice.
+ * The agent phrases it as it likes — we accept all three wordings rather than
+ * impose one it would forget.
  */
 function split(d: string): { why: string; cost: string } {
   const m = d.match(/\s*(?:ce que ça co[uû]te|le co[uû]t|co[uû]t)\s*:\s*/i)
@@ -63,7 +63,7 @@ function split(d: string): { why: string; cost: string } {
   return { why: d.slice(0, m.index).trim(), cost: d.slice(m.index + m[0].length).trim() }
 }
 
-/** Le texte de l'agent porte des accents graves : on rend le code en ligne. */
+/** The agent's text has backticks: we render inline code. */
 function RichText({ children }: { children: string }): React.JSX.Element {
   const parts = children.split(/`([^`]+)`/g)
   return (
@@ -82,19 +82,19 @@ function RichText({ children }: { children: string }): React.JSX.Element {
 }
 
 /**
- * Une question, seule, dans une boîte qui lui donne toute la place.
+ * One question, alone, in a dialog that gives it all the room.
  *
- * Elle était à l'étroit partout où on l'a mise — colonne de 440 px, tiroir sous
- * le terminal, moitié de bloc. Une question à trois options longues demande une
- * largeur de lecture et du calme ; une popup les donne, et on ne lui vole rien
- * puisqu'elle ne dure que le temps de répondre.
+ * It was cramped everywhere we put it — 440 px column, drawer under the
+ * terminal, half a block. A question with three long options needs reading
+ * width and calm; a popup gives both, and takes nothing away since it only
+ * lasts as long as answering.
  */
 export default function QuestionDialog({
   q,
-  position: position,
+  position,
   total,
-  answer: answer,
-  onAnswer: onAnswer,
+  answer,
+  onAnswer,
   onClose,
 }: {
   q: Question
@@ -109,7 +109,7 @@ export default function QuestionDialog({
     answer && !q.options.some((o) => label(o.label) === answer) ? answer : '',
   )
   const selected = freeText.trim() || chosen
-  const { question, context: contexte } = splitQuestion(q)
+  const { question, context } = splitQuestion(q)
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -120,7 +120,7 @@ export default function QuestionDialog({
           onClose()
         }, !!selected)}
       >
-        {/* Un en-tête compact : l'état, l'étiquette de l'agent, le rang. */}
+        {/* A compact header: the state, the agent's tag, the position. */}
         <DialogHeader className="gap-2 border-b px-4 pb-3 pt-3 pr-12">
           <span className="flex items-center gap-2 text-note text-muted-foreground">
             <StateLabel state="t_attend" />
@@ -138,18 +138,18 @@ export default function QuestionDialog({
           <DialogDescription className="sr-only">Une question posée par l&apos;agent.</DialogDescription>
         </DialogHeader>
 
-        {/* Ce qu'il faut savoir pour trancher, sous la question et pas dedans.
-            En Markdown : une découpe en trois étapes est une LISTE, pas une
-            phrase de quinze lignes avec des numéros au milieu. */}
-        {contexte !== '' && (
+        {/* What you need to know to decide, under the question and not in it.
+            In Markdown: a three-step breakdown is a LIST, not a fifteen-line
+            sentence with numbers in the middle. */}
+        {context !== '' && (
           <div className="prose prose-sm max-w-none border-b px-4 py-3 text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
-            <Markdown remarkPlugins={[remarkGfm]}>{contexte}</Markdown>
+            <Markdown remarkPlugins={[remarkGfm]}>{context}</Markdown>
           </div>
         )}
 
-        {/* Les options en lignes, séparées d'un filet, comme une liste de
-            réglages : un rond à cocher, le libellé, puis le pourquoi et le
-            coût en texte secondaire. La recommandée le dit d'un mot. */}
+        {/* The options as rows, separated by a hairline, like a settings
+            list: a radio, the label, then the why and the cost as secondary
+            text. The recommended one says so in a word. */}
         <div role="radiogroup" className="flex flex-col">
           {q.options.map((o, k) => {
             const picked = !freeText.trim() && chosen === label(o.label)
@@ -198,7 +198,7 @@ export default function QuestionDialog({
           })}
         </div>
 
-        {/* La bonne réponse n'est pas forcément dans la liste qu'il a imaginée. */}
+        {/* The right answer isn't necessarily in the list it came up with. */}
         <div className="px-4 pt-3">
           <Textarea
             rows={2}

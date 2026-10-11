@@ -20,16 +20,16 @@ import {
 } from './demo.js'
 import { nextDemo } from '../shared/demo.js'
 
-// La méthode se lit dans le plugin, que seul Electron sait trouver.
+// The method is read from the plugin, which only Electron can locate.
 vi.mock('./plugin.js', () => ({ method: () => [] }))
 
-// Une base de test, neuve pour ce fichier : `open` la migre au premier appel.
+// A fresh test database for this file: `open` migrates it on first call.
 beforeAll(() => {
   process.env['ATELIER_BASE'] = join(mkdtempSync(join(tmpdir(), 'base-demo-')), 'atelier.db')
 })
 
-describe('la fiche projet', () => {
-  it('s’écrit et se relit ; une valeur de « voir » inconnue est vidée', () => {
+describe('the project sheet', () => {
+  it('is written and read back; an unknown view value is cleared', () => {
     expect(projectSheet('/p')).toBeNull()
     const f = writeProjectSheet('/p', {
       view: 'browser',
@@ -47,8 +47,8 @@ describe('la fiche projet', () => {
   })
 })
 
-describe('l’historique de la fiche', () => {
-  it('garde chaque champ changé à la main, et sait revenir avant un changement', () => {
+describe('the sheet history', () => {
+  it('keeps every field changed by hand, and can revert a change', () => {
     const f = writeProjectSheet('/h', { view: 'terminal', launch: 'a', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' })
     writeProjectSheet('/h', { ...f, launch: 'b', release_process: 'tag' })
     const h = sheetHistory('/h')
@@ -64,14 +64,14 @@ describe('l’historique de la fiche', () => {
   })
 })
 
-describe('la consigne de la démo', () => {
-  it('porte la règle de l’atelier : ne pas casser ceux qui ont déjà le produit', () => {
+describe('the demo role', () => {
+  it('carries the atelier rule: do not break those who already have the product', () => {
     expect(demoRole()).toMatch(/ceux qui l'utilisent déjà/)
   })
 })
 
-describe('la file des démos, en base', () => {
-  it('survit à un redémarrage : la démo interrompue repart en tête, à zéro', () => {
+describe('the demo queue, in the database', () => {
+  it('survives a restart: the interrupted demo goes back to the front, from scratch', () => {
     const a = enqueueDemo('ta', 1)
     enqueueDemo('tb', 1)
     startDemo(a, 's-a')
@@ -80,7 +80,7 @@ describe('la file des démos, en base', () => {
       .run(a)
     expect(nextDemo(activeDemos())).toBeNull()
 
-    // L'atelier redémarre.
+    // The atelier restarts.
     expect(requeueInterrupted()).toBe(1)
     const l = activeDemos()
     expect(l.find((d) => d.id === a)).toMatchObject({ state: 'queued', session: '', started_at: null })
@@ -88,7 +88,7 @@ describe('la file des démos, en base', () => {
     expect(nextDemo(l)?.ticket).toBe('ta')
   })
 
-  it('« Lancer la démo maintenant » passe devant, sans couper celle qui tourne', () => {
+  it('"Lancer la démo maintenant" jumps ahead, without cutting off the running one', () => {
     for (const d of activeDemos()) closeDemo(d.id, 'cancelled')
     const x = enqueueDemo('tx', 1)
     enqueueDemo('ty', 1)
@@ -100,7 +100,7 @@ describe('la file des démos, en base', () => {
     expect(nextDemo(activeDemos())?.ticket).toBe('tz')
   })
 
-  it('un ticket sans démo en file en reçoit une, à la tentative suivante', () => {
+  it('a ticket with no queued demo gets one, at the next attempt', () => {
     const d = enqueueDemo('tw', 1)
     closeDemo(d, 'blocked', 'fiche incomplète')
     expect(jumpQueue('tw')).toBe(true)

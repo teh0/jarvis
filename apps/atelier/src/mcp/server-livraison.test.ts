@@ -7,7 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { migrate } from '../main/db.js'
 
-/** Le serveur MCP tel qu'une session de livraison le voit. */
+/** The MCP server as a release session sees it. */
 const folder = mkdtempSync(join(tmpdir(), 'mcp-livraison-'))
 const dbPath = join(folder, 'atelier.db')
 const client = new Client({ name: 'test', version: '1' })
@@ -49,13 +49,13 @@ afterAll(async () => {
   await client.close()
 })
 
-describe('le serveur MCP, pour une session de livraison', () => {
-  it('ne montre que les outils de la livraison', async () => {
+describe('the MCP server, for a release session', () => {
+  it('shows only the release tools', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
     expect(names).toEqual(['demander', 'fiche_projet_lire', 'fiche_projet_proposer', 'livraison_finir', 'livraison_lire'])
   })
 
-  it('lit la livraison : ses tickets, leurs PR, et la fiche du projet', async () => {
+  it('reads the release: its tickets, their PRs, and the project sheet', async () => {
     const t = (await callTool('livraison_lire')).text
     expect(t).toContain('BAS-44')
     expect(t).toContain('Le minuteur ne repart plus')
@@ -65,11 +65,11 @@ describe('le serveur MCP, pour une session de livraison', () => {
     expect(t).toContain('Garde-fous : Aucun paiement réel.')
   })
 
-  it('lit la fiche du projet de la livraison', async () => {
+  it('reads the release’s project sheet', async () => {
     expect((await callTool('fiche_projet_lire')).text).toContain('Lancer : flutter run')
   })
 
-  it('finit la livraison, une seule fois', async () => {
+  it('finishes the release, only once', async () => {
     expect((await callTool('livraison_finir', { etat: 'done', resume: 'Sur TestFlight.' })).isError).toBe(false)
     expect(db.prepare('select state, reason from releases where id = 1').get()).toEqual({ state: 'done', reason: 'Sur TestFlight.' })
     expect((await callTool('livraison_finir', { etat: 'failed', resume: 'x' })).isError).toBe(true)

@@ -9,12 +9,12 @@ const t = (x: Partial<{ project: string; pr_state: string; pr_ci: PrCi }> = {}) 
   ...x,
 })
 
-describe('pourquoiPasCochable', () => {
-  it('laisse cocher une PR ouverte à la CI verte ou sans CI', () => {
+describe('whyNotCheckable', () => {
+  it('lets an open PR with green CI or no CI be checked', () => {
     expect(whyNotCheckable(t(), { checkedProject: null, releasingProjects: [] })).toBe('')
     expect(whyNotCheckable(t({ pr_ci: '' }), { checkedProject: null, releasingProjects: [] })).toBe('')
   })
-  it('dit pourquoi non : CI, autre projet, livraison en cours, déjà dans main', () => {
+  it('says why not: CI, other project, release running, already in main', () => {
     const ctx = { checkedProject: null, releasingProjects: [] as string[] }
     expect(whyNotCheckable(t({ pr_ci: 'red' }), ctx)).toBe('La CI de cette PR échoue.')
     expect(whyNotCheckable(t({ pr_ci: 'running' }), ctx)).toBe('La CI de cette PR tourne encore.')
@@ -24,14 +24,14 @@ describe('pourquoiPasCochable', () => {
   })
 })
 
-describe('nomDeLivraison', () => {
-  it('nomme une livraison par sa date', () => {
+describe('releaseName', () => {
+  it('names a release after its date', () => {
     expect(releaseName('2026-10-11T00:42:00.000Z')).toMatch(/^Livraison du 1[01] octobre$/)
   })
 })
 
-describe('la clé du terminal d’une livraison', () => {
-  it('se fabrique et se relit', () => {
+describe('a release’s terminal key', () => {
+  it('is built and parsed back', () => {
     expect(RELEASE_TERMINAL_KEY(3)).toBe('release-3:release')
     expect(releaseIdFromKey('release-3:release')).toBe(3)
     expect(releaseIdFromKey('t1:workflow')).toBeNull()

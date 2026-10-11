@@ -1,38 +1,38 @@
 /**
- * Ce qui se passe dans une session, lu dans sa transcription : qui travaille,
- * et sur quoi. C'est ce que range la vue lisible d'une session, et c'est aussi ce qui dit
- * combien de sous-agents travaillent encore (l'état de gestion en dépend).
+ * What happens in a session, read from its transcript: who is working, and on
+ * what. It's what a session's readable view lays out, and also what says how
+ * many subagents are still working (the board state depends on it).
  *
- * Claude Code écrit un événement par ligne (JSONL). On n'en dépend pas : on le
- * LIT, et tout ce qu'on ne reconnaît pas est ignoré. Rien ici ne connaît un
- * workflow — c'est Claude Code qui lance les sous-agents, quel que soit le
- * workflow qui le lui demande (décisions 010 et 011). La fiche peut seulement
- * ENRICHIR le fil, par des repères facultatifs.
+ * Claude Code writes one event per line (JSONL). We don't depend on it: we
+ * READ it, and anything we don't recognize is ignored. Nothing here knows a
+ * workflow — Claude Code launches the subagents, whatever workflow asks it
+ * to (decisions 010 and 011). The workflow sheet can only ENRICH the thread,
+ * with optional markers.
  *
- * Lu sur Claude Code 2.1.287 (transcriptions réelles, 2026-10-10) :
- * - un sous-agent part par un appel d'outil `Agent` (anciennement `Task`) ;
- * - lancé en fond, son résultat arrive tout de suite (`toolUseResult.isAsync`,
- *   avec son `agentId`), et sa fin arrive plus tard en `<task-notification>`,
- *   d'abord en `queue-operation` puis en message de l'utilisateur ; elle porte
- *   sa durée et ses jetons ;
- * - lancé au premier plan, sa fin est le résultat de l'outil lui-même ;
- * - sa transcription est à part : `<session>/subagents/agent-<agentId>.jsonl`,
- *   avec un `.meta.json` qui nomme l'appel qui l'a lancé (`toolUseId`). Ses
- *   lignes portent `isSidechain` et `agentId` ;
- * - au redémarrage d'une session (hook `SessionStart`), les sous-agents d'avant
- *   sont morts avec l'ancien processus, sans notification.
+ * Read on Claude Code 2.1.287 (real transcripts, 2026-10-10):
+ * - a subagent starts through an `Agent` tool call (formerly `Task`);
+ * - launched in the background, its result arrives at once
+ *   (`toolUseResult.isAsync`, with its `agentId`), and its end arrives later as
+ *   a `<task-notification>`, first as a `queue-operation` then as a user
+ *   message; it carries its duration and tokens;
+ * - launched in the foreground, its end is the tool result itself;
+ * - its transcript is separate: `<session>/subagents/agent-<agentId>.jsonl`,
+ *   with a `.meta.json` naming the call that launched it (`toolUseId`). Its
+ *   lines carry `isSidechain` and `agentId`;
+ * - when a session restarts (`SessionStart` hook), earlier subagents died
+ *   with the old process, without a notification.
  */
 
 import { countDistinct, stripCodeBlocks } from './progression.js'
 
-/** Un repère de la fiche : une ligne qui correspond à `motif` devient un événement. */
+/** A marker from the workflow sheet: a line matching `pattern` becomes an event. */
 export type Marker = { pattern: string; label: string }
 
 /**
- * Un document du workflow, d'après la fiche (le plan, la spec…) : un chemin
- * écrit qui correspond à `motif` (un `*` par segment) devient un événement
- * `document`. `compter`, facultatif, compte ses tâches dans ce qui est écrit
- * (le groupe 1, valeurs distinctes, hors blocs de code).
+ * A workflow document, per the workflow sheet (the plan, the spec…): a written
+ * path matching `pattern` (one `*` per segment) becomes a `document` event.
+ * `countPattern`, optional, counts its tasks in what is written (group 1,
+ * distinct values, outside code blocks).
  */
 export type WorkflowDocument = { pattern: string; label: string; countPattern?: string }
 
@@ -46,77 +46,77 @@ export type EventKind =
   | 'question'
   | 'texte'
   | 'repere'
-  /** la réponse à une question, quand la transcription la porte */
+  /** the answer to a question, when the transcript carries it */
   | 'reponse'
-  /** le résultat d'une commande de test (`ok` : aucun échec visible) */
+  /** the result of a test command (`ok`: no visible failure) */
   | 'test'
-  /** un document de la fiche écrit (spec, plan…) */
+  /** a workflow sheet document written (spec, plan…) */
   | 'document'
-  /** la démo : son plan de vérification (`n` = 0, `etapes`), puis chaque étape rapportée */
+  /** the demo: its verification plan (`n` = 0, `stepCount`), then each reported step */
   | 'verification'
 
-/** Une ligne du fil. */
+/** One line of the thread. */
 export type ThreadEvent = {
-  /** horodatage ISO, celui de la transcription */
+  /** ISO timestamp, the transcript's */
   at: string
-  /** `main` pour la session, `implement·1` pour un sous-agent */
+  /** `main` for the session, `implement·1` for a subagent */
   agent: string
   kind: EventKind
   text: string
-  /** le libellé du repère ou du document */
+  /** the marker's or document's label */
   label?: string
-  /** l'appel d'outil : celui qui lance un sous-agent, ou qui pose une question */
+  /** the tool call: the one that launches a subagent, or asks a question */
   callId?: string
-  /** un sous-agent lancé : sa sorte, son modèle, sa tâche */
+  /** a launched subagent: its type, its model, its task */
   agentType?: string
   model?: string
   description?: string
-  /** un sous-agent fini : sa durée (ms), ses jetons, et son issue s'il n'a pas fini normalement */
+  /** a finished subagent: its duration (ms), its tokens, and its outcome if it didn't finish normally */
   duration?: number | null
   tokens?: number | null
   status?: string
-  /** un commit : son hash court */
+  /** a commit: its short hash */
   hash?: string
-  /** une commande de test : aucun échec visible dans sa sortie */
+  /** a test command: no visible failure in its output */
   ok?: boolean
-  /** une étape de démo : son numéro (0 pour le plan) ; son issue est dans `statut` */
+  /** a demo step: its number (0 for the plan); its outcome is in `status` */
   n?: number
-  /** le plan de vérification : son nombre d'étapes */
+  /** the verification plan: its number of steps */
   stepCount?: number
-  /** un document : son chemin, et ses tâches quand la fiche sait les compter */
+  /** a document: its path, and its tasks when the workflow sheet can count them */
   path?: string
   taskCount?: number
 }
 
-/** Un sous-agent lancé, repéré par l'identifiant de l'appel qui l'a lancé. */
+/** A launched subagent, keyed by the id of the call that launched it. */
 export type LaunchedAgent = {
-  /** l'identifiant de l'appel d'outil `Agent` */
+  /** the `Agent` tool call's id */
   callId: string
-  /** l'identifiant que Claude Code lui donne (`agentId`), connu au lancement en fond */
+  /** the id Claude Code gives it (`agentId`), known at launch when in the background */
   agent: string | null
-  /** son nom dans le fil */
+  /** its name in the thread */
   name: string
   finished: boolean
 }
 
-/** L'état de lecture d'une session, qui avance ligne après ligne. */
+/** A session's reading state, advancing line by line. */
 export type ThreadState = {
   launched: Map<string, LaunchedAgent>
-  /** le nom d'un sous-agent, par `agentId` */
+  /** a subagent's name, by `agentId` */
   names: Map<string, string>
-  /** combien de sous-agents de chaque sorte, pour les numéroter */
+  /** how many subagents of each type, to number them */
   counts: Map<string, number>
-  /** les commandes Bash en cours, par appel, pour lire leur sortie */
+  /** running Bash commands, by call, to read their output */
   bash: Map<string, string>
-  /** les repères déjà montrés : une ligne réécrite ne revient pas */
+  /** markers already shown: a rewritten line doesn't come back */
   seen: Set<string>
-  /** la racine des chemins écrits (le dossier de travail) */
+  /** the root of written paths (the worktree) */
   root: string
-  /** la session où celle-ci continue après un compactage (`continued-in`) */
+  /** the session this one continues in after a compaction (`continued-in`) */
   continuedIn: string | null
-  /** les questions posées, par appel, pour reconnaître leur réponse */
+  /** questions asked, by call, to recognize their answer */
   questions: Set<string>
-  /** les documents de la fiche à reconnaître dans ce qui s'écrit */
+  /** the workflow sheet's documents to recognize in what gets written */
   documents: WorkflowDocument[]
 }
 
@@ -126,16 +126,16 @@ export const newThreadState = (root = ''): ThreadState => ({
   counts: new Map(),
   bash: new Map(),
   seen: new Set(),
-  root: root,
+  root,
   continuedIn: null,
   questions: new Set(),
   documents: [],
 })
 
-/** Les outils par lesquels une session lance un sous-agent. */
+/** The tools a session launches a subagent with. */
 const AGENT_TOOLS = new Set(['Agent', 'Task'])
 const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
-/** Des sortes de sous-agent qui ne disent rien de ce qu'il fait. */
+/** Subagent types that say nothing about what it does. */
 const GENERIC_AGENT_TYPES = new Set(['', 'general-purpose', 'claude', 'agent', 'task'])
 
 type JsonLine = Record<string, unknown>
@@ -143,7 +143,7 @@ type JsonLine = Record<string, unknown>
 const truncate = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 const firstLine = (s: string): string => s.split('\n').map((l) => l.trim()).find(Boolean) ?? ''
 
-/** Le texte d'un contenu de message : une chaîne, ou des parts `text`. */
+/** The text of a message content: a string, or `text` parts. */
 function textOf(content: unknown): string {
   if (typeof content === 'string') return content
   if (!Array.isArray(content)) return ''
@@ -152,13 +152,13 @@ function textOf(content: unknown): string {
     .join('\n')
 }
 
-/** Une balise d'une notification de tâche : `<status>completed</status>`. */
+/** A tag of a task notification: `<status>completed</status>`. */
 const tag = (text: string, name: string): string | null =>
   new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(text)?.[1]?.trim() ?? null
 
 type Notification = { callId: string; status: string; duration: number | null; tokens: number | null }
 
-/** Les notifications de fin de tâche que porte un texte. */
+/** The task-end notifications a text carries. */
 export function notifications(text: string): Notification[] {
   if (!text.includes('<task-notification>')) return []
   return [...text.matchAll(/<task-notification>([\s\S]*?)<\/task-notification>/g)].map((m) => {
@@ -185,9 +185,9 @@ function formatUsage(duration: number | null, tokens: number | null): string {
 }
 
 /**
- * Le nom d'un sous-agent : sa sorte et un numéro (`reviewer·1`), ou le premier
- * mot de sa description quand la sorte ne dit rien (`general-purpose` →
- * « Implement Task 1 » → `implement·1`).
+ * A subagent's name: its type and a number (`reviewer·1`), or the first word
+ * of its description when the type says nothing (`general-purpose` →
+ * "Implement Task 1" → `implement·1`).
  */
 export function nameSubagent(state: ThreadState, agentType: string, description: string): string {
   const clean = (s: string): string =>
@@ -206,9 +206,9 @@ export function nameSubagent(state: ThreadState, agentType: string, description:
 }
 
 /**
- * Relie un sous-agent à l'appel qui l'a lancé, d'après son `.meta.json`. Utile
- * quand sa transcription arrive avant le résultat de l'appel (un sous-agent au
- * premier plan ne rend son `agentId` qu'à la fin).
+ * Links a subagent to the call that launched it, from its `.meta.json`. Useful
+ * when its transcript arrives before the call's result (a foreground subagent
+ * only returns its `agentId` at the end).
  */
 export function linkSubagent(state: ThreadState, agentId: string, callId: string): void {
   const l = state.launched.get(callId)
@@ -217,24 +217,24 @@ export function linkSubagent(state: ThreadState, agentId: string, callId: string
   state.names.set(agentId, l.name)
 }
 
-/** Un chemin, relatif au dossier de travail quand il est dedans. */
+/** A path, relative to the worktree when inside it. */
 function relativePath(path: string, roots: string[]): string {
   for (const r of roots) if (r && path.startsWith(`${r.replace(/\/$/, '')}/`)) return path.slice(r.replace(/\/$/, '').length + 1)
   return path
 }
 
-/** Le hash d'un commit dans la sortie d'une commande qui en fait un. */
+/** A commit's hash in the output of a command that makes one. */
 export function commitOf(command: string, output: string): { hash: string; subject: string } | null {
   if (!/\bgit\b[^\n]*\bcommit\b/.test(command)) return null
-  // « [ma-branche a6e2b4d] le sujet » : la sortie habituelle de git commit.
+  // "[my-branch a6e2b4d] the subject": git commit's usual output.
   const m = /^\[[^\]\n]*?\s([0-9a-f]{7,40})\]\s*(.*)$/m.exec(output)
   if (m) return { hash: m[1].slice(0, 8), subject: m[2].trim() }
-  // `git commit -q … && git rev-parse --short HEAD` : un hash seul sur sa ligne.
+  // `git commit -q … && git rev-parse --short HEAD`: a hash alone on its line.
   const bare = /^([0-9a-f]{7,40})$/m.exec(output)
   return bare ? { hash: bare[1].slice(0, 8), subject: '' } : null
 }
 
-/** Les repères que portent des lignes, chacun une seule fois. */
+/** The markers lines carry, each one only once. */
 function findMarkers(state: ThreadState, text: string, markers: Marker[], ev: Omit<ThreadEvent, 'kind' | 'text'>): ThreadEvent[] {
   if (markers.length === 0 || !text) return []
   const out: ThreadEvent[] = []
@@ -256,7 +256,7 @@ function findMarkers(state: ThreadState, text: string, markers: Marker[], ev: Om
   return out
 }
 
-/** La fin d'un sous-agent, une seule fois. `statut` vide : fini normalement. */
+/** A subagent's end, only once. Empty `status`: finished normally. */
 function finish(
   state: ThreadState,
   callId: string,
@@ -271,19 +271,19 @@ function finish(
   const detail = [status, formatUsage(duration, tokens)].filter(Boolean).join(' · ')
   return [
     {
-      at: at,
+      at,
       agent: l.name,
       kind: 'fini',
       text: detail ? `fini — ${detail}` : 'fini',
-      callId: callId,
-      duration: duration,
-      tokens: tokens,
-      ...(status ? { status: status } : {}),
+      callId,
+      duration,
+      tokens,
+      ...(status ? { status } : {}),
     },
   ]
 }
 
-/** Un motif de la fiche (`docs/specs/*.md`) en expression régulière, ancrée sur la fin du chemin. */
+/** A workflow sheet pattern (`docs/specs/*.md`) as a regex, anchored on the end of the path. */
 function pathPattern(pattern: string): RegExp {
   const body = pattern
     .replace(/^\.\//, '')
@@ -293,7 +293,7 @@ function pathPattern(pattern: string): RegExp {
   return new RegExp(`(^|/)${body}$`)
 }
 
-/** Le document de la fiche qu'est un chemin écrit, s'il en est un. */
+/** The workflow sheet document a written path is, if any. */
 function documentOf(state: ThreadState, path: string, written: string, ev: Omit<ThreadEvent, 'kind' | 'text'>): ThreadEvent[] {
   const clean = path.replace(/^(\.\.?\/)+/, '')
   const d = state.documents.find((x) => pathPattern(x.pattern).test(clean))
@@ -303,14 +303,14 @@ function documentOf(state: ThreadState, path: string, written: string, ev: Omit<
     try {
       taskCount = countDistinct(stripCodeBlocks(written), d.countPattern) || undefined
     } catch {
-      /* un motif faux ne coûte que le compte */
+      /* a bad pattern only costs the count */
     }
-  return [{ ...ev, kind: 'document', text: clean, label: d.label, path: clean, ...(taskCount ? { taskCount: taskCount } : {}) }]
+  return [{ ...ev, kind: 'document', text: clean, label: d.label, path: clean, ...(taskCount ? { taskCount } : {}) }]
 }
 
 /**
- * Les fichiers qu'une commande écrit par redirection (`cat > docs/plan.md <<EOF`).
- * Un chemin qui passe par une variable ou vers `/dev` ne se lit pas : ignoré.
+ * The files a command writes by redirection (`cat > docs/plan.md <<EOF`).
+ * A path going through a variable or to `/dev` can't be read: ignored.
  */
 export function redirections(command: string): string[] {
   const out: string[] = []
@@ -322,14 +322,14 @@ export function redirections(command: string): string[] {
   return out
 }
 
-/** Une sortie de test sans échec visible. Un « 0 failed » n'en est pas un. */
+/** A test output with no visible failure. A "0 failed" isn't one. */
 export function testOk(output: string, isError: boolean): boolean {
   if (isError) return false
   const t = output.replace(/\b0\s+(failed|failures?|errors?|failing)\b/gi, '')
   return !/\bfail(s|ed|ing|ures?)?\b|\berrors?\b|✗|✘|\s-[1-9]\d*:/i.test(t)
 }
 
-/** La réponse que porte le résultat d'une question : ses lignes « Réponse : … », ou les réponses d'AskUserQuestion. */
+/** The answer a question's result carries: its "Réponse : …" lines, or AskUserQuestion's answers. */
 function answerOf(r: unknown, content: unknown): string {
   const o = (r ?? {}) as JsonLine
   if (o.answers && typeof o.answers === 'object' && !Array.isArray(o.answers))
@@ -340,9 +340,9 @@ function answerOf(r: unknown, content: unknown): string {
 }
 
 /**
- * Fait avancer l'état d'une ligne de transcription, et rend les événements
- * qu'elle porte. Une ligne illisible est ignorée : une vue incomplète vaut
- * mieux qu'un écran vide.
+ * Advances the state by one transcript line, and returns the events it
+ * carries. An unreadable line is ignored: an incomplete view beats an empty
+ * screen.
  */
 export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = []): ThreadEvent[] {
   if (raw.trim() === '') return []
@@ -365,8 +365,8 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
     return []
   }
 
-  // Un redémarrage : les sous-agents de l'ancien processus sont morts avec lui.
-  // Pas un compactage, qui continue dans le même processus.
+  // A restart: the old process's subagents died with it.
+  // Not a compaction, which continues in the same process.
   const attachment = d.attachment as JsonLine | undefined
   if (
     d.type === 'attachment' &&
@@ -374,7 +374,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
     !String(attachment.hookName ?? '').endsWith(':compact') &&
     !isSubagent
   ) {
-    return [...state.launched.keys()].flatMap((appel) => finish(state, appel, at, 'arrêté avec la session'))
+    return [...state.launched.keys()].flatMap((callId) => finish(state, callId, at, 'arrêté avec la session'))
   }
 
   const out: ThreadEvent[] = []
@@ -383,12 +383,12 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
     for (const c of message.content as JsonLine[]) {
       if (c?.type === 'text') {
         const t = String(c.text ?? '')
-        const r = findMarkers(state, t, markers, { at: at, agent })
+        const r = findMarkers(state, t, markers, { at, agent })
         out.push(...r)
-        // Les textes de la session principale seulement : ceux des sous-agents
-        // sont leur rapport, qui arrive déjà par la fin du sous-agent.
+        // Main session texts only: the subagents' texts are their report,
+        // which already arrives with the subagent's end.
         const l = firstLine(t)
-        if (!isSubagent && l && r.length === 0) out.push({ at: at, agent, kind: 'texte', text: truncate(l, 140) })
+        if (!isSubagent && l && r.length === 0) out.push({ at, agent, kind: 'texte', text: truncate(l, 140) })
         continue
       }
       if (c?.type !== 'tool_use') continue
@@ -398,30 +398,30 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
       if (AGENT_TOOLS.has(name)) {
         if (!callId || state.launched.has(callId)) continue
         const description = String(e.description ?? '')
-        const l: LaunchedAgent = { callId: callId, agent: null, name: nameSubagent(state, String(e.subagent_type ?? ''), description), finished: false }
+        const l: LaunchedAgent = { callId, agent: null, name: nameSubagent(state, String(e.subagent_type ?? ''), description), finished: false }
         state.launched.set(callId, l)
         const model = typeof e.model === 'string' ? e.model : ''
         out.push({
-          at: at,
+          at,
           agent: l.name,
           kind: 'lance',
           text: `lancé${model ? ` (${model})` : ''}${description ? ` — ${truncate(description, 100)}` : ''}`,
-          callId: callId,
+          callId,
           agentType: String(e.subagent_type ?? ''),
-          model: model,
+          model,
           description,
         })
       } else if (name === 'Skill') {
-        out.push({ at: at, agent, kind: 'skill', text: String(e.skill ?? '') })
+        out.push({ at, agent, kind: 'skill', text: String(e.skill ?? '') })
       } else if (name === 'Bash') {
         const command = String(e.command ?? '')
         state.bash.set(callId, command)
-        // Un `cd <dossier> &&` (ou `;`) en tête ne dit rien de ce que fait la commande.
+        // A leading `cd <dir> &&` (or `;`) says nothing about what the command does.
         const display = firstLine(command).replace(/^cd\s+("[^"]*"|[^\s;&]+)\s*(&&|;)\s*/, '')
-        out.push({ at: at, agent, kind: 'bash', text: truncate(display, 100) })
-        out.push(...findMarkers(state, command, markers, { at: at, agent }))
-        // Un document écrit par redirection : `cat > docs/…/plan.md <<'EOF'`.
-        for (const c of redirections(command)) out.push(...documentOf(state, relativePath(c, roots), command, { at: at, agent }))
+        out.push({ at, agent, kind: 'bash', text: truncate(display, 100) })
+        out.push(...findMarkers(state, command, markers, { at, agent }))
+        // A document written by redirection: `cat > docs/…/plan.md <<'EOF'`.
+        for (const c of redirections(command)) out.push(...documentOf(state, relativePath(c, roots), command, { at, agent }))
       } else if (WRITE_TOOLS.has(name)) {
         const path = String(e.file_path ?? e.notebook_path ?? '')
         const written = [
@@ -433,17 +433,17 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
           .filter((x) => typeof x === 'string')
           .join('\n')
         if (path) {
-          out.push({ at: at, agent, kind: 'ecrit', text: relativePath(path, roots) })
-          // Le compte des tâches ne vaut que pour un fichier écrit en entier.
-          out.push(...documentOf(state, relativePath(path, roots), name === 'Write' ? written : '', { at: at, agent }))
+          out.push({ at, agent, kind: 'ecrit', text: relativePath(path, roots) })
+          // The task count only holds for a file written in full.
+          out.push(...documentOf(state, relativePath(path, roots), name === 'Write' ? written : '', { at, agent }))
         }
-        out.push(...findMarkers(state, written, markers, { at: at, agent }))
+        out.push(...findMarkers(state, written, markers, { at, agent }))
       } else if (name.endsWith('__demo_plan')) {
         const n = Array.isArray(e.etapes) ? e.etapes.length : 0
-        out.push({ at: at, agent, kind: 'verification', text: 'Plan de vérification', n: 0, stepCount: n })
+        out.push({ at, agent, kind: 'verification', text: 'Plan de vérification', n: 0, stepCount: n })
       } else if (name.endsWith('__demo_etape')) {
         out.push({
-          at: at,
+          at,
           agent,
           kind: 'verification',
           text: truncate(firstLine(String(e.note ?? '')), 140),
@@ -454,7 +454,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
         const qs = Array.isArray(e.questions) ? (e.questions as JsonLine[]) : []
         const titles = qs.map((q) => String(q?.header || q?.question || '').trim()).filter(Boolean)
         if (callId) state.questions.add(callId)
-        out.push({ at: at, agent, kind: 'question', text: truncate(titles.join(' · ') || 'question', 140), callId: callId })
+        out.push({ at, agent, kind: 'question', text: truncate(titles.join(' · ') || 'question', 140), callId })
       }
     }
     return out
@@ -474,7 +474,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
         const r = (d.toolUseResult ?? {}) as JsonLine
         const l = state.launched.get(callId)
         if (l) {
-          // Lancé en fond : le résultat dit seulement qu'il est parti.
+          // Launched in the background: the result only says it started.
           if (r.isAsync === true || r.status === 'async_launched') {
             if (typeof r.agentId === 'string') linkSubagent(state, r.agentId, callId)
           } else {
@@ -487,7 +487,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
         if (state.questions.has(callId)) {
           state.questions.delete(callId)
           const answer = answerOf(d.toolUseResult, c.content)
-          if (answer) out.push({ at: at, agent, kind: 'reponse', text: truncate(answer, 140), callId: callId })
+          if (answer) out.push({ at, agent, kind: 'reponse', text: truncate(answer, 140), callId })
           continue
         }
         const command = state.bash.get(callId)
@@ -496,21 +496,21 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
           const output = typeof r.stdout === 'string' ? `${r.stdout}\n${String(r.stderr ?? '')}` : textOf(c.content)
           const k = commitOf(command, output)
           if (k)
-            out.push({ at: at, agent, kind: 'commit', text: k.subject ? `${k.hash} ${truncate(k.subject, 100)}` : k.hash, hash: k.hash })
-          // « Une commande dont le texte contient test » : assez pour un résumé.
+            out.push({ at, agent, kind: 'commit', text: k.subject ? `${k.hash} ${truncate(k.subject, 100)}` : k.hash, hash: k.hash })
+          // "A command whose text contains test": enough for a summary.
           if (/test/i.test(command))
-            out.push({ at: at, agent, kind: 'test', text: truncate(firstLine(command), 100), ok: testOk(output, c.is_error === true) })
+            out.push({ at, agent, kind: 'test', text: truncate(firstLine(command), 100), ok: testOk(output, c.is_error === true) })
         }
       }
   }
   return out
 }
 
-/** Les événements de lignes de transcription, dans l'ordre. */
+/** The events of transcript lines, in order. */
 export function readEvents(lines: string[], markers: Marker[] = [], state: ThreadState = newThreadState()): ThreadEvent[] {
   return lines.flatMap((l) => ingestLine(state, l, markers))
 }
 
-/** Le nombre de sous-agents encore au travail. */
+/** The number of subagents still working. */
 export const activeSubagents = (state: ThreadState): number =>
   [...state.launched.values()].filter((l) => !l.finished).length

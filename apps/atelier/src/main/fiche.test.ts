@@ -20,8 +20,8 @@ consignes: |
   Sois bref.
 `
 
-describe('lireFiche', () => {
-  it('lit les champs fixes et les consignes', () => {
+describe('parseWorkflowSheet', () => {
+  it('reads the fixed fields and the instructions', () => {
     expect(parseWorkflowSheet(TEXT)).toEqual({
       name: 'essai',
       source: 'vendor/essai',
@@ -36,41 +36,41 @@ describe('lireFiche', () => {
     })
   })
 
-  it('refuse une fiche sans skills à démarrer, et le dit', () => {
+  it('refuses a sheet with no skills to start, and says so', () => {
     expect(() => parseWorkflowSheet(TEXT.replace('demarrer: [essai:un, essai:deux]', ''))).toThrow(/demarrer/)
   })
 
-  it('refuse un motif de progression qui ne se compile pas', () => {
+  it('refuses a progress pattern that does not compile', () => {
     expect(() => parseWorkflowSheet(TEXT.replace("'Task\\s+(\\d+): done'", "'Task (('"))).toThrow(
       /progression\.faite.*expression/,
     )
   })
 
-  it('refuse un motif sans groupe à compter', () => {
+  it('refuses a pattern with no group to count', () => {
     expect(() => parseWorkflowSheet(TEXT.replace("'Task\\s+(\\d+): done'", "'Task done'"))).toThrow(
       /progression\.faite.*groupe 1/,
     )
   })
 
-  it('lit ses repères facultatifs, et refuse un motif qui ne se compile pas', () => {
+  it('reads its optional markers, and refuses a pattern that does not compile', () => {
     const withMarkers = `${TEXT}reperes:\n  - motif: '^Ruling:'\n    libelle: décision\n`
     expect(parseWorkflowSheet(withMarkers).markers).toEqual([{ pattern: '^Ruling:', label: 'décision' }])
     expect(() => parseWorkflowSheet(withMarkers.replace("'^Ruling:'", "'(('"))).toThrow(/reperes\[0\]\.motif/)
   })
 
-  it('lit la table facultative des étapes', () => {
+  it('reads the optional stages table', () => {
     expect(parseWorkflowSheet(`${TEXT}etapes:\n  un: Premier\n`).stages).toEqual({ un: 'Premier' })
     expect(() => parseWorkflowSheet(`${TEXT}etapes: [un]\n`)).toThrow(/etapes/)
   })
 
-  it('une fiche sans progression se lit : la carte dira « en cours »', () => {
+  it('reads a sheet without progress: the card will say « en cours »', () => {
     const withoutProgress = TEXT.replace(/progression:\n.*\n.*\n/, '')
     expect(parseWorkflowSheet(withoutProgress).progress).toBeNull()
   })
 })
 
-describe('fiches', () => {
-  it('lit chaque fichier .yaml du dossier fiches/, sans code par fiche', () => {
+describe('workflowSheets', () => {
+  it('reads every .yaml file in fiches/, with no code per sheet', () => {
     const r = mkdtempSync(join(tmpdir(), 'fiches-'))
     mkdirSync(join(r, 'fiches'))
     writeFileSync(join(r, 'fiches', 'essai.yaml'), TEXT)
@@ -81,7 +81,7 @@ describe('fiches', () => {
     expect(workflowSheet(r, 'absente')).toBeNull()
   })
 
-  it('charge la fiche superpowers du dépôt', () => {
+  it('loads the repo\'s superpowers sheet', () => {
     const f = workflowSheet(ROOT, 'superpowers')
     expect(f?.skills).toEqual([
       'superpowers:brainstorming',
@@ -103,10 +103,10 @@ describe('fiches', () => {
   })
 })
 
-describe('la consigne de la session', () => {
+describe('the session\'s role', () => {
   const f = parseWorkflowSheet(TEXT)
 
-  it('pose le socle de l’atelier, puis les consignes de la fiche', () => {
+  it('sets the atelier\'s base, then the sheet\'s instructions', () => {
     const c = workflowRole(f, '')
     expect(c).toMatch(/ticket_read/)
     expect(c).toMatch(/demander/)
@@ -114,7 +114,7 @@ describe('la consigne de la session', () => {
     expect(c.indexOf('Sois bref.')).toBeGreaterThan(c.indexOf('demander'))
   })
 
-  it('donne les garde-fous : la règle de l’atelier, puis ceux du projet', () => {
+  it('gives the guardrails: the atelier\'s rule, then the project\'s', () => {
     const c = workflowRole(f, 'Aucun paiement réel.')
     expect(c).toMatch(/GARDE-FOUS/)
     expect(c).toMatch(/ceux qui l'utilisent déjà/)
@@ -123,7 +123,7 @@ describe('la consigne de la session', () => {
     expect(c).toMatch(/Rétrocompatibilité :/)
   })
 
-  it('le départ donne le type du ticket, puis lit le ticket et enchaîne les skills', () => {
+  it('the kickoff gives the ticket type, then reads the ticket and chains the skills', () => {
     expect(workflowKickoff(f, 'bug')).toBe(
       'Type du ticket : bug\n\nLis le ticket avec ticket_read, puis utilise dans l’ordre : essai:un, essai:deux.',
     )

@@ -8,12 +8,12 @@ import { isFigmaLink, nameFromLink, targetsFrame, type FigmaFile } from '../../s
 import { loadFigmaFiles, isFigmaAvailable } from './lib/figma'
 
 /**
- * Les fichiers Figma d'un projet (Réglages › Projet › Figma) : un nom et un
- * lien par ligne. L'onglet Figma d'un ticket s'ouvre sur le premier quand le
- * ticket n'a pas d'écran à lui, et l'agent les lit avec le ticket.
+ * A project's Figma files (Réglages › Projet › Figma): one name and one link
+ * per row. A ticket's Figma tab opens on the first one when the ticket has no
+ * screen of its own, and the agent reads them along with the ticket.
  */
 export default function ProjectFigmaFiles({
-  project: project,
+  project,
   onCount,
 }: {
   project: string

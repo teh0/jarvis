@@ -3,12 +3,12 @@ import type { Editor } from '../../../shared/types'
 import { defaultEditor } from '../../../shared/editeurs'
 
 /**
- * Les éditeurs de la machine et celui qu'on ouvre d'office.
+ * The machine's editors and the one opened by default.
  *
- * Lus une fois : la liste ne bouge pas pendant une session, et le défaut ne
- * change que par les réglages, qui passent par `choisirDefaut`. Tous les menus
- * « Ouvrir » — ⌘K, l'en-tête d'un ticket, un chemin, le diff — lisent ici, pour
- * proposer le même éditeur au même endroit.
+ * Read once: the list doesn't move during a session, and the default only
+ * changes through settings, which go through `setDefaultEditor`. Every
+ * « Ouvrir » menu — ⌘K, a ticket's header, a path, the diff — reads from here,
+ * to offer the same editor in the same place.
  */
 export type Editors = { editors: Editor[]; defaultEditor: Editor | null; others: Editor[] }
 
@@ -52,9 +52,9 @@ export async function setDefaultEditor(id: string): Promise<void> {
   subscribers.forEach((f) => f())
 }
 
-/** Ouvrir `fichier` à `ligne` dans l'éditeur par défaut (le fichier seul s'il ne sait pas). */
+/** Open `file` at `line` in the default editor (just the file if it can't). */
 export async function openAtLine(file: string, line: number): Promise<void> {
-  const { editors: editors, chosenId: chosenId } = await loadEditors()
+  const { editors, chosenId } = await loadEditors()
   const e = defaultEditor(editors, chosenId)
   if (e) window.atelier.openAtLine(file, line, e.path)
 }

@@ -1,34 +1,33 @@
 /**
- * L'état de gestion d'un ticket : ce que TOI tu as à faire dessus. Voir
+ * A ticket's board state: what YOU have to do on it. See
  * docs/decisions/010-deux-etats-par-ticket.md.
  *
- * Il n'est jamais stocké. Il se lit sur des faits — la session du workflow
- * existe-t-elle, vit-elle, répond-elle, attend-elle une réponse — parce qu'une
- * colonne qui dépend de quelqu'un qui pense à changer une étiquette finit
- * toujours par mentir.
+ * It is never stored. It is read from facts — does the workflow session exist,
+ * is it alive, is it answering, is it waiting for an answer — because a column
+ * that depends on someone remembering to change a label always ends up lying.
  */
 import type { Progress } from './progression.js'
 import type { DemoFacts } from './demo.js'
 
 export type BoardState = 'a_faire' | 'en_cours' | 't_attend' | 'a_verifier'
 
-/** Ce que le tableau montre d'un ticket : sa colonne, et où en est son workflow. */
+/** What the board shows of a ticket: its column, and how far its workflow has got. */
 export type BoardStatus = {
   state: BoardState
   progress: Progress | null
-  /** les sous-agents qui travaillent pour la session vivante du workflow */
+  /** the subagents working for the workflow's live session */
   subagents: number
-  /** ce que la démo du ticket en dit ; nul pour un ticket sans démo (décision 015) */
+  /** what the ticket's demo says; null for a ticket without a demo (decision 015) */
   demo: DemoFacts | null
 }
 
 /**
- * Les quatre colonnes du tableau. Elles ne changent jamais, quel que soit le
- * workflow : ajouter une étape à un workflow n'ajoute pas de colonne.
+ * The board's four columns. They never change, whatever the workflow: adding a
+ * stage to a workflow doesn't add a column.
  *
- * La teinte est un token d'état (docs/design/langage.md) : elle suit le thème,
- * et l'ambre garde son seul rôle dans tout l'atelier — ce qui attend une
- * décision de toi.
+ * The tint is a state token (docs/design/langage.md): it follows the theme,
+ * and amber keeps its single role across the whole atelier — what is waiting
+ * for a decision from you.
  */
 export const BOARD_COLUMNS: { id: BoardState; title: string; tint: string }[] = [
   { id: 'a_faire', title: 'À faire', tint: 'var(--etat-neutre)' },
@@ -37,69 +36,69 @@ export const BOARD_COLUMNS: { id: BoardState; title: string; tint: string }[] = 
   { id: 'a_verifier', title: 'À vérifier', tint: 'var(--etat-succes)' },
 ]
 
-/** Les faits dont l'état se déduit, relevés par le processus principal. */
+/** The facts the state is derived from, gathered by the main process. */
 export type SessionFacts = {
-  /** le ticket a-t-il une session de workflow, ouverte ou close ? */
+  /** does the ticket have a workflow session, open or closed? */
   hasSession: boolean
-  /** sa session est-elle close (`ended_at`) ? */
+  /** is its session closed (`ended_at`)? */
   ended: boolean
-  /** son pseudo-terminal tourne-t-il ? */
+  /** is its pseudo-terminal running? */
   alive: boolean
-  /** est-elle en train de répondre (hooks UserPromptSubmit / Stop) ? */
+  /** is it answering right now (UserPromptSubmit / Stop hooks)? */
   busy: boolean
   /**
-   * combien de sous-agents travaillent encore pour elle ? Lu dans sa
-   * transcription : un sous-agent lancé en fond laisse la session au repos
-   * pendant qu'il travaille, et sans ce fait le ticket disait « t'attend ».
+   * how many subagents are still working for it? Read from its transcript: a
+   * subagent launched in the background leaves the session idle while it
+   * works, and without this fact the ticket said "waiting on you".
    */
   subagents: number
-  /** a-t-elle déjà répondu au moins une fois ? Sinon elle démarre */
+  /** has it answered at least once? Otherwise it is starting */
   started: boolean
-  /** une question attend-elle une réponse ? */
+  /** is a question waiting for an answer? */
   question: boolean
-  /** toutes les tâches du plan sont-elles finies, d'après le journal ? */
+  /** are all the plan's tasks done, according to the journal? */
   workDone: boolean
   /**
-   * La démo du ticket (décision 015). Absente, l'état se lit comme avant la
-   * démo : le code fini suffit à « à vérifier ». C'est aussi ce qui dit si le
-   * workflow a fini, pour mettre la démo en file.
+   * The ticket's demo (decision 015). Without it, the state reads as before
+   * demos: finished code is enough for "to review". It is also what tells
+   * whether the workflow has finished, to queue the demo.
    */
   demo?: Pick<DemoFacts, 'state'> | null
 }
 
 export function boardStateOf(f: SessionFacts): BoardState {
   if (!f.hasSession) return 'a_faire'
-  // Avant tout le reste : une session qui pose une question est encore « en
-  // plein tour » pour Claude Code, mais c'est toi qu'elle attend. La démo
-  // aussi pose ses questions (la fiche du projet, au premier besoin).
+  // Before anything else: a session asking a question is still "mid-turn" for
+  // Claude Code, but it is waiting on you. The demo asks questions too (the
+  // project sheet, the first time it needs it).
   if (f.question) return 't_attend'
   const demo = f.demo?.state ?? 'aucune'
-  // La démo qui attend ou tourne : l'IA travaille encore, même si le workflow,
-  // lui, a rendu la main. Bloquée ou ratée deux fois : c'est toi.
+  // A demo that is queued or running: the AI is still working, even if the
+  // workflow itself has handed back. Blocked or failed twice: it's on you.
   if (demo === 'en_file' || demo === 'en_cours') return 'en_cours'
   if (demo === 't_attend' || demo === 'au_repos') return 't_attend'
   const baseState = boardStateWithoutDemo(f)
   if (baseState === 'en_cours') return 'en_cours'
-  // « À vérifier » seulement quand la démo est passée : le code fini n'est
-  // plus une preuve, c'est ce qui la déclenche.
+  // "To review" only once the demo has passed: finished code is no longer
+  // proof, it is what triggers the demo.
   if (demo === 'passee') return 'a_verifier'
   if (demo === 'a_venir' || demo === 'retour_code') return 'en_cours'
   return baseState
 }
 
-/** L'état tel qu'il se lisait avant la démo : la session du workflow seule. */
+/** The state as it read before demos: the workflow session alone. */
 export function boardStateWithoutDemo(f: SessionFacts): BoardState {
   if (!f.hasSession) return 'a_faire'
   if (f.question) return 't_attend'
   if (f.ended) return 'a_verifier'
-  // Une session interactive ne sort jamais d'elle-même : quand le workflow a
-  // fini toutes ses tâches et rend la main, c'est la démo qui t'attend, pas une
-  // question.
+  // An interactive session never exits on its own: when the workflow has
+  // finished all its tasks and hands back, it is the demo that waits on you,
+  // not a question.
   const working = f.busy || f.subagents > 0
   if (f.workDone && !working) return 'a_verifier'
-  // Vivante et au repos, mais un sous-agent travaille pour elle : elle attend
-  // son rapport, pas toi.
+  // Alive and idle, but a subagent is working for it: it is waiting for its
+  // report, not for you.
   if (f.alive) return working || !f.started ? 'en_cours' : 't_attend'
-  // Ouverte en base, terminal mort : une session en pause, qu'un clic reprend.
+  // Open in the database, terminal dead: a paused session, one click resumes it.
   return 't_attend'
 }

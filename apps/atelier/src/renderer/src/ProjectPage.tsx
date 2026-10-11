@@ -30,10 +30,10 @@ import { RowGroup, EmptyRow } from '@/components/langage/reglage'
 import { ProjectIcon, notifyIconChanged, useProjectIcon } from '@/components/langage/projet'
 
 /**
- * La page d'un projet. Un seul niveau d'onglets : ce qui doit se voir d'un coup
- * est dans l'en-tête, ce qui se parcourt est dans les onglets, et ce qui se
- * replie l'est dans sa section. Deux barres d'onglets empilées font perdre le
- * niveau qu'on manipule.
+ * A project's page. A single level of tabs: what must be seen at a glance is in
+ * the header, what gets browsed is in the tabs, and what collapses does so in
+ * its section. Two stacked tab bars make you lose track of the level you're
+ * working on.
  */
 export default function ProjectPage({
   project,
@@ -57,9 +57,9 @@ export default function ProjectPage({
   const moved = project.git.dirty + project.git.ahead + project.git.behind
   const missingSkills = project.scopes.filter((s) => s.skill !== '—' && !s.skillInstalled).length
 
-  const [tab, setTab] = useState<'perimetres' | 'mcp' | 'fiche' | 'figma'>('perimetres')
+  const [tab, setTab] = useState<'scopes' | 'mcp' | 'sheet' | 'figma'>('scopes')
 
-  // L'image du projet : un fichier qu'on choisit, ou qu'on glisse sur l'icône.
+  // The project's image: a file you pick, or drop onto the icon.
   const icon = useProjectIcon(project.path)
   const fileInput = useRef<HTMLInputElement>(null)
   const [iconRejection, setIconRejection] = useState('')
@@ -77,7 +77,7 @@ export default function ProjectPage({
 
   return (
     <div>
-      {/* Le fil d'Ariane EST le titre : « Projets › basta », une seule fois. */}
+      {/* The breadcrumb IS the title: « Projets › basta », just once. */}
       <header className="flex h-8 items-center gap-2">
         <h2 className="flex min-w-0 flex-1 items-center gap-1 truncate text-page font-semibold">
           <button
@@ -159,7 +159,7 @@ export default function ProjectPage({
         </p>
       )}
 
-      {/* Les faits, sur une ligne, comme l'en-tête d'une page d'objet. */}
+      {/* The facts, on one line, like an object page's header. */}
       <p className="flex min-w-0 items-center gap-3 overflow-hidden whitespace-nowrap font-mono text-note text-muted-foreground">
         <span className="shrink-0">{project.slug}</span>
         <span className="flex min-w-0 items-center gap-1">
@@ -167,7 +167,7 @@ export default function ProjectPage({
           <span className="truncate">{project.git.branch}</span>
           {moved ? ` · ${moved} à pousser` : ''}
         </span>
-        {/* Les nombres de périmètres et de serveurs sont sur les onglets. */}
+        {/* Scope and server counts are on the tabs. */}
         {missingSkills > 0 && <span>{missingSkills} sans skill</span>}
         {link?.openIssues != null && (
           <span>
@@ -179,9 +179,9 @@ export default function ProjectPage({
       <nav className="mt-4 mb-4 flex h-9 items-stretch gap-0.5 border-b">
         {(
           [
-            ['perimetres', 'Périmètres', project.scopes.length],
+            ['scopes', 'Périmètres', project.scopes.length],
             ['mcp', 'Connexions', servers],
-            ['fiche', 'Fiche', null],
+            ['sheet', 'Fiche', null],
             ['figma', 'Figma', figmas],
           ] as const
         ).map(([id, label, n]) => (
@@ -205,7 +205,7 @@ export default function ProjectPage({
         ))}
       </nav>
 
-      {tab === 'perimetres' && (
+      {tab === 'scopes' && (
         <RowGroup>
           {project.scopes.length === 0 && <EmptyRow>Aucun périmètre reconnu.</EmptyRow>}
           {project.scopes.map((x) => (
@@ -237,7 +237,7 @@ export default function ProjectPage({
 
       {tab === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
 
-      {tab === 'fiche' && <ProjectSheet project={project.path} />}
+      {tab === 'sheet' && <ProjectSheet project={project.path} />}
 
       {tab === 'figma' && <ProjectFigmaFiles project={project.path} onCount={setFigmas} />}
     </div>

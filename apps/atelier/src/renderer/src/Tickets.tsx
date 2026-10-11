@@ -18,7 +18,7 @@ import { StageProgress } from '@/components/langage/progression'
 import { ProjectIcon } from '@/components/langage/projet'
 import { whyNotCheckable, type ReleaseRow } from '../../shared/livraison'
 import Release from './Livraison'
-import type { Progress as LaProgression } from '../../shared/progression'
+import type { Progress } from '../../shared/progression'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,10 +40,10 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 /**
- * Le tableau ne lit que la base. Aucun appel réseau : un ticket vit dans
- * l'atelier du jour de sa capture à sa pull request, et GitHub n'en reçoit la
- * trace qu'à la fin. Interroger `gh` à chaque ouverture faisait attendre pour
- * des données qui ne sont pas la vérité.
+ * The board only reads the database. No network calls: a ticket lives in the
+ * atelier from the day it's captured to its pull request, and GitHub only gets
+ * a trace of it at the end. Querying `gh` on every open meant waiting for data
+ * that isn't the truth.
  */
 export default function Tickets({
   projects,
@@ -63,37 +63,37 @@ export default function Tickets({
   onSettings: () => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[] | null>(null)
-  // Les clés vivantes sont « ticket:session ». Un ticket tourne si sa mise au
-  // propre répond, ou si sa colonne dit que son workflow travaille.
+  // Live keys are "ticket:session". A ticket is running if its cleanup
+  // responds, or if its column says its workflow is working.
   const [running, setRunning] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
-  // Les tickets dont l'agent attend une réponse : ce qui t'attend passe avant
-  // le reste, même pendant la mise au propre.
+  // Tickets whose agent awaits an answer: what's waiting on you comes before
+  // the rest, even during cleanup.
   const [waiting, setWaiting] = useState<Set<string>>(new Set())
-  // La colonne de chaque ticket et la progression de son workflow, calculées
-  // par le processus principal sur des faits (décision 010). Un ticket absent
-  // de la table — pas encore relu — est à faire.
+  // Each ticket's column and its workflow's progress, computed by the main
+  // process from facts (decision 010). A ticket missing from the table — not
+  // read yet — is todo.
   const [boardStates, setBoardStates] = useState<Record<string, BoardStatus>>({})
-  // « Travaille » et « est lancée » sont deux choses : une session peut vivre et
-  // attendre au prompt. Le rouet ne tourne que pour la première — sinon il tourne
-  // pour un agent qui ne fait rien, et on croit un travail en cours.
+  // "Working" and "started" are two things: a session can be alive and waiting
+  // at the prompt. The spinner only spins for the former — otherwise it spins
+  // for an agent doing nothing, and you think work is in progress.
   const busy = useMemo(() => new Set(running.filter((e) => e.busy).map((e) => e.id)), [running])
-  // Une démo qui attend son tour ne travaille pas : la progression dit « en file ».
+  // A demo waiting its turn isn't working: the progress says "en file".
   const works = (t: TicketRow): boolean =>
     busy.has(termKey(t.id, CLEANUP)) ||
     (boardStates[t.id]?.state === 'en_cours' &&
       boardStates[t.id]?.demo?.state !== 'en_file' &&
       boardStates[t.id]?.demo?.state !== 'a_venir')
   const [filter, setFilter] = useState('Tous')
-  // Les livraisons en cours, et les tickets déjà livrés (ils sortent d'« À livrer »).
+  // Running releases, and tickets already shipped (they leave "À livrer").
   const [releases, setReleases] = useState<{
     running: (ReleaseRow & { name: string; tickets: string[]; waitingOnYou: boolean })[]
     shipped: string[]
   }>({ running: [], shipped: [] })
-  // Les tickets cochés pour la prochaine livraison, et la livraison ouverte.
+  // Tickets checked for the next release, and the open release.
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [openRelease, setOpenRelease] = useState<number | null>(null)
   const [releaseRefusal, setReleaseRefusal] = useState('')
-  // Liste ou tableau : un choix de lecture, retenu d'une fois sur l'autre.
+  // List or board: a reading choice, remembered from one time to the next.
   const [layout, setLayout] = useState<Layout>(() => {
     try {
       return localStorage.getItem('atelier.vue') === 'tableau' ? 'tableau' : 'liste'
@@ -106,13 +106,13 @@ export default function Tickets({
     try {
       localStorage.setItem('atelier.vue', v)
     } catch {
-      /* rien : la vue par défaut suffit */
+      /* nothing: the default view will do */
     }
   }
   const [doomed, setDoomed] = useState<TicketRow | null>(null)
-  // Ce que son dossier de travail porte et qui n'est commité nulle part. Relevé
-  // à l'OUVERTURE de la boîte, pas avant : un état lu il y a dix minutes aurait
-  // le défaut exact qu'on veut corriger.
+  // What its worktree holds that isn't committed anywhere. Read when the
+  // dialog OPENS, not before: a state read ten minutes ago would have the
+  // exact flaw we want to fix.
   const [dirty, setDirty] = useState<{
     count: number
     files: string[]
@@ -120,13 +120,13 @@ export default function Tickets({
     unique: boolean
     elsewhere: string[]
   }>({ count: 0, files: [], branch: '', unique: false, elsewhere: [] })
-  // Ce qu'on emporte avec le ticket. Coché par défaut selon le RISQUE, pas selon
-  // une préférence : le dossier de travail ne sert plus à personne, la branche
-  // oui dès qu'elle porte quelque chose que personne d'autre ne porte.
+  // What goes along with the ticket. Checked by default according to RISK, not
+  // preference: the worktree is no use to anyone anymore, the branch is as
+  // soon as it holds something nothing else holds.
   const [takeAlong, setTakeAlong] = useState({ worktree: true, branch: false })
-  // Supprimer un dossier de travail prend plusieurs secondes — il pèse des
-  // gigaoctets. La boîte se fermait avant, et le ticket disparaissait du tableau
-  // dix secondes plus tard : on ne savait pas si le clic avait pris.
+  // Deleting a worktree takes several seconds — it weighs gigabytes. The
+  // dialog used to close first, and the ticket vanished from the board ten
+  // seconds later: you couldn't tell whether the click had registered.
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   useEffect(() => {
@@ -156,7 +156,7 @@ export default function Tickets({
   }
 
   const load = (): void => {
-    // Un atelier lancé avant les livraisons n'a pas l'appel : rien ne livre.
+    // An atelier started before releases existed lacks the call: nothing ships.
     void (window.atelier.releaseStatus?.() ?? Promise.resolve({ running: [], shipped: [] })).then(setReleases)
     void window.atelier.localTickets().then(setTickets)
     void window.atelier.terminalStates().then(setRunning)
@@ -166,10 +166,10 @@ export default function Tickets({
 
   useEffect(load, [])
 
-  // Le tableau se relit tout seul : une session qui démarre ou s'arrête change
-  // la colonne d'un ticket, et un agent qui finit sa rédaction change son titre
-  // — sans que personne touche à cet écran. Deux lectures locales, pas de
-  // réseau : c'est une base SQLite et une liste en mémoire.
+  // The board re-reads itself: a session starting or stopping changes a
+  // ticket's column, and an agent finishing its writing changes its title —
+  // without anyone touching this screen. Two local reads, no network: a
+  // SQLite database and an in-memory list.
   useEffect(() => {
     const t = setInterval(load, 1500)
     return () => clearInterval(t)
@@ -205,14 +205,14 @@ export default function Tickets({
     })
   const projectOf = (t: TicketRow): Project | undefined => projects.find((p) => p.path === t.project)
   const boardStateOf = (t: TicketRow): BoardState => boardStates[t.id]?.state ?? 'a_faire'
-  // Une fois sa PR ouverte, le ticket passe dans « À livrer » : il attend une
-  // livraison, ouverte ou déjà fusionnée à la main. Une PR fermée sans fusion
-  // le rend à sa colonne (décisions de .scratch/livraison).
+  // Once its PR is open, the ticket moves to "À livrer": it awaits a release,
+  // open or already merged by hand. A PR closed without merging returns it to
+  // its column (decisions in .scratch/livraison).
   const isToShip = (t: TicketRow): boolean =>
     t.pr != null && prState(t) !== 'CLOSED' && !releases.shipped.includes(t.id)
   const toShip = visible.filter(isToShip)
 
-  // ── Cocher, puis « Mettre en prod » ──
+  // ── Check, then "Mettre en prod" ──
   const inRelease = new Set(releases.running.flatMap((l) => l.tickets))
   const releasingProjects = releases.running.map((l) => l.project)
   const validChecked = toShip.filter((t) => checked.has(t.id))
@@ -220,9 +220,9 @@ export default function Tickets({
   const uncheckableReasonOf = (t: TicketRow): string =>
     whyNotCheckable(
       { project: t.project, pr_state: prState(t), pr_ci: t.pr_ci },
-      { checkedProject: checkedProject, releasingProjects: releasingProjects },
+      { checkedProject, releasingProjects },
     )
-  // Une PR fusionnée à la main est déjà dans main : elle part d'office.
+  // A PR merged by hand is already in main: it ships automatically.
   const mergedByHand = (project: string): TicketRow[] =>
     toShip.filter((t) => t.project === project && prState(t) === 'MERGED' && !inRelease.has(t.id))
   const selection = (t: TicketRow): Selection | undefined =>
@@ -255,7 +255,7 @@ export default function Tickets({
   const projectNameOf = (path: string): string =>
     projects.find((p) => p.path === path)?.name ?? path.split('/').pop() ?? ''
   const visibleReleases = releases.running.filter((l) => filter === 'Tous' || visible.some((t) => t.project === l.project) || projects.find((p) => p.path === l.project)?.slug === filter)
-  // Une ligne, une carte : les mêmes données, dans les deux vues.
+  // A row, a card: the same data, in both views.
   const lineOf = (t: TicketRow): TicketLine => {
     const p = projectOf(t)
     const projectName = p?.name ?? t.slug.split('/').pop() ?? ''
@@ -275,8 +275,8 @@ export default function Tickets({
 
   return (
     <div className="relative flex h-full min-h-0 flex-col">
-      {/* L'en-tête d'une page d'outil : une ligne, un compteur, les actions.
-          Pas de titre d'affiche ni de phrase d'accroche (Linear, Geist). */}
+      {/* A tool page header: one line, a counter, the actions. No poster
+          title or tagline (Linear, Geist). */}
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
         <h1 className="text-page font-medium">Tickets</h1>
         <span className="font-mono text-note text-muted-foreground">{visible.length}</span>
@@ -316,8 +316,8 @@ export default function Tickets({
             Tableau
           </ToggleGroupItem>
         </ToggleGroup>
-        {/* Pas de bouton « relire » : la liste se relit d'elle-même toutes
-            les 1,5 s, et la barre du haut a déjà « Relire le disque ». */}
+        {/* No "reload" button: the list re-reads itself every 1.5 s, and the
+            top bar already has "Relire le disque". */}
         <Button size="sm" className="h-7 gap-1.5 px-2.5" onClick={onCapture}>
           <Plus className="size-3.5" />
           Nouveau ticket
@@ -339,8 +339,8 @@ export default function Tickets({
         />
       ) : layout === 'liste' ? (
         <div className="min-h-0 flex-1 overflow-auto">
-          {/* Une liste groupée par état, dans l'ordre fixe des quatre états de
-              gestion (décision 010, catégories ordonnées de Linear). */}
+          {/* A list grouped by state, in the fixed order of the four board
+              states (decision 010, Linear's ordered categories). */}
           {BOARD_COLUMNS.map((c) => {
             const inColumn = visible.filter((t) => !isToShip(t) && boardStateOf(t) === c.id)
             return (
@@ -355,7 +355,7 @@ export default function Tickets({
               </section>
             )
           })}
-          {/* À livrer : après les quatre états, dans le même ordre fixe. */}
+          {/* To ship: after the four states, in the same fixed order. */}
           {toShip.length > 0 && (
             <section>
               <div className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4">
@@ -363,7 +363,7 @@ export default function Tickets({
                 <span className="text-ui font-medium">À livrer</span>
                 <span className="font-mono text-note text-muted-foreground">{toShip.length}</span>
               </div>
-              {/* Une livraison en cours : une ligne qui ouvre sa vue, puis ce qui part. */}
+              {/* A running release: a row that opens its view, then what's shipping. */}
               {visibleReleases.map((l) => (
                 <div key={l.id}>
                   <button
@@ -399,8 +399,8 @@ export default function Tickets({
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto p-3">
-          {/* Cinq colonnes qui se partagent la largeur : aucune ne sort de
-              l'écran, la dernière pas plus que les autres. */}
+          {/* Five columns sharing the width: none overflows the screen, the
+              last no more than the others. */}
           <div className="grid min-h-full min-w-[1100px] grid-cols-5 gap-2">
             {BOARD_COLUMNS.map((c) => {
               const inColumn = visible.filter((t) => !isToShip(t) && boardStateOf(t) === c.id)
@@ -462,7 +462,7 @@ export default function Tickets({
         </div>
       )}
 
-      {/* La barre d'action prend la surface du dock : élevée, bordure, ombre douce, rayon de 8 px. */}
+      {/* The action bar takes the dock's surface: elevated, border, soft shadow, 8 px radius. */}
       {checkedProject && checkedCount > 0 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex flex-col items-center gap-2">
           {releaseRefusal && (
@@ -498,8 +498,7 @@ export default function Tickets({
       <AlertDialog
         open={doomed !== null}
         onOpenChange={(o) => {
-          // Pas pendant le travail : une boîte qui se ferme au milieu laisse
-          // croire que c'est fini.
+          // Not while working: a dialog closing midway suggests it's done.
           if (!o && !deleting) setDoomed(null)
         }}
       >
@@ -511,9 +510,9 @@ export default function Tickets({
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          {/* Ce qui VIT EN DEHORS de l'atelier se coche. Un dossier de travail
-              et une branche ne nous appartiennent pas vraiment : les emporter
-              sans le dire, c'est décider à la place de quelqu'un. */}
+          {/* What LIVES OUTSIDE the atelier gets a checkbox. A worktree and a
+              branch don't really belong to us: taking them without saying so
+              is deciding for someone else. */}
           <div className="flex flex-col gap-1">
             <AlsoDelete
               checked={takeAlong.worktree}
@@ -561,14 +560,14 @@ export default function Tickets({
               Annuler
               <Shortcut keys="Esc" className="text-muted-foreground" />
             </AlertDialogCancel>
-            {/* Rouge sobre : supprimer détruit, c'est la seule action rouge. */}
+            {/* Plain red: deleting destroys, it's the only red action. */}
             <AlertDialogAction
               disabled={deleting}
               variant="destructive"
               className="h-7 text-ui"
               onClick={(e) => {
-                // La boîte reste OUVERTE le temps du travail : `preventDefault`
-                // empêche la fermeture que le composant ferait de lui-même.
+                // The dialog stays OPEN while working: `preventDefault` stops the
+                // close the component would do on its own.
                 e.preventDefault()
                 void confirmDelete()
               }}
@@ -596,13 +595,13 @@ export default function Tickets({
 
 type Layout = 'liste' | 'tableau'
 
-/** L'état de la PR d'un ticket livré, tel que le dernier relevé l'a rangé. */
+/** The PR state of a shipped ticket, as the last check stored it. */
 const prState = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
   t.pr_state === 'OPEN' || t.pr_state === 'MERGED' || t.pr_state === 'CLOSED' ? t.pr_state : ''
 
 /**
- * La CI d'une PR à livrer, en rappel gris ; seul l'échec est rouge, parce
- * qu'il empêche de la livrer. Une PR fusionnée à la main est déjà dans main.
+ * The CI of a PR to ship, muted gray; only failure is red, because it blocks
+ * shipping. A PR merged by hand is already in main.
  */
 function PrCi({ t }: { t: TicketRow }): React.JSX.Element | null {
   if (prState(t) === 'MERGED') return <StateLabel state="fini" label="Dans main" muted />
@@ -612,28 +611,28 @@ function PrCi({ t }: { t: TicketRow }): React.JSX.Element | null {
   return null
 }
 
-/** Ce qu'une ligne ou une carte montre d'un ticket : les mêmes faits, deux formes. */
+/** What a row or a card shows of a ticket: the same facts, two shapes. */
 type TicketLine = {
   t: TicketRow
-  /** « BAS-12 », vide pour un ticket que la base n'a pas encore numéroté */
+  /** "BAS-12", empty for a ticket the database hasn't numbered yet */
   ident: string
   project: string
-  /** où en est le workflow, nulle sans workflow */
-  progress: LaProgression | null
-  /** la colonne projet ne dit quelque chose que s'il y en a plusieurs */
+  /** how far the workflow has got, null without a workflow */
+  progress: Progress | null
+  /** the project column only means something if there are several */
   multipleProjects: boolean
   subagents: number
   working: boolean
-  /** l'agent a posé une question et n'avance plus tant qu'on ne répond pas */
+  /** the agent asked a question and won't proceed until answered */
   waitingOnYou: boolean
   open: () => void
   remove: () => void
 }
 
 /**
- * Ce que fait la session, quand la colonne ne le dit pas déjà : un ticket
- * « en cours » qui ne travaille pas en ce moment, ou un sous-agent au travail.
- * L'état de gestion est porté par le groupe ; ceci porte celui de la session.
+ * What the session is doing, when the column doesn't already say: an
+ * "en cours" ticket not working right now, or a subagent at work. The board
+ * state is carried by the group; this carries the session's.
  */
 function Activity({ l }: { l: TicketLine }): React.JSX.Element | null {
   if (l.waitingOnYou) return <StateLabel state="t_attend" label="Question" muted />
@@ -674,16 +673,16 @@ function TicketMenu({ l }: { l: TicketLine }): React.JSX.Element {
 }
 
 /**
- * Une ligne de 32 px, façon Linear : identifiant, type, titre, puis les
- * métadonnées alignées à droite — progression, branche, projet, temps.
+ * A 32 px row, Linear style: id, type, title, then the right-aligned
+ * metadata — progress, branch, project, time.
  */
 /**
- * La case d'un ticket à livrer, façon Linear : elle remplace l'icône au
- * survol, et partout dès qu'un ticket est coché. Une case grisée dit pourquoi.
+ * The checkbox of a ticket to ship, Linear style: it replaces the icon on
+ * hover, and everywhere once a ticket is checked. A grayed box says why.
  */
 type Selection = { checked: boolean; reason: string; visible: boolean; toggle: () => void }
 
-function ShipCheckbox({ s, icon: icon }: { s: Selection; icon: React.ReactNode }): React.JSX.Element {
+function ShipCheckbox({ s, icon }: { s: Selection; icon: React.ReactNode }): React.JSX.Element {
   const show = s.checked || s.visible
   return (
     <span className="relative flex size-3.5 items-center justify-center" onClick={(e) => e.stopPropagation()} title={s.reason}>
@@ -699,7 +698,7 @@ function ShipCheckbox({ s, icon: icon }: { s: Selection; icon: React.ReactNode }
   )
 }
 
-function TicketListRow({ l, state: state, selection }: { l: TicketLine; state: StateName; selection?: Selection }): React.JSX.Element {
+function TicketListRow({ l, state, selection }: { l: TicketLine; state: StateName; selection?: Selection }): React.JSX.Element {
   const { t } = l
   return (
     <div
@@ -750,7 +749,7 @@ function TicketListRow({ l, state: state, selection }: { l: TicketLine; state: S
   )
 }
 
-/** La carte du tableau : trois lignes serrées, aucune phrase. */
+/** The board card: three tight lines, no sentence. */
 function TicketCard({ l, selection }: { l: TicketLine; selection?: Selection }): React.JSX.Element {
   const { t } = l
   return (
@@ -801,10 +800,10 @@ function TicketCard({ l, selection }: { l: TicketLine; selection?: Selection }):
   )
 }
 
-/** Un état vide sobre : un mot, une ligne, une action. */
+/** A plain empty state: a word, a line, an action. */
 function EmptyState({
-  title: title,
-  text: text,
+  title,
+  text,
   action,
 }: {
   title: string
@@ -821,17 +820,17 @@ function EmptyState({
 }
 
 /**
- * Une chose qu'on peut emporter avec le ticket, et ce qu'elle coûte.
+ * Something that can go along with the ticket, and what it costs.
  *
- * L'alerte n'est pas un ton, c'est un FAIT : ce qui va disparaître et qui
- * n'existe nulle part ailleurs. Sans elle, cocher n'est pas un choix.
+ * The warning isn't a tone, it's a FACT: what will disappear and exists
+ * nowhere else. Without it, checking isn't a choice.
  */
 function AlsoDelete({
-  checked: checked,
-  onToggle: onToggle,
-  name: name,
+  checked,
+  onToggle,
+  name,
   detail,
-  warning: warning,
+  warning,
   note,
 }: {
   checked: boolean

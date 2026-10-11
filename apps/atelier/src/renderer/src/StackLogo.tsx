@@ -1,24 +1,23 @@
-import * as icones from 'simple-icons'
+import * as icons from 'simple-icons'
 import { stackInfo } from '../../shared/stacks'
 
 type Brand = { path: string; hex: string; title: string }
 
-/** Une marque trop dark disparaît sur fond foncé — Next.js est noir pur. */
+/** A brand that is too dark vanishes on a dark background — Next.js is pure black. */
 function tooDark(hex: string): boolean {
   const n = parseInt(hex.replace('#', ''), 16)
-  const [r, v, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  return 0.2126 * r + 0.7152 * v + 0.0722 * b < 60
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 60
 }
 
 /**
- * Le logo d'une stack. Les paths viennent de simple-icons (CC0), la couleur
- * est celle de la marque. Une stack inconnue rend une pastille neutre plutôt
- * qu'un trou. Ce n'est pas un composant d'interface : c'est le rendu d'une
- * donnée, et shadcn n'a rien pour ça.
+ * A stack's logo. Paths come from simple-icons (CC0), the color is the brand's.
+ * An unknown stack renders a neutral chip rather than a hole. This isn't a UI
+ * component: it renders a piece of data, and shadcn has nothing for that.
  */
 export default function StackLogo({ stack, size = 16 }: { stack: string; size?: number }): React.JSX.Element {
   const f = stackInfo(stack)
-  const brand = f ? ((icones as unknown as Record<string, Brand>)[f.icon] ?? null) : null
+  const brand = f ? ((icons as unknown as Record<string, Brand>)[f.icon] ?? null) : null
 
   if (!brand)
     return (
@@ -36,8 +35,8 @@ export default function StackLogo({ stack, size = 16 }: { stack: string; size?: 
       viewBox="0 0 24 24"
       role="img"
       aria-label={brand.title}
-      style={{ '--marque': f!.tint } as React.CSSProperties}
-      className={`shrink-0 fill-[var(--marque)] ${tooDark(f!.tint) ? 'dark:fill-foreground' : ''}`}
+      style={{ '--brand': f!.tint } as React.CSSProperties}
+      className={`shrink-0 fill-[var(--brand)] ${tooDark(f!.tint) ? 'dark:fill-foreground' : ''}`}
     >
       <path d={brand.path} />
     </svg>

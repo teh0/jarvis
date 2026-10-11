@@ -1,14 +1,14 @@
 import { StateIcon } from './etat'
 
 /**
- * Une bannière « t'attend » : une ligne ambre sobre, pleine largeur, sous
- * l'en-tête d'une page, avec UNE action. Elle reste visible où qu'on soit dans
- * la page — onglet, défilement —, parce qu'un agent qui pose une question est
- * bloqué tant qu'on n'a pas répondu. Pas d'animation : l'ambre suffit, et il
- * ne sert qu'à ça (docs/design/langage.md, « Bannière »).
+ * A "waiting on you" banner: a plain amber line, full width, under the page
+ * header, with ONE action. It stays visible wherever you are in the page — tab,
+ * scroll — because an agent that asks a question is blocked until it gets an
+ * answer. No animation: amber is enough, and amber is used for nothing else
+ * (docs/design/langage.md, « Bannière »).
  */
 export function Banner({
-  title: title,
+  title,
   detail,
   action,
 }: {

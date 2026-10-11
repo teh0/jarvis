@@ -6,9 +6,9 @@ import { execFileSync } from 'node:child_process'
 import type { Server, ProjectServers, Inventory } from '../shared/types.js'
 export type { Server, ProjectServers, Inventory }
 
-/** Un secret en clair : jetons connus, ou JWT. */
+/** A plaintext secret: known tokens, or a JWT. */
 const SECRET = /(sbp_|figd_|sk-[A-Za-z0-9]|ghp_|github_pat_|pat_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{10})/
-/** Un secret passé en argument : visible par `ps` pour tout process de la machine. */
+/** A secret passed as an argument: visible through `ps` to any process on the machine. */
 const SECRET_ARGV = /--[\w-]*(key|token|secret|password)=\S/i
 
 function classifySecret(conf: unknown): Server['secret'] {
@@ -30,7 +30,7 @@ function trackedByGit(dir: string, file: string): boolean | null {
   }
 }
 
-/** Parcourt une root à la recherche des dépôts, sans descendre dans node_modules. */
+/** Walks a root looking for repos, without descending into node_modules. */
 function findMcpRepos(root: string, depth: number, found: string[] = []): string[] {
   if (depth < 0 || !existsSync(root)) return found
   let entries: string[]
@@ -46,7 +46,7 @@ function findMcpRepos(root: string, depth: number, found: string[] = []): string
     try {
       if (statSync(path).isDirectory()) findMcpRepos(path, depth - 1, found)
     } catch {
-      /* repoLink dead, droits : on passe */
+      /* broken link, permissions: skip it */
     }
   }
   return found
@@ -54,19 +54,19 @@ function findMcpRepos(root: string, depth: number, found: string[] = []): string
 
 export function survey(roots: string[]): Inventory {
   const projects = new Map<string, ProjectServers>()
-  const onAdd = (path: string, name: string, s: Server): void => {
+  const add = (path: string, name: string, s: Server): void => {
     const p = projects.get(path) ?? { name, path, servers: [] }
     p.servers.push(s)
     projects.set(path, p)
   }
 
-  // 1. ~/.claude.json : portée user et portée locale
+  // 1. ~/.claude.json: user scope and local scope
   const config = join(homedir(), '.claude.json')
   if (existsSync(config)) {
     try {
       const d = JSON.parse(readFileSync(config, 'utf8'))
       for (const [name, conf] of Object.entries(d.mcpServers ?? {}))
-        onAdd('(tous les projets)', '(tous les projets)', {
+        add('(tous les projets)', '(tous les projets)', {
           name,
           scope: 'user',
           committed: null,
@@ -74,18 +74,18 @@ export function survey(roots: string[]): Inventory {
         })
       for (const [path, v] of Object.entries<any>(d.projects ?? {}))
         for (const [name, conf] of Object.entries(v?.mcpServers ?? {}))
-          onAdd(path, basename(path), {
+          add(path, basename(path), {
             name,
             scope: 'locale',
             committed: null,
             secret: classifySecret(conf),
           })
     } catch {
-      /* config illisible : l'inventaire buffer partiel plutôt que Empty */
+      /* unreadable config: the inventory stays partial rather than empty */
     }
   }
 
-  // 2. les .mcp.json des dépôts : portée project
+  // 2. the repos' .mcp.json files: project scope
   for (const root of roots)
     for (const repo of findMcpRepos(root, 4)) {
       let d: any
@@ -96,7 +96,7 @@ export function survey(roots: string[]): Inventory {
       }
       const committed = trackedByGit(repo, '.mcp.json')
       for (const [name, conf] of Object.entries(d.mcpServers ?? {}))
-        onAdd(repo, basename(repo), { name, scope: 'project', committed, secret: classifySecret(conf) })
+        add(repo, basename(repo), { name, scope: 'project', committed, secret: classifySecret(conf) })
     }
 
   const list = [...projects.values()].sort((a, b) => {

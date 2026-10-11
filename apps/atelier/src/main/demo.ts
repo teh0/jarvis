@@ -12,14 +12,15 @@ import {
 } from '../shared/demo.js'
 
 /**
- * La fiche projet et la démo, en base (décisions 012 et 015). Tout est ici,
- * captures comprises : la base se déplace d'un bloc, un dossier d'images non.
+ * The project sheet and the demo, in the database (decisions 012 and 015).
+ * Everything is here, screenshots included: a database moves in one piece, a
+ * folder of images does not.
  *
- * Les sessions écrivent par le serveur MCP (`src/mcp/server.mjs`), qui parle à
- * la même base : ce module ne fait que lire, mettre en file et clore.
+ * Sessions write through the MCP server (`src/mcp/server.mjs`), which talks to
+ * the same database: this module only reads, queues and closes.
  */
 
-// ── La fiche projet ─────────────────────────────────────────────────────────
+// ── The project sheet ───────────────────────────────────────────────────────
 
 export function projectSheet(project: string): ProjectSheet | null {
   return (open(dbPath()).prepare('select * from project_sheet where project = ?').get(project) ??
@@ -27,9 +28,9 @@ export function projectSheet(project: string): ProjectSheet | null {
 }
 
 /**
- * Écrire la fiche à la main, depuis les réglages du projet. Ce qui est écrit à
- * la main a été vu par quelqu'un : l'essai de l'IA, lui, reste tel quel.
- * Chaque champ qui change entre dans l'historique, au nom de Theo.
+ * Write the sheet by hand, from the project settings. What is written by hand
+ * has been seen by someone: the AI's trial stays as it is.
+ * Every field that changes goes into the history, under Theo's name.
  */
 export function writeProjectSheet(
   project: string,
@@ -38,7 +39,7 @@ export function writeProjectSheet(
   const view: Viewer | '' = (VIEWERS as readonly string[]).includes(f.view) ? f.view : ''
   const previous = projectSheet(project)
   const updated = {
-    view: view,
+    view,
     launch: f.launch.trim(),
     url: f.url.trim(),
     sign_in: f.sign_in.trim(),
@@ -78,7 +79,7 @@ function logSheetChange(
     .run(project, field, before, after, source, ticket, reason, new Date().toISOString())
 }
 
-/** L'historique d'une fiche, le plus récent d'abord. */
+/** A sheet's history, newest first. */
 export function sheetHistory(project: string): SheetHistoryEntry[] {
   return open(dbPath())
     .prepare('select * from sheet_history where project = ? order by id desc')
@@ -86,8 +87,8 @@ export function sheetHistory(project: string): SheetHistoryEntry[] {
 }
 
 /**
- * Revenir à ce qu'un champ valait avant une modification : une ligne de plus
- * dans l'historique, au nom de Theo. L'historique ne se réécrit pas.
+ * Revert a field to what it was before a change: one more row in the history,
+ * under Theo's name. The history is never rewritten.
  */
 export function revertChange(id: number): void {
   const d = open(dbPath())
@@ -102,18 +103,18 @@ export function revertChange(id: number): void {
   logSheetChange(m.project, m.field, current, m.value_before, 'main', '', `Retour avant la modification du ${m.at.slice(0, 10)}`)
 }
 
-// ── Les démos ───────────────────────────────────────────────────────────────
+// ── Demos ───────────────────────────────────────────────────────────────────
 
 const readDemo = (r: unknown): DemoRow => r as DemoRow
 
-/** Les démos d'un ticket, de la plus ancienne à la plus récente. */
+/** A ticket's demos, oldest first. */
 export function demosOf(ticket: string): DemoRow[] {
   return (open(dbPath()).prepare('select * from demo where ticket = ? order by id').all(ticket) as unknown[]).map(
     readDemo,
   )
 }
 
-/** Les démos qui comptent pour la file : en file, ou en cours. */
+/** The demos that count for the queue: queued, or running. */
 export function activeDemos(): DemoRow[] {
   return (
     open(dbPath())
@@ -127,7 +128,7 @@ export function demo(id: number): DemoRow | null {
   return r ? readDemo(r) : null
 }
 
-/** Les étapes d'une démo, sans les captures (elles se lisent une à une). */
+/** A demo's steps, without the screenshots (they are read one by one). */
 export function demoStepsOf(demoId: number): DemoStepRow[] {
   return (
     open(dbPath())
@@ -140,7 +141,7 @@ export function demoStepsOf(demoId: number): DemoStepRow[] {
   ).map((e) => ({ ...e, screenshot: e.screenshot === 1 }))
 }
 
-/** La capture d'une étape, en octets. */
+/** A step's screenshot, as bytes. */
 export function screenshotOf(stepId: number): Uint8Array | null {
   const r = open(dbPath()).prepare('select screenshot from demo_step where id = ?').get(stepId) as
     | { screenshot: Uint8Array | null }
@@ -148,7 +149,7 @@ export function screenshotOf(stepId: number): Uint8Array | null {
   return r?.screenshot ?? null
 }
 
-/** Mettre une démo en file. `priorite` > 0 la fait passer devant. */
+/** Queue a demo. `priority` > 0 moves it to the front. */
 export function enqueueDemo(ticket: string, attempt: number, priority = 0): number {
   const r = open(dbPath())
     .prepare('insert into demo (ticket, attempt, state, priority, queued_at) values (?, ?, ?, ?, ?)')
@@ -157,9 +158,9 @@ export function enqueueDemo(ticket: string, attempt: number, priority = 0): numb
 }
 
 /**
- * « Lancer la démo maintenant » : la démo du ticket passe devant toutes les
- * autres. Celle qui tourne déjà n'est pas coupée. Rend faux si le ticket a déjà
- * sa démo en cours.
+ * "Lancer la démo maintenant": the ticket's demo jumps ahead of all the others.
+ * The one already running is not cut off. Returns false if the ticket's demo is
+ * already running.
  */
 export function jumpQueue(ticket: string): boolean {
   const d = open(dbPath())
@@ -176,7 +177,7 @@ export function jumpQueue(ticket: string): boolean {
   return true
 }
 
-/** La démo démarre : sa session est née. */
+/** The demo starts: its session is born. */
 export function startDemo(id: number, session = ''): void {
   open(dbPath())
     .prepare("update demo set state = 'running', started_at = ?, session = ? where id = ?")
@@ -187,7 +188,7 @@ export function setDemoSession(id: number, session: string): void {
   open(dbPath()).prepare('update demo set session = ? where id = ?').run(session, id)
 }
 
-/** Clore une démo : son issue, et pourquoi quand aucune étape ne le dit. */
+/** Close a demo: its outcome, and why when no step says so. */
 export function closeDemo(id: number, state: DemoRow['state'], reason = ''): void {
   open(dbPath())
     .prepare('update demo set state = ?, ended_at = ?, reason = ? where id = ?')
@@ -199,10 +200,10 @@ export function setFeedback(id: number, feedback: DemoRow['feedback']): void {
 }
 
 /**
- * Au démarrage de l'atelier, une démo « en cours » ne l'est plus : sa session
- * est morte avec l'atelier d'avant. Elle repart en tête de file, à zéro — un
- * plan à moitié déroulé sur un appareil qu'on a peut-être éteint ne prouve
- * rien.
+ * When the atelier starts, a "running" demo no longer is: its session died
+ * with the previous atelier. It goes back to the front of the queue, from
+ * scratch — a half-run plan on a device that may have been turned off proves
+ * nothing.
  */
 export function requeueInterrupted(): number {
   const d = open(dbPath())
@@ -216,12 +217,12 @@ export function requeueInterrupted(): number {
   return l.length
 }
 
-// ── La session de démo ──────────────────────────────────────────────────────
+// ── The demo session ────────────────────────────────────────────────────────
 
 /**
- * Le prompt système de la session de démo : un socle court, puis NOTRE méthode
- * (`methodes/demo.md`), posée d'office plutôt qu'invocable — la session la
- * reçoit toujours, elle n'a pas à décider de la lire.
+ * The demo session's system prompt: a short base, then OUR method
+ * (`methodes/demo.md`), set up front rather than invocable — the session always
+ * gets it, it does not have to decide to read it.
  */
 export function demoRole(): string {
   return [
@@ -249,7 +250,7 @@ export function demoRole(): string {
   ].join('\n')
 }
 
-/** Ce que la session de démo reçoit en démarrant. */
+/** What the demo session receives when it starts. */
 export function demoKickoff(d: { attempt: number; screenshotDir: string }): string {
   return [
     `Fais la démo de ce ticket${d.attempt > 1 ? ` (tentative ${d.attempt} : la précédente a échoué, le workflow a corrigé)` : ''}.`,

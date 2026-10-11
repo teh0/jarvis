@@ -10,30 +10,30 @@ import type {
 import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/outils.js'
 
 /**
- * Ce que la base garde : ce que l'app OBSERVE, et depuis le 2026-10-07 ce qu'elle
- * POSSÈDE — la vie d'un ticket avant qu'il n'arrive sur GitHub.
+ * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
+ * OWNS — a ticket's life before it reaches GitHub.
  *
- * Ce qu'elle ne garde pas : ce que le monde possède déjà — la config MCP dans les
- * dépôts, les secrets dans le trousseau, et le contenu d'un ticket, qui vit dans
- * son file. La base tient l'identité et l'état ; le text est sur le disque,
- * là où un agent l'écrit avec ses propres outils.
+ * What it does not keep: what the world already owns — the MCP config in the
+ * repos, the secrets in the keychain, and a ticket's content, which lives in
+ * its file. The database holds identity and state; the text is on disk,
+ * where an agent writes it with its own tools.
  */
 let db: DatabaseSync | null = null
 
 /**
- * Le schéma avance par pas numérotés, et SQLite retient où il en est dans
- * `pragma user_version`. Chaque pas ne isRunning qu'une fois, dans une
- * transaction : une base à moitié migrée n'existe pas.
+ * The schema moves forward in numbered steps, and SQLite remembers where it is
+ * in `pragma user_version`. Each step runs only once, in a transaction: a
+ * half-migrated database does not exist.
  *
- * Pour addProject une column demain : un pas de plus au bout de la list. Jamais
- * de modification d'un pas déjà livré — les bases qui l'ont passé ne le
- * repasseront pas.
+ * To add a column tomorrow: one more step at the end of the list. Never
+ * modify a step already shipped — the databases that ran it will not run it
+ * again.
  */
 const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   {
-    // ⚠ Ce pas est LIVRÉ. Son SQL décrit ce que les bases existantes
-    // contiennent, en français comme à l'époque. Le modifier ferait diverger
-    // une base installée hier d'une base installée demain. Le pas 3 traduit.
+    // ⚠ This step is SHIPPED. Its SQL describes what existing databases
+    // contain, in French as it was then. Changing it would make a database
+    // installed yesterday diverge from one installed tomorrow. Step 3 translates.
     name: 'le socle — relevés, réglages, projets, tickets',
     run: (d) => {
       d.exec(`
@@ -87,7 +87,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     run: (d) => addColumn(d, 'ticket', 'session', "text not null default ''"),
   },
   {
-    // Le code est passé à l'anglais ; le schéma suit, sans perdre une ligne.
+    // The code moved to English; the schema follows, without losing a row.
     name: "le schéma passe à l'anglais",
     run: (d) => {
       renameTable(d, 'releve', 'survey')
@@ -129,15 +129,15 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    // Les deux axes d'état, décidés le 2026-10-07 : la PHASE technique est
-    // rangée ici, la colonne du tableau s'en déduit. Un état qu'on stocke peut
-    // mentir ; un état qu'on déduit d'un fait ne le peut pas.
+    // The two state axes, decided on 2026-10-07: the technical PHASE is
+    // stored here, the board column is derived from it. A stored state can
+    // lie; a state derived from a fact cannot.
     name: 'la phase du ticket, et ses attaches sur GitHub',
     run: (d) => {
       renameColumns(d, 'ticket', { state: 'phase' })
       d.exec("update ticket set phase = 'capture' where phase in ('draft', 'writing')")
       d.exec("update ticket set phase = 'plan'    where phase = 'ready'")
-      // Ce qu'un ticket finit par porter sur GitHub. Vide jusqu'à sa PR.
+      // What a ticket ends up carrying on GitHub. Empty until its PR.
       addColumn(d, 'ticket', 'issue', 'integer')
       addColumn(d, 'ticket', 'pr', 'integer')
       addColumn(d, 'ticket', 'branch', "text not null default ''")
@@ -151,10 +151,10 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    // Une session par phase, parce qu'on ne réinstruit pas une session reprise :
-    // `systemPrompt.snapshot` lui rejoue son rôle d'origine. Les garder toutes
-    // permet de rouvrir n'importe quelle phase, de relire ce qui a été dit, et
-    // plus tard de montrer ce que chacune a coûté.
+    // One session per phase, because a resumed session cannot be re-instructed:
+    // `systemPrompt.snapshot` replays its original role. Keeping them all
+    // lets us reopen any phase, reread what was said, and later show what
+    // each one cost.
     name: 'une session par phase, gardées toutes',
     run: (d) => {
       d.exec(`
@@ -167,7 +167,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
         create index if not exists idx_session_ticket on session(ticket, started_at);
       `)
-      // La session déjà rattachée au ticket était celle de la normalisation.
+      // The session already attached to the ticket was the normalization one.
       d.exec(`
         insert or ignore into session (id, ticket, phase, started_at)
         select session, id, 'capture', created_at from ticket where session <> ''
@@ -175,8 +175,8 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    // Le vocabulaire des phases prend les mots de Theo : normalisation, plan,
-    // implémentation, relecture.
+    // The phases take Theo's words: normalization, plan, implementation,
+    // review.
     name: 'les phases prennent leurs noms',
     run: (d) => {
       d.exec("update ticket set phase = 'normalize' where phase = 'capture'")
@@ -188,23 +188,23 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   {
     name: "le worktree d'un ticket",
     run: (d) => {
-      // Le dossier de travail isolé d'un ticket, créé au passage au plan. Vide
-      // tant qu'il n'existe pas : le ticket travaille alors dans le dépôt même.
+      // A ticket's isolated worktree, created when it moves to plan. Empty
+      // until it exists: the ticket then works in the repo itself.
       addColumn(d, 'ticket', 'worktree', "text not null default ''")
     },
   },
   {
     name: 'le contenu du ticket passe en base',
     run: (d) => {
-      // Le ticket et le plan étaient des fichiers Markdown, pour que l'agent les
-      // écrive avec ses outils natifs. Ils passent en base, et l'agent y accède
-      // par un serveur MCP à nous : l'amendement cesse d'être une consigne qu'on
-      // espère suivie pour devenir une opération que le serveur impose.
+      // The ticket and the plan were Markdown files, so the agent could write
+      // them with its native tools. They move to the database, and the agent
+      // reaches them through our own MCP server: an amendment stops being an
+      // instruction we hope is followed and becomes an operation the server enforces.
       addColumn(d, 'ticket', 'body', "text not null default ''")
       addColumn(d, 'ticket', 'plan', "text not null default ''")
-      // Ce qui a été ajouté APRÈS coup, et par qui. Le corps d'origine ne se
-      // réécrit pas : c'est ce qui permet de relire un ticket en distinguant ce
-      // qui était spécifié de ce qui a été rattrapé en route.
+      // What was added AFTERWARDS, and by whom. The original body is never
+      // rewritten: that is what lets us reread a ticket and tell what was
+      // specified from what was caught along the way.
       d.exec(`
         create table if not exists amendment (
           id       integer primary key autoincrement,
@@ -221,50 +221,49 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   {
     name: 'un ticket est validé, ou encore en fabrication',
     run: (d) => {
-      // « En fabrication » ne peut pas se déduire de la phase : un ticket validé
-      // peut REVENIR en normalisation pour être réécrit, et il doit rester sur le
-      // tableau. Ce qui le distingue, c'est d'avoir été validé une fois.
-      // Les tickets d'avant existent déjà : ils sont validés.
+      // "Being made" cannot be derived from the phase: a validated ticket can
+      // GO BACK to normalization to be rewritten, and it must stay on the
+      // board. What sets it apart is having been validated once.
+      // Earlier tickets already exist: they are validated.
       addColumn(d, 'ticket', 'valide', 'integer not null default 1')
     },
   },
   {
     name: "le dossier de travail d'une session",
     run: (d) => {
-      // Une session est enregistrée par Claude SOUS LE DOSSIER où elle a tourné.
-      // La normalisation démarre avant que le worktree existe, donc dans le
-      // dépôt ; la reprendre depuis le worktree ne la retrouverait pas. On garde
-      // donc son dossier avec elle.
+      // Claude stores a session UNDER THE DIRECTORY it ran in. Normalization
+      // starts before the worktree exists, so in the repo; resuming it from
+      // the worktree would not find it. So we keep its directory with it.
       addColumn(d, 'session', 'cwd', "text not null default ''")
     },
   },
   {
     name: 'la demande d\'origine, gardée pour plus tard',
     run: (d) => {
-      // On capture une demande quand elle arrive et on la normalise quand on a
-      // le temps. Elle attend ici jusqu'à ce qu'une session parte avec.
+      // A request is captured when it arrives and normalized when there is
+      // time. It waits here until a session takes it.
       addColumn(d, 'ticket', 'demande', "text not null default ''")
     },
   },
   {
     name: 'le calibre du ticket',
     run: (d) => {
-      // La taille de la demande, décidée à la normalisation et ANNONCÉE à
-      // l'utilisateur. Sans elle, un `null` mal placé et une refonte traversent
-      // les quatre mêmes phases, et le plan d'un ticket d'une ligne coûte une
-      // fenêtre entière pour dire « change cette ligne ».
-      // Vide tant qu'une session ne l'a pas posé : les tickets d'avant n'ont
-      // pas de calibre, et on ne leur en invente pas un.
+      // The size of the request, decided at normalization and ANNOUNCED to
+      // the user. Without it, a misplaced `null` and a redesign go through the
+      // same four phases, and the plan of a one-line ticket costs a whole
+      // context window to say "change this line".
+      // Empty until a session sets it: earlier tickets have no size, and we
+      // do not invent one for them.
       addColumn(d, 'ticket', 'calibre', "text not null default ''")
     },
   },
   {
     name: 'les aperçus web d\'un ticket',
     run: (d) => {
-      // Un agent qui lance un serveur local n'a aucun moyen de nous le montrer :
-      // il écrit « c'est sur http://localhost:8080 » dans un terminal et il faut
-      // aller ouvrir un navigateur à côté. Une ligne ici, et ça devient un onglet
-      // à côté du ticket et du plan.
+      // An agent that starts a local server has no way to show it to us: it
+      // writes "it's on http://localhost:8080" in a terminal and someone has to
+      // open a browser next to it. One row here, and it becomes a tab next to
+      // the ticket and the plan.
       d.exec(`
         create table if not exists apercu (
           id        integer primary key autoincrement,
@@ -280,50 +279,49 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   {
     name: 'les états du tableau disent ce qui peut suivre',
     run: (d) => {
-      // « Normalisation » nommait un travail en cours ; on ne savait pas en
-      // regardant une colonne si ses tickets travaillaient ou attendaient.
-      // « Prêt à planifier » ne laisse aucun doute. Et « fait » devient « prêt
-      // à livrer », qui est la vérité : le code est écrit et relu, il n'est pas
-      // encore chez les gens.
+      // "Normalization" named work in progress; looking at a column, you could
+      // not tell whether its tickets were working or waiting. "Ready to plan"
+      // leaves no doubt. And "done" becomes "ready to ship", which is the
+      // truth: the code is written and reviewed, it is not with people yet.
       d.exec("update ticket set phase = 'brut' where phase = 'normalize'")
       d.exec("update ticket set phase = 'deploy' where phase = 'done'")
       d.exec("update session set phase = 'brut' where phase = 'normalize'")
       d.exec("update session set phase = 'deploy' where phase = 'done'")
       d.exec("update amendment set phase = 'brut' where phase = 'normalize'")
-      // Le calibre décidait du chemin : un ticket « petit » sautait la découpe.
-      // Tout le monde a un plan maintenant, et l'implémentation se déroule d'un
-      // trait quelle que soit sa taille. La colonne reste, vidée de son sens.
+      // The size picked the path: a "small" ticket skipped the breakdown.
+      // Everyone has a plan now, and implementation runs in one go whatever
+      // the size. The column stays, emptied of meaning.
       d.exec("update ticket set calibre = ''")
     },
   },
   {
     name: 'le workflow qui porte le ticket',
     run: (d) => {
-      // Le nom de la fiche de workflow lancée sur le ticket (décision 011).
-      // Nul tant que personne ne l'a lancé : un ticket d'avant, ou un ticket
-      // encore à faire, n'a pas de workflow, et on ne lui en invente pas un.
+      // The name of the workflow sheet launched on the ticket (decision 011).
+      // Null until someone launches it: an earlier ticket, or one still to do,
+      // has no workflow, and we do not invent one for it.
       addColumn(d, 'ticket', 'workflow', 'text')
     },
   },
   {
     name: 'la mise au propre, puis le workflow',
     run: (d) => {
-      // Le flux n'a plus que deux temps : la mise au propre (« brut »), puis le
-      // workflow de la fiche. Les phases que l'atelier imposait après — plan,
-      // implémentation, relecture, livraison — reviennent toutes à « prêt » :
-      // mis au propre, le ticket attend son workflow. Les sessions de ces
-      // phases restent en base, comme historique.
+      // The flow now has only two stages: cleanup ("brut"), then the sheet's
+      // workflow. The phases the atelier imposed afterwards — plan,
+      // implementation, review, release — all go back to "ready": once
+      // cleaned up, the ticket waits for its workflow. Those phases' sessions
+      // stay in the database, as history.
       d.exec("update ticket set phase = 'pret' where phase <> 'brut'")
     },
   },
   {
     name: 'les documents du workflow, gardés en base, toutes versions',
     run: (d) => {
-      // Ce que l'atelier garde d'un ticket — son plan, son journal, sa spec —
-      // vivait en copie sur le disque, une seule version. Il vit ici, une ligne
-      // par version : on veut voir le plan évoluer, et une base se déplace
-      // plus facilement qu'un dossier. Le chemin est relatif au dossier de
-      // travail : le même fichier garde le même nom d'un worktree à l'autre.
+      // What the atelier keeps of a ticket — its plan, its journal, its spec —
+      // lived as a copy on disk, a single version. It lives here, one row per
+      // version: we want to see the plan evolve, and a database moves more
+      // easily than a directory. The path is relative to the worktree: the
+      // same file keeps the same name from one worktree to the next.
       d.exec(`
         create table if not exists document (
           id        integer primary key autoincrement,
@@ -341,11 +339,11 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   {
     name: 'un numéro court par ticket, séquentiel par projet',
     run: (d) => {
-      // L'identifiant court d'un ticket (« BAS-12 »), comme ENG-123 chez
-      // Linear : on le dit, on le tape dans ⌘K, on le retrouve dans une
-      // branche. Le préfixe se dérive du nom du projet à l'affichage ; seul le
-      // numéro est gardé, et il ne change jamais. Les tickets existants sont
-      // numérotés dans l'ordre de leur création, projet par projet.
+      // A ticket's short id ("BAS-12"), like ENG-123 in Linear: you say it,
+      // type it in ⌘K, find it in a branch. The prefix is derived from the
+      // project name on display; only the number is stored, and it never
+      // changes. Existing tickets are numbered in creation order, project by
+      // project.
       addColumn(d, 'ticket', 'numero', 'integer')
       d.exec(`
         update ticket set numero = (
@@ -360,10 +358,10 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   {
     name: 'la fiche projet, et la démo avec ses preuves',
     run: (d) => {
-      // La fiche d'un projet (décision 012) : ce que l'IA doit savoir pour le
-      // lancer, y entrer, le vérifier et ne pas l'abîmer. Un seul champ fixe,
-      // `voir`, parce que l'atelier ouvre le panneau qui va avec ; le reste est
-      // du texte libre (décision 014). Aucun secret : elle dit où le trouver.
+      // A project's sheet (decision 012): what the AI must know to launch it,
+      // sign in, verify it and not break it. A single fixed field, `voir`,
+      // because the atelier opens the matching panel; the rest is free text
+      // (decision 014). No secrets: it says where to find them.
       d.exec(`
         create table if not exists fiche_projet (
           projet     text primary key,
@@ -378,8 +376,8 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
           maj_le     text not null
         );
       `)
-      // Une démo par tentative (décision 015). La file vit ici : elle survit à
-      // un redémarrage de l'atelier.
+      // One demo per attempt (decision 015). The queue lives here: it survives
+      // an atelier restart.
       d.exec(`
         create table if not exists demo (
           id         integer primary key autoincrement,
@@ -410,9 +408,9 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
         create index if not exists idx_demo_etape on demo_etape(demo, n);
       `)
-      // La démo part d'elle-même pour les workflows lancés à partir d'ici.
-      // Ceux d'avant ne s'en voient pas imposer une au redémarrage : on la
-      // lance à la main (« Lancer la démo maintenant »).
+      // The demo starts on its own for workflows launched from here on.
+      // Earlier ones do not get one forced on them at restart: it is launched
+      // by hand ("Lancer la démo maintenant").
       d.prepare("insert or ignore into setting (key, value) values ('demo_depuis', ?)").run(
         new Date().toISOString(),
       )
@@ -421,9 +419,9 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   {
     name: 'les fichiers Figma d’un projet, et le lien Figma d’un ticket',
     run: (d) => {
-      // Un champ fixe, parce que l'atelier s'en sert lui-même : il ouvre
-      // l'onglet Figma dessus (décision 014). Ils vivent avec la fiche projet,
-      // un projet en a autant qu'il faut.
+      // A fixed field, because the atelier uses it itself: it opens the Figma
+      // tab on it (decision 014). They live with the project sheet; a project
+      // has as many as it needs.
       d.exec(`
         create table if not exists fiche_figma (
           id        integer primary key autoincrement,
@@ -434,15 +432,15 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
         create index if not exists idx_fiche_figma on fiche_figma(projet, id);
       `)
-      // L'écran précis d'un ticket (la frame de la feature) : l'onglet Figma
-      // s'ouvre dessus, et l'agent sait quelle maquette suivre.
+      // A ticket's exact screen (the feature's frame): the Figma tab opens on
+      // it, and the agent knows which design to follow.
       addColumn(d, 'ticket', 'figma', "text not null default ''")
     },
   },
   {
-    // La PR d'un ticket (décision 015) : son numéro va dans `pr`, posée dès la
-    // première migration ; son lien et son dernier état relu sur GitHub ici.
-    // Un ticket qui a sa PR sort du tableau, dans le groupe « Livrés ».
+    // A ticket's PR (decision 015): its number goes in `pr`, set up by the
+    // first migration; its link and its last state read from GitHub go here.
+    // A ticket with a PR leaves the board, into the "Livrés" group.
     name: 'le lien et l’état de la PR d’un ticket',
     run: (d) => {
       addColumn(d, 'ticket', 'pr_url', "text not null default ''")
@@ -450,15 +448,15 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    // « Ne jamais toucher » devient « Garde-fous » : ce qu'aucun agent ne fait,
-    // celui qui livre compris. L'ancien nom faisait croire à une liste de
-    // fichiers, et contredisait la livraison. Ce qui est écrit est gardé.
+    // "Never touch" becomes "Guardrails": what no agent does, the releasing
+    // one included. The old name suggested a list of files, and contradicted
+    // the release. What is written is kept.
     name: 'les garde-fous de la fiche projet',
     run: (d) => renameColumns(d, 'fiche_projet', { jamais: 'garde_fous' }),
   },
   {
-    // L'image qu'on a choisie pour un projet. Sans elle, l'atelier prend
-    // l'icône de l'app dans le dépôt (main/iconeProjet.ts) : rien à garder.
+    // The image chosen for a project. Without it, the atelier takes the app
+    // icon from the repo (main/iconeProjet.ts): nothing to store.
     name: 'l’image d’un projet',
     run: (d) =>
       d.exec(`
@@ -471,22 +469,22 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `),
   },
   {
-    // Comment ce projet part en prod, en texte libre comme le reste de la
-    // fiche : chaque projet définit ce qu'est une livraison, l'atelier n'impose
-    // aucune règle (décisions de .scratch/livraison).
+    // How this project goes to production, in free text like the rest of the
+    // sheet: each project defines what a release is, the atelier imposes no
+    // rule (decisions in .scratch/livraison).
     name: 'le champ Livraison de la fiche projet',
     run: (d) => addColumn(d, 'fiche_projet', 'livraison', "text not null default ''"),
   },
   {
-    // L'état de la CI d'une PR, relu avec son état : « À livrer » dit si elle
-    // peut partir (une CI rouge empêche de la livrer).
+    // A PR's CI state, read along with its state: "À livrer" says whether it
+    // can go (a red CI blocks the release).
     name: 'la CI de la PR d’un ticket',
     run: (d) => addColumn(d, 'ticket', 'pr_ci', "text not null default ''"),
   },
   {
-    // Rien ne change dans une fiche sans l'accord de Theo, et ce qui change se
-    // garde : un champ, l'avant, l'après, qui l'a proposé et pourquoi. On
-    // revient en arrière par une ligne de plus, jamais en réécrivant celles-ci.
+    // Nothing changes in a sheet without Theo's approval, and what changes is
+    // kept: a field, the before, the after, who proposed it and why. Going
+    // back is one more row, never a rewrite of these.
     name: 'l’historique de la fiche projet',
     run: (d) =>
       d.exec(`
@@ -505,9 +503,9 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `),
   },
   {
-    // Une livraison : un lot de tickets d'un projet, mis en prod ensemble par
-    // une session neuve qui suit le champ Livraison de la fiche. « T'attend »
-    // se lit à ses questions ; ici, en cours, faite ou échouée.
+    // A release: a batch of a project's tickets, put in production together by
+    // a fresh session that follows the sheet's Release field. "Waiting on you"
+    // is read from its questions; here, running, done or failed.
     name: 'les livraisons',
     run: (d) =>
       d.exec(`
@@ -601,7 +599,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   },
 ]
 
-/** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */
+/** Each step's name, in order: a test replays a step by its name. */
 export const STEP_NAMES = STEPS.map((s) => s.name)
 
 const tableNames = (d: DatabaseSync): string[] =>
@@ -612,14 +610,14 @@ const tableNames = (d: DatabaseSync): string[] =>
 const columnNames = (d: DatabaseSync, table: string): string[] =>
   (d.prepare(`pragma table_info(${table})`).all() as { name: string }[]).map((c) => c.name)
 
-/** Renomme une table si elle porte encore l'ancien nom. */
+/** Rename a table if it still has the old name. */
 function renameTable(d: DatabaseSync, from: string, to: string): void {
   const present = tableNames(d)
   if (!present.includes(from) || present.includes(to)) return
   d.exec(`alter table ${from} rename to ${to}`)
 }
 
-/** Renomme des colonnes, en sautant celles qui sont déjà au bon nom. */
+/** Rename columns, skipping those already renamed. */
 function renameColumns(d: DatabaseSync, table: string, pairs: Record<string, string>): void {
   if (!tableNames(d).includes(table)) return
   const present = columnNames(d, table)
@@ -628,7 +626,7 @@ function renameColumns(d: DatabaseSync, table: string, pairs: Record<string, str
       d.exec(`alter table ${table} rename column ${from} to ${to}`)
 }
 
-/** Ajoute une column si elle manque. Vérifié, pas tenté puis rattrapé. */
+/** Add a column if it is missing. Checked, not attempted then caught. */
 function addColumn(d: DatabaseSync, table: string, column: string, type: string): void {
   const existing = d.prepare(`pragma table_info(${table})`).all() as { name: string }[]
   if (existing.some((c) => c.name === column)) return
@@ -664,7 +662,7 @@ export function open(path: string): DatabaseSync {
 
 const isExposed = (s: string): boolean => s === 'en-dur' || s === 'argv'
 
-/** Range un relevé et rend ce qui a changé depuis le précédent. */
+/** Store a survey and return what changed since the previous one. */
 export function record(inv: Inventory): { before: number | null; after: number } {
   const d = open(dbPath())
   const servers = inv.projects.flatMap((p) => p.servers)
@@ -693,11 +691,11 @@ export function record(inv: Inventory): { before: number | null; after: number }
         s.secret,
       )
 
-  return { before: previous?.exposed ?? null, after: after }
+  return { before: previous?.exposed ?? null, after }
 }
 
 export function dbPath(): string {
-  // posé par le processus principal au démarrage (app.getPath('userData'))
+  // set by the main process at startup (app.getPath('userData'))
   return process.env['ATELIER_BASE'] ?? join(process.cwd(), 'atelier.db')
 }
 
@@ -734,8 +732,8 @@ export function putTicket(t: TicketInput): void {
   const now = new Date().toISOString()
   open(dbPath())
     .prepare(
-      // Le numéro se pose à l'insertion, jamais à la mise à jour : un ticket
-      // garde le sien toute sa vie.
+      // The number is set on insert, never on update: a ticket keeps its own
+      // for life.
       `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total,
                            valid, created_at, updated_at, number)
        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
@@ -753,9 +751,9 @@ export function putTicket(t: TicketInput): void {
 }
 
 /**
- * Met à jour ce qui se lit dans le brouillon — titre et critères — SANS toucher
- * à la phase. Une écriture de l'agent ne doit jamais faire reculer un ticket
- * qu'on a déjà promu.
+ * Update what is read from the draft — title and criteria — WITHOUT touching
+ * the phase. An agent's write must never move back a ticket that was already
+ * promoted.
  */
 export function touchTicket(
   id: string,
@@ -763,11 +761,11 @@ export function touchTicket(
   done: number,
   total: number,
 ): void {
-  /* UN TITRE VIDE N'EN EST PAS UN. L'écran tire le titre du corps du ticket ;
-     tant que la mise au propre n'a pas écrit, ce corps est vide — et fermer la
-     vue rangeait alors ce vide par-dessus le titre qu'on venait de saisir. La
-     règle tient ici plutôt qu'à chaque appel : il y en a trois, et le prochain
-     oublierait. */
+  /* AN EMPTY TITLE IS NOT A TITLE. The screen takes the title from the ticket
+     body; until cleanup has written, that body is empty — and closing the view
+     then stored that emptiness over the title just typed. The rule lives here
+     rather than at each call site: there are three, and the next one would
+     forget. */
   const sql =
     title.trim() === ''
       ? 'update ticket set criteria_done = ?, criteria_total = ?, updated_at = ? where id = ?'
@@ -787,20 +785,19 @@ export type SessionRow = {
   phase: string
   started_at: string
   ended_at: string | null
-  /** le dossier où elle a tourné — c'est là que Claude l'a enregistrée */
+  /** the directory it ran in — that is where Claude stored it */
   cwd: string
 }
 
-/** Enregistre une session au moment où elle démarre, sous sa phase. */
+/** Record a session when it starts, under its phase. */
 export function openSession(id: string, ticket: string, phase: string, cwd = ''): void {
   open(dbPath())
     .prepare(
-      // La phase d'une session ne change JAMAIS : son rôle est enregistré au
-      // premier lancement (`systemPrompt.snapshot`), donc une session de
-      // normalisation reste une session de normalisation même si on l'ouvre
-      // depuis l'écran de plan. La réétiqueter la ferait reprendre sous une
-      // phase qui n'est pas la sienne, et continuer son ancien métier.
-      // Rouvrir une session close la remet en vie, en revanche.
+      // A session's phase NEVER changes: its role is recorded at first launch
+      // (`systemPrompt.snapshot`), so a normalization session stays one even
+      // when opened from the plan screen. Relabelling it would resume it under
+      // a phase that is not its own, still doing its old job.
+      // Reopening a closed session does bring it back to life, though.
       `insert into session (id, ticket, phase, started_at, cwd) values (?, ?, ?, ?, ?)
        on conflict(id) do update set ended_at = null`,
     )
@@ -813,35 +810,34 @@ export function closeSession(id: string): void {
     .run(new Date().toISOString(), id)
 }
 
-/** Les sessions d'un ticket, de la plus ancienne à la plus récente. */
+/** A ticket's sessions, oldest first. */
 export function sessionsOf(ticket: string): SessionRow[] {
   return open(dbPath())
     .prepare('select * from session where ticket = ? order by started_at')
     .all(ticket) as SessionRow[]
 }
 
-/** La dernière session d'une phase donnée, s'il y en a une. */
+/** The latest session of a given phase, if any. */
 export function sessionFor(ticket: string, phase: string): SessionRow | null {
   return (open(dbPath())
     .prepare('select * from session where ticket = ? and phase = ? order by started_at desc limit 1')
     .get(ticket, phase) ?? null) as SessionRow | null
 }
 
-/** La session rattachée à un ticket. Posée au lancement, gardée après coup. */
-/** Le worktree et la branche d'un ticket, posés au passage au plan. */
+/** A ticket's worktree and branch, set when it moves to plan. */
 export function setTicketWorktree(id: string, worktree: string, branch: string): void {
   open(dbPath())
     .prepare('update ticket set worktree = ?, branch = ?, updated_at = ? where id = ?')
     .run(worktree, branch, new Date().toISOString(), id)
 }
 
-/** Le workflow lancé sur un ticket : le nom de sa fiche. */
 export function setTicketType(id: string, type: 'bug' | 'feature'): void {
   open(dbPath())
     .prepare('update ticket set type = ?, updated_at = ? where id = ?')
     .run(type, new Date().toISOString(), id)
 }
 
+/** The workflow launched on a ticket: its sheet's name. */
 export function setTicketWorkflow(id: string, workflow: string): void {
   open(dbPath())
     .prepare('update ticket set workflow = ?, updated_at = ? where id = ?')
@@ -854,14 +850,14 @@ export function setTicketSession(id: string, session: string): void {
     .run(session, new Date().toISOString(), id)
 }
 
-/** La demande d'origine d'un ticket, posée à sa création. */
+/** A ticket's original request, set when it is created. */
 export function setRequest(id: string, request: string): void {
   open(dbPath())
     .prepare('update ticket set request = ?, updated_at = ? where id = ?')
     .run(request, new Date().toISOString(), id)
 }
 
-/** Elle est CONSOMMÉE au premier lancement : une demande ne se renvoie pas deux fois. */
+/** It is CONSUMED at first launch: a request is never sent twice. */
 export function takeRequest(id: string): string {
   const r = open(dbPath()).prepare('select request from ticket where id = ?').get(id) as
     | { request: string }
@@ -873,19 +869,19 @@ export function takeRequest(id: string): string {
   return d
 }
 
-/** Un ticket, par son identifiant. */
 /**
- * Oublier la session d'une phase, pour en ouvrir une NEUVE.
+ * Forget a phase's session, to open a FRESH one.
  *
- * Un prompt système est figé au démarrage et rejoué à chaque reprise : une
- * session ne change jamais de métier, même quand on corrige son rôle. Pour
- * qu'une consigne nouvelle l'atteigne, il n'y a pas d'autre moyen que de
- * recommencer. La transcription reste sur le disque — elle n'est pas à nous.
+ * A system prompt is frozen at startup and replayed on every resume: a session
+ * never changes job, even when its role is corrected. For a new instruction to
+ * reach it, there is no other way than starting over. The transcript stays on
+ * disk — it is not ours.
  */
 export function forgetSession(ticket: string, phase: string): void {
   open(dbPath()).prepare('delete from session where ticket = ? and phase = ?').run(ticket, phase)
 }
 
+/** A ticket, by its id. */
 export function localTicket(id: string): TicketRow | null {
   return (open(dbPath()).prepare('select * from ticket where id = ?').get(id) ??
     null) as TicketRow | null
@@ -905,7 +901,7 @@ export function deleteTicket(id: string): void {
   d.prepare('delete from ticket where id = ?').run(id)
 }
 
-// ── Les aperçus web d'un ticket ─────────────────────────────────────────────
+// ── A ticket's web previews ─────────────────────────────────────────────────
 
 export type Preview = { id: number; url: string; title: string; phase: string }
 
@@ -915,7 +911,7 @@ export function previews(ticket: string): Preview[] {
     .all(ticket) as Preview[]
 }
 
-/** Ouvrir un aperçu. La même URL deux fois ne fait qu'un onglet. */
+/** Open a preview. The same URL twice makes a single tab. */
 export function openPreview(d: {
   ticket: string
   url: string
@@ -943,7 +939,7 @@ export function closePreview(id: number): void {
   open(dbPath()).prepare('delete from preview where id = ?').run(id)
 }
 
-// ── Figma : les fichiers d'un projet, l'écran d'un ticket ───────────────────
+// ── Figma: a project's files, a ticket's screen ─────────────────────────────
 
 export function figmaFiles(project: string): FigmaFile[] {
   return open(dbPath())
@@ -951,7 +947,7 @@ export function figmaFiles(project: string): FigmaFile[] {
     .all(project) as FigmaFile[]
 }
 
-/** Lier un fichier Figma à un projet. Le même lien deux fois n'en fait qu'un. */
+/** Link a Figma file to a project. The same link twice makes a single one. */
 export function addFigmaFile(project: string, name: string, link: string): FigmaFile[] {
   const db = open(dbPath())
   const trimmed = link.trim()
@@ -971,19 +967,19 @@ export function removeFigmaFile(id: number): void {
   open(dbPath()).prepare('delete from figma_file where id = ?').run(id)
 }
 
-/** Le lien Figma d'un ticket ; vide pour l'effacer. */
-/** Range la PR d'un ticket : numéro, lien, et l'état que GitHub en dit. */
+/** Store a ticket's PR: number, link, and the state GitHub reports. */
 export function setTicketPR(id: string, prNumber: number, url: string, state: string): void {
   open(dbPath())
     .prepare('update ticket set pr = ?, pr_url = ?, pr_state = ?, updated_at = ? where id = ?')
     .run(prNumber, url, state, new Date().toISOString(), id)
 }
 
-/** L'état d'une PR relu sur GitHub — ouverte, fusionnée, fermée — et celui de sa CI. */
+/** A PR's state read from GitHub — open, merged, closed — and its CI's. */
 export function setPRState(id: string, state: string, ci: string): void {
   open(dbPath()).prepare('update ticket set pr_state = ?, pr_ci = ? where id = ?').run(state, ci, id)
 }
 
+/** A ticket's Figma link; empty to clear it. */
 export function setTicketFigma(id: string, link: string): void {
   const trimmed = link.trim()
   if (trimmed !== '' && !isFigmaLink(trimmed)) throw new Error("Ce n'est pas un lien Figma.")
@@ -992,12 +988,12 @@ export function setTicketFigma(id: string, link: string): void {
     .run(trimmed, new Date().toISOString(), id)
 }
 
-// ── Le contenu d'un ticket ──────────────────────────────────────────────────
+// ── A ticket's content ──────────────────────────────────────────────────────
 //
-// Le ticket vit en base, pas dans un fichier. L'agent y accède par le serveur
-// MCP de l'atelier, ce qui rend sa forme OPPOSABLE. Les amendements sont ce que
-// les anciennes phases ont ajouté en route : plus rien n'en écrit, ceux d'avant
-// restent lisibles sous le ticket.
+// The ticket lives in the database, not in a file. The agent reaches it through
+// the atelier's MCP server, which makes its shape ENFORCEABLE. Amendments are
+// what the old phases added along the way: nothing writes them anymore, the
+// earlier ones stay readable under the ticket.
 
 export type Amendment = {
   id: number
@@ -1009,14 +1005,14 @@ export type Amendment = {
   written_at: string
 }
 
-/** Écrit le corps du ticket : la mise au propre, ou l'humain à la main. */
+/** Write the ticket body: by cleanup, or by the human by hand. */
 export function writeBody(id: string, body: string, title: string): void {
   open(dbPath())
     .prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?')
     .run(body, title, new Date().toISOString(), id)
 }
 
-/** Les découvertes ajoutées au ticket en route, de la plus ancienne à la plus récente. */
+/** The amendments added to the ticket along the way, oldest first. */
 export function amendments(ticket: string): Amendment[] {
   return open(dbPath())
     .prepare("select * from amendment where ticket = ? and target = 'ticket' order by id")

@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { readPr, openPr } from './pr.js'
 
 /**
- * Un vrai dépôt git, un « origin » nu sur le disque, et un faux `gh` posé en
- * tête du PATH : rien ne part sur GitHub. Le faux `gh` note ses arguments et
- * répond selon la variable FAUX_GH.
+ * A real git repo, a bare "origin" on disk, and a fake `gh` put at the front of
+ * the PATH: nothing goes to GitHub. The fake `gh` logs its arguments and
+ * answers according to the FAUX_GH variable.
  */
 const FAKE_GH = `#!/bin/sh
 echo "$@" >> "$FAUX_GH_LOG"
@@ -67,8 +67,8 @@ afterEach(() => {
 
 const base = { branch: 'b', base: 'main', title: 'fix: a', body: '## Signalement\n\nx\n', ident: 'BAS-1' }
 
-describe('ouvrirPR', () => {
-  it('pousse la branche, crée la PR avec le corps en fichier, et rend son lien', async () => {
+describe('openPr', () => {
+  it('pushes the branch, creates the PR with the body as a file, and returns its link', async () => {
     const r = await openPr({ cwd: wt, ...base, lesson: null })
     expect(r).toEqual({ ok: true, url: 'https://github.com/o/r/pull/7', number: 7, state: 'OPEN', existed: false, lesson: false })
     expect(g(wt, 'ls-remote', 'origin', 'b')).toMatch(/refs\/heads\/b/)
@@ -76,38 +76,38 @@ describe('ouvrirPR', () => {
     expect(readFileSync(log, 'utf8')).toMatch(/pr create --base main --head b --title fix: a --body-file \S+corps\.md/)
   })
 
-  it('committe la leçon dans CLAUDE.md AVANT de pousser', async () => {
+  it('commits the lesson to CLAUDE.md BEFORE pushing', async () => {
     writeFileSync(join(wt, 'CLAUDE.md'), '# Règles\n')
     g(wt, 'add', 'CLAUDE.md')
     g(wt, 'commit', '-q', '-m', 'docs: claude')
     const r = await openPr({ cwd: wt, ...base, lesson: 'filtrer les quantités à 0' })
     expect(r.ok && r.lesson).toBe(true)
     expect(readFileSync(join(wt, 'CLAUDE.md'), 'utf8')).toBe('# Règles\n\n- filtrer les quantités à 0\n')
-    // Le commit de la leçon est sur GitHub, pas seulement en local.
+    // The lesson's commit is on GitHub, not just local.
     expect(g(wt, 'log', '-1', '--format=%s', 'origin/b').trim()).toBe('docs: une leçon de BAS-1 dans CLAUDE.md')
   })
 
-  it('retrouve la PR qui existe déjà', async () => {
+  it('finds the PR that already exists', async () => {
     process.env.FAUX_GH = 'existe'
     const r = await openPr({ cwd: wt, ...base, lesson: null })
     expect(r).toMatchObject({ ok: true, number: 3, existed: true })
   })
 
-  it('dit en clair que gh n’est pas connecté, la branche restant poussée', async () => {
+  it('says plainly that gh is not signed in, the branch staying pushed', async () => {
     process.env.FAUX_GH = 'deconnecte'
     const r = await openPr({ cwd: wt, ...base, lesson: null })
     expect(r.ok).toBe(false)
     expect(!r.ok && r.error).toMatch(/pas connecté/)
   })
 
-  it('refuse sans origin, sans rien pousser ni créer', async () => {
+  it('refuses without origin, pushing and creating nothing', async () => {
     g(wt, 'remote', 'remove', 'origin')
     const r = await openPr({ cwd: wt, ...base, lesson: null })
     expect(!r.ok && r.error).toMatch(/origin/)
     expect(existsSync(log)).toBe(false)
   })
 
-  it('refuse une branche qui a divergé sur GitHub, sans forcer', async () => {
+  it('refuses a branch that diverged on GitHub, without forcing', async () => {
     await openPr({ cwd: wt, ...base, lesson: null })
     g(wt, 'commit', '-q', '--amend', '-m', 'fix: a, réécrit')
     const r = await openPr({ cwd: wt, ...base, lesson: null })
@@ -115,8 +115,8 @@ describe('ouvrirPR', () => {
   })
 })
 
-describe('lirePR', () => {
-  it('relit l’état de la PR et de sa CI sur GitHub', async () => {
+describe('readPr', () => {
+  it('rereads the state of the PR and its CI on GitHub', async () => {
     expect(await readPr(wt, 'https://github.com/o/r/pull/7')).toEqual({ state: 'OPEN', ci: 'red' })
   })
 })

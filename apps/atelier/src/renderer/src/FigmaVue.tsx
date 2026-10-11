@@ -11,16 +11,15 @@ import {
 import { embedUrl, targetsFrame, type FigmaChoice } from '../../shared/outils'
 
 /**
- * La maquette, dans un onglet du ticket : le lecteur intégrable de Figma, dans
- * une `<webview>` comme un aperçu (son propre processus, sans notre preload).
- * L'écran du ticket d'abord, sinon le premier fichier du projet ; le menu de la
- * barre passe aux autres. Le stockage est partagé entre tickets : on ne se
- * reconnecte pas à Figma à chaque ticket.
+ * The design, in a ticket tab: Figma's embeddable viewer, in a `<webview>` like
+ * a preview (its own process, without our preload). The ticket's screen first,
+ * else the project's first file; the bar's menu switches to the others. Storage
+ * is shared across tickets: no signing back in to Figma for every ticket.
  */
-export default function FigmaView({ choices: choices }: { choices: FigmaChoice[] }): React.JSX.Element {
+export default function FigmaView({ choices }: { choices: FigmaChoice[] }): React.JSX.Element {
   const [selectedKey, setSelectedKey] = useState(choices[0]?.key ?? '')
-  // Le lien du ticket peut arriver après l'ouverture de l'onglet : on suit le
-  // premier choix tant qu'on n'en a pas fait un à la main.
+  // The ticket's link may arrive after the tab opens: follow the first choice
+  // until one has been picked by hand.
   const pickedByHand = useRef(false)
   useEffect(() => {
     if (!pickedByHand.current || !choices.some((c) => c.key === selectedKey)) setSelectedKey(choices[0]?.key ?? '')
@@ -111,7 +110,7 @@ export default function FigmaView({ choices: choices }: { choices: FigmaChoice[]
   )
 }
 
-function Item({ c, active: active, onPick: onPick }: { c: FigmaChoice; active: boolean; onPick: () => void }): React.JSX.Element {
+function Item({ c, active, onPick }: { c: FigmaChoice; active: boolean; onPick: () => void }): React.JSX.Element {
   return (
     <DropdownMenuItem onSelect={onPick} className="flex items-center gap-2">
       <span className="min-w-0 flex-1 truncate">{c.name}</span>

@@ -1,6 +1,6 @@
 import * as pty from 'node-pty'
-// Les deux paquets xterm sont en CommonJS ; le processus principal est en ESM,
-// donc les exports nommés ne traversent pas. On passe par l'export par défaut.
+// Both xterm packages are CommonJS; the main process is ESM, so named exports
+// don't come through. We go through the default export.
 import xtermHeadless from '@xterm/headless'
 import xtermSerialize from '@xterm/addon-serialize'
 
@@ -10,18 +10,17 @@ type Mirror = InstanceType<typeof Mirror>
 type SerializeAddon = InstanceType<typeof SerializeAddon>
 
 /**
- * Un vrai pseudo-terminal, avec la TUI complète de Claude Code : les commandes
- * slash, shift+tab, les dialogues. C'est le choix d'Orca aussi.
+ * A real pseudo-terminal, with Claude Code's full TUI: slash commands,
+ * shift+tab, dialogs. It's Orca's choice too.
  *
- * Ce qu'on y perd par rapport au mode flux : les questions de la session sont
- * DESSINÉES dans le terminal, elles n'arrivent pas en données. Pour les rendre
- * en cards il faudra un second canal — les hooks, qui eux marchent en
- * interactif. Les deux montages cohabitent.
+ * What we lose compared to stream mode: the session's questions are DRAWN in
+ * the terminal, they don't arrive as data. Showing them as cards takes a second
+ * channel — hooks, which do work in interactive mode. Both setups coexist.
  */
 
 /**
- * Les sept variables qui prennent le pas sur le login d'subscription. Constaté le
- * 2026-10-07 : le CLI prévient sur sa onData d'error, que personne ne lit.
+ * The seven variables that take precedence over the subscription login. Seen on
+ * 2026-10-07: the CLI warns on its error output, which nobody reads.
  */
 const CREDENTIAL_VARS = [
   'ANTHROPIC_API_KEY',
@@ -37,17 +36,17 @@ function cleanEnv(): Record<string, string> {
   const env: Record<string, string> = {}
   for (const [k, v] of Object.entries(process.env)) {
     if (v === undefined || CREDENTIAL_VARS.includes(k)) continue
-    // Tout l'héritage de Claude Code est coupé. Lancé depuis une session —
-    // pendant le développement, ou depuis un terminal où Claude tourne —
-    // l'atelier transmettait son marqueur de session fille : ses propres
-    // sessions N'ENREGISTRAIENT ALORS PAS leur transcription, et « --resume »
-    // n'avait rien à reprendre. Constaté le 2026-10-08, le CLI le dit dans son
-    // bandeau : « Transcript saving is off — inherited CLAUDE_CODE_CHILD_SESSION
-    // marker ». Les sessions de l'atelier ne descendent de personne.
+    // Everything inherited from Claude Code is cut. Launched from a session —
+    // during development, or from a terminal where Claude is running — the
+    // atelier passed on its child-session marker: its own sessions then DID NOT
+    // SAVE their transcript, and "--resume" had nothing to resume. Seen on
+    // 2026-10-08, the CLI says so in its banner: "Transcript saving is off —
+    // inherited CLAUDE_CODE_CHILD_SESSION marker". The atelier's sessions
+    // descend from no one.
     if (k.startsWith('CLAUDE_CODE')) continue
     env[k] = v
   }
-  // Un terminal sans ces deux-là rend des couleurs fausses et des cadres cassés.
+  // A terminal without these two renders wrong colors and broken frames.
   env.TERM = 'xterm-256color'
   env.COLORTERM = 'truecolor'
   env.LANG = env.LANG ?? 'fr_FR.UTF-8'
@@ -55,18 +54,18 @@ function cleanEnv(): Record<string, string> {
 }
 
 /**
- * Chaque pseudo-terminal est doublé d'un terminal sans écran, dans ce processus.
- * Il garde l'état exact de l'affichage pendant que la fenêtre est fermée, et
- * sait le rendre en une chaîne qu'on réécrit à la réouverture. Sans lui, rejouer
- * la onData brute d'une TUI qui se redessine donnerait de la bouillie.
- * C'est le montage d'Orca, qui embarque les deux mêmes paquets.
+ * Each pseudo-terminal is shadowed by a headless terminal, in this process. It
+ * keeps the exact display state while the window is closed, and can render it
+ * as a string we rewrite on reopening. Without it, replaying the raw output of
+ * a TUI that redraws itself would give mush.
+ * It's Orca's setup, which ships the same two packages.
  */
 type Live = {
   proc: pty.IPty
   dead: boolean
   mirror: Mirror
   serializer: SerializeAddon
-  /** l'abonné courant — l'écran, quand il est exists */
+  /** the current subscriber — the screen, when there is one */
   listener: ((text: string) => void) | null
   onEnd: ((code: number) => void) | null
 }
@@ -81,7 +80,7 @@ export function open(
     args: string[]
     cols: number
     rows: number
-    /** posées APRÈS le nettoyage : celles-là, c'est l'atelier qui les veut */
+    /** set AFTER the cleanup: these are the ones the atelier wants */
     env?: Readonly<Record<string, string>>
   },
   onData: (text: string) => void,
@@ -110,22 +109,22 @@ export function open(
   terminals.set(id, v)
 
   proc.onData((text) => {
-    // Le mirror d'abord : il doit être à jour même si personne n'écoute.
+    // The mirror first: it must be up to date even if nobody is listening.
     v.mirror.write(text)
     v.listener?.(text)
   })
   proc.onExit(({ exitCode }) => {
     v.dead = true
     v.onEnd?.(exitCode)
-    // On garde le mirror : l'écran doit can reload une session finie.
+    // We keep the mirror: the screen must be able to reload a finished session.
     v.listener = null
     v.onEnd = null
   })
 }
 
 /**
- * Rebranche un écran sur un terminal qui tournait sans lui, et rend l'état
- * complet de l'affichage pour qu'il reprenne là où il en était.
+ * Reattaches a screen to a terminal that was running without it, and returns
+ * the full display state so it picks up where it left off.
  */
 export function attach(
   id: string,
@@ -139,7 +138,7 @@ export function attach(
   return { found: true, state: v.serializer.serialize(), alive: !v.dead }
 }
 
-/** L'écran se close, la session continue. */
+/** The screen closes, the session carries on. */
 export function detach(id: string): void {
   const v = terminals.get(id)
   if (!v) return
@@ -153,15 +152,15 @@ export function write(id: string, text: string): void {
 }
 
 /**
- * Envoyer un message à la session, comme si on l'avait tapé puis validé.
+ * Send a message to the session, as if it had been typed then submitted.
  *
- * Le texte part en COLLAGE (les séquences `ESC[200~` / `ESC[201~`) et pas frappe
- * par frappe : dans une saisie multi-ligne, un simple saut de ligne vaut
- * validation, et un message de trois lignes partait en trois morceaux. Encadré
- * ainsi, la TUI le reçoit d'un bloc. Le retour chariot suit, seul, pour valider.
+ * The text goes as a PASTE (the `ESC[200~` / `ESC[201~` sequences) and not
+ * keystroke by keystroke: in a multi-line input, a plain newline submits, and a
+ * three-line message went out in three pieces. Wrapped this way, the TUI gets
+ * it in one block. The carriage return follows, alone, to submit.
  *
- * Le court délai laisse la TUI finir son rendu : validée dans le même souffle,
- * la saisie partait parfois vide.
+ * The short delay lets the TUI finish rendering: submitted in the same breath,
+ * the input sometimes went out empty.
  */
 export function send(id: string, text: string): void {
   const v = terminals.get(id)
@@ -173,7 +172,7 @@ export function send(id: string, text: string): void {
   }, 120)
 }
 
-/** Interrompre ce que la session est en train de faire, sans la tuer. */
+/** Interrupt what the session is doing, without killing it. */
 export function interrupt(id: string): void {
   const v = terminals.get(id)
   if (v && !v.dead) v.proc.write('\u001b')
@@ -189,11 +188,11 @@ export function resize(id: string, cols: number, rows: number): void {
   try {
     v.proc.resize(c, l)
   } catch {
-    /* le process est parti entre-temps */
+    /* the process went away in the meantime */
   }
 }
 
-/** Arrête vraiment la session. Fermer l'écran ne passe pas par ici. */
+/** Really stops the session. Closing the screen doesn't go through here. */
 export function close(id: string): void {
   const v = terminals.get(id)
   if (!v) return
@@ -203,13 +202,13 @@ export function close(id: string): void {
   try {
     v.proc.kill()
   } catch {
-    /* déjà dead */
+    /* already dead */
   }
   v.mirror.dispose()
   terminals.delete(id)
 }
 
-/** L'écran du terminal tel qu'il est, sans s'y brancher. */
+/** The terminal's screen as it is, without attaching to it. */
 export const screen = (id: string): string => {
   const v = terminals.get(id)
   return v ? v.serializer.serialize() : ''
@@ -217,17 +216,17 @@ export const screen = (id: string): string => {
 
 export const exists = (id: string): boolean => terminals.has(id)
 export const isRunning = (id: string): boolean => terminals.get(id)?.dead === false
-/** Les sessions dont le processus vit encore. */
+/** The sessions whose process is still alive. */
 export const alive = (): string[] =>
   [...terminals.entries()].filter(([, v]) => !v.dead).map(([k]) => k)
 
 /**
- * Tous les terminaux connus, vivants ou morts.
+ * All known terminals, alive or dead.
  *
- * Ce module ne dit PAS si une session travaille : lire l'activité au flux était
- * un proxy — il bouge aussi quand on tape, et quand la TUI se redessine après un
- * redimensionnement. C'est Claude Code qui le dit, par ses hooks, et le processus
- * principal recoupe les deux.
+ * This module does NOT say whether a session is working: reading activity from
+ * the stream was a proxy — it also moves when you type, and when the TUI redraws
+ * after a resize. Claude Code says it, through its hooks, and the main process
+ * cross-checks the two.
  */
 export const states = (): { id: string; alive: boolean }[] =>
   [...terminals.entries()].map(([id, v]) => ({ id, alive: !v.dead }))

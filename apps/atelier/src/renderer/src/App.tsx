@@ -27,7 +27,7 @@ export default function App(): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const [adding, setAdding] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  // Un ticket OUVERT. Il existe forcément : on ne l'ouvre plus pour le créer.
+  // An OPEN ticket. It always exists: we no longer open it to create it.
   const [capture, setCapture] = useState<{
     id: string
     type: TicketType
@@ -35,14 +35,14 @@ export default function App(): React.JSX.Element {
     session?: string
     phase?: TicketPhase
   } | null>(null)
-  // La petite boîte de création. Le ticket n'existe pas encore à ce stade.
+  // The small creation dialog. The ticket doesn't exist yet at this point.
   const [creatingTicket, setCreatingTicket] = useState(false)
-  // La palette de commandes, ⌘K.
+  // The command palette, ⌘K.
   const [palette, setPalette] = useState(false)
   const [gh, setGh] = useState<GhState | null>(null)
-  // Les deux panneaux de côté, pilotés depuis la barre du haut. Leur état se
-  // retient : c'est un choix de place à l'écran, pas une préférence qu'on
-  // redemande à chaque lancement.
+  // The two side panels, driven from the top bar. Their state is remembered:
+  // it's a choice of screen space, not a preference to ask again at every
+  // launch.
   const [railOpen, setRailOpen] = useState(
     () => localStorage.getItem('atelier.rail') !== 'ferme',
   )
@@ -66,27 +66,27 @@ export default function App(): React.JSX.Element {
       .catch((e: Error) => setError(e.message))
       .finally(() => setBusy(false))
 
-    // GitHub est interrogé à part : c'est du réseau, le disque n'attend pas.
+    // GitHub is queried separately: it's network, the disk doesn't wait.
     window.atelier.gh().then(setGh)
   }
 
   useEffect(reload, [])
 
-  // ⌘N open la création d'un ticket depuis n'importe quel écran : une demande
-  // arrive quand elle arrive, pas quand on est sur la bonne page.
+  // ⌘N opens ticket creation from any screen: a request comes when it comes,
+  // not when you happen to be on the right page.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.metaKey || e.ctrlKey)) return
       const k = e.key.toLowerCase()
       if (k === 'n') {
-        // Par-dessus ce qui est ouvert, ticket compris : la création se pose
-        // au-dessus, et le ticket créé prend la place de l'ancien.
+        // On top of whatever is open, ticket included: creation sits above it,
+        // and the created ticket takes the old one's place.
         e.preventDefault()
         setSettingsOpen(false)
         setPage('tickets')
         setCreatingTicket(true)
       } else if (k === 'k') {
-        // ⌘K partout, même par-dessus un ticket ouvert (Linear, VS Code).
+        // ⌘K everywhere, even over an open ticket (Linear, VS Code).
         e.preventDefault()
         setPalette((v) => !v)
       } else if (k === ',') {
@@ -98,7 +98,7 @@ export default function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // Les repoLinks suivent la list des projects, sans la bloquer.
+  // repoLinks follow the project list, without blocking it.
   useEffect(() => {
     const slugs = (projects ?? []).map((p) => p.slug)
     if (slugs.length === 0) return
@@ -109,15 +109,15 @@ export default function App(): React.JSX.Element {
 
   return (
     <div className="flex h-full flex-col">
-      {/* La bande de glissement est gérée par le système, pas par le DOM : tout
-          ce qui la recouvre perd ses clics, même peint par-dessus. Elle ne
-          couvre donc que le bloc du titre — une boîte de dialogue centrée ne
-          peut plus se retrouver dessus et y perdre la moitié d'un bouton. */}
-      {/* Une barre de 44 px, dans laquelle les pastilles du système se centrent. Les replis des
-          panneaux sont à ses extrémités, du côté du panneau qu'ils ferment : on
-          ne cherche pas le bouton, il est là où va la chose. Le reste de la barre
-          est la zone de glissement — elle est gérée par le système, donc tout ce
-          qui s'y pose doit s'en exclure explicitement, sinon il perd ses clics. */}
+      {/* The drag strip is handled by the OS, not the DOM: anything covering it
+          loses its clicks, even when painted on top. So it only covers the
+          title block — a centered dialog can no longer land on it and lose
+          half a button there. */}
+      {/* A 44 px bar, in which the OS traffic lights are centered. The panel
+          toggles sit at its ends, on the side of the panel they close: you
+          don't look for the button, it's where the thing goes. The rest of the
+          bar is the drag zone — handled by the OS, so anything placed on it
+          must explicitly opt out, or it loses its clicks. */}
       <header
         className="relative flex h-10 shrink-0 items-center gap-1 border-b bg-sidebar pl-[84px] pr-1.5"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
@@ -141,8 +141,8 @@ export default function App(): React.JSX.Element {
 
         <span className="flex-1" />
 
-        {/* La porte d'entrée de la palette, au centre, avec son raccourci :
-            on apprend ⌘K en le voyant (Linear, VS Code). */}
+        {/* The palette's front door, in the center, with its shortcut: you
+            learn ⌘K by seeing it (Linear, VS Code). */}
         <button
           type="button"
           onClick={() => setPalette(true)}
@@ -209,18 +209,18 @@ export default function App(): React.JSX.Element {
             <AppSidebar
               page={page}
               go={(p) => {
-                // Un ticket ouvert se pose PAR-DESSUS la page : y revenir,
-                // c'est le fermer, sinon le clic ne fait rien de visible.
+                // An open ticket sits ON TOP of the page: going back to it
+                // closes the ticket, otherwise the click does nothing visible.
                 setCapture(null)
                 setPage(p)
               }}
-              badges={{ connexions: issue }}
+              badges={{ connections: issue }}
               onSettings={() => setSettingsOpen(true)}
               ticketOpen={!!capture}
             />
 
-            {/* `relative` : la feuille d'un ticket se pose ICI, sur le contenu,
-                et laisse les deux panneaux de côté visibles. */}
+            {/* `relative`: a ticket's sheet sits HERE, over the content, and
+                leaves both side panels visible. */}
             <SidebarInset className="relative min-h-0 overflow-hidden">
               <div className="h-full overflow-y-auto">
               {error && (
@@ -231,7 +231,7 @@ export default function App(): React.JSX.Element {
                 </Alert>
               )}
 
-          {page === 'connexions' &&
+          {page === 'connections' &&
             (survey ? (
               <Connections inv={survey} />
             ) : (
@@ -249,17 +249,17 @@ export default function App(): React.JSX.Element {
 
               </div>
 
-              {/* La boîte formule la demande ; l'écran du ticket la travaille.
-                  On atterrit directement dans le second, sa session de
-                  normalisation déjà lancée et la demande partie. */}
+              {/* The dialog phrases the request; the ticket screen works on
+                  it. We land straight in the latter, its cleanup session
+                  already started and the request sent. */}
               {creatingTicket && (
                 <NewTicketDialog
                   projects={projects ?? []}
                   onClose={() => setCreatingTicket(false)}
                   onCreate={({ id, type, project }) => {
-                    // Le ticket existe avec sa demande en réserve. On l'ouvre,
-                    // mais rien ne démarre : lancer la normalisation est un geste
-                    // à part, qu'on fait quand on a le temps de suivre.
+                    // The ticket exists with its request held back. We open
+                    // it, but nothing starts: launching the cleanup is a
+                    // separate gesture, made when there's time to follow it.
                     setCreatingTicket(false)
                     setCapture({ id, type, project, phase: 'raw' })
                   }}
@@ -272,7 +272,7 @@ export default function App(): React.JSX.Element {
                   projects={projects ?? []}
                   onResume={capture}
                   onClose={() => setCapture(null)}
-                  panneauDroit={rightPanelOpen}
+                  rightPanel={rightPanelOpen}
                 />
               )}
             </SidebarInset>

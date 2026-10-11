@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { countDistinct, progressOf } from './progression.js'
 
-// Les motifs de la fiche superpowers.
+// The superpowers sheet's patterns.
 const PATTERNS = { total: '^#{2,4}\\s+Task\\s+(\\d+)\\s*:', done: '\\bTask\\s+(\\d+):\\s*complete\\b' }
 
 const PLAN = `# Export CSV Implementation Plan
@@ -35,42 +35,42 @@ Task 2: complete (commits d4e5f6a..e5f6a7b, review clean)
 Task 3: parked — nom de variable — Ruling: on garde
 `
 
-describe('compter', () => {
-  it('compte les valeurs distinctes du groupe 1', () => {
+describe('countDistinct', () => {
+  it('counts the distinct values of group 1', () => {
     expect(countDistinct(JOURNAL, PATTERNS.done)).toBe(2)
   })
-  it('accepte une puce devant la ligne', () => {
+  it('accepts a bullet before the line', () => {
     expect(countDistinct('- Task 4: complete (commits x..y, review clean)', PATTERNS.done)).toBe(1)
   })
-  it('un texte vide ne compte rien', () => {
+  it('an empty text counts nothing', () => {
     expect(countDistinct('', PATTERNS.total)).toBe(0)
   })
 })
 
-describe('progression', () => {
-  it('pas de plan : l’entretien', () => {
+describe('progressOf', () => {
+  it('no plan: the interview', () => {
     expect(progressOf({ plan: null, journal: null, ended: false, patterns: PATTERNS }).label).toBe('entretien')
   })
-  it('un plan sans journal : le plan', () => {
+  it('a plan without a journal: the plan', () => {
     expect(progressOf({ plan: PLAN, journal: null, ended: false, patterns: PATTERNS }).label).toBe('plan')
   })
-  it('un plan et un journal : le code, N/M', () => {
+  it('a plan and a journal: the code, N/M', () => {
     const p = progressOf({ plan: PLAN, journal: JOURNAL, ended: false, patterns: PATTERNS })
     expect(p).toEqual({ stage: 'code', done: 2, total: 3, label: 'code 2/3' })
   })
-  it('un journal sans plan relu (dossier parti) : le code, sans total', () => {
+  it('a journal with no plan read back (worktree gone): the code, no total', () => {
     expect(progressOf({ plan: null, journal: JOURNAL, ended: false, patterns: PATTERNS }).label).toBe('code 2')
   })
-  it('le total se compte hors blocs de code', () => {
+  it('the total is counted outside code blocks', () => {
     expect(progressOf({ plan: PLAN, journal: '', ended: false, patterns: PATTERNS }).total).toBe(3)
   })
-  it('une session terminée : fini', () => {
+  it('an ended session: done', () => {
     expect(progressOf({ plan: PLAN, journal: JOURNAL, ended: true, patterns: PATTERNS }).label).toBe('fini')
   })
 })
 
-describe('progression sans motifs dans la fiche', () => {
-  it('entretien, puis en cours, puis fini, sans compteur', () => {
+describe('progressOf without patterns in the sheet', () => {
+  it('interview, then in progress, then done, with no counter', () => {
     expect(progressOf({ plan: null, journal: null, ended: false }).label).toBe('entretien')
     expect(progressOf({ plan: PLAN, journal: null, ended: false }).label).toBe('en cours')
     expect(progressOf({ plan: null, journal: JOURNAL, ended: false }).label).toBe('en cours')

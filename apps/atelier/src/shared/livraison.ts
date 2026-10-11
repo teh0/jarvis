@@ -1,35 +1,35 @@
 import type { PrCi } from './pr.js'
 
 /**
- * La livraison (décisions de .scratch/livraison) : un lot de tickets d'un
- * projet, mis en prod ensemble par une session qui suit le champ Livraison de
- * la fiche. Ce fichier tient ce qui se décide sans base ni écran.
+ * The release (decisions in .scratch/livraison): a batch of one project's
+ * tickets, shipped to prod together by a session that follows the sheet's
+ * Release field. This file holds what can be decided without a database or a screen.
  */
 
-/** La vie d'une livraison. « T'attend » se lit aux questions en attente, pas ici. */
+/** A release's lifecycle. "Waiting on you" is read from pending asks, not here. */
 export type ReleaseState = 'running' | 'done' | 'failed'
 
 export type ReleaseRow = {
   id: number
   project: string
   state: ReleaseState
-  /** facultatif : un projet sans numéro de version n'en a pas */
+  /** optional: a project without a version number has none */
   version: string
   session: string
-  /** le dossier de travail de la livraison, supprimé à la fin */
+  /** the release's worktree, deleted at the end */
   worktree: string
-  /** pourquoi elle a échoué, ou s'est arrêtée */
+  /** why it failed, or stopped */
   reason: string
   created_at: string
   ended_at: string | null
 }
 
-/** Ce qu'un ticket à livrer doit dire pour qu'on sache s'il peut partir. */
+/** What a ticket to ship must tell us to know whether it can go. */
 type TicketToShip = { project: string; pr_state?: string; pr_ci?: PrCi }
 
 /**
- * Pourquoi un ticket ne se coche pas, vide s'il se coche. Une PR fusionnée à la
- * main est déjà dans main : elle part d'office, on ne la coche ni ne la décoche.
+ * Why a ticket can't be checked, empty if it can. A PR merged by hand is
+ * already in main: it ships regardless, so it is neither checked nor unchecked.
  */
 export function whyNotCheckable(
   t: TicketToShip,
@@ -43,19 +43,19 @@ export function whyNotCheckable(
   return ''
 }
 
-/** « Livraison du 11 octobre » : une livraison se nomme par sa date. */
+/** "Livraison du 11 octobre": a release is named after its date. */
 export function releaseName(date: string): string {
   const d = new Date(date)
   return `Livraison du ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
 }
 
-/** La clé du terminal d'une livraison, au format « id:phase » des sessions. */
+/** A release's terminal key, in the sessions' "id:phase" format. */
 export const RELEASE_TERMINAL_KEY = (id: number): string => `release-${id}:release`
 
-/** L'identifiant du dossier d'une livraison (questions, réglages de session). */
+/** A release's folder id (asks, session settings). */
 export const RELEASE_FOLDER_ID = (id: number): string => `release-${id}`
 
-/** Le numéro d'une livraison d'après la clé de son terminal, nul pour une autre session. */
+/** A release's id from its terminal key, null for any other session. */
 export function releaseIdFromKey(key: string): number | null {
   const m = /^release-(\d+):release$/.exec(key)
   return m ? Number(m[1]) : null

@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import type { FigmaFile } from '../../../shared/outils'
 
 /**
- * Figma vu du rendu. Les appels passent par le processus principal ; un atelier
- * lancé avant leur arrivée ne les a pas encore (le rendu se recharge seul, le
- * processus principal non). On le dit au lieu de planter.
+ * Figma as seen from the renderer. Calls go through the main process; an
+ * atelier started before they existed doesn't have them yet (the renderer
+ * reloads itself, the main process doesn't). Say so instead of crashing.
  */
 export const isFigmaAvailable = (): boolean => typeof window.atelier.figmaFiles === 'function'
 
@@ -13,12 +13,12 @@ export async function loadFigmaFiles(project: string): Promise<FigmaFile[]> {
   try {
     return await window.atelier.figmaFiles(project)
   } catch {
-    // La base n'a pas encore passé la migration.
+    // The database hasn't run the migration yet.
     return []
   }
 }
 
-/** Les fichiers Figma d'un projet, relus quand `cle` change. */
+/** A project's Figma files, read again when `reloadKey` changes. */
 export function useFigmaFiles(project: string, reloadKey = 0): FigmaFile[] {
   const [l, setL] = useState<FigmaFile[]>([])
   useEffect(() => {

@@ -1,18 +1,18 @@
 /**
- * Les outils du bas de la barre d'un ticket — Simulateur, Navigateur, Figma —
- * et ce qu'il faut pour décider s'ils ont un sens et ce qu'ils ouvrent. Sans
- * React ni base : ça se teste seul.
+ * The tools at the bottom of a ticket's bar — Simulator, Browser, Figma — and
+ * what it takes to decide whether they make sense and what they open. No React,
+ * no database: it tests on its own.
  */
 
 // ── Figma ───────────────────────────────────────────────────────────────────
 
-/** Un fichier Figma lié à un projet (Réglages › Projet › Figma). */
+/** A Figma file linked to a project (Réglages › Projet › Figma). */
 export type FigmaFile = { id: number; project: string; name: string; link: string; added_at: string }
 
-/** Ce que l'onglet Figma peut montrer : le lien du ticket d'abord, puis ceux du projet. */
+/** What the Figma tab can show: the ticket's link first, then the project's. */
 export type FigmaChoice = { key: string; name: string; link: string; source: 'ticket' | 'projet' }
 
-/** Un lien vers un fichier, une maquette ou un prototype Figma. */
+/** A link to a Figma file, design or prototype. */
 export function isFigmaLink(link: string): boolean {
   try {
     const u = new URL(link.trim())
@@ -26,13 +26,13 @@ export function isFigmaLink(link: string): boolean {
   }
 }
 
-/** Le lecteur intégrable de Figma, sur un lien. */
+/** Figma's embeddable viewer, for a link. */
 export const embedUrl = (link: string): string =>
   `https://www.figma.com/embed?embed_host=atelier&url=${encodeURIComponent(link.trim())}`
 
 /**
- * Un nom lisible tiré du lien : « Basta-App » dans
- * `figma.com/design/abc123/Basta-App?node-id=1-2` devient « Basta App ».
+ * A readable name taken from the link: "Basta-App" in
+ * `figma.com/design/abc123/Basta-App?node-id=1-2` becomes "Basta App".
  */
 export function nameFromLink(link: string): string {
   try {
@@ -45,10 +45,10 @@ export function nameFromLink(link: string): string {
   }
 }
 
-/** Le lien vise-t-il un écran précis (une frame) plutôt que tout le fichier ? */
+/** Does the link target a specific screen (a frame) rather than the whole file? */
 export const targetsFrame = (link: string): boolean => /[?&]node-id=/.test(link)
 
-/** Les choix de l'onglet Figma, le lien du ticket en tête. */
+/** The Figma tab's choices, the ticket's link first. */
 export function figmaChoices(ticketLink: string, files: Pick<FigmaFile, 'id' | 'name' | 'link'>[]): FigmaChoice[] {
   const l: FigmaChoice[] = []
   if (ticketLink.trim() !== '' && isFigmaLink(ticketLink))
@@ -58,23 +58,23 @@ export function figmaChoices(ticketLink: string, files: Pick<FigmaFile, 'id' | '
   return l
 }
 
-// ── Simulateur et navigateur ────────────────────────────────────────────────
+// ── Simulator and browser ───────────────────────────────────────────────────
 
 type Preview = { url: string; title: string }
 
 /**
- * Un aperçu qui montre un appareil (outil `appareil`, serve-sim ou serve-emu)
- * plutôt qu'une page web (`apercu`). L'outil le nomme d'après l'appareil :
- * « Simulateur », « Android », ou le nom donné (« iPhone 16 Pro »).
+ * A preview showing a device (`device` tool, serve-sim or serve-emu) rather
+ * than a web page (`preview`). The tool names it after the device:
+ * "Simulateur", "Android", or the given name ("iPhone 16 Pro").
  */
 export function isDevice(a: Preview): boolean {
   return /simulat|émulat|emulat|android|iphone|ipad|pixel|galaxy/i.test(a.title) || /serve-(sim|emu)/i.test(a.url)
 }
 
 /**
- * Le Simulateur a-t-il un sens pour ce projet ? Oui pour une app mobile (la
- * fiche dit qu'on voit sur un appareil, ou une stack mobile est reconnue), et
- * dès qu'un appareil est à l'écran.
+ * Does the Simulator make sense for this project? Yes for a mobile app (the
+ * sheet says it is viewed on a device, or a mobile stack is detected), and as
+ * soon as a device is on screen.
  */
 export function isMobileProject(view: string, stacks: string[], previews: Preview[]): boolean {
   return (
@@ -86,9 +86,8 @@ export function isMobileProject(view: string, stacks: string[], previews: Previe
 }
 
 /**
- * Le Navigateur a-t-il un sens ? Pour une app qu'on voit dans un navigateur
- * (la fiche le dit, ou donne une adresse), une stack web, et dès qu'une page
- * est à l'écran.
+ * Does the Browser make sense? For an app viewed in a browser (the sheet says
+ * so, or gives a URL), a web stack, and as soon as a page is on screen.
  */
 export function isWebProject(view: string, url: string, stacks: string[], previews: Preview[]): boolean {
   return (

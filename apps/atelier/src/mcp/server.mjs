@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
- * Le serveur MCP de l'atelier.
+ * The atelier's MCP server.
  *
- * Il donne à une session l'accès aux données de SON ticket, et à rien d'autre :
- * l'identifiant est passé en argument au lancement, jamais choisi par l'agent.
+ * It gives a session access to ITS ticket's data, and nothing else: the id is
+ * passed as an argument at launch, never chosen by the agent.
  *
- * Son intérêt n'est pas le rangement, c'est que les règles deviennent
- * OPPOSABLES. Tant que le ticket était un fichier, « n'écrase jamais ce qui
- * existe » était une consigne qu'on espérait suivie. Ici, la forme du ticket est
- * vérifiée à l'écriture, et une session ne voit que son ticket.
+ * The point isn't tidiness, it's that the rules become ENFORCEABLE. As long as
+ * the ticket was a file, "never overwrite what exists" was an instruction we
+ * hoped would be followed. Here, the ticket's shape is checked on write, and a
+ * session only sees its own ticket.
  *
- * Il tourne dans un processus node séparé, lancé par la session via son
- * .mcp.json. D'où l'absence de dépendance à l'atelier : il ne partage que la
- * base SQLite.
+ * It runs in a separate node process, launched by the session through its
+ * .mcp.json. Hence no dependency on the atelier: it only shares the SQLite
+ * database.
  */
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
@@ -43,7 +43,7 @@ const db = new DatabaseSync(DB_PATH)
 
 const now = () => new Date().toISOString()
 
-/** Le titre d'un ticket est sa première ligne « # … ». */
+/** A ticket's title is its first line "# …". */
 const titleOf = (body) => {
   const l = body.split('\n')[0] ?? ''
   return l.startsWith('# ') ? l.slice(2).trim() : ''
@@ -56,13 +56,13 @@ const readTicket = () =>
     )
     .get(TICKET) ?? null
 
-/** Ce qui a été ajouté au ticket en route, du temps des phases de l'atelier. */
+/** What was added to the ticket along the way, back when the atelier had phases. */
 const amendments = () =>
   db
     .prepare("select phase, text, written_at from amendment where ticket = ? and target = 'ticket' order by id")
     .all(TICKET)
 
-/** Le ticket tel qu'il se lit : son corps, puis ce qui a été ajouté en route. */
+/** The ticket as it reads: its body, then what was added along the way. */
 function renderTicket() {
   const t = readTicket()
   if (!t) return "Ce ticket n'existe pas."
@@ -75,8 +75,8 @@ function renderTicket() {
   return `${body || ''}\n\n## Découvert en route\n\n${addedLines}\n`
 }
 
-/** Le projet du ticket : son chemin sur le disque, qui nomme sa fiche. */
-/** Une session de livraison porte « release-<n> » à la place d'un ticket. */
+/** The ticket's project: its path on disk, which names its sheet. */
+/** A release session carries "release-<n>" in place of a ticket. */
 const RELEASE_ID = PHASE === 'release' ? Number(TICKET.replace(/^release-/, '')) || 0 : 0
 
 const ticketProject = () =>
@@ -84,7 +84,7 @@ const ticketProject = () =>
     ? (db.prepare('select project from releases where id = ?').get(RELEASE_ID)?.project ?? '')
     : (db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '')
 
-/** « BAS-12 » : même dérivation que shared/format.ts (identifiant). */
+/** "BAS-12": same derivation as shared/format.ts (shortId). */
 const displayIdOf = (t) => {
   if (!t.number) return t.id
   const name = db.prepare('select name from project where path = ?').get(t.project)?.name ?? t.project.split('/').pop() ?? ''
@@ -93,14 +93,14 @@ const displayIdOf = (t) => {
   return `${raw.slice(0, 3).toUpperCase()}-${t.number}`
 }
 
-/** Même règle que shared/demo.ts (secretEnClair) : la fiche dit OÙ, jamais quoi. */
+/** Same rule as shared/demo.ts (hasPlainSecret): the sheet says WHERE, never what. */
 const containsSecret = (t) => {
   const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
   for (const m of t.matchAll(re)) if (!/^[A-Z0-9_]+$/.test(m[1])) return true
   return false
 }
 
-/** Une modification de la fiche entre dans son historique, au nom de cette session. */
+/** A sheet change goes into its history, in this session's name. */
 const recordSheetChange = (project, field, before, after, reason) =>
   db
     .prepare(
@@ -110,9 +110,9 @@ const recordSheetChange = (project, field, before, after, reason) =>
     .run(project, field, before, after, PHASE, TICKET, reason, now())
 
 /**
- * La maquette à suivre : l'écran Figma du ticket, puis les fichiers Figma du
- * projet. Une base qui n'a pas encore passé la migration n'a ni l'un ni
- * l'autre : on se tait plutôt que d'échouer.
+ * The design to follow: the ticket's Figma screen, then the project's Figma
+ * files. A database that hasn't run the migration yet has neither: stay
+ * silent rather than fail.
  */
 function designs() {
   let screen = ''
@@ -120,13 +120,13 @@ function designs() {
   try {
     screen = db.prepare('select figma from ticket where id = ?').get(TICKET)?.figma ?? ''
   } catch {
-    /* colonne absente */
+    /* missing column */
   }
   try {
     const p = ticketProject()
     if (p) files = db.prepare('select name, link from figma_file where project = ? order by id').all(p)
   } catch {
-    /* table absente */
+    /* missing table */
   }
   if (!screen && files.length === 0) return ''
   return (
@@ -143,39 +143,39 @@ const projectSheet = () => {
   return p ? (db.prepare('select * from project_sheet where project = ?').get(p) ?? null) : null
 }
 
-/** La démo que CETTE session fait : celle qui porte son identifiant, sinon celle en cours du ticket. */
+/** The demo THIS session is running: the one carrying its id, otherwise the ticket's running one. */
 const runningDemo = () =>
   (SESSION ? db.prepare("select * from demo where ticket = ? and session = ? and state = 'running'").get(TICKET, SESSION) : null) ??
   db.prepare("select * from demo where ticket = ? and state = 'running' order by id desc limit 1").get(TICKET) ??
   null
 
-const textResult = (s, isError = false) => ({ content: [{ type: 'text', text: s }], isError: isError })
+const textResult = (s, isError = false) => ({ content: [{ type: 'text', text: s }], isError })
 
 /**
- * Poser une question à l'humain et ATTENDRE sa réponse.
+ * Ask the human a question and WAIT for the answer.
  *
- * Le hook `PreToolUse` savait déjà détourner `AskUserQuestion` vers l'interface,
- * mais il n'a qu'un canal pour répondre : le motif d'un REFUS. L'agent recevait
- * donc la réponse de l'utilisateur sous forme d'erreur rouge — ça marchait, ça
- * se lisait mal, et ça apprenait au modèle qu'un outil utile échoue.
+ * The `PreToolUse` hook could already divert `AskUserQuestion` to the
+ * interface, but it has only one channel to answer: the reason for a DENIAL.
+ * So the agent got the user's answer as a red error — it worked, it read
+ * badly, and it taught the model that a useful tool fails.
  *
- * Ici c'est un outil à nous : il rend une réponse normale. Le rendez-vous reste
- * le même — un fichier déposé, un fichier attendu — donc l'interface n'a rien à
- * changer.
+ * Here it's our own tool: it returns a normal answer. The handshake stays the
+ * same — a file dropped, a file awaited — so the interface has nothing to
+ * change.
  */
 const FOLDER = arg('dossier')
 
 const waitForAnswer = async (qid) => {
   const q = join(FOLDER, `ask-${qid}.json`)
   const r = join(FOLDER, `ask-${qid}.reply`)
-  // Une heure : c'est un humain qu'on attend, pas une machine.
+  // One hour: we're waiting for a human, not a machine.
   for (let i = 0; i < 7200; i += 1) {
     if (existsSync(r)) {
       const raw = readFileSync(r, 'utf8')
       rmSync(q, { force: true })
       rmSync(r, { force: true })
       try {
-        // L'interface écrit la forme que le hook attendait ; on en tire le texte.
+        // The interface writes the shape the hook expected; extract the text from it.
         const d = JSON.parse(raw)
         return d?.hookSpecificOutput?.permissionDecisionReason ?? raw
       } catch {
@@ -189,11 +189,10 @@ const waitForAnswer = async (qid) => {
 }
 
 /**
- * Ce qui manque à un ticket pour être lisible. Null quand il va bien.
+ * What a ticket lacks to be readable. Null when it's fine.
  *
- * Deux règles seulement, et elles suffisent : un titre, et des sections. Un
- * ticket qui ne se survole pas oblige à tout relire pour retrouver « dans quel
- * cas ça arrive ».
+ * Only two rules, and they're enough: a title, and sections. A ticket you
+ * can't skim forces you to reread everything to find "when does it happen".
  */
 const SECTION_TITLES = [
   'Le besoin',
@@ -204,7 +203,7 @@ const SECTION_TITLES = [
   'Pièces jointes',
 ]
 
-/** L'apostrophe typographique et la droite se valent : l'IA écrit l'une ou l'autre. */
+/** The curly and the straight apostrophe are equivalent: the AI writes either. */
 const normalizeApostrophes = (t) => t.replace(/’/g, "'")
 
 function whatIsMissing(body) {
@@ -235,14 +234,14 @@ function whatIsMissing(body) {
 }
 
 /**
- * Les pièces jointes du ticket, avec leur CHEMIN SUR LE DISQUE.
+ * The ticket's attachments, with their PATH ON DISK.
  *
- * Le ticket les cite en « atelier://image/… », une adresse que l'interface sait
- * afficher et qu'aucun agent ne sait ouvrir. Sans cette liste, une capture
- * devenait invisible après la mise au propre : elle la lisait, le workflow ne
- * pouvait plus — alors que c'est lui qui en a le plus besoin.
+ * The ticket cites them as "atelier://image/…", an address the interface can
+ * display and no agent can open. Without this list, a screenshot became
+ * invisible after the cleanup: the cleanup read it, the workflow no longer
+ * could — even though it needs it most.
  *
- * Le dossier fait partie de ceux que la session a le droit de lire.
+ * The folder is one of those the session is allowed to read.
  */
 function attachments() {
   let names = []
@@ -520,10 +519,10 @@ const server = new Server(
   { capabilities: { tools: {} } },
 )
 
-/* Chaque session voit les outils de son métier, et seulement eux.
-   `phase_done` n'appartient qu'à la mise au propre : le workflow ne finit pas
-   par là, et le lui montrer l'inviterait à s'en servir. La démo lit le ticket
-   sans pouvoir l'écrire, et elle seule a la fiche projet et ses rapports. */
+/* Each session sees the tools of its job, and only those.
+   `phase_done` belongs to the cleanup only: the workflow doesn't end that way,
+   and showing it would invite it to use it. The demo reads the ticket without
+   being able to write it, and only it has the project sheet and its reports. */
 const TOOLS_BY_PHASE = {
   cleanup: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil', 'phase_done'],
   workflow: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil'],
@@ -531,7 +530,7 @@ const TOOLS_BY_PHASE = {
     'demander', 'ticket_read', 'apercu', 'appareil', 'workflow_lire',
     'fiche_projet_lire', 'fiche_projet_ecrire', 'fiche_projet_proposer', 'demo_plan', 'demo_etape',
   ],
-  // La livraison ne touche à aucun ticket : elle lit son lot et la fiche, propose, demande, finit.
+  // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
   release: ['demander', 'fiche_projet_lire', 'fiche_projet_proposer', 'livraison_lire', 'livraison_finir'],
 }
 const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? TOOLS_BY_PHASE.workflow)
@@ -545,8 +544,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     return textResult(`Outil réservé à une autre session que la tienne : ${name}.`, true)
   switch (name) {
     case 'ticket_read': {
-      /* Le type en tête : les consignes du workflow en dépendent (un bug se
-         tranche seul, une feature garde l'entretien). */
+      /* The type first: the workflow's instructions depend on it (a bug is
+         decided alone, a feature keeps the interview). */
       const type = readTicket()?.type ?? 'feature'
       return textResult(
         `Type du ticket : ${type}\n\n${renderTicket() || '(le ticket est vide)'}${attachments()}${designs()}`,
@@ -555,16 +554,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'ticket_write': {
       const body = String(a.body ?? '')
-      /* LA FORME EST IMPOSÉE, PAS DEMANDÉE.
-         On la décrivait dans le rôle et dans la skill, et on recevait quand même
-         des pavés sans un seul titre — une consigne qu'on espère suivie finit
-         toujours par ne pas l'être. Ici elle devient une condition d'écriture :
-         le refus dit ce qui manque, et l'agent corrige au lieu de passer. */
+      /* THE SHAPE IS ENFORCED, NOT REQUESTED.
+         We described it in the role and in the skill, and still got walls of
+         text without a single heading — an instruction you hope is followed
+         always ends up not being. Here it becomes a write condition: the
+         refusal says what's missing, and the agent fixes it instead of moving on. */
       const missing = whatIsMissing(body)
       if (missing) return textResult(`Refusé : ${missing}`, true)
-      /* Le type se juge sur la demande, et c'est la mise au propre qui la lit
-         en premier : un bug créé en « feature » changeait les consignes du
-         workflow (un bug se tranche seul, une feature garde l'entretien). */
+      /* The type is judged from the request, and the cleanup reads it first:
+         a bug created as a "feature" changed the workflow's instructions (a bug
+         is decided alone, a feature keeps the interview). */
       const type = a.type === 'bug' || a.type === 'feature' ? a.type : null
       if (a.type !== undefined && type === null)
         return textResult('Refusé : « type » vaut « bug » ou « feature ».', true)
@@ -598,8 +597,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'apercu': {
       const url = String(a.url ?? '').trim()
-      /* Seulement du web. Un `file://` donnerait à une page le droit de lire le
-         disque depuis notre fenêtre, et l'agent lit déjà les fichiers avec Read. */
+      /* Web only. A `file://` would give a page the right to read the disk from
+         our window, and the agent already reads files with Read. */
       if (!/^https?:\/\//i.test(url)) {
         return textResult("Refusé : seules les adresses http:// et https:// s'affichent.", true)
       }
@@ -625,8 +624,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'appareil': {
       const android = a.plateforme === 'android'
       const tool = android ? 'serve-emu' : 'serve-sim'
-      /* Version figée : serve-sim 0.1.47 a retiré `-d`, que son README annonce
-         encore, et une démo cassait sans que rien ne change chez nous. */
+      /* Pinned version: serve-sim 0.1.47 removed `-d`, which its README still
+         advertises, and a demo broke without anything changing on our side. */
       const pkg = android ? 'serve-emu' : 'serve-sim@0.1.47'
       const name = String(a.nom ?? '').trim()
       let raw = ''
@@ -642,8 +641,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           true,
         )
       }
-      /* Il annonce son adresse en JSON sur sa dernière ligne utile. On ne lit
-         que ça : le reste est du bavardage de démarrage. */
+      /* It announces its address as JSON on its last meaningful line. We only
+         read that: the rest is startup chatter. */
       let announced = null
       for (const l of raw.split('\n').reverse()) {
         const t = l.trim()
@@ -652,7 +651,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           announced = JSON.parse(t)
           break
         } catch {
-          /* ligne qui commence par une accolade sans être du JSON */
+          /* a line that starts with a brace without being JSON */
         }
       }
       if (!announced?.url) return textResult(`${tool} a démarré mais n'a pas dit où. Sortie : ${raw.slice(-400)}`, true)
@@ -671,9 +670,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'workflow_lire': {
-      /* La dernière version de chaque document gardé : l'atelier les range en
-         base au fil du travail, et le dossier de travail ne les a peut-être
-         plus (superpowers efface son journal). */
+      /* The latest version of each kept document: the atelier stores them in
+         the database as work goes on, and the worktree may no longer have them
+         (superpowers deletes its journal). */
       const docs = db
         .prepare(
           `select d.path, d.type, d.content, d.written_at from document d
@@ -730,7 +729,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!trial)
         return textResult("Refusé : essaie la fiche avant de l'enregistrer — lance l'app, entre, prends une capture — et dis-le dans « essai ».", true)
       if (url && !/^https?:\/\//i.test(url)) return textResult('Refusé : « url » commence par http:// ou https://.', true)
-      // Même règle que shared/demo.ts (secretEnClair) : la fiche dit OÙ, jamais quoi.
+      // Same rule as shared/demo.ts (hasPlainSecret): the sheet says WHERE, never what.
       const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
       for (const t of fieldValues)
         for (const m of t.matchAll(re))
@@ -741,7 +740,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             )
       const project = ticketProject()
       if (!project) return textResult("Ce ticket n'a pas de projet.", true)
-      // Une fiche qui existe ne se réécrit pas d'un coup : chaque changement passe par l'utilisateur.
+      // An existing sheet isn't rewritten in one go: every change goes through the user.
       const existing = db.prepare('select view, launch from project_sheet where project = ?').get(project)
       if (existing && (existing.view || existing.launch))
         return textResult(
@@ -757,7 +756,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       ).run(project, view, launch, url, signIn, verify, guardrails, trial, now(), now())
       if (a.livraison !== undefined)
         db.prepare('update project_sheet set release_process = ? where project = ?').run(release, project)
-      const newValues = { view: view, launch: launch, url, sign_in: signIn, verify: verify, guardrails: guardrails, release_process: release }
+      const newValues = { view, launch, url, sign_in: signIn, verify, guardrails, release_process: release }
       for (const [field, value] of Object.entries(newValues))
         if (value) recordSheetChange(project, field, '', value, `Fiche construite et essayée : ${trial}`)
       return textResult("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
@@ -886,7 +885,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       db.exec('begin')
       try {
         db.prepare('delete from demo_step where demo = ?').run(d.id)
-        // L'état s'écrit : la valeur par défaut de la colonne date d'avant l'anglais.
+        // The state is written explicitly: the column's default predates the English rename.
         const ins = db.prepare("insert into demo_step (demo, n, action, expected, status) values (?, ?, ?, ?, 'todo')")
         cleanSteps.forEach((e, i) => ins.run(d.id, i + 1, e.action, e.expected))
         db.prepare('update demo set planned_at = ? where id = ?').run(now(), d.id)
@@ -940,9 +939,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'phase_done': {
       if (PHASE !== 'cleanup') return textResult('Outil réservé à la mise au propre.', true)
-      /* Seule la mise au propre finit par ici : le workflow, lui, n'a pas de
-         phase dans l'atelier. Un ticket vide n'est pas au propre, et on le dit :
-         un refus muet laissait l'agent croire qu'il avait fini. */
+      /* Only the cleanup ends here: the workflow has no phase in the atelier.
+         An empty ticket isn't cleaned up, and we say so: a silent refusal let
+         the agent believe it was done. */
       const t = readTicket()
       if (String(t?.body ?? '').trim() === '') {
         return textResult('Refusé : le ticket est vide — écris-le avec ticket_write.', true)

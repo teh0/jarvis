@@ -1,18 +1,18 @@
 /**
- * La progression d'un ticket, lue dans les documents de son workflow. L'atelier
- * la LIT, il ne la définit pas : la fiche dit où compter, par deux motifs
- * (voir docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md).
+ * A ticket's progress, read from its workflow's documents. The atelier READS
+ * it, it doesn't define it: the sheet says where to count, with two patterns
+ * (see docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md).
  *
- * - `total` se cherche dans le plan, hors blocs de code : un exemple de plan
- *   dans le plan ne compte pas ;
- * - `faite` se cherche dans le journal.
+ * - `total` is looked up in the plan, outside code blocks: an example plan
+ *   inside the plan doesn't count;
+ * - `done` is looked up in the journal.
  *
- * Chaque nombre est celui des valeurs DISTINCTES du groupe 1 : une tâche notée
- * finie deux fois ne compte qu'une fois. Sans motifs, la carte dit seulement
- * « entretien », « en cours » ou « fini ».
+ * Each number is the count of DISTINCT values of group 1: a task marked done
+ * twice counts once. Without patterns, the card only says "entretien",
+ * "en cours" or "fini".
  *
- * `demo` ne vient pas du workflow : c'est l'atelier qui la pose quand le code
- * est fini et que la démo du ticket attend ou tourne (`shared/demo.ts`).
+ * `demo` doesn't come from the workflow: the atelier sets it when the code is
+ * done and the ticket's demo is queued or running (`shared/demo.ts`).
  */
 export type ProgressStage = 'entretien' | 'plan' | 'code' | 'en_cours' | 'fini' | 'demo'
 
@@ -20,17 +20,17 @@ export type Progress = {
   stage: ProgressStage
   done: number
   total: number
-  /** ce que la carte affiche : « entretien », « plan », « code 2/5 », « en cours », « fini » */
+  /** what the card shows: "entretien", "plan", "code 2/5", "en cours", "fini" */
   label: string
 }
 
-/** Les deux motifs de la fiche, en expressions régulières (sources). */
+/** The sheet's two patterns, as regular expressions (sources). */
 export type ProgressPatterns = { total: string; done: string }
 
-/** Le texte hors des blocs de code. */
+/** The text outside code blocks. */
 export const stripCodeBlocks = (md: string): string => md.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
 
-/** Le nombre de valeurs distinctes du groupe 1 d'un motif dans un texte. */
+/** The number of distinct values of a pattern's group 1 in a text. */
 export function countDistinct(text: string, pattern: string): number {
   const n = new Set<string>()
   for (const m of text.matchAll(new RegExp(pattern, 'gm'))) if (m[1] !== undefined) n.add(m[1])
@@ -51,9 +51,9 @@ export function progressOf(d: {
   }
   const total = d.plan ? countDistinct(stripCodeBlocks(d.plan), d.patterns.total) : 0
   const done = d.journal ? countDistinct(d.journal, d.patterns.done) : 0
-  if (d.ended) return { stage: 'fini', done: done, total, label: 'fini' }
+  if (d.ended) return { stage: 'fini', done, total, label: 'fini' }
   if (d.journal !== null)
-    return { stage: 'code', done: done, total, label: total > 0 ? `code ${done}/${total}` : `code ${done}` }
-  if (d.plan !== null) return { stage: 'plan', done: done, total, label: 'plan' }
-  return { stage: 'entretien', done: done, total, label: 'entretien' }
+    return { stage: 'code', done, total, label: total > 0 ? `code ${done}/${total}` : `code ${done}` }
+  if (d.plan !== null) return { stage: 'plan', done, total, label: 'plan' }
+  return { stage: 'entretien', done, total, label: 'entretien' }
 }

@@ -1,39 +1,39 @@
 /**
- * La PR d'un ticket : son titre et son corps, construits depuis ce que
- * l'atelier sait déjà (décisions 013 et 015). Pas de session IA : tout se lit
- * dans la base, le journal, la dernière parole du workflow et `git log`.
+ * A ticket's PR: its title and body, built from what the atelier already
+ * knows (decisions 013 and 015). No AI session: everything is read from the
+ * database, the journal, the workflow's last word and `git log`.
  *
- * Fonctions pures. Le processus principal relève les faits, et pousse ; ces
- * fonctions écrivent le texte, et elles se testent seules.
+ * Pure functions. The main process gathers the facts, and pushes; these
+ * functions write the text, and they can be tested on their own.
  */
 
-// ── La convention du dépôt ──────────────────────────────────────────────────
+// ── The repo's convention ───────────────────────────────────────────────────
 
 /**
- * Comment le dépôt écrit ses titres, d'après ses derniers commits :
- * - `gitmoji` : un code `:bug:` (ou l'emoji lui-même) en tête ;
- * - `conventional` : `fix(app): …`, `feat: …`.
- * Les deux peuvent aller ensemble (« :bug: fix(app): … »).
+ * How the repo writes its titles, from its latest commits:
+ * - `gitmoji`: a leading `:bug:` code (or the emoji itself);
+ * - `conventional`: `fix(app): …`, `feat: …`.
+ * Both can go together (":bug: fix(app): …").
  */
 export type Convention = {
   gitmoji: '' | 'code' | 'emoji'
   conventional: boolean
-  /** la portée la plus fréquente, si les commits en portent une */
+  /** the most frequent scope, if the commits carry one */
   scope: string
 }
 
 const RE_CODE = /^:[a-z0-9_+-]+:\s*/
-// Un pictogramme en tête : on ne nomme pas une plage, on demande à Unicode.
+// A leading pictograph: don't name a range, ask Unicode.
 const RE_EMOJI = /^\p{Extended_Pictographic}️?\s*/u
 const RE_CONV = /^(feat|fix|docs|style|refactor|perf|test|tests|build|ci|chore|revert)(\(([^)]+)\))?!?:\s/
 
-/** Le sujet sans son gitmoji. */
+/** The subject without its gitmoji. */
 const withoutGitmoji = (s: string): string => s.replace(RE_CODE, '').replace(RE_EMOJI, '')
 
 /**
- * Lit la convention dans les sujets de commits de la base, les plus récents
- * d'abord. Une forme compte si elle tient au moins la moitié des sujets : un
- * commit de fusion ou deux n'en font pas une autre.
+ * Reads the convention from the base branch's commit subjects, most recent
+ * first. A form counts if it holds at least half the subjects: a merge commit
+ * or two don't make another one.
  */
 export function detectConvention(subjects: string[]): Convention {
   const l = subjects.map((s) => s.trim()).filter((s) => s !== '' && !/^Merge /.test(s))
@@ -48,26 +48,26 @@ export function detectConvention(subjects: string[]): Convention {
   return {
     gitmoji: atLeastHalf(codes + emojis) ? (codes >= emojis ? 'code' : 'emoji') : '',
     conventional: atLeastHalf(conv.length),
-    scope: scope,
+    scope,
   }
 }
 
-/** Le gitmoji d'un type de ticket, dans la forme du dépôt. */
+/** A ticket type's gitmoji, in the repo's form. */
 const GITMOJI = {
   bug: { code: ':bug:', emoji: '\u{1F41B}' },
   feature: { code: ':sparkles:', emoji: '✨' },
 } as const
 
 /**
- * Le titre de la PR. Le titre du ticket, habillé à la manière du dépôt s'il en
- * a une ; sinon tel quel. La portée vient des commits de la branche s'ils en
- * donnent une, sinon de la base.
+ * The PR title. The ticket title, dressed the repo's way if it has one;
+ * otherwise as is. The scope comes from the branch's commits if they give
+ * one, else from the base.
  */
 export function prTitle(d: {
   title: string
   type: 'bug' | 'feature'
   convention: Convention
-  /** les sujets des commits de la branche, pour leur portée */
+  /** the branch's commit subjects, for their scope */
   branchCommits?: string[]
 }): string {
   let t = d.title.trim().replace(/\s+/g, ' ').replace(/\.$/, '')
@@ -76,7 +76,7 @@ export function prTitle(d: {
   if (c.conventional) {
     const branchScope = detectConvention(d.branchCommits ?? []).scope
     const scope = branchScope || c.scope
-    // « Le panier se vide » → « le panier se vide », mais « API … » reste.
+    // "Le panier se vide" → "le panier se vide", but "API …" stays.
     if (/^\p{Lu}\p{Ll}/u.test(t)) t = t[0].toLowerCase() + t.slice(1)
     t = `${d.type === 'bug' ? 'fix' : 'feat'}${scope ? `(${scope})` : ''}: ${t}`
   }
@@ -84,9 +84,9 @@ export function prTitle(d: {
   return t
 }
 
-// ── Ce qu'on extrait des textes du workflow ─────────────────────────────────
+// ── What we extract from the workflow's texts ───────────────────────────────
 
-/** Les décisions prises sans toi : les lignes `Ruling:` du journal, sans doublon. */
+/** Decisions made without you: the journal's `Ruling:` lines, without duplicates. */
 export function extractRulings(journal: string): string[] {
   const out: string[] = []
   for (const l of journal.split('\n')) {
@@ -97,7 +97,7 @@ export function extractRulings(journal: string): string[] {
   return out
 }
 
-/** La leçon proposée : la DERNIÈRE ligne `Leçon:` d'un texte, nulle s'il n'y en a pas. */
+/** The proposed lesson: a text's LAST `Leçon:` line, null if there is none. */
 export function extractLesson(text: string): string | null {
   let lesson: string | null = null
   for (const l of text.split('\n')) {
@@ -108,9 +108,9 @@ export function extractLesson(text: string): string | null {
 }
 
 /**
- * La ligne « Rétrocompatibilité : » du résumé : ce qui casserait pour une
- * version déjà installée, ou « rien ne casse ». La dernière gagne ; nulle s'il
- * n'y en a pas.
+ * The summary's "Rétrocompatibilité :" line: what would break for an already
+ * installed version, or "rien ne casse". The last one wins; null if there is
+ * none.
  */
 export function extractBackwardCompat(text: string): string | null {
   let r: string | null = null
@@ -121,13 +121,13 @@ export function extractBackwardCompat(text: string): string | null {
   return r
 }
 
-/** Ce qu'on écrit quand l'agent n'a rien dit : une invite, que le dialogue refuse. */
+/** What we write when the agent said nothing: a prompt, which the dialog rejects. */
 const BACKWARD_COMPAT_PLACEHOLDER =
   '_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._'
 
 /**
- * Le texte de la section « Rétrocompatibilité » d'un corps de PR, vide si elle
- * manque ou ne contient que l'invite. Le dialogue n'ouvre pas une PR sans lui.
+ * The text of a PR body's "Rétrocompatibilité" section, empty if missing or
+ * holding only the prompt. The dialog won't open a PR without it.
  */
 export function backwardCompatOf(body: string): string {
   const m = /^##\s*R[ée]trocompatibilit[ée]\s*$([\s\S]*?)(?=^##\s|^---\s*$|(?![\s\S]))/im.exec(body)
@@ -136,8 +136,8 @@ export function backwardCompatOf(body: string): string {
 }
 
 /**
- * Le résumé final, débarrassé de ce que le corps dit ailleurs : la leçon (elle
- * a sa case), et la liste des rulings (elle a sa section).
+ * The final summary, stripped of what the body says elsewhere: the lesson (it
+ * has its checkbox), and the rulings list (it has its section).
  */
 export function cleanSummary(text: string): string {
   const lines = text.split('\n')
@@ -159,8 +159,8 @@ export function cleanSummary(text: string): string {
 }
 
 /**
- * La demande, en quelques lignes : sans les captures, sans les titres vides,
- * coupée proprement. Le corps de la PR la résume, il ne la recopie pas.
+ * The request, in a few lines: without screenshots, without empty headings,
+ * cut cleanly. The PR body summarizes it, it doesn't copy it.
  */
 export function summarizeRequest(body: string, maxLines = 6, maxChars = 700): string {
   const lines = body
@@ -173,7 +173,7 @@ export function summarizeRequest(body: string, maxLines = 6, maxChars = 700): st
   for (const l of lines) {
     if (out.length >= maxLines) break
     if (l.trim() === '' && (out.length === 0 || out.at(-1) === '')) continue
-    // Le titre du ticket est déjà celui de la PR.
+    // The ticket title is already the PR's.
     if (/^#\s/.test(l)) continue
     if (n + l.length > maxChars) {
       const remaining = maxChars - n
@@ -188,8 +188,8 @@ export function summarizeRequest(body: string, maxLines = 6, maxChars = 700): st
 }
 
 /**
- * Les lignes qui disent des tests lancés et leur résultat (« 42 tests passent »,
- * « vitest: 12 passed »). Courtes et sans doublon ; rien si rien n'en parle.
+ * The lines about tests run and their result ("42 tests passent",
+ * "vitest: 12 passed"). Short and without duplicates; nothing if nothing mentions them.
  */
 export function extractTests(texts: string[], max = 3): string[] {
   const out: string[] = []
@@ -204,28 +204,28 @@ export function extractTests(texts: string[], max = 3): string[] {
   return out
 }
 
-// ── Le corps ────────────────────────────────────────────────────────────────
+// ── The body ────────────────────────────────────────────────────────────────
 
 export type ProofStep = { n: number; action: string; expected: string; note: string }
 
 export type PrData = {
-  /** « BAS-1 » */
+  /** "BAS-1" */
   ident: string
-  /** le corps du ticket en base : la demande mise au propre */
+  /** the ticket body in the database: the cleaned-up request */
   request: string
-  /** le résumé final de la session du workflow, s'il existe */
+  /** the workflow session's final summary, if any */
   summary: string | null
-  /** la spec en base, quand il n'y a pas de résumé */
+  /** the spec in the database, when there is no summary */
   spec: string | null
   tests: string[]
-  /** les étapes de la démo passée, toutes vérifiées */
+  /** the passed demo's steps, all verified */
   steps: ProofStep[]
   rulings: string[]
-  /** les commits de la branche, du plus récent au plus ancien */
+  /** the branch's commits, newest to oldest */
   commits: { short: string; subject: string }[]
 }
 
-/** Un texte trop long se coupe à une limite de ligne, et le dit. */
+/** A text that's too long is cut at a line boundary, and says so. */
 function truncateLines(t: string, maxLines: number): string {
   const l = t.split('\n')
   if (l.length <= maxLines) return t
@@ -233,8 +233,8 @@ function truncateLines(t: string, maxLines: number): string {
 }
 
 /**
- * Le corps de la PR, en Markdown, sections courtes. Une section sans rien à
- * dire n'apparaît pas — sauf la preuve, qui dit toujours où sont les captures.
+ * The PR body, in Markdown, short sections. A section with nothing to say
+ * doesn't appear — except the proof, which always says where the screenshots are.
  */
 export function prBody(d: PrData): string {
   const s: string[] = []
@@ -254,7 +254,7 @@ export function prBody(d: PrData): string {
   proof.push(`- Captures dans l'atelier, ${d.ident}.`)
   s.push(`## Preuve\n\n${proof.join('\n')}`)
 
-  // Toujours là : une PR dit ce qu'elle casserait chez ceux qui ont déjà le produit.
+  // Always there: a PR says what it would break for those who already have the product.
   s.push(`## Rétrocompatibilité\n\n${extractBackwardCompat(d.summary ?? '') ?? BACKWARD_COMPAT_PLACEHOLDER}`)
 
   if (d.rulings.length > 0)
@@ -270,18 +270,18 @@ export function prBody(d: PrData): string {
   return `${s.join('\n\n')}\n`
 }
 
-// ── Après ───────────────────────────────────────────────────────────────────
+// ── After ───────────────────────────────────────────────────────────────────
 
 export type PrState = 'OPEN' | 'MERGED' | 'CLOSED'
 
-/** L'état de la CI d'une PR : vide quand elle n'a aucun contrôle. */
+/** A PR's CI state: empty when it has no checks. */
 export type PrCi = 'green' | 'red' | 'running' | ''
 
 type CiCheck = { __typename?: string; status?: string; conclusion?: string | null; state?: string }
 
 /**
- * La CI d'une PR, d'après les contrôles que GitHub en rend (`statusCheckRollup`) :
- * un échec l'emporte, puis ce qui tourne encore ; verte quand tout est passé.
+ * A PR's CI, from the checks GitHub returns (`statusCheckRollup`): a failure
+ * wins, then whatever is still running; green when everything passed.
  */
 export function ciOf(checks: CiCheck[] | undefined): PrCi {
   if (!checks || checks.length === 0) return ''
@@ -296,19 +296,19 @@ export function ciOf(checks: CiCheck[] | undefined): PrCi {
   return l.includes('red') ? 'red' : l.includes('running') ? 'running' : 'green'
 }
 
-/** Le numéro d'une PR, lu dans son URL (`…/pull/12`). */
+/** A PR's number, read from its URL (`…/pull/12`). */
 export function prNumberFromUrl(url: string): number | null {
   const m = /\/pull\/(\d+)/.exec(url)
   return m ? Number(m[1]) : null
 }
 
-/** La dernière URL de PR que `gh pr create` a écrite. */
+/** The last PR URL `gh pr create` printed. */
 export function prUrlFromOutput(output: string): string | null {
   const l = [...output.matchAll(/https:\/\/\S+\/pull\/\d+/g)]
   return l.at(-1)?.[0] ?? null
 }
 
-/** Ce que l'erreur de `git push` ou de `gh` veut dire, en clair. */
+/** What a `git push` or `gh` error means, in plain words. */
 export function plainError(step: 'remote' | 'push' | 'pr', raw: string): string {
   const b = raw.toLowerCase()
   if (step === 'remote') return 'Le dépôt n’a pas de dépôt distant « origin » : rien où pousser.'
@@ -328,18 +328,18 @@ export function plainError(step: 'remote' | 'push' | 'pr', raw: string): string 
   return `${step === 'push' ? 'git push' : 'gh pr create'} a échoué : ${firstLine.slice(0, 200)}`
 }
 
-/** Une ligne à ajouter au CLAUDE.md : en puce, une seule ligne. */
+/** A line to add to CLAUDE.md: a bullet, a single line. */
 export function lessonLine(lesson: string): string {
   return `- ${lesson.trim().replace(/^[-*]\s+/, '').replace(/\s*\n\s*/g, ' ')}`
 }
 
-/** Le CLAUDE.md avec la leçon au bout, sans doublon. */
+/** CLAUDE.md with the lesson appended, without duplicates. */
 export function addLesson(claudeMd: string, lesson: string): string {
   const line = lessonLine(lesson)
   if (claudeMd.split('\n').some((l) => l.trim() === line)) return claudeMd
   if (claudeMd.trim() === '') return `${line}\n`
   const t = claudeMd.replace(/\s*$/, '')
-  // Au bout d'une liste, on la continue ; après un paragraphe, une ligne vide.
+  // After a list, continue it; after a paragraph, a blank line.
   const sep = /^\s*[-*]\s/.test(t.split('\n').at(-1) ?? '') ? '\n' : '\n\n'
   return `${t}${sep}${line}\n`
 }

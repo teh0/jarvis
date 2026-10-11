@@ -4,9 +4,8 @@ import { cn } from 'cn'
 type LoadedIcon = { source: 'image' | 'depot'; url: string } | null
 
 /**
- * Les icônes déjà lues, par projet. Une page en affiche des dizaines (une par
- * carte) : on ne relit le dépôt qu'une fois, et on prévient tout le monde
- * quand l'image change.
+ * Icons already read, by project. A page shows dozens of them (one per card):
+ * the repo is read only once, and everyone is notified when the image changes.
  */
 const loaded = new Map<string, Promise<LoadedIcon>>()
 const subscribers = new Set<() => void>()
@@ -14,7 +13,7 @@ const subscribers = new Set<() => void>()
 function readIcon(project: string): Promise<LoadedIcon> {
   let p = loaded.get(project)
   if (!p) {
-    // Un atelier lancé avant cette fonction n'a pas encore l'appel : l'initiale suffit.
+    // An atelier started before this function doesn't have the call yet: the initial is enough.
     p = window.atelier.projectIcon
       ? window.atelier.projectIcon(project).catch(() => null)
       : Promise.resolve(null)
@@ -23,7 +22,7 @@ function readIcon(project: string): Promise<LoadedIcon> {
   return p
 }
 
-/** À appeler après avoir posé ou retiré une image : chaque icône se relit. */
+/** Call after setting or removing an image: every icon reads itself again. */
 export function notifyIconChanged(project: string): void {
   loaded.delete(project)
   for (const f of subscribers) f()
@@ -50,14 +49,14 @@ export function useProjectIcon(project: string): LoadedIcon {
 }
 
 /**
- * L'icône d'un projet : l'image choisie, sinon l'icône de l'app trouvée dans le
- * dépôt, sinon son initiale sur un carré neutre. Rayon de 4 px (les puces), sans
- * couleur ajoutée : c'est une identité, pas un état. Le nom est en info-bulle.
+ * A project's icon: the chosen image, else the app icon found in the repo, else
+ * its initial on a neutral square. 4 px radius (like chips), no added color:
+ * it's an identity, not a state. The name is the tooltip.
  */
 export function ProjectIcon({
-  project: project,
-  name: name,
-  size: size = 16,
+  project,
+  name,
+  size = 16,
   className,
 }: {
   project: string

@@ -9,7 +9,7 @@ type Scope = { name: string; reason: string; required: boolean }
 
 export default function GitHubAccount({
   gh,
-  reload: reload,
+  reload,
 }: {
   gh: GhState | null
   reload: () => void

@@ -1,7 +1,7 @@
 /**
- * Le catalogue des stacks. Une seule table qui dit, pour chaque stack :
- * son logo, sa couleur de marque, et le skill qu'un agent doit load
- * pour y travailler. Ajouter une stack, c'est addProject une ligne ici.
+ * The stack catalogue. A single table that gives, for each stack: its logo,
+ * its brand color, and the skill an agent must load to work on it. Adding a
+ * stack means adding a line here.
  */
 export type Stack =
   | 'Flutter'
@@ -12,11 +12,11 @@ export type Stack =
   | 'TypeScript'
 
 export type StackInfo = {
-  /** le slug simple-icons, CC0 — les paths SVG viennent de là */
+  /** the simple-icons slug, CC0 — the SVG paths come from there */
   icon: string
-  /** la couleur officielle de la marque */
+  /** the brand's official color */
   tint: string
-  /** le skill qu'un agent charge pour travailler sur ce périmètre */
+  /** the skill an agent loads to work on this scope */
   skill: string
 }
 
@@ -32,5 +32,5 @@ export const STACKS: Record<Stack, StackInfo> = {
 export const stackInfo = (stack: string): StackInfo | null =>
   (STACKS as Record<string, StackInfo>)[stack] ?? null
 
-/** Le skill d'une stack, ou '—' si elle n'en a pas. */
+/** A stack's skill, or '—' if it has none. */
 export const skillOf = (stack: string): string => stackInfo(stack)?.skill ?? '—'

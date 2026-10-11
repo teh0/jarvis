@@ -1,20 +1,20 @@
 /**
- * La démo d'un ticket, et la fiche du projet qu'elle lit. Voir
- * docs/decisions/015-la-fin-dun-ticket.md et 012-une-fiche-par-projet.md.
+ * A ticket's demo, and the project sheet it reads. See
+ * docs/decisions/015-la-fin-dun-ticket.md and 012-une-fiche-par-projet.md.
  *
- * Tout ce qui se décide ici se décide sur des lignes de la base, sans rien
- * lancer : la file, l'issue d'une démo, la suite à lui donner, ce que le
- * ticket en dit. Le processus principal relève les faits et agit ; ces
- * fonctions tranchent, et elles se testent seules.
+ * Everything decided here is decided on database rows, without launching
+ * anything: the queue, a demo's outcome, what comes next, what the ticket
+ * says about it. The main process gathers the facts and acts; these
+ * functions decide, and they can be tested on their own.
  */
 import type { Progress } from './progression.js'
 
-// ── La fiche projet ─────────────────────────────────────────────────────────
+// ── The project sheet ───────────────────────────────────────────────────────
 
 /**
- * Où l'on voit le résultat : le seul champ fixe de la fiche, parce que l'atelier
- * en a besoin lui-même pour ouvrir le bon panneau (décision 014). Le reste est
- * du texte libre, que l'IA lit.
+ * Where the result is seen: the sheet's only fixed field, because the atelier
+ * needs it itself to open the right panel (decision 014). The rest is free
+ * text, which the AI reads.
  */
 export const VIEWERS = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'] as const
 export type Viewer = (typeof VIEWERS)[number]
@@ -28,47 +28,47 @@ export const VIEWER_NAMES: Record<Viewer, string> = {
 }
 
 export type ProjectSheet = {
-  /** le chemin du projet sur le disque */
+  /** the project's path on disk */
   project: string
-  /** vide tant que personne ne l'a dit */
+  /** empty until someone says */
   view: Viewer | ''
-  /** comment lancer l'app, en texte libre */
+  /** how to launch the app, in free text */
   launch: string
-  /** l'adresse à ouvrir quand on voit dans un navigateur ; facultative */
+  /** the URL to open when viewing in a browser; optional */
   url: string
-  /** comment y entrer : compte de test, et OÙ trouver son secret — jamais le secret */
+  /** how to sign in: test account, and WHERE to find its secret — never the secret */
   sign_in: string
-  /** comment vérifier que rien n'est cassé */
+  /** how to verify nothing is broken */
   verify: string
-  /** ce qu'aucun agent ne fait, celui qui livre compris */
+  /** what no agent does, the releasing one included */
   guardrails: string
-  /** comment ce projet part en prod : ce que fait l'agent seul, ce qu'il demande, quand c'est fini */
+  /** how this project ships to prod: what the agent does alone, what it asks, when it's done */
   release_process: string
-  /** ce qui a été essayé avant d'enregistrer, et quand ; nul si jamais essayée */
+  /** what was tried before saving, and when; null if never tried */
   trial: string
   tried_at: string | null
   updated_at: string
 }
 
-/** Une modification acceptée d'un champ de la fiche. */
+/** An accepted change to one sheet field. */
 export type SheetHistoryEntry = {
   id: number
   project: string
   field: string
   value_before: string
   value_after: string
-  /** qui l'a proposée : `main` (Theo, dans les réglages), `demo`, `livraison`… */
+  /** who proposed it: `main` (Theo, in settings), `demo`, `livraison`… */
   source: string
-  /** le ticket de la session qui l'a proposée, vide à la main */
+  /** the ticket of the session that proposed it, empty when by hand */
   ticket: string
   reason: string
   at: string
 }
 
-/** Les champs qu'un agent peut proposer de changer : tout sauf l'essai. */
+/** The fields an agent may propose to change: all but the trial. */
 export const PROPOSABLE_FIELDS = ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process'] as const
 
-/** Les champs de texte libre, dans l'ordre où l'écran et l'IA les lisent. */
+/** The free-text fields, in the order the screen and the AI read them. */
 export const SHEET_FIELDS: {
   id: 'launch' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'
   name: string
@@ -90,13 +90,13 @@ export const SHEET_FIELDS: {
 ]
 
 /**
- * La règle de l'atelier, la même pour tous les projets : les garde-fous d'une
- * fiche s'y ajoutent, ils ne la remplacent pas.
+ * The atelier's rule, the same for every project: a sheet's guardrails add to
+ * it, they don't replace it.
  */
 export const ATELIER_RULE =
   "Ne casse jamais le produit de ceux qui l'utilisent déjà : une app restée à une ancienne version, des données déjà en base, une API qu'un client appelle encore. Rien qui puisse causer des soucis en prod."
 
-/** Les garde-fous qu'une session reçoit : la règle de l'atelier, puis ceux du projet. */
+/** The guardrails a session receives: the atelier's rule, then the project's. */
 export function guardrailsRole(fromProject: string): string[] {
   return [
     '═══ GARDE-FOUS ═══',
@@ -110,29 +110,29 @@ export function guardrailsRole(fromProject: string): string[] {
 }
 
 /**
- * Un secret écrit en clair dans un champ de la fiche. La fiche dit OÙ le trouver
- * (« le mot de passe est dans .env.local, TEST_PASSWORD »), jamais le secret
- * lui-même. Le repérage est grossier exprès : il attrape « mot de passe : abcd1234 »,
- * pas une phrase qui parle d'un mot de passe.
+ * A secret written in plain text in a sheet field. The sheet says WHERE to find
+ * it ("le mot de passe est dans .env.local, TEST_PASSWORD"), never the secret
+ * itself. The detection is deliberately crude: it catches "mot de passe : abcd1234",
+ * not a sentence that talks about a password.
  */
 export function hasPlainSecret(text: string): boolean {
   const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
-  // Un nom de variable (TEST_PASSWORD) dit où le trouver : ce n'est pas un secret.
+  // A variable name (TEST_PASSWORD) says where to find it: that's not a secret.
   for (const m of text.matchAll(re)) if (!/^[A-Z0-9_]+$/.test(m[1])) return true
   return false
 }
 
-// ── La démo ─────────────────────────────────────────────────────────────────
+// ── The demo ────────────────────────────────────────────────────────────────
 
 /**
- * La vie d'une démo :
- * - `en_file` : elle attend son tour ;
- * - `en_cours` : sa session tourne ;
- * - `passee` : toutes ses étapes sont vérifiées ;
- * - `echec` : une étape au moins montre autre chose que l'attendu ;
- * - `bloquee` : une étape n'a pas pu être vérifiée (fiche incomplète,
- *   appareil indisponible), ou la session s'est arrêtée avant la fin ;
- * - `annulee` : le ticket a disparu, ou on l'a remplacée.
+ * A demo's lifecycle:
+ * - `queued`: it waits its turn;
+ * - `running`: its session is running;
+ * - `passed`: all its steps are verified;
+ * - `failed`: at least one step shows something other than expected;
+ * - `blocked`: a step could not be verified (incomplete sheet, device
+ *   unavailable), or the session stopped before the end;
+ * - `cancelled`: the ticket is gone, or the demo was replaced.
  */
 export type DemoState = 'queued' | 'running' | 'passed' | 'failed' | 'blocked' | 'cancelled'
 
@@ -141,46 +141,46 @@ export type DemoStepStatus = 'todo' | 'ok' | 'failed' | 'blocked'
 export type DemoRow = {
   id: number
   ticket: string
-  /** 1, 2… : la même démo rejouée après un retour au code, ou relancée à la main */
+  /** 1, 2…: the same demo replayed after a send-back to code, or relaunched by hand */
   attempt: number
   state: DemoState
-  /** plus grand passe devant : « Lancer la démo maintenant » */
+  /** higher goes first: "Lancer la démo maintenant" */
   priority: number
   queued_at: string
   started_at: string | null
   ended_at: string | null
-  /** la session de démo qui l'a faite */
+  /** the demo session that ran it */
   session: string
-  /** pourquoi elle est bloquée, quand ce n'est pas une étape qui le dit */
+  /** why it is blocked, when no step says so */
   reason: string
-  /** le retour au code : envoyé au workflow, puis repris par lui */
+  /** the send-back to code: sent to the workflow, then picked up by it */
   feedback: '' | 'envoye' | 'repris'
-  /** quand le plan de vérification a été écrit */
+  /** when the verification plan was written */
   planned_at: string | null
 }
 
 export type DemoStepRow = {
   id: number
   demo: number
-  /** 1 à 6 */
+  /** 1 to 6 */
   n: number
   action: string
   expected: string
   status: DemoStepStatus
   note: string
-  /** quand l'étape a été rapportée */
+  /** when the step was reported */
   ended_at: string | null
-  /** le chemin d'où la capture a été lue, pour la renvoyer au workflow */
+  /** the path the screenshot was read from, to pass it back to the workflow */
   screenshot_path: string
-  /** une capture est-elle en base ? */
+  /** is a screenshot stored in the database? */
   screenshot: boolean
 }
 
-/** Un plan de vérification tient en 3 à 6 étapes : assez pour le parcours, pas un cahier de recette. */
+/** A verification plan fits in 3 to 6 steps: enough for the flow, not a full test spec. */
 export const MIN_DEMO_STEPS = 3
 export const MAX_DEMO_STEPS = 6
 
-/** Les démos qui attendent leur tour, dans l'ordre où elles passeront. */
+/** The demos waiting their turn, in the order they will run. */
 export function demoQueue(demos: DemoRow[]): DemoRow[] {
   return demos
     .filter((d) => d.state === 'queued')
@@ -188,8 +188,8 @@ export function demoQueue(demos: DemoRow[]): DemoRow[] {
 }
 
 /**
- * La démo à démarrer maintenant, s'il y en a une. Une seule tourne à la fois :
- * deux démos se battraient pour le simulateur, ou pour le port du serveur web.
+ * The demo to start now, if any. Only one runs at a time: two demos would
+ * fight over the simulator, or over the web server's port.
  */
 export function nextDemo(demos: DemoRow[]): DemoRow | null {
   if (demos.some((d) => d.state === 'running')) return null
@@ -197,8 +197,8 @@ export function nextDemo(demos: DemoRow[]): DemoRow | null {
 }
 
 /**
- * Le rang d'un ticket dans la file, la démo en cours comptée : « 2e », c'est
- * « la prochaine ». Nul s'il n'y attend pas.
+ * A ticket's rank in the queue, counting the running demo: "2e" means
+ * "next". Null if it isn't waiting.
  */
 export function queueRank(demos: DemoRow[], ticket: string): number | null {
   const i = demoQueue(demos).findIndex((d) => d.ticket === ticket)
@@ -206,13 +206,13 @@ export function queueRank(demos: DemoRow[], ticket: string): number | null {
   return i + 1 + (demos.some((d) => d.state === 'running') ? 1 : 0)
 }
 
-/** « 1re », « 2e », « 3e ». */
+/** "1re", "2e", "3e". */
 export const ordinal = (n: number): string => (n === 1 ? '1re' : `${n}e`)
 
 /**
- * L'issue d'une démo, une fois TOUTES ses étapes rapportées. Nulle avant, ou
- * sans plan. Une étape bloquée l'emporte sur un échec : on ne renvoie pas au
- * code une démo qui n'a pas pu tout vérifier, il faut d'abord quelqu'un.
+ * A demo's outcome, once ALL its steps are reported. Null before that, or
+ * without a plan. A blocked step wins over a failure: a demo that couldn't
+ * verify everything isn't sent back to code, someone is needed first.
  */
 export function demoOutcome(steps: Pick<DemoStepRow, 'status'>[]): 'passed' | 'failed' | 'blocked' | null {
   if (steps.length === 0 || steps.some((e) => e.status === 'todo')) return null
@@ -222,11 +222,11 @@ export function demoOutcome(steps: Pick<DemoStepRow, 'status'>[]): 'passed' | 'f
 }
 
 /**
- * Ce qui suit une démo finie :
- * - passée → le ticket est à vérifier ;
- * - en échec → retour au code, UNE fois : si la démo d'avant avait déjà renvoyé
- *   au code, c'est toi qu'on attend ;
- * - bloquée → toi, directement.
+ * What follows a finished demo:
+ * - passed → the ticket is to review;
+ * - failed → back to code, ONCE: if the previous demo already sent it back
+ *   to code, it's waiting on you;
+ * - blocked → you, directly.
  */
 export function nextAfterDemo(
   i: 'passed' | 'failed' | 'blocked',
@@ -238,17 +238,17 @@ export function nextAfterDemo(
 }
 
 /**
- * Faut-il mettre une démo en file pour ce ticket, et laquelle ?
+ * Should a demo be queued for this ticket, and which one?
  *
- * - `eligible` : le ticket a droit à sa démo automatique (son workflow est né
- *   après la démo, ou il en a déjà eu une) ;
- * - `workflowFini` : le workflow a fini son travail — même condition que
- *   « à vérifier » avant la démo ;
- * - `derniere` : la dernière démo du ticket.
+ * - `eligible`: the ticket gets an automatic demo (its workflow was born
+ *   after the demo existed, or it already had one);
+ * - `workflowDone`: the workflow finished its work — the same condition as
+ *   "to review" before the demo;
+ * - `latest`: the ticket's latest demo.
  *
- * Une première démo part quand le code est fini ; la suivante, quand le
- * workflow a REPRIS après un retour au code puis fini de nouveau. Rend la
- * tentative à mettre en file, ou nul.
+ * A first demo starts when the code is done; the next one, when the
+ * workflow has PICKED UP a send-back to code and finished again. Returns the
+ * attempt to queue, or null.
  */
 export function shouldQueue(d: {
   eligible: boolean
@@ -262,14 +262,14 @@ export function shouldQueue(d: {
 }
 
 /**
- * Ce que l'état de gestion d'un ticket doit savoir de sa démo :
- * - `aucune` : pas de démo, et pas de démo à venir (un ticket d'avant) ;
- * - `a_venir` : le code est fini, la démo entre en file au prochain passage ;
- * - `en_file`, `en_cours` : elle attend ou elle tourne ;
- * - `au_repos` : sa session tourne mais a rendu la main sans tout rapporter ;
- * - `retour_code` : l'échec est reparti au workflow, qui corrige ;
- * - `passee` : la preuve est là ;
- * - `t_attend` : bloquée, ou en échec une seconde fois.
+ * What a ticket's board state needs to know about its demo:
+ * - `aucune`: no demo, and none coming (an older ticket);
+ * - `a_venir`: the code is done, the demo gets queued on the next pass;
+ * - `en_file`, `en_cours`: it is waiting or running;
+ * - `au_repos`: its session is running but handed back without reporting everything;
+ * - `retour_code`: the failure went back to the workflow, which is fixing it;
+ * - `passee`: the proof is there;
+ * - `t_attend`: blocked, or failed a second time.
  */
 export type TicketDemoState =
   | 'aucune'
@@ -283,35 +283,35 @@ export type TicketDemoState =
 
 export type DemoFacts = {
   state: TicketDemoState
-  /** le rang dans la file, démo en cours comptée */
+  /** the rank in the queue, counting the running demo */
   queueRank: number | null
-  /** étapes rapportées, sur le plan */
+  /** reported steps, out of the plan */
   done: number
   total: number
-  /** l'étape ratée ou bloquée, pour le dire */
+  /** the failed or blocked step, to say which */
   step: Pick<DemoStepRow, 'n' | 'action' | 'expected' | 'note' | 'status'> | null
-  /** pourquoi c'est bloqué quand aucune étape ne le dit */
+  /** why it's blocked when no step says so */
   reason: string
 }
 
 /**
- * Les faits de démo d'un ticket, tirés de ses lignes en base.
+ * A ticket's demo facts, drawn from its database rows.
  *
- * `precedenteRenvoyee` : la démo d'avant la dernière a-t-elle renvoyé au code ?
- * Un échec qui suit un retour n'y retourne pas.
+ * `previousSentBack`: did the demo before the latest one send back to code?
+ * A failure that follows a send-back doesn't go back again.
  */
 export function demoFacts(d: {
   latest: DemoRow | null
   steps: DemoStepRow[]
   queueRank: number | null
   shouldQueue: boolean
-  /** la session de démo vit, a déjà répondu, et ne répond plus */
+  /** the demo session is alive, has already answered, and no longer answers */
   idle: boolean
   previousSentBack: boolean
 }): DemoFacts {
   const done = d.steps.filter((e) => e.status !== 'todo').length
   const total = d.steps.length
-  const base = { queueRank: d.queueRank, done: done, total, step: null, reason: '' }
+  const base = { queueRank: d.queueRank, done, total, step: null, reason: '' }
   const failedStep =
     d.steps.find((e) => e.status === 'blocked') ?? d.steps.find((e) => e.status === 'failed') ?? null
   const step = failedStep
@@ -328,22 +328,22 @@ export function demoFacts(d: {
     case 'passed':
       return { ...base, state: 'passee' }
     case 'blocked':
-      return { ...base, state: 't_attend', step: step, reason: x.reason }
+      return { ...base, state: 't_attend', step, reason: x.reason }
     case 'failed':
-      // Renvoyé au code : le workflow corrige, la démo repartira seule.
-      if (x.feedback !== '') return { ...base, state: 'retour_code', step: step }
-      return { ...base, state: nextAfterDemo('failed', d.previousSentBack) === 'retour_code' ? 'retour_code' : 't_attend', step: step }
+      // Sent back to code: the workflow fixes it, the demo will restart on its own.
+      if (x.feedback !== '') return { ...base, state: 'retour_code', step }
+      return { ...base, state: nextAfterDemo('failed', d.previousSentBack) === 'retour_code' ? 'retour_code' : 't_attend', step }
   }
   return { ...base, state: 'aucune' }
 }
 
 /**
- * La progression que la carte affiche pendant la démo : « démo · en file, 2e »,
- * « démo 3/5 ». Nulle quand la démo n'a rien à dire de plus que le workflow
- * (pas de démo, ou retour au code : c'est alors le workflow qui avance).
+ * The progress the card shows during the demo: "démo · en file, 2e",
+ * "démo 3/5". Null when the demo has nothing to add to the workflow
+ * (no demo, or sent back to code: then the workflow is what's moving).
  */
 export function demoProgress(f: DemoFacts): Progress | null {
-  const p = (label: string): Progress => ({ stage: 'demo', done: f.done, total: f.total, label: label })
+  const p = (label: string): Progress => ({ stage: 'demo', done: f.done, total: f.total, label })
   switch (f.state) {
     case 'a_venir':
       return p('démo · en file')
@@ -361,8 +361,8 @@ export function demoProgress(f: DemoFacts): Progress | null {
 }
 
 /**
- * La durée de chaque étape : de la fin de la précédente (ou du plan) à sa
- * propre fin. Nulle tant qu'elle n'est pas rapportée.
+ * Each step's duration: from the end of the previous one (or the plan) to its
+ * own end. Null until it's reported.
  */
 export function stepDurations(plannedAt: string | null, steps: Pick<DemoStepRow, 'ended_at'>[]): (number | null)[] {
   let since = plannedAt ? Date.parse(plannedAt) : NaN
@@ -376,9 +376,9 @@ export function stepDurations(plannedAt: string | null, steps: Pick<DemoStepRow,
 }
 
 /**
- * Le message qui renvoie un échec au workflow. Il dit l'étape, l'attendu, ce
- * qui a été vu, et où est la capture — la session du workflow peut la lire, le
- * dossier du ticket lui est ouvert.
+ * The message that sends a failure back to the workflow. It gives the step, the
+ * expected result, what was seen, and where the screenshot is — the workflow
+ * session can read it, the ticket's folder is open to it.
  */
 export function feedbackMessage(attempt: number, steps: DemoStepRow[]): string {
   const failedSteps = steps.filter((e) => e.status === 'failed')

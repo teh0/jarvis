@@ -2,21 +2,21 @@ import { createHash } from 'node:crypto'
 import { open, dbPath } from './db.js'
 
 /**
- * Ce que l'atelier garde des documents d'un workflow : une ligne par VERSION,
- * en base (décision 011, section finale).
+ * What the atelier keeps of a workflow's documents: one row per VERSION, in
+ * the database (decision 011, final section).
  *
- * Le workflow écrit ses fichiers comme il l'entend, dans le dossier de travail ;
- * il ne sait rien de cette table. L'atelier les attrape (voir `capture.ts`) et
- * les range ici, parce que le dossier de travail disparaîtra et que superpowers
- * efface lui-même son journal. Toutes les versions restent : on veut voir le
- * plan évoluer.
+ * The workflow writes its files as it pleases, in the worktree; it knows
+ * nothing of this table. The atelier catches them (see `capture.ts`) and
+ * stores them here, because the worktree will disappear and superpowers
+ * erases its own journal. Every version stays: we want to see the plan
+ * evolve.
  */
 export type DocumentKind = 'plan' | 'journal' | 'autre'
 
 export type Version = {
   id: number
   ticket: string
-  /** relatif au dossier de travail du ticket */
+  /** relative to the ticket's worktree */
   path: string
   type: DocumentKind
   content: string
@@ -27,11 +27,11 @@ export type Version = {
 export const contentHash = (content: string): string =>
   createHash('sha256').update(content).digest('hex')
 
-/** Un segment de motif en expression régulière : seul `*` est spécial. */
+/** A pattern segment as a regular expression: only `*` is special. */
 export const segment = (s: string): RegExp =>
   new RegExp(`^${s.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`)
 
-/** Un chemin relatif répond-il à un motif (`docs/plans/*.md`) ? `*` vaut dans un segment. */
+/** Does a relative path match a pattern (`docs/plans/*.md`)? `*` spans one segment. */
 export function matches(pattern: string, path: string): boolean {
   const m = pattern.split('/').filter(Boolean)
   const c = path.split('/').filter(Boolean)
@@ -39,11 +39,11 @@ export function matches(pattern: string, path: string): boolean {
 }
 
 /**
- * Range une version d'un document, SI elle diffère de la dernière : le tableau
- * relit toutes les secondes et demie, et un fichier inchangé ne fait pas une
- * version. Rend vrai quand une ligne a été ajoutée.
+ * Store a version of a document, IF it differs from the latest: the board
+ * rereads every second and a half, and an unchanged file is not a version.
+ * Returns true when a row was added.
  *
- * `quand` sert à la reprise des copies d'avant, qui portent leur propre date.
+ * `writtenAt` serves the import of earlier copies, which carry their own date.
  */
 export function keepVersion(
   ticket: string,
@@ -53,23 +53,23 @@ export function keepVersion(
   writtenAt: string = new Date().toISOString(),
 ): boolean {
   const d = open(dbPath())
-  const e = contentHash(content)
+  const hash = contentHash(content)
   const latest = d
     .prepare(
       'select hash from document where ticket = ? and path = ? order by written_at desc, id desc limit 1',
     )
     .get(ticket, path) as { hash: string } | undefined
-  if (latest?.hash === e) return false
+  if (latest?.hash === hash) return false
   d.prepare(
     'insert into document (ticket, path, type, content, hash, written_at) values (?, ?, ?, ?, ?, ?)',
-  ).run(ticket, path, type, content, e, writtenAt)
+  ).run(ticket, path, type, content, hash, writtenAt)
   return true
 }
 
 /**
- * La dernière version d'un document. `cible` est un chemin exact ou un motif :
- * avec un motif, c'est le document écrit le plus récemment qui l'emporte, comme
- * `chercher` rend le fichier le plus récent d'abord.
+ * A document's latest version. `target` is an exact path or a pattern: with a
+ * pattern, the most recently written document wins, just as `findFiles`
+ * returns the newest file first.
  */
 export function latestVersion(ticket: string, target: string): Version | null {
   const d = open(dbPath())
@@ -89,7 +89,7 @@ export function latestVersion(ticket: string, target: string): Version | null {
     .get(ticket, ...paths) ?? null) as Version | null
 }
 
-/** Toutes les versions d'un document, de la plus ancienne à la plus récente. */
+/** All versions of a document, oldest first. */
 export function versions(ticket: string, path: string): Version[] {
   return open(dbPath())
     .prepare('select * from document where ticket = ? and path = ? order by written_at, id')

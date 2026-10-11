@@ -3,11 +3,11 @@ import { cn } from 'cn'
 import { model, type TicketType } from '../../../../shared/templates'
 
 /**
- * Le type d'un ticket : une icône neutre et un mot, les mêmes partout — liste,
- * tableau, en-tête, création, ⌘K. « Feature » et « Bug », les noms des gabarits
- * (`shared/templates.ts`) : un seul vocabulaire, sans abréviation. Pas de
- * couleur — la couleur est réservée aux états, et un bug n'est pas une erreur
- * de l'outil. Voir docs/design/langage.md, « Type d'un ticket ».
+ * A ticket's type: a neutral icon and a word, the same everywhere — list,
+ * board, header, creation, ⌘K. "Feature" and "Bug", the template names
+ * (`shared/templates.ts`): one vocabulary, no abbreviation. No color — color is
+ * reserved for states, and a bug is not an error of the tool. See
+ * docs/design/langage.md, « Type d'un ticket ».
  */
 export function TypeIcon({ type, className }: { type: TicketType; className?: string }): React.JSX.Element {
   const I = type === 'bug' ? Bug : Box

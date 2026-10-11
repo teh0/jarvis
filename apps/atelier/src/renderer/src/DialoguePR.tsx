@@ -14,23 +14,23 @@ type PrPreview = Awaited<ReturnType<Window['atelier']['prPreview']>>
 type PrResult = Awaited<ReturnType<Window['atelier']['openPr']>>
 
 /**
- * « Valider et ouvrir la PR » (décision 015). L'aperçu du titre et du corps,
- * modifiables, la branche et la base, puis la leçon facultative pour le
- * CLAUDE.md du projet (décision 013), décochée par défaut.
+ * "Valider et ouvrir la PR" (decision 015). The preview of the title and body,
+ * editable, the branch and the base, then the optional lesson for the
+ * project's CLAUDE.md (decision 013), unchecked by default.
  *
- * Rien ne part tant qu'on n'a pas validé. Une erreur reste dans la boîte, en
- * clair, et on peut corriger puis recommencer.
+ * Nothing goes out until confirmed. An error stays in the dialog, in plain
+ * words, and you can fix it and try again.
  */
 export default function PrDialog({
   ticket,
-  open: open,
-  fermer,
-  onOpened: onOpened,
+  open,
+  onClose,
+  onOpened,
 }: {
   ticket: string
   open: boolean
-  fermer: () => void
-  /** appelé une fois la PR ouverte (ou retrouvée) */
+  onClose: () => void
+  /** called once the PR is open (or found) */
   onOpened: (r: Extract<PrResult, { ok: true }>) => void
 }): React.JSX.Element {
   const [preview, setPreview] = useState<PrPreview | null>(null)
@@ -56,7 +56,7 @@ export default function PrDialog({
     })
   }, [open, ticket])
 
-  // Une PR dit ce qu'elle casserait chez ceux qui ont déjà le produit : sans ça, elle ne part pas.
+  // A PR says what it would break for those who already have the product: without that, it doesn't go out.
   const missingBackwardCompat = !!preview?.ok && backwardCompatOf(body) === ''
   const ready = !!preview?.ok && title.trim() !== '' && !missingBackwardCompat && !sending
   const submit = (): void => {
@@ -64,12 +64,12 @@ export default function PrDialog({
     setSending(true)
     setError('')
     void window.atelier
-      .openPr(ticket, { title: title, body: body, lesson: keepLesson && lesson.trim() ? lesson.trim() : null })
+      .openPr(ticket, { title, body, lesson: keepLesson && lesson.trim() ? lesson.trim() : null })
       .then((r) => {
         if (r.ok) onOpened(r)
         else {
           setError(r.error)
-          // La leçon est déjà committée : la recommencer ferait un doublon.
+          // The lesson is already committed: redoing it would duplicate it.
           if (r.lesson) setKeepLesson(false)
         }
       })
@@ -77,13 +77,13 @@ export default function PrDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && !sending && fermer()}>
+    <Dialog open={open} onOpenChange={(o) => !o && !sending && onClose()}>
       <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-[680px]" onKeyDown={submitOnCmdEnter(submit, ready)}>
         <DialogHeader>
           <DialogTitle>Valider et ouvrir la PR</DialogTitle>
           {preview?.ok ? (
             <DialogDescription className="flex items-center gap-1.5 font-mono text-note">
-              {/* Dans l'ordre de GitHub : la base reçoit la branche. */}
+              {/* In GitHub's order: the base receives the branch. */}
               <GitBranch className="size-3 text-trait" aria-hidden />
               {preview.base}
               <MoveLeft className="size-3 text-trait" aria-label="reçoit" />
@@ -128,9 +128,9 @@ export default function PrDialog({
               </p>
             )}
 
-            {/* La leçon : une ligne pour le CLAUDE.md du projet, que l'IA
-                propose et que tu acceptes ou non. Décochée par défaut : la
-                plupart des tickets n'apprennent rien de durable. */}
+            {/* The lesson: one line for the project's CLAUDE.md, which the AI
+                proposes and you accept or not. Unchecked by default: most
+                tickets teach nothing lasting. */}
             <section className="flex flex-col gap-1.5 border-t pt-3">
               <span className="text-ui font-medium">Leçon pour le projet</span>
               <Input
@@ -163,7 +163,7 @@ export default function PrDialog({
         )}
 
         <DialogFooter>
-          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={fermer} disabled={sending}>
+          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose} disabled={sending}>
             Annuler
             <Shortcut keys="Esc" className="text-muted-foreground" />
           </Button>

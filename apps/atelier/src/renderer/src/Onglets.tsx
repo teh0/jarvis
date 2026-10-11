@@ -21,30 +21,30 @@ import { Shortcut } from '@/components/langage/divers'
 import type { Pane, View } from '../../shared/disposition'
 
 /**
- * Les onglets d'un ticket et son dock, façon WebStorm / VS Code.
- * L'écran ne décide rien ici : la disposition se calcule dans
- * `shared/disposition.ts`, ces composants la montrent et rendent les gestes.
- * Voir docs/design/langage.md, « Onglets et dock ».
+ * A ticket's tabs and its dock, WebStorm / VS Code style.
+ * The screen decides nothing here: the layout is computed in
+ * `shared/disposition.ts`; these components show it and report the gestures.
+ * See docs/design/langage.md, « Onglets et dock ».
  */
 
-/** Le type de donnée d'une vue qu'on glisse : un onglet, ou une icône du dock. */
+/** The data type of a dragged view: a tab, or a dock icon. */
 export const DRAG_TYPE = 'application/x-atelier-vue'
 
-/** Une entrée du menu du clic droit d'une vue. */
+/** One entry of a view's right-click menu. */
 export type MenuEntry = {
   key: string
   name: string
   Icon: LucideIcon
   shortcut?: string
-  /** grisée : elle fermerait tout, ou il n'y a rien à faire */
+  /** greyed out: it would close everything, or there is nothing to do */
   disabled?: boolean
   run: () => void
 }
 
 /**
- * Le menu du clic droit d'un onglet ou d'une icône de vue, façon WebStorm :
- * des groupes séparés par un filet, le raccourci à droite quand il existe.
- * C'est là qu'on trouve « Scinder à droite » sans connaître ⌘\.
+ * The right-click menu of a tab or a view icon, WebStorm style:
+ * groups separated by a rule, the shortcut on the right when there is one.
+ * That is where you find « Scinder à droite » without knowing ⌘\.
  */
 export function ViewMenu({
   sections,
@@ -75,63 +75,63 @@ export function ViewMenu({
   )
 }
 
-/** Ce qu'il faut pour montrer une vue dans un onglet ou dans le menu « + ». */
+/** What it takes to show a view in a tab or in the « + » menu. */
 export type ViewDef = {
   id: View
   name: string
   Icon: LucideIcon
-  /** ⌥2 pour le plan… */
+  /** ⌥2 for the plan… */
   shortcut?: string
-  /** pas encore de contenu : l'onglet est éteint, pas caché */
+  /** no content yet: the tab is dimmed, not hidden */
   dimmed?: boolean
-  /** l'état de ce que la vue montre (la démo), en icône seule */
+  /** the state of what the view shows (the demo), as an icon only */
   badge?: React.ReactNode
-  /** la vue reste montée tant qu'elle est ouverte : une page web garde son historique */
+  /** the view stays mounted while it is open: a web page keeps its history */
   keepMounted?: boolean
-  /** « documents » ou « outils », pour ranger le menu « + » */
+  /** « documents » or « outils », to sort the « + » menu */
   category: 'document' | 'outil' | 'apercu'
 }
 
-// ── Le dock ─────────────────────────────────────────────────────────────────
+// ── The dock ────────────────────────────────────────────────────────────────
 
 export type Tool = {
   key: string
   name: string
   Icon: LucideIcon
   shortcut?: string
-  /** une vue de cet outil est ouverte : un point discret */
+  /** a view of this tool is open: a discreet dot */
   isOpen: boolean
-  /** elle est devant, dans la moitié qui a le focus */
+  /** it is in front, in the pane that has focus */
   inFront: boolean
   open: () => void
-  /** la vue qu'on pose en glissant l'icône sur un bord */
+  /** the view placed by dragging the icon onto an edge */
   view: View
-  /** le menu du clic droit */
+  /** the right-click menu */
   menu: MenuEntry[][]
 }
 
 /**
- * Le dock : les vues du ticket dans une pastille flottante, centrée en bas de
- * la zone de travail. La barre latérale est la navigation de référence et ne
- * change jamais ; ce qui dépend du ticket ouvert vit DANS l'écran du ticket.
- * Il ne cache rien : l'écran lui réserve une bande à lui, sous le contenu.
- * Scindé, un seul dock pour l'ensemble, qui ouvre dans la moitié qui a la main.
- * Compact, quand la zone est trop basse (session agrandie) : boutons plus petits.
+ * The dock: the ticket's views in a floating pill, centred at the bottom of
+ * the work area. The sidebar is the reference navigation and never changes;
+ * whatever depends on the open ticket lives INSIDE the ticket's screen.
+ * It hides nothing: the screen reserves it its own strip, below the content.
+ * When split, one dock for both, opening in the pane that has focus.
+ * Compact when the area is too short (session enlarged): smaller buttons.
  */
 export function Dock({
   documents,
-  outils: tools,
-  glisser: setDragging,
+  tools,
+  setDragging,
   compact,
 }: {
   documents: Tool[]
-  outils: Tool[]
-  glisser: (dragging: boolean) => void
+  tools: Tool[]
+  setDragging: (dragging: boolean) => void
   compact?: boolean
 }): React.JSX.Element {
   const toolButton = (o: Tool): React.JSX.Element => (
-    // Le menu du clic droit enveloppe le déclencheur de l'infobulle, pas
-    // l'infobulle : un `asChild` doit tomber sur un élément du DOM.
+    // The right-click menu wraps the tooltip's trigger, not the tooltip:
+    // an `asChild` must land on a DOM element.
     <Tooltip key={o.key}>
       <ViewMenu sections={o.menu}>
         <TooltipTrigger asChild>
@@ -192,63 +192,63 @@ export function Dock({
   )
 }
 
-// ── Une moitié : sa barre d'onglets et son contenu ──────────────────────────
+// ── A pane: its tab bar and its content ─────────────────────────────────────
 
 type DropZone = 'gauche' | 'droite' | 'ici'
 
 export function TabPane({
-  groupe,
+  pane,
   focus,
-  scinde: isSplit,
+  isSplit,
   defs,
-  toutes,
-  ouvertes: openViews,
-  fermable,
-  glisse: dragging,
-  glisser,
-  activer,
-  ouvrir: open,
-  fermer,
-  poser: place,
-  scinder,
-  basculerScission,
-  reinitialiser: reset,
+  allViews,
+  openViews,
+  closable,
+  dragging,
+  setDragging,
+  activate,
+  open,
+  close,
+  place,
+  split,
+  toggleSplit,
+  reset,
   menu,
-  contenu,
-  classeContenu,
+  content,
+  contentClassName,
 }: {
-  groupe: Pane
-  /** cette moitié reçoit les raccourcis */
+  pane: Pane
+  /** this pane receives the shortcuts */
   focus: boolean
-  scinde: boolean
+  isSplit: boolean
   defs: (v: View) => ViewDef
-  /** toutes les vues qu'on peut ouvrir, pour le menu « + » */
-  toutes: ViewDef[]
-  ouvertes: Set<View>
-  fermable: (v: View) => boolean
-  /** un onglet ou une icône est en train de glisser */
-  glisse: boolean
-  glisser: (dragging: boolean) => void
-  activer: (v?: View) => void
-  /** ouvrir dans cette moitié, ou montrer là où elle est déjà */
-  ouvrir: (v: View) => void
-  fermer: (v: View) => void
-  poser: (v: View, index: number) => void
-  scinder: (v: View, side: 'gauche' | 'droite') => void
-  basculerScission: () => void
-  reinitialiser: () => void
-  /** le menu du clic droit d'un onglet */
+  /** every view that can be opened, for the « + » menu */
+  allViews: ViewDef[]
+  openViews: Set<View>
+  closable: (v: View) => boolean
+  /** a tab or an icon is being dragged */
+  dragging: boolean
+  setDragging: (dragging: boolean) => void
+  activate: (v?: View) => void
+  /** open in this pane, or show it where it already is */
+  open: (v: View) => void
+  close: (v: View) => void
+  place: (v: View, index: number) => void
+  split: (v: View, side: 'gauche' | 'droite') => void
+  toggleSplit: () => void
+  reset: () => void
+  /** a tab's right-click menu */
   menu: (v: View) => MenuEntry[][]
-  contenu: (v: View, inFront: boolean) => React.ReactNode
-  classeContenu?: string
+  content: (v: View, inFront: boolean) => React.ReactNode
+  contentClassName?: string
 }): React.JSX.Element {
-  // Où l'onglet glissé atterrirait dans la barre, et sur quelle zone du contenu.
+  // Where the dragged tab would land in the bar, and on which zone of the content.
   const [dropIndex, setDropIndex] = useState<number | null>(null)
   const [dropZone, setDropZone] = useState<DropZone | null>(null)
 
   const takeDrop = (e: React.DragEvent): View | null => {
     const v = e.dataTransfer.getData(DRAG_TYPE)
-    glisser(false)
+    setDragging(false)
     setDropIndex(null)
     setDropZone(null)
     return v || null
@@ -257,7 +257,7 @@ export function TabPane({
   const onTabBarDragOver = (e: React.DragEvent): void => {
     if (!e.dataTransfer.types.includes(DRAG_TYPE)) return
     e.preventDefault()
-    // L'onglet sous le pointeur, et sa moitié gauche ou droite.
+    // The tab under the pointer, and its left or right half.
     const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-onglet]')]
     let i = tabs.length
     for (let k = 0; k < tabs.length; k++) {
@@ -284,14 +284,14 @@ export function TabPane({
   ]
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col" onMouseDownCapture={() => !focus && activer()}>
-      {/* La barre est au niveau des panneaux, un cran en retrait du contenu ;
-          son filet du bas est une ombre intérieure, pour que l'onglet actif,
-          peint au fond du contenu, le recouvre et « sorte » de la barre.
-          Même hauteur et même filet dans les deux moitiés ; le premier onglet
-          part du bord (de la barre latérale, ou du séparateur de scission),
-          sans retrait, et le centre se prend au-dessus du filet (pb-px sur
-          l'onglet, dont le fond recouvre le filet quand il est actif). */}
+    <div className="flex h-full min-h-0 min-w-0 flex-col" onMouseDownCapture={() => !focus && activate()}>
+      {/* The bar sits at panel level, one step back from the content; its
+          bottom rule is an inset shadow, so the active tab, painted with the
+          content's background, covers it and « comes out » of the bar.
+          Same height and same rule in both panes; the first tab starts at
+          the edge (of the sidebar, or of the split divider) with no inset,
+          and centring is measured above the rule (pb-px on the tab, whose
+          background covers the rule when active). */}
       <nav
         className="relative flex h-9 shrink-0 items-stretch bg-surface-panneau pr-1 shadow-[inset_0_-1px_0_var(--border)]"
         onDragOver={onTabBarDragOver}
@@ -299,24 +299,24 @@ export function TabPane({
           if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropIndex(null)
         }}
         onDrop={(e) => {
-          const k = dropIndex ?? groupe.tabs.length
+          const k = dropIndex ?? pane.tabs.length
           const v = takeDrop(e)
           if (!v) return
           e.preventDefault()
-          // L'index se lit sans l'onglet qu'on déplace, s'il était avant la cible.
-          const indexBefore = groupe.tabs.indexOf(v)
+          // The index is read without the moved tab, if it was before the target.
+          const indexBefore = pane.tabs.indexOf(v)
           place(v, indexBefore >= 0 && indexBefore < k ? k - 1 : k)
         }}
       >
-        {/* Scindé, la moitié qui a la main porte un filet neutre en haut. */}
+        {/* When split, the pane that has focus carries a neutral rule on top. */}
         {isSplit && focus && (
           <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px] bg-foreground/35" />
         )}
         <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]">
-          {groupe.tabs.map((v, k) => {
+          {pane.tabs.map((v, k) => {
             const d = defs(v)
-            const isActive = groupe.active === v
-            const canClose = fermable(v)
+            const isActive = pane.active === v
+            const canClose = closable(v)
             return (
               <ViewMenu key={v} sections={menu(v)}>
               <div
@@ -325,18 +325,18 @@ export function TabPane({
                 onDragStart={(e) => {
                   e.dataTransfer.setData(DRAG_TYPE, v)
                   e.dataTransfer.effectAllowed = 'move'
-                  glisser(true)
+                  setDragging(true)
                 }}
                 onDragEnd={() => {
-                  glisser(false)
+                  setDragging(false)
                   setDropIndex(null)
                 }}
-                // Le clic du milieu ferme, comme dans un navigateur.
-                onAuxClick={(e) => e.button === 1 && canClose && fermer(v)}
+                // Middle click closes, like in a browser.
+                onAuxClick={(e) => e.button === 1 && canClose && close(v)}
                 className={cn(
                   'group/onglet relative flex shrink-0 items-center px-0.5 pb-px',
-                  // Le premier onglet n'a pas de filet à gauche : le bord (ou
-                  // le séparateur) en tient lieu, sans double trait.
+                  // The first tab has no left rule: the edge (or the divider)
+                  // stands in for it, with no double line.
                   isActive &&
                     (k === 0
                       ? 'bg-surface-travail shadow-[inset_-1px_0_0_var(--border)]'
@@ -348,7 +348,7 @@ export function TabPane({
                 )}
                 <button
                   type="button"
-                  onClick={() => activer(v)}
+                  onClick={() => activate(v)}
                   aria-current={isActive}
                   title={d.shortcut ? `${d.name}  ${d.shortcut}` : d.name}
                   className={cn(
@@ -372,7 +372,7 @@ export function TabPane({
                       title="Fermer  ⌘W"
                       onClick={(e) => {
                         e.stopPropagation()
-                        fermer(v)
+                        close(v)
                       }}
                       className={cn(
                         'rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground group-hover/onglet:opacity-100',
@@ -387,13 +387,13 @@ export function TabPane({
               </ViewMenu>
             )
           })}
-          {dropIndex === groupe.tabs.length && (
+          {dropIndex === pane.tabs.length && (
             <span aria-hidden className="my-1.5 w-[2px] shrink-0 rounded bg-foreground/60" />
           )}
         </div>
 
-        {/* Toutes les vues : les ouvertes cochées (un clic les montre), les
-            fermées à rouvrir ; puis scinder et réinitialiser. */}
+        {/* Every view: open ones checked (a click shows them), closed ones
+            to reopen; then split and reset. */}
         <DropdownMenu>
           <DropdownMenuTrigger
             title="Ouvrir une vue"
@@ -403,13 +403,13 @@ export function TabPane({
             <Plus className="size-3.5" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-64">
-            {categories.map(({ name: nom, f }, i) => {
-              const l = toutes.filter((d) => d.category === f)
+            {categories.map(({ name, f }, i) => {
+              const l = allViews.filter((d) => d.category === f)
               if (l.length === 0) return null
               return (
                 <div key={f}>
                   {i > 0 && <DropdownMenuSeparator />}
-                  <DropdownMenuLabel className="text-note font-normal text-muted-foreground">{nom}</DropdownMenuLabel>
+                  <DropdownMenuLabel className="text-note font-normal text-muted-foreground">{name}</DropdownMenuLabel>
                   {l.map((d) => (
                     <DropdownMenuItem key={d.id} onSelect={() => open(d.id)}>
                       <d.Icon />
@@ -422,7 +422,7 @@ export function TabPane({
               )
             })}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={basculerScission} disabled={!isSplit && openViews.size < 2}>
+            <DropdownMenuItem onSelect={toggleSplit} disabled={!isSplit && openViews.size < 2}>
               <Columns2 />
               {isSplit ? 'Rassembler les onglets' : 'Scinder à droite'}
               <Shortcut keys="⌘\" className="ml-auto text-muted-foreground" />
@@ -433,10 +433,10 @@ export function TabPane({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        {/* Scinder se voit : un clic, sans connaître ⌘\ ni le glisser sur un bord. */}
+        {/* Splitting is visible: one click, without knowing ⌘\ or dragging onto an edge. */}
         <button
           type="button"
-          onClick={basculerScission}
+          onClick={toggleSplit}
           disabled={!isSplit && openViews.size < 2}
           title={isSplit ? 'Rassembler les onglets  ⌘\\' : 'Scinder à droite  ⌘\\'}
           aria-label={isSplit ? 'Rassembler les onglets' : 'Scinder à droite'}
@@ -447,23 +447,23 @@ export function TabPane({
         <span className="flex-1" />
       </nav>
 
-      <div className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col', classeContenu)}>
-        {groupe.tabs.map((v) => {
+      <div className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col', contentClassName)}>
+        {pane.tabs.map((v) => {
           const d = defs(v)
-          const inFront = groupe.active === v
-          // Une page web reste montée, cachée, pour garder son historique ;
-          // le reste ne se rend que devant.
+          const inFront = pane.active === v
+          // A web page stays mounted, hidden, to keep its history;
+          // everything else renders only in front.
           if (!d.keepMounted && !inFront) return null
           return (
             <div key={v} className={cn('min-h-0 min-w-0 flex-1 flex-col', inFront ? 'flex' : 'hidden')}>
-              {contenu(v, inFront)}
+              {content(v, inFront)}
             </div>
           )
         })}
 
-        {/* Pendant un glisser, le contenu devient une cible : un bord scinde,
-            le milieu pose ici. Il passe AU-DESSUS des pages web, qui sinon
-            avaleraient le glisser. */}
+        {/* During a drag, the content becomes a target: an edge splits, the
+            middle drops here. It goes ABOVE web pages, which would otherwise
+            swallow the drag. */}
         {dragging && (
           <div
             className="absolute inset-0 z-20"
@@ -478,8 +478,8 @@ export function TabPane({
               const v = takeDrop(e)
               if (!v) return
               e.preventDefault()
-              if (z === 'ici') groupe.tabs.includes(v) ? activer(v) : place(v, groupe.tabs.length)
-              else scinder(v, z)
+              if (z === 'ici') pane.tabs.includes(v) ? activate(v) : place(v, pane.tabs.length)
+              else split(v, z)
             }}
           >
             {dropZone && (

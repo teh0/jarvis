@@ -10,7 +10,7 @@ import { ProjectIcon } from '@/components/langage/projet'
 
 export default function Projects({
   projects,
-  openAdd: openAdd,
+  openAdd,
   remove,
   repoLinks,
   gh,

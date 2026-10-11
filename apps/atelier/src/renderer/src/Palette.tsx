@@ -38,19 +38,19 @@ import { Ident, Shortcut } from '@/components/langage/divers'
 import { TicketTypeLabel } from '@/components/langage/type'
 
 /**
- * La palette de commandes, ⌘K (Linear, VS Code, Raycast) : les actions du
- * ticket ouvert d'abord — lancer, arrêter, répondre, ouvrir dans l'éditeur,
- * copier la branche —, puis aller à un ticket par son identifiant ou son
- * titre, en créer un, changer de thème, ouvrir les réglages. Chaque commande
- * porte un nom clair, sans emoji, et son raccourci quand elle en a un.
+ * The command palette, ⌘K (Linear, VS Code, Raycast): the open ticket's
+ * actions first — launch, stop, answer, open in the editor, copy the
+ * branch —, then go to a ticket by its id or title, create one, switch theme,
+ * open settings. Each command has a clear name, no emoji, and its shortcut
+ * when it has one.
  */
 export default function Palette({
-  open: open,
-  onClose: fermer,
+  open,
+  onClose,
   projects,
-  onOpenTicket: onOpenTicket,
-  onNewTicket: onNewTicket,
-  onSettings: onSettings,
+  onOpenTicket,
+  onNewTicket,
+  onSettings,
 }: {
   open: boolean
   onClose: () => void
@@ -61,16 +61,15 @@ export default function Palette({
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[]>([])
   const editors = useEditors()
-  // Un sous-niveau : « Ouvrir dans un autre éditeur… » remplace la liste par
-  // les éditeurs, comme les pages de cmdk. Retour arrière sur un champ vide
-  // remonte.
+  // A sub-level: "Ouvrir dans un autre éditeur…" replaces the list with the
+  // editors, like cmdk pages. Backspace on an empty field goes back up.
   const [level, setLevel] = useState<'racine' | 'editeurs'>('racine')
   const [search, setSearch] = useState('')
   const [ticket, setTicket] = useState<TicketContext | null>(null)
   const { persist } = useTheme()
 
-  // Relus à chaque ouverture : la palette doit trouver le ticket créé il y a
-  // dix secondes, et les actions du ticket tel qu'il est maintenant.
+  // Re-read on every open: the palette must find the ticket created ten
+  // seconds ago, and the actions of the ticket as it is now.
   useEffect(() => {
     if (!open) return
     setTicket(currentTicket())
@@ -80,14 +79,14 @@ export default function Palette({
   }, [open])
 
   const run = (f: () => void) => (): void => {
-    fermer()
+    onClose()
     f()
   }
 
   return (
-    // Dialog + Command plutôt que CommandDialog : celui-ci impose des lignes
-    // de 48 px par des sélecteurs descendants, qu'aucune classe ne défait.
-    <Dialog open={open} onOpenChange={(o) => !o && fermer()}>
+    // Dialog + Command rather than CommandDialog: the latter forces 48 px rows
+    // through descendant selectors that no class can undo.
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         showCloseButton={false}
         className="top-[18%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[560px]"
@@ -171,7 +170,7 @@ export default function Palette({
               return (
                 <CommandItem
                   key={t.id}
-                  // cmdk filtre sur cette valeur : l'identifiant ET le titre.
+                  // cmdk filters on this value: the id AND the title.
                   value={`${id} ${t.title} ${t.id}`}
                   onSelect={run(() => onOpenTicket(t))}
                   className="h-8 gap-2.5 py-0 text-ui"
@@ -221,7 +220,7 @@ export default function Palette({
   )
 }
 
-function ActionIcon({ icon: icon }: { icon: TicketAction['icon'] }): React.JSX.Element {
+function ActionIcon({ icon }: { icon: TicketAction['icon'] }): React.JSX.Element {
   switch (icon) {
     case 'lancer':
       return <Play />

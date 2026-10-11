@@ -2,17 +2,16 @@ import * as icons from 'simple-icons'
 import { CATALOGUE } from '../../shared/mcp'
 
 /**
- * Le logo d'un service MCP.
+ * An MCP service's logo.
  *
- * Partagé entre les réglages, qui listent les serveurs d'un dépôt, et la
- * conversation, qui montre à QUI une session vient de parler. Les chemins
- * viennent de simple-icons (CC0) et la couleur est celle de la marque ; un
- * serveur absent du catalogue rend un carré neutre plutôt qu'un trou, parce
- * qu'on peut en ajouter un que nous ne connaissons pas.
+ * Shared between settings, which list a repo's servers, and the conversation,
+ * which shows WHO a session just talked to. Paths come from simple-icons (CC0)
+ * and the color is the brand's; a server missing from the catalog renders a
+ * neutral square rather than a hole, because one we don't know can be added.
  */
 type Brand = { path: string; hex: string; title: string }
 
-/** Le logo d'un service. Une marque inconnue rend un carré neutre, pas un trou. */
+/** A service's logo. An unknown brand renders a neutral square, not a hole. */
 export default function ServiceMark({
   icon,
   tint,
@@ -48,7 +47,7 @@ export default function ServiceMark({
   )
 }
 
-/** La marque d'un serveur MCP désigné par son nom dans le `.mcp.json`. */
+/** The brand of an MCP server named by its key in `.mcp.json`. */
 export function brandOf(server: string): { icon?: string; tint?: string; name: string } {
   const c = CATALOGUE.find((x) => x.id === server.toLowerCase())
   return c ? { icon: c.icon, tint: c.tint, name: c.name } : { name: server }

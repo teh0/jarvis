@@ -3,94 +3,94 @@ import { boardStateOf } from './gestion.js'
 
 const alive = { hasSession: true, ended: false, alive: true, busy: false, subagents: 0, started: true, question: false, workDone: false }
 
-describe('etatDeGestion', () => {
-  it('sans session de workflow, le ticket est à faire — brut compris', () => {
+describe('boardStateOf', () => {
+  it('without a workflow session, the ticket is to do — raw included', () => {
     expect(boardStateOf({ ...alive, hasSession: false })).toBe('a_faire')
   })
 
-  it('une question sans réponse : le ticket t’attend, même en plein tour', () => {
+  it('an unanswered question: the ticket waits on you, even mid-turn', () => {
     expect(boardStateOf({ ...alive, busy: true, question: true })).toBe('t_attend')
   })
 
-  it('une session vivante qui répond : en cours', () => {
+  it('a live session that is answering: in progress', () => {
     expect(boardStateOf({ ...alive, busy: true })).toBe('en_cours')
   })
 
-  it('une session vivante qui a rendu la main : elle t’attend', () => {
+  it('a live session that has handed back: it waits on you', () => {
     expect(boardStateOf(alive)).toBe('t_attend')
   })
 
-  it('une session qui vient de naître et n’a pas encore répondu : en cours', () => {
+  it('a session just born that has not answered yet: in progress', () => {
     expect(boardStateOf({ ...alive, started: false })).toBe('en_cours')
   })
 
-  it('une session terminée : à vérifier', () => {
+  it('an ended session: to review', () => {
     expect(boardStateOf({ ...alive, alive: false, ended: true })).toBe('a_verifier')
   })
 
-  it('le workflow a fini toutes ses tâches et rend la main : à vérifier', () => {
+  it('the workflow finished all its tasks and hands back: to review', () => {
     expect(boardStateOf({ ...alive, workDone: true })).toBe('a_verifier')
   })
 
-  it('toutes les tâches finies mais encore en train de répondre : en cours', () => {
+  it('all tasks done but still answering: in progress', () => {
     expect(boardStateOf({ ...alive, workDone: true, busy: true })).toBe('en_cours')
   })
 
-  it('toutes les tâches finies mais une question en attente : elle t’attend', () => {
+  it('all tasks done but a question pending: it waits on you', () => {
     expect(boardStateOf({ ...alive, workDone: true, question: true })).toBe('t_attend')
   })
 
-  it('vivante, au repos, mais un sous-agent travaille : en cours', () => {
+  it('alive, idle, but a subagent is working: in progress', () => {
     expect(boardStateOf({ ...alive, subagents: 1 })).toBe('en_cours')
   })
 
-  it('toutes les tâches notées finies mais un sous-agent encore au travail : en cours', () => {
+  it('all tasks marked done but a subagent still working: in progress', () => {
     expect(boardStateOf({ ...alive, workDone: true, subagents: 1 })).toBe('en_cours')
   })
 
-  it('un sous-agent actif ne cache pas une question', () => {
+  it('an active subagent does not hide a question', () => {
     expect(boardStateOf({ ...alive, subagents: 2, question: true })).toBe('t_attend')
   })
 
-  it('un sous-agent noté actif dans une session au terminal mort : elle t’attend', () => {
+  it('a subagent marked active in a session with a dead terminal: it waits on you', () => {
     expect(boardStateOf({ ...alive, alive: false, subagents: 1 })).toBe('t_attend')
   })
 
-  it('une session ouverte dont le terminal est mort est en pause : elle t’attend', () => {
+  it('an open session whose terminal is dead is paused: it waits on you', () => {
     expect(boardStateOf({ ...alive, alive: false })).toBe('t_attend')
   })
 })
 
-describe('etatDeGestion, avec la démo (décision 015)', () => {
+describe('boardStateOf, with the demo (decision 015)', () => {
   const finished = { ...alive, workDone: true }
-  it('le code fini ne suffit plus : la démo à venir garde le ticket en cours', () => {
+  it('finished code is no longer enough: an upcoming demo keeps the ticket in progress', () => {
     expect(boardStateOf({ ...finished, demo: { state: 'a_venir' } })).toBe('en_cours')
   })
-  it('démo en file ou en cours : en cours, même si le workflow a rendu la main', () => {
+  it('demo queued or running: in progress, even if the workflow has handed back', () => {
     expect(boardStateOf({ ...finished, demo: { state: 'en_file' } })).toBe('en_cours')
     expect(boardStateOf({ ...alive, demo: { state: 'en_cours' } })).toBe('en_cours')
   })
-  it('« à vérifier » seulement quand la démo est passée', () => {
+  it('"to review" only once the demo has passed', () => {
     expect(boardStateOf({ ...finished, demo: { state: 'passee' } })).toBe('a_verifier')
     expect(boardStateOf({ ...alive, alive: false, ended: true, demo: { state: 'passee' } })).toBe('a_verifier')
   })
-  it('démo bloquée, ou ratée deux fois : elle t’attend', () => {
+  it('demo blocked, or failed twice: it waits on you', () => {
     expect(boardStateOf({ ...finished, demo: { state: 't_attend' } })).toBe('t_attend')
   })
-  it('session de démo au repos sans avoir tout rapporté : elle t’attend', () => {
+  it('demo session idle without reporting everything: it waits on you', () => {
     expect(boardStateOf({ ...finished, demo: { state: 'au_repos' } })).toBe('t_attend')
   })
-  it('retour au code : en cours, que le workflow ait déjà repris ou non', () => {
+  it('back to code: in progress, whether or not the workflow has resumed', () => {
     expect(boardStateOf({ ...finished, demo: { state: 'retour_code' } })).toBe('en_cours')
     expect(boardStateOf({ ...alive, busy: true, demo: { state: 'retour_code' } })).toBe('en_cours')
   })
-  it('une question de la démo passe devant tout', () => {
+  it('a question from the demo comes before everything', () => {
     expect(boardStateOf({ ...finished, question: true, demo: { state: 'en_cours' } })).toBe('t_attend')
   })
-  it('le workflow qui retravaille après une démo passée : en cours', () => {
+  it('the workflow working again after a passed demo: in progress', () => {
     expect(boardStateOf({ ...alive, busy: true, demo: { state: 'passee' } })).toBe('en_cours')
   })
-  it('un ticket sans démo se lit comme avant', () => {
+  it('a ticket without a demo reads as before', () => {
     expect(boardStateOf({ ...finished, demo: { state: 'aucune' } })).toBe('a_verifier')
   })
 })

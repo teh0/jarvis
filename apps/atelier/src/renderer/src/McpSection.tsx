@@ -24,12 +24,12 @@ import { RowGroup, SettingsRow, EmptyRow } from '@/components/langage/reglage'
 import { openAtLine } from './lib/editeurs'
 
 /**
- * Les serveurs MCP d'un dépôt, en lignes de réglage : nom, commande ou URL en
- * mono, état des identifiants. Le fichier est la dernière ligne ; « Modifier
- * le fichier » l'ouvre dans l'éditeur par défaut, et on le relit au retour.
+ * A repo's MCP servers, as settings rows: name, command or URL in mono,
+ * credentials state. The file is the last row; « Modifier le fichier » opens it
+ * in the default editor, and it is read again on return.
  *
- * L'atelier n'a pas de format à lui — il écrit le même `.mcp.json` que
- * « claude mcp add --scope project », lisible et modifiable à la main.
+ * The atelier has no format of its own — it writes the same `.mcp.json` as
+ * `claude mcp add --scope project`, readable and editable by hand.
  */
 export default function McpSection({
   repo,
@@ -53,7 +53,7 @@ export default function McpSection({
       })
     }
     reload()
-    // Le fichier se modifie aussi dans l'éditeur : on le relit au retour.
+    // The file is also edited in the editor: read it again on return.
     window.addEventListener('focus', reload)
     return () => window.removeEventListener('focus', reload)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,9 +116,9 @@ export default function McpSection({
         </DropdownMenu>
       </div>
 
-      {/* Un serveur = une ligne de réglage : le nom, ce qu'il lance ou
-          appelle en mono, l'état de ses identifiants. Le fichier lui-même
-          est une ligne de plus, en bas, qui s'ouvre dans l'éditeur. */}
+      {/* One server = one settings row: the name, what it launches or calls
+          in mono, its credentials state. The file itself is one more row, at
+          the bottom, which opens in the editor. */}
       <RowGroup>
         {loaded && Object.keys(servers).length === 0 && <EmptyRow>Aucun serveur déclaré.</EmptyRow>}
         {!loaded && <EmptyRow>Lecture…</EmptyRow>}
@@ -198,8 +198,8 @@ export default function McpSection({
 }
 
 /**
- * Le risque d'une déclaration, avec le vocabulaire des états : un secret en
- * clair ou en argument est une erreur à corriger ; une variable, c'est bien.
+ * A declaration's risk, in the state vocabulary: a secret in plaintext or in an
+ * argument is an error to fix; a variable is fine.
  */
 export function SecretRisk({ k }: { k: SecretKind }): React.JSX.Element {
   if (k === 'inline') return <StateLabel state="erreur" label="Secret en clair" />

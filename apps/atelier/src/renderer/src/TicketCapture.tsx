@@ -53,7 +53,7 @@ import {
   model,
   TEMPLATES,
   split,
-  join as join,
+  join,
   criteria,
   type TicketType,
 } from '../../shared/templates'
@@ -79,12 +79,12 @@ import { TypeIcon } from '@/components/langage/type'
 import { OpenWithItems } from '@/components/langage/ouvrir'
 import { submitOnCmdEnter } from '@/components/langage/dialogue'
 
-/** Ce que le workflow a écrit, tel que `ticket:contenu` le rend. */
+/** What the workflow wrote, as `ticket:contenu` returns it. */
 type WorkflowRead = Awaited<ReturnType<Window['atelier']['ticketContent']>>['workflow']
 
 /**
- * Le ticket tel qu'il se lit : ce qui a été validé, puis ce qui a été découvert
- * en route du temps des anciennes phases — avec la phase qui l'a trouvé.
+ * The ticket as it reads: what was validated, then what was discovered along
+ * the way back in the old phases — with the phase that found it.
  */
 function withAmendments(base: string, amendments: { phase: string; text: string; at: string }[]): string {
   if (amendments.length === 0) return base
@@ -94,9 +94,9 @@ function withAmendments(base: string, amendments: { phase: string; text: string;
   return `${base}\n\n## Découvert en route\n\n${lines}\n`
 }
 
-/** Les deux sessions d'un ticket, à l'écran : leur nom. */
+/** A ticket's two sessions, on screen: their name. */
 const SESSION_NAMES: Record<SessionPhase, string> = { cleanup: 'Mise au propre', workflow: 'Workflow', demo: 'Démo' }
-/** Ce qui reste après l'arrêt d'une session, dit avant de couper. */
+/** What remains after a session stops, said before cutting it. */
 const AFTER_STOP: Record<SessionPhase, string> = {
   workflow: 'Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.',
   demo: 'Les étapes déjà jouées restent dans l’onglet Démo.',
@@ -146,9 +146,9 @@ import { figmaChoices, isDevice, isFigmaLink, nameFromLink, isMobileProject, isW
 import { registerTicket, type TicketContext } from './lib/actionsTicket'
 import { ContextGauge, dollars, useSessionUsage, useContextWindow } from './Tableau'
 
-/** Les sections d'un ticket. Les questions n'en sont pas une : elles
- *  appartiennent à la conversation, donc au bloc de la session. */
-/** De quoi nommer un onglet d'aperçu quand la session n'a pas donné de titre. */
+/** A ticket's sections. Questions are not one: they belong to the
+ *  conversation, hence to the session block. */
+/** Something to name a preview tab when the session gave no title. */
 const hostOf = (url: string): string => {
   try {
     const u = new URL(url)
@@ -174,21 +174,21 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 
 /**
- * Un ticket se capture ici : son brouillon à gauche, la session qui le
- * remplit à droite. Les deux écrivent le MÊME fichier — Claude avec Write et
- * Edit, toi en tapant dedans. C'est ce qui permet de voir le ticket se remplir
- * sans inventer de protocole.
+ * A ticket is captured here: its draft on the left, the session filling it on
+ * the right. Both write the SAME file — Claude with Write and Edit, you by
+ * typing in it. That is what lets you watch the ticket fill up without
+ * inventing a protocol.
  *
- * Le ticket reste local. Il n'arrive sur GitHub qu'à la fin, comme trace.
+ * The ticket stays local. It only reaches GitHub at the end, as a record.
  */
 export default function TicketCapture({
   projects,
   onResume,
   onClose,
-  panneauDroit: rightPanel,
+  rightPanel,
 }: {
   projects: Project[]
-  /** le ticket ouvert — il existe toujours, on ne l'ouvre plus pour le créer */
+  /** the open ticket — it always exists, we no longer open it to create it */
   onResume: {
     id: string
     type: TicketType
@@ -197,58 +197,58 @@ export default function TicketCapture({
     phase?: TicketPhase
   }
   onClose: () => void
-  /** le panneau de droite, piloté depuis la barre du haut */
-  panneauDroit: boolean
+  /** the right panel, driven from the top bar */
+  rightPanel: boolean
 }): React.JSX.Element {
   const [id, setId] = useState<string | null>(onResume.id ?? null)
-  // Le dépôt est posé à la création. Le type, lui, peut changer en route : la
-  // mise au propre le corrige d'après la demande, et on le change à la main. Il
-  // se relit en base avec le ticket.
+  // The repo is set at creation. The type, though, can change along the way:
+  // the cleanup corrects it from the request, and we change it by hand. It is
+  // reread from the database with the ticket.
   const [type, setType] = useState<TicketType>(onResume.type)
   const project = projects.find((p) => p.path === onResume.project) ?? null
-  // Le fichier entier. Titre et corps en sont extraits : l'agent écrit les deux.
+  // The whole file. Title and body are extracted from it: the agent writes both.
   const [file, setFile] = useState('')
-  // Les pages qu'une session a mises à l'écran. Elles viennent de la base par le
-  // même sondage que le ticket : un onglet apparaît tout seul quand l'agent
-  // appelle `apercu`, sans qu'on ait rien à écouter.
+  // The pages a session put on screen. They come from the database through the
+  // same poll as the ticket: a tab appears on its own when the agent calls
+  // `apercu`, with nothing to listen to.
   const [previews, setPreviews] = useState<
     { id: number; url: string; title: string; phase: string }[]
   >([])
-  // Ce que le workflow a écrit dans le dossier de travail — son plan, son
-  // journal, sa progression —, relu par le même sondage que le ticket. Nul tant
-  // qu'aucun workflow n'a été lancé sur ce ticket.
+  // What the workflow wrote in the worktree — its plan, its journal, its
+  // progress —, reread by the same poll as the ticket. Null until a workflow
+  // has been launched on this ticket.
   const [wf, setWf] = useState<WorkflowRead>(null)
-  // Vrai dès le premier relevé : avant, l'absence d'un aperçu ne prouve rien.
+  // True from the first read: before that, a missing preview proves nothing.
   const [previewsLoaded, setPreviewsLoaded] = useState(false)
-  // La colonne du tableau et la progression, lues sur des faits par le
-  // processus principal (décision 010).
+  // The board column and the progress, read from facts by the main process
+  // (decision 010).
   const [boardState, setBoardState] = useState<BoardStatus | null>(null)
-  // La PR, une fois ouverte : le ticket est livré (décision 015).
+  // The PR, once open: the ticket is shipped (decision 015).
   const [pr, setPr] = useState<Awaited<ReturnType<Window['atelier']['ticketContent']>>['pr']>(null)
   const [prDialogOpen, setPrDialogOpen] = useState(false)
-  // Le nom du workflow que le bouton lance : celui de la première fiche.
+  // The name of the workflow the button launches: the first sheet's.
   const [workflowName, setWorkflowName] = useState('')
   useEffect(() => {
     void window.atelier.workflowSheetNames().then((l) => setWorkflowName(l[0] ?? ''))
   }, [])
-  // Le lancement prépare le dossier de travail avant d'ouvrir la session : le
-  // terminal ne se monte qu'après, sinon il ouvrirait une seconde session.
+  // Launching prepares the worktree before opening the session: the terminal
+  // mounts only afterwards, or it would open a second session.
   const [launching, setLaunching] = useState(false)
-  // Montrer le terminal du workflow même si sa session est close : on a cliqué
-  // pour la reprendre.
+  // Show the workflow terminal even if its session is closed: we clicked to
+  // resume it.
   const [showWorkflow, setShowWorkflow] = useState(false)
-  /** Le titre tel qu'il est en base : celui qu'on a saisi à la création. */
+  /** The title as stored: the one typed at creation. */
   const [storedTitle, setStoredTitle] = useState('')
-  // Son numéro dans le projet : avec le préfixe, « BAS-12 ».
+  // Its number in the project: with the prefix, « BAS-12 ».
   const [ticketNumber, setTicketNumber] = useState<number | null>(null)
-  // Les questions que l'agent pose. Un hook les détourne avant le terminal ;
-  // tant qu'on n'a pas répondu, il attend.
-  // Brutes : telles que le dossier les donne. Voir `asks`, plus bas.
+  // The questions the agent asks. A hook diverts them before the terminal;
+  // until we answer, it waits.
+  // Raw: as the folder gives them. See `asks`, below.
   const [rawAsks, setAsks] = useState<Ask[]>([])
   const [failure, setFailure] = useState<string | null>(null)
-  // La disposition des onglets du ticket (#24) : les vues ouvertes, une ou deux
-  // moitiés, la pile des fermées. Chaque ticket retient la sienne, dans ce
-  // navigateur : c'est une affaire d'écran, pas de données.
+  // The ticket's tab layout (#24): the open views, one or two panes, the stack
+  // of closed ones. Each ticket remembers its own, in this browser: it is a
+  // screen matter, not data.
   const layoutKey = `atelier.disposition.${onResume.id}`
   const [disp, setDisp] = useState<Layout>(() => {
     try {
@@ -261,14 +261,14 @@ export default function TicketCapture({
     try {
       localStorage.setItem(layoutKey, JSON.stringify(disp))
     } catch {
-      /* stockage indisponible : la disposition vaut pour cette ouverture */
+      /* storage unavailable: the layout holds for this opening only */
     }
   }, [layoutKey, disp])
-  /** Ouvrir une vue, ou la montrer là où elle est. */
+  /** Open a view, or show it where it is. */
   const show = (v: View): void => setDisp((d) => openView(d, v))
-  /** Un onglet ou une icône glisse : les moitiés deviennent des cibles. */
+  /** A tab or an icon is being dragged: the panes become targets. */
   const [dragging, setDragging] = useState(false)
-  // La zone de travail trop basse (session agrandie) : le dock se resserre.
+  // The work area too short (session enlarged): the dock tightens.
   const [workArea, setWorkArea] = useState<HTMLDivElement | null>(null)
   const [dockCompact, setDockCompact] = useState(false)
   useEffect(() => {
@@ -277,8 +277,8 @@ export default function TicketCapture({
     ro.observe(workArea)
     return () => ro.disconnect()
   }, [workArea])
-  // L'écran Figma du ticket, la fiche du projet et ses fichiers Figma : ils
-  // décident des outils du bas de la barre.
+  // The ticket's Figma screen, the project sheet and its Figma files: they
+  // decide the tools at the bottom of the bar.
   const [figmaLink, setFigmaLink] = useState('')
   const [projectSheet, setProjectSheet] = useState<{ view: string; url: string } | null>(null)
   const projectFigmaFiles = useFigmaFiles(onResume.project)
@@ -288,36 +288,36 @@ export default function TicketCapture({
       .then((f) => setProjectSheet(f ? { view: f.view, url: f.url } : null))
       .catch(() => setProjectSheet(null))
   }, [onResume.project])
-  // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
-  // « ça vient d'arriver » de « je suis en train de taper ».
+  // Bumped when the agent writes — and only the agent. That is what tells
+  // « it just arrived » from « I am typing ».
   const [writing, setWriting] = useState(false)
-  // Le PREMIER relevé d'un ticket qu'on ouvre n'est pas une écriture : c'est ce
-  // qui était déjà là.
+  // The FIRST read of a ticket being opened is not a write: it is what was
+  // already there.
   const firstRead = useRef(true)
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  /** Le voile de frappe : « ça vient d'arriver », par opposition à « c'était là ». */
+  /** The typing veil: « it just arrived », as opposed to « it was there ». */
   const flash = (): void => {
     setWriting(true)
     if (flashTimer.current) clearTimeout(flashTimer.current)
     flashTimer.current = setTimeout(() => setWriting(false), 1600)
   }
-  // L'identifiant de la session de mise au propre. Pas celui du ticket : cette
-  // colonne garde la DERNIÈRE session, qui peut être celle du workflow.
+  // The cleanup session's id. Not the ticket's: that column keeps the LATEST
+  // session, which may be the workflow's.
   const [session, setSession] = useState('')
-  // La mise au propre est-elle partie (ou à reprendre) ? Monte son terminal.
+  // Has the cleanup started (or is it to resume)? Mounts its terminal.
   const [started, setStarted] = useState(false)
-  // La feuille redescend avant de disparaître. Sans ça elle s'évanouit d'un
-  // coup, et on ne sait plus d'où elle venait ni où elle est repartie.
+  // The sheet slides down before disappearing. Without that it vanishes at
+  // once, and you no longer know where it came from or where it went.
   const [closing, setClosing] = useState(false)
-  // Les sessions du ticket : sa mise au propre, puis son workflow. Chacune a son
-  // terminal, son rôle et sa transcription.
+  // The ticket's sessions: its cleanup, then its workflow. Each has its
+  // terminal, its role and its transcript.
   const [sessions, setSessions] = useState<
     { id: string; phase: SessionPhase; started_at: string; ended_at: string | null }[]
   >([])
   const [termStates, setTermStates] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
-  // Une question dont la session est close n'attend plus personne : ni carte,
-  // ni « Répondre », ni « t'attend ». Le dossier ne bouge pas forcément à la
-  // mort d'une session ; la liste des sessions, relue toutes les 1,5 s, si.
+  // A question whose session is closed waits for no one: no card, no
+  // « Répondre », no « t'attend ». The folder does not necessarily change when
+  // a session dies; the session list, reread every 1.5 s, does.
   const asks = useMemo(
     () =>
       splitLiveAsks(
@@ -327,23 +327,22 @@ export default function TicketCapture({
     [rawAsks, sessions],
   )
   const [sessionTab, setSessionTab] = useState<SessionPhase | string>(CLEANUP)
-  // Chaque session de l'atelier se montre en clair (« Lisible ») ou brute
-  // (« Terminal ») : la même session, deux lectures. Lisible par défaut, et le
-  // choix tient par session tant que l'écran est ouvert. Un shell n'a que son
-  // terminal.
+  // Each atelier session shows in plain words (« Lisible ») or raw
+  // (« Terminal »): the same session, two readings. Readable by default, and
+  // the choice holds per session while the screen is open. A shell only has
+  // its terminal.
   const [modes, setModes] = useState<Partial<Record<SessionPhase, 'lisible' | 'terminal'>>>({})
-  // Les terminaux libres ouverts sur ce ticket : des shells dans son worktree,
-  // pour tout ce qui se fait à la main.
+  // The free terminals open on this ticket: shells in its worktree, for
+  // everything done by hand.
   const [shells, setShells] = useState<number[]>([])
-  // Deux lectures d'une même session : ce qui s'affiche, et ce qui s'est dit. La
-  // seconde se résume, la première ne cache rien. Le choix se retient.
+  // Two readings of the same session: what is displayed, and what was said. The
+  // second is summarised, the first hides nothing. The choice is remembered.
   /**
-   * Où la session se pose : sous le ticket, à côté, ou selon la place.
+   * Where the session sits: below the ticket, beside it, or depending on room.
    *
-   * « auto » n'est pas un refus de choisir — c'est le bon réglage par défaut sur
-   * un portable qu'on branche parfois à un grand écran. Sous les 1500 px, deux
-   * colonnes donnent un terminal de soixante caractères, où les lignes de
-   * l'agent se replient toutes.
+   * « auto » is not a refusal to choose — it is the right default on a laptop
+   * sometimes plugged into a big screen. Below 1500 px, two columns give a
+   * sixty-character terminal, where every line from the agent wraps.
    */
   const [placement, setPlacement] = useState<'auto' | 'bas' | 'droite'>(
     () => (localStorage.getItem('atelier.dispo') as 'auto' | 'bas' | 'droite') || 'auto',
@@ -357,44 +356,44 @@ export default function TicketCapture({
   }, [])
   const sideBySide = placement === 'droite' || (placement === 'auto' && wide)
 
-  // Les onglets retirés de la barre. La session continue : on range l'onglet, on
-  // ne tue rien — l'icône de la session, dans le panneau, le ramène.
+  // The tabs removed from the bar. The session goes on: we stow the tab, we
+  // kill nothing — the session's icon, in the panel, brings it back.
   const [stowed, setStowed] = useState<SessionPhase[]>([])
-  // Les réponses retenues, par tour puis par question. Elles vivent ici et non
-  // dans la popup : la popup ne montre qu'une question à la fois, et la liste de
-  // côté doit savoir ce qui est déjà répondu.
+  // The answers kept, by turn then by question. They live here and not in the
+  // popup: the popup shows only one question at a time, and the side list must
+  // know what is already answered.
   const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
-  // La question ouverte en ce moment : son tour et son rang.
+  // The question open right now: its turn and its index.
   const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
-  // La session se montre et se cache. Visible par défaut : c'est elle qui
-  // travaille. Mais quand on lit un plan on n'en a pas besoin, et elle prenait
-  // la moitié de l'écran même quand rien ne tournait.
-  // Ouvrir un ticket ouvre le terminal de sa session courante. Le repli ne se
-  // retient plus d'une ouverture à l'autre : il nous a fait croire deux fois
-  // qu'une session ne démarrait pas, alors qu'elle tournait derrière un panneau
-  // fermé la veille. Cacher le terminal vaut pour le moment où on le cache.
-  const [session_visible, setSessionVisible] = useState(true)
-  // Mis à vrai dès qu'on ouvre la session à la main : le choix l'emporte sur la
-  // règle qui cache le terminal pendant la mise au propre.
+  // The session shows and hides. Visible by default: it is the one working.
+  // But when reading a plan you don't need it, and it took half the screen
+  // even when nothing was running.
+  // Opening a ticket opens its current session's terminal. Collapsing is no
+  // longer remembered from one opening to the next: twice it made us believe
+  // a session was not starting, while it ran behind a panel closed the day
+  // before. Hiding the terminal holds for the moment you hide it.
+  const [sessionVisible, setSessionVisible] = useState(true)
+  // Set to true as soon as the session is opened by hand: the choice wins over
+  // the rule that hides the terminal during cleanup.
   const [viewRequested, setViewRequested] = useState(false)
   /**
-   * Le document qu'on est en train de corriger à la main, et son brouillon.
+   * The document being corrected by hand, and its draft.
    *
-   * Tant qu'il est ouvert, le sondage N'ÉCRASE PLUS ce document : un agent qui
-   * écrit pendant qu'on corrige ferait disparaître la phrase sous le curseur.
+   * While it is open, the poll NO LONGER OVERWRITES that document: an agent
+   * writing while you correct would make the sentence under the cursor vanish.
    */
   const [editing, setEditing] = useState(false)
   const editingRef = useRef(false)
   editingRef.current = editing
 
-  // Mis au propre ou non. La base fait autorité : c'est la mise au propre qui
-  // le pose en appelant phase_done, et l'écran suit.
+  // Cleaned up or not. The database is authoritative: the cleanup sets it by
+  // calling phase_done, and the screen follows.
   const [phase, setPhase] = useState<TicketPhase>(onResume.phase === 'raw' ? 'raw' : 'ready')
-  // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
+  // What the atelier just wrote, so it does not wake up on its own echo.
   const ours = useRef('')
 
-  // Un identifiant, un dossier, un brouillon posé au gabarit — ou la reprise
-  // d'un ticket commencé, dont la session tourne peut-être toujours.
+  // An id, a folder, a draft laid out from the template — or resuming a
+  // started ticket, whose session may still be running.
   useEffect(() => {
     let alive = true
     const openPanel = async (ticketId: string): Promise<void> => {
@@ -402,41 +401,41 @@ export default function TicketCapture({
       if (!alive) return
       setAsks(d.asks)
       setId(ticketId)
-      // Un ticket rouvert retrouve son worktree : il est en base, pas dans l'écran.
+      // A reopened ticket finds its worktree again: it is in the database, not the screen.
       void window.atelier.ticket(ticketId).then((t) => {
         if (!alive || !t) return
-        // Le titre saisi à la création vit en base, pas dans le corps du ticket
-        // — qui est vide tant que la mise au propre n'a pas écrit. Sans ça, on
-        // ouvrait son propre ticket sur un titre absent.
+        // The title typed at creation lives in the database, not in the ticket
+        // body — which is empty until the cleanup has written. Without this,
+        // you opened your own ticket on a missing title.
         setStoredTitle(t.title)
         setTicketNumber(t.number ?? null)
         setFigmaLink(t.figma ?? '')
         if (t.worktree) setWorktree({ path: t.worktree, branch: t.branch })
 
-        // Une demande en réserve ouvre sa session d'emblée, consigne posée dans
-        // le prompt : on vient de l'écrire, il serait absurde de redemander un
-        // clic pour voir le terminal où elle attend. Et on la MONTRE, quel que
-        // soit le repli retenu avant — sinon elle s'ouvre derrière un panneau
-        // fermé, et rien ne semble se passer.
+        // A pending request opens its session right away, kickoff set in the
+        // prompt: we just wrote it, it would be absurd to ask for another click
+        // to see the terminal where it waits. And we SHOW it, whatever collapse
+        // was kept before — otherwise it opens behind a closed panel, and
+        // nothing seems to happen.
         if (t.request.trim() !== '') setStarted(true)
       })
-      // Un ticket dont le workflow a été lancé s'ouvre sur SA session : c'est
-      // elle qui travaille, de l'entretien au code.
+      // A ticket whose workflow was launched opens on ITS session: that is the
+      // one working, from interview to code.
       const existingWorkflow = await window.atelier.sessionForPhase(ticketId, WORKFLOW)
       if (!alive) return
       if (existingWorkflow) setSessionTab(WORKFLOW)
-      // Une démo qui tourne passe devant : c'est elle qui travaille.
+      // A running demo comes to the front: it is the one working.
       const demo = await window.atelier.sessionForPhase(ticketId, DEMO)
       if (!alive) return
       if (demo && demo.ended_at === null) setSessionTab(DEMO)
 
-      // La mise au propre. On l'affiche même si elle ne tourne plus, pour que
-      // le panneau dise la vérité.
+      // The cleanup. We show it even if it no longer runs, so the panel tells
+      // the truth.
       const past = await window.atelier.sessionForPhase(ticketId, CLEANUP)
       if (!alive) return
       if (past) setSession(past.id)
 
-      // Son terminal tourne encore : on se rebranche.
+      // Its terminal is still running: we reattach.
       const running = await window.atelier.liveTerminals()
       if (!alive) return
       if (running.includes(termKey(ticketId, CLEANUP))) {
@@ -444,9 +443,9 @@ export default function TicketCapture({
         return
       }
 
-      // Sinon, une mise au propre interrompue reprend d'elle-même : rouvrir un
-      // ticket encore brut, c'est vouloir qu'il se finisse. Finie, elle ne se
-      // rouvre que sur demande.
+      // Otherwise, an interrupted cleanup resumes on its own: reopening a ticket
+      // still raw means wanting it finished. Once finished, it only reopens on
+      // request.
       if (!past || onResume.phase !== 'raw') return
       const ok = await window.atelier.canResumeSession(past.id)
       if (alive && ok) setStarted(true)
@@ -458,7 +457,7 @@ export default function TicketCapture({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Les questions arrivent par le dossier : un hook les y dépose.
+  // Questions arrive through the folder: a hook drops them there.
   useEffect(() => {
     return window.atelier.onDraftChange((ticketId, d) => {
       if (ticketId === id) setAsks(d.asks)
@@ -466,12 +465,12 @@ export default function TicketCapture({
   }, [id])
 
   /**
-   * Le ticket vient de la BASE, relu régulièrement.
+   * The ticket comes from the DATABASE, reread regularly.
    *
-   * L'agent l'écrit par le serveur MCP de l'atelier, pas en posant des
-   * fichiers : une écriture en base ne fait pas frémir un surveillant de dossier,
-   * donc on vient voir. Ce qu'on voit changer déclenche le voile de frappe —
-   * c'est ce qui distingue « ça vient d'arriver » de « c'était déjà là ».
+   * The agent writes it through the atelier's MCP server, not by dropping
+   * files: a database write does not stir a folder watcher, so we go and look.
+   * What we see change triggers the typing veil — that is what tells « it just
+   * arrived » from « it was already there ».
    */
   useEffect(() => {
     if (!id) return
@@ -485,9 +484,9 @@ export default function TicketCapture({
         setWf(c.workflow)
         setBoardState(c.boardState)
         setPr(c.pr ?? null)
-        // Mis au propre : c'est la mise au propre qui le dit en appelant
-        // phase_done, et le processus principal ferme sa session une fois son
-        // tour fini. L'écran ne fait que suivre.
+        // Cleaned up: the cleanup says so by calling phase_done, and the main
+        // process closes its session once its turn is over. The screen only
+        // follows.
         setPhase(c.phase)
         setType(c.type)
         const rendered = withAmendments(c.body, c.amendments)
@@ -507,7 +506,7 @@ export default function TicketCapture({
     }
   }, [id])
 
-  /** Lancer la mise au propre, sans montrer son terminal : on regarde le ticket se remplir. */
+  /** Start the cleanup without showing its terminal: we watch the ticket fill up. */
   const startCleanup = (): void => {
     if (!id || !project) return
     setFailure(null)
@@ -519,16 +518,16 @@ export default function TicketCapture({
   }
 
   const { title: bodyTitle, body } = split(file)
-  // Le corps fait autorité dès qu'il porte un titre : c'est celui que l'agent a
-  // écrit, et il remplace le provisoire.
+  // The body is authoritative once it carries a title: that is the one the
+  // agent wrote, and it replaces the provisional one.
   const title = bodyTitle.trim() || storedTitle
   const m = model(type)
 
-  // Une question qui arrive fait monter la session — elle bloque l'agent, donc
-  // elle passe devant, et la bannière la signale. Sans rien verrouiller.
-  // On n'ouvre que sur une question NEUVE, repérée par son identifiant. Se fier
-  // au nombre rouvrait le panneau dès que le dossier du brouillon notifiait :
-  // le replier semblait alors sans effet, parce qu'il se dépliait aussitôt.
+  // An incoming question raises the session — it blocks the agent, so it comes
+  // to the front, and the banner flags it. Without locking anything.
+  // We only open on a NEW question, spotted by its id. Relying on the count
+  // reopened the panel whenever the draft folder notified: collapsing it then
+  // seemed to do nothing, because it expanded again right away.
   const lastAsk = useRef<string | null>(null)
   useEffect(() => {
     const q = asks[0]?.qid ?? null
@@ -537,8 +536,8 @@ export default function TicketCapture({
     setSessionVisible(true)
   }, [asks])
 
-  // Les sessions et les terminaux vivants, relus régulièrement : une session
-  // peut naître ou mourir sans que cet écran y soit pour quelque chose.
+  // The sessions and live terminals, reread regularly: a session can be born
+  // or die without this screen having anything to do with it.
   useEffect(() => {
     if (!id) return
     let alive = true
@@ -567,76 +566,76 @@ export default function TicketCapture({
   const counted = criteria(file)
   useEffect(() => {
     if (!id) return
-    // JAMAIS de titre vide : tant que l'agent n'a pas écrit le ticket, son corps
-    // l'est, et ranger ce vide effaçait le titre provisoire tiré de la demande.
-    // Un ticket sans titre sur le tableau est une carte qu'on ne reconnaît pas.
+    // NEVER an empty title: until the agent has written the ticket, its body is
+    // empty, and storing that emptiness erased the provisional title taken from
+    // the request. A ticket without a title on the board is an unrecognisable card.
     if (title.trim() === '') return
     void window.atelier.touchTicket(id, title, counted.done, counted.total)
   }, [id, title, counted.done, counted.total])
 
-  // L'onglet de la mise au propre : dès qu'elle a une session, ou tant que le
-  // ticket est brut.
+  // The cleanup tab: as soon as it has a session, or while the ticket is raw.
   const phaseTabs: SessionPhase[] =
     !stowed.includes(CLEANUP) &&
     (phase === 'raw' || sessions.some((x) => x.phase === CLEANUP))
       ? [CLEANUP]
       : []
 
-  // Incrémenté pour forcer le remontage du terminal : se rebrancher sur une
-  // session morte rend son dernier écran, pas un processus neuf.
+  // Bumped to force the terminal to remount: reattaching to a dead session
+  // gives its last screen, not a new process.
   const [restartCount, setRestartCount] = useState(0)
-  // Le dossier de travail isolé du ticket et sa branche, dès qu'ils existent.
+  // The ticket's isolated worktree and its branch, once they exist.
   const [worktree, setWorktree] = useState<{ path: string; branch: string } | null>(null)
-  /** Le processus de cette session vit-il ? Et travaille-t-il vraiment ? */
+  /** Is this session's process alive? And is it really working? */
   const isAlive = (p: SessionPhase): boolean =>
     termStates.some((e) => e.id === termKey(id ?? '', p) && e.alive)
   const isBusy = (p: SessionPhase): boolean =>
     termStates.some((e) => e.id === termKey(id ?? '', p) && e.busy)
 
-  /** La session qui a posé une question, pour la marquer. */
+  /** The session that asked a question, to mark it. */
+
   const waitingPhase = (a: Ask): SessionPhase | null =>
     sessions.find((x) => x.id === a.session)?.phase ?? null
 
   /**
-   * La section du suivi sous laquelle une question se range. Une question dont
-   * la session n'est pas (encore) connue va sous le workflow s'il est lancé —
-   * c'est lui qui pose les questions —, sinon sous la mise au propre.
+   * The tracking section a question is filed under. A question whose session
+   * is not (yet) known goes under the workflow if it is launched — it is the
+   * one asking questions —, otherwise under the cleanup.
    */
   const filedUnder = (a: Ask): SessionPhase =>
     waitingPhase(a) ?? (hasSession(WORKFLOW) ? WORKFLOW : CLEANUP)
 
-  /** L'identifiant de la session de l'onglet courant, pour lire sa fenêtre. */
+  /** The current tab's session id, to read its context window. */
   const tabSessionId =
     sessions.filter((x) => x.phase === sessionTab).at(-1)?.id ??
     (sessionTab === CLEANUP ? session : '')
 
-  /** La clé du terminal affiché : celle d'une session, ou celle d'un shell. */
+  /** The displayed terminal's key: a session's, or a shell's. */
   const keyOf = (o: SessionPhase | string): string =>
     typeof o === 'string' && o.startsWith('shell')
       ? shellKey(id ?? '', Number(o.slice(5)))
       : termKey(id ?? '', o as SessionPhase)
 
-  /** Cette session a-t-elle déjà existé ? Alors on peut la rouvrir. */
+  /** Has this session existed before? Then it can be reopened. */
   const hasSession = (p: SessionPhase): boolean => sessions.some((x) => x.phase === p)
 
-  /** La session du workflow : existe-t-elle, et est-elle close ? */
+  /** The workflow session: does it exist, and is it closed? */
   const hasWorkflow = hasSession(WORKFLOW) || isAlive(WORKFLOW) || showWorkflow
   const workflowClosed =
     !isAlive(WORKFLOW) && (sessions.find((x) => x.phase === WORKFLOW)?.ended_at ?? null) !== null
 
-  // Les onglets de session : la mise au propre, puis le workflow quand il a été lancé.
+  // The session tabs: the cleanup, then the workflow once launched.
   const sessionTabs: SessionPhase[] = [
     ...phaseTabs,
     ...(hasWorkflow && !stowed.includes(WORKFLOW) ? [WORKFLOW] : []),
-    // La démo, dès qu'elle a eu une session : c'est la file qui l'ouvre.
+    // The demo, once it has had a session: the queue opens it.
     ...(hasSession(DEMO) && !stowed.includes(DEMO) ? [DEMO] : []),
   ]
   const hasTabs = sessionTabs.length > 0 || shells.length > 0
 
   /**
-   * Lancer le workflow : le processus principal prépare le dossier de travail
-   * et ouvre la session ; le terminal se monte ENSUITE et s'y rebranche. Monté
-   * avant, il en aurait ouvert une seconde.
+   * Launch the workflow: the main process prepares the worktree and opens the
+   * session; the terminal mounts AFTERWARDS and reattaches to it. Mounted
+   * before, it would have opened a second one.
    */
   const startWorkflow = (): void => {
     if (!id || launching) return
@@ -658,32 +657,30 @@ export default function TicketCapture({
   }
 
   /**
-   * Le bloc de session est-il à l'écran ?
+   * Is the session block on screen?
    *
-   * Pas pour la mise au propre : elle tourne seule, en quelques secondes, et on
-   * regarde le ticket se remplir, pas sa console. L'icône de son terminal, dans
-   * le suivi, le rouvre pour qui veut regarder. Le workflow, lui, se montre dès
-   * qu'il est lancé : son terminal est l'endroit où il travaille, et où il rend
-   * la main.
+   * Not for the cleanup: it runs alone, in a few seconds, and you watch the
+   * ticket fill up, not its console. Its terminal icon, in the tracking panel,
+   * reopens it for whoever wants to watch. The workflow shows as soon as it is
+   * launched: its terminal is where it works, and where it hands back control.
    */
   const sessionBlockShown =
-    session_visible &&
+    sessionVisible &&
     hasTabs &&
     (viewRequested || shells.length > 0 || hasWorkflow || launching)
 
-  // Ouvrir l'onglet d'une session SUFFIT à la retrouver. Reprendre ne la
-  // fait rien exécuter : elle rouvre sa conversation à son prompt, et la consigne
-  // d'ouverture n'est posée que pour une session neuve. Un bouton de plus pour
-  // ça ne protégeait de rien.
+  // Opening a session's tab is ENOUGH to get it back. Resuming runs nothing:
+  // it reopens its conversation at its prompt, and the kickoff is only set
+  // for a new session. One more button for that protected against nothing.
   const isShell = typeof sessionTab === 'string' && sessionTab.startsWith('shell')
   const mode = isShell ? 'terminal' : (modes[sessionTab as SessionPhase] ?? 'lisible')
   const terminalShown =
     isShell ||
-    // Le workflow ne se rouvre pas tout seul une fois clos : monter son terminal
-    // le reprendrait, et un ticket « à vérifier » repartirait sans qu'on l'ait
-    // demandé. On le montre vivant, ouvert, ou quand on a cliqué pour reprendre.
+    // The workflow does not reopen on its own once closed: mounting its terminal
+    // would resume it, and a ticket « à vérifier » would restart without being
+    // asked. We show it alive, open, or when we clicked to resume.
     (sessionTab === DEMO
-      ? // Une démo ne se rouvre jamais depuis l'écran : seulement vivante.
+      ? // A demo never reopens from the screen: only while alive.
         isAlive(DEMO)
       : sessionTab === WORKFLOW
       ? !launching && (isAlive(WORKFLOW) || showWorkflow || (hasSession(WORKFLOW) && !workflowClosed))
@@ -691,22 +688,22 @@ export default function TicketCapture({
         isAlive(sessionTab as SessionPhase) ||
         hasSession(sessionTab as SessionPhase))
 
-  // Stable d'un rendu à l'autre : le terminal se remonte si ses props changent
-  // d'identité, et une fonction en ligne en change à chaque fois.
+  // Stable across renders: the terminal remounts if its props change identity,
+  // and an inline function changes every time.
   const rememberSession = useCallback(
     (s: string, wt: string, branch: string) => {
       if (sessionTab === CLEANUP) setSession(s)
-      // Le worktree naît à l'ouverture de la session qui en a besoin, pas avant :
-      // c'est elle qui nous le rend.
-      if (wt) setWorktree({ path: wt, branch: branch })
+      // The worktree is born when the session that needs it opens, not before:
+      // that session hands it back to us.
+      if (wt) setWorktree({ path: wt, branch })
     },
     [sessionTab],
   )
 
-  /** Ce qui est déjà répondu dans un tour. */
+  /** What is already answered in a turn. */
   const answered = (qid: string): Record<number, string> => answers[qid] ?? {}
 
-  /** Un tour complet part tout seul : l'agent attend, il n'y a rien à confirmer. */
+  /** A complete turn sends itself: the agent is waiting, there is nothing to confirm. */
   const sendAnswers = (a: Ask): void => {
     if (!id) return
     const r = answered(a.qid)
@@ -722,28 +719,28 @@ export default function TicketCapture({
     })
   }
 
-  /** Montrer ou cacher le bloc de la session, le temps qu'on reste dessus. */
+  /** Show or hide the session block, for as long as we stay on it. */
   const toggleSession = (): void => setSessionVisible((v) => !v)
 
-  /** Laisser la feuille redescendre, puis seulement disparaître. */
+  /** Let the sheet slide down, and only then disappear. */
   const exit = (then: () => void): void => {
     setClosing(true)
     setTimeout(then, 220)
   }
 
   /**
-   * Un ticket qu'on n'a pas commencé n'est pas un ticket.
+   * A ticket never started is not a ticket.
    *
-   * Pas de titre, pas de texte, aucune session : il ne reste rien à relire et il
-   * encombrerait le tableau. On l'efface en sortant — avec son dossier, qui ne
-   * sert plus à personne.
+   * No title, no text, no session: there is nothing left to reread and it would
+   * clutter the board. We delete it on leaving — with its folder, which is of no
+   * use to anyone any more.
    */
   const isEmpty =
     title.trim() === '' &&
     file.trim().replace(/^#\s*$/, '') === '' &&
     sessions.length === 0
 
-  // Quitter n'arrête rien : la session continue.
+  // Leaving stops nothing: the session goes on.
   const leave = (): void => {
     if (closing) return
     if (!id) return exit(onClose)
@@ -754,8 +751,8 @@ export default function TicketCapture({
 
 
   /**
-   * Arrêter la session qu'on a confirmée. Le workflow arrêté fait passer le
-   * ticket « à vérifier » ; la démo et la mise au propre gardent ce qu'elles ont fait.
+   * Stop the confirmed session. A stopped workflow moves the ticket to
+   * « à vérifier »; the demo and the cleanup keep what they did.
    */
   const stopSession = (): void => {
     const p = stopRequest
@@ -764,21 +761,21 @@ export default function TicketCapture({
     if (p === WORKFLOW) setShowWorkflow(false)
     void window.atelier.closeTerminal(keyOf(p))
   }
-  // Le workflow part une fois le ticket mis au propre, et une seule fois.
+  // The workflow starts once the ticket is cleaned up, and only once.
   const canLaunch = phase !== 'raw' && !hasWorkflow && workflowName !== ''
-  // Arrêter, c'est couper : le bouton n'existe que si la session tourne, et il
-  // demande confirmation en disant ce qui sera coupé. « Terminer » laissait
-  // croire à une fin propre ; il fermait la session en plein travail.
-  // Dans l'en-tête et la palette : le workflow. Dans la barre des sessions :
-  // celle de l'onglet, QUEL QUE SOIT SON ÉTAT — occupée, au repos, ou qui
-  // t'attend sur une question. Une session qui attend tourne toujours.
+  // Stopping means cutting: the button only exists while the session runs, and
+  // it asks for confirmation, saying what will be cut. « Terminer » suggested a
+  // clean finish; it closed the session mid-work.
+  // In the header and the palette: the workflow. In the session bar: the tab's
+  // session, WHATEVER ITS STATE — busy, idle, or waiting on you with a
+  // question. A waiting session is still running.
   const canStop = isAlive(WORKFLOW)
-  /** La session dont on confirme l'arrêt, ou null. */
+  /** The session whose stop is being confirmed, or null. */
   const [stopRequest, setStopRequest] = useState<SessionPhase | null>(null)
   const workflowLabel = wf?.name || workflowName || SESSION_NAMES[WORKFLOW]
   const sessionName = (p: SessionPhase): string => (p === WORKFLOW ? workflowLabel : SESSION_NAMES[p])
 
-  /** Ce que l'arrêt coupera, en toutes lettres, d'après l'état réel. */
+  /** What stopping will cut, spelled out, from the real state. */
   const stopTarget = stopRequest ?? WORKFLOW
   const stopConsequences: string[] = [
     ...(isBusy(stopTarget) ? ['la session est en train de répondre : son tour en cours s’arrête net'] : []),
@@ -794,7 +791,7 @@ export default function TicketCapture({
       : []),
   ]
 
-  /** Ouvrir le bloc d'une session (depuis les propriétés), ou le masquer s'il est déjà là. */
+  /** Open a session's block (from the properties), or hide it if already there. */
   const toggleTerminal = (p: SessionPhase): void => {
     if (sessionBlockShown && sessionTab === p) {
       setSessionVisible(false)
@@ -807,9 +804,9 @@ export default function TicketCapture({
   }
 
   /**
-   * L'état d'une session, dans le vocabulaire fermé du langage : elle t'attend
-   * (une question), elle travaille (elle ou un de ses sous-agents), elle est
-   * ouverte au repos, close après son travail, arrêtée en route, ou pas née.
+   * A session's state, in the design language's closed vocabulary: waiting on
+   * you (a question), working (itself or one of its subagents), open and idle,
+   * closed after its work, stopped midway, or not born.
    */
   const sessionState = (p: SessionPhase): StateName => {
     if (asks.some((a) => filedUnder(a) === p)) return 't_attend'
@@ -822,11 +819,11 @@ export default function TicketCapture({
   }
   const SESSION_LABELS: Partial<Record<StateName, string>> = { en_attente: 'Au repos', fini: 'Close' }
 
-  // ── Les chiffres de l'en-tête, comme une page de PR ────────────────────────
+  // ── The header's figures, like a PR page ──────────────────────────────────
   const workflowSession = sessions.filter((x) => x.phase === WORKFLOW).at(-1)
   const workflowContext = useContextWindow(workflowSession?.id ?? '')
   const usage = useSessionUsage(workflowSession?.id ?? '')
-  /** Ce que le modèle a lu ou écrit pour la première fois, hors relectures du cache. */
+  /** What the model read or wrote for the first time, excluding cache rereads. */
   const freshTokens = (u: { input: number; cache: number; output: number }): number => u.input + u.cache + u.output
   const tabContext = useContextWindow(isShellTab(sessionTab) ? '' : tabSessionId)
   const [branchInfo, setBranchInfo] = useState<Awaited<ReturnType<Window['atelier']['repoBranch']>>>(null)
@@ -843,8 +840,8 @@ export default function TicketCapture({
       clearInterval(t)
     }
   }, [worktree?.path])
-  // La durée du travail : celle de la session du workflow, de son ouverture à sa
-  // fermeture (ou à maintenant si elle vit encore).
+  // The work duration: the workflow session's, from its opening to its closing
+  // (or to now if it is still alive).
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!workflowSession || workflowSession.ended_at) return
@@ -876,8 +873,8 @@ export default function TicketCapture({
           {
             key: 'diff',
             content: (
-              // Le vert et le rouge du diff, comme sur une PR GitHub : la seule
-              // exception aux couleurs d'état (langage.md, motif « Diff »).
+              // The diff's green and red, as on a GitHub PR: the only exception
+              // to the state colours (langage.md, « Diff » pattern).
               <span className="inline-flex gap-1">
                 <span className="text-[var(--diff-ajout-texte)]">+{branchInfo.additions}</span>
                 <span className="text-[var(--diff-retrait-texte)]">−{branchInfo.deletions}</span>
@@ -901,8 +898,8 @@ export default function TicketCapture({
           },
         ]
       : []),
-    // Le TOTAL consommé par la session, sous-agents compris ; la fenêtre de
-    // contexte, elle, reste dans la jauge de la barre des onglets de session.
+    // The TOTAL consumed by the session, subagents included; the context
+    // window stays in the gauge of the session tab bar.
     ...(usage && usage.total > 0
       ? [
           {
@@ -922,14 +919,14 @@ export default function TicketCapture({
       : []),
   ]
 
-  // ── La démo (décision 015) ────────────────────────────────────────────────
+  // ── The demo (decision 015) ───────────────────────────────────────────────
   const demoFacts = boardState?.demo ?? null
   const hasDemo = !!demoFacts && demoFacts.state !== 'aucune'
 
-  // ── Les vues qui apparaissent d'elles-mêmes ───────────────────────────────
-  // Un aperçu qu'une session pose, le journal quand le code commence, la démo
-  // quand elle se met en file : chacun s'ouvre une fois, sans passer devant.
-  // Fermé, il ne revient pas seul — la barre d'outils et « + » le rouvrent.
+  // ── The views that appear on their own ────────────────────────────────────
+  // A preview a session puts up, the journal when coding starts, the demo when
+  // it gets queued: each opens once, without coming to the front.
+  // Once closed, it does not come back alone — the toolbar and « + » reopen it.
   const previewIds = previews.map((a) => a.id).join(',')
   useEffect(() => {
     if (!previewsLoaded) return
@@ -944,13 +941,13 @@ export default function TicketCapture({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewsLoaded, previewIds, !!wf?.journal, hasDemo])
 
-  /** Revenir à la disposition de départ, sans faire réapparaître ce qu'on a fermé. */
+  /** Go back to the initial layout, without bringing back what was closed. */
   const resetLayout = (): void => setDisp((d) => ({ ...initialLayout(), known: d.known }))
-  /** Une vue existe-t-elle encore ? Un aperçu peut avoir été effacé. */
+  /** Does a view still exist? A preview may have been deleted. */
   const viewExists = (v: View): boolean => !v.startsWith('vue:') || previews.some((a) => `vue:${a.id}` === v)
   const demoRunning = demoFacts?.state === 'en_cours' || demoFacts?.state === 'au_repos'
-  // Elle se lance à la main dès que le ticket a son dossier de travail ; elle
-  // passe alors devant la file, sans couper celle qui tourne.
+  // It can be launched by hand once the ticket has its worktree; it then jumps
+  // the queue, without cutting the one running.
   const canLaunchDemo = !!worktree && !demoRunning
   const startDemo = (): void => {
     if (!id) return
@@ -958,9 +955,9 @@ export default function TicketCapture({
     void window.atelier.startDemo(id).then((r) => !r.ok && setFailure(r.reason))
   }
 
-  // ── La PR (décision 015) ──────────────────────────────────────────────────
-  // À vérifier, démo passée — ou ticket d'avant la démo, qui n'en a pas —, et
-  // pas encore de PR : c'est l'action principale du ticket.
+  // ── The PR (decision 015) ─────────────────────────────────────────────────
+  // To review, demo passed — or a ticket from before the demo, which has none —,
+  // and no PR yet: that is the ticket's main action.
   const canShip =
     !!id && !!worktree && !pr && boardState?.state === 'a_verifier' && (demoFacts?.state === 'passee' || !hasDemo)
   const prButton = (
@@ -970,7 +967,7 @@ export default function TicketCapture({
     </Button>
   )
 
-  // ── Les questions : une bannière sous l'en-tête, où qu'on soit ─────────────
+  // ── The questions: a banner below the header, wherever you are ────────────
   const turn = asks[0]
   const questionCount = asks.reduce((n, a) => n + a.questions.length, 0)
   const answeredInTurn = turn ? turn.questions.filter((_, i) => answered(turn.qid)[i]).length : 0
@@ -1005,8 +1002,8 @@ export default function TicketCapture({
       }
     />
   ) : demoFacts?.state === 't_attend' ? (
-    /* La démo bloquée, ou ratée deux fois : le ticket t'attend, et on dit
-       sur quelle étape — sans avoir à ouvrir l'onglet pour le savoir. */
+    /* The demo blocked, or failed twice: the ticket waits on you, and we say
+       on which step — without having to open the tab to find out. */
     <Banner
       title={demoFacts.step?.status === 'failed' ? 'La démo a échoué deux fois' : 'La démo est bloquée'}
       detail={
@@ -1032,7 +1029,7 @@ export default function TicketCapture({
     />
   ) : null
 
-  // ── Les actions du moment, à droite de l'en-tête ──────────────────────────
+  // ── The current actions, on the right of the header ───────────────────────
   const canCleanup = phase === 'raw' && !hasSession(CLEANUP) && !isAlive(CLEANUP)
   const launchButton = (
     <Button
@@ -1057,7 +1054,7 @@ export default function TicketCapture({
       onClick={() => setStopRequest(p)}
     >
       <Square className="size-2.5 fill-current" />
-      {/* Dans la barre des sessions étroite, l'icône seule (l'infobulle dit le reste). */}
+      {/* In the narrow session bar, the icon only (the tooltip says the rest). */}
       <span className="@max-[640px]:hidden">Arrêter</span>
     </Button>
   )
@@ -1105,16 +1102,16 @@ export default function TicketCapture({
               <Shortcut keys="⌘J" />
             </Button>
           )}
-          {workDir && <OpenMenu chemin={workDir} />}
+          {workDir && <OpenMenu path={workDir} />}
         </div>
       </div>
-      {/* La rangée des faits : l'état de gestion, le type, le projet, la
-          branche, la progression, puis les chiffres quand ils existent. Une
-          ligne, comme le sous-titre d'une PR GitHub. */}
+      {/* The facts row: the board state, the type, the project, the branch,
+          the progress, then the figures when they exist. One line, like a
+          GitHub PR's subtitle. */}
       <div className="flex h-7 min-w-0 items-center gap-3 overflow-hidden pb-1 pl-[46px] pr-4 text-note text-muted-foreground">
         {pr ? (
-          /* Livré : le ticket a quitté les colonnes, c'est l'état de la PR qui
-             compte, relu sur GitHub. Le numéro ouvre la PR dans le navigateur. */
+          /* Shipped: the ticket has left the columns, what counts is the PR's
+             state, reread from GitHub. The number opens the PR in the browser. */
           <>
             <StateLabel state={prStateOf(pr.state).state} label={prStateOf(pr.state).word} />
             <a
@@ -1133,7 +1130,7 @@ export default function TicketCapture({
         <TypeMenu
           type={type}
           initial={onResume.type}
-          changer={(t) => {
+          onChange={(t) => {
             if (!id || t === type) return
             setType(t)
             void window.atelier.setTicketType(id, t)
@@ -1169,13 +1166,13 @@ export default function TicketCapture({
   )
 
   /**
-   * Le panneau de propriétés, à droite (le bouton de la barre du haut le
-   * replie). Ce que l'en-tête ne dit pas, et rien de ce qu'il dit : les
-   * sessions et leur accès, les sous-agents, la base, le dossier de travail.
-   * L'étape du workflow est dans l'en-tête (la progression), son nom dans
-   * l'onglet de session, le dépôt en info-bulle du projet. Façon Linear : libellé gris, valeur, mono
-   * pour la machine.
+   * The properties panel, on the right (the top bar's button collapses it).
+   * What the header does not say, and nothing it does say: the sessions and
+   * their access, the subagents, the base, the worktree. The workflow stage is
+   * in the header (the progress), its name in the session tab, the repo in the
+   * project's tooltip. Linear style: grey label, value, mono for the machine.
    */
+
   const propertiesPanel = rightPanel ? (
     <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-surface-panneau">
       <PropertyGroup title="Sessions">
@@ -1217,9 +1214,9 @@ export default function TicketCapture({
       <PropertyGroup title="Maquette">
         <Property name="Figma" title={figmaLink || undefined}>
           <FigmaLinkField
-            lien={figmaLink}
-            ouvrir={() => show('figma')}
-            changer={(l) => {
+            link={figmaLink}
+            onOpen={() => show('figma')}
+            onChange={(l) => {
               if (!id) return
               setFigmaLink(l)
               void window.atelier.linkTicketFigma(id, l)
@@ -1261,22 +1258,22 @@ export default function TicketCapture({
     </aside>
   ) : null
 
-  // Échap referme, comme une boîte de dialogue — sans en être une. ⌘J bascule la
-  // session, comme dans tous les éditeurs.
+  // Escape closes, like a dialog — without being one. ⌘J toggles the session,
+  // as in every editor.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      // Une boîte ouverte se ferme d'abord : Échap ne doit pas quitter le ticket.
-      // Celles du ticket se lisent dans son état ; les autres — la création
-      // ouverte par ⌘N par-dessus, la palette — dans le DOM, où elles sont
-      // encore au moment où Échap les ferme.
+      // An open dialog closes first: Escape must not leave the ticket.
+      // The ticket's own dialogs are read from its state; the others — creation
+      // opened on top with ⌘N, the palette — from the DOM, where they still are
+      // at the moment Escape closes them.
       const meta = e.metaKey || e.ctrlKey
-      // ⌘W ferme un onglet, jamais la fenêtre : le menu par défaut d'Electron
-      // la fermerait si on le laissait passer, boîte ouverte ou non.
+      // ⌘W closes a tab, never the window: Electron's default menu would close
+      // it if we let it through, dialog open or not.
       if (meta && !e.altKey && e.key.toLowerCase() === 'w') e.preventDefault()
       if (stopRequest !== null || openAsk) return
       if (document.querySelector('[data-slot="dialog-content"], [data-slot="alert-dialog-content"]')) return
-      // Un menu ouvert (« + », Ouvrir, le type) se ferme d'abord : Échap ne
-      // doit pas quitter le ticket par-dessus lui.
+      // An open menu (« + », Ouvrir, the type) closes first: Escape must not
+      // leave the ticket over it.
       if (e.defaultPrevented || document.querySelector('[data-slot="dropdown-menu-content"], [data-slot="select-content"]'))
         return
       if (meta && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'w') {
@@ -1293,7 +1290,7 @@ export default function TicketCapture({
         setDisp(toggleSplit)
         return
       }
-      // ⌥1…⌥6 : les documents. Pas dans un champ, où ⌥ tape un caractère.
+      // ⌥1…⌥6: the documents. Not in a field, where ⌥ types a character.
       if (e.altKey && !meta && /^Digit[1-6]$/.test(e.code) && !editable(e.target)) {
         e.preventDefault()
         show(DOCUMENTS[Number(e.code.slice(5)) - 1])
@@ -1310,15 +1307,14 @@ export default function TicketCapture({
   })
 
   /**
-   * Une session arrêtée le DIT, dans les deux lectures, avec l'action pour
-   * repartir : on n'a pas à passer en Terminal pour comprendre qu'elle ne
-   * travaille plus.
+   * A stopped session SAYS so, in both readings, with the action to restart:
+   * you don't have to switch to Terminal to understand it no longer works.
    */
   const stopNotice = (() => {
     if (!id || isShell) return null
     const p = sessionTab as SessionPhase
     if (p === WORKFLOW && launching) return null
-    // Une démo finie ne se reprend pas : la suivante est une session neuve.
+    // A finished demo is not resumed: the next one is a new session.
     if (p === DEMO) return null
     if (p === WORKFLOW && workflowClosed && !showWorkflow)
       return {
@@ -1326,8 +1322,8 @@ export default function TicketCapture({
         text: 'Session close : le code est fini. La démo prend la suite.',
         buttonLabel: 'Reprendre la conversation',
         run: () => {
-          // Le terminal mort est encore en mémoire : on le retire, pour que le
-          // remontage reprenne la session.
+          // The dead terminal is still in memory: remove it, so the remount
+          // resumes the session.
           void window.atelier.closeTerminal(keyOf(WORKFLOW)).then(() => {
             setShowWorkflow(true)
             setRestartCount((n) => n + 1)
@@ -1347,14 +1343,14 @@ export default function TicketCapture({
     return null
   })()
 
-  /** Le ticket, le plan ou le journal, en largeur de lecture. */
+  /** The ticket, the plan or the journal, at reading width. */
   const readingPane = (tab: 'ticket' | 'plan' | 'journal'): React.ReactNode => (
     <ScrollArea className="min-h-0 w-full flex-1">
-      {/* La largeur de lecture, pas celle de la fenêtre. */}
+      {/* The reading width, not the window's. */}
       <div className="mesure min-w-0 px-6 py-5">
         {wf && (tab === 'plan' || tab === 'journal') ? (
-          /* Les documents du WORKFLOW, en lecture seule : l'atelier
-             les lit, il ne les réécrit pas (décision 011). */
+          /* The WORKFLOW's documents, read-only: the atelier reads
+             them, it does not rewrite them (decision 011). */
           (() => {
             const doc = tab === 'plan' ? wf.plan : wf.journal
             if (!doc)
@@ -1377,9 +1373,9 @@ export default function TicketCapture({
                 </p>
                 <Document
                   key={tab}
-                  /* Un journal est une ligne par événement, sans
-                     ligne vide : en Markdown, elles se fondraient
-                     en un paragraphe. */
+                  /* A journal is one line per event, with no blank
+                     line: in Markdown, they would merge into one
+                     paragraph. */
                   text={
                     tab === 'journal'
                       ? doc.text.replace(/\n(?=[^\n])/g, '\n\n')
@@ -1399,7 +1395,8 @@ export default function TicketCapture({
           </p>
         ) : body.trim() === '' ? (
           isBusy(CLEANUP) ? (
-            <WritingPlaceholder quoi="Mise au propre…" />
+            <WritingPlaceholder label="Mise au propre…" />
+
           ) : (
             <p className="text-ui text-muted-foreground">
               {hasSession(CLEANUP) || isAlive(CLEANUP)
@@ -1413,9 +1410,9 @@ export default function TicketCapture({
             placeholder="Écris le ticket…"
             onFocusChange={setEditing}
             onChange={(md) => {
-              /* ON RECOUD LE TITRE. L'éditeur ne reçoit que le
-                 CORPS — le titre vit dans l'en-tête. Écrire le
-                 corps seul effaçait la première ligne du ticket. */
+              /* WE STITCH THE TITLE BACK. The editor only gets the
+                 BODY — the title lives in the header. Writing the
+                 body alone erased the ticket's first line. */
               const full = join(title, md)
               ours.current = full
               if (id) void window.atelier.writeTicket(id, full)
@@ -1426,7 +1423,7 @@ export default function TicketCapture({
     </ScrollArea>
   )
 
-  // ── Les vues, les onglets, la barre d'outils (#24) ──────────────────────
+  // ── The views, the tabs, the toolbar (#24) ──────────────────────────────
   const devices = previews.filter(isDevice)
   const pages = previews.filter((a) => !isDevice(a))
   const stacks = project?.scopes.map((x) => x.stack) ?? []
@@ -1434,7 +1431,7 @@ export default function TicketCapture({
   const web = isWebProject(projectSheet?.view ?? '', projectSheet?.url ?? '', stacks, previews)
   const designs = figmaChoices(figmaLink, projectFigmaFiles)
 
-  /** Ce qu'il faut pour montrer une vue : son nom, son icône, ce qu'elle garde monté. */
+  /** What it takes to show a view: its name, its icon, whether it stays mounted. */
   const viewDef = (v: View): ViewDef => {
     if ((DOCUMENTS as readonly string[]).includes(v)) {
       const d = v as TicketDocument
@@ -1446,7 +1443,7 @@ export default function TicketCapture({
         Icon: DOCUMENT_ICONS[d],
         shortcut: documentShortcut(d),
         category: 'document',
-        dimmed: dimmed,
+        dimmed,
         badge:
           d === 'demo' && demoFacts && demoFacts.state !== 'aucune' && demoFacts.state !== 'a_venir' ? (
             <StateLabel state={DEMO_TAB_STATES[demoFacts.state]} showWord={false} muted />
@@ -1466,7 +1463,7 @@ export default function TicketCapture({
     }
   }
 
-  /** Ce que montre une vue. */
+  /** What a view shows. */
   const viewContent = (v: View): React.ReactNode => {
     if (v === 'ticket' || v === 'plan' || v === 'journal') return readingPane(v)
     if (v === 'modifs') return <Changes cwd={workDir} />
@@ -1498,12 +1495,12 @@ export default function TicketCapture({
   const isInFront = (v: View): boolean => visible(disp, v)
 
   /**
-   * Le menu du clic droit d'une vue, façon WebStorm. Sur un onglet, on peut
-   * aussi fermer ses voisins ; depuis la barre latérale, non. Une entrée qui
-   * fermerait le dernier onglet, ou n'aurait rien à faire, est grisée.
+   * A view's right-click menu, WebStorm style. On a tab, you can also close
+   * its neighbours; from the sidebar, not. An entry that would close the last
+   * tab, or would have nothing to do, is greyed out.
    */
   const viewMenu = (v: View, fromTab: boolean): MenuEntry[][] => {
-    const scinde = disp.panes.length === 2
+    const isSplit = disp.panes.length === 2
     const isOpen = paneOf(disp, v) >= 0
     const closeNeighborsEntry = (q: 'autres' | 'droite' | 'gauche'): MenuEntry => ({
       key: q,
@@ -1517,7 +1514,7 @@ export default function TicketCapture({
         { key: 'fermer', name: 'Fermer', Icon: X, shortcut: '⌘W', disabled: !closable(disp, v), run: () => setDisp((d) => closeView(d, v)) },
         ...(fromTab ? [closeNeighborsEntry('autres'), closeNeighborsEntry('droite'), closeNeighborsEntry('gauche')] : []),
       ],
-      scinde
+      isSplit
         ? [
             {
               key: 'deplacer',
@@ -1570,7 +1567,7 @@ export default function TicketCapture({
             key: 'simulateur',
             name: 'Simulateur',
             Icon: Smartphone,
-            isOpen: openSet.has('simulateur') || devices.some((a) => openSet.has(`view:${a.id}`)),
+            isOpen: openSet.has('simulateur') || devices.some((a) => openSet.has(`vue:${a.id}`)),
             inFront: isInFront(simulatorView),
             open: () => show(simulatorView),
             view: simulatorView,
@@ -1584,7 +1581,7 @@ export default function TicketCapture({
             key: 'navigateur',
             name: 'Navigateur',
             Icon: Globe,
-            isOpen: openSet.has('navigateur') || pages.some((a) => openSet.has(`view:${a.id}`)),
+            isOpen: openSet.has('navigateur') || pages.some((a) => openSet.has(`vue:${a.id}`)),
             inFront: isInFront(browserView),
             open: () => show(browserView),
             view: browserView,
@@ -1608,8 +1605,8 @@ export default function TicketCapture({
       : []),
   ]
 
-  /** Toutes les vues qu'on peut ouvrir, pour le menu « + ». */
-  const toutes: ViewDef[] = [
+  /** Every view that can be opened, for the « + » menu. */
+  const allViews: ViewDef[] = [
     ...DOCUMENTS.map(viewDef),
     ...(designs.length > 0 ? [viewDef('figma')] : []),
     ...(web ? [viewDef('navigateur')] : []),
@@ -1619,29 +1616,29 @@ export default function TicketCapture({
 
   const tabPane = (i: number): React.ReactNode => (
     <TabPane
-      groupe={disp.panes[i]}
+      pane={disp.panes[i]}
       focus={disp.focus === i}
-      scinde={disp.panes.length === 2}
+      isSplit={disp.panes.length === 2}
       defs={viewDef}
-      toutes={toutes}
-      ouvertes={openSet}
-      fermable={(v) => closable(disp, v)}
-      glisse={dragging}
-      glisser={setDragging}
-      activer={(v) => setDisp((d) => activatePane(d, i, v))}
-      ouvrir={(v) => setDisp((d) => openView(d, v, i))}
-      fermer={(v) => setDisp((d) => closeView(d, v))}
-      poser={(v, k) => setDisp((d) => placeView(d, v, i, k))}
-      scinder={(v, side) => setDisp((d) => splitView(d, v, side))}
-      basculerScission={() => setDisp(toggleSplit)}
-      reinitialiser={resetLayout}
+      allViews={allViews}
+      openViews={openSet}
+      closable={(v) => closable(disp, v)}
+      dragging={dragging}
+      setDragging={setDragging}
+      activate={(v) => setDisp((d) => activatePane(d, i, v))}
+      open={(v) => setDisp((d) => openView(d, v, i))}
+      close={(v) => setDisp((d) => closeView(d, v))}
+      place={(v, k) => setDisp((d) => placeView(d, v, i, k))}
+      split={(v, side) => setDisp((d) => splitView(d, v, side))}
+      toggleSplit={() => setDisp(toggleSplit)}
+      reset={resetLayout}
       menu={(v) => viewMenu(v, true)}
-      contenu={viewContent}
-      classeContenu={writing ? 'volet-ecrit' : ''}
+      content={viewContent}
+      contentClassName={writing ? 'volet-ecrit' : ''}
     />
   )
 
-  // ── Les actions du ticket, offertes à ⌘K ─────────────────────────────────
+  // ── The ticket's actions, offered to ⌘K ──────────────────────────────────
   const ticketIdent = shortId(project?.name ?? onResume.project.split('/').pop() ?? '', ticketNumber)
   const paletteContext = useRef<TicketContext>({ ident: '', worktree: '', actions: [] })
   paletteContext.current = {
@@ -1687,7 +1684,7 @@ export default function TicketCapture({
             },
           ]
         : []),
-      // Les vues, avec leur raccourci, puis la disposition.
+      // The views, with their shortcut, then the layout.
       ...DOCUMENTS.map((d) => ({
         id: `vue-${d}`,
         name: OPEN_DOCUMENT_LABELS[d],
@@ -1749,8 +1746,8 @@ export default function TicketCapture({
   }, [])
 
   return (
-    /* Un plan de travail, pas un objet posé : tout est collé, les zones se
-       partagent un filet, et la place va au contenu plutôt qu'aux marges. */
+    /* A workbench, not an object set down: everything is flush, the areas
+       share a rule, and the room goes to the content rather than margins. */
     <div
       role="dialog"
       aria-label="Le ticket"
@@ -1764,8 +1761,8 @@ export default function TicketCapture({
 
         <ResizablePanelGroup
           orientation={sideBySide ? 'horizontal' : 'vertical'}
-          /* La clé force le remontage au changement d'axe : le groupe garde
-             sinon les tailles de l'ancien sens. */
+          /* The key forces a remount when the axis changes: otherwise the
+             group keeps the sizes of the old direction. */
           key={sideBySide ? 'cote' : 'bas'}
           className="min-h-0 flex-1"
         >
@@ -1775,13 +1772,13 @@ export default function TicketCapture({
             className="min-h-0 overflow-hidden"
           >
             <div className="flex h-full min-h-0 overflow-hidden">
-              {/* Une ou deux moitiés d'onglets (#24), et sous elles le dock des
-                  vues du ticket. La barre latérale ne change jamais : ce qui
-                  dépend du ticket vit ici. Le dock a sa bande à lui, sous le
-                  contenu : il ne cache jamais une ligne, même défilée jusqu'au
-                  bout. Modifs et Fichiers sont des onglets comme « Files
-                  changed » sur une PR : on les consulte, on ne les garde pas
-                  ouverts en permanence. */}
+              {/* One or two tab panes (#24), and below them the dock of the
+                  ticket's views. The sidebar never changes: what depends on
+                  the ticket lives here. The dock has its own strip, below the
+                  content: it never hides a line, even scrolled to the end.
+                  Modifs and Fichiers are tabs like « Files changed » on a PR:
+                  you consult them, you don't keep them open all the time. */}
+
               <div ref={setWorkArea} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
               <ResizablePanelGroup
                 orientation="horizontal"
@@ -1814,7 +1811,7 @@ export default function TicketCapture({
                 )}
               </ResizablePanelGroup>
               <div className={cn('flex shrink-0 justify-center px-2', dockCompact ? 'py-1' : 'pt-1.5 pb-2.5')}>
-                <Dock documents={documentBar} outils={toolBar} glisser={setDragging} compact={dockCompact} />
+                <Dock documents={documentBar} tools={toolBar} setDragging={setDragging} compact={dockCompact} />
               </div>
               </div>
               {!sideBySide && propertiesPanel}
@@ -1830,13 +1827,13 @@ export default function TicketCapture({
                 className="min-h-0 overflow-hidden"
               >
                 <div className="flex h-full flex-col overflow-hidden bg-surface-panneau">
-                  {/* La barre des onglets de session : un onglet par session,
-                      son état avec le composant du langage ; puis la jauge,
-                      Lisible / Terminal, Arrêter et le menu. Un onglet ne
-                      passe jamais à la ligne : il se tronque, et la rangée
-                      défile si elle déborde. À droite, quand la place manque
-                      (requêtes de conteneur sur la barre), la jauge passe en
-                      pour cent, puis les libellés en icônes. */}
+                  {/* The session tab bar: one tab per session, its state with
+                      the design language's component; then the gauge,
+                      Lisible / Terminal, Arrêter and the menu. A tab never
+                      wraps: it truncates, and the row scrolls if it
+                      overflows. On the right, when room runs out (container
+                      queries on the bar), the gauge switches to a percentage,
+                      then the labels to icons. */}
                   <div className="@container flex h-9 shrink-0 items-stretch bg-surface-cadre pr-1.5 shadow-[inset_0_-1px_0_var(--border)]">
                     <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
                     {sessionTabs.map((p) => {
@@ -1844,16 +1841,16 @@ export default function TicketCapture({
                       return (
                         <SessionTab
                           key={p}
-                          actif={sessionTab === p}
-                          sur={() => setSessionTab(p)}
-                          nom={p === WORKFLOW ? workflowLabel : SESSION_NAMES[p]}
-                          icone={<StateLabel state={e} showWord={false} label={SESSION_LABELS[e]} muted />}
+                          isActive={sessionTab === p}
+                          onSelect={() => setSessionTab(p)}
+                          name={p === WORKFLOW ? workflowLabel : SESSION_NAMES[p]}
+                          icon={<StateLabel state={e} showWord={false} label={SESSION_LABELS[e]} muted />}
                           mono={p === WORKFLOW}
-                          eteint={!hasSession(p)}
-                          fermerTitre="Retirer cet onglet — la session continue"
-                          fermer={() => {
-                            // On RANGE l'onglet, on ne ferme pas la session : elle
-                            // continue, et les propriétés la ramènent.
+                          dimmed={!hasSession(p)}
+                          closeTitle="Retirer cet onglet — la session continue"
+                          onClose={() => {
+                            // We STOW the tab, we don't close the session: it
+                            // goes on, and the properties bring it back.
                             setStowed((l) => [...l, p])
                             if (sessionTab === p) {
                               const other = sessionTabs.find((x) => x !== p)
@@ -1868,12 +1865,12 @@ export default function TicketCapture({
                     {shells.map((n) => (
                       <SessionTab
                         key={n}
-                        actif={sessionTab === `shell${n}`}
-                        sur={() => setSessionTab(`shell${n}`)}
-                        nom={`Terminal ${n}`}
-                        icone={<TerminalIcon className="size-3.5 text-trait" />}
-                        fermerTitre="Fermer ce terminal"
-                        fermer={() => {
+                        isActive={sessionTab === `shell${n}`}
+                        onSelect={() => setSessionTab(`shell${n}`)}
+                        name={`Terminal ${n}`}
+                        icon={<TerminalIcon className="size-3.5 text-trait" />}
+                        closeTitle="Fermer ce terminal"
+                        onClose={() => {
                           void window.atelier.closeTerminal(shellKey(id ?? '', n))
                           setShells((l) => l.filter((x) => x !== n))
                           if (sessionTab === `shell${n}`) {
@@ -1885,8 +1882,8 @@ export default function TicketCapture({
                       />
                     ))}
 
-                    {/* Un shell dans le worktree du ticket, pour ce qui se fait
-                        à la main — une installation, un test, un coup de git. */}
+                    {/* A shell in the ticket's worktree, for what is done by
+                        hand — an install, a test, a bit of git. */}
                     <button
                       onClick={() => {
                         const n = (shells.at(-1) ?? 0) + 1
@@ -1904,9 +1901,9 @@ export default function TicketCapture({
                     <div className="flex shrink-0 items-center gap-1.5 pl-2">
                       {!isShell && <ContextGauge c={tabContext} />}
 
-                      {/* Lisible ou Terminal : la même session, en clair ou
-                          brute. Basculer ne touche pas au terminal, qui reste
-                          monté dessous. Un shell n'a que son terminal. */}
+                      {/* Lisible or Terminal: the same session, plain or raw.
+                          Toggling does not touch the terminal, which stays
+                          mounted underneath. A shell only has its terminal. */}
                       {!isShell && (
                         <div className="flex h-7 items-center rounded-md border p-0.5 text-note">
                           {(
@@ -1986,9 +1983,9 @@ export default function TicketCapture({
                             Masquer la session
                             <Shortcut keys="⌘J" className="ml-auto" />
                           </DropdownMenuItem>
-                          {/* Une session reprise rejoue le rôle qu'elle avait au
-                              démarrage : recommencer est le SEUL moyen de lui
-                              faire entendre une consigne corrigée. */}
+                          {/* A resumed session replays the role it had at
+                              start: starting over is the ONLY way to make it
+                              hear a corrected role. */}
                           {!isShell && sessionTab !== DEMO && (
                             <DropdownMenuItem
                               onSelect={() => {
@@ -2021,7 +2018,7 @@ export default function TicketCapture({
                     </div>
                   )}
 
-                  {/* L'un OU l'autre, en pleine largeur : on bascule, on ne rogne pas. */}
+                  {/* One OR the other, full width: we toggle, we don't crop. */}
                   <div className="relative min-h-0 min-w-0 flex-1">
                     {id && !terminalShown && !stopNotice && (
                       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
@@ -2049,9 +2046,9 @@ export default function TicketCapture({
                         )}
                       </div>
                     )}
-                    {/* La vue lisible RECOUVRE le terminal, qui reste monté
-                        dessous : le démonter détacherait le pseudo-terminal à
-                        chaque bascule. */}
+                    {/* The readable view COVERS the terminal, which stays
+                        mounted underneath: unmounting it would detach the
+                        pseudo-terminal on every toggle. */}
                     {id && terminalShown && (
                       <div className="h-full">
                         <Terminal
@@ -2059,8 +2056,8 @@ export default function TicketCapture({
                           id={keyOf(sessionTab)}
                           cwd={workDir}
                           slug={project?.slug ?? ''}
-                          // Celui de l'ouverture : le processus principal relit le
-                          // type en base, et un changement ici remonterait le terminal.
+                          // The one from opening: the main process rereads the
+                          // type from the database, and a change here would remount the terminal.
                           type={onResume.type}
                           active={!!project}
                           session={sessionTab === CLEANUP ? session || undefined : undefined}
@@ -2076,7 +2073,7 @@ export default function TicketCapture({
                           <ReadableView
                             ticket={id}
                             phase={sessionTab as SessionPhase}
-                            travaille={isBusy(sessionTab as SessionPhase)}
+                            working={isBusy(sessionTab as SessionPhase)}
                           />
                         </div>
                       )}
@@ -2090,8 +2087,8 @@ export default function TicketCapture({
 
       {sideBySide && propertiesPanel}
 
-      {/* Une question, seule, avec toute la place. Retenir une réponse ouvre
-          la suivante du tour : on répond d'une traite. */}
+      {/* One question, alone, with all the room. Keeping an answer opens the
+          next one in the turn: you answer in one go. */}
       {openAsk &&
         (() => {
           const a = asks.find((x) => x.qid === openAsk.qid)
@@ -2119,7 +2116,7 @@ export default function TicketCapture({
         <PrDialog
           ticket={id}
           open={prDialogOpen}
-          fermer={() => setPrDialogOpen(false)}
+          onClose={() => setPrDialogOpen(false)}
           onOpened={(r) => {
             setPrDialogOpen(false)
             setPr({ number: r.number, url: r.url, state: r.state })
@@ -2127,7 +2124,7 @@ export default function TicketCapture({
         />
       )}
 
-      {/* Arrêter coupe un travail peut-être en cours : on dit quoi avant. */}
+      {/* Stopping cuts work that may be in progress: we say what, beforehand. */}
       <AlertDialog open={stopRequest !== null} onOpenChange={(o) => !o && setStopRequest(null)}>
         <AlertDialogContent onKeyDown={submitOnCmdEnter(stopSession)}>
           <AlertDialogHeader>
@@ -2162,7 +2159,7 @@ export default function TicketCapture({
 
 const isShellTab = (o: string): boolean => o.startsWith('shell')
 
-/** Une icône au trait par document, la même dans la barre d'outils, « + » et ⌘K. */
+/** One line icon per document, the same in the toolbar, « + » and ⌘K. */
 const DOCUMENT_ICONS: Record<TicketDocument, LucideIcon> = {
   ticket: FileText,
   plan: ListChecks,
@@ -2172,7 +2169,7 @@ const DOCUMENT_ICONS: Record<TicketDocument, LucideIcon> = {
   demo: CirclePlay,
 }
 
-/** Le nom de la commande ⌘K qui ouvre chaque document. */
+/** The name of the ⌘K command that opens each document. */
 const OPEN_DOCUMENT_LABELS: Record<TicketDocument, string> = {
   ticket: 'Ouvrir le ticket',
   plan: 'Ouvrir le plan',
@@ -2182,23 +2179,23 @@ const OPEN_DOCUMENT_LABELS: Record<TicketDocument, string> = {
   demo: 'Ouvrir la démo',
 }
 
-/** Un champ où l'on tape : ⌥ y compose un caractère, il ne doit pas changer d'onglet. */
+/** A field you type in: ⌥ composes a character there, it must not switch tabs. */
 const editable = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
 
 /**
- * L'écran Figma du ticket, dans ses propriétés : son nom (un clic ouvre
- * l'onglet Figma), un crayon pour le changer. Entrée enregistre, Échap renonce,
- * un champ vide l'efface.
+ * The ticket's Figma screen, in its properties: its name (a click opens the
+ * Figma tab), a pencil to change it. Enter saves, Escape cancels, an empty
+ * field clears it.
  */
 function FigmaLinkField({
-  lien: link,
-  ouvrir: onOpen,
-  changer: onChange,
+  link,
+  onOpen,
+  onChange,
 }: {
-  lien: string
-  ouvrir: () => void
-  changer: (l: string) => void
+  link: string
+  onOpen: () => void
+  onChange: (l: string) => void
 }): React.JSX.Element {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(link)
@@ -2257,7 +2254,7 @@ function FigmaLinkField({
   )
 }
 
-/** L'icône de l'onglet Démo : où en est la démo, sans le mot (il est dans l'en-tête). */
+/** The Démo tab's icon: where the demo stands, without the word (it is in the header). */
 const DEMO_TAB_STATES: Record<Exclude<NonNullable<BoardStatus['demo']>['state'], 'aucune' | 'a_venir'>, StateName> = {
   en_file: 'en_attente',
   en_cours: 'actif',
@@ -2268,34 +2265,34 @@ const DEMO_TAB_STATES: Record<Exclude<NonNullable<BoardStatus['demo']>['state'],
 }
 
 /**
- * Un onglet : un mot, et au besoin une icône (l'état d'une session), une marque
- * (`+81 −3`) et une croix au survol. L'actif se lit au filet d'encre sous le
- * mot ; un onglet sans contenu est éteint, pas caché.
+ * A tab: a word, and if needed an icon (a session's state), a badge
+ * (`+81 −3`) and a cross on hover. The active one reads by the ink rule under
+ * the word; a tab without content is dimmed, not hidden.
  */
 function SessionTab({
-  actif: isActive,
-  sur: onSelect,
-  nom: name,
-  icone: icon,
-  marque: badge,
-  eteint: dimmed,
+  isActive,
+  onSelect,
+  name,
+  icon,
+  badge,
+  dimmed,
   mono,
-  fermer,
-  fermerTitre: closeTitle,
+  onClose,
+  closeTitle,
 }: {
-  actif: boolean
-  sur: () => void
-  nom: string
-  icone?: React.ReactNode
-  marque?: string
-  eteint?: boolean
+  isActive: boolean
+  onSelect: () => void
+  name: string
+  icon?: React.ReactNode
+  badge?: string
+  dimmed?: boolean
   mono?: boolean
-  /** ranger cet onglet, si on en a le droit */
-  fermer?: () => void
-  fermerTitre?: string
+  /** stow this tab, if allowed */
+  onClose?: () => void
+  closeTitle?: string
 }): React.JSX.Element {
-  // Le filet de l'actif vit sur le CONTENEUR, pas sur le bouton : avec la
-  // croix à côté, il s'arrêtait avant elle et paraissait décalé.
+  // The active rule lives on the CONTAINER, not on the button: with the cross
+  // beside it, it stopped short of it and looked offset.
   return (
     <div
       className={cn(
@@ -2310,19 +2307,19 @@ function SessionTab({
         className={cn(
           'flex h-7 min-w-0 max-w-[180px] items-center gap-1.5 whitespace-nowrap rounded px-2 text-ui leading-none transition-colors hover:bg-accent',
           isActive ? 'font-medium text-foreground' : dimmed ? 'text-muted-foreground/60' : 'text-muted-foreground',
-          fermer && 'pr-1',
+          onClose && 'pr-1',
         )}
       >
         {icon}
         <span className={cn('min-w-0 truncate', mono && 'font-mono text-note')}>{name}</span>
         {badge && <span className="font-mono text-note font-normal text-muted-foreground">{badge}</span>}
-        {fermer && (
+        {onClose && (
           <span
             role="button"
             tabIndex={-1}
             onClick={(e) => {
               e.stopPropagation()
-              fermer()
+              onClose()
             }}
             title={closeTitle}
             className="rounded p-0.5 text-muted-foreground opacity-0 hover:bg-background hover:text-foreground group-hover/onglet:opacity-100"
@@ -2335,15 +2332,15 @@ function SessionTab({
   )
 }
 
-/** Le type du ticket, qu'on change à la main : une icône neutre, un mot, sans couleur. */
+/** The ticket's type, changed by hand: a neutral icon, a word, no colour. */
 function TypeMenu({
   type,
   initial,
-  changer: onChange,
+  onChange,
 }: {
   type: TicketType
   initial: TicketType
-  changer: (t: TicketType) => void
+  onChange: (t: TicketType) => void
 }): React.JSX.Element {
   return (
     <DropdownMenu>
@@ -2369,8 +2366,8 @@ function TypeMenu({
   )
 }
 
-/** « Ouvrir » : le dossier du ticket dans l'éditeur par défaut, un autre, le Finder, ou son chemin copié. */
-function OpenMenu({ chemin: path }: { chemin: string }): React.JSX.Element {
+/** « Ouvrir »: the ticket's folder in the default editor, another one, the Finder, or its path copied. */
+function OpenMenu({ path }: { path: string }): React.JSX.Element {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -2399,10 +2396,10 @@ function OpenMenu({ chemin: path }: { chemin: string }): React.JSX.Element {
 }
 
 /**
- * Le ticket en train d'être écrit : des lignes qui respirent plutôt qu'un
- * tourniquet — elles disent « ça s'écrit », et c'est bien ce qui se passe.
+ * The ticket being written: breathing lines rather than a spinner — they say
+ * « it is being written », which is exactly what is happening.
  */
-function WritingPlaceholder({ quoi: label }: { quoi: string }): React.JSX.Element {
+function WritingPlaceholder({ label }: { label: string }): React.JSX.Element {
   const widths = ['92%', '78%', '85%', '45%', '88%', '66%']
   return (
     <div className="flex flex-col gap-5">

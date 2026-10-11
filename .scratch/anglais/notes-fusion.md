@@ -20,3 +20,20 @@
   fenetre contextWindow→windowSize (G3) ; qui who→author (G7) ; livres shippedTickets→shipped (G7) ; rang rank→queueRank (G7, démo).
   socle base→baseline (G3).
 - G5 : les étapes passées à l'outil MCP `demo_plan` gardent la clé `etapes` (paramètre de l'outil).
+
+# Lot 3 — noms partagés à faire ensuite (passe des valeurs)
+- entities Turn.kind : 'humain'/'pensee'/'outil' → 'human'/'thinking'/'tool' (Onglets, TicketCapture).
+- entities Ask.questions[].contexte → context : paramètre de l'outil `ask` → passe des outils.
+- outils FigmaChoice.source 'projet' → 'project', préfixe de clé `projet:` (FigmaVue).
+- types Server.scope 'locale' → 'local' ; Server.secret 'aucun'/'en-dur' → 'none'/'inline' (cf. SecretKind, mcp.ts) — attention : survey_server.secret est STOCKÉ en base (vieille table).
+- Valeurs internes encore françaises : états de gestion ('a_faire'…), états de démo du ticket ('en_file'…), étapes de progression ('entretien'…), NomEtat ('en_attente', 'actif'…).
+- Lot 3 G7 : bug corrigé par l'agent (Tableau : lignes « Échange »/« Libre » sans libellé, clés quoi/aide restées). Corrigé par moi : FicheProjet `m.field === 'voir'` → 'view' (historique).
+- Partagé : prop `fermer` de DialoguePR → onClose (passé par TicketCapture l.2122).
+- Valeurs internes : 'liste'/'tableau', 'racine'/'editeurs', 'branche'/'travail'.
+- Lot 3 G8 : ids de sections et onglets renommés (Settings 'projets'→'projects'…, page 'connexions'→'connections', ProjectPage 'perimetres'/'fiche'→'scopes'/'sheet', filtres Connections) — À VÉRIFIER : sont-ils gardés en localStorage ? Si oui, un choix retenu se perd une fois.
+- Partagé : TicketCapture prop `panneauDroit` → rightPanel (App.tsx) ; TicketAction.icon valeurs 'lancer'… → 'launch'… (actionsTicket, TicketCapture, Palette) ; shared/mcp CATALOGUE → CATALOG (option).
+- Lot 3 G6 : bug de MON correcteur de clés corrigé (`vue:${id}` devenu `view:${id}` dans un gabarit, TicketCapture l.1570/1584 : point « ouvert » du dock). Seules occurrences.
+- Lot 3 G2 : valeurs internes à traduire (passe des valeurs) : TicketDemoState (aucune, a_venir, en_file, en_cours, au_repos, retour_code, passee, t_attend), nextAfterDemo (a_verifier, retour_code, t_attend), feedback (envoye, repris — STOCKÉ en base : demo.feedback), EventKind (lance, fini, ecrit, texte, repere, reponse), Role (relecture, autre), highlight 'carte', Neighbors/side (autres, droite, gauche).
+- Passe des outils : fil.ts + lisible.test.ts reconnaissent `__demo_etape`, `__demander` et leurs paramètres `etapes`, `statut` (lus dans les transcriptions) : à changer AVEC les noms d'outils — attention, les anciennes transcriptions gardent les anciens noms : reconnaître les deux.
+- Lot 3 G3 : valeurs : ProjectIcon.source 'depot'→'repo' ; DocumentKind 'autre'→'other' (STOCKÉ : document.type). Texte des rôles d'agents (demoRole, releaseRole) laissé en français (consigne aux agents = contenu).
+- Lot 3 G5 : passe des outils : drapeau `--dossier` → `--folder` (server.mjs, tests, draft.mcpConfig). Canaux IPC ('ficheProjet:lire', 'ticket:sale'…) encore français.

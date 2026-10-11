@@ -7,8 +7,8 @@ import type { Editor } from '../shared/types.js'
 import { LINE_COMMANDS, commandAtLine } from '../shared/editeurs.js'
 
 /**
- * Les éditeurs qu'on sait openPanel sur un dossier. On ne propose que ceux
- * réellement posés sur la machine : un menu qui promet une app absente ment.
+ * The editors we know how to open on a folder. We only offer the ones actually
+ * installed on the machine: a menu that promises a missing app lies.
  */
 const KNOWN_EDITORS: { id: string; name: string; app: string }[] = [
   { id: 'webstorm', name: 'WebStorm', app: 'WebStorm.app' },
@@ -38,7 +38,7 @@ export function editors(): Editor[] {
     const appPath = join(d, app)
     const l = LINE_COMMANDS[id]
     const opensAtLine = !!l && existsSync(l.bin.startsWith('/') ? l.bin : join(appPath, l.bin))
-    return [{ id, name, path: appPath, opensAtLine: opensAtLine }]
+    return [{ id, name, path: appPath, opensAtLine }]
   })
   return foundEditors
 }
@@ -48,23 +48,23 @@ export function reveal(path: string): void {
 }
 
 export function openWith(path: string, appPath: string): void {
-  // `open -a` plutôt qu'un binaire en ligne de commande : pas de PATH à
-  // deviner, et l'app s'open comme un double-clic.
+  // `open -a` rather than a command-line binary: no PATH to guess, and the app
+  // opens as on a double-click.
   execFile('open', ['-a', appPath, path], () => {})
 }
 
 /**
- * Ouvrir un fichier à une ligne dans l'éditeur `appChemin`. Par son binaire en
- * ligne de commande quand il en a un (`code -g`, `zed f:l`, `webstorm --line`) ;
- * sinon, ou si le binaire échoue, sur le fichier seul — mieux vaut le bon
- * fichier sans la ligne que rien.
+ * Open a file at a line in the `appPath` editor. Through its command-line
+ * binary when it has one (`code -g`, `zed f:l`, `webstorm --line`); otherwise,
+ * or if the binary fails, on the file alone — the right file without the line
+ * beats nothing.
  */
 export function openAtLine(file: string, line: number, appPath: string): void {
   const e = editors().find((x) => x.path === appPath)
   const c = e?.opensAtLine ? commandAtLine(e.id, e.path, file, line) : null
   if (!c) return openWith(file, appPath)
-  // Le binaire de VS Code relance Electron en mode node : notre propre
-  // ELECTRON_RUN_AS_NODE, s'il traînait, le ferait mal démarrer.
+  // VS Code's binary relaunches Electron in node mode: our own
+  // ELECTRON_RUN_AS_NODE, if left lying around, would make it start wrong.
   const env = { ...process.env }
   delete env.ELECTRON_RUN_AS_NODE
   execFile(c.bin, c.args, { env }, (err) => {

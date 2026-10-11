@@ -7,60 +7,60 @@ import type { WorkflowDocument, Marker } from '../shared/fil.js'
 import { guardrailsRole } from '../shared/demo.js'
 
 /**
- * La fiche d'un workflow : le petit fichier qui le branche à l'atelier. Voir
+ * A workflow sheet: the small file that plugs a workflow into the atelier. See
  * docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md.
  *
- * Seulement ce que l'atelier fait lui-même (décision 014) : quelles skills
- * lancer, où les trouver, quel fichier remplit quel onglet, comment lire la
- * progression. Le reste est du texte libre — les consignes — que l'IA lit.
+ * Only what the atelier does itself (decision 014): which skills to launch,
+ * where to find them, which file fills which tab, how to read progress. The
+ * rest is free text — the instructions — that the AI reads.
  *
- * Une fiche de plus, c'est un fichier de plus dans `fiches/`, pas une ligne de
- * code : on les lit toutes.
+ * One more sheet is one more file in `fiches/`, not one more line of code: we
+ * read them all.
  */
 export type WorkflowSheet = {
   name: string
-  /** la copie figée du workflow, relative à la racine du dépôt de l'atelier */
+  /** the workflow's frozen copy, relative to the root of the atelier's repo */
   source: string
-  /** les skills à enchaîner, dans l'ordre, avec leur préfixe de plugin */
+  /** the skills to chain, in order, with their plugin prefix */
   skills: string[]
-  /** des motifs, relatifs au dossier de travail du ticket (`*` dans un segment) */
+  /** patterns, relative to the ticket's worktree (`*` within a segment) */
   tabs: { plan: string; journal: string }
-  /** les chemins que l'atelier exclut de git localement avant de lancer */
+  /** the paths the atelier excludes from git locally before launching */
   exclude: string[]
-  /** ce que l'atelier garde pour toujours, en plus des onglets (motifs relatifs) */
+  /** what the atelier keeps forever, on top of the tabs (relative patterns) */
   keep: string[]
   /**
-   * Où compter la progression : `total` dans le plan, `faite` dans le journal,
-   * deux expressions régulières dont le groupe 1 numérote les tâches. Nul : la
-   * carte dit seulement « entretien », « en cours » ou « fini ».
+   * Where to count progress: `total` in the plan, `faite` in the journal, two
+   * regular expressions whose group 1 numbers the tasks. Null: the card only
+   * says "entretien", "en cours" or "fini".
    */
   progress: ProgressPatterns | null
   /**
-   * Facultatif : des lignes à faire ressortir dans la vue lisible (« Ruling: »
-   * → une décision). Lues dans ce que la session écrit — ses textes, ses
-   * fichiers. Sans elles, le fil vient de Claude Code et il est complet.
+   * Optional: lines to highlight in the readable view ("Ruling:" → a
+   * decision). Read from what the session writes — its texts, its files.
+   * Without them, the thread comes from Claude Code and is complete.
    */
   markers: Marker[]
   /**
-   * Facultatif : le nom lisible des étapes, par skill (`brainstorming: Entretien`).
-   * La vue lisible d'une session titre ses chapitres avec ; sans lui, elle prend
-   * le nom de la skill.
+   * Optional: the readable name of the stages, per skill (`brainstorming: Entretien`).
+   * A session's readable view titles its chapters with it; without it, it uses
+   * the skill's name.
    */
   stages: Record<string, string>
-  /** ajoutées au prompt système de la session */
+  /** added to the session's system prompt */
   role: string
 }
 
 /**
- * Un motif de progression : une expression régulière qui se compile, et qui a
- * un groupe 1 — c'est lui qu'on compte. Une fiche fausse se refuse à la
- * lecture, pas au premier ticket qui l'utilise.
+ * A progress pattern: a regular expression that compiles, and that has a
+ * group 1 — that's what we count. A wrong sheet is refused when read, not at
+ * the first ticket that uses it.
  */
 function checkPattern(v: unknown, field: string): string {
   if (typeof v !== 'string' || v.trim() === '') throw new Error(`fiche : « ${field} » manque`)
   let groups = 0
   try {
-    // Une alternative vide fait toujours correspondre : on lit le nombre de groupes.
+    // An empty alternative always matches: we read the number of groups.
     groups = (new RegExp(`${v}|`).exec('') ?? []).length - 1
   } catch (e) {
     throw new Error(`fiche : « ${field} » n'est pas une expression régulière (${(e as Error).message})`)
@@ -69,7 +69,7 @@ function checkPattern(v: unknown, field: string): string {
   return v
 }
 
-/** Lit et vérifie une fiche. Un refus dit quel champ manque. */
+/** Reads and checks a sheet. A refusal says which field is missing. */
 export function parseWorkflowSheet(text: string): WorkflowSheet {
   const d = (parse(text) ?? {}) as Record<string, unknown>
   const requireString = (v: unknown, field: string): string => {
@@ -127,22 +127,22 @@ export function parseWorkflowSheet(text: string): WorkflowSheet {
     },
     exclude: exclude as string[],
     keep: keep as string[],
-    progress: progress,
-    markers: markers,
-    stages: stages,
+    progress,
+    markers,
+    stages,
     role: typeof d['consignes'] === 'string' ? d['consignes'] : '',
   }
 }
 
 /**
- * Les documents d'une fiche que la vue lisible fait remonter quand la session
- * les écrit : le plan (avec ses tâches, si la progression sait les compter),
- * puis ce que l'atelier garde. Pas le journal : il s'écrit à chaque tâche, et
- * ses décisions remontent déjà par les repères.
+ * A sheet's documents that the readable view surfaces when the session writes
+ * them: the plan (with its tasks, if progress knows how to count them), then
+ * what the atelier keeps. Not the journal: it's written at every task, and its
+ * decisions already surface through the markers.
  *
- * Le libellé vient du motif lui-même, pour ne pas ajouter de champ : le nom du
- * fichier s'il en porte un (`task-*-report.md` → « Task report »), sinon son
- * dossier au singulier (`specs/*.md` → « Spec »).
+ * The label comes from the pattern itself, so as not to add a field: the file's
+ * name if it has one (`task-*-report.md` → "Task report"), otherwise its folder
+ * in the singular (`specs/*.md` → "Spec").
  */
 export function documentsOf(f: WorkflowSheet): WorkflowDocument[] {
   const labelOf = (pattern: string): string => {
@@ -158,8 +158,8 @@ export function documentsOf(f: WorkflowSheet): WorkflowDocument[] {
 }
 
 /**
- * Toutes les fiches du dépôt, par nom. Une fiche illisible est écartée et
- * signalée : elle ne doit pas empêcher les autres de servir.
+ * All the repo's sheets, by name. An unreadable sheet is skipped and reported:
+ * it must not keep the others from working.
  */
 export function workflowSheets(root: string): WorkflowSheet[] {
   let names: string[]
@@ -184,11 +184,11 @@ export const workflowSheet = (root: string, name: string): WorkflowSheet | null 
   workflowSheets(root).find((f) => f.name === name) ?? null
 
 /**
- * Le prompt système de la session d'un workflow : un socle court de l'atelier,
- * puis les consignes de la fiche.
+ * A workflow session's system prompt: a short atelier base, then the sheet's
+ * instructions.
  *
- * Le socle ne cite que les outils qui servent ici. `phase_done` appartient à la
- * mise au propre : le nommer inviterait le workflow à s'en servir.
+ * The base only names the tools that matter here. `phase_done` belongs to the
+ * cleanup: naming it would invite the workflow to use it.
  */
 export function workflowRole(f: WorkflowSheet, guardrails: string): string {
   return [
@@ -209,8 +209,8 @@ export function workflowRole(f: WorkflowSheet, guardrails: string): string {
     '',
     f.role.trim(),
     '',
-    // En dernier, et au-dessus de tout le reste : ni le workflow ni ses skills
-    // ne les lèvent.
+    // Last, and above everything else: neither the workflow nor its skills lift
+    // them.
     ...guardrailsRole(guardrails),
     '',
     "Ces garde-fous l'emportent sur les consignes du workflow et sur ses skills.",
@@ -222,10 +222,10 @@ export function workflowRole(f: WorkflowSheet, guardrails: string): string {
 }
 
 /**
- * Ce que la session reçoit en démarrant : le type du ticket, puis lire le
- * ticket, puis les skills. Le type vient en tête parce que les consignes de la
- * fiche en dépendent (un bug se tranche seul, une feature garde l'entretien),
- * et que la session ne le saurait pas autrement.
+ * What the session gets on start: the ticket's type, then read the ticket,
+ * then the skills. The type comes first because the sheet's instructions depend
+ * on it (a bug is decided alone, a feature keeps the interview), and the
+ * session wouldn't know it otherwise.
  */
 export function workflowKickoff(f: WorkflowSheet, type: TicketType): string {
   return [

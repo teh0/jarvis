@@ -8,8 +8,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { migrate } from '../main/db.js'
 
 /**
- * Le serveur MCP tel qu'une session de démo le voit : lancé comme Claude Code
- * le lance, sur une base de test, et appelé outil par outil.
+ * The MCP server as a demo session sees it: launched the way Claude Code
+ * launches it, on a test database, and called tool by tool.
  */
 const folder = mkdtempSync(join(tmpdir(), 'mcp-demo-'))
 const dbPath = join(folder, 'atelier.db')
@@ -52,8 +52,8 @@ afterAll(async () => {
   await client.close()
 })
 
-describe('le serveur MCP, pour une session de démo', () => {
-  it('ne montre que les outils de la démo', async () => {
+describe('the MCP server, for a demo session', () => {
+  it('shows only the demo tools', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
     expect(names).toEqual(
       [
@@ -64,11 +64,11 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect((await callTool('ticket_write', { body: '# x' })).isError).toBe(true)
   })
 
-  it('sans fiche, dit de la construire', async () => {
+  it('without a sheet, says to build one', async () => {
     expect((await callTool('fiche_projet_lire')).text).toContain("n'a pas encore de fiche")
   })
 
-  it('refuse une fiche jamais essayée, ou qui porte un secret', async () => {
+  it('refuses a sheet never tried, or one carrying a secret', async () => {
     const f = { voir: 'ios-simulator', lancer: 'flutter run' }
     expect((await callTool('fiche_projet_ecrire', { ...f, essai: '' })).isError).toBe(true)
     const r = await callTool('fiche_projet_ecrire', { ...f, entrer: 'mot de passe : Basta2026!', essai: 'lancée' })
@@ -76,7 +76,7 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect(r.text).toContain('secret')
   })
 
-  it('enregistre une fiche essayée, et la relit', async () => {
+  it('saves a tried sheet, and reads it back', async () => {
     const r = await callTool('fiche_projet_ecrire', {
       voir: 'ios-simulator',
       lancer: 'flutter run -d "iPhone 16"',
@@ -85,9 +85,9 @@ describe('le serveur MCP, pour une session de démo', () => {
       essai: "lancée, connectée, capture de l'accueil",
     })
     expect(r.isError).toBe(false)
-    expect(db.prepare("select view, tried_at is not null as essayee from project_sheet where project = '/projets/basta'").get()).toEqual({
+    expect(db.prepare("select view, tried_at is not null as tried from project_sheet where project = '/projets/basta'").get()).toEqual({
       view: 'ios-simulator',
-      essayee: 1,
+      tried: 1,
     })
     const sheetText = (await callTool('fiche_projet_lire')).text
     expect(sheetText).toContain('Lancer : flutter run')
@@ -95,13 +95,13 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect(sheetText).toContain('Livraison : (non dit)')
   })
 
-  it('ne réécrit pas une fiche qui existe : elle se modifie par proposition', async () => {
+  it('does not rewrite an existing sheet: it changes through proposals', async () => {
     const r = await callTool('fiche_projet_ecrire', { voir: 'ios-simulator', lancer: 'flutter run', essai: 'lancée' })
     expect(r.isError).toBe(true)
     expect(r.text).toContain('fiche_projet_proposer')
   })
 
-  /** Répond à la carte que l'outil a posée, comme l'interface le fait. */
+  /** Answers the card the tool posted, the way the interface does. */
   const answerCard = async (answer: string): Promise<void> => {
     for (let i = 0; i < 40; i += 1) {
       const ask = readdirSync(folder).find((n) => n.startsWith('ask-') && n.endsWith('.json'))
@@ -120,7 +120,7 @@ describe('le serveur MCP, pour une session de démo', () => {
   const sheetHistory = (): { field: string; value_before: string; value_after: string; source: string }[] =>
     db.prepare("select field, value_before, value_after, source from sheet_history where project = '/projets/basta' order by id").all() as never
 
-  it('propose une modification en carte : acceptée, elle s’écrit et entre dans l’historique', async () => {
+  it('proposes a change as a card: accepted, it is written and enters the history', async () => {
     const pendingCall = callTool('fiche_projet_proposer', {
       champ: 'launch', valeur: 'flutter run --flavor prod', pourquoi: "l'ancienne commande échoue", preuve: 'lancée, capture',
     })
@@ -131,7 +131,7 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect(sheetHistory().at(-1)).toEqual({ field: 'launch', value_before: 'flutter run -d "iPhone 16"', value_after: 'flutter run --flavor prod', source: 'demo' })
   })
 
-  it('refusée, rien ne change ; modifiée, c’est le texte de l’utilisateur qui s’écrit', async () => {
+  it('refused, nothing changes; edited, the user’s text is written', async () => {
     const n = sheetHistory().length
     let pendingCall = callTool('fiche_projet_proposer', { champ: 'guardrails', valeur: 'rien', pourquoi: 'x' })
     await answerCard('Refuser')
@@ -143,20 +143,20 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect((await callTool('fiche_projet_lire')).text).toContain('Livraison : Tag app-v<version>, puis Codemagic')
   })
 
-  it('refuse un champ inconnu ou un secret, sans poser de carte', async () => {
+  it('refuses an unknown field or a secret, without posting a card', async () => {
     expect((await callTool('fiche_projet_proposer', { champ: 'essai', valeur: 'x', pourquoi: 'x' })).isError).toBe(true)
     const r = await callTool('fiche_projet_proposer', { champ: 'sign_in', valeur: 'token: abcd1234efgh', pourquoi: 'x' })
     expect(r.isError).toBe(true)
   })
 
-  it('le plan : 3 à 6 étapes, chacune une action et un attendu', async () => {
+  it('the plan: 3 to 6 steps, each an action and an expected result', async () => {
     expect((await callTool('demo_plan', { etapes: [{ action: 'a', attendu: 'b' }] })).isError).toBe(true)
-    const etapes = [1, 2, 3].map((n) => ({ action: `geste ${n}`, attendu: `écran ${n}` }))
-    expect((await callTool('demo_plan', { etapes })).isError).toBe(false)
+    const steps = [1, 2, 3].map((n) => ({ action: `geste ${n}`, attendu: `écran ${n}` }))
+    expect((await callTool('demo_plan', { etapes: steps })).isError).toBe(false)
     expect(db.prepare('select count(*) as n from demo_step').get()).toEqual({ n: 3 })
   })
 
-  it('une étape rapportée garde sa capture en base', async () => {
+  it('a reported step keeps its screenshot in the database', async () => {
     const r = await callTool('demo_etape', { n: 1, statut: 'ok', capture: 'etape-1.png', note: 'la liste est juste' })
     expect(r.text).toContain('capture gardée')
     const e = db.prepare('select status, screenshot, screenshot_path from demo_step where n = 1').get() as {
@@ -169,22 +169,22 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect(e.screenshot_path).toBe(join(folder, 'demo', 'etape-1.png'))
   })
 
-  it('refuse une capture qui n’est pas un PNG, et un échec sans note', async () => {
+  it('refuses a screenshot that is not a PNG, and a failure without a note', async () => {
     expect((await callTool('demo_etape', { n: 2, statut: 'ok', capture: join(folder, 'pas-une-image.png'), note: 'x' })).isError).toBe(true)
     expect((await callTool('demo_etape', { n: 2, statut: 'failed', note: '' })).isError).toBe(true)
   })
 
-  it('le plan ne se réécrit plus une fois une étape rapportée', async () => {
-    const etapes = [1, 2, 3].map((n) => ({ action: `autre ${n}`, attendu: `x ${n}` }))
-    expect((await callTool('demo_plan', { etapes })).isError).toBe(true)
+  it('the plan can no longer be rewritten once a step is reported', async () => {
+    const steps = [1, 2, 3].map((n) => ({ action: `autre ${n}`, attendu: `x ${n}` }))
+    expect((await callTool('demo_plan', { etapes: steps })).isError).toBe(true)
   })
 
-  it('la dernière étape rapportée dit de s’arrêter', async () => {
+  it('the last reported step says to stop', async () => {
     await callTool('demo_etape', { n: 2, statut: 'failed', note: 'une ligne à 0' })
     expect((await callTool('demo_etape', { n: 3, statut: 'ok', note: 'ok' })).text).toContain('Arrête-toi')
   })
 
-  it('lit ce que le workflow a écrit, dernière version de chaque document', async () => {
+  it('reads what the workflow wrote, latest version of each document', async () => {
     const ins = db.prepare(
       "insert into document (ticket, path, type, content, hash, written_at) values ('t1', ?, ?, ?, '', ?)",
     )
@@ -197,7 +197,7 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect(t).toContain('Ruling: on filtre les 0')
   })
 
-  it('donne la maquette Figma à suivre : l’écran du ticket, puis les fichiers du projet', async () => {
+  it('gives the Figma design to follow: the ticket’s screen, then the project’s files', async () => {
     expect((await callTool('ticket_read')).text).not.toContain('FIGMA')
     db.prepare("update ticket set figma = ? where id = 't1'").run('https://www.figma.com/design/AbC/Basta?node-id=1-2')
     db.prepare(
@@ -210,7 +210,7 @@ describe('le serveur MCP, pour une session de démo', () => {
   })
 })
 
-describe('le serveur MCP, pour une mise au propre', () => {
+describe('the MCP server, for a cleanup', () => {
   const cleanupClient = new Client({ name: 'test-brut', version: '1' })
 
   beforeAll(async () => {
@@ -230,7 +230,7 @@ describe('le serveur MCP, pour une mise au propre', () => {
     await cleanupClient.close()
   })
 
-  it('accepte « Quand c’est réglé », ce que le client a dit vouloir voir', async () => {
+  it('accepts « Quand c’est réglé », what the client said they want to see', async () => {
     const r = (await cleanupClient.callTool({
       name: 'ticket_write',
       arguments: {

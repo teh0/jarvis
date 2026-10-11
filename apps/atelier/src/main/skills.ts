@@ -3,8 +3,8 @@ import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
 
 /**
- * Un skill est installé s'il est posé dans ~/.claude/skills, ou fourni par un
- * plugin. On regarde là où Claude Code regarde — on ne suppose pas.
+ * A skill is installed if it sits in ~/.claude/skills, or is provided by a
+ * plugin. We look where Claude Code looks — we don't assume.
  */
 const cache = new Map<string, boolean>()
 
@@ -46,7 +46,7 @@ export function skillInstalled(name: string): boolean {
 
 export type InstalledSkill = { name: string; origin: string }
 
-/** Tous les skills posés sur la machine, avec d'où ils viennent. */
+/** All the skills installed on the machine, with where they come from. */
 export function installedSkills(): InstalledSkill[] {
   const found = new Map<string, string>()
 
@@ -67,7 +67,7 @@ export function installedSkills(): InstalledSkill[] {
             if (existsSync(join(d, 'SKILL.md'))) found.set(basename(d), plugin)
         }
 
-  return [...found].map(([name, origin]) => ({ name, origin: origin })).sort((a, b) => a.name.localeCompare(b.name))
+  return [...found].map(([name, origin]) => ({ name, origin })).sort((a, b) => a.name.localeCompare(b.name))
 }
 
 function listDirs(d: string): string[] {
@@ -80,12 +80,12 @@ function listDirs(d: string): string[] {
   }
 }
 
-function walkDirs(root: string, depth: number, onData: string[] = []): string[] {
-  if (depth < 0) return onData
+function walkDirs(root: string, depth: number, found: string[] = []): string[] {
+  if (depth < 0) return found
   for (const d of listDirs(root)) {
     const path = join(root, d)
-    onData.push(path)
-    walkDirs(path, depth - 1, onData)
+    found.push(path)
+    walkDirs(path, depth - 1, found)
   }
-  return onData
+  return found
 }

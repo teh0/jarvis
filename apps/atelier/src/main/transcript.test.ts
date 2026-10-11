@@ -4,8 +4,8 @@ import { lastText, sumUsage } from './transcript.js'
 const line = (id: string, u: Record<string, number>): string =>
   JSON.stringify({ type: 'assistant', message: { id, usage: u } })
 
-describe('sommeUsages', () => {
-  it('compte une fois un message écrit sur plusieurs lignes, et range chaque poste', () => {
+describe('sumUsage', () => {
+  it('counts a message written over several lines once, and sorts each item', () => {
     const u = { input_tokens: 2, cache_creation_input_tokens: 100, cache_read_input_tokens: 5000, output_tokens: 30 }
     const raw = [
       line('m1', u),
@@ -18,9 +18,9 @@ describe('sommeUsages', () => {
   })
 })
 
-describe('dernierTexte', () => {
+describe('lastText', () => {
   const l = (o: unknown): string => JSON.stringify(o)
-  it('rend le dernier message texte de la session principale, en entier', () => {
+  it("returns the main session's last text message, whole", () => {
     const raw = [
       l({ type: 'assistant', message: { id: 'a', content: [{ type: 'text', text: 'Je commence.' }] } }),
       l({ type: 'assistant', isSidechain: true, message: { id: 's', content: [{ type: 'text', text: 'sous-agent' }] } }),

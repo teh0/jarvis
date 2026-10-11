@@ -9,38 +9,38 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { Markdown } from 'tiptap-markdown'
 import type { Editor } from '@tiptap/react'
 
-/** `tiptap-markdown` pose son entrepôt sans le déclarer : on le nomme ici. */
+/** `tiptap-markdown` adds its storage without declaring it: we type it here. */
 const toMarkdown = (e: Editor): string =>
   (e.storage as unknown as { markdown: { getMarkdown: () => string } }).markdown.getMarkdown()
 
 /**
- * Le ticket et le plan, écrits à quatre mains.
+ * The ticket and the plan, written by two hands.
  *
- * L'agent écrit par le serveur MCP, qui lui impose une forme ; toi tu écris
- * directement dedans, sans crayon à trouver ni bouton à valider. Un ticket est
- * un document, pas un formulaire qu'on soumet.
+ * The agent writes through the MCP server, which enforces a shape; you write
+ * straight into it, with no pencil to find and no button to confirm. A ticket is
+ * a document, not a form you submit.
  *
- * Le document reste du MARKDOWN de bout en bout : c'est ce que l'agent lit et
- * écrit, et c'est ce qu'on range en base. Tiptap n'est qu'une façon de le
- * manipuler — on traduit à l'entrée, on retraduit à la sortie.
+ * The document stays MARKDOWN end to end: that's what the agent reads and
+ * writes, and what we store in the database. Tiptap is just a way to edit
+ * it — we convert on the way in, and back on the way out.
  *
- * Pile reprise d'appwin-v2, sans ce qui n'a pas lieu d'être ici : pas de Yjs,
- * qui sert à écrire à plusieurs sur le même document en même temps, alors qu'ici
- * on est deux et jamais au même instant — l'agent écrit, ou toi.
+ * Stack taken from appwin-v2, minus what doesn't belong here: no Yjs, which
+ * is for several people editing the same document at the same time, whereas
+ * here there are two of us and never at the same moment — the agent writes, or you do.
  */
 export default function Document({
-  text: text,
-  onChange: onChange,
-  onFocusChange: onFocusChange,
+  text,
+  onChange,
+  onFocusChange,
   placeholder,
-  readOnly: readOnly,
+  readOnly,
 }: {
   text: string
-  /** Appelé quand TU écris, jamais quand l'agent pose un nouveau texte. */
+  /** Called when YOU type, never when the agent sets new text. */
   onChange: (markdown: string) => void
   onFocusChange?: (focused: boolean) => void
   placeholder?: string
-  /** Vrai pendant que l'agent écrit : on n'interrompt pas sa frappe. */
+  /** True while the agent writes: we don't interrupt its typing. */
   readOnly?: boolean
 }): React.JSX.Element {
   const editor = useEditor({
@@ -49,24 +49,24 @@ export default function Document({
       TaskList,
       TaskItem.configure({ nested: true }),
       Link.configure({ openOnClick: false }),
-      // Les captures du ticket passent par notre protocole : Tiptap ne lave pas
-      // les adresses, contrairement au rendu Markdown qu'il remplace.
+      // The ticket's screenshots go through our protocol: Tiptap doesn't sanitize
+      // URLs, unlike the Markdown renderer it replaces.
       Image.configure({ inline: false }),
       Placeholder.configure({ placeholder: placeholder ?? '' }),
       Markdown.configure({ html: false, transformPastedText: true, linkify: false }),
     ],
     content: text,
     editable: !readOnly,
-    // Sans ça, React 19 avertit d'un rendu pendant un rendu.
+    // Without this, React 19 warns about a render during a render.
     immediatelyRender: false,
     onUpdate: ({ editor: e }) => onChange(toMarkdown(e)),
     onFocus: () => onFocusChange?.(true),
     onBlur: () => onFocusChange?.(false),
   })
 
-  /* Le texte a changé AILLEURS — l'agent vient d'écrire. On le repose, mais
-     jamais pendant que le curseur est dedans : une phrase en cours de frappe
-     disparaîtrait sous les doigts. */
+  /* The text changed ELSEWHERE — the agent just wrote. We set it again, but
+     never while the cursor is inside: a sentence being typed would vanish
+     under your fingers. */
   useEffect(() => {
     if (!editor || editor.isFocused) return
     if (toMarkdown(editor) === text) return
@@ -80,9 +80,9 @@ export default function Document({
   return (
     <EditorContent
       editor={editor}
-      /* La même mise en page que la lecture : on n'a pas l'impression de changer
-         d'endroit en cliquant dedans. La typographie vit dans « .doc »
-         (index.css) : une documentation dense, pas des titres d'affiche. */
+      /* The same layout as reading mode: clicking in doesn't feel like going
+         somewhere else. The typography lives in `.doc` (index.css): dense
+         documentation, not poster headings. */
       className="doc"
     />
   )

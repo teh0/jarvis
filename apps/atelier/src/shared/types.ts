@@ -1,15 +1,15 @@
 /**
- * Le contrat entre le processus principal et le rendu.
- * Tout ce qui traverse le pont passe par ici, et rien d'autre.
+ * The contract between the main process and the renderer.
+ * Everything that crosses the bridge goes through here, and nothing else.
  */
 
 export type Server = {
   name: string
-  /** 'project' = .mcp.json du dépôt · 'locale'/'user' = ~/.claude.json */
+  /** 'project' = the repo's .mcp.json · 'locale'/'user' = ~/.claude.json */
   scope: 'project' | 'locale' | 'user'
-  /** le .mcp.json est-il suivi par git, donc partagé avec l'équipe ? */
+  /** is the .mcp.json tracked by git, hence shared with the team? */
   committed: boolean | null
-  /** d'où vient l'identifiant, s'il y en a un */
+  /** where the credential comes from, if there is one */
   secret: 'aucun' | 'variable' | 'en-dur' | 'argv'
 }
 
@@ -24,7 +24,7 @@ export type Inventory = {
   surveyedAt: string
 }
 
-/** Un relevé, plus ce que la base sait du précédent. */
+/** A survey, plus what the database knows about the previous one. */
 export type Survey = Inventory & {
   exposedBefore: number | null
   exposedAfter: number
@@ -32,22 +32,22 @@ export type Survey = Inventory & {
 
 export type GitState = {
   branch: string
-  /** fichiers modifiés ou non suivis */
+  /** modified or untracked files */
   dirty: number
   ahead: number
   behind: number
 }
 
 export type Scope = {
-  /** relatif au dépôt, '.' pour la racine */
+  /** relative to the repo, '.' for the root */
   path: string
   stack: string
   skill: string
-  /** le fichier qui a produit ce verdict — on ne devine rien */
+  /** the file that produced this verdict — nothing is guessed */
   evidence: string
-  /** une bibliothèque n'a pas de point d'entrée : un ticket la touche, il ne la vise pas */
+  /** a library has no entry point: a ticket touches it, it doesn't target it */
   isLibrary: boolean
-  /** le skill est-il réellement posé sur cette machine ? on ne promet pas un outil absent */
+  /** is the skill actually installed on this machine? we don't promise a missing tool */
   skillInstalled: boolean
 }
 
@@ -60,39 +60,39 @@ export type Project = {
   monorepo: boolean
 }
 
-/** L'état de l'outil `gh` sur la machine. */
+/** The state of the `gh` tool on the machine. */
 export type GhState = {
   installed: boolean
   connected: boolean
   account: string | null
-  /** les droits accordés, implications comprises */
+  /** the granted scopes, implied ones included */
   scopes: string[]
-  /** les droits requis qui manquent — ce sont eux qui feront échouer un agent */
+  /** the required scopes that are missing — these are what will make an agent fail */
   missing: string[]
-  /** où `gh` range le jeton : keyring, ou un fichier */
+  /** where `gh` stores the token: keyring, or a file */
   storage: string | null
 }
 
-/** Ce que GitHub répond sur le dépôt d'un project. */
+/** What GitHub says about a project's repo. */
 export type RepoLink = {
   slug: string
   accessible: boolean
-  /** pourquoi ce n'est pas accessible, en une phrase lisible */
+  /** why it isn't accessible, in one readable sentence */
   reason: string | null
   private: boolean | null
   archived: boolean | null
   defaultBranch: string | null
-  /** les issues sont-elles activées sur ce dépôt ? sans elles, pas de tickets */
+  /** are issues enabled on this repo? without them, no tickets */
   issuesEnabled: boolean | null
   openIssues: number | null
   openPrs: number | null
   updatedAt: string | null
 }
 
-/** Un éditeur installé sur la machine. `ligne` : il sait s'ouvrir à une ligne précise. */
+/** An editor installed on the machine. `opensAtLine`: it can open at a given line. */
 export type Editor = { id: string; name: string; path: string; opensAtLine: boolean }
 
-/** Un dépôt trouvé sur la machine, proposé à l'adding. */
+/** A repo found on the machine, offered when adding a project. */
 export type Candidate = {
   name: string
   path: string
@@ -102,10 +102,10 @@ export type Candidate = {
 
 export const isExposed = (s: Server): boolean => s.secret === 'en-dur' || s.secret === 'argv'
 
-/** Un fichier changé, comme une ligne de « Files changed » d'une PR. */
+/** A changed file, like a row of a PR's "Files changed". */
 export type ChangedFile = {
   path: string
-  /** A ajouté, M modifié, D supprimé, ? non suivi */
+  /** A added, M modified, D deleted, ? untracked */
   status: 'A' | 'M' | 'D' | '?'
   additions: number
   deletions: number
@@ -113,7 +113,7 @@ export type ChangedFile = {
 
 export type Commit = { hash: string; short: string; subject: string; date: string }
 
-/** Ce que la branche porte depuis sa base : ses commits, ses fichiers, et ce qui n'est pas commité. */
+/** What the branch carries since its base: its commits, its files, and what is uncommitted. */
 export type BranchDiff = {
   base: string
   commits: Commit[]
@@ -122,13 +122,13 @@ export type BranchDiff = {
 }
 
 
-/** Les jetons qu'une transcription a fait passer, poste par poste. */
+/** The tokens a transcript went through, line by line. */
 export type Usage = {
-  /** entrée neuve : ni lue en cache, ni déjà vue */
+  /** fresh input: neither read from cache nor seen before */
   input: number
-  /** mise en cache, donc lue pour la première fois */
+  /** written to cache, so read for the first time */
   cache: number
-  /** relue du cache, tour après tour */
+  /** read back from cache, turn after turn */
   cacheRead: number
   output: number
 }

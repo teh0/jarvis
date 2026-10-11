@@ -2,14 +2,14 @@ import { cn } from 'cn'
 import type { ProgressStage, Progress as P } from '../../../../shared/progression'
 
 /**
- * Où en est le workflow d'un ticket : quatre segments (entretien, plan, code,
- * fini) et le nom de l'étape en clair. Gris neutre, sans couleur d'état : c'est
- * le travail de l'agent, pas ce que TU as à faire — ça, c'est l'`Etat` de
- * gestion. Voir docs/design/langage.md, « Progression ».
+ * Where a ticket's workflow stands: four segments (interview, plan, code, done)
+ * and the stage name in plain words. Neutral gray, no state color: this is the
+ * agent's work, not what YOU have to do — that's the board `State`. See
+ * docs/design/langage.md, « Progression ».
  *
- * Un mot seul (« entretien », « fini ») ne disait ni combien d'étapes il y a ni
- * où l'on est parmi elles ; la case à cocher de Linear et Copilot le dit d'un
- * coup d'œil.
+ * A single word ("entretien", "fini") said neither how many stages there are
+ * nor where we are among them; Linear's and Copilot's checkbox says it at a
+ * glance.
  */
 export const STAGES: { id: Exclude<ProgressStage, 'en_cours' | 'demo'>; name: string }[] = [
   { id: 'entretien', name: 'Entretien' },
@@ -19,8 +19,9 @@ export const STAGES: { id: Exclude<ProgressStage, 'en_cours' | 'demo'>; name: st
 ]
 
 /**
- * Le rang de l'étape (0 à 3). « en cours », sans motifs, se range au code ; la
- * démo, au dernier segment, en cours : le code est fait, la preuve se prépare.
+ * The stage's rank (0 to 3). "en cours", with no patterns, sits with code; the
+ * demo, on the last segment, in progress: the code is done, the proof is being
+ * prepared.
  */
 export function stageIndex(e: ProgressStage): number {
   if (e === 'en_cours') return 2
@@ -28,10 +29,10 @@ export function stageIndex(e: ProgressStage): number {
   return STAGES.findIndex((x) => x.id === e)
 }
 
-/** « Code 2/5 », « Plan », « Fini » : le nom de l'étape, le décompte s'il y en a un. */
+/** "Code 2/5", "Plan", "Fini": the stage name, with the count if there is one. */
 export function stageLabel(p: P): string {
   if (p.stage === 'en_cours') return 'En cours'
-  // « Démo · en file, 2e », « Démo 3/5 » : l'atelier l'écrit lui-même (shared/demo.ts).
+  // "Démo · en file, 2e", "Démo 3/5": the atelier writes it itself (shared/demo.ts).
   if (p.stage === 'demo') return p.label.charAt(0).toUpperCase() + p.label.slice(1)
   const label = STAGES[stageIndex(p.stage)]?.name ?? p.label
   if (p.stage === 'code') return p.total > 0 ? `${label} ${p.done}/${p.total}` : label
@@ -40,11 +41,11 @@ export function stageLabel(p: P): string {
 
 export function StageProgress({
   p,
-  showWord: showWord = true,
+  showWord = true,
   className,
 }: {
   p: P | null | undefined
-  /** le nom de l'étape à droite des segments */
+  /** the stage name, right of the segments */
   showWord?: boolean
   className?: string
 }): React.JSX.Element | null {
