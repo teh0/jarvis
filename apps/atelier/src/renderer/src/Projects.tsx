@@ -6,6 +6,7 @@ import ProjectPage from './ProjectPage'
 import { Button } from '@/components/ui/button'
 import { Etat } from '@/components/langage/etat'
 import { Cadre, LigneVide, SectionReglage } from '@/components/langage/reglage'
+import { IconeProjet } from '@/components/langage/projet'
 
 export default function Projects({
   projects,
@@ -64,6 +65,7 @@ export default function Projects({
               onClick={() => setOpened(p.path)}
               className="flex min-h-11 w-full items-center gap-4 px-3 py-2 text-left outline-none hover:bg-accent/50 focus-visible:bg-accent"
             >
+              <IconeProjet projet={p.path} nom={p.name} taille={28} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 text-ui font-medium">
                   {p.name}

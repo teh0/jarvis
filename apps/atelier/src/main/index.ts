@@ -67,6 +67,7 @@ const racineWorktrees = (): string => {
   return brut.startsWith('~') ? join(homedir(), brut.slice(1)) : brut
 }
 import { read, candidates, DEFAULT_ROOT } from './projects.js'
+import * as icones from './iconeProjet.js'
 import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
@@ -1383,6 +1384,16 @@ app.whenReady().then(() => {
   // ── La fiche d'un projet (décision 012) ──────────────────────────────────
   ipcMain.handle('ficheProjet:lire', (_e, projet: string) => demos.ficheProjet(projet))
   ipcMain.handle('ficheProjet:ecrire', (_e, projet: string, f) => demos.ecrireFicheProjet(projet, f))
+  ipcMain.handle('projet:icone', (_e, projet: string) => icones.iconeProjet(projet))
+  ipcMain.handle('projet:poserIcone', (_e, projet: string, octets: Uint8Array, type: string) => {
+    try {
+      icones.poserIcone(projet, octets, type)
+      return { ok: true, raison: '' }
+    } catch (e) {
+      return { ok: false, raison: (e as Error).message }
+    }
+  })
+  ipcMain.handle('projet:retirerIcone', (_e, projet: string) => icones.retirerIcone(projet))
   // Les fichiers Figma d'un projet, et l'écran Figma d'un ticket : l'onglet
   // Figma s'ouvre dessus, et l'agent le lit avec le ticket.
   ipcMain.handle('figma:projet', (_e, projet: string) => fichiersFigma(projet))

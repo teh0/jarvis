@@ -15,6 +15,7 @@ import { Etat, IconeEtat, etatDePR, type NomEtat } from '@/components/langage/et
 import { surValider } from '@/components/langage/dialogue'
 import { Ident, Raccourci, TempsRelatif } from '@/components/langage/divers'
 import { Progression } from '@/components/langage/progression'
+import { IconeProjet } from '@/components/langage/projet'
 import type { Progression as LaProgression } from '../../shared/progression'
 import {
   AlertDialog,
@@ -565,7 +566,10 @@ function LigneTicket({ l, etat }: { l: Ligne; etat: NomEtat }): React.JSX.Elemen
         </span>
       )}
       {l.plusieursProjets && (
-        <span className="w-20 shrink-0 truncate text-right text-note text-muted-foreground">{l.projet}</span>
+        <span className="flex w-24 shrink-0 items-center justify-end gap-1.5 text-note text-muted-foreground">
+          <IconeProjet projet={t.project} nom={l.projet} taille={14} />
+          <span className="truncate">{l.projet}</span>
+        </span>
       )}
       <TempsRelatif date={t.updated_at} className="w-16 text-right" />
       <MenuTicket l={l} />
@@ -585,6 +589,7 @@ function CarteTicket({ l }: { l: Ligne }): React.JSX.Element {
       className="group flex flex-col gap-1.5 rounded-md border bg-card px-2.5 py-2 outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       <div className="flex h-5 items-center gap-2">
+        <IconeProjet projet={t.project} nom={l.projet} taille={14} />
         <Ident>{l.ident}</Ident>
         <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">
           {l.plusieursProjets ? l.projet : ''}

@@ -162,6 +162,14 @@ const atelier = {
     projet: string,
     f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous'>,
   ): Promise<FicheProjet> => ipcRenderer.invoke('ficheProjet:ecrire', projet, f),
+  /** L'icône d'un projet : l'image choisie, sinon celle de l'app trouvée dans le dépôt, sinon nulle. */
+  iconeProjet: (projet: string): Promise<{ source: 'image' | 'depot'; url: string } | null> =>
+    ipcRenderer.invoke('projet:icone', projet),
+  /** Garder une image pour un projet ; refuse ce qui n'est pas une image ou dépasse 2 Mo. */
+  poserIconeProjet: (projet: string, octets: Uint8Array, type: string): Promise<{ ok: boolean; raison: string }> =>
+    ipcRenderer.invoke('projet:poserIcone', projet, octets, type),
+  /** Revenir à l'icône du dépôt. */
+  retirerIconeProjet: (projet: string): Promise<void> => ipcRenderer.invoke('projet:retirerIcone', projet),
   /** Les fichiers Figma liés à un projet. */
   fichiersFigma: (projet: string): Promise<FichierFigma[]> => ipcRenderer.invoke('figma:projet', projet),
   /** Lier un fichier Figma à un projet ; rend la liste à jour. Refuse ce qui n'est pas un lien Figma. */

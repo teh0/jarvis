@@ -456,6 +456,20 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'les garde-fous de la fiche projet',
     run: (d) => renameColumns(d, 'fiche_projet', { jamais: 'garde_fous' }),
   },
+  {
+    // L'image qu'on a choisie pour un projet. Sans elle, l'atelier prend
+    // l'icône de l'app dans le dépôt (main/iconeProjet.ts) : rien à garder.
+    name: 'l’image d’un projet',
+    run: (d) =>
+      d.exec(`
+        create table if not exists projet_icone (
+          projet text primary key,
+          image  blob not null,
+          type   text not null,
+          maj_le text not null
+        );
+      `),
+  },
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */

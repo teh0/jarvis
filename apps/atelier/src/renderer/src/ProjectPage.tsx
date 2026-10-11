@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ChevronRight,
   Copy,
   FolderOpen,
   GitBranch,
+  ImageIcon,
   MoreHorizontal,
+  RotateCcw,
   SquareArrowOutUpRight,
   Trash2,
 } from 'lucide-react'
@@ -23,8 +25,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Etat } from '@/components/langage/etat'
+import { Etat, IconeEtat } from '@/components/langage/etat'
 import { Cadre, LigneVide } from '@/components/langage/reglage'
+import { IconeProjet, iconeChangee, useIconeProjet } from '@/components/langage/projet'
 
 /**
  * La page d'un projet. Un seul niveau d'onglets : ce qui doit se voir d'un coup
@@ -56,6 +59,22 @@ export default function ProjectPage({
 
   const [onglet, setOnglet] = useState<'perimetres' | 'mcp' | 'fiche' | 'figma'>('perimetres')
 
+  // L'image du projet : un fichier qu'on choisit, ou qu'on glisse sur l'icône.
+  const icone = useIconeProjet(project.path)
+  const choisir = useRef<HTMLInputElement>(null)
+  const [refus, setRefus] = useState('')
+  const poser = async (f: File | undefined): Promise<void> => {
+    if (!f) return
+    const r = await window.atelier.poserIconeProjet(project.path, new Uint8Array(await f.arrayBuffer()), f.type)
+    setRefus(r.ok ? '' : r.raison)
+    if (r.ok) iconeChangee(project.path)
+  }
+  const retirer = async (): Promise<void> => {
+    await window.atelier.retirerIconeProjet(project.path)
+    setRefus('')
+    iconeChangee(project.path)
+  }
+
   return (
     <div>
       {/* Le fil d'Ariane EST le titre : « Projets › basta », une seule fois. */}
@@ -69,6 +88,29 @@ export default function ProjectPage({
             Projets
           </button>
           <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
+          <button
+            type="button"
+            onClick={() => choisir.current?.click()}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault()
+              void poser(e.dataTransfer.files[0])
+            }}
+            title="Choisir une image…"
+            className="mx-0.5 rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <IconeProjet projet={project.path} nom={project.name} taille={20} />
+          </button>
+          <input
+            ref={choisir}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              void poser(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
           {project.name}
           {project.monorepo && <span className="ml-2 text-note font-normal text-muted-foreground">monorepo</span>}
         </h2>
@@ -79,6 +121,17 @@ export default function ProjectPage({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
+            <DropdownMenuItem onSelect={() => choisir.current?.click()}>
+              <ImageIcon />
+              Choisir une image…
+            </DropdownMenuItem>
+            {icone?.source === 'image' && (
+              <DropdownMenuItem onSelect={() => void retirer()}>
+                <RotateCcw />
+                Reprendre l&apos;icône du dépôt
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(project.path)}>
               <FolderOpen />
               Révéler dans le Finder
@@ -99,6 +152,12 @@ export default function ProjectPage({
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
+      {refus !== '' && (
+        <p className="flex items-center gap-2 text-ui text-etat-danger-texte">
+          <IconeEtat etat="erreur" />
+          {refus}
+        </p>
+      )}
 
       {/* Les faits, sur une ligne, comme l'en-tête d'une page d'objet. */}
       <p className="flex min-w-0 items-center gap-3 overflow-hidden whitespace-nowrap font-mono text-note text-muted-foreground">
