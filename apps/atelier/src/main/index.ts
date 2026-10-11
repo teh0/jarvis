@@ -1,6 +1,7 @@
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join, extname, basename } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
 import { catalogueForSessions, type McpContext, type McpServer } from '../shared/mcp.js'
@@ -1566,6 +1567,8 @@ app.whenReady().then(() => {
     writeFileSync(join(draft.folderOf(folderId), 'mcp-catalogue.json'), JSON.stringify(catalogueForSessions()), 'utf8')
     const cwd = c.folder || join(app.getPath('userData'), 'creations', folderId)
     mkdirSync(cwd, { recursive: true })
+    // A new folder: without this, Claude Code waits on « Do you trust this folder? ».
+    if (!c.folder) trustFolder(cwd)
     // A session killed before its first turn has nothing to resume.
     const resuming = c.session !== '' && transcript.transcriptExists(c.session)
     const session = resuming ? c.session : randomUUID()
