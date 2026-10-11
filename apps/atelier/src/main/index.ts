@@ -57,6 +57,12 @@ import { importOldCopies } from './legacyCopies.js'
 import * as thread from './thread.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
+import { APP_NAME, dataFolder } from './dataFolder.js'
+
+// The tool is called Jarvis, its data folder keeps its old name: see
+// dataFolder.ts. Both BEFORE anything touches `userData` (lock, base, drafts).
+app.setName(APP_NAME)
+app.setPath('userData', dataFolder(app.getPath('appData')))
 
 /** The repo as a single path segment: "Les-Ignobles/basta" → "basta". */
 const folderSlug = (slug: string): string =>
@@ -369,6 +375,7 @@ function createWindow(): void {
     minHeight: 600,
     show: false,
     backgroundColor: '#F9FAFC',
+    title: APP_NAME,
     titleBarStyle: 'hiddenInset',
     // The traffic lights are centered in a 44 px bar: (44 − 12) / 2 = 16.
     // Higher up, they touched the window's rounded corner and the system

@@ -1,9 +1,9 @@
-# L'atelier
+# Jarvis
 
 **Un client signale un problème. Tu en fais un ticket en dix secondes, une capture suffit. L'IA
 s'occupe du reste en fond, et tu ne reviens que pour regarder la preuve que c'est réglé.**
 
-L'atelier est une app de bureau, pensée pour le studio Les Ignobles : du Flutter côté mobile, du
+Jarvis est une app de bureau, pensée pour le studio Les Ignobles : du Flutter côté mobile, du
 TypeScript côté back-offices et back-ends. Il fait tourner des workflows IA existants, comme
 superpowers ou celui de Matt Pocock, et leur ajoute ce qui leur manque : un écran.
 
@@ -35,7 +35,7 @@ replié, et ce qui compte (questions, décisions, commits, spec et plan) toujour
 lue dans les transcriptions de Claude Code, pas dans le workflow.
 
 **Les workflows se branchent par une fiche** ([011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md)).
-L'atelier ne connaît aucun workflow en dur. Une fiche dit quelles skills lancer, quel fichier
+Jarvis ne connaît aucun workflow en dur. Une fiche dit quelles skills lancer, quel fichier
 remplit quel onglet, et comment lire la progression. Le premier workflow est une copie figée de
 superpowers. Matt Pocock viendra en second. Claude d'abord, les autres IA plus tard.
 
@@ -44,7 +44,7 @@ lancer, où voir le résultat, comment y entrer, comment vérifier, ce qu'on ne 
 remplit avec toi à l'import, puis l'essaie avant de l'accepter.
 
 **Le dépôt du client ne reçoit que du code** ([013](docs/decisions/013-ce-qui-reste-dans-latelier.md)).
-Le ticket, le plan et le journal restent dans l'atelier. La PR sert de trace pour les humains. Les
+Le ticket, le plan et le journal restent dans Jarvis. La PR sert de trace pour les humains. Les
 leçons durables, rares, vont dans le `CLAUDE.md` du projet, si tu les acceptes.
 
 **Des champs fixes seulement pour ce que l'app utilise** ([014](docs/decisions/014-des-champs-fixes-seulement-pour-lapp.md)).
@@ -56,7 +56,7 @@ champ à coder.
 La base ci-dessus a été posée le 2026-10-10. Le code en suit déjà une partie : le tableau a ses 4
 colonnes de gestion et la progression dans la carte, et superpowers est branché par sa fiche. Un
 ticket se met au propre seul à sa création, puis un bouton « Lancer superpowers » ouvre une seule
-session qui va de l'entretien au code. Les phases que l'atelier imposait (plan, implémentation,
+session qui va de l'entretien au code. Les phases que Jarvis imposait (plan, implémentation,
 relecture, livraison) ont disparu.
 
 Depuis la décision [015](docs/decisions/015-la-fin-dun-ticket.md), la démo suit le code toute seule :
@@ -75,7 +75,7 @@ coches. Le ticket sort alors du tableau, dans le groupe « Livrés » de la list
 | Un clic lance le workflow ; la démo part seule quand il a fini | Le workflow s'enchaîne seul jusqu'à la démo |
 | La démo rejoue le parcours et laisse ses preuves (étapes, captures) en base ; pas encore de vidéo | L'IA rejoue le parcours et laisse ses preuves |
 | La fiche projet se remplit à la première démo d'un projet, avec toi, et s'essaie avant d'être gardée | Une fiche par projet, testée à l'import |
-| La PR s'ouvre d'un clic, corps écrit depuis les données ; captures restées dans l'atelier | La PR est la sortie du ticket |
+| La PR s'ouvre d'un clic, corps écrit depuis les données ; captures restées dans Jarvis | La PR est la sortie du ticket |
 
 Ce qui marche déjà et qui reste : la création d'un ticket depuis une capture, sa mise au propre
 (qui corrige aussi son type, bug ou feature), la vue lisible de chaque session et de ses sous-agents,
@@ -94,7 +94,7 @@ journal du workflow en lecture, le coût d'une session, l'inventaire des connexi
 
 ```bash
 pnpm install
-scripts/atelier        # relance l'atelier en dev, en tuant l'instance précédente
+scripts/atelier        # relance Jarvis en dev, en tuant l'instance précédente
 ```
 
 Il faut `claude` installé et connecté à l'abonnement, et `gh` authentifié.
@@ -104,12 +104,12 @@ Il faut `claude` installé et connecté à l'abonnement, et `gh` authentifié.
 | Chemin | Rôle |
 |---|---|
 | `apps/atelier/` | l'app : Electron, React, SQLite (`node:sqlite`) |
-| `apps/atelier/src/mcp/server.mjs` | les outils que l'atelier donne aux sessions : lire et écrire le ticket, poser une question, montrer une page ou un simulateur… |
+| `apps/atelier/src/mcp/server.mjs` | les outils que Jarvis donne aux sessions : lire et écrire le ticket, poser une question, montrer une page ou un simulateur… |
 | `methods/` | `cleanup.md`, la méthode de la mise au propre, posée dans son prompt système |
 | `workflows/` | les fiches de workflow ([011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md)) : `superpowers.yaml` |
 | `vendor/superpowers/` | la copie figée de superpowers, chargée comme plugin par la session du workflow |
 | `skills/` | `grilling` et `simulateur`, chargées dans les sessions |
-| `.claude-plugin/plugin.json` | déclare ces skills ; l'atelier le passe en `--plugin-dir` à chaque session |
+| `.claude-plugin/plugin.json` | déclare ces skills ; Jarvis le passe en `--plugin-dir` à chaque session |
 | `scripts/` | outils de développement |
 | `docs/decisions/` | les décisions, une par fichier |
 | `docs/archive/` | les documents de l'époque où le projet était un plugin en ligne de commande |

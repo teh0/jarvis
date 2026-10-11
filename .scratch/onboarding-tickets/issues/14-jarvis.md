@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** todo
+**Status:** done
 
 **Décisions :** [La fiche : un texte libre, dans .jarvis/](../../onboarding/issues/12-la-fiche-texte-libre-dans-jarvis.md).
 
-- [ ] Plus aucun « L'atelier » à l'écran.
+- [x] Plus aucun « L'atelier » à l'écran.

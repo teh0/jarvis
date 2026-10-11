@@ -109,11 +109,11 @@ describe('prBody', () => {
       [
         '## Signalement\n\nLe panier se vide.',
         '## Cause et correctif\n\nLa cause : le cache.',
-        "## Preuve\n\n- 42 tests passent\n- ✓ 1. Ouvrir le panier\n  - Attendu : 2 articles\n  - Vu : 2 articles\n- Captures dans l'atelier, BAS-1.",
+        "## Preuve\n\n- 42 tests passent\n- ✓ 1. Ouvrir le panier\n  - Attendu : 2 articles\n  - Vu : 2 articles\n- Captures dans Jarvis, BAS-1.",
         '## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._',
         '## Décisions prises sans validation\n\n- pas de migration',
         '## Commits\n\n- `abc1234` fix(app): le cache',
-        '---\nAtelier : BAS-1\n',
+        '---\nJarvis : BAS-1\n',
       ].join('\n\n'),
     )
   })
@@ -122,7 +122,7 @@ describe('prBody', () => {
       ident: 'BAS-2', request: '', summary: null, spec: '# Spec\n\nOn filtre.', tests: [], steps: [], rulings: [], commits: [],
     })
     expect(c).toBe(
-      "## Cause et correctif\n\nOn filtre.\n\n## Preuve\n\n- Captures dans l'atelier, BAS-2.\n\n## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._\n\n---\nAtelier : BAS-2\n",
+      "## Cause et correctif\n\nOn filtre.\n\n## Preuve\n\n- Captures dans Jarvis, BAS-2.\n\n## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._\n\n---\nJarvis : BAS-2\n",
     )
   })
   it('moves the summary’s "Rétrocompatibilité" line into its section, and drops it from the summary', () => {

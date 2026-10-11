@@ -9,7 +9,7 @@
     {
       "name": "ignobles-ia-workflow",
       "source": "./",
-      "description": "Les skills que l'atelier charge dans ses sessions : grilling et simulator.",
+      "description": "Les skills que Jarvis charge dans ses sessions : grilling et simulator.",
       "category": "engineering",
       "keywords": [
         "atelier",

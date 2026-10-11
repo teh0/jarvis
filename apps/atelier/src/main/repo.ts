@@ -313,7 +313,7 @@ export function addExcludes(text: string, patterns: string[]): string {
   const missing = patterns.filter((m) => !existing.has(m))
   if (missing.length === 0) return text
   const base = text === '' || text.endsWith('\n') ? text : `${text}\n`
-  return `${base}# Ajouté par l'atelier : les documents du workflow restent hors du dépôt.\n${missing.join('\n')}\n`
+  return `${base}# Ajouté par Jarvis : les documents du workflow restent hors du dépôt.\n${missing.join('\n')}\n`
 }
 
 /**

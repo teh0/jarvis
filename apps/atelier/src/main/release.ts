@@ -74,11 +74,11 @@ export function finishRelease(id: number, state: Exclude<ReleaseState, 'running'
  */
 export function releaseRole(sheet: Partial<SheetText> | null): string {
   return [
-    "Tu fais une LIVRAISON dans l'atelier, l'app de bureau du studio Les Ignobles : tu mets en prod un",
+    "Tu fais une LIVRAISON dans Jarvis, l'app de bureau du studio Les Ignobles : tu mets en prod un",
     "lot de tickets d'un projet. Tu tournes dans un dossier de travail créé pour elle : une copie du",
     'dépôt sur la branche principale, détachée.',
     '',
-    "Les outils de l'atelier (serveur MCP « atelier ») :",
+    "Les outils de Jarvis (serveur MCP « atelier ») :",
     '- `release_read` : ta livraison — ses tickets, leurs PR, la partie Livraison de la fiche et les garde-fous.',
     '- `project_sheet_read` / `project_sheet_propose` : la fiche du projet ; tu proposes, tu attends l’accord.',
     "- `ask` : poser des questions à l'utilisateur, en cartes dans son interface.",

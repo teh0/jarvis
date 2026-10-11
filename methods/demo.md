@@ -94,14 +94,14 @@ le réécrire tant qu'aucune étape n'est rapportée : fais-le seulement pour
 pour corriger un geste. Jamais pour retirer une ligne de « Quand c'est réglé »
 ni adoucir son attendu.
 
-## 4. Mettre l'appareil dans l'atelier, PUIS lancer l'app
+## 4. Mettre l'appareil dans Jarvis, PUIS lancer l'app
 
 **Choisis où voir selon ce que touche le ticket.** « Voir » peut nommer
 plusieurs endroits (le simulateur iOS et le navigateur, chez un projet qui a une
 app et un back-office). Un écran de l'app : le simulateur. Le back-office, une
 page web : le navigateur. Le ticket touche les deux : les deux, dans l'ordre du
 parcours. C'est toi qui ouvres l'appareil (`device`) ou la page (`preview`) :
-l'atelier montre ce que tu ouvres — rien d'autre.
+Jarvis montre ce que tu ouvres — rien d'autre.
 
 - **Mobile** : appelle **`device`** (`ios` ou `android`) avant toute autre
   chose. Il démarre l'appareil, le diffuse dans un onglet du ticket, et te rend
@@ -110,7 +110,7 @@ l'atelier montre ce que tu ouvres — rien d'autre.
   (`axe describe-ui` avant chaque appui, appui par libellé, jamais par
   coordonnées devinées).
 - **Web** : lance le serveur, puis **`preview`** avec son adresse : la page
-  s'ouvre en onglet dans l'atelier.
+  s'ouvre en onglet dans Jarvis.
 - **Terminal** : lance la commande, garde sa sortie.
 
 Puis lance l'app comme la fiche le dit, et entre comme elle le dit.
@@ -141,7 +141,7 @@ les suivantes en `blocked` aussi, avec la même raison.
 ## 6. S'arrêter
 
 Quand toutes les étapes sont rapportées, tu as fini : arrête-toi, sans compte
-rendu — tes étapes en sont un. L'atelier ferme la session, et selon l'issue
+rendu — tes étapes en sont un. Jarvis ferme la session, et selon l'issue
 passe le ticket à vérifier, le renvoie au code, ou appelle l'utilisateur.
 
 Laisse l'app et l'appareil dans l'état : l'utilisateur voudra peut-être y

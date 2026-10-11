@@ -9,7 +9,7 @@ import { addExcludes, branchDiff, fileDiff, excludeLocally, mergeNumstat, remove
 describe('addExcludes', () => {
   it('adds what is missing, only once', () => {
     const once = addExcludes('# git\n*.log', ['docs/superpowers/', '.superpowers/'])
-    expect(once).toMatch(/^# git\n\*\.log\n# Ajouté par l'atelier.*\ndocs\/superpowers\/\n\.superpowers\/\n$/)
+    expect(once).toMatch(/^# git\n\*\.log\n# Ajouté par Jarvis.*\ndocs\/superpowers\/\n\.superpowers\/\n$/)
     expect(addExcludes(once, ['docs/superpowers/', '.superpowers/'])).toBe(once)
   })
 })

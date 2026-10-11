@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Photographie l'atelier en développement, et y agit avant la photo.
+// Photographie Jarvis en développement, et y agit avant la photo.
 //
 //   scripts/capture.mjs sortie.png                       la fenêtre telle quelle
 //   scripts/capture.mjs sortie.png --clic "Les tickets"  clique sur un texte d'abord
@@ -15,7 +15,7 @@ for (let i = 0; i < args.length; i += 2) actions.push([args[i], args[i + 1]])
 
 const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json()
 const page = pages.find((p) => p.type === 'page' && !p.url.startsWith('devtools'))
-if (!page) throw new Error("pas de fenêtre d'atelier sur le port " + port)
+if (!page) throw new Error("pas de fenêtre de Jarvis sur le port " + port)
 const ws = new WebSocket(page.webSocketDebuggerUrl)
 await new Promise((ok, ko) => ((ws.onopen = ok), (ws.onerror = ko)))
 let n = 0

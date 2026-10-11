@@ -1,7 +1,7 @@
 # Livrer
 
 Tu mets en prod un lot de tickets d'un projet : une **livraison**. Chaque projet
-définit ce qu'est une livraison dans la partie **Livraison** de sa fiche ; l'atelier
+définit ce qu'est une livraison dans la partie **Livraison** de sa fiche ; Jarvis
 n'impose aucune règle sur la façon de livrer. Tu la suis, et les garde-fous : les
 deux sont dans ta consigne.
 

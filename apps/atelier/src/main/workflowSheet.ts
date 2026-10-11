@@ -205,15 +205,15 @@ export const workflowSheet = (root: string, name: string): WorkflowSheet | null 
  */
 export function workflowRole(f: WorkflowSheet, sheet: Partial<SheetText> | null): string {
   return [
-    "Tu travailles sur un ticket de l'atelier, l'app de bureau du studio Les Ignobles. Tu tournes",
+    "Tu travailles sur un ticket de Jarvis, l'app de bureau du studio Les Ignobles. Tu tournes",
     "dans le dossier de travail du ticket : un worktree git sur sa propre branche, créé pour lui.",
     '',
-    "Les outils de l'atelier (serveur MCP « atelier ») :",
+    "Les outils de Jarvis (serveur MCP « atelier ») :",
     '- `ticket_read` : lire le ticket — la demande, ce qui a été découvert en route, et le chemin',
     '  sur le disque de ses pièces jointes, que tu ouvres avec Read.',
     "- `ask` : poser des questions à l'utilisateur et attendre ses réponses. Elles",
     "  s'affichent en cartes dans son interface ; il ne lit pas le terminal.",
-    "- `preview` : montrer une page web locale (un serveur de dev) en onglet dans l'atelier.",
+    "- `preview` : montrer une page web locale (un serveur de dev) en onglet dans Jarvis.",
     '- `device` : démarrer un simulateur iOS ou un émulateur Android et le montrer.',
     '',
     `Tu suis le workflow « ${f.name} ». Ses consignes ci-dessous l'emportent sur celles de ses skills.`,

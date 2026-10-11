@@ -1,5 +1,5 @@
 # La fiche du workflow superpowers. Voir docs/decisions/011 et 014 :
-# un champ fixe pour ce que l'atelier fait lui-même, du texte libre pour le reste.
+# un champ fixe pour ce que Jarvis fait lui-même, du texte libre pour le reste.
 name: superpowers
 
 # Notre copie figée, relative à la racine de ce dépôt.
@@ -16,14 +16,14 @@ tabs:
   plan: docs/superpowers/plans/*.md
   journal: .superpowers/sdd/*/progress.md
 
-# Ce que l'atelier garde pour toujours dans le ticket, en plus des onglets, en
+# Ce que Jarvis garde pour toujours dans le ticket, en plus des onglets, en
 # base et toutes versions : le dossier de travail disparaîtra, et superpowers
 # efface son journal (décision 013).
 keep:
   - docs/superpowers/specs/*.md
   - .superpowers/sdd/*/task-*-report.md
 
-# Ce que l'atelier exclut de git localement (info/exclude) avant de lancer :
+# Ce que Jarvis exclut de git localement (info/exclude) avant de lancer :
 # les documents du workflow restent hors du dépôt du client (décision 013).
 exclude:
   - docs/superpowers/
@@ -71,7 +71,7 @@ instructions: |
     migration.
 
   Les questions
-  - Toute question à l'utilisateur passe par l'outil `ask` de l'atelier. Jamais une question
+  - Toute question à l'utilisateur passe par l'outil `ask` de Jarvis. Jamais une question
     écrite en texte suivie d'une fin de tour : l'utilisateur ne lit pas le terminal, il ne la
     verrait pas.
   - Regroupe les questions d'un même tour dans UN SEUL appel à `ask`, jusqu'à quatre. Même si
@@ -81,9 +81,9 @@ instructions: |
 
   Le dossier de travail
   - Tu es déjà dans le dossier de travail du ticket : un worktree git, sur sa propre branche, créé
-    par l'atelier. N'en crée pas d'autre, ne change pas de branche.
+    par Jarvis. N'en crée pas d'autre, ne change pas de branche.
   - Ne committe jamais `docs/superpowers/` ni `.superpowers/` : la spec, le plan et le journal
-    restent dans l'atelier, le dépôt ne reçoit que du code. Ces dossiers sont exclus de git
+    restent dans Jarvis, le dépôt ne reçoit que du code. Ces dossiers sont exclus de git
     localement ; ne force jamais leur ajout.
   - Si la baseline des tests échoue avant ton premier changement, continue quand même et note-le
     dans le journal (une ligne `Ruling:`), sans demander.
@@ -94,7 +94,7 @@ instructions: |
     à revoir.
   - Après subagent-driven-development, NE LANCE PAS finishing-a-development-branch. Arrête-toi avec
     un court résumé : la cause et le correctif, les tests lancés et leur résultat, et la liste
-    « Rulings I made » du journal. L'atelier fait la démo et la PR, et ce résumé en devient le corps.
+    « Rulings I made » du journal. Jarvis fait la démo et la PR, et ce résumé en devient le corps.
   - À la fin, si ce ticket a appris quelque chose de DURABLE sur le projet (une règle qui vaudra
     pour les prochains tickets), écris une dernière ligne `Leçon: …`, en une phrase. Sinon, rien :
     la plupart des tickets n'apprennent rien de durable. Tu la proposes, l'utilisateur décide.

@@ -459,7 +459,7 @@ export function feedbackMessage(attempt: number, steps: DemoStepRow[]): string {
   return [
     `La démo du ticket a échoué (tentative ${attempt}). Une session neuve a rejoué le parcours`,
     "et n'a pas vu ce qui était attendu. Corrige, vérifie par les tests, committe, puis arrête-toi",
-    "comme la première fois : l'atelier rejouera la démo tout seul.",
+    "comme la première fois : Jarvis rejouera la démo tout seul.",
     '',
     ...failedSteps.flatMap((e) => [
       `Étape ${e.n} — ${e.action}`,

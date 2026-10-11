@@ -325,7 +325,7 @@ export function replyAsk(id: string, qid: string, answer: string): void {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         permissionDecision: 'deny',
-        permissionDecisionReason: `Réponse de l'utilisateur, recueillie par l'atelier dans son interface : ${answer}`,
+        permissionDecisionReason: `Réponse de l'utilisateur, recueillie par Jarvis dans son interface : ${answer}`,
       },
     }),
     'utf8',
@@ -357,7 +357,7 @@ export function busyHookFile(id: string): string {
     path,
     [
       '#!/usr/bin/env bash',
-      "# Écrit par l'atelier. Pose un témoin tant que l'agent répond.",
+      "# Écrit par Jarvis. Pose un témoin tant que l'agent répond.",
       'd="$(cd "$(dirname "$0")" && pwd)"',
       'charge="$(cat)"',
       // sed rather than a JSON tool: a hook must start in a few milliseconds,
@@ -495,8 +495,8 @@ function recordResumeNote(ticket: string, askFile: string): void {
     writeFileSync(
       resumeNotePath(ticket, session),
       count > 1
-        ? `Tu m'avais posé ${count} questions, et l'atelier a été relancé avant que j'y réponde. Repose-les.`
-        : "Tu m'avais posé une question, et l'atelier a été relancé avant que j'y réponde. Repose-la.",
+        ? `Tu m'avais posé ${count} questions, et Jarvis a été relancé avant que j'y réponde. Repose-les.`
+        : "Tu m'avais posé une question, et Jarvis a été relancé avant que j'y réponde. Repose-la.",
       'utf8',
     )
   } catch {
@@ -568,7 +568,7 @@ export function writeHookFile(id: string): string {
     path,
     [
       '#!/usr/bin/env bash',
-      "# Écrit par l'atelier. Prévient qu'un document vient d'être écrit.",
+      "# Écrit par Jarvis. Prévient qu'un document vient d'être écrit.",
       'd="$(cd "$(dirname "$0")" && pwd)"',
       // The hook's payload arrives on stdin; we read it so as not to block
       // Claude Code, but the capture rereads the files itself.
@@ -610,7 +610,7 @@ export function hookFile(id: string): string {
     path,
     [
       '#!/usr/bin/env bash',
-      "# Écrit par l'atelier. L'agent demande ici, l'interface répond là.",
+      "# Écrit par Jarvis. L'agent demande ici, l'interface répond là.",
       'd="$(cd "$(dirname "$0")" && pwd)"',
       'qid="$(date +%s)-$$"',
       'q="$d/ask-$qid.json"',

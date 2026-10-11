@@ -1,6 +1,6 @@
-# L'atelier — l'app
+# Jarvis — l'app
 
-Ce que l'atelier est et pourquoi : le [README du dépôt](../../README.md). Les mots : le
+Ce que Jarvis est et pourquoi : le [README du dépôt](../../README.md). Les mots : le
 [glossaire](../../GLOSSARY.md). Les décisions : [`docs/decisions/`](../../docs/decisions/).
 
 ## Lancer
@@ -19,7 +19,11 @@ Electron 43 · React 19 · Vite 7 · Tailwind 4 · TypeScript, aligné sur
 
 La base est **`node:sqlite`**, pas `better-sqlite3` : elle marche dans le Node 24 que transporte
 Electron 43, donc aucun module natif à recompiler. Elle se trouve dans le dossier de données de
-l'app (`atelier.db`).
+l'app (`~/Library/Application Support/ignobles-atelier/atelier.db`).
+
+Le dossier de données garde son ancien nom, même si l'app s'appelle Jarvis : Electron le déduit du
+nom de l'app, et le renommer ferait démarrer sur une base vide. Il est fixé à la main dans
+`src/main/dataFolder.ts`, avant toute lecture ; ne pas y toucher.
 
 ## Où regarder
 
