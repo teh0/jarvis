@@ -17,7 +17,7 @@ session à droite (Lisible, Terminal). Dans ce ticket, à gauche, l'onglet Ticke
 
 **Blocked by:** 01, 02.
 
-**Status:** ready-for-agent
+**Status:** built — reste l’essai réel de bout en bout
 
 **Décisions :** [L'agent de livraison](../../livraison/issues/03-l-agent-de-livraison-du-clic-a-la-fin.md),
 [La colonne À livrer](../../livraison/issues/06-la-colonne-a-livrer.md) ; maquette `prototype/a-livrer`.
