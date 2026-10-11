@@ -15,7 +15,9 @@ import type { Progress } from './progress.js'
 /**
  * Where the result is seen: the sheet's only fixed field, because the atelier
  * needs it itself to open the right panel (decision 014). The rest is free
- * text, which the AI reads.
+ * text, which the AI reads. A list since 2026-10-11 (decision 012): an app and
+ * its back-office are seen in the simulator AND the browser; the demo picks
+ * the one the ticket touches.
  */
 export const VIEWERS = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'] as const
 export type Viewer = (typeof VIEWERS)[number]
@@ -28,11 +30,42 @@ export const VIEWER_NAMES: Record<Viewer, string> = {
   none: t('demo.viewers.none'),
 }
 
+/**
+ * The viewers out of whatever was stored or sent: the JSON list (stored), an
+ * old single value, a comma list (an agent's proposal), or an array. Unknown
+ * values and duplicates go; « none » only stands alone.
+ */
+export function readViewers(raw: unknown): Viewer[] {
+  let items: unknown[] = []
+  if (Array.isArray(raw)) items = raw
+  else if (typeof raw === 'string') {
+    const s = raw.trim()
+    if (s.startsWith('[')) {
+      try {
+        const parsed: unknown = JSON.parse(s)
+        if (Array.isArray(parsed)) items = parsed
+      } catch {
+        /* not a list: read as text below */
+      }
+    }
+    if (items.length === 0 && !s.startsWith('[')) items = s.split(',')
+  }
+  const out: Viewer[] = []
+  for (const x of items) {
+    const v = String(x).trim()
+    if ((VIEWERS as readonly string[]).includes(v) && !out.includes(v as Viewer)) out.push(v as Viewer)
+  }
+  return out.length > 1 ? out.filter((v) => v !== 'none') : out
+}
+
+/** How the list is stored in `project_sheet.view`, and in its history. */
+export const storeViewers = (v: readonly string[]): string => JSON.stringify(readViewers(v))
+
 export type ProjectSheet = {
   /** the project's path on disk */
   project: string
-  /** empty until someone says */
-  view: Viewer | ''
+  /** empty until someone says; several when the project has several faces */
+  view: Viewer[]
   /** how to launch the app, in free text */
   launch: string
   /** the URL to open when viewing in a browser; optional */

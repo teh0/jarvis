@@ -1,11 +1,11 @@
 import { open, dbPath } from './db.js'
 import { method } from './plugin.js'
 import {
-  VIEWERS,
+  readViewers,
+  storeViewers,
   type DemoRow,
   type DemoStepRow,
   type ProjectSheet,
-  type Viewer,
   ATELIER_RULE,
   PROPOSABLE_FIELDS,
   type SheetHistoryEntry,
@@ -23,8 +23,10 @@ import {
 // ── The project sheet ───────────────────────────────────────────────────────
 
 export function projectSheet(project: string): ProjectSheet | null {
-  return (open(dbPath()).prepare('select * from project_sheet where project = ?').get(project) ??
-    null) as ProjectSheet | null
+  const r = open(dbPath()).prepare('select * from project_sheet where project = ?').get(project) as
+    | (Omit<ProjectSheet, 'view'> & { view: string })
+    | undefined
+  return r ? { ...r, view: readViewers(r.view) } : null
 }
 
 /**
@@ -36,10 +38,9 @@ export function writeProjectSheet(
   project: string,
   f: Pick<ProjectSheet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>,
 ): ProjectSheet {
-  const view: Viewer | '' = (VIEWERS as readonly string[]).includes(f.view) ? f.view : ''
   const previous = projectSheet(project)
   const updated = {
-    view,
+    view: storeViewers(f.view),
     launch: f.launch.trim(),
     url: f.url.trim(),
     sign_in: f.sign_in.trim(),
@@ -56,7 +57,7 @@ export function writeProjectSheet(
        guardrails = excluded.guardrails, release_process = excluded.release_process, updated_at = excluded.updated_at`,
   ).run(project, ...Object.values(updated), new Date().toISOString())
   for (const field of PROPOSABLE_FIELDS) {
-    const a = String(previous?.[field] ?? '')
+    const a = field === 'view' ? storeViewers(previous?.view ?? []) : String(previous?.[field] ?? '')
     if (a !== updated[field]) logSheetChange(project, field, a, updated[field], 'main', '', '')
   }
   return projectSheet(project)!

@@ -607,6 +607,20 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         update survey_server set scope = 'local' where scope = 'locale';
       `),
   },
+  {
+    // « Voir » becomes a list (decision 012, 2026-10-11): an old single value
+    // becomes a one-item list, in the sheet and in its history.
+    name: 'project sheet view as a list',
+    run: (d) =>
+      d.exec(`
+        update project_sheet set view = case when trim(coalesce(view, '')) = '' then '[]' else json_array(view) end
+          where coalesce(view, '') not like '[%';
+        update sheet_history set
+          value_before = case when trim(value_before) = '' then '[]' when value_before like '[%' then value_before else json_array(value_before) end,
+          value_after = case when trim(value_after) = '' then '[]' when value_after like '[%' then value_after else json_array(value_after) end
+          where field = 'view';
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

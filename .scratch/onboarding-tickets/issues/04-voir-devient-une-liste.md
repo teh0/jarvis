@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** todo
+**Status:** done
 
 **Décisions :** [Une fiche par projet](../../onboarding/issues/01-une-fiche-par-sous-projet.md).
 
-- [ ] La fiche s'édite avec plusieurs « Voir » dans Réglages › Projets › Fiche.
-- [ ] La démo d'un ticket du back-office ouvre le navigateur, celle d'un ticket de l'app le simulateur.
-- [ ] Migration : une valeur unique devient une liste d'un élément, testée.
+- [x] La fiche s'édite avec plusieurs « Voir » dans Réglages › Projets › Fiche.
+- [x] La démo d'un ticket du back-office ouvre le navigateur, celle d'un ticket de l'app le simulateur.
+- [x] Migration : une valeur unique devient une liste d'un élément, testée.

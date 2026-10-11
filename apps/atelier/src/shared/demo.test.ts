@@ -12,6 +12,8 @@ import {
   queueRank,
   hasPlainSecret,
   nextAfterDemo,
+  readViewers,
+  storeViewers,
   type DemoRow,
   type DemoStepRow,
 } from './demo.js'
@@ -205,5 +207,25 @@ describe('no secret in the sheet', () => {
     expect(hasPlainSecret('le mot de passe est dans .env.local (TEST_PASSWORD)')).toBe(false)
     expect(hasPlainSecret('password: TEST_PASSWORD du trousseau')).toBe(false)
     expect(hasPlainSecret('demander le mot de passe à Theo')).toBe(false)
+  })
+})
+
+describe('the sheet viewers, a list', () => {
+  it('reads the stored list, an old single value, or a comma list', () => {
+    expect(readViewers('["ios-simulator","browser"]')).toEqual(['ios-simulator', 'browser'])
+    expect(readViewers('ios-simulator')).toEqual(['ios-simulator'])
+    expect(readViewers('ios-simulator, browser')).toEqual(['ios-simulator', 'browser'])
+    expect(readViewers(['browser'])).toEqual(['browser'])
+    expect(readViewers('')).toEqual([])
+    expect(readViewers(null)).toEqual([])
+  })
+  it('drops unknown values and duplicates; « none » only stands alone', () => {
+    expect(readViewers(['browser', 'fusée', 'browser'])).toEqual(['browser'])
+    expect(readViewers(['none', 'browser'])).toEqual(['browser'])
+    expect(readViewers(['none'])).toEqual(['none'])
+  })
+  it('is stored as a JSON list', () => {
+    expect(storeViewers(['ios-simulator', 'browser'])).toBe('["ios-simulator","browser"]')
+    expect(storeViewers([])).toBe('[]')
   })
 })
