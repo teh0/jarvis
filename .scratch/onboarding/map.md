@@ -47,11 +47,11 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - [L'API et le MCP de Figma](issues/09-l-api-et-le-mcp-de-figma.md) : jeton personnel en lecture seule chiffré par `safeStorage` ; équipes par leur lien ; « dossiers » v2 (`/v2/teams/:id/folders`) ; le MCP officiel sert aux agents, pas au tunnel.
 - [Ce que la mise en place écrit dans le dépôt du client](issues/10-rien-dans-le-depot-du-client.md) : rien ; tout reste dans l'atelier, seules les leçons vont au `CLAUDE.md` comme aujourd'hui.
 - L'étape 0 (créer) est tranchée par la recherche et la maquette validée : nom, emplacement, organisation, stacks, identifiant de l'app ; l'atelier lance lui-même les commandes officielles (pas d'agent), un seul git, Firebase et les projets en ligne à faire par Theo, le dépôt GitHub créé à la fin après confirmation.
+- Le premier ticket : « Créer le premier ticket » ouvre la boîte Nouveau ticket sur le projet ; pour un projet neuf, une suggestion grise (« poser l'architecture de l'app… »), rien d'écrit d'avance (Theo, 2026-10-11).
 
 ## Not yet specified
 
-- **Le passage au premier ticket** : ce que le premier ticket hérite de la mise en place (pour un
-  projet neuf : « choisir l'architecture » ?).
+_Plus rien : la carte est dégagée (2026-10-11)._ Les tickets à construire : `.scratch/onboarding-tickets/`.
 
 ## Out of scope
 
