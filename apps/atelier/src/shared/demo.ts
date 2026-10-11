@@ -16,74 +16,74 @@ import type { Progression } from './progression.js'
  * en a besoin lui-même pour ouvrir le bon panneau (décision 014). Le reste est
  * du texte libre, que l'IA lit.
  */
-export const VOIR = ['simulateur-ios', 'emulateur-android', 'navigateur', 'terminal', 'aucun'] as const
+export const VOIR = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'] as const
 export type Voir = (typeof VOIR)[number]
 
 export const NOMS_VOIR: Record<Voir, string> = {
-  'simulateur-ios': 'Simulateur iOS',
-  'emulateur-android': 'Émulateur Android',
-  navigateur: 'Navigateur',
+  'ios-simulator': 'Simulateur iOS',
+  'android-emulator': 'Émulateur Android',
+  browser: 'Navigateur',
   terminal: 'Terminal',
-  aucun: 'Aucun',
+  none: 'Aucun',
 }
 
 export type FicheProjet = {
   /** le chemin du projet sur le disque */
-  projet: string
+  project: string
   /** vide tant que personne ne l'a dit */
-  voir: Voir | ''
+  view: Voir | ''
   /** comment lancer l'app, en texte libre */
-  lancer: string
+  launch: string
   /** l'adresse à ouvrir quand on voit dans un navigateur ; facultative */
   url: string
   /** comment y entrer : compte de test, et OÙ trouver son secret — jamais le secret */
-  entrer: string
+  sign_in: string
   /** comment vérifier que rien n'est cassé */
-  verifier: string
+  verify: string
   /** ce qu'aucun agent ne fait, celui qui livre compris */
-  garde_fous: string
+  guardrails: string
   /** comment ce projet part en prod : ce que fait l'agent seul, ce qu'il demande, quand c'est fini */
-  livraison: string
+  release_process: string
   /** ce qui a été essayé avant d'enregistrer, et quand ; nul si jamais essayée */
-  essai: string
-  essayee_le: string | null
-  maj_le: string
+  trial: string
+  tried_at: string | null
+  updated_at: string
 }
 
 /** Une modification acceptée d'un champ de la fiche. */
 export type ModificationFiche = {
   id: number
-  projet: string
-  champ: string
-  avant: string
-  apres: string
+  project: string
+  field: string
+  value_before: string
+  value_after: string
   /** qui l'a proposée : `main` (Theo, dans les réglages), `demo`, `livraison`… */
   source: string
   /** le ticket de la session qui l'a proposée, vide à la main */
   ticket: string
-  pourquoi: string
-  le: string
+  reason: string
+  at: string
 }
 
 /** Les champs qu'un agent peut proposer de changer : tout sauf l'essai. */
-export const CHAMPS_MODIFIABLES = ['voir', 'lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'livraison'] as const
+export const CHAMPS_MODIFIABLES = ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process'] as const
 
 /** Les champs de texte libre, dans l'ordre où l'écran et l'IA les lisent. */
 export const CHAMPS_FICHE: {
-  id: 'lancer' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'
+  id: 'launch' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'
   nom: string
   aide: string
 }[] = [
-  { id: 'lancer', nom: 'Lancer', aide: 'La commande, l’appareil, l’environnement' },
-  { id: 'entrer', nom: 'Entrer', aide: 'Le compte de test, et où trouver son secret' },
-  { id: 'verifier', nom: 'Vérifier', aide: 'Ce qui prouve que rien n’est cassé' },
+  { id: 'launch', nom: 'Lancer', aide: 'La commande, l’appareil, l’environnement' },
+  { id: 'sign_in', nom: 'Entrer', aide: 'Le compte de test, et où trouver son secret' },
+  { id: 'verify', nom: 'Vérifier', aide: 'Ce qui prouve que rien n’est cassé' },
   {
-    id: 'garde_fous',
+    id: 'guardrails',
     nom: 'Garde-fous',
     aide: 'Ce qu’aucun agent ne fait, même celui qui livre. Rien qui puisse causer des soucis en prod. Si un seul agent a le droit, écris-le (« seule la livraison change la version »).',
   },
   {
-    id: 'livraison',
+    id: 'release_process',
     nom: 'Livraison',
     aide: 'Comment ce projet part en prod, partie par partie : ce que l’agent fait seul, ce qu’il te demande, quand c’est fini, le numéro de version et sa règle, le ton des notes de store.',
   },
@@ -134,29 +134,29 @@ export function secretEnClair(texte: string): boolean {
  *   appareil indisponible), ou la session s'est arrêtée avant la fin ;
  * - `annulee` : le ticket a disparu, ou on l'a remplacée.
  */
-export type EtatDemo = 'en_file' | 'en_cours' | 'passee' | 'echec' | 'bloquee' | 'annulee'
+export type EtatDemo = 'queued' | 'running' | 'passed' | 'failed' | 'blocked' | 'cancelled'
 
-export type StatutEtape = 'a_faire' | 'ok' | 'echec' | 'bloque'
+export type StatutEtape = 'todo' | 'ok' | 'failed' | 'blocked'
 
 export type DemoRow = {
   id: number
   ticket: string
   /** 1, 2… : la même démo rejouée après un retour au code, ou relancée à la main */
-  tentative: number
-  etat: EtatDemo
+  attempt: number
+  state: EtatDemo
   /** plus grand passe devant : « Lancer la démo maintenant » */
-  priorite: number
-  en_file_le: string
-  debut: string | null
-  fin: string | null
+  priority: number
+  queued_at: string
+  started_at: string | null
+  ended_at: string | null
   /** la session de démo qui l'a faite */
   session: string
   /** pourquoi elle est bloquée, quand ce n'est pas une étape qui le dit */
-  raison: string
+  reason: string
   /** le retour au code : envoyé au workflow, puis repris par lui */
-  retour: '' | 'envoye' | 'repris'
+  feedback: '' | 'envoye' | 'repris'
   /** quand le plan de vérification a été écrit */
-  plan_le: string | null
+  planned_at: string | null
 }
 
 export type EtapeRow = {
@@ -165,15 +165,15 @@ export type EtapeRow = {
   /** 1 à 6 */
   n: number
   action: string
-  attendu: string
-  statut: StatutEtape
+  expected: string
+  status: StatutEtape
   note: string
   /** quand l'étape a été rapportée */
-  fin: string | null
+  ended_at: string | null
   /** le chemin d'où la capture a été lue, pour la renvoyer au workflow */
-  capture_chemin: string
+  screenshot_path: string
   /** une capture est-elle en base ? */
-  capture: boolean
+  screenshot: boolean
 }
 
 /** Un plan de vérification tient en 3 à 6 étapes : assez pour le parcours, pas un cahier de recette. */
@@ -183,8 +183,8 @@ export const ETAPES_MAX = 6
 /** Les démos qui attendent leur tour, dans l'ordre où elles passeront. */
 export function file(demos: DemoRow[]): DemoRow[] {
   return demos
-    .filter((d) => d.etat === 'en_file')
-    .sort((a, b) => b.priorite - a.priorite || a.en_file_le.localeCompare(b.en_file_le) || a.id - b.id)
+    .filter((d) => d.state === 'queued')
+    .sort((a, b) => b.priority - a.priority || a.queued_at.localeCompare(b.queued_at) || a.id - b.id)
 }
 
 /**
@@ -192,7 +192,7 @@ export function file(demos: DemoRow[]): DemoRow[] {
  * deux démos se battraient pour le simulateur, ou pour le port du serveur web.
  */
 export function prochaine(demos: DemoRow[]): DemoRow | null {
-  if (demos.some((d) => d.etat === 'en_cours')) return null
+  if (demos.some((d) => d.state === 'running')) return null
   return file(demos)[0] ?? null
 }
 
@@ -203,7 +203,7 @@ export function prochaine(demos: DemoRow[]): DemoRow | null {
 export function rang(demos: DemoRow[], ticket: string): number | null {
   const i = file(demos).findIndex((d) => d.ticket === ticket)
   if (i === -1) return null
-  return i + 1 + (demos.some((d) => d.etat === 'en_cours') ? 1 : 0)
+  return i + 1 + (demos.some((d) => d.state === 'running') ? 1 : 0)
 }
 
 /** « 1re », « 2e », « 3e ». */
@@ -214,11 +214,11 @@ export const ordinal = (n: number): string => (n === 1 ? '1re' : `${n}e`)
  * sans plan. Une étape bloquée l'emporte sur un échec : on ne renvoie pas au
  * code une démo qui n'a pas pu tout vérifier, il faut d'abord quelqu'un.
  */
-export function issue(etapes: Pick<EtapeRow, 'statut'>[]): 'passee' | 'echec' | 'bloquee' | null {
-  if (etapes.length === 0 || etapes.some((e) => e.statut === 'a_faire')) return null
-  if (etapes.some((e) => e.statut === 'bloque')) return 'bloquee'
-  if (etapes.some((e) => e.statut === 'echec')) return 'echec'
-  return 'passee'
+export function issue(etapes: Pick<EtapeRow, 'status'>[]): 'passed' | 'failed' | 'blocked' | null {
+  if (etapes.length === 0 || etapes.some((e) => e.status === 'todo')) return null
+  if (etapes.some((e) => e.status === 'blocked')) return 'blocked'
+  if (etapes.some((e) => e.status === 'failed')) return 'failed'
+  return 'passed'
 }
 
 /**
@@ -229,11 +229,11 @@ export function issue(etapes: Pick<EtapeRow, 'statut'>[]): 'passee' | 'echec' | 
  * - bloquée → toi, directement.
  */
 export function suite(
-  i: 'passee' | 'echec' | 'bloquee',
+  i: 'passed' | 'failed' | 'blocked',
   dejaRenvoye: boolean,
 ): 'a_verifier' | 'retour_code' | 't_attend' {
-  if (i === 'passee') return 'a_verifier'
-  if (i === 'echec' && !dejaRenvoye) return 'retour_code'
+  if (i === 'passed') return 'a_verifier'
+  if (i === 'failed' && !dejaRenvoye) return 'retour_code'
   return 't_attend'
 }
 
@@ -253,11 +253,11 @@ export function suite(
 export function aMettreEnFile(d: {
   eligible: boolean
   workflowFini: boolean
-  derniere: Pick<DemoRow, 'etat' | 'retour' | 'tentative'> | null
+  derniere: Pick<DemoRow, 'state' | 'feedback' | 'attempt'> | null
 }): number | null {
   if (!d.eligible || !d.workflowFini) return null
   if (!d.derniere) return 1
-  if (d.derniere.etat === 'echec' && d.derniere.retour === 'repris') return d.derniere.tentative + 1
+  if (d.derniere.state === 'failed' && d.derniere.feedback === 'repris') return d.derniere.attempt + 1
   return null
 }
 
@@ -289,7 +289,7 @@ export type FaitsDemo = {
   faites: number
   total: number
   /** l'étape ratée ou bloquée, pour le dire */
-  etape: Pick<EtapeRow, 'n' | 'action' | 'attendu' | 'note' | 'statut'> | null
+  etape: Pick<EtapeRow, 'n' | 'action' | 'expected' | 'note' | 'status'> | null
   /** pourquoi c'est bloqué quand aucune étape ne le dit */
   raison: string
 }
@@ -309,30 +309,30 @@ export function faitsDemo(d: {
   auRepos: boolean
   precedenteRenvoyee: boolean
 }): FaitsDemo {
-  const faites = d.etapes.filter((e) => e.statut !== 'a_faire').length
+  const faites = d.etapes.filter((e) => e.status !== 'todo').length
   const total = d.etapes.length
   const base = { rang: d.rang, faites, total, etape: null, raison: '' }
   const ratee =
-    d.etapes.find((e) => e.statut === 'bloque') ?? d.etapes.find((e) => e.statut === 'echec') ?? null
+    d.etapes.find((e) => e.status === 'blocked') ?? d.etapes.find((e) => e.status === 'failed') ?? null
   const etape = ratee
-    ? { n: ratee.n, action: ratee.action, attendu: ratee.attendu, note: ratee.note, statut: ratee.statut }
+    ? { n: ratee.n, action: ratee.action, expected: ratee.expected, note: ratee.note, status: ratee.status }
     : null
   if (d.aMettreEnFile) return { ...base, etat: 'a_venir' }
   const x = d.derniere
-  if (!x || x.etat === 'annulee') return { ...base, etat: 'aucune' }
-  switch (x.etat) {
-    case 'en_file':
+  if (!x || x.state === 'cancelled') return { ...base, etat: 'aucune' }
+  switch (x.state) {
+    case 'queued':
       return { ...base, etat: 'en_file' }
-    case 'en_cours':
+    case 'running':
       return { ...base, etat: d.auRepos ? 'au_repos' : 'en_cours' }
-    case 'passee':
+    case 'passed':
       return { ...base, etat: 'passee' }
-    case 'bloquee':
-      return { ...base, etat: 't_attend', etape, raison: x.raison }
-    case 'echec':
+    case 'blocked':
+      return { ...base, etat: 't_attend', etape, raison: x.reason }
+    case 'failed':
       // Renvoyé au code : le workflow corrige, la démo repartira seule.
-      if (x.retour !== '') return { ...base, etat: 'retour_code', etape }
-      return { ...base, etat: suite('echec', d.precedenteRenvoyee) === 'retour_code' ? 'retour_code' : 't_attend', etape }
+      if (x.feedback !== '') return { ...base, etat: 'retour_code', etape }
+      return { ...base, etat: suite('failed', d.precedenteRenvoyee) === 'retour_code' ? 'retour_code' : 't_attend', etape }
   }
   return { ...base, etat: 'aucune' }
 }
@@ -354,7 +354,7 @@ export function progressionDemo(f: FaitsDemo): Progression | null {
     case 'passee':
       return p(f.total > 0 ? `démo ${f.faites}/${f.total}` : 'démo')
     case 't_attend':
-      return p(f.etape ? `démo · étape ${f.etape.n} ${f.etape.statut === 'bloque' ? 'bloquée' : 'ratée'}` : 'démo · bloquée')
+      return p(f.etape ? `démo · étape ${f.etape.n} ${f.etape.status === 'blocked' ? 'bloquée' : 'ratée'}` : 'démo · bloquée')
     default:
       return null
   }
@@ -364,11 +364,11 @@ export function progressionDemo(f: FaitsDemo): Progression | null {
  * La durée de chaque étape : de la fin de la précédente (ou du plan) à sa
  * propre fin. Nulle tant qu'elle n'est pas rapportée.
  */
-export function durees(planLe: string | null, etapes: Pick<EtapeRow, 'fin'>[]): (number | null)[] {
+export function durees(planLe: string | null, etapes: Pick<EtapeRow, 'ended_at'>[]): (number | null)[] {
   let depuis = planLe ? Date.parse(planLe) : NaN
   return etapes.map((e) => {
-    if (!e.fin) return null
-    const fin = Date.parse(e.fin)
+    if (!e.ended_at) return null
+    const fin = Date.parse(e.ended_at)
     const d = Number.isFinite(depuis) ? Math.max(0, fin - depuis) : null
     depuis = fin
     return d
@@ -381,7 +381,7 @@ export function durees(planLe: string | null, etapes: Pick<EtapeRow, 'fin'>[]): 
  * dossier du ticket lui est ouvert.
  */
 export function messageDeRetour(tentative: number, etapes: EtapeRow[]): string {
-  const ratees = etapes.filter((e) => e.statut === 'echec')
+  const ratees = etapes.filter((e) => e.status === 'failed')
   return [
     `La démo du ticket a échoué (tentative ${tentative}). Une session neuve a rejoué le parcours`,
     "et n'a pas vu ce qui était attendu. Corrige, vérifie par les tests, committe, puis arrête-toi",
@@ -389,9 +389,9 @@ export function messageDeRetour(tentative: number, etapes: EtapeRow[]): string {
     '',
     ...ratees.flatMap((e) => [
       `Étape ${e.n} — ${e.action}`,
-      `Attendu : ${e.attendu}`,
+      `Attendu : ${e.expected}`,
       `Constaté : ${e.note || '(pas de note)'}`,
-      ...(e.capture_chemin ? [`Capture : ${e.capture_chemin}`] : []),
+      ...(e.screenshot_path ? [`Capture : ${e.screenshot_path}`] : []),
       '',
     ]),
   ]

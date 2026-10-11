@@ -75,7 +75,7 @@ export function verserLesCopies(racine: string, ficheDe: (ticket: string) => Bra
       // Dans l'ordre où elles ont été écrites : la dernière version doit être la plus récente.
       for (const x of pieces.sort((a, b) => a.quand - b.quand)) {
         const e = empreinte(x.contenu)
-        if (versions(t, x.chemin).some((v) => v.empreinte === e)) continue
+        if (versions(t, x.chemin).some((v) => v.hash === e)) continue
         if (garderVersion(t, x.chemin, x.type, x.contenu, new Date(x.quand).toISOString())) versees += 1
       }
       rmSync(garde, { recursive: true, force: true })

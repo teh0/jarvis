@@ -529,6 +529,76 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    // The code moves to English (.scratch/anglais/dictionnaire.md): tables,
+    // columns and stored values follow, data kept. The steps above keep their
+    // French names on purpose: they replay on a fresh database, before this one.
+    name: 'english names for tables, columns and values',
+    run: (d) => {
+      renameColumns(d, 'ticket', { valide: 'valid', demande: 'request', calibre: 'calibrated', numero: 'number', pr_etat: 'pr_state' })
+      d.exec(`
+        update ticket set phase = 'raw' where phase = 'brut';
+        update ticket set phase = 'ready' where phase <> 'raw';
+        update ticket set pr_ci = case pr_ci when 'verte' then 'green' when 'rouge' then 'red' when 'en_cours' then 'running' else pr_ci end;
+        update session set phase = 'cleanup' where phase = 'brut';
+      `)
+      renameColumns(d, 'demo', {
+        tentative: 'attempt', etat: 'state', priorite: 'priority', en_file_le: 'queued_at',
+        debut: 'started_at', fin: 'ended_at', raison: 'reason', retour: 'feedback', plan_le: 'planned_at',
+      })
+      d.exec(`update demo set state = case state
+        when 'en_file' then 'queued' when 'en_cours' then 'running' when 'passee' then 'passed'
+        when 'echec' then 'failed' when 'bloquee' then 'blocked' when 'annulee' then 'cancelled' else state end`)
+      renameTable(d, 'demo_etape', 'demo_step')
+      renameColumns(d, 'demo_step', {
+        attendu: 'expected', statut: 'status', fin: 'ended_at', capture: 'screenshot', capture_chemin: 'screenshot_path',
+      })
+      d.exec(`update demo_step set status = case status
+        when 'a_faire' then 'todo' when 'echec' then 'failed' when 'bloque' then 'blocked' else status end`)
+      d.exec('drop index if exists idx_demo_etape; create index if not exists idx_demo_step on demo_step(demo, n);')
+      renameTable(d, 'fiche_projet', 'project_sheet')
+      renameColumns(d, 'project_sheet', {
+        projet: 'project', voir: 'view', lancer: 'launch', entrer: 'sign_in', verifier: 'verify',
+        garde_fous: 'guardrails', essai: 'trial', essayee_le: 'tried_at', maj_le: 'updated_at', livraison: 'release_process',
+      })
+      d.exec(`update project_sheet set view = case view
+        when 'simulateur-ios' then 'ios-simulator' when 'emulateur-android' then 'android-emulator'
+        when 'navigateur' then 'browser' when 'aucun' then 'none' else view end`)
+      renameTable(d, 'fiche_historique', 'sheet_history')
+      renameColumns(d, 'sheet_history', {
+        projet: 'project', champ: 'field', avant: 'value_before', apres: 'value_after', pourquoi: 'reason', le: 'at',
+      })
+      d.exec(`update sheet_history set field = case field
+        when 'voir' then 'view' when 'lancer' then 'launch' when 'entrer' then 'sign_in' when 'verifier' then 'verify'
+        when 'garde_fous' then 'guardrails' when 'livraison' then 'release_process' else field end;
+        update sheet_history set source = 'release' where source = 'livraison';
+        update sheet_history set source = 'cleanup' where source = 'brut';`)
+      d.exec('drop index if exists idx_fiche_historique; create index if not exists idx_sheet_history on sheet_history(project, id);')
+      renameTable(d, 'fiche_figma', 'figma_file')
+      renameColumns(d, 'figma_file', { projet: 'project', nom: 'name', lien: 'link', ajoute_le: 'added_at' })
+      d.exec('drop index if exists idx_fiche_figma; create index if not exists idx_figma_file on figma_file(project, id);')
+      renameTable(d, 'projet_icone', 'project_icon')
+      renameColumns(d, 'project_icon', { projet: 'project', maj_le: 'updated_at' })
+      renameTable(d, 'apercu', 'preview')
+      renameColumns(d, 'preview', { titre: 'title', ouvert_le: 'opened_at' })
+      renameColumns(d, 'document', { chemin: 'path', contenu: 'content', empreinte: 'hash', ecrit_le: 'written_at' })
+      renameColumns(d, 'amendment', { cible: 'target', texte: 'text', ecrit_le: 'written_at' })
+      // « release » is an SQLite keyword: the tables are plural.
+      renameTable(d, 'livraison', 'releases')
+      renameColumns(d, 'releases', {
+        projet: 'project', etat: 'state', dossier: 'worktree', raison: 'reason', cree_le: 'created_at', fini_le: 'ended_at',
+      })
+      d.exec(`update releases set state = case state
+        when 'en_cours' then 'running' when 'faite' then 'done' when 'echouee' then 'failed' else state end`)
+      renameTable(d, 'livraison_ticket', 'release_tickets')
+      renameColumns(d, 'release_tickets', { livraison: 'release_id' })
+      d.exec(`
+        update or replace setting set key = 'demo_since' where key = 'demo_depuis';
+        update or replace setting set key = 'editor' where key = 'editeur';
+        update or replace setting set key = 'graft' where key = 'greffe';
+      `)
+    },
+  },
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */
@@ -565,11 +635,12 @@ function addColumn(d: DatabaseSync, table: string, column: string, type: string)
   d.exec(`alter table ${table} add column ${column} ${type}`)
 }
 
-export function migrate(d: DatabaseSync): void {
+/** Run the steps not yet applied; `upTo` stops before a step (tests rebuild an older base). */
+export function migrate(d: DatabaseSync, upTo = STEPS.length): void {
   const [{ user_version: depuis }] = d.prepare('pragma user_version').all() as {
     user_version: number
   }[]
-  for (let i = depuis; i < STEPS.length; i += 1) {
+  for (let i = depuis; i < upTo; i += 1) {
     d.exec('begin')
     try {
       STEPS[i].run(d)
@@ -638,7 +709,7 @@ export function declaredProjects(): Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
 
 export function declareProject(path: string, slug: string, name: string): void {
   open(dbPath())
-    .prepare('insert or replace into project (path, slug, name, ajoute_le) values (?, ?, ?, ?)')
+    .prepare('insert or replace into project (path, slug, name, added_at) values (?, ?, ?, ?)')
     .run(path, slug, name, new Date().toISOString())
 }
 
@@ -666,9 +737,9 @@ export function putTicket(t: TicketInput): void {
       // Le numéro se pose à l'insertion, jamais à la mise à jour : un ticket
       // garde le sien toute sa vie.
       `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total,
-                           valide, created_at, updated_at, numero)
+                           valid, created_at, updated_at, number)
        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-               (select coalesce(max(numero), 0) + 1 from ticket where project = ?))
+               (select coalesce(max(number), 0) + 1 from ticket where project = ?))
        on conflict(id) do update set project=excluded.project, slug=excluded.slug,
          type=excluded.type, title=excluded.title, phase=excluded.phase,
          criteria_done=excluded.criteria_done, criteria_total=excluded.criteria_total,
@@ -676,7 +747,7 @@ export function putTicket(t: TicketInput): void {
     )
     .run(
       t.id, t.project, t.slug, t.type, t.title, t.phase,
-      t.criteria_done ?? 0, t.criteria_total ?? 0, t.valide === false ? 0 : 1,
+      t.criteria_done ?? 0, t.criteria_total ?? 0, t.valid === false ? 0 : 1,
       maintenant, maintenant, t.project,
     )
 }
@@ -786,18 +857,18 @@ export function setTicketSession(id: string, session: string): void {
 /** La demande d'origine d'un ticket, posée à sa création. */
 export function setDemande(id: string, demande: string): void {
   open(dbPath())
-    .prepare('update ticket set demande = ?, updated_at = ? where id = ?')
+    .prepare('update ticket set request = ?, updated_at = ? where id = ?')
     .run(demande, new Date().toISOString(), id)
 }
 
 /** Elle est CONSOMMÉE au premier lancement : une demande ne se renvoie pas deux fois. */
 export function prendreDemande(id: string): string {
-  const r = open(dbPath()).prepare('select demande from ticket where id = ?').get(id) as
+  const r = open(dbPath()).prepare('select request from ticket where id = ?').get(id) as
     | { demande: string }
     | undefined
   const d = r?.demande ?? ''
   if (d !== '') {
-    open(dbPath()).prepare("update ticket set demande = '' where id = ?").run(id)
+    open(dbPath()).prepare("update ticket set request = '' where id = ?").run(id)
   }
   return d
 }
@@ -829,18 +900,18 @@ export function localTickets(): TicketRow[] {
 export function deleteTicket(id: string): void {
   const d = open(dbPath())
   d.prepare('delete from document where ticket = ?').run(id)
-  d.prepare('delete from demo_etape where demo in (select id from demo where ticket = ?)').run(id)
+  d.prepare('delete from demo_step where demo in (select id from demo where ticket = ?)').run(id)
   d.prepare('delete from demo where ticket = ?').run(id)
   d.prepare('delete from ticket where id = ?').run(id)
 }
 
 // ── Les aperçus web d'un ticket ─────────────────────────────────────────────
 
-export type Apercu = { id: number; url: string; titre: string; phase: string }
+export type Apercu = { id: number; url: string; title: string; phase: string }
 
 export function apercus(ticket: string): Apercu[] {
   return open(dbPath())
-    .prepare('select id, url, titre, phase from apercu where ticket = ? order by id')
+    .prepare('select id, url, title, phase from preview where ticket = ? order by id')
     .all(ticket) as Apercu[]
 }
 
@@ -853,10 +924,10 @@ export function ouvrirApercu(d: {
 }): void {
   const db = open(dbPath())
   const deja = db
-    .prepare('select id from apercu where ticket = ? and url = ?')
+    .prepare('select id from preview where ticket = ? and url = ?')
     .get(d.ticket, d.url) as { id: number } | undefined
   if (deja) {
-    db.prepare('update apercu set titre = ?, ouvert_le = ? where id = ?').run(
+    db.prepare('update preview set title = ?, opened_at = ? where id = ?').run(
       d.titre,
       new Date().toISOString(),
       deja.id,
@@ -864,19 +935,19 @@ export function ouvrirApercu(d: {
     return
   }
   db.prepare(
-    'insert into apercu (ticket, url, titre, phase, ouvert_le) values (?, ?, ?, ?, ?)',
+    'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
   ).run(d.ticket, d.url, d.titre, d.phase, new Date().toISOString())
 }
 
 export function fermerApercu(id: number): void {
-  open(dbPath()).prepare('delete from apercu where id = ?').run(id)
+  open(dbPath()).prepare('delete from preview where id = ?').run(id)
 }
 
 // ── Figma : les fichiers d'un projet, l'écran d'un ticket ───────────────────
 
 export function fichiersFigma(projet: string): FichierFigma[] {
   return open(dbPath())
-    .prepare('select id, projet, nom, lien, ajoute_le from fiche_figma where projet = ? order by id')
+    .prepare('select id, project, name, link, added_at from figma_file where project = ? order by id')
     .all(projet) as FichierFigma[]
 }
 
@@ -885,9 +956,9 @@ export function ajouterFigma(projet: string, nom: string, lien: string): Fichier
   const db = open(dbPath())
   const propre = lien.trim()
   if (!estLienFigma(propre)) throw new Error("Ce n'est pas un lien Figma.")
-  const deja = db.prepare('select id from fiche_figma where projet = ? and lien = ?').get(projet, propre)
+  const deja = db.prepare('select id from figma_file where project = ? and link = ?').get(projet, propre)
   if (!deja)
-    db.prepare('insert into fiche_figma (projet, nom, lien, ajoute_le) values (?, ?, ?, ?)').run(
+    db.prepare('insert into figma_file (project, name, link, added_at) values (?, ?, ?, ?)').run(
       projet,
       nom.trim() || nomDuLien(propre),
       propre,
@@ -897,20 +968,20 @@ export function ajouterFigma(projet: string, nom: string, lien: string): Fichier
 }
 
 export function retirerFigma(id: number): void {
-  open(dbPath()).prepare('delete from fiche_figma where id = ?').run(id)
+  open(dbPath()).prepare('delete from figma_file where id = ?').run(id)
 }
 
 /** Le lien Figma d'un ticket ; vide pour l'effacer. */
 /** Range la PR d'un ticket : numéro, lien, et l'état que GitHub en dit. */
 export function setTicketPR(id: string, numero: number, url: string, etat: string): void {
   open(dbPath())
-    .prepare('update ticket set pr = ?, pr_url = ?, pr_etat = ?, updated_at = ? where id = ?')
+    .prepare('update ticket set pr = ?, pr_url = ?, pr_state = ?, updated_at = ? where id = ?')
     .run(numero, url, etat, new Date().toISOString(), id)
 }
 
 /** L'état d'une PR relu sur GitHub — ouverte, fusionnée, fermée — et celui de sa CI. */
 export function setEtatPR(id: string, etat: string, ci: string): void {
-  open(dbPath()).prepare('update ticket set pr_etat = ?, pr_ci = ? where id = ?').run(etat, ci, id)
+  open(dbPath()).prepare('update ticket set pr_state = ?, pr_ci = ? where id = ?').run(etat, ci, id)
 }
 
 export function lierFigmaTicket(id: string, lien: string): void {
@@ -931,11 +1002,11 @@ export function lierFigmaTicket(id: string, lien: string): void {
 export type Amendment = {
   id: number
   ticket: string
-  cible: string
+  target: string
   phase: string
   session: string
-  texte: string
-  ecrit_le: string
+  text: string
+  written_at: string
 }
 
 /** Écrit le corps du ticket : la mise au propre, ou l'humain à la main. */
@@ -948,6 +1019,6 @@ export function writeBody(id: string, body: string, title: string): void {
 /** Les découvertes ajoutées au ticket en route, de la plus ancienne à la plus récente. */
 export function amendments(ticket: string): Amendment[] {
   return open(dbPath())
-    .prepare("select * from amendment where ticket = ? and cible = 'ticket' order by id")
+    .prepare("select * from amendment where ticket = ? and target = 'ticket' order by id")
     .all(ticket) as Amendment[]
 }

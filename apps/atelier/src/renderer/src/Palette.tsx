@@ -167,7 +167,7 @@ export default function Palette({
           <CommandGroup heading="Tickets">
             {tickets.map((t) => {
               const p = projects.find((x) => x.path === t.project)
-              const id = identifiant(p?.name ?? t.slug.split('/').pop() ?? '', t.numero)
+              const id = identifiant(p?.name ?? t.slug.split('/').pop() ?? '', t.number)
               return (
                 <CommandItem
                   key={t.id}

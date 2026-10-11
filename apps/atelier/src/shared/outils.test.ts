@@ -30,11 +30,11 @@ describe('Figma', () => {
   })
   it('met le lien du ticket en tête, puis les fichiers du projet, sans doublon', () => {
     const l = choixFigma(lien, [
-      { id: 1, nom: 'Basta', lien: 'https://www.figma.com/design/AAA/Basta' },
-      { id: 2, nom: 'Même', lien },
+      { id: 1, name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta' },
+      { id: 2, name: 'Même', link: lien },
     ])
     expect(l.map((c) => c.cle)).toEqual(['ticket', 'projet:1'])
-    expect(choixFigma('', [{ id: 1, nom: 'Basta', lien: 'https://www.figma.com/design/AAA/Basta' }])[0].source).toBe(
+    expect(choixFigma('', [{ id: 1, name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta' }])[0].source).toBe(
       'projet',
     )
     expect(choixFigma('https://evil.com/x', [])).toEqual([])

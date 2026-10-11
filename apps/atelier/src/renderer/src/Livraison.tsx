@@ -57,17 +57,17 @@ export default function Livraison({
 
   if (!l) return <div className="absolute inset-0 z-30 bg-surface-travail" />
 
-  const projet = projects.find((p) => p.path === l.projet)
-  const nomProjet = projet?.name ?? l.projet.split('/').pop() ?? ''
+  const projet = projects.find((p) => p.path === l.project)
+  const nomProjet = projet?.name ?? l.project.split('/').pop() ?? ''
   const partent = tickets.filter((t) => l.tickets.includes(t.id))
   const features = partent.filter((t) => t.type === 'feature').length
   const bugs = partent.length - features
-  const ouvertes = partent.filter((t) => t.pr_etat !== 'MERGED').length
+  const ouvertes = partent.filter((t) => t.pr_state !== 'MERGED').length
   const tour = asks[0]
   const etat: { etat: NomEtat; mot: string } =
-    l.etat === 'faite'
+    l.state === 'done'
       ? { etat: 'fini', mot: 'Faite' }
-      : l.etat === 'echouee'
+      : l.state === 'failed'
         ? { etat: 'erreur', mot: 'Échouée' }
         : tour
           ? { etat: 't_attend', mot: "T'attend" }
@@ -94,10 +94,10 @@ export default function Livraison({
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={fermer} aria-label="Fermer">
           <X className="size-4" />
         </Button>
-        <IconeProjet projet={l.projet} nom={nomProjet} taille={16} />
+        <IconeProjet projet={l.project} nom={nomProjet} taille={16} />
         <span className="truncate text-page font-medium">{l.nom}</span>
         <span className="flex-1" />
-        {l.etat === 'en_cours' && (
+        {l.state === 'running' && (
           <Button
             variant="ghost"
             size="sm"
@@ -130,7 +130,7 @@ export default function Livraison({
         )}
         <span className="flex items-center gap-1">
           <Clock className="size-3 text-trait" aria-hidden />
-          <TempsRelatif date={l.cree_le} className="inline" />
+          <TempsRelatif date={l.created_at} className="inline" />
         </span>
       </div>
 
@@ -145,10 +145,10 @@ export default function Livraison({
           }
         />
       )}
-      {l.etat !== 'en_cours' && l.raison && (
+      {l.state !== 'running' && l.reason && (
         <div className="flex min-h-10 shrink-0 items-center gap-2.5 border-b px-4 py-2 text-ui">
-          <IconeEtat etat={l.etat === 'faite' ? 'fini' : 'erreur'} neutre={l.etat === 'faite'} />
-          <span className="whitespace-pre-wrap text-muted-foreground">{l.raison}</span>
+          <IconeEtat etat={l.state === 'done' ? 'fini' : 'erreur'} neutre={l.state === 'done'} />
+          <span className="whitespace-pre-wrap text-muted-foreground">{l.reason}</span>
         </div>
       )}
 
@@ -164,10 +164,10 @@ export default function Livraison({
           <div className="min-h-0 flex-1 overflow-auto">
             {partent.map((t) => (
               <div key={t.id} className="flex h-8 items-center gap-3 border-b border-border/60 px-4 text-ui">
-                <span title={t.pr_etat === 'MERGED' ? 'Fusionnée' : 'Ouverte'} className="flex">
-                  <IconeEtat etat={t.pr_etat === 'MERGED' || l.etat === 'faite' ? 'fini' : 'en_cours'} neutre />
+                <span title={t.pr_state === 'MERGED' ? 'Fusionnée' : 'Ouverte'} className="flex">
+                  <IconeEtat etat={t.pr_state === 'MERGED' || l.state === 'done' ? 'fini' : 'en_cours'} neutre />
                 </span>
-                <Ident className="w-14">{identifiant(nomProjet, t.numero)}</Ident>
+                <Ident className="w-14">{identifiant(nomProjet, t.number)}</Ident>
                 <span className="flex w-[72px] shrink-0">
                   <TypeTicket type={t.type} />
                 </span>
@@ -196,7 +196,7 @@ export default function Livraison({
           </div>
           <div className="min-h-0 flex-1">
             {l.vivante ? (
-              <Terminal id={CLE_LIVRAISON(id)} cwd={l.dossier} slug={nomProjet} type="feature" active session={l.session} />
+              <Terminal id={CLE_LIVRAISON(id)} cwd={l.worktree} slug={nomProjet} type="feature" active session={l.session} />
             ) : (
               <p className="p-3 text-ui text-muted-foreground">La session est close.</p>
             )}

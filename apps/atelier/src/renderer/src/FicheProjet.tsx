@@ -16,8 +16,8 @@ import {
   type Voir,
 } from '../../shared/demo'
 
-type Champs = Pick<Fiche, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'>
-const VIDE: Champs = { voir: '', lancer: '', url: '', entrer: '', verifier: '', garde_fous: '', livraison: '' }
+type Champs = Pick<Fiche, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>
+const VIDE: Champs = { view: '', launch: '', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' }
 
 /**
  * La fiche d'un projet (décision 012), au gabarit des réglages : ce que l'IA
@@ -43,7 +43,7 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
     void window.atelier.ficheProjet(projet).then((f) => {
       if (!vivant) return
       setFiche(f)
-      setChamps(f ? { voir: f.voir, lancer: f.lancer, url: f.url, entrer: f.entrer, verifier: f.verifier, garde_fous: f.garde_fous, livraison: f.livraison ?? '' } : VIDE)
+      setChamps(f ? { view: f.view, launch: f.launch, url: f.url, sign_in: f.sign_in, verify: f.verify, guardrails: f.guardrails, release_process: f.release_process ?? '' } : VIDE)
       setLu(true)
     })
     return () => {
@@ -76,15 +76,15 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
         <LigneReglage
           libelle="État"
           description={
-            fiche?.essayee_le
-              ? fiche.essai || 'Essayée par une démo'
+            fiche?.tried_at
+              ? fiche.trial || 'Essayée par une démo'
               : 'La première démo du projet la remplit avec toi, et l’essaie avant de l’enregistrer.'
           }
         >
-          {fiche?.essayee_le ? (
+          {fiche?.tried_at ? (
             <>
               <Etat etat="fini" libelle="Essayée" />
-              <TempsRelatif date={fiche.essayee_le} />
+              <TempsRelatif date={fiche.tried_at} />
             </>
           ) : (
             <Etat etat="en_attente" libelle={fiche ? 'Jamais essayée' : 'À écrire'} />
@@ -92,7 +92,7 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
         </LigneReglage>
 
         <LigneReglage libelle="Voir" description="Où la démo montre le résultat : l'atelier ouvre le panneau qui va avec.">
-          <Select value={champs.voir || undefined} onValueChange={(v) => changer('voir', v as Voir)}>
+          <Select value={champs.view || undefined} onValueChange={(v) => changer('view', v as Voir)}>
             <SelectTrigger size="sm" className="w-48 text-ui data-[size=sm]:h-7" aria-label="Où voir le résultat">
               <SelectValue placeholder="Non dit" />
             </SelectTrigger>
@@ -106,7 +106,7 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
           </Select>
         </LigneReglage>
 
-        {champs.voir === 'navigateur' && (
+        {champs.view === 'browser' && (
           <>
             <LigneReglage libelle="Adresse" description="Ce qu'on ouvre une fois l'app lancée." />
             <div className="px-3 pb-2">
@@ -125,7 +125,7 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
           <div key={c.id}>
             <LigneReglage
               libelle={c.nom}
-              description={c.id === 'entrer' ? `${c.aide}. Aucun secret : dis où le trouver.` : c.aide}
+              description={c.id === 'sign_in' ? `${c.aide}. Aucun secret : dis où le trouver.` : c.aide}
             />
             <div className="px-3 pb-2">
               <Textarea
@@ -148,7 +148,7 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
         <div className="flex h-11 items-center justify-end gap-2 px-3">
           {fiche && (
             <span className="mr-auto text-note text-muted-foreground">
-              Modifiée <TempsRelatif date={fiche.maj_le} className="inline" />
+              Modifiée <TempsRelatif date={fiche.updated_at} className="inline" />
             </span>
           )}
           <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!touche || secret}>
@@ -164,24 +164,24 @@ export default function FicheProjet({ projet }: { projet: string }): React.JSX.E
           <h3 className="text-ui font-medium">Historique</h3>
           <Cadre>
             {historique.map((m) => {
-              const nom = m.champ === 'voir' ? 'Voir' : (CHAMPS_FICHE.find((c) => c.id === m.champ)?.nom ?? m.champ)
+              const nom = m.field === 'voir' ? 'Voir' : (CHAMPS_FICHE.find((c) => c.id === m.field)?.nom ?? m.field)
               return (
                 <div key={m.id} className="group flex min-h-8 items-center gap-3 px-3 py-1.5 text-ui">
                   <span className="w-24 shrink-0 font-medium">{nom}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-mono text-note" title={m.apres}>
-                      {m.apres || <span className="text-muted-foreground">(vidé)</span>}
+                    <span className="block truncate font-mono text-note" title={m.value_after}>
+                      {m.value_after || <span className="text-muted-foreground">(vidé)</span>}
                     </span>
-                    {m.pourquoi && <span className="block truncate text-note text-muted-foreground">{m.pourquoi}</span>}
+                    {m.reason && <span className="block truncate text-note text-muted-foreground">{m.reason}</span>}
                   </span>
                   <span className="shrink-0 text-note text-muted-foreground">{m.qui}</span>
-                  <TempsRelatif date={m.le} className="w-16 text-right" />
+                  <TempsRelatif date={m.at} className="w-16 text-right" />
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     className="h-6 px-2 text-note opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                    title={m.avant ? `Revenir à : ${m.avant}` : 'Revenir au champ vide'}
+                    title={m.value_before ? `Revenir à : ${m.value_before}` : 'Revenir au champ vide'}
                     onClick={() => void window.atelier.revenirAvantModification(m.id).then(() => setVersion((v) => v + 1))}
                   >
                     Revenir avant

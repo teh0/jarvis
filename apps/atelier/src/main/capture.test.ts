@@ -53,7 +53,7 @@ describe('capturer', () => {
     poser('.superpowers/sdd/p/task-1-report.md', 'rapport')
     poser('.superpowers/sdd/p/task-1-brief.md', 'brief, pas gardé')
     expect(capturer('c1', wt, FICHE)).toBe(4)
-    expect(versions('c1', 'docs/superpowers/specs/s.md')[0]).toMatchObject({ type: 'autre', contenu: 'la spec' })
+    expect(versions('c1', 'docs/superpowers/specs/s.md')[0]).toMatchObject({ type: 'autre', content: 'la spec' })
     expect(versions('c1', '.superpowers/sdd/p/progress.md')[0].type).toBe('journal')
     expect(versions('c1', '.superpowers/sdd/p/task-1-brief.md')).toEqual([])
   })
@@ -65,7 +65,7 @@ describe('capturer', () => {
     writeFileSync(p, 'v2, plus long')
     utimesSync(p, new Date(), new Date(Date.now() + 1000))
     expect(capturer('c2', wt, FICHE)).toBe(1)
-    expect(versions('c2', 'docs/superpowers/plans/p.md').map((v) => v.contenu)).toEqual(['v1', 'v2, plus long'])
+    expect(versions('c2', 'docs/superpowers/plans/p.md').map((v) => v.content)).toEqual(['v1', 'v2, plus long'])
   })
 
   it('sans dossier de travail, rien', () => {

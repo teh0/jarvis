@@ -5,21 +5,21 @@
  */
 
 /** La vie d'une livraison. « T'attend » se lit aux questions en attente, pas ici. */
-export type EtatLivraison = 'en_cours' | 'faite' | 'echouee'
+export type EtatLivraison = 'running' | 'done' | 'failed'
 
 export type LivraisonRow = {
   id: number
-  projet: string
-  etat: EtatLivraison
+  project: string
+  state: EtatLivraison
   /** facultatif : un projet sans numéro de version n'en a pas */
   version: string
   session: string
   /** le dossier de travail de la livraison, supprimé à la fin */
-  dossier: string
+  worktree: string
   /** pourquoi elle a échoué, ou s'est arrêtée */
-  raison: string
-  cree_le: string
-  fini_le: string | null
+  reason: string
+  created_at: string
+  ended_at: string | null
 }
 
 /** Ce qu'un ticket à livrer doit dire pour qu'on sache s'il peut partir. */

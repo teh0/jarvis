@@ -41,9 +41,9 @@ export function lireWorkflow(d: {
     const v = derniereVersion(d.ticket, motif)
     if (!v) return null
     return {
-      chemin: v.chemin,
-      texte: v.contenu,
-      copie: !d.worktree || !existsSync(join(d.worktree, v.chemin)),
+      chemin: v.path,
+      texte: v.content,
+      copie: !d.worktree || !existsSync(join(d.worktree, v.path)),
     }
   }
   const plan = lire(d.onglets.plan)

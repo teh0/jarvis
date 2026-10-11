@@ -2,107 +2,70 @@ import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import { ETAPES, localTickets, migrate, putTicket } from './db.js'
 
-describe('la migration « la mise au propre, puis le workflow »', () => {
-  it('ramène les anciennes phases à « prêt » et garde « brut »', () => {
+/**
+ * The historical steps already ran on every real base; what can still break is
+ * the last one. A base is rebuilt as it was just before it, filled the old way,
+ * then migrated.
+ */
+describe('the English migration', () => {
+  it('renames tables, columns and stored values, and keeps the data', () => {
     const d = new DatabaseSync(':memory:')
-    migrate(d)
-    const phases = ['brut', 'plan', 'implement', 'review', 'deploy']
-    for (const [i, phase] of phases.entries())
-      d.prepare(
-        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at)
-         values (?, '/p', 'p', 'bug', 't', ?, '', '')`,
-      ).run(`t${i}`, phase)
-    d.prepare("insert into session (id, ticket, phase, started_at) values ('s', 't1', 'plan', '')").run()
-
-    // On rejoue ce pas, comme sur une base installée avant lui.
-    d.exec(`pragma user_version = ${ETAPES.indexOf('la mise au propre, puis le workflow')}`)
-    migrate(d)
-
-    const lu = d.prepare('select id, phase from ticket order by id').all() as { phase: string }[]
-    expect(lu.map((t) => t.phase)).toEqual(['brut', 'pret', 'pret', 'pret', 'pret'])
-    // Les sessions des anciennes phases restent, comme historique.
-    expect(d.prepare("select phase from session where id = 's'").get()).toEqual({ phase: 'plan' })
-  })
-})
-
-describe('la migration « les documents du workflow »', () => {
-  it('crée la table des versions, et se rejoue sans rien casser', () => {
-    const d = new DatabaseSync(':memory:')
-    migrate(d)
+    migrate(d, ETAPES.indexOf('english names for tables, columns and values'))
     d.prepare(
-      `insert into document (ticket, chemin, type, contenu, empreinte, ecrit_le)
-       values ('t', 'docs/plan.md', 'plan', 'x', 'e', '')`,
+      `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, numero, pr_etat, pr_ci)
+       values ('t1', '/p', 's', 'bug', 't', 'brut', '', '', 7, 'OPEN', 'rouge'), ('t2', '/p', 's', 'bug', 't', 'pret', '', '', 8, '', 'verte')`,
     ).run()
-    d.exec(`pragma user_version = ${ETAPES.indexOf('les documents du workflow, gardés en base, toutes versions')}`)
-    migrate(d)
-    expect(d.prepare('select count(*) as n from document').get()).toEqual({ n: 1 })
-  })
-})
+    d.prepare("insert into session (id, ticket, phase, started_at) values ('s1', 't1', 'brut', '')").run()
+    d.prepare("insert into demo (ticket, tentative, etat, en_file_le) values ('t1', 2, 'passee', '')").run()
+    d.prepare("insert into demo_etape (demo, n, action, attendu, statut) values (1, 1, 'a', 'b', 'echec')").run()
+    d.prepare(
+      "insert into fiche_projet (projet, voir, lancer, garde_fous, livraison, maj_le) values ('/p', 'simulateur-ios', 'flutter run', 'la prod', 'tag', '')",
+    ).run()
+    d.prepare(
+      "insert into fiche_historique (projet, champ, avant, apres, source, pourquoi, le) values ('/p', 'garde_fous', '', 'la prod', 'livraison', 'x', '')",
+    ).run()
+    d.prepare("insert into livraison (projet, etat, cree_le) values ('/p', 'faite', '')").run()
+    d.prepare("insert into livraison_ticket (livraison, ticket) values (1, 't1')").run()
+    d.prepare("insert or replace into setting (key, value) values ('demo_depuis', '2026'), ('editeur', 'zed')").run()
 
-describe('la migration « un numéro court par ticket »', () => {
-  it('numérote les tickets existants par projet, puis les nouveaux à la suite', () => {
-    const d = new DatabaseSync(':memory:')
     migrate(d)
-    const ajoute = d.prepare(
-      `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at)
-       values (?, ?, 'p', 'bug', 't', 'pret', ?, '')`,
-    )
-    ajoute.run('a2', '/a', '2026-10-02')
-    ajoute.run('a1', '/a', '2026-10-01')
-    ajoute.run('b1', '/b', '2026-10-03')
-    d.exec('update ticket set numero = null')
-    d.exec(`pragma user_version = ${ETAPES.indexOf('un numéro court par ticket, séquentiel par projet')}`)
-    migrate(d)
-    const lu = d.prepare('select id, numero from ticket order by id').all()
-    expect(lu).toEqual([
-      { id: 'a1', numero: 1 },
-      { id: 'a2', numero: 2 },
-      { id: 'b1', numero: 1 },
+
+    expect(d.prepare('select phase, number, pr_state, pr_ci from ticket order by id').all()).toEqual([
+      { phase: 'raw', number: 7, pr_state: 'OPEN', pr_ci: 'red' },
+      { phase: 'ready', number: 8, pr_state: '', pr_ci: 'green' },
+    ])
+    expect(d.prepare('select phase from session').get()).toEqual({ phase: 'cleanup' })
+    expect(d.prepare('select attempt, state from demo').get()).toEqual({ attempt: 2, state: 'passed' })
+    expect(d.prepare('select expected, status from demo_step').get()).toEqual({ expected: 'b', status: 'failed' })
+    expect(d.prepare('select view, launch, guardrails, release_process from project_sheet').get()).toEqual({
+      view: 'ios-simulator',
+      launch: 'flutter run',
+      guardrails: 'la prod',
+      release_process: 'tag',
+    })
+    expect(d.prepare('select field, value_after, source from sheet_history').get()).toEqual({
+      field: 'guardrails',
+      value_after: 'la prod',
+      source: 'release',
+    })
+    expect(d.prepare('select project, state from releases').get()).toEqual({ project: '/p', state: 'done' })
+    expect(d.prepare('select release_id, ticket from release_tickets').get()).toEqual({ release_id: 1, ticket: 't1' })
+    expect(d.prepare('select key, value from setting where key in (?, ?) order by key').all('demo_since', 'editor')).toEqual([
+      { key: 'demo_since', value: '2026' },
+      { key: 'editor', value: 'zed' },
     ])
   })
 })
 
-describe('la migration « les garde-fous de la fiche projet »', () => {
-  it('renomme « jamais » en « garde_fous », sans perdre ce qui est écrit', () => {
-    const d = new DatabaseSync(':memory:')
-    migrate(d)
-    d.exec('alter table fiche_projet rename column garde_fous to jamais')
-    d.prepare("insert into fiche_projet (projet, jamais, maj_le) values ('/p', 'la prod', '')").run()
-    d.exec(`pragma user_version = ${ETAPES.indexOf('les garde-fous de la fiche projet')}`)
-    migrate(d)
-    expect(d.prepare('select garde_fous from fiche_projet').get()).toEqual({ garde_fous: 'la prod' })
-  })
-})
-
-describe('la migration « le champ Livraison de la fiche projet »', () => {
-  it('ajoute le champ, vide, sans toucher au reste de la fiche', () => {
-    const d = new DatabaseSync(':memory:')
-    migrate(d)
-    d.exec('alter table fiche_projet drop column livraison')
-    d.prepare("insert into fiche_projet (projet, garde_fous, maj_le) values ('/p', 'la prod', '')").run()
-    d.exec(`pragma user_version = ${ETAPES.indexOf('le champ Livraison de la fiche projet')}`)
-    migrate(d)
-    expect(d.prepare('select garde_fous, livraison from fiche_projet').get()).toEqual({ garde_fous: 'la prod', livraison: '' })
-  })
-})
-
-describe('la migration « la CI de la PR d’un ticket »', () => {
-  it('ajoute l’état de la CI, vide', () => {
-    const d = new DatabaseSync(':memory:')
-    migrate(d)
-    expect((d.prepare('pragma table_info(ticket)').all() as { name: string }[]).some((c) => c.name === 'pr_ci')).toBe(true)
-  })
-})
-
-describe('un ticket neuf', () => {
-  it('prend le numéro suivant de son projet, et le garde', () => {
+describe('a new ticket', () => {
+  it('takes the next number of its project, and keeps it', () => {
     process.env['ATELIER_BASE'] = ':memory:'
-    const t = { slug: 's', type: 'bug' as const, title: 't', phase: 'brut' as const }
+    const t = { slug: 's', type: 'bug' as const, title: 't', phase: 'raw' as const }
     putTicket({ ...t, id: 'x1', project: '/a' })
     putTicket({ ...t, id: 'x2', project: '/a' })
     putTicket({ ...t, id: 'y1', project: '/b' })
     putTicket({ ...t, id: 'x1', project: '/a', title: 'renommé' })
-    const n = Object.fromEntries(localTickets().map((r) => [r.id, r.numero]))
+    const n = Object.fromEntries(localTickets().map((r) => [r.id, r.number]))
     expect(n).toEqual({ x1: 1, x2: 2, y1: 1 })
   })
 })

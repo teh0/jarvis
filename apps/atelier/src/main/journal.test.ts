@@ -55,7 +55,7 @@ describe('lireWorkflow', () => {
     const l = lire()
     expect(l.progression.libelle).toBe('code 1/2')
     expect(l.journal?.copie).toBe(false)
-    expect(versions(ticket, 'docs/superpowers/specs/2026-10-10-x-design.md')[0].contenu).toBe('la spec')
+    expect(versions(ticket, 'docs/superpowers/specs/2026-10-10-x-design.md')[0].content).toBe('la spec')
   })
 
   it('le dossier de travail supprimé : le plan et le journal se lisent en base', () => {

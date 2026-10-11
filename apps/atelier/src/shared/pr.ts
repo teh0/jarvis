@@ -275,7 +275,7 @@ export function corpsPR(d: DonneesPR): string {
 export type EtatPR = 'OPEN' | 'MERGED' | 'CLOSED'
 
 /** L'état de la CI d'une PR : vide quand elle n'a aucun contrôle. */
-export type CiPR = 'verte' | 'rouge' | 'en_cours' | ''
+export type CiPR = 'green' | 'red' | 'running' | ''
 
 type Controle = { __typename?: string; status?: string; conclusion?: string | null; state?: string }
 
@@ -286,14 +286,14 @@ type Controle = { __typename?: string; status?: string; conclusion?: string | nu
 export function ciDe(controles: Controle[] | undefined): CiPR {
   if (!controles || controles.length === 0) return ''
   const ECHECS = ['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE']
-  const issue = (c: Controle): 'rouge' | 'en_cours' | 'verte' => {
+  const issue = (c: Controle): 'red' | 'running' | 'green' => {
     const v = (c.__typename === 'StatusContext' ? c.state : c.status === 'COMPLETED' ? c.conclusion : 'PENDING') ?? 'PENDING'
-    if (ECHECS.includes(v)) return 'rouge'
-    if (['PENDING', 'EXPECTED', 'QUEUED', 'IN_PROGRESS', 'WAITING', 'REQUESTED'].includes(v)) return 'en_cours'
-    return 'verte'
+    if (ECHECS.includes(v)) return 'red'
+    if (['PENDING', 'EXPECTED', 'QUEUED', 'IN_PROGRESS', 'WAITING', 'REQUESTED'].includes(v)) return 'running'
+    return 'green'
   }
   const l = controles.map(issue)
-  return l.includes('rouge') ? 'rouge' : l.includes('en_cours') ? 'en_cours' : 'verte'
+  return l.includes('red') ? 'red' : l.includes('running') ? 'running' : 'green'
 }
 
 /** Le numéro d'une PR, lu dans son URL (`…/pull/12`). */

@@ -81,7 +81,7 @@ const dataUrl = (type: string, octets: Uint8Array): string =>
 export type IconeProjet = { source: 'image' | 'depot'; url: string }
 
 export function iconeProjet(projet: string): IconeProjet | null {
-  const r = open(dbPath()).prepare('select image, type from projet_icone where projet = ?').get(projet) as
+  const r = open(dbPath()).prepare('select image, type from project_icon where project = ?').get(projet) as
     | { image: Uint8Array; type: string }
     | undefined
   if (r) return { source: 'image', url: dataUrl(r.type, r.image) }
@@ -103,13 +103,13 @@ export function poserIcone(projet: string, octets: Uint8Array, type: string): vo
   if (octets.byteLength > MAX) throw new Error('Image trop lourde : 2 Mo au plus.')
   open(dbPath())
     .prepare(
-      `insert into projet_icone (projet, image, type, maj_le) values (?, ?, ?, ?)
-       on conflict(projet) do update set image = excluded.image, type = excluded.type, maj_le = excluded.maj_le`,
+      `insert into project_icon (project, image, type, updated_at) values (?, ?, ?, ?)
+       on conflict(project) do update set image = excluded.image, type = excluded.type, updated_at = excluded.updated_at`,
     )
     .run(projet, octets, type, new Date().toISOString())
 }
 
 /** Revenir à l'icône du dépôt. */
 export function retirerIcone(projet: string): void {
-  open(dbPath()).prepare('delete from projet_icone where projet = ?').run(projet)
+  open(dbPath()).prepare('delete from project_icon where project = ?').run(projet)
 }

@@ -31,7 +31,7 @@ const arg = (nom) => {
 }
 
 const TICKET = arg('ticket')
-const PHASE = arg('phase') || 'brut'
+const PHASE = arg('phase') || 'cleanup'
 const SESSION = arg('session')
 const BASE = arg('db')
 if (!TICKET || !BASE) {
@@ -59,7 +59,7 @@ const lire = () =>
 /** Ce qui a été ajouté au ticket en route, du temps des phases de l'atelier. */
 const amendements = () =>
   db
-    .prepare("select phase, texte, ecrit_le from amendment where ticket = ? and cible = 'ticket' order by id")
+    .prepare("select phase, text, written_at from amendment where ticket = ? and target = 'ticket' order by id")
     .all(TICKET)
 
 /** Le ticket tel qu'il se lit : son corps, puis ce qui a été ajouté en route. */
@@ -70,7 +70,7 @@ function rendu() {
   const ajouts = amendements()
   if (ajouts.length === 0) return corps || ''
   const suite = ajouts
-    .map((a) => `- **${a.phase}**, ${a.ecrit_le.slice(0, 16).replace('T', ' ')} — ${a.texte}`)
+    .map((a) => `- **${a.phase}**, ${a.written_at.slice(0, 16).replace('T', ' ')} — ${a.text}`)
     .join('\n')
   return `${corps || ''}\n\n## Découvert en route\n\n${suite}\n`
 }
@@ -81,16 +81,16 @@ const LIVRAISON = PHASE === 'livraison' ? Number(TICKET.replace(/^livraison-/, '
 
 const projetDuTicket = () =>
   LIVRAISON
-    ? (db.prepare('select projet from livraison where id = ?').get(LIVRAISON)?.projet ?? '')
+    ? (db.prepare('select project from releases where id = ?').get(LIVRAISON)?.project ?? '')
     : (db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '')
 
 /** « BAS-12 » : même dérivation que shared/format.ts (identifiant). */
 const identDe = (t) => {
-  if (!t.numero) return t.id
+  if (!t.number) return t.id
   const nom = db.prepare('select name from project where path = ?').get(t.project)?.name ?? t.project.split('/').pop() ?? ''
   const mots = nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean)
   const brut = mots.length === 0 ? 'TCK' : mots.length >= 3 ? mots.slice(0, 3).map((m) => m[0]).join('') : mots.join('')
-  return `${brut.slice(0, 3).toUpperCase()}-${t.numero}`
+  return `${brut.slice(0, 3).toUpperCase()}-${t.number}`
 }
 
 /** Même règle que shared/demo.ts (secretEnClair) : la fiche dit OÙ, jamais quoi. */
@@ -104,7 +104,7 @@ const secretDans = (t) => {
 const noterModification = (projet, champ, avant, apres, pourquoi) =>
   db
     .prepare(
-      `insert into fiche_historique (projet, champ, avant, apres, source, ticket, pourquoi, le)
+      `insert into sheet_history (project, field, value_before, value_after, source, ticket, reason, at)
        values (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(projet, champ, avant, apres, PHASE, TICKET, pourquoi, maintenant())
@@ -124,7 +124,7 @@ function maquettes() {
   }
   try {
     const p = projetDuTicket()
-    if (p) fichiers = db.prepare('select nom, lien from fiche_figma where projet = ? order by id').all(p)
+    if (p) fichiers = db.prepare('select name, link from figma_file where project = ? order by id').all(p)
   } catch {
     /* table absente */
   }
@@ -134,19 +134,19 @@ function maquettes() {
     (ecran
       ? `L'écran de ce ticket : ${ecran}\nC'est lui que tu suis. Lis-le avec le MCP Figma si tu l'as (get_design_context, get_screenshot sur ce lien).`
       : `Ce ticket n'a pas d'écran Figma à lui ; les fichiers du projet peuvent servir de référence.`) +
-    (fichiers.length > 0 ? `\nLes fichiers Figma du projet :\n${fichiers.map((f) => `- ${f.nom} : ${f.lien}`).join('\n')}` : '')
+    (fichiers.length > 0 ? `\nLes fichiers Figma du projet :\n${fichiers.map((f) => `- ${f.name} : ${f.link}`).join('\n')}` : '')
   )
 }
 
 const ficheDuProjet = () => {
   const p = projetDuTicket()
-  return p ? (db.prepare('select * from fiche_projet where projet = ?').get(p) ?? null) : null
+  return p ? (db.prepare('select * from project_sheet where project = ?').get(p) ?? null) : null
 }
 
 /** La démo que CETTE session fait : celle qui porte son identifiant, sinon celle en cours du ticket. */
 const demoEnCours = () =>
-  (SESSION ? db.prepare("select * from demo where ticket = ? and session = ? and etat = 'en_cours'").get(TICKET, SESSION) : null) ??
-  db.prepare("select * from demo where ticket = ? and etat = 'en_cours' order by id desc limit 1").get(TICKET) ??
+  (SESSION ? db.prepare("select * from demo where ticket = ? and session = ? and state = 'running'").get(TICKET, SESSION) : null) ??
+  db.prepare("select * from demo where ticket = ? and state = 'running' order by id desc limit 1").get(TICKET) ??
   null
 
 const texte = (s, erreur = false) => ({ content: [{ type: 'text', text: s }], isError: erreur })
@@ -390,7 +390,7 @@ const OUTILS = [
       properties: {
         voir: {
           type: 'string',
-          enum: ['simulateur-ios', 'emulateur-android', 'navigateur', 'terminal', 'aucun'],
+          enum: ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'],
           description: "où l'on voit le résultat ; l'atelier ouvre le panneau qui va avec",
         },
         lancer: { type: 'string', description: "comment lancer l'app : commande, appareil, environnement" },
@@ -425,7 +425,7 @@ const OUTILS = [
       properties: {
         champ: {
           type: 'string',
-          enum: ['voir', 'lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'livraison'],
+          enum: ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process'],
           description: 'le champ à changer',
         },
         valeur: { type: 'string', description: 'le texte ENTIER du champ après modification' },
@@ -449,7 +449,7 @@ const OUTILS = [
     inputSchema: {
       type: 'object',
       properties: {
-        etat: { type: 'string', enum: ['faite', 'echouee'] },
+        etat: { type: 'string', enum: ['done', 'failed'] },
         resume: { type: 'string', description: "ce qui est parti, où, et ce qui reste à faire à la main ; ou pourquoi ça a échoué" },
       },
       required: ['etat', 'resume'],
@@ -496,7 +496,7 @@ const OUTILS = [
       type: 'object',
       properties: {
         n: { type: 'integer', minimum: 1, description: "le numéro de l'étape dans le plan" },
-        statut: { type: 'string', enum: ['ok', 'echec', 'bloque'] },
+        statut: { type: 'string', enum: ['ok', 'failed', 'blocked'] },
         capture: {
           type: 'string',
           description: "le chemin d'une image PNG qui montre le résultat (absolu, ou relatif au dossier des captures)",
@@ -525,7 +525,7 @@ const serveur = new Server(
    par là, et le lui montrer l'inviterait à s'en servir. La démo lit le ticket
    sans pouvoir l'écrire, et elle seule a la fiche projet et ses rapports. */
 const PAR_PHASE = {
-  brut: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil', 'phase_done'],
+  cleanup: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil', 'phase_done'],
   workflow: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil'],
   demo: [
     'demander', 'ticket_read', 'apercu', 'appareil', 'workflow_lire',
@@ -604,16 +604,16 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
         return texte("Refusé : seules les adresses http:// et https:// s'affichent.", true)
       }
       const titre = String(a.titre ?? '').trim()
-      const vu = db.prepare('select id from apercu where ticket = ? and url = ?').get(TICKET, url)
+      const vu = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, url)
       if (vu) {
-        db.prepare('update apercu set titre = ?, ouvert_le = ? where id = ?').run(
+        db.prepare('update preview set title = ?, opened_at = ? where id = ?').run(
           titre,
           maintenant(),
           vu.id,
         )
       } else {
         db.prepare(
-          'insert into apercu (ticket, url, titre, phase, ouvert_le) values (?, ?, ?, ?, ?)',
+          'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
         ).run(TICKET, url, titre, PHASE, maintenant())
       }
       db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
@@ -658,10 +658,10 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       if (!dit?.url) return texte(`${outil} a démarré mais n'a pas dit où. Sortie : ${brut.slice(-400)}`, true)
 
       const titre = nom || (android ? 'Android' : 'Simulateur')
-      const vu = db.prepare('select id from apercu where ticket = ? and url = ?').get(TICKET, dit.url)
+      const vu = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, dit.url)
       if (!vu) {
         db.prepare(
-          'insert into apercu (ticket, url, titre, phase, ouvert_le) values (?, ?, ?, ?, ?)',
+          'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
         ).run(TICKET, dit.url, titre, PHASE, maintenant())
       }
       db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
@@ -676,11 +676,11 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
          plus (superpowers efface son journal). */
       const docs = db
         .prepare(
-          `select d.chemin, d.type, d.contenu, d.ecrit_le from document d
+          `select d.path, d.type, d.content, d.written_at from document d
            where d.ticket = ? and d.id = (
-             select id from document x where x.ticket = d.ticket and x.chemin = d.chemin
-             order by x.ecrit_le desc, x.id desc limit 1)
-           order by case d.type when 'autre' then 0 when 'plan' then 1 else 2 end, d.chemin`,
+             select id from document x where x.ticket = d.ticket and x.path = d.path
+             order by x.written_at desc, x.id desc limit 1)
+           order by case d.type when 'autre' then 0 when 'plan' then 1 else 2 end, d.path`,
         )
         .all(TICKET)
       if (docs.length === 0)
@@ -689,8 +689,8 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       return texte(
         docs
           .map((d) => {
-            const c = d.contenu.length > MAX ? `${d.contenu.slice(0, MAX)}\n\n[… coupé, ${d.contenu.length} caractères]` : d.contenu
-            return `═══ ${d.chemin} (${d.type}, ${d.ecrit_le.slice(0, 16).replace('T', ' ')}) ═══\n\n${c}`
+            const c = d.content.length > MAX ? `${d.content.slice(0, MAX)}\n\n[… coupé, ${d.content.length} caractères]` : d.content
+            return `═══ ${d.path} (${d.type}, ${d.written_at.slice(0, 16).replace('T', ' ')}) ═══\n\n${c}`
           })
           .join('\n\n') + maquettes(),
       )
@@ -698,29 +698,29 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
 
     case 'fiche_projet_lire': {
       const f = ficheDuProjet()
-      if (!f || (!f.voir && !f.lancer))
+      if (!f || (!f.view && !f.launch))
         return texte(
           "Ce projet n'a pas encore de fiche. Construis-la avant la démo : lis le dépôt, pose à l'utilisateur ce que le code ne dit pas (par `demander`, une carte par tour), ESSAIE-la — lance l'app, entre, prends une capture —, puis enregistre-la avec fiche_projet_ecrire.",
         )
       return texte(
         [
-          `Voir : ${f.voir || '(non dit)'}`,
-          `Lancer : ${f.lancer || '(non dit)'}`,
+          `Voir : ${f.view || '(non dit)'}`,
+          `Lancer : ${f.launch || '(non dit)'}`,
           ...(f.url ? [`Adresse : ${f.url}`] : []),
-          `Entrer : ${f.entrer || '(non dit)'}`,
-          `Vérifier : ${f.verifier || '(non dit)'}`,
-          `Garde-fous : ${f.garde_fous || '(non dit)'}`,
-          `Livraison : ${f.livraison || '(non dit)'}`,
+          `Entrer : ${f.sign_in || '(non dit)'}`,
+          `Vérifier : ${f.verify || '(non dit)'}`,
+          `Garde-fous : ${f.guardrails || '(non dit)'}`,
+          `Livraison : ${f.release_process || '(non dit)'}`,
           '',
-          f.essayee_le
-            ? `Essayée le ${f.essayee_le.slice(0, 16).replace('T', ' ')} : ${f.essai || '(sans détail)'}`
+          f.tried_at
+            ? `Essayée le ${f.tried_at.slice(0, 16).replace('T', ' ')} : ${f.trial || '(sans détail)'}`
             : "Jamais essayée par une démo : si elle te fait défaut, propose la correction avec fiche_projet_proposer après l'avoir essayée.",
         ].join('\n'),
       )
     }
 
     case 'fiche_projet_ecrire': {
-      const VOIR = ['simulateur-ios', 'emulateur-android', 'navigateur', 'terminal', 'aucun']
+      const VOIR = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none']
       const voir = String(a.voir ?? '')
       if (!VOIR.includes(voir)) return texte(`Refusé : « voir » vaut ${VOIR.join(', ')}.`, true)
       const champs = ['lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'essai', 'livraison'].map((k) =>
@@ -742,51 +742,51 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       const projet = projetDuTicket()
       if (!projet) return texte("Ce ticket n'a pas de projet.", true)
       // Une fiche qui existe ne se réécrit pas d'un coup : chaque changement passe par l'utilisateur.
-      const deja = db.prepare('select voir, lancer from fiche_projet where projet = ?').get(projet)
-      if (deja && (deja.voir || deja.lancer))
+      const deja = db.prepare('select view, launch from project_sheet where project = ?').get(projet)
+      if (deja && (deja.view || deja.launch))
         return texte(
           "Refusé : ce projet a déjà une fiche. Propose chaque changement avec fiche_projet_proposer : l'utilisateur l'accepte ou non.",
           true,
         )
       db.prepare(
-        `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, garde_fous, essai, essayee_le, maj_le)
+        `insert into project_sheet (project, view, launch, url, sign_in, verify, guardrails, trial, tried_at, updated_at)
          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         on conflict(projet) do update set voir = excluded.voir, lancer = excluded.lancer, url = excluded.url,
-           entrer = excluded.entrer, verifier = excluded.verifier, garde_fous = excluded.garde_fous,
-           essai = excluded.essai, essayee_le = excluded.essayee_le, maj_le = excluded.maj_le`,
+         on conflict(project) do update set view = excluded.view, launch = excluded.launch, url = excluded.url,
+           sign_in = excluded.sign_in, verify = excluded.verify, guardrails = excluded.guardrails,
+           trial = excluded.trial, tried_at = excluded.tried_at, updated_at = excluded.updated_at`,
       ).run(projet, voir, lancer, url, entrer, verifier, gardeFous, essai, maintenant(), maintenant())
       if (a.livraison !== undefined)
-        db.prepare('update fiche_projet set livraison = ? where projet = ?').run(livraison, projet)
-      const nouveaux = { voir, lancer, url, entrer, verifier, garde_fous: gardeFous, livraison }
+        db.prepare('update project_sheet set release_process = ? where project = ?').run(livraison, projet)
+      const nouveaux = { view: voir, launch: lancer, url, sign_in: entrer, verify: verifier, guardrails: gardeFous, release_process: livraison }
       for (const [champ, valeur] of Object.entries(nouveaux))
         if (valeur) noterModification(projet, champ, '', valeur, `Fiche construite et essayée : ${essai}`)
       return texte("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
     }
 
     case 'livraison_lire': {
-      const l = db.prepare('select * from livraison where id = ?').get(LIVRAISON)
+      const l = db.prepare('select * from releases where id = ?').get(LIVRAISON)
       if (!l) return texte("Cette livraison n'existe pas.", true)
       const tickets = db
         .prepare(
-          'select t.* from livraison_ticket lt join ticket t on t.id = lt.ticket where lt.livraison = ? order by t.numero',
+          'select t.* from release_tickets lt join ticket t on t.id = lt.ticket where lt.release_id = ? order by t.number',
         )
         .all(LIVRAISON)
       const pr = (t) =>
         !t.pr_url
           ? '(pas de PR)'
-          : t.pr_etat === 'MERGED'
+          : t.pr_state === 'MERGED'
             ? `${t.pr_url} (déjà fusionnée dans main)`
-            : `${t.pr_url} (ouverte${t.pr_ci ? `, CI ${t.pr_ci === 'en_cours' ? 'en cours' : t.pr_ci}` : ''})`
-      const f = db.prepare('select * from fiche_projet where projet = ?').get(l.projet)
+            : `${t.pr_url} (ouverte${t.pr_ci ? `, CI ${t.pr_ci === 'running' ? 'en cours' : t.pr_ci === 'green' ? 'verte' : t.pr_ci === 'red' ? 'rouge' : t.pr_ci}` : ''})`
+      const f = db.prepare('select * from project_sheet where project = ?').get(l.project)
       return texte(
         [
-          `Livraison ${l.id} du projet ${l.projet}, lancée le ${l.cree_le.slice(0, 16).replace('T', ' ')}.`,
+          `Livraison ${l.id} du projet ${l.project}, lancée le ${l.created_at.slice(0, 16).replace('T', ' ')}.`,
           '',
           `Tickets (${tickets.length}) :`,
           ...tickets.map((t) => `- ${identDe(t)} · ${t.type} · ${t.title || 'Sans titre'} — PR ${pr(t)}`),
           '',
-          `Livraison : ${f?.livraison || '(non dit — analyse le dépôt et propose ce champ avec fiche_projet_proposer avant de rien fusionner)'}`,
-          `Garde-fous : ${f?.garde_fous || '(non dit)'}`,
+          `Livraison : ${f?.release_process || '(non dit — analyse le dépôt et propose ce champ avec fiche_projet_proposer avant de rien fusionner)'}`,
+          `Garde-fous : ${f?.guardrails || '(non dit)'}`,
         ].join('\n'),
       )
     }
@@ -794,21 +794,21 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
     case 'livraison_finir': {
       const etat = String(a.etat ?? '')
       const resume = String(a.resume ?? '').trim()
-      if (etat !== 'faite' && etat !== 'echouee') return texte('Refusé : « etat » vaut faite ou echouee.', true)
+      if (etat !== 'done' && etat !== 'failed') return texte('Refusé : « etat » vaut done ou failed.', true)
       if (!resume) return texte('Refusé : dis ce qui est parti et ce qui reste, ou pourquoi ça a échoué.', true)
       const r = db
-        .prepare("update livraison set etat = ?, raison = ?, fini_le = ? where id = ? and etat = 'en_cours'")
+        .prepare("update releases set state = ?, reason = ?, ended_at = ? where id = ? and state = 'running'")
         .run(etat, resume, maintenant(), LIVRAISON)
       if (r.changes === 0) return texte('Cette livraison est déjà finie.', true)
       return texte(
-        etat === 'faite'
+        etat === 'done'
           ? "Livraison faite. L'atelier range ses tickets et son dossier ; tu peux t'arrêter."
           : "Livraison notée en échec. L'utilisateur décidera de la suite ; tu peux t'arrêter.",
       )
     }
 
     case 'fiche_projet_proposer': {
-      const CHAMPS = ['voir', 'lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'livraison']
+      const CHAMPS = ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process']
       const champ = String(a.champ ?? '')
       const valeur = String(a.valeur ?? '').trim()
       const pourquoi = String(a.pourquoi ?? '').trim()
@@ -818,11 +818,11 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
         return texte("Refusé : un secret est écrit en clair. La fiche dit où le trouver, jamais le secret lui-même.", true)
       if (!DOSSIER) return texte("L'atelier n'a pas indiqué où déposer la carte.", true)
       const projet = projetDuTicket()
-      const f = projet ? db.prepare('select * from fiche_projet where projet = ?').get(projet) : null
+      const f = projet ? db.prepare('select * from project_sheet where project = ?').get(projet) : null
       if (!f) return texte("Ce projet n'a pas encore de fiche : construis-la d'abord avec fiche_projet_ecrire.", true)
       const avant = String(f[champ] ?? '')
       if (avant === valeur) return texte('Rien à proposer : le champ dit déjà exactement ça.')
-      const NOMS = { voir: 'Voir', lancer: 'Lancer', url: 'Adresse', entrer: 'Entrer', verifier: 'Vérifier', garde_fous: 'Garde-fous', livraison: 'Livraison' }
+      const NOMS = { view: 'Voir', launch: 'Lancer', url: 'Adresse', sign_in: 'Entrer', verify: 'Vérifier', guardrails: 'Garde-fous', release_process: 'Livraison' }
       const bloc = (t) => (t ? '```\n' + t + '\n```' : '_(vide)_')
       const preuve = String(a.preuve ?? '').trim()
       const qui = PHASE === 'demo' ? 'La démo' : PHASE === 'livraison' ? 'La livraison' : 'La session'
@@ -862,7 +862,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       if (/^refuser$/i.test(reponse)) return texte("Proposition refusée : la fiche ne change pas. Continue sans, et dis-le dans ton rapport.")
       const finale = /^accepter$/i.test(reponse) ? valeur : reponse
       if (!finale || secretDans(finale)) return texte('La réponse ne peut pas aller dans la fiche : elle ne change pas.')
-      db.prepare(`update fiche_projet set ${champ} = ?, maj_le = ? where projet = ?`).run(finale, maintenant(), projet)
+      db.prepare(`update project_sheet set ${champ} = ?, updated_at = ? where project = ?`).run(finale, maintenant(), projet)
       noterModification(projet, champ, avant, finale, pourquoi)
       return texte(
         finale === valeur
@@ -880,15 +880,16 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       if (propres.some((e) => !e.action || !e.attendu))
         return texte('Refusé : chaque étape a une action ET un attendu observable.', true)
       const rapportees = db
-        .prepare("select count(*) as n from demo_etape where demo = ? and statut <> 'a_faire'")
+        .prepare("select count(*) as n from demo_step where demo = ? and status <> 'todo'")
         .get(d.id).n
       if (rapportees > 0) return texte('Refusé : des étapes sont déjà rapportées, le plan ne se réécrit plus.', true)
       db.exec('begin')
       try {
-        db.prepare('delete from demo_etape where demo = ?').run(d.id)
-        const ins = db.prepare('insert into demo_etape (demo, n, action, attendu) values (?, ?, ?, ?)')
+        db.prepare('delete from demo_step where demo = ?').run(d.id)
+        // L'état s'écrit : la valeur par défaut de la colonne date d'avant l'anglais.
+        const ins = db.prepare("insert into demo_step (demo, n, action, expected, status) values (?, ?, ?, ?, 'todo')")
         propres.forEach((e, i) => ins.run(d.id, i + 1, e.action, e.attendu))
-        db.prepare('update demo set plan_le = ? where id = ?').run(maintenant(), d.id)
+        db.prepare('update demo set planned_at = ? where id = ?').run(maintenant(), d.id)
         db.exec('commit')
       } catch (e) {
         db.exec('rollback')
@@ -903,10 +904,10 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       const d = demoEnCours()
       if (!d) return texte("Aucune démo en cours pour ce ticket.", true)
       const n = Number(a.n)
-      const etape = db.prepare('select id from demo_etape where demo = ? and n = ?').get(d.id, n)
+      const etape = db.prepare('select id from demo_step where demo = ? and n = ?').get(d.id, n)
       if (!etape) return texte(`Refusé : l'étape ${a.n} n'est pas dans le plan. Écris d'abord le plan avec demo_plan.`, true)
       const statut = String(a.statut ?? '')
-      if (!['ok', 'echec', 'bloque'].includes(statut)) return texte('Refusé : « statut » vaut ok, echec ou bloque.', true)
+      if (!['ok', 'failed', 'blocked'].includes(statut)) return texte('Refusé : « statut » vaut ok, failed ou blocked.', true)
       const note = String(a.note ?? '').trim()
       if (statut !== 'ok' && !note) return texte('Refusé : une étape ratée ou bloquée dit ce que tu as vu, ou pourquoi.', true)
       let octets = null
@@ -924,10 +925,10 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
         if (octets.length > 15 * 1024 * 1024) return texte('Refusé : la capture dépasse 15 Mo.', true)
       }
       db.prepare(
-        'update demo_etape set statut = ?, note = ?, fin = ?, capture = coalesce(?, capture), capture_chemin = ? where id = ?',
+        'update demo_step set status = ?, note = ?, ended_at = ?, screenshot = coalesce(?, screenshot), screenshot_path = ? where id = ?',
       ).run(statut, note, maintenant(), octets, chemin, etape.id)
       const reste = db
-        .prepare("select n from demo_etape where demo = ? and statut = 'a_faire' order by n")
+        .prepare("select n from demo_step where demo = ? and status = 'todo' order by n")
         .all(d.id)
         .map((r) => r.n)
       return texte(
@@ -938,7 +939,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
     }
 
     case 'phase_done': {
-      if (PHASE !== 'brut') return texte('Outil réservé à la mise au propre.', true)
+      if (PHASE !== 'cleanup') return texte('Outil réservé à la mise au propre.', true)
       /* Seule la mise au propre finit par ici : le workflow, lui, n'a pas de
          phase dans l'atelier. Un ticket vide n'est pas au propre, et on le dit :
          un refus muet laissait l'agent croire qu'il avait fini. */
@@ -946,7 +947,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       if (String(t?.body ?? '').trim() === '') {
         return texte('Refusé : le ticket est vide — écris-le avec ticket_write.', true)
       }
-      db.prepare("update ticket set phase = 'pret', updated_at = ? where id = ? and phase = 'brut'").run(
+      db.prepare("update ticket set phase = 'ready', updated_at = ? where id = ? and phase = 'raw'").run(
         maintenant(),
         TICKET,
       )

@@ -33,9 +33,9 @@ describe('verserLesCopies', () => {
     expect(verserLesCopies(racine, () => FICHE)).toBe(4)
 
     const journal = versions('r1', '.superpowers/sdd/2026-10-10-x/progress.md')
-    expect(journal.map((v) => v.contenu)).toEqual(['Task 1: complete\n', 'Task 1: complete\nTask 2: complete\n'])
+    expect(journal.map((v) => v.content)).toEqual(['Task 1: complete\n', 'Task 1: complete\nTask 2: complete\n'])
     expect(journal.every((v) => v.type === 'journal')).toBe(true)
-    expect(derniereVersion('r1', FICHE.onglets.plan)).toMatchObject({ type: 'plan', contenu: 'le plan' })
+    expect(derniereVersion('r1', FICHE.onglets.plan)).toMatchObject({ type: 'plan', content: 'le plan' })
     expect(derniereVersion('r1', 'docs/superpowers/specs/x.md')?.type).toBe('autre')
     expect(existsSync(join(t, 'garde'))).toBe(false)
     expect(existsSync(join(t, 'journal'))).toBe(false)

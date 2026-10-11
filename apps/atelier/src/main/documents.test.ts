@@ -24,15 +24,15 @@ describe('les versions d’un document', () => {
     expect(garderVersion('t1', 'docs/plan.md', 'plan', 'v2')).toBe(true)
     // Revenir à un texte d'avant fait une version : c'est ce qui s'est passé.
     expect(garderVersion('t1', 'docs/plan.md', 'plan', 'v1')).toBe(true)
-    expect(versions('t1', 'docs/plan.md').map((v) => v.contenu)).toEqual(['v1', 'v2', 'v1'])
+    expect(versions('t1', 'docs/plan.md').map((v) => v.content)).toEqual(['v1', 'v2', 'v1'])
   })
 
   it('la dernière version, par chemin ou par motif', () => {
     garderVersion('t2', 'docs/plans/a.md', 'plan', 'a', '2026-10-01T00:00:00.000Z')
     garderVersion('t2', 'docs/plans/b.md', 'plan', 'b', '2026-10-02T00:00:00.000Z')
     garderVersion('t2', 'docs/plans/a.md', 'plan', 'a2', '2026-10-01T12:00:00.000Z')
-    expect(derniereVersion('t2', 'docs/plans/a.md')?.contenu).toBe('a2')
-    expect(derniereVersion('t2', 'docs/plans/*.md')?.contenu).toBe('b')
+    expect(derniereVersion('t2', 'docs/plans/a.md')?.content).toBe('a2')
+    expect(derniereVersion('t2', 'docs/plans/*.md')?.content).toBe('b')
     expect(derniereVersion('t2', 'docs/specs/*.md')).toBeNull()
     // Un autre ticket ne voit rien.
     expect(derniereVersion('t3', 'docs/plans/*.md')).toBeNull()
@@ -42,6 +42,6 @@ describe('les versions d’un document', () => {
     garderVersion('t4', '.sdd/p/progress.md', 'journal', 'Task 1: complete')
     const [v] = versions('t4', '.sdd/p/progress.md')
     expect(v.type).toBe('journal')
-    expect(v.empreinte).toMatch(/^[0-9a-f]{64}$/)
+    expect(v.hash).toMatch(/^[0-9a-f]{64}$/)
   })
 })

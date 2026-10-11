@@ -138,11 +138,11 @@ describe('corpsPR', () => {
 describe('ciDe', () => {
   const run = (status: string, conclusion: string | null) => ({ __typename: 'CheckRun', status, conclusion })
   it('dit rouge dès qu’un contrôle échoue, en cours tant qu’un tourne, verte quand tout est passé', () => {
-    expect(ciDe([run('COMPLETED', 'SUCCESS'), run('COMPLETED', 'FAILURE')])).toBe('rouge')
-    expect(ciDe([run('COMPLETED', 'SUCCESS'), run('IN_PROGRESS', null)])).toBe('en_cours')
-    expect(ciDe([run('COMPLETED', 'SUCCESS'), run('COMPLETED', 'SKIPPED'), run('COMPLETED', 'NEUTRAL')])).toBe('verte')
-    expect(ciDe([{ __typename: 'StatusContext', state: 'PENDING' }])).toBe('en_cours')
-    expect(ciDe([{ __typename: 'StatusContext', state: 'ERROR' }])).toBe('rouge')
+    expect(ciDe([run('COMPLETED', 'SUCCESS'), run('COMPLETED', 'FAILURE')])).toBe('red')
+    expect(ciDe([run('COMPLETED', 'SUCCESS'), run('IN_PROGRESS', null)])).toBe('running')
+    expect(ciDe([run('COMPLETED', 'SUCCESS'), run('COMPLETED', 'SKIPPED'), run('COMPLETED', 'NEUTRAL')])).toBe('green')
+    expect(ciDe([{ __typename: 'StatusContext', state: 'PENDING' }])).toBe('running')
+    expect(ciDe([{ __typename: 'StatusContext', state: 'ERROR' }])).toBe('red')
     expect(ciDe([])).toBe('')
     expect(ciDe(undefined)).toBe('')
   })

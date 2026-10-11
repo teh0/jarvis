@@ -28,10 +28,10 @@ beforeAll(async () => {
   migrate(db)
   db.prepare(
     `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, body)
-     values ('t1', '/projets/basta', 'b/basta', 'bug', 'Un petit-déjeuner en trop', 'pret', '', '', '# Un petit-déjeuner en trop')`,
+     values ('t1', '/projets/basta', 'b/basta', 'bug', 'Un petit-déjeuner en trop', 'ready', '', '', '# Un petit-déjeuner en trop')`,
   ).run()
   db.prepare(
-    `insert into demo (ticket, tentative, etat, en_file_le, session) values ('t1', 1, 'en_cours', '', 's1')`,
+    `insert into demo (ticket, attempt, state, queued_at, session) values ('t1', 1, 'running', '', 's1')`,
   ).run()
   mkdirSync(join(dossier, 'demo'), { recursive: true })
   writeFileSync(join(dossier, 'demo', 'etape-1.png'), PNG)
@@ -69,7 +69,7 @@ describe('le serveur MCP, pour une session de démo', () => {
   })
 
   it('refuse une fiche jamais essayée, ou qui porte un secret', async () => {
-    const f = { voir: 'simulateur-ios', lancer: 'flutter run' }
+    const f = { voir: 'ios-simulator', lancer: 'flutter run' }
     expect((await appeler('fiche_projet_ecrire', { ...f, essai: '' })).erreur).toBe(true)
     const r = await appeler('fiche_projet_ecrire', { ...f, entrer: 'mot de passe : Basta2026!', essai: 'lancée' })
     expect(r).toMatchObject({ erreur: true })
@@ -78,15 +78,15 @@ describe('le serveur MCP, pour une session de démo', () => {
 
   it('enregistre une fiche essayée, et la relit', async () => {
     const r = await appeler('fiche_projet_ecrire', {
-      voir: 'simulateur-ios',
+      voir: 'ios-simulator',
       lancer: 'flutter run -d "iPhone 16"',
       entrer: 'compte test@basta.fr, mot de passe dans .env.local (TEST_PASSWORD)',
       garde_fous: 'Aucun paiement réel.',
       essai: "lancée, connectée, capture de l'accueil",
     })
     expect(r.erreur).toBe(false)
-    expect(db.prepare("select voir, essayee_le is not null as essayee from fiche_projet where projet = '/projets/basta'").get()).toEqual({
-      voir: 'simulateur-ios',
+    expect(db.prepare("select view, tried_at is not null as essayee from project_sheet where project = '/projets/basta'").get()).toEqual({
+      view: 'ios-simulator',
       essayee: 1,
     })
     const lu = (await appeler('fiche_projet_lire')).texte
@@ -96,7 +96,7 @@ describe('le serveur MCP, pour une session de démo', () => {
   })
 
   it('ne réécrit pas une fiche qui existe : elle se modifie par proposition', async () => {
-    const r = await appeler('fiche_projet_ecrire', { voir: 'simulateur-ios', lancer: 'flutter run', essai: 'lancée' })
+    const r = await appeler('fiche_projet_ecrire', { voir: 'ios-simulator', lancer: 'flutter run', essai: 'lancée' })
     expect(r.erreur).toBe(true)
     expect(r.texte).toContain('fiche_projet_proposer')
   })
@@ -117,27 +117,27 @@ describe('le serveur MCP, pour une session de démo', () => {
     }
     throw new Error('aucune carte posée')
   }
-  const historique = (): { champ: string; avant: string; apres: string; source: string }[] =>
-    db.prepare("select champ, avant, apres, source from fiche_historique where projet = '/projets/basta' order by id").all() as never
+  const historique = (): { field: string; value_before: string; value_after: string; source: string }[] =>
+    db.prepare("select field, value_before, value_after, source from sheet_history where project = '/projets/basta' order by id").all() as never
 
   it('propose une modification en carte : acceptée, elle s’écrit et entre dans l’historique', async () => {
     const appel = appeler('fiche_projet_proposer', {
-      champ: 'lancer', valeur: 'flutter run --flavor prod', pourquoi: "l'ancienne commande échoue", preuve: 'lancée, capture',
+      champ: 'launch', valeur: 'flutter run --flavor prod', pourquoi: "l'ancienne commande échoue", preuve: 'lancée, capture',
     })
     await repondre('Accepter')
     const r = await appel
     expect(r.texte).toContain('acceptée')
     expect((await appeler('fiche_projet_lire')).texte).toContain('Lancer : flutter run --flavor prod')
-    expect(historique().at(-1)).toEqual({ champ: 'lancer', avant: 'flutter run -d "iPhone 16"', apres: 'flutter run --flavor prod', source: 'demo' })
+    expect(historique().at(-1)).toEqual({ field: 'launch', value_before: 'flutter run -d "iPhone 16"', value_after: 'flutter run --flavor prod', source: 'demo' })
   })
 
   it('refusée, rien ne change ; modifiée, c’est le texte de l’utilisateur qui s’écrit', async () => {
     const n = historique().length
-    let appel = appeler('fiche_projet_proposer', { champ: 'garde_fous', valeur: 'rien', pourquoi: 'x' })
+    let appel = appeler('fiche_projet_proposer', { champ: 'guardrails', valeur: 'rien', pourquoi: 'x' })
     await repondre('Refuser')
     expect((await appel).texte).toContain('refusée')
     expect(historique().length).toBe(n)
-    appel = appeler('fiche_projet_proposer', { champ: 'livraison', valeur: 'tag app-v', pourquoi: 'lu dans codemagic.yaml' })
+    appel = appeler('fiche_projet_proposer', { champ: 'release_process', valeur: 'tag app-v', pourquoi: 'lu dans codemagic.yaml' })
     await repondre('Tag app-v<version>, puis Codemagic')
     expect((await appel).texte).toContain('modifiée')
     expect((await appeler('fiche_projet_lire')).texte).toContain('Livraison : Tag app-v<version>, puis Codemagic')
@@ -145,7 +145,7 @@ describe('le serveur MCP, pour une session de démo', () => {
 
   it('refuse un champ inconnu ou un secret, sans poser de carte', async () => {
     expect((await appeler('fiche_projet_proposer', { champ: 'essai', valeur: 'x', pourquoi: 'x' })).erreur).toBe(true)
-    const r = await appeler('fiche_projet_proposer', { champ: 'entrer', valeur: 'token: abcd1234efgh', pourquoi: 'x' })
+    const r = await appeler('fiche_projet_proposer', { champ: 'sign_in', valeur: 'token: abcd1234efgh', pourquoi: 'x' })
     expect(r.erreur).toBe(true)
   })
 
@@ -153,25 +153,25 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect((await appeler('demo_plan', { etapes: [{ action: 'a', attendu: 'b' }] })).erreur).toBe(true)
     const etapes = [1, 2, 3].map((n) => ({ action: `geste ${n}`, attendu: `écran ${n}` }))
     expect((await appeler('demo_plan', { etapes })).erreur).toBe(false)
-    expect(db.prepare('select count(*) as n from demo_etape').get()).toEqual({ n: 3 })
+    expect(db.prepare('select count(*) as n from demo_step').get()).toEqual({ n: 3 })
   })
 
   it('une étape rapportée garde sa capture en base', async () => {
     const r = await appeler('demo_etape', { n: 1, statut: 'ok', capture: 'etape-1.png', note: 'la liste est juste' })
     expect(r.texte).toContain('capture gardée')
-    const e = db.prepare('select statut, capture, capture_chemin from demo_etape where n = 1').get() as {
-      statut: string
-      capture: Uint8Array
-      capture_chemin: string
+    const e = db.prepare('select status, screenshot, screenshot_path from demo_step where n = 1').get() as {
+      status: string
+      screenshot: Uint8Array
+      screenshot_path: string
     }
-    expect(e.statut).toBe('ok')
-    expect(Buffer.from(e.capture).equals(PNG)).toBe(true)
-    expect(e.capture_chemin).toBe(join(dossier, 'demo', 'etape-1.png'))
+    expect(e.status).toBe('ok')
+    expect(Buffer.from(e.screenshot).equals(PNG)).toBe(true)
+    expect(e.screenshot_path).toBe(join(dossier, 'demo', 'etape-1.png'))
   })
 
   it('refuse une capture qui n’est pas un PNG, et un échec sans note', async () => {
     expect((await appeler('demo_etape', { n: 2, statut: 'ok', capture: join(dossier, 'pas-une-image.png'), note: 'x' })).erreur).toBe(true)
-    expect((await appeler('demo_etape', { n: 2, statut: 'echec', note: '' })).erreur).toBe(true)
+    expect((await appeler('demo_etape', { n: 2, statut: 'failed', note: '' })).erreur).toBe(true)
   })
 
   it('le plan ne se réécrit plus une fois une étape rapportée', async () => {
@@ -180,13 +180,13 @@ describe('le serveur MCP, pour une session de démo', () => {
   })
 
   it('la dernière étape rapportée dit de s’arrêter', async () => {
-    await appeler('demo_etape', { n: 2, statut: 'echec', note: 'une ligne à 0' })
+    await appeler('demo_etape', { n: 2, statut: 'failed', note: 'une ligne à 0' })
     expect((await appeler('demo_etape', { n: 3, statut: 'ok', note: 'ok' })).texte).toContain('Arrête-toi')
   })
 
   it('lit ce que le workflow a écrit, dernière version de chaque document', async () => {
     const ins = db.prepare(
-      "insert into document (ticket, chemin, type, contenu, empreinte, ecrit_le) values ('t1', ?, ?, ?, '', ?)",
+      "insert into document (ticket, path, type, content, hash, written_at) values ('t1', ?, ?, ?, '', ?)",
     )
     ins.run('docs/plan.md', 'plan', 'plan v1', '2026-10-10T10:00:00Z')
     ins.run('docs/plan.md', 'plan', 'plan v2', '2026-10-10T11:00:00Z')
@@ -201,7 +201,7 @@ describe('le serveur MCP, pour une session de démo', () => {
     expect((await appeler('ticket_read')).texte).not.toContain('FIGMA')
     db.prepare("update ticket set figma = ? where id = 't1'").run('https://www.figma.com/design/AbC/Basta?node-id=1-2')
     db.prepare(
-      "insert into fiche_figma (projet, nom, lien, ajoute_le) values ('/projets/basta', 'Basta', 'https://www.figma.com/design/AbC/Basta', '')",
+      "insert into figma_file (project, name, link, added_at) values ('/projets/basta', 'Basta', 'https://www.figma.com/design/AbC/Basta', '')",
     ).run()
     const t = (await appeler('ticket_read')).texte
     expect(t).toContain("L'écran de ce ticket : https://www.figma.com/design/AbC/Basta?node-id=1-2")

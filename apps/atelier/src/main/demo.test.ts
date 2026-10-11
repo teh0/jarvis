@@ -32,35 +32,35 @@ describe('la fiche projet', () => {
   it('s’écrit et se relit ; une valeur de « voir » inconnue est vidée', () => {
     expect(ficheProjet('/p')).toBeNull()
     const f = ecrireFicheProjet('/p', {
-      voir: 'navigateur',
-      lancer: ' pnpm dev ',
+      view: 'browser',
+      launch: ' pnpm dev ',
       url: 'http://localhost:5173',
-      entrer: '',
-      verifier: 'pnpm test',
-      garde_fous: 'la prod',
-      livraison: ' tag app-v<version>, Codemagic ',
+      sign_in: '',
+      verify: 'pnpm test',
+      guardrails: 'la prod',
+      release_process: ' tag app-v<version>, Codemagic ',
     })
-    expect(f).toMatchObject({ voir: 'navigateur', lancer: 'pnpm dev', url: 'http://localhost:5173', essayee_le: null })
-    expect(f.garde_fous).toBe('la prod')
-    expect(f.livraison).toBe('tag app-v<version>, Codemagic')
-    expect(ecrireFicheProjet('/p', { ...f, voir: 'fusée' as never }).voir).toBe('')
+    expect(f).toMatchObject({ view: 'browser', launch: 'pnpm dev', url: 'http://localhost:5173', tried_at: null })
+    expect(f.guardrails).toBe('la prod')
+    expect(f.release_process).toBe('tag app-v<version>, Codemagic')
+    expect(ecrireFicheProjet('/p', { ...f, view: 'fusée' as never }).view).toBe('')
   })
 })
 
 describe('l’historique de la fiche', () => {
   it('garde chaque champ changé à la main, et sait revenir avant un changement', () => {
-    const f = ecrireFicheProjet('/h', { voir: 'terminal', lancer: 'a', url: '', entrer: '', verifier: '', garde_fous: '', livraison: '' })
-    ecrireFicheProjet('/h', { ...f, lancer: 'b', livraison: 'tag' })
+    const f = ecrireFicheProjet('/h', { view: 'terminal', launch: 'a', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' })
+    ecrireFicheProjet('/h', { ...f, launch: 'b', release_process: 'tag' })
     const h = historiqueFiche('/h')
-    expect(h.map((e) => [e.champ, e.avant, e.apres, e.source])).toEqual([
-      ['livraison', '', 'tag', 'main'],
-      ['lancer', 'a', 'b', 'main'],
-      ['lancer', '', 'a', 'main'],
-      ['voir', '', 'terminal', 'main'],
+    expect(h.map((e) => [e.field, e.value_before, e.value_after, e.source])).toEqual([
+      ['release_process', '', 'tag', 'main'],
+      ['launch', 'a', 'b', 'main'],
+      ['launch', '', 'a', 'main'],
+      ['view', '', 'terminal', 'main'],
     ])
-    revenirAvant(h.find((e) => e.champ === 'lancer' && e.apres === 'b')!.id)
-    expect(ficheProjet('/h')?.lancer).toBe('a')
-    expect(historiqueFiche('/h')[0]).toMatchObject({ champ: 'lancer', avant: 'b', apres: 'a', source: 'main' })
+    revenirAvant(h.find((e) => e.field === 'launch' && e.value_after === 'b')!.id)
+    expect(ficheProjet('/h')?.launch).toBe('a')
+    expect(historiqueFiche('/h')[0]).toMatchObject({ field: 'launch', value_before: 'b', value_after: 'a', source: 'main' })
   })
 })
 
@@ -76,37 +76,37 @@ describe('la file des démos, en base', () => {
     mettreEnFile('tb', 1)
     demarrer(a, 's-a')
     open(dbPath())
-      .prepare("insert into demo_etape (demo, n, action, attendu, statut) values (?, 1, 'x', 'y', 'ok')")
+      .prepare("insert into demo_step (demo, n, action, expected, status) values (?, 1, 'x', 'y', 'ok')")
       .run(a)
     expect(prochaine(demosActives())).toBeNull()
 
     // L'atelier redémarre.
     expect(reprendreLesInterrompues()).toBe(1)
     const l = demosActives()
-    expect(l.find((d) => d.id === a)).toMatchObject({ etat: 'en_file', session: '', debut: null })
+    expect(l.find((d) => d.id === a)).toMatchObject({ state: 'queued', session: '', started_at: null })
     expect(etapesDe(a)).toEqual([])
     expect(prochaine(l)?.ticket).toBe('ta')
   })
 
   it('« Lancer la démo maintenant » passe devant, sans couper celle qui tourne', () => {
-    for (const d of demosActives()) clore(d.id, 'annulee')
+    for (const d of demosActives()) clore(d.id, 'cancelled')
     const x = mettreEnFile('tx', 1)
     mettreEnFile('ty', 1)
     demarrer(x)
     expect(passerDevant('tx')).toBe(false)
     mettreEnFile('tz', 1)
     expect(passerDevant('tz')).toBe(true)
-    clore(x, 'passee')
+    clore(x, 'passed')
     expect(prochaine(demosActives())?.ticket).toBe('tz')
   })
 
   it('un ticket sans démo en file en reçoit une, à la tentative suivante', () => {
     const d = mettreEnFile('tw', 1)
-    clore(d, 'bloquee', 'fiche incomplète')
+    clore(d, 'blocked', 'fiche incomplète')
     expect(passerDevant('tw')).toBe(true)
-    expect(demosDe('tw').map((x) => [x.tentative, x.etat])).toEqual([
-      [1, 'bloquee'],
-      [2, 'en_file'],
+    expect(demosDe('tw').map((x) => [x.attempt, x.state])).toEqual([
+      [1, 'blocked'],
+      [2, 'queued'],
     ])
   })
 })

@@ -117,6 +117,6 @@ describe('ouvrirPR', () => {
 
 describe('lirePR', () => {
   it('relit l’état de la PR et de sa CI sur GitHub', async () => {
-    expect(await lirePR(wt, 'https://github.com/o/r/pull/7')).toEqual({ etat: 'OPEN', ci: 'rouge' })
+    expect(await lirePR(wt, 'https://github.com/o/r/pull/7')).toEqual({ etat: 'OPEN', ci: 'red' })
   })
 })

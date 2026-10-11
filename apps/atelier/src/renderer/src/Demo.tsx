@@ -13,20 +13,20 @@ type TentativeDemo = Awaited<ReturnType<Window['atelier']['demo']>>['tentatives'
 
 /** L'état d'une tentative, dans le vocabulaire fermé du langage : une icône, un mot. */
 const ETAT_TENTATIVE: Record<EtatDemo, { etat: NomEtat; mot: string }> = {
-  en_file: { etat: 'en_attente', mot: 'En file' },
-  en_cours: { etat: 'actif', mot: 'En cours' },
-  passee: { etat: 'fini', mot: 'Passée' },
-  echec: { etat: 'erreur', mot: 'Échec' },
-  bloquee: { etat: 't_attend', mot: 'Bloquée' },
-  annulee: { etat: 'arrete', mot: 'Annulée' },
+  queued: { etat: 'en_attente', mot: 'En file' },
+  running: { etat: 'actif', mot: 'En cours' },
+  passed: { etat: 'fini', mot: 'Passée' },
+  failed: { etat: 'erreur', mot: 'Échec' },
+  blocked: { etat: 't_attend', mot: 'Bloquée' },
+  cancelled: { etat: 'arrete', mot: 'Annulée' },
 }
 
 /** L'issue d'une étape. Celle qui se déroule en ce moment est « En cours ». */
 const ETAT_ETAPE: Record<StatutEtape, { etat: NomEtat; mot: string }> = {
-  a_faire: { etat: 'en_attente', mot: 'À faire' },
+  todo: { etat: 'en_attente', mot: 'À faire' },
   ok: { etat: 'fini', mot: 'Vérifiée' },
-  echec: { etat: 'erreur', mot: 'Échec' },
-  bloque: { etat: 't_attend', mot: 'Bloquée' },
+  failed: { etat: 'erreur', mot: 'Échec' },
+  blocked: { etat: 't_attend', mot: 'Bloquée' },
 }
 
 /**
@@ -76,7 +76,7 @@ export default function Demo({
 
   const [courante, ...avant] = d.tentatives
   const bouton =
-    peutLancer && courante?.etat !== 'en_cours' ? (
+    peutLancer && courante?.state !== 'running' ? (
       <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-note" onClick={lancer}>
         <Play className="size-3" />
         Lancer la démo maintenant
@@ -100,7 +100,7 @@ export default function Demo({
       {courante && (
         <Tentative
           t={courante}
-          rang={courante.etat === 'en_file' ? d.rang : null}
+          rang={courante.state === 'queued' ? d.rang : null}
           action={bouton}
           agrandir={setAgrandie}
         />
@@ -125,10 +125,10 @@ export default function Demo({
                 <DialogTitle className="text-page font-semibold">
                   Étape {agrandie.n} · {agrandie.action}
                 </DialogTitle>
-                <DialogDescription className="text-ui">{agrandie.attendu}</DialogDescription>
+                <DialogDescription className="text-ui">{agrandie.expected}</DialogDescription>
               </DialogHeader>
               <img
-                src={`atelier://demo/${agrandie.id}?v=${encodeURIComponent(agrandie.fin ?? '')}`}
+                src={`atelier://demo/${agrandie.id}?v=${encodeURIComponent(agrandie.ended_at ?? '')}`}
                 alt={`Capture de l'étape ${agrandie.n}`}
                 className="max-h-[72vh] w-full rounded border bg-muted object-contain"
               />
@@ -157,18 +157,18 @@ function Tentative({
   basculer?: () => void
   agrandir: (e: TentativeDemo['etapes'][number]) => void
 }): React.JSX.Element {
-  const e = ETAT_TENTATIVE[t.etat]
-  const mot = t.etat === 'en_file' && rang ? `En file, ${ordinal(rang)}` : e.mot
-  const faites = t.etapes.filter((x) => x.statut !== 'a_faire').length
+  const e = ETAT_TENTATIVE[t.state]
+  const mot = t.state === 'queued' && rang ? `En file, ${ordinal(rang)}` : e.mot
+  const faites = t.etapes.filter((x) => x.status !== 'todo').length
   const total =
-    t.debut && t.fin ? Date.parse(t.fin) - Date.parse(t.debut) : null
+    t.started_at && t.ended_at ? Date.parse(t.ended_at) - Date.parse(t.started_at) : null
   // L'étape qui se déroule : la première à faire, tant que la démo tourne.
-  const courante = t.etat === 'en_cours' ? t.etapes.find((x) => x.statut === 'a_faire')?.id : undefined
+  const courante = t.state === 'running' ? t.etapes.find((x) => x.status === 'todo')?.id : undefined
 
   const titre = (
     <>
       {basculer && <ChevronRight className={cn('size-3.5 shrink-0 text-trait transition-transform', !replie && 'rotate-90')} />}
-      <span>Tentative {t.tentative}</span>
+      <span>Tentative {t.attempt}</span>
       <Etat etat={e.etat} libelle={mot} neutre />
       {t.etapes.length > 0 && (
         <span className="font-mono font-normal tabular-nums text-muted-foreground">
@@ -179,11 +179,11 @@ function Tentative({
         {/* Finie : sa durée (la date en info-bulle) ; sinon, depuis quand. Les
             deux côte à côte se lisaient comme deux durées. */}
         {total !== null && Number.isFinite(total) && total > 0 ? (
-          <span className="font-mono tabular-nums text-muted-foreground" title={`finie ${t.fin ? new Date(t.fin).toLocaleString('fr-FR') : ''}`}>
+          <span className="font-mono tabular-nums text-muted-foreground" title={`finie ${t.ended_at ? new Date(t.ended_at).toLocaleString('fr-FR') : ''}`}>
             {duree(total)}
           </span>
         ) : (
-          <TempsRelatif date={t.debut ?? t.en_file_le} />
+          <TempsRelatif date={t.started_at ?? t.queued_at} />
         )}
         {action}
       </span>
@@ -208,24 +208,24 @@ function Tentative({
 
       {!replie && (
         <div className="flex flex-col border-b last:border-b-0">
-          {t.raison && (
+          {t.reason && (
             <div className="flex min-h-8 items-center gap-2.5 px-4 py-1.5 text-ui">
               <IconeEtat etat={e.etat} neutre />
-              <span className="text-muted-foreground">{t.raison}</span>
+              <span className="text-muted-foreground">{t.reason}</span>
             </div>
           )}
-          {t.etat === 'en_cours' && t.etapes.length === 0 && (
+          {t.state === 'running' && t.etapes.length === 0 && (
             <p className="px-4 py-2 text-ui text-muted-foreground">
               La session lit le ticket et la fiche du projet, puis écrit son plan de vérification.
             </p>
           )}
-          {t.etat === 'en_file' && (
+          {t.state === 'queued' && (
             <p className="px-4 py-2 text-ui text-muted-foreground">
               Une seule démo tourne à la fois : celle-ci partira dès que la précédente aura fini.
             </p>
           )}
           {t.etapes.map((x) => {
-            const s = x.id === courante ? { etat: 'actif' as NomEtat, mot: 'En cours' } : ETAT_ETAPE[x.statut]
+            const s = x.id === courante ? { etat: 'actif' as NomEtat, mot: 'En cours' } : ETAT_ETAPE[x.status]
             return (
               <div
                 key={x.id}
@@ -240,22 +240,22 @@ function Tentative({
                 <div className="min-w-0 py-px">
                   <p className="text-ui leading-5">{x.action}</p>
                   <p className="text-note text-muted-foreground">
-                    <span className="text-trait">Attendu</span> {x.attendu}
+                    <span className="text-trait">Attendu</span> {x.expected}
                   </p>
                   {x.note && (
-                    <p className={cn('text-note', x.statut === 'echec' ? 'text-etat-danger-texte' : 'text-muted-foreground')}>
+                    <p className={cn('text-note', x.status === 'failed' ? 'text-etat-danger-texte' : 'text-muted-foreground')}>
                       <span className="text-trait">Vu</span> {x.note}
                     </p>
                   )}
                 </div>
-                {x.capture ? (
+                {x.screenshot ? (
                   <button
                     onClick={() => agrandir(x)}
                     title="Agrandir la capture"
                     className="overflow-hidden rounded border bg-muted outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <img
-                      src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.fin ?? '')}`}
+                      src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`}
                       alt={`Capture de l'étape ${x.n}`}
                       className="h-12 w-16 object-cover object-top"
                     />

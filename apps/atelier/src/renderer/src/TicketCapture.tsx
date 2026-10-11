@@ -95,12 +95,12 @@ function rendu(base: string, ajouts: { phase: string; texte: string; quand: stri
 }
 
 /** Les deux sessions d'un ticket, à l'écran : leur nom. */
-const NOMS: Record<SessionPhase, string> = { brut: 'Mise au propre', workflow: 'Workflow', demo: 'Démo' }
+const NOMS: Record<SessionPhase, string> = { cleanup: 'Mise au propre', workflow: 'Workflow', demo: 'Démo' }
 /** Ce qui reste après l'arrêt d'une session, dit avant de couper. */
 const CE_QUE_L_ARRET_LAISSE: Record<SessionPhase, string> = {
   workflow: 'Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.',
   demo: 'Les étapes déjà jouées restent dans l’onglet Démo.',
-  brut: 'Ce qui est déjà écrit dans le ticket reste.',
+  cleanup: 'Ce qui est déjà écrit dans le ticket reste.',
 }
 
 import QuestionDialog from './QuestionDialog'
@@ -285,7 +285,7 @@ export default function TicketCapture({
   useEffect(() => {
     void window.atelier
       .ficheProjet(onResume.project)
-      .then((f) => setFiche(f ? { voir: f.voir, url: f.url } : null))
+      .then((f) => setFiche(f ? { voir: f.view, url: f.url } : null))
       .catch(() => setFiche(null))
   }, [onResume.project])
   // Incrémenté quand l'agent écrit — et seulement lui. C'est ce qui distingue
@@ -389,7 +389,7 @@ export default function TicketCapture({
 
   // Mis au propre ou non. La base fait autorité : c'est la mise au propre qui
   // le pose en appelant phase_done, et l'écran suit.
-  const [phase, setPhase] = useState<TicketPhase>(onResume.phase === 'brut' ? 'brut' : 'pret')
+  const [phase, setPhase] = useState<TicketPhase>(onResume.phase === 'raw' ? 'raw' : 'ready')
   // Ce que l'atelier vient d'écrire, pour ne pas se réveiller sur son propre écho.
   const ours = useRef('')
 
@@ -409,7 +409,7 @@ export default function TicketCapture({
         // — qui est vide tant que la mise au propre n'a pas écrit. Sans ça, on
         // ouvrait son propre ticket sur un titre absent.
         setTitreBase(t.title)
-        setNumero(t.numero ?? null)
+        setNumero(t.number ?? null)
         setLienFigma(t.figma ?? '')
         if (t.worktree) setWorktree({ path: t.worktree, branch: t.branch })
 
@@ -418,7 +418,7 @@ export default function TicketCapture({
         // clic pour voir le terminal où elle attend. Et on la MONTRE, quel que
         // soit le repli retenu avant — sinon elle s'ouvre derrière un panneau
         // fermé, et rien ne semble se passer.
-        if (t.demande.trim() !== '') setDemarree(true)
+        if (t.request.trim() !== '') setDemarree(true)
       })
       // Un ticket dont le workflow a été lancé s'ouvre sur SA session : c'est
       // elle qui travaille, de l'entretien au code.
@@ -447,7 +447,7 @@ export default function TicketCapture({
       // Sinon, une mise au propre interrompue reprend d'elle-même : rouvrir un
       // ticket encore brut, c'est vouloir qu'il se finisse. Finie, elle ne se
       // rouvre que sur demande.
-      if (!past || onResume.phase !== 'brut') return
+      if (!past || onResume.phase !== 'raw') return
       const ok = await window.atelier.canResumeSession(past.id)
       if (vivant && ok) setDemarree(true)
     }
@@ -578,7 +578,7 @@ export default function TicketCapture({
   // ticket est brut.
   const ongletsPhases: SessionPhase[] =
     !ranges.includes(MISE_AU_PROPRE) &&
-    (phase === 'brut' || sessions.some((x) => x.phase === MISE_AU_PROPRE))
+    (phase === 'raw' || sessions.some((x) => x.phase === MISE_AU_PROPRE))
       ? [MISE_AU_PROPRE]
       : []
 
@@ -765,7 +765,7 @@ export default function TicketCapture({
     void window.atelier.closeTerminal(cle(p))
   }
   // Le workflow part une fois le ticket mis au propre, et une seule fois.
-  const peutLancer = phase !== 'brut' && !aWorkflow && nomWorkflow !== ''
+  const peutLancer = phase !== 'raw' && !aWorkflow && nomWorkflow !== ''
   // Arrêter, c'est couper : le bouton n'existe que si la session tourne, et il
   // demande confirmation en disant ce qui sera coupé. « Terminer » laissait
   // croire à une fin propre ; il fermait la session en plein travail.
@@ -815,7 +815,7 @@ export default function TicketCapture({
     if (asks.some((a) => rangeeSous(a) === p)) return 't_attend'
     if (travaille(p) || (p === WORKFLOW && vit(p) && (gestion?.sousAgents ?? 0) > 0)) return 'actif'
     if (vit(p)) return 'en_attente'
-    if (p === MISE_AU_PROPRE) return phase !== 'brut' ? 'fini' : aSession(p) ? 'arrete' : 'en_attente'
+    if (p === MISE_AU_PROPRE) return phase !== 'raw' ? 'fini' : aSession(p) ? 'arrete' : 'en_attente'
     if (!aSession(p)) return 'en_attente'
     if (p === DEMO) return 'fini'
     return workflowClos ? 'fini' : 'arrete'
@@ -1008,7 +1008,7 @@ export default function TicketCapture({
     /* La démo bloquée, ou ratée deux fois : le ticket t'attend, et on dit
        sur quelle étape — sans avoir à ouvrir l'onglet pour le savoir. */
     <Banniere
-      titre={faitsDemo.etape?.statut === 'echec' ? 'La démo a échoué deux fois' : 'La démo est bloquée'}
+      titre={faitsDemo.etape?.status === 'failed' ? 'La démo a échoué deux fois' : 'La démo est bloquée'}
       detail={
         faitsDemo.etape
           ? `Étape ${faitsDemo.etape.n} — ${faitsDemo.etape.note || faitsDemo.etape.action}`
@@ -1033,7 +1033,7 @@ export default function TicketCapture({
   ) : null
 
   // ── Les actions du moment, à droite de l'en-tête ──────────────────────────
-  const peutMettreAuPropre = phase === 'brut' && !aSession(MISE_AU_PROPRE) && !vit(MISE_AU_PROPRE)
+  const peutMettreAuPropre = phase === 'raw' && !aSession(MISE_AU_PROPRE) && !vit(MISE_AU_PROPRE)
   const boutonLancer = (
     <Button
       size="sm"
@@ -1180,7 +1180,7 @@ export default function TicketCapture({
     <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-surface-panneau">
       <GroupeProprietes titre="Sessions">
         {([MISE_AU_PROPRE, WORKFLOW, ...(aSession(DEMO) ? [DEMO] : [])] as SessionPhase[]).map((p) => {
-          const ouvrable = p === WORKFLOW ? aWorkflow : p === DEMO ? true : phase === 'brut' || aSession(p)
+          const ouvrable = p === WORKFLOW ? aWorkflow : p === DEMO ? true : phase === 'raw' || aSession(p)
           const affiche = montreBloc && ongletSession === p
           const e = etatSession(p)
           return (
@@ -1393,7 +1393,7 @@ export default function TicketCapture({
           })()
         ) : onglet === 'plan' || onglet === 'journal' ? (
           <p className="text-ui text-muted-foreground">
-            {phase === 'brut'
+            {phase === 'raw'
               ? 'Le plan viendra du workflow, une fois le ticket mis au propre.'
               : `Le plan viendra du workflow : lance ${nomDuWorkflow}.`}
           </p>
@@ -2040,7 +2040,7 @@ export default function TicketCapture({
                                 ? 'Pas encore de mise au propre pour ce ticket.'
                                 : 'Choisis un dépôt pour ouvrir une session.'}
                             </p>
-                            {phase === 'brut' && (
+                            {phase === 'raw' && (
                               <Button size="sm" onClick={lancerMiseAuPropre} disabled={!project}>
                                 Mettre au propre
                               </Button>

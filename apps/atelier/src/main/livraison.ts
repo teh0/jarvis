@@ -17,28 +17,28 @@ export function creerLivraison(
   if (tickets.length === 0) return { ok: false, raison: 'Coche au moins un ticket.' }
   if (tickets.some((t) => localTicket(t)?.project !== projet))
     return { ok: false, raison: 'Une livraison ne concerne qu’un projet.' }
-  if (livraisonsEnCours().some((l) => l.projet === projet))
+  if (livraisonsEnCours().some((l) => l.project === projet))
     return { ok: false, raison: 'Une livraison de ce projet est déjà en cours.' }
   const d = base()
   const r = d
-    .prepare("insert into livraison (projet, etat, cree_le) values (?, 'en_cours', ?)")
+    .prepare("insert into releases (project, state, created_at) values (?, 'running', ?)")
     .run(projet, new Date().toISOString())
   const id = Number(r.lastInsertRowid)
-  const lier = d.prepare('insert or ignore into livraison_ticket (livraison, ticket) values (?, ?)')
+  const lier = d.prepare('insert or ignore into release_tickets (release_id, ticket) values (?, ?)')
   for (const t of tickets) lier.run(id, t)
   return { ok: true, id }
 }
 
 export function livraison(id: number): LivraisonRow | null {
-  return (base().prepare('select * from livraison where id = ?').get(id) ?? null) as LivraisonRow | null
+  return (base().prepare('select * from releases where id = ?').get(id) ?? null) as LivraisonRow | null
 }
 
 export function livraisonsEnCours(): LivraisonRow[] {
-  return base().prepare("select * from livraison where etat = 'en_cours' order by id").all() as LivraisonRow[]
+  return base().prepare("select * from releases where state = 'running' order by id").all() as LivraisonRow[]
 }
 
 export function ticketsDeLaLivraison(id: number): string[] {
-  return (base().prepare('select ticket from livraison_ticket where livraison = ?').all(id) as { ticket: string }[]).map(
+  return (base().prepare('select ticket from release_tickets where release_id = ?').all(id) as { ticket: string }[]).map(
     (r) => r.ticket,
   )
 }
@@ -48,20 +48,20 @@ export function ticketsLivres(): string[] {
   return (
     base()
       .prepare(
-        "select distinct lt.ticket from livraison_ticket lt join livraison l on l.id = lt.livraison where l.etat = 'faite'",
+        "select distinct lt.ticket from release_tickets lt join releases l on l.id = lt.release_id where l.state = 'done'",
       )
       .all() as { ticket: string }[]
   ).map((r) => r.ticket)
 }
 
 export function lierSessionLivraison(id: number, session: string, dossier: string): void {
-  base().prepare('update livraison set session = ?, dossier = ? where id = ?').run(session, dossier, id)
+  base().prepare('update releases set session = ?, worktree = ? where id = ?').run(session, dossier, id)
 }
 
 /** Finir une livraison en cours ; une livraison finie ne change plus. */
-export function finirLivraison(id: number, etat: Exclude<EtatLivraison, 'en_cours'>, raison: string): void {
+export function finirLivraison(id: number, etat: Exclude<EtatLivraison, 'running'>, raison: string): void {
   base()
-    .prepare("update livraison set etat = ?, raison = ?, fini_le = ? where id = ? and etat = 'en_cours'")
+    .prepare("update releases set state = ?, reason = ?, ended_at = ? where id = ? and state = 'running'")
     .run(etat, raison, new Date().toISOString(), id)
 }
 

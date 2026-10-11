@@ -101,7 +101,7 @@ export default function Fabrique({
         slug: project.slug,
         type,
         title: '',
-        phase: 'brut',
+        phase: 'raw',
       })
       if (figma.trim() !== '' && figmaDisponible()) await window.atelier.lierFigmaTicket(id, figma.trim())
       // Les captures s'écrivent dans le dossier du ticket, et la demande porte

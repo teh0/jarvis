@@ -68,15 +68,15 @@ export default function FigmaProjet({
       {(liste ?? []).map((f) => (
         <LigneReglage
           key={f.id}
-          libelle={f.nom}
+          libelle={f.name}
           description={
             <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-mono" title={f.lien}>
-                {f.lien.replace(/^https:\/\/(www\.)?/, '')}
+              <span className="truncate font-mono" title={f.link}>
+                {f.link.replace(/^https:\/\/(www\.)?/, '')}
               </span>
-              <span className="shrink-0">{visUneFrame(f.lien) ? 'un écran' : 'tout le fichier'}</span>
+              <span className="shrink-0">{visUneFrame(f.link) ? 'un écran' : 'tout le fichier'}</span>
               <span className="shrink-0">
-                · ajouté <TempsRelatif date={f.ajoute_le} className="inline" />
+                · ajouté <TempsRelatif date={f.added_at} className="inline" />
               </span>
             </span>
           }
@@ -86,8 +86,8 @@ export default function FigmaProjet({
             size="icon"
             className="size-7"
             title="Ouvrir dans Figma"
-            aria-label={`Ouvrir ${f.nom} dans Figma`}
-            onClick={() => window.open(f.lien, '_blank')}
+            aria-label={`Ouvrir ${f.name} dans Figma`}
+            onClick={() => window.open(f.link, '_blank')}
           >
             <SquareArrowOutUpRight className="size-3.5" />
           </Button>
@@ -96,7 +96,7 @@ export default function FigmaProjet({
             size="icon"
             className="size-7"
             title="Retirer ce fichier du projet"
-            aria-label={`Retirer ${f.nom}`}
+            aria-label={`Retirer ${f.name}`}
             onClick={() =>
               void window.atelier.retirerFigma(f.id).then(() => poser((liste ?? []).filter((x) => x.id !== f.id)))
             }

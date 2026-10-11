@@ -7,7 +7,7 @@
 // ── Figma ───────────────────────────────────────────────────────────────────
 
 /** Un fichier Figma lié à un projet (Réglages › Projet › Figma). */
-export type FichierFigma = { id: number; projet: string; nom: string; lien: string; ajoute_le: string }
+export type FichierFigma = { id: number; project: string; name: string; link: string; added_at: string }
 
 /** Ce que l'onglet Figma peut montrer : le lien du ticket d'abord, puis ceux du projet. */
 export type ChoixFigma = { cle: string; nom: string; lien: string; source: 'ticket' | 'projet' }
@@ -49,12 +49,12 @@ export function nomDuLien(lien: string): string {
 export const visUneFrame = (lien: string): boolean => /[?&]node-id=/.test(lien)
 
 /** Les choix de l'onglet Figma, le lien du ticket en tête. */
-export function choixFigma(lienTicket: string, fichiers: Pick<FichierFigma, 'id' | 'nom' | 'lien'>[]): ChoixFigma[] {
+export function choixFigma(lienTicket: string, fichiers: Pick<FichierFigma, 'id' | 'name' | 'link'>[]): ChoixFigma[] {
   const l: ChoixFigma[] = []
   if (lienTicket.trim() !== '' && estLienFigma(lienTicket))
     l.push({ cle: 'ticket', nom: 'Écran du ticket', lien: lienTicket.trim(), source: 'ticket' })
   for (const f of fichiers)
-    if (!l.some((x) => x.lien === f.lien)) l.push({ cle: `projet:${f.id}`, nom: f.nom, lien: f.lien, source: 'projet' })
+    if (!l.some((x) => x.lien === f.link)) l.push({ cle: `projet:${f.id}`, nom: f.name, lien: f.link, source: 'projet' })
   return l
 }
 

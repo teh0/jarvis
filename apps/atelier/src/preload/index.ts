@@ -161,7 +161,7 @@ const atelier = {
   ficheProjet: (projet: string): Promise<FicheProjet | null> => ipcRenderer.invoke('ficheProjet:lire', projet),
   ecrireFicheProjet: (
     projet: string,
-    f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'>,
+    f: Pick<FicheProjet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>,
   ): Promise<FicheProjet> => ipcRenderer.invoke('ficheProjet:ecrire', projet, f),
   /** Les modifications acceptées d'une fiche, la plus récente d'abord, avec qui les a proposées. */
   historiqueFiche: (projet: string): Promise<(ModificationFiche & { qui: string })[]> =>

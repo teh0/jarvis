@@ -278,8 +278,8 @@ const demoDe = (
 ): FaitsDemo => {
   const toutes = demos.demosDe(t.id)
   const derniere = toutes.at(-1) ?? null
-  const eligible = derniere !== null || s.started_at >= setting('demo_depuis', '9999')
-  const sDemo = derniere?.etat === 'en_cours' ? sessionFor(t.id, DEMO) : null
+  const eligible = derniere !== null || s.started_at >= setting('demo_since', '9999')
+  const sDemo = derniere?.state === 'running' ? sessionFor(t.id, DEMO) : null
   const auRepos =
     sDemo !== null &&
     vivants.has(termKey(t.id, DEMO)) &&
@@ -291,7 +291,7 @@ const demoDe = (
     rang: rangDansLaFile(demos.demosActives(), t.id),
     aMettreEnFile: aMettreEnFile({ eligible, workflowFini, derniere }) !== null,
     auRepos,
-    precedenteRenvoyee: (toutes.at(-2)?.retour ?? '') !== '',
+    precedenteRenvoyee: (toutes.at(-2)?.feedback ?? '') !== '',
   })
 }
 import type { TicketType } from '../shared/templates.js'
@@ -482,8 +482,8 @@ app.whenReady().then(() => {
     value: setting('worktrees', ''),
     effectif: racineWorktrees(),
   }))
-  ipcMain.handle('settingsFile:greffe', () => setting('greffe', ''))
-  ipcMain.handle('settingsFile:setGreffe', (_e, v: string) => setSetting('greffe', v.trim()))
+  ipcMain.handle('settingsFile:greffe', () => setting('graft', ''))
+  ipcMain.handle('settingsFile:setGreffe', (_e, v: string) => setSetting('graft', v.trim()))
   ipcMain.handle('settingsFile:setWorktrees', (_e, v: string) => {
     setSetting('worktrees', v.trim())
     return racineWorktrees()
@@ -526,7 +526,7 @@ app.whenReady().then(() => {
       // Mis au propre ou non. Ça vient de la base et PAS de l'écran : c'est le
       // serveur MCP qui le pose quand la mise au propre appelle phase_done.
       // Toute autre valeur qu'un vieux ticket porterait vaut « prêt ».
-      phase: (t?.phase === 'brut' ? 'brut' : 'pret') as TicketPhase,
+      phase: (t?.phase === 'raw' ? 'raw' : 'ready') as TicketPhase,
       // Le type peut changer en route : la mise au propre le corrige d'après
       // la demande, et on peut le changer à la main.
       type: (t?.type === 'bug' ? 'bug' : 'feature') as TicketType,
@@ -538,7 +538,7 @@ app.whenReady().then(() => {
       body: t?.body ?? '',
       // Les découvertes notées du temps des phases de l'atelier, rendues sous
       // le ticket. Plus rien n'en écrit ; celles d'avant restent lisibles.
-      decouvertes: ajouts.map((a) => ({ phase: a.phase, texte: a.texte, quand: a.ecrit_le })),
+      decouvertes: ajouts.map((a) => ({ phase: a.phase, texte: a.text, quand: a.written_at })),
       // Ce que le workflow a écrit dans le dossier de travail : son plan, son
       // journal (ou la copie qu'on en garde), et où il en est.
       workflow: t ? lectureDe(t) : null,
@@ -551,7 +551,7 @@ app.whenReady().then(() => {
   const prDe = (t: TicketRow | null): { numero: number; url: string; etat: EtatPR | '' } | null => {
     if (!t?.pr || !t.pr_url) return null
     relireEtatPR(t)
-    return { numero: t.pr, url: t.pr_url, etat: (t.pr_etat ?? '') as EtatPR | '' }
+    return { numero: t.pr, url: t.pr_url, etat: (t.pr_state ?? '') as EtatPR | '' }
   }
 
   // Répondre à une question posée par l'agent : le hook attend ce fichier.
@@ -670,7 +670,7 @@ app.whenReady().then(() => {
       const greffe = await repo.graft(
         t.project,
         path,
-        setting('greffe', '')
+        setting('graft', '')
           .split(/[\n,]/)
           .map((x) => x.trim())
           .filter(Boolean),
@@ -703,7 +703,7 @@ app.whenReady().then(() => {
   /** Les garde-fous de la fiche du projet d'un ticket ; vide si elle n'en a pas. */
   const gardeFousDe = (id: string): string => {
     const projet = localTicket(id)?.project
-    return (projet && demos.ficheProjet(projet)?.garde_fous) || ''
+    return (projet && demos.ficheProjet(projet)?.guardrails) || ''
   }
 
   const profilDe = (
@@ -716,12 +716,12 @@ app.whenReady().then(() => {
       // Une session neuve, qui n'a pas vu le code s'écrire. Elle lance, elle
       // regarde, elle rapporte : Bash pour piloter l'appareil et prendre ses
       // captures, mais ni Write ni Edit, et la règle de refus garde le dépôt.
-      const enCours = demos.demosActives().find((x) => x.ticket === id && x.etat === 'en_cours')
+      const enCours = demos.demosActives().find((x) => x.ticket === id && x.state === 'running')
       mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
       return {
         role: demos.consigneDemo(),
         kickoff: demos.kickoffDemo({
-          tentative: enCours?.tentative ?? 1,
+          tentative: enCours?.attempt ?? 1,
           captures: join(draft.folderOf(id), 'demo'),
         }),
         ecrit: false,
@@ -850,7 +850,7 @@ app.whenReady().then(() => {
       // La colonne du ticket garde la session de son travail, pas celle de sa démo.
       if (phase !== DEMO) setTicketSession(id, session)
       openSession(session, id, phase, atelierDuTicket)
-      if (phase === MISE_AU_PROPRE && localTicket(id)?.phase === 'brut') fermerQuandPret.add(key)
+      if (phase === MISE_AU_PROPRE && localTicket(id)?.phase === 'raw') fermerQuandPret.add(key)
 
       // Electron redémarre, le pseudo-terminal meurt avec lui — mais la session
       // de Claude, elle, est sur le disque. Si sa transcription existe, on la
@@ -985,7 +985,7 @@ app.whenReady().then(() => {
     const liv = idDeCle(key)
     if (liv !== null) {
       const l = livraisons.livraison(liv)
-      return { session: l?.session ?? '', consigne: '', worktree: l?.dossier ?? '', branch: '' }
+      return { session: l?.session ?? '', consigne: '', worktree: l?.worktree ?? '', branch: '' }
     }
     // La démo ne s'ouvre jamais depuis l'écran : c'est la file qui la lance, une
     // à la fois. Un onglet monté sur une démo finie la relirait, il ne la
@@ -1141,8 +1141,8 @@ app.whenReady().then(() => {
    */
   const demarrerDemo = async (d: DemoRow): Promise<void> => {
     const t = localTicket(d.ticket)
-    if (!t) return demos.clore(d.id, 'annulee', 'Le ticket a disparu.')
-    if (!t.worktree) return demos.clore(d.id, 'bloquee', "Le ticket n'a pas de dossier de travail.")
+    if (!t) return demos.clore(d.id, 'cancelled', 'Le ticket a disparu.')
+    if (!t.worktree) return demos.clore(d.id, 'blocked', "Le ticket n'a pas de dossier de travail.")
     demos.demarrer(d.id)
     try {
       const r = await ouvrirTerminal(aToutes, termKey(d.ticket, DEMO), {
@@ -1155,7 +1155,7 @@ app.whenReady().then(() => {
       })
       demos.lierSession(d.id, r.session)
     } catch (e) {
-      demos.clore(d.id, 'bloquee', `La session de démo n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`)
+      demos.clore(d.id, 'blocked', `La session de démo n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`)
     }
   }
 
@@ -1168,7 +1168,7 @@ app.whenReady().then(() => {
     const t = localTicket(d.ticket)
     const s = sessionFor(d.ticket, WORKFLOW)
     if (!t || !s) return
-    const message = messageDeRetour(d.tentative, demos.etapesDe(d.id))
+    const message = messageDeRetour(d.attempt, demos.etapesDe(d.id))
     const key = termKey(d.ticket, WORKFLOW)
     demos.poserRetour(d.id, 'envoye')
     if (terminal.alive().includes(key)) {
@@ -1204,7 +1204,7 @@ app.whenReady().then(() => {
       const s = sessionFor(t.id, WORKFLOW)
       if (!s) continue
       const derniere = demos.demosDe(t.id).at(-1) ?? null
-      if (derniere?.etat === 'echec' && derniere.retour === 'envoye' && occupees(t.id).has(s.id))
+      if (derniere?.state === 'failed' && derniere.feedback === 'envoye' && occupees(t.id).has(s.id))
         demos.poserRetour(derniere.id, 'repris')
       const g = gestionDe(t, vivants)
       if (g.demo?.etat !== 'a_venir') continue
@@ -1212,7 +1212,7 @@ app.whenReady().then(() => {
       if (n !== null) demos.mettreEnFile(t.id, n)
     }
 
-    const enCours = demos.demosActives().find((d) => d.etat === 'en_cours')
+    const enCours = demos.demosActives().find((d) => d.state === 'running')
     if (enCours) {
       const key = termKey(enCours.ticket, DEMO)
       const etapes = demos.etapesDe(enCours.id)
@@ -1224,17 +1224,17 @@ app.whenReady().then(() => {
         finirSession(key)
         demos.clore(enCours.id, i)
         const avant = demos.demosDe(enCours.ticket).filter((x) => x.id < enCours.id).at(-1)
-        if (suiteDeDemo(i, (avant?.retour ?? '') !== '') === 'retour_code')
-          await retourAuCode({ ...enCours, etat: i })
+        if (suiteDeDemo(i, (avant?.feedback ?? '') !== '') === 'retour_code')
+          await retourAuCode({ ...enCours, state: i })
         return
       }
       // Morte avant la fin : on le dit, plutôt que d'attendre pour toujours.
-      const depuis = Date.now() - Date.parse(enCours.debut ?? '')
+      const depuis = Date.now() - Date.parse(enCours.started_at ?? '')
       if (!vivants.has(key) && depuis > 15_000) {
         if (sDemo) closeSession(sDemo.id)
         demos.clore(
           enCours.id,
-          'bloquee',
+          'blocked',
           "La session de démo s'est arrêtée avant d'avoir rapporté toutes ses étapes.",
         )
       }
@@ -1255,10 +1255,10 @@ app.whenReady().then(() => {
   const rangerLivraison = (id: number, raisonSiEnCours: string): void => {
     const l = livraisons.livraison(id)
     if (!l) return
-    if (l.etat === 'en_cours') livraisons.finirLivraison(id, 'echouee', raisonSiEnCours)
+    if (l.state === 'running') livraisons.finirLivraison(id, 'failed', raisonSiEnCours)
     draft.clearBusy(DOSSIER_LIVRAISON(id), l.session)
     draft.clearAsks(DOSSIER_LIVRAISON(id), l.session)
-    if (l.dossier) void repo.removeWorktree(l.projet, l.dossier, true).catch(() => {})
+    if (l.worktree) void repo.removeWorktree(l.project, l.worktree, true).catch(() => {})
   }
 
   /**
@@ -1292,7 +1292,7 @@ app.whenReady().then(() => {
           command: 'claude',
           args: [
             '--session-id', session,
-            '--append-system-prompt', livraisons.consigneLivraison(demos.ficheProjet(projet)?.garde_fous ?? ''),
+            '--append-system-prompt', livraisons.consigneLivraison(demos.ficheProjet(projet)?.guardrails ?? ''),
             // Bash : fusionner, taguer, suivre un déploiement. Pas d'Agent : la
             // livraison suit un process, elle n'explore pas.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
@@ -1335,7 +1335,7 @@ app.whenReady().then(() => {
 
   /** Arrêter une livraison : elle est notée échouée, sa session coupée, son dossier retiré. */
   ipcMain.handle('livraison:arreter', (_e, id: number) => {
-    livraisons.finirLivraison(id, 'echouee', 'Arrêtée par toi.')
+    livraisons.finirLivraison(id, 'failed', 'Arrêtée par toi.')
     terminal.close(CLE_LIVRAISON(id))
     rangerLivraison(id, 'Arrêtée par toi.')
   })
@@ -1344,7 +1344,7 @@ app.whenReady().then(() => {
   ipcMain.handle('livraison:etat', () => ({
     enCours: livraisons.livraisonsEnCours().map((l) => ({
       ...l,
-      nom: nomDeLivraison(l.cree_le),
+      nom: nomDeLivraison(l.created_at),
       tickets: livraisons.ticketsDeLaLivraison(l.id),
       attend: questionsDe(DOSSIER_LIVRAISON(l.id)).length > 0,
     })),
@@ -1357,7 +1357,7 @@ app.whenReady().then(() => {
     if (!l) return null
     return {
       ...l,
-      nom: nomDeLivraison(l.cree_le),
+      nom: nomDeLivraison(l.created_at),
       tickets: livraisons.ticketsDeLaLivraison(id),
       vivante: terminal.alive().includes(CLE_LIVRAISON(id)),
     }
@@ -1374,7 +1374,7 @@ app.whenReady().then(() => {
       const id = idDeCle(cle)
       if (id === null) continue
       const l = livraisons.livraison(id)
-      if (!l || l.etat === 'en_cours') continue
+      if (!l || l.state === 'running') continue
       if (draft.busySessions(DOSSIER_LIVRAISON(id)).length > 0) continue
       terminal.close(cle)
       rangerLivraison(id, '')
@@ -1403,7 +1403,7 @@ app.whenReady().then(() => {
       tentatives: l
         .map((d) => {
           const etapes = demos.etapesDe(d.id)
-          const ds = durees(d.plan_le, etapes)
+          const ds = durees(d.planned_at, etapes)
           return {
             ...d,
             etapes: etapes.map((e, i) => ({ ...e, duree: ds[i] })),
@@ -1427,7 +1427,7 @@ app.whenReady().then(() => {
   /** « BAS-1 » : le préfixe vient du nom du projet, comme à l'écran. */
   const identDe = (t: TicketRow): string => {
     const p = declaredProjects().find((x) => x.path === t.project)
-    return identifiant(p?.name ?? t.project.split('/').pop() ?? '', t.numero)
+    return identifiant(p?.name ?? t.project.split('/').pop() ?? '', t.number)
   }
 
   /**
@@ -1453,11 +1453,11 @@ app.whenReady().then(() => {
     const resumeDemo = sDemo ? transcript.dernierMessage(sDemo.id) : null
     const f = ficheDe(t)
     const motifSpec = f?.garder.find((g) => /spec/i.test(g))
-    const spec = motifSpec ? (derniereVersion(t.id, motifSpec)?.contenu ?? null) : null
+    const spec = motifSpec ? (derniereVersion(t.id, motifSpec)?.content ?? null) : null
     const journal = lectureDe(t)?.journal?.texte ?? ''
-    const passee = demos.demosDe(t.id).filter((d) => d.etat === 'passee').at(-1)
+    const passee = demos.demosDe(t.id).filter((d) => d.state === 'passed').at(-1)
     const etapes = passee
-      ? demos.etapesDe(passee.id).map((e) => ({ n: e.n, action: e.action, attendu: e.attendu, note: e.note }))
+      ? demos.etapesDe(passee.id).map((e) => ({ n: e.n, action: e.action, attendu: e.expected, note: e.note }))
       : []
     const ident = identDe(t)
     return {
@@ -1525,12 +1525,12 @@ app.whenReady().then(() => {
    */
   const etatsLus = new Map<string, number>()
   const relireEtatPR = (t: TicketRow): void => {
-    if (!t.pr_url || t.pr_etat === 'MERGED') return
+    if (!t.pr_url || t.pr_state === 'MERGED') return
     const dernier = etatsLus.get(t.id) ?? 0
     if (Date.now() - dernier < 60_000) return
     etatsLus.set(t.id, Date.now())
     void lirePR(t.worktree, t.pr_url).then((r) => {
-      if (r && (r.etat !== t.pr_etat || r.ci !== (t.pr_ci ?? ''))) setEtatPR(t.id, r.etat, r.ci)
+      if (r && (r.etat !== t.pr_state || r.ci !== (t.pr_ci ?? ''))) setEtatPR(t.id, r.etat, r.ci)
     })
   }
 
@@ -1697,8 +1697,8 @@ app.whenReady().then(() => {
   )
   // L'éditeur par défaut : son id, vide tant qu'on n'en a pas choisi (le
   // premier trouvé fait alors foi).
-  ipcMain.handle('openPanel:editeurDefaut', () => setting('editeur', ''))
-  ipcMain.handle('openPanel:setEditeurDefaut', (_e, id: string) => setSetting('editeur', id))
+  ipcMain.handle('openPanel:editeurDefaut', () => setting('editor', ''))
+  ipcMain.handle('openPanel:setEditeurDefaut', (_e, id: string) => setSetting('editor', id))
   ipcMain.on('openPanel:copyToClipboard', (_e, text: string) => copy(text))
 
   ipcMain.handle('inventory:survey', () => {

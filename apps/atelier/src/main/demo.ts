@@ -22,7 +22,7 @@ import {
 // ── La fiche projet ─────────────────────────────────────────────────────────
 
 export function ficheProjet(projet: string): FicheProjet | null {
-  return (open(dbPath()).prepare('select * from fiche_projet where projet = ?').get(projet) ??
+  return (open(dbPath()).prepare('select * from project_sheet where project = ?').get(projet) ??
     null) as FicheProjet | null
 }
 
@@ -33,26 +33,26 @@ export function ficheProjet(projet: string): FicheProjet | null {
  */
 export function ecrireFicheProjet(
   projet: string,
-  f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'>,
+  f: Pick<FicheProjet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>,
 ): FicheProjet {
-  const voir: Voir | '' = (VOIR as readonly string[]).includes(f.voir) ? f.voir : ''
+  const voir: Voir | '' = (VOIR as readonly string[]).includes(f.view) ? f.view : ''
   const avant = ficheProjet(projet)
   const apres = {
-    voir,
-    lancer: f.lancer.trim(),
+    view: voir,
+    launch: f.launch.trim(),
     url: f.url.trim(),
-    entrer: f.entrer.trim(),
-    verifier: f.verifier.trim(),
-    garde_fous: f.garde_fous.trim(),
-    livraison: f.livraison.trim(),
+    sign_in: f.sign_in.trim(),
+    verify: f.verify.trim(),
+    guardrails: f.guardrails.trim(),
+    release_process: f.release_process.trim(),
   }
   const d = open(dbPath())
   d.prepare(
-    `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, garde_fous, livraison, maj_le)
+    `insert into project_sheet (project, view, launch, url, sign_in, verify, guardrails, release_process, updated_at)
      values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-     on conflict(projet) do update set voir = excluded.voir, lancer = excluded.lancer,
-       url = excluded.url, entrer = excluded.entrer, verifier = excluded.verifier,
-       garde_fous = excluded.garde_fous, livraison = excluded.livraison, maj_le = excluded.maj_le`,
+     on conflict(project) do update set view = excluded.view, launch = excluded.launch,
+       url = excluded.url, sign_in = excluded.sign_in, verify = excluded.verify,
+       guardrails = excluded.guardrails, release_process = excluded.release_process, updated_at = excluded.updated_at`,
   ).run(projet, ...Object.values(apres), new Date().toISOString())
   for (const champ of CHAMPS_MODIFIABLES) {
     const a = String(avant?.[champ] ?? '')
@@ -72,7 +72,7 @@ function noterModification(
 ): void {
   open(dbPath())
     .prepare(
-      `insert into fiche_historique (projet, champ, avant, apres, source, ticket, pourquoi, le)
+      `insert into sheet_history (project, field, value_before, value_after, source, ticket, reason, at)
        values (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(projet, champ, avant, apres, source, ticket, pourquoi, new Date().toISOString())
@@ -81,7 +81,7 @@ function noterModification(
 /** L'historique d'une fiche, le plus récent d'abord. */
 export function historiqueFiche(projet: string): ModificationFiche[] {
   return open(dbPath())
-    .prepare('select * from fiche_historique where projet = ? order by id desc')
+    .prepare('select * from sheet_history where project = ? order by id desc')
     .all(projet) as ModificationFiche[]
 }
 
@@ -91,15 +91,15 @@ export function historiqueFiche(projet: string): ModificationFiche[] {
  */
 export function revenirAvant(id: number): void {
   const d = open(dbPath())
-  const m = d.prepare('select * from fiche_historique where id = ?').get(id) as ModificationFiche | undefined
-  if (!m || !(CHAMPS_MODIFIABLES as readonly string[]).includes(m.champ)) return
-  const actuel = String((ficheProjet(m.projet) as Record<string, unknown> | null)?.[m.champ] ?? '')
-  d.prepare(`update fiche_projet set ${m.champ} = ?, maj_le = ? where projet = ?`).run(
-    m.avant,
+  const m = d.prepare('select * from sheet_history where id = ?').get(id) as ModificationFiche | undefined
+  if (!m || !(CHAMPS_MODIFIABLES as readonly string[]).includes(m.field)) return
+  const actuel = String((ficheProjet(m.project) as Record<string, unknown> | null)?.[m.field] ?? '')
+  d.prepare(`update project_sheet set ${m.field} = ?, updated_at = ? where project = ?`).run(
+    m.value_before,
     new Date().toISOString(),
-    m.projet,
+    m.project,
   )
-  noterModification(m.projet, m.champ, actuel, m.avant, 'main', '', `Retour avant la modification du ${m.le.slice(0, 10)}`)
+  noterModification(m.project, m.field, actuel, m.value_before, 'main', '', `Retour avant la modification du ${m.at.slice(0, 10)}`)
 }
 
 // ── Les démos ───────────────────────────────────────────────────────────────
@@ -117,7 +117,7 @@ export function demosDe(ticket: string): DemoRow[] {
 export function demosActives(): DemoRow[] {
   return (
     open(dbPath())
-      .prepare("select * from demo where etat in ('en_file', 'en_cours') order by id")
+      .prepare("select * from demo where state in ('queued', 'running') order by id")
       .all() as unknown[]
   ).map(lireDemo)
 }
@@ -132,27 +132,27 @@ export function etapesDe(demoId: number): EtapeRow[] {
   return (
     open(dbPath())
       .prepare(
-        `select id, demo, n, action, attendu, statut, note, fin, capture_chemin,
-                (capture is not null) as capture
-         from demo_etape where demo = ? order by n`,
+        `select id, demo, n, action, expected, status, note, ended_at, screenshot_path,
+                (screenshot is not null) as screenshot
+         from demo_step where demo = ? order by n`,
       )
-      .all(demoId) as (Omit<EtapeRow, 'capture'> & { capture: number })[]
-  ).map((e) => ({ ...e, capture: e.capture === 1 }))
+      .all(demoId) as (Omit<EtapeRow, 'screenshot'> & { screenshot: number })[]
+  ).map((e) => ({ ...e, screenshot: e.screenshot === 1 }))
 }
 
 /** La capture d'une étape, en octets. */
 export function captureDe(etapeId: number): Uint8Array | null {
-  const r = open(dbPath()).prepare('select capture from demo_etape where id = ?').get(etapeId) as
-    | { capture: Uint8Array | null }
+  const r = open(dbPath()).prepare('select screenshot from demo_step where id = ?').get(etapeId) as
+    | { screenshot: Uint8Array | null }
     | undefined
-  return r?.capture ?? null
+  return r?.screenshot ?? null
 }
 
 /** Mettre une démo en file. `priorite` > 0 la fait passer devant. */
 export function mettreEnFile(ticket: string, tentative: number, priorite = 0): number {
   const r = open(dbPath())
-    .prepare('insert into demo (ticket, tentative, etat, priorite, en_file_le) values (?, ?, ?, ?, ?)')
-    .run(ticket, tentative, 'en_file', priorite, new Date().toISOString())
+    .prepare('insert into demo (ticket, attempt, state, priority, queued_at) values (?, ?, ?, ?, ?)')
+    .run(ticket, tentative, 'queued', priorite, new Date().toISOString())
   return Number(r.lastInsertRowid)
 }
 
@@ -164,22 +164,22 @@ export function mettreEnFile(ticket: string, tentative: number, priorite = 0): n
 export function passerDevant(ticket: string): boolean {
   const d = open(dbPath())
   const actives = demosActives()
-  if (actives.some((x) => x.ticket === ticket && x.etat === 'en_cours')) return false
-  const tete = Math.max(0, ...actives.map((x) => x.priorite)) + 1
-  const enFile = actives.find((x) => x.ticket === ticket && x.etat === 'en_file')
+  if (actives.some((x) => x.ticket === ticket && x.state === 'running')) return false
+  const tete = Math.max(0, ...actives.map((x) => x.priority)) + 1
+  const enFile = actives.find((x) => x.ticket === ticket && x.state === 'queued')
   if (enFile) {
-    d.prepare('update demo set priorite = ? where id = ?').run(tete, enFile.id)
+    d.prepare('update demo set priority = ? where id = ?').run(tete, enFile.id)
     return true
   }
   const derniere = demosDe(ticket).at(-1)
-  mettreEnFile(ticket, (derniere?.tentative ?? 0) + 1, tete)
+  mettreEnFile(ticket, (derniere?.attempt ?? 0) + 1, tete)
   return true
 }
 
 /** La démo démarre : sa session est née. */
 export function demarrer(id: number, session = ''): void {
   open(dbPath())
-    .prepare("update demo set etat = 'en_cours', debut = ?, session = ? where id = ?")
+    .prepare("update demo set state = 'running', started_at = ?, session = ? where id = ?")
     .run(new Date().toISOString(), session, id)
 }
 
@@ -188,14 +188,14 @@ export function lierSession(id: number, session: string): void {
 }
 
 /** Clore une démo : son issue, et pourquoi quand aucune étape ne le dit. */
-export function clore(id: number, etat: DemoRow['etat'], raison = ''): void {
+export function clore(id: number, etat: DemoRow['state'], raison = ''): void {
   open(dbPath())
-    .prepare('update demo set etat = ?, fin = ?, raison = ? where id = ?')
+    .prepare('update demo set state = ?, ended_at = ?, reason = ? where id = ?')
     .run(etat, new Date().toISOString(), raison, id)
 }
 
-export function poserRetour(id: number, retour: DemoRow['retour']): void {
-  open(dbPath()).prepare('update demo set retour = ? where id = ?').run(retour, id)
+export function poserRetour(id: number, retour: DemoRow['feedback']): void {
+  open(dbPath()).prepare('update demo set feedback = ? where id = ?').run(retour, id)
 }
 
 /**
@@ -206,11 +206,11 @@ export function poserRetour(id: number, retour: DemoRow['retour']): void {
  */
 export function reprendreLesInterrompues(): number {
   const d = open(dbPath())
-  const l = d.prepare("select id from demo where etat = 'en_cours'").all() as { id: number }[]
+  const l = d.prepare("select id from demo where state = 'running'").all() as { id: number }[]
   for (const { id } of l) {
-    d.prepare('delete from demo_etape where demo = ?').run(id)
+    d.prepare('delete from demo_step where demo = ?').run(id)
     d.prepare(
-      "update demo set etat = 'en_file', priorite = priorite + 1000, debut = null, plan_le = null, session = '' where id = ?",
+      "update demo set state = 'queued', priority = priority + 1000, started_at = null, planned_at = null, session = '' where id = ?",
     ).run(id)
   }
   return l.length

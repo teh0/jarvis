@@ -48,7 +48,7 @@ export type TicketRow = {
   pr: number | null
   /** son lien sur GitHub, et le dernier état relu (OPEN, MERGED, CLOSED) ; absents d'une vieille base */
   pr_url?: string
-  pr_etat?: string
+  pr_state?: string
   /** la CI de la PR, relue avec elle : verte, rouge, en_cours, ou vide */
   pr_ci?: string
   branch: string
@@ -57,14 +57,14 @@ export type TicketRow = {
   /** le ticket lui-même, écrit par l'agent via le serveur MCP de l'atelier */
   body: string
   /** la demande d'origine, en attente d'une session qui la prenne */
-  demande: string
+  request: string
   /**
    * Hérité d'un détour : la boîte de fabrique a un temps gardé le ticket hors du
    * tableau jusqu'à validation. Elle ne fait plus que formuler la demande, donc
    * tout ticket créé est réel d'emblée. La colonne reste — une migration livrée
    * ne se modifie pas — et vaut 1 partout.
    */
-  valide: number
+  valid: number
   /** les cases à cocher du brouillon : cochées sur le total */
   criteria_done: number
   criteria_total: number
@@ -77,7 +77,7 @@ export type TicketRow = {
   /** le nom de la fiche de workflow lancée sur le ticket, nul avant le lancement */
   workflow: string | null
   /** son numéro dans le projet, posé à la création : avec le préfixe du projet, « BAS-12 » */
-  numero: number | null
+  number: number | null
   /**
    * L'écran Figma du ticket (la frame de la feature), facultatif. Absent d'une
    * base qui n'a pas encore passé la migration.
@@ -98,7 +98,7 @@ export type TicketRow = {
  * ramenées à `pret` par une migration. Une valeur inconnue se lit comme `pret` :
  * seul `brut` veut dire quelque chose de particulier.
  */
-export type TicketPhase = 'brut' | 'pret'
+export type TicketPhase = 'raw' | 'ready'
 
 /** Ce qu'on fournit pour persist un ticket : le buffer est tenu par la base. */
 export type TicketInput = Pick<
@@ -107,7 +107,7 @@ export type TicketInput = Pick<
 > &
   Partial<Pick<TicketRow, 'criteria_done' | 'criteria_total'>> & {
     /** false pour un ticket qui se fabrique encore dans sa boîte */
-    valide?: boolean
+    valid?: boolean
   }
 
 export type SettingRow = { key: string; value: string }
@@ -130,7 +130,7 @@ export const termPhase = (key: string): SessionPhase =>
   (key.split(':')[1] as SessionPhase) || MISE_AU_PROPRE
 
 /** La session qui met la demande au propre, à la création du ticket. */
-export const MISE_AU_PROPRE = 'brut' as const
+export const MISE_AU_PROPRE = 'cleanup' as const
 
 /**
  * La session d'un WORKFLOW branché par sa fiche (décision 011) : une seule par

@@ -214,7 +214,7 @@ export default function Tickets({
 
   // ── Cocher, puis « Mettre en prod » ──
   const enLivraison = new Set(livs.enCours.flatMap((l) => l.tickets))
-  const projetsQuiLivrent = livs.enCours.map((l) => l.projet)
+  const projetsQuiLivrent = livs.enCours.map((l) => l.project)
   const cochesValides = livrables.filter((t) => coches.has(t.id))
   const projetCoche = cochesValides[0]?.project ?? null
   const raisonDe = (t: TicketRow): string =>
@@ -254,14 +254,14 @@ export default function Tickets({
   const nombreCoches = projetCoche ? cochesValides.length + partentDoffice(projetCoche).length : 0
   const nomDuProjet = (chemin: string): string =>
     projects.find((p) => p.path === chemin)?.name ?? chemin.split('/').pop() ?? ''
-  const livraisonsVisibles = livs.enCours.filter((l) => filter === 'Tous' || visible.some((t) => t.project === l.projet) || projects.find((p) => p.path === l.projet)?.slug === filter)
+  const livraisonsVisibles = livs.enCours.filter((l) => filter === 'Tous' || visible.some((t) => t.project === l.project) || projects.find((p) => p.path === l.project)?.slug === filter)
   // Une ligne, une carte : les mêmes données, dans les deux vues.
   const donnees = (t: TicketRow): Ligne => {
     const p = projetDe(t)
     const nomProjet = p?.name ?? t.slug.split('/').pop() ?? ''
     return {
       t,
-      ident: identifiant(nomProjet, t.numero),
+      ident: identifiant(nomProjet, t.number),
       projet: nomProjet,
       progression: gestion[t.id]?.progression ?? null,
       plusieursProjets: projects.length > 1,
@@ -372,7 +372,7 @@ export default function Tickets({
                     className="flex h-8 w-full items-center gap-2.5 border-b border-border/60 px-4 text-left outline-none hover:bg-accent focus-visible:bg-accent"
                   >
                     <Etat etat={l.attend ? 't_attend' : 'actif'} libelle={l.attend ? "Livraison · t'attend" : 'Livraison en cours'} />
-                    {projects.length > 1 && <span className="text-note text-muted-foreground">{nomDuProjet(l.projet)}</span>}
+                    {projects.length > 1 && <span className="text-note text-muted-foreground">{nomDuProjet(l.project)}</span>}
                     <span className="text-note text-muted-foreground">{l.nom}</span>
                     <span className="flex-1" />
                     <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
@@ -598,7 +598,7 @@ type Vue = 'liste' | 'tableau'
 
 /** L'état de la PR d'un ticket livré, tel que le dernier relevé l'a rangé. */
 const prEtat = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
-  t.pr_etat === 'OPEN' || t.pr_etat === 'MERGED' || t.pr_etat === 'CLOSED' ? t.pr_etat : ''
+  t.pr_state === 'OPEN' || t.pr_state === 'MERGED' || t.pr_state === 'CLOSED' ? t.pr_state : ''
 
 /**
  * La CI d'une PR à livrer, en rappel gris ; seul l'échec est rouge, parce

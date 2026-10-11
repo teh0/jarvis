@@ -17,11 +17,11 @@ export type Version = {
   id: number
   ticket: string
   /** relatif au dossier de travail du ticket */
-  chemin: string
+  path: string
   type: TypeDocument
-  contenu: string
-  empreinte: string
-  ecrit_le: string
+  content: string
+  hash: string
+  written_at: string
 }
 
 export const empreinte = (contenu: string): string =>
@@ -56,12 +56,12 @@ export function garderVersion(
   const e = empreinte(contenu)
   const derniere = d
     .prepare(
-      'select empreinte from document where ticket = ? and chemin = ? order by ecrit_le desc, id desc limit 1',
+      'select hash from document where ticket = ? and path = ? order by written_at desc, id desc limit 1',
     )
-    .get(ticket, chemin) as { empreinte: string } | undefined
-  if (derniere?.empreinte === e) return false
+    .get(ticket, chemin) as { hash: string } | undefined
+  if (derniere?.hash === e) return false
   d.prepare(
-    'insert into document (ticket, chemin, type, contenu, empreinte, ecrit_le) values (?, ?, ?, ?, ?, ?)',
+    'insert into document (ticket, path, type, content, hash, written_at) values (?, ?, ?, ?, ?, ?)',
   ).run(ticket, chemin, type, contenu, e, quand)
   return true
 }
@@ -74,17 +74,17 @@ export function garderVersion(
 export function derniereVersion(ticket: string, cible: string): Version | null {
   const d = open(dbPath())
   const chemins = (
-    d.prepare('select distinct chemin from document where ticket = ?').all(ticket) as {
-      chemin: string
+    d.prepare('select distinct path from document where ticket = ?').all(ticket) as {
+      path: string
     }[]
   )
-    .map((r) => r.chemin)
+    .map((r) => r.path)
     .filter((c) => c === cible || correspond(cible, c))
   if (chemins.length === 0) return null
   return (d
     .prepare(
-      `select * from document where ticket = ? and chemin in (${chemins.map(() => '?').join(', ')})
-       order by ecrit_le desc, id desc limit 1`,
+      `select * from document where ticket = ? and path in (${chemins.map(() => '?').join(', ')})
+       order by written_at desc, id desc limit 1`,
     )
     .get(ticket, ...chemins) ?? null) as Version | null
 }
@@ -92,6 +92,6 @@ export function derniereVersion(ticket: string, cible: string): Version | null {
 /** Toutes les versions d'un document, de la plus ancienne à la plus récente. */
 export function versions(ticket: string, chemin: string): Version[] {
   return open(dbPath())
-    .prepare('select * from document where ticket = ? and chemin = ? order by ecrit_le, id')
+    .prepare('select * from document where ticket = ? and path = ? order by written_at, id')
     .all(ticket, chemin) as Version[]
 }
