@@ -27,7 +27,7 @@ export const preview = (servers: Record<string, McpServer>): string =>
   JSON.stringify({ mcpServers: servers }, null, 2) + '\n'
 
 export function write(repo: string, servers: Record<string, McpServer>): string {
-  const texte = preview(servers)
-  writeFileSync(pathOf(repo), texte, 'utf8')
-  return texte
+  const text = preview(servers)
+  writeFileSync(pathOf(repo), text, 'utf8')
+  return text
 }

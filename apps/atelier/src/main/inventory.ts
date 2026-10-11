@@ -11,7 +11,7 @@ const SECRET = /(sbp_|figd_|sk-[A-Za-z0-9]|ghp_|github_pat_|pat_[A-Za-z0-9]|eyJ[
 /** Un secret passé en argument : visible par `ps` pour tout process de la machine. */
 const SECRET_ARGV = /--[\w-]*(key|token|secret|password)=\S/i
 
-function classeSecret(conf: unknown): Server['secret'] {
+function classifySecret(conf: unknown): Server['secret'] {
   const raw = JSON.stringify(conf ?? {})
   if (SECRET_ARGV.test(raw)) return 'argv'
   if (SECRET.test(raw)) return 'en-dur'
@@ -19,37 +19,37 @@ function classeSecret(conf: unknown): Server['secret'] {
   return 'aucun'
 }
 
-function suiviParGit(dossier: string, file: string): boolean | null {
+function trackedByGit(dir: string, file: string): boolean | null {
   try {
-    execFileSync('git', ['-C', dossier, 'ls-files', '--error-unmatch', file], {
+    execFileSync('git', ['-C', dir, 'ls-files', '--error-unmatch', file], {
       stdio: 'ignore',
     })
     return true
   } catch {
-    return existsSync(join(dossier, '.git')) ? false : null
+    return existsSync(join(dir, '.git')) ? false : null
   }
 }
 
 /** Parcourt une root à la recherche des dépôts, sans descendre dans node_modules. */
-function cherche(root: string, depth: number, trouves: string[] = []): string[] {
-  if (depth < 0 || !existsSync(root)) return trouves
-  let entrees: string[]
+function findMcpRepos(root: string, depth: number, found: string[] = []): string[] {
+  if (depth < 0 || !existsSync(root)) return found
+  let entries: string[]
   try {
-    entrees = readdirSync(root)
+    entries = readdirSync(root)
   } catch {
-    return trouves
+    return found
   }
-  if (entrees.includes('.mcp.json')) trouves.push(root)
-  for (const e of entrees) {
+  if (entries.includes('.mcp.json')) found.push(root)
+  for (const e of entries) {
     if (e.startsWith('.') || e === 'node_modules' || e === 'build' || e === 'out') continue
     const path = join(root, e)
     try {
-      if (statSync(path).isDirectory()) cherche(path, depth - 1, trouves)
+      if (statSync(path).isDirectory()) findMcpRepos(path, depth - 1, found)
     } catch {
       /* repoLink dead, droits : on passe */
     }
   }
-  return trouves
+  return found
 }
 
 export function survey(roots: string[]): Inventory {
@@ -70,7 +70,7 @@ export function survey(roots: string[]): Inventory {
           name,
           scope: 'user',
           committed: null,
-          secret: classeSecret(conf),
+          secret: classifySecret(conf),
         })
       for (const [path, v] of Object.entries<any>(d.projects ?? {}))
         for (const [name, conf] of Object.entries(v?.mcpServers ?? {}))
@@ -78,7 +78,7 @@ export function survey(roots: string[]): Inventory {
             name,
             scope: 'locale',
             committed: null,
-            secret: classeSecret(conf),
+            secret: classifySecret(conf),
           })
     } catch {
       /* config illisible : l'inventaire buffer partiel plutôt que Empty */
@@ -87,16 +87,16 @@ export function survey(roots: string[]): Inventory {
 
   // 2. les .mcp.json des dépôts : portée project
   for (const root of roots)
-    for (const repo of cherche(root, 4)) {
+    for (const repo of findMcpRepos(root, 4)) {
       let d: any
       try {
         d = JSON.parse(readFileSync(join(repo, '.mcp.json'), 'utf8'))
       } catch {
         continue
       }
-      const committed = suiviParGit(repo, '.mcp.json')
+      const committed = trackedByGit(repo, '.mcp.json')
       for (const [name, conf] of Object.entries(d.mcpServers ?? {}))
-        onAdd(repo, basename(repo), { name, scope: 'project', committed, secret: classeSecret(conf) })
+        onAdd(repo, basename(repo), { name, scope: 'project', committed, secret: classifySecret(conf) })
     }
 
   const list = [...projects.values()].sort((a, b) => {
@@ -107,4 +107,4 @@ export function survey(roots: string[]): Inventory {
   return { projects: list, surveyedAt: new Date().toISOString() }
 }
 
-export const racinesParDefaut = (): string[] => [join(homedir(), 'Sites', 'les-ignobles')]
+export const defaultRoots = (): string[] => [join(homedir(), 'Sites', 'les-ignobles')]

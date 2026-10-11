@@ -23,10 +23,10 @@
  *   sont morts avec l'ancien processus, sans notification.
  */
 
-import { compter, horsCode } from './progression.js'
+import { countDistinct, stripCodeBlocks } from './progression.js'
 
 /** Un repère de la fiche : une ligne qui correspond à `motif` devient un événement. */
-export type Repere = { motif: string; libelle: string }
+export type Marker = { pattern: string; label: string }
 
 /**
  * Un document du workflow, d'après la fiche (le plan, la spec…) : un chemin
@@ -34,9 +34,9 @@ export type Repere = { motif: string; libelle: string }
  * `document`. `compter`, facultatif, compte ses tâches dans ce qui est écrit
  * (le groupe 1, valeurs distinctes, hors blocs de code).
  */
-export type DocumentFiche = { motif: string; libelle: string; compter?: string }
+export type WorkflowDocument = { pattern: string; label: string; countPattern?: string }
 
-export type GenreEvenement =
+export type EventKind =
   | 'skill'
   | 'lance'
   | 'fini'
@@ -56,25 +56,25 @@ export type GenreEvenement =
   | 'verification'
 
 /** Une ligne du fil. */
-export type Evenement = {
+export type ThreadEvent = {
   /** horodatage ISO, celui de la transcription */
-  quand: string
+  at: string
   /** `main` pour la session, `implement·1` pour un sous-agent */
   agent: string
-  genre: GenreEvenement
-  texte: string
+  kind: EventKind
+  text: string
   /** le libellé du repère ou du document */
-  libelle?: string
+  label?: string
   /** l'appel d'outil : celui qui lance un sous-agent, ou qui pose une question */
-  appel?: string
+  callId?: string
   /** un sous-agent lancé : sa sorte, son modèle, sa tâche */
-  sorte?: string
-  modele?: string
+  agentType?: string
+  model?: string
   description?: string
   /** un sous-agent fini : sa durée (ms), ses jetons, et son issue s'il n'a pas fini normalement */
-  duree?: number | null
-  jetons?: number | null
-  statut?: string
+  duration?: number | null
+  tokens?: number | null
+  status?: string
   /** un commit : son hash court */
   hash?: string
   /** une commande de test : aucun échec visible dans sa sortie */
@@ -82,106 +82,106 @@ export type Evenement = {
   /** une étape de démo : son numéro (0 pour le plan) ; son issue est dans `statut` */
   n?: number
   /** le plan de vérification : son nombre d'étapes */
-  etapes?: number
+  stepCount?: number
   /** un document : son chemin, et ses tâches quand la fiche sait les compter */
-  chemin?: string
-  taches?: number
+  path?: string
+  taskCount?: number
 }
 
 /** Un sous-agent lancé, repéré par l'identifiant de l'appel qui l'a lancé. */
-export type Lance = {
+export type LaunchedAgent = {
   /** l'identifiant de l'appel d'outil `Agent` */
-  appel: string
+  callId: string
   /** l'identifiant que Claude Code lui donne (`agentId`), connu au lancement en fond */
   agent: string | null
   /** son nom dans le fil */
-  nom: string
-  fini: boolean
+  name: string
+  finished: boolean
 }
 
 /** L'état de lecture d'une session, qui avance ligne après ligne. */
-export type EtatFil = {
-  lances: Map<string, Lance>
+export type ThreadState = {
+  launched: Map<string, LaunchedAgent>
   /** le nom d'un sous-agent, par `agentId` */
-  noms: Map<string, string>
+  names: Map<string, string>
   /** combien de sous-agents de chaque sorte, pour les numéroter */
-  comptes: Map<string, number>
+  counts: Map<string, number>
   /** les commandes Bash en cours, par appel, pour lire leur sortie */
   bash: Map<string, string>
   /** les repères déjà montrés : une ligne réécrite ne revient pas */
-  vus: Set<string>
+  seen: Set<string>
   /** la racine des chemins écrits (le dossier de travail) */
-  racine: string
+  root: string
   /** la session où celle-ci continue après un compactage (`continued-in`) */
-  suite: string | null
+  continuedIn: string | null
   /** les questions posées, par appel, pour reconnaître leur réponse */
   questions: Set<string>
   /** les documents de la fiche à reconnaître dans ce qui s'écrit */
-  documents: DocumentFiche[]
+  documents: WorkflowDocument[]
 }
 
-export const nouvelEtat = (racine = ''): EtatFil => ({
-  lances: new Map(),
-  noms: new Map(),
-  comptes: new Map(),
+export const newThreadState = (root = ''): ThreadState => ({
+  launched: new Map(),
+  names: new Map(),
+  counts: new Map(),
   bash: new Map(),
-  vus: new Set(),
-  racine,
-  suite: null,
+  seen: new Set(),
+  root: root,
+  continuedIn: null,
   questions: new Set(),
   documents: [],
 })
 
 /** Les outils par lesquels une session lance un sous-agent. */
-const OUTILS_AGENT = new Set(['Agent', 'Task'])
-const OUTILS_ECRITURE = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
+const AGENT_TOOLS = new Set(['Agent', 'Task'])
+const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
 /** Des sortes de sous-agent qui ne disent rien de ce qu'il fait. */
-const GENERIQUES = new Set(['', 'general-purpose', 'claude', 'agent', 'task'])
+const GENERIC_AGENT_TYPES = new Set(['', 'general-purpose', 'claude', 'agent', 'task'])
 
-type Ligne = Record<string, unknown>
+type JsonLine = Record<string, unknown>
 
-const court = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
-const premiereLigne = (s: string): string => s.split('\n').map((l) => l.trim()).find(Boolean) ?? ''
+const truncate = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
+const firstLine = (s: string): string => s.split('\n').map((l) => l.trim()).find(Boolean) ?? ''
 
 /** Le texte d'un contenu de message : une chaîne, ou des parts `text`. */
-function texteDe(contenu: unknown): string {
-  if (typeof contenu === 'string') return contenu
-  if (!Array.isArray(contenu)) return ''
-  return contenu
-    .map((c) => (c && typeof c === 'object' && (c as Ligne).type === 'text' ? String((c as Ligne).text ?? '') : ''))
+function textOf(content: unknown): string {
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  return content
+    .map((c) => (c && typeof c === 'object' && (c as JsonLine).type === 'text' ? String((c as JsonLine).text ?? '') : ''))
     .join('\n')
 }
 
 /** Une balise d'une notification de tâche : `<status>completed</status>`. */
-const balise = (texte: string, nom: string): string | null =>
-  new RegExp(`<${nom}>([\\s\\S]*?)</${nom}>`).exec(texte)?.[1]?.trim() ?? null
+const tag = (text: string, name: string): string | null =>
+  new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(text)?.[1]?.trim() ?? null
 
-type Notification = { appel: string; statut: string; duree: number | null; jetons: number | null }
+type Notification = { callId: string; status: string; duration: number | null; tokens: number | null }
 
 /** Les notifications de fin de tâche que porte un texte. */
-export function notifications(texte: string): Notification[] {
-  if (!texte.includes('<task-notification>')) return []
-  return [...texte.matchAll(/<task-notification>([\s\S]*?)<\/task-notification>/g)].map((m) => {
-    const n = (nom: string): number | null => {
-      const v = Number(balise(m[1], nom))
-      return Number.isFinite(v) && balise(m[1], nom) !== null ? v : null
+export function notifications(text: string): Notification[] {
+  if (!text.includes('<task-notification>')) return []
+  return [...text.matchAll(/<task-notification>([\s\S]*?)<\/task-notification>/g)].map((m) => {
+    const n = (name: string): number | null => {
+      const v = Number(tag(m[1], name))
+      return Number.isFinite(v) && tag(m[1], name) !== null ? v : null
     }
     return {
-      appel: balise(m[1], 'tool-use-id') ?? '',
-      statut: balise(m[1], 'status') ?? '',
-      duree: n('duration_ms'),
-      jetons: n('subagent_tokens') ?? n('total_tokens'),
+      callId: tag(m[1], 'tool-use-id') ?? '',
+      status: tag(m[1], 'status') ?? '',
+      duration: n('duration_ms'),
+      tokens: n('subagent_tokens') ?? n('total_tokens'),
     }
   })
 }
 
 /** « 53 s · 42 k jetons » */
-function bilan(duree: number | null, jetons: number | null): string {
-  const bouts: string[] = []
-  if (duree !== null)
-    bouts.push(duree >= 60_000 ? `${Math.round(duree / 60_000)} min` : `${Math.max(1, Math.round(duree / 1000))} s`)
-  if (jetons !== null) bouts.push(jetons >= 1000 ? `${Math.round(jetons / 1000)} k jetons` : `${jetons} jetons`)
-  return bouts.join(' · ')
+function formatUsage(duration: number | null, tokens: number | null): string {
+  const parts: string[] = []
+  if (duration !== null)
+    parts.push(duration >= 60_000 ? `${Math.round(duration / 60_000)} min` : `${Math.max(1, Math.round(duration / 1000))} s`)
+  if (tokens !== null) parts.push(tokens >= 1000 ? `${Math.round(tokens / 1000)} k jetons` : `${tokens} jetons`)
+  return parts.join(' · ')
 }
 
 /**
@@ -189,19 +189,19 @@ function bilan(duree: number | null, jetons: number | null): string {
  * mot de sa description quand la sorte ne dit rien (`general-purpose` →
  * « Implement Task 1 » → `implement·1`).
  */
-export function nommer(etat: EtatFil, sorte: string, description: string): string {
-  const propre = (s: string): string =>
+export function nameSubagent(state: ThreadState, agentType: string, description: string): string {
+  const clean = (s: string): string =>
     s
       .toLowerCase()
       .normalize('NFD')
       .replace(/[̀-ͯ]/g, '')
       .replace(/[^a-z0-9-]+/g, '')
       .slice(0, 16)
-  const base = GENERIQUES.has(sorte.toLowerCase())
-    ? propre(description.split(/\s+/)[0] ?? '') || 'agent'
-    : propre(sorte.split(':').pop() ?? sorte) || 'agent'
-  const n = (etat.comptes.get(base) ?? 0) + 1
-  etat.comptes.set(base, n)
+  const base = GENERIC_AGENT_TYPES.has(agentType.toLowerCase())
+    ? clean(description.split(/\s+/)[0] ?? '') || 'agent'
+    : clean(agentType.split(':').pop() ?? agentType) || 'agent'
+  const n = (state.counts.get(base) ?? 0) + 1
+  state.counts.set(base, n)
   return `${base}·${n}`
 }
 
@@ -210,111 +210,111 @@ export function nommer(etat: EtatFil, sorte: string, description: string): strin
  * quand sa transcription arrive avant le résultat de l'appel (un sous-agent au
  * premier plan ne rend son `agentId` qu'à la fin).
  */
-export function lier(etat: EtatFil, agentId: string, appel: string): void {
-  const l = etat.lances.get(appel)
+export function linkSubagent(state: ThreadState, agentId: string, callId: string): void {
+  const l = state.launched.get(callId)
   if (!l) return
   l.agent = agentId
-  etat.noms.set(agentId, l.nom)
+  state.names.set(agentId, l.name)
 }
 
 /** Un chemin, relatif au dossier de travail quand il est dedans. */
-function relatif(chemin: string, racines: string[]): string {
-  for (const r of racines) if (r && chemin.startsWith(`${r.replace(/\/$/, '')}/`)) return chemin.slice(r.replace(/\/$/, '').length + 1)
-  return chemin
+function relativePath(path: string, roots: string[]): string {
+  for (const r of roots) if (r && path.startsWith(`${r.replace(/\/$/, '')}/`)) return path.slice(r.replace(/\/$/, '').length + 1)
+  return path
 }
 
 /** Le hash d'un commit dans la sortie d'une commande qui en fait un. */
-export function commitDe(commande: string, sortie: string): { hash: string; sujet: string } | null {
-  if (!/\bgit\b[^\n]*\bcommit\b/.test(commande)) return null
+export function commitOf(command: string, output: string): { hash: string; subject: string } | null {
+  if (!/\bgit\b[^\n]*\bcommit\b/.test(command)) return null
   // « [ma-branche a6e2b4d] le sujet » : la sortie habituelle de git commit.
-  const m = /^\[[^\]\n]*?\s([0-9a-f]{7,40})\]\s*(.*)$/m.exec(sortie)
-  if (m) return { hash: m[1].slice(0, 8), sujet: m[2].trim() }
+  const m = /^\[[^\]\n]*?\s([0-9a-f]{7,40})\]\s*(.*)$/m.exec(output)
+  if (m) return { hash: m[1].slice(0, 8), subject: m[2].trim() }
   // `git commit -q … && git rev-parse --short HEAD` : un hash seul sur sa ligne.
-  const seul = /^([0-9a-f]{7,40})$/m.exec(sortie)
-  return seul ? { hash: seul[1].slice(0, 8), sujet: '' } : null
+  const bare = /^([0-9a-f]{7,40})$/m.exec(output)
+  return bare ? { hash: bare[1].slice(0, 8), subject: '' } : null
 }
 
 /** Les repères que portent des lignes, chacun une seule fois. */
-function reperer(etat: EtatFil, texte: string, reperes: Repere[], ev: Omit<Evenement, 'genre' | 'texte'>): Evenement[] {
-  if (reperes.length === 0 || !texte) return []
-  const out: Evenement[] = []
-  const motifs = reperes.flatMap((r) => {
+function findMarkers(state: ThreadState, text: string, markers: Marker[], ev: Omit<ThreadEvent, 'kind' | 'text'>): ThreadEvent[] {
+  if (markers.length === 0 || !text) return []
+  const out: ThreadEvent[] = []
+  const patterns = markers.flatMap((r) => {
     try {
-      return [{ re: new RegExp(r.motif), libelle: r.libelle }]
+      return [{ re: new RegExp(r.pattern), label: r.label }]
     } catch {
       return []
     }
   })
-  for (const brute of texte.split('\n')) {
-    const ligne = brute.trim()
-    if (!ligne || etat.vus.has(ligne)) continue
-    const r = motifs.find((m) => m.re.test(ligne))
+  for (const rawLine of text.split('\n')) {
+    const line = rawLine.trim()
+    if (!line || state.seen.has(line)) continue
+    const r = patterns.find((m) => m.re.test(line))
     if (!r) continue
-    etat.vus.add(ligne)
-    out.push({ ...ev, genre: 'repere', texte: court(ligne, 200), libelle: r.libelle })
+    state.seen.add(line)
+    out.push({ ...ev, kind: 'repere', text: truncate(line, 200), label: r.label })
   }
   return out
 }
 
 /** La fin d'un sous-agent, une seule fois. `statut` vide : fini normalement. */
-function finir(
-  etat: EtatFil,
-  appel: string,
-  quand: string,
-  statut: string,
-  duree: number | null = null,
-  jetons: number | null = null,
-): Evenement[] {
-  const l = etat.lances.get(appel)
-  if (!l || l.fini) return []
-  l.fini = true
-  const detail = [statut, bilan(duree, jetons)].filter(Boolean).join(' · ')
+function finish(
+  state: ThreadState,
+  callId: string,
+  at: string,
+  status: string,
+  duration: number | null = null,
+  tokens: number | null = null,
+): ThreadEvent[] {
+  const l = state.launched.get(callId)
+  if (!l || l.finished) return []
+  l.finished = true
+  const detail = [status, formatUsage(duration, tokens)].filter(Boolean).join(' · ')
   return [
     {
-      quand,
-      agent: l.nom,
-      genre: 'fini',
-      texte: detail ? `fini — ${detail}` : 'fini',
-      appel,
-      duree,
-      jetons,
-      ...(statut ? { statut } : {}),
+      at: at,
+      agent: l.name,
+      kind: 'fini',
+      text: detail ? `fini — ${detail}` : 'fini',
+      callId: callId,
+      duration: duration,
+      tokens: tokens,
+      ...(status ? { status: status } : {}),
     },
   ]
 }
 
 /** Un motif de la fiche (`docs/specs/*.md`) en expression régulière, ancrée sur la fin du chemin. */
-function motifChemin(motif: string): RegExp {
-  const corps = motif
+function pathPattern(pattern: string): RegExp {
+  const body = pattern
     .replace(/^\.\//, '')
     .split('/')
     .map((seg) => seg.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*'))
     .join('/')
-  return new RegExp(`(^|/)${corps}$`)
+  return new RegExp(`(^|/)${body}$`)
 }
 
 /** Le document de la fiche qu'est un chemin écrit, s'il en est un. */
-function documentDe(etat: EtatFil, chemin: string, ecrit: string, ev: Omit<Evenement, 'genre' | 'texte'>): Evenement[] {
-  const propre = chemin.replace(/^(\.\.?\/)+/, '')
-  const d = etat.documents.find((x) => motifChemin(x.motif).test(propre))
+function documentOf(state: ThreadState, path: string, written: string, ev: Omit<ThreadEvent, 'kind' | 'text'>): ThreadEvent[] {
+  const clean = path.replace(/^(\.\.?\/)+/, '')
+  const d = state.documents.find((x) => pathPattern(x.pattern).test(clean))
   if (!d) return []
-  let taches: number | undefined
-  if (d.compter && ecrit)
+  let taskCount: number | undefined
+  if (d.countPattern && written)
     try {
-      taches = compter(horsCode(ecrit), d.compter) || undefined
+      taskCount = countDistinct(stripCodeBlocks(written), d.countPattern) || undefined
     } catch {
       /* un motif faux ne coûte que le compte */
     }
-  return [{ ...ev, genre: 'document', texte: propre, libelle: d.libelle, chemin: propre, ...(taches ? { taches } : {}) }]
+  return [{ ...ev, kind: 'document', text: clean, label: d.label, path: clean, ...(taskCount ? { taskCount: taskCount } : {}) }]
 }
 
 /**
  * Les fichiers qu'une commande écrit par redirection (`cat > docs/plan.md <<EOF`).
  * Un chemin qui passe par une variable ou vers `/dev` ne se lit pas : ignoré.
  */
-export function redirections(commande: string): string[] {
+export function redirections(command: string): string[] {
   const out: string[] = []
-  for (const m of commande.matchAll(/(?:^|[\s;&|(])(?:\d?>>?|&>)\s*(['"]?)([^\s'";&|<>()]+)\1/g)) {
+  for (const m of command.matchAll(/(?:^|[\s;&|(])(?:\d?>>?|&>)\s*(['"]?)([^\s'";&|<>()]+)\1/g)) {
     const c = m[2]
     if (c.includes('$') || c.startsWith('/dev/') || c.startsWith('&')) continue
     out.push(c)
@@ -323,20 +323,20 @@ export function redirections(commande: string): string[] {
 }
 
 /** Une sortie de test sans échec visible. Un « 0 failed » n'en est pas un. */
-export function testOk(sortie: string, erreur: boolean): boolean {
-  if (erreur) return false
-  const t = sortie.replace(/\b0\s+(failed|failures?|errors?|failing)\b/gi, '')
+export function testOk(output: string, isError: boolean): boolean {
+  if (isError) return false
+  const t = output.replace(/\b0\s+(failed|failures?|errors?|failing)\b/gi, '')
   return !/\bfail(s|ed|ing|ures?)?\b|\berrors?\b|✗|✘|\s-[1-9]\d*:/i.test(t)
 }
 
 /** La réponse que porte le résultat d'une question : ses lignes « Réponse : … », ou les réponses d'AskUserQuestion. */
-function reponseDe(r: unknown, contenu: unknown): string {
-  const o = (r ?? {}) as Ligne
+function answerOf(r: unknown, content: unknown): string {
+  const o = (r ?? {}) as JsonLine
   if (o.answers && typeof o.answers === 'object' && !Array.isArray(o.answers))
     return Object.values(o.answers as Record<string, unknown>).map(String).join(' · ')
-  const t = texteDe(contenu) || texteDe(r)
-  const lignes = [...t.matchAll(/^\s*R[ée]ponse\s*:\s*(.+)$/gim)].map((m) => m[1].trim())
-  return lignes.length > 0 ? lignes.join(' · ') : premiereLigne(t)
+  const t = textOf(content) || textOf(r)
+  const lines = [...t.matchAll(/^\s*R[ée]ponse\s*:\s*(.+)$/gim)].map((m) => m[1].trim())
+  return lines.length > 0 ? lines.join(' · ') : firstLine(t)
 }
 
 /**
@@ -344,117 +344,117 @@ function reponseDe(r: unknown, contenu: unknown): string {
  * qu'elle porte. Une ligne illisible est ignorée : une vue incomplète vaut
  * mieux qu'un écran vide.
  */
-export function avaler(etat: EtatFil, brut: string, reperes: Repere[] = []): Evenement[] {
-  if (brut.trim() === '') return []
-  let d: Ligne
+export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = []): ThreadEvent[] {
+  if (raw.trim() === '') return []
+  let d: JsonLine
   try {
-    d = JSON.parse(brut) as Ligne
+    d = JSON.parse(raw) as JsonLine
   } catch {
     return []
   }
-  const quand = String(d.timestamp ?? '')
+  const at = String(d.timestamp ?? '')
   const message = d.message as { content?: unknown } | undefined
-  const sousAgent = d.isSidechain === true && typeof d.agentId === 'string'
-  const agent = sousAgent
-    ? (etat.noms.get(d.agentId as string) ?? `agent·${String(d.agentId).slice(0, 4)}`)
+  const isSubagent = d.isSidechain === true && typeof d.agentId === 'string'
+  const agent = isSubagent
+    ? (state.names.get(d.agentId as string) ?? `agent·${String(d.agentId).slice(0, 4)}`)
     : 'main'
-  const racines = [etat.racine, String(d.cwd ?? '')]
+  const roots = [state.root, String(d.cwd ?? '')]
 
   if (d.type === 'continued-in' && typeof d.continuedInSessionId === 'string') {
-    etat.suite = d.continuedInSessionId
+    state.continuedIn = d.continuedInSessionId
     return []
   }
 
   // Un redémarrage : les sous-agents de l'ancien processus sont morts avec lui.
   // Pas un compactage, qui continue dans le même processus.
-  const pj = d.attachment as Ligne | undefined
+  const attachment = d.attachment as JsonLine | undefined
   if (
     d.type === 'attachment' &&
-    pj?.hookEvent === 'SessionStart' &&
-    !String(pj.hookName ?? '').endsWith(':compact') &&
-    !sousAgent
+    attachment?.hookEvent === 'SessionStart' &&
+    !String(attachment.hookName ?? '').endsWith(':compact') &&
+    !isSubagent
   ) {
-    return [...etat.lances.keys()].flatMap((appel) => finir(etat, appel, quand, 'arrêté avec la session'))
+    return [...state.launched.keys()].flatMap((appel) => finish(state, appel, at, 'arrêté avec la session'))
   }
 
-  const out: Evenement[] = []
+  const out: ThreadEvent[] = []
 
   if (d.type === 'assistant' && Array.isArray(message?.content)) {
-    for (const c of message.content as Ligne[]) {
+    for (const c of message.content as JsonLine[]) {
       if (c?.type === 'text') {
         const t = String(c.text ?? '')
-        const r = reperer(etat, t, reperes, { quand, agent })
+        const r = findMarkers(state, t, markers, { at: at, agent })
         out.push(...r)
         // Les textes de la session principale seulement : ceux des sous-agents
         // sont leur rapport, qui arrive déjà par la fin du sous-agent.
-        const l = premiereLigne(t)
-        if (!sousAgent && l && r.length === 0) out.push({ quand, agent, genre: 'texte', texte: court(l, 140) })
+        const l = firstLine(t)
+        if (!isSubagent && l && r.length === 0) out.push({ at: at, agent, kind: 'texte', text: truncate(l, 140) })
         continue
       }
       if (c?.type !== 'tool_use') continue
-      const nom = String(c.name ?? '')
-      const appel = String(c.id ?? '')
-      const e = (c.input ?? {}) as Ligne
-      if (OUTILS_AGENT.has(nom)) {
-        if (!appel || etat.lances.has(appel)) continue
+      const name = String(c.name ?? '')
+      const callId = String(c.id ?? '')
+      const e = (c.input ?? {}) as JsonLine
+      if (AGENT_TOOLS.has(name)) {
+        if (!callId || state.launched.has(callId)) continue
         const description = String(e.description ?? '')
-        const l: Lance = { appel, agent: null, nom: nommer(etat, String(e.subagent_type ?? ''), description), fini: false }
-        etat.lances.set(appel, l)
-        const modele = typeof e.model === 'string' ? e.model : ''
+        const l: LaunchedAgent = { callId: callId, agent: null, name: nameSubagent(state, String(e.subagent_type ?? ''), description), finished: false }
+        state.launched.set(callId, l)
+        const model = typeof e.model === 'string' ? e.model : ''
         out.push({
-          quand,
-          agent: l.nom,
-          genre: 'lance',
-          texte: `lancé${modele ? ` (${modele})` : ''}${description ? ` — ${court(description, 100)}` : ''}`,
-          appel,
-          sorte: String(e.subagent_type ?? ''),
-          modele,
+          at: at,
+          agent: l.name,
+          kind: 'lance',
+          text: `lancé${model ? ` (${model})` : ''}${description ? ` — ${truncate(description, 100)}` : ''}`,
+          callId: callId,
+          agentType: String(e.subagent_type ?? ''),
+          model: model,
           description,
         })
-      } else if (nom === 'Skill') {
-        out.push({ quand, agent, genre: 'skill', texte: String(e.skill ?? '') })
-      } else if (nom === 'Bash') {
-        const commande = String(e.command ?? '')
-        etat.bash.set(appel, commande)
+      } else if (name === 'Skill') {
+        out.push({ at: at, agent, kind: 'skill', text: String(e.skill ?? '') })
+      } else if (name === 'Bash') {
+        const command = String(e.command ?? '')
+        state.bash.set(callId, command)
         // Un `cd <dossier> &&` (ou `;`) en tête ne dit rien de ce que fait la commande.
-        const vue = premiereLigne(commande).replace(/^cd\s+("[^"]*"|[^\s;&]+)\s*(&&|;)\s*/, '')
-        out.push({ quand, agent, genre: 'bash', texte: court(vue, 100) })
-        out.push(...reperer(etat, commande, reperes, { quand, agent }))
+        const display = firstLine(command).replace(/^cd\s+("[^"]*"|[^\s;&]+)\s*(&&|;)\s*/, '')
+        out.push({ at: at, agent, kind: 'bash', text: truncate(display, 100) })
+        out.push(...findMarkers(state, command, markers, { at: at, agent }))
         // Un document écrit par redirection : `cat > docs/…/plan.md <<'EOF'`.
-        for (const c of redirections(commande)) out.push(...documentDe(etat, relatif(c, racines), commande, { quand, agent }))
-      } else if (OUTILS_ECRITURE.has(nom)) {
-        const chemin = String(e.file_path ?? e.notebook_path ?? '')
-        const ecrit = [
+        for (const c of redirections(command)) out.push(...documentOf(state, relativePath(c, roots), command, { at: at, agent }))
+      } else if (WRITE_TOOLS.has(name)) {
+        const path = String(e.file_path ?? e.notebook_path ?? '')
+        const written = [
           e.content,
           e.new_string,
           e.new_source,
-          ...(Array.isArray(e.edits) ? (e.edits as Ligne[]).map((x) => x?.new_string) : []),
+          ...(Array.isArray(e.edits) ? (e.edits as JsonLine[]).map((x) => x?.new_string) : []),
         ]
           .filter((x) => typeof x === 'string')
           .join('\n')
-        if (chemin) {
-          out.push({ quand, agent, genre: 'ecrit', texte: relatif(chemin, racines) })
+        if (path) {
+          out.push({ at: at, agent, kind: 'ecrit', text: relativePath(path, roots) })
           // Le compte des tâches ne vaut que pour un fichier écrit en entier.
-          out.push(...documentDe(etat, relatif(chemin, racines), nom === 'Write' ? ecrit : '', { quand, agent }))
+          out.push(...documentOf(state, relativePath(path, roots), name === 'Write' ? written : '', { at: at, agent }))
         }
-        out.push(...reperer(etat, ecrit, reperes, { quand, agent }))
-      } else if (nom.endsWith('__demo_plan')) {
+        out.push(...findMarkers(state, written, markers, { at: at, agent }))
+      } else if (name.endsWith('__demo_plan')) {
         const n = Array.isArray(e.etapes) ? e.etapes.length : 0
-        out.push({ quand, agent, genre: 'verification', texte: 'Plan de vérification', n: 0, etapes: n })
-      } else if (nom.endsWith('__demo_etape')) {
+        out.push({ at: at, agent, kind: 'verification', text: 'Plan de vérification', n: 0, stepCount: n })
+      } else if (name.endsWith('__demo_etape')) {
         out.push({
-          quand,
+          at: at,
           agent,
-          genre: 'verification',
-          texte: court(premiereLigne(String(e.note ?? '')), 140),
+          kind: 'verification',
+          text: truncate(firstLine(String(e.note ?? '')), 140),
           n: Number(e.n) || 0,
-          statut: String(e.statut ?? ''),
+          status: String(e.statut ?? ''),
         })
-      } else if (nom === 'AskUserQuestion' || nom.endsWith('__demander')) {
-        const qs = Array.isArray(e.questions) ? (e.questions as Ligne[]) : []
-        const titres = qs.map((q) => String(q?.header || q?.question || '').trim()).filter(Boolean)
-        if (appel) etat.questions.add(appel)
-        out.push({ quand, agent, genre: 'question', texte: court(titres.join(' · ') || 'question', 140), appel })
+      } else if (name === 'AskUserQuestion' || name.endsWith('__demander')) {
+        const qs = Array.isArray(e.questions) ? (e.questions as JsonLine[]) : []
+        const titles = qs.map((q) => String(q?.header || q?.question || '').trim()).filter(Boolean)
+        if (callId) state.questions.add(callId)
+        out.push({ at: at, agent, kind: 'question', text: truncate(titles.join(' · ') || 'question', 140), callId: callId })
       }
     }
     return out
@@ -462,44 +462,44 @@ export function avaler(etat: EtatFil, brut: string, reperes: Repere[] = []): Eve
 
   if (d.type === 'queue-operation' && d.operation === 'enqueue')
     for (const n of notifications(String(d.content ?? '')))
-      out.push(...finir(etat, n.appel, quand, n.statut !== 'completed' ? n.statut : '', n.duree, n.jetons))
+      out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens))
 
   if (d.type === 'user') {
-    for (const n of notifications(texteDe(message?.content)))
-      out.push(...finir(etat, n.appel, quand, n.statut !== 'completed' ? n.statut : '', n.duree, n.jetons))
+    for (const n of notifications(textOf(message?.content)))
+      out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens))
     if (Array.isArray(message?.content))
-      for (const c of message.content as Ligne[]) {
+      for (const c of message.content as JsonLine[]) {
         if (c?.type !== 'tool_result') continue
-        const appel = String(c.tool_use_id ?? '')
-        const r = (d.toolUseResult ?? {}) as Ligne
-        const l = etat.lances.get(appel)
+        const callId = String(c.tool_use_id ?? '')
+        const r = (d.toolUseResult ?? {}) as JsonLine
+        const l = state.launched.get(callId)
         if (l) {
           // Lancé en fond : le résultat dit seulement qu'il est parti.
           if (r.isAsync === true || r.status === 'async_launched') {
-            if (typeof r.agentId === 'string') lier(etat, r.agentId, appel)
+            if (typeof r.agentId === 'string') linkSubagent(state, r.agentId, callId)
           } else {
-            const duree = typeof r.totalDurationMs === 'number' ? r.totalDurationMs : null
-            const jetons = typeof r.totalTokens === 'number' ? r.totalTokens : null
-            out.push(...finir(etat, appel, quand, c.is_error ? 'en erreur' : '', duree, jetons))
+            const duration = typeof r.totalDurationMs === 'number' ? r.totalDurationMs : null
+            const tokens = typeof r.totalTokens === 'number' ? r.totalTokens : null
+            out.push(...finish(state, callId, at, c.is_error ? 'en erreur' : '', duration, tokens))
           }
           continue
         }
-        if (etat.questions.has(appel)) {
-          etat.questions.delete(appel)
-          const rep = reponseDe(d.toolUseResult, c.content)
-          if (rep) out.push({ quand, agent, genre: 'reponse', texte: court(rep, 140), appel })
+        if (state.questions.has(callId)) {
+          state.questions.delete(callId)
+          const answer = answerOf(d.toolUseResult, c.content)
+          if (answer) out.push({ at: at, agent, kind: 'reponse', text: truncate(answer, 140), callId: callId })
           continue
         }
-        const commande = etat.bash.get(appel)
-        if (commande !== undefined) {
-          etat.bash.delete(appel)
-          const sortie = typeof r.stdout === 'string' ? `${r.stdout}\n${String(r.stderr ?? '')}` : texteDe(c.content)
-          const k = commitDe(commande, sortie)
+        const command = state.bash.get(callId)
+        if (command !== undefined) {
+          state.bash.delete(callId)
+          const output = typeof r.stdout === 'string' ? `${r.stdout}\n${String(r.stderr ?? '')}` : textOf(c.content)
+          const k = commitOf(command, output)
           if (k)
-            out.push({ quand, agent, genre: 'commit', texte: k.sujet ? `${k.hash} ${court(k.sujet, 100)}` : k.hash, hash: k.hash })
+            out.push({ at: at, agent, kind: 'commit', text: k.subject ? `${k.hash} ${truncate(k.subject, 100)}` : k.hash, hash: k.hash })
           // « Une commande dont le texte contient test » : assez pour un résumé.
-          if (/test/i.test(commande))
-            out.push({ quand, agent, genre: 'test', texte: court(premiereLigne(commande), 100), ok: testOk(sortie, c.is_error === true) })
+          if (/test/i.test(command))
+            out.push({ at: at, agent, kind: 'test', text: truncate(firstLine(command), 100), ok: testOk(output, c.is_error === true) })
         }
       }
   }
@@ -507,10 +507,10 @@ export function avaler(etat: EtatFil, brut: string, reperes: Repere[] = []): Eve
 }
 
 /** Les événements de lignes de transcription, dans l'ordre. */
-export function evenements(lignes: string[], reperes: Repere[] = [], etat: EtatFil = nouvelEtat()): Evenement[] {
-  return lignes.flatMap((l) => avaler(etat, l, reperes))
+export function readEvents(lines: string[], markers: Marker[] = [], state: ThreadState = newThreadState()): ThreadEvent[] {
+  return lines.flatMap((l) => ingestLine(state, l, markers))
 }
 
 /** Le nombre de sous-agents encore au travail. */
-export const sousAgentsActifs = (etat: EtatFil): number =>
-  [...etat.lances.values()].filter((l) => !l.fini).length
+export const activeSubagents = (state: ThreadState): number =>
+  [...state.launched.values()].filter((l) => !l.finished).length

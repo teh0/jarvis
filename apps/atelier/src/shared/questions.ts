@@ -13,12 +13,12 @@ import type { Ask } from './entities.js'
  * (`ended_at` posé) a fini, quelle que soit la façon dont elle s'est arrêtée.
  * Une question sans session connue reste : on ne sait pas qu'elle est morte.
  */
-export function questionsVivantes(
+export function splitLiveAsks(
   asks: readonly Ask[],
-  sessionsCloses: ReadonlySet<string>,
-): { vivantes: Ask[]; mortes: Ask[] } {
-  const vivantes: Ask[] = []
-  const mortes: Ask[] = []
-  for (const a of asks) (a.session && sessionsCloses.has(a.session) ? mortes : vivantes).push(a)
-  return { vivantes, mortes }
+  closedSessions: ReadonlySet<string>,
+): { live: Ask[]; dead: Ask[] } {
+  const live: Ask[] = []
+  const dead: Ask[] = []
+  for (const a of asks) (a.session && closedSessions.has(a.session) ? dead : live).push(a)
+  return { live: live, dead: dead }
 }

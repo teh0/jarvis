@@ -25,31 +25,31 @@ import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync, readdirSync
 import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 
-const arg = (nom) => {
-  const i = process.argv.indexOf(`--${nom}`)
+const arg = (name) => {
+  const i = process.argv.indexOf(`--${name}`)
   return i === -1 ? '' : (process.argv[i + 1] ?? '')
 }
 
 const TICKET = arg('ticket')
 const PHASE = arg('phase') || 'cleanup'
 const SESSION = arg('session')
-const BASE = arg('db')
-if (!TICKET || !BASE) {
+const DB_PATH = arg('db')
+if (!TICKET || !DB_PATH) {
   console.error("atelier-mcp : --ticket et --db sont requis")
   process.exit(2)
 }
 
-const db = new DatabaseSync(BASE)
+const db = new DatabaseSync(DB_PATH)
 
-const maintenant = () => new Date().toISOString()
+const now = () => new Date().toISOString()
 
 /** Le titre d'un ticket est sa première ligne « # … ». */
-const titreDe = (corps) => {
-  const l = corps.split('\n')[0] ?? ''
+const titleOf = (body) => {
+  const l = body.split('\n')[0] ?? ''
   return l.startsWith('# ') ? l.slice(2).trim() : ''
 }
 
-const lire = () =>
+const readTicket = () =>
   db
     .prepare(
       'select title, body, phase, type from ticket where id = ?',
@@ -57,99 +57,99 @@ const lire = () =>
     .get(TICKET) ?? null
 
 /** Ce qui a été ajouté au ticket en route, du temps des phases de l'atelier. */
-const amendements = () =>
+const amendments = () =>
   db
     .prepare("select phase, text, written_at from amendment where ticket = ? and target = 'ticket' order by id")
     .all(TICKET)
 
 /** Le ticket tel qu'il se lit : son corps, puis ce qui a été ajouté en route. */
-function rendu() {
-  const t = lire()
+function renderTicket() {
+  const t = readTicket()
   if (!t) return "Ce ticket n'existe pas."
-  const corps = t.body
-  const ajouts = amendements()
-  if (ajouts.length === 0) return corps || ''
-  const suite = ajouts
+  const body = t.body
+  const added = amendments()
+  if (added.length === 0) return body || ''
+  const addedLines = added
     .map((a) => `- **${a.phase}**, ${a.written_at.slice(0, 16).replace('T', ' ')} — ${a.text}`)
     .join('\n')
-  return `${corps || ''}\n\n## Découvert en route\n\n${suite}\n`
+  return `${body || ''}\n\n## Découvert en route\n\n${addedLines}\n`
 }
 
 /** Le projet du ticket : son chemin sur le disque, qui nomme sa fiche. */
 /** Une session de livraison porte « release-<n> » à la place d'un ticket. */
-const LIVRAISON = PHASE === 'release' ? Number(TICKET.replace(/^release-/, '')) || 0 : 0
+const RELEASE_ID = PHASE === 'release' ? Number(TICKET.replace(/^release-/, '')) || 0 : 0
 
-const projetDuTicket = () =>
-  LIVRAISON
-    ? (db.prepare('select project from releases where id = ?').get(LIVRAISON)?.project ?? '')
+const ticketProject = () =>
+  RELEASE_ID
+    ? (db.prepare('select project from releases where id = ?').get(RELEASE_ID)?.project ?? '')
     : (db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '')
 
 /** « BAS-12 » : même dérivation que shared/format.ts (identifiant). */
-const identDe = (t) => {
+const displayIdOf = (t) => {
   if (!t.number) return t.id
-  const nom = db.prepare('select name from project where path = ?').get(t.project)?.name ?? t.project.split('/').pop() ?? ''
-  const mots = nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean)
-  const brut = mots.length === 0 ? 'TCK' : mots.length >= 3 ? mots.slice(0, 3).map((m) => m[0]).join('') : mots.join('')
-  return `${brut.slice(0, 3).toUpperCase()}-${t.number}`
+  const name = db.prepare('select name from project where path = ?').get(t.project)?.name ?? t.project.split('/').pop() ?? ''
+  const words = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean)
+  const raw = words.length === 0 ? 'TCK' : words.length >= 3 ? words.slice(0, 3).map((m) => m[0]).join('') : words.join('')
+  return `${raw.slice(0, 3).toUpperCase()}-${t.number}`
 }
 
 /** Même règle que shared/demo.ts (secretEnClair) : la fiche dit OÙ, jamais quoi. */
-const secretDans = (t) => {
+const containsSecret = (t) => {
   const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
   for (const m of t.matchAll(re)) if (!/^[A-Z0-9_]+$/.test(m[1])) return true
   return false
 }
 
 /** Une modification de la fiche entre dans son historique, au nom de cette session. */
-const noterModification = (projet, champ, avant, apres, pourquoi) =>
+const recordSheetChange = (project, field, before, after, reason) =>
   db
     .prepare(
       `insert into sheet_history (project, field, value_before, value_after, source, ticket, reason, at)
        values (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(projet, champ, avant, apres, PHASE, TICKET, pourquoi, maintenant())
+    .run(project, field, before, after, PHASE, TICKET, reason, now())
 
 /**
  * La maquette à suivre : l'écran Figma du ticket, puis les fichiers Figma du
  * projet. Une base qui n'a pas encore passé la migration n'a ni l'un ni
  * l'autre : on se tait plutôt que d'échouer.
  */
-function maquettes() {
-  let ecran = ''
-  let fichiers = []
+function designs() {
+  let screen = ''
+  let files = []
   try {
-    ecran = db.prepare('select figma from ticket where id = ?').get(TICKET)?.figma ?? ''
+    screen = db.prepare('select figma from ticket where id = ?').get(TICKET)?.figma ?? ''
   } catch {
     /* colonne absente */
   }
   try {
-    const p = projetDuTicket()
-    if (p) fichiers = db.prepare('select name, link from figma_file where project = ? order by id').all(p)
+    const p = ticketProject()
+    if (p) files = db.prepare('select name, link from figma_file where project = ? order by id').all(p)
   } catch {
     /* table absente */
   }
-  if (!ecran && fichiers.length === 0) return ''
+  if (!screen && files.length === 0) return ''
   return (
     `\n\n---\n\nLA MAQUETTE FIGMA. ` +
-    (ecran
-      ? `L'écran de ce ticket : ${ecran}\nC'est lui que tu suis. Lis-le avec le MCP Figma si tu l'as (get_design_context, get_screenshot sur ce lien).`
+    (screen
+      ? `L'écran de ce ticket : ${screen}\nC'est lui que tu suis. Lis-le avec le MCP Figma si tu l'as (get_design_context, get_screenshot sur ce lien).`
       : `Ce ticket n'a pas d'écran Figma à lui ; les fichiers du projet peuvent servir de référence.`) +
-    (fichiers.length > 0 ? `\nLes fichiers Figma du projet :\n${fichiers.map((f) => `- ${f.name} : ${f.link}`).join('\n')}` : '')
+    (files.length > 0 ? `\nLes fichiers Figma du projet :\n${files.map((f) => `- ${f.name} : ${f.link}`).join('\n')}` : '')
   )
 }
 
-const ficheDuProjet = () => {
-  const p = projetDuTicket()
+const projectSheet = () => {
+  const p = ticketProject()
   return p ? (db.prepare('select * from project_sheet where project = ?').get(p) ?? null) : null
 }
 
 /** La démo que CETTE session fait : celle qui porte son identifiant, sinon celle en cours du ticket. */
-const demoEnCours = () =>
+const runningDemo = () =>
   (SESSION ? db.prepare("select * from demo where ticket = ? and session = ? and state = 'running'").get(TICKET, SESSION) : null) ??
   db.prepare("select * from demo where ticket = ? and state = 'running' order by id desc limit 1").get(TICKET) ??
   null
 
-const texte = (s, erreur = false) => ({ content: [{ type: 'text', text: s }], isError: erreur })
+const textResult = (s, isError = false) => ({ content: [{ type: 'text', text: s }], isError: isError })
 
 /**
  * Poser une question à l'humain et ATTENDRE sa réponse.
@@ -163,23 +163,23 @@ const texte = (s, erreur = false) => ({ content: [{ type: 'text', text: s }], is
  * le même — un fichier déposé, un fichier attendu — donc l'interface n'a rien à
  * changer.
  */
-const DOSSIER = arg('dossier')
+const FOLDER = arg('dossier')
 
-const attendreReponse = async (qid) => {
-  const q = join(DOSSIER, `ask-${qid}.json`)
-  const r = join(DOSSIER, `ask-${qid}.reply`)
+const waitForAnswer = async (qid) => {
+  const q = join(FOLDER, `ask-${qid}.json`)
+  const r = join(FOLDER, `ask-${qid}.reply`)
   // Une heure : c'est un humain qu'on attend, pas une machine.
   for (let i = 0; i < 7200; i += 1) {
     if (existsSync(r)) {
-      const brut = readFileSync(r, 'utf8')
+      const raw = readFileSync(r, 'utf8')
       rmSync(q, { force: true })
       rmSync(r, { force: true })
       try {
         // L'interface écrit la forme que le hook attendait ; on en tire le texte.
-        const d = JSON.parse(brut)
-        return d?.hookSpecificOutput?.permissionDecisionReason ?? brut
+        const d = JSON.parse(raw)
+        return d?.hookSpecificOutput?.permissionDecisionReason ?? raw
       } catch {
-        return brut
+        return raw
       }
     }
     await new Promise((f) => setTimeout(f, 500))
@@ -195,7 +195,7 @@ const attendreReponse = async (qid) => {
  * ticket qui ne se survole pas oblige à tout relire pour retrouver « dans quel
  * cas ça arrive ».
  */
-const TITRES = [
+const SECTION_TITLES = [
   'Le besoin',
   'Le symptôme',
   'Quand ça arrive',
@@ -205,30 +205,30 @@ const TITRES = [
 ]
 
 /** L'apostrophe typographique et la droite se valent : l'IA écrit l'une ou l'autre. */
-const apostrophes = (t) => t.replace(/’/g, "'")
+const normalizeApostrophes = (t) => t.replace(/’/g, "'")
 
-function ceQuiManque(corps) {
-  const lignes = corps.split('\n')
-  const titre = (lignes[0] ?? '').trim()
-  if (!titre.startsWith('# ') || titre.length < 4) {
+function whatIsMissing(body) {
+  const lines = body.split('\n')
+  const title = (lines[0] ?? '').trim()
+  if (!title.startsWith('# ') || title.length < 4) {
     return "la première ligne doit être le titre, au format « # mon titre »."
   }
-  const sections = lignes.filter((l) => /^##\s+\S/.test(l))
+  const sections = lines.filter((l) => /^##\s+\S/.test(l))
   if (sections.length === 0) {
     return (
       'le ticket n’a aucune section. Range le texte sous des titres de niveau 2, ' +
-      `pris dans cette liste et dans cet ordre : ${TITRES.map((t) => `« ## ${t} »`).join(', ')}. ` +
+      `pris dans cette liste et dans cet ordre : ${SECTION_TITLES.map((t) => `« ## ${t} »`).join(', ')}. ` +
       'Prends ceux qui ont vraiment quelque chose dessous et saute les autres — deux suffisent souvent.'
     )
   }
-  const inconnus = sections
+  const unknownSections = sections
     .map((l) => l.replace(/^##\s+/, '').trim())
-    .filter((t) => !TITRES.includes(apostrophes(t)))
-  if (inconnus.length > 0) {
+    .filter((t) => !SECTION_TITLES.includes(normalizeApostrophes(t)))
+  if (unknownSections.length > 0) {
     return (
-      `section${inconnus.length > 1 ? 's' : ''} inconnue${inconnus.length > 1 ? 's' : ''} : ` +
-      `${inconnus.map((t) => `« ${t} »`).join(', ')}. ` +
-      `Les titres possibles sont : ${TITRES.map((t) => `« ${t} »`).join(', ')}.`
+      `section${unknownSections.length > 1 ? 's' : ''} inconnue${unknownSections.length > 1 ? 's' : ''} : ` +
+      `${unknownSections.map((t) => `« ${t} »`).join(', ')}. ` +
+      `Les titres possibles sont : ${SECTION_TITLES.map((t) => `« ${t} »`).join(', ')}.`
     )
   }
   return null
@@ -244,23 +244,23 @@ function ceQuiManque(corps) {
  *
  * Le dossier fait partie de ceux que la session a le droit de lire.
  */
-function piecesJointes() {
-  let noms = []
+function attachments() {
+  let names = []
   try {
-    noms = readdirSync(join(DOSSIER, 'images')).filter((n) => !n.startsWith('.'))
+    names = readdirSync(join(FOLDER, 'images')).filter((n) => !n.startsWith('.'))
   } catch {
     return ''
   }
-  if (noms.length === 0) return ''
+  if (names.length === 0) return ''
   return (
     `\n\n---\n\nLES PIÈCES JOINTES DE CE TICKET, sur le disque. Ouvre-les avec Read : ` +
     `ce qu'elles montrent fait partie de la demande, et le ticket ne les cite que par une ` +
     `adresse d'affichage que tu ne peux pas ouvrir.\n` +
-    noms.map((n) => `- ${join(DOSSIER, 'images', n)}`).join('\n')
+    names.map((n) => `- ${join(FOLDER, 'images', n)}`).join('\n')
   )
 }
 
-const OUTILS = [
+const TOOLS = [
   {
     name: 'demander',
     description:
@@ -515,7 +515,7 @@ const OUTILS = [
   },
 ]
 
-const serveur = new Server(
+const server = new Server(
   { name: 'atelier', version: '1.0.0' },
   { capabilities: { tools: {} } },
 )
@@ -524,7 +524,7 @@ const serveur = new Server(
    `phase_done` n'appartient qu'à la mise au propre : le workflow ne finit pas
    par là, et le lui montrer l'inviterait à s'en servir. La démo lit le ticket
    sans pouvoir l'écrire, et elle seule a la fiche projet et ses rapports. */
-const PAR_PHASE = {
+const TOOLS_BY_PHASE = {
   cleanup: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil', 'phase_done'],
   workflow: ['demander', 'ticket_read', 'ticket_write', 'apercu', 'appareil'],
   demo: [
@@ -534,64 +534,64 @@ const PAR_PHASE = {
   // La livraison ne touche à aucun ticket : elle lit son lot et la fiche, propose, demande, finit.
   release: ['demander', 'fiche_projet_lire', 'fiche_projet_proposer', 'livraison_lire', 'livraison_finir'],
 }
-const PERMIS = new Set(PAR_PHASE[PHASE] ?? PAR_PHASE.workflow)
-const OUTILS_DE_LA_SESSION = OUTILS.filter((o) => PERMIS.has(o.name))
+const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? TOOLS_BY_PHASE.workflow)
+const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
-serveur.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: OUTILS_DE_LA_SESSION }))
+server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: SESSION_TOOLS }))
 
-serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
-  const { name, arguments: a = {} } = requete.params
-  if (OUTILS.some((o) => o.name === name) && !PERMIS.has(name))
-    return texte(`Outil réservé à une autre session que la tienne : ${name}.`, true)
+server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  const { name, arguments: a = {} } = request.params
+  if (TOOLS.some((o) => o.name === name) && !ALLOWED.has(name))
+    return textResult(`Outil réservé à une autre session que la tienne : ${name}.`, true)
   switch (name) {
     case 'ticket_read': {
       /* Le type en tête : les consignes du workflow en dépendent (un bug se
          tranche seul, une feature garde l'entretien). */
-      const type = lire()?.type ?? 'feature'
-      return texte(
-        `Type du ticket : ${type}\n\n${rendu() || '(le ticket est vide)'}${piecesJointes()}${maquettes()}`,
+      const type = readTicket()?.type ?? 'feature'
+      return textResult(
+        `Type du ticket : ${type}\n\n${renderTicket() || '(le ticket est vide)'}${attachments()}${designs()}`,
       )
     }
 
     case 'ticket_write': {
-      const corps = String(a.body ?? '')
+      const body = String(a.body ?? '')
       /* LA FORME EST IMPOSÉE, PAS DEMANDÉE.
          On la décrivait dans le rôle et dans la skill, et on recevait quand même
          des pavés sans un seul titre — une consigne qu'on espère suivie finit
          toujours par ne pas l'être. Ici elle devient une condition d'écriture :
          le refus dit ce qui manque, et l'agent corrige au lieu de passer. */
-      const manquant = ceQuiManque(corps)
-      if (manquant) return texte(`Refusé : ${manquant}`, true)
+      const missing = whatIsMissing(body)
+      if (missing) return textResult(`Refusé : ${missing}`, true)
       /* Le type se juge sur la demande, et c'est la mise au propre qui la lit
          en premier : un bug créé en « feature » changeait les consignes du
          workflow (un bug se tranche seul, une feature garde l'entretien). */
       const type = a.type === 'bug' || a.type === 'feature' ? a.type : null
       if (a.type !== undefined && type === null)
-        return texte('Refusé : « type » vaut « bug » ou « feature ».', true)
+        return textResult('Refusé : « type » vaut « bug » ou « feature ».', true)
       db.prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?').run(
-        corps,
-        titreDe(corps),
-        maintenant(),
+        body,
+        titleOf(body),
+        now(),
         TICKET,
       )
-      const avant = lire()?.type
-      if (type && type !== avant)
-        db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, maintenant(), TICKET)
-      return texte(type && type !== avant ? `Ticket écrit, type changé : ${avant} → ${type}.` : 'Ticket écrit.')
+      const previousType = readTicket()?.type
+      if (type && type !== previousType)
+        db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, now(), TICKET)
+      return textResult(type && type !== previousType ? `Ticket écrit, type changé : ${previousType} → ${type}.` : 'Ticket écrit.')
     }
 
     case 'demander': {
-      if (!DOSSIER) return texte("L'atelier n'a pas indiqué où déposer les questions.", true)
+      if (!FOLDER) return textResult("L'atelier n'a pas indiqué où déposer les questions.", true)
       const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
-      mkdirSync(DOSSIER, { recursive: true })
+      mkdirSync(FOLDER, { recursive: true })
       writeFileSync(
-        join(DOSSIER, `ask-${qid}.json`),
+        join(FOLDER, `ask-${qid}.json`),
         JSON.stringify({ session_id: SESSION, tool_name: 'demander', tool_input: a }),
         'utf8',
       )
-      const reponse = await attendreReponse(qid)
-      return texte(
-        reponse ??
+      const answer = await waitForAnswer(qid)
+      return textResult(
+        answer ??
           "Personne n'a répondu dans l'heure. Reprends avec ta recommandation, et dis que tu l'as prise faute de réponse.",
       )
     }
@@ -601,72 +601,72 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       /* Seulement du web. Un `file://` donnerait à une page le droit de lire le
          disque depuis notre fenêtre, et l'agent lit déjà les fichiers avec Read. */
       if (!/^https?:\/\//i.test(url)) {
-        return texte("Refusé : seules les adresses http:// et https:// s'affichent.", true)
+        return textResult("Refusé : seules les adresses http:// et https:// s'affichent.", true)
       }
-      const titre = String(a.titre ?? '').trim()
-      const vu = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, url)
-      if (vu) {
+      const title = String(a.titre ?? '').trim()
+      const existing = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, url)
+      if (existing) {
         db.prepare('update preview set title = ?, opened_at = ? where id = ?').run(
-          titre,
-          maintenant(),
-          vu.id,
+          title,
+          now(),
+          existing.id,
         )
       } else {
         db.prepare(
           'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
-        ).run(TICKET, url, titre, PHASE, maintenant())
+        ).run(TICKET, url, title, PHASE, now())
       }
-      db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
-      return texte(
-        `C'est à l'écran, en onglet « ${titre || url} », à côté du ticket. L'utilisateur peut le fermer quand il veut.`,
+      db.prepare('update ticket set updated_at = ? where id = ?').run(now(), TICKET)
+      return textResult(
+        `C'est à l'écran, en onglet « ${title || url} », à côté du ticket. L'utilisateur peut le fermer quand il veut.`,
       )
     }
 
     case 'appareil': {
       const android = a.plateforme === 'android'
-      const outil = android ? 'serve-emu' : 'serve-sim'
+      const tool = android ? 'serve-emu' : 'serve-sim'
       /* Version figée : serve-sim 0.1.47 a retiré `-d`, que son README annonce
          encore, et une démo cassait sans que rien ne change chez nous. */
-      const paquet = android ? 'serve-emu' : 'serve-sim@0.1.47'
-      const nom = String(a.nom ?? '').trim()
-      let brut = ''
+      const pkg = android ? 'serve-emu' : 'serve-sim@0.1.47'
+      const name = String(a.nom ?? '').trim()
+      let raw = ''
       try {
-        brut = execFileSync(
+        raw = execFileSync(
           'npx',
-          ['-y', paquet, ...(android ? ['-d'] : ['--detach', '-q']), ...(nom ? [nom] : [])],
+          ['-y', pkg, ...(android ? ['-d'] : ['--detach', '-q']), ...(name ? [name] : [])],
           { encoding: 'utf8', timeout: 180000 },
         )
       } catch (e) {
-        return texte(
-          `${outil} n'a pas démarré : ${String(e?.stderr || e?.message || e).slice(0, 400)}`,
+        return textResult(
+          `${tool} n'a pas démarré : ${String(e?.stderr || e?.message || e).slice(0, 400)}`,
           true,
         )
       }
       /* Il annonce son adresse en JSON sur sa dernière ligne utile. On ne lit
          que ça : le reste est du bavardage de démarrage. */
-      let dit = null
-      for (const l of brut.split('\n').reverse()) {
+      let announced = null
+      for (const l of raw.split('\n').reverse()) {
         const t = l.trim()
         if (!t.startsWith('{')) continue
         try {
-          dit = JSON.parse(t)
+          announced = JSON.parse(t)
           break
         } catch {
           /* ligne qui commence par une accolade sans être du JSON */
         }
       }
-      if (!dit?.url) return texte(`${outil} a démarré mais n'a pas dit où. Sortie : ${brut.slice(-400)}`, true)
+      if (!announced?.url) return textResult(`${tool} a démarré mais n'a pas dit où. Sortie : ${raw.slice(-400)}`, true)
 
-      const titre = nom || (android ? 'Android' : 'Simulateur')
-      const vu = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, dit.url)
-      if (!vu) {
+      const title = name || (android ? 'Android' : 'Simulateur')
+      const existing = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, announced.url)
+      if (!existing) {
         db.prepare(
           'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
-        ).run(TICKET, dit.url, titre, PHASE, maintenant())
+        ).run(TICKET, announced.url, title, PHASE, now())
       }
-      db.prepare('update ticket set updated_at = ? where id = ?').run(maintenant(), TICKET)
-      return texte(
-        `L'appareil est à l'écran, en onglet « ${titre} ». Identifiant : ${dit.device ?? 'inconnu'}. C'est lui que tu passes à axe ou adb.`,
+      db.prepare('update ticket set updated_at = ? where id = ?').run(now(), TICKET)
+      return textResult(
+        `L'appareil est à l'écran, en onglet « ${title} ». Identifiant : ${announced.device ?? 'inconnu'}. C'est lui que tu passes à axe ou adb.`,
       )
     }
 
@@ -684,25 +684,25 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
         )
         .all(TICKET)
       if (docs.length === 0)
-        return texte(`Le workflow n'a rien écrit que l'atelier ait gardé. Lis \`git log\` de la branche.${maquettes()}`)
+        return textResult(`Le workflow n'a rien écrit que l'atelier ait gardé. Lis \`git log\` de la branche.${designs()}`)
       const MAX = 20000
-      return texte(
+      return textResult(
         docs
           .map((d) => {
             const c = d.content.length > MAX ? `${d.content.slice(0, MAX)}\n\n[… coupé, ${d.content.length} caractères]` : d.content
             return `═══ ${d.path} (${d.type}, ${d.written_at.slice(0, 16).replace('T', ' ')}) ═══\n\n${c}`
           })
-          .join('\n\n') + maquettes(),
+          .join('\n\n') + designs(),
       )
     }
 
     case 'fiche_projet_lire': {
-      const f = ficheDuProjet()
+      const f = projectSheet()
       if (!f || (!f.view && !f.launch))
-        return texte(
+        return textResult(
           "Ce projet n'a pas encore de fiche. Construis-la avant la démo : lis le dépôt, pose à l'utilisateur ce que le code ne dit pas (par `demander`, une carte par tour), ESSAIE-la — lance l'app, entre, prends une capture —, puis enregistre-la avec fiche_projet_ecrire.",
         )
-      return texte(
+      return textResult(
         [
           `Voir : ${f.view || '(non dit)'}`,
           `Lancer : ${f.launch || '(non dit)'}`,
@@ -720,31 +720,31 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
     }
 
     case 'fiche_projet_ecrire': {
-      const VOIR = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none']
-      const voir = String(a.voir ?? '')
-      if (!VOIR.includes(voir)) return texte(`Refusé : « voir » vaut ${VOIR.join(', ')}.`, true)
-      const champs = ['lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'essai', 'livraison'].map((k) =>
+      const VIEWS = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none']
+      const view = String(a.voir ?? '')
+      if (!VIEWS.includes(view)) return textResult(`Refusé : « voir » vaut ${VIEWS.join(', ')}.`, true)
+      const fieldValues = ['lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'essai', 'livraison'].map((k) =>
         String(a[k] ?? '').trim(),
       )
-      const [lancer, url, entrer, verifier, gardeFous, essai, livraison] = champs
-      if (!essai)
-        return texte("Refusé : essaie la fiche avant de l'enregistrer — lance l'app, entre, prends une capture — et dis-le dans « essai ».", true)
-      if (url && !/^https?:\/\//i.test(url)) return texte('Refusé : « url » commence par http:// ou https://.', true)
+      const [launch, url, signIn, verify, guardrails, trial, release] = fieldValues
+      if (!trial)
+        return textResult("Refusé : essaie la fiche avant de l'enregistrer — lance l'app, entre, prends une capture — et dis-le dans « essai ».", true)
+      if (url && !/^https?:\/\//i.test(url)) return textResult('Refusé : « url » commence par http:// ou https://.', true)
       // Même règle que shared/demo.ts (secretEnClair) : la fiche dit OÙ, jamais quoi.
       const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
-      for (const t of champs)
+      for (const t of fieldValues)
         for (const m of t.matchAll(re))
           if (!/^[A-Z0-9_]+$/.test(m[1]))
-            return texte(
+            return textResult(
               "Refusé : un secret est écrit en clair. La fiche dit où le trouver (« dans .env.local, TEST_PASSWORD », « dans le trousseau, entrée basta-test »), jamais le secret lui-même.",
               true,
             )
-      const projet = projetDuTicket()
-      if (!projet) return texte("Ce ticket n'a pas de projet.", true)
+      const project = ticketProject()
+      if (!project) return textResult("Ce ticket n'a pas de projet.", true)
       // Une fiche qui existe ne se réécrit pas d'un coup : chaque changement passe par l'utilisateur.
-      const deja = db.prepare('select view, launch from project_sheet where project = ?').get(projet)
-      if (deja && (deja.view || deja.launch))
-        return texte(
+      const existing = db.prepare('select view, launch from project_sheet where project = ?').get(project)
+      if (existing && (existing.view || existing.launch))
+        return textResult(
           "Refusé : ce projet a déjà une fiche. Propose chaque changement avec fiche_projet_proposer : l'utilisateur l'accepte ou non.",
           true,
         )
@@ -754,23 +754,23 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
          on conflict(project) do update set view = excluded.view, launch = excluded.launch, url = excluded.url,
            sign_in = excluded.sign_in, verify = excluded.verify, guardrails = excluded.guardrails,
            trial = excluded.trial, tried_at = excluded.tried_at, updated_at = excluded.updated_at`,
-      ).run(projet, voir, lancer, url, entrer, verifier, gardeFous, essai, maintenant(), maintenant())
+      ).run(project, view, launch, url, signIn, verify, guardrails, trial, now(), now())
       if (a.livraison !== undefined)
-        db.prepare('update project_sheet set release_process = ? where project = ?').run(livraison, projet)
-      const nouveaux = { view: voir, launch: lancer, url, sign_in: entrer, verify: verifier, guardrails: gardeFous, release_process: livraison }
-      for (const [champ, valeur] of Object.entries(nouveaux))
-        if (valeur) noterModification(projet, champ, '', valeur, `Fiche construite et essayée : ${essai}`)
-      return texte("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
+        db.prepare('update project_sheet set release_process = ? where project = ?').run(release, project)
+      const newValues = { view: view, launch: launch, url, sign_in: signIn, verify: verify, guardrails: guardrails, release_process: release }
+      for (const [field, value] of Object.entries(newValues))
+        if (value) recordSheetChange(project, field, '', value, `Fiche construite et essayée : ${trial}`)
+      return textResult("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
     }
 
     case 'livraison_lire': {
-      const l = db.prepare('select * from releases where id = ?').get(LIVRAISON)
-      if (!l) return texte("Cette livraison n'existe pas.", true)
+      const l = db.prepare('select * from releases where id = ?').get(RELEASE_ID)
+      if (!l) return textResult("Cette livraison n'existe pas.", true)
       const tickets = db
         .prepare(
           'select t.* from release_tickets lt join ticket t on t.id = lt.ticket where lt.release_id = ? order by t.number',
         )
-        .all(LIVRAISON)
+        .all(RELEASE_ID)
       const pr = (t) =>
         !t.pr_url
           ? '(pas de PR)'
@@ -778,12 +778,12 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
             ? `${t.pr_url} (déjà fusionnée dans main)`
             : `${t.pr_url} (ouverte${t.pr_ci ? `, CI ${t.pr_ci === 'running' ? 'en cours' : t.pr_ci === 'green' ? 'verte' : t.pr_ci === 'red' ? 'rouge' : t.pr_ci}` : ''})`
       const f = db.prepare('select * from project_sheet where project = ?').get(l.project)
-      return texte(
+      return textResult(
         [
           `Livraison ${l.id} du projet ${l.project}, lancée le ${l.created_at.slice(0, 16).replace('T', ' ')}.`,
           '',
           `Tickets (${tickets.length}) :`,
-          ...tickets.map((t) => `- ${identDe(t)} · ${t.type} · ${t.title || 'Sans titre'} — PR ${pr(t)}`),
+          ...tickets.map((t) => `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Sans titre'} — PR ${pr(t)}`),
           '',
           `Livraison : ${f?.release_process || '(non dit — analyse le dépôt et propose ce champ avec fiche_projet_proposer avant de rien fusionner)'}`,
           `Garde-fous : ${f?.guardrails || '(non dit)'}`,
@@ -792,44 +792,44 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
     }
 
     case 'livraison_finir': {
-      const etat = String(a.etat ?? '')
-      const resume = String(a.resume ?? '').trim()
-      if (etat !== 'done' && etat !== 'failed') return texte('Refusé : « etat » vaut done ou failed.', true)
-      if (!resume) return texte('Refusé : dis ce qui est parti et ce qui reste, ou pourquoi ça a échoué.', true)
+      const state = String(a.etat ?? '')
+      const summary = String(a.resume ?? '').trim()
+      if (state !== 'done' && state !== 'failed') return textResult('Refusé : « etat » vaut done ou failed.', true)
+      if (!summary) return textResult('Refusé : dis ce qui est parti et ce qui reste, ou pourquoi ça a échoué.', true)
       const r = db
         .prepare("update releases set state = ?, reason = ?, ended_at = ? where id = ? and state = 'running'")
-        .run(etat, resume, maintenant(), LIVRAISON)
-      if (r.changes === 0) return texte('Cette livraison est déjà finie.', true)
-      return texte(
-        etat === 'done'
+        .run(state, summary, now(), RELEASE_ID)
+      if (r.changes === 0) return textResult('Cette livraison est déjà finie.', true)
+      return textResult(
+        state === 'done'
           ? "Livraison faite. L'atelier range ses tickets et son dossier ; tu peux t'arrêter."
           : "Livraison notée en échec. L'utilisateur décidera de la suite ; tu peux t'arrêter.",
       )
     }
 
     case 'fiche_projet_proposer': {
-      const CHAMPS = ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process']
-      const champ = String(a.champ ?? '')
-      const valeur = String(a.valeur ?? '').trim()
-      const pourquoi = String(a.pourquoi ?? '').trim()
-      if (!CHAMPS.includes(champ)) return texte(`Refusé : « champ » vaut ${CHAMPS.join(', ')}.`, true)
-      if (!pourquoi) return texte('Refusé : dis pourquoi tu proposes ce changement.', true)
-      if (secretDans(valeur))
-        return texte("Refusé : un secret est écrit en clair. La fiche dit où le trouver, jamais le secret lui-même.", true)
-      if (!DOSSIER) return texte("L'atelier n'a pas indiqué où déposer la carte.", true)
-      const projet = projetDuTicket()
-      const f = projet ? db.prepare('select * from project_sheet where project = ?').get(projet) : null
-      if (!f) return texte("Ce projet n'a pas encore de fiche : construis-la d'abord avec fiche_projet_ecrire.", true)
-      const avant = String(f[champ] ?? '')
-      if (avant === valeur) return texte('Rien à proposer : le champ dit déjà exactement ça.')
-      const NOMS = { view: 'Voir', launch: 'Lancer', url: 'Adresse', sign_in: 'Entrer', verify: 'Vérifier', guardrails: 'Garde-fous', release_process: 'Livraison' }
-      const bloc = (t) => (t ? '```\n' + t + '\n```' : '_(vide)_')
-      const preuve = String(a.preuve ?? '').trim()
-      const qui = PHASE === 'demo' ? 'La démo' : PHASE === 'release' ? 'La livraison' : 'La session'
+      const FIELDS = ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process']
+      const field = String(a.champ ?? '')
+      const value = String(a.valeur ?? '').trim()
+      const reason = String(a.pourquoi ?? '').trim()
+      if (!FIELDS.includes(field)) return textResult(`Refusé : « champ » vaut ${FIELDS.join(', ')}.`, true)
+      if (!reason) return textResult('Refusé : dis pourquoi tu proposes ce changement.', true)
+      if (containsSecret(value))
+        return textResult("Refusé : un secret est écrit en clair. La fiche dit où le trouver, jamais le secret lui-même.", true)
+      if (!FOLDER) return textResult("L'atelier n'a pas indiqué où déposer la carte.", true)
+      const project = ticketProject()
+      const f = project ? db.prepare('select * from project_sheet where project = ?').get(project) : null
+      if (!f) return textResult("Ce projet n'a pas encore de fiche : construis-la d'abord avec fiche_projet_ecrire.", true)
+      const before = String(f[field] ?? '')
+      if (before === value) return textResult('Rien à proposer : le champ dit déjà exactement ça.')
+      const FIELD_LABELS = { view: 'Voir', launch: 'Lancer', url: 'Adresse', sign_in: 'Entrer', verify: 'Vérifier', guardrails: 'Garde-fous', release_process: 'Livraison' }
+      const codeBlock = (t) => (t ? '```\n' + t + '\n```' : '_(vide)_')
+      const proof = String(a.preuve ?? '').trim()
+      const author = PHASE === 'demo' ? 'La démo' : PHASE === 'release' ? 'La livraison' : 'La session'
       const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
-      mkdirSync(DOSSIER, { recursive: true })
+      mkdirSync(FOLDER, { recursive: true })
       writeFileSync(
-        join(DOSSIER, `ask-${qid}.json`),
+        join(FOLDER, `ask-${qid}.json`),
         JSON.stringify({
           session_id: SESSION,
           tool_name: 'demander',
@@ -837,12 +837,12 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
             questions: [
               {
                 header: 'Fiche projet',
-                question: `${qui} propose de modifier « ${NOMS[champ]} » : on l'accepte ?`,
+                question: `${author} propose de modifier « ${FIELD_LABELS[field]} » : on l'accepte ?`,
                 contexte: [
-                  `**Avant**\n\n${bloc(avant)}`,
-                  `**Après**\n\n${bloc(valeur)}`,
-                  `**Pourquoi** : ${pourquoi}`,
-                  ...(preuve ? [`**Essayé** : ${preuve}`] : []),
+                  `**Avant**\n\n${codeBlock(before)}`,
+                  `**Après**\n\n${codeBlock(value)}`,
+                  `**Pourquoi** : ${reason}`,
+                  ...(proof ? [`**Essayé** : ${proof}`] : []),
                   "Pour modifier le texte, écris ta version à la place d'un choix.",
                 ].join('\n\n'),
                 options: [
@@ -855,103 +855,103 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
         }),
         'utf8',
       )
-      const brut = await attendreReponse(qid)
-      if (brut === null)
-        return texte("Personne n'a répondu dans l'heure : la fiche ne change pas. Continue avec ce qui marche, et dis-le dans ton rapport.")
-      const reponse = (brut.split(/Réponse :/).at(-1) ?? '').trim()
-      if (/^refuser$/i.test(reponse)) return texte("Proposition refusée : la fiche ne change pas. Continue sans, et dis-le dans ton rapport.")
-      const finale = /^accepter$/i.test(reponse) ? valeur : reponse
-      if (!finale || secretDans(finale)) return texte('La réponse ne peut pas aller dans la fiche : elle ne change pas.')
-      db.prepare(`update project_sheet set ${champ} = ?, updated_at = ? where project = ?`).run(finale, maintenant(), projet)
-      noterModification(projet, champ, avant, finale, pourquoi)
-      return texte(
-        finale === valeur
-          ? `Proposition acceptée : « ${NOMS[champ]} » est à jour dans la fiche.`
-          : `Proposition modifiée par l'utilisateur : « ${NOMS[champ]} » vaut maintenant :\n${finale}`,
+      const raw = await waitForAnswer(qid)
+      if (raw === null)
+        return textResult("Personne n'a répondu dans l'heure : la fiche ne change pas. Continue avec ce qui marche, et dis-le dans ton rapport.")
+      const answer = (raw.split(/Réponse :/).at(-1) ?? '').trim()
+      if (/^refuser$/i.test(answer)) return textResult("Proposition refusée : la fiche ne change pas. Continue sans, et dis-le dans ton rapport.")
+      const finalValue = /^accepter$/i.test(answer) ? value : answer
+      if (!finalValue || containsSecret(finalValue)) return textResult('La réponse ne peut pas aller dans la fiche : elle ne change pas.')
+      db.prepare(`update project_sheet set ${field} = ?, updated_at = ? where project = ?`).run(finalValue, now(), project)
+      recordSheetChange(project, field, before, finalValue, reason)
+      return textResult(
+        finalValue === value
+          ? `Proposition acceptée : « ${FIELD_LABELS[field]} » est à jour dans la fiche.`
+          : `Proposition modifiée par l'utilisateur : « ${FIELD_LABELS[field]} » vaut maintenant :\n${finalValue}`,
       )
     }
 
     case 'demo_plan': {
-      const d = demoEnCours()
-      if (!d) return texte("Aucune démo en cours pour ce ticket : l'atelier ne t'a pas lancée pour ça.", true)
-      const etapes = Array.isArray(a.etapes) ? a.etapes : []
-      if (etapes.length < 3 || etapes.length > 6) return texte('Refusé : un plan de vérification tient en 3 à 6 étapes.', true)
-      const propres = etapes.map((e) => ({ action: String(e?.action ?? '').trim(), attendu: String(e?.attendu ?? '').trim() }))
-      if (propres.some((e) => !e.action || !e.attendu))
-        return texte('Refusé : chaque étape a une action ET un attendu observable.', true)
-      const rapportees = db
+      const d = runningDemo()
+      if (!d) return textResult("Aucune démo en cours pour ce ticket : l'atelier ne t'a pas lancée pour ça.", true)
+      const steps = Array.isArray(a.etapes) ? a.etapes : []
+      if (steps.length < 3 || steps.length > 6) return textResult('Refusé : un plan de vérification tient en 3 à 6 étapes.', true)
+      const cleanSteps = steps.map((e) => ({ action: String(e?.action ?? '').trim(), expected: String(e?.attendu ?? '').trim() }))
+      if (cleanSteps.some((e) => !e.action || !e.expected))
+        return textResult('Refusé : chaque étape a une action ET un attendu observable.', true)
+      const reportedCount = db
         .prepare("select count(*) as n from demo_step where demo = ? and status <> 'todo'")
         .get(d.id).n
-      if (rapportees > 0) return texte('Refusé : des étapes sont déjà rapportées, le plan ne se réécrit plus.', true)
+      if (reportedCount > 0) return textResult('Refusé : des étapes sont déjà rapportées, le plan ne se réécrit plus.', true)
       db.exec('begin')
       try {
         db.prepare('delete from demo_step where demo = ?').run(d.id)
         // L'état s'écrit : la valeur par défaut de la colonne date d'avant l'anglais.
         const ins = db.prepare("insert into demo_step (demo, n, action, expected, status) values (?, ?, ?, ?, 'todo')")
-        propres.forEach((e, i) => ins.run(d.id, i + 1, e.action, e.attendu))
-        db.prepare('update demo set planned_at = ? where id = ?').run(maintenant(), d.id)
+        cleanSteps.forEach((e, i) => ins.run(d.id, i + 1, e.action, e.expected))
+        db.prepare('update demo set planned_at = ? where id = ?').run(now(), d.id)
         db.exec('commit')
       } catch (e) {
         db.exec('rollback')
-        return texte(`Le plan n'a pas pu être écrit : ${String(e?.message ?? e)}`, true)
+        return textResult(`Le plan n'a pas pu être écrit : ${String(e?.message ?? e)}`, true)
       }
-      return texte(
-        `Plan écrit, ${propres.length} étapes. Mets l'appareil dans l'atelier (appareil) ou la page (apercu) AVANT de lancer l'app, puis déroule et rapporte chaque étape avec demo_etape.`,
+      return textResult(
+        `Plan écrit, ${cleanSteps.length} étapes. Mets l'appareil dans l'atelier (appareil) ou la page (apercu) AVANT de lancer l'app, puis déroule et rapporte chaque étape avec demo_etape.`,
       )
     }
 
     case 'demo_etape': {
-      const d = demoEnCours()
-      if (!d) return texte("Aucune démo en cours pour ce ticket.", true)
+      const d = runningDemo()
+      if (!d) return textResult("Aucune démo en cours pour ce ticket.", true)
       const n = Number(a.n)
-      const etape = db.prepare('select id from demo_step where demo = ? and n = ?').get(d.id, n)
-      if (!etape) return texte(`Refusé : l'étape ${a.n} n'est pas dans le plan. Écris d'abord le plan avec demo_plan.`, true)
-      const statut = String(a.statut ?? '')
-      if (!['ok', 'failed', 'blocked'].includes(statut)) return texte('Refusé : « statut » vaut ok, failed ou blocked.', true)
+      const step = db.prepare('select id from demo_step where demo = ? and n = ?').get(d.id, n)
+      if (!step) return textResult(`Refusé : l'étape ${a.n} n'est pas dans le plan. Écris d'abord le plan avec demo_plan.`, true)
+      const status = String(a.statut ?? '')
+      if (!['ok', 'failed', 'blocked'].includes(status)) return textResult('Refusé : « statut » vaut ok, failed ou blocked.', true)
       const note = String(a.note ?? '').trim()
-      if (statut !== 'ok' && !note) return texte('Refusé : une étape ratée ou bloquée dit ce que tu as vu, ou pourquoi.', true)
-      let octets = null
-      let chemin = ''
+      if (status !== 'ok' && !note) return textResult('Refusé : une étape ratée ou bloquée dit ce que tu as vu, ou pourquoi.', true)
+      let bytes = null
+      let filePath = ''
       if (a.capture) {
-        const brut = String(a.capture)
-        chemin = brut.startsWith('/') ? brut : join(DOSSIER, 'demo', brut)
+        const raw = String(a.capture)
+        filePath = raw.startsWith('/') ? raw : join(FOLDER, 'demo', raw)
         try {
-          octets = readFileSync(chemin)
+          bytes = readFileSync(filePath)
         } catch {
-          return texte(`Refusé : la capture ${chemin} est introuvable. Prends-la, puis rapporte l'étape.`, true)
+          return textResult(`Refusé : la capture ${filePath} est introuvable. Prends-la, puis rapporte l'étape.`, true)
         }
-        const png = octets.length > 8 && octets[0] === 0x89 && octets[1] === 0x50 && octets[2] === 0x4e && octets[3] === 0x47
-        if (!png) return texte('Refusé : la capture doit être une image PNG.', true)
-        if (octets.length > 15 * 1024 * 1024) return texte('Refusé : la capture dépasse 15 Mo.', true)
+        const png = bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+        if (!png) return textResult('Refusé : la capture doit être une image PNG.', true)
+        if (bytes.length > 15 * 1024 * 1024) return textResult('Refusé : la capture dépasse 15 Mo.', true)
       }
       db.prepare(
         'update demo_step set status = ?, note = ?, ended_at = ?, screenshot = coalesce(?, screenshot), screenshot_path = ? where id = ?',
-      ).run(statut, note, maintenant(), octets, chemin, etape.id)
-      const reste = db
+      ).run(status, note, now(), bytes, filePath, step.id)
+      const remaining = db
         .prepare("select n from demo_step where demo = ? and status = 'todo' order by n")
         .all(d.id)
         .map((r) => r.n)
-      return texte(
-        reste.length === 0
+      return textResult(
+        remaining.length === 0
           ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; l'atelier prend la suite."
-          : `Étape ${n} rapportée${octets ? ', capture gardée' : ', sans capture'}. Reste : ${reste.join(', ')}.`,
+          : `Étape ${n} rapportée${bytes ? ', capture gardée' : ', sans capture'}. Reste : ${remaining.join(', ')}.`,
       )
     }
 
     case 'phase_done': {
-      if (PHASE !== 'cleanup') return texte('Outil réservé à la mise au propre.', true)
+      if (PHASE !== 'cleanup') return textResult('Outil réservé à la mise au propre.', true)
       /* Seule la mise au propre finit par ici : le workflow, lui, n'a pas de
          phase dans l'atelier. Un ticket vide n'est pas au propre, et on le dit :
          un refus muet laissait l'agent croire qu'il avait fini. */
-      const t = lire()
+      const t = readTicket()
       if (String(t?.body ?? '').trim() === '') {
-        return texte('Refusé : le ticket est vide — écris-le avec ticket_write.', true)
+        return textResult('Refusé : le ticket est vide — écris-le avec ticket_write.', true)
       }
       db.prepare("update ticket set phase = 'ready', updated_at = ? where id = ? and phase = 'raw'").run(
-        maintenant(),
+        now(),
         TICKET,
       )
-      return texte("Le ticket est au propre. Ton travail est fini : n'écris plus rien sur ce ticket.")
+      return textResult("Le ticket est au propre. Ton travail est fini : n'écris plus rien sur ce ticket.")
     }
 
     default:
@@ -959,4 +959,4 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
   }
 })
 
-await serveur.connect(new StdioServerTransport())
+await server.connect(new StdioServerTransport())

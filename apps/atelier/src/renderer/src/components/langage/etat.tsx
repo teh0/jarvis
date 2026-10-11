@@ -13,7 +13,7 @@ import { cn } from 'cn'
  *
  * Ajouter un état ici est une décision de langage, pas un détail d'écran.
  */
-export type NomEtat =
+export type StateName =
   | 'a_faire'
   | 'en_cours'
   | 't_attend'
@@ -24,22 +24,22 @@ export type NomEtat =
   | 'fini'
   | 'arrete'
 
-type Ton = 'neutre' | 'actif' | 'attention' | 'succes' | 'danger'
-type Forme = 'pointille' | 'moitie' | 'trois_quarts' | 'tourne' | 'alerte' | 'coche' | 'croix' | 'barre'
+type Tone = 'neutre' | 'actif' | 'attention' | 'succes' | 'danger'
+type Shape = 'pointille' | 'moitie' | 'trois_quarts' | 'tourne' | 'alerte' | 'coche' | 'croix' | 'barre'
 
-export const ETATS: Record<NomEtat, { mot: string; ton: Ton; forme: Forme }> = {
-  a_faire: { mot: 'À faire', ton: 'neutre', forme: 'pointille' },
-  en_cours: { mot: 'En cours', ton: 'actif', forme: 'moitie' },
-  t_attend: { mot: "T'attend", ton: 'attention', forme: 'alerte' },
-  a_verifier: { mot: 'À vérifier', ton: 'succes', forme: 'trois_quarts' },
-  en_attente: { mot: 'En attente', ton: 'neutre', forme: 'pointille' },
-  actif: { mot: 'Actif', ton: 'actif', forme: 'tourne' },
-  erreur: { mot: 'Erreur', ton: 'danger', forme: 'croix' },
-  fini: { mot: 'Fini', ton: 'succes', forme: 'coche' },
-  arrete: { mot: 'Arrêté', ton: 'neutre', forme: 'barre' },
+export const STATES: Record<StateName, { word: string; tone: Tone; shape: Shape }> = {
+  a_faire: { word: 'À faire', tone: 'neutre', shape: 'pointille' },
+  en_cours: { word: 'En cours', tone: 'actif', shape: 'moitie' },
+  t_attend: { word: "T'attend", tone: 'attention', shape: 'alerte' },
+  a_verifier: { word: 'À vérifier', tone: 'succes', shape: 'trois_quarts' },
+  en_attente: { word: 'En attente', tone: 'neutre', shape: 'pointille' },
+  actif: { word: 'Actif', tone: 'actif', shape: 'tourne' },
+  erreur: { word: 'Erreur', tone: 'danger', shape: 'croix' },
+  fini: { word: 'Fini', tone: 'succes', shape: 'coche' },
+  arrete: { word: 'Arrêté', tone: 'neutre', shape: 'barre' },
 }
 
-const ICONE: Record<Ton, string> = {
+const ICON_TONE: Record<Tone, string> = {
   neutre: 'text-etat-neutre',
   actif: 'text-etat-actif',
   attention: 'text-etat-attention',
@@ -47,7 +47,7 @@ const ICONE: Record<Ton, string> = {
   danger: 'text-etat-danger',
 }
 
-const TEXTE: Record<Ton, string> = {
+const TEXT_TONE: Record<Tone, string> = {
   neutre: 'text-etat-neutre-texte',
   actif: 'text-etat-actif-texte',
   attention: 'text-etat-attention-texte',
@@ -61,26 +61,26 @@ const TEXTE: Record<Ton, string> = {
  * On distingue ainsi les états même sans couleur (daltonisme, capture en noir
  * et blanc). Seul « actif » s'anime — Geist n'anime que ce qui travaille.
  */
-export function IconeEtat({
-  etat,
-  taille = 14,
-  neutre = false,
+export function StateIcon({
+  state: state,
+  size: size = 14,
+  muted: muted = false,
   className,
 }: {
-  etat: NomEtat
-  taille?: number
+  state: StateName
+  size?: number
   /** en gris : un rappel, pas l'endroit où l'on lit l'état ni celui où l'on agit */
-  neutre?: boolean
+  muted?: boolean
   className?: string
 }): React.JSX.Element {
-  const { forme } = ETATS[etat]
-  const ton: Ton = neutre ? 'neutre' : ETATS[etat].ton
-  const cercle = <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-  const plein = <circle cx="7" cy="7" r="6.25" fill="currentColor" />
-  let dedans: React.ReactNode
+  const { shape: forme } = STATES[state]
+  const tone: Tone = muted ? 'neutre' : STATES[state].tone
+  const ring = <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+  const disc = <circle cx="7" cy="7" r="6.25" fill="currentColor" />
+  let inner: React.ReactNode
   switch (forme) {
     case 'pointille':
-      dedans = (
+      inner = (
         <circle
           cx="7"
           cy="7"
@@ -93,23 +93,23 @@ export function IconeEtat({
       )
       break
     case 'moitie':
-      dedans = (
+      inner = (
         <>
-          {cercle}
+          {ring}
           <path d="M7 3.5 A3.5 3.5 0 0 1 7 10.5 Z" fill="currentColor" />
         </>
       )
       break
     case 'trois_quarts':
-      dedans = (
+      inner = (
         <>
-          {cercle}
+          {ring}
           <path d="M7 3.5 A3.5 3.5 0 1 1 3.5 7 L7 7 Z" fill="currentColor" />
         </>
       )
       break
     case 'tourne':
-      dedans = (
+      inner = (
         <>
           <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.5" />
           <path d="M7 1.5 A5.5 5.5 0 0 1 12.5 7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -117,18 +117,18 @@ export function IconeEtat({
       )
       break
     case 'alerte':
-      dedans = (
+      inner = (
         <>
-          {plein}
+          {disc}
           <path d="M7 3.9 V7.6" stroke="var(--background)" strokeWidth="1.6" strokeLinecap="round" />
           <circle cx="7" cy="9.9" r="0.9" fill="var(--background)" />
         </>
       )
       break
     case 'coche':
-      dedans = (
+      inner = (
         <>
-          {plein}
+          {disc}
           <path
             d="M4.4 7.2 L6.2 9 L9.7 5.2"
             fill="none"
@@ -141,17 +141,17 @@ export function IconeEtat({
       )
       break
     case 'croix':
-      dedans = (
+      inner = (
         <>
-          {plein}
+          {disc}
           <path d="M5 5 L9 9 M9 5 L5 9" stroke="var(--background)" strokeWidth="1.5" strokeLinecap="round" />
         </>
       )
       break
     case 'barre':
-      dedans = (
+      inner = (
         <>
-          {cercle}
+          {ring}
           <path d="M4.6 9.4 L9.4 4.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </>
       )
@@ -159,13 +159,13 @@ export function IconeEtat({
   }
   return (
     <svg
-      width={taille}
-      height={taille}
+      width={size}
+      height={size}
       viewBox="0 0 14 14"
       aria-hidden
-      className={cn('shrink-0', ICONE[ton], forme === 'tourne' && 'animate-spin', className)}
+      className={cn('shrink-0', ICON_TONE[tone], forme === 'tourne' && 'animate-spin', className)}
     >
-      {dedans}
+      {inner}
     </svg>
   )
 }
@@ -181,46 +181,46 @@ export function IconeEtat({
  * ailleurs — onglets, propriétés, tentatives, dock —, l'état est un rappel :
  * même forme, même mot, en neutre (docs/design/langage.md, « Couleur »).
  */
-export function Etat({
-  etat,
-  mot = true,
-  libelle,
-  grand = false,
-  encre = false,
-  neutre = false,
+export function StateLabel({
+  state: state,
+  showWord: showWord = true,
+  label: label,
+  large: large = false,
+  ink: ink = false,
+  muted: muted = false,
   className,
 }: {
-  etat: NomEtat
-  mot?: boolean
+  state: StateName
+  showWord?: boolean
   /** remplace le mot du vocabulaire, pour préciser (« Actif · 2 agents ») */
-  libelle?: string
+  label?: string
   /** en taille d'interface (13 px) plutôt qu'en métadonnée (12 px) */
-  grand?: boolean
+  large?: boolean
   /** le mot à l'encre plutôt qu'au ton : un en-tête de groupe, que l'icône suffit à teinter */
-  encre?: boolean
+  ink?: boolean
   /** en gris : un rappel de l'état, qui ne réclame rien (voir plus haut) */
-  neutre?: boolean
+  muted?: boolean
   className?: string
 }): React.JSX.Element {
-  const e = ETATS[etat]
-  const texte = libelle ?? e.mot
+  const e = STATES[state]
+  const text = label ?? e.word
   // Pas de fusion de classes ici : « text-ui » et « text-etat-… » se
   // ressemblent assez pour qu'un outil de fusion jette l'une pour l'autre.
   const classes = [
     'inline-flex shrink-0 items-center gap-1.5 font-medium',
-    grand ? 'text-ui' : 'text-note',
-    encre ? 'text-foreground' : TEXTE[neutre ? 'neutre' : e.ton],
+    large ? 'text-ui' : 'text-note',
+    ink ? 'text-foreground' : TEXT_TONE[muted ? 'neutre' : e.tone],
     className ?? '',
   ].join(' ')
   return (
     <span
       className={classes}
-      title={mot ? undefined : texte}
-      role={mot ? undefined : 'img'}
-      aria-label={mot ? undefined : texte}
+      title={showWord ? undefined : text}
+      role={showWord ? undefined : 'img'}
+      aria-label={showWord ? undefined : text}
     >
-      <IconeEtat etat={etat} neutre={neutre} />
-      {mot && <span>{texte}</span>}
+      <StateIcon state={state} muted={muted} />
+      {showWord && <span>{text}</span>}
     </span>
   )
 }
@@ -230,13 +230,13 @@ export function Etat({
  * état de plus : ouverte, c'est du travail en cours chez les relecteurs ;
  * fusionnée, c'est fini ; fermée sans fusion, c'est arrêté.
  */
-export function etatDePR(e: 'OPEN' | 'MERGED' | 'CLOSED' | ''): { etat: NomEtat; mot: string } {
+export function prStateOf(e: 'OPEN' | 'MERGED' | 'CLOSED' | ''): { state: StateName; word: string } {
   switch (e) {
     case 'MERGED':
-      return { etat: 'fini', mot: 'Fusionnée' }
+      return { state: 'fini', word: 'Fusionnée' }
     case 'CLOSED':
-      return { etat: 'arrete', mot: 'Fermée' }
+      return { state: 'arrete', word: 'Fermée' }
     default:
-      return { etat: 'en_cours', mot: 'Ouverte' }
+      return { state: 'en_cours', word: 'Ouverte' }
   }
 }

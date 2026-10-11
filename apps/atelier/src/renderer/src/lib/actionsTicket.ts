@@ -5,29 +5,29 @@
  * l'ouvre. Pas d'état React partagé : une liste qui change à chaque frappe
  * dans le ticket n'a pas à refaire le rendu de la palette fermée.
  */
-export type ActionTicket = {
+export type TicketAction = {
   id: string
-  nom: string
+  name: string
   /** le nom d'une icône Lucide, résolu par la palette */
-  icone: 'lancer' | 'arreter' | 'repondre' | 'copier' | 'session' | 'propre' | 'vue' | 'fermer' | 'scinder' | 'disposition' | 'pr'
-  raccourci?: string
-  faire: () => void
+  icon: 'lancer' | 'arreter' | 'repondre' | 'copier' | 'session' | 'propre' | 'vue' | 'fermer' | 'scinder' | 'disposition' | 'pr'
+  shortcut?: string
+  run: () => void
 }
 
-export type ContexteTicket = {
+export type TicketContext = {
   /** « BAS-1 », pour l'en-tête du groupe */
   ident: string
   /** le dossier du ticket, à ouvrir dans un éditeur */
-  dossier: string
-  actions: ActionTicket[]
+  worktree: string
+  actions: TicketAction[]
 }
 
-let fournisseur: (() => ContexteTicket) | null = null
+let provider: (() => TicketContext) | null = null
 
-export function declarerTicket(f: (() => ContexteTicket) | null): void {
-  fournisseur = f
+export function registerTicket(f: (() => TicketContext) | null): void {
+  provider = f
 }
 
-export function ticketOuvert(): ContexteTicket | null {
-  return fournisseur ? fournisseur() : null
+export function currentTicket(): TicketContext | null {
+  return provider ? provider() : null
 }

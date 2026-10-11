@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Clipboard, ClipboardCheck, FolderOpen } from 'lucide-react'
-import { ItemsOuvrir } from '@/components/langage/ouvrir'
+import { OpenWithItems } from '@/components/langage/ouvrir'
 import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu,
@@ -23,13 +23,13 @@ export default function PathChip({
   label?: string
   mono?: boolean
 }): React.JSX.Element {
-  const [ouvert, setOuvert] = useState(false)
-  const [copy, setCopie] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [copy, setCopy] = useState(false)
 
   const shown = label ?? path.replace(/^\/Users\/[^/]+/, '~')
 
   return (
-    <DropdownMenu open={ouvert} onOpenChange={setOuvert}>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Badge
           variant="secondary"
@@ -47,7 +47,7 @@ export default function PathChip({
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
-        <ItemsOuvrir chemin={path} />
+        <OpenWithItems path={path} />
 
         <DropdownMenuSeparator />
 
@@ -56,10 +56,10 @@ export default function PathChip({
             // Le menu reste ouvert le temps de montrer que c'est copié.
             e.preventDefault()
             window.atelier.copyToClipboard(path)
-            setCopie(true)
+            setCopy(true)
             setTimeout(() => {
-              setCopie(false)
-              setOuvert(false)
+              setCopy(false)
+              setOpen(false)
             }, 700)
           }}
         >

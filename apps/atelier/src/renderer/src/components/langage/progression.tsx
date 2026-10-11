@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import type { Etape, Progression as P } from '../../../../shared/progression'
+import type { ProgressStage, Progress as P } from '../../../../shared/progression'
 
 /**
  * Où en est le workflow d'un ticket : quatre segments (entretien, plan, code,
@@ -11,69 +11,69 @@ import type { Etape, Progression as P } from '../../../../shared/progression'
  * où l'on est parmi elles ; la case à cocher de Linear et Copilot le dit d'un
  * coup d'œil.
  */
-export const ETAPES: { id: Exclude<Etape, 'en_cours' | 'demo'>; nom: string }[] = [
-  { id: 'entretien', nom: 'Entretien' },
-  { id: 'plan', nom: 'Plan' },
-  { id: 'code', nom: 'Code' },
-  { id: 'fini', nom: 'Fini' },
+export const STAGES: { id: Exclude<ProgressStage, 'en_cours' | 'demo'>; name: string }[] = [
+  { id: 'entretien', name: 'Entretien' },
+  { id: 'plan', name: 'Plan' },
+  { id: 'code', name: 'Code' },
+  { id: 'fini', name: 'Fini' },
 ]
 
 /**
  * Le rang de l'étape (0 à 3). « en cours », sans motifs, se range au code ; la
  * démo, au dernier segment, en cours : le code est fait, la preuve se prépare.
  */
-export function rangEtape(e: Etape): number {
+export function stageIndex(e: ProgressStage): number {
   if (e === 'en_cours') return 2
   if (e === 'demo') return 3
-  return ETAPES.findIndex((x) => x.id === e)
+  return STAGES.findIndex((x) => x.id === e)
 }
 
 /** « Code 2/5 », « Plan », « Fini » : le nom de l'étape, le décompte s'il y en a un. */
-export function nomEtape(p: P): string {
-  if (p.etape === 'en_cours') return 'En cours'
+export function stageLabel(p: P): string {
+  if (p.stage === 'en_cours') return 'En cours'
   // « Démo · en file, 2e », « Démo 3/5 » : l'atelier l'écrit lui-même (shared/demo.ts).
-  if (p.etape === 'demo') return p.libelle.charAt(0).toUpperCase() + p.libelle.slice(1)
-  const nom = ETAPES[rangEtape(p.etape)]?.nom ?? p.libelle
-  if (p.etape === 'code') return p.total > 0 ? `${nom} ${p.faites}/${p.total}` : nom
-  return nom
+  if (p.stage === 'demo') return p.label.charAt(0).toUpperCase() + p.label.slice(1)
+  const label = STAGES[stageIndex(p.stage)]?.name ?? p.label
+  if (p.stage === 'code') return p.total > 0 ? `${label} ${p.done}/${p.total}` : label
+  return label
 }
 
-export function Progression({
+export function StageProgress({
   p,
-  mot = true,
+  showWord: showWord = true,
   className,
 }: {
   p: P | null | undefined
   /** le nom de l'étape à droite des segments */
-  mot?: boolean
+  showWord?: boolean
   className?: string
 }): React.JSX.Element | null {
   if (!p) return null
-  const rang = rangEtape(p.etape)
-  const fini = p.etape === 'fini'
-  const titre = `${nomEtape(p)} · étape ${Math.min(rang + 1, ETAPES.length)} sur ${ETAPES.length}`
+  const index = stageIndex(p.stage)
+  const done = p.stage === 'fini'
+  const title = `${stageLabel(p)} · étape ${Math.min(index + 1, STAGES.length)} sur ${STAGES.length}`
   return (
     <span
       className={cn('inline-flex shrink-0 items-center gap-1.5 text-note text-muted-foreground', className)}
-      title={titre}
-      aria-label={titre}
+      title={title}
+      aria-label={title}
     >
       <span className="flex items-center gap-[2px]" aria-hidden>
-        {ETAPES.map((e, i) => (
+        {STAGES.map((e, i) => (
           <span
             key={e.id}
             className={cn(
               'h-[6px] w-[7px] rounded-[1.5px]',
-              i < rang || fini
+              i < index || done
                 ? 'bg-muted-foreground/70'
-                : i === rang
+                : i === index
                   ? 'bg-muted-foreground/45'
                   : 'bg-muted-foreground/15',
             )}
           />
         ))}
       </span>
-      {mot && <span className="font-mono tabular-nums">{nomEtape(p)}</span>}
+      {showWord && <span className="font-mono tabular-nums">{stageLabel(p)}</span>}
     </span>
   )
 }

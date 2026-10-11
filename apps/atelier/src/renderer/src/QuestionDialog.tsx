@@ -10,9 +10,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import Markdown from 'react-markdown'
-import { Etat } from '@/components/langage/etat'
-import { Raccourci } from '@/components/langage/divers'
-import { surValider } from '@/components/langage/dialogue'
+import { StateLabel } from '@/components/langage/etat'
+import { Shortcut } from '@/components/langage/divers'
+import { submitOnCmdEnter } from '@/components/langage/dialogue'
 import remarkGfm from 'remark-gfm'
 
 type Question = {
@@ -35,18 +35,18 @@ type Question = {
  * On ne touche à rien quand la question est déjà courte, ni quand le contexte a
  * été fourni — l'agent qui se tient bien garde la main sur sa mise en page.
  */
-function demeler(q: Question): { question: string; contexte: string } {
-  const brut = q.question.trim()
-  if (q.contexte?.trim()) return { question: brut, contexte: q.contexte.trim() }
-  if (brut.length < 180) return { question: brut, contexte: '' }
-  const i = brut.lastIndexOf('?')
-  if (i === -1) return { question: brut, contexte: '' }
+function splitQuestion(q: Question): { question: string; context: string } {
+  const raw = q.question.trim()
+  if (q.contexte?.trim()) return { question: raw, context: q.contexte.trim() }
+  if (raw.length < 180) return { question: raw, context: '' }
+  const i = raw.lastIndexOf('?')
+  if (i === -1) return { question: raw, context: '' }
   // Le début de cette dernière phrase : après le point, le point-virgule ou le
   // guillemet fermant qui la précède.
-  const avant = brut.slice(0, i)
-  const d = Math.max(avant.lastIndexOf('. '), avant.lastIndexOf('» '), avant.lastIndexOf('; '))
-  if (d === -1) return { question: brut, contexte: '' }
-  return { question: brut.slice(d + 2, i + 1).trim(), contexte: brut.slice(0, d + 1).trim() }
+  const before = raw.slice(0, i)
+  const d = Math.max(before.lastIndexOf('. '), before.lastIndexOf('» '), before.lastIndexOf('; '))
+  if (d === -1) return { question: raw, context: '' }
+  return { question: raw.slice(d + 2, i + 1).trim(), context: raw.slice(0, d + 1).trim() }
 }
 
 /** L'agent colle « (recommandé) » dans le libellé ; on le dit par le dessin. */
@@ -64,11 +64,11 @@ function split(d: string): { why: string; cost: string } {
 }
 
 /** Le texte de l'agent porte des accents graves : on rend le code en ligne. */
-function Texte({ children }: { children: string }): React.JSX.Element {
-  const bouts = children.split(/`([^`]+)`/g)
+function RichText({ children }: { children: string }): React.JSX.Element {
+  const parts = children.split(/`([^`]+)`/g)
   return (
     <>
-      {bouts.map((b, i) =>
+      {parts.map((b, i) =>
         i % 2 === 1 ? (
           <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-note">
             {b}
@@ -91,49 +91,49 @@ function Texte({ children }: { children: string }): React.JSX.Element {
  */
 export default function QuestionDialog({
   q,
-  rang,
+  position: position,
   total,
-  reponse,
-  onReponse,
+  answer: answer,
+  onAnswer: onAnswer,
   onClose,
 }: {
   q: Question
-  rang: number
+  position: number
   total: number
-  reponse: string
-  onReponse: (r: string) => void
+  answer: string
+  onAnswer: (r: string) => void
   onClose: () => void
 }): React.JSX.Element {
-  const [choisi, setChoisi] = useState(reponse)
-  const [libre, setLibre] = useState(
-    reponse && !q.options.some((o) => label(o.label) === reponse) ? reponse : '',
+  const [chosen, setChosen] = useState(answer)
+  const [freeText, setFreeText] = useState(
+    answer && !q.options.some((o) => label(o.label) === answer) ? answer : '',
   )
-  const retenu = libre.trim() || choisi
-  const { question, contexte } = demeler(q)
+  const selected = freeText.trim() || chosen
+  const { question, context: contexte } = splitQuestion(q)
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         className="max-h-[86vh] w-[min(760px,92vw)] max-w-none gap-0 overflow-y-auto p-0 sm:max-w-none"
-        onKeyDown={surValider(() => {
-          onReponse(retenu)
+        onKeyDown={submitOnCmdEnter(() => {
+          onAnswer(selected)
           onClose()
-        }, !!retenu)}
+        }, !!selected)}
       >
         {/* Un en-tête compact : l'état, l'étiquette de l'agent, le rang. */}
         <DialogHeader className="gap-2 border-b px-4 pb-3 pt-3 pr-12">
           <span className="flex items-center gap-2 text-note text-muted-foreground">
-            <Etat etat="t_attend" />
+            <StateLabel state="t_attend" />
             <span aria-hidden>·</span>
-            <span className="truncate">{q.header || `Question ${rang}`}</span>
+            <span className="truncate">{q.header || `Question ${position}`}</span>
             {total > 1 && (
               <span className="font-mono tabular-nums">
-                {rang}/{total}
+                {position}/{total}
               </span>
             )}
           </span>
           <DialogTitle className="text-page font-medium leading-snug">
-            <Texte>{question}</Texte>
+            <RichText>{question}</RichText>
           </DialogTitle>
           <DialogDescription className="sr-only">Une question posée par l&apos;agent.</DialogDescription>
         </DialogHeader>
@@ -152,44 +152,44 @@ export default function QuestionDialog({
             coût en texte secondaire. La recommandée le dit d'un mot. */}
         <div role="radiogroup" className="flex flex-col">
           {q.options.map((o, k) => {
-            const pris = !libre.trim() && choisi === label(o.label)
+            const picked = !freeText.trim() && chosen === label(o.label)
             const { why, cost } = split(o.description ?? '')
             return (
               <button
                 key={o.label}
                 role="radio"
-                aria-checked={pris}
+                aria-checked={picked}
                 onClick={() => {
-                  setChoisi(label(o.label))
-                  setLibre('')
+                  setChosen(label(o.label))
+                  setFreeText('')
                 }}
                 className={`flex gap-3 border-b px-4 py-3 text-left transition-colors ${
-                  pris ? 'bg-accent' : 'hover:bg-accent/50'
+                  picked ? 'bg-accent' : 'hover:bg-accent/50'
                 }`}
               >
                 <span
                   className={`mt-[3px] flex size-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
-                    pris ? 'border-foreground' : 'border-trait'
+                    picked ? 'border-foreground' : 'border-trait'
                   }`}
                 >
-                  {pris && <span className="size-1.5 rounded-full bg-foreground" />}
+                  {picked && <span className="size-1.5 rounded-full bg-foreground" />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     <span className="text-ui font-medium">
-                      <Texte>{label(o.label)}</Texte>
+                      <RichText>{label(o.label)}</RichText>
                     </span>
                     {k === 0 && <span className="text-note text-muted-foreground">recommandé</span>}
                   </span>
                   {why && (
                     <span className="mt-1 block text-ui leading-[1.55] text-muted-foreground">
-                      <Texte>{why}</Texte>
+                      <RichText>{why}</RichText>
                     </span>
                   )}
                   {cost && (
                     <span className="mt-1.5 block text-note leading-[1.5] text-muted-foreground">
                       <span className="font-medium text-foreground/80">Coût : </span>
-                      <Texte>{cost}</Texte>
+                      <RichText>{cost}</RichText>
                     </span>
                   )}
                 </span>
@@ -202,8 +202,8 @@ export default function QuestionDialog({
         <div className="px-4 pt-3">
           <Textarea
             rows={2}
-            value={libre}
-            onChange={(e) => setLibre(e.target.value)}
+            value={freeText}
+            onChange={(e) => setFreeText(e.target.value)}
             placeholder="…ou réponds dans tes mots."
             className="text-ui"
           />
@@ -212,19 +212,19 @@ export default function QuestionDialog({
         <DialogFooter className="px-4 py-3">
           <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose}>
             Plus tard
-            <Raccourci touches="Esc" className="text-muted-foreground" />
+            <Shortcut keys="Esc" className="text-muted-foreground" />
           </Button>
           <Button
             size="sm"
             className="h-7 text-ui"
-            disabled={!retenu}
+            disabled={!selected}
             onClick={() => {
-              onReponse(retenu)
+              onAnswer(selected)
               onClose()
             }}
           >
             Retenir cette réponse
-            <Raccourci touches="⌘↵" />
+            <Shortcut keys="⌘↵" />
           </Button>
         </DialogFooter>
       </DialogContent>

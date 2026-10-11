@@ -7,46 +7,46 @@
  * mais à sa place dans l'app. Un éditeur absent de cette table s'ouvre sur le
  * fichier, sans la ligne.
  */
-type Forme = 'g' | 'deux-points' | 'jetbrains' | 'xed'
+type LineStyle = 'g' | 'deux-points' | 'jetbrains' | 'xed'
 
-export const LIGNE: Record<string, { bin: string; forme: Forme }> = {
-  vscode: { bin: 'Contents/Resources/app/bin/code', forme: 'g' },
-  cursor: { bin: 'Contents/Resources/app/bin/cursor', forme: 'g' },
-  windsurf: { bin: 'Contents/Resources/app/bin/windsurf', forme: 'g' },
-  zed: { bin: 'Contents/MacOS/cli', forme: 'deux-points' },
-  webstorm: { bin: 'Contents/MacOS/webstorm', forme: 'jetbrains' },
-  intellij: { bin: 'Contents/MacOS/idea', forme: 'jetbrains' },
-  phpstorm: { bin: 'Contents/MacOS/phpstorm', forme: 'jetbrains' },
-  pycharm: { bin: 'Contents/MacOS/pycharm', forme: 'jetbrains' },
-  androidstudio: { bin: 'Contents/MacOS/studio', forme: 'jetbrains' },
+export const LINE_COMMANDS: Record<string, { bin: string; style: LineStyle }> = {
+  vscode: { bin: 'Contents/Resources/app/bin/code', style: 'g' },
+  cursor: { bin: 'Contents/Resources/app/bin/cursor', style: 'g' },
+  windsurf: { bin: 'Contents/Resources/app/bin/windsurf', style: 'g' },
+  zed: { bin: 'Contents/MacOS/cli', style: 'deux-points' },
+  webstorm: { bin: 'Contents/MacOS/webstorm', style: 'jetbrains' },
+  intellij: { bin: 'Contents/MacOS/idea', style: 'jetbrains' },
+  phpstorm: { bin: 'Contents/MacOS/phpstorm', style: 'jetbrains' },
+  pycharm: { bin: 'Contents/MacOS/pycharm', style: 'jetbrains' },
+  androidstudio: { bin: 'Contents/MacOS/studio', style: 'jetbrains' },
   // xed est livré avec les outils de Xcode, hors du paquet.
-  xcode: { bin: '/usr/bin/xed', forme: 'xed' },
+  xcode: { bin: '/usr/bin/xed', style: 'xed' },
 }
 
 /** Le binaire et ses arguments pour ouvrir `fichier` à `ligne`, ou null si l'éditeur ne sait pas. */
-export function commandeALaLigne(
+export function commandAtLine(
   id: string,
   app: string,
-  fichier: string,
-  ligne: number,
+  file: string,
+  line: number,
 ): { bin: string; args: string[] } | null {
-  const l = LIGNE[id]
+  const l = LINE_COMMANDS[id]
   if (!l) return null
   const bin = l.bin.startsWith('/') ? l.bin : `${app}/${l.bin}`
-  const n = String(Math.max(1, Math.floor(ligne)))
-  switch (l.forme) {
+  const n = String(Math.max(1, Math.floor(line)))
+  switch (l.style) {
     case 'g':
-      return { bin, args: ['-g', `${fichier}:${n}`] }
+      return { bin, args: ['-g', `${file}:${n}`] }
     case 'deux-points':
-      return { bin, args: [`${fichier}:${n}`] }
+      return { bin, args: [`${file}:${n}`] }
     case 'jetbrains':
-      return { bin, args: ['--line', n, fichier] }
+      return { bin, args: ['--line', n, file] }
     case 'xed':
-      return { bin, args: ['--line', n, fichier] }
+      return { bin, args: ['--line', n, file] }
   }
 }
 
 /** L'éditeur par défaut : celui qu'on a choisi s'il est encore là, sinon le premier trouvé. */
-export function editeurParDefaut<E extends { id: string }>(liste: E[], choisi: string): E | null {
-  return liste.find((e) => e.id === choisi) ?? liste[0] ?? null
+export function defaultEditor<E extends { id: string }>(editors: E[], chosen: string): E | null {
+  return editors.find((e) => e.id === chosen) ?? editors[0] ?? null
 }

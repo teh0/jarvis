@@ -131,12 +131,12 @@ export function attach(
   id: string,
   onData: (text: string) => void,
   onExit: (code: number) => void,
-): { trouve: boolean; state: string; vivant: boolean } {
+): { found: boolean; state: string; alive: boolean } {
   const v = terminals.get(id)
-  if (!v) return { trouve: false, state: '', vivant: false }
+  if (!v) return { found: false, state: '', alive: false }
   v.listener = v.dead ? null : onData
   v.onEnd = v.dead ? null : onExit
-  return { trouve: true, state: v.serializer.serialize(), vivant: !v.dead }
+  return { found: true, state: v.serializer.serialize(), alive: !v.dead }
 }
 
 /** L'écran se close, la session continue. */
@@ -163,10 +163,10 @@ export function write(id: string, text: string): void {
  * Le court délai laisse la TUI finir son rendu : validée dans le même souffle,
  * la saisie partait parfois vide.
  */
-export function envoyer(id: string, texte: string): void {
+export function send(id: string, text: string): void {
   const v = terminals.get(id)
-  if (!v || v.dead || texte.trim() === '') return
-  v.proc.write(`\u001b[200~${texte}\u001b[201~`)
+  if (!v || v.dead || text.trim() === '') return
+  v.proc.write(`\u001b[200~${text}\u001b[201~`)
   setTimeout(() => {
     const w = terminals.get(id)
     if (w && !w.dead) w.proc.write('\r')
@@ -174,7 +174,7 @@ export function envoyer(id: string, texte: string): void {
 }
 
 /** Interrompre ce que la session est en train de faire, sans la tuer. */
-export function interrompre(id: string): void {
+export function interrupt(id: string): void {
   const v = terminals.get(id)
   if (v && !v.dead) v.proc.write('\u001b')
 }
@@ -210,7 +210,7 @@ export function close(id: string): void {
 }
 
 /** L'écran du terminal tel qu'il est, sans s'y brancher. */
-export const ecran = (id: string): string => {
+export const screen = (id: string): string => {
   const v = terminals.get(id)
   return v ? v.serializer.serialize() : ''
 }

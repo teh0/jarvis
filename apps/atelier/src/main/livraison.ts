@@ -1,52 +1,52 @@
 import { open, dbPath, localTicket } from './db.js'
-import type { EtatLivraison, LivraisonRow } from '../shared/livraison.js'
-import { consigneGardeFous } from '../shared/demo.js'
-import { methode } from './plugin.js'
+import type { ReleaseState, ReleaseRow } from '../shared/livraison.js'
+import { guardrailsRole } from '../shared/demo.js'
+import { method } from './plugin.js'
 
 /**
  * Les livraisons, en base : une ligne par livraison, et ses tickets. La
  * session qui la déroule est lancée par l'écran principal (index.ts).
  */
 
-const base = () => open(dbPath())
+const db = () => open(dbPath())
 
-export function creerLivraison(
-  projet: string,
+export function createRelease(
+  project: string,
   tickets: string[],
-): { ok: true; id: number } | { ok: false; raison: string } {
-  if (tickets.length === 0) return { ok: false, raison: 'Coche au moins un ticket.' }
-  if (tickets.some((t) => localTicket(t)?.project !== projet))
-    return { ok: false, raison: 'Une livraison ne concerne qu’un projet.' }
-  if (livraisonsEnCours().some((l) => l.project === projet))
-    return { ok: false, raison: 'Une livraison de ce projet est déjà en cours.' }
-  const d = base()
+): { ok: true; id: number } | { ok: false; reason: string } {
+  if (tickets.length === 0) return { ok: false, reason: 'Coche au moins un ticket.' }
+  if (tickets.some((t) => localTicket(t)?.project !== project))
+    return { ok: false, reason: 'Une livraison ne concerne qu’un projet.' }
+  if (runningReleases().some((l) => l.project === project))
+    return { ok: false, reason: 'Une livraison de ce projet est déjà en cours.' }
+  const d = db()
   const r = d
     .prepare("insert into releases (project, state, created_at) values (?, 'running', ?)")
-    .run(projet, new Date().toISOString())
+    .run(project, new Date().toISOString())
   const id = Number(r.lastInsertRowid)
-  const lier = d.prepare('insert or ignore into release_tickets (release_id, ticket) values (?, ?)')
-  for (const t of tickets) lier.run(id, t)
+  const linkTicket = d.prepare('insert or ignore into release_tickets (release_id, ticket) values (?, ?)')
+  for (const t of tickets) linkTicket.run(id, t)
   return { ok: true, id }
 }
 
-export function livraison(id: number): LivraisonRow | null {
-  return (base().prepare('select * from releases where id = ?').get(id) ?? null) as LivraisonRow | null
+export function release(id: number): ReleaseRow | null {
+  return (db().prepare('select * from releases where id = ?').get(id) ?? null) as ReleaseRow | null
 }
 
-export function livraisonsEnCours(): LivraisonRow[] {
-  return base().prepare("select * from releases where state = 'running' order by id").all() as LivraisonRow[]
+export function runningReleases(): ReleaseRow[] {
+  return db().prepare("select * from releases where state = 'running' order by id").all() as ReleaseRow[]
 }
 
-export function ticketsDeLaLivraison(id: number): string[] {
-  return (base().prepare('select ticket from release_tickets where release_id = ?').all(id) as { ticket: string }[]).map(
+export function ticketsOfRelease(id: number): string[] {
+  return (db().prepare('select ticket from release_tickets where release_id = ?').all(id) as { ticket: string }[]).map(
     (r) => r.ticket,
   )
 }
 
 /** Les tickets partis dans une livraison faite : ils sortent d'« À livrer ». */
-export function ticketsLivres(): string[] {
+export function shippedTickets(): string[] {
   return (
-    base()
+    db()
       .prepare(
         "select distinct lt.ticket from release_tickets lt join releases l on l.id = lt.release_id where l.state = 'done'",
       )
@@ -54,15 +54,15 @@ export function ticketsLivres(): string[] {
   ).map((r) => r.ticket)
 }
 
-export function lierSessionLivraison(id: number, session: string, dossier: string): void {
-  base().prepare('update releases set session = ?, worktree = ? where id = ?').run(session, dossier, id)
+export function setReleaseSession(id: number, session: string, worktree: string): void {
+  db().prepare('update releases set session = ?, worktree = ? where id = ?').run(session, worktree, id)
 }
 
 /** Finir une livraison en cours ; une livraison finie ne change plus. */
-export function finirLivraison(id: number, etat: Exclude<EtatLivraison, 'running'>, raison: string): void {
-  base()
+export function finishRelease(id: number, state: Exclude<ReleaseState, 'running'>, reason: string): void {
+  db()
     .prepare("update releases set state = ?, reason = ?, ended_at = ? where id = ? and state = 'running'")
-    .run(etat, raison, new Date().toISOString(), id)
+    .run(state, reason, new Date().toISOString(), id)
 }
 
 /**
@@ -71,7 +71,7 @@ export function finirLivraison(id: number, etat: Exclude<EtatLivraison, 'running
  * Livraison, elle le lit elle-même (`livraison_lire`) : il peut changer en route,
  * par une proposition acceptée.
  */
-export function consigneLivraison(gardeFous: string): string {
+export function releaseRole(guardrails: string): string {
   return [
     "Tu fais une LIVRAISON dans l'atelier, l'app de bureau du studio Les Ignobles : tu mets en prod un",
     "lot de tickets d'un projet. Tu tournes dans un dossier de travail créé pour elle : une copie du",
@@ -83,12 +83,12 @@ export function consigneLivraison(gardeFous: string): string {
     "- `demander` : poser des questions à l'utilisateur, en cartes dans son interface.",
     '- `livraison_finir` : déclarer la livraison faite, ou échouée. Une fois, à la fin.',
     '',
-    ...consigneGardeFous(gardeFous),
-    ...methode('livraison'),
+    ...guardrailsRole(guardrails),
+    ...method('livraison'),
   ].join('\n')
 }
 
 /** Ce que la session reçoit en démarrant. */
-export function kickoffLivraison(id: number, nomProjet: string): string {
-  return `Livre la livraison ${id} de ${nomProjet}. Commence par livraison_lire.`
+export function releaseKickoff(id: number, projectName: string): string {
+  return `Livre la livraison ${id} de ${projectName}. Commence par livraison_lire.`
 }

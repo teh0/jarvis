@@ -1,4 +1,4 @@
-import type { Evenement } from './fil.js'
+import type { ThreadEvent } from './fil.js'
 
 /**
  * La vue lisible d'une session : son fil (`evenements`) rangé en trois niveaux.
@@ -18,60 +18,60 @@ import type { Evenement } from './fil.js'
 export type Role = 'implementation' | 'relecture' | 'autre'
 
 /** Un sous-agent, tel que sa carte le montre. */
-export type Carte = {
-  nom: string
+export type SubagentCard = {
+  name: string
   role: Role
-  sorte: string
-  modele: string
+  agentType: string
+  model: string
   description: string
-  debut: string
+  startedAt: string
   /** l'heure de sa fin, nulle tant qu'il travaille */
-  fin: string | null
+  endedAt: string | null
   /** son issue quand il n'a pas fini normalement (« arrêté avec la session ») */
-  statut: string
-  duree: number | null
-  jetons: number | null
+  status: string
+  duration: number | null
+  tokens: number | null
   /** les fichiers qu'il a écrits, sans doublon */
-  fichiers: string[]
+  files: string[]
   /** ses tests : `ok` si la dernière commande de test n'a pas d'échec visible, `neutre` sinon */
   tests: 'ok' | 'neutre' | null
   /** les hash courts de ses commits */
   commits: string[]
   /** tout ce qu'il a fait, pour le détail */
-  actions: Evenement[]
+  actions: ThreadEvent[]
 }
 
 /** Ce qui remonte dans un chapitre sans déplier, dans l'ordre du temps. */
-export type Fait =
-  | { genre: 'carte'; quand: string; carte: Carte }
-  | { genre: 'question'; quand: string; texte: string; reponse: string | null }
-  | { genre: 'commit'; quand: string; hash: string; texte: string }
-  | { genre: 'document'; quand: string; libelle: string; chemin: string; taches: number | null }
+export type Highlight =
+  | { kind: 'carte'; at: string; card: SubagentCard }
+  | { kind: 'question'; at: string; text: string; answer: string | null }
+  | { kind: 'commit'; at: string; hash: string; text: string }
+  | { kind: 'document'; at: string; label: string; path: string; taskCount: number | null }
   /** la démo : le plan (`n` = 0, `etapes`), puis chaque étape rapportée avec son issue */
-  | { genre: 'verification'; quand: string; n: number; statut: string; texte: string; etapes: number }
+  | { kind: 'verification'; at: string; n: number; status: string; text: string; stepCount: number }
 
-export type Chapitre = {
+export type Chapter = {
   /** stable d'un rafraîchissement à l'autre : le rang et la skill */
-  cle: string
+  key: string
   /** « Entretien », ou le nom de la skill sans préfixe, ou « Préparation » */
-  libelle: string
+  label: string
   /** le nom technique de la skill ; nul pour la préparation */
   skill: string | null
-  debut: string
-  fin: string
-  enCours: boolean
-  faits: Fait[]
+  startedAt: string
+  endedAt: string
+  inProgress: boolean
+  highlights: Highlight[]
   /** les repères de la fiche (« Ruling: … ») */
-  decisions: Evenement[]
+  decisions: ThreadEvent[]
   /** le détail de la session principale : commandes, lectures, fichiers, textes */
-  actions: Evenement[]
+  actions: ThreadEvent[]
   /** la dernière phrase de la session principale dans ce chapitre */
-  dernierTexte: string | null
+  lastText: string | null
 }
 
 /** Le rôle d'un sous-agent, d'après sa sorte ou sa description. */
-export function role(sorte: string, description: string): Role {
-  const t = `${sorte} ${description}`.toLowerCase()
+export function role(agentType: string, description: string): Role {
+  const t = `${agentType} ${description}`.toLowerCase()
   if (/review|relec|relis|verif|vérif|audit|check|critique/.test(t)) return 'relecture'
   if (/implement|impl[ée]ment|code|coder|fix|corrig|build|écri|write|refactor|task|tâche/.test(t))
     return 'implementation'
@@ -79,150 +79,150 @@ export function role(sorte: string, description: string): Role {
 }
 
 /** « superpowers:writing-plans » → « Plan » d'après la table de la fiche, sinon « writing-plans ». */
-export function libelleEtape(skill: string, etapes: Record<string, string> = {}): string {
-  const court = skill.split(':').pop() ?? skill
-  return etapes[court] ?? etapes[skill] ?? court
+export function stageLabel(skill: string, stageLabels: Record<string, string> = {}): string {
+  const short = skill.split(':').pop() ?? skill
+  return stageLabels[short] ?? stageLabels[skill] ?? short
 }
 
 /**
  * Range un fil en chapitres. `travaille` : la session principale est en plein
  * tour (le dernier chapitre est alors en cours même sans sous-agent actif).
  */
-export function structurer(
-  evenements: Evenement[],
-  o: { etapes?: Record<string, string>; travaille?: boolean } = {},
-): Chapitre[] {
+export function structureChapters(
+  events: ThreadEvent[],
+  o: { stageLabels?: Record<string, string>; busy?: boolean } = {},
+): Chapter[] {
   // Les sous-agents se lisent après la session : on remet l'ordre du temps.
-  const fil = evenements
+  const thread = events
     .map((e, i) => ({ e, i }))
-    .sort((a, b) => a.e.quand.localeCompare(b.e.quand) || a.i - b.i)
+    .sort((a, b) => a.e.at.localeCompare(b.e.at) || a.i - b.i)
     .map((x) => x.e)
 
-  const chapitres: Chapitre[] = []
-  const cartes = new Map<string, Carte>()
-  const questions = new Map<string, Extract<Fait, { genre: 'question' }>>()
+  const chapters: Chapter[] = []
+  const cards = new Map<string, SubagentCard>()
+  const questions = new Map<string, Extract<Highlight, { kind: 'question' }>>()
 
-  const ouvrir = (quand: string, skill: string | null): Chapitre => {
-    const c: Chapitre = {
-      cle: `${chapitres.length}:${skill ?? ''}`,
-      libelle: skill ? libelleEtape(skill, o.etapes) : 'Préparation',
+  const openChapter = (at: string, skill: string | null): Chapter => {
+    const c: Chapter = {
+      key: `${chapters.length}:${skill ?? ''}`,
+      label: skill ? stageLabel(skill, o.stageLabels) : 'Préparation',
       skill,
-      debut: quand,
-      fin: quand,
-      enCours: false,
-      faits: [],
+      startedAt: at,
+      endedAt: at,
+      inProgress: false,
+      highlights: [],
       decisions: [],
       actions: [],
-      dernierTexte: null,
+      lastText: null,
     }
-    chapitres.push(c)
+    chapters.push(c)
     return c
   }
-  const courant = (quand: string): Chapitre => chapitres.at(-1) ?? ouvrir(quand, null)
+  const currentChapter = (at: string): Chapter => chapters.at(-1) ?? openChapter(at, null)
 
-  for (const e of fil) {
-    const carte = e.agent === 'main' ? undefined : cartes.get(e.agent)
+  for (const e of thread) {
+    const card = e.agent === 'main' ? undefined : cards.get(e.agent)
 
-    if (e.genre === 'skill' && e.agent === 'main') {
-      ouvrir(e.quand, e.texte)
+    if (e.kind === 'skill' && e.agent === 'main') {
+      openChapter(e.at, e.text)
       continue
     }
-    if (e.genre === 'lance') {
-      const c: Carte = {
-        nom: e.agent,
-        role: role(e.sorte ?? '', e.description ?? ''),
-        sorte: e.sorte ?? '',
-        modele: e.modele ?? '',
+    if (e.kind === 'lance') {
+      const c: SubagentCard = {
+        name: e.agent,
+        role: role(e.agentType ?? '', e.description ?? ''),
+        agentType: e.agentType ?? '',
+        model: e.model ?? '',
         description: e.description ?? '',
-        debut: e.quand,
-        fin: null,
-        statut: '',
-        duree: null,
-        jetons: null,
-        fichiers: [],
+        startedAt: e.at,
+        endedAt: null,
+        status: '',
+        duration: null,
+        tokens: null,
+        files: [],
         tests: null,
         commits: [],
         actions: [],
       }
-      cartes.set(e.agent, c)
-      courant(e.quand).faits.push({ genre: 'carte', quand: e.quand, carte: c })
+      cards.set(e.agent, c)
+      currentChapter(e.at).highlights.push({ kind: 'carte', at: e.at, card: c })
       continue
     }
-    if (e.genre === 'fini' && carte) {
-      carte.fin = e.quand
-      carte.statut = e.statut ?? ''
-      const ecart = Date.parse(e.quand) - Date.parse(carte.debut)
-      carte.duree = e.duree ?? (Number.isFinite(ecart) ? Math.max(0, ecart) : null)
-      carte.jetons = e.jetons ?? null
+    if (e.kind === 'fini' && card) {
+      card.endedAt = e.at
+      card.status = e.status ?? ''
+      const elapsed = Date.parse(e.at) - Date.parse(card.startedAt)
+      card.duration = e.duration ?? (Number.isFinite(elapsed) ? Math.max(0, elapsed) : null)
+      card.tokens = e.tokens ?? null
       continue
     }
     // Les décisions remontent, d'où qu'elles viennent.
-    if (e.genre === 'repere') {
-      courant(e.quand).decisions.push(e)
+    if (e.kind === 'repere') {
+      currentChapter(e.at).decisions.push(e)
       continue
     }
-    if (e.genre === 'reponse') {
-      const q = e.appel ? questions.get(e.appel) : undefined
-      if (q) q.reponse = e.texte
+    if (e.kind === 'reponse') {
+      const q = e.callId ? questions.get(e.callId) : undefined
+      if (q) q.answer = e.text
       continue
     }
-    if (e.genre === 'question') {
-      const q = { genre: 'question' as const, quand: e.quand, texte: e.texte, reponse: null }
-      if (e.appel) questions.set(e.appel, q)
-      courant(e.quand).faits.push(q)
+    if (e.kind === 'question') {
+      const q = { kind: 'question' as const, at: e.at, text: e.text, answer: null }
+      if (e.callId) questions.set(e.callId, q)
+      currentChapter(e.at).highlights.push(q)
       continue
     }
 
-    if (carte) {
+    if (card) {
       // Ce que fait un sous-agent reste sous sa carte, résumé.
-      if (e.genre === 'test') carte.tests = e.ok ? 'ok' : 'neutre'
-      else if (e.genre === 'ecrit' || e.genre === 'document') {
-        const f = e.chemin ?? e.texte
-        if (!carte.fichiers.includes(f)) carte.fichiers.push(f)
-        if (e.genre === 'ecrit') carte.actions.push(e)
+      if (e.kind === 'test') card.tests = e.ok ? 'ok' : 'neutre'
+      else if (e.kind === 'ecrit' || e.kind === 'document') {
+        const f = e.path ?? e.text
+        if (!card.files.includes(f)) card.files.push(f)
+        if (e.kind === 'ecrit') card.actions.push(e)
       } else {
-        if (e.genre === 'commit' && e.hash) carte.commits.push(e.hash)
-        carte.actions.push(e)
+        if (e.kind === 'commit' && e.hash) card.commits.push(e.hash)
+        card.actions.push(e)
       }
       continue
     }
 
-    const ch = courant(e.quand)
-    if (e.genre === 'commit') {
-      ch.faits.push({ genre: 'commit', quand: e.quand, hash: e.hash ?? e.texte.split(' ')[0], texte: e.texte })
-    } else if (e.genre === 'verification') {
-      ch.faits.push({
-        genre: 'verification',
-        quand: e.quand,
+    const ch = currentChapter(e.at)
+    if (e.kind === 'commit') {
+      ch.highlights.push({ kind: 'commit', at: e.at, hash: e.hash ?? e.text.split(' ')[0], text: e.text })
+    } else if (e.kind === 'verification') {
+      ch.highlights.push({
+        kind: 'verification',
+        at: e.at,
         n: e.n ?? 0,
-        statut: e.statut ?? '',
-        texte: e.texte,
-        etapes: e.etapes ?? 0,
+        status: e.status ?? '',
+        text: e.text,
+        stepCount: e.stepCount ?? 0,
       })
-    } else if (e.genre === 'document') {
+    } else if (e.kind === 'document') {
       // Un document réécrit dans le même chapitre : sa dernière version seulement.
-      const chemin = e.chemin ?? e.texte
-      ch.faits = ch.faits.filter((f) => !(f.genre === 'document' && f.chemin === chemin))
-      ch.faits.push({ genre: 'document', quand: e.quand, libelle: e.libelle ?? '', chemin, taches: e.taches ?? null })
-    } else if (e.genre !== 'test') {
+      const path = e.path ?? e.text
+      ch.highlights = ch.highlights.filter((f) => !(f.kind === 'document' && f.path === path))
+      ch.highlights.push({ kind: 'document', at: e.at, label: e.label ?? '', path: path, taskCount: e.taskCount ?? null })
+    } else if (e.kind !== 'test') {
       ch.actions.push(e)
-      if (e.genre === 'texte' && e.agent === 'main') ch.dernierTexte = e.texte
+      if (e.kind === 'texte' && e.agent === 'main') ch.lastText = e.text
     }
   }
 
   // Les heures et l'état de chaque chapitre.
-  chapitres.forEach((c, i) => {
-    const suivant = chapitres[i + 1]
-    const heures = [
-      c.debut,
-      ...c.actions.map((a) => a.quand),
-      ...c.decisions.map((a) => a.quand),
-      ...c.faits.flatMap((f) => (f.genre === 'carte' ? [f.quand, f.carte.fin ?? f.quand] : [f.quand])),
+  chapters.forEach((c, i) => {
+    const next = chapters[i + 1]
+    const times = [
+      c.startedAt,
+      ...c.actions.map((a) => a.at),
+      ...c.decisions.map((a) => a.at),
+      ...c.highlights.flatMap((f) => (f.kind === 'carte' ? [f.at, f.card.endedAt ?? f.at] : [f.at])),
     ].filter(Boolean)
-    const dernier = heures.reduce((a, b) => (b > a ? b : a), c.debut)
-    c.fin = suivant ? suivant.debut : dernier
-    const actifs = c.faits.some((f) => f.genre === 'carte' && f.carte.fin === null)
-    c.enCours = actifs || (!suivant && o.travaille === true)
+    const lastCommitAt = times.reduce((a, b) => (b > a ? b : a), c.startedAt)
+    c.endedAt = next ? next.startedAt : lastCommitAt
+    const hasActiveCard = c.highlights.some((f) => f.kind === 'carte' && f.card.endedAt === null)
+    c.inProgress = hasActiveCard || (!next && o.busy === true)
   })
-  return chapitres
+  return chapters
 }

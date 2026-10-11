@@ -5,13 +5,13 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Raccourci } from '@/components/langage/divers'
-import { IconeEtat } from '@/components/langage/etat'
-import { surValider } from '@/components/langage/dialogue'
-import { retrocompatDe } from '../../shared/pr'
+import { Shortcut } from '@/components/langage/divers'
+import { StateIcon } from '@/components/langage/etat'
+import { submitOnCmdEnter } from '@/components/langage/dialogue'
+import { backwardCompatOf } from '../../shared/pr'
 
-type ApercuPR = Awaited<ReturnType<Window['atelier']['apercuPR']>>
-type ResultatPR = Awaited<ReturnType<Window['atelier']['ouvrirPR']>>
+type PrPreview = Awaited<ReturnType<Window['atelier']['prPreview']>>
+type PrResult = Awaited<ReturnType<Window['atelier']['openPr']>>
 
 /**
  * « Valider et ouvrir la PR » (décision 015). L'aperçu du titre et du corps,
@@ -21,110 +21,110 @@ type ResultatPR = Awaited<ReturnType<Window['atelier']['ouvrirPR']>>
  * Rien ne part tant qu'on n'a pas validé. Une erreur reste dans la boîte, en
  * clair, et on peut corriger puis recommencer.
  */
-export default function DialoguePR({
+export default function PrDialog({
   ticket,
-  ouverte,
+  open: open,
   fermer,
-  ouverteLe,
+  onOpened: onOpened,
 }: {
   ticket: string
-  ouverte: boolean
+  open: boolean
   fermer: () => void
   /** appelé une fois la PR ouverte (ou retrouvée) */
-  ouverteLe: (r: Extract<ResultatPR, { ok: true }>) => void
+  onOpened: (r: Extract<PrResult, { ok: true }>) => void
 }): React.JSX.Element {
-  const [apercu, setApercu] = useState<ApercuPR | null>(null)
-  const [titre, setTitre] = useState('')
-  const [corps, setCorps] = useState('')
-  const [lecon, setLecon] = useState('')
-  const [garderLecon, setGarderLecon] = useState(false)
-  const [envoi, setEnvoi] = useState(false)
-  const [erreur, setErreur] = useState('')
+  const [preview, setPreview] = useState<PrPreview | null>(null)
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [lesson, setLesson] = useState('')
+  const [keepLesson, setKeepLesson] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!ouverte) return
-    setApercu(null)
-    setErreur('')
-    setGarderLecon(false)
-    void window.atelier.apercuPR(ticket).then((a) => {
-      setApercu(a)
+    if (!open) return
+    setPreview(null)
+    setError('')
+    setKeepLesson(false)
+    void window.atelier.prPreview(ticket).then((a) => {
+      setPreview(a)
       if (a.ok) {
-        setTitre(a.titre)
-        setCorps(a.corps)
-        setLecon(a.lecon ?? '')
+        setTitle(a.title)
+        setBody(a.body)
+        setLesson(a.lesson ?? '')
       }
     })
-  }, [ouverte, ticket])
+  }, [open, ticket])
 
   // Une PR dit ce qu'elle casserait chez ceux qui ont déjà le produit : sans ça, elle ne part pas.
-  const sansRetrocompat = !!apercu?.ok && retrocompatDe(corps) === ''
-  const pret = !!apercu?.ok && titre.trim() !== '' && !sansRetrocompat && !envoi
-  const valider = (): void => {
-    if (!pret) return
-    setEnvoi(true)
-    setErreur('')
+  const missingBackwardCompat = !!preview?.ok && backwardCompatOf(body) === ''
+  const ready = !!preview?.ok && title.trim() !== '' && !missingBackwardCompat && !sending
+  const submit = (): void => {
+    if (!ready) return
+    setSending(true)
+    setError('')
     void window.atelier
-      .ouvrirPR(ticket, { titre, corps, lecon: garderLecon && lecon.trim() ? lecon.trim() : null })
+      .openPr(ticket, { title: title, body: body, lesson: keepLesson && lesson.trim() ? lesson.trim() : null })
       .then((r) => {
-        if (r.ok) ouverteLe(r)
+        if (r.ok) onOpened(r)
         else {
-          setErreur(r.erreur)
+          setError(r.error)
           // La leçon est déjà committée : la recommencer ferait un doublon.
-          if (r.lecon) setGarderLecon(false)
+          if (r.lesson) setKeepLesson(false)
         }
       })
-      .finally(() => setEnvoi(false))
+      .finally(() => setSending(false))
   }
 
   return (
-    <Dialog open={ouverte} onOpenChange={(o) => !o && !envoi && fermer()}>
-      <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-[680px]" onKeyDown={surValider(valider, pret)}>
+    <Dialog open={open} onOpenChange={(o) => !o && !sending && fermer()}>
+      <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-[680px]" onKeyDown={submitOnCmdEnter(submit, ready)}>
         <DialogHeader>
           <DialogTitle>Valider et ouvrir la PR</DialogTitle>
-          {apercu?.ok ? (
+          {preview?.ok ? (
             <DialogDescription className="flex items-center gap-1.5 font-mono text-note">
               {/* Dans l'ordre de GitHub : la base reçoit la branche. */}
               <GitBranch className="size-3 text-trait" aria-hidden />
-              {apercu.base}
+              {preview.base}
               <MoveLeft className="size-3 text-trait" aria-label="reçoit" />
-              {apercu.branche}
+              {preview.branch}
               <span className="font-sans text-muted-foreground">
-                · {apercu.commits} commit{apercu.commits > 1 ? 's' : ''}
+                · {preview.commits} commit{preview.commits > 1 ? 's' : ''}
               </span>
             </DialogDescription>
           ) : (
             <DialogDescription className="text-note">
-              {apercu && !apercu.ok ? apercu.raison : 'Lecture du ticket…'}
+              {preview && !preview.ok ? preview.reason : 'Lecture du ticket…'}
             </DialogDescription>
           )}
         </DialogHeader>
 
-        {apercu?.ok && (
+        {preview?.ok && (
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
             <label className="flex flex-col gap-1">
               <span className="text-note text-muted-foreground">Titre</span>
-              <Input value={titre} onChange={(e) => setTitre(e.target.value)} className="h-8 font-mono text-ui" />
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} className="h-8 font-mono text-ui" />
             </label>
             <label className="flex min-h-0 flex-col gap-1">
               <span className="text-note text-muted-foreground">Corps</span>
               <Textarea
-                value={corps}
-                onChange={(e) => setCorps(e.target.value)}
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
                 className="h-[300px] resize-none font-mono text-note leading-[18px]"
               />
             </label>
-            {sansRetrocompat && (
+            {missingBackwardCompat && (
               <p className="flex items-center gap-2 text-note text-muted-foreground">
-                <IconeEtat etat="t_attend" neutre />
+                <StateIcon state="t_attend" muted />
                 La section « Rétrocompatibilité » est vide : écris « rien ne casse », ou ce qui casserait
                 pour une version déjà installée.
               </p>
             )}
-            {apercu.nonCommites > 0 && (
+            {preview.uncommitted > 0 && (
               <p className="flex items-center gap-2 text-note text-muted-foreground">
-                <IconeEtat etat="en_attente" />
-                {apercu.nonCommites} fichier{apercu.nonCommites > 1 ? 's' : ''} non commité
-                {apercu.nonCommites > 1 ? 's' : ''} dans le dossier de travail : ils ne partent pas.
+                <StateIcon state="en_attente" />
+                {preview.uncommitted} fichier{preview.uncommitted > 1 ? 's' : ''} non commité
+                {preview.uncommitted > 1 ? 's' : ''} dans le dossier de travail : ils ne partent pas.
               </p>
             )}
 
@@ -134,19 +134,19 @@ export default function DialoguePR({
             <section className="flex flex-col gap-1.5 border-t pt-3">
               <span className="text-ui font-medium">Leçon pour le projet</span>
               <Input
-                value={lecon}
+                value={lesson}
                 onChange={(e) => {
-                  setLecon(e.target.value)
-                  if (e.target.value.trim() === '') setGarderLecon(false)
+                  setLesson(e.target.value)
+                  if (e.target.value.trim() === '') setKeepLesson(false)
                 }}
                 placeholder="Aucune leçon proposée"
                 className="h-8 text-ui"
               />
               <label className="flex items-center gap-2 text-ui">
                 <Checkbox
-                  checked={garderLecon}
-                  disabled={lecon.trim() === ''}
-                  onCheckedChange={(v) => setGarderLecon(v === true)}
+                  checked={keepLesson}
+                  disabled={lesson.trim() === ''}
+                  onCheckedChange={(v) => setKeepLesson(v === true)}
                 />
                 Ajouter au CLAUDE.md du projet
                 <span className="text-note text-muted-foreground">un commit docs: avant de pousser</span>
@@ -155,20 +155,20 @@ export default function DialoguePR({
           </div>
         )}
 
-        {erreur && (
+        {error && (
           <p className="flex items-start gap-2 text-ui text-etat-danger-texte">
-            <IconeEtat etat="erreur" className="mt-[3px]" />
-            {erreur}
+            <StateIcon state="erreur" className="mt-[3px]" />
+            {error}
           </p>
         )}
 
         <DialogFooter>
-          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={fermer} disabled={envoi}>
+          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={fermer} disabled={sending}>
             Annuler
-            <Raccourci touches="Esc" className="text-muted-foreground" />
+            <Shortcut keys="Esc" className="text-muted-foreground" />
           </Button>
-          <Button size="sm" className="h-7 text-ui" onClick={valider} disabled={!pret}>
-            {envoi ? (
+          <Button size="sm" className="h-7 text-ui" onClick={submit} disabled={!ready}>
+            {sending ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
                 Envoi…
@@ -176,7 +176,7 @@ export default function DialoguePR({
             ) : (
               <>
                 Ouvrir la PR
-                <Raccourci touches="⌘↵" />
+                <Shortcut keys="⌘↵" />
               </>
             )}
           </Button>

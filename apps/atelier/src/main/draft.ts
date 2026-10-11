@@ -12,7 +12,7 @@ import {
 import { join, basename } from 'node:path'
 
 import type { Ask } from '../shared/entities.js'
-import { questionsVivantes } from '../shared/questions.js'
+import { splitLiveAsks } from '../shared/questions.js'
 
 
 /**
@@ -23,8 +23,8 @@ import { questionsVivantes } from '../shared/questions.js'
  */
 let root = ''
 
-export function init(dossier: string): void {
-  root = join(dossier, 'tickets')
+export function init(dir: string): void {
+  root = join(dir, 'tickets')
   mkdirSync(root, { recursive: true })
 }
 
@@ -88,7 +88,7 @@ export function watch(id: string, notify: (text: string) => void): FSWatcher | n
  * Elle passe dans l'environnement du pseudo-terminal, pas dans les réglages :
  * c'est la seule porte qui ne dépend pas du moment où le CLI lit ses variables.
  */
-export const ENV_DES_SESSIONS: Readonly<Record<string, string>> = {
+export const SESSION_ENV: Readonly<Record<string, string>> = {
   CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS: '0',
 }
 
@@ -101,7 +101,7 @@ export const ENV_DES_SESSIONS: Readonly<Record<string, string>> = {
  * sa valeur. Vérifié le 2026-10-10 en réduit (inactivité 20 s, timeout 200 s,
  * outil de 30 s : il aboutit ; sans le timeout : erreur).
  */
-export const DELAI_SERVEUR_ATELIER_MS = 65 * 60 * 1000
+export const ATELIER_SERVER_TIMEOUT_MS = 65 * 60 * 1000
 
 /**
  * Les réglages passés à la session : elle ne peut écrire que le draft.
@@ -109,11 +109,11 @@ export const DELAI_SERVEUR_ATELIER_MS = 65 * 60 * 1000
  * 2026-10-07 — donc on peut supprimer toutes les demandes de permission sans
  * openPanel le dépôt à l'écriture.
  */
-export function settingsFile(id: string, ecrit = false, suffixe = ''): string {
+export function settingsFile(id: string, writes = false, suffix = ''): string {
   // Un fichier par session quand il le faut : la démo tourne pendant que le
   // workflow vit encore, et réécrire SES réglages lui retirerait le droit
   // d'écrire au moment où on lui renvoie un échec à corriger.
-  const path = join(folderOf(id), `settingsFile${suffixe ? `-${suffixe}` : ''}.json`)
+  const path = join(folderOf(id), `settingsFile${suffix ? `-${suffix}` : ''}.json`)
   writeFileSync(
     path,
     // Une seule règle : pour les fichiers, Claude Code ne regarde que
@@ -124,7 +124,7 @@ export function settingsFile(id: string, ecrit = false, suffixe = ''): string {
     // workflow, lui, n'a que ça à faire — et il travaille dans un worktree qui
     // n'appartient qu'à ce ticket, donc ce qu'il casse ne casse que là.
     JSON.stringify({
-      permissions: { deny: ecrit ? [] : ['Edit(./**)'] },
+      permissions: { deny: writes ? [] : ['Edit(./**)'] },
       // L'appel d'`AskUserQuestion` est détourné vers l'interface. Le délai est
       // long parce qu'il attend un humain ; passé ce délai le hook rend la main
       // et la question s'affiche dans le terminal.
@@ -160,12 +160,12 @@ export function settingsFile(id: string, ecrit = false, suffixe = ''): string {
         // sous-agents compris (vérifié le 2026-10-10, Claude Code 2.1.287 : la
         // charge porte alors `agent_id`). Ce qui s'écrit par Bash lui échappe :
         // le rattrapage des sondages le prend.
-        ...(ecrit
+        ...(writes
           ? {
               PostToolUse: [
                 {
                   matcher: 'Write|Edit|MultiEdit|NotebookEdit',
-                  hooks: [{ type: 'command', command: `"${ecritHookFile(id)}"`, timeout: 5 }],
+                  hooks: [{ type: 'command', command: `"${writeHookFile(id)}"`, timeout: 5 }],
                 },
               ],
             }
@@ -186,7 +186,7 @@ export function settingsFile(id: string, ecrit = false, suffixe = ''): string {
 export function mcpConfig(
   id: string,
   repo: string,
-  d: { phase: string; serveur: string; base: string; session: string },
+  d: { phase: string; server: string; dbPath: string; session: string },
 ): string {
   // Les serveurs du dépôt, tels qu'il les déclare — la source de confiance reste
   // le projet.
@@ -202,16 +202,16 @@ export function mcpConfig(
   // tant que c'était un fichier, « n'écrase rien, ajoute et signe » était une
   // consigne qu'on espérait suivie. Ici, aucune opération ne réécrit le besoin
   // d'origine.
-  const fusion = {
+  const merged = {
     mcpServers: {
       ...servers,
       atelier: {
         command: process.execPath,
         args: [
-          d.serveur,
+          d.server,
           '--ticket', id,
           '--phase', d.phase,
-          '--db', d.base,
+          '--db', d.dbPath,
           // Le dossier du ticket : c'est là que les questions se déposent et que
           // les réponses arrivent. Même rendez-vous que le hook, autre porte.
           '--dossier', folderOf(id),
@@ -219,14 +219,14 @@ export function mcpConfig(
         ],
         env: { ELECTRON_RUN_AS_NODE: '1' },
         // `demander` attend un humain jusqu'à une heure : voir DELAI_SERVEUR_ATELIER_MS.
-        timeout: DELAI_SERVEUR_ATELIER_MS,
+        timeout: ATELIER_SERVER_TIMEOUT_MS,
       },
     },
   }
   // La démo a le sien : le workflow, encore vivant, garde ses outils.
   const path = join(folderOf(id), d.phase === 'demo' ? 'mcp-demo.json' : 'mcp.json')
   mkdirSync(folderOf(id), { recursive: true })
-  writeFileSync(path, JSON.stringify(fusion, null, 2), 'utf8')
+  writeFileSync(path, JSON.stringify(merged, null, 2), 'utf8')
   return path
 }
 
@@ -264,8 +264,8 @@ const replyPath = (id: string, qid: string): string => join(folderOf(id), `ask-$
  * Les questions posées et pas encore répondues, les plus anciennes d'abord.
  * Celles d'une session close partent au passage : voir `questionsVivantes`.
  */
-export function pendingAsks(id: string, closes: ReadonlySet<string> = new Set()): Ask[] {
-  const { vivantes, mortes } = questionsVivantes(lireAsks(id), closes)
+export function pendingAsks(id: string, closed: ReadonlySet<string> = new Set()): Ask[] {
+  const { live: vivantes, dead: mortes } = splitLiveAsks(readAsks(id), closed)
   for (const a of mortes) {
     rmSync(askPath(id, a.qid), { force: true })
     rmSync(replyPath(id, a.qid), { force: true })
@@ -273,7 +273,7 @@ export function pendingAsks(id: string, closes: ReadonlySet<string> = new Set())
   return vivantes
 }
 
-function lireAsks(id: string): Ask[] {
+function readAsks(id: string): Ask[] {
   let names: string[]
   try {
     names = readdirSync(folderOf(id))
@@ -389,24 +389,24 @@ export function busyHookFile(id: string): string {
  * fait à la fermeture ; ceci rattrape ce qui y aurait échappé (une session tuée
  * avant son hook `Stop`, un atelier coupé net).
  */
-export function busySessions(id: string, closes: ReadonlySet<string> = new Set()): string[] {
-  let temoins: string[]
+export function busySessions(id: string, closed: ReadonlySet<string> = new Set()): string[] {
+  let busyIds: string[]
   try {
-    temoins = readdirSync(folderOf(id))
+    busyIds = readdirSync(folderOf(id))
       .filter((n) => n.startsWith('busy-'))
       .map((n) => n.slice(5))
   } catch {
     return []
   }
-  return temoins.filter((sid) => {
-    if (!closes.has(sid)) return true
+  return busyIds.filter((sid) => {
+    if (!closed.has(sid)) return true
     clearBusy(id, sid)
     return false
   })
 }
 
 /** La session a-t-elle déjà commencé à répondre une fois ? Voir le témoin « vu ». */
-export const aRepondu = (id: string, session: string): boolean =>
+export const hasResponded = (id: string, session: string): boolean =>
   existsSync(join(folderOf(id), `vu-${session}`))
 
 /**
@@ -417,7 +417,7 @@ export const aRepondu = (id: string, session: string): boolean =>
  * quand le pseudo-terminal meurt — un état ne vaut que si quelque chose le remet
  * d'aplomb.
  */
-export function clearAsks(id: string, session: string, noter = false): void {
+export function clearAsks(id: string, session: string, recordResume = false): void {
   let names: string[]
   try {
     names = readdirSync(folderOf(id))
@@ -429,7 +429,7 @@ export function clearAsks(id: string, session: string, noter = false): void {
     try {
       const d = JSON.parse(readFileSync(join(folderOf(id), n), 'utf8'))
       if (String(d?.session_id ?? '') !== session) continue
-      if (noter) noterRelance(id, join(folderOf(id), n))
+      if (recordResume) recordResumeNote(id, join(folderOf(id), n))
       rmSync(join(folderOf(id), n), { force: true })
       rmSync(join(folderOf(id), `${n.slice(0, -5)}.reply`), { force: true })
     } catch {
@@ -469,14 +469,14 @@ export function sweepAsks(): void {
       // Avant d'effacer une question, on note qu'elle existait : la session qui
       // reprendra ne sait pas qu'elle attendait une réponse, et resterait au
       // prompt sans rien dire.
-      if (n.endsWith('.json')) noterRelance(t, join(root, t, n))
+      if (n.endsWith('.json')) recordResumeNote(t, join(root, t, n))
       rmSync(join(root, t, n), { force: true })
     }
   }
 }
 
 /** Le chemin de la consigne de relance d'une session. */
-const relancePath = (id: string, session: string): string =>
+const resumeNotePath = (id: string, session: string): string =>
   join(folderOf(id), `relance-${session}.txt`)
 
 /**
@@ -487,16 +487,16 @@ const relancePath = (id: string, session: string): string =>
  * attendait. La consigne lui est POSÉE au redémarrage, pas envoyée — on reste
  * libre de lui demander autre chose.
  */
-function noterRelance(ticket: string, fichier: string): void {
+function recordResumeNote(ticket: string, askFile: string): void {
   try {
-    const d = JSON.parse(readFileSync(fichier, 'utf8'))
+    const d = JSON.parse(readFileSync(askFile, 'utf8'))
     const session = String(d?.session_id ?? '')
-    const combien = Array.isArray(d?.tool_input?.questions) ? d.tool_input.questions.length : 0
-    if (!session || combien === 0) return
+    const count = Array.isArray(d?.tool_input?.questions) ? d.tool_input.questions.length : 0
+    if (!session || count === 0) return
     writeFileSync(
-      relancePath(ticket, session),
-      combien > 1
-        ? `Tu m'avais posé ${combien} questions, et l'atelier a été relancé avant que j'y réponde. Repose-les.`
+      resumeNotePath(ticket, session),
+      count > 1
+        ? `Tu m'avais posé ${count} questions, et l'atelier a été relancé avant que j'y réponde. Repose-les.`
         : "Tu m'avais posé une question, et l'atelier a été relancé avant que j'y réponde. Repose-la.",
       'utf8',
     )
@@ -510,18 +510,18 @@ function noterRelance(ticket: string, fichier: string): void {
  * C'est par là que l'échec d'une démo revient à un workflow dont le terminal
  * est mort (décision 015).
  */
-export function poserRelance(id: string, session: string, texte: string): void {
+export function setResumeNote(id: string, session: string, text: string): void {
   mkdirSync(folderOf(id), { recursive: true })
-  writeFileSync(relancePath(id, session), texte, 'utf8')
+  writeFileSync(resumeNotePath(id, session), text, 'utf8')
 }
 
 /** La consigne de relance d'une session, consommée au passage. */
-export function prendreRelance(id: string, session: string): string | null {
-  const path = relancePath(id, session)
+export function takeResumeNote(id: string, session: string): string | null {
+  const path = resumeNotePath(id, session)
   try {
-    const texte = readFileSync(path, 'utf8')
+    const text = readFileSync(path, 'utf8')
     rmSync(path, { force: true })
-    return texte.trim() || null
+    return text.trim() || null
   } catch {
     return null
   }
@@ -541,19 +541,19 @@ export function prendreRelance(id: string, session: string): string | null {
  * avec Read, parce qu'une capture d'écran EST souvent la demande — la nôtre
  * portait quatre paragraphes de texte que personne n'a lus.
  */
-export function attachImage(id: string, nom: string, data: Uint8Array): string {
-  const dossier = join(folderOf(id), 'images')
-  mkdirSync(dossier, { recursive: true })
+export function attachImage(id: string, name: string, data: Uint8Array): string {
+  const dir = join(folderOf(id), 'images')
+  mkdirSync(dir, { recursive: true })
   // Un nom de fichier venu du presse-papier peut contenir n'importe quoi.
-  const propre = nom.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+/, '') || 'image.png'
-  const chemin = join(dossier, `${Date.now().toString(36)}-${propre}`)
-  writeFileSync(chemin, data)
+  const safeName = name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+/, '') || 'image.png'
+  const path = join(dir, `${Date.now().toString(36)}-${safeName}`)
+  writeFileSync(path, data)
   // On rend une ADRESSE, pas un chemin, et pas un `file://` : Chromium refuse de
   // charger un fichier local depuis une page servie en http, ce qui est le cas
   // en développement. Notre protocole marche des deux côtés, et il est encodé —
   // notre dossier passe par « Application Support », dont l'espace couperait la
   // syntaxe Markdown d'une image en deux.
-  return `atelier://image/${id}/${encodeURIComponent(basename(chemin))}`
+  return `atelier://image/${id}/${encodeURIComponent(basename(path))}`
 }
 
 /**
@@ -562,7 +562,7 @@ export function attachImage(id: string, nom: string, data: Uint8Array): string {
  * qui déclenche la capture. Même rendez-vous que les questions : un fichier,
  * aucun protocole. Le workflow, lui, ne sait rien de tout ça.
  */
-export function ecritHookFile(id: string): string {
+export function writeHookFile(id: string): string {
   const path = join(folderOf(id), 'hook-ecrit.sh')
   writeFileSync(
     path,
@@ -584,15 +584,15 @@ export function ecritHookFile(id: string): string {
 }
 
 /** Retire les témoins d'écriture ; rend vrai s'il y en avait. */
-export function prendreEcrits(id: string): boolean {
-  let noms: string[]
+export function takeWrites(id: string): boolean {
+  let names: string[]
   try {
-    noms = readdirSync(folderOf(id)).filter((n) => n.startsWith('ecrit-'))
+    names = readdirSync(folderOf(id)).filter((n) => n.startsWith('ecrit-'))
   } catch {
     return false
   }
-  for (const n of noms) rmSync(join(folderOf(id), n), { force: true })
-  return noms.length > 0
+  for (const n of names) rmSync(join(folderOf(id), n), { force: true })
+  return names.length > 0
 }
 
 /** Le témoin survit à une session tuée : on le retire quand elle meurt. */

@@ -3,13 +3,13 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  ajouterLecon,
-  erreurEnClair,
-  lienDansSortie,
-  numeroDeLien,
-  type EtatPR,
-  type CiPR,
-  ciDe,
+  addLesson,
+  plainError,
+  prUrlFromOutput,
+  prNumberFromUrl,
+  type PrState,
+  type PrCi,
+  ciOf,
 } from '../shared/pr.js'
 
 /**
@@ -20,102 +20,102 @@ import {
  * un échec est une donnée, qu'on dit en clair, et rien n'est forcé — pas de
  * `--force`, pas d'écrasement.
  */
-type Sortie = { ok: boolean; out: string; err: string }
+type CommandResult = { ok: boolean; out: string; err: string }
 
-function lancer(cmd: string, args: string[], cwd: string, ms = 60_000): Promise<Sortie> {
-  return new Promise((resoudre) => {
+function runCommand(cmd: string, args: string[], cwd: string, ms = 60_000): Promise<CommandResult> {
+  return new Promise((resolve) => {
     execFile(cmd, args, { cwd, timeout: ms, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }, (e, out, err) =>
-      resoudre({ ok: !e, out: out ?? '', err: `${err ?? ''}${e && !err ? e.message : ''}` }),
+      resolve({ ok: !e, out: out ?? '', err: `${err ?? ''}${e && !err ? e.message : ''}` }),
     )
   })
 }
 
-export type ResultatPR =
-  | { ok: true; url: string; numero: number; etat: EtatPR; existait: boolean; lecon: boolean }
-  | { ok: false; erreur: string; lecon: boolean }
+export type PrResult =
+  | { ok: true; url: string; number: number; state: PrState; existed: boolean; lesson: boolean }
+  | { ok: false; error: string; lesson: boolean }
 
 /**
  * Ajoute la leçon au bout du `CLAUDE.md` du dossier de travail, dans un commit
  * `docs: …` à elle. Rend vrai si un commit a été fait.
  */
-export async function committerLecon(cwd: string, lecon: string, ident: string): Promise<Sortie> {
+export async function commitLesson(cwd: string, lesson: string, ident: string): Promise<CommandResult> {
   const p = join(cwd, 'CLAUDE.md')
-  const avant = existsSync(p) ? readFileSync(p, 'utf8') : ''
-  const apres = ajouterLecon(avant, lecon)
-  if (apres === avant) return { ok: true, out: 'déjà là', err: '' }
-  writeFileSync(p, apres)
-  const add = await lancer('git', ['add', '--', 'CLAUDE.md'], cwd)
+  const before = existsSync(p) ? readFileSync(p, 'utf8') : ''
+  const after = addLesson(before, lesson)
+  if (after === before) return { ok: true, out: 'déjà là', err: '' }
+  writeFileSync(p, after)
+  const add = await runCommand('git', ['add', '--', 'CLAUDE.md'], cwd)
   if (!add.ok) return add
-  return lancer('git', ['commit', '-m', `docs: une leçon de ${ident} dans CLAUDE.md`, '--', 'CLAUDE.md'], cwd)
+  return runCommand('git', ['commit', '-m', `docs: une leçon de ${ident} dans CLAUDE.md`, '--', 'CLAUDE.md'], cwd)
 }
 
 /** La PR déjà ouverte pour cette branche, s'il y en a une. */
-async function prDeLaBranche(cwd: string, branche: string): Promise<{ url: string; numero: number; etat: EtatPR } | null> {
-  const r = await lancer('gh', ['pr', 'view', branche, '--json', 'number,url,state'], cwd, 20_000)
+async function prForBranch(cwd: string, branch: string): Promise<{ url: string; number: number; state: PrState } | null> {
+  const r = await runCommand('gh', ['pr', 'view', branch, '--json', 'number,url,state'], cwd, 20_000)
   if (!r.ok) return null
   try {
-    const d = JSON.parse(r.out) as { number: number; url: string; state: EtatPR }
-    return { url: d.url, numero: d.number, etat: d.state }
+    const d = JSON.parse(r.out) as { number: number; url: string; state: PrState }
+    return { url: d.url, number: d.number, state: d.state }
   } catch {
     return null
   }
 }
 
-export async function ouvrirPR(d: {
+export async function openPr(d: {
   /** le dossier de travail du ticket */
   cwd: string
-  branche: string
+  branch: string
   base: string
-  titre: string
-  corps: string
+  title: string
+  body: string
   /** la leçon à committer dans CLAUDE.md avant de pousser, si cochée */
-  lecon: string | null
+  lesson: string | null
   ident: string
-}): Promise<ResultatPR> {
-  let lecon = false
-  if (d.lecon && d.lecon.trim()) {
-    const c = await committerLecon(d.cwd, d.lecon, d.ident)
-    if (!c.ok) return { ok: false, erreur: `La leçon n’a pas pu être committée : ${c.err.split('\n')[0]}`, lecon }
-    lecon = c.out !== 'déjà là'
+}): Promise<PrResult> {
+  let lessonCommitted = false
+  if (d.lesson && d.lesson.trim()) {
+    const c = await commitLesson(d.cwd, d.lesson, d.ident)
+    if (!c.ok) return { ok: false, error: `La leçon n’a pas pu être committée : ${c.err.split('\n')[0]}`, lesson: lessonCommitted }
+    lessonCommitted = c.out !== 'déjà là'
   }
 
-  const remote = await lancer('git', ['remote', 'get-url', 'origin'], d.cwd)
-  if (!remote.ok) return { ok: false, erreur: erreurEnClair('remote', remote.err), lecon }
+  const remote = await runCommand('git', ['remote', 'get-url', 'origin'], d.cwd)
+  if (!remote.ok) return { ok: false, error: plainError('remote', remote.err), lesson: lessonCommitted }
 
   // Une branche déjà poussée et à jour passe sans rien dire ; une branche qui a
   // divergé sur GitHub est refusée, et on le dit plutôt que d'écraser.
-  const push = await lancer('git', ['push', '-u', 'origin', d.branche], d.cwd, 120_000)
-  if (!push.ok) return { ok: false, erreur: erreurEnClair('push', push.err), lecon }
+  const push = await runCommand('git', ['push', '-u', 'origin', d.branch], d.cwd, 120_000)
+  if (!push.ok) return { ok: false, error: plainError('push', push.err), lesson: lessonCommitted }
 
-  const dossier = mkdtempSync(join(tmpdir(), 'atelier-pr-'))
-  const fichier = join(dossier, 'corps.md')
-  writeFileSync(fichier, d.corps)
+  const tmpDir = mkdtempSync(join(tmpdir(), 'atelier-pr-'))
+  const bodyFile = join(tmpDir, 'corps.md')
+  writeFileSync(bodyFile, d.body)
   try {
-    const cree = await lancer(
+    const created = await runCommand(
       'gh',
-      ['pr', 'create', '--base', d.base, '--head', d.branche, '--title', d.titre, '--body-file', fichier],
+      ['pr', 'create', '--base', d.base, '--head', d.branch, '--title', d.title, '--body-file', bodyFile],
       d.cwd,
       60_000,
     )
-    if (cree.ok) {
-      const url = lienDansSortie(cree.out) ?? lienDansSortie(cree.err)
-      const numero = url ? numeroDeLien(url) : null
-      if (url && numero) return { ok: true, url, numero, etat: 'OPEN', existait: false, lecon }
+    if (created.ok) {
+      const url = prUrlFromOutput(created.out) ?? prUrlFromOutput(created.err)
+      const number = url ? prNumberFromUrl(url) : null
+      if (url && number) return { ok: true, url, number: number, state: 'OPEN', existed: false, lesson: lessonCommitted }
     }
     // Déjà une PR pour cette branche : on la retrouve, on ne la recrée pas.
-    if (/already exists/i.test(cree.err + cree.out)) {
-      const l = await prDeLaBranche(d.cwd, d.branche)
-      if (l) return { ok: true, ...l, existait: true, lecon }
+    if (/already exists/i.test(created.err + created.out)) {
+      const l = await prForBranch(d.cwd, d.branch)
+      if (l) return { ok: true, ...l, existed: true, lesson: lessonCommitted }
     }
-    return { ok: false, erreur: erreurEnClair('pr', cree.err || cree.out), lecon }
+    return { ok: false, error: plainError('pr', created.err || created.out), lesson: lessonCommitted }
   } finally {
-    rmSync(dossier, { recursive: true, force: true })
+    rmSync(tmpDir, { recursive: true, force: true })
   }
 }
 
 /** L'état d'une PR et de sa CI sur GitHub, relus par `gh` ; nul si on ne peut pas le savoir. */
-export async function lirePR(cwd: string, url: string): Promise<{ etat: EtatPR; ci: CiPR } | null> {
-  const r = await lancer(
+export async function readPr(cwd: string, url: string): Promise<{ state: PrState; ci: PrCi } | null> {
+  const r = await runCommand(
     'gh',
     ['pr', 'view', url, '--json', 'state,statusCheckRollup'],
     existsSync(cwd) ? cwd : tmpdir(),
@@ -123,10 +123,10 @@ export async function lirePR(cwd: string, url: string): Promise<{ etat: EtatPR; 
   )
   if (!r.ok) return null
   try {
-    const j = JSON.parse(r.out) as { state: string; statusCheckRollup?: Parameters<typeof ciDe>[0] }
-    const etat = j.state
-    if (etat !== 'OPEN' && etat !== 'MERGED' && etat !== 'CLOSED') return null
-    return { etat, ci: ciDe(j.statusCheckRollup) }
+    const j = JSON.parse(r.out) as { state: string; statusCheckRollup?: Parameters<typeof ciOf>[0] }
+    const state = j.state
+    if (state !== 'OPEN' && state !== 'MERGED' && state !== 'CLOSED') return null
+    return { state: state, ci: ciOf(j.statusCheckRollup) }
   } catch {
     return null
   }

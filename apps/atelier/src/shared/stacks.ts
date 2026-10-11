@@ -33,4 +33,4 @@ export const stackInfo = (stack: string): StackInfo | null =>
   (STACKS as Record<string, StackInfo>)[stack] ?? null
 
 /** Le skill d'une stack, ou '—' si elle n'en a pas. */
-export const skillDe = (stack: string): string => stackInfo(stack)?.skill ?? '—'
+export const skillOf = (stack: string): string => stackInfo(stack)?.skill ?? '—'

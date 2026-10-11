@@ -11,30 +11,30 @@ import { open, dbPath } from './db.js'
  * efface lui-même son journal. Toutes les versions restent : on veut voir le
  * plan évoluer.
  */
-export type TypeDocument = 'plan' | 'journal' | 'autre'
+export type DocumentKind = 'plan' | 'journal' | 'autre'
 
 export type Version = {
   id: number
   ticket: string
   /** relatif au dossier de travail du ticket */
   path: string
-  type: TypeDocument
+  type: DocumentKind
   content: string
   hash: string
   written_at: string
 }
 
-export const empreinte = (contenu: string): string =>
-  createHash('sha256').update(contenu).digest('hex')
+export const contentHash = (content: string): string =>
+  createHash('sha256').update(content).digest('hex')
 
 /** Un segment de motif en expression régulière : seul `*` est spécial. */
 export const segment = (s: string): RegExp =>
   new RegExp(`^${s.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`)
 
 /** Un chemin relatif répond-il à un motif (`docs/plans/*.md`) ? `*` vaut dans un segment. */
-export function correspond(motif: string, chemin: string): boolean {
-  const m = motif.split('/').filter(Boolean)
-  const c = chemin.split('/').filter(Boolean)
+export function matches(pattern: string, path: string): boolean {
+  const m = pattern.split('/').filter(Boolean)
+  const c = path.split('/').filter(Boolean)
   return m.length === c.length && m.every((s, i) => segment(s).test(c[i]))
 }
 
@@ -45,24 +45,24 @@ export function correspond(motif: string, chemin: string): boolean {
  *
  * `quand` sert à la reprise des copies d'avant, qui portent leur propre date.
  */
-export function garderVersion(
+export function keepVersion(
   ticket: string,
-  chemin: string,
-  type: TypeDocument,
-  contenu: string,
-  quand: string = new Date().toISOString(),
+  path: string,
+  type: DocumentKind,
+  content: string,
+  writtenAt: string = new Date().toISOString(),
 ): boolean {
   const d = open(dbPath())
-  const e = empreinte(contenu)
-  const derniere = d
+  const e = contentHash(content)
+  const latest = d
     .prepare(
       'select hash from document where ticket = ? and path = ? order by written_at desc, id desc limit 1',
     )
-    .get(ticket, chemin) as { hash: string } | undefined
-  if (derniere?.hash === e) return false
+    .get(ticket, path) as { hash: string } | undefined
+  if (latest?.hash === e) return false
   d.prepare(
     'insert into document (ticket, path, type, content, hash, written_at) values (?, ?, ?, ?, ?, ?)',
-  ).run(ticket, chemin, type, contenu, e, quand)
+  ).run(ticket, path, type, content, e, writtenAt)
   return true
 }
 
@@ -71,27 +71,27 @@ export function garderVersion(
  * avec un motif, c'est le document écrit le plus récemment qui l'emporte, comme
  * `chercher` rend le fichier le plus récent d'abord.
  */
-export function derniereVersion(ticket: string, cible: string): Version | null {
+export function latestVersion(ticket: string, target: string): Version | null {
   const d = open(dbPath())
-  const chemins = (
+  const paths = (
     d.prepare('select distinct path from document where ticket = ?').all(ticket) as {
       path: string
     }[]
   )
     .map((r) => r.path)
-    .filter((c) => c === cible || correspond(cible, c))
-  if (chemins.length === 0) return null
+    .filter((c) => c === target || matches(target, c))
+  if (paths.length === 0) return null
   return (d
     .prepare(
-      `select * from document where ticket = ? and path in (${chemins.map(() => '?').join(', ')})
+      `select * from document where ticket = ? and path in (${paths.map(() => '?').join(', ')})
        order by written_at desc, id desc limit 1`,
     )
-    .get(ticket, ...chemins) ?? null) as Version | null
+    .get(ticket, ...paths) ?? null) as Version | null
 }
 
 /** Toutes les versions d'un document, de la plus ancienne à la plus récente. */
-export function versions(ticket: string, chemin: string): Version[] {
+export function versions(ticket: string, path: string): Version[] {
   return open(dbPath())
     .prepare('select * from document where ticket = ? and path = ? order by written_at, id')
-    .all(ticket, chemin) as Version[]
+    .all(ticket, path) as Version[]
 }

@@ -14,11 +14,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ChevronRight, Frame, ImagePlus, Loader2, Paperclip, X } from 'lucide-react'
-import { estLienFigma } from '../../shared/outils'
-import { figmaDisponible } from './lib/figma'
+import { isFigmaLink } from '../../shared/outils'
+import { isFigmaAvailable } from './lib/figma'
 import { cn } from 'cn'
-import { Raccourci } from '@/components/langage/divers'
-import { IconeType } from '@/components/langage/type'
+import { Shortcut } from '@/components/langage/divers'
+import { TypeIcon } from '@/components/langage/type'
 import { Segments } from '@/components/langage/reglage'
 import type { Project } from '../../shared/types'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
@@ -31,7 +31,7 @@ import { TEMPLATES, type TicketType } from '../../shared/templates'
  * ticket en double. On formule ici, on travaille là-bas : valider ouvre le
  * ticket avec sa session de normalisation déjà lancée, et la demande partie.
  */
-export default function Fabrique({
+export default function NewTicketDialog({
   projects,
   onClose,
   onCreate,
@@ -45,38 +45,38 @@ export default function Fabrique({
   }) => void
 }): React.JSX.Element {
   const [type, setType] = useState<TicketType>('feature')
-  const [project, setProjet] = useState<Project | null>(projects[0] ?? null)
-  const [titre, setTitre] = useState('')
+  const [project, setProject] = useState<Project | null>(projects[0] ?? null)
+  const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   // La demande reste UN texte, comme avant : le titre en première ligne, la
   // description dessous. C'est ce que la mise au propre lit.
-  const demande = [titre.trim(), description.trim()].filter(Boolean).join('\n\n')
-  const [survol, setSurvol] = useState(false)
+  const request = [title.trim(), description.trim()].filter(Boolean).join('\n\n')
+  const [dragOver, setDragOver] = useState(false)
   // Les captures restent en mémoire tant que le ticket n'existe pas : on n'écrit
   // rien sur le disque pour une demande qu'on peut abandonner.
-  const [images, setImages] = useState<{ nom: string; data: Uint8Array; apercu: string }[]>([])
-  const [occupe, setOccupe] = useState(false)
+  const [images, setImages] = useState<{ name: string; data: Uint8Array; preview: string }[]>([])
+  const [busy, setBusy] = useState(false)
   // L'écran Figma de la feature, facultatif : l'onglet Figma s'ouvrira dessus
   // et l'agent saura quelle maquette suivre.
-  const [avecFigma, setAvecFigma] = useState(false)
+  const [withFigma, setWithFigma] = useState(false)
   const [figma, setFigma] = useState('')
-  const figmaValide = figma.trim() === '' || estLienFigma(figma)
+  const figmaValid = figma.trim() === '' || isFigmaLink(figma)
 
-  const joindre = async (fichiers: FileList | File[]): Promise<void> => {
-    for (const f of Array.from(fichiers)) {
+  const attach = async (files: FileList | File[]): Promise<void> => {
+    for (const f of Array.from(files)) {
       if (!f.type.startsWith('image/')) continue
       const data = new Uint8Array(await f.arrayBuffer())
       // L'aperçu est une URL `data:`, pas un `blob:` : notre CSP autorise la
       // première et pas la seconde, donc l'image restait cassée et son texte de
       // remplacement s'étalait à la place. Et une URL d'objet se révoque, ce
       // qu'on ne faisait jamais.
-      const apercu = await new Promise<string>((resous) => {
+      const preview = await new Promise<string>((resolve) => {
         const l = new FileReader()
-        l.onload = () => resous(String(l.result ?? ''))
-        l.onerror = () => resous('')
+        l.onload = () => resolve(String(l.result ?? ''))
+        l.onerror = () => resolve('')
         l.readAsDataURL(f)
       })
-      setImages((l) => [...l, { nom: f.name || 'capture.png', data, apercu }])
+      setImages((l) => [...l, { name: f.name || 'capture.png', data, preview: preview }])
     }
   }
 
@@ -88,12 +88,12 @@ export default function Fabrique({
    * Taper une phrase pour débloquer le bouton était une formalité, donc une
    * phrase écrite pour rien.
    */
-  const assezPourCreer =
-    project !== null && (demande.trim() !== '' || images.length > 0) && figmaValide
+  const canCreate =
+    project !== null && (request.trim() !== '' || images.length > 0) && figmaValid
 
-  const creer = (): void => {
-    if (!assezPourCreer || occupe) return
-    setOccupe(true)
+  const create = (): void => {
+    if (!canCreate || busy) return
+    setBusy(true)
     void window.atelier.newDraftId().then(async (id) => {
       await window.atelier.putTicket({
         id,
@@ -103,47 +103,47 @@ export default function Fabrique({
         title: '',
         phase: 'raw',
       })
-      if (figma.trim() !== '' && figmaDisponible()) await window.atelier.lierFigmaTicket(id, figma.trim())
+      if (figma.trim() !== '' && isFigmaAvailable()) await window.atelier.linkTicketFigma(id, figma.trim())
       // Les captures s'écrivent dans le dossier du ticket, et la demande porte
       // leurs CHEMINS : un agent ne reçoit pas de pièce jointe, il ouvre un
       // fichier avec Read. Le dossier lui est déjà accessible.
-      const chemins: string[] = []
-      for (const img of images) chemins.push(await window.atelier.attachImage(id, img.nom, img.data))
-      const dit = demande.trim() === '' ? 'Pas de texte : tout est dans les images.' : demande
-      const texte =
-        chemins.length > 0
-          ? `${dit}\n\nImages jointes. LIS-LES avec Read — elles font partie de la demande, et ce qu'elles montrent doit se retrouver dans le ticket. Puis pose-les en pièces jointes, à ces adresses exactes :\n${chemins
+      const paths: string[] = []
+      for (const img of images) paths.push(await window.atelier.attachImage(id, img.name, img.data))
+      const stated = request.trim() === '' ? 'Pas de texte : tout est dans les images.' : request
+      const text =
+        paths.length > 0
+          ? `${stated}\n\nImages jointes. LIS-LES avec Read — elles font partie de la demande, et ce qu'elles montrent doit se retrouver dans le ticket. Puis pose-les en pièces jointes, à ces adresses exactes :\n${paths
               .map((c) => `- ${c}`)
               .join('\n')}`
-          : dit
+          : stated
       // La demande est gardée sur le ticket : la session de mise au propre part
       // avec, dans la seconde.
-      await window.atelier.setDemande(id, texte)
+      await window.atelier.setRequest(id, text)
       // Le tien s'il y en a un ; sinon la première ligne de la demande tient
       // lieu de titre sur le tableau jusqu'à ce que l'agent en écrive un.
       // Le temps que l'agent en écrive un : une carte sans titre ne se
       // reconnaît pas sur le tableau.
-      const amorce = demande.trim().split('\n')[0].slice(0, 90) || 'Capture à mettre au propre'
-      await window.atelier.touchTicket(id, amorce, 0, 0)
+      const provisionalTitle = request.trim().split('\n')[0].slice(0, 90) || 'Capture à mettre au propre'
+      await window.atelier.touchTicket(id, provisionalTitle, 0, 0)
       // On ATTEND que le dossier et la session existent avant d'ouvrir le
       // ticket. Sans ça les deux partaient en même temps : l'écran rouvrait le
       // terminal que la tâche de fond venait de créer, et la consigne était
       // tapée deux fois.
       try {
-        await window.atelier.lancerMiseAuPropre(id)
+        await window.atelier.startCleanup(id)
       } finally {
         // Même si la préparation échoue, le ticket EXISTE : laisser la boîte
         // ouverte sur un ticket déjà créé invite à le créer deux fois.
-        setOccupe(false)
+        setBusy(false)
         onCreate({ id, type, project: project.path })
       }
     })
   }
 
-  const raccourcis = (e: React.KeyboardEvent): void => {
+  const handleShortcuts = (e: React.KeyboardEvent): void => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault()
-      creer()
+      create()
     }
   }
 
@@ -154,28 +154,28 @@ export default function Fabrique({
           une boîte qu'on ouvre dix fois par jour ne se lit qu'une fois. */}
       <DialogContent
         showCloseButton={false}
-        onKeyDown={raccourcis}
+        onKeyDown={handleShortcuts}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes('Files')) {
             e.preventDefault()
-            setSurvol(true)
+            setDragOver(true)
           }
         }}
         onDragLeave={(e) => {
-          if (e.currentTarget === e.target) setSurvol(false)
+          if (e.currentTarget === e.target) setDragOver(false)
         }}
         onDrop={(e) => {
-          setSurvol(false)
+          setDragOver(false)
           if (e.dataTransfer.files.length === 0) return
           e.preventDefault()
-          void joindre(e.dataTransfer.files)
+          void attach(e.dataTransfer.files)
         }}
         onPaste={(e) => {
-          if (e.clipboardData.files.length > 0) void joindre(e.clipboardData.files)
+          if (e.clipboardData.files.length > 0) void attach(e.clipboardData.files)
         }}
         className={cn(
           'top-[14%] w-[min(640px,92vw)] translate-y-0 gap-0 p-0 sm:max-w-[640px]',
-          survol && 'ring-2 ring-ring/50',
+          dragOver && 'ring-2 ring-ring/50',
         )}
       >
         <DialogTitle className="sr-only">Nouveau ticket</DialogTitle>
@@ -186,7 +186,7 @@ export default function Fabrique({
         <div className="flex h-11 items-center gap-1.5 px-4">
           <Select
             value={project?.path ?? ''}
-            onValueChange={(v) => setProjet(projects.find((p) => p.path === v) ?? null)}
+            onValueChange={(v) => setProject(projects.find((p) => p.path === v) ?? null)}
           >
             <SelectTrigger
               size="sm"
@@ -207,18 +207,18 @@ export default function Fabrique({
           <span className="text-note text-muted-foreground">Nouveau ticket</span>
           <span className="flex-1" />
           <Segments
-            etiquette="Type"
-            valeur={type}
-            options={TEMPLATES.map((x) => ({ id: x.id, nom: x.name, icone: <IconeType type={x.id} className="size-3" /> }))}
-            surChoix={setType}
+            label="Type"
+            value={type}
+            options={TEMPLATES.map((x) => ({ id: x.id, name: x.name, icon: <TypeIcon type={x.id} className="size-3" /> }))}
+            onChoose={setType}
           />
         </div>
 
         <div className="flex flex-col gap-1 px-4 pb-3">
           <input
             autoFocus
-            value={titre}
-            onChange={(e) => setTitre(e.target.value)}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
             placeholder="Titre du ticket"
             aria-label="Titre"
             className="h-8 w-full bg-transparent text-page font-medium outline-none placeholder:text-muted-foreground"
@@ -237,11 +237,11 @@ export default function Fabrique({
               {images.map((img, i) => (
                 <div key={i} className="group/img relative">
                   <div
-                    title={img.nom}
+                    title={img.name}
                     className="flex size-14 items-center justify-center overflow-hidden rounded-md border bg-muted"
                   >
-                    {img.apercu ? (
-                      <img src={img.apercu} alt="" className="size-full object-cover" />
+                    {img.preview ? (
+                      <img src={img.preview} alt="" className="size-full object-cover" />
                     ) : (
                       <ImagePlus className="size-4 text-trait" />
                     )}
@@ -260,7 +260,7 @@ export default function Fabrique({
           )}
         </div>
 
-        {avecFigma && (
+        {withFigma && (
           <div className="flex items-center gap-2 border-t px-4 py-2">
             <Frame className="size-3.5 shrink-0 text-trait" aria-hidden />
             <input
@@ -269,7 +269,7 @@ export default function Fabrique({
               onChange={(e) => setFigma(e.target.value)}
               placeholder="Lien Figma de l’écran, facultatif"
               aria-label="Lien Figma de l'écran"
-              aria-invalid={!figmaValide || undefined}
+              aria-invalid={!figmaValid || undefined}
               className="h-7 min-w-0 flex-1 bg-transparent font-mono text-note outline-none placeholder:font-sans placeholder:text-muted-foreground aria-invalid:text-etat-danger-texte"
             />
           </div>
@@ -287,13 +287,13 @@ export default function Fabrique({
               accept="image/*"
               multiple
               className="hidden"
-              onChange={(e) => e.target.files && void joindre(e.target.files)}
+              onChange={(e) => e.target.files && void attach(e.target.files)}
             />
           </label>
-          {figmaDisponible() && !avecFigma && (
+          {isFigmaAvailable() && !withFigma && (
             <button
               type="button"
-              onClick={() => setAvecFigma(true)}
+              onClick={() => setWithFigma(true)}
               title="Lier l’écran Figma de la feature"
               className="flex h-7 items-center gap-1.5 rounded-md px-2 text-note text-muted-foreground hover:bg-accent hover:text-foreground"
             >
@@ -304,10 +304,10 @@ export default function Fabrique({
           <span className="flex-1" />
           {/* La préparation du dossier de travail prend plusieurs secondes : sans
               l'afficher, le clic avait l'air de ne rien faire. */}
-          <Button size="sm" className="h-7 gap-2 text-ui" disabled={!assezPourCreer || occupe} onClick={creer}>
-            {occupe && <Loader2 className="animate-spin" />}
-            {occupe ? 'Préparation…' : 'Créer le ticket'}
-            {!occupe && <Raccourci touches="⌘↵" />}
+          <Button size="sm" className="h-7 gap-2 text-ui" disabled={!canCreate || busy} onClick={create}>
+            {busy && <Loader2 className="animate-spin" />}
+            {busy ? 'Préparation…' : 'Créer le ticket'}
+            {!busy && <Shortcut keys="⌘↵" />}
           </Button>
         </div>
       </DialogContent>

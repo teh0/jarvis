@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
-import { ETAPES, localTickets, migrate, prendreDemande, putTicket, setDemande } from './db.js'
+import { STEP_NAMES, localTickets, migrate, takeRequest, putTicket, setRequest } from './db.js'
 
 /**
  * The historical steps already ran on every real base; what can still break is
@@ -10,7 +10,7 @@ import { ETAPES, localTickets, migrate, prendreDemande, putTicket, setDemande } 
 describe('the English migration', () => {
   it('renames tables, columns and stored values, and keeps the data', () => {
     const d = new DatabaseSync(':memory:')
-    migrate(d, ETAPES.indexOf('english names for tables, columns and values'))
+    migrate(d, STEP_NAMES.indexOf('english names for tables, columns and values'))
     d.prepare(
       `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, numero, pr_etat, pr_ci)
        values ('t1', '/p', 's', 'bug', 't', 'brut', '', '', 7, 'OPEN', 'rouge'), ('t2', '/p', 's', 'bug', 't', 'pret', '', '', 8, '', 'verte')`,
@@ -74,8 +74,8 @@ describe('the pending request of a ticket', () => {
   it('is taken once, then gone', () => {
     process.env['ATELIER_BASE'] = ':memory:'
     putTicket({ id: 'r1', project: '/a', slug: 's', type: 'bug', title: 't', phase: 'raw' })
-    setDemande('r1', 'le panier se vide')
-    expect(prendreDemande('r1')).toBe('le panier se vide')
-    expect(prendreDemande('r1')).toBe('')
+    setRequest('r1', 'le panier se vide')
+    expect(takeRequest('r1')).toBe('le panier se vide')
+    expect(takeRequest('r1')).toBe('')
   })
 })

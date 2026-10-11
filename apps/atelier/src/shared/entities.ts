@@ -1,4 +1,4 @@
-import type { CiPR } from './pr'
+import type { PrCi } from './pr'
 /**
  * Les rows de la base, déclarées une fois.
  *
@@ -15,16 +15,16 @@ export type ProjectRow = {
   path: string
   slug: string
   name: string
-  ajoute_le: string
+  added_at: string
 }
 
 /** Un relevé des connexions, pour l'historique. */
 export type SurveyRow = {
   id: number
-  fait_le: string
+  made_at: string
   projects: number
   servers: number
-  en_clair: number
+  exposed: number
 }
 
 /**
@@ -51,7 +51,7 @@ export type TicketRow = {
   pr_url?: string
   pr_state?: string
   /** la CI de la PR, relue avec elle : verte, rouge, en_cours, ou vide */
-  pr_ci?: CiPR
+  pr_ci?: PrCi
   branch: string
   /** le dossier de travail isolé, vide tant qu'il n'existe pas */
   worktree: string
@@ -128,10 +128,10 @@ export const termTicket = (key: string): string => key.split(':')[0]
 
 /** La session d'une clé de terminal. */
 export const termPhase = (key: string): SessionPhase =>
-  (key.split(':')[1] as SessionPhase) || MISE_AU_PROPRE
+  (key.split(':')[1] as SessionPhase) || CLEANUP
 
 /** La session qui met la demande au propre, à la création du ticket. */
-export const MISE_AU_PROPRE = 'cleanup' as const
+export const CLEANUP = 'cleanup' as const
 
 /**
  * La session d'un WORKFLOW branché par sa fiche (décision 011) : une seule par
@@ -154,7 +154,7 @@ export const DEMO = 'demo' as const
  * colonne `session.phase` porte l'une ou l'autre ; les sessions des anciennes
  * phases restent en base, comme historique.
  */
-export type SessionPhase = typeof MISE_AU_PROPRE | typeof WORKFLOW | typeof DEMO
+export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO
 
 /**
  * Un terminal LIBRE : un shell ordinaire dans le worktree du ticket.
@@ -201,20 +201,20 @@ export type Ask = {
  * de l'agent y tiennent en une ligne — « a lu recipe-form.tsx » — là où le
  * terminal déroule la sortie entière.
  */
-export type Tour =
-  | { quoi: 'humain'; texte: string; quand: string }
-  | { quoi: 'agent'; texte: string; quand: string }
+export type Turn =
+  | { kind: 'humain'; text: string; at: string }
+  | { kind: 'agent'; text: string; at: string }
   /** Ce que l'agent s'est dit à lui-même. Replié par défaut : c'est du contexte,
    *  pas de la conversation, mais le cacher tout à fait rend ses choix opaques. */
-  | { quoi: 'pensee'; texte: string; quand: string }
+  | { kind: 'pensee'; text: string; at: string }
   | {
-      quoi: 'outil'
-      nom: string
+      kind: 'outil'
+      name: string
       /** Le serveur MCP d'où vient l'outil. Vide pour les outils natifs. */
-      serveur: string
-      resume: string
+      server: string
+      summary: string
       /** Ce que l'outil a RENDU, pour qui veut vérifier sans ouvrir le terminal. */
       detail: string
-      echec: boolean
-      quand: string
+      failed: boolean
+      at: string
     }

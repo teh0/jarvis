@@ -1,0 +1,2816 @@
+[
+ {
+  "file": "src/shared/demo.ts",
+  "name": "VOIR",
+  "to": "VIEWERS",
+  "near": "export const VOIR ="
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "Voir",
+  "to": "Viewer",
+  "near": "export type Voir ="
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "NOMS_VOIR",
+  "to": "VIEWER_NAMES",
+  "near": "export const NOMS_VOIR"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "FicheProjet",
+  "to": "ProjectSheet",
+  "near": "export type FicheProjet = {"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "ModificationFiche",
+  "to": "SheetHistoryEntry",
+  "near": "export type ModificationFiche = {"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "CHAMPS_MODIFIABLES",
+  "to": "PROPOSABLE_FIELDS",
+  "near": "export const CHAMPS_MODIFIABLES"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "CHAMPS_FICHE",
+  "to": "SHEET_FIELDS",
+  "near": "export const CHAMPS_FICHE"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "  nom: string"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "aide",
+  "to": "help",
+  "near": "  aide: string"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "REGLE_DE_L_ATELIER",
+  "to": "ATELIER_RULE",
+  "near": "export const REGLE_DE_L_ATELIER"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "consigneGardeFous",
+  "to": "guardrailsRole",
+  "near": "export function consigneGardeFous("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "duProjet",
+  "to": "fromProject",
+  "near": "(duProjet: string)"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "secretEnClair",
+  "to": "hasPlainSecret",
+  "near": "export function secretEnClair("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "(texte: string): boolean"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "EtatDemo",
+  "to": "DemoState",
+  "near": "export type EtatDemo ="
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "StatutEtape",
+  "to": "DemoStepStatus",
+  "near": "export type StatutEtape ="
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "EtapeRow",
+  "to": "DemoStepRow",
+  "near": "export type EtapeRow = {"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "ETAPES_MIN",
+  "to": "MIN_DEMO_STEPS",
+  "near": "export const ETAPES_MIN"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "ETAPES_MAX",
+  "to": "MAX_DEMO_STEPS",
+  "near": "export const ETAPES_MAX"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "file",
+  "to": "demoQueue",
+  "near": "export function file("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "prochaine",
+  "to": "nextDemo",
+  "near": "export function prochaine("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "rang",
+  "to": "queueRank",
+  "near": "export function rang("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "issue",
+  "to": "demoOutcome",
+  "near": "export function issue("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "(etapes: Pick<EtapeRow, 'status'>[])"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "suite",
+  "to": "nextAfterDemo",
+  "near": "export function suite("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "dejaRenvoye",
+  "to": "alreadySentBack",
+  "near": "  dejaRenvoye: boolean,"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "aMettreEnFile",
+  "to": "shouldQueue",
+  "near": "export function aMettreEnFile("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "workflowFini",
+  "to": "workflowDone",
+  "near": "  workflowFini: boolean"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "derniere",
+  "to": "latest",
+  "near": "  derniere: Pick<DemoRow"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "EtatDemoTicket",
+  "to": "TicketDemoState",
+  "near": "export type EtatDemoTicket ="
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "FaitsDemo",
+  "to": "DemoFacts",
+  "near": "export type FaitsDemo = {"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "  etat: EtatDemoTicket"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "rang",
+  "to": "rank",
+  "near": "comptée */\n  rang: number | null"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "faites",
+  "to": "done",
+  "near": "  faites: number"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "etape",
+  "to": "step",
+  "near": "  etape: Pick<EtapeRow"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "  raison: string"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "faitsDemo",
+  "to": "demoFacts",
+  "near": "export function faitsDemo("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "derniere",
+  "to": "latest",
+  "near": "  derniere: DemoRow | null"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "  etapes: EtapeRow[]"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "rang",
+  "to": "rank",
+  "near": "  rang: number | null\n  aMettreEnFile: boolean"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "aMettreEnFile",
+  "to": "shouldQueue",
+  "near": "  aMettreEnFile: boolean"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "auRepos",
+  "to": "idle",
+  "near": "  auRepos: boolean"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "precedenteRenvoyee",
+  "to": "previousSentBack",
+  "near": "  precedenteRenvoyee: boolean"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "faites",
+  "to": "done",
+  "near": "  const faites = d.etapes"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "ratee",
+  "to": "failedStep",
+  "near": "  const ratee ="
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "etape",
+  "to": "step",
+  "near": "  const etape = ratee"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "progressionDemo",
+  "to": "demoProgress",
+  "near": "export function progressionDemo("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "const p = (libelle: string)"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "durees",
+  "to": "stepDurations",
+  "near": "export function durees("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "planLe",
+  "to": "plannedAt",
+  "near": "(planLe: string | null"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "etapes: Pick<EtapeRow, 'ended_at'>[]"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "depuis",
+  "to": "since",
+  "near": "  let depuis"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "fin",
+  "to": "end",
+  "near": "    const fin = Date.parse"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "messageDeRetour",
+  "to": "feedbackMessage",
+  "near": "export function messageDeRetour("
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "tentative",
+  "to": "attempt",
+  "near": "(tentative: number"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "etapes: EtapeRow[]): string"
+ },
+ {
+  "file": "src/shared/demo.ts",
+  "name": "ratees",
+  "to": "failedSteps",
+  "near": "  const ratees ="
+ },
+ {
+  "file": "src/shared/demo.test.ts",
+  "name": "etape",
+  "to": "step",
+  "near": "const etape = (x: Partial<EtapeRow>)"
+ },
+ {
+  "file": "src/shared/demo.test.ts",
+  "name": "sans",
+  "to": "defaults",
+  "near": "  const sans = {"
+ },
+ {
+  "file": "src/shared/demo.test.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "  const sans = { etapes"
+ },
+ {
+  "file": "src/shared/demo.test.ts",
+  "name": "rang",
+  "to": "rank",
+  "near": "rang: null, aMettreEnFile: false"
+ },
+ {
+  "file": "src/shared/demo.test.ts",
+  "name": "aMettreEnFile",
+  "to": "shouldQueue",
+  "near": "aMettreEnFile: false, auRepos"
+ },
+ {
+  "file": "src/shared/demo.test.ts",
+  "name": "auRepos",
+  "to": "idle",
+  "near": "auRepos: false, precedenteRenvoyee"
+ },
+ {
+  "file": "src/shared/demo.test.ts",
+  "name": "precedenteRenvoyee",
+  "to": "previousSentBack",
+  "near": "precedenteRenvoyee: false }"
+ },
+ {
+  "file": "src/shared/demo.test.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "for (const etat of"
+ },
+ {
+  "file": "src/shared/demo.test.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "    const etapes = [1, 2, 3, 4, 5]"
+ },
+ {
+  "file": "src/shared/demo.test.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "    const etapes = [etape({ n: 1"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "Vue",
+  "to": "View",
+  "near": "export type Vue = string"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "NOMS_DOCUMENTS",
+  "to": "DOCUMENT_NAMES",
+  "near": "export const NOMS_DOCUMENTS"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "raccourciDocument",
+  "to": "documentShortcut",
+  "near": "export const raccourciDocument"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "Groupe",
+  "to": "Pane",
+  "near": "export type Groupe = {"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "export type Groupe = { onglets"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "actif",
+  "to": "active",
+  "near": "onglets: Vue[]; actif: Vue }"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "Disposition",
+  "to": "Layout",
+  "near": "export type Disposition = {"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupes",
+  "to": "panes",
+  "near": "  groupes: Groupe[]"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "taille",
+  "to": "size",
+  "near": "  taille: number"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "fermes",
+  "to": "closed",
+  "near": "  fermes: Vue[]"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "connues",
+  "to": "known",
+  "near": "  connues: Vue[]"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "OUVERTES_PAR_DEFAUT",
+  "to": "DEFAULT_OPEN_VIEWS",
+  "near": "export const OUVERTES_PAR_DEFAUT"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "PILE_MAX",
+  "to": "CLOSED_STACK_MAX",
+  "near": "const PILE_MAX"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "initiale",
+  "to": "initialLayout",
+  "near": "export function initiale("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "ouvertes",
+  "to": "openViews",
+  "near": "export const ouvertes ="
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupeDe",
+  "to": "paneOf",
+  "near": "export const groupeDe ="
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "sansDoublon",
+  "to": "dedupe",
+  "near": "const sansDoublon ="
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "aplomb",
+  "to": "normalizeLayout",
+  "near": "function aplomb("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "vus",
+  "to": "seen",
+  "near": "  const vus = new Set"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupes",
+  "to": "panes",
+  "near": "  let groupes = d.groupes"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "      const onglets = g.onglets.filter((v) => !vus"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "taille",
+  "to": "size",
+  "near": "  const taille = Math.min(80"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "ouv",
+  "to": "openSet",
+  "near": "  const ouv = new Set"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "ouvrir",
+  "to": "openView",
+  "near": "export function ouvrir("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupe",
+  "to": "pane",
+  "near": "v: Vue, groupe?: number)"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "ou",
+  "to": "paneIndex",
+  "near": "  const ou = groupeDe(d, v)\n  if (ou >= 0) {"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupes",
+  "to": "panes",
+  "near": "    const groupes = d.groupes.map((g, i) => (i === ou ? { ...g, actif: v } : g))"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "cible",
+  "to": "target",
+  "near": "  const cible = Math.min(groupe"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupes",
+  "to": "panes",
+  "near": "  const groupes = d.groupes.map((g, i) => {\n    if (i !== cible)"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "apres",
+  "to": "after",
+  "near": "    const apres = g.onglets"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "    const onglets = [...g.onglets.slice(0, apres)"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "activer",
+  "to": "activatePane",
+  "near": "export function activer("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupe",
+  "to": "pane",
+  "near": "activer(d: Disposition, groupe: number"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupes",
+  "to": "panes",
+  "near": "  const groupes = d.groupes.map((g, i) => (i === groupe && v"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "fermable",
+  "to": "closable",
+  "near": "export const fermable ="
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "fermer",
+  "to": "closeView",
+  "near": "export function fermer("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "ou",
+  "to": "paneIndex",
+  "near": "  if (!fermable(d, v)) return d\n  const ou"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupes",
+  "to": "panes",
+  "near": "  const groupes = d.groupes.map((g, i) => {\n    if (i !== ou)"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "    const onglets = g.onglets.filter((x) => x !== v)"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "actif",
+  "to": "active",
+  "near": "    const actif = g.actif === v"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "vide",
+  "to": "emptied",
+  "near": "  const vide = groupes[ou]"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "Voisins",
+  "to": "Neighbors",
+  "near": "export type Voisins ="
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "voisins",
+  "to": "neighbors",
+  "near": "export function voisins("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "quoi",
+  "to": "which",
+  "near": "v: Vue, quoi: Voisins): Vue[]"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "fermerVoisins",
+  "to": "closeNeighbors",
+  "near": "export function fermerVoisins("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "quoi",
+  "to": "which",
+  "near": "v: Vue, quoi: Voisins): Disposition"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "ou",
+  "to": "paneIndex",
+  "near": "  if (l.length === 0) return d\n  const ou"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupes",
+  "to": "panes",
+  "near": "  const groupes = d.groupes.map((g, i) =>\n    i === ou ?"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "versAutreMoitie",
+  "to": "moveToOtherPane",
+  "near": "export function versAutreMoitie("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "de",
+  "to": "from",
+  "near": "  const de = groupeDe(d, v)\n  if (d.groupes.length < 2"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "vers",
+  "to": "to",
+  "near": "  const vers = 1 - de"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "rouvrir",
+  "to": "reopenView",
+  "near": "export function rouvrir("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "existe",
+  "to": "exists",
+  "near": "rouvrir(d: Disposition, existe"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "pile",
+  "to": "stack",
+  "near": "  const pile = "
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "deplacer",
+  "to": "moveView",
+  "near": "export function deplacer("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupe",
+  "to": "pane",
+  "near": "deplacer(d: Disposition, v: Vue, groupe: number"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "de",
+  "to": "from",
+  "near": "  const de = groupeDe(d, v)\n  if (de < 0 || groupe < 0"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "sans",
+  "to": "without",
+  "near": "  const sans = d.groupes.map"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "cible",
+  "to": "target",
+  "near": "  const cible = sans[groupe]"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "reste",
+  "to": "rest",
+  "near": "    const reste = sans[de].onglets"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "vide",
+  "to": "emptied",
+  "near": "  const vide = sans[de]"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "poser",
+  "to": "placeView",
+  "near": "export function poser("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupe",
+  "to": "pane",
+  "near": "poser(d: Disposition, v: Vue, groupe: number"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "ouverte",
+  "to": "opened",
+  "near": "  const ouverte = "
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "scinder",
+  "to": "splitView",
+  "near": "export function scinder("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "cote",
+  "to": "side",
+  "near": "v: Vue, cote: 'gauche'"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "de",
+  "to": "from",
+  "near": "  const de = groupeDe(d, v)\n  if (d.groupes.length === 2)"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "cible",
+  "to": "target",
+  "near": "    const cible = cote === 'gauche'"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "seul",
+  "to": "only",
+  "near": "  const seul = d.groupes[0]"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "reste",
+  "to": "rest",
+  "near": "  const reste = seul.onglets"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "restant",
+  "to": "remaining",
+  "near": "  const restant: Groupe"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "neuf",
+  "to": "newPane",
+  "near": "  const neuf: Groupe"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "basculerScission",
+  "to": "toggleSplit",
+  "near": "export function basculerScission("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "actif",
+  "to": "activeView",
+  "near": "  const actif = active(d)"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "redimensionner",
+  "to": "resizePanes",
+  "near": "export const redimensionner ="
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "taille",
+  "to": "size",
+  "near": "(d: Disposition, taille: number)"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "apparaitre",
+  "to": "autoOpen",
+  "near": "export function apparaitre("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "devant",
+  "to": "toFront",
+  "near": "v: Vue, devant = false"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "connue",
+  "to": "withKnown",
+  "near": "  const connue = "
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "cible",
+  "to": "target",
+  "near": "  const cible = d.focus"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupes",
+  "to": "panes",
+  "near": "  const groupes = connue.groupes.map"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "nettoyer",
+  "to": "pruneViews",
+  "near": "export function nettoyer("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "existe",
+  "to": "exists",
+  "near": "nettoyer(d: Disposition, existe"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "garde",
+  "to": "keep",
+  "near": "  const garde = "
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "lire",
+  "to": "readLayout",
+  "near": "export function lire("
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "lire(brut: string"
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "chaines",
+  "to": "stringList",
+  "near": "    const chaines = "
+ },
+ {
+  "file": "src/shared/disposition.ts",
+  "name": "groupes",
+  "to": "panes",
+  "near": "    const groupes = Array.isArray(o.groupes)"
+ },
+ {
+  "file": "src/shared/disposition.test.ts",
+  "name": "une",
+  "to": "single",
+  "near": "const une = "
+ },
+ {
+  "file": "src/shared/disposition.test.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "const une = (onglets"
+ },
+ {
+  "file": "src/shared/disposition.test.ts",
+  "name": "actif",
+  "to": "active",
+  "near": "actif = onglets[0]"
+ },
+ {
+  "file": "src/shared/disposition.test.ts",
+  "name": "deux",
+  "to": "twoPanes",
+  "near": "  const deux = "
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "Repere",
+  "to": "Marker",
+  "near": "export type Repere ="
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "export type Repere = { motif"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "export type Repere = { motif: string; libelle"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "DocumentFiche",
+  "to": "WorkflowDocument",
+  "near": "export type DocumentFiche ="
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "export type DocumentFiche = { motif"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "export type DocumentFiche = { motif: string; libelle"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "compter",
+  "to": "countPattern",
+  "near": "libelle: string; compter?: string }"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "GenreEvenement",
+  "to": "EventKind",
+  "near": "export type GenreEvenement ="
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "Evenement",
+  "to": "ThreadEvent",
+  "near": "export type Evenement = {"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  quand: string\n  /** `main`"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "genre",
+  "to": "kind",
+  "near": "  genre: GenreEvenement"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  texte: string\n  /** le libellé"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "  libelle?: string"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "appel",
+  "to": "callId",
+  "near": "  appel?: string"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "sorte",
+  "to": "agentType",
+  "near": "  sorte?: string"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "modele",
+  "to": "model",
+  "near": "  modele?: string"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "duree",
+  "to": "duration",
+  "near": "  duree?: number | null"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "jetons",
+  "to": "tokens",
+  "near": "  jetons?: number | null"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "  statut?: string"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "etapes",
+  "to": "stepCount",
+  "near": "  etapes?: number"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "  chemin?: string"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "taches",
+  "to": "taskCount",
+  "near": "  taches?: number"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "Lance",
+  "to": "LaunchedAgent",
+  "near": "export type Lance = {"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "appel",
+  "to": "callId",
+  "near": "  appel: string\n  /** l'identifiant que"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "  nom: string\n  fini: boolean"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "fini",
+  "to": "finished",
+  "near": "  fini: boolean"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "EtatFil",
+  "to": "ThreadState",
+  "near": "export type EtatFil = {"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "lances",
+  "to": "launched",
+  "near": "  lances: Map"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "noms",
+  "to": "names",
+  "near": "  noms: Map"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "comptes",
+  "to": "counts",
+  "near": "  comptes: Map"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "vus",
+  "to": "seen",
+  "near": "  vus: Set"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "  racine: string"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "suite",
+  "to": "continuedIn",
+  "near": "  suite: string | null"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "nouvelEtat",
+  "to": "newThreadState",
+  "near": "export const nouvelEtat ="
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "(racine = '')"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "OUTILS_AGENT",
+  "to": "AGENT_TOOLS",
+  "near": "const OUTILS_AGENT"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "OUTILS_ECRITURE",
+  "to": "WRITE_TOOLS",
+  "near": "const OUTILS_ECRITURE"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "GENERIQUES",
+  "to": "GENERIC_AGENT_TYPES",
+  "near": "const GENERIQUES"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "Ligne",
+  "to": "JsonLine",
+  "near": "type Ligne = Record"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "court",
+  "to": "truncate",
+  "near": "const court = "
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "premiereLigne",
+  "to": "firstLine",
+  "near": "const premiereLigne = "
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "texteDe",
+  "to": "textOf",
+  "near": "function texteDe("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "contenu",
+  "to": "content",
+  "near": "function texteDe(contenu"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "balise",
+  "to": "tag",
+  "near": "const balise = "
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "const balise = (texte"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "const balise = (texte: string, nom"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "appel",
+  "to": "callId",
+  "near": "type Notification = { appel"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "type Notification = { appel: string; statut"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "duree",
+  "to": "duration",
+  "near": "statut: string; duree"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "jetons",
+  "to": "tokens",
+  "near": "duree: number | null; jetons"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "export function notifications(texte"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "    const n = (nom: string)"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "bilan",
+  "to": "formatUsage",
+  "near": "function bilan("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "duree",
+  "to": "duration",
+  "near": "function bilan(duree"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "jetons",
+  "to": "tokens",
+  "near": "function bilan(duree: number | null, jetons"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "bouts",
+  "to": "parts",
+  "near": "  const bouts"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "nommer",
+  "to": "nameSubagent",
+  "near": "export function nommer("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "export function nommer(etat"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "sorte",
+  "to": "agentType",
+  "near": "nommer(etat: EtatFil, sorte"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "propre",
+  "to": "clean",
+  "near": "  const propre = (s: string)"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "lier",
+  "to": "linkSubagent",
+  "near": "export function lier("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "export function lier(etat"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "appel",
+  "to": "callId",
+  "near": "agentId: string, appel: string): void"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "relatif",
+  "to": "relativePath",
+  "near": "function relatif("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "function relatif(chemin"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "racines",
+  "to": "roots",
+  "near": "chemin: string, racines: string[]): string"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "commitDe",
+  "to": "commitOf",
+  "near": "export function commitDe("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "commande",
+  "to": "command",
+  "near": "export function commitDe(commande"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "sortie",
+  "to": "output",
+  "near": "commitDe(commande: string, sortie"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "sujet",
+  "to": "subject",
+  "near": "{ hash: string; sujet: string } | null"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "seul",
+  "to": "bare",
+  "near": "  const seul = "
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "reperer",
+  "to": "findMarkers",
+  "near": "function reperer("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "function reperer(etat"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "function reperer(etat: EtatFil, texte"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "reperes",
+  "to": "markers",
+  "near": "texte: string, reperes: Repere[], ev"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "motifs",
+  "to": "patterns",
+  "near": "  const motifs = "
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "new RegExp(r.motif), libelle"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "brute",
+  "to": "rawLine",
+  "near": "for (const brute of"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "    const ligne = brute.trim()"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "finir",
+  "to": "finish",
+  "near": "function finir("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "  etat: EtatFil,"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "appel",
+  "to": "callId",
+  "near": "  appel: string,"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  quand: string,"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "  statut: string,"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "duree",
+  "to": "duration",
+  "near": "  duree: number | null = null,"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "jetons",
+  "to": "tokens",
+  "near": "  jetons: number | null = null,"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "motifChemin",
+  "to": "pathPattern",
+  "near": "function motifChemin("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "function motifChemin(motif"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "  const corps = motif"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "documentDe",
+  "to": "documentOf",
+  "near": "function documentDe("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "function documentDe(etat"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "documentDe(etat: EtatFil, chemin"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "ecrit",
+  "to": "written",
+  "near": "chemin: string, ecrit: string, ev"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "propre",
+  "to": "clean",
+  "near": "  const propre = chemin.replace"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "taches",
+  "to": "taskCount",
+  "near": "  let taches"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "commande",
+  "to": "command",
+  "near": "export function redirections(commande"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "sortie",
+  "to": "output",
+  "near": "export function testOk(sortie"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "erreur",
+  "to": "isError",
+  "near": "sortie: string, erreur: boolean"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "reponseDe",
+  "to": "answerOf",
+  "near": "function reponseDe("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "contenu",
+  "to": "content",
+  "near": "function reponseDe(r: unknown, contenu"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "lignes",
+  "to": "lines",
+  "near": "  const lignes = [...t.matchAll"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "avaler",
+  "to": "ingestLine",
+  "near": "export function avaler("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "export function avaler(etat"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "avaler(etat: EtatFil, brut"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "reperes",
+  "to": "markers",
+  "near": "brut: string, reperes: Repere[] = []): Evenement[]"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  const quand = String(d.timestamp"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "sousAgent",
+  "to": "isSubagent",
+  "near": "  const sousAgent = "
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "racines",
+  "to": "roots",
+  "near": "  const racines = [etat.racine"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "pj",
+  "to": "attachment",
+  "near": "  const pj = "
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "      const nom = String(c.name"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "appel",
+  "to": "callId",
+  "near": "      const appel = String(c.id"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "modele",
+  "to": "model",
+  "near": "        const modele = typeof e.model"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "commande",
+  "to": "command",
+  "near": "        const commande = String(e.command"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "vue",
+  "to": "display",
+  "near": "        const vue = premiereLigne(commande)"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "        const chemin = String(e.file_path"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "ecrit",
+  "to": "written",
+  "near": "        const ecrit = ["
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "titres",
+  "to": "titles",
+  "near": "        const titres = "
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "appel",
+  "to": "callId",
+  "near": "        const appel = String(c.tool_use_id"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "duree",
+  "to": "duration",
+  "near": "            const duree = typeof r.totalDurationMs"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "jetons",
+  "to": "tokens",
+  "near": "            const jetons = typeof r.totalTokens"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "rep",
+  "to": "answer",
+  "near": "          const rep = reponseDe"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "commande",
+  "to": "command",
+  "near": "        const commande = etat.bash.get(appel)"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "sortie",
+  "to": "output",
+  "near": "          const sortie = typeof r.stdout"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "evenements",
+  "to": "readEvents",
+  "near": "export function evenements("
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "lignes",
+  "to": "lines",
+  "near": "export function evenements(lignes"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "reperes",
+  "to": "markers",
+  "near": "lignes: string[], reperes"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "reperes: Repere[] = [], etat: EtatFil = nouvelEtat()"
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "sousAgentsActifs",
+  "to": "activeSubagents",
+  "near": "export const sousAgentsActifs ="
+ },
+ {
+  "file": "src/shared/fil.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "export const sousAgentsActifs = (etat"
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "actifsApres",
+  "to": "activeAfter",
+  "near": "function actifsApres("
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "marque",
+  "to": "marker",
+  "near": "function actifsApres(marque"
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "sous",
+  "to": "subagentLines",
+  "near": "  const sous = readFileSync"
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "  const RULING = [{ motif"
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "  const RULING = [{ motif: '^Ruling:', libelle"
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "fil",
+  "to": "thread",
+  "near": "  function fil("
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "reperes",
+  "to": "markers",
+  "near": "  function fil(reperes"
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "voir",
+  "to": "show",
+  "near": "  const voir = "
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "lance",
+  "to": "launch",
+  "near": "    const lance = "
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "sorte",
+  "to": "agentType",
+  "near": "    const lance = (id: string, sorte"
+ },
+ {
+  "file": "src/shared/fil.test.ts",
+  "name": "ecrire",
+  "to": "writeCall",
+  "near": "    const ecrire = JSON"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "Carte",
+  "to": "SubagentCard",
+  "near": "export type Carte = {"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "  nom: string"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "sorte",
+  "to": "agentType",
+  "near": "  sorte: string"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "modele",
+  "to": "model",
+  "near": "  modele: string"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "debut",
+  "to": "startedAt",
+  "near": "  debut: string\n  /** l'heure"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "fin",
+  "to": "endedAt",
+  "near": "  fin: string | null"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "  statut: string"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "duree",
+  "to": "duration",
+  "near": "  duree: number | null"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "jetons",
+  "to": "tokens",
+  "near": "  jetons: number | null"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "  fichiers: string[]"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "Fait",
+  "to": "Highlight",
+  "near": "export type Fait ="
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "genre",
+  "to": "kind",
+  "near": "  | { genre: 'carte'; quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  | { genre: 'carte'; quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "carte",
+  "to": "card",
+  "near": "carte: Carte }"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "genre",
+  "to": "kind",
+  "near": "  | { genre: 'question'; quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  | { genre: 'question'; quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  | { genre: 'question'; quand: string; texte"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "reponse",
+  "to": "answer",
+  "near": "texte: string; reponse: string | null }"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "genre",
+  "to": "kind",
+  "near": "  | { genre: 'commit'; quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  | { genre: 'commit'; quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  | { genre: 'commit'; quand: string; hash: string; texte"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "genre",
+  "to": "kind",
+  "near": "  | { genre: 'document'; quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  | { genre: 'document'; quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "  | { genre: 'document'; quand: string; libelle"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "libelle: string; chemin: string; taches"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "taches",
+  "to": "taskCount",
+  "near": "chemin: string; taches: number | null }"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "genre",
+  "to": "kind",
+  "near": "  | { genre: 'verification'; quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  | { genre: 'verification'; quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "n: number; statut: string; texte"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "statut: string; texte: string; etapes: number }"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "etapes",
+  "to": "stepCount",
+  "near": "texte: string; etapes: number }"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "Chapitre",
+  "to": "Chapter",
+  "near": "export type Chapitre = {"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "cle",
+  "to": "key",
+  "near": "  cle: string"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "  libelle: string"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "debut",
+  "to": "startedAt",
+  "near": "  debut: string\n  fin: string"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "fin",
+  "to": "endedAt",
+  "near": "  fin: string\n  enCours"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "enCours",
+  "to": "inProgress",
+  "near": "  enCours: boolean"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "faits",
+  "to": "highlights",
+  "near": "  faits: Fait[]"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "dernierTexte",
+  "to": "lastText",
+  "near": "  dernierTexte: string | null"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "sorte",
+  "to": "agentType",
+  "near": "export function role(sorte"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "libelleEtape",
+  "to": "stageLabel",
+  "near": "export function libelleEtape("
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "etapes",
+  "to": "stageLabels",
+  "near": "libelleEtape(skill: string, etapes"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "court",
+  "to": "short",
+  "near": "  const court = skill.split"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "structurer",
+  "to": "structureChapters",
+  "near": "export function structurer("
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "evenements",
+  "to": "events",
+  "near": "  evenements: Evenement[],"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "etapes",
+  "to": "stageLabels",
+  "near": "  o: { etapes?"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "travaille",
+  "to": "busy",
+  "near": "Record<string, string>; travaille?: boolean }"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "fil",
+  "to": "thread",
+  "near": "  const fil = evenements"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "chapitres",
+  "to": "chapters",
+  "near": "  const chapitres: Chapitre[] = []"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "cartes",
+  "to": "cards",
+  "near": "  const cartes = new Map"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "ouvrir",
+  "to": "openChapter",
+  "near": "  const ouvrir = (quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  const ouvrir = (quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "courant",
+  "to": "currentChapter",
+  "near": "  const courant = (quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  const courant = (quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "carte",
+  "to": "card",
+  "near": "    const carte = e.agent === 'main'"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "ecart",
+  "to": "elapsed",
+  "near": "      const ecart = "
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "genre",
+  "to": "kind",
+  "near": "      const q = { genre: 'question' as const"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "      const q = { genre: 'question' as const, quand"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "quand: e.quand, texte: e.texte, reponse"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "reponse",
+  "to": "answer",
+  "near": "texte: e.texte, reponse: null }"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "      const chemin = e.chemin ?? e.texte"
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "suivant",
+  "to": "next",
+  "near": "    const suivant = "
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "heures",
+  "to": "times",
+  "near": "    const heures = "
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "dernier",
+  "to": "last",
+  "near": "    const dernier = "
+ },
+ {
+  "file": "src/shared/lisible.ts",
+  "name": "actifs",
+  "to": "hasActiveCard",
+  "near": "    const actifs = "
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "lire",
+  "to": "readFixture",
+  "near": "const lire = "
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "ETAPES",
+  "to": "STAGE_LABELS",
+  "near": "const ETAPES = "
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "const PLAN = { motif"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "const PLAN = { motif: 'docs/superpowers/plans/*.md', libelle"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "compter",
+  "to": "countPattern",
+  "near": "libelle: 'Plan', compter"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "const SPEC = { motif"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "const SPEC = { motif: 'docs/superpowers/specs/*.md', libelle"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "fil",
+  "to": "thread",
+  "near": "function fil(documents"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "reperes",
+  "to": "markers",
+  "near": "  const reperes = [{ motif"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "  const reperes = [{ motif"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "  const reperes = [{ motif: '^Ruling:', libelle"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "cartes",
+  "to": "cards",
+  "near": "const cartes = (c: Chapitre)"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "chapitres",
+  "to": "chapters",
+  "near": "  const chapitres = structurer(fil(), { etapes: ETAPES })"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "revue",
+  "to": "review",
+  "near": "    const [impl, revue]"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "genres",
+  "to": "kinds",
+  "near": "    const genres = "
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  const ev = (quand"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "genre",
+  "to": "kind",
+  "near": "agent: string, genre: Evenement['genre']"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "genre: Evenement['genre'], texte"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "plus",
+  "to": "extra",
+  "near": "texte: string, plus: Partial<Evenement>"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "appel",
+  "to": "toolCall",
+  "near": "  const appel = (id: string"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "input: Record<string, unknown>, quand: string)"
+ },
+ {
+  "file": "src/shared/lisible.test.ts",
+  "name": "lignes",
+  "to": "lines",
+  "near": "  const lignes = ["
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "portee",
+  "to": "scope",
+  "near": "  portee: string"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "sansGitmoji",
+  "to": "withoutGitmoji",
+  "near": "const sansGitmoji ="
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "detecterConvention",
+  "to": "detectConvention",
+  "near": "export function detecterConvention("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "sujets",
+  "to": "subjects",
+  "near": "detecterConvention(sujets"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "moitie",
+  "to": "atLeastHalf",
+  "near": "  const moitie = "
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "portees",
+  "to": "scopes",
+  "near": "  const portees = new Map"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "portee",
+  "to": "scope",
+  "near": "  const portee = [...portees"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "titrePR",
+  "to": "prTitle",
+  "near": "export function titrePR("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "  titre: string"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "commitsBranche",
+  "to": "branchCommits",
+  "near": "  commitsBranche?: string[]"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "propre",
+  "to": "branchScope",
+  "near": "    const propre = detecterConvention"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "portee",
+  "to": "scope",
+  "near": "    const portee = propre || c.portee"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "extraireRulings",
+  "to": "extractRulings",
+  "near": "export function extraireRulings("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "extraireLecon",
+  "to": "extractLesson",
+  "near": "export function extraireLecon("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "extraireLecon(texte"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "  let lecon: string | null"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "extraireRetrocompat",
+  "to": "extractBackwardCompat",
+  "near": "export function extraireRetrocompat("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "extraireRetrocompat(texte"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "INVITE_RETROCOMPAT",
+  "to": "BACKWARD_COMPAT_PLACEHOLDER",
+  "near": "const INVITE_RETROCOMPAT"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "retrocompatDe",
+  "to": "backwardCompatOf",
+  "near": "export function retrocompatDe("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "retrocompatDe(corps"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "nettoyerResume",
+  "to": "cleanSummary",
+  "near": "export function nettoyerResume("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "nettoyerResume(texte"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "lignes",
+  "to": "lines",
+  "near": "  const lignes = texte.split('\\n')"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "dansRulings",
+  "to": "inRulings",
+  "near": "  let dansRulings"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "resumerDemande",
+  "to": "summarizeRequest",
+  "near": "export function resumerDemande("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "resumerDemande(corps"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "maxLignes",
+  "to": "maxLines",
+  "near": "maxLignes = 6"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "maxCar",
+  "to": "maxChars",
+  "near": "maxCar = 700"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "lignes",
+  "to": "lines",
+  "near": "  const lignes = corps"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "reste",
+  "to": "remaining",
+  "near": "      const reste = "
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "extraireTests",
+  "to": "extractTests",
+  "near": "export function extraireTests("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "textes",
+  "to": "texts",
+  "near": "extraireTests(textes"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "EtapePreuve",
+  "to": "ProofStep",
+  "near": "export type EtapePreuve ="
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "attendu",
+  "to": "expected",
+  "near": "action: string; attendu: string"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "DonneesPR",
+  "to": "PrData",
+  "near": "export type DonneesPR = {"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "demande",
+  "to": "request",
+  "near": "  demande: string"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "resume",
+  "to": "summary",
+  "near": "  resume: string | null"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "  etapes: EtapePreuve[]"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "court",
+  "to": "short",
+  "near": "  commits: { court"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "sujet",
+  "to": "subject",
+  "near": "{ court: string; sujet: string }[]"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "borner",
+  "to": "truncateLines",
+  "near": "function borner("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "maxLignes",
+  "to": "maxLines",
+  "near": "function borner(t: string, maxLignes"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "corpsPR",
+  "to": "prBody",
+  "near": "export function corpsPR("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "demande",
+  "to": "request",
+  "near": "  const demande = resumerDemande"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "preuve",
+  "to": "proof",
+  "near": "  const preuve: string[]"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "EtatPR",
+  "to": "PrState",
+  "near": "export type EtatPR ="
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "CiPR",
+  "to": "PrCi",
+  "near": "export type CiPR ="
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "Controle",
+  "to": "CiCheck",
+  "near": "type Controle = {"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "ciDe",
+  "to": "ciOf",
+  "near": "export function ciDe("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "controles",
+  "to": "checks",
+  "near": "ciDe(controles"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "ECHECS",
+  "to": "FAILURES",
+  "near": "  const ECHECS"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "issue",
+  "to": "outcome",
+  "near": "  const issue = (c: Controle)"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "numeroDeLien",
+  "to": "prNumberFromUrl",
+  "near": "export function numeroDeLien("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "lienDansSortie",
+  "to": "prUrlFromOutput",
+  "near": "export function lienDansSortie("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "sortie",
+  "to": "output",
+  "near": "lienDansSortie(sortie"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "erreurEnClair",
+  "to": "plainError",
+  "near": "export function erreurEnClair("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "etape",
+  "to": "step",
+  "near": "erreurEnClair(etape: 'remote'"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "'pr', brut: string): string"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "premiere",
+  "to": "firstLine",
+  "near": "  const premiere = brut"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "ligneDeLecon",
+  "to": "lessonLine",
+  "near": "export function ligneDeLecon("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "ligneDeLecon(lecon: string): string {"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "ajouterLecon",
+  "to": "addLesson",
+  "near": "export function ajouterLecon("
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "ajouterLecon(claudeMd: string, lecon"
+ },
+ {
+  "file": "src/shared/pr.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "  const ligne = ligneDeLecon(lecon)"
+ },
+ {
+  "file": "src/shared/pr.test.ts",
+  "name": "portee",
+  "to": "scope",
+  "near": "  const conv = { gitmoji: 'code' as const, conventional: true, portee"
+ },
+ {
+  "file": "src/shared/pr.test.ts",
+  "name": "un",
+  "to": "once",
+  "near": "    const un = ajouterLecon"
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "EtatLivraison",
+  "to": "ReleaseState",
+  "near": "export type EtatLivraison ="
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "LivraisonRow",
+  "to": "ReleaseRow",
+  "near": "export type LivraisonRow = {"
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "TicketALivrer",
+  "to": "TicketToShip",
+  "near": "type TicketALivrer ="
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "pr_etat",
+  "to": "pr_state",
+  "near": "type TicketALivrer = { project: string; pr_etat"
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "pourquoiPasCochable",
+  "to": "whyNotCheckable",
+  "near": "export function pourquoiPasCochable("
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "projetCoche",
+  "to": "checkedProject",
+  "near": "  ctx: { projetCoche"
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "projetsQuiLivrent",
+  "to": "releasingProjects",
+  "near": "projetCoche: string | null; projetsQuiLivrent"
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "nomDeLivraison",
+  "to": "releaseName",
+  "near": "export function nomDeLivraison("
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "CLE_LIVRAISON",
+  "to": "RELEASE_TERMINAL_KEY",
+  "near": "export const CLE_LIVRAISON"
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "DOSSIER_LIVRAISON",
+  "to": "RELEASE_FOLDER_ID",
+  "near": "export const DOSSIER_LIVRAISON"
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "idDeCle",
+  "to": "releaseIdFromKey",
+  "near": "export function idDeCle("
+ },
+ {
+  "file": "src/shared/livraison.ts",
+  "name": "cle",
+  "to": "key",
+  "near": "idDeCle(cle"
+ },
+ {
+  "file": "src/shared/livraison.test.ts",
+  "name": "pr_etat",
+  "to": "pr_state",
+  "near": "Partial<{ project: string; pr_etat"
+ },
+ {
+  "file": "src/shared/livraison.test.ts",
+  "name": "pr_etat",
+  "to": "pr_state",
+  "near": "  pr_etat: 'OPEN',"
+ },
+ {
+  "file": "src/shared/livraison.test.ts",
+  "name": "projetCoche",
+  "to": "checkedProject",
+  "near": "    const ctx = { projetCoche"
+ },
+ {
+  "file": "src/shared/livraison.test.ts",
+  "name": "projetsQuiLivrent",
+  "to": "releasingProjects",
+  "near": "    const ctx = { projetCoche: null, projetsQuiLivrent"
+ }
+]

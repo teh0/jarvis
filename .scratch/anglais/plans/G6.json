@@ -1,0 +1,2204 @@
+[
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "joindre",
+  "to": "join",
+  "near": "join as joindre"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lireDisposition",
+  "to": "readLayout",
+  "near": "lire as lireDisposition"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "DocumentTicket",
+  "to": "TicketDocument",
+  "near": "type Document as DocumentTicket"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "DialoguePR",
+  "to": "PrDialog",
+  "near": "import DialoguePR from"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "Navigateur",
+  "to": "Browser",
+  "near": "import Navigateur from"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "VueLisible",
+  "to": "ReadableView",
+  "near": "import VueLisible from"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "Modifs",
+  "to": "Changes",
+  "near": "import Modifs from"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "FigmaVue",
+  "to": "FigmaView",
+  "near": "import FigmaVue from"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "LectureWorkflow",
+  "to": "WorkflowRead",
+  "near": "type LectureWorkflow ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "rendu",
+  "to": "withAmendments",
+  "near": "function rendu("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ajouts",
+  "to": "amendments",
+  "near": "function rendu(base: string, ajouts"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "texte",
+  "to": "text",
+  "near": "ajouts: { phase: string; texte"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "quand",
+  "to": "at",
+  "near": "texte: string; quand: string }[]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "suite",
+  "to": "lines",
+  "near": "const suite = ajouts"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "NOMS",
+  "to": "SESSION_NAMES",
+  "near": "const NOMS: Record<SessionPhase, string>"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "CE_QUE_L_ARRET_LAISSE",
+  "to": "AFTER_STOP",
+  "near": "const CE_QUE_L_ARRET_LAISSE"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "hote",
+  "to": "hostOf",
+  "near": "const hote = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "panneauDroit",
+  "to": "rightPanel",
+  "near": "export default function TicketCapture({"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setFichier",
+  "to": "setFile",
+  "near": "const [file, setFichier]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "apercus",
+  "to": "previews",
+  "near": "const [apercus, setApercus]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setApercus",
+  "to": "setPreviews",
+  "near": "const [apercus, setApercus]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "titre",
+  "to": "title",
+  "near": "{ id: number; url: string; titre"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "apercusLus",
+  "to": "previewsLoaded",
+  "near": "const [apercusLus"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setApercusLus",
+  "to": "setPreviewsLoaded",
+  "near": "const [apercusLus"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "gestion",
+  "to": "boardState",
+  "near": "const [gestion, setGestion]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setGestion",
+  "to": "setBoardState",
+  "near": "const [gestion, setGestion]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "dialoguePR",
+  "to": "prDialogOpen",
+  "near": "const [dialoguePR"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setDialoguePR",
+  "to": "setPrDialogOpen",
+  "near": "const [dialoguePR"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "nomWorkflow",
+  "to": "workflowName",
+  "near": "const [nomWorkflow"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setNomWorkflow",
+  "to": "setWorkflowName",
+  "near": "const [nomWorkflow"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lancement",
+  "to": "launching",
+  "near": "const [lancement"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setLancement",
+  "to": "setLaunching",
+  "near": "const [lancement"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "voirWorkflow",
+  "to": "showWorkflow",
+  "near": "const [voirWorkflow"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setVoirWorkflow",
+  "to": "setShowWorkflow",
+  "near": "const [voirWorkflow"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "titreBase",
+  "to": "storedTitle",
+  "near": "const [titreBase"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setTitreBase",
+  "to": "setStoredTitle",
+  "near": "const [titreBase"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "numero",
+  "to": "ticketNumber",
+  "near": "const [numero, setNumero]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setNumero",
+  "to": "setTicketNumber",
+  "near": "const [numero, setNumero]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "asksBrutes",
+  "to": "rawAsks",
+  "near": "const [asksBrutes"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setPanne",
+  "to": "setFailure",
+  "near": "const [failure, setPanne]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "cleDisposition",
+  "to": "layoutKey",
+  "near": "const cleDisposition ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "montrer",
+  "to": "show",
+  "near": "const montrer = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "glisse",
+  "to": "dragging",
+  "near": "const [glisse, setGlisse]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setGlisse",
+  "to": "setDragging",
+  "near": "const [glisse, setGlisse]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "zoneTravail",
+  "to": "workArea",
+  "near": "const [zoneTravail"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setZoneTravail",
+  "to": "setWorkArea",
+  "near": "const [zoneTravail"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lienFigma",
+  "to": "figmaLink",
+  "near": "const [lienFigma"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setLienFigma",
+  "to": "setFigmaLink",
+  "near": "const [lienFigma"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "fiche",
+  "to": "projectSheet",
+  "near": "const [fiche, setFiche]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setFiche",
+  "to": "setProjectSheet",
+  "near": "const [fiche, setFiche]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "voir",
+  "to": "view",
+  "near": "useState<{ voir: string; url: string }"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "fichiersDuProjet",
+  "to": "projectFigmaFiles",
+  "near": "const fichiersDuProjet ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setEcrit",
+  "to": "setWriting",
+  "near": "const [writing, setEcrit]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "amorce",
+  "to": "firstRead",
+  "near": "const amorce = useRef"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "voile",
+  "to": "flashTimer",
+  "near": "const voile = useRef"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "clignote",
+  "to": "flash",
+  "near": "const clignote = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setDemarree",
+  "to": "setStarted",
+  "near": "const [started, setDemarree]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setFerme",
+  "to": "setClosing",
+  "near": "const [closing, setFerme]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "etats",
+  "to": "termStates",
+  "near": "const [etats, setEtats]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setEtats",
+  "to": "setTermStates",
+  "near": "const [etats, setEtats]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ongletSession",
+  "to": "sessionTab",
+  "near": "const [ongletSession"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setOngletSession",
+  "to": "setSessionTab",
+  "near": "const [ongletSession"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "dispo",
+  "to": "placement",
+  "near": "const [dispo, setDispo]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setDispo",
+  "to": "setPlacement",
+  "near": "const [dispo, setDispo]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "large",
+  "to": "wide",
+  "near": "const [large, setLarge]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setLarge",
+  "to": "setWide",
+  "near": "const [large, setLarge]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "aCote",
+  "to": "sideBySide",
+  "near": "const aCote ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ranges",
+  "to": "stowed",
+  "near": "const [ranges, setRanges]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setRanges",
+  "to": "setStowed",
+  "near": "const [ranges, setRanges]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "reponses",
+  "to": "answers",
+  "near": "const [reponses, setReponses]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setReponses",
+  "to": "setAnswers",
+  "near": "const [reponses, setReponses]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ouverte",
+  "to": "openAsk",
+  "near": "const [ouverte, setOuverte]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setOuverte",
+  "to": "setOpenAsk",
+  "near": "const [ouverte, setOuverte]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "demandeVue",
+  "to": "viewRequested",
+  "near": "const [demandeVue"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setDemandeVue",
+  "to": "setViewRequested",
+  "near": "const [demandeVue"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "edition",
+  "to": "editing",
+  "near": "ferait disparaître la phrase sous le curseur."
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setEdition",
+  "to": "setEditing",
+  "near": "ferait disparaître la phrase sous le curseur."
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "editionRef",
+  "to": "editingRef",
+  "near": "const editionRef = useRef"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "vivant",
+  "to": "alive",
+  "near": "d'un ticket commencé, dont la session tourne peut-être toujours."
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "quel",
+  "to": "ticketId",
+  "near": "const openPanel = async (quel"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "flux",
+  "to": "existingWorkflow",
+  "near": "const flux = await"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "quel",
+  "to": "ticketId",
+  "near": "onDraftChange((quel"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "vivant",
+  "to": "alive",
+  "near": "de « c'était déjà là »."
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lire",
+  "to": "poll",
+  "near": "de « c'était déjà là »."
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "corps",
+  "to": "rendered",
+  "near": "const corps = rendu("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lancerMiseAuPropre",
+  "to": "startCleanup",
+  "near": "const lancerMiseAuPropre = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "titreDuCorps",
+  "to": "bodyTitle",
+  "near": "title: titreDuCorps"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "dernierAsk",
+  "to": "lastAsk",
+  "near": "const dernierAsk = useRef"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "vivant",
+  "to": "alive",
+  "near": "peut naître ou mourir sans que cet écran y soit pour quelque chose."
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lire",
+  "to": "poll",
+  "near": "peut naître ou mourir sans que cet écran y soit pour quelque chose."
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ongletsPhases",
+  "to": "phaseTabs",
+  "near": "const ongletsPhases"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "relance",
+  "to": "restartCount",
+  "near": "const [relance, setRelance]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setRelance",
+  "to": "setRestartCount",
+  "near": "const [relance, setRelance]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "vit",
+  "to": "isAlive",
+  "near": "const vit = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "travaille",
+  "to": "isBusy",
+  "near": "const travaille = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "phaseQuiAttend",
+  "to": "waitingPhase",
+  "near": "const phaseQuiAttend = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "rangeeSous",
+  "to": "filedUnder",
+  "near": "const rangeeSous = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "sessionDeLOnglet",
+  "to": "tabSessionId",
+  "near": "const sessionDeLOnglet ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "cle",
+  "to": "keyOf",
+  "near": "const cle = (o"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "aSession",
+  "to": "hasSession",
+  "near": "const aSession = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "aWorkflow",
+  "to": "hasWorkflow",
+  "near": "const aWorkflow = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "workflowClos",
+  "to": "workflowClosed",
+  "near": "const workflowClos ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ongletsSession",
+  "to": "sessionTabs",
+  "near": "const ongletsSession: SessionPhase[]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "aDesOnglets",
+  "to": "hasTabs",
+  "near": "const aDesOnglets ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lancerWorkflow",
+  "to": "startWorkflow",
+  "near": "const lancerWorkflow = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "montreBloc",
+  "to": "sessionBlockShown",
+  "near": "const montreBloc ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "estShell",
+  "to": "isShell",
+  "near": "const estShell ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "montreTerminal",
+  "to": "terminalShown",
+  "near": "const montreTerminal ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "retientSession",
+  "to": "rememberSession",
+  "near": "const retientSession = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "branche",
+  "to": "branch",
+  "near": "(s: string, wt: string, branche"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "repondu",
+  "to": "answered",
+  "near": "const repondu = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "envoyer",
+  "to": "sendAnswers",
+  "near": "const envoyer = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "texte",
+  "to": "text",
+  "near": "const texte = a.questions"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "basculeSession",
+  "to": "toggleSession",
+  "near": "const basculeSession = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "vide",
+  "to": "isEmpty",
+  "near": "const vide ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "arreterSession",
+  "to": "stopSession",
+  "near": "const arreterSession = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "peutLancer",
+  "to": "canLaunch",
+  "near": "const peutLancer = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "peutArreter",
+  "to": "canStop",
+  "near": "const peutArreter = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "confirmeArret",
+  "to": "stopRequest",
+  "near": "const [confirmeArret, setConfirmeArret]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setConfirmeArret",
+  "to": "setStopRequest",
+  "near": "const [confirmeArret, setConfirmeArret]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "nomDuWorkflow",
+  "to": "workflowLabel",
+  "near": "const nomDuWorkflow = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "nomDeSession",
+  "to": "sessionName",
+  "near": "const nomDeSession = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "arretVise",
+  "to": "stopTarget",
+  "near": "const arretVise = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "coupe",
+  "to": "stopConsequences",
+  "near": "const coupe: string[]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "basculeTerminal",
+  "to": "toggleTerminal",
+  "near": "const basculeTerminal = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "etatSession",
+  "to": "sessionState",
+  "near": "const etatSession = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "MOT_SESSION",
+  "to": "SESSION_LABELS",
+  "near": "const MOT_SESSION"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "sessionWorkflow",
+  "to": "workflowSession",
+  "near": "const sessionWorkflow = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "contexteWorkflow",
+  "to": "workflowContext",
+  "near": "const contexteWorkflow = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "consommation",
+  "to": "usage",
+  "near": "const consommation = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "neuf",
+  "to": "freshTokens",
+  "near": "const neuf = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "entree",
+  "to": "input",
+  "near": "const neuf = (u: { entree"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "sortie",
+  "to": "output",
+  "near": "const neuf = (u: { entree: number; cache: number; sortie"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "contexteOnglet",
+  "to": "tabContext",
+  "near": "const contexteOnglet = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "branche",
+  "to": "branchInfo",
+  "near": "const [branche, setBranche]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setBranche",
+  "to": "setBranchInfo",
+  "near": "const [branche, setBranche]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "vif",
+  "to": "alive",
+  "near": "let vif = true"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lire",
+  "to": "poll",
+  "near": "let vif = true"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "maintenant",
+  "to": "now",
+  "near": "const [maintenant, setMaintenant]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setMaintenant",
+  "to": "setNow",
+  "near": "const [maintenant, setMaintenant]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "dureeTravail",
+  "to": "workDuration",
+  "near": "const dureeTravail = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "chiffres",
+  "to": "stats",
+  "near": "const chiffres: { cle"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "cle",
+  "to": "key",
+  "near": "const chiffres: { cle"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "texte",
+  "to": "content",
+  "near": "const chiffres: { cle: string; texte"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "faitsDemo",
+  "to": "demoFacts",
+  "near": "const faitsDemo = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "demoExiste",
+  "to": "hasDemo",
+  "near": "const demoExiste = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "idsApercus",
+  "to": "previewIds",
+  "near": "const idsApercus = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "existe",
+  "to": "existing",
+  "near": "const existe = new Set"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "reinitialiser",
+  "to": "resetLayout",
+  "near": "const reinitialiser = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "existeVue",
+  "to": "viewExists",
+  "near": "const existeVue = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "demoTourne",
+  "to": "demoRunning",
+  "near": "const demoTourne = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "peutLancerDemo",
+  "to": "canLaunchDemo",
+  "near": "const peutLancerDemo = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lancerDemo",
+  "to": "startDemo",
+  "near": "const lancerDemo = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "peutLivrer",
+  "to": "canShip",
+  "near": "const peutLivrer ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "boutonPR",
+  "to": "prButton",
+  "near": "const boutonPR = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "tour",
+  "to": "turn",
+  "near": "const tour = asks[0]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "nbQuestions",
+  "to": "questionCount",
+  "near": "const nbQuestions = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "faitesDuTour",
+  "to": "answeredInTurn",
+  "near": "const faitesDuTour = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "tourComplet",
+  "to": "turnComplete",
+  "near": "const tourComplet = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "prochaine",
+  "to": "nextQuestion",
+  "near": "const prochaine = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "banniere",
+  "to": "banner",
+  "near": "const banniere = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "peutMettreAuPropre",
+  "to": "canCleanup",
+  "near": "const peutMettreAuPropre = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "boutonLancer",
+  "to": "launchButton",
+  "near": "const boutonLancer = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "boutonArreter",
+  "to": "stopButton",
+  "near": "const boutonArreter = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "dossier",
+  "to": "workDir",
+  "near": "const dossier = worktree"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "enTete",
+  "to": "headerBar",
+  "near": "const enTete = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "proprietes",
+  "to": "propertiesPanel",
+  "near": "const proprietes = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ouvrable",
+  "to": "openable",
+  "near": "const ouvrable = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "affiche",
+  "to": "shown",
+  "near": "const affiche = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ligneArret",
+  "to": "stopNotice",
+  "near": "const ligneArret = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "etat: 'fini' as NomEtat"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "texte",
+  "to": "text",
+  "near": "texte: 'Session close"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "bouton",
+  "to": "buttonLabel",
+  "near": "bouton: 'Reprendre la conversation'"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "faire",
+  "to": "run",
+  "near": "bouton: 'Reprendre la conversation',"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "etat: 'arrete' as NomEtat"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "texte",
+  "to": "text",
+  "near": "texte: 'La session s’est arrêtée.'"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "bouton",
+  "to": "buttonLabel",
+  "near": "bouton: 'Repartir de sa conversation'"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "faire",
+  "to": "run",
+  "near": "bouton: 'Repartir de sa conversation',"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lecture",
+  "to": "readingPane",
+  "near": "const lecture = (onglet"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "onglet",
+  "to": "tab",
+  "near": "const lecture = (onglet"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "entier",
+  "to": "full",
+  "near": "const entier = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "appareils",
+  "to": "devices",
+  "near": "const appareils = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "maquettes",
+  "to": "designs",
+  "near": "const maquettes = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "defVue",
+  "to": "viewDef",
+  "near": "const defVue = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "eteint",
+  "to": "dimmed",
+  "near": "const eteint ="
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "contenuVue",
+  "to": "viewContent",
+  "near": "const contenuVue = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "vueSimulateur",
+  "to": "simulatorView",
+  "near": "const vueSimulateur"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "vueNavigateur",
+  "to": "browserView",
+  "near": "const vueNavigateur"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ouv",
+  "to": "openViews",
+  "near": "const ouv = new Set"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "devant",
+  "to": "isInFront",
+  "near": "const devant = (v: Vue)"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "menuVue",
+  "to": "viewMenu",
+  "near": "const menuVue = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "depuisOnglet",
+  "to": "fromTab",
+  "near": "const menuVue = (v: Vue, depuisOnglet"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "scinde",
+  "to": "isSplit",
+  "near": "const scinde = disp"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ouverte",
+  "to": "isOpen",
+  "near": "const ouverte = groupeDe"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "voisinsDe",
+  "to": "closeNeighborsEntry",
+  "near": "const voisinsDe = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "barreDocuments",
+  "to": "documentBar",
+  "near": "const barreDocuments"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "barreOutils",
+  "to": "toolBar",
+  "near": "const barreOutils"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "toutes",
+  "to": "allViews",
+  "near": "const toutes: DefVue[]"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "zoneOnglets",
+  "to": "tabPane",
+  "near": "const zoneOnglets = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "cote",
+  "to": "side",
+  "near": "scinder={(v, cote)"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "identTicket",
+  "to": "ticketIdent",
+  "near": "const identTicket = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "pourPalette",
+  "to": "paletteContext",
+  "near": "const pourPalette = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "{ id: 'lisible', nom"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "Icone",
+  "to": "Icon",
+  "near": "{ id: 'lisible', nom: 'Lisible', Icone"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "{ id: 'terminal', nom"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "Icone",
+  "to": "Icon",
+  "near": "{ id: 'terminal', nom: 'Terminal', Icone"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "{ id: 'auto', nom"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "icone",
+  "to": "icon",
+  "near": "{ id: 'auto', nom: 'Selon la place', icone"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "{ id: 'bas', nom"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "icone",
+  "to": "icon",
+  "near": "{ id: 'bas', nom: 'Sous le ticket', icone"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "{ id: 'droite', nom"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "icone",
+  "to": "icon",
+  "near": "{ id: 'droite', nom: 'À côté du ticket', icone"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "autre",
+  "to": "other",
+  "near": "const autre = ongletsSession.find"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "autre",
+  "to": "other",
+  "near": "const autre = shells.find"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "deja",
+  "to": "answeredSoFar",
+  "near": "const deja = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "suivante",
+  "to": "nextIndex",
+  "near": "const suivante = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "estShellOnglet",
+  "to": "isShellTab",
+  "near": "const estShellOnglet = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ICONES_DOCUMENTS",
+  "to": "DOCUMENT_ICONS",
+  "near": "const ICONES_DOCUMENTS"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "OUVRIR_DOCUMENT",
+  "to": "OPEN_DOCUMENT_LABELS",
+  "near": "const OUVRIR_DOCUMENT"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "LienFigma",
+  "to": "FigmaLinkField",
+  "near": "function LienFigma("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "lien",
+  "to": "link",
+  "near": "function LienFigma("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ouvrir",
+  "to": "onOpen",
+  "near": "function LienFigma("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "changer",
+  "to": "onChange",
+  "near": "function LienFigma("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "edition",
+  "to": "editing",
+  "near": "function LienFigma("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setEdition",
+  "to": "setEditing",
+  "near": "function LienFigma("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "saisie",
+  "to": "draft",
+  "near": "function LienFigma("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "setSaisie",
+  "to": "setDraft",
+  "near": "function LienFigma("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "valide",
+  "to": "valid",
+  "near": "const valide = "
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "ETAT_ONGLET_DEMO",
+  "to": "DEMO_TAB_STATES",
+  "near": "const ETAT_ONGLET_DEMO"
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "Onglet",
+  "to": "SessionTab",
+  "near": "function Onglet("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "actif",
+  "to": "isActive",
+  "near": "function Onglet("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "sur",
+  "to": "onSelect",
+  "near": "function Onglet("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "function Onglet("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "icone",
+  "to": "icon",
+  "near": "function Onglet("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "marque",
+  "to": "badge",
+  "near": "function Onglet("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "eteint",
+  "to": "dimmed",
+  "near": "function Onglet("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "fermer",
+  "to": "onClose",
+  "near": "function Onglet("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "fermerTitre",
+  "to": "closeTitle",
+  "near": "function Onglet("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "MenuType",
+  "to": "TypeMenu",
+  "near": "function MenuType("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "changer",
+  "to": "onChange",
+  "near": "function MenuType("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "MenuOuvrir",
+  "to": "OpenMenu",
+  "near": "function MenuOuvrir("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "chemin",
+  "to": "path",
+  "near": "function MenuOuvrir("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "Redaction",
+  "to": "WritingPlaceholder",
+  "near": "function Redaction("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "quoi",
+  "to": "label",
+  "near": "function Redaction("
+ },
+ {
+  "file": "src/renderer/src/TicketCapture.tsx",
+  "name": "largeurs",
+  "to": "widths",
+  "near": "const largeurs = "
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "TYPE_GLISSE",
+  "to": "DRAG_TYPE",
+  "near": "export const TYPE_GLISSE"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "EntreeMenu",
+  "to": "MenuEntry",
+  "near": "export type EntreeMenu"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "cle",
+  "to": "key",
+  "near": "export type EntreeMenu"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "export type EntreeMenu"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "Icone",
+  "to": "Icon",
+  "near": "export type EntreeMenu"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "raccourci",
+  "to": "shortcut",
+  "near": "export type EntreeMenu"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "desactive",
+  "to": "disabled",
+  "near": "export type EntreeMenu"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "faire",
+  "to": "run",
+  "near": "export type EntreeMenu"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "MenuVue",
+  "to": "ViewMenu",
+  "near": "export function MenuVue("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "DefVue",
+  "to": "ViewDef",
+  "near": "export type DefVue"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "export type DefVue"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "Icone",
+  "to": "Icon",
+  "near": "export type DefVue"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "raccourci",
+  "to": "shortcut",
+  "near": "export type DefVue"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "eteint",
+  "to": "dimmed",
+  "near": "export type DefVue"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "marque",
+  "to": "badge",
+  "near": "export type DefVue"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "garde",
+  "to": "keepMounted",
+  "near": "export type DefVue"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "famille",
+  "to": "category",
+  "near": "export type DefVue"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "Outil",
+  "to": "Tool",
+  "near": "export type Outil"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "cle",
+  "to": "key",
+  "near": "export type Outil"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "export type Outil"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "Icone",
+  "to": "Icon",
+  "near": "export type Outil"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "raccourci",
+  "to": "shortcut",
+  "near": "export type Outil"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "ouverte",
+  "to": "isOpen",
+  "near": "export type Outil"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "devant",
+  "to": "inFront",
+  "near": "export type Outil"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "ouvrir",
+  "to": "open",
+  "near": "export type Outil"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "vue",
+  "to": "view",
+  "near": "export type Outil"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "outils",
+  "to": "tools",
+  "near": "export function Dock("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "glisser",
+  "to": "setDragging",
+  "near": "export function Dock("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "enCours",
+  "to": "dragging",
+  "near": "export function Dock("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "bouton",
+  "to": "toolButton",
+  "near": "const bouton = "
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "Zone",
+  "to": "DropZone",
+  "near": "type Zone = "
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "ZoneOnglets",
+  "to": "TabPane",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "groupe",
+  "to": "group",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "scinde",
+  "to": "isSplit",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "toutes",
+  "to": "allViews",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "ouvertes",
+  "to": "openViews",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "fermable",
+  "to": "isClosable",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "glisse",
+  "to": "dragging",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "glisser",
+  "to": "setDragging",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "enCours",
+  "to": "dragging",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "activer",
+  "to": "activate",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "ouvrir",
+  "to": "open",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "fermer",
+  "to": "close",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "poser",
+  "to": "place",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "scinder",
+  "to": "split",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "cote",
+  "to": "side",
+  "near": "scinder: (v: Vue, cote"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "basculerScission",
+  "to": "toggleSplit",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "reinitialiser",
+  "to": "reset",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "contenu",
+  "to": "content",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "devant",
+  "to": "inFront",
+  "near": "contenu: (v: Vue, devant"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "classeContenu",
+  "to": "contentClassName",
+  "near": "export function ZoneOnglets("
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "cible",
+  "to": "dropIndex",
+  "near": "const [cible, setCible]"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "setCible",
+  "to": "setDropIndex",
+  "near": "const [cible, setCible]"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "zone",
+  "to": "dropZone",
+  "near": "const [zone, setZone]"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "setZone",
+  "to": "setDropZone",
+  "near": "const [zone, setZone]"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "lache",
+  "to": "takeDrop",
+  "near": "const lache = "
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "surBarre",
+  "to": "onTabBarDragOver",
+  "near": "const surBarre = "
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "const onglets = [...e.currentTarget"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "zoneSous",
+  "to": "zoneUnder",
+  "near": "const zoneSous = "
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "familles",
+  "to": "categories",
+  "near": "const familles: {"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "const familles: {"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "actif",
+  "to": "isActive",
+  "near": "const actif = groupe.actif"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "peutFermer",
+  "to": "canClose",
+  "near": "const peutFermer = "
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "avant",
+  "to": "indexBefore",
+  "near": "const avant = groupe"
+ },
+ {
+  "file": "src/renderer/src/Onglets.tsx",
+  "name": "devant",
+  "to": "inFront",
+  "near": "const devant = groupe.actif"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "SIGNES",
+  "to": "EVENT_ICONS",
+  "near": "const SIGNES"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "heure",
+  "to": "clockTime",
+  "near": "const heure = "
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "ecart",
+  "to": "elapsed",
+  "near": "const ecart = "
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "debut",
+  "to": "start",
+  "near": "const ecart = (debut"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "fin",
+  "to": "end",
+  "near": "const ecart = (debut: string, fin"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "pluriel",
+  "to": "plural",
+  "near": "const pluriel = "
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "mot",
+  "to": "word",
+  "near": "const pluriel = (n: number, mot"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "ouvert",
+  "to": "open",
+  "near": "function Chevron("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "cache",
+  "to": "hidden",
+  "near": "function Chevron("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "Lignes",
+  "to": "EventLines",
+  "near": "function Lignes("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "evenements",
+  "to": "events",
+  "near": "function Lignes("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "Depliable",
+  "to": "Collapsible",
+  "near": "function Depliable("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "libelle",
+  "to": "label",
+  "near": "function Depliable("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "ouvert",
+  "to": "open",
+  "near": "function Depliable("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "setOuvert",
+  "to": "setOpen",
+  "near": "function Depliable("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "etatCarte",
+  "to": "cardState",
+  "near": "const etatCarte = "
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "LigneAgent",
+  "to": "AgentLine",
+  "near": "function LigneAgent("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "carte",
+  "to": "card",
+  "near": "function LigneAgent("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "ouvert",
+  "to": "open",
+  "near": "function LigneAgent("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "setOuvert",
+  "to": "setOpen",
+  "near": "function LigneAgent("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "function LigneAgent("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "resume",
+  "to": "summary",
+  "near": "const resume: React.ReactNode[]"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "depliable",
+  "to": "expandable",
+  "near": "const depliable = "
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "LigneFait",
+  "to": "FactLine",
+  "near": "function LigneFait("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "icone",
+  "to": "icon",
+  "near": "function LigneFait("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "LeFait",
+  "to": "FactItem",
+  "near": "function LeFait("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "nom",
+  "to": "fileName",
+  "near": "const nom = f.chemin"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "ETAT_VERIFICATION",
+  "to": "DEMO_STEP_STATES",
+  "near": "const ETAT_VERIFICATION"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "const ETAT_VERIFICATION: Record<string, { etat"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "mot",
+  "to": "label",
+  "near": "const ETAT_VERIFICATION: Record<string, { etat: NomEtat; mot"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "liste",
+  "to": "rows",
+  "near": "const liste = decisions"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "etatEtape",
+  "to": "stageState",
+  "near": "function etatEtape("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "Etape",
+  "to": "StageRow",
+  "near": "function Etape("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "dernier",
+  "to": "isLast",
+  "near": "function Etape("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "travaille",
+  "to": "working",
+  "near": "function Etape("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "ouvert",
+  "to": "open",
+  "near": "function Etape("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "basculer",
+  "to": "toggle",
+  "near": "function Etape("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "const etat = etatEtape(c)\n  const d"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "vide",
+  "to": "empty",
+  "near": "const vide =\n"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "VueLisible",
+  "to": "ReadableView",
+  "near": "export default function VueLisible("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "travaille",
+  "to": "working",
+  "near": "export default function VueLisible("
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "lignes",
+  "to": "events",
+  "near": "const [lignes, setLignes]"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "setLignes",
+  "to": "setEvents",
+  "near": "const [lignes, setLignes]"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "etapes",
+  "to": "stageLabels",
+  "near": "const [etapes, setEtapes]"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "setEtapes",
+  "to": "setStageLabels",
+  "near": "const [etapes, setEtapes]"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "choix",
+  "to": "manualOpen",
+  "near": "const [choix, setChoix]"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "setChoix",
+  "to": "setManualOpen",
+  "near": "const [choix, setChoix]"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "zone",
+  "to": "scroller",
+  "near": "const zone = useRef"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "colle",
+  "to": "stuckToBottom",
+  "near": "const colle = useRef"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "vivant",
+  "to": "alive",
+  "near": "let vivant = true"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "recus",
+  "to": "received",
+  "near": "let recus = 0"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "lire",
+  "to": "poll",
+  "near": "const lire = "
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "neuf",
+  "to": "fresh",
+  "near": "const neuf = "
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "chapitres",
+  "to": "chapters",
+  "near": "const chapitres = "
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "chapitres.map((c, i) => {"
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "parDefaut",
+  "to": "openByDefault",
+  "near": "const parDefaut = "
+ },
+ {
+  "file": "src/renderer/src/VueLisible.tsx",
+  "name": "ouvert",
+  "to": "open",
+  "near": "const ouvert = choix"
+ }
+]

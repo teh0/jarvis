@@ -17,8 +17,8 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
-import { Raccourci } from '@/components/langage/divers'
-import type { Groupe, Vue } from '../../shared/disposition'
+import { Shortcut } from '@/components/langage/divers'
+import type { Pane, View } from '../../shared/disposition'
 
 /**
  * Les onglets d'un ticket et son dock, façon WebStorm / VS Code.
@@ -28,17 +28,17 @@ import type { Groupe, Vue } from '../../shared/disposition'
  */
 
 /** Le type de donnée d'une vue qu'on glisse : un onglet, ou une icône du dock. */
-export const TYPE_GLISSE = 'application/x-atelier-vue'
+export const DRAG_TYPE = 'application/x-atelier-vue'
 
 /** Une entrée du menu du clic droit d'une vue. */
-export type EntreeMenu = {
-  cle: string
-  nom: string
-  Icone: LucideIcon
-  raccourci?: string
+export type MenuEntry = {
+  key: string
+  name: string
+  Icon: LucideIcon
+  shortcut?: string
   /** grisée : elle fermerait tout, ou il n'y a rien à faire */
-  desactive?: boolean
-  faire: () => void
+  disabled?: boolean
+  run: () => void
 }
 
 /**
@@ -46,11 +46,11 @@ export type EntreeMenu = {
  * des groupes séparés par un filet, le raccourci à droite quand il existe.
  * C'est là qu'on trouve « Scinder à droite » sans connaître ⌘\.
  */
-export function MenuVue({
+export function ViewMenu({
   sections,
   children,
 }: {
-  sections: EntreeMenu[][]
+  sections: MenuEntry[][]
   children: React.ReactElement
 }): React.JSX.Element {
   const l = sections.filter((x) => x.length > 0)
@@ -62,10 +62,10 @@ export function MenuVue({
           <div key={i}>
             {i > 0 && <ContextMenuSeparator />}
             {section.map((e) => (
-              <ContextMenuItem key={e.cle} disabled={e.desactive} onSelect={e.faire}>
-                <e.Icone className="size-3.5" />
-                <span className="min-w-0 flex-1 truncate">{e.nom}</span>
-                {e.raccourci && <Raccourci touches={e.raccourci} className="text-muted-foreground" />}
+              <ContextMenuItem key={e.key} disabled={e.disabled} onSelect={e.run}>
+                <e.Icon className="size-3.5" />
+                <span className="min-w-0 flex-1 truncate">{e.name}</span>
+                {e.shortcut && <Shortcut keys={e.shortcut} className="text-muted-foreground" />}
               </ContextMenuItem>
             ))}
           </div>
@@ -76,38 +76,38 @@ export function MenuVue({
 }
 
 /** Ce qu'il faut pour montrer une vue dans un onglet ou dans le menu « + ». */
-export type DefVue = {
-  id: Vue
-  nom: string
-  Icone: LucideIcon
+export type ViewDef = {
+  id: View
+  name: string
+  Icon: LucideIcon
   /** ⌥2 pour le plan… */
-  raccourci?: string
+  shortcut?: string
   /** pas encore de contenu : l'onglet est éteint, pas caché */
-  eteint?: boolean
+  dimmed?: boolean
   /** l'état de ce que la vue montre (la démo), en icône seule */
-  marque?: React.ReactNode
+  badge?: React.ReactNode
   /** la vue reste montée tant qu'elle est ouverte : une page web garde son historique */
-  garde?: boolean
+  keepMounted?: boolean
   /** « documents » ou « outils », pour ranger le menu « + » */
-  famille: 'document' | 'outil' | 'apercu'
+  category: 'document' | 'outil' | 'apercu'
 }
 
 // ── Le dock ─────────────────────────────────────────────────────────────────
 
-export type Outil = {
-  cle: string
-  nom: string
-  Icone: LucideIcon
-  raccourci?: string
+export type Tool = {
+  key: string
+  name: string
+  Icon: LucideIcon
+  shortcut?: string
   /** une vue de cet outil est ouverte : un point discret */
-  ouverte: boolean
+  isOpen: boolean
   /** elle est devant, dans la moitié qui a le focus */
-  devant: boolean
-  ouvrir: () => void
+  inFront: boolean
+  open: () => void
   /** la vue qu'on pose en glissant l'icône sur un bord */
-  vue: Vue
+  view: View
   /** le menu du clic droit */
-  menu: EntreeMenu[][]
+  menu: MenuEntry[][]
 }
 
 /**
@@ -120,58 +120,58 @@ export type Outil = {
  */
 export function Dock({
   documents,
-  outils,
-  glisser,
+  outils: tools,
+  glisser: setDragging,
   compact,
 }: {
-  documents: Outil[]
-  outils: Outil[]
-  glisser: (enCours: boolean) => void
+  documents: Tool[]
+  outils: Tool[]
+  glisser: (dragging: boolean) => void
   compact?: boolean
 }): React.JSX.Element {
-  const bouton = (o: Outil): React.JSX.Element => (
+  const toolButton = (o: Tool): React.JSX.Element => (
     // Le menu du clic droit enveloppe le déclencheur de l'infobulle, pas
     // l'infobulle : un `asChild` doit tomber sur un élément du DOM.
-    <Tooltip key={o.cle}>
-      <MenuVue sections={o.menu}>
+    <Tooltip key={o.key}>
+      <ViewMenu sections={o.menu}>
         <TooltipTrigger asChild>
           <button
             type="button"
-            onClick={o.ouvrir}
-            aria-label={o.nom}
-            aria-pressed={o.devant}
+            onClick={o.open}
+            aria-label={o.name}
+            aria-pressed={o.inFront}
             draggable
             onDragStart={(e) => {
-              e.dataTransfer.setData(TYPE_GLISSE, o.vue)
+              e.dataTransfer.setData(DRAG_TYPE, o.view)
               e.dataTransfer.effectAllowed = 'move'
-              glisser(true)
+              setDragging(true)
             }}
-            onDragEnd={() => glisser(false)}
+            onDragEnd={() => setDragging(false)}
             className={cn(
               'relative flex shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
               compact ? 'size-6' : 'size-8',
-              o.devant
+              o.inFront
                 ? 'bg-accent text-foreground'
                 : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground data-[state=open]:bg-accent/50',
             )}
           >
-            <o.Icone strokeWidth={1.5} className={compact ? 'size-3.5' : 'size-4'} />
-            {o.ouverte && (
+            <o.Icon strokeWidth={1.5} className={compact ? 'size-3.5' : 'size-4'} />
+            {o.isOpen && (
               <span
                 aria-hidden
                 className={cn(
                   'pointer-events-none absolute left-1/2 size-[3px] -translate-x-1/2 rounded-full',
                   compact ? 'bottom-px' : 'bottom-[3px]',
-                  o.devant ? 'bg-foreground' : 'bg-muted-foreground',
+                  o.inFront ? 'bg-foreground' : 'bg-muted-foreground',
                 )}
               />
             )}
           </button>
         </TooltipTrigger>
-      </MenuVue>
+      </ViewMenu>
       <TooltipContent side="top" sideOffset={8} className="flex items-center gap-2 px-2 py-1">
-        {o.nom}
-        {o.raccourci && <Raccourci touches={o.raccourci} />}
+        {o.name}
+        {o.shortcut && <Shortcut keys={o.shortcut} />}
       </TooltipContent>
     </Tooltip>
   )
@@ -183,104 +183,104 @@ export function Dock({
         compact ? 'gap-px p-0.5' : 'gap-0.5 p-1',
       )}
     >
-      {documents.map(bouton)}
-      {outils.length > 0 && (
+      {documents.map(toolButton)}
+      {tools.length > 0 && (
         <span aria-hidden className={cn('w-px shrink-0 bg-border', compact ? 'mx-0.5 h-3.5' : 'mx-1 h-4')} />
       )}
-      {outils.map(bouton)}
+      {tools.map(toolButton)}
     </nav>
   )
 }
 
 // ── Une moitié : sa barre d'onglets et son contenu ──────────────────────────
 
-type Zone = 'gauche' | 'droite' | 'ici'
+type DropZone = 'gauche' | 'droite' | 'ici'
 
-export function ZoneOnglets({
+export function TabPane({
   groupe,
   focus,
-  scinde,
+  scinde: isSplit,
   defs,
   toutes,
-  ouvertes,
+  ouvertes: openViews,
   fermable,
-  glisse,
+  glisse: dragging,
   glisser,
   activer,
-  ouvrir,
+  ouvrir: open,
   fermer,
-  poser,
+  poser: place,
   scinder,
   basculerScission,
-  reinitialiser,
+  reinitialiser: reset,
   menu,
   contenu,
   classeContenu,
 }: {
-  groupe: Groupe
+  groupe: Pane
   /** cette moitié reçoit les raccourcis */
   focus: boolean
   scinde: boolean
-  defs: (v: Vue) => DefVue
+  defs: (v: View) => ViewDef
   /** toutes les vues qu'on peut ouvrir, pour le menu « + » */
-  toutes: DefVue[]
-  ouvertes: Set<Vue>
-  fermable: (v: Vue) => boolean
+  toutes: ViewDef[]
+  ouvertes: Set<View>
+  fermable: (v: View) => boolean
   /** un onglet ou une icône est en train de glisser */
   glisse: boolean
-  glisser: (enCours: boolean) => void
-  activer: (v?: Vue) => void
+  glisser: (dragging: boolean) => void
+  activer: (v?: View) => void
   /** ouvrir dans cette moitié, ou montrer là où elle est déjà */
-  ouvrir: (v: Vue) => void
-  fermer: (v: Vue) => void
-  poser: (v: Vue, index: number) => void
-  scinder: (v: Vue, cote: 'gauche' | 'droite') => void
+  ouvrir: (v: View) => void
+  fermer: (v: View) => void
+  poser: (v: View, index: number) => void
+  scinder: (v: View, side: 'gauche' | 'droite') => void
   basculerScission: () => void
   reinitialiser: () => void
   /** le menu du clic droit d'un onglet */
-  menu: (v: Vue) => EntreeMenu[][]
-  contenu: (v: Vue, devant: boolean) => React.ReactNode
+  menu: (v: View) => MenuEntry[][]
+  contenu: (v: View, inFront: boolean) => React.ReactNode
   classeContenu?: string
 }): React.JSX.Element {
   // Où l'onglet glissé atterrirait dans la barre, et sur quelle zone du contenu.
-  const [cible, setCible] = useState<number | null>(null)
-  const [zone, setZone] = useState<Zone | null>(null)
+  const [dropIndex, setDropIndex] = useState<number | null>(null)
+  const [dropZone, setDropZone] = useState<DropZone | null>(null)
 
-  const lache = (e: React.DragEvent): Vue | null => {
-    const v = e.dataTransfer.getData(TYPE_GLISSE)
+  const takeDrop = (e: React.DragEvent): View | null => {
+    const v = e.dataTransfer.getData(DRAG_TYPE)
     glisser(false)
-    setCible(null)
-    setZone(null)
+    setDropIndex(null)
+    setDropZone(null)
     return v || null
   }
 
-  const surBarre = (e: React.DragEvent): void => {
-    if (!e.dataTransfer.types.includes(TYPE_GLISSE)) return
+  const onTabBarDragOver = (e: React.DragEvent): void => {
+    if (!e.dataTransfer.types.includes(DRAG_TYPE)) return
     e.preventDefault()
     // L'onglet sous le pointeur, et sa moitié gauche ou droite.
-    const onglets = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-onglet]')]
-    let i = onglets.length
-    for (let k = 0; k < onglets.length; k++) {
-      const r = onglets[k].getBoundingClientRect()
+    const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-onglet]')]
+    let i = tabs.length
+    for (let k = 0; k < tabs.length; k++) {
+      const r = tabs[k].getBoundingClientRect()
       if (e.clientX < r.left + r.width / 2) {
         i = k
         break
       }
     }
-    setCible(i)
+    setDropIndex(i)
   }
 
-  const zoneSous = (e: React.DragEvent): Zone => {
-    if (scinde) return 'ici'
+  const zoneUnder = (e: React.DragEvent): DropZone => {
+    if (isSplit) return 'ici'
     const r = e.currentTarget.getBoundingClientRect()
     const x = (e.clientX - r.left) / r.width
     return x < 0.33 ? 'gauche' : x > 0.67 ? 'droite' : 'ici'
   }
 
-  const familles: { nom: string; f: DefVue['famille'] }[] = [
-    { nom: 'Documents', f: 'document' },
-    { nom: 'Outils', f: 'outil' },
-    { nom: 'Pages ouvertes par une session', f: 'apercu' },
+  const categories: { name: string; f: ViewDef['category'] }[] = [
+    { name: 'Documents', f: 'document' },
+    { name: 'Outils', f: 'outil' },
+    { name: 'Pages ouvertes par une session', f: 'apercu' },
   ]
 
   return (
@@ -294,81 +294,81 @@ export function ZoneOnglets({
           l'onglet, dont le fond recouvre le filet quand il est actif). */}
       <nav
         className="relative flex h-9 shrink-0 items-stretch bg-surface-panneau pr-1 shadow-[inset_0_-1px_0_var(--border)]"
-        onDragOver={surBarre}
+        onDragOver={onTabBarDragOver}
         onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node)) setCible(null)
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropIndex(null)
         }}
         onDrop={(e) => {
-          const k = cible ?? groupe.onglets.length
-          const v = lache(e)
+          const k = dropIndex ?? groupe.tabs.length
+          const v = takeDrop(e)
           if (!v) return
           e.preventDefault()
           // L'index se lit sans l'onglet qu'on déplace, s'il était avant la cible.
-          const avant = groupe.onglets.indexOf(v)
-          poser(v, avant >= 0 && avant < k ? k - 1 : k)
+          const indexBefore = groupe.tabs.indexOf(v)
+          place(v, indexBefore >= 0 && indexBefore < k ? k - 1 : k)
         }}
       >
         {/* Scindé, la moitié qui a la main porte un filet neutre en haut. */}
-        {scinde && focus && (
+        {isSplit && focus && (
           <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[2px] bg-foreground/35" />
         )}
         <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]">
-          {groupe.onglets.map((v, k) => {
+          {groupe.tabs.map((v, k) => {
             const d = defs(v)
-            const actif = groupe.actif === v
-            const peutFermer = fermable(v)
+            const isActive = groupe.active === v
+            const canClose = fermable(v)
             return (
-              <MenuVue key={v} sections={menu(v)}>
+              <ViewMenu key={v} sections={menu(v)}>
               <div
                 data-onglet
                 draggable
                 onDragStart={(e) => {
-                  e.dataTransfer.setData(TYPE_GLISSE, v)
+                  e.dataTransfer.setData(DRAG_TYPE, v)
                   e.dataTransfer.effectAllowed = 'move'
                   glisser(true)
                 }}
                 onDragEnd={() => {
                   glisser(false)
-                  setCible(null)
+                  setDropIndex(null)
                 }}
                 // Le clic du milieu ferme, comme dans un navigateur.
-                onAuxClick={(e) => e.button === 1 && peutFermer && fermer(v)}
+                onAuxClick={(e) => e.button === 1 && canClose && fermer(v)}
                 className={cn(
                   'group/onglet relative flex shrink-0 items-center px-0.5 pb-px',
                   // Le premier onglet n'a pas de filet à gauche : le bord (ou
                   // le séparateur) en tient lieu, sans double trait.
-                  actif &&
+                  isActive &&
                     (k === 0
                       ? 'bg-surface-travail shadow-[inset_-1px_0_0_var(--border)]'
                       : 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
                 )}
               >
-                {cible === k && (
+                {dropIndex === k && (
                   <span aria-hidden className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded bg-foreground/60" />
                 )}
                 <button
                   type="button"
                   onClick={() => activer(v)}
-                  aria-current={actif}
-                  title={d.raccourci ? `${d.nom}  ${d.raccourci}` : d.nom}
+                  aria-current={isActive}
+                  title={d.shortcut ? `${d.name}  ${d.shortcut}` : d.name}
                   className={cn(
                     'flex h-7 max-w-[220px] items-center gap-1.5 rounded px-2 text-ui leading-none transition-colors hover:bg-accent',
-                    actif
+                    isActive
                       ? 'font-medium text-foreground'
-                      : d.eteint
+                      : d.dimmed
                         ? 'text-muted-foreground/60'
                         : 'text-muted-foreground',
-                    peutFermer && 'pr-1',
+                    canClose && 'pr-1',
                   )}
                 >
-                  {d.famille !== 'document' && <d.Icone className="size-3.5 shrink-0 text-trait" />}
-                  {d.marque}
-                  <span className="truncate">{d.nom}</span>
-                  {peutFermer && (
+                  {d.category !== 'document' && <d.Icon className="size-3.5 shrink-0 text-trait" />}
+                  {d.badge}
+                  <span className="truncate">{d.name}</span>
+                  {canClose && (
                     <span
                       role="button"
                       tabIndex={-1}
-                      aria-label={`Fermer ${d.nom}`}
+                      aria-label={`Fermer ${d.name}`}
                       title="Fermer  ⌘W"
                       onClick={(e) => {
                         e.stopPropagation()
@@ -384,10 +384,10 @@ export function ZoneOnglets({
                   )}
                 </button>
               </div>
-              </MenuVue>
+              </ViewMenu>
             )
           })}
-          {cible === groupe.onglets.length && (
+          {dropIndex === groupe.tabs.length && (
             <span aria-hidden className="my-1.5 w-[2px] shrink-0 rounded bg-foreground/60" />
           )}
         </div>
@@ -403,31 +403,31 @@ export function ZoneOnglets({
             <Plus className="size-3.5" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-64">
-            {familles.map(({ nom, f }, i) => {
-              const l = toutes.filter((d) => d.famille === f)
+            {categories.map(({ name: nom, f }, i) => {
+              const l = toutes.filter((d) => d.category === f)
               if (l.length === 0) return null
               return (
                 <div key={f}>
                   {i > 0 && <DropdownMenuSeparator />}
                   <DropdownMenuLabel className="text-note font-normal text-muted-foreground">{nom}</DropdownMenuLabel>
                   {l.map((d) => (
-                    <DropdownMenuItem key={d.id} onSelect={() => ouvrir(d.id)}>
-                      <d.Icone />
-                      <span className="min-w-0 flex-1 truncate">{d.nom}</span>
-                      {ouvertes.has(d.id) && <Check className="size-3.5 shrink-0" aria-label="ouverte" />}
-                      {d.raccourci && <Raccourci touches={d.raccourci} className="text-muted-foreground" />}
+                    <DropdownMenuItem key={d.id} onSelect={() => open(d.id)}>
+                      <d.Icon />
+                      <span className="min-w-0 flex-1 truncate">{d.name}</span>
+                      {openViews.has(d.id) && <Check className="size-3.5 shrink-0" aria-label="ouverte" />}
+                      {d.shortcut && <Shortcut keys={d.shortcut} className="text-muted-foreground" />}
                     </DropdownMenuItem>
                   ))}
                 </div>
               )
             })}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={basculerScission} disabled={!scinde && ouvertes.size < 2}>
+            <DropdownMenuItem onSelect={basculerScission} disabled={!isSplit && openViews.size < 2}>
               <Columns2 />
-              {scinde ? 'Rassembler les onglets' : 'Scinder à droite'}
-              <Raccourci touches="⌘\" className="ml-auto text-muted-foreground" />
+              {isSplit ? 'Rassembler les onglets' : 'Scinder à droite'}
+              <Shortcut keys="⌘\" className="ml-auto text-muted-foreground" />
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={reinitialiser}>
+            <DropdownMenuItem onSelect={reset}>
               <RotateCcw />
               Réinitialiser la disposition
             </DropdownMenuItem>
@@ -437,26 +437,26 @@ export function ZoneOnglets({
         <button
           type="button"
           onClick={basculerScission}
-          disabled={!scinde && ouvertes.size < 2}
-          title={scinde ? 'Rassembler les onglets  ⌘\\' : 'Scinder à droite  ⌘\\'}
-          aria-label={scinde ? 'Rassembler les onglets' : 'Scinder à droite'}
+          disabled={!isSplit && openViews.size < 2}
+          title={isSplit ? 'Rassembler les onglets  ⌘\\' : 'Scinder à droite  ⌘\\'}
+          aria-label={isSplit ? 'Rassembler les onglets' : 'Scinder à droite'}
           className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
         >
-          {scinde ? <Square className="size-3.5" /> : <Columns2 className="size-3.5" />}
+          {isSplit ? <Square className="size-3.5" /> : <Columns2 className="size-3.5" />}
         </button>
         <span className="flex-1" />
       </nav>
 
       <div className={cn('relative flex min-h-0 min-w-0 flex-1 flex-col', classeContenu)}>
-        {groupe.onglets.map((v) => {
+        {groupe.tabs.map((v) => {
           const d = defs(v)
-          const devant = groupe.actif === v
+          const inFront = groupe.active === v
           // Une page web reste montée, cachée, pour garder son historique ;
           // le reste ne se rend que devant.
-          if (!d.garde && !devant) return null
+          if (!d.keepMounted && !inFront) return null
           return (
-            <div key={v} className={cn('min-h-0 min-w-0 flex-1 flex-col', devant ? 'flex' : 'hidden')}>
-              {contenu(v, devant)}
+            <div key={v} className={cn('min-h-0 min-w-0 flex-1 flex-col', inFront ? 'flex' : 'hidden')}>
+              {contenu(v, inFront)}
             </div>
           )
         })}
@@ -464,30 +464,30 @@ export function ZoneOnglets({
         {/* Pendant un glisser, le contenu devient une cible : un bord scinde,
             le milieu pose ici. Il passe AU-DESSUS des pages web, qui sinon
             avaleraient le glisser. */}
-        {glisse && (
+        {dragging && (
           <div
             className="absolute inset-0 z-20"
             onDragOver={(e) => {
-              if (!e.dataTransfer.types.includes(TYPE_GLISSE)) return
+              if (!e.dataTransfer.types.includes(DRAG_TYPE)) return
               e.preventDefault()
-              setZone(zoneSous(e))
+              setDropZone(zoneUnder(e))
             }}
-            onDragLeave={() => setZone(null)}
+            onDragLeave={() => setDropZone(null)}
             onDrop={(e) => {
-              const z = zoneSous(e)
-              const v = lache(e)
+              const z = zoneUnder(e)
+              const v = takeDrop(e)
               if (!v) return
               e.preventDefault()
-              if (z === 'ici') groupe.onglets.includes(v) ? activer(v) : poser(v, groupe.onglets.length)
+              if (z === 'ici') groupe.tabs.includes(v) ? activer(v) : place(v, groupe.tabs.length)
               else scinder(v, z)
             }}
           >
-            {zone && (
+            {dropZone && (
               <div
                 aria-hidden
                 className={cn(
                   'pointer-events-none absolute inset-y-1 rounded-md border-2 border-dashed border-foreground/25 bg-foreground/[0.05]',
-                  zone === 'gauche' ? 'left-1 w-[calc(50%-0.5rem)]' : zone === 'droite' ? 'right-1 w-[calc(50%-0.5rem)]' : 'inset-x-1',
+                  dropZone === 'gauche' ? 'left-1 w-[calc(50%-0.5rem)]' : dropZone === 'droite' ? 'right-1 w-[calc(50%-0.5rem)]' : 'inset-x-1',
                 )}
               />
             )}

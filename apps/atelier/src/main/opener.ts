@@ -4,13 +4,13 @@ import { homedir } from 'node:os'
 import { execFile } from 'node:child_process'
 import { shell } from 'electron'
 import type { Editor } from '../shared/types.js'
-import { LIGNE, commandeALaLigne } from '../shared/editeurs.js'
+import { LINE_COMMANDS, commandAtLine } from '../shared/editeurs.js'
 
 /**
  * Les éditeurs qu'on sait openPanel sur un dossier. On ne propose que ceux
  * réellement posés sur la machine : un menu qui promet une app absente ment.
  */
-const CONNUS: { id: string; name: string; app: string }[] = [
+const KNOWN_EDITORS: { id: string; name: string; app: string }[] = [
   { id: 'webstorm', name: 'WebStorm', app: 'WebStorm.app' },
   { id: 'intellij', name: 'IntelliJ IDEA', app: 'IntelliJ IDEA.app' },
   { id: 'phpstorm', name: 'PhpStorm', app: 'PhpStorm.app' },
@@ -26,31 +26,31 @@ const CONNUS: { id: string; name: string; app: string }[] = [
   { id: 'iterm', name: 'iTerm', app: 'iTerm.app' },
 ]
 
-const DOSSIERS = ['/Applications', join(homedir(), 'Applications'), '/System/Applications']
+const APP_DIRS = ['/Applications', join(homedir(), 'Applications'), '/System/Applications']
 
-let trouves: Editor[] | null = null
+let foundEditors: Editor[] | null = null
 
 export function editors(): Editor[] {
-  if (trouves) return trouves
-  trouves = CONNUS.flatMap(({ id, name, app }) => {
-    const d = DOSSIERS.find((dossier) => existsSync(join(dossier, app)))
+  if (foundEditors) return foundEditors
+  foundEditors = KNOWN_EDITORS.flatMap(({ id, name, app }) => {
+    const d = APP_DIRS.find((dir) => existsSync(join(dir, app)))
     if (!d) return []
-    const chemin = join(d, app)
-    const l = LIGNE[id]
-    const ligne = !!l && existsSync(l.bin.startsWith('/') ? l.bin : join(chemin, l.bin))
-    return [{ id, name, path: chemin, ligne }]
+    const appPath = join(d, app)
+    const l = LINE_COMMANDS[id]
+    const opensAtLine = !!l && existsSync(l.bin.startsWith('/') ? l.bin : join(appPath, l.bin))
+    return [{ id, name, path: appPath, opensAtLine: opensAtLine }]
   })
-  return trouves
+  return foundEditors
 }
 
 export function reveal(path: string): void {
   shell.openPath(path)
 }
 
-export function openWith(path: string, appChemin: string): void {
+export function openWith(path: string, appPath: string): void {
   // `open -a` plutôt qu'un binaire en ligne de commande : pas de PATH à
   // deviner, et l'app s'open comme un double-clic.
-  execFile('open', ['-a', appChemin, path], () => {})
+  execFile('open', ['-a', appPath, path], () => {})
 }
 
 /**
@@ -59,16 +59,16 @@ export function openWith(path: string, appChemin: string): void {
  * sinon, ou si le binaire échoue, sur le fichier seul — mieux vaut le bon
  * fichier sans la ligne que rien.
  */
-export function openAtLine(fichier: string, ligne: number, appChemin: string): void {
-  const e = editors().find((x) => x.path === appChemin)
-  const c = e?.ligne ? commandeALaLigne(e.id, e.path, fichier, ligne) : null
-  if (!c) return openWith(fichier, appChemin)
+export function openAtLine(file: string, line: number, appPath: string): void {
+  const e = editors().find((x) => x.path === appPath)
+  const c = e?.opensAtLine ? commandAtLine(e.id, e.path, file, line) : null
+  if (!c) return openWith(file, appPath)
   // Le binaire de VS Code relance Electron en mode node : notre propre
   // ELECTRON_RUN_AS_NODE, s'il traînait, le ferait mal démarrer.
   const env = { ...process.env }
   delete env.ELECTRON_RUN_AS_NODE
   execFile(c.bin, c.args, { env }, (err) => {
-    if (err) openWith(fichier, appChemin)
+    if (err) openWith(file, appPath)
   })
 }
 

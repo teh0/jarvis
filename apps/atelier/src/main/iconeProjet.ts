@@ -14,8 +14,8 @@ import { open, dbPath } from './db.js'
 const IGNORES = new Set(['node_modules', 'build', 'dist', 'out', 'Pods', 'vendor', 'coverage', 'target'])
 
 /** La racine, puis ses sous-dossiers sur deux niveaux (app/, apps/mobile/). */
-function racines(depot: string): string[] {
-  const enfants = (d: string): string[] => {
+function roots(repo: string): string[] {
+  const children = (d: string): string[] => {
     try {
       return readdirSync(d, { withFileTypes: true })
         .filter((e) => e.isDirectory() && !e.name.startsWith('.') && !IGNORES.has(e.name))
@@ -25,43 +25,43 @@ function racines(depot: string): string[] {
       return []
     }
   }
-  const un = enfants(depot)
-  return [depot, ...un, ...un.flatMap(enfants)]
+  const firstLevel = children(repo)
+  return [repo, ...firstLevel, ...firstLevel.flatMap(children)]
 }
 
 /** Le plus grand PNG d'un jeu d'icônes Xcode : le 1024 px. */
-function plusGrandPng(dossier: string): string | null {
-  if (!existsSync(dossier)) return null
-  const pngs = readdirSync(dossier)
+function largestPng(dir: string): string | null {
+  if (!existsSync(dir)) return null
+  const pngs = readdirSync(dir)
     .filter((f) => f.toLowerCase().endsWith('.png'))
-    .map((f) => join(dossier, f))
+    .map((f) => join(dir, f))
   if (pngs.length === 0) return null
   return pngs.reduce((a, b) => (statSync(b).size > statSync(a).size ? b : a))
 }
 
-const fichier = (chemin: string): string | null => (existsSync(chemin) ? chemin : null)
+const fileIfExists = (path: string): string | null => (existsSync(path) ? path : null)
 
 const FAVICONS = ['icon.png', 'apple-touch-icon.png', 'favicon.png', 'favicon.svg', 'icon.svg', 'favicon.ico']
-const DOSSIERS_WEB = ['public', 'app', 'web', 'src/app', 'static']
+const WEB_DIRS = ['public', 'app', 'web', 'src/app', 'static']
 
 /** Les sources, dans l'ordre : une icône d'app passe avant un favicon. */
 const SOURCES: ((r: string) => string | null)[] = [
-  (r) => plusGrandPng(join(r, 'ios/Runner/Assets.xcassets/AppIcon.appiconset')),
-  (r) => fichier(join(r, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')),
-  (r) => plusGrandPng(join(r, 'macos/Runner/Assets.xcassets/AppIcon.appiconset')),
+  (r) => largestPng(join(r, 'ios/Runner/Assets.xcassets/AppIcon.appiconset')),
+  (r) => fileIfExists(join(r, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')),
+  (r) => largestPng(join(r, 'macos/Runner/Assets.xcassets/AppIcon.appiconset')),
   (r) => {
-    for (const d of DOSSIERS_WEB) for (const f of FAVICONS) if (existsSync(join(r, d, f))) return join(r, d, f)
+    for (const d of WEB_DIRS) for (const f of FAVICONS) if (existsSync(join(r, d, f))) return join(r, d, f)
     return null
   },
 ]
 
 /** Le chemin de l'icône de l'app dans le dépôt, ou null. */
-export function iconeDuDepot(depot: string): string | null {
-  const rs = racines(depot)
+export function repoIcon(repo: string): string | null {
+  const rs = roots(repo)
   for (const source of SOURCES)
     for (const r of rs) {
-      const trouve = source(r)
-      if (trouve) return trouve
+      const found = source(r)
+      if (found) return found
     }
   return null
 }
@@ -75,20 +75,20 @@ const TYPES: Record<string, string> = {
   '.webp': 'image/webp',
 }
 
-const dataUrl = (type: string, octets: Uint8Array): string =>
-  `data:${type};base64,${Buffer.from(octets).toString('base64')}`
+const dataUrl = (type: string, bytes: Uint8Array): string =>
+  `data:${type};base64,${Buffer.from(bytes).toString('base64')}`
 
-export type IconeProjet = { source: 'image' | 'depot'; url: string }
+export type ProjectIcon = { source: 'image' | 'depot'; url: string }
 
-export function iconeProjet(projet: string): IconeProjet | null {
-  const r = open(dbPath()).prepare('select image, type from project_icon where project = ?').get(projet) as
+export function projectIcon(project: string): ProjectIcon | null {
+  const r = open(dbPath()).prepare('select image, type from project_icon where project = ?').get(project) as
     | { image: Uint8Array; type: string }
     | undefined
   if (r) return { source: 'image', url: dataUrl(r.type, r.image) }
-  const chemin = iconeDuDepot(projet)
-  if (!chemin) return null
+  const path = repoIcon(project)
+  if (!path) return null
   try {
-    return { source: 'depot', url: dataUrl(TYPES[extname(chemin).toLowerCase()] ?? 'image/png', readFileSync(chemin)) }
+    return { source: 'depot', url: dataUrl(TYPES[extname(path).toLowerCase()] ?? 'image/png', readFileSync(path)) }
   } catch {
     return null
   }
@@ -98,18 +98,18 @@ export function iconeProjet(projet: string): IconeProjet | null {
 const MAX = 2 * 1024 * 1024
 
 /** Garder l'image choisie pour un projet. Elle vit dans la base, comme les captures de démo. */
-export function poserIcone(projet: string, octets: Uint8Array, type: string): void {
+export function setProjectIcon(project: string, bytes: Uint8Array, type: string): void {
   if (!type.startsWith('image/')) throw new Error("Ce fichier n'est pas une image.")
-  if (octets.byteLength > MAX) throw new Error('Image trop lourde : 2 Mo au plus.')
+  if (bytes.byteLength > MAX) throw new Error('Image trop lourde : 2 Mo au plus.')
   open(dbPath())
     .prepare(
       `insert into project_icon (project, image, type, updated_at) values (?, ?, ?, ?)
        on conflict(project) do update set image = excluded.image, type = excluded.type, updated_at = excluded.updated_at`,
     )
-    .run(projet, octets, type, new Date().toISOString())
+    .run(project, bytes, type, new Date().toISOString())
 }
 
 /** Revenir à l'icône du dépôt. */
-export function retirerIcone(projet: string): void {
-  open(dbPath()).prepare('delete from project_icon where project = ?').run(projet)
+export function removeProjectIcon(project: string): void {
+  open(dbPath()).prepare('delete from project_icon where project = ?').run(project)
 }

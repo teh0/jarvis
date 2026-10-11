@@ -1,0 +1,3098 @@
+[
+ {
+  "file": "src/main/index.ts",
+  "name": "issueDeDemo",
+  "to": "demoOutcome",
+  "near": "  issue as issueDeDemo,"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "rangDansLaFile",
+  "to": "queueRank",
+  "near": "  rang as rangDansLaFile,"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "suiteDeDemo",
+  "to": "demoFollowUp",
+  "near": "  suite as suiteDeDemo,"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "fil",
+  "to": "thread",
+  "near": "import * as fil from"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "livraisons",
+  "to": "releases",
+  "near": "import * as livraisons from"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "icones",
+  "to": "projectIcons",
+  "near": "import * as icones from"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "slugDossier",
+  "to": "folderSlug",
+  "near": "const slugDossier = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "racineWorktrees",
+  "to": "worktreesRoot",
+  "near": "const racineWorktrees = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "  const brut = setting('worktrees'"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ficheDe",
+  "to": "workflowSheetOf",
+  "near": "const ficheDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "  const racine = pluginDir()"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "lectureDe",
+  "to": "workflowReadingOf",
+  "near": "const lectureDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "(LectureWorkflow & { nom: string })"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "filDe",
+  "to": "threadSettingsOf",
+  "near": "const filDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "captureDe",
+  "to": "captureWorkflowOf",
+  "near": "const captureDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "Envoi",
+  "to": "Sender",
+  "near": "type Envoi = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "canal",
+  "to": "channel",
+  "near": "type Envoi = (canal"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "versLEcran",
+  "to": "toScreen",
+  "near": "const versLEcran ="
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "canal",
+  "to": "channel",
+  "near": "  (canal, ...args) => {"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "aToutes",
+  "to": "toAllWindows",
+  "near": "const aToutes: Envoi"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "canal",
+  "to": "channel",
+  "near": "const aToutes: Envoi = (canal"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "surveillerCapture",
+  "to": "watchCapture",
+  "near": "const surveillerCapture = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "finirCapture",
+  "to": "finishCapture",
+  "near": "const finirCapture = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "sessionsCloses",
+  "to": "closedSessions",
+  "near": "const sessionsCloses = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "occupees",
+  "to": "busySessionsOf",
+  "near": "const occupees = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "questionsDe",
+  "to": "pendingAsksOf",
+  "near": "const questionsDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "finirSession",
+  "to": "endSession",
+  "near": "const finirSession = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "gestionDe",
+  "to": "boardStateOf",
+  "near": "const gestionDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "vivants",
+  "to": "aliveKeys",
+  "near": "const gestionDe = (\n  t: TicketRow,\n  vivants"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "vivante",
+  "to": "alive",
+  "near": "  const vivante = vivants.has"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "occupee",
+  "to": "busy",
+  "near": "  const occupee = vivante &&"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "lecture",
+  "to": "reading",
+  "near": "  const lecture = lectureDe(t)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "progression",
+  "to": "progress",
+  "near": "  const progression = lecture?.progression"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "sousAgents",
+  "to": "subagents",
+  "near": "  const sousAgents = vivante &&"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "faits",
+  "to": "facts",
+  "near": "  const faits = {"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "aUneSession",
+  "to": "hasSession",
+  "near": "    aUneSession: true,"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "terminee",
+  "to": "ended",
+  "near": "    terminee: s.ended_at !== null,"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "demarree",
+  "to": "started",
+  "near": "    demarree:"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "travailFini",
+  "to": "workDone",
+  "near": "    travailFini:"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "workflowFini",
+  "to": "workflowDone",
+  "near": "  const workflowFini =\n"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "  const etat = etatDeGestion({ ...faits, demo })"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "demoDe",
+  "to": "demoFactsOf",
+  "near": "const demoDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "workflowFini",
+  "to": "workflowDone",
+  "near": "  workflowFini: boolean,\n  vivants: Set<string>,\n): FaitsDemo"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "vivants",
+  "to": "aliveKeys",
+  "near": "  vivants: Set<string>,\n): FaitsDemo"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "toutes",
+  "to": "allDemos",
+  "near": "  const toutes = demos.demosDe(t.id)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "derniere",
+  "to": "latest",
+  "near": "  const derniere = toutes.at(-1)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "sDemo",
+  "to": "demoSession",
+  "near": "  const sDemo = derniere?.state === 'running'"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "auRepos",
+  "to": "idle",
+  "near": "  const auRepos =\n"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "creeFenetre",
+  "to": "createWindow",
+  "near": "function creeFenetre()"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "fenetre",
+  "to": "mainWindow",
+  "near": "  const fenetre = new BrowserWindow"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "requete",
+  "to": "request",
+  "near": "protocol.handle('atelier', (requete)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "bouts",
+  "to": "segments",
+  "near": "    const bouts = [u.hostname"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "octets",
+  "to": "bytes",
+  "near": "      const octets = demos.captureDe("
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "reste",
+  "to": "rest",
+  "near": "    const [, ticket, ...reste] = bouts"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "dossier",
+  "to": "folder",
+  "near": "    const dossier = join(draft.folderOf(ticket), 'images')"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "chemin",
+  "to": "filePath",
+  "near": "    const chemin = join(dossier, reste.join('/'))"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "octets",
+  "to": "bytes",
+  "near": "      const octets = readFileSync(chemin)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "    const corps = draft.read(t.id)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "pris",
+  "to": "taken",
+  "near": "    const pris = new Set("
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "effectif",
+  "to": "effective",
+  "near": "    effectif: racineWorktrees(),"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ajouts",
+  "to": "ticketAmendments",
+  "near": "    const ajouts = amendments(id)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "gestion",
+  "to": "boardState",
+  "near": "      gestion: t ? gestionDe("
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "apercus",
+  "to": "previews",
+  "near": "      apercus: apercus(id),"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "decouvertes",
+  "to": "amendments",
+  "near": "      decouvertes: ajouts.map"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "ajouts.map((a) => ({ phase: a.phase, texte"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "texte: a.text, quand"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "prDe",
+  "to": "prOf",
+  "near": "  const prDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "numero",
+  "to": "number",
+  "near": "  const prDe = (t: TicketRow | null): { numero"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "{ numero: number; url: string; etat: EtatPR"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "ipcMain.handle('draft:image', (_e, id: string, nom"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "voulu",
+  "to": "branchName",
+  "near": "      const voulu = repo.branchName("
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "combien",
+  "to": "count",
+  "near": "if (!t?.worktree) return { combien"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "{ combien: 0, fichiers"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "{ combien: 0, fichiers: [], branche"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "seule",
+  "to": "onlyHere",
+  "near": "fichiers: [], branche: '', seule"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ailleurs",
+  "to": "elsewhere",
+  "near": "seule: false, ailleurs"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "sale",
+  "to": "dirty",
+  "near": "    const [sale, br] = await Promise.all"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "    return { ...sale, branche"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "leWorktree",
+  "to": "withWorktree",
+  "near": "async (_e, id: string, force = false, leWorktree"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "laBranche",
+  "to": "withBranch",
+  "near": "async (_e, id: string, force = false, leWorktree = true, laBranche"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "if (!r.ok) return { ok: false, raison"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "    deleteTicket(id)\n    return { ok: true, raison"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "chemin",
+  "to": "filePath",
+  "near": "ipcMain.handle('repo:diffFichier', (_e, cwd: string, chemin"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "depuis",
+  "to": "from",
+  "near": "ipcMain.handle('repo:diffFichier', (_e, cwd: string, chemin: string, depuis"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "faireWorktree",
+  "to": "ensureWorktree",
+  "near": "  const faireWorktree = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "Promise<{ ok: boolean; path?: string; branch?: string; raison"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "greffe",
+  "to": "graft",
+  "near": "branch?: string; raison?: string; greffe"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "greffe",
+  "to": "graft",
+  "near": "      const greffe = await repo.graft("
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "gardeFousDe",
+  "to": "guardrailsOf",
+  "near": "  const gardeFousDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "    const projet = localTicket(id)?.project"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "profilDe",
+  "to": "sessionProfileOf",
+  "near": "  const profilDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ecrit",
+  "to": "canWrite",
+  "near": "{ role: string; kickoff: string | null; ecrit"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "outils",
+  "to": "tools",
+  "near": "kickoff: string | null; ecrit: boolean; plugins: string[]; outils"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "enCours",
+  "to": "runningDemo",
+  "near": "      const enCours = demos.demosActives().find((x) => x.ticket === id"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "fermerQuandPret",
+  "to": "closeWhenReady",
+  "near": "  const fermerQuandPret = new Set"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ouvrirTerminal",
+  "to": "openTerminal",
+  "near": "  const ouvrirTerminal = async"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "envoi",
+  "to": "send",
+  "near": "      envoi: Envoi,"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "demande",
+  "to": "request",
+  "near": "        demande?: string"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "neuve",
+  "to": "fresh",
+  "near": "        neuve?: boolean"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "    ): Promise<{ session: string; consigne"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ou",
+  "to": "cwd",
+  "near": "        const ou = localTicket(id)?.worktree || d.cwd"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "        return { session: '', consigne"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "profil",
+  "to": "profile",
+  "near": "      const profil = profilDe(id, phase, d)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "deja",
+  "to": "existing",
+  "near": "        const deja = sessionFor(id, phase)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "          session: deja?.id ?? '',\n          consigne"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ecritDansLeDepot",
+  "to": "canWriteRepo",
+  "near": "      const ecritDansLeDepot = profil.ecrit"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "atelierDuTicket",
+  "to": "ticketCwd",
+  "near": "      const atelierDuTicket = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "reprise",
+  "to": "resuming",
+  "near": "      const reprise = known !== null"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "enAttente",
+  "to": "pendingRequest",
+  "near": "      const enAttente = reprise ||"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "consigneAuDepart",
+  "to": "initialPrompt",
+  "near": "      const consigneAuDepart ="
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "apres",
+  "to": "ticketAfter",
+  "near": "      const apres = localTicket(id)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "        session,\n        consigne: '',\n        worktree: apres"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "liv",
+  "to": "releaseId",
+  "near": "    const liv = idDeCle(key)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "return { session: l?.session ?? '', consigne"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "        session: sessionFor(termTicket(key), DEMO)?.id ?? '',\n        consigne"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "vivants",
+  "to": "aliveKeys",
+  "near": "  ipcMain.handle('term:states', () => {\n    const vivants"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "occupes",
+  "to": "busyByTicket",
+  "near": "    const occupes = new Map"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "vivants",
+  "to": "aliveKeys",
+  "near": "  setInterval(() => {\n    const vivants"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "if (!t) return { ok: false, raison: 'Ticket introuvable.' }\n    const f = ficheDe(t)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "if (!f) return { ok: false, raison: 'Aucune fiche"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "      return { ok: false, raison: w.raison"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "    })\n    return { ok: true, raison: '' }\n  })\n\n  // ── La démo"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "demarrerDemo",
+  "to": "startDemo",
+  "near": "  const demarrerDemo = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "neuve",
+  "to": "fresh",
+  "near": "        neuve: true,"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "retourAuCode",
+  "to": "sendBackToCode",
+  "near": "  const retourAuCode = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "fileOccupee",
+  "to": "queueBusy",
+  "near": "  let fileOccupee = false"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "avancerLaFile",
+  "to": "advanceQueue",
+  "near": "  const avancerLaFile = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "vivants",
+  "to": "aliveKeys",
+  "near": "  const avancerLaFile = async (): Promise<void> => {\n    const vivants"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "derniere",
+  "to": "latest",
+  "near": "      const derniere = demos.demosDe(t.id).at(-1) ?? null\n      if (derniere?.state === 'failed'"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "enCours",
+  "to": "runningDemo",
+  "near": "    const enCours = demos.demosActives().find((d) => d.state === 'running')"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "      const etapes = demos.etapesDe(enCours.id)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "sDemo",
+  "to": "demoSession",
+  "near": "      const sDemo = sessionFor(enCours.ticket, DEMO)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "avant",
+  "to": "previous",
+  "near": "        const avant = demos.demosDe(enCours.ticket)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "depuis",
+  "to": "elapsed",
+  "near": "      const depuis = Date.now()"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "rangerLivraison",
+  "to": "closeOutRelease",
+  "near": "  const rangerLivraison = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raisonSiEnCours",
+  "to": "reasonIfRunning",
+  "near": "  const rangerLivraison = (id: number, raisonSiEnCours"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "lancerLivraison",
+  "to": "startRelease",
+  "near": "  const lancerLivraison = async"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "  const lancerLivraison = async (\n    projet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "  ): Promise<{ ok: boolean; raison: string; id?: number }> => {\n    const p = declaredProjects()"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "dossierId",
+  "to": "releaseFolderId",
+  "near": "    const dossierId = DOSSIER_LIVRAISON(id)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "dossier",
+  "to": "folder",
+  "near": "      const dossier = join(racineWorktrees(), slugDossier(p.slug), dossierId)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "      const raison = `La livraison n'a pas démarré"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "ipcMain.handle('livraison:lancer', (_e, projet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "enCours",
+  "to": "running",
+  "near": "    enCours: livraisons.livraisonsEnCours().map"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "      nom: nomDeLivraison(l.created_at),\n      tickets: livraisons.ticketsDeLaLivraison(l.id),"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "attend",
+  "to": "waitingOnYou",
+  "near": "      attend: questionsDe("
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "livres",
+  "to": "shippedTickets",
+  "near": "    livres: livraisons.ticketsLivres()"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "      nom: nomDeLivraison(l.created_at),\n      tickets: livraisons.ticketsDeLaLivraison(id),"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "vivante",
+  "to": "alive",
+  "near": "      vivante: terminal.alive()"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "cle",
+  "to": "key",
+  "near": "    for (const cle of terminal.alive())"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "rang",
+  "to": "rank",
+  "near": "      rang: rangDansLaFile(demos.demosActives(), ticket)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "tentatives",
+  "to": "attempts",
+  "near": "      tentatives: l"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "          const etapes = demos.etapesDe(d.id)\n          const ds"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "            etapes: etapes.map((e, i)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "duree",
+  "to": "duration",
+  "near": "({ ...e, duree"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "if (!t?.worktree) return { ok: false, raison: \"Le ticket n'a pas encore"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "      ? { ok: true, raison: '' }"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "      : { ok: false, raison: 'La démo de ce ticket"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "identDe",
+  "to": "displayIdOf",
+  "near": "  const identDe = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "if (!t) return { ok: false as const, raison"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "if (!t.worktree) return { ok: false as const, raison"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "etat",
+  "to": "repoState",
+  "near": "    const etat = await repo.state(cwd)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "brancheCourante",
+  "to": "currentBranch",
+  "near": "    const brancheCourante = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "court",
+  "to": "short",
+  "near": "const commits = (diff?.commits ?? []).map((c) => ({ court"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "sujet",
+  "to": "subject",
+  "near": "({ court: c.court, sujet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "sWf",
+  "to": "workflowSession",
+  "near": "    const sWf = sessionFor"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "resume",
+  "to": "summary",
+  "near": "    const resume = sWf ?"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "sDemo",
+  "to": "demoSession",
+  "near": "    const sDemo = sessionFor(t.id, DEMO)\n    const resumeDemo"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "resumeDemo",
+  "to": "demoSummary",
+  "near": "    const resumeDemo = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "motifSpec",
+  "to": "specPattern",
+  "near": "    const motifSpec = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "passee",
+  "to": "passedDemo",
+  "near": "    const passee = demos.demosDe"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "    const etapes = passee"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "attendu",
+  "to": "expected",
+  "near": "action: e.action, attendu"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "      titre: titrePR({"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "      corps: corpsPR({"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "      branche: brancheCourante,"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "nonCommites",
+  "to": "uncommitted",
+  "near": "      nonCommites: (etat?.changes"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "      lecon: extraireLecon(resume"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "async (_e, id: string, d: { titre"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "async (_e, id: string, d: { titre: string; corps"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "async (_e, id: string, d: { titre: string; corps: string; lecon"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "erreur",
+  "to": "error",
+  "near": "return { ok: false as const, erreur: \"Le ticket n'a pas de dossier de travail.\""
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "erreur: \"Le ticket n'a pas de dossier de travail.\", lecon"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "etat",
+  "to": "repoState",
+  "near": "      const etat = await repo.state(t.worktree)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "      const branche = etat?.branch || t.branch"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "erreur",
+  "to": "error",
+  "near": "return { ok: false as const, erreur: 'Le dossier de travail"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "aucune branche.', lecon"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "etatsLus",
+  "to": "prStateReadAt",
+  "near": "  const etatsLus = new Map"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "relireEtatPR",
+  "to": "refreshPrState",
+  "near": "  const relireEtatPR = "
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "dernier",
+  "to": "lastRead",
+  "near": "    const dernier = etatsLus.get"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "ipcMain.handle('ficheProjet:lire', (_e, projet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "ipcMain.handle('ficheProjet:ecrire', (_e, projet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "ipcMain.handle('ficheProjet:historique', (_e, projet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "qui",
+  "to": "who",
+  "near": "      const qui =\n"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "ipcMain.handle('projet:icone', (_e, projet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "ipcMain.handle('projet:poserIcone', (_e, projet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "octets",
+  "to": "bytes",
+  "near": "ipcMain.handle('projet:poserIcone', (_e, projet: string, octets"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "      return { ok: true, raison: '' }\n    } catch (e) {\n      return { ok: false, raison: (e as Error)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "      return { ok: false, raison: (e as Error)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "ipcMain.handle('projet:retirerIcone', (_e, projet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "ipcMain.handle('figma:projet', (_e, projet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "ipcMain.handle('figma:ajouter', (_e, projet"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "ipcMain.handle('figma:ajouter', (_e, projet: string, nom"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "ipcMain.handle('figma:ajouter', (_e, projet: string, nom: string, lien"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "ipcMain.handle('figma:ticket', (_e, id: string, lien"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "vivants",
+  "to": "aliveKeys",
+  "near": "  ipcMain.handle('tickets:tableau', () => {\n    const vivants"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "tous",
+  "to": "allTickets",
+  "near": "    const tous = localTickets()"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "apercuId",
+  "to": "previewId",
+  "near": "ipcMain.handle('apercu:close', (_e, apercuId"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "ipcMain.handle('apercu:open', (_e, id: string, url: string, titre"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "      nom: 'Démo',"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "      consigne: demos.kickoffDemo({ tentative: 1"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "outils",
+  "to": "tools",
+  "near": "      outils: 'Read, Grep, Glob, Bash, Skill, AskUserQuestion',"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ecrit",
+  "to": "canWrite",
+  "near": "      outils: 'Read, Grep, Glob, Bash, Skill, AskUserQuestion',\n      ecrit"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "        nom: 'Mise au propre',"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "        consigne: KICKOFF_MISE_AU_PROPRE,"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "outils",
+  "to": "tools",
+  "near": "        outils: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',\n        ecrit"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ecrit",
+  "to": "canWrite",
+  "near": "        outils: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',\n        ecrit"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "              nom: `Workflow"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "              consigne: kickoffDeFiche(f, type),"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "outils",
+  "to": "tools",
+  "near": "              outils: 'Read, Grep, Glob, Write, Edit, Bash"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ecrit",
+  "to": "canWrite",
+  "near": "              ecrit: true,"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "depuis",
+  "to": "from",
+  "near": "ipcMain.handle('fil:lire', (_e, ticket: string, depuis"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "etapes",
+  "to": "stages",
+  "near": "    const etapes = (t?.workflow ? ficheDe(t)?.etapes"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "evenements",
+  "to": "events",
+  "near": "return { generation: '', total: 0, evenements"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "ipcMain.handle('ticket:ecrire', (_e, id: string, corps"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "ipcMain.handle('documents:versions', (_e, ticket: string, chemin"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "demande",
+  "to": "request",
+  "near": "ipcMain.handle('ticket:demande', (_e, id: string, demande"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "jeton",
+  "to": "token",
+  "near": "ipcMain.handle('github:login', (_e, jeton"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "fichier",
+  "to": "file",
+  "near": "ipcMain.on('openPanel:aLaLigne', (_e, fichier"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "ipcMain.on('openPanel:aLaLigne', (_e, fichier: string, ligne"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "avant",
+  "to": "before",
+  "near": "    const { avant, apres } = record(inv)"
+ },
+ {
+  "file": "src/main/index.ts",
+  "name": "apres",
+  "to": "after",
+  "near": "    const { avant, apres } = record(inv)"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "TentativeDemo",
+  "to": "DemoAttempt",
+  "near": "export type TentativeDemo"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "etapes",
+  "to": "steps",
+  "near": "export type TentativeDemo = DemoRow & { etapes"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "duree",
+  "to": "duration",
+  "near": "(EtapeRow & { duree"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "Contenu",
+  "to": "TicketContent",
+  "near": "export type Contenu = {"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "gestion",
+  "to": "boardState",
+  "near": "  gestion: Gestion | null"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "apercus",
+  "to": "previews",
+  "near": "  apercus: { id: number"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "  apercus: { id: number; url: string; titre"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "decouvertes",
+  "to": "amendments",
+  "near": "  decouvertes: {"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  decouvertes: { phase: string; texte"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "texte: string; quand"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "  workflow: {\n    nom"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "progression",
+  "to": "progress",
+  "near": "    progression: Progression\n"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "    plan: { chemin"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "    plan: { chemin: string; texte"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "copie",
+  "to": "isCopy",
+  "near": "    plan: { chemin: string; texte: string; copie"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "    journal: { chemin"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "    journal: { chemin: string; texte"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "copie",
+  "to": "isCopy",
+  "near": "    journal: { chemin: string; texte: string; copie"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "numero",
+  "to": "number",
+  "near": "  pr: { numero"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "  pr: { numero: number; url: string; etat"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ApercuPR",
+  "to": "PrPreview",
+  "near": "export type ApercuPR ="
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "      ok: true\n      titre"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "      corps: string\n      branche"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "      branche: string\n      base"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "nonCommites",
+  "to": "uncommitted",
+  "near": "      nonCommites: number"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "      lecon: string | null\n      ident"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "  | { ok: false; raison: string }\n\nexport type ResultatPR"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ResultatPR",
+  "to": "PrResult",
+  "near": "export type ResultatPR ="
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "numero",
+  "to": "number",
+  "near": "  | { ok: true; url: string; numero"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "  | { ok: true; url: string; numero: number; etat"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "existait",
+  "to": "existed",
+  "near": "existait: boolean"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "existait: boolean; lecon"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "erreur",
+  "to": "error",
+  "near": "  | { ok: false; erreur"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "  | { ok: false; erreur: string; lecon"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "VersionDocument",
+  "to": "DocumentVersion",
+  "near": "export type VersionDocument = {"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "  /** relatif au dossier de travail du ticket */\n  chemin"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "contenu",
+  "to": "content",
+  "near": "  contenu: string\n"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "empreinte",
+  "to": "hash",
+  "near": "  empreinte: string\n"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ecrit_le",
+  "to": "written_at",
+  "near": "  ecrit_le: string\n"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ou",
+  "to": "location",
+  "near": "installedSkills: (): Promise<{ name: string; ou"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "pourquoi",
+  "to": "reason",
+  "near": "ghScopes: (): Promise<{ name: string; pourquoi"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "requis",
+  "to": "required",
+  "near": "pourquoi: string; requis"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "jeton",
+  "to": "token",
+  "near": "  ghLogin: (jeton"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "contenu",
+  "to": "ticketContent",
+  "near": "  contenu: (id: string): Promise<Contenu>"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "apercuPR",
+  "to": "prPreview",
+  "near": "  apercuPR: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ouvrirPR",
+  "to": "openPr",
+  "near": "  ouvrirPR: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "  ouvrirPR: (id: string, d: { titre"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "  ouvrirPR: (id: string, d: { titre: string; corps"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "  ouvrirPR: (id: string, d: { titre: string; corps: string; lecon"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "  versions: (ticket: string, chemin"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "oublierSession",
+  "to": "forgetSession",
+  "near": "  oublierSession: (ticket"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lireFil",
+  "to": "readThread",
+  "near": "  lireFil: ("
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "depuis",
+  "to": "from",
+  "near": "    depuis?: number,"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "evenements",
+  "to": "events",
+  "near": "total: number; evenements"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "etapes",
+  "to": "stages",
+  "near": "evenements: Evenement[]; etapes"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "changerType",
+  "to": "setTicketType",
+  "near": "  changerType: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ecrireTicket",
+  "to": "writeTicket",
+  "near": "  ecrireTicket: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "  ecrireTicket: (id: string, corps"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "promptsApercu",
+  "to": "promptsPreview",
+  "near": "  promptsApercu: ("
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "  ): Promise<{ nom: string; role: string; consigne"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "  ): Promise<{ nom: string; role: string; consigne"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "outils",
+  "to": "tools",
+  "near": "role: string; consigne: string; outils"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ecrit",
+  "to": "canWrite",
+  "near": "consigne: string; outils: string; ecrit"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "contexte",
+  "to": "context",
+  "near": "  contexte: ("
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "fenetre",
+  "to": "contextWindow",
+  "near": "    fenetre: number"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "socle",
+  "to": "baseline",
+  "near": "    socle: number"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "libre",
+  "to": "free",
+  "near": "    libre: number"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "modele",
+  "to": "model",
+  "near": "    modele: string"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "cout",
+  "to": "cost",
+  "near": "    cout: number"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "consommation",
+  "to": "usage",
+  "near": "  consommation: ("
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "principal",
+  "to": "main",
+  "near": "Promise<{ total: number; principal"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "sousAgents",
+  "to": "subagents",
+  "near": "principal: Usage; sousAgents"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "nbSousAgents",
+  "to": "subagentCount",
+  "near": "sousAgents: Usage; nbSousAgents"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lancerMiseAuPropre",
+  "to": "startCleanup",
+  "near": "  lancerMiseAuPropre: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lancerWorkflow",
+  "to": "startWorkflow",
+  "near": "  lancerWorkflow: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "  lancerWorkflow: (id: string): Promise<{ ok: boolean; raison"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "rang",
+  "to": "rank",
+  "near": "Promise<{ rang: number | null"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "tentatives",
+  "to": "attempts",
+  "near": "rang: number | null; tentatives"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lancerDemo",
+  "to": "startDemo",
+  "near": "  lancerDemo: (ticket"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "  lancerDemo: (ticket: string): Promise<{ ok: boolean; raison"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ficheProjet",
+  "to": "projectSheet",
+  "near": "  ficheProjet: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "  ficheProjet: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ecrireFicheProjet",
+  "to": "writeProjectSheet",
+  "near": "  ecrireFicheProjet: ("
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "  ecrireFicheProjet: (\n    projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "historiqueFiche",
+  "to": "sheetHistory",
+  "near": "  historiqueFiche: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "  historiqueFiche: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "qui",
+  "to": "who",
+  "near": "(ModificationFiche & { qui"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "revenirAvantModification",
+  "to": "revertChange",
+  "near": "  revenirAvantModification: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lancerLivraison",
+  "to": "startRelease",
+  "near": "  lancerLivraison: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "  lancerLivraison: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "  lancerLivraison: (projet: string, tickets: string[]): Promise<{ ok: boolean; raison"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "etatLivraisons",
+  "to": "releaseStatus",
+  "near": "  etatLivraisons: ("
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "enCours",
+  "to": "running",
+  "near": "    enCours: (LivraisonRow"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "    enCours: (LivraisonRow & { nom"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "attend",
+  "to": "waitingOnYou",
+  "near": "tickets: string[]; attend"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "livres",
+  "to": "shippedTickets",
+  "near": "    livres: string[]"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "livraison",
+  "to": "release",
+  "near": "  livraison: (id: number)"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "  livraison: (id: number): Promise<(LivraisonRow & { nom"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "vivante",
+  "to": "alive",
+  "near": "tickets: string[]; vivante"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "arreterLivraison",
+  "to": "stopRelease",
+  "near": "  arreterLivraison: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "iconeProjet",
+  "to": "projectIcon",
+  "near": "  iconeProjet: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "  iconeProjet: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "poserIconeProjet",
+  "to": "setProjectIcon",
+  "near": "  poserIconeProjet: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "  poserIconeProjet: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "octets",
+  "to": "bytes",
+  "near": "  poserIconeProjet: (projet: string, octets"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "octets: Uint8Array, type: string): Promise<{ ok: boolean; raison"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "retirerIconeProjet",
+  "to": "removeProjectIcon",
+  "near": "  retirerIconeProjet: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "  retirerIconeProjet: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "fichiersFigma",
+  "to": "figmaFiles",
+  "near": "  fichiersFigma: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "  fichiersFigma: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ajouterFigma",
+  "to": "addFigmaFile",
+  "near": "  ajouterFigma: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "  ajouterFigma: (projet"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "  ajouterFigma: (projet: string, nom"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "  ajouterFigma: (projet: string, nom: string, lien"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "retirerFigma",
+  "to": "removeFigmaFile",
+  "near": "  retirerFigma: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lierFigmaTicket",
+  "to": "linkTicketFigma",
+  "near": "  lierFigmaTicket: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "  lierFigmaTicket: (id: string, lien"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "fichesNoms",
+  "to": "workflowSheetNames",
+  "near": "  fichesNoms: ()"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "tableau",
+  "to": "board",
+  "near": "  tableau: ()"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "fermerApercu",
+  "to": "closePreview",
+  "near": "  fermerApercu: (apercuId"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "apercuId",
+  "to": "previewId",
+  "near": "  fermerApercu: (apercuId"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ouvrirApercu",
+  "to": "openPreview",
+  "near": "  ouvrirApercu: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "  ouvrirApercu: (id: string, url: string, titre"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "  attachImage: (id: string, nom"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ticketSale",
+  "to": "ticketDirtyState",
+  "near": "  ticketSale: ("
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "combien",
+  "to": "count",
+  "near": "    combien: number"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "    fichiers: string[]\n    branche"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "    branche: string\n    seule"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "seule",
+  "to": "onlyHere",
+  "near": "    seule: boolean"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ailleurs",
+  "to": "elsewhere",
+  "near": "    ailleurs: string[]"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "leWorktree",
+  "to": "withWorktree",
+  "near": "    leWorktree = true,"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "laBranche",
+  "to": "withBranch",
+  "near": "    laBranche = false,\n  ): Promise"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "    laBranche = false,\n  ): Promise<{ ok: boolean; raison"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "  ): Promise<{ session: string; consigne"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "trouve",
+  "to": "found",
+  "near": "Promise<{ trouve"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "vivant",
+  "to": "alive",
+  "near": "state: string; vivant"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "repoBranche",
+  "to": "repoBranch",
+  "near": "  repoBranche: ("
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "    ajouts: number"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "    retraits: number"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "premier",
+  "to": "first",
+  "near": "    premier: string | null"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "dernier",
+  "to": "last",
+  "near": "    dernier: string | null"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "repoDiffBranche",
+  "to": "repoBranchDiff",
+  "near": "  repoDiffBranche: (cwd"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "repoDiffFichier",
+  "to": "repoFileDiff",
+  "near": "  repoDiffFichier: ("
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "  repoDiffFichier: (\n    cwd: string,\n    chemin"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "depuis",
+  "to": "from",
+  "near": "    depuis: 'branche' | 'travail',"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "Promise<{ texte: string; coupe"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "coupe",
+  "to": "truncated",
+  "near": "Promise<{ texte: string; coupe"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "effectif",
+  "to": "effective",
+  "near": "Promise<{ value: string; effectif"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "greffe",
+  "to": "graft",
+  "near": "  greffe: (): Promise<string>"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "setGreffe",
+  "to": "setGraft",
+  "near": "  setGreffe: (v"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "setDemande",
+  "to": "setRequest",
+  "near": "  setDemande: (id"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "demande",
+  "to": "request",
+  "near": "  setDemande: (id: string, demande"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "greffe",
+  "to": "graft",
+  "near": "        greffe: { fichiers"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "        greffe: { fichiers"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "dossiers",
+  "to": "folders",
+  "near": "fichiers: number; dossiers"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "erreurs",
+  "to": "errors",
+  "near": "dossiers: number; erreurs"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "    | { ok: false; raison: string }\n  > =>"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "enAttente",
+  "to": "waitingTickets",
+  "near": "  enAttente: ()"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "fichier",
+  "to": "file",
+  "near": "  openAtLine: (fichier"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "  openAtLine: (fichier: string, ligne"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "editeurDefaut",
+  "to": "defaultEditor",
+  "near": "  editeurDefaut: ()"
+ },
+ {
+  "file": "src/preload/index.ts",
+  "name": "setEditeurDefaut",
+  "to": "setDefaultEditor",
+  "near": "  setEditeurDefaut: (id"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "nom",
+  "to": "name",
+  "near": "const arg = (nom)"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "BASE",
+  "to": "DB_PATH",
+  "near": "const BASE = arg('db')"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "maintenant",
+  "to": "now",
+  "near": "const maintenant = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "titreDe",
+  "to": "titleOf",
+  "near": "const titreDe = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "corps",
+  "to": "body",
+  "near": "const titreDe = (corps)"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "lire",
+  "to": "readTicket",
+  "near": "const lire = () =>"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "amendements",
+  "to": "amendments",
+  "near": "const amendements = () =>"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "rendu",
+  "to": "renderTicket",
+  "near": "function rendu()"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "corps",
+  "to": "body",
+  "near": "  const corps = t.body"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "ajouts",
+  "to": "added",
+  "near": "  const ajouts = amendements()"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "suite",
+  "to": "addedLines",
+  "near": "  const suite = ajouts"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "LIVRAISON",
+  "to": "RELEASE_ID",
+  "near": "const LIVRAISON = PHASE"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "projetDuTicket",
+  "to": "ticketProject",
+  "near": "const projetDuTicket = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "identDe",
+  "to": "displayIdOf",
+  "near": "const identDe = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "nom",
+  "to": "name",
+  "near": "  const nom = db.prepare('select name from project"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "mots",
+  "to": "words",
+  "near": "  const mots = nom.normalize"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "brut",
+  "to": "raw",
+  "near": "  const brut = mots.length === 0"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "secretDans",
+  "to": "containsSecret",
+  "near": "const secretDans = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "noterModification",
+  "to": "recordSheetChange",
+  "near": "const noterModification = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "projet",
+  "to": "project",
+  "near": "const noterModification = (projet"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "champ",
+  "to": "field",
+  "near": "const noterModification = (projet, champ"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "avant",
+  "to": "before",
+  "near": "const noterModification = (projet, champ, avant"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "apres",
+  "to": "after",
+  "near": "const noterModification = (projet, champ, avant, apres"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "pourquoi",
+  "to": "reason",
+  "near": "const noterModification = (projet, champ, avant, apres, pourquoi"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "maquettes",
+  "to": "designs",
+  "near": "function maquettes()"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "ecran",
+  "to": "screen",
+  "near": "  let ecran = ''"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "fichiers",
+  "to": "files",
+  "near": "  let fichiers = []"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "ficheDuProjet",
+  "to": "projectSheet",
+  "near": "const ficheDuProjet = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "demoEnCours",
+  "to": "runningDemo",
+  "near": "const demoEnCours = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "texte",
+  "to": "textResult",
+  "near": "const texte = (s, erreur"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "erreur",
+  "to": "isError",
+  "near": "const texte = (s, erreur"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "DOSSIER",
+  "to": "FOLDER",
+  "near": "const DOSSIER = arg('dossier')"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "attendreReponse",
+  "to": "waitForAnswer",
+  "near": "const attendreReponse = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "brut",
+  "to": "raw",
+  "near": "      const brut = readFileSync(r, 'utf8')"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "TITRES",
+  "to": "SECTION_TITLES",
+  "near": "const TITRES = ["
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "apostrophes",
+  "to": "normalizeApostrophes",
+  "near": "const apostrophes = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "ceQuiManque",
+  "to": "whatIsMissing",
+  "near": "function ceQuiManque("
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "corps",
+  "to": "body",
+  "near": "function ceQuiManque(corps"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "lignes",
+  "to": "lines",
+  "near": "  const lignes = corps.split"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "titre",
+  "to": "title",
+  "near": "  const titre = (lignes[0]"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "inconnus",
+  "to": "unknownSections",
+  "near": "  const inconnus = sections"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "piecesJointes",
+  "to": "attachments",
+  "near": "function piecesJointes()"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "noms",
+  "to": "names",
+  "near": "  let noms = []"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "OUTILS",
+  "to": "TOOLS",
+  "near": "const OUTILS = ["
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "serveur",
+  "to": "server",
+  "near": "const serveur = new Server("
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "PAR_PHASE",
+  "to": "TOOLS_BY_PHASE",
+  "near": "const PAR_PHASE = {"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "PERMIS",
+  "to": "ALLOWED",
+  "near": "const PERMIS = new Set"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "OUTILS_DE_LA_SESSION",
+  "to": "SESSION_TOOLS",
+  "near": "const OUTILS_DE_LA_SESSION = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "requete",
+  "to": "request",
+  "near": "async (requete) =>"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "corps",
+  "to": "body",
+  "near": "      const corps = String(a.body"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "manquant",
+  "to": "missing",
+  "near": "      const manquant = ceQuiManque"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "avant",
+  "to": "previousType",
+  "near": "      const avant = lire()?.type"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "reponse",
+  "to": "answer",
+  "near": "      const reponse = await attendreReponse(qid)\n      return texte("
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "titre",
+  "to": "title",
+  "near": "      const titre = String(a.titre"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "vu",
+  "to": "existing",
+  "near": "      const vu = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, url)"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "outil",
+  "to": "tool",
+  "near": "      const outil = android"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "paquet",
+  "to": "pkg",
+  "near": "      const paquet = android"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "nom",
+  "to": "name",
+  "near": "      const nom = String(a.nom"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "brut",
+  "to": "raw",
+  "near": "      let brut = ''"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "dit",
+  "to": "announced",
+  "near": "      let dit = null"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "titre",
+  "to": "title",
+  "near": "      const titre = nom ||"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "vu",
+  "to": "existing",
+  "near": "      const vu = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, dit.url)"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "VOIR",
+  "to": "VIEWS",
+  "near": "      const VOIR = ["
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "voir",
+  "to": "view",
+  "near": "      const voir = String(a.voir"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "champs",
+  "to": "fieldValues",
+  "near": "      const champs = ['lancer'"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "lancer",
+  "to": "launch",
+  "near": "      const [lancer"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "entrer",
+  "to": "signIn",
+  "near": "      const [lancer, url, entrer"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "verifier",
+  "to": "verify",
+  "near": "      const [lancer, url, entrer, verifier"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "gardeFous",
+  "to": "guardrails",
+  "near": "      const [lancer, url, entrer, verifier, gardeFous"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "essai",
+  "to": "trial",
+  "near": "      const [lancer, url, entrer, verifier, gardeFous, essai"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "livraison",
+  "to": "release",
+  "near": "      const [lancer, url, entrer, verifier, gardeFous, essai, livraison"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "projet",
+  "to": "project",
+  "near": "      const projet = projetDuTicket()\n      if (!projet) return"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "deja",
+  "to": "existing",
+  "near": "      const deja = db.prepare"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "nouveaux",
+  "to": "newValues",
+  "near": "      const nouveaux = {"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "champ",
+  "to": "field",
+  "near": "      for (const [champ, valeur] of Object.entries(nouveaux))"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "valeur",
+  "to": "value",
+  "near": "      for (const [champ, valeur] of Object.entries(nouveaux))"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "etat",
+  "to": "state",
+  "near": "      const etat = String(a.etat"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "resume",
+  "to": "summary",
+  "near": "      const resume = String(a.resume"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "CHAMPS",
+  "to": "FIELDS",
+  "near": "      const CHAMPS = ["
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "champ",
+  "to": "field",
+  "near": "      const champ = String(a.champ"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "valeur",
+  "to": "value",
+  "near": "      const valeur = String(a.valeur"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "pourquoi",
+  "to": "reason",
+  "near": "      const pourquoi = String(a.pourquoi"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "projet",
+  "to": "project",
+  "near": "      const projet = projetDuTicket()\n      const f = projet"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "avant",
+  "to": "before",
+  "near": "      const avant = String(f[champ]"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "NOMS",
+  "to": "FIELD_LABELS",
+  "near": "      const NOMS = {"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "bloc",
+  "to": "codeBlock",
+  "near": "      const bloc = (t)"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "preuve",
+  "to": "proof",
+  "near": "      const preuve = String(a.preuve"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "qui",
+  "to": "who",
+  "near": "      const qui = PHASE ==="
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "brut",
+  "to": "raw",
+  "near": "      const brut = await attendreReponse(qid)"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "reponse",
+  "to": "answer",
+  "near": "      const reponse = (brut.split"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "finale",
+  "to": "finalValue",
+  "near": "      const finale = "
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "etapes",
+  "to": "steps",
+  "near": "      const etapes = Array.isArray(a.etapes)"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "propres",
+  "to": "cleanSteps",
+  "near": "      const propres = etapes.map"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "attendu",
+  "to": "expected",
+  "near": "action: String(e?.action ?? '').trim(), attendu"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "rapportees",
+  "to": "reportedCount",
+  "near": "      const rapportees = db"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "etape",
+  "to": "step",
+  "near": "      const etape = db.prepare"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "statut",
+  "to": "status",
+  "near": "      const statut = String(a.statut"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "octets",
+  "to": "bytes",
+  "near": "      let octets = null"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "chemin",
+  "to": "filePath",
+  "near": "      let chemin = ''"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "brut",
+  "to": "raw",
+  "near": "        const brut = String(a.capture)"
+ },
+ {
+  "file": "src/mcp/server.mjs",
+  "name": "reste",
+  "to": "remaining",
+  "near": "      const reste = db"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "dossier",
+  "to": "folder",
+  "near": "const dossier = mkdtempSync"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "base",
+  "to": "dbPath",
+  "near": "const base = join(dossier"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "appeler",
+  "to": "callTool",
+  "near": "const appeler = async"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "Promise<{ texte"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "erreur",
+  "to": "isError",
+  "near": "Promise<{ texte: string; erreur"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "noms",
+  "to": "names",
+  "near": "    const noms = (await client.listTools())"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "erreur",
+  "to": "isError",
+  "near": "toMatchObject({ erreur"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "lu",
+  "to": "sheetText",
+  "near": "    const lu = (await appeler"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "repondre",
+  "to": "answerCard",
+  "near": "  const repondre = async"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "reponse",
+  "to": "answer",
+  "near": "  const repondre = async (reponse"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "        const texte = `Réponse de l'utilisateur"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "historique",
+  "to": "sheetHistory",
+  "near": "  const historique = (): "
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "appel",
+  "to": "pendingCall",
+  "near": "    const appel = appeler('fiche_projet_proposer'"
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "appel",
+  "to": "pendingCall",
+  "near": "    let appel = appeler("
+ },
+ {
+  "file": "src/mcp/server.test.ts",
+  "name": "brut",
+  "to": "cleanupClient",
+  "near": "  const brut = new Client"
+ },
+ {
+  "file": "src/mcp/server-livraison.test.ts",
+  "name": "dossier",
+  "to": "folder",
+  "near": "const dossier = mkdtempSync"
+ },
+ {
+  "file": "src/mcp/server-livraison.test.ts",
+  "name": "base",
+  "to": "dbPath",
+  "near": "const base = join(dossier"
+ },
+ {
+  "file": "src/mcp/server-livraison.test.ts",
+  "name": "appeler",
+  "to": "callTool",
+  "near": "const appeler = async"
+ },
+ {
+  "file": "src/mcp/server-livraison.test.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "Promise<{ texte"
+ },
+ {
+  "file": "src/mcp/server-livraison.test.ts",
+  "name": "erreur",
+  "to": "isError",
+  "near": "Promise<{ texte: string; erreur"
+ },
+ {
+  "file": "src/mcp/server-livraison.test.ts",
+  "name": "noms",
+  "to": "names",
+  "near": "    const noms = (await client.listTools())"
+ }
+]

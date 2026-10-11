@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { ajouterExclusions, diffBranche, diffFichier, exclureLocalement, fusionner, removeWorktree, worktreeDeLivraison } from './repo.js'
+import { addExcludes, branchDiff, fileDiff, excludeLocally, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
 
 describe('ajouterExclusions', () => {
   it('ajoute ce qui manque, une seule fois', () => {
-    const un = ajouterExclusions('# git\n*.log', ['docs/superpowers/', '.superpowers/'])
+    const un = addExcludes('# git\n*.log', ['docs/superpowers/', '.superpowers/'])
     expect(un).toMatch(/^# git\n\*\.log\n# Ajouté par l'atelier.*\ndocs\/superpowers\/\n\.superpowers\/\n$/)
-    expect(ajouterExclusions(un, ['docs/superpowers/', '.superpowers/'])).toBe(un)
+    expect(addExcludes(un, ['docs/superpowers/', '.superpowers/'])).toBe(un)
   })
 })
 
@@ -22,8 +22,8 @@ describe('exclureLocalement', () => {
     g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x')
     const wt = join(d, '..', `${d.split('/').pop()}-wt`)
     g('worktree', 'add', '-q', '-b', 'b', wt)
-    return exclureLocalement(wt, ['.superpowers/']).then(async () => {
-      await exclureLocalement(wt, ['.superpowers/'])
+    return excludeLocally(wt, ['.superpowers/']).then(async () => {
+      await excludeLocally(wt, ['.superpowers/'])
       const t = readFileSync(join(d, '.git', 'info', 'exclude'), 'utf8')
       expect(t.split('\n').filter((l) => l === '.superpowers/')).toHaveLength(1)
     })
@@ -37,7 +37,7 @@ describe('worktreeDeLivraison', () => {
     g('init', '-q', '-b', 'main')
     g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x')
     const wt = join(d, '..', `${d.split('/').pop()}-livraison-1`)
-    await worktreeDeLivraison(d, wt)
+    await releaseWorktree(d, wt)
     expect(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: wt, encoding: 'utf8' }).trim()).toBe(g('rev-parse', 'HEAD'))
     expect(execFileSync('git', ['branch', '--show-current'], { cwd: wt, encoding: 'utf8' }).trim()).toBe('')
     await removeWorktree(d, wt, true)
@@ -47,11 +47,11 @@ describe('worktreeDeLivraison', () => {
 
 describe('fusionner', () => {
   it('joint les chiffres et la nature de chaque fichier ; un binaire compte zéro', () => {
-    const f = fusionner('3\t1\tsrc/a.ts\n-\t-\tlogo.png\n0\t9\tvieux.ts\n', 'M\tsrc/a.ts\nA\tlogo.png\nD\tvieux.ts\n')
+    const f = mergeNumstat('3\t1\tsrc/a.ts\n-\t-\tlogo.png\n0\t9\tvieux.ts\n', 'M\tsrc/a.ts\nA\tlogo.png\nD\tvieux.ts\n')
     expect(f).toEqual([
-      { chemin: 'src/a.ts', statut: 'M', ajouts: 3, retraits: 1 },
-      { chemin: 'logo.png', statut: 'A', ajouts: 0, retraits: 0 },
-      { chemin: 'vieux.ts', statut: 'D', ajouts: 0, retraits: 9 },
+      { path: 'src/a.ts', status: 'M', additions: 3, deletions: 1 },
+      { path: 'logo.png', status: 'A', additions: 0, deletions: 0 },
+      { path: 'vieux.ts', status: 'D', additions: 0, deletions: 9 },
     ])
   })
 })
@@ -73,17 +73,17 @@ describe('diffBranche', () => {
     // La branche par défaut se lit sur origin/HEAD, absent ici : on la nomme.
     g('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
     g('update-ref', 'refs/remotes/origin/main', 'main')
-    const r = await diffBranche(d)
+    const r = await branchDiff(d)
     expect(r?.base).toBe('main')
-    expect(r?.commits.map((c) => c.sujet)).toEqual(['change a'])
-    expect(r?.fichiers).toEqual([{ chemin: 'a.txt', statut: 'M', ajouts: 1, retraits: 1 }])
-    expect(r?.nonCommite).toEqual([
-      { chemin: 'a.txt', statut: 'M', ajouts: 1, retraits: 0 },
-      { chemin: 'neuf.txt', statut: '?', ajouts: 2, retraits: 0 },
+    expect(r?.commits.map((c) => c.subject)).toEqual(['change a'])
+    expect(r?.files).toEqual([{ path: 'a.txt', status: 'M', additions: 1, deletions: 1 }])
+    expect(r?.uncommitted).toEqual([
+      { path: 'a.txt', status: 'M', additions: 1, deletions: 0 },
+      { path: 'neuf.txt', status: '?', additions: 2, deletions: 0 },
     ])
-    const p = await diffFichier(d, 'a.txt', 'branche')
-    expect(p.texte.split('\n')).toEqual(['@@ -1,2 +1,2 @@', ' un', '-deux', '+trois'])
-    const n = await diffFichier(d, 'neuf.txt', 'travail')
-    expect(n.texte).toContain('+x')
+    const p = await fileDiff(d, 'a.txt', 'branche')
+    expect(p.text.split('\n')).toEqual(['@@ -1,2 +1,2 @@', ' un', '-deux', '+trois'])
+    const n = await fileDiff(d, 'neuf.txt', 'travail')
+    expect(n.text).toContain('+x')
   })
 })

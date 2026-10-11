@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
-import { typeDe, type Branchement } from './capture.js'
-import { empreinte, garderVersion, versions, type TypeDocument } from './documents.js'
+import { documentKindOf, type CaptureSpec } from './capture.js'
+import { contentHash, keepVersion, versions, type DocumentKind } from './documents.js'
 
 /**
  * La reprise des copies d'avant. L'atelier gardait les documents d'un ticket
@@ -14,21 +14,21 @@ import { empreinte, garderVersion, versions, type TypeDocument } from './documen
  * chemin, même empreinte) n'est pas reversée. Une coupure au milieu se
  * reprend au lancement suivant.
  */
-type Piece = { chemin: string; type: TypeDocument; contenu: string; quand: number }
+type OldCopy = { path: string; type: DocumentKind; content: string; modifiedAt: number }
 
 /** Tous les fichiers d'un dossier, à toute profondeur. */
-function fichiers(dossier: string): string[] {
-  return readdirSync(dossier, { withFileTypes: true }).flatMap((e) => {
-    const p = join(dossier, e.name)
-    return e.isDirectory() ? fichiers(p) : e.isFile() ? [p] : []
+function filesIn(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name)
+    return e.isDirectory() ? filesIn(p) : e.isFile() ? [p] : []
   })
 }
 
-const piece = (p: string, chemin: string, type: TypeDocument): Piece => ({
-  chemin,
+const readOldCopy = (p: string, path: string, type: DocumentKind): OldCopy => ({
+  path: path,
   type,
-  contenu: readFileSync(p, 'utf8'),
-  quand: statSync(p).mtimeMs,
+  content: readFileSync(p, 'utf8'),
+  modifiedAt: statSync(p).mtimeMs,
 })
 
 /**
@@ -37,54 +37,54 @@ const piece = (p: string, chemin: string, type: TypeDocument): Piece => ({
  * dont le `*` vaut le dossier du plan. Sans motif qui s'y prête, on garde le
  * chemin de la copie.
  */
-function cheminDuJournal(f: Branchement | null, dossier: string, nom: string): string {
-  const motif = f?.onglets.journal ?? ''
-  const segments = motif.split('/')
-  if (segments.filter((s) => s.includes('*')).length === 1 && segments.at(-1) === nom)
-    return motif.replace(/[^/]*\*[^/]*/, dossier)
-  return `journal/${dossier}/${nom}`
+function oldJournalPath(f: CaptureSpec | null, planDir: string, name: string): string {
+  const pattern = f?.tabs.journal ?? ''
+  const segments = pattern.split('/')
+  if (segments.filter((s) => s.includes('*')).length === 1 && segments.at(-1) === name)
+    return pattern.replace(/[^/]*\*[^/]*/, planDir)
+  return `journal/${planDir}/${name}`
 }
 
 /** Verse les copies de chaque ticket en base, puis les efface. Rend le nombre de versions versées. */
-export function verserLesCopies(racine: string, ficheDe: (ticket: string) => Branchement | null): number {
+export function importOldCopies(root: string, workflowSheetOf: (ticket: string) => CaptureSpec | null): number {
   let tickets: string[]
   try {
-    tickets = readdirSync(racine)
+    tickets = readdirSync(root)
   } catch {
     return 0
   }
-  let versees = 0
+  let imported = 0
   for (const t of tickets) {
-    const garde = join(racine, t, 'garde')
-    const ancien = join(racine, t, 'journal')
-    if (!existsSync(garde) && !existsSync(ancien)) continue
+    const keptDir = join(root, t, 'garde')
+    const oldJournalDir = join(root, t, 'journal')
+    if (!existsSync(keptDir) && !existsSync(oldJournalDir)) continue
     try {
-      const f = ficheDe(t)
-      const pieces: Piece[] = []
-      if (existsSync(ancien))
-        for (const p of fichiers(ancien)) {
-          const [dossier, ...reste] = relative(ancien, p).split(sep)
-          if (reste.length !== 1) continue
-          pieces.push(piece(p, cheminDuJournal(f, dossier, reste[0]), 'journal'))
+      const f = workflowSheetOf(t)
+      const copies: OldCopy[] = []
+      if (existsSync(oldJournalDir))
+        for (const p of filesIn(oldJournalDir)) {
+          const [planDir, ...rest] = relative(oldJournalDir, p).split(sep)
+          if (rest.length !== 1) continue
+          copies.push(readOldCopy(p, oldJournalPath(f, planDir, rest[0]), 'journal'))
         }
-      if (existsSync(garde))
-        for (const p of fichiers(garde)) {
-          const chemin = relative(garde, p).split(sep).join('/')
-          pieces.push(piece(p, chemin, f ? typeDe(chemin, f.onglets) : 'autre'))
+      if (existsSync(keptDir))
+        for (const p of filesIn(keptDir)) {
+          const path = relative(keptDir, p).split(sep).join('/')
+          copies.push(readOldCopy(p, path, f ? documentKindOf(path, f.tabs) : 'autre'))
         }
       // Dans l'ordre où elles ont été écrites : la dernière version doit être la plus récente.
-      for (const x of pieces.sort((a, b) => a.quand - b.quand)) {
-        const e = empreinte(x.contenu)
-        if (versions(t, x.chemin).some((v) => v.hash === e)) continue
-        if (garderVersion(t, x.chemin, x.type, x.contenu, new Date(x.quand).toISOString())) versees += 1
+      for (const x of copies.sort((a, b) => a.modifiedAt - b.modifiedAt)) {
+        const e = contentHash(x.content)
+        if (versions(t, x.path).some((v) => v.hash === e)) continue
+        if (keepVersion(t, x.path, x.type, x.content, new Date(x.modifiedAt).toISOString())) imported += 1
       }
-      rmSync(garde, { recursive: true, force: true })
-      rmSync(ancien, { recursive: true, force: true })
+      rmSync(keptDir, { recursive: true, force: true })
+      rmSync(oldJournalDir, { recursive: true, force: true })
     } catch (e) {
       // Un ticket qui résiste n'empêche pas les autres ; ses copies restent
       // sur le disque, et le prochain lancement réessaiera.
       console.log('[atelier] reprise des copies de', t, ':', e instanceof Error ? e.message : String(e))
     }
   }
-  return versees
+  return imported
 }

@@ -15,13 +15,13 @@
  * « navigateur » et « simulateur » sont les vues des outils quand il n'y a pas
  * encore d'aperçu à montrer.
  */
-export type Vue = string
+export type View = string
 
 /** Les documents du ticket, dans l'ordre de la barre d'outils et de ⌥1…⌥6. */
 export const DOCUMENTS = ['ticket', 'plan', 'journal', 'modifs', 'fichiers', 'demo'] as const
 export type Document = (typeof DOCUMENTS)[number]
 
-export const NOMS_DOCUMENTS: Record<Document, string> = {
+export const DOCUMENT_NAMES: Record<Document, string> = {
   ticket: 'Ticket',
   plan: 'Plan',
   journal: 'Journal',
@@ -31,76 +31,76 @@ export const NOMS_DOCUMENTS: Record<Document, string> = {
 }
 
 /** ⌥1 pour le ticket, ⌥6 pour la démo. */
-export const raccourciDocument = (d: Document): string => `⌥${DOCUMENTS.indexOf(d) + 1}`
+export const documentShortcut = (d: Document): string => `⌥${DOCUMENTS.indexOf(d) + 1}`
 
-export type Groupe = { onglets: Vue[]; actif: Vue }
+export type Pane = { tabs: View[]; active: View }
 
-export type Disposition = {
+export type Layout = {
   /** une moitié, ou deux côte à côte (gauche, droite) */
-  groupes: Groupe[]
+  panes: Pane[]
   /** la moitié où vont les raccourcis : ⌘W, ⌥1… */
   focus: number
   /** la part de la moitié gauche, en pour cent, quand il y en a deux */
-  taille: number
+  size: number
   /** les vues fermées, la plus récente en dernier */
-  fermes: Vue[]
+  closed: View[]
   /** les vues apparues une fois d'elles-mêmes : fermées, elles ne reviennent pas seules */
-  connues: Vue[]
+  known: View[]
 }
 
 /** Ce qu'on ouvre la première fois : le ticket devant, puis ce qui se consulte. */
-export const OUVERTES_PAR_DEFAUT: Vue[] = ['ticket', 'plan', 'modifs', 'fichiers']
+export const DEFAULT_OPEN_VIEWS: View[] = ['ticket', 'plan', 'modifs', 'fichiers']
 
 /** Assez pour rouvrir tout ce qu'on a fermé dans une séance, pas plus. */
-const PILE_MAX = 20
+const CLOSED_STACK_MAX = 20
 
-export function initiale(): Disposition {
+export function initialLayout(): Layout {
   return {
-    groupes: [{ onglets: [...OUVERTES_PAR_DEFAUT], actif: 'ticket' }],
+    panes: [{ tabs: [...DEFAULT_OPEN_VIEWS], active: 'ticket' }],
     focus: 0,
-    taille: 50,
-    fermes: [],
-    connues: [],
+    size: 50,
+    closed: [],
+    known: [],
   }
 }
 
 /** Toutes les vues ouvertes, moitié gauche d'abord. */
-export const ouvertes = (d: Disposition): Vue[] => d.groupes.flatMap((g) => g.onglets)
+export const openViews = (d: Layout): View[] => d.panes.flatMap((g) => g.tabs)
 
 /** La moitié qui montre une vue, ou -1. */
-export const groupeDe = (d: Disposition, v: Vue): number => d.groupes.findIndex((g) => g.onglets.includes(v))
+export const paneOf = (d: Layout, v: View): number => d.panes.findIndex((g) => g.tabs.includes(v))
 
 /** La vue devant, dans la moitié qui a le focus. */
-export const active = (d: Disposition): Vue => d.groupes[d.focus]?.actif ?? d.groupes[0].actif
+export const active = (d: Layout): View => d.panes[d.focus]?.active ?? d.panes[0].active
 
 /** Une vue est-elle à l'écran (ouverte ET devant dans sa moitié) ? */
-export const visible = (d: Disposition, v: Vue): boolean => d.groupes.some((g) => g.actif === v)
+export const visible = (d: Layout, v: View): boolean => d.panes.some((g) => g.active === v)
 
-const sansDoublon = (l: Vue[]): Vue[] => [...new Set(l)]
+const dedupe = (l: View[]): View[] => [...new Set(l)]
 
 /**
  * Remet d'aplomb : pas de moitié vide, une vue active qui est bien dans sa
  * moitié, un focus qui existe. Toutes les opérations finissent par là.
  */
-function aplomb(d: Disposition): Disposition {
-  const vus = new Set<Vue>()
-  let groupes = d.groupes
+function normalizeLayout(d: Layout): Layout {
+  const seen = new Set<View>()
+  let panes = d.panes
     .map((g) => {
-      const onglets = g.onglets.filter((v) => !vus.has(v) && (vus.add(v), true))
-      return { onglets, actif: onglets.includes(g.actif) ? g.actif : (onglets[0] ?? '') }
+      const tabs = g.tabs.filter((v) => !seen.has(v) && (seen.add(v), true))
+      return { tabs: tabs, active: tabs.includes(g.active) ? g.active : (tabs[0] ?? '') }
     })
-    .filter((g) => g.onglets.length > 0)
+    .filter((g) => g.tabs.length > 0)
     .slice(0, 2)
-  if (groupes.length === 0) groupes = [{ onglets: ['ticket'], actif: 'ticket' }]
-  const focus = Math.min(Math.max(0, d.focus), groupes.length - 1)
-  const taille = Math.min(80, Math.max(20, Number.isFinite(d.taille) ? d.taille : 50))
-  const ouv = new Set(groupes.flatMap((g) => g.onglets))
+  if (panes.length === 0) panes = [{ tabs: ['ticket'], active: 'ticket' }]
+  const focus = Math.min(Math.max(0, d.focus), panes.length - 1)
+  const size = Math.min(80, Math.max(20, Number.isFinite(d.size) ? d.size : 50))
+  const openSet = new Set(panes.flatMap((g) => g.tabs))
   return {
-    groupes,
+    panes: panes,
     focus,
-    taille,
-    fermes: d.fermes.filter((v) => !ouv.has(v)).slice(-PILE_MAX),
-    connues: sansDoublon(d.connues),
+    size: size,
+    closed: d.closed.filter((v) => !openSet.has(v)).slice(-CLOSED_STACK_MAX),
+    known: dedupe(d.known),
   }
 }
 
@@ -108,65 +108,65 @@ function aplomb(d: Disposition): Disposition {
  * Ouvrir une vue, ou l'afficher si elle l'est déjà : dans la moitié qui la
  * montre, sinon dans celle qui a le focus, juste après l'onglet actif.
  */
-export function ouvrir(d: Disposition, v: Vue, groupe?: number): Disposition {
-  const ou = groupeDe(d, v)
-  if (ou >= 0) {
-    const groupes = d.groupes.map((g, i) => (i === ou ? { ...g, actif: v } : g))
-    return aplomb({ ...d, groupes, focus: ou })
+export function openView(d: Layout, v: View, pane?: number): Layout {
+  const paneIndex = paneOf(d, v)
+  if (paneIndex >= 0) {
+    const panes = d.panes.map((g, i) => (i === paneIndex ? { ...g, active: v } : g))
+    return normalizeLayout({ ...d, panes: panes, focus: paneIndex })
   }
-  const cible = Math.min(groupe ?? d.focus, d.groupes.length - 1)
-  const groupes = d.groupes.map((g, i) => {
-    if (i !== cible) return g
-    const apres = g.onglets.indexOf(g.actif) + 1
-    const onglets = [...g.onglets.slice(0, apres), v, ...g.onglets.slice(apres)]
-    return { onglets, actif: v }
+  const target = Math.min(pane ?? d.focus, d.panes.length - 1)
+  const panes = d.panes.map((g, i) => {
+    if (i !== target) return g
+    const after = g.tabs.indexOf(g.active) + 1
+    const tabs = [...g.tabs.slice(0, after), v, ...g.tabs.slice(after)]
+    return { tabs: tabs, active: v }
   })
-  return aplomb({ ...d, groupes, focus: cible, fermes: d.fermes.filter((x) => x !== v) })
+  return normalizeLayout({ ...d, panes: panes, focus: target, closed: d.closed.filter((x) => x !== v) })
 }
 
 /** Rendre une moitié active, et une de ses vues. */
-export function activer(d: Disposition, groupe: number, v?: Vue): Disposition {
-  const groupes = d.groupes.map((g, i) => (i === groupe && v && g.onglets.includes(v) ? { ...g, actif: v } : g))
-  return aplomb({ ...d, groupes, focus: groupe })
+export function activatePane(d: Layout, pane: number, v?: View): Layout {
+  const panes = d.panes.map((g, i) => (i === pane && v && g.tabs.includes(v) ? { ...g, active: v } : g))
+  return normalizeLayout({ ...d, panes: panes, focus: pane })
 }
 
 /** Peut-on fermer cette vue ? Jamais la dernière : il reste toujours un onglet. */
-export const fermable = (d: Disposition, v: Vue): boolean => ouvertes(d).length > 1 && groupeDe(d, v) >= 0
+export const closable = (d: Layout, v: View): boolean => openViews(d).length > 1 && paneOf(d, v) >= 0
 
 /**
  * Fermer une vue : elle quitte sa moitié et va sur la pile. Rien n'est
  * supprimé. L'onglet voisin prend sa place (celui de droite, sinon celui de
  * gauche) ; une moitié vidée disparaît, et l'autre prend toute la largeur.
  */
-export function fermer(d: Disposition, v: Vue): Disposition {
-  if (!fermable(d, v)) return d
-  const ou = groupeDe(d, v)
-  const groupes = d.groupes.map((g, i) => {
-    if (i !== ou) return g
-    const k = g.onglets.indexOf(v)
-    const onglets = g.onglets.filter((x) => x !== v)
-    const actif = g.actif === v ? (onglets[k] ?? onglets[k - 1] ?? '') : g.actif
-    return { onglets, actif }
+export function closeView(d: Layout, v: View): Layout {
+  if (!closable(d, v)) return d
+  const paneIndex = paneOf(d, v)
+  const panes = d.panes.map((g, i) => {
+    if (i !== paneIndex) return g
+    const k = g.tabs.indexOf(v)
+    const tabs = g.tabs.filter((x) => x !== v)
+    const active = g.active === v ? (tabs[k] ?? tabs[k - 1] ?? '') : g.active
+    return { tabs: tabs, active: active }
   })
-  const vide = groupes[ou].onglets.length === 0
-  return aplomb({
+  const emptied = panes[paneIndex].tabs.length === 0
+  return normalizeLayout({
     ...d,
-    groupes,
-    focus: vide ? 0 : ou,
-    fermes: [...d.fermes.filter((x) => x !== v), v],
+    panes: panes,
+    focus: emptied ? 0 : paneIndex,
+    closed: [...d.closed.filter((x) => x !== v), v],
   })
 }
 
 /** Ce que « fermer les autres », « à droite » ou « à gauche » d'un onglet fermerait, dans sa moitié. */
-export type Voisins = 'autres' | 'droite' | 'gauche'
+export type Neighbors = 'autres' | 'droite' | 'gauche'
 
-export function voisins(d: Disposition, v: Vue, quoi: Voisins): Vue[] {
-  const g = d.groupes[groupeDe(d, v)]
+export function neighbors(d: Layout, v: View, which: Neighbors): View[] {
+  const g = d.panes[paneOf(d, v)]
   if (!g) return []
-  const k = g.onglets.indexOf(v)
-  if (quoi === 'droite') return g.onglets.slice(k + 1)
-  if (quoi === 'gauche') return g.onglets.slice(0, k)
-  return g.onglets.filter((x) => x !== v)
+  const k = g.tabs.indexOf(v)
+  if (which === 'droite') return g.tabs.slice(k + 1)
+  if (which === 'gauche') return g.tabs.slice(0, k)
+  return g.tabs.filter((x) => x !== v)
 }
 
 /**
@@ -174,68 +174,68 @@ export function voisins(d: Disposition, v: Vue, quoi: Voisins): Vue[] {
  * ou ceux à sa droite, ou à sa gauche. L'onglet reste, et passe devant ; les
  * vues fermées vont sur la pile, dans l'ordre de la barre.
  */
-export function fermerVoisins(d: Disposition, v: Vue, quoi: Voisins): Disposition {
-  const l = voisins(d, v, quoi)
+export function closeNeighbors(d: Layout, v: View, which: Neighbors): Layout {
+  const l = neighbors(d, v, which)
   if (l.length === 0) return d
-  const ou = groupeDe(d, v)
-  const groupes = d.groupes.map((g, i) =>
-    i === ou ? { onglets: g.onglets.filter((x) => !l.includes(x)), actif: v } : g,
+  const paneIndex = paneOf(d, v)
+  const panes = d.panes.map((g, i) =>
+    i === paneIndex ? { tabs: g.tabs.filter((x) => !l.includes(x)), active: v } : g,
   )
-  return aplomb({
+  return normalizeLayout({
     ...d,
-    groupes,
-    focus: ou,
-    fermes: [...d.fermes.filter((x) => !l.includes(x)), ...l],
+    panes: panes,
+    focus: paneIndex,
+    closed: [...d.closed.filter((x) => !l.includes(x)), ...l],
   })
 }
 
 /** Déplacer une vue dans l'autre moitié, au bout de ses onglets. Rien sans scission. */
-export function versAutreMoitie(d: Disposition, v: Vue): Disposition {
-  const de = groupeDe(d, v)
-  if (d.groupes.length < 2 || de < 0) return d
-  const vers = 1 - de
-  return deplacer(d, v, vers, d.groupes[vers].onglets.length)
+export function moveToOtherPane(d: Layout, v: View): Layout {
+  const from = paneOf(d, v)
+  if (d.panes.length < 2 || from < 0) return d
+  const to = 1 - from
+  return moveView(d, v, to, d.panes[to].tabs.length)
 }
 
 /** ⌘⇧T : rouvrir la dernière vue fermée qui ne l'est pas déjà de nouveau. */
-export function rouvrir(d: Disposition, existe: (v: Vue) => boolean = () => true): Disposition {
-  const pile = d.fermes.filter((v) => groupeDe(d, v) < 0 && existe(v))
-  const v = pile.at(-1)
+export function reopenView(d: Layout, exists: (v: View) => boolean = () => true): Layout {
+  const stack = d.closed.filter((v) => paneOf(d, v) < 0 && exists(v))
+  const v = stack.at(-1)
   if (!v) return d
-  return ouvrir({ ...d, fermes: d.fermes.filter((x) => x !== v) }, v)
+  return openView({ ...d, closed: d.closed.filter((x) => x !== v) }, v)
 }
 
 /**
  * Glisser un onglet : à une place dans une moitié (la sienne ou l'autre). La
  * moitié qu'il quitte disparaît si elle se vide.
  */
-export function deplacer(d: Disposition, v: Vue, groupe: number, index: number): Disposition {
-  const de = groupeDe(d, v)
-  if (de < 0 || groupe < 0 || groupe >= d.groupes.length) return d
-  const sans = d.groupes.map((g) => ({ ...g, onglets: g.onglets.filter((x) => x !== v) }))
+export function moveView(d: Layout, v: View, pane: number, index: number): Layout {
+  const from = paneOf(d, v)
+  if (from < 0 || pane < 0 || pane >= d.panes.length) return d
+  const without = d.panes.map((g) => ({ ...g, tabs: g.tabs.filter((x) => x !== v) }))
   // L'index se lit dans la liste SANS la vue : glisser vers la droite dans sa
   // propre moitié décale d'un cran ce qui suit.
-  const cible = sans[groupe]
-  const i = Math.max(0, Math.min(index, cible.onglets.length))
-  sans[groupe] = { onglets: [...cible.onglets.slice(0, i), v, ...cible.onglets.slice(i)], actif: v }
-  if (de !== groupe && d.groupes[de].actif === v) {
-    const k = d.groupes[de].onglets.indexOf(v)
-    const reste = sans[de].onglets
-    sans[de] = { ...sans[de], actif: reste[k] ?? reste[k - 1] ?? '' }
+  const target = without[pane]
+  const i = Math.max(0, Math.min(index, target.tabs.length))
+  without[pane] = { tabs: [...target.tabs.slice(0, i), v, ...target.tabs.slice(i)], active: v }
+  if (from !== pane && d.panes[from].active === v) {
+    const k = d.panes[from].tabs.indexOf(v)
+    const rest = without[from].tabs
+    without[from] = { ...without[from], active: rest[k] ?? rest[k - 1] ?? '' }
   }
-  const vide = sans[de].onglets.length === 0
-  const focus = vide && de < groupe ? groupe - 1 : groupe
-  return aplomb({ ...d, groupes: sans, focus })
+  const emptied = without[from].tabs.length === 0
+  const focus = emptied && from < pane ? pane - 1 : pane
+  return normalizeLayout({ ...d, panes: without, focus })
 }
 
 /**
  * Poser une vue à une place précise — un onglet ou une icône de la barre
  * d'outils lâchés sur une barre d'onglets. Une vue fermée s'ouvre au passage.
  */
-export function poser(d: Disposition, v: Vue, groupe: number, index: number): Disposition {
-  if (groupe < 0 || groupe >= d.groupes.length) return d
-  const ouverte = groupeDe(d, v) >= 0 ? d : ouvrir(d, v, groupe)
-  return deplacer(ouverte, v, groupe, index)
+export function placeView(d: Layout, v: View, pane: number, index: number): Layout {
+  if (pane < 0 || pane >= d.panes.length) return d
+  const opened = paneOf(d, v) >= 0 ? d : openView(d, v, pane)
+  return moveView(opened, v, pane, index)
 }
 
 /**
@@ -243,28 +243,28 @@ export function poser(d: Disposition, v: Vue, groupe: number, index: number): Di
  * moitié, la vue part dans une nouvelle moitié de ce côté — pourvu qu'il en
  * reste une autre derrière elle ; une vue fermée s'ouvre au passage.
  */
-export function scinder(d: Disposition, v: Vue, cote: 'gauche' | 'droite'): Disposition {
-  const de = groupeDe(d, v)
-  if (d.groupes.length === 2) {
-    const cible = cote === 'gauche' ? 0 : 1
-    if (de < 0) return ouvrir(d, v, cible)
-    return de === cible ? activer(d, cible, v) : deplacer(d, v, cible, d.groupes[cible].onglets.length)
+export function splitView(d: Layout, v: View, side: 'gauche' | 'droite'): Layout {
+  const from = paneOf(d, v)
+  if (d.panes.length === 2) {
+    const target = side === 'gauche' ? 0 : 1
+    if (from < 0) return openView(d, v, target)
+    return from === target ? activatePane(d, target, v) : moveView(d, v, target, d.panes[target].tabs.length)
   }
-  const seul = d.groupes[0]
+  const only = d.panes[0]
   // Une seule vue en tout, déjà ouverte : rien à mettre de l'autre côté.
-  if (de >= 0 && seul.onglets.length < 2) return d
-  const reste = seul.onglets.filter((x) => x !== v)
-  const k = seul.onglets.indexOf(v)
-  const restant: Groupe = {
-    onglets: reste,
-    actif: seul.actif === v ? (reste[k] ?? reste[k - 1] ?? reste[0]) : seul.actif,
+  if (from >= 0 && only.tabs.length < 2) return d
+  const rest = only.tabs.filter((x) => x !== v)
+  const k = only.tabs.indexOf(v)
+  const remaining: Pane = {
+    tabs: rest,
+    active: only.active === v ? (rest[k] ?? rest[k - 1] ?? rest[0]) : only.active,
   }
-  const neuf: Groupe = { onglets: [v], actif: v }
-  return aplomb({
+  const newPane: Pane = { tabs: [v], active: v }
+  return normalizeLayout({
     ...d,
-    groupes: cote === 'gauche' ? [neuf, restant] : [restant, neuf],
-    focus: cote === 'gauche' ? 0 : 1,
-    fermes: d.fermes.filter((x) => x !== v),
+    panes: side === 'gauche' ? [newPane, remaining] : [remaining, newPane],
+    focus: side === 'gauche' ? 0 : 1,
+    closed: d.closed.filter((x) => x !== v),
   })
 }
 
@@ -273,63 +273,63 @@ export function scinder(d: Disposition, v: Vue, cote: 'gauche' | 'droite'): Disp
  * seule moitié (la gauche d'abord, puis la droite, l'actif de la moitié qui
  * avait le focus devant).
  */
-export function basculerScission(d: Disposition): Disposition {
-  if (d.groupes.length === 1) return scinder(d, d.groupes[0].actif, 'droite')
-  const actif = active(d)
-  return aplomb({
+export function toggleSplit(d: Layout): Layout {
+  if (d.panes.length === 1) return splitView(d, d.panes[0].active, 'droite')
+  const activeView = active(d)
+  return normalizeLayout({
     ...d,
-    groupes: [{ onglets: ouvertes(d), actif }],
+    panes: [{ tabs: openViews(d), active: activeView }],
     focus: 0,
   })
 }
 
 /** Ce qu'on retient de la largeur des moitiés. */
-export const redimensionner = (d: Disposition, taille: number): Disposition => aplomb({ ...d, taille })
+export const resizePanes = (d: Layout, size: number): Layout => normalizeLayout({ ...d, size: size })
 
 /**
  * Une vue apparaît d'elle-même — un aperçu que la session vient de poser, le
  * journal ou la démo quand ils commencent : elle s'ouvre une fois, sans passer
  * devant. Fermée ensuite, elle ne revient pas seule.
  */
-export function apparaitre(d: Disposition, v: Vue, devant = false): Disposition {
-  if (d.connues.includes(v)) return d
-  const connue = { ...d, connues: [...d.connues, v] }
-  if (groupeDe(d, v) >= 0) return devant ? ouvrir(connue, v) : connue
-  if (devant) return ouvrir(connue, v)
-  const cible = d.focus
-  const groupes = connue.groupes.map((g, i) => (i === cible ? { ...g, onglets: [...g.onglets, v] } : g))
-  return aplomb({ ...connue, groupes })
+export function autoOpen(d: Layout, v: View, toFront = false): Layout {
+  if (d.known.includes(v)) return d
+  const withKnown = { ...d, known: [...d.known, v] }
+  if (paneOf(d, v) >= 0) return toFront ? openView(withKnown, v) : withKnown
+  if (toFront) return openView(withKnown, v)
+  const target = d.focus
+  const panes = withKnown.panes.map((g, i) => (i === target ? { ...g, tabs: [...g.tabs, v] } : g))
+  return normalizeLayout({ ...withKnown, panes: panes })
 }
 
 /** Retirer les vues qui n'existent plus (un aperçu effacé). Le ticket reste toujours. */
-export function nettoyer(d: Disposition, existe: (v: Vue) => boolean): Disposition {
-  const garde = (v: Vue): boolean => v === 'ticket' || existe(v)
-  return aplomb({
+export function pruneViews(d: Layout, exists: (v: View) => boolean): Layout {
+  const keep = (v: View): boolean => v === 'ticket' || exists(v)
+  return normalizeLayout({
     ...d,
-    groupes: d.groupes.map((g) => ({ ...g, onglets: g.onglets.filter(garde) })),
-    fermes: d.fermes.filter(garde),
+    panes: d.panes.map((g) => ({ ...g, tabs: g.tabs.filter(keep) })),
+    closed: d.closed.filter(keep),
   })
 }
 
 /** Relire une disposition retenue ; n'importe quoi d'illisible rend la disposition de départ. */
-export function lire(brut: string | null | undefined): Disposition {
-  if (!brut) return initiale()
+export function readLayout(raw: string | null | undefined): Layout {
+  if (!raw) return initialLayout()
   try {
-    const o = JSON.parse(brut) as Partial<Disposition>
-    const chaines = (l: unknown): Vue[] =>
+    const o = JSON.parse(raw) as Partial<Layout>
+    const stringList = (l: unknown): View[] =>
       Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string' && x !== '') : []
-    const groupes = Array.isArray(o.groupes)
-      ? o.groupes.map((g) => ({ onglets: chaines(g?.onglets), actif: typeof g?.actif === 'string' ? g.actif : '' }))
+    const panes = Array.isArray(o.panes)
+      ? o.panes.map((g) => ({ tabs: stringList(g?.tabs), active: typeof g?.active === 'string' ? g.active : '' }))
       : []
-    if (groupes.every((g) => g.onglets.length === 0)) return initiale()
-    return aplomb({
-      groupes,
+    if (panes.every((g) => g.tabs.length === 0)) return initialLayout()
+    return normalizeLayout({
+      panes: panes,
       focus: typeof o.focus === 'number' ? o.focus : 0,
-      taille: typeof o.taille === 'number' ? o.taille : 50,
-      fermes: chaines(o.fermes),
-      connues: chaines(o.connues),
+      size: typeof o.size === 'number' ? o.size : 50,
+      closed: stringList(o.closed),
+      known: stringList(o.known),
     })
   } catch {
-    return initiale()
+    return initialLayout()
   }
 }

@@ -6,13 +6,13 @@ import { cn } from 'cn'
  * description courte à gauche, le contrôle à droite — dans un cadre fin,
  * séparées d'un filet. Voir docs/design/langage.md, « Réglage ».
  */
-export function SectionReglage({
-  titre,
+export function SettingsSection({
+  title: title,
   action,
   children,
   className,
 }: {
-  titre: string
+  title: string
   /** une action de section, à droite de l'en-tête (« Ajouter… ») */
   action?: React.ReactNode
   children: React.ReactNode
@@ -21,7 +21,7 @@ export function SectionReglage({
   return (
     <section className={cn('mb-8 last:mb-0', className)}>
       <header className="mb-2 flex h-8 items-center gap-2">
-        <h2 className="flex-1 text-page font-semibold">{titre}</h2>
+        <h2 className="flex-1 text-page font-semibold">{title}</h2>
         {action}
       </header>
       {children}
@@ -30,17 +30,17 @@ export function SectionReglage({
 }
 
 /** Le cadre qui groupe des lignes de réglage ou de tableau. */
-export function Cadre({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
+export function RowGroup({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
   return <div className={cn('divide-y overflow-hidden rounded-md border bg-card', className)}>{children}</div>
 }
 
-export function LigneReglage({
-  libelle,
+export function SettingsRow({
+  label: label,
   description,
   children,
   mono = false,
 }: {
-  libelle: React.ReactNode
+  label: React.ReactNode
   description?: React.ReactNode
   /** le contrôle, à droite */
   children?: React.ReactNode
@@ -50,7 +50,7 @@ export function LigneReglage({
   return (
     <div className="flex min-h-11 items-center gap-4 px-3 py-2">
       <div className="min-w-0 flex-1">
-        <div className={cn('truncate', mono ? 'font-mono text-note' : 'text-ui font-medium')}>{libelle}</div>
+        <div className={cn('truncate', mono ? 'font-mono text-note' : 'text-ui font-medium')}>{label}</div>
         {description && <div className="text-note text-muted-foreground">{description}</div>}
       </div>
       {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
@@ -59,7 +59,7 @@ export function LigneReglage({
 }
 
 /** Un état vide, ou un message : une ligne sobre, avec l'action s'il y en a une. */
-export function LigneVide({
+export function EmptyRow({
   children,
   action,
   className,
@@ -81,32 +81,32 @@ export function LigneVide({
  * d'un ticket. Sans couleur, la valeur choisie est sur fond `accent`.
  */
 export function Segments<T extends string>({
-  valeur,
+  value: value,
   options,
-  surChoix,
-  etiquette,
+  onChoose: onChoose,
+  label: label,
 }: {
-  valeur: T
-  options: { id: T; nom: string; icone?: React.ReactNode }[]
-  surChoix: (v: T) => void
-  etiquette: string
+  value: T
+  options: { id: T; name: string; icon?: React.ReactNode }[]
+  onChoose: (v: T) => void
+  label: string
 }): React.JSX.Element {
   return (
-    <div role="radiogroup" aria-label={etiquette} className="flex items-center gap-0.5 rounded-md border p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex items-center gap-0.5 rounded-md border p-0.5">
       {options.map((o) => (
         <button
           key={o.id}
           type="button"
           role="radio"
-          aria-checked={valeur === o.id}
-          onClick={() => surChoix(o.id)}
+          aria-checked={value === o.id}
+          onClick={() => onChoose(o.id)}
           className={cn(
             'inline-flex h-5 items-center gap-1 rounded-[4px] px-2 text-note outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-            valeur === o.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+            value === o.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
           )}
         >
-          {o.icone}
-          {o.nom}
+          {o.icon}
+          {o.name}
         </button>
       ))}
     </div>

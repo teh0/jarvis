@@ -1,0 +1,1934 @@
+[
+ {
+  "file": "src/main/draft.ts",
+  "name": "dossier",
+  "to": "dir",
+  "near": "export function init(dossier: string)"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "ENV_DES_SESSIONS",
+  "to": "SESSION_ENV",
+  "near": "export const ENV_DES_SESSIONS"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "DELAI_SERVEUR_ATELIER_MS",
+  "to": "ATELIER_SERVER_TIMEOUT_MS",
+  "near": "export const DELAI_SERVEUR_ATELIER_MS"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "ecrit",
+  "to": "writes",
+  "near": "export function settingsFile(id: string, ecrit = false"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "suffixe",
+  "to": "suffix",
+  "near": "export function settingsFile(id: string, ecrit = false"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "serveur",
+  "to": "server",
+  "near": "  d: { phase: string; serveur: string"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "base",
+  "to": "dbPath",
+  "near": "  d: { phase: string; serveur: string"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "fusion",
+  "to": "merged",
+  "near": "  const fusion = {"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "closes",
+  "to": "closed",
+  "near": "export function pendingAsks("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "vivantes",
+  "to": "live",
+  "near": "  const { vivantes, mortes }"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "mortes",
+  "to": "dead",
+  "near": "  const { vivantes, mortes }"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "lireAsks",
+  "to": "readAsks",
+  "near": "function lireAsks("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "closes",
+  "to": "closed",
+  "near": "export function busySessions("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "temoins",
+  "to": "busyIds",
+  "near": "  let temoins: string[]"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "aRepondu",
+  "to": "hasResponded",
+  "near": "export const aRepondu"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "noter",
+  "to": "recordResume",
+  "near": "export function clearAsks("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "relancePath",
+  "to": "resumeNotePath",
+  "near": "const relancePath"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "noterRelance",
+  "to": "recordResumeNote",
+  "near": "function noterRelance("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "fichier",
+  "to": "askFile",
+  "near": "function noterRelance("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "combien",
+  "to": "count",
+  "near": "    const combien ="
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "poserRelance",
+  "to": "setResumeNote",
+  "near": "export function poserRelance("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "export function poserRelance("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "prendreRelance",
+  "to": "takeResumeNote",
+  "near": "export function prendreRelance("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "    const texte = readFileSync(path"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "export function attachImage("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "dossier",
+  "to": "dir",
+  "near": "  const dossier = join(folderOf(id), 'images')"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "propre",
+  "to": "safeName",
+  "near": "  const propre ="
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "  const chemin = join(dossier"
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "ecritHookFile",
+  "to": "writeHookFile",
+  "near": "export function ecritHookFile("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "prendreEcrits",
+  "to": "takeWrites",
+  "near": "export function prendreEcrits("
+ },
+ {
+  "file": "src/main/draft.ts",
+  "name": "noms",
+  "to": "names",
+  "near": "  let noms: string[]"
+ },
+ {
+  "file": "src/main/draft.test.ts",
+  "name": "poser",
+  "to": "touchBusy",
+  "near": "  const poser = (sid: string)"
+ },
+ {
+  "file": "src/main/draft.test.ts",
+  "name": "lu",
+  "to": "settings",
+  "near": "    const lu = (ecrit: boolean)"
+ },
+ {
+  "file": "src/main/draft.test.ts",
+  "name": "ecrit",
+  "to": "writes",
+  "near": "    const lu = (ecrit: boolean)"
+ },
+ {
+  "file": "src/main/draft.test.ts",
+  "name": "regle",
+  "to": "rule",
+  "near": "    const [regle]"
+ },
+ {
+  "file": "src/main/draft.test.ts",
+  "name": "lu",
+  "to": "config",
+  "near": "      const lu = JSON.parse("
+ },
+ {
+  "file": "src/main/draft.test.ts",
+  "name": "poser",
+  "to": "writeAsk",
+  "near": "  const poser = (qid: string, session: string)"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "lignes",
+  "to": "lineCounts",
+  "near": "    const lignes = new Map"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "Branche",
+  "to": "BranchStats",
+  "near": "export type Branche = {"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "export type Branche = {"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "export type Branche = {"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "premier",
+  "to": "firstCommitAt",
+  "near": "export type Branche = {"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "dernier",
+  "to": "lastCommitAt",
+  "near": "export type Branche = {"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "branche",
+  "to": "branchStats",
+  "near": "export async function branche(cwd"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "depart",
+  "to": "mergeBase",
+  "near": "export async function branche(cwd"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "    let ajouts = 0"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "    let retraits = 0"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "pointDeDepart",
+  "to": "findMergeBase",
+  "near": "async function pointDeDepart("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "depart",
+  "to": "mergeBase",
+  "near": "async function pointDeDepart("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "async function pointDeDepart("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "essai",
+  "to": "candidate",
+  "near": "async function pointDeDepart("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "depart",
+  "to": "mergeBase",
+  "near": "  const depart = (await git(cwd, ['merge-base'"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "lireNumstat",
+  "to": "parseNumstat",
+  "near": "export function lireNumstat("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "export function lireNumstat("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "export function lireNumstat("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "export function lireNumstat("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "export function lireNumstat("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "  const out: { chemin"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "  const out: { chemin"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "  const out: { chemin"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "reste",
+  "to": "rest",
+  "near": "    const [a, r, ...reste] = l.split('\\t')"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "    const [a, r, ...reste] = l.split('\\t')"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "fusionner",
+  "to": "mergeNumstat",
+  "near": "export function fusionner("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "statuts",
+  "to": "statuses",
+  "near": "  const statuts = new Map"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "reste",
+  "to": "rest",
+  "near": "    const [s, ...reste] = l.split('\\t')"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "    const [s, ...reste] = l.split('\\t')"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "lignesDe",
+  "to": "countLines",
+  "near": "function lignesDe("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "function lignesDe("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "diffBranche",
+  "to": "branchDiff",
+  "near": "export async function diffBranche("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "depart",
+  "to": "mergeBase",
+  "near": "export async function diffBranche("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "court",
+  "to": "short",
+  "near": "          const [hash, court, date, ...sujet]"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "sujet",
+  "to": "subject",
+  "near": "          const [hash, court, date, ...sujet]"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "    const fichiers = fusionner("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "nonCommite",
+  "to": "uncommitted",
+  "near": "    const nonCommite = fusionner("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "    for (const chemin of (await git(cwd, ['ls-files'"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "LIGNES_MAX",
+  "to": "MAX_DIFF_LINES",
+  "near": "const LIGNES_MAX = 1500"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "diffFichier",
+  "to": "fileDiff",
+  "near": "export async function diffFichier("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "export async function diffFichier("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "depuis",
+  "to": "against",
+  "near": "export async function diffFichier("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "export async function diffFichier("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "coupe",
+  "to": "truncated",
+  "near": "export async function diffFichier("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  let texte = ''\n  try {\n    if (depuis"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "depart",
+  "to": "mergeBase",
+  "near": "      const { depart } = await pointDeDepart(cwd)"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "lignes",
+  "to": "lines",
+  "near": "  const lignes = texte.split"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "debut",
+  "to": "start",
+  "near": "  const debut = lignes.findIndex"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "  const corps = debut"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "sujetsDeLaBase",
+  "to": "baseSubjects",
+  "near": "export async function sujetsDeLaBase("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "export async function sujetsDeLaBase("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "essai",
+  "to": "args",
+  "near": "export async function defaultBranch("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "ajouterExclusions",
+  "to": "addExcludes",
+  "near": "export function ajouterExclusions("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "export function ajouterExclusions("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "motifs",
+  "to": "patterns",
+  "near": "export function ajouterExclusions("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "deja",
+  "to": "existing",
+  "near": "  const deja = new Set"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "manque",
+  "to": "missing",
+  "near": "  const manque = motifs"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "exclureLocalement",
+  "to": "excludeLocally",
+  "near": "export async function exclureLocalement("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "motifs",
+  "to": "patterns",
+  "near": "export async function exclureLocalement("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "commun",
+  "to": "commonDir",
+  "near": "  const commun = resolve("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "fichier",
+  "to": "excludeFile",
+  "near": "  const fichier = join(commun, 'info', 'exclude')"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  const fichier = join(commun, 'info', 'exclude')"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "neuf",
+  "to": "updated",
+  "near": "  const neuf = ajouterExclusions("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "liste",
+  "to": "list",
+  "near": "    const liste = await git(cwd, ['worktree', 'list'"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "depart",
+  "to": "startPoint",
+  "near": "export async function worktree(cwd"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "worktreeDeLivraison",
+  "to": "releaseWorktree",
+  "near": "export async function worktreeDeLivraison("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "depart",
+  "to": "startPoint",
+  "near": "export async function worktreeDeLivraison("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "worktreeSale",
+  "to": "dirtyFiles",
+  "near": "export async function worktreeSale("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "combien",
+  "to": "count",
+  "near": "export async function worktreeSale("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "export async function worktreeSale("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "export async function worktreeSale("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "brancheEtat",
+  "to": "branchContainment",
+  "near": "export async function brancheEtat("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "export async function brancheEtat("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "seule",
+  "to": "unique",
+  "near": "export async function brancheEtat("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "ailleurs",
+  "to": "elsewhere",
+  "near": "export async function brancheEtat("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "    const brut = await git(cwd, ['branch', '-a'"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "autres",
+  "to": "others",
+  "near": "    const autres = brut"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "avant",
+  "to": "before",
+  "near": "export async function renameBranch("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "apres",
+  "to": "after",
+  "near": "export async function renameBranch("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "export async function removeBranch("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "export async function removeWorktree("
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "DEPENDANCES",
+  "to": "DEPENDENCIES",
+  "near": "const DEPENDANCES = new Set"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "Greffe",
+  "to": "GraftResult",
+  "near": "export type Greffe ="
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "export type Greffe ="
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "dossiers",
+  "to": "dirs",
+  "near": "export type Greffe ="
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "erreurs",
+  "to": "errors",
+  "near": "export type Greffe ="
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "bilan",
+  "to": "result",
+  "near": "  const bilan: Greffe"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "liste",
+  "to": "list",
+  "near": "  let liste = ''"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "porte",
+  "to": "shouldCarry",
+  "near": "  const porte = (base: string)"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "  for (const brut of liste.split"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "de",
+  "to": "from",
+  "near": "    const de = join(cwd, rel)"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "vers",
+  "to": "to",
+  "near": "    const vers = join(wt, rel)"
+ },
+ {
+  "file": "src/main/repo.ts",
+  "name": "dossier",
+  "to": "isDir",
+  "near": "      const dossier = statSync(de)"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "      { chemin: 'src/a.ts'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "      { chemin: 'src/a.ts'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "      { chemin: 'src/a.ts'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "      { chemin: 'src/a.ts'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "      { chemin: 'logo.png'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "      { chemin: 'logo.png'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "      { chemin: 'logo.png'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "      { chemin: 'logo.png'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "      { chemin: 'vieux.ts'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "      { chemin: 'vieux.ts'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "      { chemin: 'vieux.ts'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "      { chemin: 'vieux.ts'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "    expect(r?.fichiers).toEqual([{ chemin: 'a.txt'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "    expect(r?.fichiers).toEqual([{ chemin: 'a.txt'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "    expect(r?.fichiers).toEqual([{ chemin: 'a.txt'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "    expect(r?.fichiers).toEqual([{ chemin: 'a.txt'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "      { chemin: 'a.txt', statut: 'M', ajouts: 1, retraits: 0 }"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "      { chemin: 'a.txt', statut: 'M', ajouts: 1, retraits: 0 }"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "      { chemin: 'a.txt', statut: 'M', ajouts: 1, retraits: 0 }"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "      { chemin: 'a.txt', statut: 'M', ajouts: 1, retraits: 0 }"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "      { chemin: 'neuf.txt'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "      { chemin: 'neuf.txt'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "      { chemin: 'neuf.txt'"
+ },
+ {
+  "file": "src/main/repo.test.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "      { chemin: 'neuf.txt'"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "Fiche",
+  "to": "WorkflowSheet",
+  "near": "export type Fiche = {"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "export type Fiche = {"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "demarrer",
+  "to": "skills",
+  "near": "export type Fiche = {"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "export type Fiche = {"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "exclure",
+  "to": "exclude",
+  "near": "export type Fiche = {"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "garder",
+  "to": "keep",
+  "near": "export type Fiche = {"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "progression",
+  "to": "progress",
+  "near": "export type Fiche = {"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "reperes",
+  "to": "markers",
+  "near": "export type Fiche = {"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "etapes",
+  "to": "stages",
+  "near": "export type Fiche = {"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "consignes",
+  "to": "role",
+  "near": "export type Fiche = {"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "motif",
+  "to": "checkPattern",
+  "near": "function motif(v: unknown, champ: string)"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "champ",
+  "to": "field",
+  "near": "function motif(v: unknown, champ: string)"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "groupes",
+  "to": "groups",
+  "near": "  let groupes = 0"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "lireFiche",
+  "to": "parseWorkflowSheet",
+  "near": "export function lireFiche("
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "export function lireFiche("
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "chaine",
+  "to": "requireString",
+  "near": "  const chaine = (v: unknown, champ: string)"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "champ",
+  "to": "field",
+  "near": "  const chaine = (v: unknown, champ: string)"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "demarrer",
+  "to": "skills",
+  "near": "  const demarrer = d['demarrer']"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "  const onglets = (d['onglets']"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "exclure",
+  "to": "exclude",
+  "near": "  const exclure = d['exclure']"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "garder",
+  "to": "keep",
+  "near": "  const garder = d['garder']"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "progression",
+  "to": "progress",
+  "near": "  const progression =\n"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "reperes",
+  "to": "markers",
+  "near": "  const reperes = r.map("
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "et",
+  "to": "rawStages",
+  "near": "  const et = d['etapes']"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "etapes",
+  "to": "stages",
+  "near": "  const etapes: Record<string, string> = {}"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "documentsDe",
+  "to": "documentsOf",
+  "near": "export function documentsDe("
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "libelle",
+  "to": "labelOf",
+  "near": "  const libelle = (motif: string)"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "  const libelle = (motif: string)"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "mots",
+  "to": "words",
+  "near": "    const mots = (segs"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "    const brut = mots.length"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "fiches",
+  "to": "workflowSheets",
+  "near": "export function fiches(racine"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "export function fiches(racine"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "noms",
+  "to": "names",
+  "near": "  let noms: string[]"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "fiche",
+  "to": "workflowSheet",
+  "near": "export const fiche = (racine"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "export const fiche = (racine"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "export const fiche = (racine"
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "consigneDeSession",
+  "to": "workflowRole",
+  "near": "export function consigneDeSession("
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "gardeFous",
+  "to": "guardrails",
+  "near": "export function consigneDeSession("
+ },
+ {
+  "file": "src/main/fiche.ts",
+  "name": "kickoffDeFiche",
+  "to": "workflowKickoff",
+  "near": "export function kickoffDeFiche("
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "RACINE",
+  "to": "ROOT",
+  "near": "const RACINE ="
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "TEXTE",
+  "to": "TEXT",
+  "near": "const TEXTE = `"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "    expect(lireFiche(TEXTE)).toEqual({"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "demarrer",
+  "to": "skills",
+  "near": "    expect(lireFiche(TEXTE)).toEqual({"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "    expect(lireFiche(TEXTE)).toEqual({"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "exclure",
+  "to": "exclude",
+  "near": "    expect(lireFiche(TEXTE)).toEqual({"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "garder",
+  "to": "keep",
+  "near": "    expect(lireFiche(TEXTE)).toEqual({"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "progression",
+  "to": "progress",
+  "near": "    expect(lireFiche(TEXTE)).toEqual({"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "faite",
+  "to": "done",
+  "near": "    expect(lireFiche(TEXTE)).toEqual({"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "reperes",
+  "to": "markers",
+  "near": "    expect(lireFiche(TEXTE)).toEqual({"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "etapes",
+  "to": "stages",
+  "near": "    expect(lireFiche(TEXTE)).toEqual({"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "consignes",
+  "to": "role",
+  "near": "    expect(lireFiche(TEXTE)).toEqual({"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "avec",
+  "to": "withMarkers",
+  "near": "    const avec = `"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "    expect(lireFiche(avec).reperes).toEqual([{ motif"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "    expect(lireFiche(avec).reperes).toEqual([{ motif"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "sans",
+  "to": "withoutProgress",
+  "near": "    const sans = TEXTE"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "    expect(f?.reperes).toEqual([{ motif"
+ },
+ {
+  "file": "src/main/fiche.test.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "    expect(f?.reperes).toEqual([{ motif"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "Sortie",
+  "to": "CommandResult",
+  "near": "type Sortie ="
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "lancer",
+  "to": "runCommand",
+  "near": "function lancer("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "resoudre",
+  "to": "resolve",
+  "near": "  return new Promise((resoudre)"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "ResultatPR",
+  "to": "PrResult",
+  "near": "export type ResultatPR ="
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "numero",
+  "to": "number",
+  "near": "  | { ok: true; url: string; numero"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "  | { ok: true; url: string; numero"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "existait",
+  "to": "existed",
+  "near": "  | { ok: true; url: string; numero"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "  | { ok: true; url: string; numero"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "erreur",
+  "to": "error",
+  "near": "  | { ok: false; erreur"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "  | { ok: false; erreur"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "committerLecon",
+  "to": "commitLesson",
+  "near": "export async function committerLecon("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "export async function committerLecon("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "avant",
+  "to": "before",
+  "near": "  const avant = existsSync(p)"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "apres",
+  "to": "after",
+  "near": "  const apres = ajouterLecon("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "prDeLaBranche",
+  "to": "prForBranch",
+  "near": "async function prDeLaBranche("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "async function prDeLaBranche("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "numero",
+  "to": "number",
+  "near": "async function prDeLaBranche("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "async function prDeLaBranche("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "ouvrirPR",
+  "to": "openPr",
+  "near": "export async function ouvrirPR("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "  branche: string\n  base: string\n  titre"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "  titre: string"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "  corps: string"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "  lecon: string | null"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "lecon",
+  "to": "lessonCommitted",
+  "near": "  let lecon = false"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "dossier",
+  "to": "tmpDir",
+  "near": "  const dossier = mkdtempSync("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "fichier",
+  "to": "bodyFile",
+  "near": "  const fichier = join(dossier, 'corps.md')"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "cree",
+  "to": "created",
+  "near": "    const cree = await lancer("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "numero",
+  "to": "number",
+  "near": "      const numero = url ?"
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "lirePR",
+  "to": "readPr",
+  "near": "export async function lirePR("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "export async function lirePR("
+ },
+ {
+  "file": "src/main/pr.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "    const etat = j.state"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "FAUX_GH",
+  "to": "FAKE_GH",
+  "near": "const FAUX_GH = `"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "dossier",
+  "to": "tmpDir",
+  "near": "let dossier: string"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "branche",
+  "to": "branch",
+  "near": "const base = { branche"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "const base = { branche"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "const base = { branche"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "numero",
+  "to": "number",
+  "near": "    expect(r).toEqual({ ok: true, url"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "    expect(r).toEqual({ ok: true, url"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "existait",
+  "to": "existed",
+  "near": "    expect(r).toEqual({ ok: true, url"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "lecon",
+  "to": "lesson",
+  "near": "    expect(r).toEqual({ ok: true, url"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "numero",
+  "to": "number",
+  "near": "    expect(r).toMatchObject({ ok: true, numero"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "existait",
+  "to": "existed",
+  "near": "    expect(r).toMatchObject({ ok: true, numero"
+ },
+ {
+  "file": "src/main/pr.test.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "toEqual({ etat: 'OPEN', ci: 'red' })"
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "resoudre",
+  "to": "resolve",
+  "near": "function gh(args"
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "pourquoi",
+  "to": "reason",
+  "near": "export const SCOPES: {"
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "requis",
+  "to": "required",
+  "near": "export const SCOPES: {"
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "COUVRE",
+  "to": "IMPLIED_SCOPES",
+  "near": "const COUVRE:"
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "accordes",
+  "to": "withImpliedScopes",
+  "near": "function accordes("
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "bruts",
+  "to": "raw",
+  "near": "function accordes("
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "bruts",
+  "to": "rawScopes",
+  "near": "  const bruts = [...text.matchAll"
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "jeton",
+  "to": "token",
+  "near": "export function loginWithToken("
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "resoudre",
+  "to": "resolve",
+  "near": "export function loginWithToken("
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "refuse",
+  "to": "notFound",
+  "near": "    const refuse = /not found"
+ },
+ {
+  "file": "src/main/github.ts",
+  "name": "lot",
+  "to": "batchSize",
+  "near": "  const lot = 4"
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "dossier",
+  "to": "dir",
+  "near": "function git(dossier"
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "lisJson",
+  "to": "readJson",
+  "near": "function lisJson("
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "dossier",
+  "to": "dir",
+  "near": "function detect(dossier"
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "pkgChemin",
+  "to": "pkgPath",
+  "near": "  const pkgChemin = join("
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "avecSkill",
+  "to": "withSkill",
+  "near": "  const avecSkill = ("
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "sous",
+  "to": "nested",
+  "near": "  const sous: Scope[] = []"
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "relatif",
+  "to": "relative",
+  "near": "  const explore = (relatif"
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "entrees",
+  "to": "entries",
+  "near": "  const explore = (relatif"
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "racineUtile",
+  "to": "keepRoot",
+  "near": "  const racineUtile ="
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "depots",
+  "to": "findRepos",
+  "near": "function depots("
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "trouves",
+  "to": "found",
+  "near": "function depots("
+ },
+ {
+  "file": "src/main/projects.ts",
+  "name": "entrees",
+  "to": "entries",
+  "near": "function depots("
+ },
+ {
+  "file": "src/main/inventory.ts",
+  "name": "classeSecret",
+  "to": "classifySecret",
+  "near": "function classeSecret("
+ },
+ {
+  "file": "src/main/inventory.ts",
+  "name": "suiviParGit",
+  "to": "trackedByGit",
+  "near": "function suiviParGit("
+ },
+ {
+  "file": "src/main/inventory.ts",
+  "name": "dossier",
+  "to": "dir",
+  "near": "function suiviParGit("
+ },
+ {
+  "file": "src/main/inventory.ts",
+  "name": "cherche",
+  "to": "findMcpRepos",
+  "near": "function cherche("
+ },
+ {
+  "file": "src/main/inventory.ts",
+  "name": "trouves",
+  "to": "found",
+  "near": "function cherche("
+ },
+ {
+  "file": "src/main/inventory.ts",
+  "name": "entrees",
+  "to": "entries",
+  "near": "function cherche("
+ },
+ {
+  "file": "src/main/inventory.ts",
+  "name": "racinesParDefaut",
+  "to": "defaultRoots",
+  "near": "export const racinesParDefaut"
+ },
+ {
+  "file": "src/main/mcp.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  const texte = preview(servers)"
+ },
+ {
+  "file": "src/main/miseAuPropre.ts",
+  "name": "KICKOFF_MISE_AU_PROPRE",
+  "to": "CLEANUP_KICKOFF",
+  "near": "export const KICKOFF_MISE_AU_PROPRE"
+ },
+ {
+  "file": "src/main/miseAuPropre.ts",
+  "name": "OUTILS",
+  "to": "CLEANUP_TOOLS",
+  "near": "const OUTILS = ["
+ },
+ {
+  "file": "src/main/miseAuPropre.ts",
+  "name": "roleMiseAuPropre",
+  "to": "cleanupRole",
+  "near": "export function roleMiseAuPropre("
+ },
+ {
+  "file": "src/main/opener.ts",
+  "name": "CONNUS",
+  "to": "KNOWN_EDITORS",
+  "near": "const CONNUS:"
+ },
+ {
+  "file": "src/main/opener.ts",
+  "name": "DOSSIERS",
+  "to": "APP_DIRS",
+  "near": "const DOSSIERS ="
+ },
+ {
+  "file": "src/main/opener.ts",
+  "name": "trouves",
+  "to": "foundEditors",
+  "near": "let trouves: Editor[]"
+ },
+ {
+  "file": "src/main/opener.ts",
+  "name": "dossier",
+  "to": "dir",
+  "near": "    const d = DOSSIERS.find((dossier)"
+ },
+ {
+  "file": "src/main/opener.ts",
+  "name": "chemin",
+  "to": "appPath",
+  "near": "    const chemin = join(d, app)"
+ },
+ {
+  "file": "src/main/opener.ts",
+  "name": "ligne",
+  "to": "opensAtLine",
+  "near": "    const ligne = !!l"
+ },
+ {
+  "file": "src/main/opener.ts",
+  "name": "appChemin",
+  "to": "appPath",
+  "near": "export function openWith("
+ },
+ {
+  "file": "src/main/opener.ts",
+  "name": "fichier",
+  "to": "file",
+  "near": "export function openAtLine("
+ },
+ {
+  "file": "src/main/opener.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "export function openAtLine("
+ },
+ {
+  "file": "src/main/opener.ts",
+  "name": "appChemin",
+  "to": "appPath",
+  "near": "export function openAtLine("
+ },
+ {
+  "file": "src/main/plugin.ts",
+  "name": "livre",
+  "to": "bundled",
+  "near": "  const livre = join("
+ },
+ {
+  "file": "src/main/plugin.ts",
+  "name": "methode",
+  "to": "method",
+  "near": "export function methode("
+ },
+ {
+  "file": "src/main/plugin.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "export function methode("
+ },
+ {
+  "file": "src/main/plugin.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "  const racine = pluginDir()"
+ },
+ {
+  "file": "src/main/plugin.ts",
+  "name": "corps",
+  "to": "body",
+  "near": "    const corps = readFileSync("
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "cherche",
+  "to": "findSkill",
+  "near": "function cherche("
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "perso",
+  "to": "personalDir",
+  "near": "  const perso = join(homedir(), '.claude', 'skills', name)"
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "pile",
+  "to": "stack",
+  "near": "  const pile = [plugins]"
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "vus",
+  "to": "visited",
+  "near": "  let vus = 0"
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "entrees",
+  "to": "entries",
+  "near": "    let entrees: string[]"
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "SkillPose",
+  "to": "InstalledSkill",
+  "near": "export type SkillPose ="
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "ou",
+  "to": "origin",
+  "near": "export type SkillPose ="
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "trouves",
+  "to": "found",
+  "near": "  const trouves = new Map"
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "perso",
+  "to": "personalDir",
+  "near": "  const perso = join(homedir(), '.claude', 'skills')\n"
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "marche",
+  "to": "marketplace",
+  "near": "    for (const marche of"
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "ou",
+  "to": "origin",
+  "near": "  return [...trouves].map(([name, ou])"
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "lisDossiers",
+  "to": "listDirs",
+  "near": "function lisDossiers("
+ },
+ {
+  "file": "src/main/skills.ts",
+  "name": "parcours",
+  "to": "walkDirs",
+  "near": "function parcours("
+ },
+ {
+  "file": "src/main/terminal.ts",
+  "name": "trouve",
+  "to": "found",
+  "near": "): { trouve: boolean; state: string; vivant: boolean } {"
+ },
+ {
+  "file": "src/main/terminal.ts",
+  "name": "vivant",
+  "to": "alive",
+  "near": "): { trouve: boolean; state: string; vivant: boolean } {"
+ },
+ {
+  "file": "src/main/terminal.ts",
+  "name": "envoyer",
+  "to": "send",
+  "near": "export function envoyer("
+ },
+ {
+  "file": "src/main/terminal.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "export function envoyer("
+ },
+ {
+  "file": "src/main/terminal.ts",
+  "name": "interrompre",
+  "to": "interrupt",
+  "near": "export function interrompre("
+ },
+ {
+  "file": "src/main/terminal.ts",
+  "name": "ecran",
+  "to": "screen",
+  "near": "export const ecran ="
+ }
+]

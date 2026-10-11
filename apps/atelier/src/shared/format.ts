@@ -13,45 +13,45 @@
  * sinon on prend le début du nom. Il est dérivé, pas stocké : renommer un
  * projet renomme ses tickets, mais leur numéro reste.
  */
-export function prefixeDe(nom: string): string {
-  const mots = nom
+export function prefixOf(name: string): string {
+  const words = name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .split(/[^A-Za-z0-9]+/)
     .filter(Boolean)
-  if (mots.length === 0) return 'TCK'
-  const brut = mots.length >= 3 ? mots.slice(0, 3).map((m) => m[0]).join('') : mots.join('')
-  return brut.slice(0, 3).toUpperCase()
+  if (words.length === 0) return 'TCK'
+  const raw = words.length >= 3 ? words.slice(0, 3).map((m) => m[0]).join('') : words.join('')
+  return raw.slice(0, 3).toUpperCase()
 }
 
 /** L'identifiant court d'un ticket : « BAS-12 ». Sans numéro, rien. */
-export function identifiant(nomProjet: string, numero: number | null | undefined): string {
-  if (!numero) return ''
-  return `${prefixeDe(nomProjet)}-${numero}`
+export function shortId(projectName: string, ticketNumber: number | null | undefined): string {
+  if (!ticketNumber) return ''
+  return `${prefixOf(projectName)}-${ticketNumber}`
 }
 
 const MIN = 60_000
-const HEURE = 60 * MIN
-const JOUR = 24 * HEURE
+const HOUR = 60 * MIN
+const DAY = 24 * HOUR
 
 /**
  * Un temps relatif court, façon `RelativeTime` de Primer en format micro :
  * « à l'instant », « 4 min », « 2 h », « 3 j ». Au-delà de 30 jours, la date
  * absolue (« 12 sept. ») : un écart si grand ne se compte plus.
  */
-export function tempsRelatif(date: string | number | Date, maintenant = Date.now()): string {
+export function relativeTime(date: string | number | Date, now = Date.now()): string {
   const t = new Date(date).getTime()
   if (Number.isNaN(t)) return ''
-  const ecart = Math.max(0, maintenant - t)
-  if (ecart < MIN) return "à l'instant"
-  if (ecart < HEURE) return `${Math.floor(ecart / MIN)} min`
-  if (ecart < JOUR) return `${Math.floor(ecart / HEURE)} h`
-  if (ecart < 30 * JOUR) return `${Math.floor(ecart / JOUR)} j`
+  const elapsed = Math.max(0, now - t)
+  if (elapsed < MIN) return "à l'instant"
+  if (elapsed < HOUR) return `${Math.floor(elapsed / MIN)} min`
+  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)} h`
+  if (elapsed < 30 * DAY) return `${Math.floor(elapsed / DAY)} j`
   return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
 
 /** La date complète, pour l'info-bulle d'un temps relatif. */
-export function dateComplete(date: string | number | Date): string {
+export function fullDate(date: string | number | Date): string {
   const d = new Date(date)
   if (Number.isNaN(d.getTime())) return ''
   return d.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })
@@ -62,7 +62,7 @@ export function dateComplete(date: string | number | Date): string {
  * « 1 h 04 ». Les secondes disparaissent au-delà d'une heure : on ne les lit
  * plus.
  */
-export function duree(ms: number): string {
+export function formatDuration(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))
   if (s < 60) return `${s} s`
   const m = Math.floor(s / 60)
@@ -72,13 +72,13 @@ export function duree(ms: number): string {
 }
 
 /** Un nombre de jetons : « 812 », « 42 k », « 1,2 M ». */
-export function jetons(n: number): string {
+export function formatTokens(n: number): string {
   if (n < 1000) return String(n)
   if (n < 1_000_000) return `${Math.round(n / 1000)} k`
   return `${(n / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M`
 }
 
 /** Un diff : « +81 −3 », avec le vrai signe moins. */
-export function diff(ajouts: number, retraits: number): string {
-  return `+${ajouts} −${retraits}`
+export function diff(additions: number, deletions: number): string {
+  return `+${additions} −${deletions}`
 }

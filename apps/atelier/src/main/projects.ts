@@ -3,13 +3,13 @@ import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { skillInstalled } from './skills.js'
-import { skillDe } from '../shared/stacks.js'
+import { skillOf } from '../shared/stacks.js'
 import type { Scope, Project, GitState, Candidate } from '../shared/types.js'
 
 /** Lance une command en lecture seule. Rend null plutôt que de jeter. */
-function git(dossier: string, ...args: string[]): string | null {
+function git(dir: string, ...args: string[]): string | null {
   try {
-    return execFileSync('git', ['-C', dossier, ...args], {
+    return execFileSync('git', ['-C', dir, ...args], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
       timeout: 4000,
@@ -19,7 +19,7 @@ function git(dossier: string, ...args: string[]): string | null {
   }
 }
 
-function lisJson(path: string): Record<string, unknown> | null {
+function readJson(path: string): Record<string, unknown> | null {
   try {
     return JSON.parse(readFileSync(path, 'utf8'))
   } catch {
@@ -31,12 +31,12 @@ function lisJson(path: string): Record<string, unknown> | null {
  * Reconnaît la stack d'un dossier d'après ce qu'il contient.
  * On ne devine rien : chaque verdict nomme le fichier qui l'a produit.
  */
-function detect(dossier: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled'> | null {
-  const pubspec = join(dossier, 'pubspec.yaml')
+function detect(dir: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled'> | null {
+  const pubspec = join(dir, 'pubspec.yaml')
   if (existsSync(pubspec)) {
     // Une bibliothèque Dart n'a pas de point d'entrée : un ticket la touche en
     // passant, il ne la vise pas.
-    const application = existsSync(join(dossier, 'lib', 'main.dart'))
+    const application = existsSync(join(dir, 'lib', 'main.dart'))
     return {
       stack: 'Flutter',
       evidence: 'pubspec.yaml',
@@ -44,8 +44,8 @@ function detect(dossier: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled
     }
   }
 
-  const pkgChemin = join(dossier, 'package.json')
-  const pkg = existsSync(pkgChemin) ? lisJson(pkgChemin) : null
+  const pkgPath = join(dir, 'package.json')
+  const pkg = existsSync(pkgPath) ? readJson(pkgPath) : null
   if (pkg) {
     const deps = {
       ...((pkg.dependencies as object) ?? {}),
@@ -64,12 +64,12 @@ function detect(dossier: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled
     ['supabase/config.toml', 'supabase/config.toml'],
     ['functions', 'functions/ (Edge Functions)'],
   ] as const)
-    if (existsSync(join(dossier, path)) && basename(dossier) === 'supabase')
+    if (existsSync(join(dir, path)) && basename(dir) === 'supabase')
       return { stack: 'Supabase', evidence, isLibrary: false }
-  if (existsSync(join(dossier, 'supabase', 'config.toml')))
+  if (existsSync(join(dir, 'supabase', 'config.toml')))
     return { stack: 'Supabase', evidence: 'supabase/config.toml', isLibrary: false }
 
-  if (existsSync(join(dossier, 'firebase.json')))
+  if (existsSync(join(dir, 'firebase.json')))
     return { stack: 'Firebase', evidence: 'firebase.json', isLibrary: false }
 
   if (pkg) return { stack: 'TypeScript', evidence: 'package.json', isLibrary: false }
@@ -85,34 +85,34 @@ function detect(dossier: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled
  * gardée que si elle est autre chose qu'un simple assemblage.
  */
 function scopes(repo: string): Scope[] {
-  const avecSkill = (
+  const withSkill = (
     path: string,
     r: Omit<Scope, 'path' | 'skill' | 'skillInstalled'>,
   ): Scope => {
-    const skill = skillDe(r.stack)
+    const skill = skillOf(r.stack)
     return { path, ...r, skill, skillInstalled: skillInstalled(skill) }
   }
 
-  const sous: Scope[] = []
-  const explore = (relatif: string, depth: number): void => {
+  const nested: Scope[] = []
+  const explore = (relative: string, depth: number): void => {
     if (depth === 0) return
-    let entrees: string[]
+    let entries: string[]
     try {
-      entrees = readdirSync(join(repo, relatif))
+      entries = readdirSync(join(repo, relative))
     } catch {
       return
     }
-    for (const e of entrees) {
+    for (const e of entries) {
       if (e.startsWith('.') || ['node_modules', 'build', 'out', 'dist', 'ios', 'android'].includes(e))
         continue
-      const path = relatif === '' ? e : `${relatif}/${e}`
+      const path = relative === '' ? e : `${relative}/${e}`
       try {
         if (!statSync(join(repo, path)).isDirectory()) continue
       } catch {
         continue
       }
       const r = detect(join(repo, path))
-      if (r) sous.push(avecSkill(`${path}/`, r))
+      if (r) nested.push(withSkill(`${path}/`, r))
       else explore(path, depth - 1)
     }
   }
@@ -121,8 +121,8 @@ function scopes(repo: string): Scope[] {
   const root = detect(repo)
   // Une root qui n'est que de l'outillage ne vaut pas un périmètre : ce qui
   // account est en dessous.
-  const racineUtile = root && (sous.length === 0 || root.stack !== 'TypeScript')
-  return racineUtile ? [avecSkill('.', root), ...sous] : sous
+  const keepRoot = root && (nested.length === 0 || root.stack !== 'TypeScript')
+  return keepRoot ? [withSkill('.', root), ...nested] : nested
 }
 
 function gitState(repo: string): GitState {
@@ -141,28 +141,28 @@ function githubSlug(repo: string): string | null {
 }
 
 /** Les dépôts git d'une root, sur trois niveaux. */
-function depots(root: string, depth: number, trouves: string[] = []): string[] {
-  if (depth < 0 || !existsSync(root)) return trouves
-  let entrees: string[]
+function findRepos(root: string, depth: number, found: string[] = []): string[] {
+  if (depth < 0 || !existsSync(root)) return found
+  let entries: string[]
   try {
-    entrees = readdirSync(root)
+    entries = readdirSync(root)
   } catch {
-    return trouves
+    return found
   }
-  if (entrees.includes('.git')) {
-    trouves.push(root)
-    return trouves // un dépôt ne contient pas un autre dépôt, on s'arrête
+  if (entries.includes('.git')) {
+    found.push(root)
+    return found // un dépôt ne contient pas un autre dépôt, on s'arrête
   }
-  for (const e of entrees) {
+  for (const e of entries) {
     if (e.startsWith('.') || e === 'node_modules') continue
     const path = join(root, e)
     try {
-      if (statSync(path).isDirectory()) depots(path, depth - 1, trouves)
+      if (statSync(path).isDirectory()) findRepos(path, depth - 1, found)
     } catch {
       /* repoLink dead */
     }
   }
-  return trouves
+  return found
 }
 
 /** Lit un dépôt sur le disque. Tout est frais : rien n'est pris en base. */
@@ -187,7 +187,7 @@ export function read(path: string): Project | null {
 export function candidates(roots: string[]): Candidate[] {
   const onData: Candidate[] = []
   for (const root of roots)
-    for (const repo of depots(root, 3)) {
+    for (const repo of findRepos(root, 3)) {
       const slug = githubSlug(repo)
       if (!slug) continue // sans remote GitHub, pas de tickets : hors périmètre
       onData.push({

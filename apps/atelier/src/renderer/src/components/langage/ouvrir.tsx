@@ -5,7 +5,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useEditeurs } from '../../lib/editeurs'
+import { useEditors } from '../../lib/editeurs'
 
 /**
  * « Ouvrir dans » dans un menu : l'éditeur par défaut en action directe, les
@@ -13,24 +13,24 @@ import { useEditeurs } from '../../lib/editeurs'
  * six lignes à lire pour en choisir toujours la même. L'éditeur par défaut se
  * règle dans Réglages › Éditeurs ; sans choix, c'est le premier trouvé.
  */
-export function ItemsOuvrir({ chemin }: { chemin: string }): React.JSX.Element | null {
-  const { defaut, autres } = useEditeurs()
-  if (!defaut) return null
+export function OpenWithItems({ path: path }: { path: string }): React.JSX.Element | null {
+  const { defaultEditor: defaultEditor, others: others } = useEditors()
+  if (!defaultEditor) return null
   return (
     <>
-      <DropdownMenuItem onSelect={() => window.atelier.openWithEditor(chemin, defaut.path)}>
+      <DropdownMenuItem onSelect={() => window.atelier.openWithEditor(path, defaultEditor.path)}>
         <SquareArrowOutUpRight className="size-3.5" />
-        Ouvrir dans {defaut.name}
+        Ouvrir dans {defaultEditor.name}
       </DropdownMenuItem>
-      {autres.length > 0 && (
+      {others.length > 0 && (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <SquareArrowOutUpRight className="invisible size-3.5" aria-hidden />
             Ouvrir dans un autre éditeur…
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
-            {autres.map((e) => (
-              <DropdownMenuItem key={e.id} onSelect={() => window.atelier.openWithEditor(chemin, e.path)}>
+            {others.map((e) => (
+              <DropdownMenuItem key={e.id} onSelect={() => window.atelier.openWithEditor(path, e.path)}>
                 {e.name}
               </DropdownMenuItem>
             ))}

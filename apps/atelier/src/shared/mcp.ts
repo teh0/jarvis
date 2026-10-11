@@ -120,12 +120,12 @@ export const catalogueOf = (name: string): Catalogue | null =>
 
 /** Où est écrit le secret d'un serveur. Ce qui est en clair est ce qui fuit. */
 export function secretKind(s: McpServer): SecretKind {
-  const brut = JSON.stringify(s)
-  const enArgv = 'args' in s && (s.args ?? []).some((a) => /(key|token|secret)=.{8,}/i.test(a))
-  if (enArgv && !brut.includes('${')) return 'argv'
-  if (/(sbp_|ghp_|figd_|sk-|sk_live|sk_test|Bearer [A-Za-z0-9._-]{16,})/.test(brut.replace(/\$\{[^}]+\}/g, '')))
+  const raw = JSON.stringify(s)
+  const inArgv = 'args' in s && (s.args ?? []).some((a) => /(key|token|secret)=.{8,}/i.test(a))
+  if (inArgv && !raw.includes('${')) return 'argv'
+  if (/(sbp_|ghp_|figd_|sk-|sk_live|sk_test|Bearer [A-Za-z0-9._-]{16,})/.test(raw.replace(/\$\{[^}]+\}/g, '')))
     return 'inline'
-  if (brut.includes('${')) return 'variable'
+  if (raw.includes('${')) return 'variable'
   return 'none'
 }
 

@@ -42,8 +42,8 @@ export function pluginDir(): string | null {
  * même moteur, et il est là par construction.
  */
 export function mcpServerPath(): string {
-  const livre = join(process.resourcesPath ?? '', 'mcp', 'server.mjs')
-  if (existsSync(livre)) return livre
+  const bundled = join(process.resourcesPath ?? '', 'mcp', 'server.mjs')
+  if (existsSync(bundled)) return bundled
   return join(app.getAppPath(), 'src', 'mcp', 'server.mjs')
 }
 
@@ -64,12 +64,12 @@ export function mcpServerPath(): string {
  * Il n'en reste qu'une, `normalisation`, celle de la mise au propre : la suite
  * appartient au workflow de la fiche.
  */
-export function methode(nom: string): string[] {
-  const racine = pluginDir()
-  if (!racine) return []
+export function method(name: string): string[] {
+  const root = pluginDir()
+  if (!root) return []
   try {
-    const corps = readFileSync(join(racine, 'methodes', `${nom}.md`), 'utf8').trim()
-    return corps === '' ? [] : ['', '═══ TA MÉTHODE ═══', '', corps]
+    const body = readFileSync(join(root, 'methodes', `${name}.md`), 'utf8').trim()
+    return body === '' ? [] : ['', '═══ TA MÉTHODE ═══', '', body]
   } catch {
     return []
   }

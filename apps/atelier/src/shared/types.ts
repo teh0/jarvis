@@ -90,7 +90,7 @@ export type RepoLink = {
 }
 
 /** Un éditeur installé sur la machine. `ligne` : il sait s'ouvrir à une ligne précise. */
-export type Editor = { id: string; name: string; path: string; ligne: boolean }
+export type Editor = { id: string; name: string; path: string; opensAtLine: boolean }
 
 /** Un dépôt trouvé sur la machine, proposé à l'adding. */
 export type Candidate = {
@@ -103,33 +103,33 @@ export type Candidate = {
 export const isExposed = (s: Server): boolean => s.secret === 'en-dur' || s.secret === 'argv'
 
 /** Un fichier changé, comme une ligne de « Files changed » d'une PR. */
-export type FichierModifie = {
-  chemin: string
+export type ChangedFile = {
+  path: string
   /** A ajouté, M modifié, D supprimé, ? non suivi */
-  statut: 'A' | 'M' | 'D' | '?'
-  ajouts: number
-  retraits: number
+  status: 'A' | 'M' | 'D' | '?'
+  additions: number
+  deletions: number
 }
 
-export type Commit = { hash: string; court: string; sujet: string; date: string }
+export type Commit = { hash: string; short: string; subject: string; date: string }
 
 /** Ce que la branche porte depuis sa base : ses commits, ses fichiers, et ce qui n'est pas commité. */
-export type DiffBranche = {
+export type BranchDiff = {
   base: string
   commits: Commit[]
-  fichiers: FichierModifie[]
-  nonCommite: FichierModifie[]
+  files: ChangedFile[]
+  uncommitted: ChangedFile[]
 }
 
 
 /** Les jetons qu'une transcription a fait passer, poste par poste. */
 export type Usage = {
   /** entrée neuve : ni lue en cache, ni déjà vue */
-  entree: number
+  input: number
   /** mise en cache, donc lue pour la première fois */
   cache: number
   /** relue du cache, tour après tour */
-  relu: number
-  sortie: number
+  cacheRead: number
+  output: number
 }
 

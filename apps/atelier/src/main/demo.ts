@@ -1,14 +1,14 @@
 import { open, dbPath } from './db.js'
-import { methode } from './plugin.js'
+import { method } from './plugin.js'
 import {
-  VOIR,
+  VIEWERS,
   type DemoRow,
-  type EtapeRow,
-  type FicheProjet,
-  type Voir,
-  REGLE_DE_L_ATELIER,
-  CHAMPS_MODIFIABLES,
-  type ModificationFiche,
+  type DemoStepRow,
+  type ProjectSheet,
+  type Viewer,
+  ATELIER_RULE,
+  PROPOSABLE_FIELDS,
+  type SheetHistoryEntry,
 } from '../shared/demo.js'
 
 /**
@@ -21,9 +21,9 @@ import {
 
 // ── La fiche projet ─────────────────────────────────────────────────────────
 
-export function ficheProjet(projet: string): FicheProjet | null {
-  return (open(dbPath()).prepare('select * from project_sheet where project = ?').get(projet) ??
-    null) as FicheProjet | null
+export function projectSheet(project: string): ProjectSheet | null {
+  return (open(dbPath()).prepare('select * from project_sheet where project = ?').get(project) ??
+    null) as ProjectSheet | null
 }
 
 /**
@@ -31,14 +31,14 @@ export function ficheProjet(projet: string): FicheProjet | null {
  * la main a été vu par quelqu'un : l'essai de l'IA, lui, reste tel quel.
  * Chaque champ qui change entre dans l'historique, au nom de Theo.
  */
-export function ecrireFicheProjet(
-  projet: string,
-  f: Pick<FicheProjet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>,
-): FicheProjet {
-  const voir: Voir | '' = (VOIR as readonly string[]).includes(f.view) ? f.view : ''
-  const avant = ficheProjet(projet)
-  const apres = {
-    view: voir,
+export function writeProjectSheet(
+  project: string,
+  f: Pick<ProjectSheet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>,
+): ProjectSheet {
+  const view: Viewer | '' = (VIEWERS as readonly string[]).includes(f.view) ? f.view : ''
+  const previous = projectSheet(project)
+  const updated = {
+    view: view,
     launch: f.launch.trim(),
     url: f.url.trim(),
     sign_in: f.sign_in.trim(),
@@ -53,82 +53,82 @@ export function ecrireFicheProjet(
      on conflict(project) do update set view = excluded.view, launch = excluded.launch,
        url = excluded.url, sign_in = excluded.sign_in, verify = excluded.verify,
        guardrails = excluded.guardrails, release_process = excluded.release_process, updated_at = excluded.updated_at`,
-  ).run(projet, ...Object.values(apres), new Date().toISOString())
-  for (const champ of CHAMPS_MODIFIABLES) {
-    const a = String(avant?.[champ] ?? '')
-    if (a !== apres[champ]) noterModification(projet, champ, a, apres[champ], 'main', '', '')
+  ).run(project, ...Object.values(updated), new Date().toISOString())
+  for (const field of PROPOSABLE_FIELDS) {
+    const a = String(previous?.[field] ?? '')
+    if (a !== updated[field]) logSheetChange(project, field, a, updated[field], 'main', '', '')
   }
-  return ficheProjet(projet)!
+  return projectSheet(project)!
 }
 
-function noterModification(
-  projet: string,
-  champ: string,
-  avant: string,
-  apres: string,
+function logSheetChange(
+  project: string,
+  field: string,
+  before: string,
+  after: string,
   source: string,
   ticket: string,
-  pourquoi: string,
+  reason: string,
 ): void {
   open(dbPath())
     .prepare(
       `insert into sheet_history (project, field, value_before, value_after, source, ticket, reason, at)
        values (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(projet, champ, avant, apres, source, ticket, pourquoi, new Date().toISOString())
+    .run(project, field, before, after, source, ticket, reason, new Date().toISOString())
 }
 
 /** L'historique d'une fiche, le plus récent d'abord. */
-export function historiqueFiche(projet: string): ModificationFiche[] {
+export function sheetHistory(project: string): SheetHistoryEntry[] {
   return open(dbPath())
     .prepare('select * from sheet_history where project = ? order by id desc')
-    .all(projet) as ModificationFiche[]
+    .all(project) as SheetHistoryEntry[]
 }
 
 /**
  * Revenir à ce qu'un champ valait avant une modification : une ligne de plus
  * dans l'historique, au nom de Theo. L'historique ne se réécrit pas.
  */
-export function revenirAvant(id: number): void {
+export function revertChange(id: number): void {
   const d = open(dbPath())
-  const m = d.prepare('select * from sheet_history where id = ?').get(id) as ModificationFiche | undefined
-  if (!m || !(CHAMPS_MODIFIABLES as readonly string[]).includes(m.field)) return
-  const actuel = String((ficheProjet(m.project) as Record<string, unknown> | null)?.[m.field] ?? '')
+  const m = d.prepare('select * from sheet_history where id = ?').get(id) as SheetHistoryEntry | undefined
+  if (!m || !(PROPOSABLE_FIELDS as readonly string[]).includes(m.field)) return
+  const current = String((projectSheet(m.project) as Record<string, unknown> | null)?.[m.field] ?? '')
   d.prepare(`update project_sheet set ${m.field} = ?, updated_at = ? where project = ?`).run(
     m.value_before,
     new Date().toISOString(),
     m.project,
   )
-  noterModification(m.project, m.field, actuel, m.value_before, 'main', '', `Retour avant la modification du ${m.at.slice(0, 10)}`)
+  logSheetChange(m.project, m.field, current, m.value_before, 'main', '', `Retour avant la modification du ${m.at.slice(0, 10)}`)
 }
 
 // ── Les démos ───────────────────────────────────────────────────────────────
 
-const lireDemo = (r: unknown): DemoRow => r as DemoRow
+const readDemo = (r: unknown): DemoRow => r as DemoRow
 
 /** Les démos d'un ticket, de la plus ancienne à la plus récente. */
-export function demosDe(ticket: string): DemoRow[] {
+export function demosOf(ticket: string): DemoRow[] {
   return (open(dbPath()).prepare('select * from demo where ticket = ? order by id').all(ticket) as unknown[]).map(
-    lireDemo,
+    readDemo,
   )
 }
 
 /** Les démos qui comptent pour la file : en file, ou en cours. */
-export function demosActives(): DemoRow[] {
+export function activeDemos(): DemoRow[] {
   return (
     open(dbPath())
       .prepare("select * from demo where state in ('queued', 'running') order by id")
       .all() as unknown[]
-  ).map(lireDemo)
+  ).map(readDemo)
 }
 
 export function demo(id: number): DemoRow | null {
   const r = open(dbPath()).prepare('select * from demo where id = ?').get(id)
-  return r ? lireDemo(r) : null
+  return r ? readDemo(r) : null
 }
 
 /** Les étapes d'une démo, sans les captures (elles se lisent une à une). */
-export function etapesDe(demoId: number): EtapeRow[] {
+export function demoStepsOf(demoId: number): DemoStepRow[] {
   return (
     open(dbPath())
       .prepare(
@@ -136,23 +136,23 @@ export function etapesDe(demoId: number): EtapeRow[] {
                 (screenshot is not null) as screenshot
          from demo_step where demo = ? order by n`,
       )
-      .all(demoId) as (Omit<EtapeRow, 'screenshot'> & { screenshot: number })[]
+      .all(demoId) as (Omit<DemoStepRow, 'screenshot'> & { screenshot: number })[]
   ).map((e) => ({ ...e, screenshot: e.screenshot === 1 }))
 }
 
 /** La capture d'une étape, en octets. */
-export function captureDe(etapeId: number): Uint8Array | null {
-  const r = open(dbPath()).prepare('select screenshot from demo_step where id = ?').get(etapeId) as
+export function screenshotOf(stepId: number): Uint8Array | null {
+  const r = open(dbPath()).prepare('select screenshot from demo_step where id = ?').get(stepId) as
     | { screenshot: Uint8Array | null }
     | undefined
   return r?.screenshot ?? null
 }
 
 /** Mettre une démo en file. `priorite` > 0 la fait passer devant. */
-export function mettreEnFile(ticket: string, tentative: number, priorite = 0): number {
+export function enqueueDemo(ticket: string, attempt: number, priority = 0): number {
   const r = open(dbPath())
     .prepare('insert into demo (ticket, attempt, state, priority, queued_at) values (?, ?, ?, ?, ?)')
-    .run(ticket, tentative, 'queued', priorite, new Date().toISOString())
+    .run(ticket, attempt, 'queued', priority, new Date().toISOString())
   return Number(r.lastInsertRowid)
 }
 
@@ -161,41 +161,41 @@ export function mettreEnFile(ticket: string, tentative: number, priorite = 0): n
  * autres. Celle qui tourne déjà n'est pas coupée. Rend faux si le ticket a déjà
  * sa démo en cours.
  */
-export function passerDevant(ticket: string): boolean {
+export function jumpQueue(ticket: string): boolean {
   const d = open(dbPath())
-  const actives = demosActives()
-  if (actives.some((x) => x.ticket === ticket && x.state === 'running')) return false
-  const tete = Math.max(0, ...actives.map((x) => x.priority)) + 1
-  const enFile = actives.find((x) => x.ticket === ticket && x.state === 'queued')
-  if (enFile) {
-    d.prepare('update demo set priority = ? where id = ?').run(tete, enFile.id)
+  const active = activeDemos()
+  if (active.some((x) => x.ticket === ticket && x.state === 'running')) return false
+  const front = Math.max(0, ...active.map((x) => x.priority)) + 1
+  const queued = active.find((x) => x.ticket === ticket && x.state === 'queued')
+  if (queued) {
+    d.prepare('update demo set priority = ? where id = ?').run(front, queued.id)
     return true
   }
-  const derniere = demosDe(ticket).at(-1)
-  mettreEnFile(ticket, (derniere?.attempt ?? 0) + 1, tete)
+  const last = demosOf(ticket).at(-1)
+  enqueueDemo(ticket, (last?.attempt ?? 0) + 1, front)
   return true
 }
 
 /** La démo démarre : sa session est née. */
-export function demarrer(id: number, session = ''): void {
+export function startDemo(id: number, session = ''): void {
   open(dbPath())
     .prepare("update demo set state = 'running', started_at = ?, session = ? where id = ?")
     .run(new Date().toISOString(), session, id)
 }
 
-export function lierSession(id: number, session: string): void {
+export function setDemoSession(id: number, session: string): void {
   open(dbPath()).prepare('update demo set session = ? where id = ?').run(session, id)
 }
 
 /** Clore une démo : son issue, et pourquoi quand aucune étape ne le dit. */
-export function clore(id: number, etat: DemoRow['state'], raison = ''): void {
+export function closeDemo(id: number, state: DemoRow['state'], reason = ''): void {
   open(dbPath())
     .prepare('update demo set state = ?, ended_at = ?, reason = ? where id = ?')
-    .run(etat, new Date().toISOString(), raison, id)
+    .run(state, new Date().toISOString(), reason, id)
 }
 
-export function poserRetour(id: number, retour: DemoRow['feedback']): void {
-  open(dbPath()).prepare('update demo set feedback = ? where id = ?').run(retour, id)
+export function setFeedback(id: number, feedback: DemoRow['feedback']): void {
+  open(dbPath()).prepare('update demo set feedback = ? where id = ?').run(feedback, id)
 }
 
 /**
@@ -204,7 +204,7 @@ export function poserRetour(id: number, retour: DemoRow['feedback']): void {
  * plan à moitié déroulé sur un appareil qu'on a peut-être éteint ne prouve
  * rien.
  */
-export function reprendreLesInterrompues(): number {
+export function requeueInterrupted(): number {
   const d = open(dbPath())
   const l = d.prepare("select id from demo where state = 'running'").all() as { id: number }[]
   for (const { id } of l) {
@@ -223,7 +223,7 @@ export function reprendreLesInterrompues(): number {
  * (`methodes/demo.md`), posée d'office plutôt qu'invocable — la session la
  * reçoit toujours, elle n'a pas à décider de la lire.
  */
-export function consigneDemo(): string {
+export function demoRole(): string {
   return [
     "Tu fais la DÉMO d'un ticket de l'atelier, l'app de bureau du studio Les Ignobles. Une autre",
     "session a écrit le code ; toi, tu ne l'as pas vu s'écrire, et c'est ta qualité. Tu tournes",
@@ -244,17 +244,17 @@ export function consigneDemo(): string {
     '- `demo_plan` : écrire ton plan de vérification, 3 à 6 étapes.',
     '- `demo_etape` : rapporter une étape, avec sa capture.',
     '',
-    `Pour tous les projets : ${REGLE_DE_L_ATELIER}`,
-    ...methode('demo'),
+    `Pour tous les projets : ${ATELIER_RULE}`,
+    ...method('demo'),
   ].join('\n')
 }
 
 /** Ce que la session de démo reçoit en démarrant. */
-export function kickoffDemo(d: { tentative: number; captures: string }): string {
+export function demoKickoff(d: { attempt: number; screenshotDir: string }): string {
   return [
-    `Fais la démo de ce ticket${d.tentative > 1 ? ` (tentative ${d.tentative} : la précédente a échoué, le workflow a corrigé)` : ''}.`,
+    `Fais la démo de ce ticket${d.attempt > 1 ? ` (tentative ${d.attempt} : la précédente a échoué, le workflow a corrigé)` : ''}.`,
     '',
-    `Range tes captures dans ${d.captures} — un fichier PNG par étape.`,
+    `Range tes captures dans ${d.screenshotDir} — un fichier PNG par étape.`,
     "Commence par ticket_read, puis écris ton plan avec demo_plan AVANT de lire le workflow ; ensuite workflow_lire et fiche_projet_lire.",
   ].join('\n')
 }

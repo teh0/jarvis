@@ -14,46 +14,46 @@
  * `demo` ne vient pas du workflow : c'est l'atelier qui la pose quand le code
  * est fini et que la démo du ticket attend ou tourne (`shared/demo.ts`).
  */
-export type Etape = 'entretien' | 'plan' | 'code' | 'en_cours' | 'fini' | 'demo'
+export type ProgressStage = 'entretien' | 'plan' | 'code' | 'en_cours' | 'fini' | 'demo'
 
-export type Progression = {
-  etape: Etape
-  faites: number
+export type Progress = {
+  stage: ProgressStage
+  done: number
   total: number
   /** ce que la carte affiche : « entretien », « plan », « code 2/5 », « en cours », « fini » */
-  libelle: string
+  label: string
 }
 
 /** Les deux motifs de la fiche, en expressions régulières (sources). */
-export type MotifsProgression = { total: string; faite: string }
+export type ProgressPatterns = { total: string; done: string }
 
 /** Le texte hors des blocs de code. */
-export const horsCode = (md: string): string => md.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
+export const stripCodeBlocks = (md: string): string => md.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
 
 /** Le nombre de valeurs distinctes du groupe 1 d'un motif dans un texte. */
-export function compter(texte: string, motif: string): number {
+export function countDistinct(text: string, pattern: string): number {
   const n = new Set<string>()
-  for (const m of texte.matchAll(new RegExp(motif, 'gm'))) if (m[1] !== undefined) n.add(m[1])
+  for (const m of text.matchAll(new RegExp(pattern, 'gm'))) if (m[1] !== undefined) n.add(m[1])
   return n.size
 }
 
-export function progression(d: {
+export function progressOf(d: {
   plan: string | null
   journal: string | null
-  terminee: boolean
-  motifs?: MotifsProgression | null
-}): Progression {
-  if (!d.motifs) {
-    if (d.terminee) return { etape: 'fini', faites: 0, total: 0, libelle: 'fini' }
+  ended: boolean
+  patterns?: ProgressPatterns | null
+}): Progress {
+  if (!d.patterns) {
+    if (d.ended) return { stage: 'fini', done: 0, total: 0, label: 'fini' }
     if (d.plan !== null || d.journal !== null)
-      return { etape: 'en_cours', faites: 0, total: 0, libelle: 'en cours' }
-    return { etape: 'entretien', faites: 0, total: 0, libelle: 'entretien' }
+      return { stage: 'en_cours', done: 0, total: 0, label: 'en cours' }
+    return { stage: 'entretien', done: 0, total: 0, label: 'entretien' }
   }
-  const total = d.plan ? compter(horsCode(d.plan), d.motifs.total) : 0
-  const faites = d.journal ? compter(d.journal, d.motifs.faite) : 0
-  if (d.terminee) return { etape: 'fini', faites, total, libelle: 'fini' }
+  const total = d.plan ? countDistinct(stripCodeBlocks(d.plan), d.patterns.total) : 0
+  const done = d.journal ? countDistinct(d.journal, d.patterns.done) : 0
+  if (d.ended) return { stage: 'fini', done: done, total, label: 'fini' }
   if (d.journal !== null)
-    return { etape: 'code', faites, total, libelle: total > 0 ? `code ${faites}/${total}` : `code ${faites}` }
-  if (d.plan !== null) return { etape: 'plan', faites, total, libelle: 'plan' }
-  return { etape: 'entretien', faites, total, libelle: 'entretien' }
+    return { stage: 'code', done: done, total, label: total > 0 ? `code ${done}/${total}` : `code ${done}` }
+  if (d.plan !== null) return { stage: 'plan', done: done, total, label: 'plan' }
+  return { stage: 'entretien', done: done, total, label: 'entretien' }
 }

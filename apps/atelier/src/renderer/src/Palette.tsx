@@ -19,11 +19,11 @@ import {
   PenLine,
   GitPullRequest,
 } from 'lucide-react'
-import { useEditeurs } from './lib/editeurs'
-import { ticketOuvert, type ActionTicket, type ContexteTicket } from './lib/actionsTicket'
+import { useEditors } from './lib/editeurs'
+import { currentTicket, type TicketAction, type TicketContext } from './lib/actionsTicket'
 import type { Project } from '../../shared/types'
 import type { TicketRow } from '../../shared/entities'
-import { identifiant } from '../../shared/format'
+import { shortId } from '../../shared/format'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
   Command,
@@ -34,8 +34,8 @@ import {
   CommandList,
 } from '@/components/ui/command'
 import { useTheme } from '@/components/theme'
-import { Ident, Raccourci } from '@/components/langage/divers'
-import { TypeTicket } from '@/components/langage/type'
+import { Ident, Shortcut } from '@/components/langage/divers'
+import { TicketTypeLabel } from '@/components/langage/type'
 
 /**
  * La palette de commandes, ⌘K (Linear, VS Code, Raycast) : les actions du
@@ -45,41 +45,41 @@ import { TypeTicket } from '@/components/langage/type'
  * porte un nom clair, sans emoji, et son raccourci quand elle en a un.
  */
 export default function Palette({
-  ouverte,
-  fermer,
+  open: open,
+  onClose: fermer,
   projects,
-  ouvrirTicket,
-  nouveauTicket,
-  reglages,
+  onOpenTicket: onOpenTicket,
+  onNewTicket: onNewTicket,
+  onSettings: onSettings,
 }: {
-  ouverte: boolean
-  fermer: () => void
+  open: boolean
+  onClose: () => void
   projects: Project[]
-  ouvrirTicket: (t: TicketRow) => void
-  nouveauTicket: () => void
-  reglages: () => void
+  onOpenTicket: (t: TicketRow) => void
+  onNewTicket: () => void
+  onSettings: () => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[]>([])
-  const editeurs = useEditeurs()
+  const editors = useEditors()
   // Un sous-niveau : « Ouvrir dans un autre éditeur… » remplace la liste par
   // les éditeurs, comme les pages de cmdk. Retour arrière sur un champ vide
   // remonte.
-  const [niveau, setNiveau] = useState<'racine' | 'editeurs'>('racine')
-  const [recherche, setRecherche] = useState('')
-  const [ticket, setTicket] = useState<ContexteTicket | null>(null)
+  const [level, setLevel] = useState<'racine' | 'editeurs'>('racine')
+  const [search, setSearch] = useState('')
+  const [ticket, setTicket] = useState<TicketContext | null>(null)
   const { persist } = useTheme()
 
   // Relus à chaque ouverture : la palette doit trouver le ticket créé il y a
   // dix secondes, et les actions du ticket tel qu'il est maintenant.
   useEffect(() => {
-    if (!ouverte) return
-    setTicket(ticketOuvert())
-    setNiveau('racine')
-    setRecherche('')
+    if (!open) return
+    setTicket(currentTicket())
+    setLevel('racine')
+    setSearch('')
     void window.atelier.localTickets().then(setTickets)
-  }, [ouverte])
+  }, [open])
 
-  const faire = (f: () => void) => (): void => {
+  const run = (f: () => void) => (): void => {
     fermer()
     f()
   }
@@ -87,7 +87,7 @@ export default function Palette({
   return (
     // Dialog + Command plutôt que CommandDialog : celui-ci impose des lignes
     // de 48 px par des sélecteurs descendants, qu'aucune classe ne défait.
-    <Dialog open={ouverte} onOpenChange={(o) => !o && fermer()}>
+    <Dialog open={open} onOpenChange={(o) => !o && fermer()}>
       <DialogContent
         showCloseButton={false}
         className="top-[18%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[560px]"
@@ -97,29 +97,29 @@ export default function Palette({
         <Command
           className="[&_[cmdk-group-heading]]:text-note [&_[cmdk-item]_svg]:size-3.5"
           onKeyDown={(e) => {
-            if (niveau !== 'racine' && e.key === 'Backspace' && recherche === '') {
+            if (level !== 'racine' && e.key === 'Backspace' && search === '') {
               e.preventDefault()
-              setNiveau('racine')
+              setLevel('racine')
             }
           }}
         >
       <CommandInput
-        value={recherche}
-        onValueChange={setRecherche}
-        placeholder={niveau === 'editeurs' ? 'Ouvrir dans…' : 'Aller à un ticket, lancer une commande…'}
+        value={search}
+        onValueChange={setSearch}
+        placeholder={level === 'editeurs' ? 'Ouvrir dans…' : 'Aller à un ticket, lancer une commande…'}
         className="text-ui"
       />
       <CommandList className="max-h-[360px]">
         <CommandEmpty className="py-6 text-center text-ui text-muted-foreground">
           Aucun résultat
         </CommandEmpty>
-        {niveau === 'editeurs' && ticket?.dossier && (
+        {level === 'editeurs' && ticket?.worktree && (
           <CommandGroup heading={`${ticket.ident || 'Ce ticket'} › Ouvrir dans`}>
-            {editeurs.autres.map((e) => (
+            {editors.others.map((e) => (
               <CommandItem
                 key={e.id}
                 value={e.name}
-                onSelect={faire(() => window.atelier.openWithEditor(ticket.dossier, e.path))}
+                onSelect={run(() => window.atelier.openWithEditor(ticket.worktree, e.path))}
                 className="h-8 py-0 text-ui"
               >
                 <SquareArrowOutUpRight />
@@ -128,31 +128,31 @@ export default function Palette({
             ))}
           </CommandGroup>
         )}
-        {niveau === 'racine' && ticket && (ticket.actions.length > 0 || ticket.dossier) && (
+        {level === 'racine' && ticket && (ticket.actions.length > 0 || ticket.worktree) && (
           <CommandGroup heading={ticket.ident || 'Ce ticket'}>
             {ticket.actions.map((a) => (
-              <CommandItem key={a.id} value={a.nom} onSelect={faire(a.faire)} className="h-8 py-0 text-ui">
-                <IconeAction icone={a.icone} />
-                {a.nom}
-                {a.raccourci && <Raccourci touches={a.raccourci} className="ml-auto text-muted-foreground" />}
+              <CommandItem key={a.id} value={a.name} onSelect={run(a.run)} className="h-8 py-0 text-ui">
+                <ActionIcon icon={a.icon} />
+                {a.name}
+                {a.shortcut && <Shortcut keys={a.shortcut} className="ml-auto text-muted-foreground" />}
               </CommandItem>
             ))}
-            {ticket.dossier && editeurs.defaut && (
+            {ticket.worktree && editors.defaultEditor && (
               <CommandItem
-                value={`Ouvrir dans ${editeurs.defaut.name}`}
-                onSelect={faire(() => window.atelier.openWithEditor(ticket.dossier, editeurs.defaut!.path))}
+                value={`Ouvrir dans ${editors.defaultEditor.name}`}
+                onSelect={run(() => window.atelier.openWithEditor(ticket.worktree, editors.defaultEditor!.path))}
                 className="h-8 py-0 text-ui"
               >
                 <SquareArrowOutUpRight />
-                Ouvrir dans {editeurs.defaut.name}
+                Ouvrir dans {editors.defaultEditor.name}
               </CommandItem>
             )}
-            {ticket.dossier && editeurs.autres.length > 0 && (
+            {ticket.worktree && editors.others.length > 0 && (
               <CommandItem
                 value="Ouvrir dans un autre éditeur"
                 onSelect={() => {
-                  setNiveau('editeurs')
-                  setRecherche('')
+                  setLevel('editeurs')
+                  setSearch('')
                 }}
                 className="h-8 py-0 text-ui"
               >
@@ -163,50 +163,50 @@ export default function Palette({
             )}
           </CommandGroup>
         )}
-        {niveau === 'racine' && tickets.length > 0 && (
+        {level === 'racine' && tickets.length > 0 && (
           <CommandGroup heading="Tickets">
             {tickets.map((t) => {
               const p = projects.find((x) => x.path === t.project)
-              const id = identifiant(p?.name ?? t.slug.split('/').pop() ?? '', t.number)
+              const id = shortId(p?.name ?? t.slug.split('/').pop() ?? '', t.number)
               return (
                 <CommandItem
                   key={t.id}
                   // cmdk filtre sur cette valeur : l'identifiant ET le titre.
                   value={`${id} ${t.title} ${t.id}`}
-                  onSelect={faire(() => ouvrirTicket(t))}
+                  onSelect={run(() => onOpenTicket(t))}
                   className="h-8 gap-2.5 py-0 text-ui"
                 >
                   <Ident className="w-14">{id}</Ident>
                   <span className="min-w-0 flex-1 truncate">{t.title.trim() || 'Sans titre'}</span>
-                  <TypeTicket type={t.type} />
+                  <TicketTypeLabel type={t.type} />
                 </CommandItem>
               )
             })}
           </CommandGroup>
         )}
-        {niveau === 'racine' && (
+        {level === 'racine' && (
         <CommandGroup heading="Commandes">
-          <CommandItem value="Nouveau ticket" onSelect={faire(nouveauTicket)} className="h-8 py-0 text-ui">
+          <CommandItem value="Nouveau ticket" onSelect={run(onNewTicket)} className="h-8 py-0 text-ui">
             <Plus />
             Nouveau ticket
-            <Raccourci touches="⌘N" className="ml-auto text-muted-foreground" />
+            <Shortcut keys="⌘N" className="ml-auto text-muted-foreground" />
           </CommandItem>
-          <CommandItem value="Ouvrir les réglages" onSelect={faire(reglages)} className="h-8 py-0 text-ui">
+          <CommandItem value="Ouvrir les réglages" onSelect={run(onSettings)} className="h-8 py-0 text-ui">
             <Settings />
             Ouvrir les réglages
-            <Raccourci touches="⌘," className="ml-auto text-muted-foreground" />
+            <Shortcut keys="⌘," className="ml-auto text-muted-foreground" />
           </CommandItem>
-          <CommandItem value="Thème clair" onSelect={faire(() => persist('light'))} className="h-8 py-0 text-ui">
+          <CommandItem value="Thème clair" onSelect={run(() => persist('light'))} className="h-8 py-0 text-ui">
             <Sun />
             Thème : clair
           </CommandItem>
-          <CommandItem value="Thème sombre" onSelect={faire(() => persist('dark'))} className="h-8 py-0 text-ui">
+          <CommandItem value="Thème sombre" onSelect={run(() => persist('dark'))} className="h-8 py-0 text-ui">
             <Moon />
             Thème : sombre
           </CommandItem>
           <CommandItem
             value="Thème du système"
-            onSelect={faire(() => persist('systeme'))}
+            onSelect={run(() => persist('systeme'))}
             className="h-8 py-0 text-ui"
           >
             <Monitor />
@@ -221,8 +221,8 @@ export default function Palette({
   )
 }
 
-function IconeAction({ icone }: { icone: ActionTicket['icone'] }): React.JSX.Element {
-  switch (icone) {
+function ActionIcon({ icon: icon }: { icon: TicketAction['icon'] }): React.JSX.Element {
+  switch (icon) {
     case 'lancer':
       return <Play />
     case 'arreter':

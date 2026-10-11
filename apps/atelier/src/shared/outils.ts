@@ -7,15 +7,15 @@
 // ── Figma ───────────────────────────────────────────────────────────────────
 
 /** Un fichier Figma lié à un projet (Réglages › Projet › Figma). */
-export type FichierFigma = { id: number; project: string; name: string; link: string; added_at: string }
+export type FigmaFile = { id: number; project: string; name: string; link: string; added_at: string }
 
 /** Ce que l'onglet Figma peut montrer : le lien du ticket d'abord, puis ceux du projet. */
-export type ChoixFigma = { cle: string; nom: string; lien: string; source: 'ticket' | 'projet' }
+export type FigmaChoice = { key: string; name: string; link: string; source: 'ticket' | 'projet' }
 
 /** Un lien vers un fichier, une maquette ou un prototype Figma. */
-export function estLienFigma(lien: string): boolean {
+export function isFigmaLink(link: string): boolean {
   try {
-    const u = new URL(lien.trim())
+    const u = new URL(link.trim())
     return (
       u.protocol === 'https:' &&
       /(^|\.)figma\.com$/.test(u.hostname) &&
@@ -27,48 +27,48 @@ export function estLienFigma(lien: string): boolean {
 }
 
 /** Le lecteur intégrable de Figma, sur un lien. */
-export const lienIntegre = (lien: string): string =>
-  `https://www.figma.com/embed?embed_host=atelier&url=${encodeURIComponent(lien.trim())}`
+export const embedUrl = (link: string): string =>
+  `https://www.figma.com/embed?embed_host=atelier&url=${encodeURIComponent(link.trim())}`
 
 /**
  * Un nom lisible tiré du lien : « Basta-App » dans
  * `figma.com/design/abc123/Basta-App?node-id=1-2` devient « Basta App ».
  */
-export function nomDuLien(lien: string): string {
+export function nameFromLink(link: string): string {
   try {
-    const u = new URL(lien.trim())
-    const morceau = u.pathname.split('/').filter(Boolean)[2]
-    if (!morceau) return 'Fichier Figma'
-    return decodeURIComponent(morceau).replace(/[-_]+/g, ' ').trim() || 'Fichier Figma'
+    const u = new URL(link.trim())
+    const segment = u.pathname.split('/').filter(Boolean)[2]
+    if (!segment) return 'Fichier Figma'
+    return decodeURIComponent(segment).replace(/[-_]+/g, ' ').trim() || 'Fichier Figma'
   } catch {
     return 'Fichier Figma'
   }
 }
 
 /** Le lien vise-t-il un écran précis (une frame) plutôt que tout le fichier ? */
-export const visUneFrame = (lien: string): boolean => /[?&]node-id=/.test(lien)
+export const targetsFrame = (link: string): boolean => /[?&]node-id=/.test(link)
 
 /** Les choix de l'onglet Figma, le lien du ticket en tête. */
-export function choixFigma(lienTicket: string, fichiers: Pick<FichierFigma, 'id' | 'name' | 'link'>[]): ChoixFigma[] {
-  const l: ChoixFigma[] = []
-  if (lienTicket.trim() !== '' && estLienFigma(lienTicket))
-    l.push({ cle: 'ticket', nom: 'Écran du ticket', lien: lienTicket.trim(), source: 'ticket' })
-  for (const f of fichiers)
-    if (!l.some((x) => x.lien === f.link)) l.push({ cle: `projet:${f.id}`, nom: f.name, lien: f.link, source: 'projet' })
+export function figmaChoices(ticketLink: string, files: Pick<FigmaFile, 'id' | 'name' | 'link'>[]): FigmaChoice[] {
+  const l: FigmaChoice[] = []
+  if (ticketLink.trim() !== '' && isFigmaLink(ticketLink))
+    l.push({ key: 'ticket', name: 'Écran du ticket', link: ticketLink.trim(), source: 'ticket' })
+  for (const f of files)
+    if (!l.some((x) => x.link === f.link)) l.push({ key: `projet:${f.id}`, name: f.name, link: f.link, source: 'projet' })
   return l
 }
 
 // ── Simulateur et navigateur ────────────────────────────────────────────────
 
-type Apercu = { url: string; titre: string }
+type Preview = { url: string; title: string }
 
 /**
  * Un aperçu qui montre un appareil (outil `appareil`, serve-sim ou serve-emu)
  * plutôt qu'une page web (`apercu`). L'outil le nomme d'après l'appareil :
  * « Simulateur », « Android », ou le nom donné (« iPhone 16 Pro »).
  */
-export function estAppareil(a: Apercu): boolean {
-  return /simulat|émulat|emulat|android|iphone|ipad|pixel|galaxy/i.test(a.titre) || /serve-(sim|emu)/i.test(a.url)
+export function isDevice(a: Preview): boolean {
+  return /simulat|émulat|emulat|android|iphone|ipad|pixel|galaxy/i.test(a.title) || /serve-(sim|emu)/i.test(a.url)
 }
 
 /**
@@ -76,12 +76,12 @@ export function estAppareil(a: Apercu): boolean {
  * fiche dit qu'on voit sur un appareil, ou une stack mobile est reconnue), et
  * dès qu'un appareil est à l'écran.
  */
-export function projetMobile(voir: string, stacks: string[], apercus: Apercu[]): boolean {
+export function isMobileProject(view: string, stacks: string[], previews: Preview[]): boolean {
   return (
-    voir === 'ios-simulator' ||
-    voir === 'android-emulator' ||
+    view === 'ios-simulator' ||
+    view === 'android-emulator' ||
     stacks.some((s) => /flutter|react native|expo|swift|kotlin|android|ios/i.test(s)) ||
-    apercus.some(estAppareil)
+    previews.some(isDevice)
   )
 }
 
@@ -90,11 +90,11 @@ export function projetMobile(voir: string, stacks: string[], apercus: Apercu[]):
  * (la fiche le dit, ou donne une adresse), une stack web, et dès qu'une page
  * est à l'écran.
  */
-export function projetWeb(voir: string, url: string, stacks: string[], apercus: Apercu[]): boolean {
+export function isWebProject(view: string, url: string, stacks: string[], previews: Preview[]): boolean {
   return (
-    voir === 'browser' ||
+    view === 'browser' ||
     url.trim() !== '' ||
     stacks.some((s) => /next|vite|react|vue|svelte|astro|remix|nuxt|angular/i.test(s)) ||
-    apercus.some((a) => !estAppareil(a))
+    previews.some((a) => !isDevice(a))
   )
 }

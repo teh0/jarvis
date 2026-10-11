@@ -8,18 +8,18 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { migrate } from '../main/db.js'
 
 /** Le serveur MCP tel qu'une session de livraison le voit. */
-const dossier = mkdtempSync(join(tmpdir(), 'mcp-livraison-'))
-const base = join(dossier, 'atelier.db')
+const folder = mkdtempSync(join(tmpdir(), 'mcp-livraison-'))
+const dbPath = join(folder, 'atelier.db')
 const client = new Client({ name: 'test', version: '1' })
 let db: DatabaseSync
 
-const appeler = async (name: string, args: Record<string, unknown> = {}): Promise<{ texte: string; erreur: boolean }> => {
+const callTool = async (name: string, args: Record<string, unknown> = {}): Promise<{ text: string; isError: boolean }> => {
   const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean }
-  return { texte: r.content[0]?.text ?? '', erreur: r.isError === true }
+  return { text: r.content[0]?.text ?? '', isError: r.isError === true }
 }
 
 beforeAll(async () => {
-  db = new DatabaseSync(base)
+  db = new DatabaseSync(dbPath)
   migrate(db)
   const ticket = db.prepare(
     `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, body, pr, pr_url, pr_state, pr_ci, number)
@@ -38,7 +38,7 @@ beforeAll(async () => {
       command: process.execPath,
       args: [
         join(import.meta.dirname, 'server.mjs'),
-        '--ticket', 'release-1', '--phase', 'release', '--db', base, '--dossier', dossier, '--session', 's1',
+        '--ticket', 'release-1', '--phase', 'release', '--db', dbPath, '--dossier', folder, '--session', 's1',
       ],
       stderr: 'ignore',
     }),
@@ -51,12 +51,12 @@ afterAll(async () => {
 
 describe('le serveur MCP, pour une session de livraison', () => {
   it('ne montre que les outils de la livraison', async () => {
-    const noms = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(noms).toEqual(['demander', 'fiche_projet_lire', 'fiche_projet_proposer', 'livraison_finir', 'livraison_lire'])
+    const names = (await client.listTools()).tools.map((t) => t.name).sort()
+    expect(names).toEqual(['demander', 'fiche_projet_lire', 'fiche_projet_proposer', 'livraison_finir', 'livraison_lire'])
   })
 
   it('lit la livraison : ses tickets, leurs PR, et la fiche du projet', async () => {
-    const t = (await appeler('livraison_lire')).texte
+    const t = (await callTool('livraison_lire')).text
     expect(t).toContain('BAS-44')
     expect(t).toContain('Le minuteur ne repart plus')
     expect(t).toContain('https://github.com/o/basta/pull/215 (ouverte, CI verte)')
@@ -66,12 +66,12 @@ describe('le serveur MCP, pour une session de livraison', () => {
   })
 
   it('lit la fiche du projet de la livraison', async () => {
-    expect((await appeler('fiche_projet_lire')).texte).toContain('Lancer : flutter run')
+    expect((await callTool('fiche_projet_lire')).text).toContain('Lancer : flutter run')
   })
 
   it('finit la livraison, une seule fois', async () => {
-    expect((await appeler('livraison_finir', { etat: 'done', resume: 'Sur TestFlight.' })).erreur).toBe(false)
+    expect((await callTool('livraison_finir', { etat: 'done', resume: 'Sur TestFlight.' })).isError).toBe(false)
     expect(db.prepare('select state, reason from releases where id = 1').get()).toEqual({ state: 'done', reason: 'Sur TestFlight.' })
-    expect((await appeler('livraison_finir', { etat: 'failed', resume: 'x' })).erreur).toBe(true)
+    expect((await callTool('livraison_finir', { etat: 'failed', resume: 'x' })).isError).toBe(true)
   })
 })

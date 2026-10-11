@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { compter, progression } from './progression.js'
+import { countDistinct, progressOf } from './progression.js'
 
 // Les motifs de la fiche superpowers.
-const MOTIFS = { total: '^#{2,4}\\s+Task\\s+(\\d+)\\s*:', faite: '\\bTask\\s+(\\d+):\\s*complete\\b' }
+const PATTERNS = { total: '^#{2,4}\\s+Task\\s+(\\d+)\\s*:', done: '\\bTask\\s+(\\d+):\\s*complete\\b' }
 
 const PLAN = `# Export CSV Implementation Plan
 
@@ -37,43 +37,43 @@ Task 3: parked — nom de variable — Ruling: on garde
 
 describe('compter', () => {
   it('compte les valeurs distinctes du groupe 1', () => {
-    expect(compter(JOURNAL, MOTIFS.faite)).toBe(2)
+    expect(countDistinct(JOURNAL, PATTERNS.done)).toBe(2)
   })
   it('accepte une puce devant la ligne', () => {
-    expect(compter('- Task 4: complete (commits x..y, review clean)', MOTIFS.faite)).toBe(1)
+    expect(countDistinct('- Task 4: complete (commits x..y, review clean)', PATTERNS.done)).toBe(1)
   })
   it('un texte vide ne compte rien', () => {
-    expect(compter('', MOTIFS.total)).toBe(0)
+    expect(countDistinct('', PATTERNS.total)).toBe(0)
   })
 })
 
 describe('progression', () => {
   it('pas de plan : l’entretien', () => {
-    expect(progression({ plan: null, journal: null, terminee: false, motifs: MOTIFS }).libelle).toBe('entretien')
+    expect(progressOf({ plan: null, journal: null, ended: false, patterns: PATTERNS }).label).toBe('entretien')
   })
   it('un plan sans journal : le plan', () => {
-    expect(progression({ plan: PLAN, journal: null, terminee: false, motifs: MOTIFS }).libelle).toBe('plan')
+    expect(progressOf({ plan: PLAN, journal: null, ended: false, patterns: PATTERNS }).label).toBe('plan')
   })
   it('un plan et un journal : le code, N/M', () => {
-    const p = progression({ plan: PLAN, journal: JOURNAL, terminee: false, motifs: MOTIFS })
-    expect(p).toEqual({ etape: 'code', faites: 2, total: 3, libelle: 'code 2/3' })
+    const p = progressOf({ plan: PLAN, journal: JOURNAL, ended: false, patterns: PATTERNS })
+    expect(p).toEqual({ stage: 'code', done: 2, total: 3, label: 'code 2/3' })
   })
   it('un journal sans plan relu (dossier parti) : le code, sans total', () => {
-    expect(progression({ plan: null, journal: JOURNAL, terminee: false, motifs: MOTIFS }).libelle).toBe('code 2')
+    expect(progressOf({ plan: null, journal: JOURNAL, ended: false, patterns: PATTERNS }).label).toBe('code 2')
   })
   it('le total se compte hors blocs de code', () => {
-    expect(progression({ plan: PLAN, journal: '', terminee: false, motifs: MOTIFS }).total).toBe(3)
+    expect(progressOf({ plan: PLAN, journal: '', ended: false, patterns: PATTERNS }).total).toBe(3)
   })
   it('une session terminée : fini', () => {
-    expect(progression({ plan: PLAN, journal: JOURNAL, terminee: true, motifs: MOTIFS }).libelle).toBe('fini')
+    expect(progressOf({ plan: PLAN, journal: JOURNAL, ended: true, patterns: PATTERNS }).label).toBe('fini')
   })
 })
 
 describe('progression sans motifs dans la fiche', () => {
   it('entretien, puis en cours, puis fini, sans compteur', () => {
-    expect(progression({ plan: null, journal: null, terminee: false }).libelle).toBe('entretien')
-    expect(progression({ plan: PLAN, journal: null, terminee: false }).libelle).toBe('en cours')
-    expect(progression({ plan: null, journal: JOURNAL, terminee: false }).libelle).toBe('en cours')
-    expect(progression({ plan: PLAN, journal: JOURNAL, terminee: true }).libelle).toBe('fini')
+    expect(progressOf({ plan: null, journal: null, ended: false }).label).toBe('entretien')
+    expect(progressOf({ plan: PLAN, journal: null, ended: false }).label).toBe('en cours')
+    expect(progressOf({ plan: null, journal: JOURNAL, ended: false }).label).toBe('en cours')
+    expect(progressOf({ plan: PLAN, journal: JOURNAL, ended: true }).label).toBe('fini')
   })
 })

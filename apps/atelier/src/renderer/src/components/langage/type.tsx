@@ -9,15 +9,15 @@ import { model, type TicketType } from '../../../../shared/templates'
  * couleur — la couleur est réservée aux états, et un bug n'est pas une erreur
  * de l'outil. Voir docs/design/langage.md, « Type d'un ticket ».
  */
-export function IconeType({ type, className }: { type: TicketType; className?: string }): React.JSX.Element {
+export function TypeIcon({ type, className }: { type: TicketType; className?: string }): React.JSX.Element {
   const I = type === 'bug' ? Bug : Box
   return <I className={cn('size-3.5 shrink-0 text-trait', className)} aria-hidden />
 }
 
-export function TypeTicket({ type, className }: { type: TicketType; className?: string }): React.JSX.Element {
+export function TicketTypeLabel({ type, className }: { type: TicketType; className?: string }): React.JSX.Element {
   return (
     <span className={cn('inline-flex shrink-0 items-center gap-1 text-note text-muted-foreground', className)}>
-      <IconeType type={type} />
+      <TypeIcon type={type} />
       {model(type).name}
     </span>
   )

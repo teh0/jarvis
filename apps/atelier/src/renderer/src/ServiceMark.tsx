@@ -49,7 +49,7 @@ export default function ServiceMark({
 }
 
 /** La marque d'un serveur MCP désigné par son nom dans le `.mcp.json`. */
-export function marqueDe(serveur: string): { icon?: string; tint?: string; name: string } {
-  const c = CATALOGUE.find((x) => x.id === serveur.toLowerCase())
-  return c ? { icon: c.icon, tint: c.tint, name: c.name } : { name: serveur }
+export function brandOf(server: string): { icon?: string; tint?: string; name: string } {
+  const c = CATALOGUE.find((x) => x.id === server.toLowerCase())
+  return c ? { icon: c.icon, tint: c.tint, name: c.name } : { name: server }
 }

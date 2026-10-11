@@ -6,37 +6,37 @@ import { cn } from 'cn'
  * filet. Mono pour ce qui vient de la machine — chemins, branches, hashs.
  * Voir docs/design/langage.md, « Panneau de propriétés ».
  */
-export function GroupeProprietes({
-  titre,
+export function PropertyGroup({
+  title: title,
   children,
   className,
 }: {
-  titre?: string
+  title?: string
   children: React.ReactNode
   className?: string
 }): React.JSX.Element {
   return (
     <section className={cn('border-b px-3 py-2 last:border-b-0', className)}>
-      {titre && <h3 className="flex h-7 items-center px-1 text-note font-medium text-muted-foreground">{titre}</h3>}
+      {title && <h3 className="flex h-7 items-center px-1 text-note font-medium text-muted-foreground">{title}</h3>}
       <dl className="flex flex-col">{children}</dl>
     </section>
   )
 }
 
-export function Propriete({
-  nom,
+export function Property({
+  name: name,
   children,
   mono = false,
   title,
 }: {
-  nom: string
+  name: string
   children: React.ReactNode
   mono?: boolean
   title?: string
 }): React.JSX.Element {
   return (
     <div className="flex min-h-7 items-center gap-2 px-1" title={title}>
-      <dt className="w-[92px] shrink-0 truncate text-note text-muted-foreground">{nom}</dt>
+      <dt className="w-[92px] shrink-0 truncate text-note text-muted-foreground">{name}</dt>
       <dd className={cn('flex min-w-0 flex-1 items-center gap-1.5', mono ? 'font-mono text-note' : 'text-ui')}>
         {children}
       </dd>

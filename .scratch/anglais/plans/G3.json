@@ -1,0 +1,1760 @@
+[
+ {
+  "file": "src/main/db.ts",
+  "name": "ETAPES",
+  "to": "STEP_NAMES",
+  "near": "export const ETAPES"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "depuis",
+  "to": "fromVersion",
+  "near": "const [{ user_version: depuis }]"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "avant",
+  "to": "before",
+  "near": "export function record(inv: Inventory)"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "apres",
+  "to": "after",
+  "near": "export function record(inv: Inventory)"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "apres",
+  "to": "after",
+  "near": "const apres = servers.filter"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "defaut",
+  "to": "fallback",
+  "near": "export function setting(key: string, defaut"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "maintenant",
+  "to": "now",
+  "near": "const maintenant = new Date"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "setDemande",
+  "to": "setRequest",
+  "near": "export function setDemande("
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "demande",
+  "to": "request",
+  "near": "export function setDemande(id: string, demande"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "prendreDemande",
+  "to": "takeRequest",
+  "near": "export function prendreDemande("
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "demande",
+  "to": "request",
+  "near": "| { demande: string }"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "Apercu",
+  "to": "Preview",
+  "near": "export type Apercu ="
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "apercus",
+  "to": "previews",
+  "near": "export function apercus("
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "ouvrirApercu",
+  "to": "openPreview",
+  "near": "export function ouvrirApercu("
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "export function ouvrirApercu(d: {"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "deja",
+  "to": "existing",
+  "near": "export function ouvrirApercu(d: {"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "fermerApercu",
+  "to": "closePreview",
+  "near": "export function fermerApercu("
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "fichiersFigma",
+  "to": "figmaFiles",
+  "near": "export function fichiersFigma("
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "export function fichiersFigma(projet"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "ajouterFigma",
+  "to": "addFigmaFile",
+  "near": "export function ajouterFigma("
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "export function ajouterFigma(projet"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "export function ajouterFigma(projet: string, nom"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "export function ajouterFigma(projet: string, nom: string, lien"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "propre",
+  "to": "trimmed",
+  "near": "const propre = lien.trim()\n  if (!estLienFigma(propre)) throw"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "deja",
+  "to": "existing",
+  "near": "const deja = db.prepare('select id from figma_file"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "retirerFigma",
+  "to": "removeFigmaFile",
+  "near": "export function retirerFigma("
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "numero",
+  "to": "prNumber",
+  "near": "export function setTicketPR(id: string, numero"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "export function setTicketPR(id: string, numero: number, url: string, etat"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "setEtatPR",
+  "to": "setPRState",
+  "near": "export function setEtatPR("
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "export function setEtatPR(id: string, etat"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "lierFigmaTicket",
+  "to": "setTicketFigma",
+  "near": "export function lierFigmaTicket("
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "export function lierFigmaTicket(id: string, lien"
+ },
+ {
+  "file": "src/main/db.ts",
+  "name": "propre",
+  "to": "trimmed",
+  "near": "const propre = lien.trim()\n  if (propre !== ''"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "ficheProjet",
+  "to": "projectSheet",
+  "near": "export function ficheProjet("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "export function ficheProjet(projet"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "ecrireFicheProjet",
+  "to": "writeProjectSheet",
+  "near": "export function ecrireFicheProjet("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "export function ecrireFicheProjet(\n  projet"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "voir",
+  "to": "view",
+  "near": "const voir: Voir | ''"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "avant",
+  "to": "previous",
+  "near": "const avant = ficheProjet(projet)"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "apres",
+  "to": "updated",
+  "near": "const apres = {"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "champ",
+  "to": "field",
+  "near": "for (const champ of CHAMPS_MODIFIABLES)"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "noterModification",
+  "to": "logSheetChange",
+  "near": "function noterModification("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "function noterModification(\n  projet"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "champ",
+  "to": "field",
+  "near": "function noterModification(\n  projet: string,\n  champ"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "avant",
+  "to": "before",
+  "near": "function noterModification(\n  projet: string,\n  champ: string,\n  avant"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "apres",
+  "to": "after",
+  "near": "  apres: string,\n  source: string,"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "pourquoi",
+  "to": "reason",
+  "near": "  pourquoi: string,\n): void"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "historiqueFiche",
+  "to": "sheetHistory",
+  "near": "export function historiqueFiche("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "export function historiqueFiche(projet"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "revenirAvant",
+  "to": "revertChange",
+  "near": "export function revenirAvant("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "actuel",
+  "to": "current",
+  "near": "const actuel = String("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "lireDemo",
+  "to": "readDemo",
+  "near": "const lireDemo ="
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "demosDe",
+  "to": "demosOf",
+  "near": "export function demosDe("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "demosActives",
+  "to": "activeDemos",
+  "near": "export function demosActives("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "etapesDe",
+  "to": "demoStepsOf",
+  "near": "export function etapesDe("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "captureDe",
+  "to": "screenshotOf",
+  "near": "export function captureDe("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "etapeId",
+  "to": "stepId",
+  "near": "export function captureDe(etapeId"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "mettreEnFile",
+  "to": "enqueueDemo",
+  "near": "export function mettreEnFile("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "tentative",
+  "to": "attempt",
+  "near": "export function mettreEnFile(ticket: string, tentative"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "priorite",
+  "to": "priority",
+  "near": "export function mettreEnFile(ticket: string, tentative: number, priorite"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "passerDevant",
+  "to": "jumpQueue",
+  "near": "export function passerDevant("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "actives",
+  "to": "active",
+  "near": "const actives = demosActives()"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "tete",
+  "to": "front",
+  "near": "const tete = Math.max"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "enFile",
+  "to": "queued",
+  "near": "const enFile = actives.find"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "derniere",
+  "to": "last",
+  "near": "const derniere = demosDe(ticket)"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "demarrer",
+  "to": "startDemo",
+  "near": "export function demarrer("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "lierSession",
+  "to": "setDemoSession",
+  "near": "export function lierSession("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "clore",
+  "to": "closeDemo",
+  "near": "export function clore("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "export function clore(id: number, etat"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "export function clore(id: number, etat: DemoRow['state'], raison"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "poserRetour",
+  "to": "setFeedback",
+  "near": "export function poserRetour("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "retour",
+  "to": "feedback",
+  "near": "export function poserRetour(id: number, retour"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "reprendreLesInterrompues",
+  "to": "requeueInterrupted",
+  "near": "export function reprendreLesInterrompues("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "consigneDemo",
+  "to": "demoRole",
+  "near": "export function consigneDemo("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "kickoffDemo",
+  "to": "demoKickoff",
+  "near": "export function kickoffDemo("
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "tentative",
+  "to": "attempt",
+  "near": "export function kickoffDemo(d: { tentative"
+ },
+ {
+  "file": "src/main/demo.ts",
+  "name": "captures",
+  "to": "screenshotDir",
+  "near": "export function kickoffDemo(d: { tentative: number; captures"
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "base",
+  "to": "db",
+  "near": "const base = () => open(dbPath())"
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "creerLivraison",
+  "to": "createRelease",
+  "near": "export function creerLivraison("
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "export function creerLivraison(\n  projet"
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "): { ok: true; id: number } | { ok: false; raison: string }"
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "lier",
+  "to": "linkTicket",
+  "near": "const lier = d.prepare"
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "livraison",
+  "to": "release",
+  "near": "export function livraison("
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "livraisonsEnCours",
+  "to": "runningReleases",
+  "near": "export function livraisonsEnCours("
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "ticketsDeLaLivraison",
+  "to": "ticketsOfRelease",
+  "near": "export function ticketsDeLaLivraison("
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "ticketsLivres",
+  "to": "shippedTickets",
+  "near": "export function ticketsLivres("
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "lierSessionLivraison",
+  "to": "setReleaseSession",
+  "near": "export function lierSessionLivraison("
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "dossier",
+  "to": "worktree",
+  "near": "export function lierSessionLivraison(id: number, session: string, dossier"
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "finirLivraison",
+  "to": "finishRelease",
+  "near": "export function finirLivraison("
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "export function finirLivraison(id: number, etat"
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "raison",
+  "to": "reason",
+  "near": "export function finirLivraison(id: number, etat: Exclude<EtatLivraison, 'running'>, raison"
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "consigneLivraison",
+  "to": "releaseRole",
+  "near": "export function consigneLivraison("
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "gardeFous",
+  "to": "guardrails",
+  "near": "export function consigneLivraison(gardeFous"
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "kickoffLivraison",
+  "to": "releaseKickoff",
+  "near": "export function kickoffLivraison("
+ },
+ {
+  "file": "src/main/livraison.ts",
+  "name": "nomProjet",
+  "to": "projectName",
+  "near": "export function kickoffLivraison(id: number, nomProjet"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "racines",
+  "to": "roots",
+  "near": "function racines("
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "depot",
+  "to": "repo",
+  "near": "function racines(depot"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "enfants",
+  "to": "children",
+  "near": "const enfants = (d: string)"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "un",
+  "to": "firstLevel",
+  "near": "const un = enfants(depot)"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "plusGrandPng",
+  "to": "largestPng",
+  "near": "function plusGrandPng("
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "dossier",
+  "to": "dir",
+  "near": "function plusGrandPng(dossier"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "fichier",
+  "to": "fileIfExists",
+  "near": "const fichier = (chemin"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "const fichier = (chemin"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "DOSSIERS_WEB",
+  "to": "WEB_DIRS",
+  "near": "const DOSSIERS_WEB"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "iconeDuDepot",
+  "to": "repoIcon",
+  "near": "export function iconeDuDepot("
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "depot",
+  "to": "repo",
+  "near": "export function iconeDuDepot(depot"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "trouve",
+  "to": "found",
+  "near": "const trouve = source(r)"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "octets",
+  "to": "bytes",
+  "near": "const dataUrl = (type: string, octets"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "IconeProjet",
+  "to": "ProjectIcon",
+  "near": "export type IconeProjet ="
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "iconeProjet",
+  "to": "projectIcon",
+  "near": "export function iconeProjet("
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "export function iconeProjet(projet"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "const chemin = iconeDuDepot(projet)"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "poserIcone",
+  "to": "setProjectIcon",
+  "near": "export function poserIcone("
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "export function poserIcone(projet"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "octets",
+  "to": "bytes",
+  "near": "export function poserIcone(projet: string, octets"
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "retirerIcone",
+  "to": "removeProjectIcon",
+  "near": "export function retirerIcone("
+ },
+ {
+  "file": "src/main/iconeProjet.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "export function retirerIcone(projet"
+ },
+ {
+  "file": "src/main/iconeProjet.test.ts",
+  "name": "depot",
+  "to": "fakeRepo",
+  "near": "function depot("
+ },
+ {
+  "file": "src/main/iconeProjet.test.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "function depot(fichiers"
+ },
+ {
+  "file": "src/main/iconeProjet.test.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "const [chemin, taille]"
+ },
+ {
+  "file": "src/main/iconeProjet.test.ts",
+  "name": "taille",
+  "to": "size",
+  "near": "const [chemin, taille]"
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "TypeDocument",
+  "to": "DocumentKind",
+  "near": "export type TypeDocument"
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "empreinte",
+  "to": "contentHash",
+  "near": "export const empreinte"
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "contenu",
+  "to": "content",
+  "near": "export const empreinte = (contenu"
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "correspond",
+  "to": "matches",
+  "near": "export function correspond("
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "export function correspond(motif"
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "export function correspond(motif: string, chemin"
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "garderVersion",
+  "to": "keepVersion",
+  "near": "export function garderVersion("
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "  chemin: string,\n  type: TypeDocument,"
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "contenu",
+  "to": "content",
+  "near": "  contenu: string,\n  quand"
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "quand",
+  "to": "writtenAt",
+  "near": "  quand: string ="
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "derniere",
+  "to": "latest",
+  "near": "const derniere = d"
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "derniereVersion",
+  "to": "latestVersion",
+  "near": "export function derniereVersion("
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "cible",
+  "to": "target",
+  "near": "export function derniereVersion(ticket: string, cible"
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "chemins",
+  "to": "paths",
+  "near": "const chemins = ("
+ },
+ {
+  "file": "src/main/documents.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "export function versions(ticket: string, chemin"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "Branchement",
+  "to": "CaptureSpec",
+  "near": "export type Branchement"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "export type Branchement"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "garder",
+  "to": "keep",
+  "near": "export type Branchement"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "chercher",
+  "to": "findFiles",
+  "near": "export function chercher("
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "export function chercher(racine"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "export function chercher(racine: string, motif"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "ici",
+  "to": "candidates",
+  "near": "let ici = [racine]"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "typeDe",
+  "to": "documentKindOf",
+  "near": "export const typeDe"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "export const typeDe = (chemin"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "export const typeDe = (chemin: string, onglets"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "vus",
+  "to": "seen",
+  "near": "const vus = new Map"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "capturer",
+  "to": "captureDocuments",
+  "near": "export function capturer("
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "ajoutees",
+  "to": "added",
+  "near": "let ajoutees = 0"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "for (const motif of new Set"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "cle",
+  "to": "key",
+  "near": "const cle = `"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "marque",
+  "to": "stamp",
+  "near": "const marque = `"
+ },
+ {
+  "file": "src/main/capture.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "const chemin = relative(worktree, p)"
+ },
+ {
+  "file": "src/main/capture.test.ts",
+  "name": "ONGLETS",
+  "to": "TABS",
+  "near": "const ONGLETS ="
+ },
+ {
+  "file": "src/main/capture.test.ts",
+  "name": "FICHE",
+  "to": "WORKFLOW_SHEET",
+  "near": "const FICHE ="
+ },
+ {
+  "file": "src/main/capture.test.ts",
+  "name": "poser",
+  "to": "writeAt",
+  "near": "const poser = (rel"
+ },
+ {
+  "file": "src/main/capture.test.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "const poser = (rel: string, texte"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "Piece",
+  "to": "OldCopy",
+  "near": "type Piece ="
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "type Piece = { chemin"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "contenu",
+  "to": "content",
+  "near": "type Piece = { chemin: string; type: TypeDocument; contenu"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "quand",
+  "to": "modifiedAt",
+  "near": "type Piece = { chemin: string; type: TypeDocument; contenu: string; quand"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "fichiers",
+  "to": "filesIn",
+  "near": "function fichiers("
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "dossier",
+  "to": "dir",
+  "near": "function fichiers(dossier"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "piece",
+  "to": "readOldCopy",
+  "near": "const piece = (p"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "const piece = (p: string, chemin"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "cheminDuJournal",
+  "to": "oldJournalPath",
+  "near": "function cheminDuJournal("
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "dossier",
+  "to": "planDir",
+  "near": "function cheminDuJournal(f: Branchement | null, dossier"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "function cheminDuJournal(f: Branchement | null, dossier: string, nom"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "const motif = f?.onglets.journal"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "verserLesCopies",
+  "to": "importOldCopies",
+  "near": "export function verserLesCopies("
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "export function verserLesCopies(racine"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "ficheDe",
+  "to": "workflowSheetOf",
+  "near": "export function verserLesCopies(racine: string, ficheDe"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "versees",
+  "to": "imported",
+  "near": "let versees = 0"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "garde",
+  "to": "keptDir",
+  "near": "const garde = join(racine, t, 'garde')"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "ancien",
+  "to": "oldJournalDir",
+  "near": "const ancien = join(racine, t, 'journal')"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "pieces",
+  "to": "copies",
+  "near": "const pieces: Piece[]"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "dossier",
+  "to": "planDir",
+  "near": "const [dossier, ...reste]"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "reste",
+  "to": "rest",
+  "near": "const [dossier, ...reste]"
+ },
+ {
+  "file": "src/main/reprise.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "const chemin = relative(garde, p)"
+ },
+ {
+  "file": "src/main/reprise.test.ts",
+  "name": "FICHE",
+  "to": "WORKFLOW_SHEET",
+  "near": "const FICHE = {"
+ },
+ {
+  "file": "src/main/reprise.test.ts",
+  "name": "poser",
+  "to": "writeAt",
+  "near": "const poser = (p"
+ },
+ {
+  "file": "src/main/reprise.test.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "const poser = (p: string, texte"
+ },
+ {
+  "file": "src/main/reprise.test.ts",
+  "name": "quand",
+  "to": "modifiedAt",
+  "near": "const poser = (p: string, texte: string, quand"
+ },
+ {
+  "file": "src/main/reprise.test.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "const racine = mkdtempSync(join(tmpdir(), 'tickets-'))\n    const t ="
+ },
+ {
+  "file": "src/main/reprise.test.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "const racine = mkdtempSync(join(tmpdir(), 'tickets-'))\n    const copie"
+ },
+ {
+  "file": "src/main/reprise.test.ts",
+  "name": "copie",
+  "to": "writeCopy",
+  "near": "const copie = (): void"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "LectureWorkflow",
+  "to": "WorkflowDocs",
+  "near": "export type LectureWorkflow"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "progression",
+  "to": "progress",
+  "near": "export type LectureWorkflow = {\n  progression"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "  plan: { chemin"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  plan: { chemin: string; texte"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "copie",
+  "to": "isCopy",
+  "near": "  plan: { chemin: string; texte: string; copie"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "  journal: { chemin"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  journal: { chemin: string; texte"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "copie",
+  "to": "isCopy",
+  "near": "  journal: { chemin: string; texte: string; copie"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "lireWorkflow",
+  "to": "readWorkflow",
+  "near": "export function lireWorkflow("
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "onglets",
+  "to": "tabs",
+  "near": "export function lireWorkflow(d: {"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "garder",
+  "to": "keep",
+  "near": "  garder?: string[]"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "progression",
+  "to": "progress",
+  "near": "  progression?: MotifsProgression"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "terminee",
+  "to": "finished",
+  "near": "export function lireWorkflow(d: {"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "lire",
+  "to": "readLatest",
+  "near": "const lire = (motif"
+ },
+ {
+  "file": "src/main/journal.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "const lire = (motif"
+ },
+ {
+  "file": "src/main/journal.test.ts",
+  "name": "ONGLETS",
+  "to": "TABS",
+  "near": "const ONGLETS ="
+ },
+ {
+  "file": "src/main/journal.test.ts",
+  "name": "GARDER",
+  "to": "KEEP",
+  "near": "const GARDER ="
+ },
+ {
+  "file": "src/main/journal.test.ts",
+  "name": "PROGRESSION",
+  "to": "PROGRESS",
+  "near": "const PROGRESSION ="
+ },
+ {
+  "file": "src/main/journal.test.ts",
+  "name": "poser",
+  "to": "writeAt",
+  "near": "const poser = (rel"
+ },
+ {
+  "file": "src/main/journal.test.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "const poser = (rel: string, texte"
+ },
+ {
+  "file": "src/main/journal.test.ts",
+  "name": "lire",
+  "to": "readAt",
+  "near": "const lire = (terminee"
+ },
+ {
+  "file": "src/main/journal.test.ts",
+  "name": "terminee",
+  "to": "finished",
+  "near": "const lire = (terminee"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "lignesNouvelles",
+  "to": "newLines",
+  "near": "export function lignesNouvelles("
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "depuis",
+  "to": "fromOffset",
+  "near": "export function lignesNouvelles(p: string, depuis"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "lignes",
+  "to": "lines",
+  "near": "export function lignesNouvelles(p: string, depuis: number): { lignes"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "reprise",
+  "to": "restarted",
+  "near": "export function lignesNouvelles(p: string, depuis: number): { lignes"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "taille",
+  "to": "size",
+  "near": "const taille = fstatSync(fd)"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "reprise",
+  "to": "restarted",
+  "near": "const reprise = taille < depuis"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "debut",
+  "to": "start",
+  "near": "const debut = reprise"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "fin",
+  "to": "end",
+  "near": "const fin = buf.lastIndexOf"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "Suivi",
+  "to": "Tracking",
+  "near": "type Suivi = {"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "type Suivi = {"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "chemins",
+  "to": "paths",
+  "near": "type Suivi = {"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "relies",
+  "to": "linked",
+  "near": "type Suivi = {"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "reperes",
+  "to": "markers",
+  "near": "type Suivi = {"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "evenements",
+  "to": "events",
+  "near": "type Suivi = {"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "suivis",
+  "to": "trackings",
+  "near": "const suivis = new Map"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "sousAgentsDe",
+  "to": "subagentsOf",
+  "near": "function sousAgentsDe("
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "function sousAgentsDe(chemin"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "dossier",
+  "to": "dir",
+  "near": "const dossier = join(chemin.replace"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "avancer",
+  "to": "advance",
+  "near": "function avancer("
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "Reglages",
+  "to": "ThreadSettings",
+  "near": "export type Reglages"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "export type Reglages = { racine"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "reperes",
+  "to": "markers",
+  "near": "export type Reglages = { racine?: string; reperes"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "suivre",
+  "to": "track",
+  "near": "export function suivre("
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "trouve",
+  "to": "found",
+  "near": "const trouve = fichier(id)"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "sousAgents",
+  "to": "activeSubagents",
+  "near": "export const sousAgents"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "lireFil",
+  "to": "readThread",
+  "near": "export function lireFil("
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "depuis",
+  "to": "from",
+  "near": "export function lireFil(\n  session: string,\n  depuis"
+ },
+ {
+  "file": "src/main/fil.ts",
+  "name": "evenements",
+  "to": "events",
+  "near": "): { generation: string; total: number; evenements"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "chaine",
+  "to": "sessionChain",
+  "near": "function chaine("
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "vus",
+  "to": "seen",
+  "near": "const vus = new Set"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "suite",
+  "to": "continuedIn",
+  "near": "function suite("
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "for (const ligne of readFileSync(p, 'utf8')"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "fenetreDe",
+  "to": "windowSizeOf",
+  "near": "const fenetreDe ="
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "plusGrand",
+  "to": "largest",
+  "near": "const fenetreDe = (plusGrand"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "modeles",
+  "to": "models",
+  "near": "const fenetreDe = (plusGrand: number, modeles"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "fichier",
+  "to": "transcriptPath",
+  "near": "export function fichier("
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "racine",
+  "to": "root",
+  "near": "const racine = join(homedir()"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "contexte",
+  "to": "contextUsage",
+  "near": "export function contexte("
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "fenetre",
+  "to": "windowSize",
+  "near": "export function contexte(session: string): {"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "socle",
+  "to": "baseline",
+  "near": "export function contexte(session: string): {"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "libre",
+  "to": "free",
+  "near": "export function contexte(session: string): {"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "modele",
+  "to": "model",
+  "near": "export function contexte(session: string): {"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "cout",
+  "to": "cost",
+  "near": "  cout: number\n} | null"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "const fichiers = chaine(session)\n  if (fichiers.length === 0) return null\n\n  const tour"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "tour",
+  "to": "turnTokens",
+  "near": "const tour = (d"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "socle",
+  "to": "baseline",
+  "near": "let socle = 0"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "plein",
+  "to": "filled",
+  "near": "let plein = 0"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "plusGrand",
+  "to": "largest",
+  "near": "let plusGrand = 0"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "modele",
+  "to": "model",
+  "near": "let modele = ''"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "nommes",
+  "to": "fullModelNames",
+  "near": "const nommes = new Set"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "cout",
+  "to": "cost",
+  "near": "let cout = 0"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "let brut = ''"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "dernierCout",
+  "to": "lastCost",
+  "near": "let dernierCout = 0"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "for (const ligne of brut.split('\\n')) {\n      if (ligne.trim()"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "for (const nom of Object.keys"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "fenetre",
+  "to": "windowSize",
+  "near": "const fenetre = fenetreDe("
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "assis",
+  "to": "cappedBaseline",
+  "near": "const assis = Math.min"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "VIDE",
+  "to": "EMPTY_USAGE",
+  "near": "const VIDE: Usage"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "sommeUsages",
+  "to": "sumUsage",
+  "near": "export function sommeUsages("
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "export function sommeUsages(brut"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "parMessage",
+  "to": "byMessage",
+  "near": "const parMessage = new Map"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "anonymes",
+  "to": "anonymous",
+  "near": "let anonymes = 0"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "for (const ligne of brut.split('\\n')) {\n    if (!ligne.includes('\"usage\"'))"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "ajouter",
+  "to": "addUsage",
+  "near": "const ajouter = (a: Usage"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "consommation",
+  "to": "consumption",
+  "near": "export function consommation("
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "principal",
+  "to": "main",
+  "near": "export function consommation(session: string): {"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "sousAgents",
+  "to": "subagents",
+  "near": "export function consommation(session: string): {"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "nbSousAgents",
+  "to": "subagentCount",
+  "near": "export function consommation(session: string): {"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "const fichiers = chaine(session)\n  if (fichiers.length === 0) return null\n  let principal"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "principal",
+  "to": "main",
+  "near": "let principal = { ...VIDE }"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "sousAgents",
+  "to": "subagents",
+  "near": "let sousAgents = { ...VIDE }"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "nbSousAgents",
+  "to": "subagentCount",
+  "near": "let nbSousAgents = 0"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "dossier",
+  "to": "dir",
+  "near": "const dossier = join(p.replace"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "noms",
+  "to": "names",
+  "near": "let noms: string[]"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "dernierTexte",
+  "to": "lastText",
+  "near": "export function dernierTexte("
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "export function dernierTexte(brut"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "dernier",
+  "to": "last",
+  "near": "let dernier: { id: string; textes"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "textes",
+  "to": "texts",
+  "near": "let dernier: { id: string; textes"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "for (const ligne of brut.split('\\n')) {\n    if (!ligne.includes('\"assistant\"')"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "textes",
+  "to": "texts",
+  "near": "const textes = (m.content"
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "dernierMessage",
+  "to": "lastMessage",
+  "near": "export function dernierMessage("
+ },
+ {
+  "file": "src/main/transcript.ts",
+  "name": "dernier",
+  "to": "last",
+  "near": "let dernier: string | null = null"
+ },
+ {
+  "file": "src/main/transcript.test.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "const ligne = (id"
+ },
+ {
+  "file": "src/main/transcript.test.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "const brut = [\n      ligne("
+ },
+ {
+  "file": "src/main/transcript.test.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "const brut = [\n      l({"
+ }
+]

@@ -1,4 +1,4 @@
-import { IconeEtat } from './etat'
+import { StateIcon } from './etat'
 
 /**
  * Une bannière « t'attend » : une ligne ambre sobre, pleine largeur, sous
@@ -7,12 +7,12 @@ import { IconeEtat } from './etat'
  * bloqué tant qu'on n'a pas répondu. Pas d'animation : l'ambre suffit, et il
  * ne sert qu'à ça (docs/design/langage.md, « Bannière »).
  */
-export function Banniere({
-  titre,
+export function Banner({
+  title: title,
   detail,
   action,
 }: {
-  titre: string
+  title: string
   detail?: string
   action: React.ReactNode
 }): React.JSX.Element {
@@ -21,8 +21,8 @@ export function Banniere({
       role="status"
       className="flex h-10 shrink-0 items-center gap-2.5 border-b border-etat-attention/30 bg-etat-attention-fond px-4"
     >
-      <IconeEtat etat="t_attend" />
-      <span className="shrink-0 text-ui font-medium text-etat-attention-texte">{titre}</span>
+      <StateIcon state="t_attend" />
+      <span className="shrink-0 text-ui font-medium text-etat-attention-texte">{title}</span>
       {detail && <span className="min-w-0 flex-1 truncate text-ui text-muted-foreground">{detail}</span>}
       {!detail && <span className="flex-1" />}
       {action}

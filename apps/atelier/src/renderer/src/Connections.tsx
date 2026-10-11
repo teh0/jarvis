@@ -1,32 +1,32 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { isExposed, type Survey, type Server } from '../../shared/types'
-import { Etat } from '@/components/langage/etat'
-import { TempsRelatif } from '@/components/langage/divers'
-import { Cadre, LigneVide, Segments } from '@/components/langage/reglage'
+import { StateLabel } from '@/components/langage/etat'
+import { RelativeTime } from '@/components/langage/divers'
+import { RowGroup, EmptyRow, Segments } from '@/components/langage/reglage'
 
 /** Le risque d'une déclaration, dans le vocabulaire des états : icône et mot. */
-function Risque({ s }: { s: Server }): React.JSX.Element {
-  if (s.secret === 'en-dur') return <Etat etat="erreur" libelle="Secret en clair" />
-  if (s.secret === 'argv') return <Etat etat="erreur" libelle="Secret en argument" />
-  if (s.secret === 'variable') return <Etat etat="fini" libelle="Variable" />
-  return <Etat etat="en_attente" libelle="Sans secret" />
+function ServerRisk({ s }: { s: Server }): React.JSX.Element {
+  if (s.secret === 'en-dur') return <StateLabel state="erreur" label="Secret en clair" />
+  if (s.secret === 'argv') return <StateLabel state="erreur" label="Secret en argument" />
+  if (s.secret === 'variable') return <StateLabel state="fini" label="Variable" />
+  return <StateLabel state="en_attente" label="Sans secret" />
 }
 
-const DECLARATION: Record<Server['scope'], string> = {
+const DECLARED_IN: Record<Server['scope'], string> = {
   project: '.mcp.json',
   locale: '~/.claude.json · local',
   user: '~/.claude.json · utilisateur',
 }
 
-const AIDE: Record<Server['secret'], string> = {
+const SECRET_HINT: Record<Server['secret'], string> = {
   'en-dur': 'écrit en dur dans le fichier',
   argv: 'passé en argument : lisible par ps',
   variable: 'lu dans une variable ${VAR}',
   aucun: '',
 }
 
-type Filtre = 'tous' | 'risque' | 'sains'
+type RiskFilter = 'tous' | 'risque' | 'sains'
 
 /**
  * L'inventaire des serveurs MCP et des secrets en clair, en tableau dense :
@@ -36,36 +36,36 @@ type Filtre = 'tous' | 'risque' | 'sains'
  * réglages, à un seul endroit.
  */
 export default function Connections({ inv }: { inv: Survey }): React.JSX.Element {
-  const [filtre, setFiltre] = useState<Filtre>('tous')
-  const [texte, setTexte] = useState('')
+  const [filter, setFilter] = useState<RiskFilter>('tous')
+  const [search, setSearch] = useState('')
 
-  const lignes = inv.projects.flatMap((p) => p.servers.map((s) => ({ projet: p.name, s })))
-  const nbRisque = lignes.filter((l) => isExposed(l.s)).length
-  const q = texte.trim().toLowerCase()
-  const visibles = lignes
-    .filter((l) => (filtre === 'risque' ? isExposed(l.s) : filtre === 'sains' ? !isExposed(l.s) : true))
-    .filter((l) => !q || l.s.name.toLowerCase().includes(q) || l.projet.toLowerCase().includes(q))
+  const rows = inv.projects.flatMap((p) => p.servers.map((s) => ({ project: p.name, s })))
+  const riskyCount = rows.filter((l) => isExposed(l.s)).length
+  const q = search.trim().toLowerCase()
+  const visibleRows = rows
+    .filter((l) => (filter === 'risque' ? isExposed(l.s) : filter === 'sains' ? !isExposed(l.s) : true))
+    .filter((l) => !q || l.s.name.toLowerCase().includes(q) || l.project.toLowerCase().includes(q))
     // Ce qui est à corriger d'abord, puis par projet.
-    .sort((a, b) => Number(isExposed(b.s)) - Number(isExposed(a.s)) || a.projet.localeCompare(b.projet))
+    .sort((a, b) => Number(isExposed(b.s)) - Number(isExposed(a.s)) || a.project.localeCompare(b.project))
 
   return (
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 flex h-11 items-center gap-3 border-b bg-background px-4">
         <Segments
-          etiquette="Filtrer par risque"
-          valeur={filtre}
+          label="Filtrer par risque"
+          value={filter}
           options={[
-            { id: 'tous', nom: `Tous ${lignes.length}` },
-            { id: 'risque', nom: `À corriger ${nbRisque}` },
-            { id: 'sains', nom: `Sains ${lignes.length - nbRisque}` },
+            { id: 'tous', name: `Tous ${rows.length}` },
+            { id: 'risque', name: `À corriger ${riskyCount}` },
+            { id: 'sains', name: `Sains ${rows.length - riskyCount}` },
           ]}
-          surChoix={setFiltre}
+          onChoose={setFilter}
         />
         <label className="flex h-6 w-56 items-center gap-1.5 rounded-md border px-2 text-note text-muted-foreground focus-within:ring-2 focus-within:ring-ring/50">
           <Search className="size-3 shrink-0" />
           <input
-            value={texte}
-            onChange={(e) => setTexte(e.target.value)}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
             placeholder="Serveur ou projet"
             aria-label="Filtrer par serveur ou projet"
             className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
@@ -73,12 +73,12 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
         </label>
         <span className="flex-1" />
         <span className="flex items-center gap-1 text-note text-muted-foreground">
-          Relevé <TempsRelatif date={inv.surveyedAt} />
+          Relevé <RelativeTime date={inv.surveyedAt} />
         </span>
       </div>
 
       <div className="px-4 py-4">
-        <Cadre>
+        <RowGroup>
           <div
             role="row"
             className="grid h-8 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 bg-muted px-3 text-note font-medium text-muted-foreground"
@@ -88,28 +88,28 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
             <span>Déclaration</span>
             <span>Risque</span>
           </div>
-          {visibles.length === 0 && (
-            <LigneVide>{lignes.length === 0 ? 'Aucun serveur MCP déclaré.' : 'Aucun serveur pour ce filtre.'}</LigneVide>
+          {visibleRows.length === 0 && (
+            <EmptyRow>{rows.length === 0 ? 'Aucun serveur MCP déclaré.' : 'Aucun serveur pour ce filtre.'}</EmptyRow>
           )}
-          {visibles.map(({ projet, s }) => (
+          {visibleRows.map(({ project: project, s }) => (
             <div
-              key={`${projet}:${s.name}:${s.scope}`}
+              key={`${project}:${s.name}:${s.scope}`}
               role="row"
-              title={AIDE[s.secret] || undefined}
+              title={SECRET_HINT[s.secret] || undefined}
               className="grid h-8 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 px-3 hover:bg-accent/50"
             >
               <span className="truncate font-mono text-note">{s.name}</span>
-              <span className="truncate text-ui">{projet}</span>
+              <span className="truncate text-ui">{project}</span>
               <span className="truncate font-mono text-note text-muted-foreground">
-                {DECLARATION[s.scope]}
+                {DECLARED_IN[s.scope]}
                 {s.committed && ' · commité'}
               </span>
               <span>
-                <Risque s={s} />
+                <ServerRisk s={s} />
               </span>
             </div>
           ))}
-        </Cadre>
+        </RowGroup>
       </div>
     </div>
   )

@@ -12,21 +12,21 @@ import Connections from './Connections'
 import AddProject from './AddProject'
 import Settings from './Settings'
 import Tickets from './Tickets'
-import Fabrique from './Fabrique'
+import NewTicketDialog from './Fabrique'
 import TicketCapture from './TicketCapture'
 import Palette from './Palette'
-import { Raccourci } from '@/components/langage/divers'
+import { Shortcut } from '@/components/langage/divers'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
 
 export default function App(): React.JSX.Element {
   const [page, setPage] = useState<Page>('tickets')
-  const [survey, setReleve] = useState<Survey | null>(null)
-  const [projects, setProjets] = useState<Project[] | null>(null)
-  const [error, setErreur] = useState<string | null>(null)
-  const [busy, setOccupe] = useState(false)
-  const [adding, setAjout] = useState(false)
-  const [settingsFile, setReglages] = useState(false)
+  const [survey, setSurvey] = useState<Survey | null>(null)
+  const [projects, setProjects] = useState<Project[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   // Un ticket OUVERT. Il existe forcément : on ne l'ouvre plus pour le créer.
   const [capture, setCapture] = useState<{
     id: string
@@ -36,35 +36,35 @@ export default function App(): React.JSX.Element {
     phase?: TicketPhase
   } | null>(null)
   // La petite boîte de création. Le ticket n'existe pas encore à ce stade.
-  const [neuf, setNeuf] = useState(false)
+  const [creatingTicket, setCreatingTicket] = useState(false)
   // La palette de commandes, ⌘K.
   const [palette, setPalette] = useState(false)
   const [gh, setGh] = useState<GhState | null>(null)
   // Les deux panneaux de côté, pilotés depuis la barre du haut. Leur état se
   // retient : c'est un choix de place à l'écran, pas une préférence qu'on
   // redemande à chaque lancement.
-  const [railOuvert, setRailOuvert] = useState(
+  const [railOpen, setRailOpen] = useState(
     () => localStorage.getItem('atelier.rail') !== 'ferme',
   )
-  const [panneauDroit, setPanneauDroit] = useState(
+  const [rightPanelOpen, setRightPanelOpen] = useState(
     () => localStorage.getItem('atelier.panneau') !== 'ferme',
   )
   useEffect(() => {
-    localStorage.setItem('atelier.rail', railOuvert ? 'ouvert' : 'ferme')
-    localStorage.setItem('atelier.panneau', panneauDroit ? 'ouvert' : 'ferme')
-  }, [railOuvert, panneauDroit])
-  const [repoLinks, setLiens] = useState<Map<string, RepoLink>>(new Map())
+    localStorage.setItem('atelier.rail', railOpen ? 'ouvert' : 'ferme')
+    localStorage.setItem('atelier.panneau', rightPanelOpen ? 'ouvert' : 'ferme')
+  }, [railOpen, rightPanelOpen])
+  const [repoLinks, setRepoLinks] = useState<Map<string, RepoLink>>(new Map())
 
   const reload = (): void => {
-    setOccupe(true)
-    setErreur(null)
+    setBusy(true)
+    setError(null)
     Promise.all([window.atelier.survey(), window.atelier.projects()])
       .then(([r, p]) => {
-        setReleve(r)
-        setProjets(p)
+        setSurvey(r)
+        setProjects(p)
       })
-      .catch((e: Error) => setErreur(e.message))
-      .finally(() => setOccupe(false))
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setBusy(false))
 
     // GitHub est interrogé à part : c'est du réseau, le disque n'attend pas.
     window.atelier.gh().then(setGh)
@@ -82,16 +82,16 @@ export default function App(): React.JSX.Element {
         // Par-dessus ce qui est ouvert, ticket compris : la création se pose
         // au-dessus, et le ticket créé prend la place de l'ancien.
         e.preventDefault()
-        setReglages(false)
+        setSettingsOpen(false)
         setPage('tickets')
-        setNeuf(true)
+        setCreatingTicket(true)
       } else if (k === 'k') {
         // ⌘K partout, même par-dessus un ticket ouvert (Linear, VS Code).
         e.preventDefault()
         setPalette((v) => !v)
       } else if (k === ',') {
         e.preventDefault()
-        setReglages(true)
+        setSettingsOpen(true)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -102,7 +102,7 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     const slugs = (projects ?? []).map((p) => p.slug)
     if (slugs.length === 0) return
-    window.atelier.repoLinks(slugs).then((l) => setLiens(new Map(l.map((x) => [x.slug, x]))))
+    window.atelier.repoLinks(slugs).then((l) => setRepoLinks(new Map(l.map((x) => [x.slug, x]))))
   }, [projects])
 
   const issue = survey ? survey.projects.flatMap((p) => p.servers).filter(isExposed).length : 0
@@ -127,8 +127,8 @@ export default function App(): React.JSX.Element {
             variant="ghost"
             size="icon"
             className="size-7"
-            onClick={() => setRailOuvert((v) => !v)}
-            title={railOuvert ? 'Replier le menu' : 'Déplier le menu'}
+            onClick={() => setRailOpen((v) => !v)}
+            title={railOpen ? 'Replier le menu' : 'Déplier le menu'}
             aria-label="Replier ou déplier le menu"
           >
             <PanelLeft className="size-4" />
@@ -151,7 +151,7 @@ export default function App(): React.JSX.Element {
         >
           <Search className="size-3.5" />
           <span className="flex-1 text-left">Aller à un ticket, une commande…</span>
-          <Raccourci touches="⌘K" />
+          <Shortcut keys="⌘K" />
         </button>
 
         <div
@@ -174,9 +174,9 @@ export default function App(): React.JSX.Element {
             variant="ghost"
             size="icon"
             className="size-7"
-            onClick={() => setPanneauDroit((v) => !v)}
+            onClick={() => setRightPanelOpen((v) => !v)}
             disabled={!capture}
-            title={panneauDroit ? 'Replier le panneau' : 'Déplier le panneau'}
+            title={rightPanelOpen ? 'Replier le panneau' : 'Déplier le panneau'}
             aria-label="Replier ou déplier le panneau"
           >
             <PanelRight className="size-4" />
@@ -185,24 +185,24 @@ export default function App(): React.JSX.Element {
       </header>
 
       <div className="flex min-h-0 flex-1">
-        {settingsFile ? (
+        {settingsOpen ? (
           <Settings
-            onClose={() => setReglages(false)}
+            onClose={() => setSettingsOpen(false)}
             gh={gh}
-            rechargerGh={() => window.atelier.gh().then(setGh)}
-            rechargerProjets={reload}
+            reloadGh={() => window.atelier.gh().then(setGh)}
+            reloadProjects={reload}
             projects={projects ?? []}
             repoLinks={repoLinks}
-            openAdd={() => setAjout(true)}
+            openAdd={() => setAdding(true)}
             removeProject={(path) => {
-              setProjets((l) => (l ?? []).filter((p) => p.path !== path))
+              setProjects((l) => (l ?? []).filter((p) => p.path !== path))
               window.atelier.remove(path)
             }}
           />
         ) : (
           <SidebarProvider
-            open={railOuvert}
-            onOpenChange={setRailOuvert}
+            open={railOpen}
+            onOpenChange={setRailOpen}
             className="min-h-0 flex-1"
             style={{ '--sidebar-width': '12.5rem' } as React.CSSProperties}
           >
@@ -215,8 +215,8 @@ export default function App(): React.JSX.Element {
                 setPage(p)
               }}
               badges={{ connexions: issue }}
-              onSettings={() => setReglages(true)}
-              ticketOuvert={!!capture}
+              onSettings={() => setSettingsOpen(true)}
+              ticketOpen={!!capture}
             />
 
             {/* `relative` : la feuille d'un ticket se pose ICI, sur le contenu,
@@ -241,9 +241,9 @@ export default function App(): React.JSX.Element {
           {page === 'tickets' && (
             <Tickets
               projects={projects ?? []}
-              onCapture={() => setNeuf(true)}
+              onCapture={() => setCreatingTicket(true)}
               onResume={(t) => setCapture(t)}
-              onSettings={() => setReglages(true)}
+              onSettings={() => setSettingsOpen(true)}
             />
           )}
 
@@ -252,15 +252,15 @@ export default function App(): React.JSX.Element {
               {/* La boîte formule la demande ; l'écran du ticket la travaille.
                   On atterrit directement dans le second, sa session de
                   normalisation déjà lancée et la demande partie. */}
-              {neuf && (
-                <Fabrique
+              {creatingTicket && (
+                <NewTicketDialog
                   projects={projects ?? []}
-                  onClose={() => setNeuf(false)}
+                  onClose={() => setCreatingTicket(false)}
                   onCreate={({ id, type, project }) => {
                     // Le ticket existe avec sa demande en réserve. On l'ouvre,
                     // mais rien ne démarre : lancer la normalisation est un geste
                     // à part, qu'on fait quand on a le temps de suivre.
-                    setNeuf(false)
+                    setCreatingTicket(false)
                     setCapture({ id, type, project, phase: 'raw' })
                   }}
                 />
@@ -272,7 +272,7 @@ export default function App(): React.JSX.Element {
                   projects={projects ?? []}
                   onResume={capture}
                   onClose={() => setCapture(null)}
-                  panneauDroit={panneauDroit}
+                  panneauDroit={rightPanelOpen}
                 />
               )}
             </SidebarInset>
@@ -284,11 +284,11 @@ export default function App(): React.JSX.Element {
       <Toaster />
 
       <Palette
-        ouverte={palette}
-        fermer={() => setPalette(false)}
+        open={palette}
+        onClose={() => setPalette(false)}
         projects={projects ?? []}
-        ouvrirTicket={(t) => {
-          setReglages(false)
+        onOpenTicket={(t) => {
+          setSettingsOpen(false)
           setPage('tickets')
           setCapture({
             id: t.id,
@@ -298,21 +298,21 @@ export default function App(): React.JSX.Element {
             phase: t.phase,
           })
         }}
-        nouveauTicket={() => {
-          setReglages(false)
+        onNewTicket={() => {
+          setSettingsOpen(false)
           setPage('tickets')
-          setNeuf(true)
+          setCreatingTicket(true)
         }}
-        reglages={() => setReglages(true)}
+        onSettings={() => setSettingsOpen(true)}
       />
 
       {adding && (
         <AddProject
-          onClose={() => setAjout(false)}
+          onClose={() => setAdding(false)}
           onAdd={(c) => {
-            setAjout(false)
+            setAdding(false)
             window.atelier.addProject(c.path, c.slug, c.name).then((p) => {
-              if (p) setProjets((l) => [...(l ?? []), p].sort((a, b) => a.name.localeCompare(b.name)))
+              if (p) setProjects((l) => [...(l ?? []), p].sort((a, b) => a.name.localeCompare(b.name)))
             })
           }}
         />

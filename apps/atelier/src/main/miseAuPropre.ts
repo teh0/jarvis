@@ -1,5 +1,5 @@
 import type { TicketType } from '../shared/templates.js'
-import { methode } from './plugin.js'
+import { method } from './plugin.js'
 
 /**
  * La mise au propre : la session de fond qui part à la création d'un ticket et
@@ -15,10 +15,10 @@ import { methode } from './plugin.js'
  * La consigne de départ. La mise au propre part TOUTE SEULE : c'est une tâche
  * de fond, pas une conversation, et la demande la suit dans le même message.
  */
-export const KICKOFF_MISE_AU_PROPRE = 'Voici ma demande, mets-la au propre :'
+export const CLEANUP_KICKOFF = 'Voici ma demande, mets-la au propre :'
 
 /** Les outils de la mise au propre, tels qu'on les lui annonce. */
-const OUTILS = [
+const CLEANUP_TOOLS = [
   "Le ticket n'est PAS un fichier : il vit dans l'atelier, et tu y accèdes par les",
   'outils du serveur « atelier ».',
   '',
@@ -27,7 +27,7 @@ const OUTILS = [
   '  phase_done     dire que le ticket est au propre',
 ]
 
-export function roleMiseAuPropre(type: TicketType): string {
+export function cleanupRole(type: TicketType): string {
   return [
     `Tu mets au propre une demande brute. Le ticket a été créé en « ${type} » ; si la`,
     'demande dit autre chose, pose le bon type avec le paramètre `type` de ticket_write',
@@ -64,12 +64,12 @@ export function roleMiseAuPropre(type: TicketType): string {
     '',
     '═══ LES DONNÉES DU TICKET ═══',
     '',
-    ...OUTILS,
+    ...CLEANUP_TOOLS,
     '',
     'Le dépôt est en LECTURE SEULE pour toi, et tu n\'as pas à le lire.',
     '',
     "« Je ne sais pas » est une réponse acceptable : écris « non établi » plutôt que",
     "d'inventer pour pouvoir finir.",
-    ...methode('normalisation'),
+    ...method('normalisation'),
   ].join('\n')
 }

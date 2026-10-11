@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react'
 import { Clock, GitMerge, Square, X } from 'lucide-react'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
-import { CLE_LIVRAISON, DOSSIER_LIVRAISON, type LivraisonRow } from '../../shared/livraison'
-import { identifiant } from '../../shared/format'
-import { Etat, IconeEtat, type NomEtat } from '@/components/langage/etat'
-import { TypeTicket } from '@/components/langage/type'
-import { Ident, TempsRelatif } from '@/components/langage/divers'
-import { IconeProjet } from '@/components/langage/projet'
-import { Banniere } from '@/components/langage/banniere'
+import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, type ReleaseRow } from '../../shared/livraison'
+import { shortId } from '../../shared/format'
+import { StateLabel, StateIcon, type StateName } from '@/components/langage/etat'
+import { TicketTypeLabel } from '@/components/langage/type'
+import { Ident, RelativeTime } from '@/components/langage/divers'
+import { ProjectIcon } from '@/components/langage/projet'
+import { Banner } from '@/components/langage/banniere'
 import { Button } from '@/components/ui/button'
 import Terminal from './Terminal'
 import QuestionDialog from './QuestionDialog'
 
-type LaLivraison = LivraisonRow & { nom: string; tickets: string[]; vivante: boolean }
+type ReleaseView = ReleaseRow & { name: string; tickets: string[]; alive: boolean }
 
 /**
  * La vue d'une livraison, calquée sur celle d'un ticket (maquette validée,
@@ -21,66 +21,66 @@ type LaLivraison = LivraisonRow & { nom: string; tickets: string[]; vivante: boo
  * bannière « t'attend » et ses cartes, les tickets qui partent à gauche, la
  * session à droite. Les étapes et les notes viendront (tickets 06 et 11).
  */
-export default function Livraison({
+export default function Release({
   id,
   projects,
   tickets,
-  fermer,
+  onClose: fermer,
 }: {
   id: number
   projects: Project[]
   tickets: TicketRow[]
-  fermer: () => void
+  onClose: () => void
 }): React.JSX.Element {
-  const [l, setL] = useState<LaLivraison | null>(null)
+  const [l, setL] = useState<ReleaseView | null>(null)
   const [asks, setAsks] = useState<Ask[]>([])
-  const [ouverte, setOuverte] = useState<{ qid: string; i: number } | null>(null)
-  const [reponses, setReponses] = useState<Record<string, Record<number, string>>>({})
-  const dossier = DOSSIER_LIVRAISON(id)
+  const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
+  const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
+  const draftFolder = RELEASE_FOLDER_ID(id)
 
   // La livraison se relit comme la liste : une écriture en base ne fait pas
   // frémir un surveillant de dossier.
   useEffect(() => {
-    const lire = (): void => void window.atelier.livraison(id).then(setL)
-    lire()
-    const t = setInterval(lire, 1500)
+    const read = (): void => void window.atelier.release(id).then(setL)
+    read()
+    const t = setInterval(read, 1500)
     return () => clearInterval(t)
   }, [id])
 
   // Ses questions arrivent par son dossier, comme celles d'un ticket.
   useEffect(() => {
-    void window.atelier.openDraft(dossier).then((d) => setAsks(d.asks))
-    return window.atelier.onDraftChange((quel, d) => {
-      if (quel === dossier) setAsks(d.asks)
+    void window.atelier.openDraft(draftFolder).then((d) => setAsks(d.asks))
+    return window.atelier.onDraftChange((which, d) => {
+      if (which === draftFolder) setAsks(d.asks)
     })
-  }, [dossier])
+  }, [draftFolder])
 
   if (!l) return <div className="absolute inset-0 z-30 bg-surface-travail" />
 
-  const projet = projects.find((p) => p.path === l.project)
-  const nomProjet = projet?.name ?? l.project.split('/').pop() ?? ''
-  const partent = tickets.filter((t) => l.tickets.includes(t.id))
-  const features = partent.filter((t) => t.type === 'feature').length
-  const bugs = partent.length - features
-  const ouvertes = partent.filter((t) => t.pr_state !== 'MERGED').length
-  const tour = asks[0]
-  const etat: { etat: NomEtat; mot: string } =
+  const project = projects.find((p) => p.path === l.project)
+  const projectName = project?.name ?? l.project.split('/').pop() ?? ''
+  const shipping = tickets.filter((t) => l.tickets.includes(t.id))
+  const features = shipping.filter((t) => t.type === 'feature').length
+  const bugs = shipping.length - features
+  const openPrs = shipping.filter((t) => t.pr_state !== 'MERGED').length
+  const pendingAsk = asks[0]
+  const status: { state: StateName; label: string } =
     l.state === 'done'
-      ? { etat: 'fini', mot: 'Faite' }
+      ? { state: 'fini', label: 'Faite' }
       : l.state === 'failed'
-        ? { etat: 'erreur', mot: 'Échouée' }
-        : tour
-          ? { etat: 't_attend', mot: "T'attend" }
-          : { etat: 'actif', mot: 'En cours' }
+        ? { state: 'erreur', label: 'Échouée' }
+        : pendingAsk
+          ? { state: 't_attend', label: "T'attend" }
+          : { state: 'actif', label: 'En cours' }
 
   /** Un tour complet part tout seul : l'agent attend, rien à confirmer (comme un ticket). */
-  const envoyer = (a: Ask, r: Record<number, string>): void => {
-    const texte = a.questions
+  const send = (a: Ask, r: Record<number, string>): void => {
+    const text = a.questions
       .map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${r[i]}`)
       .join('\n\n')
-    void window.atelier.replyAsk(dossier, a.qid, texte)
+    void window.atelier.replyAsk(draftFolder, a.qid, text)
     setAsks((x) => x.filter((y) => y.qid !== a.qid))
-    setReponses((m) => {
+    setAnswers((m) => {
       const n = { ...m }
       delete n[a.qid]
       return n
@@ -94,15 +94,15 @@ export default function Livraison({
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={fermer} aria-label="Fermer">
           <X className="size-4" />
         </Button>
-        <IconeProjet projet={l.project} nom={nomProjet} taille={16} />
-        <span className="truncate text-page font-medium">{l.nom}</span>
+        <ProjectIcon project={l.project} name={projectName} size={16} />
+        <span className="truncate text-page font-medium">{l.name}</span>
         <span className="flex-1" />
         {l.state === 'running' && (
           <Button
             variant="ghost"
             size="sm"
             className="h-7 gap-1.5 text-ui"
-            onClick={() => void window.atelier.arreterLivraison(id)}
+            onClick={() => void window.atelier.stopRelease(id)}
           >
             <Square className="size-3" />
             Arrêter
@@ -111,11 +111,11 @@ export default function Livraison({
       </div>
       {/* La ligne de faits : état, projet, ce qui part, depuis quand. */}
       <div className="flex h-8 shrink-0 items-center gap-3 border-b px-4 text-note text-muted-foreground">
-        <Etat etat={etat.etat} libelle={etat.mot} />
-        <span>{nomProjet}</span>
+        <StateLabel state={status.state} label={status.label} />
+        <span>{projectName}</span>
         <span className="flex items-center gap-1 font-mono">
           <GitMerge className="size-3 text-trait" aria-hidden />
-          main ← {ouvertes} PR
+          main ← {openPrs} PR
         </span>
         <span>
           {[features && `${features} feature${features > 1 ? 's' : ''}`, bugs && `${bugs} bug${bugs > 1 ? 's' : ''}`]
@@ -130,16 +130,16 @@ export default function Livraison({
         )}
         <span className="flex items-center gap-1">
           <Clock className="size-3 text-trait" aria-hidden />
-          <TempsRelatif date={l.created_at} className="inline" />
+          <RelativeTime date={l.created_at} className="inline" />
         </span>
       </div>
 
-      {tour && (
-        <Banniere
-          titre="La livraison t'attend"
-          detail={tour.questions[0]?.question}
+      {pendingAsk && (
+        <Banner
+          title="La livraison t'attend"
+          detail={pendingAsk.questions[0]?.question}
           action={
-            <Button size="sm" className="h-7 text-ui" onClick={() => setOuverte({ qid: tour.qid, i: 0 })}>
+            <Button size="sm" className="h-7 text-ui" onClick={() => setOpenAsk({ qid: pendingAsk.qid, i: 0 })}>
               Répondre
             </Button>
           }
@@ -147,7 +147,7 @@ export default function Livraison({
       )}
       {l.state !== 'running' && l.reason && (
         <div className="flex min-h-10 shrink-0 items-center gap-2.5 border-b px-4 py-2 text-ui">
-          <IconeEtat etat={l.state === 'done' ? 'fini' : 'erreur'} neutre={l.state === 'done'} />
+          <StateIcon state={l.state === 'done' ? 'fini' : 'erreur'} muted={l.state === 'done'} />
           <span className="whitespace-pre-wrap text-muted-foreground">{l.reason}</span>
         </div>
       )}
@@ -158,18 +158,18 @@ export default function Livraison({
           <div className="flex h-9 shrink-0 items-end bg-surface-panneau shadow-[inset_0_-1px_0_var(--border)]">
             <span className="flex h-9 items-center gap-1.5 border-r bg-surface-travail px-3.5 text-ui font-medium">
               Tickets
-              <span className="font-mono text-note text-muted-foreground">{partent.length}</span>
+              <span className="font-mono text-note text-muted-foreground">{shipping.length}</span>
             </span>
           </div>
           <div className="min-h-0 flex-1 overflow-auto">
-            {partent.map((t) => (
+            {shipping.map((t) => (
               <div key={t.id} className="flex h-8 items-center gap-3 border-b border-border/60 px-4 text-ui">
                 <span title={t.pr_state === 'MERGED' ? 'Fusionnée' : 'Ouverte'} className="flex">
-                  <IconeEtat etat={t.pr_state === 'MERGED' || l.state === 'done' ? 'fini' : 'en_cours'} neutre />
+                  <StateIcon state={t.pr_state === 'MERGED' || l.state === 'done' ? 'fini' : 'en_cours'} muted />
                 </span>
-                <Ident className="w-14">{identifiant(nomProjet, t.number)}</Ident>
+                <Ident className="w-14">{shortId(projectName, t.number)}</Ident>
                 <span className="flex w-[72px] shrink-0">
-                  <TypeTicket type={t.type} />
+                  <TicketTypeLabel type={t.type} />
                 </span>
                 <span className="min-w-0 flex-1 truncate">{t.title.trim() || 'Sans titre'}</span>
                 {t.pr_url ? (
@@ -190,13 +190,13 @@ export default function Livraison({
         {/* À droite, la session : le vrai terminal de l'agent. */}
         <div className="flex w-[520px] shrink-0 flex-col border-l bg-surface-panneau">
           <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
-            <IconeEtat etat={l.vivante ? (tour ? 't_attend' : 'actif') : 'arrete'} neutre />
+            <StateIcon state={l.alive ? (pendingAsk ? 't_attend' : 'actif') : 'arrete'} muted />
             <span className="text-ui font-medium">Session</span>
-            {!l.vivante && <span className="text-note text-muted-foreground">close</span>}
+            {!l.alive && <span className="text-note text-muted-foreground">close</span>}
           </div>
           <div className="min-h-0 flex-1">
-            {l.vivante ? (
-              <Terminal id={CLE_LIVRAISON(id)} cwd={l.worktree} slug={nomProjet} type="feature" active session={l.session} />
+            {l.alive ? (
+              <Terminal id={RELEASE_TERMINAL_KEY(id)} cwd={l.worktree} slug={projectName} type="feature" active session={l.session} />
             ) : (
               <p className="p-3 text-ui text-muted-foreground">La session est close.</p>
             )}
@@ -204,29 +204,29 @@ export default function Livraison({
         </div>
       </div>
 
-      {ouverte &&
+      {openAsk &&
         (() => {
-          const a = asks.find((x) => x.qid === ouverte.qid)
-          const q = a?.questions[ouverte.i]
+          const a = asks.find((x) => x.qid === openAsk.qid)
+          const q = a?.questions[openAsk.i]
           if (!a || !q) return null
           return (
             <QuestionDialog
-              key={`${a.qid}:${ouverte.i}`}
+              key={`${a.qid}:${openAsk.i}`}
               q={q}
-              rang={ouverte.i + 1}
+              position={openAsk.i + 1}
               total={a.questions.length}
-              reponse={reponses[a.qid]?.[ouverte.i] ?? ''}
-              onReponse={(r) => {
-                const deja = { ...(reponses[a.qid] ?? {}), [ouverte.i]: r }
-                setReponses((x) => ({ ...x, [a.qid]: deja }))
-                const suivante = a.questions.findIndex((_, i) => !deja[i])
-                if (suivante >= 0) setTimeout(() => setOuverte({ qid: a.qid, i: suivante }), 0)
+              answer={answers[a.qid]?.[openAsk.i] ?? ''}
+              onAnswer={(r) => {
+                const soFar = { ...(answers[a.qid] ?? {}), [openAsk.i]: r }
+                setAnswers((x) => ({ ...x, [a.qid]: soFar }))
+                const next = a.questions.findIndex((_, i) => !soFar[i])
+                if (next >= 0) setTimeout(() => setOpenAsk({ qid: a.qid, i: next }), 0)
                 else {
-                  setOuverte(null)
-                  envoyer(a, deja)
+                  setOpenAsk(null)
+                  send(a, soFar)
                 }
               }}
-              onClose={() => setOuverte(null)}
+              onClose={() => setOpenAsk(null)}
             />
           )
         })()}

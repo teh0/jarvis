@@ -2,81 +2,81 @@ import { useEffect, useState } from 'react'
 import { SquareArrowOutUpRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { TempsRelatif } from '@/components/langage/divers'
-import { Cadre, LigneReglage, LigneVide } from '@/components/langage/reglage'
-import { estLienFigma, nomDuLien, visUneFrame, type FichierFigma } from '../../shared/outils'
-import { fichiersFigma, figmaDisponible } from './lib/figma'
+import { RelativeTime } from '@/components/langage/divers'
+import { RowGroup, SettingsRow, EmptyRow } from '@/components/langage/reglage'
+import { isFigmaLink, nameFromLink, targetsFrame, type FigmaFile } from '../../shared/outils'
+import { loadFigmaFiles, isFigmaAvailable } from './lib/figma'
 
 /**
  * Les fichiers Figma d'un projet (Réglages › Projet › Figma) : un nom et un
  * lien par ligne. L'onglet Figma d'un ticket s'ouvre sur le premier quand le
  * ticket n'a pas d'écran à lui, et l'agent les lit avec le ticket.
  */
-export default function FigmaProjet({
-  projet,
+export default function ProjectFigmaFiles({
+  project: project,
   onCount,
 }: {
-  projet: string
+  project: string
   onCount?: (n: number) => void
 }): React.JSX.Element {
-  const [liste, setListe] = useState<FichierFigma[] | null>(null)
-  const [nom, setNom] = useState('')
-  const [lien, setLien] = useState('')
-  const [panne, setPanne] = useState('')
+  const [files, setFiles] = useState<FigmaFile[] | null>(null)
+  const [name, setName] = useState('')
+  const [link, setLink] = useState('')
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    let vivant = true
-    void fichiersFigma(projet).then((l) => {
-      if (!vivant) return
-      setListe(l)
+    let alive = true
+    void loadFigmaFiles(project).then((l) => {
+      if (!alive) return
+      setFiles(l)
       onCount?.(l.length)
     })
     return () => {
-      vivant = false
+      alive = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projet])
+  }, [project])
 
-  const poser = (l: FichierFigma[]): void => {
-    setListe(l)
+  const showFiles = (l: FigmaFile[]): void => {
+    setFiles(l)
     onCount?.(l.length)
   }
 
-  const lienValide = estLienFigma(lien)
-  const ajouter = (): void => {
-    if (!lienValide) return
-    setPanne('')
+  const linkValid = isFigmaLink(link)
+  const add = (): void => {
+    if (!linkValid) return
+    setError('')
     void window.atelier
-      .ajouterFigma(projet, nom.trim() || nomDuLien(lien), lien.trim())
+      .addFigmaFile(project, name.trim() || nameFromLink(link), link.trim())
       .then((l) => {
-        poser(l)
-        setNom('')
-        setLien('')
+        showFiles(l)
+        setName('')
+        setLink('')
       })
-      .catch((e: Error) => setPanne(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')))
+      .catch((e: Error) => setError(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')))
   }
 
-  if (!figmaDisponible())
+  if (!isFigmaAvailable())
     return (
-      <Cadre>
-        <LigneVide>Redémarre l’atelier pour lier des fichiers Figma.</LigneVide>
-      </Cadre>
+      <RowGroup>
+        <EmptyRow>Redémarre l’atelier pour lier des fichiers Figma.</EmptyRow>
+      </RowGroup>
     )
 
   return (
-    <Cadre>
-      {(liste ?? []).map((f) => (
-        <LigneReglage
+    <RowGroup>
+      {(files ?? []).map((f) => (
+        <SettingsRow
           key={f.id}
-          libelle={f.name}
+          label={f.name}
           description={
             <span className="flex min-w-0 items-center gap-2">
               <span className="truncate font-mono" title={f.link}>
                 {f.link.replace(/^https:\/\/(www\.)?/, '')}
               </span>
-              <span className="shrink-0">{visUneFrame(f.link) ? 'un écran' : 'tout le fichier'}</span>
+              <span className="shrink-0">{targetsFrame(f.link) ? 'un écran' : 'tout le fichier'}</span>
               <span className="shrink-0">
-                · ajouté <TempsRelatif date={f.added_at} className="inline" />
+                · ajouté <RelativeTime date={f.added_at} className="inline" />
               </span>
             </span>
           }
@@ -98,49 +98,49 @@ export default function FigmaProjet({
             title="Retirer ce fichier du projet"
             aria-label={`Retirer ${f.name}`}
             onClick={() =>
-              void window.atelier.retirerFigma(f.id).then(() => poser((liste ?? []).filter((x) => x.id !== f.id)))
+              void window.atelier.removeFigmaFile(f.id).then(() => showFiles((files ?? []).filter((x) => x.id !== f.id)))
             }
           >
             <X className="size-3.5" />
           </Button>
-        </LigneReglage>
+        </SettingsRow>
       ))}
-      {liste && liste.length === 0 && <LigneVide>Aucun fichier Figma lié.</LigneVide>}
-      {!liste && <LigneVide>Lecture…</LigneVide>}
+      {files && files.length === 0 && <EmptyRow>Aucun fichier Figma lié.</EmptyRow>}
+      {!files && <EmptyRow>Lecture…</EmptyRow>}
       <form
         className="flex items-center gap-2 px-3 py-2"
         onSubmit={(e) => {
           e.preventDefault()
-          ajouter()
+          add()
         }}
       >
         <Input
-          value={nom}
-          onChange={(e) => setNom(e.target.value)}
-          placeholder={lienValide ? nomDuLien(lien) : 'Nom'}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={linkValid ? nameFromLink(link) : 'Nom'}
           aria-label="Nom du fichier"
           className="h-7 w-44 text-ui md:text-ui"
         />
         <Input
-          value={lien}
+          value={link}
           onChange={(e) => {
-            setLien(e.target.value)
-            setPanne('')
+            setLink(e.target.value)
+            setError('')
           }}
           placeholder="https://www.figma.com/design/…"
           aria-label="Lien Figma"
-          aria-invalid={(lien.trim() !== '' && !lienValide) || undefined}
+          aria-invalid={(link.trim() !== '' && !linkValid) || undefined}
           className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
         />
-        <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!lienValide}>
+        <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!linkValid}>
           Ajouter
         </Button>
       </form>
-      {(panne || (lien.trim() !== '' && !lienValide)) && (
+      {(error || (link.trim() !== '' && !linkValid)) && (
         <p className="px-3 pb-2 text-note text-etat-danger-texte">
-          {panne || 'Un lien figma.com/design, /file ou /proto.'}
+          {error || 'Un lien figma.com/design, /file ou /proto.'}
         </p>
       )}
-    </Cadre>
+    </RowGroup>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Editor } from '../../../shared/types'
-import { editeurParDefaut } from '../../../shared/editeurs'
+import { defaultEditor } from '../../../shared/editeurs'
 
 /**
  * Les éditeurs de la machine et celui qu'on ouvre d'office.
@@ -10,51 +10,51 @@ import { editeurParDefaut } from '../../../shared/editeurs'
  * « Ouvrir » — ⌘K, l'en-tête d'un ticket, un chemin, le diff — lisent ici, pour
  * proposer le même éditeur au même endroit.
  */
-export type Editeurs = { liste: Editor[]; defaut: Editor | null; autres: Editor[] }
+export type Editors = { editors: Editor[]; defaultEditor: Editor | null; others: Editor[] }
 
-let cache: Promise<{ liste: Editor[]; choisi: string }> | null = null
-const abonnes = new Set<() => void>()
+let cache: Promise<{ editors: Editor[]; chosenId: string }> | null = null
+const subscribers = new Set<() => void>()
 
-function charger(): Promise<{ liste: Editor[]; choisi: string }> {
-  cache ??= Promise.all([window.atelier.editors(), window.atelier.editeurDefaut()]).then(([liste, choisi]) => ({
-    liste,
-    choisi,
+function loadEditors(): Promise<{ editors: Editor[]; chosenId: string }> {
+  cache ??= Promise.all([window.atelier.editors(), window.atelier.defaultEditor()]).then(([editors, chosenId]) => ({
+    editors,
+    chosenId,
   }))
   return cache
 }
 
-function former(liste: Editor[], choisi: string): Editeurs {
-  const defaut = editeurParDefaut(liste, choisi)
-  return { liste, defaut, autres: liste.filter((e) => e !== defaut) }
+function toEditors(editors: Editor[], chosenId: string): Editors {
+  const chosen = defaultEditor(editors, chosenId)
+  return { editors, defaultEditor: chosen, others: editors.filter((e) => e !== chosen) }
 }
 
-export function useEditeurs(): Editeurs {
-  const [e, setE] = useState<Editeurs>({ liste: [], defaut: null, autres: [] })
+export function useEditors(): Editors {
+  const [e, setE] = useState<Editors>({ editors: [], defaultEditor: null, others: [] })
   useEffect(() => {
-    let vif = true
-    const lire = (): void => {
-      void charger().then(({ liste, choisi }) => vif && setE(former(liste, choisi)))
+    let alive = true
+    const refresh = (): void => {
+      void loadEditors().then(({ editors, chosenId }) => alive && setE(toEditors(editors, chosenId)))
     }
-    lire()
-    abonnes.add(lire)
+    refresh()
+    subscribers.add(refresh)
     return () => {
-      vif = false
-      abonnes.delete(lire)
+      alive = false
+      subscribers.delete(refresh)
     }
   }, [])
   return e
 }
 
-export async function choisirDefaut(id: string): Promise<void> {
-  await window.atelier.setEditeurDefaut(id)
-  const { liste } = await charger()
-  cache = Promise.resolve({ liste, choisi: id })
-  abonnes.forEach((f) => f())
+export async function setDefaultEditor(id: string): Promise<void> {
+  await window.atelier.setDefaultEditor(id)
+  const { editors } = await loadEditors()
+  cache = Promise.resolve({ editors, chosenId: id })
+  subscribers.forEach((f) => f())
 }
 
 /** Ouvrir `fichier` à `ligne` dans l'éditeur par défaut (le fichier seul s'il ne sait pas). */
-export async function ouvrirALaLigne(fichier: string, ligne: number): Promise<void> {
-  const { liste, choisi } = await charger()
-  const e = editeurParDefaut(liste, choisi)
-  if (e) window.atelier.openAtLine(fichier, ligne, e.path)
+export async function openAtLine(file: string, line: number): Promise<void> {
+  const { editors: editors, chosenId: chosenId } = await loadEditors()
+  const e = defaultEditor(editors, chosenId)
+  if (e) window.atelier.openAtLine(file, line, e.path)
 }

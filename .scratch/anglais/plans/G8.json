@@ -1,0 +1,1904 @@
+[
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "setReleve",
+  "to": "setSurvey",
+  "near": ", setReleve]"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "setProjets",
+  "to": "setProjects",
+  "near": ", setProjets]"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "setErreur",
+  "to": "setError",
+  "near": ", setErreur]"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "setOccupe",
+  "to": "setBusy",
+  "near": ", setOccupe]"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "setAjout",
+  "to": "setAdding",
+  "near": ", setAjout]"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "setReglages",
+  "to": "setSettingsOpen",
+  "near": ", setReglages]"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "settingsFile",
+  "to": "settingsOpen",
+  "near": "[settingsFile,"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "neuf",
+  "to": "creatingTicket",
+  "near": "[neuf,"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "setNeuf",
+  "to": "setCreatingTicket",
+  "near": ", setNeuf]"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "railOuvert",
+  "to": "railOpen",
+  "near": "[railOuvert,"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "setRailOuvert",
+  "to": "setRailOpen",
+  "near": ", setRailOuvert]"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "panneauDroit",
+  "to": "rightPanelOpen",
+  "near": "[panneauDroit,"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "setPanneauDroit",
+  "to": "setRightPanelOpen",
+  "near": ", setPanneauDroit]"
+ },
+ {
+  "file": "src/renderer/src/App.tsx",
+  "name": "setLiens",
+  "to": "setRepoLinks",
+  "near": ", setLiens]"
+ },
+ {
+  "file": "src/renderer/src/AppSidebar.tsx",
+  "name": "BOUTON",
+  "to": "MENU_BUTTON_CLASS",
+  "near": "const BOUTON"
+ },
+ {
+  "file": "src/renderer/src/AppSidebar.tsx",
+  "name": "ticketOuvert",
+  "to": "ticketOpen",
+  "near": "  ticketOuvert,\n"
+ },
+ {
+  "file": "src/renderer/src/AppSidebar.tsx",
+  "name": "ticketOuvert",
+  "to": "ticketOpen",
+  "near": "  ticketOuvert: boolean"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "groupe",
+  "to": "group",
+  "near": "groupe: string }"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "PLEINE_LARGEUR",
+  "to": "FULL_WIDTH_SECTIONS",
+  "near": "const PLEINE_LARGEUR"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "rechargerGh",
+  "to": "reloadGh",
+  "near": "  rechargerGh,\n"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "rechargerProjets",
+  "to": "reloadProjects",
+  "near": "  rechargerProjets,\n"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "rechargerGh",
+  "to": "reloadGh",
+  "near": "  rechargerGh: () => void"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "rechargerProjets",
+  "to": "reloadProjects",
+  "near": "  rechargerProjets: () => void\n"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "poses",
+  "to": "installedSkills",
+  "near": "[poses,"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setPoses",
+  "to": "setInstalledSkills",
+  "near": ", setPoses]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "ou",
+  "to": "location",
+  "near": "{ name: string; ou: string }"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "noms",
+  "to": "installedNames",
+  "near": "const noms"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "rechargerProjets",
+  "to": "reloadProjects",
+  "near": "function FoldersSection({"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "rechargerProjets",
+  "to": "reloadProjects",
+  "near": "}: { rechargerProjets:"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setRacines",
+  "to": "setRoots",
+  "near": ", setRacines]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setAjout",
+  "to": "setAdding",
+  "near": ", setAjout]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setValeur",
+  "to": "setValue",
+  "near": ", setValeur]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "effectif",
+  "to": "effective",
+  "near": "[effectif,"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setEffectif",
+  "to": "setEffective",
+  "near": ", setEffectif]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "touche",
+  "to": "dirty",
+  "near": "[touche,"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setTouche",
+  "to": "setDirty",
+  "near": ", setTouche]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "greffe",
+  "to": "carryOver",
+  "near": "[greffe,"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setGreffe",
+  "to": "setCarryOver",
+  "near": ", setGreffe]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "greffeTouchee",
+  "to": "carryOverDirty",
+  "near": "[greffeTouchee,"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setGreffeTouchee",
+  "to": "setCarryOverDirty",
+  "near": ", setGreffeTouchee]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "defaut",
+  "to": "defaultEditor",
+  "near": "const { liste, defaut }"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "liste",
+  "to": "editors",
+  "near": "const { liste,"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "lu",
+  "to": "loaded",
+  "near": "[lu,"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setLu",
+  "to": "setLoaded",
+  "near": ", setLu]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "tout",
+  "to": "prompts",
+  "near": "[tout,"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setTout",
+  "to": "setPrompts",
+  "near": ", setTout]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "{ nom: string; role: string"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "consigne",
+  "to": "kickoff",
+  "near": "consigne: string;"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "outils",
+  "to": "tools",
+  "near": "outils: string;"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "ecrit",
+  "to": "writesRepo",
+  "near": "ecrit: boolean }"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "({ id: x.id, nom"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "icone",
+  "to": "icon",
+  "near": ", icone: <"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "ouvert",
+  "to": "expanded",
+  "near": "[ouvert,"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "setOuvert",
+  "to": "setExpanded",
+  "near": ", setOuvert]"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "deplie",
+  "to": "isExpanded",
+  "near": "const deplie"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "titre",
+  "to": "title",
+  "near": "function Bout({"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "titre",
+  "to": "title",
+  "near": "}: { titre: string; children: string }"
+ },
+ {
+  "file": "src/renderer/src/Settings.tsx",
+  "name": "Bout",
+  "to": "PromptBlock",
+  "near": "function Bout("
+ },
+ {
+  "file": "src/renderer/src/ProjectPage.tsx",
+  "name": "sansSkill",
+  "to": "missingSkills",
+  "near": "const sansSkill"
+ },
+ {
+  "file": "src/renderer/src/ProjectPage.tsx",
+  "name": "onglet",
+  "to": "tab",
+  "near": "[onglet,"
+ },
+ {
+  "file": "src/renderer/src/ProjectPage.tsx",
+  "name": "setOnglet",
+  "to": "setTab",
+  "near": ", setOnglet]"
+ },
+ {
+  "file": "src/renderer/src/ProjectPage.tsx",
+  "name": "icone",
+  "to": "icon",
+  "near": "const icone ="
+ },
+ {
+  "file": "src/renderer/src/ProjectPage.tsx",
+  "name": "choisir",
+  "to": "fileInput",
+  "near": "const choisir ="
+ },
+ {
+  "file": "src/renderer/src/ProjectPage.tsx",
+  "name": "refus",
+  "to": "iconRejection",
+  "near": "[refus,"
+ },
+ {
+  "file": "src/renderer/src/ProjectPage.tsx",
+  "name": "setRefus",
+  "to": "setIconRejection",
+  "near": ", setRefus]"
+ },
+ {
+  "file": "src/renderer/src/ProjectPage.tsx",
+  "name": "poser",
+  "to": "uploadIcon",
+  "near": "const poser ="
+ },
+ {
+  "file": "src/renderer/src/ProjectPage.tsx",
+  "name": "retirer",
+  "to": "removeIcon",
+  "near": "const retirer ="
+ },
+ {
+  "file": "src/renderer/src/ProjectPage.tsx",
+  "name": "nom",
+  "to": "label",
+  "near": "([id, nom, n])"
+ },
+ {
+  "file": "src/renderer/src/Projects.tsx",
+  "name": "ouvrirAjout",
+  "to": "openAdd",
+  "near": "  ouvrirAjout,\n"
+ },
+ {
+  "file": "src/renderer/src/Projects.tsx",
+  "name": "ouvrirAjout",
+  "to": "openAdd",
+  "near": "  ouvrirAjout: () => void"
+ },
+ {
+  "file": "src/renderer/src/Projects.tsx",
+  "name": "ajouter",
+  "to": "addButton",
+  "near": "const ajouter ="
+ },
+ {
+  "file": "src/renderer/src/Projects.tsx",
+  "name": "bouge",
+  "to": "moved",
+  "near": "const bouge ="
+ },
+ {
+  "file": "src/renderer/src/AddProject.tsx",
+  "name": "setTous",
+  "to": "setAll",
+  "near": ", setTous]"
+ },
+ {
+  "file": "src/renderer/src/AddProject.tsx",
+  "name": "par",
+  "to": "byOrg",
+  "near": "const par ="
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "projet",
+  "to": "project",
+  "near": "map(({ projet, s })"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "projet",
+  "to": "project",
+  "near": "({ projet: p.name"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "Risque",
+  "to": "ServerRisk",
+  "near": "function Risque("
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "DECLARATION",
+  "to": "DECLARED_IN",
+  "near": "const DECLARATION"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "AIDE",
+  "to": "SECRET_HINT",
+  "near": "const AIDE"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "Filtre",
+  "to": "RiskFilter",
+  "near": "type Filtre"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "filtre",
+  "to": "filter",
+  "near": "[filtre,"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "setFiltre",
+  "to": "setFilter",
+  "near": ", setFiltre]"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "texte",
+  "to": "search",
+  "near": "[texte,"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "setTexte",
+  "to": "setSearch",
+  "near": ", setTexte]"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "lignes",
+  "to": "rows",
+  "near": "const lignes"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "nbRisque",
+  "to": "riskyCount",
+  "near": "const nbRisque"
+ },
+ {
+  "file": "src/renderer/src/Connections.tsx",
+  "name": "visibles",
+  "to": "visibleRows",
+  "near": "const visibles"
+ },
+ {
+  "file": "src/renderer/src/McpSection.tsx",
+  "name": "lire",
+  "to": "reload",
+  "near": "const lire ="
+ },
+ {
+  "file": "src/renderer/src/McpSection.tsx",
+  "name": "absents",
+  "to": "addable",
+  "near": "const absents"
+ },
+ {
+  "file": "src/renderer/src/McpSection.tsx",
+  "name": "fichier",
+  "to": "mcpFile",
+  "near": "const fichier ="
+ },
+ {
+  "file": "src/renderer/src/McpSection.tsx",
+  "name": "existe",
+  "to": "fileExists",
+  "near": "const existe"
+ },
+ {
+  "file": "src/renderer/src/McpSection.tsx",
+  "name": "ecrire",
+  "to": "writeFile",
+  "near": "const ecrire"
+ },
+ {
+  "file": "src/renderer/src/McpSection.tsx",
+  "name": "Risque",
+  "to": "SecretRisk",
+  "near": "export function Risque("
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "projet",
+  "to": "project",
+  "near": "  projet,\n"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "projet",
+  "to": "project",
+  "near": "  projet: string\n"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "liste",
+  "to": "files",
+  "near": "[liste,"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "setListe",
+  "to": "setFiles",
+  "near": ", setListe]"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "[nom,"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "setNom",
+  "to": "setName",
+  "near": ", setNom]"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "lien",
+  "to": "link",
+  "near": "[lien,"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "setLien",
+  "to": "setLink",
+  "near": ", setLien]"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "panne",
+  "to": "error",
+  "near": "[panne,"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "setPanne",
+  "to": "setError",
+  "near": ", setPanne]"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "vivant",
+  "to": "alive",
+  "near": "let vivant"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "poser",
+  "to": "showFiles",
+  "near": "const poser"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "lienValide",
+  "to": "linkValid",
+  "near": "const lienValide"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "ajouter",
+  "to": "add",
+  "near": "const ajouter"
+ },
+ {
+  "file": "src/renderer/src/FigmaProjet.tsx",
+  "name": "FigmaProjet",
+  "to": "ProjectFigmaFiles",
+  "near": "export default function FigmaProjet("
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "choix",
+  "to": "choices",
+  "near": "({ choix }"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "choix",
+  "to": "choices",
+  "near": "}: { choix:"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "cle",
+  "to": "selectedKey",
+  "near": "[cle,"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "setCle",
+  "to": "setSelectedKey",
+  "near": ", setCle]"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "aLaMain",
+  "to": "pickedByHand",
+  "near": "const aLaMain"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "courant",
+  "to": "current",
+  "near": "const courant"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "charge",
+  "to": "loading",
+  "near": "[charge,"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "setCharge",
+  "to": "setLoading",
+  "near": ", setCharge]"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "vue",
+  "to": "webviewRef",
+  "near": "const vue ="
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "debut",
+  "to": "onStart",
+  "near": "const debut"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "fin",
+  "to": "onStop",
+  "near": "const fin ="
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "actif",
+  "to": "active",
+  "near": "function Item({"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "choisir",
+  "to": "onPick",
+  "near": "function Item({"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "actif",
+  "to": "active",
+  "near": "; actif: boolean"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "choisir",
+  "to": "onPick",
+  "near": "; choisir: () => void"
+ },
+ {
+  "file": "src/renderer/src/FigmaVue.tsx",
+  "name": "FigmaVue",
+  "to": "FigmaView",
+  "near": "export default function FigmaVue("
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "pourquoi",
+  "to": "reason",
+  "near": "pourquoi: string"
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "requis",
+  "to": "required",
+  "near": "requis: boolean"
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "recharger",
+  "to": "reload",
+  "near": "  recharger,\n"
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "recharger",
+  "to": "reload",
+  "near": "  recharger: () => void"
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "jeton",
+  "to": "token",
+  "near": "[jeton,"
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "setJeton",
+  "to": "setToken",
+  "near": ", setJeton]"
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "setSaisie",
+  "to": "setInput",
+  "near": ", setSaisie]"
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "setOccupe",
+  "to": "setBusy",
+  "near": ", setOccupe]"
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "setMotif",
+  "to": "setReason",
+  "near": ", setMotif]"
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "connecter",
+  "to": "connect",
+  "near": "const connecter"
+ },
+ {
+  "file": "src/renderer/src/GitHubAccount.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "const etat ="
+ },
+ {
+  "file": "src/renderer/src/PathChip.tsx",
+  "name": "ouvert",
+  "to": "open",
+  "near": "[ouvert,"
+ },
+ {
+  "file": "src/renderer/src/PathChip.tsx",
+  "name": "setOuvert",
+  "to": "setOpen",
+  "near": ", setOuvert]"
+ },
+ {
+  "file": "src/renderer/src/PathChip.tsx",
+  "name": "setCopie",
+  "to": "setCopy",
+  "near": ", setCopie]"
+ },
+ {
+  "file": "src/renderer/src/RepoPanel.tsx",
+  "name": "niveau",
+  "to": "depth",
+  "near": "  niveau,\n"
+ },
+ {
+  "file": "src/renderer/src/RepoPanel.tsx",
+  "name": "niveau",
+  "to": "depth",
+  "near": "  niveau: number"
+ },
+ {
+  "file": "src/renderer/src/RepoPanel.tsx",
+  "name": "ouverts",
+  "to": "expanded",
+  "near": "[ouverts,"
+ },
+ {
+  "file": "src/renderer/src/RepoPanel.tsx",
+  "name": "setOuverts",
+  "to": "setExpanded",
+  "near": ", setOuverts]"
+ },
+ {
+  "file": "src/renderer/src/RepoPanel.tsx",
+  "name": "chemin",
+  "to": "childPath",
+  "near": "const chemin"
+ },
+ {
+  "file": "src/renderer/src/RepoPanel.tsx",
+  "name": "ouvert",
+  "to": "isOpen",
+  "near": "const ouvert"
+ },
+ {
+  "file": "src/renderer/src/RepoPanel.tsx",
+  "name": "Dossier",
+  "to": "TreeFolder",
+  "near": "function Dossier("
+ },
+ {
+  "file": "src/renderer/src/ServiceMark.tsx",
+  "name": "serveur",
+  "to": "server",
+  "near": "(serveur: string)"
+ },
+ {
+  "file": "src/renderer/src/ServiceMark.tsx",
+  "name": "marqueDe",
+  "to": "brandOf",
+  "near": "export function marqueDe("
+ },
+ {
+  "file": "src/renderer/src/StackLogo.tsx",
+  "name": "Marque",
+  "to": "Brand",
+  "near": "type Marque"
+ },
+ {
+  "file": "src/renderer/src/StackLogo.tsx",
+  "name": "tropSombre",
+  "to": "tooDark",
+  "near": "function tropSombre"
+ },
+ {
+  "file": "src/renderer/src/StackLogo.tsx",
+  "name": "marque",
+  "to": "brand",
+  "near": "const marque"
+ },
+ {
+  "file": "src/renderer/src/components/theme.tsx",
+  "name": "Contexte",
+  "to": "ThemeContext",
+  "near": "const Contexte"
+ },
+ {
+  "file": "src/renderer/src/components/theme.tsx",
+  "name": "appliquer",
+  "to": "applyTheme",
+  "near": "const appliquer"
+ },
+ {
+  "file": "src/renderer/src/components/langage/banniere.tsx",
+  "name": "titre",
+  "to": "title",
+  "near": "  titre,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/banniere.tsx",
+  "name": "titre",
+  "to": "title",
+  "near": "  titre: string"
+ },
+ {
+  "file": "src/renderer/src/components/langage/banniere.tsx",
+  "name": "Banniere",
+  "to": "Banner",
+  "near": "export function Banniere("
+ },
+ {
+  "file": "src/renderer/src/components/langage/dialogue.tsx",
+  "name": "actif",
+  "to": "enabled",
+  "near": "actif = true"
+ },
+ {
+  "file": "src/renderer/src/components/langage/dialogue.tsx",
+  "name": "surValider",
+  "to": "submitOnCmdEnter",
+  "near": "export function surValider("
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "abonnes",
+  "to": "subscribers",
+  "near": "let abonnes"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "minuteur",
+  "to": "timer",
+  "near": "let minuteur"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "useMaintenant",
+  "to": "useNow",
+  "near": "function useMaintenant"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "maintenant",
+  "to": "now",
+  "near": "const maintenant"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "TempsRelatif",
+  "to": "RelativeTime",
+  "near": "export function TempsRelatif("
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "touches",
+  "to": "keys",
+  "near": "  touches,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "touches",
+  "to": "keys",
+  "near": "  touches: string"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "liste",
+  "to": "keyList",
+  "near": "const liste"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "Raccourci",
+  "to": "Shortcut",
+  "near": "export function Raccourci("
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "texte",
+  "to": "text",
+  "near": "  texte,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "texte",
+  "to": "text",
+  "near": "  texte: string"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "fait",
+  "to": "copied",
+  "near": "[fait,"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "setFait",
+  "to": "setCopied",
+  "near": ", setFait]"
+ },
+ {
+  "file": "src/renderer/src/components/langage/divers.tsx",
+  "name": "Copiable",
+  "to": "Copyable",
+  "near": "export function Copiable("
+ },
+ {
+  "file": "src/renderer/src/components/langage/ouvrir.tsx",
+  "name": "chemin",
+  "to": "path",
+  "near": "({ chemin }"
+ },
+ {
+  "file": "src/renderer/src/components/langage/ouvrir.tsx",
+  "name": "chemin",
+  "to": "path",
+  "near": "}: { chemin: string }"
+ },
+ {
+  "file": "src/renderer/src/components/langage/ouvrir.tsx",
+  "name": "defaut",
+  "to": "defaultEditor",
+  "near": "const { defaut, autres }"
+ },
+ {
+  "file": "src/renderer/src/components/langage/ouvrir.tsx",
+  "name": "autres",
+  "to": "others",
+  "near": ", autres }"
+ },
+ {
+  "file": "src/renderer/src/components/langage/ouvrir.tsx",
+  "name": "ItemsOuvrir",
+  "to": "OpenWithItems",
+  "near": "export function ItemsOuvrir("
+ },
+ {
+  "file": "src/renderer/src/components/langage/type.tsx",
+  "name": "IconeType",
+  "to": "TypeIcon",
+  "near": "export function IconeType("
+ },
+ {
+  "file": "src/renderer/src/components/langage/type.tsx",
+  "name": "TypeTicket",
+  "to": "TicketTypeLabel",
+  "near": "export function TypeTicket("
+ },
+ {
+  "file": "src/renderer/src/components/langage/proprietes.tsx",
+  "name": "titre",
+  "to": "title",
+  "near": "  titre,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/proprietes.tsx",
+  "name": "titre",
+  "to": "title",
+  "near": "  titre?: string"
+ },
+ {
+  "file": "src/renderer/src/components/langage/proprietes.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "  nom,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/proprietes.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "  nom: string"
+ },
+ {
+  "file": "src/renderer/src/components/langage/proprietes.tsx",
+  "name": "GroupeProprietes",
+  "to": "PropertyGroup",
+  "near": "export function GroupeProprietes("
+ },
+ {
+  "file": "src/renderer/src/components/langage/proprietes.tsx",
+  "name": "Propriete",
+  "to": "Property",
+  "near": "export function Propriete("
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "mot",
+  "to": "word",
+  "near": "{ mot: string; ton"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "ton",
+  "to": "tone",
+  "near": "; ton: Ton;"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "forme",
+  "to": "shape",
+  "near": "forme: Forme }"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "export function IconeEtat({"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "taille",
+  "to": "size",
+  "near": "export function IconeEtat({"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "neutre",
+  "to": "muted",
+  "near": "export function IconeEtat({"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "  etat: NomEtat\n  taille"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "neutre",
+  "to": "muted",
+  "near": "  taille?: number"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "taille",
+  "to": "size",
+  "near": "  taille?: number"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "ton",
+  "to": "tone",
+  "near": "const ton: Ton"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "cercle",
+  "to": "ring",
+  "near": "const cercle"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "plein",
+  "to": "disc",
+  "near": "const plein"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "dedans",
+  "to": "inner",
+  "near": "let dedans"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "export function Etat({"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "mot",
+  "to": "showWord",
+  "near": "export function Etat({"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "libelle",
+  "to": "label",
+  "near": "export function Etat({"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "grand",
+  "to": "large",
+  "near": "export function Etat({"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "encre",
+  "to": "ink",
+  "near": "export function Etat({"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "neutre",
+  "to": "muted",
+  "near": "export function Etat({"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "  etat: NomEtat\n  mot?: boolean"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "mot",
+  "to": "showWord",
+  "near": "  mot?: boolean"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "libelle",
+  "to": "label",
+  "near": "  libelle?: string"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "grand",
+  "to": "large",
+  "near": "  grand?: boolean"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "neutre",
+  "to": "muted",
+  "near": "  encre?: boolean"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "encre",
+  "to": "ink",
+  "near": "  encre?: boolean"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "texte",
+  "to": "text",
+  "near": "const texte"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "etat",
+  "to": "state",
+  "near": "): { etat: NomEtat; mot: string }"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "mot",
+  "to": "word",
+  "near": "; mot: string }"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "etatDePR",
+  "to": "prStateOf",
+  "near": "export function etatDePR("
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "ICONE",
+  "to": "ICON_TONE",
+  "near": "const ICONE"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "TEXTE",
+  "to": "TEXT_TONE",
+  "near": "const TEXTE"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "ETATS",
+  "to": "STATES",
+  "near": "export const ETATS"
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "IconeEtat",
+  "to": "StateIcon",
+  "near": "export function IconeEtat("
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "Etat",
+  "to": "StateLabel",
+  "near": "export function Etat("
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "Ton",
+  "to": "Tone",
+  "near": "type Ton ="
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "Forme",
+  "to": "Shape",
+  "near": "type Forme ="
+ },
+ {
+  "file": "src/renderer/src/components/langage/etat.tsx",
+  "name": "NomEtat",
+  "to": "StateName",
+  "near": "export type NomEtat"
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "; nom: string }[]"
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "nom",
+  "to": "label",
+  "near": "const nom ="
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "mot",
+  "to": "showWord",
+  "near": "  mot = true,"
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "mot",
+  "to": "showWord",
+  "near": "  mot?: boolean"
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "rang",
+  "to": "index",
+  "near": "const rang"
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "fini",
+  "to": "done",
+  "near": "const fini"
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "titre",
+  "to": "title",
+  "near": "const titre"
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "ETAPES",
+  "to": "STAGES",
+  "near": "export const ETAPES"
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "rangEtape",
+  "to": "stageIndex",
+  "near": "export function rangEtape("
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "nomEtape",
+  "to": "stageLabel",
+  "near": "export function nomEtape("
+ },
+ {
+  "file": "src/renderer/src/components/langage/progression.tsx",
+  "name": "Progression",
+  "to": "StageProgress",
+  "near": "export function Progression("
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "projet",
+  "to": "project",
+  "near": "function lire(projet"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "projet",
+  "to": "project",
+  "near": "iconeChangee(projet"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "projet",
+  "to": "project",
+  "near": "useIconeProjet(projet: string)"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "icone",
+  "to": "icon",
+  "near": "[icone,"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "setIcone",
+  "to": "setIcon",
+  "near": ", setIcone]"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "vivant",
+  "to": "alive",
+  "near": "let vivant"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "projet",
+  "to": "project",
+  "near": "  projet,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "  nom,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "taille",
+  "to": "size",
+  "near": "  taille = 16,"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "projet",
+  "to": "project",
+  "near": "  projet: string\n  nom"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "  nom: string"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "taille",
+  "to": "size",
+  "near": "  taille?: number"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "icone",
+  "to": "icon",
+  "near": "const icone = "
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "Icone",
+  "to": "LoadedIcon",
+  "near": "type Icone ="
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "lues",
+  "to": "loaded",
+  "near": "const lues"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "abonnes",
+  "to": "subscribers",
+  "near": "const abonnes"
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "lire",
+  "to": "readIcon",
+  "near": "function lire("
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "iconeChangee",
+  "to": "notifyIconChanged",
+  "near": "export function iconeChangee("
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "useIconeProjet",
+  "to": "useProjectIcon",
+  "near": "export function useIconeProjet("
+ },
+ {
+  "file": "src/renderer/src/components/langage/projet.tsx",
+  "name": "IconeProjet",
+  "to": "ProjectIcon",
+  "near": "export function IconeProjet("
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "titre",
+  "to": "title",
+  "near": "  titre,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "titre",
+  "to": "title",
+  "near": "  titre: string"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "libelle",
+  "to": "label",
+  "near": "  libelle,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "libelle",
+  "to": "label",
+  "near": "  libelle: React.ReactNode"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "valeur",
+  "to": "value",
+  "near": "  valeur,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "surChoix",
+  "to": "onChoose",
+  "near": "  surChoix,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "etiquette",
+  "to": "label",
+  "near": "  etiquette,\n"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "valeur",
+  "to": "value",
+  "near": "  valeur: T"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "nom",
+  "to": "name",
+  "near": "nom: string; icone"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "icone",
+  "to": "icon",
+  "near": "icone?: React.ReactNode"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "surChoix",
+  "to": "onChoose",
+  "near": "  surChoix: (v: T)"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "etiquette",
+  "to": "label",
+  "near": "  etiquette: string"
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "SectionReglage",
+  "to": "SettingsSection",
+  "near": "export function SectionReglage("
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "Cadre",
+  "to": "RowGroup",
+  "near": "export function Cadre("
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "LigneReglage",
+  "to": "SettingsRow",
+  "near": "export function LigneReglage("
+ },
+ {
+  "file": "src/renderer/src/components/langage/reglage.tsx",
+  "name": "LigneVide",
+  "to": "EmptyRow",
+  "near": "export function LigneVide("
+ },
+ {
+  "file": "src/renderer/src/lib/actionsTicket.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "  nom: string"
+ },
+ {
+  "file": "src/renderer/src/lib/actionsTicket.ts",
+  "name": "icone",
+  "to": "icon",
+  "near": "  icone:"
+ },
+ {
+  "file": "src/renderer/src/lib/actionsTicket.ts",
+  "name": "raccourci",
+  "to": "shortcut",
+  "near": "  raccourci?: string"
+ },
+ {
+  "file": "src/renderer/src/lib/actionsTicket.ts",
+  "name": "faire",
+  "to": "run",
+  "near": "  faire: () => void"
+ },
+ {
+  "file": "src/renderer/src/lib/actionsTicket.ts",
+  "name": "dossier",
+  "to": "worktree",
+  "near": "  dossier: string"
+ },
+ {
+  "file": "src/renderer/src/lib/actionsTicket.ts",
+  "name": "fournisseur",
+  "to": "provider",
+  "near": "let fournisseur"
+ },
+ {
+  "file": "src/renderer/src/lib/actionsTicket.ts",
+  "name": "ActionTicket",
+  "to": "TicketAction",
+  "near": "export type ActionTicket"
+ },
+ {
+  "file": "src/renderer/src/lib/actionsTicket.ts",
+  "name": "ContexteTicket",
+  "to": "TicketContext",
+  "near": "export type ContexteTicket"
+ },
+ {
+  "file": "src/renderer/src/lib/actionsTicket.ts",
+  "name": "declarerTicket",
+  "to": "registerTicket",
+  "near": "export function declarerTicket("
+ },
+ {
+  "file": "src/renderer/src/lib/actionsTicket.ts",
+  "name": "ticketOuvert",
+  "to": "currentTicket",
+  "near": "export function ticketOuvert("
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": ".then(([liste"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "choisi",
+  "to": "chosenId",
+  "near": ", choisi]) =>"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": "function former(liste"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "choisi",
+  "to": "chosenId",
+  "near": "choisi: string): Editeurs"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "defaut",
+  "to": "defaultEditor",
+  "near": "  const defaut ="
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": "charger().then(({ liste"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "choisi",
+  "to": "chosenId",
+  "near": ", choisi }) =>"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": "const { liste }"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": "const { liste,"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "choisi",
+  "to": "chosenId",
+  "near": ", choisi } = await"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "vif",
+  "to": "alive",
+  "near": "let vif"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "lire",
+  "to": "refresh",
+  "near": "const lire ="
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "fichier",
+  "to": "file",
+  "near": "ouvrirALaLigne(fichier"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": ", ligne: number)"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": "export type Editeurs = {"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "defaut",
+  "to": "defaultEditor",
+  "near": "export type Editeurs = {"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "autres",
+  "to": "others",
+  "near": "export type Editeurs = {"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": "let cache: Promise<{"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "choisi",
+  "to": "chosenId",
+  "near": "let cache: Promise<{"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": "function charger(): Promise<{"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "choisi",
+  "to": "chosenId",
+  "near": "function charger(): Promise<{"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": "=> ({\n"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "choisi",
+  "to": "chosenId",
+  "near": "=> ({\n"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": "Promise.resolve({"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "choisi",
+  "to": "chosenId",
+  "near": "Promise.resolve({"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "Editeurs",
+  "to": "Editors",
+  "near": "export type Editeurs"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "abonnes",
+  "to": "subscribers",
+  "near": "const abonnes"
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "charger",
+  "to": "loadEditors",
+  "near": "function charger("
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "former",
+  "to": "toEditors",
+  "near": "function former("
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "useEditeurs",
+  "to": "useEditors",
+  "near": "export function useEditeurs("
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "choisirDefaut",
+  "to": "setDefaultEditor",
+  "near": "export async function choisirDefaut("
+ },
+ {
+  "file": "src/renderer/src/lib/editeurs.ts",
+  "name": "ouvrirALaLigne",
+  "to": "openAtLine",
+  "near": "export async function ouvrirALaLigne("
+ },
+ {
+  "file": "src/renderer/src/lib/figma.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "fichiersFigma(projet: string)"
+ },
+ {
+  "file": "src/renderer/src/lib/figma.ts",
+  "name": "projet",
+  "to": "project",
+  "near": "useFichiersFigma(projet: string"
+ },
+ {
+  "file": "src/renderer/src/lib/figma.ts",
+  "name": "cle",
+  "to": "reloadKey",
+  "near": "cle = 0"
+ },
+ {
+  "file": "src/renderer/src/lib/figma.ts",
+  "name": "vivant",
+  "to": "alive",
+  "near": "let vivant"
+ },
+ {
+  "file": "src/renderer/src/lib/figma.ts",
+  "name": "figmaDisponible",
+  "to": "isFigmaAvailable",
+  "near": "export const figmaDisponible"
+ },
+ {
+  "file": "src/renderer/src/lib/figma.ts",
+  "name": "fichiersFigma",
+  "to": "loadFigmaFiles",
+  "near": "export async function fichiersFigma("
+ },
+ {
+  "file": "src/renderer/src/lib/figma.ts",
+  "name": "useFichiersFigma",
+  "to": "useFigmaFiles",
+  "near": "export function useFichiersFigma("
+ }
+]

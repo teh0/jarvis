@@ -23,27 +23,27 @@ import type { Usage } from '../shared/types.js'
  * compactage alors que le terminal, lui, continuait — c'est ça qui donnait
  * l'impression que des messages manquaient.
  */
-function chaine(session: string): string[] {
-  const vus = new Set<string>()
+function sessionChain(session: string): string[] {
+  const seen = new Set<string>()
   const out: string[] = []
   let id: string | null = session
   // Une borne, parce qu'un fichier abîmé ne doit pas tourner en rond.
-  while (id && !vus.has(id) && out.length < 50) {
-    vus.add(id)
-    const p: string | null = fichier(id)
+  while (id && !seen.has(id) && out.length < 50) {
+    seen.add(id)
+    const p: string | null = transcriptPath(id)
     if (!p) break
     out.push(p)
-    id = suite(p)
+    id = continuedIn(p)
   }
   return out
 }
 
 /** L'identifiant de la session où celle-ci a continué, s'il y en a une. */
-function suite(p: string): string | null {
+function continuedIn(p: string): string | null {
   try {
-    for (const ligne of readFileSync(p, 'utf8').split('\n')) {
-      if (!ligne.includes('continued-in')) continue
-      const d = JSON.parse(ligne) as Record<string, unknown>
+    for (const line of readFileSync(p, 'utf8').split('\n')) {
+      if (!line.includes('continued-in')) continue
+      const d = JSON.parse(line) as Record<string, unknown>
       if (d.type === 'continued-in' && typeof d.continuedInSessionId === 'string') {
         return d.continuedInSessionId
       }
@@ -63,17 +63,17 @@ function suite(p: string): string | null {
  * lit donc là, et le reste n'est qu'un filet de sécurité : un tour au-delà de
  * 200 000 jetons prouve à lui seul que la fenêtre est plus grande.
  */
-const fenetreDe = (plusGrand: number, modeles: Iterable<string>): number => {
-  for (const m of modeles) if (m.includes('[1m]')) return 1_000_000
-  return plusGrand > 200_000 ? 1_000_000 : 200_000
+const windowSizeOf = (largest: number, models: Iterable<string>): number => {
+  for (const m of models) if (m.includes('[1m]')) return 1_000_000
+  return largest > 200_000 ? 1_000_000 : 200_000
 }
 
 /** Le fichier d'une session, où qu'il soit rangé. */
-export function fichier(session: string): string | null {
-  const racine = join(homedir(), '.claude', 'projects')
+export function transcriptPath(session: string): string | null {
+  const root = join(homedir(), '.claude', 'projects')
   try {
-    for (const d of readdirSync(racine)) {
-      const p = join(racine, d, `${session}.jsonl`)
+    for (const d of readdirSync(root)) {
+      const p = join(root, d, `${session}.jsonl`)
       if (existsSync(p)) return p
     }
   } catch {
@@ -88,7 +88,7 @@ export function fichier(session: string): string | null {
  * frappé puis jamais utilisé — session tuée avant son premier tour — ferait
  * échouer la reprise.
  */
-export const transcriptExists = (session: string): boolean => fichier(session) !== null
+export const transcriptExists = (session: string): boolean => transcriptPath(session) !== null
 
 /**
  * Ce qui remplit la fenêtre d'une session, en trois parts.
@@ -106,20 +106,20 @@ export const transcriptExists = (session: string): boolean => fichier(session) !
  * Le socle se lit sur le PREMIER fichier de la chaîne : après un compactage, le
  * premier tour du fichier suivant porte déjà un résumé de ce qui précède.
  */
-export function contexte(session: string): {
-  fenetre: number
-  socle: number
+export function contextUsage(session: string): {
+  windowSize: number
+  baseline: number
   conversation: number
-  libre: number
-  modele: string
+  free: number
+  model: string
   /** Ce que l'API aurait facturé. Nos sessions passent par l'abonnement : c'est
    *  une mesure de POIDS, pas une facture. */
-  cout: number
+  cost: number
 } | null {
-  const fichiers = chaine(session)
-  if (fichiers.length === 0) return null
+  const files = sessionChain(session)
+  if (files.length === 0) return null
 
-  const tour = (d: Record<string, unknown>): number | null => {
+  const turnTokens = (d: Record<string, unknown>): number | null => {
     const m = d.message as { usage?: Record<string, number> } | undefined
     if (d.type !== 'assistant' || !m?.usage) return null
     const u = m.usage
@@ -130,65 +130,65 @@ export function contexte(session: string): {
     )
   }
 
-  let socle = 0
-  let plein = 0
-  let plusGrand = 0
-  let modele = ''
+  let baseline = 0
+  let filled = 0
+  let largest = 0
+  let model = ''
   /** Les noms COMPLETS des modèles, ceux qui portent « [1m] ». */
-  const nommes = new Set<string>()
-  let cout = 0
-  for (const [i, p] of fichiers.entries()) {
-    let brut = ''
+  const fullModelNames = new Set<string>()
+  let cost = 0
+  for (const [i, p] of files.entries()) {
+    let raw = ''
     try {
-      brut = readFileSync(p, 'utf8')
+      raw = readFileSync(p, 'utf8')
     } catch {
       continue
     }
-    let dernierCout = 0
-    for (const ligne of brut.split('\n')) {
-      if (ligne.trim() === '') continue
+    let lastCost = 0
+    for (const line of raw.split('\n')) {
+      if (line.trim() === '') continue
       let d: Record<string, unknown>
       try {
-        d = JSON.parse(ligne)
+        d = JSON.parse(line)
       } catch {
         continue
       }
       // Chaque relevé cumule ce qui précède DANS SON FICHIER : on garde le
       // dernier, et les fichiers s'additionnent entre eux.
       if (d.type === 'cost-state') {
-        for (const nom of Object.keys((d.modelUsage ?? {}) as Record<string, unknown>)) {
-          nommes.add(nom)
+        for (const name of Object.keys((d.modelUsage ?? {}) as Record<string, unknown>)) {
+          fullModelNames.add(name)
         }
-        dernierCout = Number(d.totalCostUSD ?? 0)
+        lastCost = Number(d.totalCostUSD ?? 0)
         continue
       }
-      const n = tour(d)
+      const n = turnTokens(d)
       if (n === null) continue
-      if (i === 0 && socle === 0) socle = n
-      plein = n
-      if (n > plusGrand) plusGrand = n
-      modele = String((d.message as { model?: string } | undefined)?.model ?? modele)
+      if (i === 0 && baseline === 0) baseline = n
+      filled = n
+      if (n > largest) largest = n
+      model = String((d.message as { model?: string } | undefined)?.model ?? model)
     }
-    cout += dernierCout
+    cost += lastCost
   }
-  if (plein === 0) return null
+  if (filled === 0) return null
 
-  const fenetre = fenetreDe(plusGrand, nommes)
+  const windowSize = windowSizeOf(largest, fullModelNames)
   // Un socle plus gros que le remplissage courant n'a pas de sens — ça arrive
   // après un compactage, où la conversation repart plus légère que son socle.
   // On préfère alors tout mettre dans le socle plutôt que d'afficher un négatif.
-  const assis = Math.min(socle, plein)
+  const cappedBaseline = Math.min(baseline, filled)
   return {
-    fenetre,
-    socle: assis,
-    conversation: plein - assis,
-    libre: Math.max(0, fenetre - plein),
-    modele,
-    cout,
+    windowSize: windowSize,
+    baseline: cappedBaseline,
+    conversation: filled - cappedBaseline,
+    free: Math.max(0, windowSize - filled),
+    model: model,
+    cost: cost,
   }
 }
 
-const VIDE: Usage = { entree: 0, cache: 0, relu: 0, sortie: 0 }
+const EMPTY_USAGE: Usage = { input: 0, cache: 0, cacheRead: 0, output: 0 }
 
 /**
  * La somme des usages d'une transcription JSONL.
@@ -196,36 +196,36 @@ const VIDE: Usage = { entree: 0, cache: 0, relu: 0, sortie: 0 }
  * Un même message de l'assistant s'écrit sur plusieurs lignes — une par bloc
  * de contenu — avec le MÊME usage : on le compte une fois, par son identifiant.
  */
-export function sommeUsages(brut: string): Usage {
-  const parMessage = new Map<string, Record<string, number>>()
-  let anonymes = 0
-  for (const ligne of brut.split('\n')) {
-    if (!ligne.includes('"usage"')) continue
+export function sumUsage(raw: string): Usage {
+  const byMessage = new Map<string, Record<string, number>>()
+  let anonymous = 0
+  for (const line of raw.split('\n')) {
+    if (!line.includes('"usage"')) continue
     let d: Record<string, unknown>
     try {
-      d = JSON.parse(ligne)
+      d = JSON.parse(line)
     } catch {
       continue
     }
     const m = d.message as { id?: string; usage?: Record<string, number> } | undefined
     if (d.type !== 'assistant' || !m?.usage) continue
-    parMessage.set(m.id ?? `anonyme-${anonymes++}`, m.usage)
+    byMessage.set(m.id ?? `anonyme-${anonymous++}`, m.usage)
   }
-  const s = { ...VIDE }
-  for (const u of parMessage.values()) {
-    s.entree += u.input_tokens ?? 0
+  const s = { ...EMPTY_USAGE }
+  for (const u of byMessage.values()) {
+    s.input += u.input_tokens ?? 0
     s.cache += u.cache_creation_input_tokens ?? 0
-    s.relu += u.cache_read_input_tokens ?? 0
-    s.sortie += u.output_tokens ?? 0
+    s.cacheRead += u.cache_read_input_tokens ?? 0
+    s.output += u.output_tokens ?? 0
   }
   return s
 }
 
-const ajouter = (a: Usage, b: Usage): Usage => ({
-  entree: a.entree + b.entree,
+const addUsage = (a: Usage, b: Usage): Usage => ({
+  input: a.input + b.input,
   cache: a.cache + b.cache,
-  relu: a.relu + b.relu,
-  sortie: a.sortie + b.sortie,
+  cacheRead: a.cacheRead + b.cacheRead,
+  output: a.output + b.output,
 })
 
 /**
@@ -240,41 +240,41 @@ const ajouter = (a: Usage, b: Usage): Usage => ({
  * Les sous-agents écrivent dans `<session>/subagents/*.jsonl`, à côté du
  * fichier de la session.
  */
-export function consommation(session: string): {
+export function consumption(session: string): {
   total: number
-  principal: Usage
-  sousAgents: Usage
-  nbSousAgents: number
+  main: Usage
+  subagents: Usage
+  subagentCount: number
 } | null {
-  const fichiers = chaine(session)
-  if (fichiers.length === 0) return null
-  let principal = { ...VIDE }
-  let sousAgents = { ...VIDE }
-  let nbSousAgents = 0
-  for (const p of fichiers) {
+  const files = sessionChain(session)
+  if (files.length === 0) return null
+  let main = { ...EMPTY_USAGE }
+  let subagents = { ...EMPTY_USAGE }
+  let subagentCount = 0
+  for (const p of files) {
     try {
-      principal = ajouter(principal, sommeUsages(readFileSync(p, 'utf8')))
+      main = addUsage(main, sumUsage(readFileSync(p, 'utf8')))
     } catch {
       continue
     }
-    const dossier = join(p.replace(/\.jsonl$/, ''), 'subagents')
-    let noms: string[] = []
+    const dir = join(p.replace(/\.jsonl$/, ''), 'subagents')
+    let names: string[] = []
     try {
-      noms = readdirSync(dossier).filter((n) => n.endsWith('.jsonl'))
+      names = readdirSync(dir).filter((n) => n.endsWith('.jsonl'))
     } catch {
       /* pas de sous-agent */
     }
-    for (const n of noms) {
+    for (const n of names) {
       try {
-        sousAgents = ajouter(sousAgents, sommeUsages(readFileSync(join(dossier, n), 'utf8')))
-        nbSousAgents += 1
+        subagents = addUsage(subagents, sumUsage(readFileSync(join(dir, n), 'utf8')))
+        subagentCount += 1
       } catch {
         /* fichier parti */
       }
     }
   }
-  const t = ajouter(principal, sousAgents)
-  return { total: t.entree + t.cache + t.sortie, principal, sousAgents, nbSousAgents }
+  const t = addUsage(main, subagents)
+  return { total: t.input + t.cache + t.output, main: main, subagents: subagents, subagentCount: subagentCount }
 }
 
 /**
@@ -283,39 +283,39 @@ export function consommation(session: string): {
  * demande. Les sous-agents (`isSidechain`) et les blocs d'outil ne comptent
  * pas. Un message écrit en plusieurs blocs de texte se rend en entier.
  */
-export function dernierTexte(brut: string): string | null {
-  let dernier: { id: string; textes: string[] } | null = null
-  for (const ligne of brut.split('\n')) {
-    if (!ligne.includes('"assistant"') || !ligne.includes('"text"')) continue
+export function lastText(raw: string): string | null {
+  let lastCommitAt: { id: string; texts: string[] } | null = null
+  for (const line of raw.split('\n')) {
+    if (!line.includes('"assistant"') || !line.includes('"text"')) continue
     let d: Record<string, unknown>
     try {
-      d = JSON.parse(ligne)
+      d = JSON.parse(line)
     } catch {
       continue
     }
     if (d.type !== 'assistant' || d.isSidechain === true) continue
     const m = d.message as { id?: string; content?: unknown } | undefined
     if (!Array.isArray(m?.content)) continue
-    const textes = (m.content as { type?: string; text?: string }[])
+    const texts = (m.content as { type?: string; text?: string }[])
       .filter((b) => b.type === 'text' && typeof b.text === 'string' && b.text.trim() !== '')
       .map((b) => b.text!.trim())
-    if (textes.length === 0) continue
+    if (texts.length === 0) continue
     const id = m.id ?? `${Math.random()}`
-    if (dernier && dernier.id === id) dernier.textes.push(...textes)
-    else dernier = { id, textes }
+    if (lastCommitAt && lastCommitAt.id === id) lastCommitAt.texts.push(...texts)
+    else lastCommitAt = { id, texts: texts }
   }
-  return dernier ? dernier.textes.join('\n\n') : null
+  return lastCommitAt ? lastCommitAt.texts.join('\n\n') : null
 }
 
 /** Le dernier message texte d'une session, à travers ses compactages. */
-export function dernierMessage(session: string): string | null {
-  let dernier: string | null = null
-  for (const p of chaine(session)) {
+export function lastMessage(session: string): string | null {
+  let lastCommitAt: string | null = null
+  for (const p of sessionChain(session)) {
     try {
-      dernier = dernierTexte(readFileSync(p, 'utf8')) ?? dernier
+      lastCommitAt = lastText(readFileSync(p, 'utf8')) ?? lastCommitAt
     } catch {
       /* fichier parti */
     }
   }
-  return dernier
+  return lastCommitAt
 }

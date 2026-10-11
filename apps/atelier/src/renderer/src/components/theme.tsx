@@ -10,7 +10,7 @@ import {
 
 export type Theme = 'light' | 'dark' | 'systeme'
 
-const Contexte = createContext<{ theme: Theme; persist: (t: Theme) => void }>({
+const ThemeContext = createContext<{ theme: Theme; persist: (t: Theme) => void }>({
   theme: 'systeme',
   persist: () => {},
 })
@@ -23,13 +23,13 @@ export function Theme({ children }: { children: React.ReactNode }): React.JSX.El
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const appliquer = (): void => {
+    const applyTheme = (): void => {
       const dark = theme === 'dark' || (theme === 'systeme' && media.matches)
       document.documentElement.classList.toggle('dark', dark)
     }
-    appliquer()
-    media.addEventListener('change', appliquer)
-    return () => media.removeEventListener('change', appliquer)
+    applyTheme()
+    media.addEventListener('change', applyTheme)
+    return () => media.removeEventListener('change', applyTheme)
   }, [theme])
 
   const persist = (t: Theme): void => {
@@ -37,10 +37,10 @@ export function Theme({ children }: { children: React.ReactNode }): React.JSX.El
     setTheme(t)
   }
 
-  return <Contexte.Provider value={{ theme, persist }}>{children}</Contexte.Provider>
+  return <ThemeContext.Provider value={{ theme, persist }}>{children}</ThemeContext.Provider>
 }
 
-export const useTheme = (): { theme: Theme; persist: (t: Theme) => void } => useContext(Contexte)
+export const useTheme = (): { theme: Theme; persist: (t: Theme) => void } => useContext(ThemeContext)
 
 const ICONS: Record<Theme, React.JSX.Element> = {
   light: <Sun />,

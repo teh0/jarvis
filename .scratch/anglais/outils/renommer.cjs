@@ -14,7 +14,7 @@ const walk = (d) => {
   for (const f of fs.readdirSync(d)) {
     const p = path.join(d, f)
     if (fs.statSync(p).isDirectory()) { if (f !== 'node_modules') walk(p) }
-    else if (/\.(tsx?)$/.test(f)) fichiers.push(p)
+    else if (/\.(tsx?|mjs)$/.test(f)) fichiers.push(p)
   }
 }
 walk(path.join(racine, 'src'))
@@ -25,6 +25,7 @@ const options = {
   jsx: ts.JsxEmit.ReactJSX, strict: true, esModuleInterop: true, skipLibCheck: true, allowImportingTsExtensions: false,
   baseUrl: racine, paths: { '@/*': ['src/renderer/src/*'], cn: ['src/renderer/src/lib/cn.ts'] },
   types: ['node'],
+  allowJs: true, checkJs: false,
 }
 const hote = {
   getScriptFileNames: () => fichiers,

@@ -26,21 +26,21 @@ const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
 ]
 
 // Des entrées de 28 px en 13 px : la densité d'un outil (Linear, VS Code).
-const BOUTON = 'h-7 gap-2 px-2 text-ui [&>svg]:size-3.5 text-sidebar-foreground/90'
+const MENU_BUTTON_CLASS = 'h-7 gap-2 px-2 text-ui [&>svg]:size-3.5 text-sidebar-foreground/90'
 
 export default function AppSidebar({
   page,
   go,
   badges,
   onSettings,
-  ticketOuvert,
+  ticketOpen: ticketOpen,
 }: {
   page: Page
   go: (p: Page) => void
   badges: Partial<Record<Page, number>>
   onSettings: () => void
   /** un ticket est ouvert : cliquer sa page le ferme */
-  ticketOuvert: boolean
+  ticketOpen: boolean
 }): React.JSX.Element {
   return (
     /* « icon » et pas « offcanvas » : replié, le rail garde ses icônes. Faire
@@ -59,8 +59,8 @@ export default function AppSidebar({
                   <SidebarMenuButton
                     isActive={id === page}
                     onClick={() => go(id)}
-                    tooltip={ticketOuvert && id === page ? `${label} — fermer le ticket` : label}
-                    className={BOUTON}
+                    tooltip={ticketOpen && id === page ? `${label} — fermer le ticket` : label}
+                    className={MENU_BUTTON_CLASS}
                   >
                     <Icon />
                     <span>{label}</span>
@@ -80,7 +80,7 @@ export default function AppSidebar({
       <SidebarFooter className="px-2 py-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={onSettings} tooltip="Réglages" className={BOUTON}>
+            <SidebarMenuButton onClick={onSettings} tooltip="Réglages" className={MENU_BUTTON_CLASS}>
               <Settings />
               <span>Réglages</span>
             </SidebarMenuButton>

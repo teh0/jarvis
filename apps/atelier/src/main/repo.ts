@@ -2,9 +2,9 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
-import type { Commit, DiffBranche, FichierModifie } from '../shared/types.js'
+import type { Commit, BranchDiff, ChangedFile } from '../shared/types.js'
 
-export type { DiffBranche }
+export type { BranchDiff as DiffBranche }
 
 const run = promisify(execFile)
 
@@ -58,11 +58,11 @@ export async function state(cwd: string): Promise<RepoState | null> {
 
     // Les lignes ajoutées et retirées, pour ce qui est suivi. Un fichier non
     // suivi n'a pas de diff : il compte zéro, et son code le dit déjà.
-    const lignes = new Map<string, { added: number; removed: number }>()
+    const lineCounts = new Map<string, { added: number; removed: number }>()
     for (const l of (await git(cwd, ['diff', '--numstat', 'HEAD'])).split('\n')) {
       const [a, r, p] = l.split('\t')
       if (!p) continue
-      lignes.set(p, { added: Number(a) || 0, removed: Number(r) || 0 })
+      lineCounts.set(p, { added: Number(a) || 0, removed: Number(r) || 0 })
     }
 
     const changes: Change[] = []
@@ -70,7 +70,7 @@ export async function state(cwd: string): Promise<RepoState | null> {
       if (l.trim() === '') continue
       const code = l.slice(0, 2).trim()
       const path = l.slice(3).trim()
-      const n = lignes.get(path) ?? { added: 0, removed: 0 }
+      const n = lineCounts.get(path) ?? { added: 0, removed: 0 }
       changes.push({ path, code, ...n })
     }
 
@@ -82,14 +82,14 @@ export async function state(cwd: string): Promise<RepoState | null> {
 }
 
 /** Ce que la branche d'un ticket apporte par rapport à sa base : ses chiffres de PR. */
-export type Branche = {
+export type BranchStats = {
   base: string
   commits: number
-  ajouts: number
-  retraits: number
+  additions: number
+  deletions: number
   /** le premier commit propre à la branche, pour dater le travail */
-  premier: string | null
-  dernier: string | null
+  firstCommitAt: string | null
+  lastCommitAt: string | null
 }
 
 /**
@@ -98,24 +98,24 @@ export type Branche = {
  * locale). Le diff compte aussi ce qui n'est pas encore commité : c'est le
  * travail du ticket, commité ou non.
  */
-export async function branche(cwd: string): Promise<Branche | null> {
+export async function branchStats(cwd: string): Promise<BranchStats | null> {
   try {
-    const { base, depart } = await pointDeDepart(cwd)
-    const commits = Number((await git(cwd, ['rev-list', '--count', `${depart}..HEAD`])).trim()) || 0
-    let ajouts = 0
-    let retraits = 0
-    for (const f of lireNumstat(await git(cwd, ['diff', '--numstat', '--no-renames', depart]))) {
-      ajouts += f.ajouts
-      retraits += f.retraits
+    const { base, mergeBase: mergeBase } = await findMergeBase(cwd)
+    const commits = Number((await git(cwd, ['rev-list', '--count', `${mergeBase}..HEAD`])).trim()) || 0
+    let additions = 0
+    let deletions = 0
+    for (const f of parseNumstat(await git(cwd, ['diff', '--numstat', '--no-renames', mergeBase]))) {
+      additions += f.additions
+      deletions += f.deletions
     }
-    const dates = commits > 0 ? (await git(cwd, ['log', '--format=%cI', `${depart}..HEAD`])).trim().split('\n') : []
+    const dates = commits > 0 ? (await git(cwd, ['log', '--format=%cI', `${mergeBase}..HEAD`])).trim().split('\n') : []
     return {
       base,
       commits,
-      ajouts,
-      retraits,
-      premier: dates.at(-1) ?? null,
-      dernier: dates[0] ?? null,
+      additions: additions,
+      deletions: deletions,
+      firstCommitAt: dates.at(-1) ?? null,
+      lastCommitAt: dates[0] ?? null,
     }
   } catch {
     return null
@@ -126,51 +126,51 @@ export async function branche(cwd: string): Promise<Branche | null> {
  * D'où part la branche : la base distante si elle existe, sinon la locale, et
  * leur ancêtre commun avec HEAD. C'est le même point que celui d'une PR.
  */
-async function pointDeDepart(cwd: string): Promise<{ base: string; depart: string }> {
-  const nom = await defaultBranch(cwd)
-  let base = nom
-  for (const essai of [`origin/${nom}`, nom]) {
+async function findMergeBase(cwd: string): Promise<{ base: string; mergeBase: string }> {
+  const name = await defaultBranch(cwd)
+  let base = name
+  for (const candidate of [`origin/${name}`, name]) {
     try {
-      await git(cwd, ['rev-parse', '--verify', '--quiet', essai])
-      base = essai
+      await git(cwd, ['rev-parse', '--verify', '--quiet', candidate])
+      base = candidate
       break
     } catch {
       /* le suivant */
     }
   }
-  const depart = (await git(cwd, ['merge-base', base, 'HEAD'])).trim()
-  return { base: nom, depart }
+  const mergeBase = (await git(cwd, ['merge-base', base, 'HEAD'])).trim()
+  return { base: name, mergeBase: mergeBase }
 }
 
 /** Les lignes de `git diff --numstat` : un binaire compte « - », donc zéro. */
-export function lireNumstat(brut: string): { chemin: string; ajouts: number; retraits: number }[] {
-  const out: { chemin: string; ajouts: number; retraits: number }[] = []
-  for (const l of brut.split('\n')) {
-    const [a, r, ...reste] = l.split('\t')
-    const chemin = reste.join('\t')
-    if (!chemin) continue
-    out.push({ chemin, ajouts: Number(a) || 0, retraits: Number(r) || 0 })
+export function parseNumstat(raw: string): { path: string; additions: number; deletions: number }[] {
+  const out: { path: string; additions: number; deletions: number }[] = []
+  for (const l of raw.split('\n')) {
+    const [a, r, ...rest] = l.split('\t')
+    const path = rest.join('\t')
+    if (!path) continue
+    out.push({ path: path, additions: Number(a) || 0, deletions: Number(r) || 0 })
   }
   return out
 }
 
 /** Assemble `--numstat` et `--name-status` : l'un donne les chiffres, l'autre la nature. */
-export function fusionner(numstat: string, nameStatus: string): FichierModifie[] {
-  const statuts = new Map<string, FichierModifie['statut']>()
+export function mergeNumstat(numstat: string, nameStatus: string): ChangedFile[] {
+  const statuses = new Map<string, ChangedFile['status']>()
   for (const l of nameStatus.split('\n')) {
-    const [s, ...reste] = l.split('\t')
-    const chemin = reste.join('\t')
-    if (!chemin) continue
-    statuts.set(chemin, s.startsWith('A') ? 'A' : s.startsWith('D') ? 'D' : 'M')
+    const [s, ...rest] = l.split('\t')
+    const path = rest.join('\t')
+    if (!path) continue
+    statuses.set(path, s.startsWith('A') ? 'A' : s.startsWith('D') ? 'D' : 'M')
   }
-  return lireNumstat(numstat).map((f) => ({ ...f, statut: statuts.get(f.chemin) ?? 'M' }))
+  return parseNumstat(numstat).map((f) => ({ ...f, status: statuses.get(f.path) ?? 'M' }))
 }
 
 /** Les lignes d'un fichier non suivi : tout est ajout. Un gros fichier n'est pas compté. */
-function lignesDe(chemin: string): number {
+function countLines(path: string): number {
   try {
-    if (statSync(chemin).size > 2_000_000) return 0
-    const t = readFileSync(chemin, 'utf8')
+    if (statSync(path).size > 2_000_000) return 0
+    const t = readFileSync(path, 'utf8')
     if (t === '') return 0
     return t.split('\n').length - (t.endsWith('\n') ? 1 : 0)
   } catch {
@@ -183,37 +183,37 @@ function lignesDe(chemin: string): number {
  * depuis la base, les fichiers qu'ils touchent, et à part ce qui traîne sans
  * être commité. Lu par `git`, comme le reste : la vérité de l'agent.
  */
-export async function diffBranche(cwd: string): Promise<DiffBranche | null> {
+export async function branchDiff(cwd: string): Promise<BranchDiff | null> {
   try {
-    const { base, depart } = await pointDeDepart(cwd)
+    const { base, mergeBase: depart } = await findMergeBase(cwd)
     const log = (await git(cwd, ['log', '--format=%H%x09%h%x09%cI%x09%s', `${depart}..HEAD`])).trim()
     const commits: Commit[] = log
       ? log.split('\n').map((l) => {
-          const [hash, court, date, ...sujet] = l.split('\t')
-          return { hash, court, date, sujet: sujet.join('\t') }
+          const [hash, short, date, ...subject] = l.split('\t')
+          return { hash, short: short, date, subject: subject.join('\t') }
         })
       : []
-    const fichiers = fusionner(
+    const files = mergeNumstat(
       await git(cwd, ['diff', '--numstat', '--no-renames', depart, 'HEAD']),
       await git(cwd, ['diff', '--name-status', '--no-renames', depart, 'HEAD']),
     )
-    const nonCommite = fusionner(
+    const uncommitted = mergeNumstat(
       await git(cwd, ['diff', '--numstat', '--no-renames', 'HEAD']),
       await git(cwd, ['diff', '--name-status', '--no-renames', 'HEAD']),
     )
-    for (const chemin of (await git(cwd, ['ls-files', '--others', '--exclude-standard']))
+    for (const path of (await git(cwd, ['ls-files', '--others', '--exclude-standard']))
       .split('\n')
       .filter(Boolean)) {
-      nonCommite.push({ chemin, statut: '?', ajouts: lignesDe(join(cwd, chemin)), retraits: 0 })
+      uncommitted.push({ path: path, status: '?', additions: countLines(join(cwd, path)), deletions: 0 })
     }
-    return { base, commits, fichiers, nonCommite }
+    return { base, commits, files: files, uncommitted: uncommitted }
   } catch {
     return null
   }
 }
 
 /** Au-delà, le diff d'un fichier se coupe : on ne relit pas 10 000 lignes ici. */
-const LIGNES_MAX = 1500
+const MAX_DIFF_LINES = 1500
 
 /**
  * Le diff d'un fichier, lu à la demande quand on le déplie. `depuis` vaut
@@ -221,29 +221,29 @@ const LIGNES_MAX = 1500
  * suivi se compare à /dev/null ; git sort alors en code 1, ce n'est pas une
  * erreur.
  */
-export async function diffFichier(
+export async function fileDiff(
   cwd: string,
-  chemin: string,
-  depuis: 'branche' | 'travail',
-): Promise<{ texte: string; coupe: boolean }> {
-  let texte = ''
+  path: string,
+  against: 'branche' | 'travail',
+): Promise<{ text: string; truncated: boolean }> {
+  let text = ''
   try {
-    if (depuis === 'branche') {
-      const { depart } = await pointDeDepart(cwd)
-      texte = await git(cwd, ['diff', '--no-renames', depart, 'HEAD', '--', chemin])
+    if (against === 'branche') {
+      const { mergeBase: depart } = await findMergeBase(cwd)
+      text = await git(cwd, ['diff', '--no-renames', depart, 'HEAD', '--', path])
     } else {
-      texte = await git(cwd, ['diff', '--no-renames', 'HEAD', '--', chemin])
-      if (texte.trim() === '') texte = await git(cwd, ['diff', '--no-index', '--', '/dev/null', chemin])
+      text = await git(cwd, ['diff', '--no-renames', 'HEAD', '--', path])
+      if (text.trim() === '') text = await git(cwd, ['diff', '--no-index', '--', '/dev/null', path])
     }
   } catch (e) {
-    texte = (e as { stdout?: string }).stdout ?? ''
+    text = (e as { stdout?: string }).stdout ?? ''
   }
-  const lignes = texte.split('\n')
+  const lines = text.split('\n')
   // L'en-tête de git (diff --git, index, ---, +++) ne dit rien de plus que la ligne du fichier.
-  const debut = lignes.findIndex((l) => l.startsWith('@@'))
-  const corps = debut === -1 ? lignes : lignes.slice(debut)
-  if (debut === -1 && /Binary files/.test(texte)) return { texte: 'Fichier binaire', coupe: false }
-  return { texte: corps.slice(0, LIGNES_MAX).join('\n').trimEnd(), coupe: corps.length > LIGNES_MAX }
+  const start = lines.findIndex((l) => l.startsWith('@@'))
+  const body = start === -1 ? lines : lines.slice(start)
+  if (start === -1 && /Binary files/.test(text)) return { text: 'Fichier binaire', truncated: false }
+  return { text: body.slice(0, MAX_DIFF_LINES).join('\n').trimEnd(), truncated: body.length > MAX_DIFF_LINES }
 }
 
 export type Entry = { name: string; dir: boolean }
@@ -276,9 +276,9 @@ export function tree(cwd: string, sub: string): Entry[] {
  * lire la convention du dépôt pour le titre d'une PR. La base distante d'abord,
  * puisque c'est elle qui reçoit la PR.
  */
-export async function sujetsDeLaBase(cwd: string, n = 30): Promise<string[]> {
-  const nom = await defaultBranch(cwd)
-  for (const ref of [`origin/${nom}`, nom]) {
+export async function baseSubjects(cwd: string, n = 30): Promise<string[]> {
+  const name = await defaultBranch(cwd)
+  for (const ref of [`origin/${name}`, name]) {
     try {
       const out = await git(cwd, ['log', '-n', String(n), '--no-merges', '--format=%s', ref])
       return out.split('\n').filter((l) => l.trim() !== '')
@@ -291,12 +291,12 @@ export async function sujetsDeLaBase(cwd: string, n = 30): Promise<string[]> {
 
 /** La branche par défaut du dépôt, celle d'où partent les tickets. */
 export async function defaultBranch(cwd: string): Promise<string> {
-  for (const essai of [
+  for (const args of [
     ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'],
     ['rev-parse', '--abbrev-ref', 'HEAD'],
   ]) {
     try {
-      const out = (await git(cwd, essai)).trim()
+      const out = (await git(cwd, args)).trim()
       if (out) return out.replace(/^origin\//, '')
     } catch {
       /* on essaie le suivant */
@@ -309,12 +309,12 @@ export async function defaultBranch(cwd: string): Promise<string> {
  * Le texte d'un fichier `info/exclude` avec ces motifs en plus. Ceux qui y sont
  * déjà ne sont pas répétés : on l'appelle à chaque lancement.
  */
-export function ajouterExclusions(texte: string, motifs: string[]): string {
-  const deja = new Set(texte.split('\n').map((l) => l.trim()))
-  const manque = motifs.filter((m) => !deja.has(m))
-  if (manque.length === 0) return texte
-  const base = texte === '' || texte.endsWith('\n') ? texte : `${texte}\n`
-  return `${base}# Ajouté par l'atelier : les documents du workflow restent hors du dépôt.\n${manque.join('\n')}\n`
+export function addExcludes(text: string, patterns: string[]): string {
+  const existing = new Set(text.split('\n').map((l) => l.trim()))
+  const missing = patterns.filter((m) => !existing.has(m))
+  if (missing.length === 0) return text
+  const base = text === '' || text.endsWith('\n') ? text : `${text}\n`
+  return `${base}# Ajouté par l'atelier : les documents du workflow restent hors du dépôt.\n${missing.join('\n')}\n`
 }
 
 /**
@@ -324,19 +324,19 @@ export function ajouterExclusions(texte: string, motifs: string[]): string {
  * et le dépôt du client ne reçoit que du code (décision 013). Le fichier vit dans
  * le dossier git COMMUN — celui d'un worktree n'est lu par personne.
  */
-export async function exclureLocalement(cwd: string, motifs: string[]): Promise<void> {
-  const commun = resolve(cwd, (await git(cwd, ['rev-parse', '--git-common-dir'])).trim())
-  const fichier = join(commun, 'info', 'exclude')
-  let texte = ''
+export async function excludeLocally(cwd: string, patterns: string[]): Promise<void> {
+  const commonDir = resolve(cwd, (await git(cwd, ['rev-parse', '--git-common-dir'])).trim())
+  const excludeFile = join(commonDir, 'info', 'exclude')
+  let text = ''
   try {
-    texte = readFileSync(fichier, 'utf8')
+    text = readFileSync(excludeFile, 'utf8')
   } catch {
     /* pas encore de fichier : git n'en crée pas toujours un */
   }
-  const neuf = ajouterExclusions(texte, motifs)
-  if (neuf === texte) return
-  mkdirSync(dirname(fichier), { recursive: true })
-  writeFileSync(fichier, neuf, 'utf8')
+  const updated = addExcludes(text, patterns)
+  if (updated === text) return
+  mkdirSync(dirname(excludeFile), { recursive: true })
+  writeFileSync(excludeFile, updated, 'utf8')
 }
 
 /** Un nom de branche lisible, tiré du titre du ticket. */
@@ -366,23 +366,23 @@ export type Worktree = { path: string; branch: string }
 export async function worktree(cwd: string, path: string, branch: string): Promise<Worktree> {
   try {
     // Déjà là : on le rend tel quel, sans rien recréer.
-    const liste = await git(cwd, ['worktree', 'list', '--porcelain'])
-    if (liste.includes(`worktree ${path}\n`)) return { path, branch }
+    const list = await git(cwd, ['worktree', 'list', '--porcelain'])
+    if (list.includes(`worktree ${path}\n`)) return { path, branch }
   } catch {
     /* pas encore de worktree du tout */
   }
 
   const base = await defaultBranch(cwd)
-  let depart = base
+  let startPoint = base
   try {
     await git(cwd, ['fetch', '--quiet', 'origin', base])
-    depart = `origin/${base}`
+    startPoint = `origin/${base}`
   } catch {
     // Pas de distante, ou pas de réseau : on part du local, et c'est dit.
   }
 
   try {
-    await git(cwd, ['worktree', 'add', '-b', branch, path, depart])
+    await git(cwd, ['worktree', 'add', '-b', branch, path, startPoint])
   } catch (e) {
     // La branche existe déjà : on s'y rattache au lieu d'échouer.
     const msg = e instanceof Error ? e.message : String(e)
@@ -398,16 +398,16 @@ export async function worktree(cwd: string, path: string, branch: string): Promi
  * une même branche dans deux worktrees ; la livraison pousse donc par
  * `git push origin HEAD:main`. Aucune branche à ranger ensuite.
  */
-export async function worktreeDeLivraison(cwd: string, path: string): Promise<string> {
+export async function releaseWorktree(cwd: string, path: string): Promise<string> {
   const base = await defaultBranch(cwd)
-  let depart = base
+  let startPoint = base
   try {
     await git(cwd, ['fetch', '--quiet', 'origin', base])
-    depart = `origin/${base}`
+    startPoint = `origin/${base}`
   } catch {
     // Pas de distante, ou pas de réseau : on part du local.
   }
-  await git(cwd, ['worktree', 'add', '--detach', path, depart])
+  await git(cwd, ['worktree', 'add', '--detach', path, startPoint])
   return path
 }
 
@@ -418,15 +418,15 @@ export async function worktreeDeLivraison(cwd: string, path: string): Promise<st
  * On le demande AVANT de proposer une suppression : « 3 fichiers modifiés » dit
  * ce qu'on va perdre, « voulez-vous supprimer ? » ne dit rien.
  */
-export async function worktreeSale(
+export async function dirtyFiles(
   path: string,
-): Promise<{ combien: number; fichiers: string[] }> {
+): Promise<{ count: number; files: string[] }> {
   try {
-    const brut = await git(path, ['status', '--porcelain'])
-    const l = brut.split('\n').filter((x) => x.trim() !== '')
-    return { combien: l.length, fichiers: l.slice(0, 6).map((x) => x.slice(3)) }
+    const raw = await git(path, ['status', '--porcelain'])
+    const l = raw.split('\n').filter((x) => x.trim() !== '')
+    return { count: l.length, files: l.slice(0, 6).map((x) => x.slice(3)) }
   } catch {
-    return { combien: 0, fichiers: [] }
+    return { count: 0, files: [] }
   }
 }
 
@@ -438,28 +438,28 @@ export async function worktreeSale(
  * QUELLES AUTRES BRANCHES contiennent sa pointe : s'il y en a une, cette
  * branche ne porte rien d'unique et la supprimer ne perd rien.
  */
-export async function brancheEtat(
+export async function branchContainment(
   cwd: string,
-  branche: string,
-): Promise<{ seule: boolean; ailleurs: string[] }> {
-  if (!branche) return { seule: false, ailleurs: [] }
+  branch: string,
+): Promise<{ unique: boolean; elsewhere: string[] }> {
+  if (!branch) return { unique: false, elsewhere: [] }
   try {
-    const brut = await git(cwd, ['branch', '-a', '--contains', branche])
-    const autres = brut
+    const raw = await git(cwd, ['branch', '-a', '--contains', branch])
+    const others = raw
       .split('\n')
       .map((l) => l.replace(/^[*+ ]+/, '').trim())
-      .filter((l) => l !== '' && l !== branche && !l.includes('HEAD ->'))
-    return { seule: autres.length === 0, ailleurs: autres.slice(0, 3) }
+      .filter((l) => l !== '' && l !== branch && !l.includes('HEAD ->'))
+    return { unique: others.length === 0, elsewhere: others.slice(0, 3) }
   } catch {
-    return { seule: false, ailleurs: [] }
+    return { unique: false, elsewhere: [] }
   }
 }
 
 /** Renommer une branche. Le worktree suit : il pointe la référence, pas le nom. */
-export async function renameBranch(cwd: string, avant: string, apres: string): Promise<boolean> {
-  if (!avant || !apres || avant === apres) return false
+export async function renameBranch(cwd: string, before: string, after: string): Promise<boolean> {
+  if (!before || !after || before === after) return false
   try {
-    await git(cwd, ['branch', '-m', avant, apres])
+    await git(cwd, ['branch', '-m', before, after])
     return true
   } catch {
     return false
@@ -467,9 +467,9 @@ export async function renameBranch(cwd: string, avant: string, apres: string): P
 }
 
 /** Supprimer une branche. `-D` parce qu'on a déjà dit à l'écran ce qu'elle porte. */
-export async function removeBranch(cwd: string, branche: string): Promise<void> {
+export async function removeBranch(cwd: string, branch: string): Promise<void> {
   try {
-    await git(cwd, ['branch', '-D', branche])
+    await git(cwd, ['branch', '-D', branch])
   } catch {
     /* déjà partie, ou jamais créée */
   }
@@ -487,15 +487,15 @@ export async function removeWorktree(
   cwd: string,
   path: string,
   force = false,
-): Promise<{ ok: boolean; raison: string }> {
+): Promise<{ ok: boolean; reason: string }> {
   try {
     await git(cwd, ['worktree', 'remove', ...(force ? ['--force'] : []), path])
-    return { ok: true, raison: '' }
+    return { ok: true, reason: '' }
   } catch (e) {
     const m = e instanceof Error ? e.message : String(e)
     // Déjà parti : ce n'est pas un échec, c'est le résultat voulu.
-    if (/not a working tree|No such file|is not a valid/i.test(m)) return { ok: true, raison: '' }
-    return { ok: false, raison: m }
+    if (/not a working tree|No such file|is not a valid/i.test(m)) return { ok: true, reason: '' }
+    return { ok: false, reason: m }
   }
 }
 
@@ -530,43 +530,43 @@ export async function removeWorktree(
  * demande à quelqu'un. Le reste s'ajoute à la main dans les réglages, par
  * projet, pour qui en a vraiment besoin.
  */
-const DEPENDANCES = new Set<string>()
+const DEPENDENCIES = new Set<string>()
 
-export type Greffe = { fichiers: number; dossiers: number; erreurs: string[] }
+export type GraftResult = { files: number; dirs: number; errors: string[] }
 
-export async function graft(cwd: string, wt: string, extras: string[] = []): Promise<Greffe> {
-  const bilan: Greffe = { fichiers: 0, dossiers: 0, erreurs: [] }
-  let liste = ''
+export async function graft(cwd: string, wt: string, extras: string[] = []): Promise<GraftResult> {
+  const result: GraftResult = { files: 0, dirs: 0, errors: [] }
+  let list = ''
   try {
-    liste = await git(cwd, ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory'])
+    list = await git(cwd, ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory'])
   } catch (e) {
-    bilan.erreurs.push(e instanceof Error ? e.message : String(e))
-    return bilan
+    result.errors.push(e instanceof Error ? e.message : String(e))
+    return result
   }
 
-  const porte = (base: string): boolean =>
-    base.startsWith('.env') || extras.includes(base) || DEPENDANCES.has(base)
+  const shouldCarry = (base: string): boolean =>
+    base.startsWith('.env') || extras.includes(base) || DEPENDENCIES.has(base)
 
-  for (const brut of liste.split('\n')) {
-    const rel = brut.trim().replace(/\/$/, '')
+  for (const raw of list.split('\n')) {
+    const rel = raw.trim().replace(/\/$/, '')
     if (!rel) continue
     const base = rel.split('/').pop() ?? ''
-    if (!porte(base)) continue
+    if (!shouldCarry(base)) continue
 
-    const de = join(cwd, rel)
-    const vers = join(wt, rel)
-    if (!existsSync(de) || existsSync(vers)) continue
+    const from = join(cwd, rel)
+    const to = join(wt, rel)
+    if (!existsSync(from) || existsSync(to)) continue
 
     try {
-      mkdirSync(dirname(vers), { recursive: true })
-      const dossier = statSync(de).isDirectory()
+      mkdirSync(dirname(to), { recursive: true })
+      const isDir = statSync(from).isDirectory()
       // `-c` demande le clone APFS ; sans lui ce serait une vraie copie.
-      await run('cp', dossier ? ['-cR', de, vers] : ['-c', de, vers])
-      if (dossier) bilan.dossiers += 1
-      else bilan.fichiers += 1
+      await run('cp', isDir ? ['-cR', from, to] : ['-c', from, to])
+      if (isDir) result.dirs += 1
+      else result.files += 1
     } catch (e) {
-      bilan.erreurs.push(`${rel} : ${e instanceof Error ? e.message : String(e)}`)
+      result.errors.push(`${rel} : ${e instanceof Error ? e.message : String(e)}`)
     }
   }
-  return bilan
+  return result
 }

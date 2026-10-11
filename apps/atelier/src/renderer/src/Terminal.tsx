@@ -5,7 +5,7 @@ import '@xterm/xterm/css/xterm.css'
 import type { TicketType } from '../../shared/templates'
 
 /** Une couleur CSS quelconque (oklch compris) en #rrggbb : xterm ne lit que l'hexa et le rgb. */
-function enHexa(c: string): string {
+function toHex(c: string): string {
   if (!c || c.startsWith('#')) return c
   const ctx = document.createElement('canvas').getContext('2d')
   if (!ctx) return c
@@ -20,7 +20,7 @@ function palette(): Record<string, string> {
   const v = (n: string): string => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
   const dark = document.documentElement.classList.contains('dark')
   return {
-    background: enHexa(v('--surface-panneau')) || (dark ? '#18181b' : '#ffffff'),
+    background: toHex(v('--surface-panneau')) || (dark ? '#18181b' : '#ffffff'),
     foreground: v('--foreground') || (dark ? '#fafafa' : '#0e172a'),
     cursor: v('--primary') || '#4f46e5',
     selectionBackground: dark ? '#3f3f46' : '#e0e7ff',
@@ -47,7 +47,7 @@ export default function Terminal({
   active: boolean
   /** l'identifiant d'une session déjà connue, pour la onResume à l'identique */
   session?: string
-  onSession?: (session: string, worktree: string, branche: string) => void
+  onSession?: (session: string, worktree: string, branch: string) => void
 }): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const term = useRef<XTerm | null>(null)
@@ -57,8 +57,8 @@ export default function Terminal({
   // chaque rendu : l'effet se nettoyait et se rejouait à chaque battement, donc
   // le terminal se détachait et se rebranchait toutes les secondes et demie. Il
   // clignotait. Un terminal ne doit se remonter que si son IDENTITÉ change.
-  const rappel = useRef(onSession)
-  rappel.current = onSession
+  const onSessionRef = useRef(onSession)
+  onSessionRef.current = onSession
 
   useEffect(() => {
     if (!active || !host.current || term.current) return
@@ -89,9 +89,9 @@ export default function Terminal({
     // Une session peut avoir continué sans écran : on se rebranche topLevel et on
     // réécrit l'état complet de l'affichage, au lieu d'en openPanel une seconde.
     void window.atelier.attachTerminal(id).then((r) => {
-      if (r.trouve) {
+      if (r.found) {
         if (r.state) t.write(r.state)
-        if (!r.vivant) t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n')
+        if (!r.alive) t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n')
         window.atelier.resizeTerminal(id, t.cols, t.rows)
         return
       }
@@ -105,7 +105,7 @@ export default function Terminal({
           //
           // Le worktree, lui, vient peut-être de naître avec cette session :
           // c'est son ouverture qui le crée, au premier besoin.
-          rappel.current?.(r.session, r.worktree, r.branch)
+          onSessionRef.current?.(r.session, r.worktree, r.branch)
         })
     })
 

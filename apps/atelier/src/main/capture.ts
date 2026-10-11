@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
-import { correspond, garderVersion, segment, type TypeDocument } from './documents.js'
+import { matches, keepVersion, segment, type DocumentKind } from './documents.js'
 
 /**
  * La capture : l'atelier attrape les documents qu'un workflow écrit dans le
@@ -12,7 +12,7 @@ import { correspond, garderVersion, segment, type TypeDocument } from './documen
  * superpowers tient son journal par des scripts shell, que le hook ne voit pas.
  * Changer de workflow, c'est écrire une fiche : les motifs viennent d'elle.
  */
-export type Branchement = { onglets: { plan: string; journal: string }; garder: string[] }
+export type CaptureSpec = { tabs: { plan: string; journal: string }; keep: string[] }
 
 /**
  * Les fichiers qui répondent à un motif relatif (`docs/plans/*.md`), le plus
@@ -20,15 +20,15 @@ export type Branchement = { onglets: { plan: string; journal: string }; garder: 
  * n'en ont pas besoin, et un parcours récursif d'un dépôt à chaque sondage
  * coûterait cher.
  */
-export function chercher(racine: string, motif: string): string[] {
-  let ici = [racine]
-  for (const s of motif.split('/').filter(Boolean)) {
+export function findFiles(root: string, pattern: string): string[] {
+  let candidates = [root]
+  for (const s of pattern.split('/').filter(Boolean)) {
     if (!s.includes('*')) {
-      ici = ici.map((d) => join(d, s))
+      candidates = candidates.map((d) => join(d, s))
       continue
     }
     const re = segment(s)
-    ici = ici.flatMap((d) => {
+    candidates = candidates.flatMap((d) => {
       try {
         return readdirSync(d)
           .filter((n) => re.test(n))
@@ -38,7 +38,7 @@ export function chercher(racine: string, motif: string): string[] {
       }
     })
   }
-  return ici
+  return candidates
     .flatMap((p) => {
       try {
         const st = statSync(p)
@@ -52,8 +52,8 @@ export function chercher(racine: string, motif: string): string[] {
 }
 
 /** Le type d'un document, d'après l'onglet qu'il remplit. */
-export const typeDe = (chemin: string, onglets: Branchement['onglets']): TypeDocument =>
-  correspond(onglets.plan, chemin) ? 'plan' : correspond(onglets.journal, chemin) ? 'journal' : 'autre'
+export const documentKindOf = (path: string, tabs: CaptureSpec['tabs']): DocumentKind =>
+  matches(tabs.plan, path) ? 'plan' : matches(tabs.journal, path) ? 'journal' : 'autre'
 
 /**
  * Ce qu'on a déjà lu, par fichier : date et taille. Le tableau rattrape toutes
@@ -61,29 +61,29 @@ export const typeDe = (chemin: string, onglets: Branchement['onglets']): TypeDoc
  * chaque fois serait du travail pour rien. L'empreinte en base reste le juge :
  * ceci n'évite que les lectures.
  */
-const vus = new Map<string, string>()
+const seen = new Map<string, string>()
 
 /**
  * Range en base une version de chaque document que la fiche désigne (onglets et
  * `garder`), s'il a changé. Rend le nombre de versions ajoutées.
  */
-export function capturer(ticket: string, worktree: string, f: Branchement): number {
+export function captureDocuments(ticket: string, worktree: string, f: CaptureSpec): number {
   if (!worktree) return 0
-  let ajoutees = 0
-  for (const motif of new Set([f.onglets.plan, f.onglets.journal, ...f.garder]))
-    for (const p of chercher(worktree, motif)) {
+  let added = 0
+  for (const pattern of new Set([f.tabs.plan, f.tabs.journal, ...f.keep]))
+    for (const p of findFiles(worktree, pattern)) {
       try {
         const st = statSync(p)
-        const cle = `${ticket}\0${p}`
-        const marque = `${st.mtimeMs}:${st.size}`
-        if (vus.get(cle) === marque) continue
-        const chemin = relative(worktree, p).split(sep).join('/')
-        if (garderVersion(ticket, chemin, typeDe(chemin, f.onglets), readFileSync(p, 'utf8')))
-          ajoutees += 1
-        vus.set(cle, marque)
+        const key = `${ticket}\0${p}`
+        const stamp = `${st.mtimeMs}:${st.size}`
+        if (seen.get(key) === stamp) continue
+        const path = relative(worktree, p).split(sep).join('/')
+        if (keepVersion(ticket, path, documentKindOf(path, f.tabs), readFileSync(p, 'utf8')))
+          added += 1
+        seen.set(key, stamp)
       } catch {
         /* effacé entre-temps : la version d'avant reste */
       }
     }
-  return ajoutees
+  return added
 }

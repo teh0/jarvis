@@ -1,0 +1,866 @@
+[
+ {
+  "file": "src/shared/entities.ts",
+  "name": "ajoute_le",
+  "to": "added_at",
+  "near": "  ajoute_le: string"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "fait_le",
+  "to": "made_at",
+  "near": "  fait_le: string"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "en_clair",
+  "to": "exposed",
+  "near": "  en_clair: number"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "MISE_AU_PROPRE",
+  "to": "CLEANUP",
+  "near": "export const MISE_AU_PROPRE = 'cleanup' as const"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "Tour",
+  "to": "Turn",
+  "near": "export type Tour ="
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "quoi",
+  "to": "kind",
+  "near": "  | { quoi: 'humain'; texte: string; quand: string }"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  | { quoi: 'humain'; texte: string; quand: string }"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  | { quoi: 'humain'; texte: string; quand: string }"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "quoi",
+  "to": "kind",
+  "near": "  | { quoi: 'agent'; texte: string; quand: string }"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  | { quoi: 'agent'; texte: string; quand: string }"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  | { quoi: 'agent'; texte: string; quand: string }"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "quoi",
+  "to": "kind",
+  "near": "  | { quoi: 'pensee'; texte: string; quand: string }"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "  | { quoi: 'pensee'; texte: string; quand: string }"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "  | { quoi: 'pensee'; texte: string; quand: string }"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "quoi",
+  "to": "kind",
+  "near": "      quoi: 'outil'"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "      nom: string"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "serveur",
+  "to": "server",
+  "near": "      serveur: string"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "resume",
+  "to": "summary",
+  "near": "      resume: string"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "echec",
+  "to": "failed",
+  "near": "      echec: boolean"
+ },
+ {
+  "file": "src/shared/entities.ts",
+  "name": "quand",
+  "to": "at",
+  "near": "      echec: boolean"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "ligne",
+  "to": "opensAtLine",
+  "near": "export type Editor = {"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "FichierModifie",
+  "to": "ChangedFile",
+  "near": "export type FichierModifie = {"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "chemin",
+  "to": "path",
+  "near": "  chemin: string"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "statut",
+  "to": "status",
+  "near": "  statut: 'A'"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "  ajouts: number"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "  retraits: number"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "court",
+  "to": "short",
+  "near": "export type Commit = {"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "sujet",
+  "to": "subject",
+  "near": "export type Commit = {"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "DiffBranche",
+  "to": "BranchDiff",
+  "near": "export type DiffBranche = {"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "  fichiers: FichierModifie[]"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "nonCommite",
+  "to": "uncommitted",
+  "near": "  nonCommite: FichierModifie[]"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "entree",
+  "to": "input",
+  "near": "  entree: number"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "relu",
+  "to": "cacheRead",
+  "near": "  relu: number"
+ },
+ {
+  "file": "src/shared/types.ts",
+  "name": "sortie",
+  "to": "output",
+  "near": "  sortie: number"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "EtatGestion",
+  "to": "BoardState",
+  "near": "export type EtatGestion ="
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "Gestion",
+  "to": "BoardStatus",
+  "near": "export type Gestion = {"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "etat",
+  "to": "state",
+  "near": "  etat: EtatGestion"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "progression",
+  "to": "progress",
+  "near": "  progression: Progression | null"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "sousAgents",
+  "to": "subagents",
+  "near": "export type Gestion = {"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "COLONNES",
+  "to": "BOARD_COLUMNS",
+  "near": "export const COLONNES"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "FaitsDeSession",
+  "to": "SessionFacts",
+  "near": "export type FaitsDeSession = {"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "aUneSession",
+  "to": "hasSession",
+  "near": "  aUneSession: boolean"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "terminee",
+  "to": "ended",
+  "near": "  terminee: boolean"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "vivante",
+  "to": "alive",
+  "near": "  vivante: boolean"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "occupee",
+  "to": "busy",
+  "near": "  occupee: boolean"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "sousAgents",
+  "to": "subagents",
+  "near": "export type FaitsDeSession = {"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "demarree",
+  "to": "started",
+  "near": "  demarree: boolean"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "travailFini",
+  "to": "workDone",
+  "near": "  travailFini: boolean"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "etatDeGestion",
+  "to": "boardStateOf",
+  "near": "export function etatDeGestion("
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "avant",
+  "to": "baseState",
+  "near": "  const avant = etatSansDemo(f)"
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "etatSansDemo",
+  "to": "boardStateWithoutDemo",
+  "near": "export function etatSansDemo("
+ },
+ {
+  "file": "src/shared/gestion.ts",
+  "name": "auTravail",
+  "to": "working",
+  "near": "  const auTravail ="
+ },
+ {
+  "file": "src/shared/gestion.test.ts",
+  "name": "vivante",
+  "to": "alive",
+  "near": "const vivante = {"
+ },
+ {
+  "file": "src/shared/gestion.test.ts",
+  "name": "aUneSession",
+  "to": "hasSession",
+  "near": "aUneSession: true, terminee"
+ },
+ {
+  "file": "src/shared/gestion.test.ts",
+  "name": "terminee",
+  "to": "ended",
+  "near": "terminee: false, vivante"
+ },
+ {
+  "file": "src/shared/gestion.test.ts",
+  "name": "vivante",
+  "to": "alive",
+  "near": "vivante: true, occupee"
+ },
+ {
+  "file": "src/shared/gestion.test.ts",
+  "name": "occupee",
+  "to": "busy",
+  "near": "occupee: false, sousAgents"
+ },
+ {
+  "file": "src/shared/gestion.test.ts",
+  "name": "sousAgents",
+  "to": "subagents",
+  "near": "sousAgents: 0, demarree"
+ },
+ {
+  "file": "src/shared/gestion.test.ts",
+  "name": "demarree",
+  "to": "started",
+  "near": "demarree: true, question"
+ },
+ {
+  "file": "src/shared/gestion.test.ts",
+  "name": "travailFini",
+  "to": "workDone",
+  "near": "travailFini: false }"
+ },
+ {
+  "file": "src/shared/gestion.test.ts",
+  "name": "fini",
+  "to": "finished",
+  "near": "  const fini = { ...vivante"
+ },
+ {
+  "file": "src/shared/gestion.test.ts",
+  "name": "travailFini",
+  "to": "workDone",
+  "near": "  const fini = { ...vivante, travailFini"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "Etape",
+  "to": "ProgressStage",
+  "near": "export type Etape ="
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "Progression",
+  "to": "Progress",
+  "near": "export type Progression = {"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "etape",
+  "to": "stage",
+  "near": "  etape: Etape"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "faites",
+  "to": "done",
+  "near": "  faites: number"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "  libelle: string"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "MotifsProgression",
+  "to": "ProgressPatterns",
+  "near": "export type MotifsProgression ="
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "faite",
+  "to": "done",
+  "near": "export type MotifsProgression = { total: string; faite: string }"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "horsCode",
+  "to": "stripCodeBlocks",
+  "near": "export const horsCode"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "compter",
+  "to": "countDistinct",
+  "near": "export function compter("
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "texte",
+  "to": "text",
+  "near": "export function compter(texte"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "motif",
+  "to": "pattern",
+  "near": "export function compter(texte: string, motif"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "progression",
+  "to": "progressOf",
+  "near": "export function progression(d: {"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "terminee",
+  "to": "ended",
+  "near": "  terminee: boolean"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "motifs",
+  "to": "patterns",
+  "near": "  motifs?: MotifsProgression"
+ },
+ {
+  "file": "src/shared/progression.ts",
+  "name": "faites",
+  "to": "done",
+  "near": "  const faites = d.journal"
+ },
+ {
+  "file": "src/shared/progression.test.ts",
+  "name": "MOTIFS",
+  "to": "PATTERNS",
+  "near": "const MOTIFS = {"
+ },
+ {
+  "file": "src/shared/progression.test.ts",
+  "name": "faite",
+  "to": "done",
+  "near": "const MOTIFS = { total"
+ },
+ {
+  "file": "src/shared/progression.test.ts",
+  "name": "etape",
+  "to": "stage",
+  "near": "expect(p).toEqual({ etape"
+ },
+ {
+  "file": "src/shared/progression.test.ts",
+  "name": "faites",
+  "to": "done",
+  "near": "faites: 2, total: 3"
+ },
+ {
+  "file": "src/shared/progression.test.ts",
+  "name": "libelle",
+  "to": "label",
+  "near": "libelle: 'code 2/3' })"
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "prefixeDe",
+  "to": "prefixOf",
+  "near": "export function prefixeDe(nom: string)"
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "export function prefixeDe(nom: string)"
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "mots",
+  "to": "words",
+  "near": "  const mots = nom"
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "  const brut = mots"
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "identifiant",
+  "to": "shortId",
+  "near": "export function identifiant("
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "nomProjet",
+  "to": "projectName",
+  "near": "export function identifiant(nomProjet"
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "numero",
+  "to": "ticketNumber",
+  "near": "nomProjet: string, numero"
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "HEURE",
+  "to": "HOUR",
+  "near": "const HEURE ="
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "JOUR",
+  "to": "DAY",
+  "near": "const JOUR ="
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "tempsRelatif",
+  "to": "relativeTime",
+  "near": "export function tempsRelatif("
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "maintenant",
+  "to": "now",
+  "near": "maintenant = Date.now()"
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "ecart",
+  "to": "elapsed",
+  "near": "  const ecart ="
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "dateComplete",
+  "to": "fullDate",
+  "near": "export function dateComplete("
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "duree",
+  "to": "formatDuration",
+  "near": "export function duree("
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "jetons",
+  "to": "formatTokens",
+  "near": "export function jetons("
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "ajouts",
+  "to": "additions",
+  "near": "export function diff(ajouts"
+ },
+ {
+  "file": "src/shared/format.ts",
+  "name": "retraits",
+  "to": "deletions",
+  "near": "export function diff(ajouts: number, retraits"
+ },
+ {
+  "file": "src/shared/stacks.ts",
+  "name": "skillDe",
+  "to": "skillOf",
+  "near": "export const skillDe"
+ },
+ {
+  "file": "src/shared/questions.ts",
+  "name": "questionsVivantes",
+  "to": "splitLiveAsks",
+  "near": "export function questionsVivantes("
+ },
+ {
+  "file": "src/shared/questions.ts",
+  "name": "sessionsCloses",
+  "to": "closedSessions",
+  "near": "  sessionsCloses: ReadonlySet<string>,"
+ },
+ {
+  "file": "src/shared/questions.ts",
+  "name": "vivantes",
+  "to": "live",
+  "near": "): { vivantes: Ask[]; mortes: Ask[] } {"
+ },
+ {
+  "file": "src/shared/questions.ts",
+  "name": "mortes",
+  "to": "dead",
+  "near": "): { vivantes: Ask[]; mortes: Ask[] } {"
+ },
+ {
+  "file": "src/shared/questions.ts",
+  "name": "vivantes",
+  "to": "live",
+  "near": "  const vivantes: Ask[] = []"
+ },
+ {
+  "file": "src/shared/questions.ts",
+  "name": "mortes",
+  "to": "dead",
+  "near": "  const mortes: Ask[] = []"
+ },
+ {
+  "file": "src/shared/mcp.ts",
+  "name": "brut",
+  "to": "raw",
+  "near": "  const brut = JSON.stringify(s)"
+ },
+ {
+  "file": "src/shared/mcp.ts",
+  "name": "enArgv",
+  "to": "inArgv",
+  "near": "  const enArgv ="
+ },
+ {
+  "file": "src/shared/editeurs.ts",
+  "name": "Forme",
+  "to": "LineStyle",
+  "near": "type Forme ="
+ },
+ {
+  "file": "src/shared/editeurs.ts",
+  "name": "LIGNE",
+  "to": "LINE_COMMANDS",
+  "near": "export const LIGNE:"
+ },
+ {
+  "file": "src/shared/editeurs.ts",
+  "name": "forme",
+  "to": "style",
+  "near": "export const LIGNE: Record<string, { bin: string; forme"
+ },
+ {
+  "file": "src/shared/editeurs.ts",
+  "name": "commandeALaLigne",
+  "to": "commandAtLine",
+  "near": "export function commandeALaLigne("
+ },
+ {
+  "file": "src/shared/editeurs.ts",
+  "name": "fichier",
+  "to": "file",
+  "near": "  fichier: string,"
+ },
+ {
+  "file": "src/shared/editeurs.ts",
+  "name": "ligne",
+  "to": "line",
+  "near": "  ligne: number,"
+ },
+ {
+  "file": "src/shared/editeurs.ts",
+  "name": "editeurParDefaut",
+  "to": "defaultEditor",
+  "near": "export function editeurParDefaut"
+ },
+ {
+  "file": "src/shared/editeurs.ts",
+  "name": "liste",
+  "to": "editors",
+  "near": "export function editeurParDefaut<E extends { id: string }>(liste"
+ },
+ {
+  "file": "src/shared/editeurs.ts",
+  "name": "choisi",
+  "to": "chosen",
+  "near": "(liste: E[], choisi"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "FichierFigma",
+  "to": "FigmaFile",
+  "near": "export type FichierFigma ="
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "ChoixFigma",
+  "to": "FigmaChoice",
+  "near": "export type ChoixFigma ="
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "cle",
+  "to": "key",
+  "near": "export type ChoixFigma = {"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "nom",
+  "to": "name",
+  "near": "export type ChoixFigma = {"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "export type ChoixFigma = {"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "estLienFigma",
+  "to": "isFigmaLink",
+  "near": "export function estLienFigma("
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "export function estLienFigma(lien"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "lienIntegre",
+  "to": "embedUrl",
+  "near": "export const lienIntegre ="
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "export const lienIntegre = (lien"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "nomDuLien",
+  "to": "nameFromLink",
+  "near": "export function nomDuLien("
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "export function nomDuLien(lien"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "morceau",
+  "to": "segment",
+  "near": "    const morceau ="
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "visUneFrame",
+  "to": "targetsFrame",
+  "near": "export const visUneFrame ="
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "export const visUneFrame = (lien"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "choixFigma",
+  "to": "figmaChoices",
+  "near": "export function choixFigma("
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "lienTicket",
+  "to": "ticketLink",
+  "near": "export function choixFigma(lienTicket"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "fichiers",
+  "to": "files",
+  "near": "lienTicket: string, fichiers"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "Apercu",
+  "to": "Preview",
+  "near": "type Apercu ="
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "titre",
+  "to": "title",
+  "near": "type Apercu = { url: string; titre"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "estAppareil",
+  "to": "isDevice",
+  "near": "export function estAppareil("
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "projetMobile",
+  "to": "isMobileProject",
+  "near": "export function projetMobile("
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "voir",
+  "to": "view",
+  "near": "export function projetMobile(voir"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "apercus",
+  "to": "previews",
+  "near": "export function projetMobile(voir: string, stacks: string[], apercus"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "projetWeb",
+  "to": "isWebProject",
+  "near": "export function projetWeb("
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "voir",
+  "to": "view",
+  "near": "export function projetWeb(voir"
+ },
+ {
+  "file": "src/shared/outils.ts",
+  "name": "apercus",
+  "to": "previews",
+  "near": "export function projetWeb(voir: string, url: string, stacks: string[], apercus"
+ },
+ {
+  "file": "src/shared/outils.test.ts",
+  "name": "lien",
+  "to": "link",
+  "near": "  const lien = 'https"
+ }
+]

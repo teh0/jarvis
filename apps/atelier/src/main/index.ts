@@ -7,52 +7,52 @@ import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, amendments, writeBody,
-  setDemande, prendreDemande,
-  apercus, ouvrirApercu, fermerApercu,
-  fichiersFigma, ajouterFigma, retirerFigma, lierFigmaTicket, setTicketPR, setEtatPR,
+  setRequest, takeRequest,
+  previews, openPreview, closePreview,
+  figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
 } from './db.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
-import { termTicket, termPhase, termKey, isShell, MISE_AU_PROPRE, WORKFLOW, DEMO } from '../shared/entities.js'
-import { etatDeGestion, type Gestion } from '../shared/gestion.js'
+import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO } from '../shared/entities.js'
+import { boardStateOf, type BoardStatus } from '../shared/gestion.js'
 import * as demos from './demo.js'
-import * as livraisons from './livraison.js'
-import { CLE_LIVRAISON, DOSSIER_LIVRAISON, idDeCle, nomDeLivraison } from '../shared/livraison.js'
+import * as releases from './livraison.js'
+import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName } from '../shared/livraison.js'
 import {
-  aMettreEnFile,
-  durees,
-  faitsDemo,
-  issue as issueDeDemo,
-  messageDeRetour,
-  prochaine,
-  progressionDemo,
-  rang as rangDansLaFile,
-  suite as suiteDeDemo,
+  shouldQueue,
+  stepDurations,
+  demoFacts,
+  demoOutcome as issueDeDemo,
+  feedbackMessage,
+  nextDemo,
+  demoProgress,
+  queueRank as rangDansLaFile,
+  nextAfterDemo as suiteDeDemo,
   type DemoRow,
-  type FaitsDemo,
+  type DemoFacts,
 } from '../shared/demo.js'
-import { fiche, fiches, consigneDeSession, kickoffDeFiche, documentsDe, type Fiche } from './fiche.js'
-import { lireWorkflow, type LectureWorkflow } from './journal.js'
-import { capturer } from './capture.js'
-import { versions, derniereVersion } from './documents.js'
-import { ouvrirPR, lirePR } from './pr.js'
+import { workflowSheet, workflowSheets, workflowRole, workflowKickoff, documentsOf, type WorkflowSheet } from './fiche.js'
+import { readWorkflow, type WorkflowDocs } from './journal.js'
+import { captureDocuments } from './capture.js'
+import { versions, latestVersion } from './documents.js'
+import { openPr, readPr } from './pr.js'
 import {
-  corpsPR,
-  detecterConvention,
-  extraireLecon,
-  extraireRulings,
-  extraireTests,
-  titrePR,
-  type EtatPR,
+  prBody,
+  detectConvention,
+  extractLesson,
+  extractRulings,
+  extractTests,
+  prTitle,
+  type PrState,
 } from '../shared/pr.js'
-import { identifiant } from '../shared/format.js'
-import { verserLesCopies } from './reprise.js'
-import * as fil from './fil.js'
+import { shortId } from '../shared/format.js'
+import { importOldCopies } from './reprise.js'
+import * as thread from './fil.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 
 /** Le dépôt, en un segment de chemin : « Les-Ignobles/basta » → « basta ». */
-const slugDossier = (slug: string): string =>
+const folderSlug = (slug: string): string =>
   (slug.split('/').pop() || slug).replace(/[^A-Za-z0-9._-]+/g, '-')
 
 /**
@@ -64,12 +64,12 @@ const slugDossier = (slug: string): string =>
  * l'app, dont le chemin contient une espace. Un « ~ » en tête est développé : on
  * le tape naturellement, et `join` ne le comprendrait pas.
  */
-const racineWorktrees = (): string => {
-  const brut = setting('worktrees', '').trim() || join(homedir(), '.ignobles', 'worktrees')
-  return brut.startsWith('~') ? join(homedir(), brut.slice(1)) : brut
+const worktreesRoot = (): string => {
+  const raw = setting('worktrees', '').trim() || join(homedir(), '.ignobles', 'worktrees')
+  return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
 }
 import { read, candidates, DEFAULT_ROOT } from './projects.js'
-import * as icones from './iconeProjet.js'
+import * as projectIcons from './iconeProjet.js'
 import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
@@ -78,7 +78,7 @@ import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
-import { roleMiseAuPropre, KICKOFF_MISE_AU_PROPRE } from './miseAuPropre.js'
+import { cleanupRole, CLEANUP_KICKOFF } from './miseAuPropre.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 
 /**
@@ -86,27 +86,27 @@ import { pluginDir, mcpServerPath } from './plugin.js'
  * première du dépôt. Les fiches vivent à la racine du dépôt de l'atelier, à côté
  * du plugin, et leur copie figée aussi (`source`).
  */
-const ficheDe = (t: Pick<TicketRow, 'workflow'> | null): Fiche | null => {
-  const racine = pluginDir()
-  if (!racine) return null
-  return (t?.workflow ? fiche(racine, t.workflow) : null) ?? fiches(racine)[0] ?? null
+const workflowSheetOf = (t: Pick<TicketRow, 'workflow'> | null): WorkflowSheet | null => {
+  const root = pluginDir()
+  if (!root) return null
+  return (t?.workflow ? workflowSheet(root, t.workflow) : null) ?? workflowSheets(root)[0] ?? null
 }
 
 /** Ce que le workflow d'un ticket a écrit, et la progression qui s'en lit. */
-const lectureDe = (t: TicketRow): (LectureWorkflow & { nom: string }) | null => {
+const workflowReadingOf = (t: TicketRow): (WorkflowDocs & { name: string }) | null => {
   if (!t.workflow) return null
-  const f = ficheDe(t)
+  const f = workflowSheetOf(t)
   if (!f) return null
   const s = sessionFor(t.id, WORKFLOW)
   return {
-    nom: f.nom,
-    ...lireWorkflow({
+    name: f.name,
+    ...readWorkflow({
       ticket: t.id,
       worktree: t.worktree,
-      onglets: f.onglets,
-      garder: f.garder,
-      progression: f.progression,
-      terminee: s?.ended_at != null,
+      tabs: f.tabs,
+      keep: f.keep,
+      progress: f.progress,
+      finished: s?.ended_at != null,
     }),
   }
 }
@@ -116,9 +116,9 @@ const lectureDe = (t: TicketRow): (LectureWorkflow & { nom: string }) | null => 
  * fiche apporte (repères, documents). Tout est facultatif : sans fiche, le fil
  * vient de Claude Code et il est complet.
  */
-const filDe = (t: TicketRow): fil.Reglages => {
-  const f = t.workflow ? ficheDe(t) : null
-  return { racine: t.worktree, reperes: f?.reperes ?? [], documents: f ? documentsDe(f) : [] }
+const threadSettingsOf = (t: TicketRow): thread.ThreadSettings => {
+  const f = t.workflow ? workflowSheetOf(t) : null
+  return { root: t.worktree, markers: f?.markers ?? [], documents: f ? documentsOf(f) : [] }
 }
 
 /**
@@ -126,11 +126,11 @@ const filDe = (t: TicketRow): fil.Reglages => {
  * Une erreur ici ne doit jamais casser l'appelant : la capture suivante
  * rattrapera.
  */
-const captureDe = (id: string): void => {
+const captureWorkflowOf = (id: string): void => {
   try {
     const t = localTicket(id)
-    const f = t?.workflow ? ficheDe(t) : null
-    if (t?.worktree && f) capturer(id, t.worktree, f)
+    const f = t?.workflow ? workflowSheetOf(t) : null
+    if (t?.worktree && f) captureDocuments(id, t.worktree, f)
   } catch (e) {
     console.log('[atelier] capture de', id, ':', e instanceof Error ? e.message : String(e))
   }
@@ -142,17 +142,17 @@ const captureDe = (id: string): void => {
  * parle à toutes les fenêtres, et l'écran d'un ticket s'y rebranche quand il
  * s'ouvre (`term:attach`).
  */
-type Envoi = (canal: string, ...args: unknown[]) => void
+type Sender = (channel: string, ...args: unknown[]) => void
 
-const versLEcran =
-  (e: Electron.IpcMainInvokeEvent): Envoi =>
-  (canal, ...args) => {
-    if (!e.sender.isDestroyed()) e.sender.send(canal, ...args)
+const toScreen =
+  (e: Electron.IpcMainInvokeEvent): Sender =>
+  (channel, ...args) => {
+    if (!e.sender.isDestroyed()) e.sender.send(channel, ...args)
   }
 
-const aToutes: Envoi = (canal, ...args) => {
+const toAllWindows: Sender = (channel, ...args) => {
   for (const w of BrowserWindow.getAllWindows())
-    if (!w.webContents.isDestroyed()) w.webContents.send(canal, ...args)
+    if (!w.webContents.isDestroyed()) w.webContents.send(channel, ...args)
 }
 
 /**
@@ -164,18 +164,18 @@ const aToutes: Envoi = (canal, ...args) => {
  */
 const captures = new Map<string, { close: () => void }>()
 
-const surveillerCapture = (id: string): void => {
+const watchCapture = (id: string): void => {
   if (captures.has(id)) return
   const w = draft.watch(id, () => {
-    draft.prendreEcrits(id)
-    captureDe(id)
+    draft.takeWrites(id)
+    captureWorkflowOf(id)
   })
   if (w) captures.set(id, w)
 }
 
-const finirCapture = (id: string): void => {
-  captureDe(id)
-  draft.prendreEcrits(id)
+const finishCapture = (id: string): void => {
+  captureWorkflowOf(id)
+  draft.takeWrites(id)
   captures.get(id)?.close()
   captures.delete(id)
 }
@@ -184,17 +184,17 @@ const finirCapture = (id: string): void => {
  * Les sessions d'un ticket qui répondent en ce moment. Le témoin d'une session
  * close ne compte pas, et part au passage (voir `draft.busySessions`).
  */
-const sessionsCloses = (ticket: string): Set<string> =>
+const closedSessions = (ticket: string): Set<string> =>
   new Set(sessionsOf(ticket).filter((s) => s.ended_at !== null).map((s) => s.id))
 
-const occupees = (ticket: string): Set<string> =>
-  new Set(draft.busySessions(ticket, sessionsCloses(ticket)))
+const busySessionsOf = (ticket: string): Set<string> =>
+  new Set(draft.busySessions(ticket, closedSessions(ticket)))
 
 /**
  * Les questions d'un ticket qui attendent VRAIMENT : celles d'une session close
  * — arrêtée au bouton, tuée de l'extérieur, plantée — partent au passage.
  */
-const questionsDe = (ticket: string): Ask[] => draft.pendingAsks(ticket, sessionsCloses(ticket))
+const pendingAsksOf = (ticket: string): Ask[] => draft.pendingAsks(ticket, closedSessions(ticket))
 
 /**
  * Finir une session : sa ligne en base, son témoin d'activité, ses questions,
@@ -207,7 +207,7 @@ const questionsDe = (ticket: string): Ask[] => draft.pendingAsks(ticket, session
  * et avant que son hook `Stop` ait retiré le témoin, restait « occupée » pour
  * toujours, alors que sa session était close en base.
  */
-const finirSession = (key: string): void => {
+const endSession = (key: string): void => {
   if (!isShell(key)) {
     const ticket = termTicket(key)
     const s = sessionFor(ticket, termPhase(key))
@@ -217,7 +217,7 @@ const finirSession = (key: string): void => {
       draft.clearAsks(ticket, s.id)
     }
     // Le dernier mot du workflow : ce qu'il a écrit avant qu'on l'arrête.
-    if (termPhase(key) === WORKFLOW) finirCapture(ticket)
+    if (termPhase(key) === WORKFLOW) finishCapture(ticket)
   }
   terminal.close(key)
 }
@@ -227,42 +227,42 @@ const finirSession = (key: string): void => {
  * 010). Un ticket sans session de workflow est à faire, quelle que soit sa
  * phase : c'est la mise au propre qui le prépare, personne n'y travaille.
  */
-const gestionDe = (
+const ticketBoardStatus = (
   t: TicketRow,
-  vivants: Set<string>,
-): Gestion => {
+  aliveKeys: Set<string>,
+): BoardStatus => {
   const s = sessionFor(t.id, WORKFLOW)
-  if (!s) return { etat: 'a_faire', progression: null, sousAgents: 0, demo: null }
-  const vivante = vivants.has(termKey(t.id, WORKFLOW))
-  const occupee = vivante && occupees(t.id).has(s.id)
-  const lecture = lectureDe(t)
-  const progression = lecture?.progression ?? null
-  const question = questionsDe(t.id).length > 0
+  if (!s) return { state: 'a_faire', progress: null, subagents: 0, demo: null }
+  const alive = aliveKeys.has(termKey(t.id, WORKFLOW))
+  const busy = alive && busySessionsOf(t.id).has(s.id)
+  const reading = workflowReadingOf(t)
+  const progress = reading?.progress ?? null
+  const question = pendingAsksOf(t.id).length > 0
   // Lus d'une session vivante seulement : les sous-agents d'une session morte
   // sont morts avec elle. La lecture reprend où elle s'était arrêtée.
-  const sousAgents = vivante && s.ended_at === null ? fil.sousAgents(s.id, filDe(t)) : 0
-  const faits = {
-    aUneSession: true,
-    terminee: s.ended_at !== null,
-    vivante,
-    occupee,
-    sousAgents,
+  const subagents = alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
+  const facts = {
+    hasSession: true,
+    ended: s.ended_at !== null,
+    alive,
+    busy,
+    subagents,
     // Ne se demande que d'une session vivante au repos. La transcription
     // rattrape les sessions nées avant le témoin « vu ».
-    demarree:
-      !vivante || occupee || draft.aRepondu(t.id, s.id) || transcript.transcriptExists(s.id),
+    started:
+      !alive || busy || draft.hasResponded(t.id, s.id) || transcript.transcriptExists(s.id),
     question,
-    travailFini:
-      progression?.etape === 'code' && progression.total > 0 && progression.faites >= progression.total,
+    workDone:
+      progress?.stage === 'code' && progress.total > 0 && progress.done >= progress.total,
   }
   // Le workflow a-t-il fini ? Même condition que « à vérifier » avant la démo,
   // question à part : une question de la démo ne dit rien du workflow.
-  const workflowFini =
-    etatDeGestion({ ...faits, question: false }) === 'a_verifier' &&
-    (s.ended_at === null || lecture?.journal != null)
-  const demo = demoDe(t, s, workflowFini, vivants)
-  const etat = etatDeGestion({ ...faits, demo })
-  return { etat, progression: progressionDemo(demo) ?? progression, sousAgents, demo }
+  const workflowDone =
+    boardStateOf({ ...facts, question: false }) === 'a_verifier' &&
+    (s.ended_at === null || reading?.journal != null)
+  const demo = demoFactsOf(t, s, workflowDone, aliveKeys)
+  const state = boardStateOf({ ...facts, demo })
+  return { state: state, progress: demoProgress(demo) ?? progress, subagents: subagents, demo }
 }
 
 /**
@@ -270,28 +270,28 @@ const gestionDe = (
  * ticket a droit à sa démo automatique si son workflow est né après la démo,
  * ou s'il en a déjà eu une ; ceux d'avant la lancent à la main.
  */
-const demoDe = (
+const demoFactsOf = (
   t: TicketRow,
   s: { id: string; started_at: string },
-  workflowFini: boolean,
-  vivants: Set<string>,
-): FaitsDemo => {
-  const toutes = demos.demosDe(t.id)
-  const derniere = toutes.at(-1) ?? null
-  const eligible = derniere !== null || s.started_at >= setting('demo_since', '9999')
-  const sDemo = derniere?.state === 'running' ? sessionFor(t.id, DEMO) : null
-  const auRepos =
-    sDemo !== null &&
-    vivants.has(termKey(t.id, DEMO)) &&
-    !occupees(t.id).has(sDemo.id) &&
-    draft.aRepondu(t.id, sDemo.id)
-  return faitsDemo({
-    derniere,
-    etapes: derniere ? demos.etapesDe(derniere.id) : [],
-    rang: rangDansLaFile(demos.demosActives(), t.id),
-    aMettreEnFile: aMettreEnFile({ eligible, workflowFini, derniere }) !== null,
-    auRepos,
-    precedenteRenvoyee: (toutes.at(-2)?.feedback ?? '') !== '',
+  workflowDone: boolean,
+  aliveKeys: Set<string>,
+): DemoFacts => {
+  const allDemos = demos.demosOf(t.id)
+  const latest = allDemos.at(-1) ?? null
+  const eligible = latest !== null || s.started_at >= setting('demo_since', '9999')
+  const demoSession = latest?.state === 'running' ? sessionFor(t.id, DEMO) : null
+  const idle =
+    demoSession !== null &&
+    aliveKeys.has(termKey(t.id, DEMO)) &&
+    !busySessionsOf(t.id).has(demoSession.id) &&
+    draft.hasResponded(t.id, demoSession.id)
+  return demoFacts({
+    latest: latest,
+    steps: latest ? demos.demoStepsOf(latest.id) : [],
+    queueRank: rangDansLaFile(demos.activeDemos(), t.id),
+    shouldQueue: shouldQueue({ eligible, workflowDone: workflowDone, latest: latest }) !== null,
+    idle: idle,
+    previousSentBack: (allDemos.at(-2)?.feedback ?? '') !== '',
   })
 }
 import type { TicketType } from '../shared/templates.js'
@@ -307,8 +307,8 @@ function roots(): string[] {
   return [DEFAULT_ROOT]
 }
 
-function creeFenetre(): void {
-  const fenetre = new BrowserWindow({
+function createWindow(): void {
+  const mainWindow = new BrowserWindow({
     width: 1280,
     height: 860,
     minWidth: 900,
@@ -329,15 +329,15 @@ function creeFenetre(): void {
     },
   })
 
-  fenetre.on('ready-to-show', () => fenetre.show())
-  fenetre.webContents.setWindowOpenHandler(({ url }) => {
+  mainWindow.on('ready-to-show', () => mainWindow.show())
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }
   })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL'])
-    fenetre.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  else fenetre.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  else mainWindow.loadFile(join(import.meta.dirname, '../renderer/index.html'))
 }
 
 // Une seule instance, et c'est structurel : toutes partagent le même dossier de
@@ -378,34 +378,34 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 app.whenReady().then(() => {
-  protocol.handle('atelier', (requete) => {
-    const u = new URL(requete.url)
+  protocol.handle('atelier', (request) => {
+    const u = new URL(request.url)
     // atelier://image/<ticket>/<nom>
-    const bouts = [u.hostname, ...u.pathname.split('/')]
+    const segments = [u.hostname, ...u.pathname.split('/')]
       .flatMap((x) => x.split('/'))
       .filter((x) => x !== '')
       .map((x) => decodeURIComponent(x))
     // atelier://demo/<étape> : la capture d'une étape de démo, lue en base.
-    if (bouts[0] === 'demo' && bouts.length === 2) {
-      const octets = demos.captureDe(Number(bouts[1]))
-      if (!octets) return new Response('', { status: 404 })
-      return new Response(octets as unknown as BodyInit, { headers: { 'content-type': 'image/png' } })
+    if (segments[0] === 'demo' && segments.length === 2) {
+      const bytes = demos.screenshotOf(Number(segments[1]))
+      if (!bytes) return new Response('', { status: 404 })
+      return new Response(bytes as unknown as BodyInit, { headers: { 'content-type': 'image/png' } })
     }
-    if (bouts[0] !== 'image' || bouts.length < 3) {
-      console.log('[atelier] adresse d’image incomprise :', requete.url)
+    if (segments[0] !== 'image' || segments.length < 3) {
+      console.log('[atelier] adresse d’image incomprise :', request.url)
       return new Response('', { status: 404 })
     }
-    const [, ticket, ...reste] = bouts
+    const [, ticket, ...rest] = segments
     // Pas de remontée : un nom qui sort du dossier des images est refusé.
-    const dossier = join(draft.folderOf(ticket), 'images')
-    const chemin = join(dossier, reste.join('/'))
-    if (!chemin.startsWith(`${dossier}/`)) return new Response('', { status: 403 })
+    const folder = join(draft.folderOf(ticket), 'images')
+    const filePath = join(folder, rest.join('/'))
+    if (!filePath.startsWith(`${folder}/`)) return new Response('', { status: 403 })
     try {
       // Lu nous-mêmes plutôt que relayé : `net.fetch` vers un `file://` dépend
       // de réglages qui changent d'une version d'Electron à l'autre, et un
       // relais qui échoue en silence rend un carré vide sans rien dire.
-      const octets = readFileSync(chemin)
-      const ext = extname(chemin).toLowerCase()
+      const bytes = readFileSync(filePath)
+      const ext = extname(filePath).toLowerCase()
       const type =
         ext === '.png'
           ? 'image/png'
@@ -416,9 +416,9 @@ app.whenReady().then(() => {
               : ext === '.svg'
                 ? 'image/svg+xml'
                 : 'image/jpeg'
-      return new Response(octets as unknown as BodyInit, { headers: { 'content-type': type } })
+      return new Response(bytes as unknown as BodyInit, { headers: { 'content-type': type } })
     } catch (e) {
-      console.log('[atelier] image illisible :', chemin, String(e))
+      console.log('[atelier] image illisible :', filePath, String(e))
       return new Response('', { status: 404 })
     }
   })
@@ -440,12 +440,12 @@ app.whenReady().then(() => {
   // faire, elle tourne avant que le dossier des brouillons soit connu. Un ticket
   // dont le corps est déjà en base n'est pas touché.
   // Ce que l'atelier gardait en copie sur le disque entre en base, une fois.
-  verserLesCopies(draft.folderOf(''), (id) => ficheDe(localTicket(id)))
+  importOldCopies(draft.folderOf(''), (id) => workflowSheetOf(localTicket(id)))
 
   for (const t of localTickets()) {
     if (t.body.trim() !== '') continue
-    const corps = draft.read(t.id)
-    if (corps.trim() !== '') writeBody(t.id, corps, t.title)
+    const body = draft.read(t.id)
+    if (body.trim() !== '') writeBody(t.id, body, t.title)
   }
 
   // Le relevé est lu à la demande : la vérité est sur le disque, la base n'en
@@ -459,8 +459,8 @@ app.whenReady().then(() => {
 
   // Le réservoir : les dépôts trouvables, moins ceux déjà déclarés.
   ipcMain.handle('projects:candidates', () => {
-    const pris = new Set(declaredProjects().map((d) => d.path))
-    return candidates(roots()).filter((c) => !pris.has(c.path))
+    const taken = new Set(declaredProjects().map((d) => d.path))
+    return candidates(roots()).filter((c) => !taken.has(c.path))
   })
 
   ipcMain.handle('projects:add', (_e, path: string, slug: string, name: string) => {
@@ -480,13 +480,13 @@ app.whenReady().then(() => {
   ipcMain.handle('settingsFile:skills', () => installedSkills())
   ipcMain.handle('settingsFile:worktrees', () => ({
     value: setting('worktrees', ''),
-    effectif: racineWorktrees(),
+    effective: worktreesRoot(),
   }))
   ipcMain.handle('settingsFile:greffe', () => setting('graft', ''))
   ipcMain.handle('settingsFile:setGreffe', (_e, v: string) => setSetting('graft', v.trim()))
   ipcMain.handle('settingsFile:setWorktrees', (_e, v: string) => {
     setSetting('worktrees', v.trim())
-    return racineWorktrees()
+    return worktreesRoot()
   })
 
   // ── Le draft d'un ticket, et la session qui l'écrit ────────────────────
@@ -503,12 +503,12 @@ app.whenReady().then(() => {
       // was disposed ». On vérifie plutôt que de laisser une trace d'erreur à
       // chaque fermeture.
       if (e.sender.isDestroyed()) return
-      e.sender.send('draft:change', id, { asks: questionsDe(id) })
+      e.sender.send('draft:change', id, { asks: pendingAsksOf(id) })
     })
     if (w) watchers.set(id, w)
     return {
       path: draft.pathOf(id),
-      asks: questionsDe(id),
+      asks: pendingAsksOf(id),
     }
   })
 
@@ -521,7 +521,7 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('ticket:contenu', (_e, id: string) => {
     const t = localTicket(id)
-    const ajouts = amendments(id)
+    const ticketAmendments = amendments(id)
     return {
       // Mis au propre ou non. Ça vient de la base et PAS de l'écran : c'est le
       // serveur MCP qui le pose quand la mise au propre appelle phase_done.
@@ -531,27 +531,27 @@ app.whenReady().then(() => {
       // la demande, et on peut le changer à la main.
       type: (t?.type === 'bug' ? 'bug' : 'feature') as TicketType,
       // La colonne du tableau, pour les métadonnées du ticket.
-      gestion: t ? gestionDe(t, new Set(terminal.alive())) : null,
+      boardState: t ? ticketBoardStatus(t, new Set(terminal.alive())) : null,
       // Les pages qu'une session a mises à l'écran. Elles arrivent par le même
       // sondage que le ticket : un onglet apparaît sans rien d'autre à brancher.
-      apercus: apercus(id),
+      previews: previews(id),
       body: t?.body ?? '',
       // Les découvertes notées du temps des phases de l'atelier, rendues sous
       // le ticket. Plus rien n'en écrit ; celles d'avant restent lisibles.
-      decouvertes: ajouts.map((a) => ({ phase: a.phase, texte: a.text, quand: a.written_at })),
+      amendments: ticketAmendments.map((a) => ({ phase: a.phase, text: a.text, at: a.written_at })),
       // Ce que le workflow a écrit dans le dossier de travail : son plan, son
       // journal (ou la copie qu'on en garde), et où il en est.
-      workflow: t ? lectureDe(t) : null,
+      workflow: t ? workflowReadingOf(t) : null,
       // La PR, une fois ouverte : le ticket est livré. Son état est relu sur
       // GitHub en tâche de fond, au plus une fois par minute.
-      pr: prDe(t),
+      pr: prOf(t),
     }
   })
 
-  const prDe = (t: TicketRow | null): { numero: number; url: string; etat: EtatPR | '' } | null => {
+  const prOf = (t: TicketRow | null): { number: number; url: string; state: PrState | '' } | null => {
     if (!t?.pr || !t.pr_url) return null
-    relireEtatPR(t)
-    return { numero: t.pr, url: t.pr_url, etat: (t.pr_state ?? '') as EtatPR | '' }
+    refreshPrState(t)
+    return { number: t.pr, url: t.pr_url, state: (t.pr_state ?? '') as PrState | '' }
   }
 
   // Répondre à une question posée par l'agent : le hook attend ce fichier.
@@ -559,8 +559,8 @@ app.whenReady().then(() => {
     draft.replyAsk(id, qid, answer),
   )
 
-  ipcMain.handle('draft:image', (_e, id: string, nom: string, data: Uint8Array) =>
-    draft.attachImage(id, nom, data),
+  ipcMain.handle('draft:image', (_e, id: string, name: string, data: Uint8Array) =>
+    draft.attachImage(id, name, data),
   )
 
   // Y a-t-il une conversation à reprendre, ou faut-il en ouvrir une neuve ?
@@ -579,9 +579,9 @@ app.whenReady().then(() => {
          une seule, qu'il reste à la renommer. */
       const t = localTicket(id)
       if (!t?.branch.startsWith('ticket/') || title.trim() === '') return
-      const voulu = repo.branchName(t.type, title, id)
-      if (await repo.renameBranch(t.project, t.branch, voulu)) {
-        setTicketWorktree(id, t.worktree, voulu)
+      const branchName = repo.branchName(t.type, title, id)
+      if (await repo.renameBranch(t.project, t.branch, branchName)) {
+        setTicketWorktree(id, t.worktree, branchName)
       }
     },
   )
@@ -590,56 +590,56 @@ app.whenReady().then(() => {
   // pas seulement quand on ouvre un ticket.
   ipcMain.handle('ticket:list', () => {
     const l = localTickets()
-    for (const t of l) if (t.pr != null) relireEtatPR(t)
+    for (const t of l) if (t.pr != null) refreshPrState(t)
     return l
   })
   /** Ce que le worktree d'un ticket porte et qui n'est pas commité. */
   ipcMain.handle('ticket:sale', async (_e, id: string) => {
     const t = localTicket(id)
-    if (!t?.worktree) return { combien: 0, fichiers: [], branche: '', seule: false, ailleurs: [] }
-    const [sale, br] = await Promise.all([
-      repo.worktreeSale(t.worktree),
-      repo.brancheEtat(t.project, t.branch),
+    if (!t?.worktree) return { count: 0, files: [], branch: '', unique: false, elsewhere: [] }
+    const [dirty, br] = await Promise.all([
+      repo.dirtyFiles(t.worktree),
+      repo.branchContainment(t.project, t.branch),
     ])
-    return { ...sale, branche: t.branch, ...br }
+    return { ...dirty, branch: t.branch, ...br }
   })
 
   ipcMain.handle(
     'ticket:delete',
-    async (_e, id: string, force = false, leWorktree = true, laBranche = false) => {
+    async (_e, id: string, force = false, withWorktree = true, withBranch = false) => {
     // Le dossier du brouillon part avec : sans ça, treize dossiers orphelins
     // s'accumulent pour trois tickets.
     watchers.get(id)?.close()
     watchers.delete(id)
     for (const key of terminal.states().map((x) => x.id))
-      if (termTicket(key) === id) finirSession(key)
+      if (termTicket(key) === id) endSession(key)
     // Et le worktree aussi. Depuis qu'il naît AVEC le ticket, une idée jetée en
     // vitesse laisserait une copie du dépôt derrière elle. Git le refuse s'il
     // porte du travail non commité, et c'est tant mieux : on préfère un dossier
     // de trop à un travail perdu.
     const t = localTicket(id)
-    if (t?.worktree && leWorktree) {
+    if (t?.worktree && withWorktree) {
       const r = await repo.removeWorktree(t.project, t.worktree, force)
       // Un worktree qui refuse de partir ARRÊTE la suppression. Effacer le
       // ticket en laissant son dossier derrière, c'est perdre le seul lien qui
       // permettait de le retrouver.
-      if (!r.ok) return { ok: false, raison: r.raison }
+      if (!r.ok) return { ok: false, reason: r.reason }
       // La branche APRÈS le worktree : git refuse de supprimer une branche
       // qu'un worktree occupe encore.
-      if (laBranche && t.branch) await repo.removeBranch(t.project, t.branch)
+      if (withBranch && t.branch) await repo.removeBranch(t.project, t.branch)
     }
     draft.remove(id)
     deleteTicket(id)
-    return { ok: true, raison: '' }
+    return { ok: true, reason: '' }
   },
   )
 
   // ── L'état d'un dépôt, pour vérifier ce que l'agent raconte ───────────────
   ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
-  ipcMain.handle('repo:branche', (_e, cwd: string) => repo.branche(cwd))
-  ipcMain.handle('repo:diffBranche', (_e, cwd: string) => repo.diffBranche(cwd))
-  ipcMain.handle('repo:diffFichier', (_e, cwd: string, chemin: string, depuis: 'branche' | 'travail') =>
-    repo.diffFichier(cwd, chemin, depuis),
+  ipcMain.handle('repo:branche', (_e, cwd: string) => repo.branchStats(cwd))
+  ipcMain.handle('repo:diffBranche', (_e, cwd: string) => repo.branchDiff(cwd))
+  ipcMain.handle('repo:diffFichier', (_e, cwd: string, filePath: string, from: 'branche' | 'travail') =>
+    repo.fileDiff(cwd, filePath, from),
   )
 
   /**
@@ -649,11 +649,11 @@ app.whenReady().then(() => {
    * doit survivre à la fermeture de la fenêtre et être racontable en cas d'échec.
    */
   /** Le dossier isolé d'un ticket. Idempotent : il rend celui qui existe déjà. */
-  const faireWorktree = async (
+  const ensureWorktree = async (
     id: string,
-  ): Promise<{ ok: boolean; path?: string; branch?: string; raison?: string; greffe?: unknown }> => {
+  ): Promise<{ ok: boolean; path?: string; branch?: string; reason?: string; graft?: unknown }> => {
     const t = localTicket(id)
-    if (!t) return { ok: false, raison: 'Ticket introuvable.' }
+    if (!t) return { ok: false, reason: 'Ticket introuvable.' }
     if (t.worktree) return { ok: true, path: t.worktree, branch: t.branch }
 
     /* Tant que la mise au propre n'a pas écrit le vrai titre, le nom est
@@ -662,12 +662,12 @@ app.whenReady().then(() => {
        ne pouvait le corriger. « ticket/ » est la marque qui déclenche le
        renommage dès que le titre existe. */
     const branch = t.title.trim() === '' ? `ticket/${t.id}` : repo.branchName(t.type, t.title, t.id)
-    const path = join(racineWorktrees(), slugDossier(t.slug), t.id)
+    const path = join(worktreesRoot(), folderSlug(t.slug), t.id)
     try {
       await repo.worktree(t.project, path, branch)
       // Ce que git ne donne pas : les variables d'environnement et les
       // dépendances. Sans elles, l'agent hérite d'un dossier qui ne compile pas.
-      const greffe = await repo.graft(
+      const graft = await repo.graft(
         t.project,
         path,
         setting('graft', '')
@@ -676,12 +676,12 @@ app.whenReady().then(() => {
           .filter(Boolean),
       )
       setTicketWorktree(id, path, branch)
-      return { ok: true, path, branch, greffe }
+      return { ok: true, path, branch, graft: graft }
     } catch (e) {
-      return { ok: false, raison: e instanceof Error ? e.message : String(e) }
+      return { ok: false, reason: e instanceof Error ? e.message : String(e) }
     }
   }
-  ipcMain.handle('ticket:worktree', (_e, id: string) => faireWorktree(id))
+  ipcMain.handle('ticket:worktree', (_e, id: string) => ensureWorktree(id))
   ipcMain.handle('repo:tree', (_e, cwd: string, sub: string) => repo.tree(cwd, sub))
 
   // ── Les serveurs MCP d'un dépôt ───────────────────────────────────────────
@@ -701,53 +701,53 @@ app.whenReady().then(() => {
    * lance des commandes.
    */
   /** Les garde-fous de la fiche du projet d'un ticket ; vide si elle n'en a pas. */
-  const gardeFousDe = (id: string): string => {
-    const projet = localTicket(id)?.project
-    return (projet && demos.ficheProjet(projet)?.guardrails) || ''
+  const guardrailsOf = (id: string): string => {
+    const project = localTicket(id)?.project
+    return (project && demos.projectSheet(project)?.guardrails) || ''
   }
 
-  const profilDe = (
+  const sessionProfileOf = (
     id: string,
     phase: SessionPhase,
     d: { type: TicketType },
-  ): { role: string; kickoff: string | null; ecrit: boolean; plugins: string[]; outils: string } => {
+  ): { role: string; kickoff: string | null; canWrite: boolean; plugins: string[]; tools: string } => {
     const plugin = pluginDir()
     if (phase === DEMO) {
       // Une session neuve, qui n'a pas vu le code s'écrire. Elle lance, elle
       // regarde, elle rapporte : Bash pour piloter l'appareil et prendre ses
       // captures, mais ni Write ni Edit, et la règle de refus garde le dépôt.
-      const enCours = demos.demosActives().find((x) => x.ticket === id && x.state === 'running')
+      const runningDemo = demos.activeDemos().find((x) => x.ticket === id && x.state === 'running')
       mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
       return {
-        role: demos.consigneDemo(),
-        kickoff: demos.kickoffDemo({
-          tentative: enCours?.attempt ?? 1,
-          captures: join(draft.folderOf(id), 'demo'),
+        role: demos.demoRole(),
+        kickoff: demos.demoKickoff({
+          attempt: runningDemo?.attempt ?? 1,
+          screenshotDir: join(draft.folderOf(id), 'demo'),
         }),
-        ecrit: false,
+        canWrite: false,
         plugins: plugin ? [plugin] : [],
-        outils: 'Read,Grep,Glob,Bash,Skill,AskUserQuestion',
+        tools: 'Read,Grep,Glob,Bash,Skill,AskUserQuestion',
       }
     }
     if (phase === WORKFLOW) {
-      const f = ficheDe(localTicket(id))
+      const f = workflowSheetOf(localTicket(id))
       if (!f || !plugin) throw new Error('Aucune fiche de workflow lisible dans fiches/.')
       return {
-        role: consigneDeSession(f, gardeFousDe(id)),
+        role: workflowRole(f, guardrailsOf(id)),
         // La demande en réserve s'ajoute plus bas, comme pour la mise au propre.
         // Le type en base, pas celui de l'écran : la mise au propre a pu le corriger.
-        kickoff: kickoffDeFiche(f, localTicket(id)?.type ?? d.type),
-        ecrit: true,
+        kickoff: workflowKickoff(f, localTicket(id)?.type ?? d.type),
+        canWrite: true,
         plugins: [plugin, join(plugin, f.source)],
-        outils: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
+        tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
       }
     }
     return {
-      role: roleMiseAuPropre(localTicket(id)?.type ?? d.type),
-      kickoff: KICKOFF_MISE_AU_PROPRE,
-      ecrit: false,
+      role: cleanupRole(localTicket(id)?.type ?? d.type),
+      kickoff: CLEANUP_KICKOFF,
+      canWrite: false,
       plugins: plugin ? [plugin] : [],
-      outils: 'Read,Grep,Glob,Write,Edit,Agent,Skill,AskUserQuestion',
+      tools: 'Read,Grep,Glob,Write,Edit,Agent,Skill,AskUserQuestion',
     }
   }
 
@@ -756,15 +756,15 @@ app.whenReady().then(() => {
    * ouvertes sur un ticket encore brut. Une mise au propre rouverte à la main
    * sur un ticket déjà prêt n'y est pas — on l'a rouverte pour la lire.
    */
-  const fermerQuandPret = new Set<string>()
+  const closeWhenReady = new Set<string>()
 
   /**
    * Ouvrir une session. Nommée plutôt qu'anonyme parce que l'atelier l'appelle
    * aussi lui-même : la mise au propre d'un ticket neuf part sans que personne
    * clique, et le workflow part du bouton qui le lance.
    */
-  const ouvrirTerminal = async (
-      envoi: Envoi,
+  const openTerminal = async (
+      send: Sender,
       key: string,
       d: {
         cwd: string
@@ -774,11 +774,11 @@ app.whenReady().then(() => {
         rows: number
         session?: string
         /** la demande tapée par l'humain, envoyée telle quelle au démarrage */
-        demande?: string
+        request?: string
         /** une session NEUVE, même s'il y en a déjà une de cette sorte (la démo, à chaque tentative) */
-        neuve?: boolean
+        fresh?: boolean
       },
-    ): Promise<{ session: string; consigne: string; worktree: string; branch: string }> => {
+    ): Promise<{ session: string; kickoff: string; worktree: string; branch: string }> => {
       // La clé porte la session ; le ticket et la session s'en déduisent, et
       // l'une n'ouvre jamais le terminal de l'autre.
       const id = termTicket(key)
@@ -788,26 +788,26 @@ app.whenReady().then(() => {
       // Aucune session de Claude — donc aucun rôle, aucune ligne en base, rien à
       // reprendre. C'est un terminal, pas un agent.
       if (isShell(key)) {
-        const ou = localTicket(id)?.worktree || d.cwd
+        const cwd = localTicket(id)?.worktree || d.cwd
         terminal.open(
           key,
           {
-            cwd: ou,
+            cwd: cwd,
             command: process.env['SHELL'] || '/bin/zsh',
             args: ['-l'],
             cols: d.cols,
             rows: d.rows,
           },
-          (text) => envoi('term:onData', key, text),
-          (code) => envoi('term:onExit', key, code),
+          (text) => send('term:onData', key, text),
+          (code) => send('term:onExit', key, code),
         )
-        return { session: '', consigne: '', worktree: '', branch: '' }
+        return { session: '', kickoff: '', worktree: '', branch: '' }
       }
 
       // Le rôle passe par le prompt système : il agit sans s'afficher comme un
       // message. Vérifié en interactif, le drapeau n'est pas réservé à --print.
-      const profil = profilDe(id, phase, d)
-      const role = profil.role
+      const profile = sessionProfileOf(id, phase, d)
+      const role = profile.role
 
       // CETTE session, et aucune autre. Pas de repli sur la colonne `session`
       // du ticket : elle garde la DERNIÈRE session, donc reprendre dessus ferait
@@ -817,11 +817,11 @@ app.whenReady().then(() => {
       // consigne. `terminal.open` tue le processus existant avant d'en créer un
       // autre — rouvrir, c'était donc couper une session au travail.
       if (terminal.alive().includes(key)) {
-        const deja = sessionFor(id, phase)
+        const existing = sessionFor(id, phase)
         const t = localTicket(id)
         return {
-          session: deja?.id ?? '',
-          consigne: '',
+          session: existing?.id ?? '',
+          kickoff: '',
           worktree: t?.worktree ?? '',
           branch: t?.branch ?? '',
         }
@@ -831,13 +831,13 @@ app.whenReady().then(() => {
       // fabriquer une copie du dépôt à la création du ticket, c'était faire
       // payer à toute idée jetée en vitesse un dossier qu'elle n'ouvrirait
       // jamais.
-      if (phase !== MISE_AU_PROPRE && !localTicket(id)?.worktree) await faireWorktree(id)
+      if (phase !== CLEANUP && !localTicket(id)?.worktree) await ensureWorktree(id)
 
       // Qui a le droit d'écrire dans le dépôt : le workflow seulement, et
       // seulement parce qu'il tourne dans le worktree du ticket.
-      const ecritDansLeDepot = profil.ecrit
+      const canWriteRepo = profile.canWrite
 
-      const own = d.neuve ? null : sessionFor(id, phase)
+      const own = d.fresh ? null : sessionFor(id, phase)
       const known = own?.id ?? null
       const session = known ?? randomUUID()
 
@@ -845,19 +845,19 @@ app.whenReady().then(() => {
       // Claude les range par dossier de travail, et la normalisation commence
       // avant que le worktree existe. La reprendre ailleurs ne la retrouverait
       // pas. Une session neuve, elle, prend le worktree s'il est là.
-      const atelierDuTicket = own?.cwd || localTicket(id)?.worktree || d.cwd
+      const ticketCwd = own?.cwd || localTicket(id)?.worktree || d.cwd
 
       // La colonne du ticket garde la session de son travail, pas celle de sa démo.
       if (phase !== DEMO) setTicketSession(id, session)
-      openSession(session, id, phase, atelierDuTicket)
-      if (phase === MISE_AU_PROPRE && localTicket(id)?.phase === 'raw') fermerQuandPret.add(key)
+      openSession(session, id, phase, ticketCwd)
+      if (phase === CLEANUP && localTicket(id)?.phase === 'raw') closeWhenReady.add(key)
 
       // Electron redémarre, le pseudo-terminal meurt avec lui — mais la session
       // de Claude, elle, est sur le disque. Si sa transcription existe, on la
       // REPREND au lieu d'en ouvrir une seconde à côté. Le prompt système n'est
       // pas rejoué (`systemPrompt.snapshot`), ce qui tombe bien : c'est le même
       // rôle, enregistré au premier lancement.
-      const reprise = known !== null && transcript.transcriptExists(known)
+      const resuming = known !== null && transcript.transcriptExists(known)
 
       // Une session neuve s'ouvre avec sa consigne DÉJÀ ÉCRITE dans le prompt.
       // Elle ne part pas toute seule : on la valide, on la modifie, ou on tape
@@ -867,17 +867,17 @@ app.whenReady().then(() => {
       // posées dans le prompt, pas envoyées.
       // Une demande posée « pour plus tard » part avec la première session, et
       // seulement elle : prendreDemande la consomme.
-      const enAttente = reprise || phase === DEMO ? '' : prendreDemande(id)
-      const kickoff = reprise
-        ? draft.prendreRelance(id, session)
-        : profil.kickoff
+      const pendingRequest = resuming || phase === DEMO ? '' : takeRequest(id)
+      const kickoff = resuming
+        ? draft.takeResumeNote(id, session)
+        : profile.kickoff
 
       // Ce qu'on lui dit en démarrant : sa consigne, la demande en
       // réserve, ou les deux. L'une sans l'autre donnait soit un agent qui
       // reçoit un texte brut sans savoir quoi en faire, soit une consigne qui
       // ne porte sur rien.
-      const consigneAuDepart =
-        enAttente && kickoff ? `${kickoff}\n\n${enAttente}` : enAttente || kickoff || ''
+      const initialPrompt =
+        pendingRequest && kickoff ? `${kickoff}\n\n${pendingRequest}` : pendingRequest || kickoff || ''
 
       // Une session travaille dans le worktree du ticket dès qu'il existe : c'est
       // tout l'objet du worktree, que l'agent ne voie QUE ce ticket. Tant qu'il
@@ -885,12 +885,12 @@ app.whenReady().then(() => {
       terminal.open(
         key,
         {
-          cwd: atelierDuTicket,
+          cwd: ticketCwd,
           command: 'claude',
           args: [
             // L'identifiant est imposé, pas deviné : il ouvre `claude --resume`
             // et nomme la transcription sur le disque.
-            ...(reprise ? ['--resume', session] : ['--session-id', session]),
+            ...(resuming ? ['--resume', session] : ['--session-id', session]),
             '--append-system-prompt', role,
             // Agent : une recherche large part en sous-agent, pour que la
             // fenêtre de la session ne se remplisse pas de ce qu'elle aura lu en
@@ -903,9 +903,9 @@ app.whenReady().then(() => {
             // mise au propre ne l'a pas — elle n'a rien à exécuter, et le shell
             // est le seul outil qui contourne la règle de refus d'écriture.
             '--allowedTools',
-            profil.outils,
+            profile.tools,
             '--add-dir', draft.folderOf(id),
-            '--settings', draft.settingsFile(id, ecritDansLeDepot, phase === DEMO ? DEMO : ''),
+            '--settings', draft.settingsFile(id, canWriteRepo, phase === DEMO ? DEMO : ''),
             // La source de confiance est le dépôt, pas la machine. « Only use
             // MCP servers from --mcp-config, ignoring all other MCP
             // configurations » : un projet obtient ce qu'il déclare, et rien
@@ -913,18 +913,18 @@ app.whenReady().then(() => {
             // seuls, le prompt système passe de 31 131 à 16 542 jetons, et le
             // tour de 0,22 $ à 0,04 $.
             '--mcp-config',
-            draft.mcpConfig(id, atelierDuTicket, {
+            draft.mcpConfig(id, ticketCwd, {
               phase,
               session,
-              serveur: mcpServerPath(),
-              base: process.env['ATELIER_BASE'] ?? '',
+              server: mcpServerPath(),
+              dbPath: process.env['ATELIER_BASE'] ?? '',
             }),
             '--strict-mcp-config',
             '--setting-sources', 'project',
             // Nos skills, chargées explicitement : les réglages du projet ne les
             // voient pas, et on ne réouvre pas la machine entière pour elles.
             // Et le workflow, s'il y en a un : sa copie figée est un plugin.
-            ...profil.plugins.flatMap((p) => ['--plugin-dir', p]),
+            ...profile.plugins.flatMap((p) => ['--plugin-dir', p]),
             // Aucune demande de permission ne vient couper l'échange ; la règle
             // de refus des réglages protège quand même le dépôt.
             '--dangerously-skip-permissions',
@@ -935,15 +935,15 @@ app.whenReady().then(() => {
                même d'afficher quoi que ce soit, et la session démarre dessus.
                Elle va EN DERNIER : `--allowedTools` est variadique et avalerait
                un argument qui la suivrait. Vérifié sur la ligne réelle. */
-            ...(consigneAuDepart ? [consigneAuDepart] : []),
+            ...(initialPrompt ? [initialPrompt] : []),
           ],
           cols: d.cols,
           rows: d.rows,
           // Une question en cartes doit BLOQUER la session jusqu'à la réponse :
           // voir ENV_DES_SESSIONS. Vaut pour la mise au propre, le workflow et la démo.
-          env: draft.ENV_DES_SESSIONS,
+          env: draft.SESSION_ENV,
         },
-        (text) => envoi('term:onData', key, text),
+        (text) => send('term:onData', key, text),
         (code) => {
           // La session s'est arrêtée — qu'on l'ait tuée, qu'elle ait fini, ou
           // qu'on ait fait ctrl-C dans le terminal. La base doit le savoir : une
@@ -953,16 +953,16 @@ app.whenReady().then(() => {
           closeSession(session)
           // Ce que le workflow a écrit en dernier, par Bash compris, entre en
           // base avant que plus rien ne le surveille.
-          if (phase === WORKFLOW) finirCapture(id)
+          if (phase === WORKFLOW) finishCapture(id)
           // Le témoin d'activité et les questions en attente survivraient à une
           // session tuée en plein travail. Une question dont l'agent est mort
           // n'attend plus personne.
           draft.clearBusy(id, session)
           draft.clearAsks(id, session)
-          envoi('term:onExit', key, code)
+          send('term:onExit', key, code)
         },
       )
-      if (phase === WORKFLOW) surveillerCapture(id)
+      if (phase === WORKFLOW) watchCapture(id)
       // La consigne est rendue à l'ÉCRAN, qui la tapera lui-même une fois son
       // terminal attaché. Écrite ici, elle partait avant que la TUI ait fini de
       // négocier avec le terminal — et atterrissait sous la boîte de saisie au
@@ -971,21 +971,21 @@ app.whenReady().then(() => {
       // Plus rien à taper : la consigne est partie avec la commande. On rend
       // une chaîne vide pour que l'écran n'écrive rien par-dessus — et le
       // worktree, qui vient peut-être de naître ici.
-      const apres = localTicket(id)
+      const ticketAfter = localTicket(id)
       return {
         session,
-        consigne: '',
-        worktree: apres?.worktree ?? '',
-        branch: apres?.branch ?? '',
+        kickoff: '',
+        worktree: ticketAfter?.worktree ?? '',
+        branch: ticketAfter?.branch ?? '',
       }
   }
   ipcMain.handle('term:open', (e, key: string, d) => {
     // Une livraison ne se lance jamais depuis un terminal : « Mettre en prod »
     // la lance. L'écran s'y rebranche seulement.
-    const liv = idDeCle(key)
-    if (liv !== null) {
-      const l = livraisons.livraison(liv)
-      return { session: l?.session ?? '', consigne: '', worktree: l?.worktree ?? '', branch: '' }
+    const releaseId = releaseIdFromKey(key)
+    if (releaseId !== null) {
+      const l = releases.release(releaseId)
+      return { session: l?.session ?? '', kickoff: '', worktree: l?.worktree ?? '', branch: '' }
     }
     // La démo ne s'ouvre jamais depuis l'écran : c'est la file qui la lance, une
     // à la fois. Un onglet monté sur une démo finie la relirait, il ne la
@@ -994,12 +994,12 @@ app.whenReady().then(() => {
       const t = localTicket(termTicket(key))
       return {
         session: sessionFor(termTicket(key), DEMO)?.id ?? '',
-        consigne: '',
+        kickoff: '',
         worktree: t?.worktree ?? '',
         branch: t?.branch ?? '',
       }
     }
-    return ouvrirTerminal(versLEcran(e), key, d)
+    return openTerminal(toScreen(e), key, d)
   })
 
   // Se rebrancher sur une session qui a continué sans écran.
@@ -1021,33 +1021,33 @@ app.whenReady().then(() => {
    * posé par `UserPromptSubmit` et retiré par `Stop`.
    */
   ipcMain.handle('term:states', () => {
-    const vivants = new Set(terminal.alive())
-    const occupes = new Map<string, Set<string>>()
-    return [...new Set([...vivants, ...terminal.states().map((s) => s.id)])].map((key) => {
+    const aliveKeys = new Set(terminal.alive())
+    const busyByTicket = new Map<string, Set<string>>()
+    return [...new Set([...aliveKeys, ...terminal.states().map((s) => s.id)])].map((key) => {
       const ticket = termTicket(key)
-      if (!occupes.has(ticket)) occupes.set(ticket, occupees(ticket))
+      if (!busyByTicket.has(ticket)) busyByTicket.set(ticket, busySessionsOf(ticket))
       const own = sessionFor(ticket, termPhase(key))
       return {
         id: key,
-        alive: vivants.has(key),
-        busy: vivants.has(key) && own !== null && occupes.get(ticket)!.has(own.id),
+        alive: aliveKeys.has(key),
+        busy: aliveKeys.has(key) && own !== null && busyByTicket.get(ticket)!.has(own.id),
       }
     })
   })
 
   ipcMain.on('term:write', (_e, id: string, text: string) => terminal.write(id, text))
-  ipcMain.on('term:send', (_e, id: string, text: string) => terminal.envoyer(id, text))
-  ipcMain.on('term:interrupt', (_e, id: string) => terminal.interrompre(id))
+  ipcMain.on('term:send', (_e, id: string, text: string) => terminal.send(id, text))
+  ipcMain.on('term:interrupt', (_e, id: string) => terminal.interrupt(id))
   ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
     terminal.resize(id, c, l),
   )
-  ipcMain.handle('term:close', (_e, key: string) => finirSession(key))
+  ipcMain.handle('term:close', (_e, key: string) => endSession(key))
   // Les tickets dont une session attend une réponse. Une question bloque un
   // agent : elle doit se voir d'où qu'on soit, pas seulement quand l'écran de
   // son ticket est ouvert.
   ipcMain.handle('tickets:enAttente', () =>
     localTickets()
-      .filter((t) => questionsDe(t.id).length > 0)
+      .filter((t) => pendingAsksOf(t.id).length > 0)
       .map((t) => t.id),
   )
 
@@ -1060,18 +1060,18 @@ app.whenReady().then(() => {
    * dans l'écran, parce qu'un ticket neuf se met au propre écran fermé.
    */
   setInterval(() => {
-    const vivants = new Set(terminal.alive())
-    for (const key of fermerQuandPret) {
-      if (!vivants.has(key)) {
-        fermerQuandPret.delete(key)
+    const aliveKeys = new Set(terminal.alive())
+    for (const key of closeWhenReady) {
+      if (!aliveKeys.has(key)) {
+        closeWhenReady.delete(key)
         continue
       }
       const id = termTicket(key)
       if ((localTicket(id)?.phase ?? 'raw') === 'raw') continue
-      const s = sessionFor(id, MISE_AU_PROPRE)
-      if (s && occupees(id).has(s.id)) continue
-      fermerQuandPret.delete(key)
-      finirSession(key)
+      const s = sessionFor(id, CLEANUP)
+      if (s && busySessionsOf(id).has(s.id)) continue
+      closeWhenReady.delete(key)
+      endSession(key)
     }
   }, 1500)
 
@@ -1088,7 +1088,7 @@ app.whenReady().then(() => {
   ipcMain.handle('miseAuPropre:lancer', async (e, id: string) => {
     const t = localTicket(id)
     if (!t) return
-    await ouvrirTerminal(versLEcran(e), termKey(id, MISE_AU_PROPRE), {
+    await openTerminal(toScreen(e), termKey(id, CLEANUP), {
       cwd: t.worktree || t.project,
       slug: t.slug,
       type: t.type,
@@ -1109,27 +1109,27 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('ticket:lancer', async (e, id: string) => {
     const t = localTicket(id)
-    if (!t) return { ok: false, raison: 'Ticket introuvable.' }
-    const f = ficheDe(t)
-    if (!f) return { ok: false, raison: 'Aucune fiche de workflow lisible dans fiches/.' }
-    setTicketWorkflow(id, f.nom)
-    const w = await faireWorktree(id)
+    if (!t) return { ok: false, reason: 'Ticket introuvable.' }
+    const f = workflowSheetOf(t)
+    if (!f) return { ok: false, reason: 'Aucune fiche de workflow lisible dans fiches/.' }
+    setTicketWorkflow(id, f.name)
+    const w = await ensureWorktree(id)
     if (!w.ok || !w.path)
-      return { ok: false, raison: w.raison ?? "Le dossier de travail n'a pas pu être créé." }
+      return { ok: false, reason: w.reason ?? "Le dossier de travail n'a pas pu être créé." }
     try {
-      await repo.exclureLocalement(w.path, f.exclure)
+      await repo.excludeLocally(w.path, f.exclude)
     } catch (err) {
       // Pas bloquant : la consigne interdit aussi de les committer.
       console.log('[atelier] exclusion locale impossible :', String(err))
     }
-    await ouvrirTerminal(versLEcran(e), termKey(id, WORKFLOW), {
+    await openTerminal(toScreen(e), termKey(id, WORKFLOW), {
       cwd: w.path,
       slug: t.slug,
       type: t.type,
       cols: 120,
       rows: 32,
     })
-    return { ok: true, raison: '' }
+    return { ok: true, reason: '' }
   })
 
   // ── La démo (décision 015) ───────────────────────────────────────────────
@@ -1139,23 +1139,23 @@ app.whenReady().then(() => {
    * travail du ticket. Ce qui empêche de la lancer la bloque, en le disant :
    * une démo qui ne part pas sans raison écrite, personne ne la relance.
    */
-  const demarrerDemo = async (d: DemoRow): Promise<void> => {
+  const startDemo = async (d: DemoRow): Promise<void> => {
     const t = localTicket(d.ticket)
-    if (!t) return demos.clore(d.id, 'cancelled', 'Le ticket a disparu.')
-    if (!t.worktree) return demos.clore(d.id, 'blocked', "Le ticket n'a pas de dossier de travail.")
-    demos.demarrer(d.id)
+    if (!t) return demos.closeDemo(d.id, 'cancelled', 'Le ticket a disparu.')
+    if (!t.worktree) return demos.closeDemo(d.id, 'blocked', "Le ticket n'a pas de dossier de travail.")
+    demos.startDemo(d.id)
     try {
-      const r = await ouvrirTerminal(aToutes, termKey(d.ticket, DEMO), {
+      const r = await openTerminal(toAllWindows, termKey(d.ticket, DEMO), {
         cwd: t.worktree,
         slug: t.slug,
         type: t.type,
         cols: 120,
         rows: 32,
-        neuve: true,
+        fresh: true,
       })
-      demos.lierSession(d.id, r.session)
+      demos.setDemoSession(d.id, r.session)
     } catch (e) {
-      demos.clore(d.id, 'blocked', `La session de démo n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`)
+      demos.closeDemo(d.id, 'blocked', `La session de démo n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`)
     }
   }
 
@@ -1164,29 +1164,29 @@ app.whenReady().then(() => {
    * un message qui dit l'étape, l'attendu, ce qui a été vu et la capture. Le
    * workflow corrige ; quand il a fini, la démo repart en file.
    */
-  const retourAuCode = async (d: DemoRow): Promise<void> => {
+  const sendBackToCode = async (d: DemoRow): Promise<void> => {
     const t = localTicket(d.ticket)
     const s = sessionFor(d.ticket, WORKFLOW)
     if (!t || !s) return
-    const message = messageDeRetour(d.attempt, demos.etapesDe(d.id))
+    const message = feedbackMessage(d.attempt, demos.demoStepsOf(d.id))
     const key = termKey(d.ticket, WORKFLOW)
-    demos.poserRetour(d.id, 'envoye')
+    demos.setFeedback(d.id, 'envoye')
     if (terminal.alive().includes(key)) {
-      terminal.envoyer(key, message)
+      terminal.send(key, message)
       return
     }
     // Terminal mort : la session reprend, et le message l'attend comme une
     // consigne de relance.
-    draft.poserRelance(d.ticket, s.id, message)
+    draft.setResumeNote(d.ticket, s.id, message)
     try {
-      await ouvrirTerminal(aToutes, key, { cwd: t.worktree, slug: t.slug, type: t.type, cols: 120, rows: 32 })
+      await openTerminal(toAllWindows, key, { cwd: t.worktree, slug: t.slug, type: t.type, cols: 120, rows: 32 })
     } catch (e) {
       console.log('[atelier] retour au code impossible :', e instanceof Error ? e.message : String(e))
     }
   }
 
   /** Le passage de la file en cours : un seul à la fois, la file avance par à-coups. */
-  let fileOccupee = false
+  let queueBusy = false
 
   /**
    * La file des démos, relue toutes les secondes et demie dans le processus
@@ -1197,43 +1197,43 @@ app.whenReady().then(() => {
    *     son tour fini), ou bloquée si sa session est morte avant ;
    *  4. sinon, la suivante démarre.
    */
-  const avancerLaFile = async (): Promise<void> => {
-    const vivants = new Set(terminal.alive())
+  const advanceQueue = async (): Promise<void> => {
+    const aliveKeys = new Set(terminal.alive())
     for (const t of localTickets()) {
       if (!t.workflow) continue
       const s = sessionFor(t.id, WORKFLOW)
       if (!s) continue
-      const derniere = demos.demosDe(t.id).at(-1) ?? null
-      if (derniere?.state === 'failed' && derniere.feedback === 'envoye' && occupees(t.id).has(s.id))
-        demos.poserRetour(derniere.id, 'repris')
-      const g = gestionDe(t, vivants)
-      if (g.demo?.etat !== 'a_venir') continue
-      const n = aMettreEnFile({ eligible: true, workflowFini: true, derniere: demos.demosDe(t.id).at(-1) ?? null })
-      if (n !== null) demos.mettreEnFile(t.id, n)
+      const latest = demos.demosOf(t.id).at(-1) ?? null
+      if (latest?.state === 'failed' && latest.feedback === 'envoye' && busySessionsOf(t.id).has(s.id))
+        demos.setFeedback(latest.id, 'repris')
+      const g = ticketBoardStatus(t, aliveKeys)
+      if (g.demo?.state !== 'a_venir') continue
+      const n = shouldQueue({ eligible: true, workflowDone: true, latest: demos.demosOf(t.id).at(-1) ?? null })
+      if (n !== null) demos.enqueueDemo(t.id, n)
     }
 
-    const enCours = demos.demosActives().find((d) => d.state === 'running')
-    if (enCours) {
-      const key = termKey(enCours.ticket, DEMO)
-      const etapes = demos.etapesDe(enCours.id)
-      const i = issueDeDemo(etapes)
-      const sDemo = sessionFor(enCours.ticket, DEMO)
+    const runningDemo = demos.activeDemos().find((d) => d.state === 'running')
+    if (runningDemo) {
+      const key = termKey(runningDemo.ticket, DEMO)
+      const steps = demos.demoStepsOf(runningDemo.id)
+      const i = issueDeDemo(steps)
+      const demoSession = sessionFor(runningDemo.ticket, DEMO)
       if (i) {
         // Elle a tout rapporté ; on la laisse finir son tour avant de la fermer.
-        if (vivants.has(key) && sDemo && occupees(enCours.ticket).has(sDemo.id)) return
-        finirSession(key)
-        demos.clore(enCours.id, i)
-        const avant = demos.demosDe(enCours.ticket).filter((x) => x.id < enCours.id).at(-1)
-        if (suiteDeDemo(i, (avant?.feedback ?? '') !== '') === 'retour_code')
-          await retourAuCode({ ...enCours, state: i })
+        if (aliveKeys.has(key) && demoSession && busySessionsOf(runningDemo.ticket).has(demoSession.id)) return
+        endSession(key)
+        demos.closeDemo(runningDemo.id, i)
+        const previous = demos.demosOf(runningDemo.ticket).filter((x) => x.id < runningDemo.id).at(-1)
+        if (suiteDeDemo(i, (previous?.feedback ?? '') !== '') === 'retour_code')
+          await sendBackToCode({ ...runningDemo, state: i })
         return
       }
       // Morte avant la fin : on le dit, plutôt que d'attendre pour toujours.
-      const depuis = Date.now() - Date.parse(enCours.started_at ?? '')
-      if (!vivants.has(key) && depuis > 15_000) {
-        if (sDemo) closeSession(sDemo.id)
-        demos.clore(
-          enCours.id,
+      const elapsed = Date.now() - Date.parse(runningDemo.started_at ?? '')
+      if (!aliveKeys.has(key) && elapsed > 15_000) {
+        if (demoSession) closeSession(demoSession.id)
+        demos.closeDemo(
+          runningDemo.id,
           'blocked',
           "La session de démo s'est arrêtée avant d'avoir rapporté toutes ses étapes.",
         )
@@ -1241,8 +1241,8 @@ app.whenReady().then(() => {
       return
     }
 
-    const p = prochaine(demos.demosActives())
-    if (p) await demarrerDemo(p)
+    const p = nextDemo(demos.activeDemos())
+    if (p) await startDemo(p)
   }
 
   // ── La livraison (décisions de .scratch/livraison) ──────────────────────
@@ -1252,12 +1252,12 @@ app.whenReady().then(() => {
    * « en cours » n'a pas fini, elle a échoué en route ; ses questions et son
    * témoin d'activité ne regardent plus personne ; son dossier se retire.
    */
-  const rangerLivraison = (id: number, raisonSiEnCours: string): void => {
-    const l = livraisons.livraison(id)
+  const closeOutRelease = (id: number, reasonIfRunning: string): void => {
+    const l = releases.release(id)
     if (!l) return
-    if (l.state === 'running') livraisons.finirLivraison(id, 'failed', raisonSiEnCours)
-    draft.clearBusy(DOSSIER_LIVRAISON(id), l.session)
-    draft.clearAsks(DOSSIER_LIVRAISON(id), l.session)
+    if (l.state === 'running') releases.finishRelease(id, 'failed', reasonIfRunning)
+    draft.clearBusy(RELEASE_FOLDER_ID(id), l.session)
+    draft.clearAsks(RELEASE_FOLDER_ID(id), l.session)
     if (l.worktree) void repo.removeWorktree(l.project, l.worktree, true).catch(() => {})
   }
 
@@ -1267,146 +1267,146 @@ app.whenReady().then(() => {
    * le champ Livraison de la fiche. Une à la fois par projet ; le dossier du
    * projet n'est jamais touché.
    */
-  const lancerLivraison = async (
-    projet: string,
+  const startRelease = async (
+    project: string,
     tickets: string[],
-  ): Promise<{ ok: boolean; raison: string; id?: number }> => {
-    const p = declaredProjects().find((x) => x.path === projet)
-    if (!p) return { ok: false, raison: 'Projet inconnu.' }
-    const c = livraisons.creerLivraison(projet, tickets)
+  ): Promise<{ ok: boolean; reason: string; id?: number }> => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return { ok: false, reason: 'Projet inconnu.' }
+    const c = releases.createRelease(project, tickets)
     if (!c.ok) return c
     const id = c.id
-    const dossierId = DOSSIER_LIVRAISON(id)
-    const key = CLE_LIVRAISON(id)
+    const releaseFolderId = RELEASE_FOLDER_ID(id)
+    const key = RELEASE_TERMINAL_KEY(id)
     try {
-      const dossier = join(racineWorktrees(), slugDossier(p.slug), dossierId)
-      await repo.worktreeDeLivraison(projet, dossier)
-      draft.create(dossierId)
+      const folder = join(worktreesRoot(), folderSlug(p.slug), releaseFolderId)
+      await repo.releaseWorktree(project, folder)
+      draft.create(releaseFolderId)
       const session = randomUUID()
-      livraisons.lierSessionLivraison(id, session, dossier)
+      releases.setReleaseSession(id, session, folder)
       const plugin = pluginDir()
       terminal.open(
         key,
         {
-          cwd: dossier,
+          cwd: folder,
           command: 'claude',
           args: [
             '--session-id', session,
-            '--append-system-prompt', livraisons.consigneLivraison(demos.ficheProjet(projet)?.guardrails ?? ''),
+            '--append-system-prompt', releases.releaseRole(demos.projectSheet(project)?.guardrails ?? ''),
             // Bash : fusionner, taguer, suivre un déploiement. Pas d'Agent : la
             // livraison suit un process, elle n'explore pas.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
-            '--add-dir', draft.folderOf(dossierId),
-            '--settings', draft.settingsFile(dossierId, true, 'release'),
+            '--add-dir', draft.folderOf(releaseFolderId),
+            '--settings', draft.settingsFile(releaseFolderId, true, 'release'),
             // Les serveurs du dépôt (l'onglet Connexions : Codemagic…) et l'atelier.
             '--mcp-config',
-            draft.mcpConfig(dossierId, dossier, {
+            draft.mcpConfig(releaseFolderId, folder, {
               phase: 'release',
               session,
-              serveur: mcpServerPath(),
-              base: process.env['ATELIER_BASE'] ?? '',
+              server: mcpServerPath(),
+              dbPath: process.env['ATELIER_BASE'] ?? '',
             }),
             '--strict-mcp-config',
             '--setting-sources', 'project',
             ...(plugin ? ['--plugin-dir', plugin] : []),
             '--dangerously-skip-permissions',
             // En dernier : `--allowedTools` est variadique (voir ouvrirTerminal).
-            livraisons.kickoffLivraison(id, p.name),
+            releases.releaseKickoff(id, p.name),
           ],
           cols: 120,
           rows: 32,
-          env: draft.ENV_DES_SESSIONS,
+          env: draft.SESSION_ENV,
         },
-        (text) => aToutes('term:onData', key, text),
+        (text) => toAllWindows('term:onData', key, text),
         (code) => {
-          rangerLivraison(id, 'La session s’est arrêtée avant la fin.')
-          aToutes('term:onExit', key, code)
+          closeOutRelease(id, 'La session s’est arrêtée avant la fin.')
+          toAllWindows('term:onExit', key, code)
         },
       )
-      return { ok: true, raison: '', id }
+      return { ok: true, reason: '', id }
     } catch (e) {
-      const raison = `La livraison n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`
-      rangerLivraison(id, raison)
-      return { ok: false, raison }
+      const reason = `La livraison n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`
+      closeOutRelease(id, reason)
+      return { ok: false, reason: reason }
     }
   }
 
-  ipcMain.handle('livraison:lancer', (_e, projet: string, tickets: string[]) => lancerLivraison(projet, tickets))
+  ipcMain.handle('livraison:lancer', (_e, project: string, tickets: string[]) => startRelease(project, tickets))
 
   /** Arrêter une livraison : elle est notée échouée, sa session coupée, son dossier retiré. */
   ipcMain.handle('livraison:arreter', (_e, id: number) => {
-    livraisons.finirLivraison(id, 'failed', 'Arrêtée par toi.')
-    terminal.close(CLE_LIVRAISON(id))
-    rangerLivraison(id, 'Arrêtée par toi.')
+    releases.finishRelease(id, 'failed', 'Arrêtée par toi.')
+    terminal.close(RELEASE_TERMINAL_KEY(id))
+    closeOutRelease(id, 'Arrêtée par toi.')
   })
 
   /** Ce que la page Tickets doit savoir : les livraisons en cours, et les tickets déjà livrés. */
   ipcMain.handle('livraison:etat', () => ({
-    enCours: livraisons.livraisonsEnCours().map((l) => ({
+    running: releases.runningReleases().map((l) => ({
       ...l,
-      nom: nomDeLivraison(l.created_at),
-      tickets: livraisons.ticketsDeLaLivraison(l.id),
-      attend: questionsDe(DOSSIER_LIVRAISON(l.id)).length > 0,
+      name: releaseName(l.created_at),
+      tickets: releases.ticketsOfRelease(l.id),
+      waitingOnYou: pendingAsksOf(RELEASE_FOLDER_ID(l.id)).length > 0,
     })),
-    livres: livraisons.ticketsLivres(),
+    shipped: releases.shippedTickets(),
   }))
 
   /** Une livraison, pour sa vue. */
   ipcMain.handle('livraison:lire', (_e, id: number) => {
-    const l = livraisons.livraison(id)
+    const l = releases.release(id)
     if (!l) return null
     return {
       ...l,
-      nom: nomDeLivraison(l.created_at),
-      tickets: livraisons.ticketsDeLaLivraison(id),
-      vivante: terminal.alive().includes(CLE_LIVRAISON(id)),
+      name: releaseName(l.created_at),
+      tickets: releases.ticketsOfRelease(id),
+      alive: terminal.alive().includes(RELEASE_TERMINAL_KEY(id)),
     }
   })
 
   // Une livraison finie (par `livraison_finir`) se range quand l'agent a fini
   // son tour : sa session ne sert plus, son dossier non plus. Une livraison
   // « en cours » au démarrage a perdu sa session avec l'atelier d'avant.
-  for (const l of livraisons.livraisonsEnCours())
-    if (!terminal.alive().includes(CLE_LIVRAISON(l.id)))
-      rangerLivraison(l.id, "L'atelier s'est arrêté pendant la livraison : vérifie ce qui est parti.")
+  for (const l of releases.runningReleases())
+    if (!terminal.alive().includes(RELEASE_TERMINAL_KEY(l.id)))
+      closeOutRelease(l.id, "L'atelier s'est arrêté pendant la livraison : vérifie ce qui est parti.")
   setInterval(() => {
-    for (const cle of terminal.alive()) {
-      const id = idDeCle(cle)
+    for (const key of terminal.alive()) {
+      const id = releaseIdFromKey(key)
       if (id === null) continue
-      const l = livraisons.livraison(id)
+      const l = releases.release(id)
       if (!l || l.state === 'running') continue
-      if (draft.busySessions(DOSSIER_LIVRAISON(id)).length > 0) continue
-      terminal.close(cle)
-      rangerLivraison(id, '')
-      aToutes('term:onExit', cle, 0)
+      if (draft.busySessions(RELEASE_FOLDER_ID(id)).length > 0) continue
+      terminal.close(key)
+      closeOutRelease(id, '')
+      toAllWindows('term:onExit', key, 0)
     }
   }, 1500)
 
   // Une démo « en cours » au démarrage a perdu sa session avec l'atelier
   // d'avant : elle repart en tête de file.
-  demos.reprendreLesInterrompues()
+  demos.requeueInterrupted()
   setInterval(() => {
-    if (fileOccupee) return
-    fileOccupee = true
-    avancerLaFile()
+    if (queueBusy) return
+    queueBusy = true
+    advanceQueue()
       .catch((e) => console.log('[atelier] file des démos :', e instanceof Error ? e.message : String(e)))
       .finally(() => {
-        fileOccupee = false
+        queueBusy = false
       })
   }, 1500)
 
   /** La démo d'un ticket, toutes tentatives, et son rang dans la file. */
   ipcMain.handle('demo:lire', (_e, ticket: string) => {
-    const l = demos.demosDe(ticket)
+    const l = demos.demosOf(ticket)
     return {
-      rang: rangDansLaFile(demos.demosActives(), ticket),
-      tentatives: l
+      queueRank: rangDansLaFile(demos.activeDemos(), ticket),
+      attempts: l
         .map((d) => {
-          const etapes = demos.etapesDe(d.id)
-          const ds = durees(d.planned_at, etapes)
+          const steps = demos.demoStepsOf(d.id)
+          const ds = stepDurations(d.planned_at, steps)
           return {
             ...d,
-            etapes: etapes.map((e, i) => ({ ...e, duree: ds[i] })),
+            steps: steps.map((e, i) => ({ ...e, duration: ds[i] })),
           }
         })
         .reverse(),
@@ -1416,18 +1416,18 @@ app.whenReady().then(() => {
   /** « Lancer la démo maintenant » : elle passe devant ; celle qui tourne n'est pas coupée. */
   ipcMain.handle('demo:lancer', (_e, ticket: string) => {
     const t = localTicket(ticket)
-    if (!t?.worktree) return { ok: false, raison: "Le ticket n'a pas encore de dossier de travail." }
-    return demos.passerDevant(ticket)
-      ? { ok: true, raison: '' }
-      : { ok: false, raison: 'La démo de ce ticket tourne déjà.' }
+    if (!t?.worktree) return { ok: false, reason: "Le ticket n'a pas encore de dossier de travail." }
+    return demos.jumpQueue(ticket)
+      ? { ok: true, reason: '' }
+      : { ok: false, reason: 'La démo de ce ticket tourne déjà.' }
   })
 
   // ── La PR (décision 015) ─────────────────────────────────────────────────
 
   /** « BAS-1 » : le préfixe vient du nom du projet, comme à l'écran. */
-  const identDe = (t: TicketRow): string => {
+  const displayIdOf = (t: TicketRow): string => {
     const p = declaredProjects().find((x) => x.path === t.project)
-    return identifiant(p?.name ?? t.project.split('/').pop() ?? '', t.number)
+    return shortId(p?.name ?? t.project.split('/').pop() ?? '', t.number)
   }
 
   /**
@@ -1437,53 +1437,53 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('pr:apercu', async (_e, id: string) => {
     const t = localTicket(id)
-    if (!t) return { ok: false as const, raison: 'Ticket introuvable.' }
-    if (!t.worktree) return { ok: false as const, raison: "Le ticket n'a pas de dossier de travail." }
+    if (!t) return { ok: false as const, reason: 'Ticket introuvable.' }
+    if (!t.worktree) return { ok: false as const, reason: "Le ticket n'a pas de dossier de travail." }
     const cwd = t.worktree
-    const etat = await repo.state(cwd)
-    const brancheCourante = etat?.branch || t.branch
+    const repoState = await repo.state(cwd)
+    const currentBranch = repoState?.branch || t.branch
     const base = await repo.defaultBranch(cwd)
-    const diff = await repo.diffBranche(cwd)
-    const commits = (diff?.commits ?? []).map((c) => ({ court: c.court, sujet: c.sujet }))
-    const convention = detecterConvention(await repo.sujetsDeLaBase(cwd))
+    const diff = await repo.branchDiff(cwd)
+    const commits = (diff?.commits ?? []).map((c) => ({ short: c.short, subject: c.subject }))
+    const convention = detectConvention(await repo.baseSubjects(cwd))
 
-    const sWf = sessionFor(t.id, WORKFLOW)
-    const resume = sWf ? transcript.dernierMessage(sWf.id) : null
-    const sDemo = sessionFor(t.id, DEMO)
-    const resumeDemo = sDemo ? transcript.dernierMessage(sDemo.id) : null
-    const f = ficheDe(t)
-    const motifSpec = f?.garder.find((g) => /spec/i.test(g))
-    const spec = motifSpec ? (derniereVersion(t.id, motifSpec)?.content ?? null) : null
-    const journal = lectureDe(t)?.journal?.texte ?? ''
-    const passee = demos.demosDe(t.id).filter((d) => d.state === 'passed').at(-1)
-    const etapes = passee
-      ? demos.etapesDe(passee.id).map((e) => ({ n: e.n, action: e.action, attendu: e.expected, note: e.note }))
+    const workflowSession = sessionFor(t.id, WORKFLOW)
+    const summary = workflowSession ? transcript.lastMessage(workflowSession.id) : null
+    const demoSession = sessionFor(t.id, DEMO)
+    const demoSummary = demoSession ? transcript.lastMessage(demoSession.id) : null
+    const f = workflowSheetOf(t)
+    const specPattern = f?.keep.find((g) => /spec/i.test(g))
+    const spec = specPattern ? (latestVersion(t.id, specPattern)?.content ?? null) : null
+    const journal = workflowReadingOf(t)?.journal?.text ?? ''
+    const passedDemo = demos.demosOf(t.id).filter((d) => d.state === 'passed').at(-1)
+    const steps = passedDemo
+      ? demos.demoStepsOf(passedDemo.id).map((e) => ({ n: e.n, action: e.action, expected: e.expected, note: e.note }))
       : []
-    const ident = identDe(t)
+    const ident = displayIdOf(t)
     return {
       ok: true as const,
-      titre: titrePR({
-        titre: t.title,
+      title: prTitle({
+        title: t.title,
         type: t.type === 'bug' ? 'bug' : 'feature',
         convention,
-        commitsBranche: commits.map((c) => c.sujet),
+        branchCommits: commits.map((c) => c.subject),
       }),
-      corps: corpsPR({
+      body: prBody({
         ident,
-        demande: t.body,
-        resume,
+        request: t.body,
+        summary: summary,
         spec,
-        tests: extraireTests([resume ?? '', journal]),
-        etapes,
-        rulings: extraireRulings(journal),
+        tests: extractTests([summary ?? '', journal]),
+        steps: steps,
+        rulings: extractRulings(journal),
         commits,
       }),
-      branche: brancheCourante,
+      branch: currentBranch,
       base,
       commits: commits.length,
       // Ce qui traîne sans être commité n'ira pas dans la PR : on le dit.
-      nonCommites: (etat?.changes ?? []).length,
-      lecon: extraireLecon(resume ?? '') ?? extraireLecon(resumeDemo ?? ''),
+      uncommitted: (repoState?.changes ?? []).length,
+      lesson: extractLesson(summary ?? '') ?? extractLesson(demoSummary ?? ''),
       ident,
     }
   })
@@ -1494,25 +1494,25 @@ app.whenReady().then(() => {
    */
   ipcMain.handle(
     'pr:ouvrir',
-    async (_e, id: string, d: { titre: string; corps: string; lecon: string | null }) => {
+    async (_e, id: string, d: { title: string; body: string; lesson: string | null }) => {
       const t = localTicket(id)
-      if (!t?.worktree) return { ok: false as const, erreur: "Le ticket n'a pas de dossier de travail.", lecon: false }
-      const etat = await repo.state(t.worktree)
-      const branche = etat?.branch || t.branch
-      if (!branche || branche === 'HEAD')
-        return { ok: false as const, erreur: 'Le dossier de travail n’est sur aucune branche.', lecon: false }
-      const r = await ouvrirPR({
+      if (!t?.worktree) return { ok: false as const, error: "Le ticket n'a pas de dossier de travail.", lesson: false }
+      const repoState = await repo.state(t.worktree)
+      const branch = repoState?.branch || t.branch
+      if (!branch || branch === 'HEAD')
+        return { ok: false as const, error: 'Le dossier de travail n’est sur aucune branche.', lesson: false }
+      const r = await openPr({
         cwd: t.worktree,
-        branche,
+        branch: branch,
         base: await repo.defaultBranch(t.worktree),
-        titre: d.titre.trim(),
-        corps: d.corps,
-        lecon: d.lecon,
-        ident: identDe(t),
+        title: d.title.trim(),
+        body: d.body,
+        lesson: d.lesson,
+        ident: displayIdOf(t),
       })
       if (r.ok) {
-        setTicketPR(t.id, r.numero, r.url, r.etat)
-        etatsLus.set(t.id, Date.now())
+        setTicketPR(t.id, r.number, r.url, r.state)
+        prStateReadAt.set(t.id, Date.now())
       }
       return r
     },
@@ -1523,54 +1523,54 @@ app.whenReady().then(() => {
    * sondage : au plus une fois par minute et par ticket, en tâche de fond. Une
    * PR fusionnée ne change plus.
    */
-  const etatsLus = new Map<string, number>()
-  const relireEtatPR = (t: TicketRow): void => {
+  const prStateReadAt = new Map<string, number>()
+  const refreshPrState = (t: TicketRow): void => {
     if (!t.pr_url || t.pr_state === 'MERGED') return
-    const dernier = etatsLus.get(t.id) ?? 0
-    if (Date.now() - dernier < 60_000) return
-    etatsLus.set(t.id, Date.now())
-    void lirePR(t.worktree, t.pr_url).then((r) => {
-      if (r && (r.etat !== t.pr_state || r.ci !== (t.pr_ci ?? ''))) setEtatPR(t.id, r.etat, r.ci)
+    const lastRead = prStateReadAt.get(t.id) ?? 0
+    if (Date.now() - lastRead < 60_000) return
+    prStateReadAt.set(t.id, Date.now())
+    void readPr(t.worktree, t.pr_url).then((r) => {
+      if (r && (r.state !== t.pr_state || r.ci !== (t.pr_ci ?? ''))) setPRState(t.id, r.state, r.ci)
     })
   }
 
   // ── La fiche d'un projet (décision 012) ──────────────────────────────────
-  ipcMain.handle('ficheProjet:lire', (_e, projet: string) => demos.ficheProjet(projet))
-  ipcMain.handle('ficheProjet:ecrire', (_e, projet: string, f) => demos.ecrireFicheProjet(projet, f))
+  ipcMain.handle('ficheProjet:lire', (_e, project: string) => demos.projectSheet(project))
+  ipcMain.handle('ficheProjet:ecrire', (_e, project: string, f) => demos.writeProjectSheet(project, f))
   // Qui a proposé chaque modification, dit comme on le lit : « Toi », « Démo de BAS-44 ».
-  ipcMain.handle('ficheProjet:historique', (_e, projet: string) =>
-    demos.historiqueFiche(projet).map((m) => {
+  ipcMain.handle('ficheProjet:historique', (_e, project: string) =>
+    demos.sheetHistory(project).map((m) => {
       const t = m.ticket ? localTicket(m.ticket) : null
-      const ident = t ? identDe(t) : ''
-      const qui =
+      const ident = t ? displayIdOf(t) : ''
+      const author =
         m.source === 'main'
           ? 'Toi'
           : `${m.source === 'demo' ? 'Démo' : m.source === 'release' ? 'Livraison' : 'Session'}${ident ? ` de ${ident}` : ''}`
-      return { ...m, qui }
+      return { ...m, author }
     }),
   )
-  ipcMain.handle('ficheProjet:revenir', (_e, id: number) => demos.revenirAvant(id))
-  ipcMain.handle('projet:icone', (_e, projet: string) => icones.iconeProjet(projet))
-  ipcMain.handle('projet:poserIcone', (_e, projet: string, octets: Uint8Array, type: string) => {
+  ipcMain.handle('ficheProjet:revenir', (_e, id: number) => demos.revertChange(id))
+  ipcMain.handle('projet:icone', (_e, project: string) => projectIcons.projectIcon(project))
+  ipcMain.handle('projet:poserIcone', (_e, project: string, bytes: Uint8Array, type: string) => {
     try {
-      icones.poserIcone(projet, octets, type)
-      return { ok: true, raison: '' }
+      projectIcons.setProjectIcon(project, bytes, type)
+      return { ok: true, reason: '' }
     } catch (e) {
-      return { ok: false, raison: (e as Error).message }
+      return { ok: false, reason: (e as Error).message }
     }
   })
-  ipcMain.handle('projet:retirerIcone', (_e, projet: string) => icones.retirerIcone(projet))
+  ipcMain.handle('projet:retirerIcone', (_e, project: string) => projectIcons.removeProjectIcon(project))
   // Les fichiers Figma d'un projet, et l'écran Figma d'un ticket : l'onglet
   // Figma s'ouvre dessus, et l'agent le lit avec le ticket.
-  ipcMain.handle('figma:projet', (_e, projet: string) => fichiersFigma(projet))
-  ipcMain.handle('figma:ajouter', (_e, projet: string, nom: string, lien: string) => ajouterFigma(projet, nom, lien))
-  ipcMain.handle('figma:retirer', (_e, id: number) => retirerFigma(id))
-  ipcMain.handle('figma:ticket', (_e, id: string, lien: string) => lierFigmaTicket(id, lien))
+  ipcMain.handle('figma:projet', (_e, project: string) => figmaFiles(project))
+  ipcMain.handle('figma:ajouter', (_e, project: string, name: string, link: string) => addFigmaFile(project, name, link))
+  ipcMain.handle('figma:retirer', (_e, id: number) => removeFigmaFile(id))
+  ipcMain.handle('figma:ticket', (_e, id: string, link: string) => setTicketFigma(id, link))
 
   /** Les fiches de workflow du dépôt, par nom. */
   ipcMain.handle('fiches:noms', () => {
     const r = pluginDir()
-    return r ? fiches(r).map((f) => f.nom) : []
+    return r ? workflowSheets(r).map((f) => f.name) : []
   })
 
   /**
@@ -1579,15 +1579,15 @@ app.whenReady().then(() => {
    * hooks, les fichiers du workflow — et jamais stocké.
    */
   ipcMain.handle('tickets:tableau', () => {
-    const vivants = new Set(terminal.alive())
-    const tous = localTickets()
-    for (const t of tous) relireEtatPR(t)
-    return Object.fromEntries(tous.map((t) => [t.id, gestionDe(t, vivants)]))
+    const aliveKeys = new Set(terminal.alive())
+    const allTickets = localTickets()
+    for (const t of allTickets) refreshPrState(t)
+    return Object.fromEntries(allTickets.map((t) => [t.id, ticketBoardStatus(t, aliveKeys)]))
   })
 
-  ipcMain.handle('apercu:close', (_e, apercuId: number) => fermerApercu(apercuId))
-  ipcMain.handle('apercu:open', (_e, id: string, url: string, titre: string) =>
-    ouvrirApercu({ ticket: id, url, titre, phase: '' }),
+  ipcMain.handle('apercu:close', (_e, previewId: number) => closePreview(previewId))
+  ipcMain.handle('apercu:open', (_e, id: string, url: string, title: string) =>
+    openPreview({ ticket: id, url, title: title, phase: '' }),
   )
   /**
    * Ce que les deux sessions d'un ticket reçoivent AVANT de commencer.
@@ -1598,29 +1598,29 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('prompts:apercu', (_e, type: TicketType) => {
     const demo = {
-      nom: 'Démo',
-      role: demos.consigneDemo(),
-      consigne: demos.kickoffDemo({ tentative: 1, captures: '<dossier du ticket>/demo' }),
-      outils: 'Read, Grep, Glob, Bash, Skill, AskUserQuestion',
-      ecrit: false,
+      name: 'Démo',
+      role: demos.demoRole(),
+      kickoff: demos.demoKickoff({ attempt: 1, screenshotDir: '<dossier du ticket>/demo' }),
+      tools: 'Read, Grep, Glob, Bash, Skill, AskUserQuestion',
+      canWrite: false,
     }
-    const f = ficheDe(null)
+    const f = workflowSheetOf(null)
     return [
       {
-        nom: 'Mise au propre',
-        role: roleMiseAuPropre(type),
-        consigne: KICKOFF_MISE_AU_PROPRE,
-        outils: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',
-        ecrit: false,
+        name: 'Mise au propre',
+        role: cleanupRole(type),
+        kickoff: CLEANUP_KICKOFF,
+        tools: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',
+        canWrite: false,
       },
       ...(f
         ? [
             {
-              nom: `Workflow « ${f.nom} »`,
-              role: consigneDeSession(f, '<les garde-fous de la fiche du projet>'),
-              consigne: kickoffDeFiche(f, type),
-              outils: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
-              ecrit: true,
+              name: `Workflow « ${f.name} »`,
+              role: workflowRole(f, '<les garde-fous de la fiche du projet>'),
+              kickoff: workflowKickoff(f, type),
+              tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
+              canWrite: true,
             },
           ]
         : []),
@@ -1635,24 +1635,24 @@ app.whenReady().then(() => {
    * arrêté. `depuis` est le nombre d'événements déjà reçus. Les `etapes` de la
    * fiche titrent les chapitres de la vue lisible.
    */
-  ipcMain.handle('fil:lire', (_e, ticket: string, depuis = 0, phase: SessionPhase = WORKFLOW) => {
+  ipcMain.handle('fil:lire', (_e, ticket: string, from = 0, phase: SessionPhase = WORKFLOW) => {
     const t = localTicket(ticket)
     const s = t ? sessionFor(ticket, phase) : null
-    const etapes = (t?.workflow ? ficheDe(t)?.etapes : null) ?? {}
-    if (!t || !s) return { generation: '', total: 0, evenements: [], etapes }
-    return { ...fil.lireFil(s.id, depuis, filDe(t)), etapes }
+    const stages = (t?.workflow ? workflowSheetOf(t)?.stages : null) ?? {}
+    if (!t || !s) return { generation: '', total: 0, events: [], stages }
+    return { ...thread.readThread(s.id, from, threadSettingsOf(t)), stages }
   })
 
   /** Ce qui remplit la fenêtre d'une session : le socle, la conversation, le libre. */
   ipcMain.handle('session:contexte', (_e, session: string) =>
-    session ? transcript.contexte(session) : null,
+    session ? transcript.contextUsage(session) : null,
   )
   ipcMain.handle('session:consommation', (_e, session: string) =>
-    session ? transcript.consommation(session) : null,
+    session ? transcript.consumption(session) : null,
   )
 
   ipcMain.handle('session:forget', (_e, ticket: string, phase: SessionPhase) => {
-    finirSession(termKey(ticket, phase))
+    endSession(termKey(ticket, phase))
     forgetSession(ticket, phase)
   })
   /**
@@ -1663,21 +1663,21 @@ app.whenReady().then(() => {
    * d'orthographe, une précision ajoutée après coup, un critère reformulé — il
    * n'y a aucune raison de la faire dire à un agent.
    */
-  ipcMain.handle('ticket:ecrire', (_e, id: string, corps: string) => {
-    const l = corps.split('\n')[0] ?? ''
-    writeBody(id, corps, l.startsWith('# ') ? l.slice(2).trim() : (localTicket(id)?.title ?? ''))
+  ipcMain.handle('ticket:ecrire', (_e, id: string, body: string) => {
+    const l = body.split('\n')[0] ?? ''
+    writeBody(id, body, l.startsWith('# ') ? l.slice(2).trim() : (localTicket(id)?.title ?? ''))
   })
 
   /** Toutes les versions d'un document gardé, de la plus ancienne à la plus récente. */
-  ipcMain.handle('documents:versions', (_e, ticket: string, chemin: string) =>
-    versions(ticket, chemin),
+  ipcMain.handle('documents:versions', (_e, ticket: string, path: string) =>
+    versions(ticket, path),
   )
 
   ipcMain.handle('ticket:type', (_e, id: string, type: TicketType) => {
     if (type === 'bug' || type === 'feature') setTicketType(id, type)
   })
 
-  ipcMain.handle('ticket:demande', (_e, id: string, demande: string) => setDemande(id, demande))
+  ipcMain.handle('ticket:demande', (_e, id: string, request: string) => setRequest(id, request))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
   ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: SessionPhase) =>
@@ -1686,14 +1686,14 @@ app.whenReady().then(() => {
 
   ipcMain.handle('github:state', () => ghState())
   ipcMain.handle('github:scopes', () => SCOPES)
-  ipcMain.handle('github:login', (_e, jeton: string) => loginWithToken(jeton))
+  ipcMain.handle('github:login', (_e, token: string) => loginWithToken(token))
   ipcMain.handle('github:repoLinks', (_e, slugs: string[]) => repoLinks(slugs))
 
   ipcMain.handle('openPanel:editors', () => editors())
   ipcMain.on('openPanel:revealInFinder', (_e, path: string) => reveal(path))
   ipcMain.on('openPanel:dans', (_e, path: string, app: string) => openWith(path, app))
-  ipcMain.on('openPanel:aLaLigne', (_e, fichier: string, ligne: number, app: string) =>
-    openAtLine(fichier, ligne, app),
+  ipcMain.on('openPanel:aLaLigne', (_e, file: string, line: number, app: string) =>
+    openAtLine(file, line, app),
   )
   // L'éditeur par défaut : son id, vide tant qu'on n'en a pas choisi (le
   // premier trouvé fait alors foi).
@@ -1703,13 +1703,13 @@ app.whenReady().then(() => {
 
   ipcMain.handle('inventory:survey', () => {
     const inv = survey(roots())
-    const { avant, apres } = record(inv)
+    const { before: avant, after: apres } = record(inv)
     return { ...inv, exposedBefore: avant, exposedAfter: apres }
   })
 
-  creeFenetre()
+  createWindow()
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) creeFenetre()
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
 
@@ -1727,7 +1727,7 @@ app.on('before-quit', () => {
     // pas. Close, elle passerait « à vérifier » au prochain lancement ; ouverte
     // sur un terminal mort, c'est une session en pause, qui t'attend.
     if (termPhase(key) !== WORKFLOW) closeSession(s.id)
-    else finirCapture(ticket)
+    else finishCapture(ticket)
     // Les questions de cette session meurent avec elle : leur hook est un
     // processus fils, il part aussi. Les laisser ferait répondre dans le vide.
     draft.clearAsks(ticket, s.id, true)

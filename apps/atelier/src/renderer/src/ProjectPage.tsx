@@ -14,9 +14,9 @@ import { cn } from 'cn'
 import type { Project, RepoLink } from '../../shared/types'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
-import FicheProjet from './FicheProjet'
-import FigmaProjet from './FigmaProjet'
-import { fichiersFigma } from './lib/figma'
+import ProjectSheet from './FicheProjet'
+import ProjectFigmaFiles from './FigmaProjet'
+import { loadFigmaFiles } from './lib/figma'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -25,9 +25,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Etat, IconeEtat } from '@/components/langage/etat'
-import { Cadre, LigneVide } from '@/components/langage/reglage'
-import { IconeProjet, iconeChangee, useIconeProjet } from '@/components/langage/projet'
+import { StateLabel, StateIcon } from '@/components/langage/etat'
+import { RowGroup, EmptyRow } from '@/components/langage/reglage'
+import { ProjectIcon, notifyIconChanged, useProjectIcon } from '@/components/langage/projet'
 
 /**
  * La page d'un projet. Un seul niveau d'onglets : ce qui doit se voir d'un coup
@@ -51,28 +51,28 @@ export default function ProjectPage({
 
   useEffect(() => {
     void window.atelier.readMcp(project.path).then((r) => setServers(Object.keys(r.servers).length))
-    void fichiersFigma(project.path).then((l) => setFigmas(l.length))
+    void loadFigmaFiles(project.path).then((l) => setFigmas(l.length))
   }, [project.path])
 
   const moved = project.git.dirty + project.git.ahead + project.git.behind
-  const sansSkill = project.scopes.filter((s) => s.skill !== '—' && !s.skillInstalled).length
+  const missingSkills = project.scopes.filter((s) => s.skill !== '—' && !s.skillInstalled).length
 
-  const [onglet, setOnglet] = useState<'perimetres' | 'mcp' | 'fiche' | 'figma'>('perimetres')
+  const [tab, setTab] = useState<'perimetres' | 'mcp' | 'fiche' | 'figma'>('perimetres')
 
   // L'image du projet : un fichier qu'on choisit, ou qu'on glisse sur l'icône.
-  const icone = useIconeProjet(project.path)
-  const choisir = useRef<HTMLInputElement>(null)
-  const [refus, setRefus] = useState('')
-  const poser = async (f: File | undefined): Promise<void> => {
+  const icon = useProjectIcon(project.path)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [iconRejection, setIconRejection] = useState('')
+  const uploadIcon = async (f: File | undefined): Promise<void> => {
     if (!f) return
-    const r = await window.atelier.poserIconeProjet(project.path, new Uint8Array(await f.arrayBuffer()), f.type)
-    setRefus(r.ok ? '' : r.raison)
-    if (r.ok) iconeChangee(project.path)
+    const r = await window.atelier.setProjectIcon(project.path, new Uint8Array(await f.arrayBuffer()), f.type)
+    setIconRejection(r.ok ? '' : r.reason)
+    if (r.ok) notifyIconChanged(project.path)
   }
-  const retirer = async (): Promise<void> => {
-    await window.atelier.retirerIconeProjet(project.path)
-    setRefus('')
-    iconeChangee(project.path)
+  const removeIcon = async (): Promise<void> => {
+    await window.atelier.removeProjectIcon(project.path)
+    setIconRejection('')
+    notifyIconChanged(project.path)
   }
 
   return (
@@ -90,24 +90,24 @@ export default function ProjectPage({
           <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
           <button
             type="button"
-            onClick={() => choisir.current?.click()}
+            onClick={() => fileInput.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault()
-              void poser(e.dataTransfer.files[0])
+              void uploadIcon(e.dataTransfer.files[0])
             }}
             title="Choisir une image…"
             className="mx-0.5 rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <IconeProjet projet={project.path} nom={project.name} taille={20} />
+            <ProjectIcon project={project.path} name={project.name} size={20} />
           </button>
           <input
-            ref={choisir}
+            ref={fileInput}
             type="file"
             accept="image/*"
             className="hidden"
             onChange={(e) => {
-              void poser(e.target.files?.[0])
+              void uploadIcon(e.target.files?.[0])
               e.target.value = ''
             }}
           />
@@ -121,12 +121,12 @@ export default function ProjectPage({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
-            <DropdownMenuItem onSelect={() => choisir.current?.click()}>
+            <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
               <ImageIcon />
               Choisir une image…
             </DropdownMenuItem>
-            {icone?.source === 'image' && (
-              <DropdownMenuItem onSelect={() => void retirer()}>
+            {icon?.source === 'image' && (
+              <DropdownMenuItem onSelect={() => void removeIcon()}>
                 <RotateCcw />
                 Reprendre l&apos;icône du dépôt
               </DropdownMenuItem>
@@ -152,10 +152,10 @@ export default function ProjectPage({
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      {refus !== '' && (
+      {iconRejection !== '' && (
         <p className="flex items-center gap-2 text-ui text-etat-danger-texte">
-          <IconeEtat etat="erreur" />
-          {refus}
+          <StateIcon state="erreur" />
+          {iconRejection}
         </p>
       )}
 
@@ -168,7 +168,7 @@ export default function ProjectPage({
           {moved ? ` · ${moved} à pousser` : ''}
         </span>
         {/* Les nombres de périmètres et de serveurs sont sur les onglets. */}
-        {sansSkill > 0 && <span>{sansSkill} sans skill</span>}
+        {missingSkills > 0 && <span>{missingSkills} sans skill</span>}
         {link?.openIssues != null && (
           <span>
             {link.openIssues} issue{link.openIssues > 1 ? 's' : ''}
@@ -184,30 +184,30 @@ export default function ProjectPage({
             ['fiche', 'Fiche', null],
             ['figma', 'Figma', figmas],
           ] as const
-        ).map(([id, nom, n]) => (
+        ).map(([id, label, n]) => (
           <div
             key={id}
-            className={cn('-mb-px flex items-center border-b-2', onglet === id ? 'border-foreground' : 'border-transparent')}
+            className={cn('-mb-px flex items-center border-b-2', tab === id ? 'border-foreground' : 'border-transparent')}
           >
             <button
               type="button"
-              aria-current={onglet === id}
-              onClick={() => setOnglet(id)}
+              aria-current={tab === id}
+              onClick={() => setTab(id)}
               className={cn(
                 'flex h-7 items-center gap-1.5 rounded px-2 text-ui hover:bg-accent',
-                onglet === id ? 'font-medium text-foreground' : 'text-muted-foreground',
+                tab === id ? 'font-medium text-foreground' : 'text-muted-foreground',
               )}
             >
-              {nom}
+              {label}
               {n !== null && <span className="font-mono text-note font-normal text-muted-foreground">{n}</span>}
             </button>
           </div>
         ))}
       </nav>
 
-      {onglet === 'perimetres' && (
-        <Cadre>
-          {project.scopes.length === 0 && <LigneVide>Aucun périmètre reconnu.</LigneVide>}
+      {tab === 'perimetres' && (
+        <RowGroup>
+          {project.scopes.length === 0 && <EmptyRow>Aucun périmètre reconnu.</EmptyRow>}
           {project.scopes.map((x) => (
             <div key={x.path} className={cn('flex h-9 items-center gap-3 px-3', x.isLibrary && 'opacity-60')}>
               <span className="w-40 truncate font-mono text-note">{x.path}</span>
@@ -224,7 +224,7 @@ export default function ProjectPage({
                       className="flex items-center gap-2"
                       title="Ce skill n'est posé nulle part : un agent ne pourra pas le charger."
                     >
-                      <Etat etat="erreur" libelle="Absent" />
+                      <StateLabel state="erreur" label="Absent" />
                       <span className="font-mono text-note text-muted-foreground">{x.skill}</span>
                     </span>
                   ))}
@@ -232,14 +232,14 @@ export default function ProjectPage({
               <span className="truncate text-right font-mono text-note text-muted-foreground">{x.evidence}</span>
             </div>
           ))}
-        </Cadre>
+        </RowGroup>
       )}
 
-      {onglet === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
+      {tab === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
 
-      {onglet === 'fiche' && <FicheProjet projet={project.path} />}
+      {tab === 'fiche' && <ProjectSheet project={project.path} />}
 
-      {onglet === 'figma' && <FigmaProjet projet={project.path} onCount={setFigmas} />}
+      {tab === 'figma' && <ProjectFigmaFiles project={project.path} onCount={setFigmas} />}
     </div>
   )
 }

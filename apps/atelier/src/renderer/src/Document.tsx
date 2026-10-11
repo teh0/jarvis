@@ -10,7 +10,7 @@ import { Markdown } from 'tiptap-markdown'
 import type { Editor } from '@tiptap/react'
 
 /** `tiptap-markdown` pose son entrepôt sans le déclarer : on le nomme ici. */
-const enMarkdown = (e: Editor): string =>
+const toMarkdown = (e: Editor): string =>
   (e.storage as unknown as { markdown: { getMarkdown: () => string } }).markdown.getMarkdown()
 
 /**
@@ -29,19 +29,19 @@ const enMarkdown = (e: Editor): string =>
  * on est deux et jamais au même instant — l'agent écrit, ou toi.
  */
 export default function Document({
-  texte,
-  surChangement,
-  surFocus,
+  text: text,
+  onChange: onChange,
+  onFocusChange: onFocusChange,
   placeholder,
-  lecture,
+  readOnly: readOnly,
 }: {
-  texte: string
+  text: string
   /** Appelé quand TU écris, jamais quand l'agent pose un nouveau texte. */
-  surChangement: (markdown: string) => void
-  surFocus?: (actif: boolean) => void
+  onChange: (markdown: string) => void
+  onFocusChange?: (focused: boolean) => void
   placeholder?: string
   /** Vrai pendant que l'agent écrit : on n'interrompt pas sa frappe. */
-  lecture?: boolean
+  readOnly?: boolean
 }): React.JSX.Element {
   const editor = useEditor({
     extensions: [
@@ -55,13 +55,13 @@ export default function Document({
       Placeholder.configure({ placeholder: placeholder ?? '' }),
       Markdown.configure({ html: false, transformPastedText: true, linkify: false }),
     ],
-    content: texte,
-    editable: !lecture,
+    content: text,
+    editable: !readOnly,
     // Sans ça, React 19 avertit d'un rendu pendant un rendu.
     immediatelyRender: false,
-    onUpdate: ({ editor: e }) => surChangement(enMarkdown(e)),
-    onFocus: () => surFocus?.(true),
-    onBlur: () => surFocus?.(false),
+    onUpdate: ({ editor: e }) => onChange(toMarkdown(e)),
+    onFocus: () => onFocusChange?.(true),
+    onBlur: () => onFocusChange?.(false),
   })
 
   /* Le texte a changé AILLEURS — l'agent vient d'écrire. On le repose, mais
@@ -69,13 +69,13 @@ export default function Document({
      disparaîtrait sous les doigts. */
   useEffect(() => {
     if (!editor || editor.isFocused) return
-    if (enMarkdown(editor) === texte) return
-    editor.commands.setContent(texte, { emitUpdate: false })
-  }, [editor, texte])
+    if (toMarkdown(editor) === text) return
+    editor.commands.setContent(text, { emitUpdate: false })
+  }, [editor, text])
 
   useEffect(() => {
-    editor?.setEditable(!lecture)
-  }, [editor, lecture])
+    editor?.setEditable(!readOnly)
+  }, [editor, readOnly])
 
   return (
     <EditorContent

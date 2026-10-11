@@ -7,7 +7,7 @@ import type {
   TicketRow,
   TicketInput,
 } from '../shared/entities.js'
-import { estLienFigma, nomDuLien, type FichierFigma } from '../shared/outils.js'
+import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/outils.js'
 
 /**
  * Ce que la base garde : ce que l'app OBSERVE, et depuis le 2026-10-07 ce qu'elle
@@ -602,7 +602,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */
-export const ETAPES = STEPS.map((s) => s.name)
+export const STEP_NAMES = STEPS.map((s) => s.name)
 
 const tableNames = (d: DatabaseSync): string[] =>
   (d.prepare("select name from sqlite_master where type='table'").all() as { name: string }[]).map(
@@ -637,10 +637,10 @@ function addColumn(d: DatabaseSync, table: string, column: string, type: string)
 
 /** Run the steps not yet applied; `upTo` stops before a step (tests rebuild an older base). */
 export function migrate(d: DatabaseSync, upTo = STEPS.length): void {
-  const [{ user_version: depuis }] = d.prepare('pragma user_version').all() as {
+  const [{ user_version: fromVersion }] = d.prepare('pragma user_version').all() as {
     user_version: number
   }[]
-  for (let i = depuis; i < upTo; i += 1) {
+  for (let i = fromVersion; i < upTo; i += 1) {
     d.exec('begin')
     try {
       STEPS[i].run(d)
@@ -665,10 +665,10 @@ export function open(path: string): DatabaseSync {
 const isExposed = (s: string): boolean => s === 'en-dur' || s === 'argv'
 
 /** Range un relevé et rend ce qui a changé depuis le précédent. */
-export function record(inv: Inventory): { avant: number | null; apres: number } {
+export function record(inv: Inventory): { before: number | null; after: number } {
   const d = open(dbPath())
   const servers = inv.projects.flatMap((p) => p.servers)
-  const apres = servers.filter((s) => isExposed(s.secret)).length
+  const after = servers.filter((s) => isExposed(s.secret)).length
 
   const previous = d
     .prepare('select exposed from survey order by id desc limit 1')
@@ -676,7 +676,7 @@ export function record(inv: Inventory): { avant: number | null; apres: number } 
 
   const { lastInsertRowid } = d
     .prepare('insert into survey (made_at, projects, servers, exposed) values (?, ?, ?, ?)')
-    .run(inv.surveyedAt, inv.projects.length, servers.length, apres)
+    .run(inv.surveyedAt, inv.projects.length, servers.length, after)
 
   const row = d.prepare(
     'insert into survey_server (survey_id, project, path, server, scope, committed, secret) values (?, ?, ?, ?, ?, ?, ?)',
@@ -693,7 +693,7 @@ export function record(inv: Inventory): { avant: number | null; apres: number } 
         s.secret,
       )
 
-  return { avant: previous?.exposed ?? null, apres }
+  return { before: previous?.exposed ?? null, after: after }
 }
 
 export function dbPath(): string {
@@ -717,11 +717,11 @@ export function forgetProject(path: string): void {
   open(dbPath()).prepare('delete from project where path = ?').run(path)
 }
 
-export function setting(key: string, defaut: string): string {
+export function setting(key: string, fallback: string): string {
   const r = open(dbPath()).prepare('select value from setting where key = ?').get(key) as
     | { value: string }
     | undefined
-  return r?.value ?? defaut
+  return r?.value ?? fallback
 }
 
 export function setSetting(key: string, value: string): void {
@@ -731,7 +731,7 @@ export function setSetting(key: string, value: string): void {
 }
 
 export function putTicket(t: TicketInput): void {
-  const maintenant = new Date().toISOString()
+  const now = new Date().toISOString()
   open(dbPath())
     .prepare(
       // Le numéro se pose à l'insertion, jamais à la mise à jour : un ticket
@@ -748,7 +748,7 @@ export function putTicket(t: TicketInput): void {
     .run(
       t.id, t.project, t.slug, t.type, t.title, t.phase,
       t.criteria_done ?? 0, t.criteria_total ?? 0, t.valid === false ? 0 : 1,
-      maintenant, maintenant, t.project,
+      now, now, t.project,
     )
 }
 
@@ -855,14 +855,14 @@ export function setTicketSession(id: string, session: string): void {
 }
 
 /** La demande d'origine d'un ticket, posée à sa création. */
-export function setDemande(id: string, demande: string): void {
+export function setRequest(id: string, request: string): void {
   open(dbPath())
     .prepare('update ticket set request = ?, updated_at = ? where id = ?')
-    .run(demande, new Date().toISOString(), id)
+    .run(request, new Date().toISOString(), id)
 }
 
 /** Elle est CONSOMMÉE au premier lancement : une demande ne se renvoie pas deux fois. */
-export function prendreDemande(id: string): string {
+export function takeRequest(id: string): string {
   const r = open(dbPath()).prepare('select request from ticket where id = ?').get(id) as
     | { request: string }
     | undefined
@@ -907,89 +907,89 @@ export function deleteTicket(id: string): void {
 
 // ── Les aperçus web d'un ticket ─────────────────────────────────────────────
 
-export type Apercu = { id: number; url: string; title: string; phase: string }
+export type Preview = { id: number; url: string; title: string; phase: string }
 
-export function apercus(ticket: string): Apercu[] {
+export function previews(ticket: string): Preview[] {
   return open(dbPath())
     .prepare('select id, url, title, phase from preview where ticket = ? order by id')
-    .all(ticket) as Apercu[]
+    .all(ticket) as Preview[]
 }
 
 /** Ouvrir un aperçu. La même URL deux fois ne fait qu'un onglet. */
-export function ouvrirApercu(d: {
+export function openPreview(d: {
   ticket: string
   url: string
-  titre: string
+  title: string
   phase: string
 }): void {
   const db = open(dbPath())
-  const deja = db
+  const existing = db
     .prepare('select id from preview where ticket = ? and url = ?')
     .get(d.ticket, d.url) as { id: number } | undefined
-  if (deja) {
+  if (existing) {
     db.prepare('update preview set title = ?, opened_at = ? where id = ?').run(
-      d.titre,
+      d.title,
       new Date().toISOString(),
-      deja.id,
+      existing.id,
     )
     return
   }
   db.prepare(
     'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
-  ).run(d.ticket, d.url, d.titre, d.phase, new Date().toISOString())
+  ).run(d.ticket, d.url, d.title, d.phase, new Date().toISOString())
 }
 
-export function fermerApercu(id: number): void {
+export function closePreview(id: number): void {
   open(dbPath()).prepare('delete from preview where id = ?').run(id)
 }
 
 // ── Figma : les fichiers d'un projet, l'écran d'un ticket ───────────────────
 
-export function fichiersFigma(projet: string): FichierFigma[] {
+export function figmaFiles(project: string): FigmaFile[] {
   return open(dbPath())
     .prepare('select id, project, name, link, added_at from figma_file where project = ? order by id')
-    .all(projet) as FichierFigma[]
+    .all(project) as FigmaFile[]
 }
 
 /** Lier un fichier Figma à un projet. Le même lien deux fois n'en fait qu'un. */
-export function ajouterFigma(projet: string, nom: string, lien: string): FichierFigma[] {
+export function addFigmaFile(project: string, name: string, link: string): FigmaFile[] {
   const db = open(dbPath())
-  const propre = lien.trim()
-  if (!estLienFigma(propre)) throw new Error("Ce n'est pas un lien Figma.")
-  const deja = db.prepare('select id from figma_file where project = ? and link = ?').get(projet, propre)
-  if (!deja)
+  const trimmed = link.trim()
+  if (!isFigmaLink(trimmed)) throw new Error("Ce n'est pas un lien Figma.")
+  const existing = db.prepare('select id from figma_file where project = ? and link = ?').get(project, trimmed)
+  if (!existing)
     db.prepare('insert into figma_file (project, name, link, added_at) values (?, ?, ?, ?)').run(
-      projet,
-      nom.trim() || nomDuLien(propre),
-      propre,
+      project,
+      name.trim() || nameFromLink(trimmed),
+      trimmed,
       new Date().toISOString(),
     )
-  return fichiersFigma(projet)
+  return figmaFiles(project)
 }
 
-export function retirerFigma(id: number): void {
+export function removeFigmaFile(id: number): void {
   open(dbPath()).prepare('delete from figma_file where id = ?').run(id)
 }
 
 /** Le lien Figma d'un ticket ; vide pour l'effacer. */
 /** Range la PR d'un ticket : numéro, lien, et l'état que GitHub en dit. */
-export function setTicketPR(id: string, numero: number, url: string, etat: string): void {
+export function setTicketPR(id: string, prNumber: number, url: string, state: string): void {
   open(dbPath())
     .prepare('update ticket set pr = ?, pr_url = ?, pr_state = ?, updated_at = ? where id = ?')
-    .run(numero, url, etat, new Date().toISOString(), id)
+    .run(prNumber, url, state, new Date().toISOString(), id)
 }
 
 /** L'état d'une PR relu sur GitHub — ouverte, fusionnée, fermée — et celui de sa CI. */
-export function setEtatPR(id: string, etat: string, ci: string): void {
-  open(dbPath()).prepare('update ticket set pr_state = ?, pr_ci = ? where id = ?').run(etat, ci, id)
+export function setPRState(id: string, state: string, ci: string): void {
+  open(dbPath()).prepare('update ticket set pr_state = ?, pr_ci = ? where id = ?').run(state, ci, id)
 }
 
-export function lierFigmaTicket(id: string, lien: string): void {
-  const propre = lien.trim()
-  if (propre !== '' && !estLienFigma(propre)) throw new Error("Ce n'est pas un lien Figma.")
+export function setTicketFigma(id: string, link: string): void {
+  const trimmed = link.trim()
+  if (trimmed !== '' && !isFigmaLink(trimmed)) throw new Error("Ce n'est pas un lien Figma.")
   open(dbPath())
     .prepare('update ticket set figma = ?, updated_at = ? where id = ?')
-    .run(propre, new Date().toISOString(), id)
+    .run(trimmed, new Date().toISOString(), id)
 }
 
 // ── Le contenu d'un ticket ──────────────────────────────────────────────────

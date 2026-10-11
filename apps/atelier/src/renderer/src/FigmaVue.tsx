@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { lienIntegre, visUneFrame, type ChoixFigma } from '../../shared/outils'
+import { embedUrl, targetsFrame, type FigmaChoice } from '../../shared/outils'
 
 /**
  * La maquette, dans un onglet du ticket : le lecteur intégrable de Figma, dans
@@ -17,32 +17,32 @@ import { lienIntegre, visUneFrame, type ChoixFigma } from '../../shared/outils'
  * barre passe aux autres. Le stockage est partagé entre tickets : on ne se
  * reconnecte pas à Figma à chaque ticket.
  */
-export default function FigmaVue({ choix }: { choix: ChoixFigma[] }): React.JSX.Element {
-  const [cle, setCle] = useState(choix[0]?.cle ?? '')
+export default function FigmaView({ choices: choices }: { choices: FigmaChoice[] }): React.JSX.Element {
+  const [selectedKey, setSelectedKey] = useState(choices[0]?.key ?? '')
   // Le lien du ticket peut arriver après l'ouverture de l'onglet : on suit le
   // premier choix tant qu'on n'en a pas fait un à la main.
-  const aLaMain = useRef(false)
+  const pickedByHand = useRef(false)
   useEffect(() => {
-    if (!aLaMain.current || !choix.some((c) => c.cle === cle)) setCle(choix[0]?.cle ?? '')
-  }, [choix, cle])
-  const courant = choix.find((c) => c.cle === cle) ?? choix[0]
-  const [charge, setCharge] = useState(true)
-  const vue = useRef<HTMLElement | null>(null)
+    if (!pickedByHand.current || !choices.some((c) => c.key === selectedKey)) setSelectedKey(choices[0]?.key ?? '')
+  }, [choices, selectedKey])
+  const current = choices.find((c) => c.key === selectedKey) ?? choices[0]
+  const [loading, setLoading] = useState(true)
+  const webviewRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
-    const v = vue.current
+    const v = webviewRef.current
     if (!v) return
-    const debut = (): void => setCharge(true)
-    const fin = (): void => setCharge(false)
-    v.addEventListener('did-start-loading', debut)
-    v.addEventListener('did-stop-loading', fin)
+    const onStart = (): void => setLoading(true)
+    const onStop = (): void => setLoading(false)
+    v.addEventListener('did-start-loading', onStart)
+    v.addEventListener('did-stop-loading', onStop)
     return () => {
-      v.removeEventListener('did-start-loading', debut)
-      v.removeEventListener('did-stop-loading', fin)
+      v.removeEventListener('did-start-loading', onStart)
+      v.removeEventListener('did-stop-loading', onStop)
     }
-  }, [courant?.lien])
+  }, [current?.link])
 
-  if (!courant)
+  if (!current)
     return (
       <div className="flex flex-1 items-center justify-center p-6">
         <p className="max-w-[60ch] text-center text-ui text-muted-foreground">
@@ -56,41 +56,41 @@ export default function FigmaVue({ choix }: { choix: ChoixFigma[] }): React.JSX.
       <div className="flex h-9 shrink-0 items-center gap-1 border-b px-2">
         <DropdownMenu>
           <DropdownMenuTrigger
-            disabled={choix.length < 2}
+            disabled={choices.length < 2}
             className="flex h-7 min-w-0 items-center gap-1.5 rounded-md px-2 text-ui outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 disabled:hover:bg-transparent"
-            title={choix.length < 2 ? courant.lien : 'Choisir une autre maquette'}
+            title={choices.length < 2 ? current.link : 'Choisir une autre maquette'}
           >
-            <span className="truncate font-medium">{courant.nom}</span>
+            <span className="truncate font-medium">{current.name}</span>
             <span className="shrink-0 text-note text-muted-foreground">
-              {courant.source === 'ticket' ? 'ticket' : 'projet'}
-              {visUneFrame(courant.lien) ? ' · un écran' : ''}
+              {current.source === 'ticket' ? 'ticket' : 'projet'}
+              {targetsFrame(current.link) ? ' · un écran' : ''}
             </span>
-            {choix.length > 1 && <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />}
+            {choices.length > 1 && <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-72">
-            {choix.some((c) => c.source === 'ticket') && (
+            {choices.some((c) => c.source === 'ticket') && (
               <>
                 <DropdownMenuLabel className="text-note font-normal text-muted-foreground">Ce ticket</DropdownMenuLabel>
-                {choix
+                {choices
                   .filter((c) => c.source === 'ticket')
                   .map((c) => (
-                    <Item key={c.cle} c={c} actif={c.cle === courant.cle} choisir={() => ((aLaMain.current = true), setCle(c.cle))} />
+                    <Item key={c.key} c={c} active={c.key === current.key} onPick={() => ((pickedByHand.current = true), setSelectedKey(c.key))} />
                   ))}
                 <DropdownMenuSeparator />
               </>
             )}
             <DropdownMenuLabel className="text-note font-normal text-muted-foreground">Le projet</DropdownMenuLabel>
-            {choix
+            {choices
               .filter((c) => c.source === 'projet')
               .map((c) => (
-                <Item key={c.cle} c={c} actif={c.cle === courant.cle} choisir={() => ((aLaMain.current = true), setCle(c.cle))} />
+                <Item key={c.key} c={c} active={c.key === current.key} onPick={() => ((pickedByHand.current = true), setSelectedKey(c.key))} />
               ))}
           </DropdownMenuContent>
         </DropdownMenu>
         <span className="flex-1" />
-        {charge && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label="Chargement" />}
+        {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label="Chargement" />}
         <button
-          onClick={() => window.open(courant.lien, '_blank')}
+          onClick={() => window.open(current.link, '_blank')}
           title="Ouvrir dans Figma"
           aria-label="Ouvrir dans Figma"
           className="flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -100,9 +100,9 @@ export default function FigmaVue({ choix }: { choix: ChoixFigma[] }): React.JSX.
       </div>
       <div className="relative min-h-0 flex-1 bg-muted">
         <webview
-          key={courant.lien}
-          ref={vue as unknown as React.Ref<HTMLWebViewElement>}
-          src={lienIntegre(courant.lien)}
+          key={current.link}
+          ref={webviewRef as unknown as React.Ref<HTMLWebViewElement>}
+          src={embedUrl(current.link)}
           {...({ partition: 'persist:figma' } as Record<string, string>)}
           className="size-full"
         />
@@ -111,12 +111,12 @@ export default function FigmaVue({ choix }: { choix: ChoixFigma[] }): React.JSX.
   )
 }
 
-function Item({ c, actif, choisir }: { c: ChoixFigma; actif: boolean; choisir: () => void }): React.JSX.Element {
+function Item({ c, active: active, onPick: onPick }: { c: FigmaChoice; active: boolean; onPick: () => void }): React.JSX.Element {
   return (
-    <DropdownMenuItem onSelect={choisir} className="flex items-center gap-2">
-      <span className="min-w-0 flex-1 truncate">{c.nom}</span>
-      {visUneFrame(c.lien) && <span className="shrink-0 text-note text-muted-foreground">un écran</span>}
-      {actif && <Check className="size-3.5 shrink-0" />}
+    <DropdownMenuItem onSelect={onPick} className="flex items-center gap-2">
+      <span className="min-w-0 flex-1 truncate">{c.name}</span>
+      {targetsFrame(c.link) && <span className="shrink-0 text-note text-muted-foreground">un écran</span>}
+      {active && <Check className="size-3.5 shrink-0" />}
     </DropdownMenuItem>
   )
 }

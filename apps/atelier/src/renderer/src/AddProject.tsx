@@ -18,8 +18,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Raccourci } from '@/components/langage/divers'
-import { surValider } from '@/components/langage/dialogue'
+import { Shortcut } from '@/components/langage/divers'
+import { submitOnCmdEnter } from '@/components/langage/dialogue'
 
 export default function AddProject({
   onClose,
@@ -28,21 +28,21 @@ export default function AddProject({
   onClose: () => void
   onAdd: (c: Candidate) => void
 }): React.JSX.Element {
-  const [all, setTous] = useState<Candidate[] | null>(null)
+  const [all, setAll] = useState<Candidate[] | null>(null)
   const [pickedPath, setPickedPath] = useState<string | null>(null)
 
   useEffect(() => {
-    window.atelier.candidates().then(setTous)
+    window.atelier.candidates().then(setAll)
   }, [])
 
   // Groupés par organisation, la plus fournie en premier.
   const groups = useMemo(() => {
-    const par = new Map<string, Candidate[]>()
+    const byOrg = new Map<string, Candidate[]>()
     for (const c of all ?? []) {
       const org = c.slug.split('/')[0]
-      par.set(org, [...(par.get(org) ?? []), c])
+      byOrg.set(org, [...(byOrg.get(org) ?? []), c])
     }
-    return [...par.entries()].sort((a, b) => b[1].length - a[1].length)
+    return [...byOrg.entries()].sort((a, b) => b[1].length - a[1].length)
   }, [all])
 
   const picked = all?.find((c) => c.path === pickedPath) ?? null
@@ -51,7 +51,7 @@ export default function AddProject({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         className="flex max-h-[80vh] flex-col gap-3 sm:max-w-[640px]"
-        onKeyDown={surValider(() => picked && onAdd(picked), !!picked)}
+        onKeyDown={submitOnCmdEnter(() => picked && onAdd(picked), !!picked)}
       >
         <DialogHeader>
           <DialogTitle>Ajouter un projet</DialogTitle>
@@ -98,11 +98,11 @@ export default function AddProject({
         <DialogFooter>
           <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose}>
             Annuler
-            <Raccourci touches="Esc" className="text-muted-foreground" />
+            <Shortcut keys="Esc" className="text-muted-foreground" />
           </Button>
           <Button size="sm" className="h-7 text-ui" disabled={!picked} onClick={() => picked && onAdd(picked)}>
             {picked ? `Ajouter ${picked.name}` : 'Ajouter'}
-            <Raccourci touches="⌘↵" />
+            <Shortcut keys="⌘↵" />
           </Button>
         </DialogFooter>
       </DialogContent>

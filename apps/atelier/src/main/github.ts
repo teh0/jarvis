@@ -3,9 +3,9 @@ import type { RepoLink, GhState } from '../shared/types.js'
 
 /** Lance `gh` et rend sa onData. Jamais d'exception : un échec est une donnée. */
 function gh(args: string[], ms = 10000): Promise<{ ok: boolean; onData: string; error: string }> {
-  return new Promise((resoudre) => {
+  return new Promise((resolve) => {
     execFile('gh', args, { timeout: ms, encoding: 'utf8' }, (e, stdout, stderr) => {
-      resoudre({ ok: !e, onData: stdout ?? '', error: (stderr ?? '') + (e?.message ?? '') })
+      resolve({ ok: !e, onData: stdout ?? '', error: (stderr ?? '') + (e?.message ?? '') })
     })
   })
 }
@@ -18,23 +18,23 @@ function gh(args: string[], ms = 10000): Promise<{ ok: boolean; onData: string; 
  * Les droits dont la chaîne a besoin. Un agent qui lance `gh` hérite de cette
  * authentification : un scope absent ici devient un échec d'agent plus tard.
  */
-export const SCOPES: { name: string; pourquoi: string; requis: boolean }[] = [
-  { name: 'repo', pourquoi: 'lire les issues, ouvrir des PR, atteindre les dépôts privés', requis: true },
-  { name: 'read:org', pourquoi: 'lister les dépôts de tes organisations', requis: true },
-  { name: 'workflow', pourquoi: 'toucher aux fichiers .github/workflows', requis: false },
-  { name: 'project', pourquoi: 'lire et écrire sur les projets GitHub', requis: false },
+export const SCOPES: { name: string; reason: string; required: boolean }[] = [
+  { name: 'repo', reason: 'lire les issues, ouvrir des PR, atteindre les dépôts privés', required: true },
+  { name: 'read:org', reason: 'lister les dépôts de tes organisations', required: true },
+  { name: 'workflow', reason: 'toucher aux fichiers .github/workflows', required: false },
+  { name: 'project', reason: 'lire et écrire sur les projets GitHub', required: false },
 ]
 
 /** Un scope large en couvre de plus petits : on ne réclame pas ce qui est déjà donné. */
-const COUVRE: Record<string, string[]> = {
+const IMPLIED_SCOPES: Record<string, string[]> = {
   'admin:org': ['read:org', 'write:org'],
   'write:org': ['read:org'],
   repo: ['repo:status', 'public_repo'],
 }
 
-function accordes(bruts: string[]): Set<string> {
-  const all = new Set(bruts)
-  for (const s of bruts) for (const impl of COUVRE[s] ?? []) all.add(impl)
+function withImpliedScopes(raw: string[]): Set<string> {
+  const all = new Set(raw)
+  for (const s of raw) for (const impl of IMPLIED_SCOPES[s] ?? []) all.add(impl)
   return all
 }
 
@@ -48,9 +48,9 @@ export async function ghState(): Promise<GhState> {
   const text = s.onData + s.error
   const account = text.match(/account (\S+)/)?.[1] ?? null
   const storage = text.match(/account \S+ \((\w+)\)/)?.[1] ?? null
-  const bruts = [...text.matchAll(/'([a-z:_]+)'/g)].map((m) => m[1])
-  const all = accordes(bruts)
-  const missing = SCOPES.filter((x) => x.requis && !all.has(x.name)).map((x) => x.name)
+  const rawScopes = [...text.matchAll(/'([a-z:_]+)'/g)].map((m) => m[1])
+  const all = withImpliedScopes(rawScopes)
+  const missing = SCOPES.filter((x) => x.required && !all.has(x.name)).map((x) => x.name)
 
   return { installed: true, connected: s.ok, account, scopes: [...all].sort(), missing, storage }
 }
@@ -60,16 +60,16 @@ export async function ghState(): Promise<GhState> {
  * stdin. Le jeton ne passe jamais par un argument de ligne de commande, qui
  * serait lisible par `ps` pour tout process de la machine.
  */
-export function loginWithToken(jeton: string): Promise<{ ok: boolean; reason: string | null }> {
-  return new Promise((resoudre) => {
+export function loginWithToken(token: string): Promise<{ ok: boolean; reason: string | null }> {
+  return new Promise((resolve) => {
     const p = execFile(
       'gh',
       ['auth', 'login', '--hostname', 'github.com', '--git-protocol', 'https', '--with-token'],
       { timeout: 20000 },
       (e, _out, stderr) =>
-        resoudre({ ok: !e, reason: e ? (stderr || e.message).split('\n')[0].slice(0, 160) : null }),
+        resolve({ ok: !e, reason: e ? (stderr || e.message).split('\n')[0].slice(0, 160) : null }),
     )
-    p.stdin?.end(jeton.trim() + '\n')
+    p.stdin?.end(token.trim() + '\n')
   })
 }
 
@@ -84,11 +84,11 @@ export async function repoLink(slug: string): Promise<RepoLink> {
   ])
 
   if (!r.ok) {
-    const refuse = /not found|could not resolve|HTTP 404/i.test(r.error)
+    const notFound = /not found|could not resolve|HTTP 404/i.test(r.error)
     return {
       slug,
       accessible: false,
-      reason: refuse
+      reason: notFound
         ? "Dépôt introuvable, ou ce compte n'y a pas accès."
         : r.error.split('\n')[0]?.slice(0, 160) || 'gh a échoué',
       private: null, archived: null, defaultBranch: null,
@@ -122,8 +122,8 @@ export async function repoLink(slug: string): Promise<RepoLink> {
 /** Les repoLinks de plusieurs projects, en parallèle mais bridé pour ménager l'API. */
 export async function repoLinks(slugs: string[]): Promise<RepoLink[]> {
   const onData: RepoLink[] = []
-  const lot = 4
-  for (let i = 0; i < slugs.length; i += lot)
-    onData.push(...(await Promise.all(slugs.slice(i, i + lot).map(repoLink))))
+  const batchSize = 4
+  for (let i = 0; i < slugs.length; i += batchSize)
+    onData.push(...(await Promise.all(slugs.slice(i, i + batchSize).map(repoLink))))
   return onData
 }

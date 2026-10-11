@@ -19,9 +19,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Etat } from '@/components/langage/etat'
-import { Cadre, LigneReglage, LigneVide } from '@/components/langage/reglage'
-import { ouvrirALaLigne } from './lib/editeurs'
+import { StateLabel } from '@/components/langage/etat'
+import { RowGroup, SettingsRow, EmptyRow } from '@/components/langage/reglage'
+import { openAtLine } from './lib/editeurs'
 
 /**
  * Les serveurs MCP d'un dépôt, en lignes de réglage : nom, commande ou URL en
@@ -44,7 +44,7 @@ export default function McpSection({
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    const lire = (): void => {
+    const reload = (): void => {
       void window.atelier.readMcp(repo).then((r) => {
         setServers(r.servers)
         setInitial(r.raw)
@@ -52,10 +52,10 @@ export default function McpSection({
         onCount?.(Object.keys(r.servers).length)
       })
     }
-    lire()
+    reload()
     // Le fichier se modifie aussi dans l'éditeur : on le relit au retour.
-    window.addEventListener('focus', lire)
-    return () => window.removeEventListener('focus', lire)
+    window.addEventListener('focus', reload)
+    return () => window.removeEventListener('focus', reload)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repo])
 
@@ -66,7 +66,7 @@ export default function McpSection({
   const vars = useMemo(() => [...new Set(Object.values(servers).flatMap(varsOf))].sort(), [servers])
   const risky = Object.entries(servers).filter(([, s]) => ['inline', 'argv'].includes(secretKind(s)))
   const changed = loaded && preview !== initial
-  const absents = CATALOGUE.filter((c) => !(c.id in servers))
+  const addable = CATALOGUE.filter((c) => !(c.id in servers))
 
   const add = (c: Catalogue): void =>
     setServers((l) => ({ ...l, [c.id]: structuredClone(c.template) }))
@@ -74,9 +74,9 @@ export default function McpSection({
   const drop = (name: string): void =>
     setServers((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== name)))
 
-  const fichier = `${repo}/.mcp.json`
-  const existe = initial !== ''
-  const ecrire = (): void =>
+  const mcpFile = `${repo}/.mcp.json`
+  const fileExists = initial !== ''
+  const writeFile = (): void =>
     void window.atelier.writeMcp(repo, servers).then((t) => {
       setInitial(t)
       onCount?.(Object.keys(servers).length)
@@ -87,15 +87,15 @@ export default function McpSection({
       <div className="flex h-7 items-center gap-2">
         <span className="flex-1">
           {risky.length > 0 && (
-            <Etat
-              etat="erreur"
-              libelle={`${risky.length} identifiant${risky.length > 1 ? 's' : ''} en clair`}
+            <StateLabel
+              state="erreur"
+              label={`${risky.length} identifiant${risky.length > 1 ? 's' : ''} en clair`}
             />
           )}
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="h-7 text-ui" disabled={absents.length === 0}>
+            <Button variant="outline" size="sm" className="h-7 text-ui" disabled={addable.length === 0}>
               <Plus />
               Ajouter un serveur…
             </Button>
@@ -103,7 +103,7 @@ export default function McpSection({
           <DropdownMenuContent align="end" className="w-72">
             <DropdownMenuLabel className="text-note text-muted-foreground">Services connus</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {absents.map((c) => (
+            {addable.map((c) => (
               <DropdownMenuItem key={c.id} onSelect={() => add(c)} className="items-start gap-2.5 text-ui">
                 <ServiceMark icon={c.icon} tint={c.tint} size={14} />
                 <span className="flex flex-col gap-0.5">
@@ -119,16 +119,16 @@ export default function McpSection({
       {/* Un serveur = une ligne de réglage : le nom, ce qu'il lance ou
           appelle en mono, l'état de ses identifiants. Le fichier lui-même
           est une ligne de plus, en bas, qui s'ouvre dans l'éditeur. */}
-      <Cadre>
-        {loaded && Object.keys(servers).length === 0 && <LigneVide>Aucun serveur déclaré.</LigneVide>}
-        {!loaded && <LigneVide>Lecture…</LigneVide>}
+      <RowGroup>
+        {loaded && Object.keys(servers).length === 0 && <EmptyRow>Aucun serveur déclaré.</EmptyRow>}
+        {!loaded && <EmptyRow>Lecture…</EmptyRow>}
         {Object.entries(servers).map(([name, s]) => {
           const c = catalogueOf(name)
           const v = varsOf(s)
           return (
-            <LigneReglage
+            <SettingsRow
               key={name}
-              libelle={
+              label={
                 <span className="flex items-center gap-2">
                   <ServiceMark icon={c?.icon} tint={c?.tint} size={14} />
                   {c?.name ?? name}
@@ -143,7 +143,7 @@ export default function McpSection({
                 </span>
               }
             >
-              <Risque k={secretKind(s)} />
+              <SecretRisk k={secretKind(s)} />
               <Button
                 variant="ghost"
                 size="icon"
@@ -154,12 +154,12 @@ export default function McpSection({
               >
                 <Trash2 className="size-3.5" />
               </Button>
-            </LigneReglage>
+            </SettingsRow>
           )
         })}
         {vars.length > 0 && (
-          <LigneReglage
-            libelle="Variables attendues"
+          <SettingsRow
+            label="Variables attendues"
             description="Les sessions les lisent dans leur environnement."
           >
             <span className="flex max-w-[280px] flex-wrap justify-end gap-1">
@@ -169,30 +169,30 @@ export default function McpSection({
                 </code>
               ))}
             </span>
-          </LigneReglage>
+          </SettingsRow>
         )}
-        <LigneReglage
-          libelle={
+        <SettingsRow
+          label={
             <span className="flex items-center gap-2">
               <FileJson className="size-3.5 shrink-0 text-trait" aria-hidden />
-              {fichier.replace(/^\/Users\/[^/]+/, '~')}
+              {mcpFile.replace(/^\/Users\/[^/]+/, '~')}
             </span>
           }
           mono
           description={changed ? 'Des changements ne sont pas encore écrits.' : undefined}
         >
-          {existe && (
-            <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => void ouvrirALaLigne(fichier, 1)}>
+          {fileExists && (
+            <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => void openAtLine(mcpFile, 1)}>
               Modifier le fichier
             </Button>
           )}
           {changed && (
-            <Button size="sm" className="h-7 text-ui" onClick={ecrire}>
+            <Button size="sm" className="h-7 text-ui" onClick={writeFile}>
               Écrire le fichier
             </Button>
           )}
-        </LigneReglage>
-      </Cadre>
+        </SettingsRow>
+      </RowGroup>
     </div>
   )
 }
@@ -201,9 +201,9 @@ export default function McpSection({
  * Le risque d'une déclaration, avec le vocabulaire des états : un secret en
  * clair ou en argument est une erreur à corriger ; une variable, c'est bien.
  */
-export function Risque({ k }: { k: SecretKind }): React.JSX.Element {
-  if (k === 'inline') return <Etat etat="erreur" libelle="Secret en clair" />
-  if (k === 'argv') return <Etat etat="erreur" libelle="Secret en argument" />
-  if (k === 'variable') return <Etat etat="fini" libelle="Variable" />
-  return <Etat etat="en_attente" libelle="Sans secret" />
+export function SecretRisk({ k }: { k: SecretKind }): React.JSX.Element {
+  if (k === 'inline') return <StateLabel state="erreur" label="Secret en clair" />
+  if (k === 'argv') return <StateLabel state="erreur" label="Secret en argument" />
+  if (k === 'variable') return <StateLabel state="fini" label="Variable" />
+  return <StateLabel state="en_attente" label="Sans secret" />
 }
