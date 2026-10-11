@@ -50,7 +50,7 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 
 ## Not yet specified
 
-_Plus rien : la carte est dégagée (2026-10-11)._
+_Plus rien : la carte est dégagée (2026-10-11)._ Les tickets à construire : `.scratch/livraison-tickets/`.
 
 ## Out of scope
 
