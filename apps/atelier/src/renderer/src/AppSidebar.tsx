@@ -1,4 +1,4 @@
-import { FolderGit2, ListTodo, Settings } from 'lucide-react'
+import { FolderGit2, ListTodo, Settings, Wallet } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -17,13 +17,14 @@ import { t } from '../../shared/i18n'
  * sessions came. A menu entry leading nowhere costs a click and some trust; it
  * will come back when it has something to show.
  */
-export type Page = 'tickets' | 'projects'
+export type Page = 'tickets' | 'projects' | 'budget'
 
 /** Projects are configuration: they live in settings. This rail carries only
  *  the work. Neutral line icons, one per entry. */
 const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
   { id: 'tickets', label: t('appSidebar.tickets'), Icon: ListTodo },
   { id: 'projects', label: t('appSidebar.projects'), Icon: FolderGit2 },
+  { id: 'budget', label: t('appSidebar.budget'), Icon: Wallet },
 ]
 
 // 28 px entries in 13 px type: a tool's density (Linear, VS Code).

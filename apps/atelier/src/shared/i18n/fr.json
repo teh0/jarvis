@@ -726,7 +726,8 @@
     "tickets": "Tickets",
     "settings": "Réglages",
     "closeTicket": "{{page}} — fermer le ticket",
-    "projects": "Projets"
+    "projects": "Projets",
+    "budget": "Budget"
   },
   "palette": {
     "title": "Palette de commandes",
@@ -1310,5 +1311,8 @@
       "confirm": "Ajouter le projet",
       "failed": "Le projet n’a pas été ajouté : {{reason}}"
     }
+  },
+  "budget": {
+    "soon": "Bientôt : ce que coûtent les agents, projet par projet."
   }
 }

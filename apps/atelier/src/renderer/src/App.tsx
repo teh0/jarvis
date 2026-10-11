@@ -8,6 +8,7 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
 import Projects from './Projects'
+import Budget from './Budget'
 import SetupTunnel from './setup/SetupTunnel'
 import Creation from './Creation'
 import Settings from './Settings'
@@ -237,6 +238,11 @@ export default function App(): React.JSX.Element {
               )}
 
           {/* A project is a work object, not a setting: it has its page in the rail. */}
+          {page === 'budget' && (
+            <div className="w-full px-8 py-6">
+              <Budget />
+            </div>
+          )}
           {page === 'projects' && (
             <div className="w-full px-8 py-6">
               <Projects
