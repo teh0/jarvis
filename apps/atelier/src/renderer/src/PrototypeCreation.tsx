@@ -6,7 +6,7 @@
  * created. Opened with ⌘⇧P.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, ChevronRight, CornerDownRight, FolderPlus, Square, Ticket, X } from 'lucide-react'
+import { ArrowUp, ChevronRight, CornerDownRight, FileText, Folder, FolderPlus, Square, Ticket, X } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -163,6 +163,7 @@ export default function PrototypeCreation({ onClose }: { onClose: () => void }):
   const [waiting, setWaiting] = useState<string | null>(null)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [flash, setFlash] = useState<string | null>(null)
+  const [selected, setSelected] = useState('root')
   const [confirm, setConfirm] = useState(false)
   const [created, setCreated] = useState(-1)
   const [seconds, setSeconds] = useState(0)
@@ -260,7 +261,8 @@ export default function PrototypeCreation({ onClose }: { onClose: () => void }):
   }
 
   const goTo = (id: string): void => {
-    document.getElementById(`row-${id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    setSelected(nodeOfRow(id))
+    setTimeout(() => document.getElementById(`row-${id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50)
     setFlash(id)
     setTimeout(() => setFlash(null), 900)
   }
@@ -344,11 +346,14 @@ export default function PrototypeCreation({ onClose }: { onClose: () => void }):
               )
             )}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <div className="mx-auto max-w-[760px] px-6 py-5">
-              {sections.map((s) => (
-                <ProjectSection key={s.id} section={s} flash={flash} onEdit={edit} locked={created >= 0} />
-              ))}
+          <div className="flex min-h-0 flex-1">
+            {/* The tree: what will exist on disk */}
+            <div className="w-[300px] shrink-0 overflow-y-auto border-r px-2 py-3">
+              <ProjectTree sections={sections} selected={selected} onSelect={setSelected} />
+            </div>
+            {/* The detail of the selected node: its decisions, why, editable */}
+            <div className="min-w-0 flex-1 overflow-y-auto px-5 py-4">
+              {created < 0 && <NodeDetail sections={sections} node={selected} flash={flash} onEdit={edit} />}
               {created >= 0 && <Creation step={created} />}
               {created >= COMMANDS.length && <FirstTickets />}
             </div>
@@ -524,30 +529,6 @@ const STATE_OF: Record<RowState, { icon: 'pending' | 'done' | 'active'; word: st
   created: { icon: 'done', word: 'Créée', muted: false },
 }
 
-function ProjectSection({
-  section,
-  flash,
-  onEdit,
-  locked,
-}: {
-  section: Section
-  flash: string | null
-  onEdit: (row: Row, value: string) => void
-  locked: boolean
-}): React.JSX.Element {
-  return (
-    <section className="mb-6">
-      <h2 className="mb-2 text-ui font-semibold">{section.title}</h2>
-      <div className="divide-y overflow-hidden rounded-md border bg-card">
-        {section.rows.length === 0 && <div className="flex h-9 items-center px-3 text-ui text-muted-foreground">{section.empty}</div>}
-        {section.rows.map((row) => (
-          <DecisionRow key={row.id} row={row} flash={flash === row.id} onEdit={onEdit} locked={locked} />
-        ))}
-      </div>
-    </section>
-  )
-}
-
 function DecisionRow({
   row,
   flash,
@@ -569,7 +550,7 @@ function DecisionRow({
       className={cn('px-3 py-1.5 transition-colors', row.child && 'pl-8', flash && 'bg-accent', row.state === 'writing' && 'bg-accent/40')}
     >
       <div className="flex min-h-7 items-center gap-3">
-        <span className={cn('w-36 shrink-0 text-note text-muted-foreground', !row.child && 'text-ui font-medium text-foreground')}>{row.label}</span>
+        <span className={cn('w-28 shrink-0 text-note text-muted-foreground', !row.child && 'text-ui font-medium text-foreground')}>{row.label}</span>
         {editing ? (
           <input
             autoFocus
@@ -605,11 +586,11 @@ function DecisionRow({
           </button>
         )}
         {row.proof && <span className="shrink-0 font-mono text-micro text-muted-foreground">{row.proof}</span>}
-        <span className="flex w-24 shrink-0 justify-end">
-          <StateLabel state={s.icon} label={s.word} muted={s.muted} />
+        <span className="flex shrink-0 justify-end" title={s.word}>
+          <StateIcon state={s.icon} muted={s.muted} size={13} />
         </span>
       </div>
-      {row.why && <div className={cn('pb-0.5 text-note text-muted-foreground', 'pl-[156px]')}>{row.why}</div>}
+      {row.why && <div className={cn('pb-0.5 text-note text-muted-foreground', 'pl-[124px]')}>{row.why}</div>}
     </div>
   )
 }
@@ -702,5 +683,150 @@ function ConfirmDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+// ── The tree ──────────────────────────────────────────────────────────────
+
+type TreeNode = {
+  id: string
+  name: string
+  depth: number
+  /** a file rather than a folder */
+  file?: boolean
+  meta?: string
+  logo?: string
+  rows: Row[]
+}
+
+/** Which node shows a decision: a part's own rows, the manifest, .mcp.json, else the project. */
+function nodeOfRow(id: string): string {
+  const base = id.split('.')[0]
+  if (['landing', 'mobile', 'auth', 'payments', 'programs'].includes(base)) return base
+  if (/^m\d/.test(id) || /^c\d/.test(id)) return 'agents'
+  if (/^mcp/.test(id)) return 'mcp'
+  return 'root'
+}
+
+function treeOf(sections: Section[]): TreeNode[] {
+  const rows = (id: string): Row[] => sections.find((s) => s.id === id)?.rows ?? []
+  const project = rows('project')
+  const parts = rows('parts').filter((r) => !r.child)
+  const name = project.find((r) => r.id === 'name')?.value
+  const nodes: TreeNode[] = [
+    {
+      id: 'root',
+      name: name ? `${name}/` : 'nouveau projet',
+      depth: 0,
+      meta: project.find((r) => r.id === 'org')?.value,
+      rows: [...project, ...rows('tools').filter((r) => r.id === 'wf')],
+    },
+  ]
+  const groups = [...new Set(parts.map((p) => p.value.split('/')[0]))]
+  for (const g of groups) {
+    nodes.push({ id: `group:${g}`, name: `${g}/`, depth: 1, rows: [] })
+    for (const p of parts.filter((x) => x.value.startsWith(`${g}/`))) {
+      const children = rows('parts').filter((r) => r.id.startsWith(`${p.id}.`))
+      const stack = children.find((r) => r.id.endsWith('.stack'))
+      const arch = children.find((r) => r.id.endsWith('.arch'))
+      nodes.push({
+        id: p.id,
+        name: `${p.value.split('/').slice(1).join('/')}/`,
+        depth: 2,
+        logo: stack?.logo,
+        meta: [stack?.value, arch?.value.replace(/^Recette « (.*) »$/, '$1')].filter(Boolean).join(' · ') || p.label,
+        rows: [p, ...children],
+      })
+    }
+  }
+  const manifest = [...rows('manifest'), ...rows('choices')]
+  if (manifest.length) nodes.push({ id: 'agents', name: 'AGENTS.md', depth: 1, file: true, meta: 'le manifeste', rows: manifest })
+  const mcp = rows('tools').filter((r) => r.id.startsWith('mcp'))
+  if (mcp.length) nodes.push({ id: 'mcp', name: '.mcp.json', depth: 1, file: true, meta: mcp.map((r) => r.value).join(' · '), rows: mcp })
+  return nodes
+}
+
+/** One icon for a node: what it holds, at a glance. */
+function stateOfNode(rows: Row[]): { state: 'active' | 'done' | 'pending'; muted: boolean } | null {
+  if (rows.length === 0) return null
+  if (rows.some((r) => r.state === 'writing')) return { state: 'active', muted: true }
+  if (rows.every((r) => r.state === 'created')) return { state: 'done', muted: false }
+  if (rows.every((r) => r.state === 'kept' || r.state === 'created')) return { state: 'done', muted: true }
+  return { state: 'pending', muted: true }
+}
+
+function ProjectTree({
+  sections,
+  selected,
+  onSelect,
+}: {
+  sections: Section[]
+  selected: string
+  onSelect: (id: string) => void
+}): React.JSX.Element {
+  const nodes = treeOf(sections)
+  return (
+    <div className="flex flex-col">
+      {nodes.map((n) => {
+        const st = stateOfNode(n.rows)
+        const writing = n.rows.some((r) => r.state === 'writing')
+        const selectable = n.rows.length > 0
+        return (
+          <button
+            key={n.id}
+            type="button"
+            disabled={!selectable}
+            onClick={() => onSelect(n.id)}
+            className={cn(
+              'flex min-h-8 items-center gap-1.5 rounded-md pr-2 text-left transition-colors',
+              selected === n.id ? 'bg-accent' : selectable && 'hover:bg-accent/50',
+              writing && 'bg-accent/40',
+            )}
+            style={{ paddingLeft: 8 + n.depth * 14 }}
+          >
+            {n.logo ? (
+              <StackLogo stack={n.logo} size={13} />
+            ) : (
+              <span className="flex size-[13px] items-center justify-center text-muted-foreground">
+                {n.file ? <FileText className="size-3.5" /> : <Folder className="size-3.5" />}
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span className={cn('block truncate font-mono text-note', n.depth === 0 && 'font-semibold text-foreground')}>{n.name}</span>
+              {n.meta && <span className="block truncate text-micro text-muted-foreground">{n.meta}</span>}
+            </span>
+            {st && <StateIcon state={st.state} muted={st.muted} size={12} />}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+const NODE_TITLES: Record<string, string> = { root: 'Le projet', agents: 'Le manifeste', mcp: 'Les serveurs MCP' }
+
+function NodeDetail({
+  sections,
+  node,
+  flash,
+  onEdit,
+}: {
+  sections: Section[]
+  node: string
+  flash: string | null
+  onEdit: (row: Row, value: string) => void
+}): React.JSX.Element {
+  const n = treeOf(sections).find((x) => x.id === node)
+  if (!n || n.rows.length === 0) return <div className="text-ui text-muted-foreground">Choisis un dossier dans l’arborescence.</div>
+  return (
+    <section>
+      <h2 className={cn('mb-1 text-ui font-semibold', !NODE_TITLES[n.id] && 'font-mono')}>{NODE_TITLES[n.id] ?? n.name}</h2>
+      <p className="mb-3 text-note text-muted-foreground">Clique une valeur pour la modifier. ◌ proposée, ✓ retenue.</p>
+      <div className="divide-y overflow-hidden rounded-md border bg-card">
+        {n.rows.map((row) => (
+          <DecisionRow key={row.id} row={{ ...row, child: false }} flash={flash === row.id} onEdit={onEdit} locked={false} />
+        ))}
+      </div>
+    </section>
   )
 }
