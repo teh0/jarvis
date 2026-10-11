@@ -975,12 +975,11 @@
       "role": "Rôle",
       "app": "App",
       "library": "Librairie",
-      "missing": "Un sous-projet manque ?",
-      "addFolder": "Ajouter un dossier…",
       "addedByHand": "ajouté à la main",
       "outside": "Ce dossier n’est pas dans le projet.",
       "tool": "Outil",
-      "example": "Exemple"
+      "example": "Exemple",
+      "treeHint": "Coche un dossier pour en faire un sous-projet."
     }
   }
 }

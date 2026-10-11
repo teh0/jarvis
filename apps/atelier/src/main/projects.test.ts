@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 // Skills are looked up under ~/.claude: irrelevant here, and slow.
 vi.mock('./skills.js', () => ({ skillInstalled: () => false }))
 
-import { addedScope, findRepos, initRepo, pickedFolder, read, scopePath, scopes } from './projects.js'
+import { addedScope, findRepos, folderTree, initRepo, pickedFolder, read, scopePath, scopes } from './projects.js'
 import { checkedByDefault } from '../shared/stacks.js'
 
 /** Lays down a test tree: each key is a file path, each value its content. */
@@ -346,5 +346,21 @@ describe('a folder picked in the Finder', () => {
     initRepo(dir)
     expect(read(dir)).toBeNull()
     expect(read(dir, 'mon-projet')).toMatchObject({ slug: 'mon-projet', setup: null })
+  })
+})
+
+describe('the folder tree of « Ce qu\'on a trouvé »', () => {
+  it('lists the folders, sorted, without dependencies nor hidden folders', () => {
+    const root = tree({
+      'services/auth/package.json': {},
+      'services/billing/package.json': {},
+      'apps/web/node_modules/x/package.json': {},
+      '.git/HEAD': 'ref',
+    })
+    const t = folderTree(root, 3)
+    expect(t.map((n) => n.path)).toEqual(['apps/', 'services/'])
+    expect(t[0].children.map((n) => n.path)).toEqual(['apps/web/'])
+    expect(t[0].children[0].children).toEqual([])
+    expect(t[1].children.map((n) => n.name)).toEqual(['auth', 'billing'])
   })
 })

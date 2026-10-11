@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder } from '../shared/types.js'
+import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode } from '../shared/types.js'
 import type { FoundRow, ScopeChoice, SetupStep } from '../shared/setup.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
@@ -87,6 +87,8 @@ const atelier = {
     pickFolder: (): Promise<PickedFolder | null> => ipcRenderer.invoke('setup:pickFolder'),
     initGit: (path: string): Promise<PickedFolder> => ipcRenderer.invoke('setup:initGit', path),
     found: (project: string): Promise<FoundRow[]> => ipcRenderer.invoke('setup:found', project),
+    tree: (project: string): Promise<FolderNode[]> => ipcRenderer.invoke('setup:tree', project),
+    addPath: (project: string, path: string): Promise<FoundRow[]> => ipcRenderer.invoke('setup:addPath', project, path),
     setChoices: (project: string, choices: ScopeChoice[]): Promise<void> =>
       ipcRenderer.invoke('setup:setChoices', project, choices),
     /** « Ajouter un dossier… »: the picker, opened in the project */

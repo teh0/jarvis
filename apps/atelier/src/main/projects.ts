@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { skillInstalled } from './skills.js'
 import { skillOf, type Stack } from '../shared/stacks.js'
-import type { Scope, ScopeKind, Project, GitState, Candidate, PickedFolder } from '../shared/types.js'
+import type { Scope, ScopeKind, Project, GitState, Candidate, PickedFolder, FolderNode } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 
 /** Runs a read-only command. Returns null rather than throwing. */
@@ -345,6 +345,35 @@ export function addedScope(repo: string, path: string): Scope {
     kindEvidence: null,
   }
   return toScope(path, f)
+}
+
+/**
+ * The project's folders, `depth` levels down, the same ones the detection walks
+ * (dependencies, build output and hidden folders left out), sorted by name.
+ * « Ce qu'on a trouvé » shows them as a tree, so a missed sub-project can be seen.
+ */
+export function folderTree(repo: string, depth = 4, relative = ''): FolderNode[] {
+  if (depth === 0) return []
+  let entries: string[]
+  try {
+    entries = readdirSync(join(repo, relative))
+  } catch {
+    return []
+  }
+  return entries
+    .filter((e) => !skipped(e))
+    .filter((e) => {
+      try {
+        return statSync(join(repo, relative, e)).isDirectory()
+      } catch {
+        return false
+      }
+    })
+    .sort((a, b) => a.localeCompare(b))
+    .map((e) => {
+      const path = `${relative}${e}/`
+      return { path, name: e, children: folderTree(repo, depth - 1, path) }
+    })
 }
 
 /** A sub-folder of `repo` as a scope path (`apps/admin/`), or null when it is not inside. */

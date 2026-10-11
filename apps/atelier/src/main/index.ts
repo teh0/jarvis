@@ -72,7 +72,7 @@ const worktreesRoot = (): string => {
   return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
 }
 import {
-  read, candidates, DEFAULT_ROOT, detectedScopes, addedScope, scopePath, slugOf, pickedFolder, initRepo, isMonorepo,
+  read, candidates, DEFAULT_ROOT, detectedScopes, addedScope, scopePath, slugOf, pickedFolder, initRepo, isMonorepo, folderTree,
 } from './projects.js'
 import { foundRows, keptScopes, choicesOf, type FoundRow, type ScopeChoice, type SetupStep } from '../shared/setup.js'
 import type { Project } from '../shared/types.js'
@@ -515,6 +515,17 @@ app.whenReady().then(() => {
   ipcMain.handle('setup:setChoices', (_e, project: string, choices: ScopeChoice[]) =>
     setScopeChoices(project, choices),
   )
+  ipcMain.handle('setup:tree', (_e, project: string) => folderTree(project))
+  // A folder checked in the tree becomes a sub-project, read on disk like one
+  // the detection found.
+  ipcMain.handle('setup:addPath', (_e, project: string, path: string) => {
+    const rows = foundOf(project)
+    if (!rows.some((x) => x.path === path)) {
+      const s = addedScope(project, path)
+      setScopeChoices(project, [...choicesOf(rows), { path, kept: true, kind: s.kind, added: true }])
+    }
+    return foundOf(project)
+  })
   ipcMain.handle('setup:addFolder', async (e, project: string) => {
     const win = BrowserWindow.fromWebContents(e.sender)
     const options = { defaultPath: project, properties: ['openDirectory'] as 'openDirectory'[] }
