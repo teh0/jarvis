@@ -76,7 +76,7 @@ export default function Projects({
               </span>
               <span className="flex items-center gap-1">
                 {p.scopes.slice(0, 5).map((x) => (
-                  <StackLogo key={x.path} stack={x.stack} size={13} />
+                  <StackLogo key={x.path} stack={x.stacks[0].stack} size={13} />
                 ))}
                 {p.scopes.length > 5 && <span className="text-note text-muted-foreground">+{p.scopes.length - 5}</span>}
               </span>

@@ -476,6 +476,12 @@
       "figma": "Figma"
     },
     "noScopes": "Aucun périmètre reconnu.",
+    "noStackSkill": "pas de skill pour cette stack",
+    "kind": {
+      "library": "librairie",
+      "tool": "outil",
+      "example": "exemple"
+    },
     "skillMissing": "Ce skill n'est posé nulle part : un agent ne pourra pas le charger."
   },
   "projectSheet": {
@@ -895,7 +901,10 @@
     "tooLarge": "Image trop lourde : 2 Mo au plus."
   },
   "mainProjects": {
-    "inPackageJson": "{{dependency}} dans package.json"
+    "inPackageJson": "{{dependency}} dans package.json",
+    "underFolder": "rangé sous {{folder}}",
+    "noMainDart": "pubspec.yaml sans lib/main.dart",
+    "libraryEntry": "{{field}} dans package.json, ni dev ni start"
   },
   "mainRelease": {
     "noTicket": "Coche au moins un ticket.",

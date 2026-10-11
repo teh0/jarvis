@@ -38,17 +38,30 @@ export type GitState = {
   behind: number
 }
 
+/** One stack found in a folder. */
+export type StackHit = {
+  stack: string
+  /** the file that produced this verdict — nothing is guessed */
+  evidence: string
+  skill: string
+  /** is the skill actually installed on this machine? we don't promise a missing tool */
+  skillInstalled: boolean
+}
+
+/**
+ * What a scope is for. An app is what tickets target; a library is touched in
+ * passing; a tool (erd/, labs/…) or an example is shown but unchecked.
+ */
+export type ScopeKind = 'app' | 'library' | 'tool' | 'example'
+
 export type Scope = {
   /** relative to the repo, '.' for the root */
   path: string
-  stack: string
-  skill: string
-  /** the file that produced this verdict — nothing is guessed */
-  evidence: string
-  /** a library has no entry point: a ticket touches it, it doesn't target it */
-  isLibrary: boolean
-  /** is the skill actually installed on this machine? we don't promise a missing tool */
-  skillInstalled: boolean
+  /** one or more stacks (Supabase and Firebase can share a folder), the main one first */
+  stacks: StackHit[]
+  kind: ScopeKind
+  /** what made it a library, a tool or an example — null for an app */
+  kindEvidence: string | null
 }
 
 export type Project = {

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('./skills.js', () => ({ skillInstalled: () => false }))
 
 import { findRepos, scopes } from './projects.js'
+import { checkedByDefault } from '../shared/stacks.js'
 
 /** Lays down a test tree: each key is a file path, each value its content. */
 function tree(files: Record<string, string | object>): string {
@@ -83,5 +84,231 @@ describe('scopes: nested repos', () => {
       'craftman-backend/firebase.json': '{}',
     })
     expect(scopes(root).map((s) => s.path)).toEqual(['craftman-backend/'])
+  })
+})
+
+/** A scope summed up in one line: path, stacks with their evidence, kind. */
+const summary = (root: string): string[] =>
+  scopes(root).map(
+    (s) =>
+      `${s.path} ${s.stacks.map((h) => `${h.stack} (${h.evidence})`).join(' + ')} ${s.kind}` +
+      (s.kindEvidence ? ` (${s.kindEvidence})` : ''),
+  )
+
+const nextApp = { scripts: { dev: 'next dev' }, dependencies: { next: '15' } }
+
+describe('scopes: the studio repos', () => {
+  it('basta stays exactly right', () => {
+    const root = tree({
+      'app/pubspec.yaml': 'name: basta',
+      'app/lib/main.dart': '',
+      'app/firebase.json': '{}',
+      'backend/CLAUDE.md': '',
+      'backend/firebase/firebase.json': '{}',
+      'backend/firebase/functions/package.json': { dependencies: { 'firebase-functions': '6', express: '4' } },
+      'backend/supabase/functions/hello/index.ts': '',
+      'bo/package.json': nextApp,
+      'package.json': { devDependencies: { turbo: '2' } },
+    })
+    expect(summary(root)).toEqual([
+      'app/ Flutter (pubspec.yaml) app',
+      'backend/firebase/ Firebase (firebase.json) app',
+      'backend/supabase/ Supabase (functions/ (Edge Functions)) app',
+      'bo/ Next.js (next dans package.json) app',
+    ])
+  })
+
+  it('basta-app: a Flutter app at the root, its platform folders are not scopes', () => {
+    const root = tree({
+      'pubspec.yaml': 'name: basta',
+      'lib/main.dart': '',
+      'firebase.json': '{}',
+      'macos/Runner.xcodeproj/project.pbxproj': '',
+      'windows/CMakeLists.txt': '',
+      'ios/Runner.xcodeproj/project.pbxproj': '',
+      'android/build.gradle': '',
+    })
+    expect(summary(root)).toEqual(['. Flutter (pubspec.yaml) app'])
+  })
+
+  it('pol: Next before Express, labs as a tool, Kubernetes manifests, vendor ignored', () => {
+    const root = tree({
+      'apps/docs/package.json': { scripts: { dev: 'next dev' }, dependencies: { next: '15', express: '4' } },
+      'apps/mobile/pubspec.yaml': 'name: pol',
+      'apps/mobile/lib/main.dart': '',
+      'services/package.json': { scripts: { start: 'nest start' }, dependencies: { '@nestjs/core': '10' } },
+      'labs/pretty-titles/package.json': { scripts: { gold: 'x', eval: 'y' } },
+      'infra/k8s/namespace.yaml': 'kind: Namespace',
+      'vendor/swagger-api/swagger-ui/package.json': { main: 'index.js' },
+    })
+    expect(summary(root)).toEqual([
+      'apps/docs/ Next.js (next dans package.json) app',
+      'apps/mobile/ Flutter (pubspec.yaml) app',
+      'infra/k8s/ Kubernetes (k8s/) app',
+      'labs/pretty-titles/ TypeScript (package.json) tool (rangé sous labs/)',
+      'services/ NestJS (@nestjs/core dans package.json) app',
+    ])
+  })
+
+  it('pol-api is Laravel, its vendor folder is not a scope', () => {
+    const root = tree({
+      'composer.json': '{}',
+      artisan: '',
+      'package.json': { devDependencies: { 'laravel-mix': '6' } },
+      'vendor/swagger-api/swagger-ui/package.json': { main: 'index.js' },
+    })
+    expect(summary(root)).toEqual(['. Laravel (artisan) app'])
+  })
+
+  it('pol-ia is Python, its venv is not explored', () => {
+    const root = tree({
+      'requirements.txt': 'fastapi',
+      'main.py': '',
+      'venv/lib/site-packages/x/package.json': {},
+    })
+    expect(summary(root)).toEqual(['. Python (requirements.txt) app'])
+  })
+
+  it('a pyproject.toml is Python too', () => {
+    expect(summary(tree({ 'pyproject.toml': '' }))).toEqual(['. Python (pyproject.toml) app'])
+  })
+
+  it('pol-internal and lp-website are Nuxt', () => {
+    const root = tree({ 'package.json': { scripts: { dev: 'nuxt dev' }, dependencies: { nuxt: '3' } } })
+    expect(summary(root)).toEqual(['. Nuxt (nuxt dans package.json) app'])
+  })
+
+  it('lp-redirect and pol-api-circum are Node servers, not plain TypeScript', () => {
+    const root = tree({ 'package.json': { main: 'index.js', scripts: { start: 'node .' }, dependencies: { express: '4' } } })
+    expect(summary(root)).toEqual(['. Node.js (express dans package.json) app'])
+  })
+
+  it('fitnesscamp-backend: AdonisJS next to Firebase and Supabase', () => {
+    const root = tree({
+      'adonis/package.json': { scripts: { dev: 'node ace serve' }, dependencies: { '@adonisjs/core': '6' } },
+      'firebase/firebase.json': '{}',
+      'supabase/config.toml': '',
+    })
+    expect(summary(root)).toEqual([
+      'adonis/ AdonisJS (@adonisjs/core dans package.json) app',
+      'firebase/ Firebase (firebase.json) app',
+      'supabase/ Supabase (config.toml) app',
+    ])
+  })
+
+  it('echo: Expo app, erd as a tool, packages/business as a library', () => {
+    const root = tree({
+      'package.json': { devDependencies: { turbo: '2' } },
+      'apps/mobile/package.json': {
+        main: 'expo-router/entry',
+        scripts: { dev: 'expo start' },
+        dependencies: { expo: '52', 'react-native': '0.76' },
+      },
+      'apps/backoffice/package.json': nextApp,
+      'erd/package.json': { scripts: { dev: 'serve' } },
+      'packages/business/package.json': {
+        main: './dist/index.js',
+        types: './dist/index.d.ts',
+        scripts: { build: 'tsc' },
+        dependencies: { firebase: '11' },
+      },
+    })
+    expect(summary(root)).toEqual([
+      'apps/backoffice/ Next.js (next dans package.json) app',
+      'apps/mobile/ Expo (expo dans package.json) app',
+      'erd/ TypeScript (package.json) tool (rangé sous erd/)',
+      'packages/business/ TypeScript (package.json) library (rangé sous packages/)',
+    ])
+  })
+
+  it('craftman-backend: Firebase and Supabase in one folder both come out', () => {
+    const root = tree({
+      'craftman-backend/supabase/config.toml': '',
+      'craftman-backend/firebase.json': '{}',
+      'craftman-backend/functions/package.json': { dependencies: { 'firebase-functions': '6' } },
+    })
+    expect(summary(root)).toEqual([
+      'craftman-backend/ Supabase (supabase/config.toml) + Firebase (firebase.json) app',
+    ])
+  })
+
+  it('appwin-v2: libraries, SDKs and examples are told apart', () => {
+    const root = tree({
+      'package.json': { devDependencies: { turbo: '2' } },
+      'apps/web/package.json': nextApp,
+      'apps/mail-inbound/package.json': { scripts: { dev: 'tsx watch' }, dependencies: { 'smtp-server': '3' } },
+      'packages/ui/package.json': { exports: { '.': './src/index.ts' }, scripts: { typecheck: 'tsc' } },
+      'packages/service-kit/package.json': { main: 'dist/index.js', dependencies: { '@nestjs/core': '10' } },
+      'sdk/appwin-flutter/appwin_core/pubspec.yaml': 'name: appwin_core',
+      'sdk/appwin-web/package.json': { main: './dist/index.cjs', scripts: { dev: 'tsup --watch' } },
+      'sdk/appwin-react-native/package.json': { main: 'lib/index.js', peerDependencies: { 'react-native': '*' } },
+      'sdk/appwin-react-native/appwin-react-native.podspec': '',
+      'sdk/appwin-android/settings.gradle.kts': '',
+      'sdk/appwin-android/build.gradle.kts': '',
+      'sdk/appwin-android/appwin-core/build.gradle.kts': '',
+      'sdk/appwin-ios/Package.swift': '',
+      'sdk/appwin-ios/AppwinCore.podspec': '',
+      'sdk/examples/showcase-flutter/pubspec.yaml': 'name: showcase',
+      'sdk/examples/showcase-flutter/lib/main.dart': '',
+      'sdk/examples/showcase-react-native/package.json': {
+        scripts: { start: 'react-native start' },
+        dependencies: { 'react-native': '0.76' },
+      },
+      'sdk/examples/showcase-android/settings.gradle.kts': '',
+      'sdk/examples/showcase-ios/AppwinShowcase.xcodeproj/project.pbxproj': '',
+    })
+    expect(summary(root)).toEqual([
+      'apps/mail-inbound/ TypeScript (package.json) app',
+      'apps/web/ Next.js (next dans package.json) app',
+      'packages/service-kit/ NestJS (@nestjs/core dans package.json) library (rangé sous packages/)',
+      'packages/ui/ TypeScript (package.json) library (rangé sous packages/)',
+      'sdk/appwin-android/ Android (settings.gradle.kts) library (rangé sous sdk/)',
+      'sdk/appwin-flutter/appwin_core/ Flutter (pubspec.yaml) library (pubspec.yaml sans lib/main.dart)',
+      'sdk/appwin-ios/ iOS (Package.swift) library (rangé sous sdk/)',
+      'sdk/appwin-react-native/ React Native (react-native dans package.json) library (rangé sous sdk/)',
+      'sdk/appwin-web/ TypeScript (package.json) library (rangé sous sdk/)',
+      'sdk/examples/showcase-android/ Android (settings.gradle.kts) example (rangé sous examples/)',
+      'sdk/examples/showcase-flutter/ Flutter (pubspec.yaml) example (rangé sous examples/)',
+      'sdk/examples/showcase-ios/ iOS (AppwinShowcase.xcodeproj) example (rangé sous examples/)',
+      'sdk/examples/showcase-react-native/ React Native (react-native dans package.json) example (rangé sous examples/)',
+    ])
+  })
+
+  it('a package with an entry point and neither dev nor start is a library, wherever it lives', () => {
+    const root = tree({
+      'shared/package.json': { main: 'index.js', scripts: { build: 'tsc' } },
+      'web/package.json': nextApp,
+    })
+    expect(summary(root)).toEqual([
+      'shared/ TypeScript (package.json) library (main dans package.json, ni dev ni start)',
+      'web/ Next.js (next dans package.json) app',
+    ])
+  })
+
+  it('appwin-infra: Terraform and Kubernetes', () => {
+    const root = tree({
+      'terraform/providers.tf': '',
+      'terraform/main.tf': '',
+      'k8s/base/kustomization.yaml': '',
+      'docs/README.md': '',
+    })
+    expect(summary(root)).toEqual(['k8s/ Kubernetes (k8s/) app', 'terraform/ Terraform (main.tf) app'])
+  })
+})
+
+describe('checkedByDefault', () => {
+  it('leaves tools and examples unchecked, apps and libraries checked', () => {
+    const root = tree({
+      'apps/web/package.json': nextApp,
+      'packages/ui/package.json': { main: 'index.js' },
+      'labs/x/package.json': {},
+      'examples/demo/package.json': nextApp,
+    })
+    expect(scopes(root).map((s) => [s.path, checkedByDefault(s)])).toEqual([
+      ['apps/web/', true],
+      ['examples/demo/', false],
+      ['labs/x/', false],
+      ['packages/ui/', true],
+    ])
   })
 })

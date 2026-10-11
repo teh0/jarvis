@@ -56,7 +56,7 @@ export default function ProjectPage({
   }, [project.path])
 
   const moved = project.git.dirty + project.git.ahead + project.git.behind
-  const missingSkills = project.scopes.filter((s) => s.skill !== '—' && !s.skillInstalled).length
+  const missingSkills = project.scopes.filter((s) => s.stacks.some((h) => h.skill !== '—' && !h.skillInstalled)).length
 
   const [tab, setTab] = useState<'scopes' | 'mcp' | 'sheet' | 'figma'>('scopes')
 
@@ -210,27 +210,41 @@ export default function ProjectPage({
         <RowGroup>
           {project.scopes.length === 0 && <EmptyRow>{t('projectPage.noScopes')}</EmptyRow>}
           {project.scopes.map((x) => (
-            <div key={x.path} className={cn('flex h-9 items-center gap-3 px-3', x.isLibrary && 'opacity-60')}>
-              <span className="w-40 truncate font-mono text-note">{x.path}</span>
-              <span className="flex w-36 items-center gap-2 text-ui">
-                <StackLogo stack={x.stack} />
-                {x.stack}
+            <div key={x.path} className={cn('flex h-9 items-center gap-3 px-3', x.kind !== 'app' && 'opacity-60')}>
+              <span className="flex w-40 min-w-0 items-baseline gap-2">
+                <span className="truncate font-mono text-note">{x.path}</span>
+                {x.kind !== 'app' && (
+                  <span className="shrink-0 text-note text-muted-foreground" title={x.kindEvidence ?? undefined}>
+                    {t(`projectPage.kind.${x.kind}`)}
+                  </span>
+                )}
               </span>
-              <span className="min-w-0 flex-1">
-                {x.skill !== '—' &&
-                  (x.skillInstalled ? (
-                    <span className="font-mono text-note text-muted-foreground">{x.skill}</span>
-                  ) : (
-                    <span
-                      className="flex items-center gap-2"
-                      title={t('projectPage.skillMissing')}
-                    >
-                      <StateLabel state="error" label={t('settings.absent')} />
-                      <span className="font-mono text-note text-muted-foreground">{x.skill}</span>
-                    </span>
-                  ))}
+              <span className="flex w-36 min-w-0 items-center gap-2 text-ui">
+                {x.stacks.map((h) => (
+                  <StackLogo key={h.stack} stack={h.stack} />
+                ))}
+                <span className="truncate">{x.stacks.map((h) => h.stack).join(' + ')}</span>
               </span>
-              <span className="truncate text-right font-mono text-note text-muted-foreground">{x.evidence}</span>
+              <span className="flex min-w-0 flex-1 items-center gap-3">
+                {x.stacks.every((h) => h.skill === '—') && (
+                  <span className="text-note text-muted-foreground">{t('projectPage.noStackSkill')}</span>
+                )}
+                {x.stacks
+                  .filter((h) => h.skill !== '—')
+                  .map((h) =>
+                    h.skillInstalled ? (
+                      <span key={h.stack} className="font-mono text-note text-muted-foreground">{h.skill}</span>
+                    ) : (
+                      <span key={h.stack} className="flex items-center gap-2" title={t('projectPage.skillMissing')}>
+                        <StateLabel state="error" label={t('settings.absent')} />
+                        <span className="font-mono text-note text-muted-foreground">{h.skill}</span>
+                      </span>
+                    ),
+                  )}
+              </span>
+              <span className="truncate text-right font-mono text-note text-muted-foreground">
+                {[...x.stacks.map((h) => h.evidence), x.kindEvidence].filter(Boolean).join(' · ')}
+              </span>
             </div>
           ))}
         </RowGroup>

@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** todo
+**Status:** done
 
 **Décisions :** [La détection sur les vrais dépôts](../../onboarding/issues/02-la-detection-sur-les-vrais-depots.md).
 
-- [ ] Les cas listés dans `docs/recherche/detection-sous-projets.md` (branche `research/detection-sous-projets`) sont couverts par des tests sur des arborescences de test.
-- [ ] Basta reste juste à 100 %.
-- [ ] Firebase et Supabase dans un même dossier sortent tous les deux.
+- [x] Les cas listés dans `docs/recherche/detection-sous-projets.md` (branche `research/detection-sous-projets`) sont couverts par des tests sur des arborescences de test.
+- [x] Basta reste juste à 100 %.
+- [x] Firebase et Supabase dans un même dossier sortent tous les deux.

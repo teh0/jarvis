@@ -1441,7 +1441,7 @@ export default function TicketCapture({
   // ── The views, the tabs, the toolbar (#24) ──────────────────────────────
   const devices = previews.filter(isDevice)
   const pages = previews.filter((a) => !isDevice(a))
-  const stacks = project?.scopes.map((x) => x.stack) ?? []
+  const stacks = project?.scopes.flatMap((x) => x.stacks.map((h) => h.stack)) ?? []
   const mobile = isMobileProject(projectSheet?.view ?? '', stacks, previews)
   const web = isWebProject(projectSheet?.view ?? '', projectSheet?.url ?? '', stacks, previews)
   const designs = figmaChoices(figmaLink, projectFigmaFiles)
