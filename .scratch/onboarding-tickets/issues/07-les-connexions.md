@@ -4,10 +4,10 @@
 
 **Blocked by:** 03.
 
-**Status:** todo
+**Status:** done
 
 **Décisions :** [Les connexions et les skills](../../onboarding/issues/05-connexions-et-skills-a-l-etape-3.md).
 
-- [ ] « Passer en variable » réécrit l'entrée du `.mcp.json` avec `${VAR}` et dit où mettre la valeur.
-- [ ] Un serveur proposé coché s'ajoute au `.mcp.json` du projet.
-- [ ] L'inventaire des connexions reflète le changement.
+- [x] « Passer en variable » réécrit l'entrée du `.mcp.json` avec `${VAR}` et dit où mettre la valeur.
+- [x] Un serveur proposé coché s'ajoute au `.mcp.json` du projet.
+- [x] L'inventaire des connexions reflète le changement.

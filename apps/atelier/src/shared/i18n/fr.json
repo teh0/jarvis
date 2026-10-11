@@ -396,7 +396,27 @@
     },
     "committed": " · commité"
   },
+  "mcpStep": {
+    "found": "Trouvés dans le projet",
+    "noneFound": "Aucun serveur dans le .mcp.json du projet.",
+    "toVariable": "Passer en variable",
+    "proposed": "Proposés pour ta stack",
+    "failed": "Le .mcp.json n’a pas pu être écrit : {{reason}}"
+  },
+  "mcpProposals": {
+    "none": "Rien à proposer pour cette stack.",
+    "for": "pour {{what}}",
+    "inVariable": "jeton dans",
+    "valueIn": "valeur dans",
+    "set": "Posée",
+    "toSet": "À poser",
+    "docs": "Documentation officielle",
+    "docsOf": "Documentation de {{name}}",
+    "moved": "Le fichier lit maintenant {{names}}. Mets la valeur dans ton environnement (« export {{first}}=… » dans ~/.zshrc), puis relance l’atelier.",
+    "inHistory": "Le fichier est commité : l’ancien jeton reste dans l’historique git, régénère-le."
+  },
   "mcpSection": {
+    "proposed": "Proposés pour sa stack",
     "plainIds_one": "{{count}} identifiant en clair",
     "plainIds_other": "{{count}} identifiants en clair",
     "addServer": "Ajouter un serveur…",

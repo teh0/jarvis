@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FileJson, Plus, Trash2 } from 'lucide-react'
 import ServiceMark from './ServiceMark'
+import McpProposals, { VariableHint } from './McpProposals'
 import {
   CATALOGUE,
   catalogueOf,
+  proposalsFor,
   secretKind,
+  toVariables,
   varsOf,
   type Catalogue,
+  type McpContext,
   type McpServer,
   type SecretKind,
 } from '../../shared/mcp'
@@ -21,7 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { StateLabel } from '@/components/design/state'
-import { RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
+import { RowGroup, SettingsRow, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { openAtLine } from './lib/editors'
 
 /**
@@ -43,17 +47,23 @@ export default function McpSection({
   const [initial, setInitial] = useState('')
   const [preview, setPreview] = useState('')
   const [loaded, setLoaded] = useState(false)
+  // What the file holds on disk: the proposals leave out what is already there.
+  const [onDisk, setOnDisk] = useState<Record<string, McpServer>>({})
+  const [context, setContext] = useState<McpContext | null>(null)
+  const [moved, setMoved] = useState<Record<string, string[]>>({})
 
   useEffect(() => {
     const reload = (): void => {
       void window.atelier.readMcp(repo).then((r) => {
         setServers(r.servers)
+        setOnDisk(r.servers)
         setInitial(r.raw)
         setLoaded(true)
         onCount?.(Object.keys(r.servers).length)
       })
     }
     reload()
+    void window.atelier.mcpContext(repo).then(setContext)
     // The file is also edited in the editor: read it again on return.
     window.addEventListener('focus', reload)
     return () => window.removeEventListener('focus', reload)
@@ -69,6 +79,14 @@ export default function McpSection({
   const changed = loaded && preview !== initial
   const addable = CATALOGUE.filter((c) => !(c.id in servers))
 
+  const proposals = useMemo(() => (context ? proposalsFor(context, onDisk) : []), [context, onDisk])
+
+  const toVariable = (name: string, s: McpServer): void => {
+    const r = toVariables(name, s)
+    setServers((l) => ({ ...l, [name]: r.server }))
+    setMoved((m) => ({ ...m, [name]: r.vars }))
+  }
+
   const add = (c: Catalogue): void =>
     setServers((l) => ({ ...l, [c.id]: structuredClone(c.template) }))
 
@@ -80,6 +98,7 @@ export default function McpSection({
   const writeFile = (): void =>
     void window.atelier.writeMcp(repo, servers).then((t) => {
       setInitial(t)
+      setOnDisk(servers)
       onCount?.(Object.keys(servers).length)
     })
 
@@ -139,11 +158,20 @@ export default function McpSection({
                 </span>
               }
               description={
-                <span className="block truncate font-mono" title={v.length ? t('mcpSection.variables', { names: v.join(', ') }) : undefined}>
-                  {'url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`}
-                </span>
+                moved[name] ? (
+                  <VariableHint vars={moved[name]} committed={context?.committed ?? null} />
+                ) : (
+                  <span className="block truncate font-mono" title={v.length ? t('mcpSection.variables', { names: v.join(', ') }) : undefined}>
+                    {'url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`}
+                  </span>
+                )
               }
             >
+              {['inline', 'argv'].includes(secretKind(s)) && (
+                <Button variant="outline" size="sm" className="h-6 text-note" onClick={() => toVariable(name, s)}>
+                  {t('mcpStep.toVariable')}
+                </Button>
+              )}
               <SecretRisk k={secretKind(s)} />
               <Button
                 variant="ghost"
@@ -194,6 +222,16 @@ export default function McpSection({
           )}
         </SettingsRow>
       </RowGroup>
+
+      {proposals.length > 0 && (
+        <SettingsSection title={t('mcpSection.proposed')} className="mt-5">
+          <McpProposals
+            proposals={proposals}
+            checked={(id) => id in servers}
+            onToggle={(p, on) => (on ? add(p.entry) : drop(p.entry.id))}
+          />
+        </SettingsSection>
+      )}
     </div>
   )
 }

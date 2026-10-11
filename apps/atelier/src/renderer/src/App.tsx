@@ -75,6 +75,10 @@ export default function App(): React.JSX.Element {
 
   useEffect(reload, [])
 
+  // The MCP page reads the .mcp.json files: the tunnel and a project's MCP tab
+  // write them, so it is read again when they close.
+  const refreshSurvey = (): void => void window.atelier.survey().then(setSurvey)
+
   // ⌘N opens ticket creation from any screen: a request comes when it comes,
   // not when you happen to be on the right page.
   useEffect(() => {
@@ -190,7 +194,10 @@ export default function App(): React.JSX.Element {
       <div className="flex min-h-0 flex-1">
         {settingsOpen ? (
           <Settings
-            onClose={() => setSettingsOpen(false)}
+            onClose={() => {
+              setSettingsOpen(false)
+              refreshSurvey()
+            }}
             gh={gh}
             reloadGh={() => window.atelier.gh().then(setGh)}
             reloadProjects={reload}
@@ -314,10 +321,14 @@ export default function App(): React.JSX.Element {
       {setup && (
         <SetupTunnel
           resume={setup.resume}
-          onClose={() => setSetup(null)}
+          onClose={() => {
+            setSetup(null)
+            refreshSurvey()
+          }}
           onProjectsChanged={() => void window.atelier.projects().then(setProjects)}
           onFirstTicket={(project) => {
             setSetup(null)
+            refreshSurvey()
             setSettingsOpen(false)
             setPage('tickets')
             setCreatingTicket({ project })
