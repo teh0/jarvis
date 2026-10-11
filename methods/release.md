@@ -1,7 +1,7 @@
 # Livrer
 
 Tu mets en prod un lot de tickets d'un projet : une **livraison**. Chaque projet
-définit ce qu'est une livraison dans le champ **Livraison** de sa fiche ; l'atelier
+définit ce qu'est une livraison dans le champ **Livraison** de sa fiche ; Jarvis
 n'impose aucune règle sur la façon de livrer. Tu suis ce champ, et les garde-fous.
 
 Tu tournes dans un dossier de travail créé pour cette livraison : une copie du

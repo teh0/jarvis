@@ -1,6 +1,6 @@
-# Le langage visuel de l'atelier
+# Le langage visuel de Jarvis
 
-Octobre 2026. Ce document fixe la forme de l'atelier. Chaque règle renvoie à
+Octobre 2026. Ce document fixe la forme de Jarvis. Chaque règle renvoie à
 [la recherche](../recherche/ux-outils-dev.md) : les numéros entre crochets sont ses sources.
 Le code vit dans `apps/atelier/src/renderer/src/index.css` (les tokens),
 `components/design/` (les composants) et `src/shared/format.ts` (les formats).
@@ -51,7 +51,7 @@ bleu (actif) suivent la même règle : en couleur là où l'on décide, en neutr
 Un message d'échec qui demande une décision (une PR refusée, un lancement en panne) garde son rouge.
 
 **Le diff, seule exception sémantique.** Le vert et le rouge d'un diff (`--diff-ajout-*`,
-`--diff-retrait-*`) ne disent pas un état de l'atelier : ils disent « ligne ajoutée » et « ligne
+`--diff-retrait-*`) ne disent pas un état de Jarvis : ils disent « ligne ajoutée » et « ligne
 retirée », comme sur GitHub et Zed [22]. Ils ne servent qu'au diff, toujours doublés du signe `+`
 ou `−`, sur un fond discret (12 % en sombre, un voile pâle en clair).
 
@@ -206,7 +206,7 @@ trait devant les commits (`GitCommitHorizontal`) et la durée (`Clock`), des « 
 
 **Bannière « t'attend »** — `<Banniere titre detail action />`. Une ligne ambre sobre de 40 px,
 pleine largeur, sous l'en-tête, avec une seule action ; visible quel que soit l'onglet. C'est le
-seul fond ambre de l'atelier. Une question qui bloque un agent passe avant la démo bloquée ;
+seul fond ambre de Jarvis. Une question qui bloque un agent passe avant la démo bloquée ;
 il n'y en a jamais deux.
 
 **Panneau de propriétés** — `<GroupeProprietes titre>` / `<Propriete nom mono>`, façon Linear :

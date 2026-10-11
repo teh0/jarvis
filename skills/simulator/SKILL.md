@@ -9,9 +9,9 @@ Lancer les tests prouve ce que les tests testent. Pour savoir si l'app fait ce
 qu'on lui demande, il faut la manipuler — et tu peux, sans que personne tienne
 le téléphone.
 
-## D'abord : mettre l'appareil DANS l'atelier
+## D'abord : mettre l'appareil DANS Jarvis
 
-Un seul appel : l'outil **`device`** de l'atelier. Il démarre la diffusion et
+Un seul appel : l'outil **`device`** de Jarvis. Il démarre la diffusion et
 pose l'onglet, et il te rend l'identifiant de l'appareil — celui que tu passeras
 ensuite à `axe` ou à `adb`.
 

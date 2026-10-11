@@ -1,12 +1,20 @@
 # Glossaire
 
-Les mots de l'atelier. Un mot, un sens. Quand un mot du code ou d'une vieille doc dit autre chose,
+Les mots de Jarvis. Un mot, un sens. Quand un mot du code ou d'une vieille doc dit autre chose,
 c'est ce fichier qui a raison.
+
+## L'outil
+
+**Jarvis** — le nom de l'outil : l'app de bureau du studio, et tout ce qu'elle lance (sessions,
+démos, livraisons). C'est le nom à l'écran, dans la barre du haut et dans les consignes des agents.
+Le code garde l'ancien nom (`apps/atelier`, `ATELIER_BASE`, le serveur MCP `atelier`), et le
+dossier de données aussi (`ignobles-atelier`).
+_À éviter_ : l'atelier (l'ancien nom, avant le 11 octobre 2026).
 
 ## Le ticket
 
 **Ticket** — une demande, de sa création à sa PR. Un ticket donne une PR. Il est de type *feature*
-ou *bug*. Il vit dans l'atelier ([013](docs/decisions/013-ce-qui-reste-dans-latelier.md)).
+ou *bug*. Il vit dans Jarvis ([013](docs/decisions/013-ce-qui-reste-dans-latelier.md)).
 _À éviter_ : issue, tâche, sous-ticket.
 
 **État de gestion** — ce que *toi* tu as à faire sur un ticket : **à faire**, **en cours**,
@@ -15,11 +23,11 @@ _À éviter_ : issue, tâche, sous-ticket.
 _À éviter_ : statut, colonne de phase.
 
 **Progression** — où en est le workflow sur un ticket (« 3/5 · tests »). Elle s'affiche dans la
-carte. L'atelier la lit, il ne la définit pas.
+carte. Jarvis la lit, il ne la définit pas.
 _À éviter_ : phase.
 
 **Étape** — un moment du workflow (plan, tests, relecture…). Chaque workflow a les siennes.
-_À éviter_ : phase, qui désigne les étapes que l'atelier imposait avant [011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md).
+_À éviter_ : phase, qui désigne les étapes que Jarvis imposait avant [011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md).
 
 **Vue** — ce qu'un onglet du ticket montre. Les **documents** : Ticket, Plan, Journal, Modifs,
 Fichiers, Démo (⌥1 à ⌥6). Les **outils** : Simulateur, Navigateur, Figma, seulement s'ils ont un
@@ -45,7 +53,7 @@ Un projet coche les workflows qu'on peut y lancer et en choisit un par défaut (
 « Workflows ») ; sans choix, tous, le premier par défaut. Un ticket lance le défaut, ou un autre coché.
 _À éviter_ : flux, pipeline, chaîne.
 
-**Fiche de workflow** — le petit fichier de réglages qui branche un workflow à l'atelier : quelles
+**Fiche de workflow** — le petit fichier de réglages qui branche un workflow à Jarvis : quelles
 skills lancer, quel fichier remplit quel onglet, comment lire la progression.
 _À éviter_ : adaptateur, plugin (sauf pour parler de l'idée générale).
 
@@ -55,7 +63,7 @@ on la modifie quand une consigne ne nous va pas.
 **Moteur** — l'IA qui fait tourner les sessions : Claude aujourd'hui, Codex peut-être demain. Un
 moteur se branchera par sa propre fiche.
 
-**Session** — une conversation de l'IA, lancée par l'atelier dans le dossier de travail du ticket.
+**Session** — une conversation de l'IA, lancée par Jarvis dans le dossier de travail du ticket.
 
 **Sous-agent** — une session neuve qu'une session délègue pour une tâche précise. Dans le fil, il
 porte sa sorte et un numéro (`reviewer·1`), ou le premier mot de sa description.
@@ -70,19 +78,19 @@ _À éviter_ : arbre des agents, l'idée qu'il remplace.
 même session, deux lectures. Un **chapitre** par skill invoquée (titré par les `etapes` de la
 fiche s'il y en a), une **carte** par sous-agent dans le chapitre qui l'a lancé, le **détail**
 (commandes, lectures) replié. Questions, décisions, commits et documents de la fiche remontent
-toujours. Elle est le mode par défaut des sessions de l'atelier ; un shell n'a que son terminal.
+toujours. Elle est le mode par défaut des sessions de Jarvis ; un shell n'a que son terminal.
 _À éviter_ : fil en direct, onglet « En direct » (l'ancienne liste plate).
 
 ## Les projets
 
-**Projet** — un dépôt git d'un client ou du studio, importé dans l'atelier.
+**Projet** — un dépôt git d'un client ou du studio, importé dans Jarvis.
 
 **Sous-projet** — une partie d'un projet qui se lance seule, avec sa stack : l'app Flutter, le
-back-office Next, les fonctions Supabase d'un monorepo. L'atelier les repère sans IA, chacun avec
+back-office Next, les fonctions Supabase d'un monorepo. Jarvis les repère sans IA, chacun avec
 le fichier qui le prouve (`pubspec.yaml`…).
 _À éviter_ : scope, périmètre, package.
 
-**Mise en place** — le tunnel qui fait d'un dossier un projet de l'atelier, en étapes : le dossier,
+**Mise en place** — le tunnel qui fait d'un dossier un projet de Jarvis, en étapes : le dossier,
 ce qu'on a trouvé, les workflows, les serveurs MCP, les fiches, Figma, c'est prêt. Pour un projet neuf, une étape de
 création la précède.
 _À éviter_ : onboarding, setup, assistant.
@@ -90,13 +98,13 @@ _À éviter_ : onboarding, setup, assistant.
 **Serveur MCP** — un accès que l'agent reçoit à un service (Supabase, Figma, PostHog), déclaré dans
 le `.mcp.json` du dépôt, seule source. Le jeton n'y est jamais écrit : le fichier dit `${VAR}`, la
 valeur vit dans l'environnement. On dit « MCP » : l'onglet d'un projet, l'étape « Les serveurs MCP »
-du tunnel, la page de la barre latérale. **Comptes** est le groupe des réglages où l'atelier se
+du tunnel, la page de la barre latérale. **Comptes** est le groupe des réglages où Jarvis se
 connecte lui-même (GitHub, Figma).
 _À éviter_ : connexion, intégration.
 
 **Fiche projet** — ce que l'IA doit savoir pour lancer, voir, entrer dans, vérifier et ne pas
 abîmer un projet. Un seul champ fixe, **voir** (un ou plusieurs : simulateur iOS, émulateur Android,
-navigateur, terminal, aucun), parce que l'atelier ouvre le panneau qui va avec ; le reste est du
+navigateur, terminal, aucun), parce que Jarvis ouvre le panneau qui va avec ; le reste est du
 texte libre, avec un paragraphe par sous-projet dans un monorepo.
 Aucun secret : elle dit où le trouver. Écrite avec l'IA au premier besoin — la première démo du
 projet —, et essayée avant d'être gardée ([012](docs/decisions/012-une-fiche-par-projet.md)).
@@ -106,7 +114,7 @@ _À éviter_ : config, profil du projet.
 **Garde-fous** — le champ de la fiche projet qui dit ce qu'aucun agent ne fait, celui qui livre
 compris : rien qui puisse causer des soucis en prod. Ce qu'un seul agent a le droit de faire y est
 écrit avec son nom (« la version : seule la livraison la change »). Ils s'ajoutent à la règle de
-l'atelier, la même pour tous les projets : ne pas casser le produit de ceux qui l'utilisent déjà.
+Jarvis, la même pour tous les projets : ne pas casser le produit de ceux qui l'utilisent déjà.
 _À éviter_ : ne jamais toucher (l'ancien nom, qui faisait croire à une liste de fichiers), interdits.
 
 **Fichiers Figma** — les maquettes d'un projet, un nom et un lien chacune (Réglages › Projets ›
@@ -144,7 +152,7 @@ de la démo.
 depuis les données du ticket, sans IA : le **signalement**, la cause et le correctif (le dernier
 résumé du workflow, sinon la spec), la preuve (tests, étapes de démo vérifiées), les décisions prises
 sans toi (les lignes `Ruling:` du journal) et les commits. Son titre suit la convention du dépôt
-(gitmoji, conventional commits). Les captures restent dans l'atelier.
+(gitmoji, conventional commits). Les captures restent dans Jarvis.
 _À éviter_ : merge request, livraison (c'est le parcours vers la prod).
 
 **À livrer** — les tickets dont la PR attend une livraison : ouverte (c'est la livraison qui la
