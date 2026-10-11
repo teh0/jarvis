@@ -36,6 +36,7 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 <!-- une ligne par ticket résolu -->
 
 - [La détection des sous-projets tient-elle sur nos vrais dépôts ?](issues/02-la-detection-sur-les-vrais-depots.md) : en partie (7 justes sur 19) ; Basta et pol n'apparaissent même pas dans « Ajouter un projet » (3 niveaux de profondeur, il en faut 4) ; librairies JS prises pour des apps ; Expo, Nuxt, Laravel, Python… hors catalogue ; du bruit (`vendor/`, `labs/`) ; une seule stack par dossier. Recommandations sur `research/detection-sous-projets`.
+- [Créer un projet de zéro : les commandes officielles et le dépôt GitHub](issues/04-creer-un-projet-de-zero-les-commandes.md) : Flutter, Next, Nest, Supabase se posent sans IA ni compte en quelques secondes ; Firebase et les projets en ligne demandent Theo ; monorepo `apps/*` + `packages/*` + un seul git ; `gh repo create --private --source=. --push` après confirmation. Détail sur `research/creer-un-projet-de-zero`.
 
 ## Not yet specified
 
