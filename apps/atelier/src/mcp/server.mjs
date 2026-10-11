@@ -347,7 +347,7 @@ const OUTILS = [
   {
     name: 'fiche_projet_lire',
     description:
-      "Lire la fiche du projet : où l'on voit le résultat (voir), comment lancer, l'adresse web, comment entrer, comment vérifier, ses garde-fous (ce qu'aucun agent ne fait), et si elle a été essayée. Dit aussi quand elle manque.",
+      "Lire la fiche du projet : où l'on voit le résultat (voir), comment lancer, l'adresse web, comment entrer, comment vérifier, ses garde-fous (ce qu'aucun agent ne fait), comment il part en prod (livraison), et si elle a été essayée. Dit aussi quand elle manque.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -370,6 +370,11 @@ const OUTILS = [
           type: 'string',
           description:
             'ce qu’aucun agent ne fait, même celui qui livre : rien qui puisse causer des soucis en prod ; ce qu’un seul agent a le droit de faire, écrit avec son nom (« la version : seule la livraison la change »)',
+        },
+        livraison: {
+          type: 'string',
+          description:
+            'facultatif : comment ce projet part en prod. Absent, ce qui est écrit est gardé tel quel.',
         },
         essai: {
           type: 'string',
@@ -632,6 +637,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
           `Entrer : ${f.entrer || '(non dit)'}`,
           `Vérifier : ${f.verifier || '(non dit)'}`,
           `Garde-fous : ${f.garde_fous || '(non dit)'}`,
+          `Livraison : ${f.livraison || '(non dit)'}`,
           '',
           f.essayee_le
             ? `Essayée le ${f.essayee_le.slice(0, 16).replace('T', ' ')} : ${f.essai || '(sans détail)'}`
@@ -644,8 +650,10 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       const VOIR = ['simulateur-ios', 'emulateur-android', 'navigateur', 'terminal', 'aucun']
       const voir = String(a.voir ?? '')
       if (!VOIR.includes(voir)) return texte(`Refusé : « voir » vaut ${VOIR.join(', ')}.`, true)
-      const champs = ['lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'essai'].map((k) => String(a[k] ?? '').trim())
-      const [lancer, url, entrer, verifier, gardeFous, essai] = champs
+      const champs = ['lancer', 'url', 'entrer', 'verifier', 'garde_fous', 'essai', 'livraison'].map((k) =>
+        String(a[k] ?? '').trim(),
+      )
+      const [lancer, url, entrer, verifier, gardeFous, essai, livraison] = champs
       if (!essai)
         return texte("Refusé : essaie la fiche avant de l'enregistrer — lance l'app, entre, prends une capture — et dis-le dans « essai ».", true)
       if (url && !/^https?:\/\//i.test(url)) return texte('Refusé : « url » commence par http:// ou https://.', true)
@@ -667,6 +675,9 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
            entrer = excluded.entrer, verifier = excluded.verifier, garde_fous = excluded.garde_fous,
            essai = excluded.essai, essayee_le = excluded.essayee_le, maj_le = excluded.maj_le`,
       ).run(projet, voir, lancer, url, entrer, verifier, gardeFous, essai, maintenant(), maintenant())
+      // Une démo réécrit la fiche sans connaître la livraison : ce qui est écrit reste.
+      if (a.livraison !== undefined)
+        db.prepare('update fiche_projet set livraison = ? where projet = ?').run(livraison, projet)
       return texte("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
     }
 

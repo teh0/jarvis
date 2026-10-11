@@ -92,6 +92,18 @@ describe('le serveur MCP, pour une session de démo', () => {
     const lu = (await appeler('fiche_projet_lire')).texte
     expect(lu).toContain('Lancer : flutter run')
     expect(lu).toContain('Garde-fous : Aucun paiement réel.')
+    expect(lu).toContain('Livraison : (non dit)')
+  })
+
+  it('garde le champ Livraison quand une démo réécrit la fiche sans lui', async () => {
+    db.prepare("update fiche_projet set livraison = 'tag app-v<version>' where projet = '/projets/basta'").run()
+    const fiche = { voir: 'simulateur-ios', lancer: 'flutter run', essai: 'lancée, capture' }
+    expect((await appeler('fiche_projet_ecrire', fiche)).erreur).toBe(false)
+    expect((await appeler('fiche_projet_lire')).texte).toContain('Livraison : tag app-v<version>')
+    expect((await appeler('fiche_projet_ecrire', { ...fiche, livraison: 'Codemagic' })).erreur).toBe(false)
+    expect((await appeler('fiche_projet_lire')).texte).toContain('Livraison : Codemagic')
+    const r = await appeler('fiche_projet_ecrire', { ...fiche, livraison: 'token: abcd1234efgh' })
+    expect(r.erreur).toBe(true)
   })
 
   it('le plan : 3 à 6 étapes, chacune une action et un attendu', async () => {

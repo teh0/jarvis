@@ -42,6 +42,8 @@ export type FicheProjet = {
   verifier: string
   /** ce qu'aucun agent ne fait, celui qui livre compris */
   garde_fous: string
+  /** comment ce projet part en prod : ce que fait l'agent seul, ce qu'il demande, quand c'est fini */
+  livraison: string
   /** ce qui a été essayé avant d'enregistrer, et quand ; nul si jamais essayée */
   essai: string
   essayee_le: string | null
@@ -49,7 +51,11 @@ export type FicheProjet = {
 }
 
 /** Les champs de texte libre, dans l'ordre où l'écran et l'IA les lisent. */
-export const CHAMPS_FICHE: { id: 'lancer' | 'entrer' | 'verifier' | 'garde_fous'; nom: string; aide: string }[] = [
+export const CHAMPS_FICHE: {
+  id: 'lancer' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'
+  nom: string
+  aide: string
+}[] = [
   { id: 'lancer', nom: 'Lancer', aide: 'La commande, l’appareil, l’environnement' },
   { id: 'entrer', nom: 'Entrer', aide: 'Le compte de test, et où trouver son secret' },
   { id: 'verifier', nom: 'Vérifier', aide: 'Ce qui prouve que rien n’est cassé' },
@@ -57,6 +63,11 @@ export const CHAMPS_FICHE: { id: 'lancer' | 'entrer' | 'verifier' | 'garde_fous'
     id: 'garde_fous',
     nom: 'Garde-fous',
     aide: 'Ce qu’aucun agent ne fait, même celui qui livre. Rien qui puisse causer des soucis en prod. Si un seul agent a le droit, écris-le (« seule la livraison change la version »).',
+  },
+  {
+    id: 'livraison',
+    nom: 'Livraison',
+    aide: 'Comment ce projet part en prod, partie par partie : ce que l’agent fait seul, ce qu’il te demande, quand c’est fini, le numéro de version et sa règle, le ton des notes de store.',
   },
 ]
 

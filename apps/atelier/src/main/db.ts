@@ -470,6 +470,13 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    // Comment ce projet part en prod, en texte libre comme le reste de la
+    // fiche : chaque projet définit ce qu'est une livraison, l'atelier n'impose
+    // aucune règle (décisions de .scratch/livraison).
+    name: 'le champ Livraison de la fiche projet',
+    run: (d) => addColumn(d, 'fiche_projet', 'livraison', "text not null default ''"),
+  },
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */

@@ -160,7 +160,7 @@ const atelier = {
   ficheProjet: (projet: string): Promise<FicheProjet | null> => ipcRenderer.invoke('ficheProjet:lire', projet),
   ecrireFicheProjet: (
     projet: string,
-    f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous'>,
+    f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'>,
   ): Promise<FicheProjet> => ipcRenderer.invoke('ficheProjet:ecrire', projet, f),
   /** L'icône d'un projet : l'image choisie, sinon celle de l'app trouvée dans le dépôt, sinon nulle. */
   iconeProjet: (projet: string): Promise<{ source: 'image' | 'depot'; url: string } | null> =>

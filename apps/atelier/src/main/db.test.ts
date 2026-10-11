@@ -74,6 +74,18 @@ describe('la migration « les garde-fous de la fiche projet »', () => {
   })
 })
 
+describe('la migration « le champ Livraison de la fiche projet »', () => {
+  it('ajoute le champ, vide, sans toucher au reste de la fiche', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d)
+    d.exec('alter table fiche_projet drop column livraison')
+    d.prepare("insert into fiche_projet (projet, garde_fous, maj_le) values ('/p', 'la prod', '')").run()
+    d.exec(`pragma user_version = ${ETAPES.indexOf('le champ Livraison de la fiche projet')}`)
+    migrate(d)
+    expect(d.prepare('select garde_fous, livraison from fiche_projet').get()).toEqual({ garde_fous: 'la prod', livraison: '' })
+  })
+})
+
 describe('un ticket neuf', () => {
   it('prend le numéro suivant de son projet, et le garde', () => {
     process.env['ATELIER_BASE'] = ':memory:'

@@ -30,16 +30,16 @@ export function ficheProjet(projet: string): FicheProjet | null {
  */
 export function ecrireFicheProjet(
   projet: string,
-  f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous'>,
+  f: Pick<FicheProjet, 'voir' | 'lancer' | 'url' | 'entrer' | 'verifier' | 'garde_fous' | 'livraison'>,
 ): FicheProjet {
   const voir: Voir | '' = (VOIR as readonly string[]).includes(f.voir) ? f.voir : ''
   open(dbPath())
     .prepare(
-      `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, garde_fous, maj_le)
-       values (?, ?, ?, ?, ?, ?, ?, ?)
+      `insert into fiche_projet (projet, voir, lancer, url, entrer, verifier, garde_fous, livraison, maj_le)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?)
        on conflict(projet) do update set voir = excluded.voir, lancer = excluded.lancer,
          url = excluded.url, entrer = excluded.entrer, verifier = excluded.verifier,
-         garde_fous = excluded.garde_fous, maj_le = excluded.maj_le`,
+         garde_fous = excluded.garde_fous, livraison = excluded.livraison, maj_le = excluded.maj_le`,
     )
     .run(
       projet,
@@ -49,6 +49,7 @@ export function ecrireFicheProjet(
       f.entrer.trim(),
       f.verifier.trim(),
       f.garde_fous.trim(),
+      f.livraison.trim(),
       new Date().toISOString(),
     )
   return ficheProjet(projet)!

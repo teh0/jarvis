@@ -36,9 +36,11 @@ describe('la fiche projet', () => {
       entrer: '',
       verifier: 'pnpm test',
       garde_fous: 'la prod',
+      livraison: ' tag app-v<version>, Codemagic ',
     })
     expect(f).toMatchObject({ voir: 'navigateur', lancer: 'pnpm dev', url: 'http://localhost:5173', essayee_le: null })
     expect(f.garde_fous).toBe('la prod')
+    expect(f.livraison).toBe('tag app-v<version>, Codemagic')
     expect(ecrireFicheProjet('/p', { ...f, voir: 'fusée' as never }).voir).toBe('')
   })
 })
