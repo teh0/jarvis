@@ -157,6 +157,21 @@ describe('the step renamed mcp', () => {
   })
 })
 
+describe('the step renamed workflows', () => {
+  it('moves a tunnel left on « Les outils de l’IA » to « Les workflows »', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf('set-up step tools renamed workflows'))
+    d.prepare("insert into project_setup (project, step, updated_at) values ('/a', 'tools', ''), ('/b', 'mcp', '')").run()
+
+    migrate(d)
+
+    expect(d.prepare('select project, step from project_setup order by project').all()).toEqual([
+      { project: '/a', step: 'workflows' },
+      { project: '/b', step: 'mcp' },
+    ])
+  })
+})
+
 describe("a project's set-up", () => {
   it('has none for a project imported before the tunnel', () => {
     process.env['ATELIER_BASE'] = ':memory:'
@@ -169,10 +184,10 @@ describe("a project's set-up", () => {
     declareProject('/new', 'o/new', 'new')
     setSetupStep('/new', 'found')
     expect(setupOf('/new')).toEqual({ step: 'found', finished: false })
-    setSetupStep('/new', 'tools')
-    expect(setupOf('/new')).toEqual({ step: 'tools', finished: false })
+    setSetupStep('/new', 'workflows')
+    expect(setupOf('/new')).toEqual({ step: 'workflows', finished: false })
     finishSetup('/new')
-    expect(setupOf('/new')).toEqual({ step: 'tools', finished: true })
+    expect(setupOf('/new')).toEqual({ step: 'workflows', finished: true })
   })
 
   it('stores the choices on sub-projects, replaced as a whole', () => {

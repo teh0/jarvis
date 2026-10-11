@@ -651,6 +651,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'set-up step connections renamed mcp',
     run: (d) => d.exec(`update project_setup set step = 'mcp' where step = 'connections'`),
   },
+  {
+    // « Les outils de l'IA » became « Les workflows » (Theo, 2026-10-11): a
+    // tunnel left on that step reopens on its new name.
+    name: 'set-up step tools renamed workflows',
+    run: (d) => d.exec(`update project_setup set step = 'workflows' where step = 'tools'`),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

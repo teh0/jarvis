@@ -27,7 +27,7 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
   - Deux cas : **créer** un projet de zéro, et **importer** un projet déjà sur le disque.
   - Un **tunnel en étapes**, agréable, dans cet ordre : (0, création seulement : nom, emplacement,
     stack, dépôt GitHub) → 1. le dossier → 2. ce qu'on a trouvé (sous-projets, stacks, preuves ;
-    corrigeable) → 3. les outils de l'IA (workflows, skills par stack ; ajouté le 2026-10-11) →
+    corrigeable) → 3. les workflows (workflows cochés, skills du dépôt ; ajouté le 2026-10-11, nommé « Les workflows » le même jour) →
     4. les connexions (MCP trouvés, manquants, secrets en clair) → 5. les fiches (un agent lit le
     dépôt et propose ; Theo valide champ par champ) → 6. Figma (facultatif) → 7. c'est prêt
     (résumé, « Créer le premier ticket »).
@@ -40,7 +40,7 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - [Créer un projet de zéro : les commandes officielles et le dépôt GitHub](issues/04-creer-un-projet-de-zero-les-commandes.md) : Flutter, Next, Nest, Supabase se posent sans IA ni compte en quelques secondes ; Firebase et les projets en ligne demandent Theo ; monorepo `apps/*` + `packages/*` + un seul git ; `gh repo create --private --source=. --push` après confirmation. Détail sur `research/creer-un-projet-de-zero`.
 - [Une fiche par projet, ou une par sous-projet ?](issues/01-une-fiche-par-sous-projet.md) : une par projet, un paragraphe par sous-projet dans le texte libre ; « Voir » devient une liste, la démo choisit selon le ticket.
 - [Comment l'agent écrit les fiches à l'étape 4](issues/03-comment-l-agent-ecrit-les-fiches.md) : il lit et propose, Theo valide ; un contrôle rapide sans build dans le tunnel ; l'essai complet sur « Essayer la fiche » ou à la première démo.
-- [Les connexions et les skills proposées par stack](issues/05-connexions-et-skills-a-l-etape-3.md) une étape « Les outils de l'IA » — workflows cochés + un par défaut, skills de stack écrites par le studio et livrées avec l'atelier ; les MCP trouvés et proposés pour la stack, jetons en variable.
+- [Les connexions et les skills proposées par stack](issues/05-connexions-et-skills-a-l-etape-3.md) une étape « Les outils de l'IA », devenue « Les workflows » (Theo, 2026-10-11) — workflows cochés + un par défaut, skills de stack écrites par le studio et livrées avec l'atelier ; les MCP trouvés et proposés pour la stack, jetons en variable.
 - [Figma : le compte, puis les projets du client](issues/08-figma-le-compte-et-les-projets.md) : compte et équipes connectés une fois dans Réglages › Comptes ; dans le tunnel on coche les projets Figma du client, leurs fichiers suivent ; un lien collé reste possible.
 - [Le tunnel à l'écran](issues/07-le-tunnel-a-l-ecran.md) : maquette validée (`prototype/mise-en-place`) — plein écran, rail d'étapes, chaque étape pré-remplie, les fiches écrites champ par champ avec ce qui a été contrôlé.
 - [Reprendre un tunnel interrompu, rejouer la mise en place](issues/06-reprendre-et-rejouer-la-mise-en-place.md) : le projet existe dès le dossier choisi, « Mise en place à finir » + « Reprendre » ; chaque étape se rejoue seule depuis la page du projet ; Basta passe le tunnel une fois, sa fiche comme point de départ.

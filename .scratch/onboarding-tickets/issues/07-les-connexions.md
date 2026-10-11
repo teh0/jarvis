@@ -1,6 +1,6 @@
 # 07: Les serveurs MCP : l'étape du tunnel, l'onglet du projet, et les mots
 
-**What to build:** **Priorité de Theo.** Renommer : « MCP » pour les serveurs MCP (onglet du projet ex-« Connexions », page de la barre latérale, étape « Les serveurs MCP »), « Comptes » pour le groupe GitHub des réglages, « Sous-projets » pour l'onglet ex-« Périmètres » ; la page du projet suit l'ordre du tunnel (Sous-projets, Outils de l'IA, MCP, Fiche, Figma). Puis l'étape du tunnel : Les serveurs MCP trouvés dans le projet (secret en clair en rouge, « Passer en variable ») et ceux proposés pour sa stack, cochables ; le jeton d'un serveur ajouté va toujours dans une variable d'environnement dont on donne le nom, jamais dans un fichier.
+**What to build:** **Priorité de Theo.** Renommer : « MCP » pour les serveurs MCP (onglet du projet ex-« Connexions », page de la barre latérale, étape « Les serveurs MCP »), « Comptes » pour le groupe GitHub des réglages, « Sous-projets » pour l'onglet ex-« Périmètres » ; la page du projet suit l'ordre du tunnel (Sous-projets, Workflows, MCP, Fiche, Figma). Puis l'étape du tunnel : Les serveurs MCP trouvés dans le projet (secret en clair en rouge, « Passer en variable ») et ceux proposés pour sa stack, cochables ; le jeton d'un serveur ajouté va toujours dans une variable d'environnement dont on donne le nom, jamais dans un fichier.
 
 **Blocked by:** 03.
 

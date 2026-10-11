@@ -41,6 +41,8 @@ superpowers, `.superpowers/sdd/progress.md`.
 
 **Workflow** — une méthode de travail de l'IA, en skills : superpowers, Matt Pocock… Il décide de
 ses étapes, de ses sessions et de ses documents.
+Un projet coche les workflows qu'on peut y lancer et en choisit un par défaut (l'étape et l'onglet
+« Workflows ») ; sans choix, tous, le premier par défaut. Un ticket lance le défaut, ou un autre coché.
 _À éviter_ : flux, pipeline, chaîne.
 
 **Fiche de workflow** — le petit fichier de réglages qui branche un workflow à l'atelier : quelles
@@ -81,7 +83,7 @@ le fichier qui le prouve (`pubspec.yaml`…).
 _À éviter_ : scope, périmètre, package.
 
 **Mise en place** — le tunnel qui fait d'un dossier un projet de l'atelier, en étapes : le dossier,
-ce qu'on a trouvé, les outils de l'IA, les serveurs MCP, les fiches, Figma, c'est prêt. Pour un projet neuf, une étape de
+ce qu'on a trouvé, les workflows, les serveurs MCP, les fiches, Figma, c'est prêt. Pour un projet neuf, une étape de
 création la précède.
 _À éviter_ : onboarding, setup, assistant.
 
