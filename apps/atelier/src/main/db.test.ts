@@ -6,6 +6,7 @@ import {
   workflowChoice, setWorkflowChoice,
   openCreation, setCreationSession, creationDecisions, keepDecision, abandonCreation, open, dbPath,
   saveCreationRun, setCreationStep, creationRun, setCreationTodo, setCreationState, recoverInterruptedCreations,
+  setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision, closeCreation,
 } from './db.js'
 
 /**
@@ -371,5 +372,64 @@ describe('the project creation run', () => {
     expect(openCreation().id).toBe(c.id)
     setCreationState(c.id, 'closed')
     expect(openCreation().id).not.toBe(c.id)
+  })
+})
+
+describe('the import draft (ticket 17)', () => {
+  it('adds the mode and the folder to drafts already there, as creations', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf('creation draft: import mode and its folder'))
+    d.prepare("insert into creation (state, session, folder, created_at, updated_at) values ('open', 's1', '', '', '')").run()
+    migrate(d)
+    expect(d.prepare('select mode, project from creation').all()).toEqual([{ mode: 'create', project: '' }])
+  })
+
+  it('keeps one open draft per departure', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    const create = openCreation()
+    const imported = openCreation('import')
+    expect(imported).toMatchObject({ mode: 'import', project: '', state: 'open' })
+    expect(imported.id).not.toBe(create.id)
+    expect(openCreation('import').id).toBe(imported.id)
+    expect(openCreation().id).toBe(create.id)
+  })
+
+  it('seeds the draft from the folder, again from scratch when the folder changes', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    const c = openCreation('import')
+    setCreationProject(c.id, '/tmp/pol')
+    seedDecisions(c.id, [
+      { key: 'project.name', label: '', value: 'pol', why: 'le dossier', state: 'proposed', by: 'ai', data: '' },
+      { key: 'part.apps-mobile', label: 'mobile', value: 'apps/mobile', why: 'pubspec.yaml', state: 'proposed', by: 'ai', data: '{"scope":"apps/mobile/"}' },
+    ])
+    expect(openCreation('import').project).toBe('/tmp/pol')
+    expect(creationDecisions(c.id).map((x) => [x.key, x.position])).toEqual([['project.name', 1], ['part.apps-mobile', 2]])
+    seedDecisions(c.id, [{ key: 'project.name', label: '', value: 'site', why: '', state: 'proposed', by: 'ai', data: '' }])
+    expect(creationDecisions(c.id).map((x) => x.value)).toEqual(['site'])
+    // A folder you check comes after.
+    addDecisions(c.id, [{ key: 'part.tools', label: 'tools', value: 'tools', why: '', state: 'kept', by: 'you', data: '' }])
+    expect(creationDecisions(c.id).map((x) => [x.key, x.position])).toEqual([['project.name', 1], ['part.tools', 2]])
+  })
+
+  it('sets a sub-project aside as your decision, and accepts a proposal as it is', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    const c = openCreation('import')
+    seedDecisions(c.id, [
+      { key: 'part.tools', label: 'tools', value: 'tools', why: 'sous tools/', state: 'proposed', by: 'ai', data: '{"scope":"tools/","kept":true}' },
+      { key: 'sheet.launch', label: '', value: 'pnpm dev', why: 'le README', state: 'proposed', by: 'ai', data: '' },
+    ])
+    setDecisionData(c.id, 'part.tools', '{"scope":"tools/","kept":false}')
+    expect(creationDecisions(c.id)[0]).toMatchObject({ state: 'kept', by: 'you', data: '{"scope":"tools/","kept":false}', why: 'sous tools/' })
+    acceptDecision(c.id, 'sheet.launch')
+    expect(creationDecisions(c.id)[1]).toMatchObject({ state: 'kept', by: 'ai', value: 'pnpm dev', why: 'le README' })
+  })
+
+  it('is closed once the project is added: its decisions stay, the next import starts empty', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    const c = openCreation('import')
+    seedDecisions(c.id, [{ key: 'manifest.product', label: '', value: 'Une app.', why: '', state: 'proposed', by: 'ai', data: '' }])
+    closeCreation(c.id)
+    expect(creationDecisions(c.id)).toHaveLength(1)
+    expect(openCreation('import').id).not.toBe(c.id)
   })
 })

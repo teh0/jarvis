@@ -1,5 +1,6 @@
 import { t } from './i18n/index.js'
 import { isFigmaLink } from './figma.js'
+import { PART_LABELS, SHEET_PARTS, hasPlainSecret, isSheetPart, type SheetPart } from './demo.js'
 
 /**
  * Creating a project from scratch, led by the AI (.scratch/onboarding/issues/14,
@@ -21,6 +22,12 @@ import { isFigmaLink } from './figma.js'
  *   figma.<id>                   a Figma file or folder of the project; its value is the link
  *   figma.none                   no design yet: noted, they may come later
  *   manifest.product | tech | structure | choices   the four parts of the manifest
+ *   sheet.<part>                 a part of the project sheet the session proposes (launch, view,
+ *                                sign_in, verify, guardrails, release_process); accepted, it is
+ *                                « kept » and, for an imported project, written in the real sheet
+ *
+ * An imported project (ticket 17) uses the same keys: its parts are the
+ * sub-projects the detection found, seeded by Jarvis (shared/import.ts).
  *
  * The MCP server (src/mcp/server.mjs) writes these rows with the same rules:
  * it runs as plain Node and can't import this file, so it repeats them.
@@ -60,19 +67,24 @@ export type ProposedServer = {
   source: string
 }
 
+/** The two departures of the same init (.scratch/onboarding/issues/16): an idea, or a folder. */
+export type CreationMode = 'create' | 'import'
+
 /**
- * The draft being built; one at a time. `creating` while Jarvis runs it (the
- * session's tools refuse), back to `open` if a step fails, `created` once it
- * exists — the screen shows the result until you close it (`closed`).
+ * The draft being built; one open at a time for each mode. `creating` while
+ * Jarvis runs a creation (the session's tools refuse), back to `open` if a step
+ * fails, `created` once it exists — the screen shows the result until you
+ * close it (`closed`). An import ends `created` once the project is added.
  */
 export type CreationRow = {
   id: number
   state: 'open' | 'creating' | 'created' | 'closed' | 'abandoned'
+  mode: CreationMode
   /** the Claude session leading it, empty before the first message */
   session: string
   /** the session's working folder, empty and under Jarvis's data folder */
   folder: string
-  /** the project's folder, once its creation started */
+  /** the project's folder: the imported one once chosen, the created one once its creation started */
   project: string
   /** 1: the GitHub repo is created too; 0: skipped, to try it out */
   github: number
@@ -94,6 +106,7 @@ export type ParsedKey =
   | { kind: 'mcp'; name: string }
   | { kind: 'figma'; id: string }
   | { kind: 'manifest'; part: ManifestPart }
+  | { kind: 'sheet'; part: SheetPart }
 
 /** A part, choice or server id: short, lowercase, with dashes. */
 export const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -103,6 +116,7 @@ export function parseKey(key: string): ParsedKey | null {
   if (rest.length > 0 || !id) return null
   if (head === 'project' && !sub) return (PROJECT_FIELDS as readonly string[]).includes(id) ? { kind: 'project', field: id as ProjectField } : null
   if (head === 'manifest' && !sub) return (MANIFEST_PARTS as readonly string[]).includes(id) ? { kind: 'manifest', part: id as ManifestPart } : null
+  if (head === 'sheet' && !sub) return isSheetPart(id) ? { kind: 'sheet', part: id } : null
   if (head === 'part') {
     if (!sub) return { kind: 'part', part: id }
     if (sub === 'stack') return { kind: 'stack', part: id }
@@ -131,6 +145,7 @@ export function nodeOfKey(key: string): string {
   if (k.kind === 'part' || k.kind === 'stack' || k.kind === 'architecture') return `part:${k.part}`
   if (k.kind === 'mcp') return 'mcp'
   if (k.kind === 'figma') return 'figma'
+  if (k.kind === 'sheet') return 'sheet'
   return 'agents'
 }
 
@@ -216,7 +231,7 @@ const ORG = /^[A-Za-z0-9][A-Za-z0-9-]*$/
 export function invalidValue(
   key: string,
   value: string,
-): null | 'empty' | 'name' | 'folder' | 'org' | 'location' | 'visibility' | 'figma' | 'unknown' {
+): null | 'empty' | 'name' | 'folder' | 'org' | 'location' | 'visibility' | 'figma' | 'secret' | 'unknown' {
   const k = parseKey(key)
   if (!k) return 'unknown'
   const v = value.trim()
@@ -229,6 +244,8 @@ export function invalidValue(
   }
   if (k.kind === 'part' && !FOLDER.test(v)) return 'folder'
   if (k.kind === 'figma' && k.id !== 'none' && !isFigmaLink(v) && !isFigmaFolderLink(v)) return 'figma'
+  // The sheet says where a secret is, never what it is (shared/demo.ts).
+  if (k.kind === 'sheet' && hasPlainSecret(v)) return 'secret'
   return null
 }
 
@@ -262,6 +279,8 @@ function fieldInWords(dec: Decision): string {
       return k.id === 'none' ? 'maquettes' : `fichier Figma ${dec.label || k.id}`
     case 'manifest':
       return `manifeste, partie ${{ product: 'Produit', tech: 'Technique', structure: 'Structure', choices: 'Choix structurants' }[k.part]}`
+    case 'sheet':
+      return `fiche, partie ${PART_LABELS[k.part]}`
   }
 }
 
@@ -276,6 +295,9 @@ export function correctionMessage(dec: Decision, value: string): string {
   }
   return `${CORRECTION_PREFIX}« ${shorten(dec.value)} » → « ${shorten(value)} » (${fieldInWords(dec)})${CORRECTION_SUFFIX}`
 }
+
+/** A correction made on screen that isn't a value's (a sub-project checked), worded for the session. */
+export const screenCorrection = (what: string): string => `${CORRECTION_PREFIX}${what}${CORRECTION_SUFFIX}`
 
 /** The correction a message carries, as the conversation shows it; null for any other message. */
 export function parseCorrection(text: string): string | null {
@@ -307,7 +329,7 @@ export function applyEdit(
 // ── The tree ──────────────────────────────────────────────────────────────
 
 export type TreeNode = {
-  /** root, group:<name>, part:<id>, agents, mcp */
+  /** root, group:<name>, part:<id>, folder:<path>, agents, mcp, figma, sheet */
   id: string
   /** the folder or file name; empty for a project not yet named */
   name: string
@@ -319,6 +341,15 @@ export type TreeNode = {
   meta?: string
   /** the part's stack, for its logo */
   stack?: string
+  /**
+   * An imported project's folder (ticket 17): checked when it is a kept
+   * sub-project, unchecked otherwise; undefined for a project being created.
+   */
+  checked?: boolean
+  /** the folder's path in the repo (`apps/mobile/`), for an imported project */
+  path?: string
+  /** an imported folder that holds a sub-project: shown open */
+  open?: boolean
   decisions: Decision[]
 }
 
@@ -397,7 +428,26 @@ export function treeOf(decisions: Decision[]): TreeNode[] {
       decisions: figma,
     })
   }
+  const sheet = sheetDecisions(all)
+  if (sheet.length > 0) nodes.push(sheetNode(sheet))
   return nodes
+}
+
+/** The sheet's proposals, in the sheet's order. */
+export const sheetDecisions = (decisions: Decision[]): Decision[] =>
+  SHEET_PARTS.flatMap((p) => decisions.filter((x) => x.key === `sheet.${p}`))
+
+/** « Fiche »: it lives in Jarvis, like Figma; its meta says how many parts are accepted. */
+export function sheetNode(sheet: Decision[]): TreeNode {
+  const accepted = sheet.filter((x) => x.state === 'kept').length
+  return {
+    id: 'sheet',
+    name: t('creation.tree.sheet'),
+    depth: 1,
+    inJarvis: true,
+    meta: sheet.length > 0 ? t('creation.tree.sheetAccepted', { accepted, total: sheet.length }) : undefined,
+    decisions: sheet,
+  }
 }
 
 /** One state for a node: nothing yet, something still proposed, or all kept. */

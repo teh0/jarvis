@@ -5,6 +5,7 @@ import {
   CornerDownRight,
   FileText,
   Folder,
+  FolderInput,
   FolderPlus,
   PenTool,
   RotateCcw,
@@ -29,9 +30,17 @@ import {
   stateOfNode,
   tokenVarsOf,
   treeOf,
+  type CreationMode,
   type Decision,
   type TreeNode,
 } from '../../shared/creation'
+import { importTreeOf, visibleNodes } from '../../shared/import'
+import { readyLines } from '../../shared/readiness'
+import type { FolderNode } from '../../shared/types'
+import type { ProjectSheet } from '../../shared/demo'
+import { Checkbox } from '@/components/ui/checkbox'
+import { ReadyDetail, ReadyEntry, SheetDetail } from './CreationReady'
+import { AddProjectDialog, ImportFolderChoice } from './CreationImport'
 import type { ConversationLine } from '../../shared/conversation'
 import { planOf, type CreationStepRow } from '../../shared/creationPlan'
 /** What the main process reads for this screen (preload: CreationStatus). */
@@ -40,7 +49,6 @@ import { formatDuration, formatTokens } from '../../shared/format'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   AlertDialog,
@@ -64,8 +72,19 @@ import Terminal from './Terminal'
  * what will exist on disk, and the selected node's decisions, editable in
  * place. Everything is read from the draft and the session's transcript, every
  * second and a half, like the rest of Jarvis. Nothing is created here.
+ *
+ * The same screen imports an existing project (ticket 17, `mode="import"`):
+ * the folder is chosen first, then the session reads it; the tree shows the
+ * project as it is, its sub-projects checked, and « Ajouter le projet » ends.
+ * Both end with « Prêt pour un premier ticket ».
  */
-export default function Creation({ onClose }: { onClose: () => void }): React.JSX.Element {
+export default function Creation({
+  onClose,
+  mode = 'create',
+}: {
+  onClose: () => void
+  mode?: CreationMode
+}): React.JSX.Element {
   const [s, setS] = useState<CreationStatus | null>(null)
   const [selected, setSelected] = useState('root')
   const [flash, setFlash] = useState<Set<string>>(new Set())
@@ -75,13 +94,16 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
   const [restart, setRestart] = useState(false)
   const [terminal, setTerminal] = useState(false)
   const [env, setEnv] = useState<Record<string, boolean>>({})
+  const [adding, setAdding] = useState(false)
+  // An imported project's folders, read once its folder is known.
+  const [folders, setFolders] = useState<FolderNode[]>([])
   const seen = useRef<Map<string, string> | null>(null)
 
   // The draft, its session and its conversation: read like the rest, by polling.
   useEffect(() => {
     let alive = true
     const read = (): void =>
-      void window.atelier.creation().then((r) => {
+      void window.atelier.creation(mode).then((r) => {
         if (!alive) return
         // A decision written since the last read lights up a moment: you see where the AI writes.
         const before = seen.current
@@ -99,7 +121,12 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
       alive = false
       clearInterval(timer)
     }
-  }, [])
+  }, [mode])
+
+  const project = s?.creation.project ?? ''
+  useEffect(() => {
+    if (mode === 'import' && project) void window.atelier.importFolders().then(setFolders)
+  }, [mode, project])
 
   // Whether each token's variable is set: its presence only, never its value.
   const vars = useMemo(() => tokenVarsOf(s?.decisions ?? []).join(','), [s?.decisions])
@@ -110,7 +137,7 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
   // Esc leaves, unless a dialog or a field has it: the session lives on.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || confirm || restart) return
+      if (e.key !== 'Escape' || confirm || restart || adding) return
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
@@ -118,9 +145,11 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [confirm, restart, onClose])
+  }, [confirm, restart, adding, onClose])
 
   if (!s) return <div className="fixed inset-0 z-50 bg-surface-travail" />
+  // Importing: the folder first.
+  if (mode === 'import' && !s.creation.project) return <ImportFolderChoice onClose={onClose} />
 
   const { creation, decisions, asks, lines, alive, busy } = s
   const folderId = CREATION_FOLDER_ID(creation.id)
@@ -136,14 +165,16 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
           ? { state: 'stopped', label: t('creation.state.stopped'), muted: true }
           : { state: 'pending', label: t('creation.state.yourTurn'), muted: true }
   const count = keptCount(decisions)
-  const tree = treeOf(decisions)
+  const importing = mode === 'import'
+  const tree = importing ? importTreeOf(decisions, folders) : treeOf(decisions)
+  const ready = readyLines(decisions, { mode, declared: s.declared, github: s.github, sheet: s.sheet, env })
 
   const send = (): void => {
     const text = input.trim()
     if (!text) return
     setInput('')
     setSendError('')
-    void window.atelier.creationSend(text).then((r) => {
+    void window.atelier.creationSend(text, mode).then((r) => {
       if (!r.ok) {
         setInput(text)
         setSendError(t('creation.input.failed', { reason: r.reason }))
@@ -165,8 +196,8 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
         className="flex h-11 shrink-0 items-center gap-3 border-b pl-24 pr-3"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
-        <FolderPlus className="size-4 text-muted-foreground" />
-        <h1 className="text-page font-semibold">{t('creation.title')}</h1>
+        {importing ? <FolderInput className="size-4 text-muted-foreground" /> : <FolderPlus className="size-4 text-muted-foreground" />}
+        <h1 className="text-page font-semibold">{importing ? t('import.title') : t('creation.title')}</h1>
         <span className="flex items-center gap-2 text-note text-muted-foreground">
           <StateLabel state={status.state} label={status.label} muted={status.muted} />
           {started && (
@@ -181,7 +212,7 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
         <span className="flex-1" />
         <span className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
           {busy && (
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.creationStop()}>
+            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.creationStop(mode)}>
               <Square className="size-3" /> {t('creation.stop')}
             </Button>
           )}
@@ -213,6 +244,7 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
             ) : (
               <Conversation
                 key={creation.id}
+                empty={importing ? t('import.conversation.empty') : t('creation.conversation.empty')}
                 lines={lines}
                 ask={pending}
                 folderId={folderId}
@@ -248,20 +280,34 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
         <section className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-11 shrink-0 items-center gap-3 border-b px-4">
             <span className="text-ui font-medium">{t('creation.panel.title')}</span>
+            {importing && <span className="truncate font-mono text-note text-muted-foreground">{creation.project.replace(/^\/Users\/[^/]+/, '~')}</span>}
             {count.total > 0 && (
               <span className="font-mono text-note text-muted-foreground">{t('creation.panel.kept', { kept: count.kept, total: count.total })}</span>
             )}
             <span className="flex-1" />
-            <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={count.total === 0} onClick={() => setConfirm(true)}>
-              {t('creation.panel.create')}
-            </Button>
+            {importing ? (
+              <Button size="sm" className="h-7 gap-1.5 text-ui" onClick={() => setAdding(true)}>
+                {t('import.add.open')}
+              </Button>
+            ) : (
+              <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={count.total === 0} onClick={() => setConfirm(true)}>
+                {t('creation.panel.create')}
+              </Button>
+            )}
           </div>
           <div className="flex min-h-0 flex-1">
             <div className="w-[300px] shrink-0 overflow-y-auto border-r px-2 py-3">
-              <ProjectTree tree={tree} selected={selected} flash={flash} onSelect={setSelected} />
+              <ProjectTree tree={tree} selected={selected} flash={flash} onSelect={setSelected} importing={importing} />
+              <ReadyEntry lines={ready} selected={selected === 'ready'} onSelect={() => setSelected('ready')} />
             </div>
             <div className="min-w-0 flex-1 overflow-y-auto px-5 py-4">
-              <NodeDetail node={tree.find((n) => n.id === selected) ?? null} flash={flash} env={env} />
+              {selected === 'ready' ? (
+                <ReadyDetail lines={ready} />
+              ) : selected === 'sheet' ? (
+                <SheetDetail decisions={decisions} sheet={s.sheet as ProjectSheet | null} mode={mode} flash={flash} />
+              ) : (
+                <NodeDetail node={tree.find((n) => n.id === selected) ?? null} flash={flash} env={env} mode={mode} />
+              )}
             </div>
           </div>
         </section>
@@ -279,12 +325,23 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
           onClose()
         }}
       />
+      {importing && (
+        <AddProjectDialog
+          open={adding}
+          lines={ready}
+          onClose={() => setAdding(false)}
+          onAdded={() => {
+            setAdding(false)
+            onClose()
+          }}
+        />
+      )}
 
       <AlertDialog open={restart} onOpenChange={(o) => !o && setRestart(false)}>
         <AlertDialogContent
           onKeyDown={submitOnCmdEnter(() => {
             setRestart(false)
-            void window.atelier.creationRestart().then(() => {
+            void window.atelier.creationRestart(mode).then(() => {
               seen.current = null
               setSelected('root')
             })
@@ -303,7 +360,7 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
               className="h-7 gap-1.5 text-ui"
               onClick={() => {
                 setRestart(false)
-                void window.atelier.creationRestart().then(() => {
+                void window.atelier.creationRestart(mode).then(() => {
                   seen.current = null
                   setSelected('root')
                 })
@@ -321,12 +378,14 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
 // ── Left side ─────────────────────────────────────────────────────────────
 
 function Conversation({
+  empty,
   lines,
   ask,
   folderId,
   thinking,
   onGo,
 }: {
+  empty: string
   lines: ConversationLine[]
   ask: Ask | null
   folderId: string
@@ -351,7 +410,7 @@ function Conversation({
       className="h-full overflow-y-auto px-4 py-4"
     >
       <div className="flex flex-col gap-3">
-        {lines.length === 0 && !ask && <p className="text-ui text-muted-foreground">{t('creation.conversation.empty')}</p>}
+        {lines.length === 0 && !ask && <p className="text-ui text-muted-foreground">{empty}</p>}
         {lines.map((l, i) => {
           if (l.kind === 'you')
             return (
@@ -561,31 +620,71 @@ function ProjectTree({
   selected,
   flash,
   onSelect,
+  importing = false,
 }: {
   tree: TreeNode[]
   selected: string
   flash: Set<string>
   onSelect: (id: string) => void
+  /** an imported project: its folders, opened and closed, its sub-projects checked */
+  importing?: boolean
 }): React.JSX.Element {
   const hasParts = tree.some((n) => n.id.startsWith('part:'))
+  // Opened or closed by you; otherwise as the tree says (a folder holding a sub-project opens).
+  const [opened, setOpened] = useState<Record<string, boolean>>({})
+  const isOpen = (n: TreeNode): boolean => opened[n.id] ?? n.open ?? false
+  const shown = importing ? visibleNodes(tree, isOpen) : tree
+  const hasChildren = (i: number): boolean => {
+    const n = shown[i]
+    const at = tree.indexOf(n)
+    return tree[at + 1] !== undefined && tree[at + 1].depth > n.depth && tree[at + 1].path !== undefined
+  }
+  const check = (n: TreeNode, on: boolean): void => {
+    const part = n.decisions[0]
+    if (n.id.startsWith('part:') && part) void window.atelier.importKeepPart(part.key, on)
+    else if (on && n.path) void window.atelier.importAddFolder(n.path)
+  }
   return (
     <div className="flex flex-col">
-      {tree.map((n) => {
+      {shown.map((n, i) => {
         const st = stateOfNode(n.decisions)
         const lit = n.decisions.some((d) => flash.has(d.key))
-        const selectable = n.decisions.length > 0 || n.id === 'root'
+        // In an import, the manifest, .mcp.json, Figma and the sheet are always there to open.
+        const selectable = n.decisions.length > 0 || n.id === 'root' || (importing && !n.id.startsWith('folder:'))
+        const checkable = importing && n.checked !== undefined
         return (
-          <button
+          <div
             key={n.id}
+            className={cn(
+              'flex min-h-8 items-center gap-1 rounded-md pr-2 transition-colors',
+              selected === n.id ? 'bg-accent' : selectable && 'hover:bg-accent/50',
+              lit && 'bg-accent/40',
+              checkable && !n.checked && 'text-muted-foreground',
+            )}
+            style={{ paddingLeft: (importing ? 2 : 8) + n.depth * 14 }}
+          >
+            {importing &&
+              (checkable && hasChildren(i) ? (
+                <button
+                  type="button"
+                  aria-label={n.name}
+                  aria-expanded={isOpen(n)}
+                  onClick={() => setOpened((o) => ({ ...o, [n.id]: !isOpen(n) }))}
+                  className="flex size-4 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"
+                >
+                  <ChevronRight className={cn('size-3 transition-transform', isOpen(n) && 'rotate-90')} />
+                </button>
+              ) : (
+                <span className="size-4 shrink-0" />
+              ))}
+            {checkable && (
+              <Checkbox checked={n.checked} onCheckedChange={(c) => check(n, c === true)} aria-label={n.path ?? n.name} className="mr-0.5" />
+            )}
+          <button
             type="button"
             disabled={!selectable}
             onClick={() => onSelect(n.id)}
-            className={cn(
-              'flex min-h-8 items-center gap-1.5 rounded-md pr-2 text-left transition-colors',
-              selected === n.id ? 'bg-accent' : selectable && 'hover:bg-accent/50',
-              lit && 'bg-accent/40',
-            )}
-            style={{ paddingLeft: 8 + n.depth * 14 }}
+            className="flex min-h-8 min-w-0 flex-1 items-center gap-1.5 text-left"
           >
             {n.stack ? (
               <StackLogo stack={n.stack} size={13} />
@@ -610,9 +709,11 @@ function ProjectTree({
               </span>
             )}
           </button>
+          </div>
         )
       })}
       {!hasParts && <p className="px-2 py-1.5 text-ui text-muted-foreground">{t('creation.tree.noParts')}</p>}
+      {importing && <p className="px-2 py-1.5 text-note text-muted-foreground">{t('import.tree.hint')}</p>}
     </div>
   )
 }
@@ -638,6 +739,13 @@ function labelOf(d: Decision): string {
   }
 }
 
+/** An import's nodes always there, before the session writes them. */
+const NODE_EMPTY: Record<string, MessageKey> = {
+  agents: 'import.detail.noManifest',
+  mcp: 'import.detail.noMcp',
+  figma: 'import.detail.noFigma',
+}
+
 const NODE_TITLES: Record<string, MessageKey> = {
   root: 'creation.detail.root',
   agents: 'creation.detail.agents',
@@ -645,9 +753,23 @@ const NODE_TITLES: Record<string, MessageKey> = {
   figma: 'creation.detail.figma',
 }
 
-function NodeDetail({ node, flash, env }: { node: TreeNode | null; flash: Set<string>; env: Record<string, boolean> }): React.JSX.Element {
+function NodeDetail({
+  node,
+  flash,
+  env,
+  mode,
+}: {
+  node: TreeNode | null
+  flash: Set<string>
+  env: Record<string, boolean>
+  mode: CreationMode
+}): React.JSX.Element {
   if (!node || node.decisions.length === 0)
-    return <p className="text-ui text-muted-foreground">{node?.id === 'root' ? t('creation.detail.empty') : t('creation.detail.choose')}</p>
+    return (
+      <p className="text-ui text-muted-foreground">
+        {node?.id === 'root' ? t('creation.detail.empty') : node && NODE_EMPTY[node.id] ? t(NODE_EMPTY[node.id]) : t('creation.detail.choose')}
+      </p>
+    )
   const title = NODE_TITLES[node.id]
   return (
     <section>
@@ -658,20 +780,23 @@ function NodeDetail({ node, flash, env }: { node: TreeNode | null; flash: Set<st
       </p>
       <div className="divide-y overflow-hidden rounded-md border bg-card">
         {node.decisions.map((d) => (
-          <DecisionRow key={d.key} d={d} lit={flash.has(d.key)} env={env} />
+          <DecisionRow key={d.key} d={d} lit={flash.has(d.key)} env={env} mode={mode} />
         ))}
       </div>
     </section>
   )
 }
 
-function DecisionRow({ d, lit, env }: { d: Decision; lit: boolean; env: Record<string, boolean> }): React.JSX.Element {
+function DecisionRow({ d, lit, env, mode }: { d: Decision; lit: boolean; env: Record<string, boolean>; mode: CreationMode }): React.JSX.Element {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(d.value)
   const [error, setError] = useState('')
   const k = parseKey(d.key)
   const long = k?.kind === 'manifest'
-  const fixed = k?.kind === 'figma' && k.id === 'none'
+  // An imported project is described as it is: its folders and its place don't move.
+  const fixed =
+    (k?.kind === 'figma' && k.id === 'none') ||
+    (mode === 'import' && (k?.kind === 'part' || d.key === 'project.location'))
   const server = serverOf(d)
   const mono = isMono(d.key)
 
@@ -681,7 +806,7 @@ function DecisionRow({ d, lit, env }: { d: Decision; lit: boolean; env: Record<s
       setEditing(false)
       return
     }
-    void window.atelier.creationEdit(d.key, v).then((r) => {
+    void window.atelier.creationEdit(d.key, v, mode).then((r) => {
       if (r.ok) {
         setEditing(false)
         setError('')
@@ -752,7 +877,7 @@ function DecisionRow({ d, lit, env }: { d: Decision; lit: boolean; env: Record<s
             )}
           >
             {k?.kind === 'stack' && <StackLogo stack={d.value} size={13} />}
-            <span className={cn(!long && 'truncate')}>{fixed ? t('creation.tree.noDesign') : d.value}</span>
+            <span className={cn(!long && 'truncate')}>{k?.kind === 'figma' && fixed ? t('creation.tree.noDesign') : d.value}</span>
           </button>
         )}
         <span className="flex shrink-0 pt-1.5" title={t(`creation.decision.${d.state}`)}>

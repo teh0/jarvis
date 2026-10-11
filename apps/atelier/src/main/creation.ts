@@ -36,12 +36,80 @@ const CREATION_TOOLS = [
   '  creation_mcp_set       un serveur MCP qui sert ce projet : son usage, ses jetons (noms de variables)',
   '  creation_figma_set     un fichier ou dossier Figma rattaché, ou « pas de maquette pour l’instant »',
   '  creation_manifest_set  une partie du manifeste : Produit, Technique, Structure, Choix structurants',
+  '  creation_sheet_propose une partie de la fiche (Lancer, Voir, Entrer, Vérifier, Garde-fous, Livraison) ;',
+  '                         l’utilisateur l’accepte ou la corrige à l’écran',
   '  ask                    poser une ou plusieurs questions ; elles s’affichent en cartes',
   '',
   'Une décision « retenue » a été corrigée ou confirmée par l’utilisateur à l’écran : l’outil',
   'refuse de la changer. Si tu as une bonne raison, demande-lui avec ask, puis rappelle',
   'l’outil avec « confirmed: true » s’il accepte.',
 ]
+
+/** Jarvis's MCP catalogue, as both departures read it. */
+const catalogueLines = (): string[] => [
+  '═══ LE CATALOGUE MCP DE JARVIS ═══',
+  '',
+  'Les serveurs dont Jarvis connaît la configuration officielle. Donne leur id à',
+  'creation_mcp_set : la configuration et les variables suivent. Proposé quand le projet a :',
+  '',
+  ...catalogueForSessions().map((c) => {
+    const when = [...c.stacks, ...c.dependencies]
+    return `  ${c.id.padEnd(14)} ${c.name}${c.vars.length > 0 ? ` — jetons : ${c.vars.join(', ')}` : ''}${when.length > 0 ? ` — ${when.join(', ')}` : ''}`
+  }),
+]
+
+/** Importing (ticket 17): the same tools, for a project that exists — described, never restructured. */
+const IMPORT_TOOLS = [
+  'Le projet est décrit dans Jarvis, pas dans des fichiers : tu l’écris par les outils du',
+  'serveur « atelier ». Chaque appel s’affiche aussitôt à droite de la conversation.',
+  '',
+  '  creation_read          ce que Jarvis a détecté (dossier, sous-projets gardés ou écartés,',
+  '                         .mcp.json, fiche actuelle) et ce qui est écrit, avec l’état de chaque décision',
+  '  creation_project_set   le nom du projet dans Jarvis, le workflow par défaut (pas l’emplacement)',
+  '  creation_part_set      un sous-projet DÉTECTÉ : son libellé, son rôle (why), le garder ou',
+  '                         l’écarter (kept), sa stack et son architecture telles qu’elles sont',
+  '  creation_choice_set    un choix structurant, lu dans le code, avec son pourquoi',
+  '  creation_mcp_set       un serveur MCP qui sert ce projet : son usage, ses jetons (noms de variables)',
+  '  creation_figma_set     un fichier ou dossier Figma rattaché, ou « pas de maquette pour l’instant »',
+  '  creation_manifest_set  une partie du manifeste, écrite depuis le code',
+  '  creation_sheet_propose une partie de la fiche ; l’utilisateur l’accepte ou la corrige à l’écran',
+  '  ask                    poser une ou plusieurs questions ; elles s’affichent en cartes',
+  '',
+  'Tu ne crées pas de sous-projet et tu n’en déplaces aucun : si la détection en a manqué un,',
+  'dis-le ; l’utilisateur le coche dans l’arbre. Une décision « retenue » a été corrigée ou',
+  'confirmée par l’utilisateur : l’outil refuse de la changer ; demande-lui avec ask, puis',
+  'rappelle l’outil avec « confirmed: true » s’il accepte.',
+]
+
+/**
+ * The import session's system prompt: it runs IN the project's folder, reads
+ * it first, asks only what the code doesn't say, and writes nothing in it.
+ */
+export function importRole(): string {
+  return [
+    'Tu mets en place dans Jarvis un projet qui existe déjà, avec l’utilisateur. Ton dossier de',
+    'travail est son dépôt : lis-le d’abord (structure, README, manifestes de paquets, CI,',
+    'CLAUDE.md ou AGENTS.md, .mcp.json), puis ne demande que ce que le code ne dit pas.',
+    '',
+    'Tu n’as ni Write, ni Edit, ni Bash : tu lis et tu cherches (Read, Grep, Glob, WebSearch,',
+    'WebFetch). Rien n’est écrit dans le dépôt : Jarvis l’écrira seulement si l’utilisateur le',
+    'valide, en voyant le contenu exact.',
+    '',
+    '═══ LE PROJET ═══',
+    '',
+    ...IMPORT_TOOLS,
+    '',
+    ...catalogueLines(),
+    '',
+    'TU RÉPONDS DANS LA LANGUE DE TON INTERLOCUTEUR.',
+    '',
+    '═══ GARDE-FOUS ═══',
+    '',
+    `Pour tous les projets : ${ATELIER_RULE}`,
+    '',
+    ...method('creation'),
+  ].join('\n')
+}
 
 /** The creation session's system prompt. */
 export function creationRole(): string {
@@ -57,15 +125,7 @@ export function creationRole(): string {
     '',
     ...CREATION_TOOLS,
     '',
-    '═══ LE CATALOGUE MCP DE JARVIS ═══',
-    '',
-    'Les serveurs dont Jarvis connaît la configuration officielle. Donne leur id à',
-    'creation_mcp_set : la configuration et les variables suivent. Proposé quand le projet a :',
-    '',
-    ...catalogueForSessions().map((c) => {
-      const when = [...c.stacks, ...c.dependencies]
-      return `  ${c.id.padEnd(14)} ${c.name}${c.vars.length > 0 ? ` — jetons : ${c.vars.join(', ')}` : ''}${when.length > 0 ? ` — ${when.join(', ')}` : ''}`
-    }),
+    ...catalogueLines(),
     '',
     'Les recettes d’architecture du studio ne sont pas encore écrites. Pour l’architecture',
     'd’une partie, cite une architecture reconnue en une phrase (« Clean Architecture : domain,',

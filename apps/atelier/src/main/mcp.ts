@@ -32,6 +32,16 @@ export const preview = (servers: Record<string, McpServer>): string =>
  * doesn't parse is never overwritten — it is fixed by hand.
  */
 export function write(repo: string, servers: Record<string, McpServer>): string {
+  const text = textWith(repo, servers)
+  writeFileSync(pathOf(repo), text, 'utf8')
+  return text
+}
+
+/**
+ * The file's exact text with these servers, its other keys kept: what
+ * `write` would write. Throws on a file that doesn't parse.
+ */
+export function textWith(repo: string, servers: Record<string, McpServer>): string {
   const p = pathOf(repo)
   let rest: Record<string, unknown> = {}
   if (existsSync(p)) {
@@ -41,9 +51,7 @@ export function write(repo: string, servers: Record<string, McpServer>): string 
       rest = d && typeof d === 'object' ? d : {}
     }
   }
-  const text = JSON.stringify({ ...rest, mcpServers: servers }, null, 2) + '\n'
-  writeFileSync(p, text, 'utf8')
-  return text
+  return JSON.stringify({ ...rest, mcpServers: servers }, null, 2) + '\n'
 }
 
 /**

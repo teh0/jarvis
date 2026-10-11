@@ -17,6 +17,7 @@ import {
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
   setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
+  setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision,
 } from './db.js'
 import { planOf } from '../shared/creationPlan.js'
 import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
@@ -88,6 +89,7 @@ const worktreesRoot = (): string => {
 }
 import {
   read, candidates, DEFAULT_ROOT, detectedScopes, addedScope, scopePath, slugOf, pickedFolder, initRepo, isMonorepo, folderTree,
+  githubSlug,
 } from './projects.js'
 import { foundRows, keptScopes, choicesOf, subProjectsRole, type FoundRow, type ScopeChoice, type SetupStep } from '../shared/setup.js'
 import type { Project, Scope } from '../shared/types.js'
@@ -101,10 +103,14 @@ import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
-import { creationRole, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
+import { creationRole, importRole, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
 import {
-  applyEdit, tokenVarsOf, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY, type CreationRow,
+  applyEdit, tokenVarsOf, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY, parseKey,
+  type CreationMode, type CreationRow,
 } from '../shared/creation.js'
+import { IMPORT_KICKOFF, addedMessage, importedPartOf, keptMessage, partIdOf, partSeeds, seedImport } from '../shared/import.js'
+import { addImportedProject, repoWrites } from './importProject.js'
+import { isSheetPart } from '../shared/demo.js'
 import { ingestConversation, newConversation, type ConversationState } from '../shared/conversation.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 
@@ -1535,6 +1541,19 @@ app.whenReady().then(() => {
     return c.state
   }
 
+  /** A repo's GitHub slug, read at most every half-minute: the screen polls. */
+  const slugCache = new Map<string, { at: number; slug: string | null }>()
+  const cachedSlug = (path: string): string | null => {
+    const hit = slugCache.get(path)
+    if (hit && Date.now() - hit.at < 30_000) return hit.slug
+    const slug = githubSlug(path)
+    slugCache.set(path, { at: Date.now(), slug })
+    return slug
+  }
+
+  /** The departure a call is for: an import says so, everything else is a creation. */
+  const modeOf = (m: unknown): CreationMode => (m === 'import' ? 'import' : 'create')
+
   /** Everything the creation screen shows, read from the facts. */
   const creationStatus = (c: CreationRow) => {
     const key = CREATION_TERMINAL_KEY(c.id)
@@ -1553,6 +1572,10 @@ app.whenReady().then(() => {
       workedMs: conversation?.workedMs ?? 0,
       tokens: c.session ? (transcript.consumption(c.session)?.total ?? 0) : 0,
       run: creationRun(c.id),
+      // What « Prêt pour un premier ticket » reads beyond the draft (ticket 17).
+      declared: c.project !== '' && declaredProjects().some((x) => x.path === c.project),
+      github: c.project ? cachedSlug(c.project) : null,
+      sheet: c.project ? demos.projectSheet(c.project) : null,
     }
   }
 
@@ -1569,16 +1592,22 @@ app.whenReady().then(() => {
     mkdirSync(draft.folderOf(folderId), { recursive: true })
     // The MCP server reads the catalogue there: it can't import it.
     writeFileSync(join(draft.folderOf(folderId), 'mcp-catalogue.json'), JSON.stringify(catalogueForSessions()), 'utf8')
-    const cwd = c.folder || join(app.getPath('userData'), 'creations', folderId)
-    mkdirSync(cwd, { recursive: true })
-    // A new folder: without this, Claude Code waits on « Do you trust this folder? ».
-    if (cwd.startsWith(join(app.getPath('userData'), 'creations'))) trustFolder(cwd)
+    // An import runs IN the project's folder, read-only; a creation in an empty one of Jarvis's.
+    const importing = c.mode === 'import'
+    const cwd = importing ? c.project : c.folder || join(app.getPath('userData'), 'creations', folderId)
+    if (!importing) mkdirSync(cwd, { recursive: true })
+    // A new folder of Jarvis's: without this, Claude Code waits on « Do you trust this folder? ».
+    if (!importing && cwd.startsWith(join(app.getPath('userData'), 'creations'))) trustFolder(cwd)
     // A session killed before its first turn has nothing to resume.
     const resuming = c.session !== '' && transcript.transcriptExists(c.session)
     const session = resuming ? c.session : randomUUID()
     setCreationSession(c.id, session, cwd)
     const note = resuming ? draft.takeResumeNote(folderId, session) : null
-    const prompt = resuming ? [note, message].filter(Boolean).join('\n\n') : `${CREATION_KICKOFF}\n\n${message}`
+    const prompt = resuming
+      ? [note, message].filter(Boolean).join('\n\n')
+      : importing
+        ? message
+        : `${CREATION_KICKOFF}\n\n${message}`
     const plugin = pluginDir()
     terminal.open(
       key,
@@ -1587,7 +1616,7 @@ app.whenReady().then(() => {
         command: 'claude',
         args: [
           ...(resuming ? ['--resume', session] : ['--session-id', session]),
-          '--append-system-prompt', creationRole(),
+          '--append-system-prompt', importing ? importRole() : creationRole(),
           '--allowedTools', CREATION_ALLOWED_TOOLS,
           // It creates nothing: no writing, no shell, removed from its context.
           '--disallowedTools', CREATION_DENIED_TOOLS,
@@ -1620,13 +1649,14 @@ app.whenReady().then(() => {
   }
 
   /** The open draft and its session, as the screen shows them; opening the screen makes the draft. */
-  ipcMain.handle('creation:read', () => creationStatus(openCreation()))
+  ipcMain.handle('creation:read', (_e, mode?: CreationMode) => creationStatus(openCreation(modeOf(mode))))
 
   /** Your message: to the running session, or starting (resuming) it. */
-  ipcMain.handle('creation:send', (_e, text: string) => {
+  ipcMain.handle('creation:send', (_e, text: string, mode?: CreationMode) => {
     const message = String(text ?? '').trim()
     if (!message) return { ok: false, reason: '' }
-    const c = openCreation()
+    const c = openCreation(modeOf(mode))
+    if (c.mode === 'import' && !c.project) return { ok: false, reason: tr('import.folder.first') }
     const key = CREATION_TERMINAL_KEY(c.id)
     try {
       if (terminal.alive().includes(key)) terminal.send(key, message)
@@ -1641,11 +1671,17 @@ app.whenReady().then(() => {
    * A value corrected on the right: kept, by you, and the session hears of it
    * as a message — now if it runs, otherwise when it resumes.
    */
-  ipcMain.handle('creation:edit', (_e, key: string, value: string) => {
-    const c = openCreation()
+  ipcMain.handle('creation:edit', (_e, key: string, value: string, mode?: CreationMode) => {
+    const c = openCreation(modeOf(mode))
     const r = applyEdit(creationDecisions(c.id), key, value)
     if (!r.ok) return r
+    // An imported project's folders don't move: it is described as it is.
+    if (c.mode === 'import' && parseKey(key)?.kind === 'part') return { ok: false, reason: 'unknown' }
+    if (c.mode === 'import' && key === 'project.location') return { ok: false, reason: 'unknown' }
     keepDecision(c.id, key, r.decision.value)
+    // A part of the sheet you corrected is accepted: it enters the real sheet.
+    const k = parseKey(key)
+    if (c.mode === 'import' && k?.kind === 'sheet') demos.writeSheetPart(c.project, k.part, r.decision.value, tr('import.sheet.corrected'))
     const termKey = CREATION_TERMINAL_KEY(c.id)
     const folderId = CREATION_FOLDER_ID(c.id)
     if (terminal.alive().includes(termKey)) terminal.send(termKey, r.message)
@@ -1654,11 +1690,11 @@ app.whenReady().then(() => {
   })
 
   /** Interrupt the session's turn, as Esc does in its terminal. */
-  ipcMain.handle('creation:stop', () => terminal.interrupt(CREATION_TERMINAL_KEY(openCreation().id)))
+  ipcMain.handle('creation:stop', (_e, mode?: CreationMode) => terminal.interrupt(CREATION_TERMINAL_KEY(openCreation(modeOf(mode)).id)))
 
   /** Start over: the session stops, the draft is abandoned; nothing was created. */
-  ipcMain.handle('creation:restart', () => {
-    const c = openCreation()
+  ipcMain.handle('creation:restart', (_e, mode?: CreationMode) => {
+    const c = openCreation(modeOf(mode))
     const key = CREATION_TERMINAL_KEY(c.id)
     terminal.close(key)
     if (c.session) {
@@ -1750,6 +1786,117 @@ app.whenReady().then(() => {
     }
     setCreationState(c.id, 'closed')
     toAllWindows('term:onExit', key, 0)
+  })
+
+  // ── Importing a project with the AI (.scratch/onboarding-tickets/issues/17) ─
+
+  /** The session hears of a change made on screen: now if it runs, otherwise when it resumes. */
+  const tellSession = (c: CreationRow, message: string): void => {
+    const key = CREATION_TERMINAL_KEY(c.id)
+    const folderId = CREATION_FOLDER_ID(c.id)
+    if (terminal.alive().includes(key)) terminal.send(key, message)
+    else if (c.session) draft.setResumeNote(folderId, c.session, [draft.takeResumeNote(folderId, c.session), message].filter(Boolean).join('\n\n'))
+  }
+
+  /**
+   * The folder chosen: the draft starts from what it and the detection say
+   * (shared/import.ts, seedImport), and the session starts reading it. A
+   * project already in Jarvis keeps its sub-project choices and workflow.
+   */
+  ipcMain.handle('creation:importFolder', (_e, path: string) => {
+    const c = openCreation('import')
+    if (c.session) return { ok: false, reason: tr('import.folder.started') }
+    const folder = String(path ?? '')
+    if (!pickedFolder(folder, false).isRepo) return { ok: false, reason: tr('setup.folder.notGit') }
+    const seeds = seedImport({
+      path: folder,
+      name: basename(folder),
+      slug: githubSlug(folder),
+      rows: foundOf(folder),
+      servers: mcp.read(folder).servers,
+    })
+    const workflow = workflowChoice(folder)?.byDefault
+    if (workflow) seeds.push({ key: 'project.workflow', label: '', value: workflow, why: tr('import.seed.workflow'), state: 'proposed', by: 'ai', data: '' })
+    setCreationProject(c.id, folder)
+    seedDecisions(c.id, seeds)
+    try {
+      startCreationSession({ ...c, project: folder }, IMPORT_KICKOFF(folder))
+      return { ok: true, reason: '' }
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message : String(e) }
+    }
+  })
+
+  /** The imported project's folders, as « Ce qu'on a trouvé » walks them. */
+  ipcMain.handle('creation:folders', () => {
+    const c = openCreation('import')
+    return c.project ? folderTree(c.project) : []
+  })
+
+  /** A sub-project checked or unchecked in the tree: your decision, and the session hears it. */
+  ipcMain.handle('creation:keepPart', (_e, key: string, kept: boolean) => {
+    const c = openCreation('import')
+    const dec = creationDecisions(c.id).find((x) => x.key === key)
+    const part = dec ? importedPartOf(dec) : null
+    if (!dec || !part || part.kept === kept) return
+    setDecisionData(c.id, key, JSON.stringify({ ...part, kept }))
+    tellSession(c, keptMessage(dec, kept))
+  })
+
+  /** A folder the detection missed, checked in the tree: it becomes a sub-project, yours. */
+  ipcMain.handle('creation:addFolder', (_e, path: string) => {
+    const c = openCreation('import')
+    if (!c.project) return
+    const decisions = creationDecisions(c.id)
+    if (decisions.some((x) => importedPartOf(x)?.scope === path)) return
+    const scope = addedScope(c.project, path)
+    const taken = new Set(decisions.flatMap((x) => (parseKey(x.key)?.kind === 'part' ? [x.key.slice('part.'.length)] : [])))
+    const seeds = partSeeds({ ...scope, kept: true, added: true }, partIdOf(path, taken), basename(c.project))
+    addDecisions(c.id, seeds.map((x) => ({ ...x, state: 'kept', by: 'you' })))
+    tellSession(c, addedMessage(path, scope.stacks.map((h) => h.stack).filter((x) => x !== '—').join(' + ')))
+  })
+
+  /**
+   * A proposal accepted as it is. A part of the sheet enters the project's
+   * real sheet, with its history under « setup ».
+   */
+  ipcMain.handle('creation:accept', (_e, key: string, mode?: CreationMode) => {
+    const c = openCreation(modeOf(mode))
+    const dec = creationDecisions(c.id).find((x) => x.key === key)
+    if (!dec) return
+    acceptDecision(c.id, key)
+    const part = key.slice('sheet.'.length)
+    if (c.mode === 'import' && key.startsWith('sheet.') && isSheetPart(part)) demos.writeSheetPart(c.project, part, dec.value, dec.why)
+  })
+
+  /** What « Ajouter le projet » would write in the repo, with the exact content. */
+  ipcMain.handle('creation:repoWrites', () => {
+    const c = openCreation('import')
+    return c.project ? repoWrites(c.project, creationDecisions(c.id)) : []
+  })
+
+  /** « Ajouter le projet »: the project enters Jarvis; the repo is written only if you ticked it. */
+  ipcMain.handle('creation:addProject', (_e, writeInRepo: boolean) => {
+    const c = openCreation('import')
+    const root = pluginDir()
+    try {
+      const r = addImportedProject(c.id, {
+        slug: slugOf(c.project),
+        workflows: root ? workflowSheets(root).map((f) => f.name) : [],
+        writeInRepo: writeInRepo === true,
+      })
+      if (r.ok) {
+        // Its work is done: the session stops, the project is in Jarvis.
+        terminal.close(CREATION_TERMINAL_KEY(c.id))
+        if (c.session) {
+          draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
+          draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
+        }
+      }
+      return r.ok ? { ok: true, reason: '', project: c.project } : { ok: false, reason: r.reason, project: '' }
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message : String(e), project: '' }
+    }
   })
 
   // A demo "running" at startup lost its session with the previous atelier:
@@ -1917,7 +2064,9 @@ app.whenReady().then(() => {
           ? tr('main.sessions.demo')
           : m.source === 'release'
             ? tr('main.author.release')
-            : tr('main.author.session')
+            : m.source === 'setup'
+              ? tr('main.author.setup')
+              : tr('main.author.session')
       const author =
         m.source === 'main' ? tr('main.author.you') : ident ? tr('main.author.of', { source, ident }) : source
       return { ...m, author }

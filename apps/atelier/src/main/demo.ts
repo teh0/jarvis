@@ -8,6 +8,7 @@ import {
   type DemoStepRow,
   type ProjectSheet,
   type SheetHistoryEntry,
+  type SheetPart,
   type SheetText,
 } from '../shared/demo.js'
 
@@ -55,6 +56,25 @@ export function writeProjectSheet(project: string, f: SheetText): ProjectSheet {
     if (before !== updated[p]) logSheetChange(project, p, before, updated[p], 'main', '', '')
   }
   return projectSheet(project)!
+}
+
+/**
+ * One part of the sheet, accepted at the set-up (ticket 17): the session
+ * proposed it, you accepted or corrected it. The sheet is made if the project
+ * has none; the change goes into its history under « setup ».
+ */
+export function writeSheetPart(project: string, part: SheetPart, value: string, reason: string): void {
+  const v = value.trim()
+  const before = String(projectSheet(project)?.[part] ?? '')
+  if (before === v) return
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  d.prepare(
+    `insert into project_sheet (project, ${SHEET_PARTS.join(', ')}, updated_at)
+     values (?, ${SHEET_PARTS.map(() => '?').join(', ')}, ?)
+     on conflict(project) do update set ${part} = excluded.${part}, updated_at = excluded.updated_at`,
+  ).run(project, ...SHEET_PARTS.map((p) => (p === part ? v : '')), now)
+  logSheetChange(project, part, before, v, 'setup', '', reason)
 }
 
 function logSheetChange(

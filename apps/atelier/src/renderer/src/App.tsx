@@ -26,11 +26,12 @@ export default function App(): React.JSX.Element {
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  // The set-up tunnel: a new project, or one whose set-up is resumed.
+  // The old set-up tunnel: only « Reprendre » leads there now, for a project whose set-up is unfinished.
   const [setup, setSetup] = useState<{ resume: Project | null } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  // Creating a project with the AI: a full screen, its session lives on when it closes.
-  const [creating, setCreating] = useState(false)
+  // Creating a project with the AI, or importing one (« Ajouter un projet… », ticket 17):
+  // the same full screen, its session lives on when it closes.
+  const [creating, setCreating] = useState<false | 'create' | 'import'>(false)
   // An OPEN ticket. It always exists: we no longer open it to create it.
   const [capture, setCapture] = useState<{
     id: string
@@ -240,8 +241,8 @@ export default function App(): React.JSX.Element {
             <div className="w-full px-8 py-6">
               <Projects
                 projects={projects ?? []}
-                openAdd={() => setSetup({ resume: null })}
-                openCreate={() => setCreating(true)}
+                openAdd={() => setCreating('import')}
+                openCreate={() => setCreating('create')}
                 resumeSetup={(p) => setSetup({ resume: p })}
                 repoLinks={repoLinks}
                 gh={gh}
@@ -319,12 +320,14 @@ export default function App(): React.JSX.Element {
           setPage('tickets')
           setCreatingTicket(true)
         }}
-        onNewProject={() => setCreating(true)}
+        onNewProject={() => setCreating('create')}
         onSettings={() => setSettingsOpen(true)}
       />
 
       {creating && (
         <Creation
+          key={creating}
+          mode={creating}
           onClose={() => {
             setCreating(false)
             reload()

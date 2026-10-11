@@ -353,6 +353,15 @@ deux états, rappelés en gris : **Proposée** (cercle pointillé, l'IA l'a écr
 (coche, tu l'as corrigée ou confirmée) ; l'ambre ne sert qu'à la question. « Créer le projet… »
 montre les commandes exactes en mono et ce qui reste pour un premier ticket (jetons « Posée » /
 « À poser », d'après la présence de la variable seulement).
+**Ajouter un projet** est le même écran en mode import : d'abord le dossier (la liste des dépôts
+trouvés, « Choisir dans le Finder… », « Lire le projet ⌘↵ ») ; puis l'arbre montre le projet tel
+qu'il est — ses dossiers repliables, une case par sous-projet (cochée : gardé ; un dossier coché à
+la main en devient un), puis `AGENTS.md`, `.mcp.json`, Figma et **Fiche**, toujours là. Le détail
+de la Fiche montre chaque partie : ce qu'elle dit déjà, la proposition de l'IA, « Corriger » et
+« Accepter ». « Ajouter le projet… » montre le contenu exact de ce qui serait écrit dans le dépôt,
+derrière une case « Écrire dans le dépôt » décochée par défaut. Dans les deux modes, la dernière
+entrée sous l'arbre est **Prêt pour un premier ticket** (`3/11` en mono) : une ligne par
+prérequis, son état (Fait, À faire, Facultatif) et ce qui reste, « Par toi : … » quand c'est à toi.
 
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
 puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la
