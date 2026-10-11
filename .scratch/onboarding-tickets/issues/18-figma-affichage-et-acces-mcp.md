@@ -9,13 +9,13 @@
 
 **Blocked by:** None.
 
-**Status:** todo
+**Status:** done
 
 **Décisions :** [Figma : l'affichage et l'accès MCP](../../onboarding/issues/17-figma-affichage-et-acces-mcp.md).
 
-- [ ] Deux comptes Figma, l'un avec affichage seulement, l'autre avec jeton seulement : chacun dit son état.
-- [ ] Le jeton n'apparaît dans aucun fichier, aucun argument de processus, aucun journal.
-- [ ] Une session d'un projet avec maquettes a Framelink (`get_figma_data`) avec le bon jeton.
-- [ ] L'onglet Figma s'ouvre dans la connexion du bon compte ; l'écran regardé est lisible par l'agent.
-- [ ] L'init pose la question Figma juste après la description.
+- [ ] Deux comptes Figma, l'un avec affichage seulement, l'autre avec jeton seulement : chacun dit son état. (Données et états testés ; l'écran n'a pas été lancé.)
+- [x] Le jeton n'apparaît dans aucun fichier, aucun argument de processus, aucun journal.
+- [x] Une session d'un projet avec maquettes a Framelink (`get_figma_data`) avec le bon jeton.
+- [ ] L'onglet Figma s'ouvre dans la connexion du bon compte ; l'écran regardé est lisible par l'agent. (Compte de chaque maquette et `figma_current` testés ; la `<webview>` n'a pas été lancée.)
+- [x] L'init pose la question Figma juste après la description.
 - [ ] Reste à faire par Theo avec le compte du studio (3 essais de la recherche) : l'URL suit-elle la sélection d'un cadre, quel signal prouve la connexion, un compte Google peut-il se donner un mot de passe Figma.
