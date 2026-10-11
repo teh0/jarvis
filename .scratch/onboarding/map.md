@@ -49,11 +49,11 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - L'étape 0 (créer) est tranchée par la recherche et la maquette validée : nom, emplacement, organisation, stacks, identifiant de l'app ; l'atelier lance lui-même les commandes officielles (pas d'agent), un seul git, Firebase et les projets en ligne à faire par Theo, le dépôt GitHub créé à la fin après confirmation.
 - Le premier ticket : « Créer le premier ticket » ouvre la boîte Nouveau ticket sur le projet ; pour un projet neuf, une suggestion grise (« poser l'architecture de l'app… »), rien d'écrit d'avance (Theo, 2026-10-11).
 - [Skills, MCP et architecture](issues/11-skills-mcp-et-architecture.md) : les MCP d'abord ; skills au minimum (lecture seule, plus tard `.agents/skills/` avec raccord Claude hors de git) ; l'architecture dans `AGENTS.md` / `CLAUDE.md` + lint, pas dans une skill ; « MCP », « Comptes », « Sous-projets » ; la page du projet reprend les étapes du tunnel.
-- [La fiche : un texte libre, dans .jarvis/](issues/12-la-fiche-texte-libre-dans-jarvis.md) : plus de champ fixe (« Voir » retiré) ; trois textes (Travailler sur le projet, Garde-fous, Livraison) ; dans `.jarvis/projet.md` + `.jarvis/config.json` du dépôt, glissés dans chaque session ; l'outil s'appelle Jarvis.
+- [La fiche : trois textes libres](issues/12-la-fiche-texte-libre-dans-jarvis.md) : plus de champ fixe (« Voir » retiré) ; trois textes (Travailler sur le projet, Garde-fous, Livraison) glissés dans chaque session ; elle reste dans la base de Jarvis (le dépôt et ses branches écartés pour l'instant) ; l'outil s'appelle Jarvis.
 
 ## Not yet specified
 
-- **Enregistrer une modification de la fiche dans git** : laissée à committer, committée sur la branche courante, ou une petite PR.
+_Rien pour l'instant._
 
 ## Out of scope
 

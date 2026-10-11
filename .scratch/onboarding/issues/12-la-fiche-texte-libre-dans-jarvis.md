@@ -1,4 +1,4 @@
-# La fiche : un texte libre, dans le dossier .jarvis/ du projet
+# La fiche : trois textes libres
 
 Type: grilling
 Status: resolved
@@ -32,3 +32,12 @@ Theo, 2026-10-11 — « je veux développer le harness, pas une prison » :
 - Reste à décider : comment une modification acceptée de la fiche est enregistrée dans git.
 
 Remplace en partie « Une fiche par projet » (01) et « Rien dans le dépôt du client » (10).
+
+## Révision du 2026-10-11 : la fiche reste dans la base de Jarvis
+
+Le dépôt (`.jarvis/`) posait un problème de fond : dans git, la fiche existe en une version par
+branche, alors que les tickets en parallèle ont besoin d'une seule version à jour. Les variantes
+(fichier hors de git, branche dédiée, dépôt du studio, commit sur main) ont été écartées par Theo :
+**pour le moment, la fiche reste dans la base de Jarvis** (SQLite, sur la machine), avec son
+historique et « Revenir avant ». Tout le reste tient : trois textes libres, plus de champ fixe,
+`projet` glissé dans chaque session, le nom Jarvis. Pas de dossier `.jarvis/` pour l'instant.
