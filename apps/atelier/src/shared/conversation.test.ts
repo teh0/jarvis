@@ -36,7 +36,7 @@ describe('the conversation of a creation session', () => {
 
   it('shows a correction made on screen as such', () => {
     const msg = correctionMessage(
-      { key: 'project.name', label: '', value: 'fitcoach', why: '', state: 'proposed', by: 'ai', position: 0, updated_at: '', data: '' },
+      { key: 'project.name', label: '', value: 'fitcoach', why: '', state: 'proposed', by: 'ai', position: 0, updated_at: '', data: '', proof: '' },
       'coachfit',
     )
     expect(readConversation([user(T(0), [{ type: 'text', text: msg }])]).lines).toEqual([

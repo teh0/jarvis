@@ -14,6 +14,7 @@ import type { FigmaFile } from '../shared/figma.js'
 import type { RepoSkill, WorkflowChoice, WorkflowSummary } from '../shared/workflows.js'
 import type { CreationRow, Decision } from '../shared/creation.js'
 import type { ConversationLine } from '../shared/conversation.js'
+import type { CreationStepRow, CreationTodoRow } from '../shared/creationPlan.js'
 
 /** The creation screen's facts: the draft, its decisions, its session and its conversation. */
 export type CreationStatus = {
@@ -25,6 +26,8 @@ export type CreationStatus = {
   lines: ConversationLine[]
   workedMs: number
   tokens: number
+  /** the last run of « Créer »; null before */
+  run: { steps: CreationStepRow[]; todos: CreationTodoRow[] } | null
 }
 
 /** A demo attempt, with its steps and each one's duration. */
@@ -224,6 +227,14 @@ const atelier = {
   creationStop: (): Promise<void> => ipcRenderer.invoke('creation:stop'),
   /** Abandon the draft and its session; the next read starts a new one. */
   creationRestart: (): Promise<void> => ipcRenderer.invoke('creation:restart'),
+  /** « Créer »: runs the plan you read, exactly; refused if it changed meanwhile. */
+  creationCreate: (github: boolean, commands: string[]): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('creation:create', github, commands),
+  /** Resume the run at the step that failed. */
+  creationResume: (): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:resume'),
+  creationTodo: (id: string, done: boolean): Promise<void> => ipcRenderer.invoke('creation:todo', id, done),
+  /** Close a created project's screen. */
+  creationClose: (): Promise<void> => ipcRenderer.invoke('creation:close'),
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
     ipcRenderer.invoke('project:icon', project),

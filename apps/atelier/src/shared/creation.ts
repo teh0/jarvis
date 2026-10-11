@@ -26,8 +26,8 @@ import { isFigmaLink } from './figma.js'
  * it runs as plain Node and can't import this file, so it repeats them.
  */
 
-/** Proposed by the AI; kept once you corrected (or confirmed) it. */
-export type DecisionState = 'proposed' | 'kept'
+/** Proposed by the AI; kept once you corrected (or confirmed) it; created once it exists, with its proof. */
+export type DecisionState = 'proposed' | 'kept' | 'created'
 
 export type Decision = {
   key: string
@@ -43,6 +43,8 @@ export type Decision = {
   updated_at: string
   /** what a value alone can't say, in JSON: an MCP server's configuration and variables */
   data: string
+  /** once created: what shows it exists (the command and its exit code, the commit, the repo) */
+  proof: string
 }
 
 /** An MCP server proposed for the project, as its decision stores it. */
@@ -58,14 +60,22 @@ export type ProposedServer = {
   source: string
 }
 
-/** The draft being built; one open at a time. */
+/**
+ * The draft being built; one at a time. `creating` while Jarvis runs it (the
+ * session's tools refuse), back to `open` if a step fails, `created` once it
+ * exists — the screen shows the result until you close it (`closed`).
+ */
 export type CreationRow = {
   id: number
-  state: 'open' | 'abandoned' | 'created'
+  state: 'open' | 'creating' | 'created' | 'closed' | 'abandoned'
   /** the Claude session leading it, empty before the first message */
   session: string
   /** the session's working folder, empty and under Jarvis's data folder */
   folder: string
+  /** the project's folder, once its creation started */
+  project: string
+  /** 1: the GitHub repo is created too; 0: skipped, to try it out */
+  github: number
   created_at: string
   updated_at: string
 }
@@ -393,72 +403,9 @@ export function treeOf(decisions: Decision[]): TreeNode[] {
 /** One state for a node: nothing yet, something still proposed, or all kept. */
 export function stateOfNode(decisions: Decision[]): 'empty' | 'proposed' | 'kept' {
   if (decisions.length === 0) return 'empty'
-  return decisions.every((x) => x.state === 'kept') ? 'kept' : 'proposed'
+  return decisions.every((x) => x.state !== 'proposed') ? 'kept' : 'proposed'
 }
 
 export function keptCount(decisions: Decision[]): { kept: number; total: number } {
-  return { kept: decisions.filter((x) => x.state === 'kept').length, total: decisions.length }
-}
-
-// ── What creating it would run (ticket 16 runs it) ────────────────────────
-
-export type Command = {
-  command: string
-  /** needs you: an account, an online project */
-  manual?: boolean
-}
-
-const JS_STACKS = new Set(['Next.js', 'NestJS', 'Nuxt', 'Expo', 'React Native', 'AdonisJS', 'Node.js', 'TypeScript'])
-
-/**
- * The commands that would create the project, read from the draft: the folder
- * and its git, each part by its stack's official command (versions pinned,
- * git and install skipped: .scratch/onboarding/issues/04), one install, the
- * manifest, the first commit, the GitHub repo.
- */
-export function commandsOf(decisions: Decision[]): Command[] {
-  const field = (f: ProjectField): string => decisions.find((x) => x.key === `project.${f}`)?.value ?? ''
-  const name = field('name') || t('creation.commands.name')
-  const location = field('location') || t('creation.commands.location')
-  const org = field('org') || t('creation.commands.org')
-  const visibility = field('visibility') === 'public' ? '--public' : '--private'
-  const parts = decisions.filter((x) => parseKey(x.key)?.kind === 'part').sort(byPosition)
-  const stackOf = (id: string): string => decisions.find((x) => x.key === `part.${id}.stack`)?.value ?? ''
-
-  const out: Command[] = [{ command: `mkdir -p ${location} && cd ${location} && git init` }]
-  let js = false
-  for (const p of parts) {
-    const id = (parseKey(p.key) as { part: string }).part
-    const folder = p.value
-    const stack = stackOf(id)
-    if (JS_STACKS.has(stack)) js = true
-    if (stack === 'Next.js')
-      out.push({ command: `npx create-next-app@16 ${folder} --yes --ts --tailwind --eslint --app --src-dir --use-pnpm --skip-install --disable-git` })
-    else if (stack === 'Flutter')
-      out.push({ command: `flutter create --org com.lesignobles --project-name ${id.replace(/-/g, '_')} --platforms ios,android --empty ${folder}` })
-    else if (stack === 'NestJS')
-      out.push({
-        command: `npx @nestjs/cli@11 new ${id} --directory ${folder} --package-manager pnpm --skip-install --skip-git --strict`,
-      })
-    else if (stack === 'Expo') out.push({ command: `npx create-expo-app@latest ${folder} --template blank-typescript --no-install` })
-    else if (stack === 'Supabase') {
-      // `supabase init` makes a `supabase/` folder where it runs.
-      const segments = folder.split('/')
-      const workdir = segments.at(-1) === 'supabase' ? segments.slice(0, -1).join('/') : folder
-      out.push({ command: workdir && workdir !== '.' ? `supabase init --workdir ${workdir}` : 'supabase init' })
-    } else if (stack === 'Firebase') out.push({ command: t('creation.commands.firebase', { folder }), manual: true })
-    else if (folder !== '.') out.push({ command: `mkdir -p ${folder}` })
-  }
-  if (js) out.push({ command: 'pnpm install' })
-  const hasManifest = decisions.some((x) => parseKey(x.key)?.kind === 'manifest')
-  const servers = decisions.filter((x) => parseKey(x.key)?.kind === 'mcp').sort(byPosition).map((x) => x.value)
-  if (hasManifest || servers.length > 0)
-    out.push({
-      command: [hasManifest && t('creation.commands.manifest'), servers.length > 0 && t('creation.commands.mcp', { servers: servers.join(', ') })]
-        .filter(Boolean)
-        .join(' ; '),
-    })
-  out.push({ command: 'git add -A && git commit -m "Squelette"' })
-  out.push({ command: `gh repo create ${org}/${name} ${visibility} --source=. --push` })
-  return out
+  return { kept: decisions.filter((x) => x.state !== 'proposed').length, total: decisions.length }
 }

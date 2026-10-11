@@ -4,9 +4,9 @@
 
 **Blocked by:** 15.
 
-**Status:** todo
+**Status:** done
 
 **Décisions :** [Créer un projet de zéro : les commandes](../../onboarding/issues/04-creer-un-projet-de-zero-les-commandes.md), [La mise en place menée par l'IA](../../onboarding/issues/14-la-mise-en-place-menee-par-l-ia.md).
 
-- [ ] Rien n'est poussé sur GitHub sans la validation.
-- [ ] Une commande qui échoue arrête la création et le dit ; rien n'est laissé à moitié sans le signaler.
+- [x] Rien n'est poussé sur GitHub sans la validation.
+- [x] Une commande qui échoue arrête la création et le dit ; rien n'est laissé à moitié sans le signaler.

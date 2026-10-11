@@ -12,6 +12,7 @@ import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '
 import type { WorkflowChoice } from '../shared/workflows.js'
 import { viewAsSentence, withAddress } from '../shared/demo.js'
 import type { CreationRow, Decision } from '../shared/creation.js'
+import type { CreationStepRow, CreationTodoRow, PlanStep, Todo } from '../shared/creationPlan.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -729,6 +730,38 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    // Creating the project for real (.scratch/onboarding-tickets/issues/16):
+    // each step of the run with its state and exit code, the boxes left to
+    // you, and each decision's proof once it exists.
+    name: 'project creation run: steps, boxes and proofs',
+    run: (d) =>
+      d.exec(`
+        alter table creation add column project text not null default '';
+        alter table creation add column github integer not null default 1;
+        alter table creation_decision add column proof text not null default '';
+        create table if not exists creation_step (
+          creation   integer not null,
+          position   integer not null,
+          spec       text    not null,
+          state      text    not null default 'todo',
+          code       integer,
+          output     text    not null default '',
+          started_at text,
+          ended_at   text,
+          primary key (creation, position)
+        );
+        create table if not exists creation_todo (
+          creation integer not null,
+          id       text    not null,
+          label    text    not null,
+          command  text    not null default '',
+          done     integer not null default 0,
+          position integer not null default 0,
+          primary key (creation, id)
+        );
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -927,7 +960,10 @@ export function setWorkflowChoice(project: string, choice: WorkflowChoice): void
 /** The open creation draft, made if there is none: one at a time, found again when you come back. */
 export function openCreation(): CreationRow {
   const d = open(dbPath())
-  const found = d.prepare("select * from creation where state = 'open' order by id desc limit 1").get() as CreationRow | undefined
+  // Being created, or created and not yet closed: the screen shows its run.
+  const found = d
+    .prepare("select * from creation where state in ('open', 'creating', 'created') order by id desc limit 1")
+    .get() as CreationRow | undefined
   if (found) return found
   const now = new Date().toISOString()
   const { lastInsertRowid } = d
@@ -955,7 +991,7 @@ export function abandonCreation(id: number): void {
 /** A draft's decisions, in the order they were first written. */
 export function creationDecisions(id: number): Decision[] {
   return open(dbPath())
-    .prepare('select key, label, value, why, state, by, position, updated_at, data from creation_decision where creation = ? order by position, key')
+    .prepare('select key, label, value, why, state, by, position, updated_at, data, proof from creation_decision where creation = ? order by position, key')
     .all(id) as Decision[]
 }
 
@@ -967,6 +1003,92 @@ export function keepDecision(id: number, key: string, value: string): void {
     "update creation_decision set value = ?, state = 'kept', by = 'you', why = '', updated_at = ? where creation = ? and key = ?",
   ).run(value, now, id, key)
   d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
+}
+
+// ── Creating the project for real (ticket 16) ───────────────────────────
+
+/** The draft moves on: creating, back to open on a failure, created, closed. */
+export function setCreationState(id: number, state: CreationRow['state'], run?: { project: string; github: boolean }): void {
+  const d = open(dbPath())
+  const now = new Date().toISOString()
+  d.prepare('update creation set state = ?, updated_at = ? where id = ?').run(state, now, id)
+  if (run) d.prepare('update creation set project = ?, github = ? where id = ?').run(run.project, run.github ? 1 : 0, id)
+}
+
+/** A new run replaces the last one: its steps, all to do, and the boxes left to you. */
+export function saveCreationRun(id: number, steps: PlanStep[], todos: Todo[]): void {
+  const d = open(dbPath())
+  d.exec('begin')
+  try {
+    d.prepare('delete from creation_step where creation = ?').run(id)
+    d.prepare('delete from creation_todo where creation = ?').run(id)
+    const step = d.prepare("insert into creation_step (creation, position, spec, state) values (?, ?, ?, 'todo')")
+    steps.forEach((s, i) => step.run(id, i, JSON.stringify(s)))
+    const todo = d.prepare('insert into creation_todo (creation, id, label, command, position) values (?, ?, ?, ?, ?)')
+    todos.forEach((x, i) => todo.run(id, x.id, x.label, x.command, i))
+    d.exec('commit')
+  } catch (e) {
+    d.exec('rollback')
+    throw e
+  }
+}
+
+export function setCreationStep(
+  id: number,
+  position: number,
+  r: Pick<CreationStepRow, 'state' | 'code' | 'output'> & Partial<Pick<CreationStepRow, 'started_at' | 'ended_at'>>,
+): void {
+  open(dbPath())
+    .prepare(
+      `update creation_step set state = ?, code = ?, output = ?,
+         started_at = coalesce(?, started_at), ended_at = ? where creation = ? and position = ?`,
+    )
+    .run(r.state, r.code, r.output, r.started_at ?? null, r.ended_at ?? null, id, position)
+}
+
+/** The last run of a draft; null before the first. */
+export function creationRun(id: number): { steps: CreationStepRow[]; todos: CreationTodoRow[] } | null {
+  const d = open(dbPath())
+  const rows = d
+    .prepare('select position, spec, state, code, output, started_at, ended_at from creation_step where creation = ? order by position')
+    .all(id) as { position: number; spec: string; state: CreationStepRow['state']; code: number | null; output: string; started_at: string | null; ended_at: string | null }[]
+  if (rows.length === 0) return null
+  const todos = d
+    .prepare('select id, label, command, done from creation_todo where creation = ? order by position')
+    .all(id) as { id: string; label: string; command: string; done: number }[]
+  return {
+    steps: rows.map(({ spec, ...r }) => ({ ...(JSON.parse(spec) as PlanStep), ...r })),
+    todos: todos.map((x) => ({ ...x, done: !!x.done })),
+  }
+}
+
+export function setCreationTodo(id: number, todo: string, done: boolean): void {
+  open(dbPath()).prepare('update creation_todo set done = ? where creation = ? and id = ?').run(done ? 1 : 0, id, todo)
+}
+
+/** The decisions now exist: created, each with its proof. Those without one stay as they were. */
+export function markDecisionsCreated(id: number, proofs: Record<string, string>): void {
+  const d = open(dbPath())
+  const now = new Date().toISOString()
+  const row = d.prepare("update creation_decision set state = 'created', proof = ?, updated_at = ? where creation = ? and key = ?")
+  for (const [key, proof] of Object.entries(proofs)) row.run(proof, now, id, key)
+}
+
+/**
+ * At launch, a run left « creating » lost its process with the previous
+ * Jarvis: its running step failed, interrupted, and the draft is open again.
+ */
+export function recoverInterruptedCreations(reason: string): void {
+  const d = open(dbPath())
+  const ids = (d.prepare("select id from creation where state = 'creating'").all() as { id: number }[]).map((r) => r.id)
+  for (const id of ids) {
+    d.prepare("update creation_step set state = 'failed', output = output || ?, ended_at = ? where creation = ? and state = 'running'").run(
+      reason,
+      new Date().toISOString(),
+      id,
+    )
+    setCreationState(id, 'open')
+  }
 }
 
 export function setting(key: string, fallback: string): string {

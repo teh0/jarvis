@@ -5,6 +5,7 @@ import {
   declareProject, forgetProject, setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices,
   workflowChoice, setWorkflowChoice,
   openCreation, setCreationSession, creationDecisions, keepDecision, abandonCreation, open, dbPath,
+  saveCreationRun, setCreationStep, creationRun, setCreationTodo, setCreationState, recoverInterruptedCreations,
 } from './db.js'
 
 /**
@@ -330,5 +331,45 @@ describe('the project creation draft', () => {
     const next = openCreation()
     expect(next.id).not.toBe(c.id)
     expect(creationDecisions(next.id)).toEqual([])
+  })
+})
+
+describe('the project creation run', () => {
+  it('adds its tables and columns to an existing base, keeping the drafts', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf('project creation run: steps, boxes and proofs'))
+    d.prepare("insert into creation (state, session, folder, created_at, updated_at) values ('open', 's', '', '', '')").run()
+    d.prepare("insert into creation_decision (creation, key, value, updated_at) values (1, 'project.name', 'x', '')").run()
+
+    migrate(d)
+
+    expect(d.prepare('select project, github from creation').all()).toEqual([{ project: '', github: 1 }])
+    expect(d.prepare('select proof from creation_decision').all()).toEqual([{ proof: '' }])
+  })
+
+  it('keeps each step with its state and code, and the boxes left to you', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    const c = openCreation()
+    const step = { id: 'git-init', kind: 'run' as const, label: 'git', command: 'git init', argv: ['git', 'init'], cwd: '.', paths: [] }
+    saveCreationRun(c.id, [step, { ...step, id: 'commit' }], [{ id: 'sheet', label: 'La fiche', command: '' }])
+    setCreationStep(c.id, 0, { state: 'done', code: 0, output: 'ok', started_at: 'a', ended_at: 'b' })
+    setCreationTodo(c.id, 'sheet', true)
+    const r = creationRun(c.id)!
+    expect(r.steps.map((x) => [x.id, x.state, x.code])).toEqual([['git-init', 'done', 0], ['commit', 'todo', null]])
+    expect(r.todos).toEqual([{ id: 'sheet', label: 'La fiche', command: '', done: true }])
+  })
+
+  it('stays the screen’s draft while creating and once created, until closed', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    const c = openCreation()
+    setCreationState(c.id, 'creating', { project: '/p', github: false })
+    expect(openCreation()).toMatchObject({ id: c.id, state: 'creating', project: '/p', github: 0 })
+    setCreationStep(c.id, 0, { state: 'running', code: null, output: '' })
+    recoverInterruptedCreations('interrompue')
+    expect(openCreation()).toMatchObject({ id: c.id, state: 'open' })
+    setCreationState(c.id, 'created')
+    expect(openCreation().id).toBe(c.id)
+    setCreationState(c.id, 'closed')
+    expect(openCreation().id).not.toBe(c.id)
   })
 })

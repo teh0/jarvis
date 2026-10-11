@@ -20,7 +20,6 @@ import type { Ask } from '../../shared/entities'
 import {
   CREATION_FOLDER_ID,
   CREATION_TERMINAL_KEY,
-  commandsOf,
   isMono,
   keptCount,
   nodeOfKey,
@@ -34,12 +33,14 @@ import {
   type TreeNode,
 } from '../../shared/creation'
 import type { ConversationLine } from '../../shared/conversation'
+import { planOf, type CreationStepRow } from '../../shared/creationPlan'
 /** What the main process reads for this screen (preload: CreationStatus). */
 type CreationStatus = Awaited<ReturnType<typeof window.atelier.creation>>
 import { formatDuration, formatTokens } from '../../shared/format'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   AlertDialog,
@@ -266,7 +267,18 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
         </section>
       </div>
 
-      <ConfirmDialog open={confirm} decisions={decisions} env={env} onClose={() => setConfirm(false)} />
+      <ConfirmDialog
+        open={confirm}
+        decisions={decisions}
+        env={env}
+        state={creation.state}
+        run={s.run}
+        onClose={() => setConfirm(false)}
+        onFinished={() => {
+          setConfirm(false)
+          onClose()
+        }}
+      />
 
       <AlertDialog open={restart} onOpenChange={(o) => !o && setRestart(false)}>
         <AlertDialogContent
@@ -734,11 +746,14 @@ function DecisionRow({ d, lit, env }: { d: Decision; lit: boolean; env: Record<s
             <span className={cn(!long && 'truncate')}>{fixed ? t('creation.tree.noDesign') : d.value}</span>
           </button>
         )}
-        <span className="flex shrink-0 pt-1.5" title={t(d.state === 'kept' ? 'creation.decision.kept' : 'creation.decision.proposed')}>
-          <StateIcon state={d.state === 'kept' ? 'done' : 'pending'} muted size={13} />
+        <span className="flex shrink-0 pt-1.5" title={t(`creation.decision.${d.state}`)}>
+          <StateIcon state={d.state === 'proposed' ? 'pending' : 'done'} muted={d.state !== 'created'} size={13} />
         </span>
       </div>
       {error && <div className="pb-0.5 pl-[124px] text-note text-etat-danger-texte">{error}</div>}
+      {d.state === 'created' && d.proof && (
+        <div className="break-all pb-0.5 pl-[124px] font-mono text-note text-etat-succes-texte">{d.proof}</div>
+      )}
       {(d.why || d.by === 'you') && (
         <div className="pb-0.5 pl-[124px] text-note text-muted-foreground">{d.by === 'you' ? t('creation.detail.byYou') : d.why}</div>
       )}
@@ -759,71 +774,251 @@ function DecisionRow({ d, lit, env }: { d: Decision; lit: boolean; env: Record<s
   )
 }
 
+/** A step's state, in the language's words. */
+const STEP_STATE: Record<CreationStepRow['state'], StateName> = {
+  todo: 'pending',
+  running: 'active',
+  done: 'done',
+  failed: 'error',
+  skipped: 'stopped',
+}
+
 /**
- * « Créer le projet… »: exactly what would run, read from the draft, and what
- * remains for a first ticket. The creation itself is ticket 16: the button
- * stays off, and says so.
+ * « Créer le projet… »: exactly what will run, read from the draft — the only
+ * authorization —, then the run itself, one line per step with its state and
+ * exit code (ticket 16). A step that fails stops the run and opens; what was
+ * done stays listed. Once created: the boxes left to you.
  */
 function ConfirmDialog({
   open,
   decisions,
   env,
+  state,
+  run,
   onClose,
+  onFinished,
 }: {
   open: boolean
   decisions: Decision[]
   env: Record<string, boolean>
+  state: CreationStatus['creation']['state']
+  run: CreationStatus['run']
   onClose: () => void
+  onFinished: () => void
 }): React.JSX.Element {
-  const commands = commandsOf(decisions)
+  const [github, setGithub] = useState(true)
+  const [view, setView] = useState<'plan' | 'run'>('plan')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const failed = run?.steps.find((x) => x.state === 'failed') ?? null
+  // Reopened after a failure: the run first, where it stopped.
+  const hasFailed = failed !== null
+  useEffect(() => {
+    if (!open) return
+    setView(hasFailed ? 'run' : 'plan')
+    setError('')
+  }, [open, hasFailed])
+
+  const locked = state === 'creating' || state === 'created'
+  const showRun = locked || (view === 'run' && run !== null)
+  const plan = planOf(decisions, { github, env })
   const proposed = decisions.filter((d) => d.state === 'proposed').length
-  const ready = readinessOf(decisions, env)
+  const figmaState = readinessOf(decisions, env).figma
+
+  const create = (): void => {
+    if (busy || plan.missing.length > 0) return
+    setBusy(true)
+    setError('')
+    void window.atelier
+      .creationCreate(
+        github,
+        plan.steps.map((x) => x.command),
+      )
+      .then((r) => {
+        if (r.ok) setView('run')
+        else setError(r.reason === 'changed' ? t('creation.confirm.changed') : t('creation.confirm.refused', { reason: r.reason }))
+      })
+      .finally(() => setBusy(false))
+  }
+
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="gap-3 sm:max-w-[680px]">
-        <DialogHeader>
-          <DialogTitle>{t('creation.confirm.title')}</DialogTitle>
-          <DialogDescription className="text-ui">
-            {proposed > 0 ? t('creation.confirm.proposed', { count: proposed }) : t('creation.confirm.allKept')}
-          </DialogDescription>
-        </DialogHeader>
-        <p className="text-note text-muted-foreground">{t('creation.confirm.detail')}</p>
-        <div className="max-h-[50vh] divide-y overflow-y-auto rounded-md border">
-          {commands.map((c, i) => (
-            <div key={i} className="flex items-baseline gap-2 px-3 py-1.5">
-              <span className="min-w-0 flex-1 break-all font-mono text-note">{c.command}</span>
-              {c.manual && <span className="shrink-0 text-note text-muted-foreground">{t('creation.confirm.manual')}</span>}
+    <Dialog open={open || locked} onOpenChange={(o) => !o && !locked && onClose()}>
+      <DialogContent className="gap-3 sm:max-w-[720px]" showCloseButton={!locked} onKeyDown={showRun ? undefined : submitOnCmdEnter(create)}>
+        {showRun && run ? (
+          <RunView
+            run={run}
+            state={state}
+            onResume={() => void window.atelier.creationResume()}
+            onReview={() => setView('plan')}
+            onClose={() => void window.atelier.creationClose().then(onFinished)}
+          />
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>{t('creation.confirm.title')}</DialogTitle>
+              <DialogDescription className="text-ui">
+                {proposed > 0 ? t('creation.confirm.proposed', { count: proposed }) : t('creation.confirm.allKept')}
+              </DialogDescription>
+            </DialogHeader>
+            <p className="text-note text-muted-foreground">{t('creation.confirm.detail')}</p>
+            <div className="max-h-[42vh] divide-y overflow-y-auto rounded-md border">
+              {plan.steps.map((x) => (
+                <div
+                  key={x.id}
+                  className={cn('grid grid-cols-[150px_minmax(0,1fr)_auto] items-baseline gap-3 px-3 py-1.5', x.skipped && 'opacity-60')}
+                >
+                  <span className="truncate text-note">{x.label}</span>
+                  <span className={cn('min-w-0 break-all font-mono text-note', x.skipped && 'line-through')}>{x.command}</span>
+                  <span className="text-note text-muted-foreground">{x.skipped ? t('creation.run.skipped') : ''}</span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <p className="text-note text-muted-foreground">{t('creation.confirm.irreversible')}</p>
-        <div>
-          <h3 className="mb-1 text-ui font-semibold">{t('creation.ready.title')}</h3>
-          <ul className="flex flex-col gap-0.5 text-note text-muted-foreground">
-            <li>
-              {ready.figma.state === 'linked'
-                ? t('creation.ready.figmaLinked', { count: ready.figma.count })
-                : ready.figma.state === 'none'
-                  ? t('creation.ready.figmaNone')
-                  : t('creation.ready.figmaUnasked')}
-            </li>
-            <li className="font-mono">
-              {ready.tokensToSet.length > 0
-                ? t('creation.ready.tokensToSet', { vars: ready.tokensToSet.join(', ') })
-                : t('creation.ready.noTokens')}
-            </li>
-            {ready.tokensSet.length > 0 && <li className="font-mono">{t('creation.ready.tokensSet', { vars: ready.tokensSet.join(', ') })}</li>}
-          </ul>
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose}>
-            {t('creation.confirm.cancel')} <Shortcut keys="Esc" />
-          </Button>
-          <Button size="sm" className="h-7 gap-1.5 text-ui" disabled>
-            {t('creation.confirm.soon')}
-          </Button>
-        </DialogFooter>
+            <label className="flex items-start gap-2 text-ui">
+              <Checkbox className="mt-0.5" checked={github} onCheckedChange={(v) => setGithub(v === true)} />
+              <span>
+                {t('creation.confirm.github')}
+                <span className="block text-note text-muted-foreground">
+                  {github ? t('creation.confirm.irreversible') : t('creation.confirm.githubHint')}
+                </span>
+              </span>
+            </label>
+            <div>
+              <h3 className="mb-1 text-ui font-semibold">{t('creation.confirm.todos')}</h3>
+              <ul className="flex flex-col gap-0.5 text-note text-muted-foreground">
+                {plan.todos.map((x) => (
+                  <li key={x.id}>{x.label}</li>
+                ))}
+                <li>
+                  {figmaState.state === 'linked'
+                    ? t('creation.ready.figmaLinked', { count: figmaState.count })
+                    : figmaState.state === 'none'
+                      ? t('creation.ready.figmaNone')
+                      : t('creation.ready.figmaUnasked')}
+                </li>
+              </ul>
+            </div>
+            {plan.missing.length > 0 && (
+              <p className="text-note text-etat-attention-texte">
+                {t('creation.confirm.missing', { fields: plan.missing.map((f) => t(`creation.field.${f}`)).join(', ') })}
+              </p>
+            )}
+            {error && <p className="text-note text-etat-danger-texte">{error}</p>}
+            <DialogFooter>
+              <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose}>
+                {t('creation.confirm.cancel')} <Shortcut keys="Esc" />
+              </Button>
+              <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={busy || plan.missing.length > 0} onClick={create}>
+                {t('creation.confirm.create')} <Shortcut keys="⌘↵" />
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** The run: one line per step, GitHub Actions style; the failed one open. */
+function RunView({
+  run,
+  state,
+  onResume,
+  onReview,
+  onClose,
+}: {
+  run: NonNullable<CreationStatus['run']>
+  state: CreationStatus['creation']['state']
+  onResume: () => void
+  onReview: () => void
+  onClose: () => void
+}): React.JSX.Element {
+  const failed = run.steps.find((x) => x.state === 'failed') ?? null
+  const outcome: { state: StateName; title: string; detail: string } =
+    state === 'created'
+      ? { state: 'done', title: t('creation.run.created'), detail: t('creation.run.createdDetail') }
+      : state === 'creating'
+        ? { state: 'active', title: t('creation.run.running'), detail: t('creation.confirm.irreversible') }
+        : { state: 'error', title: t('creation.run.failed'), detail: t('creation.run.failedDetail') }
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <StateIcon state={outcome.state} /> {outcome.title}
+        </DialogTitle>
+        <DialogDescription className="text-ui">{outcome.detail}</DialogDescription>
+      </DialogHeader>
+      <div className="max-h-[50vh] overflow-y-auto rounded-md border">
+        {run.steps.map((x) => (
+          <StepLine key={x.position} step={x} opened={x.position === failed?.position} />
+        ))}
+      </div>
+      {state === 'created' && run.todos.length > 0 && (
+        <div>
+          <h3 className="mb-1 text-ui font-semibold">{t('creation.confirm.todos')}</h3>
+          <ul className="flex flex-col gap-1">
+            {run.todos.map((x) => (
+              <li key={x.id}>
+                <label className="flex items-start gap-2 text-ui">
+                  <Checkbox className="mt-0.5" checked={x.done} onCheckedChange={(v) => void window.atelier.creationTodo(x.id, v === true)} />
+                  <span className={cn(x.done && 'text-muted-foreground line-through')}>
+                    {x.label}
+                    {x.command && <span className="block break-all font-mono text-note text-muted-foreground">{x.command}</span>}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <DialogFooter>
+        {state === 'open' && failed && (
+          <>
+            <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onReview}>
+              {t('creation.run.review')}
+            </Button>
+            <Button size="sm" className="h-7 text-ui" onClick={onResume}>
+              {t('creation.run.resume')}
+            </Button>
+          </>
+        )}
+        {state === 'created' && (
+          <Button size="sm" className="h-7 text-ui" onClick={onClose}>
+            {t('creation.run.close')}
+          </Button>
+        )}
+      </DialogFooter>
+    </>
+  )
+}
+
+/** A step's line: chevron, state, name, command in mono, exit code at the right; its output inside. */
+function StepLine({ step, opened }: { step: CreationStepRow; opened: boolean }): React.JSX.Element {
+  // The failed step opens of its own; a choice by hand wins.
+  const [choice, setChoice] = useState<boolean | null>(null)
+  const open = choice ?? opened
+  const duration = step.started_at && step.ended_at ? Date.parse(step.ended_at) - Date.parse(step.started_at) : null
+  return (
+    <div className="border-b last:border-b-0">
+      <button
+        type="button"
+        onClick={() => setChoice(!open)}
+        aria-expanded={open}
+        className="flex h-8 w-full items-center gap-2 px-3 text-left hover:bg-accent/40"
+      >
+        <ChevronRight className={cn('size-3.5 shrink-0 text-trait transition-transform', open && 'rotate-90')} />
+        <StateIcon state={STEP_STATE[step.state]} muted size={13} />
+        <span className="shrink-0 text-ui">{step.label}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-note text-muted-foreground">{step.command}</span>
+        <span className="shrink-0 font-mono text-note tabular-nums text-muted-foreground">
+          {step.state === 'skipped' ? t('creation.run.skipped') : step.code !== null ? t('creation.run.code', { code: step.code }) : ''}
+          {duration !== null && duration >= 1000 ? ` · ${formatDuration(duration)}` : ''}
+        </span>
+      </button>
+      {open && (
+        <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all bg-muted px-3 py-2 font-mono text-note text-muted-foreground">
+          {step.output.trim() || t('creation.run.noOutput')}
+        </pre>
+      )}
+    </div>
   )
 }
