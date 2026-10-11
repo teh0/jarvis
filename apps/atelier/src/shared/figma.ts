@@ -112,6 +112,34 @@ export function viewUrl(link: string): string {
 const isFigmaHost = (u: URL): boolean => u.protocol === 'https:' && /(^|\.)figma\.com$/.test(u.hostname)
 
 /** A page of figma.com: it stays in the account's connection; anything else opens outside. */
+/**
+ * The Google sign-in Figma's « Continuer avec Google » goes through. It stays
+ * inside Jarvis (same connection) so the session comes back to the tab.
+ */
+export function isGoogleSignIn(url: string): boolean {
+  try {
+    const host = new URL(url).hostname
+    return host === 'accounts.google.com' || host.endsWith('.accounts.google.com')
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The user agent Figma tabs present: Electron's, minus what gives it away as
+ * an app (`Electron/…` and the app's own name). Google refuses its sign-in in
+ * embedded browsers it recognizes; tools like Ferdium do the same to let
+ * Google accounts in. If Google ever blocks it anyway, « Ouvrir dans Figma »
+ * stays.
+ */
+export function chromeUserAgent(ua: string): string {
+  return ua
+    .replace(/\s+Electron\/\S+/g, '')
+    .replace(/\s+(?:jarvis|ignobles-atelier|atelier)\/\S+/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
 export function isFigmaPage(url: string): boolean {
   try {
     return isFigmaHost(new URL(url))

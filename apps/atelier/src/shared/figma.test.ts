@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   figmaChoices, isDevice, isFigmaLink, embedUrl, nameFromLink, isMobileProject, isWebProject, addressIn, targetsFrame,
   accountSlug, partitionOf, serverNameOf, tokenVarOf, accountOfLink, guessAccount, daysLeft, fileKeyOf, nodeIdOf,
-  viewUrl, isLoginUrl, isFigmaPage,
+  viewUrl, isLoginUrl, isFigmaPage, chromeUserAgent, isGoogleSignIn,
 } from './figma'
 
 describe('Figma', () => {
@@ -164,5 +164,17 @@ describe('the Figma tab', () => {
     expect(figmaChoices('https://www.figma.com/design/ZZZ/x', files, accounts)[0].account).toBe(1)
     // No account at all: the shared connection.
     expect(figmaChoices(link, [{ id: 3, name: 'x', link: 'https://www.figma.com/design/Q/x', account: null }], [])[0].account).toBeNull()
+  })
+})
+
+describe('signing in with Google in a Figma tab', () => {
+  it('presents Chrome, not Electron nor the app', () => {
+    const ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) ignobles-atelier/0.1.0 Chrome/138.0.7204.100 Electron/37.2.0 Safari/537.36'
+    expect(chromeUserAgent(ua)).toBe('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.7204.100 Safari/537.36')
+  })
+  it('keeps Google sign-in pages in Jarvis, and only those', () => {
+    expect(isGoogleSignIn('https://accounts.google.com/o/oauth2/v2/auth?x=1')).toBe(true)
+    expect(isGoogleSignIn('https://www.google.com/search')).toBe(false)
+    expect(isGoogleSignIn('pas une url')).toBe(false)
   })
 })

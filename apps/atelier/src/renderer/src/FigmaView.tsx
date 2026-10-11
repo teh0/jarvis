@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
-  fileKeyOf, isLoginUrl, partitionOf, targetsFrame, viewUrl, type FigmaAccountRef, type FigmaChoice,
+  chromeUserAgent, fileKeyOf, isLoginUrl, partitionOf, targetsFrame, viewUrl, type FigmaAccountRef, type FigmaChoice,
 } from '../../shared/figma'
 import { t } from '../../shared/i18n'
 
@@ -163,7 +163,7 @@ export default function FigmaView({
           key={`${account?.slug ?? ''}|${current.link}`}
           ref={webviewRef as unknown as React.Ref<HTMLWebViewElement>}
           src={viewUrl(current.link)}
-          {...({ partition: partitionOf(account?.slug ?? null), allowpopups: 'true' } as Record<string, string>)}
+          {...({ partition: partitionOf(account?.slug ?? null), allowpopups: 'true', useragent: chromeUserAgent(navigator.userAgent) } as Record<string, string>)}
           className="size-full"
         />
       </div>

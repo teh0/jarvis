@@ -1,5 +1,5 @@
-import { BrowserWindow, session, shell, safeStorage, type WebContents } from 'electron'
-import { isFigmaPage, isLoginUrl, partitionOf, type FigmaDisplayState } from '../shared/figma.js'
+import { app, BrowserWindow, session, shell, safeStorage, type WebContents } from 'electron'
+import { chromeUserAgent, isFigmaPage, isGoogleSignIn, isLoginUrl, partitionOf, type FigmaDisplayState } from '../shared/figma.js'
 import type { Cipher, Fetch } from './figmaAccounts.js'
 
 /**
@@ -22,17 +22,32 @@ export const nodeFetch: Fetch = async (url, init) => {
   return { status: r.status, json: () => r.json() }
 }
 
+/** What a Figma connection presents to the sites it opens: Chrome (see chromeUserAgent). */
+export const figmaUserAgent = (): string => chromeUserAgent(app.userAgentFallback)
+
+/** A Figma connection presents Chrome, for its tab and every window it opens. */
+export function asChrome(partition: string): void {
+  session.fromPartition(partition).setUserAgent(figmaUserAgent())
+}
+
 /**
- * Popups from a Figma page: figma.com stays in the same connection, anything
- * else (Google, a link to a site) opens in the system browser.
+ * Popups from a Figma page: figma.com and Google's sign-in stay in the same
+ * connection (the session must come back to the tab), anything else opens in
+ * the system browser.
  */
 export function figmaPopups(wc: WebContents): void {
   wc.setWindowOpenHandler(({ url }) => {
-    if (!isFigmaPage(wc.getURL())) return { action: 'deny' }
-    if (isFigmaPage(url))
+    const from = wc.getURL()
+    if (!isFigmaPage(from) && !isGoogleSignIn(from)) return { action: 'deny' }
+    if (isFigmaPage(url) || isGoogleSignIn(url))
       return { action: 'allow', overrideBrowserWindowOptions: { webPreferences: { session: wc.session } } }
     void shell.openExternal(url)
     return { action: 'deny' }
+  })
+  // The sign-in popup presents Chrome too, and its own popups follow the same rule.
+  wc.on('did-create-window', (w) => {
+    w.webContents.setUserAgent(figmaUserAgent())
+    figmaPopups(w.webContents)
   })
 }
 
@@ -42,6 +57,7 @@ export async function displayState(slug: string): Promise<FigmaDisplayState> {
   const cookies = await ses.cookies.get({ domain: 'figma.com' }).catch(() => [])
   if (cookies.length === 0) return 'signedOut'
   // Load figma.com/files out of sight, and see whether it lands on /login.
+  asChrome(partitionOf(slug))
   const w = new BrowserWindow({ show: false, webPreferences: { partition: partitionOf(slug) } })
   try {
     return await new Promise<FigmaDisplayState>((resolve) => {
@@ -80,6 +96,7 @@ export async function displayState(slug: string): Promise<FigmaDisplayState> {
  * signed in and the window closes. Closed by hand: whatever state it is in.
  */
 export function signIn(slug: string, parent?: BrowserWindow): Promise<FigmaDisplayState> {
+  asChrome(partitionOf(slug))
   const w = new BrowserWindow({
     width: 520,
     height: 720,
