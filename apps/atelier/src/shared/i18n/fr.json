@@ -1056,7 +1056,8 @@
     },
     "decision": {
       "proposed": "Proposée",
-      "kept": "Retenue"
+      "kept": "Retenue",
+      "created": "Créée"
     },
     "field": {
       "name": "Nom",
@@ -1093,20 +1094,23 @@
       "name": "<nom>",
       "location": "<emplacement>",
       "org": "<organisation>",
-      "firebase": "firebase init (dans {{folder}})",
-      "manifest": "AGENTS.md ← le manifeste",
       "mcp": ".mcp.json ← {{servers}}"
     },
     "confirm": {
       "title": "Créer le projet",
-      "detail": "Les commandes que Jarvis lancera, dans cet ordre. Rien n’est lancé pour l’instant.",
-      "manual": "à faire par toi",
+      "detail": "Ce que Jarvis lancera, dans cet ordre, quand tu valides. Rien n’est lancé avant.",
       "proposed_one": "{{count}} décision est encore proposée : elle sera retenue telle quelle.",
       "proposed_other": "{{count}} décisions sont encore proposées : elles seront retenues telles quelles.",
       "allKept": "Toutes les décisions sont retenues.",
-      "soon": "Bientôt",
+      "github": "Créer aussi le dépôt GitHub",
+      "githubHint": "Décoché, l’étape GitHub est sautée : pour essayer sans rien pousser.",
+      "create": "Créer",
       "cancel": "Annuler",
-      "irreversible": "Le dépôt GitHub est la seule action qui ne se défait pas d’un clic."
+      "irreversible": "Le dépôt GitHub est la seule action qui ne se défait pas d’un clic.",
+      "missing": "À décider avant de créer : {{fields}}.",
+      "changed": "Le projet a changé pendant que tu lisais : relis la liste.",
+      "refused": "Création refusée : {{reason}}",
+      "todos": "À faire par toi ensuite"
     },
     "activity": {
       "project": "{{field}} → {{value}}",
@@ -1137,6 +1141,73 @@
       "tokensToSet": "Jetons à poser : {{vars}}",
       "tokensSet": "Jetons posés : {{vars}}",
       "noTokens": "Aucun jeton à poser"
+    },
+    "plan": {
+      "folder": "Le dossier du projet",
+      "gitInit": "Le dépôt git",
+      "part": "{{part}} ({{stack}})",
+      "mkdir": "Le dossier {{path}}",
+      "workspace": "L’espace de travail pnpm",
+      "workspaceCommand": "package.json, pnpm-workspace.yaml ← {{folders}}",
+      "install": "Les dépendances",
+      "manifest": "Le manifeste",
+      "manifestCommand": "AGENTS.md ← le manifeste ; CLAUDE.md → @AGENTS.md",
+      "mcp": "Les serveurs MCP",
+      "gitAdd": "Les fichiers du squelette",
+      "commit": "Le premier commit",
+      "github": "Le dépôt {{repo}}",
+      "declare": "Le projet dans Jarvis",
+      "declareCommand": "Jarvis ← le projet, son workflow, ses fichiers Figma, ses sous-projets",
+      "tickets": "Les premiers tickets",
+      "ticketsCommand_one": "Jarvis ← {{count}} ticket, un par partie",
+      "ticketsCommand_other": "Jarvis ← {{count}} tickets, un par partie"
+    },
+    "run": {
+      "running": "Création en cours",
+      "failed": "Création arrêtée",
+      "created": "Projet créé",
+      "failedDetail": "Une étape a échoué : la création s’est arrêtée là. Ce qui a été fait reste sur le disque, listé ci-dessous.",
+      "createdDetail": "Le projet est sur le disque et dans Jarvis, avec un premier ticket par partie.",
+      "resume": "Reprendre à l’étape en échec",
+      "review": "Revoir la liste",
+      "close": "Fermer",
+      "code": "code {{code}}",
+      "skipped": "sautée",
+      "todo": "À faire",
+      "noOutput": "Pas de sortie.",
+      "interrupted": "Interrompue : Jarvis a été fermé pendant l’étape.",
+      "notEmpty": "Le dossier {{path}} existe déjà et n’est pas vide : Jarvis ne crée pas un projet par-dessus."
+    },
+    "todo": {
+      "supabase": "Créer le projet Supabase en ligne et le relier",
+      "firebase": "Créer le projet Firebase en ligne, puis lancer firebase init dans {{folder}}",
+      "flutterfire": "Relier l’app Flutter à Firebase",
+      "mcp": "Configurer le serveur MCP {{name}}",
+      "token": "Poser le jeton {{name}}",
+      "github": "Créer le dépôt GitHub et pousser",
+      "figmaFolder": "Rattacher les fichiers du dossier Figma {{name}}",
+      "sheet": "Compléter la fiche du projet : lancer, voir, vérifier"
+    },
+    "manifest": {
+      "folded": "Consignes posées par le squelette de `{{folder}}` ; leurs chemins partent de ce dossier.",
+      "toWrite": "À écrire."
+    },
+    "proof": {
+      "commit": "commit {{commit}}",
+      "workflow": "workflow du projet dans Jarvis",
+      "ticket": "ticket « {{title}} »",
+      "figma": "rattaché au projet dans Jarvis",
+      "declared": "projet déclaré : {{slug}}",
+      "tickets_one": "{{count}} ticket créé",
+      "tickets_other": "{{count}} tickets créés"
+    },
+    "ticket": {
+      "lay": "Poser l’architecture de {{folder}} ({{architecture}})",
+      "design": "Concevoir l’architecture de {{folder}}",
+      "context": "{{part}} (`{{folder}}`, {{stack}}) vient d’être créée avec le squelette officiel de sa stack, sans code métier.",
+      "layBody": "Architecture retenue à la création : {{architecture}}. Pose-la : les dossiers, une première brique qui la montre, les tests qui vont avec.",
+      "designBody": "L’architecture de cette partie a été laissée « À concevoir » : le choix mérite une vraie discussion. Mène-la avec l’utilisateur, propose deux ou trois options avec leurs compromis, puis pose celle qui est retenue.",
+      "manifest": "Le manifeste du projet (AGENTS.md) donne le produit, la technique et les choix structurants. Mets à jour sa partie Structure avec ce que ce ticket pose."
     }
   }
 }

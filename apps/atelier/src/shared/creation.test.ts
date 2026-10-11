@@ -3,7 +3,6 @@ import {
   CREATION_FOLDER_ID,
   CREATION_TERMINAL_KEY,
   applyEdit,
-  commandsOf,
   correctionMessage,
   creationIdFromKey,
   invalidValue,
@@ -30,6 +29,7 @@ const d = (key: string, value: string, more: Partial<Decision> = {}): Decision =
   position: 0,
   updated_at: '',
   data: '',
+  proof: '',
   ...more,
 })
 
@@ -187,44 +187,6 @@ describe('the values a decision takes', () => {
     expect(invalidValue('project.visibility', 'public')).toBeNull()
     expect(invalidValue('project.visibility', 'secret')).toBe('visibility')
     expect(invalidValue('choice.x', '  ')).toBe('empty')
-  })
-})
-
-describe('the commands that would create the project', () => {
-  it('lay out the folder, each part by its official command, then the repo', () => {
-    expect(commandsOf(FITCOACH).map((c) => c.command)).toEqual([
-      'mkdir -p ~/Sites/clients/fitcoach && cd ~/Sites/clients/fitcoach && git init',
-      'npx create-next-app@16 apps/landing --yes --ts --tailwind --eslint --app --src-dir --use-pnpm --skip-install --disable-git',
-      'flutter create --org com.lesignobles --project-name mobile --platforms ios,android --empty apps/mobile',
-      'npx @nestjs/cli@11 new api --directory services/api --package-manager pnpm --skip-install --skip-git --strict',
-      'pnpm install',
-      'AGENTS.md ← le manifeste ; .mcp.json ← stripe, figma',
-      'git add -A && git commit -m "Squelette"',
-      'gh repo create Les-Ignobles/fitcoach --private --source=. --push',
-    ])
-  })
-
-  it('leaves to you what needs an account, and says what is missing', () => {
-    const c = commandsOf([
-      d('part.backend', 'backend/firebase', { label: 'Backend' }),
-      d('part.backend.stack', 'Firebase'),
-      d('part.db', 'backend/supabase', { label: 'Base' }),
-      d('part.db.stack', 'Supabase'),
-      d('part.docs', 'docs', { label: 'Docs' }),
-    ])
-    expect(c.map((x) => [x.command, x.manual ?? false])).toEqual([
-      ['mkdir -p <emplacement> && cd <emplacement> && git init', false],
-      ['firebase init (dans backend/firebase)', true],
-      ['supabase init --workdir backend', false],
-      ['mkdir -p docs', false],
-      ['git add -A && git commit -m "Squelette"', false],
-      ['gh repo create <organisation>/<nom> --private --source=. --push', false],
-    ])
-  })
-
-  it('names an app identifier Flutter accepts', () => {
-    const c = commandsOf([d('part.app-mobile', 'apps/app-mobile'), d('part.app-mobile.stack', 'Flutter')])
-    expect(c[1].command).toContain('--project-name app_mobile')
   })
 })
 
