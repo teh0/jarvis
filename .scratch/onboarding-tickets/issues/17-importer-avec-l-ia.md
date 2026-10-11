@@ -1,0 +1,14 @@
+# 17: Importer un projet avec l'IA, et « Prêt pour un premier ticket »
+
+**What to build:** le départ « importer » de la même session et du même écran que la création (15) : on choisit un dossier (la liste des dépôts trouvés et « Choisir dans le Finder… » du tunnel actuel), le projet est déclaré, la session lit le dépôt, l'arbre montre le projet tel qu'il est (la détection, dossiers et sous-projets), la session ne demande que ce que le code ne dit pas et écrit le manifeste (depuis le code), la fiche (ses parties, avec un contrôle rapide), les serveurs MCP proposés, le workflow ; « Ajouter le projet » termine. Pour les deux départs, la dernière section de l'écran est « Prêt pour un premier ticket » : une ligne par prérequis et son état. « Ajouter un projet… » ouvre ce nouvel écran ; le tunnel en étapes n'est plus proposé (son code reste tant que des projets ont une mise en place à finir : « Reprendre » les y mène).
+
+**Blocked by:** 15.
+
+**Status:** todo
+
+**Décisions :** [Une seule init](../../onboarding/issues/16-une-seule-init.md), [La fiche](../../onboarding/issues/12-la-fiche-texte-libre-dans-jarvis.md), [Le manifeste vivant](../../onboarding/issues/15-le-manifeste-vivant.md).
+
+- [ ] Importer pol propose une fiche et un manifeste fidèles au code, sans rien restructurer.
+- [ ] La fiche proposée s'enregistre dans la fiche du projet (avec son historique) quand Theo l'accepte.
+- [ ] « Prêt pour un premier ticket » dit ce qui manque, dans les deux départs.
+- [ ] Rien n'est écrit dans le dépôt importé sans validation.

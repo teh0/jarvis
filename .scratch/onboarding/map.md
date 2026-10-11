@@ -54,6 +54,7 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - [La mise en place menée par l'IA](issues/14-la-mise-en-place-menee-par-l-ia.md) : Jarvis est un harness — l'IA mène avec une méthode, normalise par des outils, l'écran se remplit en direct (conversation à gauche, projet à droite) ; le code ne fait qu'exécuter, l'irréversible passe par une carte ; d'abord la création de zéro.
 - [Le manifeste vivant](issues/15-le-manifeste-vivant.md) : Produit, Technique, Structure, Choix structurants, dans le dépôt ; pas de dossier d'ADR ; mis à jour en fin de ticket dans la PR ; un budget, un socle toujours lu et un détail par partie.
 - La création menée par l'IA, maquette validée par Theo (`prototype/creation`) : la conversation à gauche, l'arborescence du projet à droite (le détail au clic) ; une demande (« pars sur Firebase ») restructure l'arbre en direct ; le projet d'abord, la technique ensuite ; des règles par défaut dans `methods/creation.md`, que la discussion remplace. Tickets 15 (la session et ses outils, sans création) et 16 (la création réelle).
+- [Une seule init : créer ou importer, jusqu'au premier ticket](issues/16-une-seule-init.md) : une méthode, deux départs ; l'import décrit sans restructurer ; le tunnel en étapes est remplacé ; finie quand un premier ticket peut aller au bout sans Theo (« Prêt pour un premier ticket »).
 
 ## Not yet specified
 
