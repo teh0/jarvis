@@ -342,30 +342,34 @@ son mot (À faire, En cours, Vérifiée, Échec, Bloquée), numéro mono, le ges
 fois prend la bannière « t'attend » du ticket, avec l'étape. La progression dit « Démo · en file,
 2e » ou « Démo 3/5 », au dernier segment.
 
-**Nouveau projet** — `Creation.tsx`, maquette validée (`prototype/creation`). Plein écran : à
-gauche la conversation de la session (tes messages en bulle, ses phrases en `text-lecture`, une
-ligne d'activité repliée par décision écrite, qui mène à sa ligne à droite ; la question qui
-t'attend en carte, l'option recommandée en premier, `1`…`4`, « Passer », « Répondre ⌘↵ ») ; à
-droite l'arborescence de ce qui existera (dossiers et fichiers en mono, logo de stack, « stack ·
-architecture » en 11 px, Figma à part : il vit dans Jarvis) et le détail du nœud choisi, une
-ligne par décision, la valeur modifiable sur place, son pourquoi en 12 px gris. Pas de marque
-« proposée / retenue » sur chaque valeur : ce que l'IA a écrit ou lu tient tant que tu ne le
-corriges pas ; seules les parties de la fiche attendent un « Accepter ». Quand l'IA a écrit sa
-part (sous-projets, manifeste, une proposition par partie de la fiche) et se tait, l'en-tête dit
-**Fini** et la bannière ambre dit ce qui reste à toi, en liens (« Il te reste 2 choses · accepter
-les 6 parties de la fiche · choisir le workflow »), avec le bouton « Ajouter le projet… » ou
-« Créer le projet… » comme seule action ; le bouton quitte alors l'en-tête du panneau. « Créer le projet… »
-montre les commandes exactes en mono et ce qui reste pour un premier ticket (jetons « Posée » /
-« À poser », d'après la présence de la variable seulement).
-**Ajouter un projet** est le même écran en mode import : d'abord le dossier (la liste des dépôts
-trouvés, « Choisir dans le Finder… », « Lire le projet ⌘↵ ») ; puis l'arbre montre le projet tel
-qu'il est — ses dossiers repliables, une case par sous-projet (cochée : gardé ; un dossier coché à
-la main en devient un), puis `AGENTS.md`, `.mcp.json`, Figma et **Fiche**, toujours là. Le détail
-de la Fiche montre chaque partie : ce qu'elle dit déjà, la proposition de l'IA, « Corriger » et
-« Accepter ». « Ajouter le projet… » montre le contenu exact de ce qui serait écrit dans le dépôt,
-derrière une case « Écrire dans le dépôt » décochée par défaut. Dans les deux modes, la dernière
-entrée sous l'arbre est **Prêt pour un premier ticket**, sans compteur : une ligne par
-prérequis, son état (Fait, À faire, Facultatif) et ce qui reste, « Par toi : … » quand c'est à toi.
+**Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`,
+maquette `docs/design/maquettes/mise-en-place.html` (Theo, 2026-10-11). Un seul écran pour créer
+et importer, lu comme une PR. En-tête : « Nouveau projet / » ou « Importer / », le nom, les logos
+des stacks, l'état (Décris le projet, L'IA travaille, T'attend, **Fini**, Crée le projet, Créé),
+« Voir son travail » (le terminal à la place de la conversation), puis le compteur à droite
+(`3 / 12 relus`, ou `6 / 13 étapes` pendant la création) et **une** action : « Créer le
+projet… », « Ajouter le projet… » ou « Fermer ». Trois colonnes :
+- **à gauche, la structure** (272 px, `surface-panneau`) : « Dans le dépôt » (dossiers et fichiers
+  en mono, logo et stack ; à l'import, une case par sous-projet et, au-delà de 6, les dossiers
+  repliés avec les logos et le nombre de ce qu'ils contiennent), puis « Dans Jarvis » (Figma, la
+  Fiche et ses parties, les réglages). `+` vert : Jarvis le crée. Avant la création, tout est gris ;
+  pendant, chaque nœud suit l'étape qui le fait exister (son icône d'état, sa durée) et le disque
+  se remplit sous les parties. Une coche : relu. Un clic mène au bloc ;
+- **au centre, les blocs à relire** (760 px au plus), dans l'ordre dont les agents ont besoin :
+  la fiche (une partie par bloc), les sous-projets (un bloc chacun, ou une liste au-delà de 6),
+  ce qu'est le projet et les choix, les outils et les maquettes, les réglages. En-tête de bloc :
+  titre, source en mono, « Corrigé » si tu l'as changé, « En parler », **Vu**. Vu accepte tout le
+  bloc et le replie ; si l'IA le réécrit, il redevient à relire (le « Viewed » de GitHub). Le
+  texte de l'IA se lit en Markdown ; un clic sur une valeur la corrige. Pendant la création, le
+  déroulé est le premier bloc, façon GitHub Actions (l'étape qui tourne ou qui a échoué ouverte,
+  « Reprendre »), puis ce qui reste à toi en cases ;
+- **à droite, Jarvis** (360 px) : la conversation (lignes d'activité qui mènent au bloc, la
+  question en carte, l'option recommandée en premier, `1`…`4`, « Passer », « Répondre ⌘↵ ») et la
+  zone de message ; « En parler » y attache le bloc (« À propos de « Vérifier » »).
+« Créer le projet… » ne montre plus que le plan (les commandes exactes, la case GitHub, ce qui
+restera à toi) : validé, il se ferme et l'écran suit la création. À l'import, d'abord le dossier
+(la liste des dépôts trouvés, « Choisir dans le Finder… ») ; « Ajouter le projet… » montre ce qui
+serait écrit dans le dépôt, derrière « Écrire dans le dépôt », décoché par défaut.
 
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
 puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la
