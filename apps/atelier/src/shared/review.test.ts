@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { treeOf, type Decision } from './creation'
 import type { CreationStepRow } from './creationPlan'
-import { blockOfNode, isSeen, liveStateOf, nodeSeen, reviewBlocks, reviewCount, withDisk } from './review'
+import { blockOfNode, firstStep, isSeen, liveStateOf, nodeSeen, reviewBlocks, reviewCount, stepsOf, withDisk } from './review'
 
 const d = (key: string, value: string, more: Partial<Decision> = {}): Decision => ({
   key,
@@ -84,5 +84,28 @@ describe('the tree while Jarvis creates the project', () => {
     const ids = withDisk(tree, folders).map((n) => n.id)
     expect(ids.slice(ids.indexOf('part:mobile'), ids.indexOf('part:mobile') + 2)).toEqual(['part:mobile', 'disk:apps/mobile/lib/'])
     expect(withDisk(tree, []).length).toBe(tree.length)
+  })
+})
+
+describe('the steps', () => {
+  const blocks = reviewBlocks(treeOf(DRAFT), DRAFT)
+
+  it('cut the review into describe, project, sheet, tools and the end', () => {
+    const steps = stepsOf('create', blocks, { started: true })
+    expect(steps.map((s) => [s.id, s.blocks.map((b) => b.id)])).toEqual([
+      ['describe', []],
+      ['project', ['part:landing', 'part:mobile', 'manifest', 'choices', 'root']],
+      ['sheet', ['sheet.launch', 'sheet.verify']],
+      ['tools', ['mcp']],
+      ['finish', []],
+    ])
+    expect(stepsOf('import', blocks, { started: true })[0].id).toBe('project')
+  })
+
+  it('open on the first step left to do', () => {
+    expect(firstStep(stepsOf('create', [], { started: false }))).toBe('describe')
+    expect(firstStep(stepsOf('create', blocks, { started: true }))).toBe('project')
+    const seen = DRAFT.map((x) => ({ ...x, state: 'kept' as const }))
+    expect(firstStep(stepsOf('import', reviewBlocks(treeOf(seen), seen), { started: true }))).toBe('finish')
   })
 })

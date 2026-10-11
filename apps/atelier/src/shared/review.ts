@@ -108,3 +108,40 @@ export function withDisk(tree: TreeNode[], folders: FolderNode[]): TreeNode[] {
     return [n, ...children]
   })
 }
+
+// ── The steps (docs/design/maquettes/mise-en-place-etapes.html) ───────────
+
+/**
+ * The same review cut into steps you can skip: one screen each, the step
+ * bar always in view. Creating starts with « Décrire » (the conversation)
+ * and ends with « Créer »; importing ends with « Ajouter ».
+ */
+export type StepId = 'describe' | 'project' | 'sheet' | 'tools' | 'finish'
+
+export type ReviewStep = { id: StepId; blocks: ReviewBlock[]; done: boolean }
+
+const STEP_GROUPS: Record<'project' | 'sheet' | 'tools', ReviewGroup[]> = {
+  project: ['settings', 'parts', 'project'],
+  sheet: ['sheet'],
+  tools: ['tools'],
+}
+
+export function stepsOf(mode: 'create' | 'import', blocks: ReviewBlock[], facts: { started: boolean }): ReviewStep[] {
+  const step = (id: 'project' | 'sheet' | 'tools'): ReviewStep => {
+    const mine = blocks.filter((b) => STEP_GROUPS[id].includes(b.group))
+    // Nothing to read is nothing to do — but the sheet is always to write.
+    return { id, blocks: mine, done: mine.length > 0 ? mine.every(isSeen) : id === 'tools' && facts.started }
+  }
+  return [
+    ...(mode === 'create' ? [{ id: 'describe' as const, blocks: [], done: blocks.length > 0 }] : []),
+    step('project'),
+    step('sheet'),
+    step('tools'),
+    { id: 'finish', blocks: [], done: false },
+  ]
+}
+
+/** Where the screen opens: the first step left to do, the last one when all are. */
+export function firstStep(steps: ReviewStep[]): StepId {
+  return steps.find((s) => !s.done)?.id ?? 'finish'
+}

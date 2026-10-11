@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import { isMono, parseKey, serverOf, type CreationMode, type Decision, type TreeNode } from '../../shared/creation'
 import { SHEET_FIELDS, type ProjectSheet } from '../../shared/demo'
 import { visibleNodes } from '../../shared/import'
-import { blockOfNode, isSeen, liveStateOf, nodeSeen, type LiveState, type ReviewBlock, type ReviewGroup } from '../../shared/review'
+import { blockOfNode, isSeen, liveStateOf, nodeSeen, type LiveState, type ReviewBlock } from '../../shared/review'
 import type { CreationStepRow, CreationTodoRow } from '../../shared/creationPlan'
 import { formatDuration } from '../../shared/format'
 import { t, type MessageKey } from '../../shared/i18n'
@@ -41,7 +41,10 @@ export function StructureTree({
   selected,
   flash,
   onSelect,
+  diskOnly = false,
 }: {
+  /** only « Dans le dépôt »: the steps show the rest on their own */
+  diskOnly?: boolean
   tree: TreeNode[]
   blocks: ReviewBlock[]
   mode: CreationMode
@@ -64,9 +67,14 @@ export function StructureTree({
     const end = tree.findIndex((x, i) => i > at && x.depth <= n.depth)
     return tree.slice(at + 1, end === -1 ? undefined : end).filter((x) => x.id.startsWith('part:'))
   }
-  const onDisk = tree.filter((n) => !n.inJarvis && n.id !== 'sheet' && n.id !== 'root')
+  // In a step, only what matters: the sub-projects and the folders holding one — all, on demand.
+  const [all, setAll] = useState(false)
+  const scopes = tree.flatMap((n) => (n.id.startsWith('part:') && n.path ? [n.path] : []))
+  const matters = (n: TreeNode): boolean =>
+    n.id.startsWith('part:') || n.id.startsWith('disk:') || n.id.startsWith('group:') || (n.path !== undefined && scopes.some((p) => p !== n.path && p.startsWith(n.path!)))
+  const onDisk = tree.filter((n) => !n.inJarvis && n.id !== 'sheet' && n.id !== 'root' && (!diskOnly || all || !importing || matters(n)))
   const shown = importing ? visibleNodes(onDisk, isOpen) : onDisk
-  const inJarvis = tree.filter((n) => n.inJarvis || n.id === 'sheet')
+  const inJarvis = diskOnly ? [] : tree.filter((n) => n.inJarvis || n.id === 'sheet')
   const hasChildren = (n: TreeNode): boolean => {
     const at = tree.indexOf(n)
     return tree[at + 1] !== undefined && tree[at + 1].depth > n.depth && tree[at + 1].path !== undefined
@@ -85,7 +93,7 @@ export function StructureTree({
     // A project being created: grey while it doesn't exist, + once it does.
     const exists = importing || n.id.startsWith('disk:') || live === 'done' || live === 'running' || (live === null && steps !== null && !n.id.startsWith('folder:'))
     const created = !importing && (n.id.startsWith('disk:') || live === 'done' || live === 'running')
-    const checkable = importing && n.checked !== undefined
+    const checkable = importing && n.checked !== undefined && (!diskOnly || all || n.id.startsWith('part:'))
     const lit = n.decisions.some((d) => flash.has(d.key))
     return (
       <div
@@ -99,7 +107,7 @@ export function StructureTree({
         )}
         style={{ paddingLeft: 6 + depth * 14 }}
       >
-        {importing && checkable && hasChildren(n) ? (
+        {importing && n.path !== undefined && hasChildren(n) ? (
           <button
             type="button"
             aria-label={n.name}
@@ -154,12 +162,19 @@ export function StructureTree({
   const rootNode = tree.find((n) => n.id === 'root')
   return (
     <div className="flex flex-col py-1">
-      <h3 className="flex items-center gap-1.5 px-3 pb-1 pt-3 text-note font-medium text-muted-foreground">
-        <span className="shrink-0">{t('review.tree.disk')}</span>
-        <span className="min-w-0 truncate font-mono font-normal">{root.replace(/^\/Users\/[^/]+/, '~') || rootNode?.name}</span>
-      </h3>
+      {!diskOnly && (
+        <h3 className="flex items-center gap-1.5 px-3 pb-1 pt-3 text-note font-medium text-muted-foreground">
+          <span className="shrink-0">{t('review.tree.disk')}</span>
+          <span className="min-w-0 truncate font-mono font-normal">{root.replace(/^\/Users\/[^/]+/, '~') || rootNode?.name}</span>
+        </h3>
+      )}
       {shown.map((n) => row(n, n.depth - 1))}
-      {(inJarvis.length > 0 || (rootNode?.decisions.length ?? 0) > 0) && (
+      {diskOnly && importing && (
+        <button type="button" onClick={() => setAll((v) => !v)} className="mx-3 mt-1 self-start text-note text-muted-foreground underline decoration-border underline-offset-[3px] hover:text-foreground">
+          {all ? t('review.tree.lessFolders') : t('review.tree.allFolders')}
+        </button>
+      )}
+      {!diskOnly && (inJarvis.length > 0 || (rootNode?.decisions.length ?? 0) > 0) && (
         <h3 className="px-3 pb-1 pt-4 text-note font-medium text-muted-foreground">{t('review.tree.jarvis')}</h3>
       )}
       {inJarvis.flatMap((n) => [
@@ -171,20 +186,13 @@ export function StructureTree({
               .map((b) => row({ id: b.id, name: SHEET_FIELDS.find((f) => `sheet.${f.id}` === b.id)?.name ?? b.id, depth: 1, inJarvis: true, decisions: b.decisions }, 1))
           : []),
       ])}
-      {rootNode && rootNode.decisions.length > 0 && row({ ...rootNode, name: t('review.block.root'), inJarvis: true }, 0)}
+      {!diskOnly && rootNode && rootNode.decisions.length > 0 && row({ ...rootNode, name: t('review.block.root'), inJarvis: true }, 0)}
     </div>
   )
 }
 
 // ── The blocks, in the middle ─────────────────────────────────────────────
 
-const GROUPS: Record<ReviewGroup, MessageKey> = {
-  sheet: 'review.group.sheet',
-  parts: 'review.group.parts',
-  project: 'review.group.project',
-  tools: 'review.group.tools',
-  settings: 'review.group.settings',
-}
 
 /** A block's name and where it comes from. */
 function titleOf(b: ReviewBlock, tree: TreeNode[]): { title: string; mono: boolean; source: string; stack?: string } {
@@ -213,8 +221,9 @@ function titleOf(b: ReviewBlock, tree: TreeNode[]): { title: string; mono: boole
   }
 }
 
-export function ReviewColumn({
-  blocks,
+/** A block as the steps show it: its title, open until it is read. */
+export function ReviewBlockView({
+  block,
   tree,
   mode,
   sheet,
@@ -223,18 +232,9 @@ export function ReviewColumn({
   onToggle,
   onTalk,
   steps,
-  run,
-  empty,
-  created = false,
-  sheetTab,
-  onSheetTab,
+  created,
 }: {
-  /** the project exists: nothing left to mark « Vu » */
-  created?: boolean
-  /** the part of the sheet shown in its tabs; null: the first left to read */
-  sheetTab: string | null
-  onSheetTab: (id: string) => void
-  blocks: ReviewBlock[]
+  block: ReviewBlock
   tree: TreeNode[]
   mode: CreationMode
   sheet: ProjectSheet | null
@@ -243,56 +243,22 @@ export function ReviewColumn({
   onToggle: (id: string, open: boolean) => void
   onTalk: (title: string) => void
   steps: CreationStepRow[] | null
-  /** while Jarvis creates the project, or once it did: the run, first */
-  run: React.ReactNode
-  empty: string
+  created: boolean
 }): React.JSX.Element {
-  let group: ReviewGroup | null = null
   return (
-    <div className="mx-auto flex max-w-[760px] flex-col gap-3">
-      {run}
-      {blocks.length === 0 && !run && <p className="pt-2 text-ui text-muted-foreground">{empty}</p>}
-      {blocks.map((b) => {
-        const heading = b.group !== group
-        group = b.group
-        // The sheet's parts: one block, a tab each.
-        if (b.id.startsWith('sheet.') && !heading) return null
-        if (b.id.startsWith('sheet.'))
-          return (
-            <div key="sheet" className="flex flex-col gap-3">
-              <h3 className="pt-2 text-note font-medium text-muted-foreground">{t(GROUPS.sheet)}</h3>
-              <SheetTabs
-                parts={blocks.filter((x) => x.id.startsWith('sheet.'))}
-                current={sheetTab}
-                onCurrent={onSheetTab}
-                mode={mode}
-                sheet={sheet}
-                flash={flash}
-                onTalk={onTalk}
-                created={created}
-              />
-            </div>
-          )
-        return (
-          <div key={b.id} className="flex flex-col gap-3">
-            {heading && <h3 className="pt-2 text-note font-medium text-muted-foreground">{t(GROUPS[b.group])}</h3>}
-            <Block
-              block={b}
-              head={titleOf(b, tree)}
-              tree={tree}
-              mode={mode}
-              sheet={sheet}
-              flash={flash}
-              open={opened[b.id] ?? !isSeen(b)}
-              onToggle={(o) => onToggle(b.id, o)}
-              onTalk={onTalk}
-              step={steps?.find((x) => x.id === b.id) ?? null}
-              created={created}
-            />
-          </div>
-        )
-      })}
-    </div>
+    <Block
+      block={block}
+      head={titleOf(block, tree)}
+      tree={tree}
+      mode={mode}
+      sheet={sheet}
+      flash={flash}
+      open={opened[block.id] ?? !isSeen(block)}
+      onToggle={(o) => onToggle(block.id, o)}
+      onTalk={onTalk}
+      step={steps?.find((x) => x.id === block.id) ?? null}
+      created={created}
+    />
   )
 }
 
@@ -300,7 +266,7 @@ export function ReviewColumn({
  * The sheet in one block, a tab per part (Lancer, Voir…): a check on the
  * parts read; « Vu » accepts the part shown and goes to the next one left.
  */
-function SheetTabs({
+export function SheetTabs({
   parts,
   current,
   onCurrent,

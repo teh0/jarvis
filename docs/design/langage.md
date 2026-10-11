@@ -343,33 +343,22 @@ fois prend la bannière « t'attend » du ticket, avec l'étape. La progression 
 2e » ou « Démo 3/5 », au dernier segment.
 
 **Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`,
-maquette `docs/design/maquettes/mise-en-place.html` (Theo, 2026-10-11). Un seul écran pour créer
-et importer, lu comme une PR. En-tête : « Nouveau projet / » ou « Importer / », le nom, les logos
-des stacks, l'état (Décris le projet, L'IA travaille, T'attend, **Fini**, Crée le projet, Créé),
-« Voir son travail » (le terminal à la place de la conversation), puis le compteur à droite
-(`3 / 12 relus`, ou `6 / 13 étapes` pendant la création) et **une** action : « Créer le
-projet… », « Ajouter le projet… » ou « Fermer ». Trois colonnes :
-- **à gauche, la structure** (272 px, `surface-panneau`) : « Dans le dépôt » (dossiers et fichiers
-  en mono, logo et stack ; à l'import, une case par sous-projet et, au-delà de 6, les dossiers
-  repliés avec les logos et le nombre de ce qu'ils contiennent), puis « Dans Jarvis » (Figma, la
-  Fiche et ses parties, les réglages). `+` vert : Jarvis le crée. Avant la création, tout est gris ;
-  pendant, chaque nœud suit l'étape qui le fait exister (son icône d'état, sa durée) et le disque
-  se remplit sous les parties. Une coche : relu. Un clic mène au bloc ;
-- **au centre, les blocs à relire** (760 px au plus), dans l'ordre dont les agents ont besoin :
-  la fiche (une partie par bloc), les sous-projets (un bloc chacun, ou une liste au-delà de 6),
-  ce qu'est le projet et les choix, les outils et les maquettes, les réglages. En-tête de bloc :
-  titre, source en mono, « Corrigé » si tu l'as changé, « En parler », **Vu**. Vu accepte tout le
-  bloc et le replie ; si l'IA le réécrit, il redevient à relire (le « Viewed » de GitHub). Le
-  texte de l'IA se lit en Markdown ; un clic sur une valeur la corrige. Pendant la création, le
-  déroulé est le premier bloc, façon GitHub Actions (l'étape qui tourne ou qui a échoué ouverte,
-  « Reprendre »), puis ce qui reste à toi en cases ;
-- **à droite, Jarvis** (360 px) : la conversation (lignes d'activité qui mènent au bloc, la
-  question en carte, l'option recommandée en premier, `1`…`4`, « Passer », « Répondre ⌘↵ ») et la
-  zone de message ; « En parler » y attache le bloc (« À propos de « Vérifier » »).
-« Créer le projet… » ne montre plus que le plan (les commandes exactes, la case GitHub, ce qui
-restera à toi) : validé, il se ferme et l'écran suit la création. À l'import, d'abord le dossier
-(la liste des dépôts trouvés, « Choisir dans le Finder… ») ; « Ajouter le projet… » montre ce qui
-serait écrit dans le dépôt, derrière « Écrire dans le dépôt », décoché par défaut.
+maquette `docs/design/maquettes/mise-en-place-etapes.html` (Theo, 2026-10-12). Des étapes qu'on
+peut sauter, une chose par écran : **Décrire** (pour créer : la conversation au centre), **Le
+projet** (nom, organisation, workflow ; les sous-projets, seulement les dossiers qui en tiennent,
+repliés avec leurs logos et leur nombre, « Tous les dossiers » pour en ajouter un oublié ; ce
+qu'est le projet et les choix), **La fiche** (un onglet par partie, « C'est juste » passe à la
+suivante), **Les outils** (serveurs MCP, maquettes), puis **Ajouter** ou **Créer** (ce qui est
+prêt, ce qui ne l'est pas avec « Relire » ; pendant la création, le déroulé façon GitHub Actions
+et l'arbre qui se remplit). La barre d'étapes est toujours là, cliquable, chaque étape avec son
+état (une coche, ou son numéro) et un sous-titre en chiffres (`2 / 6 relues`). En bas, l'étape
+d'avant, « Rien ne bloque : tu peux passer et revenir », « Suivant : … » — sur la dernière, la
+seule action (« Ajouter le projet… », « Créer le projet… », « Fermer »). L'en-tête ne garde que le
+projet, son état et **Jarvis** : la conversation est un panneau de 360 px qu'on ouvre, avec sa
+durée, ses jetons et le terminal ; il s'ouvre seul quand Jarvis pose une question (pastille
+ambre sur le bouton). Un bloc : son titre, sa source, « En parler », **C'est juste** ; relu, il
+se replie, et s'il est réécrit il redevient à relire. « Tout est juste » accepte une étape
+entière. « Créer le projet… » ne montre que le plan ; validé, l'écran passe à « Créer ».
 
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
 puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la
