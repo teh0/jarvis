@@ -298,6 +298,43 @@ export default function Creation({
     </RowGroup>
   )
 
+  /** How to move on, said in words — in the sticky band, never scrolled away. */
+  const navOf = (shown: ReviewPoint): React.JSX.Element => {
+    const done = pointDone(shown)
+    const at = order.indexOf(shown.id)
+    const prev = at > 0 ? order[at - 1] : null
+    const next = order[at + 1] ?? 'finish'
+    const nameOf = (id: string): string => (id === 'finish' ? finishName : pointTitle(id))
+    return (
+      <div className="flex items-center gap-2">
+        {prev && (
+          <Button variant="ghost" size="sm" className="h-8 gap-1 text-ui text-muted-foreground" onClick={() => setPoint(prev)}>
+            <ChevronLeft className="size-3.5" /> {nameOf(prev)}
+            <Shortcut keys="⌥←" />
+          </Button>
+        )}
+        <span className="flex-1" />
+        {created || done ? (
+          <>
+            {!created && <StateLabel state="done" label={t('review.validated')} muted />}
+            <Button size="sm" className="ml-2 h-8 gap-1 text-ui" onClick={() => setPoint(next)}>
+              {t('steps.next', { step: nameOf(next) })} <ChevronRight className="size-3.5" />
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" size="sm" className="h-8 text-ui text-muted-foreground" onClick={() => setPoint(next)}>
+              {t('steps.skip')} <Shortcut keys="⌥→" />
+            </Button>
+            <Button size="sm" className="h-8 gap-1.5 text-ui" onClick={() => validate(shown)}>
+              {t('review.validateNext')} <Shortcut keys="⌘↵" />
+            </Button>
+          </>
+        )}
+      </div>
+    )
+  }
+
   // ── The point shown ──
   const pane = (): React.JSX.Element => {
     if (current === 'finish')
@@ -383,12 +420,7 @@ export default function Creation({
     ) : (
       rows(shown.blocks)
     )
-    const done = pointDone(shown)
-    const at = order.indexOf(shown.id)
-    const prev = at > 0 ? order[at - 1] : null
-    const next = order[at + 1] ?? 'finish'
     const mine = points.filter((p) => p.group === shown.group)
-    const nameOf = (id: string): string => (id === 'finish' ? finishName : pointTitle(id))
     return (
       <>
         {/* Where you are: the big step, and the point's rank in it. */}
@@ -404,33 +436,6 @@ export default function Creation({
           }
         >
           {body}
-          {/* How to move on, said in words: back to the point before, on to the next — validating this one. */}
-          <div className="mt-5 flex items-center gap-2 border-t pt-4">
-            {prev && (
-              <Button variant="ghost" size="sm" className="h-8 gap-1 text-ui text-muted-foreground" onClick={() => setPoint(prev)}>
-                <ChevronLeft className="size-3.5" /> {nameOf(prev)}
-                <Shortcut keys="⌥←" />
-              </Button>
-            )}
-            <span className="flex-1" />
-            {created || done ? (
-              <>
-                {!created && <StateLabel state="done" label={t('review.validated')} muted />}
-                <Button size="sm" className="ml-2 h-8 gap-1 text-ui" onClick={() => setPoint(next)}>
-                  {t('steps.next', { step: nameOf(next) })} <ChevronRight className="size-3.5" />
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button variant="ghost" size="sm" className="h-8 text-ui text-muted-foreground" onClick={() => setPoint(next)}>
-                  {t('steps.skip')} <Shortcut keys="⌥→" />
-                </Button>
-                <Button size="sm" className="h-8 gap-1.5 text-ui" onClick={() => validate(shown)}>
-                  {t('review.validateNext')} <Shortcut keys="⌘↵" />
-                </Button>
-              </>
-            )}
-          </div>
         </SettingsSection>
       </>
     )
@@ -591,11 +596,11 @@ export default function Creation({
       <div className="flex min-h-0 flex-1">
         {/* The point, centred at a reading width; Jarvis's bar at its foot. */}
         <div className="relative min-w-0 flex-1">
-          <main className="h-full overflow-y-auto px-8 pb-44 pt-6">
+          <main className="h-full overflow-y-auto px-8 pb-44">
             <div className="mx-auto max-w-[760px]">
               {/* The big steps and their points, then the point shown. */}
               {(points.length > 0 || current === 'finish') && (
-                <div className="mb-9">
+                <div className="sticky top-0 z-10 -mx-8 mb-8 border-b bg-surface-travail px-8 pb-3 pt-6">
                   <ReviewProgress
                     current={current}
                     onGo={setPoint}
@@ -610,6 +615,7 @@ export default function Creation({
                       { id: 'finish', name: finishName, points: [] },
                     ]}
                   />
+                  {shown && <div className="mt-3">{navOf(shown)}</div>}
                 </div>
               )}
               {pane()}

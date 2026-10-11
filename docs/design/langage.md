@@ -365,7 +365,7 @@ existants, **un point à la fois**, Jarvis toujours à côté :
 - **Au centre, dessous, le point** (760 px, centré dans l'espace du milieu) : en 12 px mono, où l'on est (« Le
   projet · 3/6 ») ; le titre du point et l'icône « En parler à Jarvis » ; un cadre de lignes
   (libellé gris, valeur qu'un clic corrige, pourquoi en 12 px ; le texte de l'IA en Markdown).
-  Dessous, séparé d'un filet, **le chemin dit en mots** : à gauche « ‹ <point d'avant> ⌥← », à
+  **Le chemin dit en mots**, dans un bandeau collant avec la progression (il ne défile jamais) : à gauche « ‹ <point d'avant> ⌥← », à
   droite « Passer ⌥→ » et **Valider et continuer ⌘↵** — validé : l'`Etat` « Validé » en gris et
   « Suivant : <point> › ». On avance dans l'ordre des points, puis vers Ajouter ou Créer. Un point
   que Jarvis réécrit redevient à valider. Ce qu'est le projet se lit en un point par texte : Le
