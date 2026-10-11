@@ -350,7 +350,7 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   (« Ajouter le projet… », « Créer le projet… », « Fermer »). Ligne de faits : l'`Etat` (Décris
   le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), « Import » ou « Nouveau
   projet », le dossier copiable, puis `5 / 12 validés`, la durée, les jetons.
-- **À gauche, la structure, toujours** (264 px, fond `sidebar`) : « Dans le dépôt » — les dossiers
+- **À droite, la structure, toujours** (264 px, fond `sidebar`) : « Dans le dépôt » — les dossiers
   qui tiennent un sous-projet, repliés avec leurs logos et leur nombre, `AGENTS.md`, `.mcp.json`,
   « Tous les dossiers » pour en cocher un oublié — puis « Dans Jarvis » : Figma, la Fiche et ses
   parties, Nom et workflow. Une coche grise : validé. Un clic ouvre le point.
@@ -365,7 +365,7 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   Jarvis réécrit redevient à valider. Les sous-projets d'un import : un tableau de données, un
   groupe par dossier (en-tête de 32 px sur `muted`, son nombre), une ligne de 32 px par
   sous-projet — gardé ou non, logo, nom, dossier mono, stack et architecture ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et son architecture.
-- **À droite, Jarvis** (360 px, `surface-panneau`), toujours là sauf si on le masque (⌘J) : la
+- **À gauche, Jarvis** (360 px, `surface-panneau`), toujours là sauf si on le masque (⌘J) : la
   conversation, la question en carte, « Terminal ». Masqué pendant qu'il pose une question : la
   bannière « t'attend » avec « Répondre ».
 - **Ajouter / Créer** : un groupe par ligne (`2/4`, « Relire » vers le premier point qui reste) ;

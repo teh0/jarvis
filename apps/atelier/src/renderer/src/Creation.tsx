@@ -515,19 +515,21 @@ export default function Creation({
       )}
 
       <div className="flex min-h-0 flex-1">
-        {/* The structure, always in view: what is on disk, what lives in Jarvis. */}
-        <aside className="w-[264px] shrink-0 overflow-y-auto border-r bg-sidebar">
-          <StructureTree
-            tree={tree}
-            blocks={blocks}
-            mode={mode}
-            steps={running || failedRun ? runSteps : null}
-            root={where}
-            selected={shown?.blocks[0]?.id ?? null}
-            flash={flash}
-            onSelect={select}
-          />
-        </aside>
+        {/* On the left, Jarvis, always there unless you hide it (⌘J). */}
+        {chat && (
+          <aside className="flex w-[360px] shrink-0 flex-col border-r bg-surface-panneau">
+            <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
+              <span className="text-note font-medium text-muted-foreground">{t('steps.jarvis')}</span>
+              <span className="flex-1" />
+              {alive && (
+                <Button variant="ghost" size="sm" className={cn('h-6 gap-1 px-1.5 text-note', terminal && 'bg-accent')} onClick={() => setTerminal((v) => !v)}>
+                  <SquareTerminal className="size-3.5" /> {t('creation.showTerminal')}
+                </Button>
+              )}
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col pt-1">{chatPane()}</div>
+          </aside>
+        )}
 
         {/* The point: one thing to read. */}
         <main className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
@@ -555,21 +557,19 @@ export default function Creation({
           </div>
         </main>
 
-        {/* Jarvis, always there unless you hide it (⌘J). */}
-        {chat && (
-          <aside className="flex w-[360px] shrink-0 flex-col border-l bg-surface-panneau">
-            <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
-              <span className="text-note font-medium text-muted-foreground">{t('steps.jarvis')}</span>
-              <span className="flex-1" />
-              {alive && (
-                <Button variant="ghost" size="sm" className={cn('h-6 gap-1 px-1.5 text-note', terminal && 'bg-accent')} onClick={() => setTerminal((v) => !v)}>
-                  <SquareTerminal className="size-3.5" /> {t('creation.showTerminal')}
-                </Button>
-              )}
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col pt-1">{chatPane()}</div>
-          </aside>
-        )}
+        {/* On the right, the structure, always in view: what is on disk, what lives in Jarvis. */}
+        <aside className="w-[264px] shrink-0 overflow-y-auto border-l bg-sidebar">
+          <StructureTree
+            tree={tree}
+            blocks={blocks}
+            mode={mode}
+            steps={running || failedRun ? runSteps : null}
+            root={where}
+            selected={shown?.blocks[0]?.id ?? null}
+            flash={flash}
+            onSelect={select}
+          />
+        </aside>
       </div>
 
       <ConfirmDialog
