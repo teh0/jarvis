@@ -1,0 +1,15 @@
+# 15: Créer un projet avec l'IA : la session, ses outils, l'écran branché
+
+**What to build:** la création d'un projet de zéro menée par une **vraie session Claude**, sans encore rien créer sur le disque. Une nouvelle phase de session `creation`, lancée par Jarvis avec `methods/creation.md` dans sa consigne ; des outils MCP de **normalisation** (poser / modifier / retirer une partie, sa stack, son architecture, un choix structurant, un serveur MCP proposé, une partie du manifeste, le nom et le dépôt ; chacun avec son pourquoi) qui écrivent un **brouillon de projet** en base ; l'écran de la maquette validée (`prototype/creation`, `PrototypeCreation.tsx`) branché pour de vrai : la conversation à gauche est la vue lisible de la session (questions en cartes par `ask`), l'arbre et le détail à droite lisent le brouillon en direct ; une correction faite à droite passe la décision en « retenue » et est envoyée à la session comme un message. « Créer le projet… » montre la liste des commandes qui seraient lancées mais reste désactivé (création réelle : ticket suivant).
+
+**Blocked by:** None (can start immediately).
+
+**Status:** todo
+
+**Décisions :** [La mise en place menée par l'IA](../../onboarding/issues/14-la-mise-en-place-menee-par-l-ia.md), [Le manifeste vivant](../../onboarding/issues/15-le-manifeste-vivant.md), [Créer un projet de zéro : un tunnel pour itérer](../../onboarding/issues/13-creer-un-projet-en-iterant.md).
+
+- [ ] « Nouveau projet » (depuis la page Projets et ⌘K) ouvre l'écran et lance la session ; on décrit le projet dans la zone du bas.
+- [ ] Chaque décision écrite par la session apparaît à droite sans recharger, avec son pourquoi et son état.
+- [ ] Une valeur corrigée à droite devient « retenue » et la session en est prévenue.
+- [ ] Quitter puis revenir retrouve la session et le brouillon.
+- [ ] Rien n'est créé sur le disque ni sur GitHub.
