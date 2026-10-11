@@ -4,7 +4,9 @@
     "electron.vite.config.ts",
     "src/main/**/*",
     "src/preload/**/*",
-    "src/shared/**/*"
+    "src/shared/**/*",
+    "src/shared/i18n/*.json",
+    "src/shared/i18n/parts/*.json"
   ],
   "compilerOptions": {
     "composite": true,
