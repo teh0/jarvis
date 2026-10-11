@@ -103,6 +103,22 @@ const IMPORT_TOOLS = [
  * The import session's system prompt: it runs IN the project's folder, reads
  * it first, asks only what the code doesn't say, and writes nothing in it.
  */
+/**
+ * The workflows Jarvis has, told to the creation and import sessions: without
+ * them the AI can't propose a default one. superpowers comes first when there.
+ */
+export function workflowsNote(names: string[]): string {
+  if (names.length === 0) return ''
+  const ordered = [...names].sort((a, b) => (a === 'superpowers' ? -1 : b === 'superpowers' ? 1 : a.localeCompare(b)))
+  return [
+    '═══ LES WORKFLOWS DE JARVIS ═══',
+    '',
+    `Ceux que Jarvis a : ${ordered.join(', ')}. Écris le workflow par défaut avec`,
+    `creation_project_set (field « workflow ») : ${ordered[0]}, sauf si l’utilisateur en veut un autre.`,
+    'Ne demande pas : propose, il corrige à l’écran.',
+  ].join('\n')
+}
+
 export function importRole(): string {
   return [
     'Tu mets en place dans Jarvis un projet qui existe déjà, avec l’utilisateur. Ton dossier de',
