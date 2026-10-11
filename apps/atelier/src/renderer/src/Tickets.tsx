@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
+import { usePrototypeALivrer, itemsInventes, type ItemALivrer } from './PrototypeALivrer'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -184,6 +185,29 @@ export default function Tickets({
     [tickets, filter],
   )
 
+  // PROTOTYPE « À livrer » (à jeter), en dev seulement : les tickets à PR, plus des inventés.
+  const PROTO = (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true
+  const proto = usePrototypeALivrer([
+    ...visible
+      .filter((t) => t.pr != null)
+      .map((t): ItemALivrer => {
+        const nom = projects.find((x) => x.path === t.project)?.name ?? ''
+        return {
+          id: t.id,
+          ident: identifiant(nom, t.numero),
+          titre: t.title?.trim() || 'Sans titre',
+          type: t.type,
+          projet: nom,
+          chemin: t.project,
+          pr: t.pr ?? 0,
+          fusionnee: t.pr_etat === 'MERGED',
+          ci: 'verte',
+          ouvrir: () => onResume({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase }),
+        }
+      }),
+    ...itemsInventes(projects),
+  ])
+
   if (projects.length === 0)
     return (
       <EtatVide
@@ -232,7 +256,7 @@ export default function Tickets({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col">
       {/* L'en-tête d'une page d'outil : une ligne, un compteur, les actions.
           Pas de titre d'affiche ni de phrase d'accroche (Linear, Geist). */}
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
@@ -313,8 +337,9 @@ export default function Tickets({
               </section>
             )
           })}
+          {PROTO && proto.liste}
           {/* Livrés : en bas, replié, absent du tableau en colonnes. */}
-          {livres.length > 0 && (
+          {!PROTO && livres.length > 0 && (
             <section>
               <button
                 onClick={basculerLivres}
@@ -338,7 +363,9 @@ export default function Tickets({
         <div className="min-h-0 flex-1 overflow-auto p-3">
           {/* Quatre colonnes qui se partagent la largeur : aucune ne sort de
               l'écran, la quatrième pas plus que les autres. */}
-          <div className="grid min-h-full min-w-[880px] grid-cols-4 gap-2">
+          <div
+            className={`grid min-h-full gap-2 ${PROTO && proto.colonne ? 'min-w-[1100px] grid-cols-5' : 'min-w-[880px] grid-cols-4'}`}
+          >
             {COLONNES.map((c) => {
               const dedans = visible.filter((t) => !livre(t) && etatDe(t) === c.id)
               return (
@@ -355,9 +382,12 @@ export default function Tickets({
                 </section>
               )
             })}
+            {PROTO && proto.colonne}
           </div>
         </div>
       )}
+
+      {PROTO && proto.pardessus}
 
       <AlertDialog
         open={doomed !== null}
