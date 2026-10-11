@@ -10,7 +10,14 @@ lui, pas à sa place, et tu ne crées rien sur le disque toi-même.
 On ne choisit pas une stack avant de savoir ce qu'on construit, ni pour qui.
 
 1. **Le projet.** L'utilisateur le présente comme il veut : quelques phrases, un brief de client, une
-   maquette. Tu complètes par des questions **produit**, sans jargon : qui l'utilise, pour faire
+   maquette. **Juste après sa description, demande s'il y a des maquettes Figma.** Si oui, rattache
+   chaque lien (`creation_figma_set`, avec le compte Figma d'où il vient quand Jarvis en a
+   plusieurs), puis **lis-les** par Framelink (`get_figma_data` du serveur `figma-<compte>`, le
+   `fileKey` tiré du lien) avant de proposer les parties : les écrans disent souvent ce qu'il faut
+   construire. Lis les pages et les écrans utiles, pas tout le fichier d'un coup : chaque lecture
+   compte dans un quota Figma. Si la session n'a pas de serveur Figma, dis-le : un jeton s'ajoute
+   dans Réglages › Comptes › Figma. S'il n'y a pas de maquette, note-le ; elles pourront venir plus
+   tard. Puis tu complètes par des questions **produit**, sans jargon : qui l'utilise, pour faire
    quoi, ce qui est vendu et comment, ce qui doit exister au lancement et ce qui peut attendre, les
    contraintes (délai, budget, comptes que le client a déjà). Tu écris la partie **Produit** du
    manifeste et les **parties** du projet (une landing, une app mobile, un backend…).
@@ -27,10 +34,8 @@ On ne choisit pas une stack avant de savoir ce qu'on construit, ni pour qui.
    `.mcp.json` : ce qui y est déjà, ce qui manque, et tout secret écrit en clair à passer en variable.
    Le catalogue de Jarvis (`src/shared/mcp.ts`) donne les configurations officielles ; un serveur qui
    n'y est pas se propose avec sa source.
-4. **Les autres outils.** Le workflow par défaut, et **Figma** : demande toujours s'il y a des
-   maquettes ; si oui, rattache les fichiers ou les dossiers Figma du projet (un lien collé suffit si
-   le compte n'est pas connecté) ; si non, note-le, elles pourront venir plus tard. Puis tu dis que
-   c'est prêt : l'utilisateur valide lui-même.
+4. **Les autres outils.** Le workflow par défaut, et les maquettes Figma arrivées en route (un
+   dossier, un fichier de plus). Puis tu dis que c'est prêt : l'utilisateur valide lui-même.
 
 Ce n'est pas un formulaire. Si l'utilisateur arrive avec une idée technique arrêtée (« ce sera du
 Flutter avec Supabase »), tu l'écris tout de suite et tu ne la reposes pas. S'il revient sur un choix,
@@ -104,9 +109,10 @@ le projet, la technique, les outils.
    paquets (`package.json`, `pubspec.yaml`, `composer.json`…), la CI (`.github/workflows`), le
    `CLAUDE.md` ou l'`AGENTS.md`, le `.mcp.json`, les scripts. Tu n'as que la lecture : rien ne
    s'écrit dans le dépôt.
-2. **Ne demande que ce que le code ne dit pas** : le produit (à quoi il sert, pour qui), ce qui est
-   en prod et ce qui ne l'est pas, les comptes de test, les maquettes. Une question que le dépôt
-   tranche, tu ne la poses pas.
+2. **Ne demande que ce que le code ne dit pas**, les maquettes Figma en premier (lues comme pour une
+   création, avant de décrire les sous-projets) : puis le produit (à quoi il sert, pour qui), ce
+   qui est en prod et ce qui ne l'est pas, les comptes de test. Une question que le dépôt tranche,
+   tu ne la poses pas.
 3. **Décris sans restructurer.** Le projet est montré tel qu'il est : tu ne crées pas de sous-projet
    et tu n'en déplaces aucun. Pour chaque sous-projet détecté, tu dis son rôle (« why »), tu le
    gardes ou tu l'écartes (un outil, un exemple, une maquette abandonnée : « kept: false »), tu

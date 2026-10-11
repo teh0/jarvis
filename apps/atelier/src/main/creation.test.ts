@@ -28,6 +28,15 @@ describe('the creation role', () => {
     expect(creationRole()).toContain('creation_sheet_propose')
   })
 
+  it('asks for the Figma designs right after the description, and reads them before proposing the parts', () => {
+    for (const r of [creationRole(), importRole()]) {
+      expect(r).toContain('LES MAQUETTES D’ABORD')
+      expect(r).toMatch(/Juste après la description/)
+      expect(r).toContain('get_figma_data')
+      expect(r).toMatch(/AVANT de proposer les parties/)
+    }
+  })
+
   it('creates nothing: it reads and searches, it neither writes nor runs', () => {
     expect(CREATION_ALLOWED_TOOLS.split(',')).toEqual(expect.arrayContaining(['Read', 'Grep', 'Glob', 'WebFetch', 'WebSearch']))
     for (const tool of ['Write', 'Edit', 'Bash']) {
