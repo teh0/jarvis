@@ -117,6 +117,32 @@
   .seg { display: flex; gap: 4px; margin-bottom: 8px; }
   .seg button { flex: 1; height: 26px; border-radius: 6px; border: 1px solid var(--attention); background: transparent; color: var(--attention-texte); font: inherit; font-weight: 500; cursor: pointer; }
   .seg button.on { background: var(--attention); color: #fff; }
+
+  /* Les technologies : le logo (Simple Icons) en gris, comme toute icône — la couleur reste aux états. */
+  .ti { display: inline-block; width: 13px; height: 13px; background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; flex: none; }
+  .stack { display: inline-flex; align-items: center; gap: 4px; }
+  .techs { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+  .techs .ti { width: 12px; height: 12px; }
+
+  /* Jarvis, à droite : la conversation. Une seule, pour tout l'écran. */
+  .chat { width: 340px; flex: none; border-left: 1px solid var(--border); background: var(--panneau); display: flex; flex-direction: column; min-height: 0; }
+  .chat .ch { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--border); font-weight: 600; flex: none; }
+  .chat .ch .meta { font-weight: 400; }
+  .msgs { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; line-height: 20px; }
+  .msg .who { font-weight: 600; }
+  .msg p { margin-top: 2px; }
+  .msg ul { margin-top: 4px; padding-left: 16px; }
+  .ref { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 4px; background: var(--accent); font-size: 12px; color: var(--fg2); margin-bottom: 2px; }
+  .act-line { white-space: nowrap; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .act-line .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .act-line .d { margin-left: auto; flex: none; }
+  .mini { margin-top: 6px; display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--travail); font-size: 12px; }
+  .mini .p { color: var(--add); } .mini .m { color: var(--del); }
+  .composer { margin: 0 12px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--travail); padding: 8px 10px; flex: none; }
+  .composer .ph { color: var(--muted); min-height: 40px; }
+  .composer .bar2 { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .composer kbd { font-family: "Google Sans Code", monospace; font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  .changed { background: var(--add-bg); padding: 0 2px; border-radius: 2px; }
 </style>
 </head>
 <body>
@@ -130,7 +156,7 @@
   <div class="app" data-mode="import">
     <header>
       <span class="crumb">Projets /</span>
-      <h1>appwin-v2</h1>
+      <h1>appwin-v2</h1><span class="techs" title="NestJS, Next.js, Node.js, TypeScript, Swift, Kotlin, Flutter, React Native"><i class="ti" data-i="nestjs"></i><i class="ti" data-i="nextdotjs"></i><i class="ti" data-i="typescript"></i><i class="ti" data-i="swift"></i><i class="ti" data-i="kotlin"></i><i class="ti" data-i="flutter"></i><i class="ti" data-i="react"></i></span>
       <span class="state fini"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Fini</span>
       <span class="meta mono">a lu le dépôt en 6 min 40 s</span>
       <span class="link meta">Voir son travail</span>
@@ -141,31 +167,31 @@
     <div class="body">
       <div class="tree">
         <h3>Dans le dépôt <span class="mono">~/Sites/…/appwin-v2</span></h3>
-        <div class="row" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><span class="mk"></span><span class="name dir">apps/</span><span class="end">14</span></div>
-        <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">api/</span><span class="stack">NestJS</span></div>
-        <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">dashboard/</span><span class="stack">Next.js</span></div>
-        <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">web/</span><span class="stack">Next.js</span></div>
-        <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">discover/</span><span class="stack">Next.js</span></div>
-        <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">revenue/</span><span class="stack">NestJS</span></div>
-        <div class="row" style="padding-left:28px;color:var(--muted)"><span style="width:14px"></span><span class="mk"></span><span class="name">+ 9 autres</span></div>
-        <div class="row" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="mk"></span><span class="name dir">packages/</span><span class="end">9</span></div>
-        <div class="row" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="mk"></span><span class="name dir">sdk/</span><span class="end">17</span></div>
+        <div class="row" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><span class="mk"></span><span class="name dir">apps/</span><span class="end"><span class="techs"><i class="ti" data-i="nestjs"></i><i class="ti" data-i="nextdotjs"></i><i class="ti" data-i="nodedotjs"></i></span>14</span></div>
+        <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">api/</span><span class="stack"><i class="ti" data-i="nestjs"></i>NestJS</span></div>
+        <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">dashboard/</span><span class="stack"><i class="ti" data-i="nextdotjs"></i>Next.js</span></div>
+        <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">web/</span><span class="stack"><i class="ti" data-i="nextdotjs"></i>Next.js</span></div>
+        <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">discover/</span><span class="stack"><i class="ti" data-i="nextdotjs"></i>Next.js</span></div>
+        <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">revenue/</span><span class="stack"><i class="ti" data-i="nestjs"></i>NestJS</span></div>
+        <div class="row" style="padding-left:28px;color:var(--muted)"><span style="width:14px"></span><span class="mk"></span><span class="name">+ 9 autres</span><span class="end"><span class="techs"><i class="ti" data-i="nestjs"></i><i class="ti" data-i="nextdotjs"></i><i class="ti" data-i="nodedotjs"></i></span></span></div>
+        <div class="row" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="mk"></span><span class="name dir">packages/</span><span class="end"><span class="techs"><i class="ti" data-i="typescript"></i></span>9</span></div>
+        <div class="row" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="mk"></span><span class="name dir">sdk/</span><span class="end"><span class="techs"><i class="ti" data-i="swift"></i><i class="ti" data-i="kotlin"></i><i class="ti" data-i="flutter"></i><i class="ti" data-i="react"></i><i class="ti" data-i="typescript"></i></span>17</span></div>
         <div class="row dim" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="mk"></span><span class="name dir">docs/</span></div>
         <div class="row dim" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="mk"></span><span class="name dir">scripts/</span></div>
         <div class="row dim" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="mk"></span><span class="name dir">docker/</span></div>
         <div class="row" style="padding-left:12px"><span style="width:14px"></span><span class="mk mod">~</span><span class="name file">AGENTS.md</span><span class="end"><span class="vu"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></span></div>
-        <div class="row" style="padding-left:12px"><span style="width:14px"></span><span class="mk mod">~</span><span class="name file">.mcp.json</span><span class="end">+4 <span class="vu"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></span></div>
+        <div class="row" style="padding-left:12px"><span style="width:14px"></span><span class="mk mod">~</span><span class="name file">.mcp.json</span><span class="end"><span class="techs"><i class="ti" data-i="figma"></i><i class="ti" data-i="nextdotjs"></i><i class="ti" data-i="dart"></i></span>+4 <span class="vu"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></span></div>
         <div class="row dim" style="padding-left:12px"><span style="width:14px"></span><span class="mk"></span><span class="name file">CLAUDE.md</span></div>
 
         <h3>Dans Jarvis</h3>
         <div class="row" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><span class="mk add">+</span><span class="name">La fiche</span><span class="end mono">2 / 6</span></div>
         <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name">Lancer</span><span class="end"><span class="vu"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></span></div>
         <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name">Voir le résultat</span><span class="end"><span class="vu"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></span></div>
-        <div class="row cur" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name">Se connecter</span><span class="end mono">1 commentaire</span></div>
+        <div class="row cur" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name">Se connecter</span><span class="end mono" style="color:var(--add)">+1 −1</span></div>
         <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name">Vérifier</span></div>
         <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name">Garde-fous</span></div>
         <div class="row" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name">Livrer</span></div>
-        <div class="row" style="padding-left:12px"><span style="width:14px"></span><span class="mk add">+</span><span class="name">Les maquettes</span><span class="end mono">1</span></div>
+        <div class="row" style="padding-left:12px"><span style="width:14px"></span><span class="mk add">+</span><span class="name stack"><i class="ti" data-i="figma"></i>Les maquettes</span><span class="end mono">1</span></div>
         <div class="row" style="padding-left:12px"><span style="width:14px"></span><span class="mk add">+</span><span class="name">Réglages</span><span class="stack">superpowers</span><span class="end"><span class="vu"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></span></div>
 
         <div class="legend"><span><span class="mono" style="color:var(--attention-texte)">~</span> Jarvis y ajoute, sans rien effacer</span><span><span class="mono" style="color:var(--add)">+</span> Jarvis le crée</span><span><svg viewBox="0 0 24 24" style="width:12px;height:12px;vertical-align:-2px"><path d="M20 6 9 17l-5-5"/></svg> relu</span></div>
@@ -176,26 +202,38 @@
         <div class="block done"><div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m9 18 6-6-6-6"/></svg><span class="t">Lancer</span><span class="src mono">README · sdk/README.md</span><span class="act"><span class="vu-btn"><span class="chk on"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Vu</span></span></div></div>
         <div class="block done"><div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m9 18 6-6-6-6"/></svg><span class="t">Voir le résultat</span><span class="src mono">README</span><span class="act"><span class="vu-btn"><span class="chk on"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Vu</span></span></div></div>
         <div class="block open">
-          <div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m6 9 6 6 6-6"/></svg><span class="t">Se connecter</span><span class="src mono">README · ta réponse</span><span class="act"><button class="btn small">Commenter</button><span class="vu-btn"><span class="chk"></span>Vu</span></span></div>
+          <div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m6 9 6 6 6-6"/></svg><span class="t">Se connecter</span><span class="src mono">README · ta réponse</span><span class="act"><span class="resolved"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Corrigé · 1 min</span><button class="btn small">En parler</button><span class="vu-btn"><span class="chk"></span>Vu</span></span></div>
           <div class="bb">
             <p>Local seulement : les comptes créés par <code>pnpm db:seed</code> (<code>theo@lesignobles.com</code> owner, <code>carla@…</code>, <code>killian@…</code> admins ; mot de passe commun dans le README, « Comptes seedés »). Accès staff à l'admin : <code>pnpm db:grant-staff</code>.</p>
             <p>Pas de compte de test sur staging ni en prod pour les agents.</p>
-            <p>Les intégrations seedées sont chiffrées avec <code>ENCRYPTION_KEY</code> de <code>apps/api/.env</code> : sans la bonne clé, elles restent inactives.</p>
-          </div>
-          <div class="thread">
-            <div><span class="who">Toi</span><span class="when">il y a 2 min</span><div>La clé est dans le 1Password de l'équipe, coffre « Appwin dev ». Dis-le.</div></div>
-            <div><span class="who">Jarvis</span><span class="when mono">il y a 1 min · 14 s</span>
-              <div class="diff" style="margin-top:6px"><div class="d">− sans la bonne clé, elles restent inactives.</div><div class="a">+ sans la bonne clé, elles restent inactives. La clé est dans 1Password,</div><div class="a">+ coffre « Appwin dev » : la demander, ne jamais l'écrire dans le dépôt.</div></div>
-            </div>
-            <div style="display:flex;align-items:center;gap:12px"><span class="resolved"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Corrigé</span><span class="reply" style="flex:1">Répondre…</span></div>
+            <p>Les intégrations seedées sont chiffrées avec <code>ENCRYPTION_KEY</code> de <code>apps/api/.env</code> : sans la bonne clé, elles restent inactives. <span class="changed">La clé est dans 1Password, coffre « Appwin dev » : la demander, ne jamais l'écrire dans le dépôt.</span></p>
           </div>
         </div>
         <div class="block open">
-          <div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m6 9 6 6 6-6"/></svg><span class="t">Vérifier</span><span class="src mono">.github/workflows/ci.yml</span><span class="act"><button class="btn small">Commenter</button><span class="vu-btn"><span class="chk"></span>Vu</span></span></div>
+          <div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m6 9 6 6 6-6"/></svg><span class="t">Vérifier</span><span class="src mono">.github/workflows/ci.yml</span><span class="act"><button class="btn small">En parler</button><span class="vu-btn"><span class="chk"></span>Vu</span></span></div>
           <div class="bb"><p>Avant chaque commit, ce que la CI lance : <code>pnpm turbo run lint typecheck check:i18n test</code>. Build : <code>pnpm build</code> ; après un changement d'initialisation NestJS, démarrer vraiment le service.</p><p>Migrations : <code>pnpm db:generate</code> puis <code>pnpm db:migrate</code> ; une migration doit passer sur une base déjà remplie.</p></div>
         </div>
-        <div class="general"><svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Une remarque sur l'ensemble…</div>
-      </div></main>
+              </div></main>
+      <aside class="chat">
+        <div class="ch">Jarvis<span class="meta mono">· contexte 61 k / 200 k</span></div>
+        <div class="msgs">
+          <div class="act-line"><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span>Lire le dépôt</span><span class="mono">README, CLAUDE.md, 53 ADR</span><span class="d mono">4 min 12 s</span></div>
+          <div class="act-line"><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span>Écrire la fiche</span><span class="mono">6 parties</span><span class="d mono">2 min 28 s</span></div>
+          <div class="msg"><span class="who">Jarvis</span>
+            <p>J'ai fini de lire. Deux choses que je n'ai pas pu vérifier :</p>
+            <ul><li>où trouver <code>ENCRYPTION_KEY</code> ;</li><li>si les agents ont un compte sur staging.</li></ul>
+          </div>
+          <div class="msg"><span class="who">Toi</span>
+            <div><span class="ref">Se connecter</span></div>
+            <p>La clé est dans le 1Password de l'équipe, coffre « Appwin dev ». Dis-le. Et non, pas de compte staging.</p>
+          </div>
+          <div class="msg"><span class="who">Jarvis</span>
+            <p>Corrigé, pas de compte staging : c'était déjà écrit.</p>
+            <span class="mini"><span>Se connecter</span><span class="p mono">+1</span><span class="m mono">−1</span></span>
+          </div>
+        </div>
+        <div class="composer"><div class="ph">Écrire à Jarvis…</div><div class="bar2"><span class="ref" style="margin:0">Vérifier</span><span style="flex:1"></span><kbd>↵</kbd> envoyer</div></div>
+      </aside>
     </div>
   </div>
 
@@ -203,25 +241,26 @@
   <div class="app" data-mode="create" hidden>
     <header>
       <span class="crumb">Projets /</span>
-      <h1>fitcoach</h1>
+      <h1>fitcoach</h1><span class="techs" title="Next.js, Flutter, NestJS"><i class="ti" data-i="nextdotjs"></i><i class="ti" data-i="flutter"></i><i class="ti" data-i="nestjs"></i></span>
       <span class="state actif"><span class="spin"></span>Actif</span>
       <span class="meta mono">crée le projet · 1 min 52 s</span>
       <span class="link meta">Voir son travail</span>
       <span class="spacer"></span>
-      <span class="count"><span class="bar"><i style="width:44%"></i></span><span class="mono">4 / 9 étapes</span></span>
+      <span class="count"><span class="bar"><i style="width:40%"></i></span><span class="mono">4 / 10 étapes</span></span>
       <button class="btn">Arrêter</button>
     </header>
     <div class="body">
       <div class="tree">
         <h3>Dans le dépôt <span class="mono">~/Sites/clients/fitcoach</span></h3>
         <div class="row" style="padding-left:12px"><svg class="tw" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><span class="mk add">+</span><span class="name dir">apps/</span></div>
-        <div class="row" style="padding-left:28px"><svg class="tw" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="mk add">+</span><span class="name dir">landing/</span><span class="stack">Next.js</span><span class="end mono"><span class="ok"><svg viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M20 6 9 17l-5-5"/></svg></span>38 s</span></div>
-        <div class="row cur" style="padding-left:28px"><svg class="tw" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><span class="mk add">+</span><span class="name dir">mobile/</span><span class="stack">Flutter</span><span class="end mono"><span class="spin"></span>12 s</span></div>
+        <div class="row" style="padding-left:28px"><svg class="tw" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="mk add">+</span><span class="name dir">landing/</span><span class="stack"><i class="ti" data-i="nextdotjs"></i>Next.js</span><span class="end mono"><span class="ok"><svg viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M20 6 9 17l-5-5"/></svg></span>38 s</span></div>
+        <div class="row cur" style="padding-left:28px"><svg class="tw" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><span class="mk add">+</span><span class="name dir">mobile/</span><span class="stack"><i class="ti" data-i="flutter"></i>Flutter</span><span class="end mono"><span class="spin"></span>12 s</span></div>
         <div class="row" style="padding-left:44px"><span style="width:14px"></span><span class="mk add">+</span><span class="name dir">lib/</span></div>
         <div class="row" style="padding-left:44px"><span style="width:14px"></span><span class="mk add">+</span><span class="name dir">ios/</span></div>
         <div class="row" style="padding-left:44px"><span style="width:14px"></span><span class="mk add">+</span><span class="name file">pubspec.yaml</span></div>
         <div class="row dim" style="padding-left:12px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">services/</span></div>
-        <div class="row dim" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">api/</span><span class="stack">NestJS</span><span class="end"><span class="wait"></span></span></div>
+        <div class="row dim" style="padding-left:28px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">api/</span><span class="stack"><i class="ti" data-i="nestjs"></i>NestJS</span><span class="end"><span class="wait"></span></span></div>
+        <div class="row dim" style="padding-left:12px"><span style="width:14px"></span><span class="mk"></span><span class="name dir">docs/</span><span class="end"><span class="wait"></span></span></div>
         <div class="row" style="padding-left:12px"><span style="width:14px"></span><span class="mk add">+</span><span class="name file">.gitignore</span><span class="end"><span class="ok"><svg viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M20 6 9 17l-5-5"/></svg></span></span></div>
         <div class="row dim" style="padding-left:12px"><span style="width:14px"></span><span class="mk"></span><span class="name file">package.json</span><span class="end"><span class="wait"></span></span></div>
         <div class="row dim" style="padding-left:12px"><span style="width:14px"></span><span class="mk"></span><span class="name file">pnpm-workspace.yaml</span><span class="end"><span class="wait"></span></span></div>
@@ -239,28 +278,43 @@
 
       <main><div class="col">
         <div class="group">Les parties</div>
-        <div class="block done"><div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m9 18 6-6-6-6"/></svg><span class="t">apps/landing</span><span class="src">Landing · Next.js</span><span class="act"><span class="resolved mono"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>créée · 38 s</span></span></div></div>
+        <div class="block done"><div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m9 18 6-6-6-6"/></svg><span class="t">apps/landing</span><span class="src stack"><i class="ti" data-i="nextdotjs"></i>Landing · Next.js</span><span class="act"><span class="resolved mono"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>créée · 38 s</span></span></div></div>
         <div class="block open">
-          <div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m6 9 6 6 6-6"/></svg><span class="t">apps/mobile</span><span class="src">App mobile · Flutter</span><span class="act"><button class="btn small">Commenter</button><span class="vu-btn"><span class="chk on"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Vu</span></span></div>
-          <div class="bb"><dl class="props"><dt>Stack</dt><dd>Flutter</dd><dt>Architecture</dt><dd>À concevoir — un premier ticket la pose</dd><dt>Pourquoi</dt><dd>iOS et Android avec un seul code, l'équipe connaît déjà.</dd></dl></div>
+          <div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m6 9 6 6 6-6"/></svg><span class="t">apps/mobile</span><span class="src stack"><i class="ti" data-i="flutter"></i>App mobile · Flutter</span><span class="act"><button class="btn small">En parler</button><span class="vu-btn"><span class="chk on"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>Vu</span></span></div>
+          <div class="bb"><dl class="props"><dt>Stack</dt><dd class="stack"><i class="ti" data-i="flutter"></i>Flutter 3 · Dart</dd><dt>Architecture</dt><dd>À concevoir — un premier ticket la pose</dd><dt>Pourquoi</dt><dd>iOS et Android avec un seul code, l'équipe connaît déjà.</dd></dl></div>
           <div class="steps">
             <div class="step"><span class="spin"></span>Créer l'app<span class="cmd">flutter create --org com.lesignobles --project-name mobile --platforms ios,android --empty apps/mobile</span><span class="dur">12 s</span></div>
           </div>
           <div class="log">Creating project apps/mobile...<br>Resolving dependencies in `apps/mobile`... (1.4s)<br>Wrote 72 files.</div>
         </div>
-        <div class="block"><div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m9 18 6-6-6-6"/></svg><span class="t" style="color:var(--muted)">services/api</span><span class="src">API · NestJS</span><span class="act"><span class="meta">à venir</span></span></div></div>
+        <div class="block"><div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m9 18 6-6-6-6"/></svg><span class="t" style="color:var(--muted)">services/api</span><span class="src stack"><i class="ti" data-i="nestjs"></i>API · NestJS</span><span class="act"><span class="meta">à venir</span></span></div></div>
         <div class="group">La fiche · ce que les agents suivent</div>
         <div class="block done"><div class="bh"><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m9 18 6-6-6-6"/></svg><span class="t">Lancer, Voir, Se connecter, Vérifier, Garde-fous, Livrer</span><span class="act"><span class="meta mono">6 / 6 relus</span></span></div></div>
       </div></main>
+      <aside class="chat">
+        <div class="ch">Jarvis<span class="meta mono">· contexte 38 k / 200 k</span></div>
+        <div class="msgs">
+          <div class="act-line"><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="mono">git init</span><span class="d mono">1 s</span></div>
+          <div class="act-line"><span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="mono">create-next-app apps/landing</span><span class="d mono">38 s</span></div>
+          <div class="act-line"><span class="spin"></span><span class="mono">flutter create apps/mobile</span><span class="d mono">12 s</span></div>
+          <div class="msg"><span class="who">Toi</span><p>Ajoute aussi un dossier docs/ pour les maquettes exportées.</p></div>
+          <div class="msg"><span class="who">Jarvis</span>
+            <p>Noté : je le crée après l'API, sans arrêter ce qui tourne.</p>
+            <span class="mini"><span>Structure</span><span class="p mono">+1 dossier</span><span class="mono" style="color:var(--muted)">9 → 10 étapes</span></span>
+          </div>
+        </div>
+        <div class="composer"><div class="ph">Écrire à Jarvis…</div><div class="bar2"><span style="flex:1"></span><kbd>↵</kbd> envoyer</div></div>
+      </aside>
     </div>
   </div>
 
   <div class="note">
     <b>Maquette — un seul écran pour les deux</b>
     <div class="seg"><button class="on" data-to="import">Importer appwin-v2</button><button data-to="create">Créer fitcoach</button></div>
-    À gauche, la structure du dossier, en direct : ce qui existe, ce que Jarvis crée (+) ou complète (~). Au centre, les blocs à relire ; cliquer un dossier ou un fichier y amène. Même en-tête : état, compteur, une action.
+    À gauche, la structure, en direct, avec le logo de chaque techno. Au centre, ce qu'on relit. À droite, Jarvis : une seule conversation, ses actions en lignes courtes. « En parler » sur un bloc l'attache au message ; sa correction revient en +/− sur le bloc.
   </div>
   <script>
+    document.querySelectorAll('.ti').forEach((i) => i.style.setProperty('--m', `url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/${i.dataset.i}.svg)`))
     document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
       document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b))
       document.querySelectorAll('.app').forEach((a) => (a.hidden = a.dataset.mode !== b.dataset.to))
