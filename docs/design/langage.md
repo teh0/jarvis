@@ -348,9 +348,13 @@ ligne d'activité repliée par décision écrite, qui mène à sa ligne à droit
 t'attend en carte, l'option recommandée en premier, `1`…`4`, « Passer », « Répondre ⌘↵ ») ; à
 droite l'arborescence de ce qui existera (dossiers et fichiers en mono, logo de stack, « stack ·
 architecture » en 11 px, Figma à part : il vit dans Jarvis) et le détail du nœud choisi, une
-ligne par décision, la valeur modifiable sur place, son pourquoi en 12 px gris. Une décision a
-deux états, rappelés en gris : **Proposée** (cercle pointillé, l'IA l'a écrite) et **Retenue**
-(coche, tu l'as corrigée ou confirmée) ; l'ambre ne sert qu'à la question. « Créer le projet… »
+ligne par décision, la valeur modifiable sur place, son pourquoi en 12 px gris. Pas de marque
+« proposée / retenue » sur chaque valeur : ce que l'IA a écrit ou lu tient tant que tu ne le
+corriges pas ; seules les parties de la fiche attendent un « Accepter ». Quand l'IA a écrit sa
+part (sous-projets, manifeste, une proposition par partie de la fiche) et se tait, l'en-tête dit
+**Fini** et la bannière ambre dit ce qui reste à toi, en liens (« Il te reste 2 choses · accepter
+les 6 parties de la fiche · choisir le workflow »), avec le bouton « Ajouter le projet… » ou
+« Créer le projet… » comme seule action ; le bouton quitte alors l'en-tête du panneau. « Créer le projet… »
 montre les commandes exactes en mono et ce qui reste pour un premier ticket (jetons « Posée » /
 « À poser », d'après la présence de la variable seulement).
 **Ajouter un projet** est le même écran en mode import : d'abord le dossier (la liste des dépôts
@@ -360,7 +364,7 @@ la main en devient un), puis `AGENTS.md`, `.mcp.json`, Figma et **Fiche**, toujo
 de la Fiche montre chaque partie : ce qu'elle dit déjà, la proposition de l'IA, « Corriger » et
 « Accepter ». « Ajouter le projet… » montre le contenu exact de ce qui serait écrit dans le dépôt,
 derrière une case « Écrire dans le dépôt » décochée par défaut. Dans les deux modes, la dernière
-entrée sous l'arbre est **Prêt pour un premier ticket** (`3/11` en mono) : une ligne par
+entrée sous l'arbre est **Prêt pour un premier ticket**, sans compteur : une ligne par
 prérequis, son état (Fait, À faire, Facultatif) et ce qui reste, « Par toi : … » quand c'est à toi.
 
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,

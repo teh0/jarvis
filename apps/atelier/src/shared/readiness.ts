@@ -19,6 +19,8 @@ export type ReadyLine = {
   state: ReadyState
   /** what it is, or what remains and who does it */
   detail: string
+  /** a server's token variables still to set */
+  vars?: string[]
 }
 
 /** What the draft alone doesn't say. */
@@ -90,7 +92,7 @@ export function readyLines(decisions: Decision[], facts: ReadyFacts): ReadyLine[
     const toSet = s.vars.filter((v) => !facts.env[v])
     out.push(
       toSet.length > 0
-        ? line(`mcp.${s.name}`, t('ready.server', { name: s.name }), 'todo', t('ready.tokensToSet', { vars: toSet.join(', ') }))
+        ? { ...line(`mcp.${s.name}`, t('ready.server', { name: s.name }), 'todo', t('ready.tokensToSet', { vars: toSet.join(', ') })), vars: toSet }
         : line(`mcp.${s.name}`, t('ready.server', { name: s.name }), 'done', s.vars.length > 0 ? t('ready.tokensSet') : t('ready.noToken')),
     )
   }
@@ -111,4 +113,38 @@ export function readyLines(decisions: Decision[], facts: ReadyFacts): ReadyLine[
 export function readyCount(lines: ReadyLine[]): { done: number; total: number } {
   const counted = lines.filter((l) => l.state !== 'optional')
   return { done: counted.filter((l) => l.state === 'done').length, total: counted.length }
+}
+
+/**
+ * The AI's part is written: the sub-projects, the four parts of the manifest,
+ * a proposal for each part of the sheet. What remains is yours — the screen
+ * says it's finished (langage.md: « Fini », Linear's `complete`).
+ */
+export function aiDone(lines: ReadyLine[]): boolean {
+  const at = (id: string): ReadyLine | undefined => lines.find((l) => l.id === id)
+  const sheetProposed = lines
+    .filter((l) => l.id.startsWith('sheet.'))
+    .every((l) => l.state === 'done' || l.detail === t('ready.sheetToAccept'))
+  return at('parts')?.state === 'done' && at('manifest')?.state === 'done' && sheetProposed
+}
+
+/** One thing left to you, and the node of the screen where you do it. */
+export type LeftItem = { id: 'github' | 'sheet' | 'workflow' | 'tokens'; label: string; target: string }
+
+/**
+ * What only you can do, grouped in a few short lines: the sheet to accept, the
+ * workflow to choose, the tokens to set, the repo to push. Never the project
+ * itself: adding or creating it is the button, not a line.
+ */
+export function leftToYou(lines: ReadyLine[]): LeftItem[] {
+  const todo = (id: string): boolean => lines.some((l) => l.id === id && l.state === 'todo')
+  const out: LeftItem[] = []
+  const toAccept = lines.filter((l) => l.id.startsWith('sheet.') && l.state === 'todo' && l.detail === t('ready.sheetToAccept'))
+  if (toAccept.length > 0) out.push({ id: 'sheet', label: t('ready.left.sheet', { count: toAccept.length }), target: 'sheet' })
+  if (todo('workflow')) out.push({ id: 'workflow', label: t('ready.left.workflow'), target: 'root' })
+  const vars = lines.flatMap((l) => (l.id.startsWith('mcp.') && l.state === 'todo' ? (l.vars ?? []) : []))
+  if (vars.length > 0) out.push({ id: 'tokens', label: t('ready.left.tokens', { vars: vars.join(', ') }), target: 'mcp' })
+  if (todo('github') && lines.find((l) => l.id === 'github')?.detail === t('ready.githubNone'))
+    out.push({ id: 'github', label: t('ready.left.github'), target: 'ready' })
+  return out
 }

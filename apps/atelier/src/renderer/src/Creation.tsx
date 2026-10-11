@@ -22,12 +22,10 @@ import {
   CREATION_FOLDER_ID,
   CREATION_TERMINAL_KEY,
   isMono,
-  keptCount,
   nodeOfKey,
   parseKey,
   readinessOf,
   serverOf,
-  stateOfNode,
   tokenVarsOf,
   treeOf,
   type CreationMode,
@@ -35,7 +33,8 @@ import {
   type TreeNode,
 } from '../../shared/creation'
 import { importTreeOf, visibleNodes } from '../../shared/import'
-import { readyLines } from '../../shared/readiness'
+import { aiDone, leftToYou, readyLines } from '../../shared/readiness'
+import { Banner } from '@/components/design/banner'
 import type { FolderNode } from '../../shared/types'
 import type { ProjectSheet } from '../../shared/demo'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -155,19 +154,32 @@ export default function Creation({
   const folderId = CREATION_FOLDER_ID(creation.id)
   const pending = asks[0] ?? null
   const started = creation.session !== ''
+  const importing = mode === 'import'
+  const tree = importing ? importTreeOf(decisions, folders) : treeOf(decisions)
+  const ready = readyLines(decisions, { mode, declared: s.declared, github: s.github, sheet: s.sheet, env })
+  // The AI has written its part and waits: what's left is yours, said once, in the banner.
+  const finished = started && !busy && !pending && aiDone(ready)
+  const left = finished ? leftToYou(ready) : []
   const status: { state: StateName; label: string; muted: boolean } = pending
     ? { state: 'waitingOnYou', label: t('creation.state.waitingOnYou'), muted: false }
     : busy
       ? { state: 'active', label: t('creation.state.working'), muted: true }
       : !started
         ? { state: 'pending', label: t('creation.state.notStarted'), muted: true }
-        : !alive
-          ? { state: 'stopped', label: t('creation.state.stopped'), muted: true }
-          : { state: 'pending', label: t('creation.state.yourTurn'), muted: true }
-  const count = keptCount(decisions)
-  const importing = mode === 'import'
-  const tree = importing ? importTreeOf(decisions, folders) : treeOf(decisions)
-  const ready = readyLines(decisions, { mode, declared: s.declared, github: s.github, sheet: s.sheet, env })
+        : finished
+          ? { state: 'done', label: t('creation.state.finished'), muted: false }
+          : !alive
+            ? { state: 'stopped', label: t('creation.state.stopped'), muted: true }
+            : { state: 'pending', label: t('creation.state.yourTurn'), muted: true }
+  const primary = importing ? (
+    <Button size="sm" className="h-7 gap-1.5 text-ui" onClick={() => setAdding(true)}>
+      {t('import.add.open')}
+    </Button>
+  ) : (
+    <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={decisions.length === 0} onClick={() => setConfirm(true)}>
+      {t('creation.panel.create')}
+    </Button>
+  )
 
   const send = (): void => {
     const text = input.trim()
@@ -227,6 +239,27 @@ export default function Creation({
         </span>
       </header>
 
+      {finished && (
+        <Banner
+          title={left.length > 0 ? t('ready.left.title', { count: left.length }) : t('ready.left.none')}
+          detail={
+            left.length > 0 ? (
+              <span className="flex items-center gap-1">
+                {left.map((l, i) => (
+                  <span key={l.id} className="flex items-center gap-1">
+                    {i > 0 && <span>·</span>}
+                    <button type="button" className="rounded-[4px] px-1 hover:bg-accent/60 hover:text-foreground" onClick={() => setSelected(l.target)}>
+                      {l.label}
+                    </button>
+                  </span>
+                ))}
+              </span>
+            ) : undefined
+          }
+          action={primary}
+        />
+      )}
+
       <div className="flex min-h-0 flex-1">
         {/* Left: the conversation */}
         <section className="flex w-[44%] min-w-[420px] flex-col border-r bg-surface-panneau">
@@ -281,19 +314,9 @@ export default function Creation({
           <div className="flex h-11 shrink-0 items-center gap-3 border-b px-4">
             <span className="text-ui font-medium">{t('creation.panel.title')}</span>
             {importing && <span className="truncate font-mono text-note text-muted-foreground">{creation.project.replace(/^\/Users\/[^/]+/, '~')}</span>}
-            {count.total > 0 && (
-              <span className="font-mono text-note text-muted-foreground">{t('creation.panel.kept', { kept: count.kept, total: count.total })}</span>
-            )}
             <span className="flex-1" />
-            {importing ? (
-              <Button size="sm" className="h-7 gap-1.5 text-ui" onClick={() => setAdding(true)}>
-                {t('import.add.open')}
-              </Button>
-            ) : (
-              <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={count.total === 0} onClick={() => setConfirm(true)}>
-                {t('creation.panel.create')}
-              </Button>
-            )}
+            {/* Once finished, the banner carries it: one action, one place. */}
+            {!finished && primary}
           </div>
           <div className="flex min-h-0 flex-1">
             <div className="w-[300px] shrink-0 overflow-y-auto border-r px-2 py-3">
@@ -647,7 +670,6 @@ function ProjectTree({
   return (
     <div className="flex flex-col">
       {shown.map((n, i) => {
-        const st = stateOfNode(n.decisions)
         const lit = n.decisions.some((d) => flash.has(d.key))
         // In an import, the manifest, .mcp.json, Figma and the sheet are always there to open.
         const selectable = n.decisions.length > 0 || n.id === 'root' || (importing && !n.id.startsWith('folder:'))
@@ -703,11 +725,6 @@ function ProjectTree({
               )}
               {n.meta && <span className="block truncate text-micro text-muted-foreground">{n.meta}</span>}
             </span>
-            {st !== 'empty' && (
-              <span title={t(st === 'kept' ? 'creation.decision.kept' : 'creation.decision.proposed')} className="flex">
-                <StateIcon state={st === 'kept' ? 'done' : 'pending'} muted size={12} />
-              </span>
-            )}
           </button>
           </div>
         )
@@ -880,9 +897,11 @@ function DecisionRow({ d, lit, env, mode }: { d: Decision; lit: boolean; env: Re
             <span className={cn(!long && 'truncate')}>{k?.kind === 'figma' && fixed ? t('creation.tree.noDesign') : d.value}</span>
           </button>
         )}
-        <span className="flex shrink-0 pt-1.5" title={t(`creation.decision.${d.state}`)}>
-          <StateIcon state={d.state === 'proposed' ? 'pending' : 'done'} muted={d.state !== 'created'} size={13} />
-        </span>
+        {d.state === 'created' && (
+          <span className="flex shrink-0 pt-1.5" title={t('creation.decision.created')}>
+            <StateIcon state="done" size={13} />
+          </span>
+        )}
       </div>
       {error && <div className="pb-0.5 pl-[124px] text-note text-etat-danger-texte">{error}</div>}
       {d.state === 'created' && d.proof && (

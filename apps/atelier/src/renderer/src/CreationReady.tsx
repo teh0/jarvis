@@ -30,7 +30,6 @@ export function ReadyEntry({ lines, selected, onSelect }: { lines: ReadyLine[]; 
     >
       <StateIcon state={done === total ? 'done' : 'todo'} muted size={13} />
       <span className="min-w-0 flex-1 truncate text-note font-medium">{t('ready.title')}</span>
-      <span className="font-mono text-micro text-muted-foreground">{t('ready.count', { done, total })}</span>
     </button>
   )
 }

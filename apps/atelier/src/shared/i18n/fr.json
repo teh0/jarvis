@@ -1050,6 +1050,7 @@
       "working": "L’IA travaille",
       "waitingOnYou": "T’attend",
       "yourTurn": "À toi",
+      "finished": "Fini",
       "stopped": "Session arrêtée"
     },
     "tokens": "{{tokens}} jetons",
@@ -1076,7 +1077,6 @@
     },
     "panel": {
       "title": "Le projet",
-      "kept": "{{kept}}/{{total}} retenues",
       "create": "Créer le projet…"
     },
     "tree": {
@@ -1088,7 +1088,7 @@
       "sheetAccepted": "{{accepted}}/{{total}} acceptées"
     },
     "detail": {
-      "hint": "Clique une valeur pour la modifier. ◌ proposée, ✓ retenue.",
+      "hint": "Clique une valeur pour la modifier.",
       "choose": "Choisis un dossier dans l’arborescence.",
       "empty": "Pas encore de décision",
       "byYou": "Corrigé par toi.",
@@ -1298,7 +1298,17 @@
     "tokensSet": "Jeton posé.",
     "noToken": "Sans jeton.",
     "figma": "Figma",
-    "figmaUnasked": "Pas encore demandé."
+    "figmaUnasked": "Pas encore demandé.",
+    "left": {
+      "sheet_one": "accepter {{count}} partie de la fiche",
+      "sheet_other": "accepter les {{count}} parties de la fiche",
+      "workflow": "choisir le workflow",
+      "tokens": "poser {{vars}}",
+      "github": "pousser le dépôt sur GitHub",
+      "title_one": "Il te reste {{count}} chose",
+      "title_other": "Il te reste {{count}} choses",
+      "none": "Tout est prêt"
+    }
   },
   "import": {
     "seed": {

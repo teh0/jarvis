@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Decision } from './creation'
-import { readyLines, readyCount, type ReadyFacts } from './readiness'
+import { aiDone, leftToYou, readyLines, readyCount, type ReadyFacts } from './readiness'
 
 const d = (key: string, value: string, more: Partial<Decision> = {}): Decision => ({
   key,
@@ -107,5 +107,42 @@ describe('« Prêt pour un premier ticket »', () => {
     expect(github.detail).toContain('Les-Ignobles/fitcoach')
     expect(stateOf(lines, 'parts')).toBe('done')
     expect(stateOf(lines, 'figma')).toBe('done')
+  })
+})
+
+describe('what is left to you, once the AI has written its part', () => {
+  const sheetAll = (state: 'proposed' | 'kept') =>
+    ['launch', 'view', 'sign_in', 'verify', 'guardrails', 'release_process'].map((p) => d(`sheet.${p}`, 'x', { state }))
+  const written = [
+    part('apps-mobile', 'apps/mobile/'),
+    ...['product', 'tech', 'structure', 'choices'].map((m) => d(`manifest.${m}`, 'x')),
+  ]
+
+  it('the AI is not done while a part, the manifest or a sheet proposal is missing', () => {
+    expect(aiDone(readyLines(written, IMPORT))).toBe(false)
+    expect(aiDone(readyLines([...written, ...sheetAll('proposed')], IMPORT))).toBe(true)
+    expect(aiDone(readyLines([part('apps-mobile', 'apps/mobile/'), ...sheetAll('proposed')], IMPORT))).toBe(false)
+  })
+
+  it('groups what is yours: the sheet to accept, the workflow, the tokens; never the project itself', () => {
+    const server = d('mcp.stripe', 'stripe', { data: JSON.stringify({ vars: ['STRIPE_SECRET_KEY'], config: { type: 'http', url: 'https://x' }, source: '' }) })
+    const left = leftToYou(readyLines([...written, ...sheetAll('proposed'), server], IMPORT))
+    expect(left.map((l) => [l.id, l.target])).toEqual([
+      ['sheet', 'sheet'],
+      ['workflow', 'root'],
+      ['tokens', 'mcp'],
+    ])
+    expect(left[0].label).toContain('6')
+    expect(left[2].label).toContain('STRIPE_SECRET_KEY')
+  })
+
+  it('is empty when everything is accepted and chosen', () => {
+    const lines = readyLines([...written, ...sheetAll('kept'), d('project.workflow', 'superpowers')], IMPORT)
+    expect(leftToYou(lines)).toEqual([])
+  })
+
+  it('asks to push a repo without a GitHub remote', () => {
+    const lines = readyLines([...written, ...sheetAll('kept'), d('project.workflow', 'superpowers')], { ...IMPORT, github: null })
+    expect(leftToYou(lines).map((l) => l.id)).toEqual(['github'])
   })
 })
