@@ -8,13 +8,13 @@ l'outil qui lit la fiche.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Décisions :** [L'agent de livraison](../../livraison/issues/03-l-agent-de-livraison-du-clic-a-la-fin.md),
 [Remplir le champ Livraison](../../livraison/issues/04-remplir-le-champ-livraison.md),
 [Le numéro de version](../../livraison/issues/08-le-numero-de-version.md).
 
-- [ ] Le champ s'affiche après « Garde-fous », avec une aide qui dit ce qu'on y écrit.
-- [ ] Il s'enregistre à la main et se relit ; une fiche existante garde ses autres champs.
-- [ ] L'outil de lecture de la fiche le rend ; « (non dit) » s'il est vide.
-- [ ] Aucun secret en clair n'y est accepté, comme les autres champs.
+- [x] Le champ s'affiche après « Garde-fous », avec une aide qui dit ce qu'on y écrit.
+- [x] Il s'enregistre à la main et se relit ; une fiche existante garde ses autres champs.
+- [x] L'outil de lecture de la fiche le rend ; « (non dit) » s'il est vide.
+- [x] Aucun secret en clair n'y est accepté, comme les autres champs.
