@@ -1035,7 +1035,9 @@
       "unnamed": "nouveau projet",
       "noParts": "Pas encore de parties",
       "manifest": "le manifeste",
-      "noDesign": "pas de maquette"
+      "noDesign": "pas de maquette",
+      "sheet": "Fiche",
+      "sheetAccepted": "{{accepted}}/{{total}} acceptées"
     },
     "detail": {
       "hint": "Clique une valeur pour la modifier. ◌ proposée, ✓ retenue.",
@@ -1087,7 +1089,8 @@
       "visibility": "« private » ou « public ».",
       "unknown": "Cette décision n’existe plus.",
       "unchanged": "La valeur n’a pas changé.",
-      "figma": "Un lien vers un fichier ou un dossier Figma."
+      "figma": "Un lien vers un fichier ou un dossier Figma.",
+      "secret": "Pas de secret en clair : dis où le trouver (une variable, le trousseau)."
     },
     "commands": {
       "name": "<nom>",
@@ -1137,6 +1140,50 @@
       "tokensToSet": "Jetons à poser : {{vars}}",
       "tokensSet": "Jetons posés : {{vars}}",
       "noTokens": "Aucun jeton à poser"
+    }
+  },
+  "ready": {
+    "title": "Prêt pour un premier ticket",
+    "count": "{{done}}/{{total}}",
+    "hint": "Ce qu’il faut pour qu’un premier ticket parte et aille au bout sans toi.",
+    "state": {
+      "done": "Fait",
+      "todo": "À faire",
+      "optional": "Facultatif"
+    },
+    "project": "Projet dans Jarvis",
+    "projectDone": "Déclaré.",
+    "projectImport": "Par toi : « Ajouter le projet » le déclare.",
+    "projectCreate": "Par toi : « Créer le projet… » le crée.",
+    "github": "Dépôt GitHub",
+    "githubNone": "Par toi : pas de remote GitHub. Crée le dépôt et pousse-le.",
+    "githubCreate": "Créé avec le projet : {{repo}}",
+    "parts": "Sous-projets",
+    "partsNone": "Aucun sous-projet gardé.",
+    "manifest": "Manifeste",
+    "manifestDone": "Ses quatre parties sont écrites.",
+    "manifestMissing": "La session l’écrit ; manque : {{parts}}.",
+    "sheet": "Fiche · {{part}}",
+    "sheetAccepted": "Acceptée.",
+    "sheetToAccept": "Par toi : proposée, à accepter ou corriger.",
+    "sheetInJarvis": "Dans la fiche du projet.",
+    "sheetNone": "Pas encore proposée.",
+    "workflow": "Workflow",
+    "workflowNone": "Pas encore choisi.",
+    "mcp": "Serveurs MCP",
+    "mcpNone": "Aucun serveur proposé.",
+    "server": "MCP · {{name}}",
+    "tokensToSet": "Par toi : pose {{vars}} dans ton environnement.",
+    "tokensSet": "Jeton posé.",
+    "noToken": "Sans jeton.",
+    "figma": "Figma",
+    "figmaUnasked": "Pas encore demandé."
+  },
+  "import": {
+    "seed": {
+      "name": "Le nom du dossier.",
+      "org": "Le remote GitHub : {{slug}}.",
+      "mcp": "Déjà dans le .mcp.json du dépôt."
     }
   }
 }

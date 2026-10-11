@@ -277,3 +277,21 @@ describe('ready for a first ticket', () => {
     expect(readinessOf([d('figma.a', FIGMA), d('figma.b', FIGMA)], {}).figma).toEqual({ state: 'linked', count: 2 })
   })
 })
+
+describe('the sheet the session proposes', () => {
+  it('is a part of the sheet, shown in its own node, and holds no secret', () => {
+    expect(parseKey('sheet.launch')).toEqual({ kind: 'sheet', part: 'launch' })
+    expect(parseKey('sheet.colour')).toBeNull()
+    expect(nodeOfKey('sheet.verify')).toBe('sheet')
+    expect(invalidValue('sheet.sign_in', 'Le compte de test, mot de passe : hunter22')).toBe('secret')
+    expect(invalidValue('sheet.sign_in', 'Le compte de test, mot de passe dans TEST_PASSWORD')).toBeNull()
+    const tree = treeOf([...FITCOACH, d('sheet.launch', 'pnpm dev', { state: 'kept' }), d('sheet.verify', 'pnpm test')])
+    expect(tree.at(-1)).toMatchObject({ id: 'sheet', inJarvis: true })
+    expect(tree.at(-1)?.decisions.map((x) => x.key)).toEqual(['sheet.launch', 'sheet.verify'])
+    expect(treeOf(FITCOACH).some((n) => n.id === 'sheet')).toBe(false)
+  })
+
+  it('tells the session which part you corrected', () => {
+    expect(correctionMessage(d('sheet.launch', 'pnpm dev'), 'pnpm dev --port 4000')).toContain('fiche, partie Lancer')
+  })
+})
