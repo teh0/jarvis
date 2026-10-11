@@ -76,8 +76,8 @@ function rendu() {
 }
 
 /** Le projet du ticket : son chemin sur le disque, qui nomme sa fiche. */
-/** Une session de livraison porte « livraison-<n> » à la place d'un ticket. */
-const LIVRAISON = PHASE === 'livraison' ? Number(TICKET.replace(/^livraison-/, '')) || 0 : 0
+/** Une session de livraison porte « release-<n> » à la place d'un ticket. */
+const LIVRAISON = PHASE === 'release' ? Number(TICKET.replace(/^release-/, '')) || 0 : 0
 
 const projetDuTicket = () =>
   LIVRAISON
@@ -532,7 +532,7 @@ const PAR_PHASE = {
     'fiche_projet_lire', 'fiche_projet_ecrire', 'fiche_projet_proposer', 'demo_plan', 'demo_etape',
   ],
   // La livraison ne touche à aucun ticket : elle lit son lot et la fiche, propose, demande, finit.
-  livraison: ['demander', 'fiche_projet_lire', 'fiche_projet_proposer', 'livraison_lire', 'livraison_finir'],
+  release: ['demander', 'fiche_projet_lire', 'fiche_projet_proposer', 'livraison_lire', 'livraison_finir'],
 }
 const PERMIS = new Set(PAR_PHASE[PHASE] ?? PAR_PHASE.workflow)
 const OUTILS_DE_LA_SESSION = OUTILS.filter((o) => PERMIS.has(o.name))
@@ -825,7 +825,7 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       const NOMS = { view: 'Voir', launch: 'Lancer', url: 'Adresse', sign_in: 'Entrer', verify: 'Vérifier', guardrails: 'Garde-fous', release_process: 'Livraison' }
       const bloc = (t) => (t ? '```\n' + t + '\n```' : '_(vide)_')
       const preuve = String(a.preuve ?? '').trim()
-      const qui = PHASE === 'demo' ? 'La démo' : PHASE === 'livraison' ? 'La livraison' : 'La session'
+      const qui = PHASE === 'demo' ? 'La démo' : PHASE === 'release' ? 'La livraison' : 'La session'
       const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
       mkdirSync(DOSSIER, { recursive: true })
       writeFileSync(

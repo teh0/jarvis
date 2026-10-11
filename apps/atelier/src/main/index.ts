@@ -1067,7 +1067,7 @@ app.whenReady().then(() => {
         continue
       }
       const id = termTicket(key)
-      if ((localTicket(id)?.phase ?? 'brut') === 'brut') continue
+      if ((localTicket(id)?.phase ?? 'raw') === 'raw') continue
       const s = sessionFor(id, MISE_AU_PROPRE)
       if (s && occupees(id).has(s.id)) continue
       fermerQuandPret.delete(key)
@@ -1297,11 +1297,11 @@ app.whenReady().then(() => {
             // livraison suit un process, elle n'explore pas.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
             '--add-dir', draft.folderOf(dossierId),
-            '--settings', draft.settingsFile(dossierId, true, 'livraison'),
+            '--settings', draft.settingsFile(dossierId, true, 'release'),
             // Les serveurs du dépôt (l'onglet Connexions : Codemagic…) et l'atelier.
             '--mcp-config',
             draft.mcpConfig(dossierId, dossier, {
-              phase: 'livraison',
+              phase: 'release',
               session,
               serveur: mcpServerPath(),
               base: process.env['ATELIER_BASE'] ?? '',
@@ -1545,7 +1545,7 @@ app.whenReady().then(() => {
       const qui =
         m.source === 'main'
           ? 'Toi'
-          : `${m.source === 'demo' ? 'Démo' : m.source === 'livraison' ? 'Livraison' : 'Session'}${ident ? ` de ${ident}` : ''}`
+          : `${m.source === 'demo' ? 'Démo' : m.source === 'release' ? 'Livraison' : 'Session'}${ident ? ` de ${ident}` : ''}`
       return { ...m, qui }
     }),
   )

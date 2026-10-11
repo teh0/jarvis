@@ -32,8 +32,8 @@ describe('nomDeLivraison', () => {
 
 describe('la clé du terminal d’une livraison', () => {
   it('se fabrique et se relit', () => {
-    expect(CLE_LIVRAISON(3)).toBe('livraison-3:livraison')
-    expect(idDeCle('livraison-3:livraison')).toBe(3)
+    expect(CLE_LIVRAISON(3)).toBe('release-3:release')
+    expect(idDeCle('release-3:release')).toBe(3)
     expect(idDeCle('t1:workflow')).toBeNull()
   })
 })

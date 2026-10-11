@@ -49,19 +49,19 @@ describe('le simulateur', () => {
     expect(estAppareil({ titre: 'Accueil', url: 'http://localhost:5173' })).toBe(false)
   })
   it('n’a de sens que pour une app mobile, ou un appareil à l’écran', () => {
-    expect(projetMobile('simulateur-ios', [], [])).toBe(true)
+    expect(projetMobile('ios-simulator', [], [])).toBe(true)
     expect(projetMobile('', ['Flutter', 'Firebase'], [])).toBe(true)
-    expect(projetMobile('navigateur', ['Next.js'], [])).toBe(false)
+    expect(projetMobile('browser', ['Next.js'], [])).toBe(false)
     expect(projetMobile('', ['Next.js'], [{ titre: 'Simulateur', url: 'http://x' }])).toBe(true)
   })
 })
 
 describe('le navigateur', () => {
   it('n’a de sens que pour une app web, ou une page à l’écran', () => {
-    expect(projetWeb('navigateur', '', [], [])).toBe(true)
+    expect(projetWeb('browser', '', [], [])).toBe(true)
     expect(projetWeb('', 'http://localhost:5173', [], [])).toBe(true)
     expect(projetWeb('', '', ['Next.js'], [])).toBe(true)
-    expect(projetWeb('simulateur-ios', '', ['Flutter'], [])).toBe(false)
+    expect(projetWeb('ios-simulator', '', ['Flutter'], [])).toBe(false)
     expect(projetWeb('', '', ['Flutter'], [{ titre: 'Accueil', url: 'http://localhost:5173' }])).toBe(true)
   })
 })

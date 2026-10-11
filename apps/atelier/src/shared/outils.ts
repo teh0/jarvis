@@ -78,8 +78,8 @@ export function estAppareil(a: Apercu): boolean {
  */
 export function projetMobile(voir: string, stacks: string[], apercus: Apercu[]): boolean {
   return (
-    voir === 'simulateur-ios' ||
-    voir === 'emulateur-android' ||
+    voir === 'ios-simulator' ||
+    voir === 'android-emulator' ||
     stacks.some((s) => /flutter|react native|expo|swift|kotlin|android|ios/i.test(s)) ||
     apercus.some(estAppareil)
   )
@@ -92,7 +92,7 @@ export function projetMobile(voir: string, stacks: string[], apercus: Apercu[]):
  */
 export function projetWeb(voir: string, url: string, stacks: string[], apercus: Apercu[]): boolean {
   return (
-    voir === 'navigateur' ||
+    voir === 'browser' ||
     url.trim() !== '' ||
     stacks.some((s) => /next|vite|react|vue|svelte|astro|remix|nuxt|angular/i.test(s)) ||
     apercus.some((a) => !estAppareil(a))

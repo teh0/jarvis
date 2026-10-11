@@ -50,13 +50,13 @@ export function nomDeLivraison(date: string): string {
 }
 
 /** La clé du terminal d'une livraison, au format « id:phase » des sessions. */
-export const CLE_LIVRAISON = (id: number): string => `livraison-${id}:livraison`
+export const CLE_LIVRAISON = (id: number): string => `release-${id}:release`
 
 /** L'identifiant du dossier d'une livraison (questions, réglages de session). */
-export const DOSSIER_LIVRAISON = (id: number): string => `livraison-${id}`
+export const DOSSIER_LIVRAISON = (id: number): string => `release-${id}`
 
 /** Le numéro d'une livraison d'après la clé de son terminal, nul pour une autre session. */
 export function idDeCle(cle: string): number | null {
-  const m = /^livraison-(\d+):livraison$/.exec(cle)
+  const m = /^release-(\d+):release$/.exec(cle)
   return m ? Number(m[1]) : null
 }

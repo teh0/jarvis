@@ -38,7 +38,7 @@ beforeAll(async () => {
       command: process.execPath,
       args: [
         join(import.meta.dirname, 'server.mjs'),
-        '--ticket', 'livraison-1', '--phase', 'livraison', '--db', base, '--dossier', dossier, '--session', 's1',
+        '--ticket', 'release-1', '--phase', 'release', '--db', base, '--dossier', dossier, '--session', 's1',
       ],
       stderr: 'ignore',
     }),
