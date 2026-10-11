@@ -74,6 +74,8 @@ export type LiveState = 'todo' | 'running' | 'done' | 'failed' | 'skipped'
  */
 export function liveStateOf(node: TreeNode, steps: CreationStepRow[]): LiveState | null {
   const at = (id: string): LiveState | null => steps.find((x) => x.id === id)?.state ?? null
+  // What lives in Jarvis exists once the project is declared there.
+  if (node.inJarvis || node.id === 'sheet' || node.id.startsWith('sheet.')) return at('declare')
   if (node.id === 'root') return at('folder')
   if (node.id.startsWith('part:')) {
     const folder = node.decisions[0]?.value ?? ''
@@ -82,7 +84,6 @@ export function liveStateOf(node: TreeNode, steps: CreationStepRow[]): LiveState
   if (node.id.startsWith('group:')) return at(`mkdir:${node.id.slice('group:'.length)}`)
   if (node.id === 'agents') return at('manifest')
   if (node.id === 'mcp') return at('mcp')
-  if (node.id === 'figma' || node.id === 'sheet') return at('declare')
   return null
 }
 

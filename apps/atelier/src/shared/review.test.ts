@@ -76,6 +76,7 @@ describe('the tree while Jarvis creates the project', () => {
     expect(liveStateOf(at('agents'), steps)).toBe('todo')
     expect(liveStateOf(at('sheet'), steps)).toBe('todo')
     expect(liveStateOf(at('mcp'), steps)).toBeNull()
+    expect(liveStateOf({ ...at('root'), inJarvis: true }, steps)).toBe('todo')
   })
 
   it('shows what the disk holds under a part once it is made', () => {

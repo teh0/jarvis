@@ -304,6 +304,7 @@ export default function Creation({
               ) : null
             }
             empty={importing ? t('review.empty.import') : t('review.empty.create')}
+            created={creation.state === 'created'}
           />
         </main>
 

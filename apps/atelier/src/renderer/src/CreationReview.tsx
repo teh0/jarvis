@@ -225,7 +225,10 @@ export function ReviewColumn({
   steps,
   run,
   empty,
+  created = false,
 }: {
+  /** the project exists: nothing left to mark « Vu » */
+  created?: boolean
   blocks: ReviewBlock[]
   tree: TreeNode[]
   mode: CreationMode
@@ -261,6 +264,7 @@ export function ReviewColumn({
               onToggle={(o) => onToggle(b.id, o)}
               onTalk={onTalk}
               step={steps?.find((x) => x.id === b.id) ?? null}
+              created={created}
             />
           </div>
         )
@@ -280,7 +284,9 @@ function Block({
   onToggle,
   onTalk,
   step,
+  created,
 }: {
+  created: boolean
   block: ReviewBlock
   head: ReturnType<typeof titleOf>
   tree: TreeNode[]
@@ -312,7 +318,7 @@ function Block({
         {step && step.state !== 'todo' && (
           <span className="flex shrink-0 items-center gap-1 font-mono text-note text-muted-foreground">
             <StateIcon state={LIVE_STATE[step.state]} muted={step.state !== 'failed'} size={12} />
-            {durationOf(step) !== null && formatDuration(durationOf(step)!)}
+            {(durationOf(step) ?? 0) >= 1000 && formatDuration(durationOf(step)!)}
           </span>
         )}
         {byYou && (
@@ -323,7 +329,7 @@ function Block({
         <Button variant="outline" size="sm" className="h-6 shrink-0 gap-1 px-2 text-note" onClick={() => onTalk(head.title)}>
           <MessageSquare className="size-3" /> {t('review.talk')}
         </Button>
-        <button
+        {!created && <button
           type="button"
           onClick={accept}
           disabled={seen}
@@ -334,7 +340,7 @@ function Block({
             {seen && <Check className="size-2.5" strokeWidth={3} />}
           </span>
           {t('review.seen')}
-        </button>
+        </button>}
       </div>
       {open && (
         <div className="px-4 py-3">
