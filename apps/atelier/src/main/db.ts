@@ -11,6 +11,7 @@ import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/figma.js'
 import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
 import type { WorkflowChoice } from '../shared/workflows.js'
 import { viewAsSentence, withAddress } from '../shared/demo.js'
+import type { CreationRow, Decision } from '../shared/creation.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -698,6 +699,35 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       for (const r of rows) updateRow.run(viewAsSentence(r.value_before), viewAsSentence(r.value_after), r.id)
     },
   },
+  {
+    // Creating a project with the AI (.scratch/onboarding-tickets/issues/15):
+    // the draft a creation session writes, one row per decision with its why
+    // and its state (shared/creation.ts). One draft open at a time.
+    name: 'project creation draft: decisions and their state',
+    run: (d) =>
+      d.exec(`
+        create table if not exists creation (
+          id         integer primary key autoincrement,
+          state      text not null default 'open',
+          session    text not null default '',
+          folder     text not null default '',
+          created_at text not null,
+          updated_at text not null
+        );
+        create table if not exists creation_decision (
+          creation   integer not null,
+          key        text    not null,
+          label      text    not null default '',
+          value      text    not null default '',
+          why        text    not null default '',
+          state      text    not null default 'proposed',
+          by         text    not null default 'ai',
+          position   integer not null default 0,
+          updated_at text    not null,
+          primary key (creation, key)
+        );
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -889,6 +919,53 @@ export function setWorkflowChoice(project: string, choice: WorkflowChoice): void
     d.exec('rollback')
     throw e
   }
+}
+
+// ── Creating a project with the AI (ticket 15) ───────────────────────────
+
+/** The open creation draft, made if there is none: one at a time, found again when you come back. */
+export function openCreation(): CreationRow {
+  const d = open(dbPath())
+  const found = d.prepare("select * from creation where state = 'open' order by id desc limit 1").get() as CreationRow | undefined
+  if (found) return found
+  const now = new Date().toISOString()
+  const { lastInsertRowid } = d
+    .prepare("insert into creation (state, session, folder, created_at, updated_at) values ('open', '', '', ?, ?)")
+    .run(now, now)
+  return d.prepare('select * from creation where id = ?').get(lastInsertRowid) as CreationRow
+}
+
+export function creation(id: number): CreationRow | null {
+  return (open(dbPath()).prepare('select * from creation where id = ?').get(id) as CreationRow | undefined) ?? null
+}
+
+export function setCreationSession(id: number, session: string, folder: string): void {
+  open(dbPath())
+    .prepare('update creation set session = ?, folder = ?, updated_at = ? where id = ?')
+    .run(session, folder, new Date().toISOString(), id)
+}
+
+export function abandonCreation(id: number): void {
+  open(dbPath())
+    .prepare("update creation set state = 'abandoned', updated_at = ? where id = ? and state = 'open'")
+    .run(new Date().toISOString(), id)
+}
+
+/** A draft's decisions, in the order they were first written. */
+export function creationDecisions(id: number): Decision[] {
+  return open(dbPath())
+    .prepare('select key, label, value, why, state, by, position, updated_at from creation_decision where creation = ? order by position, key')
+    .all(id) as Decision[]
+}
+
+/** A value you corrected: kept, by you; the AI's why no longer holds. */
+export function keepDecision(id: number, key: string, value: string): void {
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  d.prepare(
+    "update creation_decision set value = ?, state = 'kept', by = 'you', why = '', updated_at = ? where creation = ? and key = ?",
+  ).run(value, now, id, key)
+  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
 }
 
 export function setting(key: string, fallback: string): string {

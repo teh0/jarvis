@@ -4,6 +4,7 @@ import {
   STEP_NAMES, localTickets, migrate, takeRequest, putTicket, setRequest,
   declareProject, forgetProject, setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices,
   workflowChoice, setWorkflowChoice,
+  openCreation, setCreationSession, creationDecisions, keepDecision, abandonCreation, open, dbPath,
 } from './db.js'
 
 /**
@@ -282,5 +283,52 @@ describe("a project's workflows", () => {
     setWorkflowChoice('/wgone', { enabled: ['tdd'], byDefault: 'tdd' })
     forgetProject('/wgone')
     expect(workflowChoice('/wgone')).toBeNull()
+  })
+})
+
+describe('the project creation draft', () => {
+  it('adds its tables to an existing base, empty', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf('project creation draft: decisions and their state'))
+    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Les-Ignobles/basta', 'basta', '')").run()
+
+    migrate(d)
+
+    expect(d.prepare('select path from project').all()).toEqual([{ path: '/basta' }])
+    expect(d.prepare('select * from creation').all()).toEqual([])
+    expect(d.prepare('select * from creation_decision').all()).toEqual([])
+  })
+
+  it('keeps one open draft, found again when you come back', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    const a = openCreation()
+    expect(a).toMatchObject({ state: 'open', session: '', folder: '' })
+    expect(openCreation().id).toBe(a.id)
+    setCreationSession(a.id, 's1', '/data/creations/creation-1')
+    expect(openCreation()).toMatchObject({ id: a.id, session: 's1', folder: '/data/creations/creation-1' })
+  })
+
+  it('keeps a decision you corrected, by you, without the AI’s why', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    const c = openCreation()
+    open(dbPath())
+      .prepare(
+        `insert into creation_decision (creation, key, label, value, why, state, by, position, updated_at)
+         values (?, 'project.name', '', 'fitcoach', 'tiré de ta description', 'proposed', 'ai', 1, ''),
+                (?, 'part.mobile', 'App mobile', 'apps/mobile', 'les clients', 'proposed', 'ai', 2, '')`,
+      )
+      .run(c.id, c.id)
+    expect(creationDecisions(c.id).map((x) => x.key)).toEqual(['project.name', 'part.mobile'])
+    keepDecision(c.id, 'project.name', 'coachfit')
+    expect(creationDecisions(c.id)[0]).toMatchObject({ value: 'coachfit', state: 'kept', by: 'you', why: '' })
+  })
+
+  it('is abandoned, and the next one starts empty', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    const c = openCreation()
+    abandonCreation(c.id)
+    const next = openCreation()
+    expect(next.id).not.toBe(c.id)
+    expect(creationDecisions(next.id)).toEqual([])
   })
 })
