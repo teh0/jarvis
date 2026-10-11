@@ -43,6 +43,7 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - [Les connexions et les skills proposées par stack](issues/05-connexions-et-skills-a-l-etape-3.md) une étape « Les outils de l'IA » — workflows cochés + un par défaut, skills de stack écrites par le studio et livrées avec l'atelier ; les MCP trouvés et proposés pour la stack, jetons en variable.
 - [Figma : le compte, puis les projets du client](issues/08-figma-le-compte-et-les-projets.md) : compte et équipes connectés une fois dans Réglages › Comptes ; dans le tunnel on coche les projets Figma du client, leurs fichiers suivent ; un lien collé reste possible.
 - [Le tunnel à l'écran](issues/07-le-tunnel-a-l-ecran.md) : maquette validée (`prototype/mise-en-place`) — plein écran, rail d'étapes, chaque étape pré-remplie, les fiches écrites champ par champ avec ce qui a été contrôlé.
+- [Reprendre un tunnel interrompu, rejouer la mise en place](issues/06-reprendre-et-rejouer-la-mise-en-place.md) : le projet existe dès le dossier choisi, « Mise en place à finir » + « Reprendre » ; chaque étape se rejoue seule depuis la page du projet ; Basta passe le tunnel une fois, sa fiche comme point de départ.
 
 ## Not yet specified
 
