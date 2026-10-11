@@ -41,6 +41,7 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - [Une fiche par projet, ou une par sous-projet ?](issues/01-une-fiche-par-sous-projet.md) : une par projet, un paragraphe par sous-projet dans le texte libre ; « Voir » devient une liste, la démo choisit selon le ticket.
 - [Comment l'agent écrit les fiches à l'étape 4](issues/03-comment-l-agent-ecrit-les-fiches.md) : il lit et propose, Theo valide ; un contrôle rapide sans build dans le tunnel ; l'essai complet sur « Essayer la fiche » ou à la première démo.
 - [Les connexions et les skills proposées par stack](issues/05-connexions-et-skills-a-l-etape-3.md) (en partie) : une étape « Les outils de l'IA » — workflows cochés + un par défaut, skills de stack écrites par le studio et livrées avec l'atelier ; les MCP restent à juger sur la maquette.
+- [Figma : le compte, puis les projets du client](issues/08-figma-le-compte-et-les-projets.md) : compte et équipes connectés une fois dans Réglages › Comptes ; dans le tunnel on coche les projets Figma du client, leurs fichiers suivent ; un lien collé reste possible.
 
 ## Not yet specified
 
@@ -51,7 +52,6 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
   projet neuf : « choisir l'architecture » ?).
 - **Ce qui s'écrit DANS le dépôt** : un `CLAUDE.md` / `AGENTS.md` généré, ou rien (tout reste dans
   l'atelier) ; à voir après les fiches.
-- **Figma à l'étape 5** : coller des liens suffit-il, ou l'agent rattache-t-il des écrans ?
 
 ## Out of scope
 
