@@ -70,8 +70,8 @@ export function StructureTree({
   const [all, setAll] = useState(false)
   const scopes = tree.flatMap((n) => (n.id.startsWith('part:') && n.path ? [n.path] : []))
   const matters = (n: TreeNode): boolean =>
-    n.id.startsWith('part:') || n.id.startsWith('disk:') || n.id.startsWith('group:') || (n.path !== undefined && scopes.some((p) => p !== n.path && p.startsWith(n.path!)))
-  const onDisk = tree.filter((n) => !n.inJarvis && n.id !== 'sheet' && n.id !== 'root' && (!diskOnly || all || !importing || matters(n)))
+    n.id.startsWith('part:') || n.id.startsWith('disk:') || n.id.startsWith('group:') || n.file === true || (n.path !== undefined && scopes.some((p) => p !== n.path && p.startsWith(n.path!)))
+  const onDisk = tree.filter((n) => !n.inJarvis && n.id !== 'sheet' && n.id !== 'root' && (all || !importing || matters(n)))
   const shown = importing ? visibleNodes(onDisk, isOpen) : onDisk
   const inJarvis = diskOnly ? [] : tree.filter((n) => n.inJarvis || n.id === 'sheet')
   const hasChildren = (n: TreeNode): boolean => {
@@ -91,7 +91,7 @@ export function StructureTree({
     const ms = step ? durationOf(step) : null
     // A project being created: grey while it doesn't exist.
     const exists = importing || n.id.startsWith('disk:') || live === 'done' || live === 'running' || (live === null && steps !== null && !n.id.startsWith('folder:'))
-    const checkable = importing && n.checked !== undefined && (!diskOnly || all || n.id.startsWith('part:'))
+    const checkable = importing && n.checked !== undefined && (all || n.id.startsWith('part:'))
     const lit = n.decisions.some((d) => flash.has(d.key))
     return (
       <div
@@ -164,8 +164,8 @@ export function StructureTree({
         </h3>
       )}
       {shown.map((n) => row(n, n.depth - 1))}
-      {diskOnly && importing && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="mx-3 mt-1 self-start text-note text-muted-foreground underline decoration-border underline-offset-[3px] hover:text-foreground">
+      {importing && (
+        <button type="button" onClick={() => setAll((v) => !v)} className="mx-3 mt-1 self-start text-left text-note text-muted-foreground underline decoration-border underline-offset-[3px] hover:text-foreground">
           {all ? t('review.tree.lessFolders') : t('review.tree.allFolders')}
         </button>
       )}
@@ -188,6 +188,107 @@ export function StructureTree({
 
 // ── The blocks, in the middle ─────────────────────────────────────────────
 
+
+/**
+ * The sub-projects of an imported project, as a data table: a group per top
+ * folder (sticky 32 px header on `muted`, its count), a 32 px row per
+ * sub-project — kept or not, logo, name, folder in mono, stack, architecture.
+ */
+export function PartTable({ tree }: { tree: TreeNode[] }): React.JSX.Element {
+  const parts = tree.filter((n) => n.id.startsWith('part:'))
+  const groups = [...new Set(parts.map((n) => (n.path ?? '').split('/')[0] || '.'))]
+  return (
+    <>
+      {groups.map((g) => {
+        const mine = parts.filter((n) => ((n.path ?? '').split('/')[0] || '.') === g)
+        return (
+          <div key={g}>
+            <div className="sticky top-0 flex h-8 items-center gap-2 border-b bg-muted px-3 text-note text-muted-foreground">
+              <span className="font-mono">{g === '.' ? './' : `${g}/`}</span>
+              <span className="font-mono">{mine.length}</span>
+            </div>
+            {mine.map((n) => {
+              const part = n.decisions[0]
+              const arch = n.decisions.find((d) => d.key.endsWith('.architecture'))
+              return (
+                <div key={n.id} className={cn('grid h-8 grid-cols-[16px_16px_minmax(0,160px)_minmax(0,200px)_minmax(0,1fr)] items-center gap-2 border-b px-3 last:border-b-0', n.checked === false && 'text-muted-foreground')}>
+                  <Checkbox
+                    checked={n.checked}
+                    onCheckedChange={(c) => part && void window.atelier.importKeepPart(part.key, c === true)}
+                    aria-label={n.path}
+                    className="size-3.5"
+                  />
+                  {n.stack ? <StackLogo stack={n.stack} size={13} /> : <Folder className="size-3 text-trait" />}
+                  <span className="truncate text-ui">{part?.label || n.name}</span>
+                  <span className="truncate font-mono text-note text-muted-foreground">{part?.value}</span>
+                  <span className="truncate text-note text-muted-foreground" title={arch?.value}>
+                    {[n.stack, arch?.value].filter(Boolean).join(' · ')}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+/**
+ * Where the review stands, as the « Progression » of a ticket but wide: a
+ * column per big step — its name and count —, a segment per point, gray
+ * (validated, shown, left), never a state color. A click goes to the point.
+ */
+export function ReviewProgress({
+  columns,
+  current,
+  onGo,
+}: {
+  columns: { id: string; name: string; points: { id: string; done: boolean; name: string }[] }[]
+  current: string
+  onGo: (id: string) => void
+}): React.JSX.Element {
+  return (
+    <div className="flex gap-3">
+      {columns.map((c) => {
+        const on = c.points.some((p) => p.id === current) || c.id === current
+        return (
+          <div key={c.id} className="flex min-w-0 flex-col gap-1.5" style={{ flex: Math.max(c.points.length, 1) }}>
+            <button
+              type="button"
+              onClick={() => onGo(c.points.find((p) => !p.done)?.id ?? c.points[0]?.id ?? c.id)}
+              className={cn('flex items-baseline gap-1.5 text-left text-note hover:text-foreground', on ? 'font-medium text-foreground' : 'text-muted-foreground')}
+            >
+              <span className="truncate">{c.name}</span>
+              {c.points.length > 0 && (
+                <span className="font-mono font-normal text-muted-foreground">
+                  {c.points.filter((p) => p.done).length}/{c.points.length}
+                </span>
+              )}
+            </button>
+            <div className="flex gap-[3px]">
+              {(c.points.length > 0 ? c.points : [{ id: c.id, done: false, name: c.name }]).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  title={p.name}
+                  aria-label={p.name}
+                  aria-current={p.id === current}
+                  onClick={() => onGo(p.id)}
+                  className={cn(
+                    'h-1.5 min-w-2 flex-1 rounded-[1.5px] transition-colors',
+                    p.done ? 'bg-muted-foreground/70' : 'bg-muted-foreground/15 hover:bg-muted-foreground/30',
+                    p.id === current && 'outline outline-1 outline-offset-2 outline-foreground/60',
+                  )}
+                />
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
 /**
  * The parts of a project being created, one row each — logo, folder in mono,

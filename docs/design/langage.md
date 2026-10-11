@@ -350,19 +350,21 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   (« Ajouter le projet… », « Créer le projet… », « Fermer »). Ligne de faits : l'`Etat` (Décris
   le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), « Import » ou « Nouveau
   projet », le dossier copiable, puis `5 / 12 validés`, la durée, les jetons.
-- **À gauche, les points**, comme la navigation des réglages (200 px, fond `sidebar`) : des
-  groupes en gris 12 px avec leur compte mono (Le projet `1/4`, La fiche `0/6`, Les outils
-  `1/2`), une entrée de 28 px par point — Nom et workflow, Les sous-projets, Ce qu'est le
-  projet, Les choix structurants, chaque partie de la fiche, Les outils des agents, Les
-  maquettes —, l'`IconeEtat` en rappel gris (fini, ou en attente) ; puis, sous un filet, Ajouter
-  ou Créer. Avant que Jarvis ait écrit quoi que ce soit, une seule entrée : Décrire.
-- **Au centre, le point** (720 px, calé à gauche) : une section de réglage — son titre, l'icône
+- **À gauche, la structure, toujours** (264 px, fond `sidebar`) : « Dans le dépôt » — les dossiers
+  qui tiennent un sous-projet, repliés avec leurs logos et leur nombre, `AGENTS.md`, `.mcp.json`,
+  « Tous les dossiers » pour en cocher un oublié — puis « Dans Jarvis » : Figma, la Fiche et ses
+  parties, Nom et workflow. Une coche grise : validé. Un clic ouvre le point.
+- **En haut du centre, la progression** : le motif « Progression » d'un ticket en large — une
+  colonne par grande étape (Le projet `1/4`, La fiche `0/6`, Les outils `1/2`, Ajouter), un
+  segment gris par point (plein : validé ; pâle : à faire ; le point affiché cerclé), jamais une
+  couleur d'état. Un clic sur une colonne ou un segment y va.
+- **Au centre, dessous, le point** (720 px, calé à gauche) : une section de réglage — son titre, l'icône
   « En parler à Jarvis » —, un cadre de lignes (libellé gris, valeur qu'un clic corrige, pourquoi
   en 12 px ; le texte de l'IA en Markdown), puis **Valider ⌘↵**, qui passe au point suivant à
   valider, et « Passer ». Validé : l'`Etat` « Validé » en gris et « Suivant : … ». Un point que
-  Jarvis réécrit redevient à valider. Les sous-projets d'un import : l'arbre du dépôt, seulement
-  les dossiers qui en tiennent, repliés avec logos et nombre (« Tous les dossiers » pour en cocher
-  un oublié) ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et son architecture.
+  Jarvis réécrit redevient à valider. Les sous-projets d'un import : un tableau de données, un
+  groupe par dossier (en-tête de 32 px sur `muted`, son nombre), une ligne de 32 px par
+  sous-projet — gardé ou non, logo, nom, dossier mono, stack et architecture ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et son architecture.
 - **À droite, Jarvis** (360 px, `surface-panneau`), toujours là sauf si on le masque (⌘J) : la
   conversation, la question en carte, « Terminal ». Masqué pendant qu'il pose une question : la
   bannière « t'attend » avec « Répondre ».

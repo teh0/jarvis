@@ -12,7 +12,7 @@ import type { FolderNode } from '../../shared/types'
 import { SHEET_FIELDS, type ProjectSheet } from '../../shared/demo'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AddProjectDialog, ImportFolderChoice } from './CreationImport'
-import { DecisionRow, PartRows, RunBlock, StructureTree } from './CreationReview'
+import { DecisionRow, PartRows, PartTable, ReviewProgress, RunBlock, StructureTree } from './CreationReview'
 import { SheetPartRow } from './CreationReady'
 import { Banner } from '@/components/design/banner'
 import { EmptyRow, RowGroup, SettingsSection } from '@/components/design/settings'
@@ -335,7 +335,7 @@ export default function Creation({
         />
       </RowGroup>
     ) : shown.id === 'parts' ? (
-      importing ? tree0 : <RowGroup><PartRows blocks={shown.blocks} tree={base} mode={mode} flash={flash} /></RowGroup>
+      importing ? <RowGroup><PartTable tree={base} /></RowGroup> : <RowGroup><PartRows blocks={shown.blocks} tree={base} mode={mode} flash={flash} /></RowGroup>
     ) : (
       rows(shown.blocks)
     )
@@ -439,23 +439,6 @@ export default function Creation({
   )
   const where = importing ? creation.project : (decisions.find((d) => d.key === 'project.location')?.value ?? '')
 
-  /** An entry of the list on the left, as in the settings' navigation. */
-  const entry = (id: string, label: string, icon: React.ReactNode): React.JSX.Element => (
-    <button
-      key={id}
-      type="button"
-      aria-current={current === id}
-      onClick={() => setPoint(id)}
-      className={cn(
-        'flex h-7 items-center gap-2 rounded-md px-2 text-left text-ui outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50',
-        current === id ? 'bg-sidebar-accent font-medium text-foreground' : 'text-sidebar-foreground',
-      )}
-    >
-      {icon}
-      <span className="min-w-0 truncate">{label}</span>
-    </button>
-  )
-
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-surface-travail text-foreground">
       {/* The object header, like a ticket's: close, the name, the verbs of the moment; then the facts. */}
@@ -532,30 +515,44 @@ export default function Creation({
       )}
 
       <div className="flex min-h-0 flex-1">
-        {/* The points, as the settings' navigation: by group, each with its state. */}
-        <nav className="flex w-[200px] shrink-0 flex-col gap-3 overflow-y-auto border-r bg-sidebar px-2 py-2" aria-label={t('steps.points')}>
-          {points.length === 0 && !importing && entry('describe', t('steps.describe.title'), <StateIcon state="pending" muted size={12} />)}
-          {(['project', 'sheet', 'tools'] as PointGroup[]).map((g) => {
-            const mine = points.filter((p) => p.group === g)
-            if (mine.length === 0) return null
-            return (
-              <div key={g} className="flex flex-col">
-                <span className="flex h-6 items-center gap-1.5 px-2 text-note text-muted-foreground">
-                  {t(GROUP_TITLES[g])}
-                  <span className="ml-auto font-mono">
-                    {mine.filter(pointDone).length}/{mine.length}
-                  </span>
-                </span>
-                {mine.map((p) => entry(p.id, pointTitle(p.id), <StateIcon state={pointDone(p) ? 'done' : 'pending'} muted size={12} />))}
-              </div>
-            )
-          })}
-          <div className="flex flex-col border-t pt-2">{entry('finish', finishName, <ChevronRight className="size-3 text-trait" />)}</div>
-        </nav>
+        {/* The structure, always in view: what is on disk, what lives in Jarvis. */}
+        <aside className="w-[264px] shrink-0 overflow-y-auto border-r bg-sidebar">
+          <StructureTree
+            tree={tree}
+            blocks={blocks}
+            mode={mode}
+            steps={running || failedRun ? runSteps : null}
+            root={where}
+            selected={shown?.blocks[0]?.id ?? null}
+            flash={flash}
+            onSelect={select}
+          />
+        </aside>
 
         {/* The point: one thing to read. */}
         <main className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
-          <div className="max-w-[720px]">{pane()}</div>
+          <div className="max-w-[720px]">
+            {/* The big steps and their points, then the point shown. */}
+            {(points.length > 0 || current === 'finish') && (
+              <div className="mb-8">
+                <ReviewProgress
+                  current={current}
+                  onGo={setPoint}
+                  columns={[
+                    ...(['project', 'sheet', 'tools'] as PointGroup[])
+                      .map((g) => ({
+                        id: g,
+                        name: t(GROUP_TITLES[g]),
+                        points: points.filter((p) => p.group === g).map((p) => ({ id: p.id, done: pointDone(p), name: pointTitle(p.id) })),
+                      }))
+                      .filter((c) => c.points.length > 0),
+                    { id: 'finish', name: finishName, points: [] },
+                  ]}
+                />
+              </div>
+            )}
+            {pane()}
+          </div>
         </main>
 
         {/* Jarvis, always there unless you hide it (⌘J). */}
