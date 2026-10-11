@@ -10,6 +10,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
 import Connections from './Connections'
 import AddProject from './AddProject'
+import PrototypeMiseEnPlace from './PrototypeMiseEnPlace'
 import Settings from './Settings'
 import Tickets from './Tickets'
 import NewTicketDialog from './NewTicketDialog'
@@ -307,7 +308,10 @@ export default function App(): React.JSX.Element {
         onSettings={() => setSettingsOpen(true)}
       />
 
-      {adding && (
+      {/* PROTOTYPE: the set-up tunnel replaces « Ajouter un projet » on this branch. */}
+      <PrototypeKey onOpen={() => setAdding(true)} />
+      {adding && <PrototypeMiseEnPlace onClose={() => setAdding(false)} />}
+      {false && (
         <AddProject
           onClose={() => setAdding(false)}
           onAdd={(c) => {
@@ -326,3 +330,15 @@ function Loading({ kind }: { kind: string }): React.JSX.Element {
   return <p className="m-4 text-ui text-muted-foreground">{kind}</p>
 }
 
+
+/** PROTOTYPE: ⌘⇧O opens the set-up tunnel from anywhere. */
+function PrototypeKey({ onOpen }: { onOpen: () => void }): null {
+  useEffect(() => {
+    const f = (e: KeyboardEvent): void => {
+      if (e.metaKey && e.shiftKey && e.key.toLowerCase() === 'o') onOpen()
+    }
+    window.addEventListener('keydown', f)
+    return () => window.removeEventListener('keydown', f)
+  }, [onOpen])
+  return null
+}
