@@ -1568,7 +1568,7 @@ app.whenReady().then(() => {
     const cwd = c.folder || join(app.getPath('userData'), 'creations', folderId)
     mkdirSync(cwd, { recursive: true })
     // A new folder: without this, Claude Code waits on « Do you trust this folder? ».
-    if (!c.folder) trustFolder(cwd)
+    if (cwd.startsWith(join(app.getPath('userData'), 'creations'))) trustFolder(cwd)
     // A session killed before its first turn has nothing to resume.
     const resuming = c.session !== '' && transcript.transcriptExists(c.session)
     const session = resuming ? c.session : randomUUID()
