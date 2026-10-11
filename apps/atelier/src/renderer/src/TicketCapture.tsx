@@ -79,7 +79,7 @@ import { TypeIcon } from '@/components/langage/type'
 import { OpenWithItems } from '@/components/langage/ouvrir'
 import { submitOnCmdEnter } from '@/components/langage/dialogue'
 
-/** What the workflow wrote, as `ticket:contenu` returns it. */
+/** What the workflow wrote, as `ticket:content` returns it. */
 type WorkflowRead = Awaited<ReturnType<Window['atelier']['ticketContent']>>['workflow']
 
 /**

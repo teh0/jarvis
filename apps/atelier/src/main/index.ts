@@ -469,19 +469,19 @@ app.whenReady().then(() => {
     forgetProject(path)
   })
 
-  ipcMain.handle('settingsFile:roots', () => roots())
-  ipcMain.handle('settingsFile:setRoots', (_e, list: string[]) => {
+  ipcMain.handle('settings:roots', () => roots())
+  ipcMain.handle('settings:setRoots', (_e, list: string[]) => {
     setSetting('roots', JSON.stringify(list.filter(Boolean)))
     return roots()
   })
-  ipcMain.handle('settingsFile:skills', () => installedSkills())
-  ipcMain.handle('settingsFile:worktrees', () => ({
+  ipcMain.handle('settings:skills', () => installedSkills())
+  ipcMain.handle('settings:worktrees', () => ({
     value: setting('worktrees', ''),
     effective: worktreesRoot(),
   }))
-  ipcMain.handle('settingsFile:greffe', () => setting('graft', ''))
-  ipcMain.handle('settingsFile:setGreffe', (_e, v: string) => setSetting('graft', v.trim()))
-  ipcMain.handle('settingsFile:setWorktrees', (_e, v: string) => {
+  ipcMain.handle('settings:graft', () => setting('graft', ''))
+  ipcMain.handle('settings:setGraft', (_e, v: string) => setSetting('graft', v.trim()))
+  ipcMain.handle('settings:setWorktrees', (_e, v: string) => {
     setSetting('worktrees', v.trim())
     return worktreesRoot()
   })
@@ -515,7 +515,7 @@ app.whenReady().then(() => {
    * by dropping files. The screen rereads it regularly — a database write
    * doesn't stir a folder watcher.
    */
-  ipcMain.handle('ticket:contenu', (_e, id: string) => {
+  ipcMain.handle('ticket:content', (_e, id: string) => {
     const t = localTicket(id)
     const ticketAmendments = amendments(id)
     return {
@@ -590,7 +590,7 @@ app.whenReady().then(() => {
     return l
   })
   /** What a ticket's worktree holds that isn't committed. */
-  ipcMain.handle('ticket:sale', async (_e, id: string) => {
+  ipcMain.handle('ticket:dirty', async (_e, id: string) => {
     const t = localTicket(id)
     if (!t?.worktree) return { count: 0, files: [], branch: '', unique: false, elsewhere: [] }
     const [dirty, br] = await Promise.all([
@@ -630,9 +630,9 @@ app.whenReady().then(() => {
 
   // ── A repo's state, to check what the agent claims ───────────────────────
   ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
-  ipcMain.handle('repo:branche', (_e, cwd: string) => repo.branchStats(cwd))
-  ipcMain.handle('repo:diffBranche', (_e, cwd: string) => repo.branchDiff(cwd))
-  ipcMain.handle('repo:diffFichier', (_e, cwd: string, filePath: string, from: 'branche' | 'travail') =>
+  ipcMain.handle('repo:branch', (_e, cwd: string) => repo.branchStats(cwd))
+  ipcMain.handle('repo:branchDiff', (_e, cwd: string) => repo.branchDiff(cwd))
+  ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branche' | 'travail') =>
     repo.fileDiff(cwd, filePath, from),
   )
 
@@ -1032,7 +1032,7 @@ app.whenReady().then(() => {
   // The tickets with a session waiting for an answer. A question blocks an
   // agent: it must be visible from anywhere, not only when its ticket's screen
   // is open.
-  ipcMain.handle('tickets:enAttente', () =>
+  ipcMain.handle('tickets:waiting', () =>
     localTickets()
       .filter((t) => pendingAsksOf(t.id).length > 0)
       .map((t) => t.id),
@@ -1072,7 +1072,7 @@ app.whenReady().then(() => {
    * We don't block while waiting: the creation dialog closes right away, and
    * the ticket cleans itself up before the user's eyes.
    */
-  ipcMain.handle('miseAuPropre:lancer', async (e, id: string) => {
+  ipcMain.handle('cleanup:start', async (e, id: string) => {
     const t = localTicket(id)
     if (!t) return
     await openTerminal(toScreen(e), termKey(id, CLEANUP), {
@@ -1094,7 +1094,7 @@ app.whenReady().then(() => {
    * locally, for the whole repo: the client's repo only receives code
    * (decision 013).
    */
-  ipcMain.handle('ticket:lancer', async (e, id: string) => {
+  ipcMain.handle('ticket:start', async (e, id: string) => {
     const t = localTicket(id)
     if (!t) return { ok: false, reason: 'Ticket introuvable.' }
     const f = workflowSheetOf(t)
@@ -1318,17 +1318,17 @@ app.whenReady().then(() => {
     }
   }
 
-  ipcMain.handle('livraison:lancer', (_e, project: string, tickets: string[]) => startRelease(project, tickets))
+  ipcMain.handle('release:start', (_e, project: string, tickets: string[]) => startRelease(project, tickets))
 
   /** Stop a release: it's marked failed, its session cut, its folder removed. */
-  ipcMain.handle('livraison:arreter', (_e, id: number) => {
+  ipcMain.handle('release:stop', (_e, id: number) => {
     releases.finishRelease(id, 'failed', 'Arrêtée par toi.')
     terminal.close(RELEASE_TERMINAL_KEY(id))
     closeOutRelease(id, 'Arrêtée par toi.')
   })
 
   /** What the Tickets page needs to know: running releases, and tickets already shipped. */
-  ipcMain.handle('livraison:etat', () => ({
+  ipcMain.handle('release:status', () => ({
     running: releases.runningReleases().map((l) => ({
       ...l,
       name: releaseName(l.created_at),
@@ -1339,7 +1339,7 @@ app.whenReady().then(() => {
   }))
 
   /** A release, for its view. */
-  ipcMain.handle('livraison:lire', (_e, id: number) => {
+  ipcMain.handle('release:read', (_e, id: number) => {
     const l = releases.release(id)
     if (!l) return null
     return {
@@ -1383,7 +1383,7 @@ app.whenReady().then(() => {
   }, 1500)
 
   /** A ticket's demo, all attempts, and its rank in the queue. */
-  ipcMain.handle('demo:lire', (_e, ticket: string) => {
+  ipcMain.handle('demo:read', (_e, ticket: string) => {
     const l = demos.demosOf(ticket)
     return {
       queueRank: queueRank(demos.activeDemos(), ticket),
@@ -1401,7 +1401,7 @@ app.whenReady().then(() => {
   })
 
   /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */
-  ipcMain.handle('demo:lancer', (_e, ticket: string) => {
+  ipcMain.handle('demo:start', (_e, ticket: string) => {
     const t = localTicket(ticket)
     if (!t?.worktree) return { ok: false, reason: "Le ticket n'a pas encore de dossier de travail." }
     return demos.jumpQueue(ticket)
@@ -1422,7 +1422,7 @@ app.whenReady().then(() => {
    * from what the atelier already has — the request, the workflow's last word
    * (or the spec), the journal, the demo, `git log`. Nothing is sent.
    */
-  ipcMain.handle('pr:apercu', async (_e, id: string) => {
+  ipcMain.handle('pr:preview', async (_e, id: string) => {
     const t = localTicket(id)
     if (!t) return { ok: false as const, reason: 'Ticket introuvable.' }
     if (!t.worktree) return { ok: false as const, reason: "Le ticket n'a pas de dossier de travail." }
@@ -1480,7 +1480,7 @@ app.whenReady().then(() => {
    * branch is pushed and the PR created. A PR that already existed is found.
    */
   ipcMain.handle(
-    'pr:ouvrir',
+    'pr:open',
     async (_e, id: string, d: { title: string; body: string; lesson: string | null }) => {
       const t = localTicket(id)
       if (!t?.worktree) return { ok: false as const, error: "Le ticket n'a pas de dossier de travail.", lesson: false }
@@ -1522,10 +1522,10 @@ app.whenReady().then(() => {
   }
 
   // ── A project's sheet (decision 012) ────────────────────────────────────
-  ipcMain.handle('ficheProjet:lire', (_e, project: string) => demos.projectSheet(project))
-  ipcMain.handle('ficheProjet:ecrire', (_e, project: string, f) => demos.writeProjectSheet(project, f))
+  ipcMain.handle('projectSheet:read', (_e, project: string) => demos.projectSheet(project))
+  ipcMain.handle('projectSheet:write', (_e, project: string, f) => demos.writeProjectSheet(project, f))
   // Who proposed each change, phrased as it reads: "Toi", "Démo de BAS-44".
-  ipcMain.handle('ficheProjet:historique', (_e, project: string) =>
+  ipcMain.handle('projectSheet:history', (_e, project: string) =>
     demos.sheetHistory(project).map((m) => {
       const t = m.ticket ? localTicket(m.ticket) : null
       const ident = t ? displayIdOf(t) : ''
@@ -1536,9 +1536,9 @@ app.whenReady().then(() => {
       return { ...m, author }
     }),
   )
-  ipcMain.handle('ficheProjet:revenir', (_e, id: number) => demos.revertChange(id))
-  ipcMain.handle('projet:icone', (_e, project: string) => projectIcons.projectIcon(project))
-  ipcMain.handle('projet:poserIcone', (_e, project: string, bytes: Uint8Array, type: string) => {
+  ipcMain.handle('projectSheet:revert', (_e, id: number) => demos.revertChange(id))
+  ipcMain.handle('project:icon', (_e, project: string) => projectIcons.projectIcon(project))
+  ipcMain.handle('project:setIcon', (_e, project: string, bytes: Uint8Array, type: string) => {
     try {
       projectIcons.setProjectIcon(project, bytes, type)
       return { ok: true, reason: '' }
@@ -1546,16 +1546,16 @@ app.whenReady().then(() => {
       return { ok: false, reason: (e as Error).message }
     }
   })
-  ipcMain.handle('projet:retirerIcone', (_e, project: string) => projectIcons.removeProjectIcon(project))
+  ipcMain.handle('project:removeIcon', (_e, project: string) => projectIcons.removeProjectIcon(project))
   // A project's Figma files, and a ticket's Figma screen: the Figma tab opens
   // on it, and the agent reads it with the ticket.
-  ipcMain.handle('figma:projet', (_e, project: string) => figmaFiles(project))
-  ipcMain.handle('figma:ajouter', (_e, project: string, name: string, link: string) => addFigmaFile(project, name, link))
-  ipcMain.handle('figma:retirer', (_e, id: number) => removeFigmaFile(id))
+  ipcMain.handle('figma:project', (_e, project: string) => figmaFiles(project))
+  ipcMain.handle('figma:add', (_e, project: string, name: string, link: string) => addFigmaFile(project, name, link))
+  ipcMain.handle('figma:remove', (_e, id: number) => removeFigmaFile(id))
   ipcMain.handle('figma:ticket', (_e, id: string, link: string) => setTicketFigma(id, link))
 
   /** The repo's workflow sheets, by name. */
-  ipcMain.handle('fiches:noms', () => {
+  ipcMain.handle('workflowSheets:names', () => {
     const r = pluginDir()
     return r ? workflowSheets(r).map((f) => f.name) : []
   })
@@ -1565,15 +1565,15 @@ app.whenReady().then(() => {
    * every call — the database, live terminals, hook markers, workflow files —
    * and never stored.
    */
-  ipcMain.handle('tickets:tableau', () => {
+  ipcMain.handle('tickets:board', () => {
     const aliveKeys = new Set(terminal.alive())
     const allTickets = localTickets()
     for (const t of allTickets) refreshPrState(t)
     return Object.fromEntries(allTickets.map((t) => [t.id, ticketBoardStatus(t, aliveKeys)]))
   })
 
-  ipcMain.handle('apercu:close', (_e, previewId: number) => closePreview(previewId))
-  ipcMain.handle('apercu:open', (_e, id: string, url: string, title: string) =>
+  ipcMain.handle('preview:close', (_e, previewId: number) => closePreview(previewId))
+  ipcMain.handle('preview:open', (_e, id: string, url: string, title: string) =>
     openPreview({ ticket: id, url, title, phase: '' }),
   )
   /**
@@ -1583,7 +1583,7 @@ app.whenReady().then(() => {
    * so it's shown nowhere, and the kickoff goes as a command argument. We spent
    * a day guessing what the sessions really read.
    */
-  ipcMain.handle('prompts:apercu', (_e, type: TicketType) => {
+  ipcMain.handle('prompts:preview', (_e, type: TicketType) => {
     const demo = {
       name: 'Démo',
       role: demos.demoRole(),
@@ -1622,7 +1622,7 @@ app.whenReady().then(() => {
    * the number of events already received. The sheet's `stages` title the
    * readable view's chapters.
    */
-  ipcMain.handle('fil:lire', (_e, ticket: string, from = 0, phase: SessionPhase = WORKFLOW) => {
+  ipcMain.handle('thread:read', (_e, ticket: string, from = 0, phase: SessionPhase = WORKFLOW) => {
     const t = localTicket(ticket)
     const s = t ? sessionFor(ticket, phase) : null
     const stages = (t?.workflow ? workflowSheetOf(t)?.stages : null) ?? {}
@@ -1631,10 +1631,10 @@ app.whenReady().then(() => {
   })
 
   /** What fills a session's window: the baseline, the conversation, the free space. */
-  ipcMain.handle('session:contexte', (_e, session: string) =>
+  ipcMain.handle('session:context', (_e, session: string) =>
     session ? transcript.contextUsage(session) : null,
   )
-  ipcMain.handle('session:consommation', (_e, session: string) =>
+  ipcMain.handle('session:usage', (_e, session: string) =>
     session ? transcript.consumption(session) : null,
   )
 
@@ -1650,7 +1650,7 @@ app.whenReady().then(() => {
    * detail added afterwards, a reworded criterion — there's no reason to have
    * an agent do it.
    */
-  ipcMain.handle('ticket:ecrire', (_e, id: string, body: string) => {
+  ipcMain.handle('ticket:write', (_e, id: string, body: string) => {
     const l = body.split('\n')[0] ?? ''
     writeBody(id, body, l.startsWith('# ') ? l.slice(2).trim() : (localTicket(id)?.title ?? ''))
   })
@@ -1664,7 +1664,7 @@ app.whenReady().then(() => {
     if (type === 'bug' || type === 'feature') setTicketType(id, type)
   })
 
-  ipcMain.handle('ticket:demande', (_e, id: string, request: string) => setRequest(id, request))
+  ipcMain.handle('ticket:request', (_e, id: string, request: string) => setRequest(id, request))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
   ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: SessionPhase) =>
@@ -1676,17 +1676,17 @@ app.whenReady().then(() => {
   ipcMain.handle('github:login', (_e, token: string) => loginWithToken(token))
   ipcMain.handle('github:repoLinks', (_e, slugs: string[]) => repoLinks(slugs))
 
-  ipcMain.handle('openPanel:editors', () => editors())
-  ipcMain.on('openPanel:revealInFinder', (_e, path: string) => reveal(path))
-  ipcMain.on('openPanel:dans', (_e, path: string, app: string) => openWith(path, app))
-  ipcMain.on('openPanel:aLaLigne', (_e, file: string, line: number, app: string) =>
+  ipcMain.handle('open:editors', () => editors())
+  ipcMain.on('open:revealInFinder', (_e, path: string) => reveal(path))
+  ipcMain.on('open:with', (_e, path: string, app: string) => openWith(path, app))
+  ipcMain.on('open:atLine', (_e, file: string, line: number, app: string) =>
     openAtLine(file, line, app),
   )
   // The default editor: its id, empty until one is chosen (the first one
   // found then wins).
-  ipcMain.handle('openPanel:editeurDefaut', () => setting('editor', ''))
-  ipcMain.handle('openPanel:setEditeurDefaut', (_e, id: string) => setSetting('editor', id))
-  ipcMain.on('openPanel:copyToClipboard', (_e, text: string) => copy(text))
+  ipcMain.handle('open:defaultEditor', () => setting('editor', ''))
+  ipcMain.handle('open:setDefaultEditor', (_e, id: string) => setSetting('editor', id))
+  ipcMain.on('open:copyToClipboard', (_e, text: string) => copy(text))
 
   ipcMain.handle('inventory:survey', () => {
     const inv = survey(roots())

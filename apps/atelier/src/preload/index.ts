@@ -82,9 +82,9 @@ const atelier = {
   addProject: (path: string, slug: string, name: string): Promise<Project | null> =>
     ipcRenderer.invoke('projects:add', path, slug, name),
   remove: (path: string): Promise<void> => ipcRenderer.invoke('projects:remove', path),
-  roots: (): Promise<string[]> => ipcRenderer.invoke('settingsFile:roots'),
-  setRoots: (l: string[]): Promise<string[]> => ipcRenderer.invoke('settingsFile:setRoots', l),
-  installedSkills: (): Promise<{ name: string; origin: string }[]> => ipcRenderer.invoke('settingsFile:skills'),
+  roots: (): Promise<string[]> => ipcRenderer.invoke('settings:roots'),
+  setRoots: (l: string[]): Promise<string[]> => ipcRenderer.invoke('settings:setRoots', l),
+  installedSkills: (): Promise<{ name: string; origin: string }[]> => ipcRenderer.invoke('settings:skills'),
   gh: (): Promise<GhState> => ipcRenderer.invoke('github:state'),
   ghScopes: (): Promise<{ name: string; reason: string; required: boolean }[]> =>
     ipcRenderer.invoke('github:scopes'),
@@ -96,12 +96,12 @@ const atelier = {
   openDraft: (id: string): Promise<{ path: string; asks: Ask[] }> =>
     ipcRenderer.invoke('draft:open', id),
   /** The ticket and the plan, read from the database — the agent writes them there through the MCP server. */
-  ticketContent: (id: string): Promise<TicketContent> => ipcRenderer.invoke('ticket:contenu', id),
+  ticketContent: (id: string): Promise<TicketContent> => ipcRenderer.invoke('ticket:content', id),
   /** The title and body of a ticket's PR, built from its data; nothing is sent. */
-  prPreview: (id: string): Promise<PrPreview> => ipcRenderer.invoke('pr:apercu', id),
+  prPreview: (id: string): Promise<PrPreview> => ipcRenderer.invoke('pr:preview', id),
   /** Pushes the branch and opens the PR; the lesson, if given, goes into CLAUDE.md first. */
   openPr: (id: string, d: { title: string; body: string; lesson: string | null }): Promise<PrResult> =>
-    ipcRenderer.invoke('pr:ouvrir', id, d),
+    ipcRenderer.invoke('pr:open', id, d),
   /** All versions of a document kept by the atelier, oldest to newest. */
   versions: (ticket: string, path: string): Promise<DocumentVersion[]> =>
     ipcRenderer.invoke('documents:versions', ticket, path),
@@ -118,18 +118,18 @@ const atelier = {
     from?: number,
     phase?: SessionPhase,
   ): Promise<{ generation: string; total: number; events: ThreadEvent[]; stages: Record<string, string> }> =>
-    ipcRenderer.invoke('fil:lire', ticket, from, phase),
+    ipcRenderer.invoke('thread:read', ticket, from, phase),
   /** Change a ticket's type by hand. */
   setTicketType: (id: string, type: TicketType): Promise<void> =>
     ipcRenderer.invoke('ticket:type', id, type),
   /** Write the ticket by hand. Its title is reread from its first line. */
   writeTicket: (id: string, body: string): Promise<void> =>
-    ipcRenderer.invoke('ticket:ecrire', id, body),
+    ipcRenderer.invoke('ticket:write', id, body),
   /** What the cleanup and the workflow receive before they start. */
   promptsPreview: (
     type: TicketType,
   ): Promise<{ name: string; role: string; kickoff: string; tools: string; canWrite: boolean }[]> =>
-    ipcRenderer.invoke('prompts:apercu', type),
+    ipcRenderer.invoke('prompts:preview', type),
   /** What fills a session's window. */
   context: (
     session: string,
@@ -140,72 +140,72 @@ const atelier = {
     free: number
     model: string
     cost: number
-  } | null> => ipcRenderer.invoke('session:contexte', session),
+  } | null> => ipcRenderer.invoke('session:context', session),
   /** What a session consumed in total, subagents included. */
   usage: (
     session: string,
   ): Promise<{ total: number; main: Usage; subagents: Usage; subagentCount: number } | null> =>
-    ipcRenderer.invoke('session:consommation', session),
+    ipcRenderer.invoke('session:usage', session),
   /** Start a ticket's cleanup, without mounting a terminal. */
-  startCleanup: (id: string): Promise<void> => ipcRenderer.invoke('miseAuPropre:lancer', id),
+  startCleanup: (id: string): Promise<void> => ipcRenderer.invoke('cleanup:start', id),
   /** Launch the ticket's workflow: one session, chaining its sheet's skills. */
   startWorkflow: (id: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('ticket:lancer', id),
+    ipcRenderer.invoke('ticket:start', id),
   /** The ticket's demo: its attempts, most recent first, and its rank in the queue. */
   demo: (ticket: string): Promise<{ queueRank: number | null; attempts: DemoAttempt[] }> =>
-    ipcRenderer.invoke('demo:lire', ticket),
+    ipcRenderer.invoke('demo:read', ticket),
   /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */
   startDemo: (ticket: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('demo:lancer', ticket),
+    ipcRenderer.invoke('demo:start', ticket),
   /** A project's sheet, null until someone writes it. */
-  projectSheet: (project: string): Promise<ProjectSheet | null> => ipcRenderer.invoke('ficheProjet:lire', project),
+  projectSheet: (project: string): Promise<ProjectSheet | null> => ipcRenderer.invoke('projectSheet:read', project),
   writeProjectSheet: (
     project: string,
     f: Pick<ProjectSheet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>,
-  ): Promise<ProjectSheet> => ipcRenderer.invoke('ficheProjet:ecrire', project, f),
+  ): Promise<ProjectSheet> => ipcRenderer.invoke('projectSheet:write', project, f),
   /** A sheet's accepted changes, most recent first, with who proposed them. */
   sheetHistory: (project: string): Promise<(SheetHistoryEntry & { author: string })[]> =>
-    ipcRenderer.invoke('ficheProjet:historique', project),
+    ipcRenderer.invoke('projectSheet:history', project),
   /** Revert a field to its value before a change; one more row in the history. */
-  revertChange: (id: number): Promise<void> => ipcRenderer.invoke('ficheProjet:revenir', id),
+  revertChange: (id: number): Promise<void> => ipcRenderer.invoke('projectSheet:revert', id),
   /** Ship to prod: a release of these tickets, for this project. */
   startRelease: (project: string, tickets: string[]): Promise<{ ok: boolean; reason: string; id?: number }> =>
-    ipcRenderer.invoke('livraison:lancer', project, tickets),
+    ipcRenderer.invoke('release:start', project, tickets),
   /** Running releases (and whether they're waiting for an answer), and tickets already shipped. */
   releaseStatus: (): Promise<{
     running: (ReleaseRow & { name: string; tickets: string[]; waitingOnYou: boolean })[]
     shipped: string[]
-  }> => ipcRenderer.invoke('livraison:etat'),
+  }> => ipcRenderer.invoke('release:status'),
   /** A release, for its view; null if it doesn't exist. */
   release: (id: number): Promise<(ReleaseRow & { name: string; tickets: string[]; alive: boolean }) | null> =>
-    ipcRenderer.invoke('livraison:lire', id),
+    ipcRenderer.invoke('release:read', id),
   /** Stop a running release: marked failed, its session cut. */
-  stopRelease: (id: number): Promise<void> => ipcRenderer.invoke('livraison:arreter', id),
+  stopRelease: (id: number): Promise<void> => ipcRenderer.invoke('release:stop', id),
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   projectIcon: (project: string): Promise<{ source: 'image' | 'depot'; url: string } | null> =>
-    ipcRenderer.invoke('projet:icone', project),
+    ipcRenderer.invoke('project:icon', project),
   /** Keep an image for a project; refuses anything that isn't an image or exceeds 2 MB. */
   setProjectIcon: (project: string, bytes: Uint8Array, type: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('projet:poserIcone', project, bytes, type),
+    ipcRenderer.invoke('project:setIcon', project, bytes, type),
   /** Go back to the repo's icon. */
-  removeProjectIcon: (project: string): Promise<void> => ipcRenderer.invoke('projet:retirerIcone', project),
+  removeProjectIcon: (project: string): Promise<void> => ipcRenderer.invoke('project:removeIcon', project),
   /** The Figma files linked to a project. */
-  figmaFiles: (project: string): Promise<FigmaFile[]> => ipcRenderer.invoke('figma:projet', project),
+  figmaFiles: (project: string): Promise<FigmaFile[]> => ipcRenderer.invoke('figma:project', project),
   /** Link a Figma file to a project; returns the updated list. Refuses anything that isn't a Figma link. */
   addFigmaFile: (project: string, name: string, link: string): Promise<FigmaFile[]> =>
-    ipcRenderer.invoke('figma:ajouter', project, name, link),
-  removeFigmaFile: (id: number): Promise<void> => ipcRenderer.invoke('figma:retirer', id),
+    ipcRenderer.invoke('figma:add', project, name, link),
+  removeFigmaFile: (id: number): Promise<void> => ipcRenderer.invoke('figma:remove', id),
   /** A ticket's Figma screen; empty to clear it. */
   linkTicketFigma: (id: string, link: string): Promise<void> => ipcRenderer.invoke('figma:ticket', id, link),
   /** The repo's workflow sheets, by name. */
-  workflowSheetNames: (): Promise<string[]> => ipcRenderer.invoke('fiches:noms'),
+  workflowSheetNames: (): Promise<string[]> => ipcRenderer.invoke('workflowSheets:names'),
   /** Each ticket's column and progress, by id. */
-  board: (): Promise<Record<string, BoardStatus>> => ipcRenderer.invoke('tickets:tableau'),
+  board: (): Promise<Record<string, BoardStatus>> => ipcRenderer.invoke('tickets:board'),
   /** Put away a preview. It comes back if a session reopens it. */
-  closePreview: (previewId: number): Promise<void> => ipcRenderer.invoke('apercu:close', previewId),
+  closePreview: (previewId: number): Promise<void> => ipcRenderer.invoke('preview:close', previewId),
   /** Open one by hand, from the address bar. */
   openPreview: (id: string, url: string, title: string): Promise<void> =>
-    ipcRenderer.invoke('apercu:open', id, url, title),
+    ipcRenderer.invoke('preview:open', id, url, title),
   /** Attach an image to a ticket. Returns the path the agent can read. */
   attachImage: (id: string, name: string, data: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('draft:image', id, name, data),
@@ -231,7 +231,7 @@ const atelier = {
     branch: string
     unique: boolean
     elsewhere: string[]
-  }> => ipcRenderer.invoke('ticket:sale', id),
+  }> => ipcRenderer.invoke('ticket:dirty', id),
   deleteTicket: (
     id: string,
     force = false,
@@ -290,34 +290,34 @@ const atelier = {
     deletions: number
     firstCommitAt: string | null
     lastCommitAt: string | null
-  } | null> => ipcRenderer.invoke('repo:branche', cwd),
+  } | null> => ipcRenderer.invoke('repo:branch', cwd),
   /** The branch diff, "Files changed" style: commits, files, uncommitted. */
   repoBranchDiff: (cwd: string): Promise<BranchDiff | null> =>
-    ipcRenderer.invoke('repo:diffBranche', cwd),
+    ipcRenderer.invoke('repo:branchDiff', cwd),
   /** A file's diff, read when it's expanded. */
   repoFileDiff: (
     cwd: string,
     path: string,
     from: 'branche' | 'travail',
   ): Promise<{ text: string; truncated: boolean }> =>
-    ipcRenderer.invoke('repo:diffFichier', cwd, path, from),
+    ipcRenderer.invoke('repo:fileDiff', cwd, path, from),
   repoTree: (cwd: string, sub: string): Promise<{ name: string; dir: boolean }[]> =>
     ipcRenderer.invoke('repo:tree', cwd, sub),
 
   /** Where worktrees go: what's configured, and what applies. */
   worktreesRoot: (): Promise<{ value: string; effective: string }> =>
-    ipcRenderer.invoke('settingsFile:worktrees'),
+    ipcRenderer.invoke('settings:worktrees'),
   setWorktreesRoot: (v: string): Promise<string> =>
-    ipcRenderer.invoke('settingsFile:setWorktrees', v),
+    ipcRenderer.invoke('settings:setWorktrees', v),
 
   /** What a new worktree takes along besides tracked files. */
-  graft: (): Promise<string> => ipcRenderer.invoke('settingsFile:greffe'),
-  setGraft: (v: string): Promise<void> => ipcRenderer.invoke('settingsFile:setGreffe', v),
+  graft: (): Promise<string> => ipcRenderer.invoke('settings:graft'),
+  setGraft: (v: string): Promise<void> => ipcRenderer.invoke('settings:setGraft', v),
 
 
   /** Keep the original request, for the session that will take it. */
   setRequest: (id: string, request: string): Promise<void> =>
-    ipcRenderer.invoke('ticket:demande', id, request),
+    ipcRenderer.invoke('ticket:request', id, request),
 
   /** A ticket as it is in the database. */
   ticket: (id: string): Promise<TicketRow | null> => ipcRenderer.invoke('ticket:get', id),
@@ -340,7 +340,7 @@ const atelier = {
     ipcRenderer.invoke('ask:reply', id, qid, answer),
 
   /** The tickets with a session waiting for an answer. */
-  waitingTickets: (): Promise<string[]> => ipcRenderer.invoke('tickets:enAttente'),
+  waitingTickets: (): Promise<string[]> => ipcRenderer.invoke('tickets:waiting'),
 
   /** The latest session of this kind (cleanup or workflow), if any. */
   sessionForPhase: (
@@ -373,15 +373,15 @@ const atelier = {
   writeMcp: (repo: string, servers: Record<string, McpServer>): Promise<string> =>
     ipcRenderer.invoke('mcp:write', repo, servers),
 
-  editors: (): Promise<Editor[]> => ipcRenderer.invoke('openPanel:editors'),
-  revealInFinder: (path: string): void => ipcRenderer.send('openPanel:revealInFinder', path),
-  openWithEditor: (path: string, app: string): void => ipcRenderer.send('openPanel:dans', path, app),
+  editors: (): Promise<Editor[]> => ipcRenderer.invoke('open:editors'),
+  revealInFinder: (path: string): void => ipcRenderer.send('open:revealInFinder', path),
+  openWithEditor: (path: string, app: string): void => ipcRenderer.send('open:with', path, app),
   /** Open a file at a line; without a command-line binary, just the file. */
   openAtLine: (file: string, line: number, app: string): void =>
-    ipcRenderer.send('openPanel:aLaLigne', file, line, app),
-  defaultEditor: (): Promise<string> => ipcRenderer.invoke('openPanel:editeurDefaut'),
-  setDefaultEditor: (id: string): Promise<void> => ipcRenderer.invoke('openPanel:setEditeurDefaut', id),
-  copyToClipboard: (text: string): void => ipcRenderer.send('openPanel:copyToClipboard', text),
+    ipcRenderer.send('open:atLine', file, line, app),
+  defaultEditor: (): Promise<string> => ipcRenderer.invoke('open:defaultEditor'),
+  setDefaultEditor: (id: string): Promise<void> => ipcRenderer.invoke('open:setDefaultEditor', id),
+  copyToClipboard: (text: string): void => ipcRenderer.send('open:copyToClipboard', text),
 }
 
 contextBridge.exposeInMainWorld('atelier', atelier)
