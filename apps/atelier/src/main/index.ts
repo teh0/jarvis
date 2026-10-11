@@ -33,7 +33,7 @@ import { fiche, fiches, consigneDeSession, kickoffDeFiche, documentsDe, type Fic
 import { lireWorkflow, type LectureWorkflow } from './journal.js'
 import { capturer } from './capture.js'
 import { versions, derniereVersion } from './documents.js'
-import { ouvrirPR, etatPR } from './pr.js'
+import { ouvrirPR, lirePR } from './pr.js'
 import {
   corpsPR,
   detecterConvention,
@@ -1366,9 +1366,9 @@ app.whenReady().then(() => {
   )
 
   /**
-   * L'état d'une PR se relit sur GitHub, mais pas à chaque sondage : au plus
-   * une fois par minute et par ticket, en tâche de fond. Une PR fusionnée ne
-   * change plus.
+   * L'état d'une PR et de sa CI se relisent sur GitHub, mais pas à chaque
+   * sondage : au plus une fois par minute et par ticket, en tâche de fond. Une
+   * PR fusionnée ne change plus.
    */
   const etatsLus = new Map<string, number>()
   const relireEtatPR = (t: TicketRow): void => {
@@ -1376,8 +1376,8 @@ app.whenReady().then(() => {
     const dernier = etatsLus.get(t.id) ?? 0
     if (Date.now() - dernier < 60_000) return
     etatsLus.set(t.id, Date.now())
-    void etatPR(t.worktree, t.pr_url).then((e) => {
-      if (e && e !== t.pr_etat) setEtatPR(t.id, e)
+    void lirePR(t.worktree, t.pr_url).then((r) => {
+      if (r && (r.etat !== t.pr_etat || r.ci !== (t.pr_ci ?? ''))) setEtatPR(t.id, r.etat, r.ci)
     })
   }
 

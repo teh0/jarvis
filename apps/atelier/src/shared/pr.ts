@@ -274,6 +274,28 @@ export function corpsPR(d: DonneesPR): string {
 
 export type EtatPR = 'OPEN' | 'MERGED' | 'CLOSED'
 
+/** L'état de la CI d'une PR : vide quand elle n'a aucun contrôle. */
+export type CiPR = 'verte' | 'rouge' | 'en_cours' | ''
+
+type Controle = { __typename?: string; status?: string; conclusion?: string | null; state?: string }
+
+/**
+ * La CI d'une PR, d'après les contrôles que GitHub en rend (`statusCheckRollup`) :
+ * un échec l'emporte, puis ce qui tourne encore ; verte quand tout est passé.
+ */
+export function ciDe(controles: Controle[] | undefined): CiPR {
+  if (!controles || controles.length === 0) return ''
+  const ECHECS = ['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE']
+  const issue = (c: Controle): 'rouge' | 'en_cours' | 'verte' => {
+    const v = (c.__typename === 'StatusContext' ? c.state : c.status === 'COMPLETED' ? c.conclusion : 'PENDING') ?? 'PENDING'
+    if (ECHECS.includes(v)) return 'rouge'
+    if (['PENDING', 'EXPECTED', 'QUEUED', 'IN_PROGRESS', 'WAITING', 'REQUESTED'].includes(v)) return 'en_cours'
+    return 'verte'
+  }
+  const l = controles.map(issue)
+  return l.includes('rouge') ? 'rouge' : l.includes('en_cours') ? 'en_cours' : 'verte'
+}
+
 /** Le numéro d'une PR, lu dans son URL (`…/pull/12`). */
 export function numeroDeLien(url: string): number | null {
   const m = /\/pull\/(\d+)/.exec(url)

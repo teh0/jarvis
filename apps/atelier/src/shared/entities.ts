@@ -49,6 +49,8 @@ export type TicketRow = {
   /** son lien sur GitHub, et le dernier état relu (OPEN, MERGED, CLOSED) ; absents d'une vieille base */
   pr_url?: string
   pr_etat?: string
+  /** la CI de la PR, relue avec elle : verte, rouge, en_cours, ou vide */
+  pr_ci?: string
   branch: string
   /** le dossier de travail isolé, vide tant qu'il n'existe pas */
   worktree: string

@@ -3,7 +3,7 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { etatPR, ouvrirPR } from './pr.js'
+import { lirePR, ouvrirPR } from './pr.js'
 
 /**
  * Un vrai dépôt git, un « origin » nu sur le disque, et un faux `gh` posé en
@@ -23,6 +23,7 @@ case "$1 $2" in
   "pr view")
     case "$*" in
       *number*) echo '{"number":3,"url":"https://github.com/o/r/pull/3","state":"OPEN"}' ;;
+      *statusCheckRollup*) echo '{"state":"OPEN","statusCheckRollup":[{"__typename":"CheckRun","status":"COMPLETED","conclusion":"FAILURE"}]}' ;;
       *) echo '{"state":"MERGED"}' ;;
     esac ;;
 esac
@@ -114,8 +115,8 @@ describe('ouvrirPR', () => {
   })
 })
 
-describe('etatPR', () => {
-  it('relit l’état sur GitHub', async () => {
-    expect(await etatPR(wt, 'https://github.com/o/r/pull/7')).toBe('MERGED')
+describe('lirePR', () => {
+  it('relit l’état de la PR et de sa CI sur GitHub', async () => {
+    expect(await lirePR(wt, 'https://github.com/o/r/pull/7')).toEqual({ etat: 'OPEN', ci: 'rouge' })
   })
 })

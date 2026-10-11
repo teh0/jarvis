@@ -86,6 +86,14 @@ describe('la migration « le champ Livraison de la fiche projet »', () => {
   })
 })
 
+describe('la migration « la CI de la PR d’un ticket »', () => {
+  it('ajoute l’état de la CI, vide', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d)
+    expect((d.prepare('pragma table_info(ticket)').all() as { name: string }[]).some((c) => c.name === 'pr_ci')).toBe(true)
+  })
+})
+
 describe('un ticket neuf', () => {
   it('prend le numéro suivant de son projet, et le garde', () => {
     process.env['ATELIER_BASE'] = ':memory:'

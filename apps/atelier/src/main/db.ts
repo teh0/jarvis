@@ -477,6 +477,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'le champ Livraison de la fiche projet',
     run: (d) => addColumn(d, 'fiche_projet', 'livraison', "text not null default ''"),
   },
+  {
+    // L'état de la CI d'une PR, relu avec son état : « À livrer » dit si elle
+    // peut partir (une CI rouge empêche de la livrer).
+    name: 'la CI de la PR d’un ticket',
+    run: (d) => addColumn(d, 'ticket', 'pr_ci', "text not null default ''"),
+  },
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */
@@ -856,9 +862,9 @@ export function setTicketPR(id: string, numero: number, url: string, etat: strin
     .run(numero, url, etat, new Date().toISOString(), id)
 }
 
-/** L'état d'une PR relu sur GitHub : ouverte, fusionnée, fermée. */
-export function setEtatPR(id: string, etat: string): void {
-  open(dbPath()).prepare('update ticket set pr_etat = ? where id = ?').run(etat, id)
+/** L'état d'une PR relu sur GitHub — ouverte, fusionnée, fermée — et celui de sa CI. */
+export function setEtatPR(id: string, etat: string, ci: string): void {
+  open(dbPath()).prepare('update ticket set pr_etat = ?, pr_ci = ? where id = ?').run(etat, ci, id)
 }
 
 export function lierFigmaTicket(id: string, lien: string): void {

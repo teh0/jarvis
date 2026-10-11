@@ -363,8 +363,11 @@ séparée d'un filet — un champ et une case « Ajouter au CLAUDE.md du projet 
 PR ⌘↵ » ; une erreur s'affiche dans la boîte, en rouge de danger avec son icône, et la boîte reste
 ouverte. Après : l'en-tête remplace l'état de gestion par celui de la PR — Ouverte (`en_cours`),
 Fusionnée (`fini`), Fermée (`arrete`), aucun état nouveau — suivi du numéro `#12` en mono, lien vers
-GitHub. Dans la liste, un groupe **Livrés** en bas, replié d'office (chevron, icône, mot, compte),
-ses lignes portent le numéro de PR à la place de la progression ; le tableau ne les montre pas.
+GitHub. Le ticket passe alors dans **À livrer**, un groupe après les quatre états (une cinquième
+colonne en tableau), même en-tête que les autres (icône `GitPullRequest`, mot, compte). Ses lignes
+portent l'icône de la PR en rappel gris à la place de l'état, la CI en rappel (« CI » gris, rouge
+seulement sur un échec, « Dans main » pour une PR fusionnée à la main) et le numéro de PR à la place
+de la progression. Une PR fermée sans fusion rend le ticket à sa colonne.
 
 **Éditeur par défaut** — réglé dans Réglages › Éditeurs (sans choix : le premier trouvé), lu par
 `lib/editeurs.ts`. Partout où l'on ouvre quelque chose — ⌘K, le bouton « Ouvrir » d'un ticket, un

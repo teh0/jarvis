@@ -12,6 +12,7 @@ import {
   numeroDeLien,
   resumerDemande,
   retrocompatDe,
+  ciDe,
   titrePR,
 } from './pr'
 
@@ -131,6 +132,19 @@ describe('corpsPR', () => {
     })
     expect(c).toContain('## Cause et correctif\n\nColonne renommée.\n\n## Preuve')
     expect(retrocompatDe(c)).toBe('l’ancienne colonne reste jusqu’à la 1.4.')
+  })
+})
+
+describe('ciDe', () => {
+  const run = (status: string, conclusion: string | null) => ({ __typename: 'CheckRun', status, conclusion })
+  it('dit rouge dès qu’un contrôle échoue, en cours tant qu’un tourne, verte quand tout est passé', () => {
+    expect(ciDe([run('COMPLETED', 'SUCCESS'), run('COMPLETED', 'FAILURE')])).toBe('rouge')
+    expect(ciDe([run('COMPLETED', 'SUCCESS'), run('IN_PROGRESS', null)])).toBe('en_cours')
+    expect(ciDe([run('COMPLETED', 'SUCCESS'), run('COMPLETED', 'SKIPPED'), run('COMPLETED', 'NEUTRAL')])).toBe('verte')
+    expect(ciDe([{ __typename: 'StatusContext', state: 'PENDING' }])).toBe('en_cours')
+    expect(ciDe([{ __typename: 'StatusContext', state: 'ERROR' }])).toBe('rouge')
+    expect(ciDe([])).toBe('')
+    expect(ciDe(undefined)).toBe('')
   })
 })
 

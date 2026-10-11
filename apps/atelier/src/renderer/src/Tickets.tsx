@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, Plus, Rows3, Trash2 } from 'lucide-react'
+import { Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, Plus, Rows3, Trash2 } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
 import {
@@ -82,23 +82,6 @@ export default function Tickets({
       gestion[t.id]?.demo?.etat !== 'en_file' &&
       gestion[t.id]?.demo?.etat !== 'a_venir')
   const [filter, setFilter] = useState('Tous')
-  // Le groupe « Livrés » : replié d'office, et ce choix se retient.
-  const [livresOuverts, setLivresOuverts] = useState(() => {
-    try {
-      return localStorage.getItem('atelier.livres') === 'ouvert'
-    } catch {
-      return false
-    }
-  })
-  const basculerLivres = (): void =>
-    setLivresOuverts((v) => {
-      try {
-        localStorage.setItem('atelier.livres', v ? 'ferme' : 'ouvert')
-      } catch {
-        /* sans stockage, le choix vaut pour la séance */
-      }
-      return !v
-    })
   // Liste ou tableau : un choix de lecture, retenu d'une fois sur l'autre.
   const [vue, setVue] = useState<Vue>(() => {
     try {
@@ -209,10 +192,11 @@ export default function Tickets({
     })
   const projetDe = (t: TicketRow): Project | undefined => projects.find((p) => p.path === t.project)
   const etatDe = (t: TicketRow): EtatGestion => gestion[t.id]?.etat ?? 'a_faire'
-  // Une fois sa PR ouverte, le ticket sort des quatre colonnes (décision 010) :
-  // il n'attend plus rien de l'atelier, la suite se passe sur GitHub.
-  const livre = (t: TicketRow): boolean => t.pr != null
-  const livres = visible.filter(livre)
+  // Une fois sa PR ouverte, le ticket passe dans « À livrer » : il attend une
+  // livraison, ouverte ou déjà fusionnée à la main. Une PR fermée sans fusion
+  // le rend à sa colonne (décisions de .scratch/livraison).
+  const aLivrer = (t: TicketRow): boolean => t.pr != null && prEtat(t) !== 'CLOSED'
+  const livrables = visible.filter(aLivrer)
   // Une ligne, une carte : les mêmes données, dans les deux vues.
   const donnees = (t: TicketRow): Ligne => {
     const p = projetDe(t)
@@ -300,7 +284,7 @@ export default function Tickets({
           {/* Une liste groupée par état, dans l'ordre fixe des quatre états de
               gestion (décision 010, catégories ordonnées de Linear). */}
           {COLONNES.map((c) => {
-            const dedans = visible.filter((t) => !livre(t) && etatDe(t) === c.id)
+            const dedans = visible.filter((t) => !aLivrer(t) && etatDe(t) === c.id)
             return (
               <section key={c.id}>
                 <div className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4">
@@ -313,34 +297,27 @@ export default function Tickets({
               </section>
             )
           })}
-          {/* Livrés : en bas, replié, absent du tableau en colonnes. */}
-          {livres.length > 0 && (
+          {/* À livrer : après les quatre états, dans le même ordre fixe. */}
+          {livrables.length > 0 && (
             <section>
-              <button
-                onClick={basculerLivres}
-                aria-expanded={livresOuverts}
-                className="sticky top-0 z-10 flex h-8 w-full items-center gap-2 border-b bg-muted px-4 text-left outline-none focus-visible:bg-accent"
-              >
-                <ChevronRight
-                  className={`size-3.5 shrink-0 text-muted-foreground transition-transform ${livresOuverts ? 'rotate-90' : ''}`}
-                  aria-hidden
-                />
+              <div className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4">
                 <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
-                <span className="text-ui font-medium">Livrés</span>
-                <span className="font-mono text-note text-muted-foreground">{livres.length}</span>
-              </button>
-              {livresOuverts &&
-                livres.map((t) => <LigneTicket key={t.id} l={donnees(t)} etat={etatDePR(prEtat(t)).etat} />)}
+                <span className="text-ui font-medium">À livrer</span>
+                <span className="font-mono text-note text-muted-foreground">{livrables.length}</span>
+              </div>
+              {livrables.map((t) => (
+                <LigneTicket key={t.id} l={donnees(t)} etat={etatDePR(prEtat(t)).etat} />
+              ))}
             </section>
           )}
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto p-3">
-          {/* Quatre colonnes qui se partagent la largeur : aucune ne sort de
-              l'écran, la quatrième pas plus que les autres. */}
-          <div className="grid min-h-full min-w-[880px] grid-cols-4 gap-2">
+          {/* Cinq colonnes qui se partagent la largeur : aucune ne sort de
+              l'écran, la dernière pas plus que les autres. */}
+          <div className="grid min-h-full min-w-[1100px] grid-cols-5 gap-2">
             {COLONNES.map((c) => {
-              const dedans = visible.filter((t) => !livre(t) && etatDe(t) === c.id)
+              const dedans = visible.filter((t) => !aLivrer(t) && etatDe(t) === c.id)
               return (
                 <section key={c.id} className="flex min-w-0 flex-col rounded-md bg-surface-panneau">
                   <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
@@ -355,6 +332,18 @@ export default function Tickets({
                 </section>
               )
             })}
+            <section className="flex min-w-0 flex-col rounded-md bg-surface-panneau">
+              <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
+                <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
+                <span className="text-ui font-medium">À livrer</span>
+                <span className="font-mono text-note text-muted-foreground">{livrables.length}</span>
+              </div>
+              <div className="flex flex-col gap-1.5 px-1.5 pb-1.5">
+                {livrables.map((t) => (
+                  <CarteTicket key={t.id} l={donnees(t)} />
+                ))}
+              </div>
+            </section>
           </div>
         </div>
       )}
@@ -464,6 +453,18 @@ type Vue = 'liste' | 'tableau'
 const prEtat = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
   t.pr_etat === 'OPEN' || t.pr_etat === 'MERGED' || t.pr_etat === 'CLOSED' ? t.pr_etat : ''
 
+/**
+ * La CI d'une PR à livrer, en rappel gris ; seul l'échec est rouge, parce
+ * qu'il empêche de la livrer. Une PR fusionnée à la main est déjà dans main.
+ */
+function CiDePR({ t }: { t: TicketRow }): React.JSX.Element | null {
+  if (prEtat(t) === 'MERGED') return <Etat etat="fini" libelle="Dans main" neutre />
+  if (t.pr_ci === 'rouge') return <Etat etat="erreur" libelle="CI" />
+  if (t.pr_ci === 'en_cours') return <Etat etat="actif" libelle="CI" neutre />
+  if (t.pr_ci === 'verte') return <Etat etat="fini" libelle="CI" neutre />
+  return null
+}
+
 /** Ce qu'une ligne ou une carte montre d'un ticket : les mêmes faits, deux formes. */
 type Ligne = {
   t: TicketRow
@@ -541,7 +542,7 @@ function LigneTicket({ l, etat }: { l: Ligne; etat: NomEtat }): React.JSX.Elemen
     >
       {t.pr != null ? (
         <span title={etatDePR(prEtat(t)).mot} role="img" aria-label={etatDePR(prEtat(t)).mot}>
-          <IconeEtat etat={etat} />
+          <IconeEtat etat={etat} neutre />
         </span>
       ) : (
         <IconeEtat etat={etat} />
@@ -554,6 +555,7 @@ function LigneTicket({ l, etat }: { l: Ligne; etat: NomEtat }): React.JSX.Elemen
         {t.title.trim() || <span className="text-muted-foreground">Sans titre</span>}
       </span>
       <Activite l={l} />
+      {t.pr != null && <CiDePR t={t} />}
       {t.pr != null ? (
         <span className="w-[104px] shrink-0 font-mono text-note text-muted-foreground">#{t.pr}</span>
       ) : (
@@ -604,9 +606,14 @@ function CarteTicket({ l }: { l: Ligne }): React.JSX.Element {
       </span>
       <div className="flex min-w-0 items-center gap-2.5">
         <TypeTicket type={t.type} />
-        <Progression p={l.progression} />
+        {t.pr != null ? (
+          <span className="font-mono text-note text-muted-foreground">#{t.pr}</span>
+        ) : (
+          <Progression p={l.progression} />
+        )}
         <span className="flex-1" />
         <Activite l={l} />
+        {t.pr != null && <CiDePR t={t} />}
       </div>
     </div>
   )

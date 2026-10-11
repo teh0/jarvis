@@ -8,6 +8,8 @@ import {
   lienDansSortie,
   numeroDeLien,
   type EtatPR,
+  type CiPR,
+  ciDe,
 } from '../shared/pr.js'
 
 /**
@@ -111,13 +113,20 @@ export async function ouvrirPR(d: {
   }
 }
 
-/** L'état d'une PR sur GitHub, relu par `gh` ; nul si on ne peut pas le savoir. */
-export async function etatPR(cwd: string, url: string): Promise<EtatPR | null> {
-  const r = await lancer('gh', ['pr', 'view', url, '--json', 'state'], existsSync(cwd) ? cwd : tmpdir(), 15_000)
+/** L'état d'une PR et de sa CI sur GitHub, relus par `gh` ; nul si on ne peut pas le savoir. */
+export async function lirePR(cwd: string, url: string): Promise<{ etat: EtatPR; ci: CiPR } | null> {
+  const r = await lancer(
+    'gh',
+    ['pr', 'view', url, '--json', 'state,statusCheckRollup'],
+    existsSync(cwd) ? cwd : tmpdir(),
+    15_000,
+  )
   if (!r.ok) return null
   try {
-    const s = (JSON.parse(r.out) as { state: string }).state
-    return s === 'OPEN' || s === 'MERGED' || s === 'CLOSED' ? s : null
+    const j = JSON.parse(r.out) as { state: string; statusCheckRollup?: Parameters<typeof ciDe>[0] }
+    const etat = j.state
+    if (etat !== 'OPEN' && etat !== 'MERGED' && etat !== 'CLOSED') return null
+    return { etat, ci: ciDe(j.statusCheckRollup) }
   } catch {
     return null
   }
