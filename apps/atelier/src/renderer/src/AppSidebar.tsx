@@ -17,13 +17,13 @@ import { t } from '../../shared/i18n'
  * sessions came. A menu entry leading nowhere costs a click and some trust; it
  * will come back when it has something to show.
  */
-export type Page = 'tickets' | 'connections'
+export type Page = 'tickets' | 'mcp'
 
 /** Projects are configuration: they live in settings. This rail carries only
  *  the work. Neutral line icons, one per entry. */
 const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
   { id: 'tickets', label: t('appSidebar.tickets'), Icon: ListTodo },
-  { id: 'connections', label: t('appSidebar.connections'), Icon: Cable },
+  { id: 'mcp', label: t('appSidebar.mcp'), Icon: Cable },
 ]
 
 // 28 px entries in 13 px type: a tool's density (Linear, VS Code).

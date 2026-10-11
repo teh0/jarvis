@@ -81,9 +81,16 @@ le fichier qui le prouve (`pubspec.yaml`…).
 _À éviter_ : scope, périmètre, package.
 
 **Mise en place** — le tunnel qui fait d'un dossier un projet de l'atelier, en étapes : le dossier,
-ce qu'on a trouvé, les connexions, les fiches, Figma, c'est prêt. Pour un projet neuf, une étape de
+ce qu'on a trouvé, les outils de l'IA, les serveurs MCP, les fiches, Figma, c'est prêt. Pour un projet neuf, une étape de
 création la précède.
 _À éviter_ : onboarding, setup, assistant.
+
+**Serveur MCP** — un accès que l'agent reçoit à un service (Supabase, Figma, PostHog), déclaré dans
+le `.mcp.json` du dépôt, seule source. Le jeton n'y est jamais écrit : le fichier dit `${VAR}`, la
+valeur vit dans l'environnement. On dit « MCP » : l'onglet d'un projet, l'étape « Les serveurs MCP »
+du tunnel, la page de la barre latérale. **Comptes** est le groupe des réglages où l'atelier se
+connecte lui-même (GitHub, Figma).
+_À éviter_ : connexion, intégration.
 
 **Fiche projet** — ce que l'IA doit savoir pour lancer, voir, entrer dans, vérifier et ne pas
 abîmer un projet. Un seul champ fixe, **voir** (un ou plusieurs : simulateur iOS, émulateur Android,

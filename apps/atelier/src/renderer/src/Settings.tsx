@@ -29,7 +29,7 @@ type SectionId =
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
   { id: 'projects', title: t('settings.sections.projects'), group: t('settings.groups.atelier') },
   { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
-  { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.connections') },
+  { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts') },
   { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents') },
   { id: 'prompts', title: t('settings.sections.prompts'), group: t('settings.groups.agents') },
   { id: 'folders', title: t('settings.sections.folders'), group: t('settings.groups.machine') },

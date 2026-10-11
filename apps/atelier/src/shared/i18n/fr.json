@@ -309,7 +309,7 @@
     "nav": "Sections des réglages",
     "groups": {
       "atelier": "Atelier",
-      "connections": "Connexions",
+      "accounts": "Comptes",
       "agents": "Agents",
       "machine": "Machine"
     },
@@ -369,7 +369,7 @@
       "tools": "Outils autorisés"
     }
   },
-  "connections": {
+  "mcpInventory": {
     "filterByRisk": "Filtrer par risque",
     "all": "Tous {{total}}",
     "risky": "À corriger {{risky}}",
@@ -462,12 +462,12 @@
     "remove": "Retirer de l'atelier",
     "noSkill": "{{missing}} sans skill",
     "tabs": {
-      "scopes": "Périmètres",
-      "mcp": "Connexions",
+      "scopes": "Sous-projets",
+      "mcp": "MCP",
       "sheet": "Fiche",
       "figma": "Figma"
     },
-    "noScopes": "Aucun périmètre reconnu.",
+    "noScopes": "Aucun sous-projet reconnu.",
     "noStackSkill": "pas de skill pour cette stack",
     "kind": {
       "library": "librairie",
@@ -699,11 +699,11 @@
     "expandPanel": "Déplier le panneau",
     "togglePanel": "Replier ou déplier le panneau",
     "readFailed": "La lecture a échoué",
-    "loadingConnections": "Relevé des connexions…"
+    "loadingMcp": "Relevé des serveurs MCP…"
   },
   "appSidebar": {
     "tickets": "Tickets",
-    "connections": "Connexions",
+    "mcp": "MCP",
     "settings": "Réglages",
     "closeTicket": "{{page}} — fermer le ticket"
   },
@@ -927,7 +927,7 @@
       "folder": "Le dossier",
       "found": "Ce qu’on a trouvé",
       "tools": "Les outils de l’IA",
-      "connections": "Les connexions",
+      "mcp": "Les serveurs MCP",
       "sheets": "Les fiches",
       "figma": "Figma",
       "ready": "C’est prêt"

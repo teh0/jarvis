@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
-import Connections from './Connections'
+import McpInventory from './McpInventory'
 import SetupTunnel from './setup/SetupTunnel'
 import Settings from './Settings'
 import Tickets from './Tickets'
@@ -218,7 +218,7 @@ export default function App(): React.JSX.Element {
                 setCapture(null)
                 setPage(p)
               }}
-              badges={{ connections: issue }}
+              badges={{ mcp: issue }}
               onSettings={() => setSettingsOpen(true)}
               ticketOpen={!!capture}
             />
@@ -235,11 +235,11 @@ export default function App(): React.JSX.Element {
                 </Alert>
               )}
 
-          {page === 'connections' &&
+          {page === 'mcp' &&
             (survey ? (
-              <Connections inv={survey} />
+              <McpInventory inv={survey} />
             ) : (
-              <Loading kind={t('app.loadingConnections')} />
+              <Loading kind={t('app.loadingMcp')} />
             ))}
 
           {page === 'tickets' && (

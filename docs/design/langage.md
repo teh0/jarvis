@@ -243,7 +243,7 @@ Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais d
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
-- **La barre latérale ne change jamais** : Tickets, Connexions, Réglages, rien d'autre, ticket
+- **La barre latérale ne change jamais** : Tickets, MCP, Réglages, rien d'autre, ticket
   ouvert ou non. C'est la navigation de référence ; la voir changer avec le contexte désoriente
   (essayé : une barre contextuelle façon VS Code, retirée). La page courante garde son fond
   actif ; un clic sur Tickets, ticket ouvert, ferme le ticket.
@@ -318,9 +318,9 @@ droit manquant, skill absent, identifiant en clair) passe par `Etat`. Un fichier
 le fichier une dernière ligne dont l'action « Modifier le fichier » l'ouvre dans l'éditeur.
 Deux largeurs : une page de réglages simples (Apparence, Éditeurs, Compte…) garde une largeur de
 lecture de 720 px, calée à gauche contre la navigation ; une page de données (un projet :
-périmètres, serveurs MCP, fiche, Figma) prend toute la largeur, comme un tableau.
+sous-projets, serveurs MCP, fiche, Figma) prend toute la largeur, comme un tableau.
 
-**Tableau de données** — l'inventaire des connexions. Une barre d'outils collante de 44 px en haut
+**Tableau de données** — l'inventaire des serveurs MCP (la page « MCP » de la barre latérale). Une barre d'outils collante de 44 px en haut
 (filtres en `Segments` avec leur nombre, recherche, âge du relevé à droite), puis un `Cadre` : un
 en-tête de colonnes de 32 px sur `muted`, des lignes de 32 px en grille. Mono pour les noms de
 machine et les chemins, `Etat` pour le risque, ce qui est à corriger trié en tête. Pas de titre de

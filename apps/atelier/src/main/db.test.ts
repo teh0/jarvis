@@ -142,6 +142,21 @@ describe('the set-up migration', () => {
   })
 })
 
+describe('the step renamed mcp', () => {
+  it('moves a tunnel left on « Les connexions » to « Les serveurs MCP »', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf('set-up step connections renamed mcp'))
+    d.prepare("insert into project_setup (project, step, updated_at) values ('/a', 'connections', ''), ('/b', 'found', '')").run()
+
+    migrate(d)
+
+    expect(d.prepare('select project, step from project_setup order by project').all()).toEqual([
+      { project: '/a', step: 'mcp' },
+      { project: '/b', step: 'found' },
+    ])
+  })
+})
+
 describe("a project's set-up", () => {
   it('has none for a project imported before the tunnel', () => {
     process.env['ATELIER_BASE'] = ':memory:'

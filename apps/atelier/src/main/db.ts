@@ -645,6 +645,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    // « Les connexions » became « Les serveurs MCP » (ticket 07): a tunnel
+    // left on that step reopens on its new name.
+    name: 'set-up step connections renamed mcp',
+    run: (d) => d.exec(`update project_setup set step = 'mcp' where step = 'connections'`),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

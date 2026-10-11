@@ -1351,7 +1351,7 @@ app.whenReady().then(() => {
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
             '--add-dir', draft.folderOf(releaseFolderId),
             '--settings', draft.settingsFile(releaseFolderId, true, 'release'),
-            // The repo's servers (the Connections tab: Codemagic…) and the atelier.
+            // The repo's servers (the MCP tab: Codemagic…) and the atelier.
             '--mcp-config',
             draft.mcpConfig(releaseFolderId, folder, {
               phase: 'release',

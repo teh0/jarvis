@@ -16,14 +16,14 @@ function ServerRisk({ s }: { s: Server }): React.JSX.Element {
 
 const DECLARED_IN: Record<Server['scope'], string> = {
   project: '.mcp.json',
-  local: t('connections.declaredIn.local'),
-  user: t('connections.declaredIn.user'),
+  local: t('mcpInventory.declaredIn.local'),
+  user: t('mcpInventory.declaredIn.user'),
 }
 
 const SECRET_HINT: Record<Server['secret'], string> = {
-  inline: t('connections.secretHint.inline'),
-  argv: t('connections.secretHint.argv'),
-  variable: t('connections.secretHint.variable'),
+  inline: t('mcpInventory.secretHint.inline'),
+  argv: t('mcpInventory.secretHint.argv'),
+  variable: t('mcpInventory.secretHint.variable'),
   none: '',
 }
 
@@ -35,7 +35,7 @@ type RiskFilter = 'all' | 'risky' | 'safe'
  * says where you are. See docs/design/langage.md, « Tableau de données ». The
  * GitHub account isn't here: it lives in settings, in a single place.
  */
-export default function Connections({ inv }: { inv: Survey }): React.JSX.Element {
+export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Element {
   const [filter, setFilter] = useState<RiskFilter>('all')
   const [search, setSearch] = useState('')
 
@@ -52,12 +52,12 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 flex h-11 items-center gap-3 border-b bg-background px-4">
         <Segments
-          label={t('connections.filterByRisk')}
+          label={t('mcpInventory.filterByRisk')}
           value={filter}
           options={[
-            { id: 'all', name: t('connections.all', { total: rows.length }) },
-            { id: 'risky', name: t('connections.risky', { risky: riskyCount }) },
-            { id: 'safe', name: t('connections.safe', { safe: rows.length - riskyCount }) },
+            { id: 'all', name: t('mcpInventory.all', { total: rows.length }) },
+            { id: 'risky', name: t('mcpInventory.risky', { risky: riskyCount }) },
+            { id: 'safe', name: t('mcpInventory.safe', { safe: rows.length - riskyCount }) },
           ]}
           onChoose={setFilter}
         />
@@ -66,14 +66,14 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('connections.search')}
-            aria-label={t('connections.searchLabel')}
+            placeholder={t('mcpInventory.search')}
+            aria-label={t('mcpInventory.searchLabel')}
             className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
           />
         </label>
         <span className="flex-1" />
         <span className="flex items-center gap-1 text-note text-muted-foreground">
-          {t('connections.surveyed')} <RelativeTime date={inv.surveyedAt} />
+          {t('mcpInventory.surveyed')} <RelativeTime date={inv.surveyedAt} />
         </span>
       </div>
 
@@ -83,13 +83,13 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
             role="row"
             className="grid h-8 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 bg-muted px-3 text-note font-medium text-muted-foreground"
           >
-            <span>{t('connections.columns.server')}</span>
-            <span>{t('connections.columns.project')}</span>
-            <span>{t('connections.columns.declaration')}</span>
-            <span>{t('connections.columns.risk')}</span>
+            <span>{t('mcpInventory.columns.server')}</span>
+            <span>{t('mcpInventory.columns.project')}</span>
+            <span>{t('mcpInventory.columns.declaration')}</span>
+            <span>{t('mcpInventory.columns.risk')}</span>
           </div>
           {visibleRows.length === 0 && (
-            <EmptyRow>{rows.length === 0 ? t('connections.noServers') : t('connections.noMatch')}</EmptyRow>
+            <EmptyRow>{rows.length === 0 ? t('mcpInventory.noServers') : t('mcpInventory.noMatch')}</EmptyRow>
           )}
           {visibleRows.map(({ project, s }) => (
             <div
@@ -102,7 +102,7 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
               <span className="truncate text-ui">{project}</span>
               <span className="truncate font-mono text-note text-muted-foreground">
                 {DECLARED_IN[s.scope]}
-                {s.committed && t('connections.committed')}
+                {s.committed && t('mcpInventory.committed')}
               </span>
               <span>
                 <ServerRisk s={s} />

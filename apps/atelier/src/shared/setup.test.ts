@@ -11,8 +11,8 @@ const scope = (path: string, stack = 'Flutter', kind: ScopeKind = 'app'): Scope 
 
 describe('the tunnel steps', () => {
   it('has seven steps after the start, the folder step depending on the mode', () => {
-    expect(stepsOf('import')).toEqual(['start', 'folder', 'found', 'tools', 'connections', 'sheets', 'figma', 'ready'])
-    expect(stepsOf('create')).toEqual(['start', 'create', 'found', 'tools', 'connections', 'sheets', 'figma', 'ready'])
+    expect(stepsOf('import')).toEqual(['start', 'folder', 'found', 'tools', 'mcp', 'sheets', 'figma', 'ready'])
+    expect(stepsOf('create')).toEqual(['start', 'create', 'found', 'tools', 'mcp', 'sheets', 'figma', 'ready'])
   })
 
   it('recognizes a stored step, and nothing else', () => {
