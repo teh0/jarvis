@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { figmaChoices, isDevice, isFigmaLink, embedUrl, nameFromLink, isMobileProject, isWebProject, addressIn, targetsFrame } from './figma'
+import {
+  figmaChoices, isDevice, isFigmaLink, embedUrl, nameFromLink, isMobileProject, isWebProject, addressIn, targetsFrame,
+  accountSlug, partitionOf, serverNameOf, tokenVarOf, accountOfLink, guessAccount, daysLeft, fileKeyOf, nodeIdOf,
+  viewUrl, isLoginUrl, isFigmaPage,
+} from './figma'
 
 describe('Figma', () => {
   const link = 'https://www.figma.com/design/AbC123xyz/Basta-App?node-id=12-34&t=x'
@@ -69,5 +73,96 @@ describe('the browser', () => {
     expect(addressIn('pnpm dev\n\nAdresse : http://localhost:5173.')).toBe('http://localhost:5173')
     expect(addressIn('Back-office : pnpm dev (https://admin.localhost:3000), app : flutter run')).toBe('https://admin.localhost:3000')
     expect(addressIn('flutter run')).toBe('')
+  })
+})
+
+describe('Figma accounts', () => {
+  const A = { id: 1, name: 'Les Ignobles', slug: 'les-ignobles' }
+  const B = { id: 2, name: 'Basta', slug: 'basta' }
+
+  it('name an account by a stable slug, unique among the others', () => {
+    expect(accountSlug('Les Ignobles', [])).toBe('les-ignobles')
+    expect(accountSlug('Équipe  Café!', [])).toBe('equipe-cafe')
+    expect(accountSlug('Basta', ['basta'])).toBe('basta-2')
+    expect(accountSlug('Basta', ['basta', 'basta-2'])).toBe('basta-3')
+    expect(accountSlug('***', [])).toBe('compte')
+  })
+
+  it('derive the connection, the server and the token variable from the slug', () => {
+    expect(partitionOf('les-ignobles')).toBe('persist:figma-les-ignobles')
+    // No account: the shared connection, as before accounts existed.
+    expect(partitionOf(null)).toBe('persist:figma')
+    expect(serverNameOf('les-ignobles')).toBe('figma-les-ignobles')
+    expect(tokenVarOf('les-ignobles')).toBe('JARVIS_FIGMA_TOKEN_LES_IGNOBLES')
+  })
+
+  it('give a link without account to the first account, or to none while there is none', () => {
+    expect(accountOfLink(null, [A, B])).toBe(1)
+    expect(accountOfLink(2, [A, B])).toBe(2)
+    expect(accountOfLink(null, [])).toBeNull()
+    // An account removed since: back to the first.
+    expect(accountOfLink(9, [A, B])).toBe(1)
+  })
+
+  it('guess the account when there is only one', () => {
+    expect(guessAccount([A])).toBe(1)
+    expect(guessAccount([A, B])).toBeNull()
+    expect(guessAccount([])).toBeNull()
+  })
+
+  it('count the days left on a token, never below zero', () => {
+    const now = new Date('2026-10-11T12:00:00Z')
+    expect(daysLeft('2026-11-10T12:00:00Z', now)).toBe(30)
+    expect(daysLeft('2026-10-11T18:00:00Z', now)).toBe(1)
+    expect(daysLeft('2026-10-01T00:00:00Z', now)).toBe(0)
+    expect(daysLeft('', now)).toBeNull()
+  })
+})
+
+describe('the Figma tab', () => {
+  const link = 'https://www.figma.com/design/AbC123xyz/Basta-App?node-id=12-34&t=x'
+
+  it('reads the file key and the screen of a link', () => {
+    expect(fileKeyOf(link)).toBe('AbC123xyz')
+    expect(fileKeyOf('https://figma.com/file/K1/x')).toBe('K1')
+    expect(fileKeyOf('https://example.com/design/K1')).toBe('')
+    expect(nodeIdOf(link)).toBe('12:34')
+    expect(nodeIdOf('https://www.figma.com/design/K/x?node-id=5%3A620&p=f')).toBe('5:620')
+    expect(nodeIdOf('https://www.figma.com/design/K/x')).toBe('')
+  })
+
+  it('opens the editor directly, without the embed detour', () => {
+    expect(viewUrl(link)).toBe(link)
+    expect(viewUrl('https://figma.com/file/K1/Old?node-id=1-2')).toBe('https://www.figma.com/design/K1/Old?node-id=1-2')
+    expect(viewUrl('https://www.figma.com/proto/K1/P')).toBe('https://www.figma.com/proto/K1/P')
+  })
+
+  it('knows the login page and what stays in Figma', () => {
+    expect(isLoginUrl('https://www.figma.com/login?cont=%2Ffiles')).toBe(true)
+    expect(isLoginUrl('https://www.figma.com/files/recents')).toBe(false)
+    expect(isLoginUrl('https://evil.com/login')).toBe(false)
+    expect(isFigmaPage('https://www.figma.com/design/K/x')).toBe(true)
+    expect(isFigmaPage('https://accounts.google.com/o/oauth2')).toBe(false)
+  })
+
+  it('carries each choice’s account, the ticket screen taking the account of its file', () => {
+    const accounts = [
+      { id: 1, name: 'Studio', slug: 'studio' },
+      { id: 2, name: 'Basta', slug: 'basta' },
+    ]
+    const files = [
+      { id: 1, name: 'Studio', link: 'https://www.figma.com/design/SSS/Studio', account: 1 },
+      { id: 2, name: 'Basta', link: 'https://www.figma.com/design/AbC123xyz/Basta', account: 2 },
+    ]
+    const l = figmaChoices(link, files, accounts)
+    expect(l.map((c) => [c.key, c.account])).toEqual([
+      ['ticket', 2],
+      ['project:1', 1],
+      ['project:2', 2],
+    ])
+    // A ticket screen from no project file: the project's first file's account.
+    expect(figmaChoices('https://www.figma.com/design/ZZZ/x', files, accounts)[0].account).toBe(1)
+    // No account at all: the shared connection.
+    expect(figmaChoices(link, [{ id: 3, name: 'x', link: 'https://www.figma.com/design/Q/x', account: null }], [])[0].account).toBeNull()
   })
 })

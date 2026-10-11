@@ -7,7 +7,7 @@ import type {
   TicketRow,
   TicketInput,
 } from '../shared/entities.js'
-import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/figma.js'
+import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
 import type { WorkflowChoice } from '../shared/workflows.js'
 import { viewAsSentence, withAddress } from '../shared/demo.js'
@@ -772,6 +772,38 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       if (!present.includes('project')) d.exec("alter table creation add column project text not null default ''")
     },
   },
+  {
+    // Figma, display and MCP access (.scratch/onboarding-tickets/issues/18):
+    // several accounts, each with its web connection and its token, ENCRYPTED
+    // by the main process (figmaAccounts.ts) — the clear token is never stored.
+    // A link made before keeps no account (null): it goes to the first one.
+    // The screen Theo looks at in a ticket's Figma tab, for the agent.
+    name: 'figma accounts: display and MCP access, a link keeps its account',
+    run: (d) => {
+      d.exec(`
+        create table if not exists figma_account (
+          id               integer primary key autoincrement,
+          name             text not null,
+          slug             text not null unique,
+          token            text not null default '',
+          token_handle     text not null default '',
+          token_added_at   text not null default '',
+          token_expires_at text not null default '',
+          token_state      text not null default '',
+          created_at       text not null
+        );
+        create table if not exists figma_view (
+          ticket     text primary key,
+          link       text not null,
+          file_key   text not null,
+          node_id    text not null default '',
+          account    integer,
+          updated_at text not null
+        );
+      `)
+      addColumn(d, 'figma_file', 'account', 'integer')
+    },
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -1397,24 +1429,137 @@ export function closePreview(id: number): void {
 
 export function figmaFiles(project: string): FigmaFile[] {
   return open(dbPath())
-    .prepare('select id, project, name, link, added_at from figma_file where project = ? order by id')
+    .prepare('select id, project, name, link, added_at, account from figma_file where project = ? order by id')
     .all(project) as FigmaFile[]
 }
 
-/** Link a Figma file to a project. The same link twice makes a single one. */
-export function addFigmaFile(project: string, name: string, link: string): FigmaFile[] {
+/**
+ * Link a Figma file to a project, with the account it depends on (none: the
+ * first account, guessed at read time). The same link twice makes a single one.
+ */
+export function addFigmaFile(project: string, name: string, link: string, account: number | null = null): FigmaFile[] {
   const db = open(dbPath())
   const trimmed = link.trim()
   if (!isFigmaLink(trimmed)) throw new Error("Ce n'est pas un lien Figma.")
   const existing = db.prepare('select id from figma_file where project = ? and link = ?').get(project, trimmed)
   if (!existing)
-    db.prepare('insert into figma_file (project, name, link, added_at) values (?, ?, ?, ?)').run(
+    db.prepare('insert into figma_file (project, name, link, added_at, account) values (?, ?, ?, ?, ?)').run(
       project,
       name.trim() || nameFromLink(trimmed),
       trimmed,
       new Date().toISOString(),
+      account,
     )
   return figmaFiles(project)
+}
+
+/** The account a project's Figma file depends on. */
+export function setFigmaFileAccount(id: number, account: number | null): void {
+  open(dbPath()).prepare('update figma_file set account = ? where id = ?').run(account, id)
+}
+
+// ── Figma accounts ──────────────────────────────────────────────────────────
+//
+// The token column holds the token ENCRYPTED by the main process
+// (figmaAccounts.ts, Electron's safeStorage). Nothing here sees it in clear,
+// and `figmaAccounts` never returns it.
+
+type FigmaAccountRow = {
+  id: number
+  name: string
+  slug: string
+  token: string
+  token_handle: string
+  token_added_at: string
+  token_expires_at: string
+  token_state: string
+}
+
+const accountRows = (): FigmaAccountRow[] =>
+  open(dbPath()).prepare('select * from figma_account order by id').all() as FigmaAccountRow[]
+
+/** The accounts, oldest first — the first one takes the links without account. No token in there. */
+export function figmaAccounts(): FigmaAccount[] {
+  return accountRows().map((r) => ({
+    id: r.id,
+    name: r.name,
+    slug: r.slug,
+    token: r.token
+      ? {
+          handle: r.token_handle,
+          addedAt: r.token_added_at,
+          expiresAt: r.token_expires_at,
+          state: r.token_state === 'redo' ? 'redo' : 'ok',
+        }
+      : null,
+  }))
+}
+
+/**
+ * Add an account. Its slug is set once and never changes: it names its web
+ * connection, its MCP server and its variable. The first account takes the
+ * links that had none.
+ */
+export function addFigmaAccount(name: string): FigmaAccount[] {
+  const clean = name.trim()
+  if (!clean) throw new Error('Le compte a besoin d’un nom.')
+  const db = open(dbPath())
+  const rows = accountRows()
+  const slug = accountSlug(clean, rows.map((r) => r.slug))
+  const { lastInsertRowid } = db
+    .prepare('insert into figma_account (name, slug, created_at) values (?, ?, ?)')
+    .run(clean, slug, new Date().toISOString())
+  if (rows.length === 0) db.prepare('update figma_file set account = ? where account is null').run(lastInsertRowid as number)
+  return figmaAccounts()
+}
+
+/** Remove an account and its token; its links go back to « no account » (the first one). */
+export function removeFigmaAccount(id: number): FigmaAccount[] {
+  const db = open(dbPath())
+  db.prepare('delete from figma_account where id = ?').run(id)
+  db.prepare('update figma_file set account = null where account = ?').run(id)
+  return figmaAccounts()
+}
+
+/** An account's ENCRYPTED token (base64), empty without one. Main process only. */
+export function figmaTokenCipher(id: number): string {
+  return accountRows().find((r) => r.id === id)?.token ?? ''
+}
+
+/** Store an account's encrypted token, who it belongs to and until when. Empty `cipher` removes it. */
+export function setFigmaToken(
+  id: number,
+  t: { cipher: string; handle: string; addedAt: string; expiresAt: string },
+): void {
+  open(dbPath())
+    .prepare(
+      "update figma_account set token = ?, token_handle = ?, token_added_at = ?, token_expires_at = ?, token_state = ? where id = ?",
+    )
+    .run(t.cipher, t.handle, t.addedAt, t.expiresAt, t.cipher ? 'ok' : '', id)
+}
+
+/** The token answered 403: expired or revoked, to redo. */
+export function setFigmaTokenState(id: number, state: 'ok' | 'redo'): void {
+  open(dbPath()).prepare('update figma_account set token_state = ? where id = ?').run(state, id)
+}
+
+/** The screen Theo looks at in a ticket's Figma tab: the file, the frame, the account. */
+export function setFigmaView(ticket: string, v: { link: string; fileKey: string; nodeId: string; account: number | null }): void {
+  open(dbPath())
+    .prepare(
+      `insert into figma_view (ticket, link, file_key, node_id, account, updated_at) values (?, ?, ?, ?, ?, ?)
+       on conflict(ticket) do update set link = excluded.link, file_key = excluded.file_key, node_id = excluded.node_id,
+         account = excluded.account, updated_at = excluded.updated_at`,
+    )
+    .run(ticket, v.link, v.fileKey, v.nodeId, v.account, new Date().toISOString())
+}
+
+export function figmaView(ticket: string): { link: string; file_key: string; node_id: string; account: number | null } | null {
+  return (
+    (open(dbPath()).prepare('select link, file_key, node_id, account from figma_view where ticket = ?').get(ticket) as
+      | { link: string; file_key: string; node_id: string; account: number | null }
+      | undefined) ?? null
+  )
 }
 
 export function removeFigmaFile(id: number): void {
