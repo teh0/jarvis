@@ -1,9 +1,9 @@
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join, extname, basename } from 'node:path'
-import { readFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
-import type { McpContext, McpServer } from '../shared/mcp.js'
+import { catalogueForSessions, type McpContext, type McpServer } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
@@ -1562,6 +1562,8 @@ app.whenReady().then(() => {
     const key = CREATION_TERMINAL_KEY(c.id)
     const folderId = CREATION_FOLDER_ID(c.id)
     mkdirSync(draft.folderOf(folderId), { recursive: true })
+    // The MCP server reads the catalogue there: it can't import it.
+    writeFileSync(join(draft.folderOf(folderId), 'mcp-catalogue.json'), JSON.stringify(catalogueForSessions()), 'utf8')
     const cwd = c.folder || join(app.getPath('userData'), 'creations', folderId)
     mkdirSync(cwd, { recursive: true })
     // A session killed before its first turn has nothing to resume.

@@ -1,4 +1,5 @@
 import { t } from './i18n/index.js'
+import { isFigmaLink } from './figma.js'
 
 /**
  * Creating a project from scratch, led by the AI (.scratch/onboarding/issues/14,
@@ -15,7 +16,10 @@ import { t } from './i18n/index.js'
  *   part.<id>.stack              the part's stack (a catalogue name: Flutter, Next.js…)
  *   part.<id>.architecture       a recognized architecture in a sentence, or « À concevoir »
  *   choice.<id>                  a structuring choice; its label is its title
- *   mcp.<name>                   an MCP server proposed for the project
+ *   mcp.<name>                   an MCP server proposed for the project; its why is its usage,
+ *                                its data the configuration and the token variables
+ *   figma.<id>                   a Figma file or folder of the project; its value is the link
+ *   figma.none                   no design yet: noted, they may come later
  *   manifest.product | tech | structure | choices   the four parts of the manifest
  *
  * The MCP server (src/mcp/server.mjs) writes these rows with the same rules:
@@ -37,6 +41,21 @@ export type Decision = {
   by: 'ai' | 'you'
   position: number
   updated_at: string
+  /** what a value alone can't say, in JSON: an MCP server's configuration and variables */
+  data: string
+}
+
+/** An MCP server proposed for the project, as its decision stores it. */
+export type ProposedServer = {
+  name: string
+  /** what it will do for the agents, in one sentence */
+  usage: string
+  /** the variables it reads its credentials from: names only, never values */
+  vars: string[]
+  /** what `.mcp.json` will hold; null when unknown */
+  config: Record<string, unknown> | null
+  /** where the configuration comes from: the catalogue's page, or the one given */
+  source: string
 }
 
 /** The draft being built; one open at a time. */
@@ -63,6 +82,7 @@ export type ParsedKey =
   | { kind: 'architecture'; part: string }
   | { kind: 'choice'; id: string }
   | { kind: 'mcp'; name: string }
+  | { kind: 'figma'; id: string }
   | { kind: 'manifest'; part: ManifestPart }
 
 /** A part, choice or server id: short, lowercase, with dashes. */
@@ -81,14 +101,16 @@ export function parseKey(key: string): ParsedKey | null {
   }
   if (head === 'choice' && !sub) return { kind: 'choice', id }
   if (head === 'mcp' && !sub) return { kind: 'mcp', name: id }
+  if (head === 'figma' && !sub) return { kind: 'figma', id }
   return null
 }
 
-/** Machine values (names, paths, servers) are written in mono. */
+/** Machine values (names, paths, servers, links) are written in mono. */
 export function isMono(key: string): boolean {
   const k = parseKey(key)
   if (!k) return false
   if (k.kind === 'project') return k.field !== 'visibility' && k.field !== 'workflow'
+  if (k.kind === 'figma') return k.id !== 'none'
   return k.kind === 'part' || k.kind === 'mcp'
 }
 
@@ -98,7 +120,64 @@ export function nodeOfKey(key: string): string {
   if (!k || k.kind === 'project') return 'root'
   if (k.kind === 'part' || k.kind === 'stack' || k.kind === 'architecture') return `part:${k.part}`
   if (k.kind === 'mcp') return 'mcp'
+  if (k.kind === 'figma') return 'figma'
   return 'agents'
+}
+
+/** A proposed MCP server, read from its decision; null for any other decision. */
+export function serverOf(dec: Decision): ProposedServer | null {
+  const k = parseKey(dec.key)
+  if (k?.kind !== 'mcp') return null
+  let data: Partial<ProposedServer> = {}
+  try {
+    data = dec.data ? (JSON.parse(dec.data) as Partial<ProposedServer>) : {}
+  } catch {
+    /* unreadable: the name and usage still hold */
+  }
+  return {
+    name: dec.value || k.name,
+    usage: dec.why,
+    vars: Array.isArray(data.vars) ? data.vars.filter((v) => typeof v === 'string') : [],
+    config: data.config && typeof data.config === 'object' ? data.config : null,
+    source: typeof data.source === 'string' ? data.source : '',
+  }
+}
+
+/** Every token variable the proposed servers read: their presence is checked, never their value. */
+export function tokenVarsOf(decisions: Decision[]): string[] {
+  return [...new Set(decisions.flatMap((d) => serverOf(d)?.vars ?? []))]
+}
+
+/**
+ * « Prêt pour un premier ticket »: what remains after the draft, apart from
+ * the creation itself. Figma is optional; a token is set when its variable
+ * exists in the environment.
+ */
+export function readinessOf(
+  decisions: Decision[],
+  env: Record<string, boolean>,
+): { figma: { state: 'linked'; count: number } | { state: 'none' } | { state: 'unasked' }; tokensToSet: string[]; tokensSet: string[] } {
+  const figma = decisions.filter((d) => parseKey(d.key)?.kind === 'figma')
+  const links = figma.filter((d) => d.key !== 'figma.none')
+  const vars = tokenVarsOf(decisions)
+  return {
+    figma: links.length > 0 ? { state: 'linked', count: links.length } : figma.length > 0 ? { state: 'none' } : { state: 'unasked' },
+    tokensToSet: vars.filter((v) => !env[v]),
+    tokensSet: vars.filter((v) => env[v]),
+  }
+}
+
+/**
+ * A Figma file (`isFigmaLink`), or a Figma folder — a team project,
+ * `figma.com/files/…/project/<id>/…` —, which the project's files come from.
+ */
+export function isFigmaFolderLink(link: string): boolean {
+  try {
+    const u = new URL(link.trim())
+    return u.protocol === 'https:' && /(^|\.)figma\.com$/.test(u.hostname) && /^\/files\/(?:[^/]+\/)*project\/\d+/.test(u.pathname)
+  } catch {
+    return false
+  }
 }
 
 // ── The session ───────────────────────────────────────────────────────────
@@ -127,7 +206,7 @@ const ORG = /^[A-Za-z0-9][A-Za-z0-9-]*$/
 export function invalidValue(
   key: string,
   value: string,
-): null | 'empty' | 'name' | 'folder' | 'org' | 'location' | 'visibility' | 'unknown' {
+): null | 'empty' | 'name' | 'folder' | 'org' | 'location' | 'visibility' | 'figma' | 'unknown' {
   const k = parseKey(key)
   if (!k) return 'unknown'
   const v = value.trim()
@@ -139,6 +218,7 @@ export function invalidValue(
     if (k.field === 'visibility' && v !== 'private' && v !== 'public') return 'visibility'
   }
   if (k.kind === 'part' && !FOLDER.test(v)) return 'folder'
+  if (k.kind === 'figma' && k.id !== 'none' && !isFigmaLink(v) && !isFigmaFolderLink(v)) return 'figma'
   return null
 }
 
@@ -168,6 +248,8 @@ function fieldInWords(dec: Decision): string {
       return `choix « ${dec.label || k.id} »`
     case 'mcp':
       return 'serveur MCP'
+    case 'figma':
+      return k.id === 'none' ? 'maquettes' : `fichier Figma ${dec.label || k.id}`
     case 'manifest':
       return `manifeste, partie ${{ product: 'Produit', tech: 'Technique', structure: 'Structure', choices: 'Choix structurants' }[k.part]}`
   }
@@ -221,6 +303,8 @@ export type TreeNode = {
   name: string
   depth: number
   file?: boolean
+  /** kept in Jarvis rather than written in the repo (the Figma files) */
+  inJarvis?: boolean
   /** the small line under the name: stack · architecture, the repo, the servers */
   meta?: string
   /** the part's stack, for its logo */
@@ -290,6 +374,19 @@ export function treeOf(decisions: Decision[]): TreeNode[] {
   const mcp = of('mcp')
   if (mcp.length > 0)
     nodes.push({ id: 'mcp', name: '.mcp.json', depth: 1, file: true, meta: mcp.map((x) => x.value).join(' · '), decisions: mcp })
+  // Figma lives in Jarvis, not on disk: the project's files, attached at creation.
+  const figma = of('figma')
+  if (figma.length > 0) {
+    const links = figma.filter((x) => x.key !== 'figma.none')
+    nodes.push({
+      id: 'figma',
+      name: 'Figma',
+      depth: 1,
+      inJarvis: true,
+      meta: links.length > 0 ? links.map((x) => x.label || x.value).join(' · ') : t('creation.tree.noDesign'),
+      decisions: figma,
+    })
+  }
   return nodes
 }
 

@@ -12,6 +12,9 @@ import {
   nodeOfKey,
   parseCorrection,
   parseKey,
+  readinessOf,
+  serverOf,
+  tokenVarsOf,
   stateOfNode,
   treeOf,
   type Decision,
@@ -26,6 +29,7 @@ const d = (key: string, value: string, more: Partial<Decision> = {}): Decision =
   by: 'ai',
   position: 0,
   updated_at: '',
+  data: '',
   ...more,
 })
 
@@ -221,5 +225,55 @@ describe('the commands that would create the project', () => {
   it('names an app identifier Flutter accepts', () => {
     const c = commandsOf([d('part.app-mobile', 'apps/app-mobile'), d('part.app-mobile.stack', 'Flutter')])
     expect(c[1].command).toContain('--project-name app_mobile')
+  })
+})
+
+const FIGMA = 'https://www.figma.com/design/abc123/Fitcoach-App?node-id=1-2'
+const STRIPE = d('mcp.stripe', 'stripe', {
+  why: 'Lire les produits et les abonnements de test.',
+  data: JSON.stringify({ vars: ['STRIPE_SECRET_KEY'], config: { type: 'http', url: 'https://mcp.stripe.com' }, source: 'https://docs.stripe.com/mcp' }),
+})
+
+describe('the Figma files of the project', () => {
+  it('are a node of their own, kept in Jarvis', () => {
+    const tree = treeOf([d('figma.abc123', FIGMA, { label: 'Fitcoach App' })])
+    expect(tree.at(-1)).toMatchObject({ id: 'figma', name: 'Figma', inJarvis: true, meta: 'Fitcoach App' })
+    expect(nodeOfKey('figma.abc123')).toBe('figma')
+    expect(treeOf([d('figma.none', 'aucune')]).at(-1)?.meta).toBe('pas de maquette')
+  })
+
+  it('take a Figma file or folder link, nothing else', () => {
+    expect(invalidValue('figma.abc123', FIGMA)).toBeNull()
+    expect(invalidValue('figma.p1', 'https://www.figma.com/files/team/123/project/456/Fitcoach')).toBeNull()
+    expect(invalidValue('figma.x', 'https://example.com/design/abc')).toBe('figma')
+    expect(invalidValue('figma.none', 'aucune')).toBeNull()
+  })
+})
+
+describe('the MCP servers proposed', () => {
+  it('carry their usage, their configuration and their token variables', () => {
+    expect(serverOf(STRIPE)).toEqual({
+      name: 'stripe',
+      usage: 'Lire les produits et les abonnements de test.',
+      vars: ['STRIPE_SECRET_KEY'],
+      config: { type: 'http', url: 'https://mcp.stripe.com' },
+      source: 'https://docs.stripe.com/mcp',
+    })
+    expect(serverOf(d('mcp.figma', 'figma'))).toMatchObject({ vars: [], config: null })
+    expect(serverOf(d('project.name', 'x'))).toBeNull()
+    expect(tokenVarsOf([STRIPE, STRIPE, d('mcp.figma', 'figma')])).toEqual(['STRIPE_SECRET_KEY'])
+  })
+})
+
+describe('ready for a first ticket', () => {
+  it('says which tokens remain to set, from their presence only', () => {
+    expect(readinessOf([STRIPE], { STRIPE_SECRET_KEY: false })).toMatchObject({ tokensToSet: ['STRIPE_SECRET_KEY'], tokensSet: [] })
+    expect(readinessOf([STRIPE], { STRIPE_SECRET_KEY: true })).toMatchObject({ tokensToSet: [], tokensSet: ['STRIPE_SECRET_KEY'] })
+  })
+
+  it('says whether the designs were attached, ruled out, or not asked yet', () => {
+    expect(readinessOf([], {}).figma).toEqual({ state: 'unasked' })
+    expect(readinessOf([d('figma.none', 'aucune')], {}).figma).toEqual({ state: 'none' })
+    expect(readinessOf([d('figma.a', FIGMA), d('figma.b', FIGMA)], {}).figma).toEqual({ state: 'linked', count: 2 })
   })
 })

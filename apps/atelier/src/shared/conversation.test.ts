@@ -36,7 +36,7 @@ describe('the conversation of a creation session', () => {
 
   it('shows a correction made on screen as such', () => {
     const msg = correctionMessage(
-      { key: 'project.name', label: '', value: 'fitcoach', why: '', state: 'proposed', by: 'ai', position: 0, updated_at: '' },
+      { key: 'project.name', label: '', value: 'fitcoach', why: '', state: 'proposed', by: 'ai', position: 0, updated_at: '', data: '' },
       'coachfit',
     )
     expect(readConversation([user(T(0), [{ type: 'text', text: msg }])]).lines).toEqual([
@@ -60,6 +60,7 @@ describe('the conversation of a creation session', () => {
         toolUse('c5', 'mcp__atelier__creation_mcp_set', { name: 'figma', why: 'x', remove: true }),
         toolUse('c6', 'mcp__atelier__creation_manifest_set', { part: 'product', text: '…' }),
         toolUse('c7', 'mcp__atelier__creation_read', {}),
+        toolUse('c8', 'mcp__atelier__creation_figma_set', { link: 'https://www.figma.com/design/abc/App', name: 'App', why: 'x' }),
       ]),
     ])
     expect(c.lines.map((l) => (l.kind === 'activity' ? [l.text, l.key] : l.kind))).toEqual([
@@ -69,6 +70,7 @@ describe('the conversation of a creation session', () => {
       ['Choix « Stripe » → sur la landing', 'choice.pay'],
       ['MCP figma retiré', undefined],
       ['Manifeste → Produit', 'manifest.product'],
+      ['Figma → App', undefined],
     ])
   })
 

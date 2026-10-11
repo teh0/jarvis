@@ -1,5 +1,6 @@
 import { ATELIER_RULE } from '../shared/demo.js'
 import { method } from './plugin.js'
+import { catalogueForSessions } from '../shared/mcp.js'
 
 /**
  * The creation session (ticket 15): it leads the creation of a project from
@@ -32,7 +33,8 @@ const CREATION_TOOLS = [
   '  creation_part_set      une partie : libellé, dossier, pourquoi ; sa stack et son architecture',
   '  creation_part_remove   retirer une partie',
   '  creation_choice_set    un choix structurant',
-  '  creation_mcp_set       un serveur MCP proposé',
+  '  creation_mcp_set       un serveur MCP qui sert ce projet : son usage, ses jetons (noms de variables)',
+  '  creation_figma_set     un fichier ou dossier Figma rattaché, ou « pas de maquette pour l’instant »',
   '  creation_manifest_set  une partie du manifeste : Produit, Technique, Structure, Choix structurants',
   '  ask                    poser une ou plusieurs questions ; elles s’affichent en cartes',
   '',
@@ -54,6 +56,16 @@ export function creationRole(): string {
     '═══ LE PROJET ═══',
     '',
     ...CREATION_TOOLS,
+    '',
+    '═══ LE CATALOGUE MCP DE JARVIS ═══',
+    '',
+    'Les serveurs dont Jarvis connaît la configuration officielle. Donne leur id à',
+    'creation_mcp_set : la configuration et les variables suivent. Proposé quand le projet a :',
+    '',
+    ...catalogueForSessions().map((c) => {
+      const when = [...c.stacks, ...c.dependencies]
+      return `  ${c.id.padEnd(14)} ${c.name}${c.vars.length > 0 ? ` — jetons : ${c.vars.join(', ')}` : ''}${when.length > 0 ? ` — ${when.join(', ')}` : ''}`
+    }),
     '',
     'Les recettes d’architecture du studio ne sont pas encore écrites. Pour l’architecture',
     'd’une partie, cite une architecture reconnue en une phrase (« Clean Architecture : domain,',

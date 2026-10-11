@@ -210,6 +210,29 @@ export const CATALOGUE: Catalogue[] = [
   },
 ]
 
+/**
+ * The catalogue as a session's MCP server reads it (it runs as plain Node and
+ * can't import this file): what a creation session proposes from.
+ */
+export const catalogueForSessions = (): {
+  id: string
+  name: string
+  template: McpServer
+  vars: string[]
+  docs: string
+  stacks: string[]
+  dependencies: string[]
+}[] =>
+  CATALOGUE.map((c) => ({
+    id: c.id,
+    name: c.name,
+    template: c.template,
+    vars: c.vars,
+    docs: c.docs ?? '',
+    stacks: c.stacks ?? [],
+    dependencies: c.dependencies ?? [],
+  }))
+
 export const catalogueOf = (name: string): Catalogue | null =>
   CATALOGUE.find((c) => c.id === name.toLowerCase() || name.toLowerCase().includes(c.id)) ?? null
 

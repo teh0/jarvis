@@ -1,11 +1,12 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { migrate } from '../main/db.js'
+import { CATALOGUE, catalogueForSessions } from '../shared/mcp.js'
 
 /**
  * The MCP server as a creation session sees it (ticket 15): it writes the
@@ -22,14 +23,16 @@ const callTool = async (name: string, args: Record<string, unknown> = {}): Promi
   return { text: r.content[0]?.text ?? '', isError: r.isError === true }
 }
 
-type Row = { key: string; label: string; value: string; why: string; state: string; by: string }
+type Row = { key: string; label: string; value: string; why: string; state: string; by: string; data: string }
 const rows = (): Row[] =>
-  db.prepare('select key, label, value, why, state, by from creation_decision where creation = 1 order by position').all() as Row[]
+  db.prepare('select key, label, value, why, state, by, data from creation_decision where creation = 1 order by position').all() as Row[]
 const row = (key: string): Row | undefined => rows().find((r) => r.key === key)
 
 beforeAll(async () => {
   db = new DatabaseSync(dbPath)
   migrate(db)
+  // What Jarvis writes when it starts the session (main/index.ts).
+  writeFileSync(join(folder, 'mcp-catalogue.json'), JSON.stringify(catalogueForSessions()))
   db.prepare("insert into creation (id, state, session, folder, created_at, updated_at) values (1, 'open', 's1', '', '', '')").run()
   await client.connect(
     new StdioClientTransport({
@@ -53,7 +56,7 @@ describe('the MCP server, for a creation session', () => {
     expect(names).toEqual(
       [
         'ask', 'creation_read', 'creation_project_set', 'creation_part_set', 'creation_part_remove',
-        'creation_choice_set', 'creation_mcp_set', 'creation_manifest_set',
+        'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set',
       ].sort(),
     )
     expect((await callTool('ticket_write', { body: '# x' })).isError).toBe(true)
@@ -115,13 +118,55 @@ describe('the MCP server, for a creation session', () => {
   it('writes choices, servers and the manifest, and removes them', async () => {
     expect((await callTool('creation_choice_set', { id: 'payments', title: 'Stripe', value: 'sur la landing', why: 'Ta réponse.' })).isError).toBe(false)
     expect(row('choice.payments')).toMatchObject({ label: 'Stripe', value: 'sur la landing' })
-    expect((await callTool('creation_mcp_set', { name: 'stripe', why: 'Les abonnements de test.' })).isError).toBe(false)
-    expect(row('mcp.stripe')?.value).toBe('stripe')
     expect((await callTool('creation_manifest_set', { part: 'product', text: 'Une app de coaching sportif.', why: 'x' })).isError).toBe(false)
     expect(row('manifest.product')?.value).toBe('Une app de coaching sportif.')
     expect((await callTool('creation_manifest_set', { part: 'history', text: 'x' })).isError).toBe(true)
-    expect((await callTool('creation_mcp_set', { name: 'stripe', remove: true, why: 'Plus besoin.' })).isError).toBe(false)
-    expect(row('mcp.stripe')).toBeUndefined()
+    expect((await callTool('creation_choice_set', { id: 'payments', remove: true, why: 'x' })).isError).toBe(false)
+    expect(row('choice.payments')).toBeUndefined()
+  })
+
+  it('takes a catalogue server by its name, its configuration and token variables with it', async () => {
+    expect((await callTool('creation_mcp_set', { name: 'supabase' })).isError).toBe(true)
+    expect((await callTool('creation_mcp_set', { name: 'supabase', usage: 'Lire les tables et les règles.' })).isError).toBe(false)
+    const r = row('mcp.supabase')
+    expect(r).toMatchObject({ value: 'supabase', why: 'Lire les tables et les règles.' })
+    const supabase = CATALOGUE.find((c) => c.id === 'supabase')!
+    expect(JSON.parse(r.data)).toEqual({ vars: supabase.vars, config: supabase.template, source: supabase.docs })
+    expect(supabase.vars.length).toBeGreaterThan(0)
+  })
+
+  it('asks a server outside the catalogue for its configuration and source, never a plain token', async () => {
+    const usage = 'Lire les offres et les abonnés.'
+    expect((await callTool('creation_mcp_set', { name: 'revenuecat', usage })).text).toContain('pas dans le catalogue')
+    const config = { type: 'http', url: 'https://mcp.revenuecat.com', headers: { Authorization: 'Bearer ${REVENUECAT_API_KEY}' } }
+    expect((await callTool('creation_mcp_set', { name: 'revenuecat', usage, config })).isError).toBe(true)
+    const plain = await callTool('creation_mcp_set', {
+      name: 'revenuecat',
+      usage,
+      source: 'https://www.revenuecat.com/docs/tools/mcp',
+      config: { ...config, headers: { Authorization: 'Bearer sk_test_abcdefghijkl' } },
+    })
+    expect(plain.text).toContain('en clair')
+    expect((await callTool('creation_mcp_set', { name: 'revenuecat', usage, config, source: 'https://www.revenuecat.com/docs/tools/mcp' })).isError).toBe(false)
+    expect(JSON.parse((row('mcp.revenuecat')).data).vars).toEqual(['REVENUECAT_API_KEY'])
+    expect((await callTool('creation_mcp_set', { name: 'revenuecat', remove: true })).isError).toBe(false)
+    expect(row('mcp.revenuecat')).toBeUndefined()
+  })
+
+  it('attaches Figma files, or notes there is no design yet', async () => {
+    expect((await callTool('creation_figma_set', { link: 'https://example.com/design/abc', why: 'x' })).isError).toBe(true)
+    expect((await callTool('creation_figma_set', { none: true, why: 'Pas encore de maquette.' })).isError).toBe(false)
+    expect(row('figma.none')).toBeDefined()
+    const link = 'https://www.figma.com/design/AbC123/Fitcoach-App?node-id=1-2'
+    expect((await callTool('creation_figma_set', { link, why: 'Les écrans de l’app.' })).isError).toBe(false)
+    expect(row('figma.AbC123')).toMatchObject({ label: 'Fitcoach App', value: link })
+    expect(row('figma.none')).toBeUndefined()
+    expect((await callTool('creation_figma_set', { none: true, why: 'x' })).isError).toBe(true)
+    const folder = 'https://www.figma.com/files/team/1/project/456/Fitcoach'
+    expect((await callTool('creation_figma_set', { link: folder, why: 'Le dossier du client.' })).isError).toBe(false)
+    expect(row('figma.project-456')).toMatchObject({ label: 'Fitcoach' })
+    expect((await callTool('creation_figma_set', { link: folder, remove: true })).isError).toBe(false)
+    expect(row('figma.project-456')).toBeUndefined()
     expect((await callTool('creation_choice_set', { id: 'payments', remove: true, why: 'x' })).isError).toBe(false)
     expect(row('choice.payments')).toBeUndefined()
   })

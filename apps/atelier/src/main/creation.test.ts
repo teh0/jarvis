@@ -10,6 +10,8 @@ describe('the creation role', () => {
     expect(r).toContain('methods/creation.md')
     expect(r).toContain('creation_part_set')
     expect(r).toContain('creation_read')
+    expect(r).toContain('creation_figma_set')
+    expect(r).toMatch(/supabase .*SUPABASE_ACCESS_TOKEN/)
     expect(r).toMatch(/ceux qui l'utilisent déjà/)
     expect(r).toMatch(/À concevoir/)
   })

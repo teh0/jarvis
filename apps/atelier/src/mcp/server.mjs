@@ -678,16 +678,40 @@ const TOOLS = [
   {
     name: 'creation_mcp_set',
     description:
-      "Proposer un SERVEUR MCP utile aux agents de ce projet (stripe, figma, firebase, dart…), avec son pourquoi. `remove: true` le retire.",
+      "Proposer un SERVEUR MCP qui sert CE projet (sa stack, ses dépendances, les services dont il parle), avec son usage pour les agents en une phrase. Un serveur du catalogue de Jarvis (supabase, firebase, figma, posthog…) reprend sa configuration officielle et ses variables : donne seulement son nom (l'id du catalogue) et son usage. Un serveur hors catalogue demande sa configuration (`config`, telle qu'elle ira dans .mcp.json) et sa source (la page officielle). Un jeton n'est JAMAIS une valeur : toujours `${NOM_DE_VARIABLE}` dans la configuration, et le nom dans `vars`. Rien « au cas où ». `remove: true` le retire.",
     inputSchema: {
       type: 'object',
       properties: {
-        name: { type: 'string', description: 'le nom du serveur, en minuscules' },
-        why: { type: 'string' },
+        name: { type: 'string', description: "le nom du serveur, en minuscules : l'id du catalogue quand il y est" },
+        usage: { type: 'string', description: 'à quoi il servira aux agents, en une phrase' },
+        vars: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'les variables d’environnement de ses jetons (STRIPE_SECRET_KEY) ; jamais leur valeur',
+        },
+        config: { type: 'object', description: 'hors catalogue : { "type": "http", "url": … } ou { "command": …, "args": [ … ] }' },
+        source: { type: 'string', description: 'hors catalogue : la page officielle de cette configuration' },
         remove: { type: 'boolean' },
         confirmed: { type: 'boolean', description: "seulement pour retirer un serveur RETENU, après accord par ask" },
       },
-      required: ['name', 'why'],
+      required: ['name'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'creation_figma_set',
+    description:
+      "Rattacher au projet un fichier ou un dossier FIGMA (un lien figma.com collé par l'utilisateur), avec son nom et son pourquoi : il deviendra un fichier Figma du projet dans Jarvis. S'il n'y a pas de maquette, note-le avec `none: true` : elles pourront venir plus tard. `remove: true` retire un lien.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        link: { type: 'string', description: 'le lien figma.com/design/…, /file/…, ou un dossier /files/…/project/…' },
+        name: { type: 'string', description: 'facultatif : son nom, tiré du lien sinon' },
+        why: { type: 'string', description: 'ce que ce fichier contient pour le projet, en une phrase' },
+        none: { type: 'boolean', description: "pas de maquette pour l'instant" },
+        remove: { type: 'boolean' },
+        confirmed: { type: 'boolean', description: "seulement pour changer un lien RETENU, après accord par ask" },
+      },
       additionalProperties: false,
     },
   },
@@ -749,6 +773,73 @@ function invalidCreationValue(key, value) {
   return null
 }
 
+// ── The MCP servers and the Figma files of the project ──
+
+const VAR_PATTERN = /^[A-Z][A-Z0-9_]*$/
+
+/**
+ * Jarvis's MCP catalogue (shared/mcp.ts), written next to the session's
+ * questions by Jarvis when it starts the session: this server can't import it.
+ */
+const catalogue = () => {
+  try {
+    const l = JSON.parse(readFileSync(join(FOLDER, 'mcp-catalogue.json'), 'utf8'))
+    return Array.isArray(l) ? l : []
+  } catch {
+    return []
+  }
+}
+const catalogueEntry = (name) => catalogue().find((c) => c.id === name) ?? null
+
+/** The `${VAR}`s a configuration reads. Same rule as shared/mcp.ts (varsOf). */
+const varsIn = (config) => [...new Set([...JSON.stringify(config ?? {}).matchAll(/\$\{([A-Z0-9_]+)\}/g)].map((m) => m[1]))]
+
+/** A known token format, or a JWT. Same as shared/mcp.ts (TOKEN). */
+const PLAIN_TOKEN = /(?<![A-Za-z0-9])(?:sbp_|figd_|sk-|sk_live_|sk_test_|rk_live_|ghp_|gho_|github_pat_|phx_|pat_|eyJ)[A-Za-z0-9._-]{8,}/
+
+/** What's wrong with a configuration given by the session; null when it holds. */
+function invalidServerConfig(config) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) return '« config » est un objet, tel qu’il ira dans .mcp.json.'
+  const remote = typeof config.url === 'string'
+  const local = typeof config.command === 'string'
+  if (remote === local) return '« config » a soit une adresse (url), soit une commande (command).'
+  if (remote && !/^https?:\/\//.test(config.url)) return "l'adresse du serveur commence par http:// ou https://."
+  if (local && config.args !== undefined && !(Array.isArray(config.args) && config.args.every((x) => typeof x === 'string')))
+    return '« args » est une liste de textes.'
+  if (PLAIN_TOKEN.test(JSON.stringify(config)))
+    return 'un jeton est écrit en clair dans la configuration : mets ${NOM_DE_VARIABLE} à sa place, et le nom dans « vars ».'
+  return null
+}
+
+/**
+ * A Figma link's id: the file key, or `project-<n>` for a folder; null for
+ * anything else. Same links as shared/figma.ts (isFigmaLink) and
+ * shared/creation.ts (isFigmaFolderLink).
+ */
+function figmaIdOf(link) {
+  try {
+    const u = new URL(link)
+    if (u.protocol !== 'https:' || !/(^|\.)figma\.com$/.test(u.hostname)) return null
+    const file = /^\/(?:file|design|proto|board|slides)\/([A-Za-z0-9]+)/.exec(u.pathname)
+    if (file) return file[1]
+    const folder = /^\/files\/(?:[^/]+\/)*project\/(\d+)/.exec(u.pathname)
+    return folder ? `project-${folder[1]}` : null
+  } catch {
+    return null
+  }
+}
+
+/** A readable name from the link. Same as shared/figma.ts (nameFromLink). */
+function figmaNameOf(link) {
+  try {
+    const segments = new URL(link).pathname.split('/').filter(Boolean)
+    const raw = segments[0] === 'files' ? segments.at(-1) : segments[2]
+    return raw && !/^\d+$/.test(raw) ? decodeURIComponent(raw).replace(/[-_]+/g, ' ').trim() : 'Fichier Figma'
+  } catch {
+    return 'Fichier Figma'
+  }
+}
+
 /** The KEPT decisions a set of writes would change, unless the user agreed through ask. */
 function keptConflicts(writes, confirmed) {
   if (confirmed) return []
@@ -783,14 +874,14 @@ function applyWrites(writes, confirmed) {
       if (r && r.state === 'kept' && r.value === w.value) continue
       if (r) {
         db.prepare(
-          "update creation_decision set label = ?, value = ?, why = ?, state = ?, by = 'ai', updated_at = ? where creation = ? and key = ?",
-        ).run(w.label ?? r.label, w.value, w.why, r.state === 'kept' && confirmed ? 'kept' : 'proposed', at, CREATION_ID, w.key)
+          "update creation_decision set label = ?, value = ?, why = ?, data = ?, state = ?, by = 'ai', updated_at = ? where creation = ? and key = ?",
+        ).run(w.label ?? r.label, w.value, w.why, w.data ?? r.data, r.state === 'kept' && confirmed ? 'kept' : 'proposed', at, CREATION_ID, w.key)
       } else {
         position += 1
         db.prepare(
-          `insert into creation_decision (creation, key, label, value, why, state, by, position, updated_at)
-           values (?, ?, ?, ?, ?, 'proposed', 'ai', ?, ?)`,
-        ).run(CREATION_ID, w.key, w.label ?? '', w.value, w.why, position, at)
+          `insert into creation_decision (creation, key, label, value, why, data, state, by, position, updated_at)
+           values (?, ?, ?, ?, ?, ?, 'proposed', 'ai', ?, ?)`,
+        ).run(CREATION_ID, w.key, w.label ?? '', w.value, w.why, w.data ?? '', position, at)
       }
     }
     db.prepare('update creation set updated_at = ? where id = ?').run(at, CREATION_ID)
@@ -835,7 +926,22 @@ function renderCreation() {
       ]),
     ),
     ...section('CHOIX STRUCTURANTS', of(/^choice\./).map((r) => line(r, `${r.key.slice(7)} « ${r.label} »`))),
-    ...section('SERVEURS MCP', of(/^mcp\./).map((r) => line(r, r.key.slice(4)))),
+    ...section(
+      'SERVEURS MCP',
+      of(/^mcp\./).map((r) => {
+        let vars = []
+        try {
+          vars = JSON.parse(r.data || '{}').vars ?? []
+        } catch {
+          /* no data */
+        }
+        return `${line(r, r.key.slice(4))}${vars.length > 0 ? ` — jetons : ${vars.join(', ')}` : ''}`
+      }),
+    ),
+    ...section(
+      'FIGMA',
+      of(/^figma\./).map((r) => (r.key === 'figma.none' ? `- pas de maquette pour l'instant — ${state(r)}` : line(r, r.label || r.key.slice(6)))),
+    ),
     ...section('LE MANIFESTE', of(/^manifest\./).map((r) => line(r, MANIFEST_WORDS[r.key.slice(9)] ?? r.key))),
   ].join('\n')
 }
@@ -861,7 +967,7 @@ const TOOLS_BY_PHASE = {
   // Creating a project: it asks and writes decisions, and touches nothing else.
   creation: [
     'ask', 'creation_read', 'creation_project_set', 'creation_part_set', 'creation_part_remove',
-    'creation_choice_set', 'creation_mcp_set', 'creation_manifest_set',
+    'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set',
   ],
 }
 const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? TOOLS_BY_PHASE.workflow)
@@ -1370,7 +1476,59 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (!decisionAt(key)) return textResult(`Le serveur ${name} n'était pas proposé : rien à retirer.`)
         return writeDecisions([{ key, remove: true }], a.confirmed === true, `Serveur ${name} retiré.`)
       }
-      return writeDecisions([{ key, value: name, why: String(a.why ?? '').trim() }], a.confirmed === true, `Écrit : serveur MCP ${name}.`)
+      const usage = String(a.usage ?? '').trim()
+      if (!usage) return refused("dis à quoi il servira aux agents, en une phrase (« usage ») : c'est ce que l'utilisateur lit à l'écran.")
+      const given = Array.isArray(a.vars) ? a.vars.map((v) => String(v).trim()).filter(Boolean) : []
+      const badVar = given.find((v) => !VAR_PATTERN.test(v))
+      if (badVar) return refused(`« ${badVar} » n'est pas un nom de variable : des majuscules, des chiffres et _ (STRIPE_SECRET_KEY).`)
+      const entry = catalogueEntry(name)
+      let config = a.config ?? null
+      let source = String(a.source ?? '').trim()
+      if (config === null) {
+        if (!entry)
+          return refused(
+            `${name} n'est pas dans le catalogue de Jarvis (${catalogue().map((c) => c.id).join(', ') || 'vide'}) : donne sa configuration (config) et sa source (source, la page officielle).`,
+          )
+        config = entry.template
+        source ||= entry.docs ?? ''
+      } else {
+        const problem = invalidServerConfig(config)
+        if (problem) return refused(problem)
+        if (!entry && !source) return refused('donne la source de cette configuration (« source », la page officielle).')
+      }
+      // The variables the configuration reads, plus those given.
+      const vars = [...new Set([...(entry && a.config === undefined ? entry.vars : []), ...given, ...varsIn(config)])]
+      return writeDecisions(
+        [{ key, value: name, why: usage, data: JSON.stringify({ vars, config, source }) }],
+        a.confirmed === true,
+        `Écrit : serveur MCP ${name}${vars.length > 0 ? `, jetons dans ${vars.join(', ')}` : ''}.`,
+      )
+    }
+
+    case 'creation_figma_set': {
+      if (!creationIsOpen()) return refused(CLOSED)
+      const links = () => db.prepare("select key from creation_decision where creation = ? and key like 'figma.%' and key != 'figma.none'").all(CREATION_ID)
+      if (a.none === true) {
+        if (links().length > 0) return refused('des fichiers Figma sont rattachés : retire-les d’abord (remove: true) si l’utilisateur n’en veut plus.')
+        return writeDecisions(
+          [{ key: 'figma.none', value: 'aucune', why: String(a.why ?? '').trim(), whyOptional: true }],
+          a.confirmed === true,
+          'Noté : pas de maquette pour l’instant.',
+        )
+      }
+      const link = String(a.link ?? '').trim()
+      const id = figmaIdOf(link)
+      if (!id) return refused('un lien Figma est attendu : figma.com/design/…, /file/…, ou un dossier /files/…/project/….')
+      const key = `figma.${id}`
+      if (a.remove === true) {
+        if (!decisionAt(key)) return textResult("Ce lien n'était pas rattaché : rien à retirer.")
+        return writeDecisions([{ key, remove: true }], a.confirmed === true, 'Lien Figma retiré.')
+      }
+      const name = String(a.name ?? '').trim() || figmaNameOf(link)
+      const writes = [{ key, label: name, value: link, why: String(a.why ?? '').trim() }]
+      // A design attached: « no design » no longer holds.
+      if (decisionAt('figma.none')) writes.push({ key: 'figma.none', remove: true })
+      return writeDecisions(writes, a.confirmed === true, `Écrit : Figma → ${name}.`)
     }
 
     case 'creation_manifest_set': {

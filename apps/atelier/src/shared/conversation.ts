@@ -86,6 +86,13 @@ function activityOf(name: string, e: JsonLine, at: string): ConversationLine | n
       return e.remove === true
         ? { kind: 'activity', at, text: t('creation.activity.mcpRemoved', { name: s(e.name) }) }
         : { kind: 'activity', at, text: t('creation.activity.mcp', { name: s(e.name) }), key: `mcp.${s(e.name)}` }
+    case 'creation_figma_set': {
+      if (e.none === true) return { kind: 'activity', at, text: t('creation.activity.noDesign'), key: 'figma.none' }
+      const name = s(e.name) || s(e.link)
+      return e.remove === true
+        ? { kind: 'activity', at, text: t('creation.activity.figmaRemoved', { name }) }
+        : { kind: 'activity', at, text: t('creation.activity.figma', { name: truncate(name, 80) }) }
+    }
     case 'creation_manifest_set': {
       const part = s(e.part) as ManifestPart
       if (!(MANIFEST_PARTS as readonly string[]).includes(part)) return null

@@ -1034,7 +1034,8 @@
     "tree": {
       "unnamed": "nouveau projet",
       "noParts": "Pas encore de parties",
-      "manifest": "le manifeste"
+      "manifest": "le manifeste",
+      "noDesign": "pas de maquette"
     },
     "detail": {
       "hint": "Clique une valeur pour la modifier. ◌ proposée, ✓ retenue.",
@@ -1045,7 +1046,13 @@
       "save": "Enregistrer",
       "root": "Le projet",
       "agents": "Le manifeste",
-      "mcp": "Les serveurs MCP"
+      "mcp": "Les serveurs MCP",
+      "figma": "Figma",
+      "figmaHint": "Rattachés au projet dans Jarvis à sa création.",
+      "usage": "Usage",
+      "config": "Configuration",
+      "noConfig": "à préciser",
+      "source": "Source"
     },
     "decision": {
       "proposed": "Proposée",
@@ -1063,7 +1070,9 @@
       "product": "Produit",
       "tech": "Technique",
       "structure": "Structure",
-      "choices": "Choix structurants"
+      "choices": "Choix structurants",
+      "figma": "Fichier",
+      "noDesign": "Maquettes"
     },
     "visibility": {
       "private": "privé",
@@ -1077,7 +1086,8 @@
       "location": "Un chemin absolu, ou qui commence par ~/.",
       "visibility": "« private » ou « public ».",
       "unknown": "Cette décision n’existe plus.",
-      "unchanged": "La valeur n’a pas changé."
+      "unchanged": "La valeur n’a pas changé.",
+      "figma": "Un lien vers un fichier ou un dossier Figma."
     },
     "commands": {
       "name": "<nom>",
@@ -1109,7 +1119,24 @@
       "manifest": "Manifeste → {{part}}",
       "read": "Lu : {{path}}",
       "search": "Recherché : {{query}}",
-      "fetch": "Page lue : {{url}}"
+      "fetch": "Page lue : {{url}}",
+      "figma": "Figma → {{name}}",
+      "figmaRemoved": "Figma {{name}} retiré",
+      "noDesign": "Figma → pas de maquette pour l’instant"
+    },
+    "token": {
+      "set": "Posée",
+      "toSet": "À poser"
+    },
+    "ready": {
+      "title": "Prêt pour un premier ticket",
+      "figmaLinked_one": "{{count}} fichier Figma rattaché",
+      "figmaLinked_other": "{{count}} fichiers Figma rattachés",
+      "figmaNone": "Pas de maquette pour l’instant",
+      "figmaUnasked": "Figma : pas encore demandé (facultatif)",
+      "tokensToSet": "Jetons à poser : {{vars}}",
+      "tokensSet": "Jetons posés : {{vars}}",
+      "noTokens": "Aucun jeton à poser"
     }
   }
 }

@@ -723,6 +723,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
           state      text    not null default 'proposed',
           by         text    not null default 'ai',
           position   integer not null default 0,
+          data       text    not null default '',
           updated_at text    not null,
           primary key (creation, key)
         );
@@ -954,7 +955,7 @@ export function abandonCreation(id: number): void {
 /** A draft's decisions, in the order they were first written. */
 export function creationDecisions(id: number): Decision[] {
   return open(dbPath())
-    .prepare('select key, label, value, why, state, by, position, updated_at from creation_decision where creation = ? order by position, key')
+    .prepare('select key, label, value, why, state, by, position, updated_at, data from creation_decision where creation = ? order by position, key')
     .all(id) as Decision[]
 }
 
