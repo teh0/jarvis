@@ -85,7 +85,7 @@ function detect(dir: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled'> |
  * subfolders are found, the root is kept only if it's something more than a
  * plain assembly.
  */
-function scopes(repo: string): Scope[] {
+export function scopes(repo: string): Scope[] {
   const withSkill = (
     path: string,
     r: Omit<Scope, 'path' | 'skill' | 'skillInstalled'>,
@@ -104,14 +104,15 @@ function scopes(repo: string): Scope[] {
       return
     }
     for (const e of entries) {
-      if (e.startsWith('.') || ['node_modules', 'build', 'out', 'dist', 'ios', 'android'].includes(e))
-        continue
+      if (skipped(e) || ['ios', 'android'].includes(e)) continue
       const path = relative === '' ? e : `${relative}/${e}`
       try {
         if (!statSync(join(repo, path)).isDirectory()) continue
       } catch {
         continue
       }
+      // A folder with its own .git is another repo, not a scope of this one.
+      if (existsSync(join(repo, path, '.git'))) continue
       const r = detect(join(repo, path))
       if (r) nested.push(withSkill(`${path}/`, r))
       else explore(path, depth - 1)
@@ -140,8 +141,35 @@ function githubSlug(repo: string): string | null {
   return m ? m[1] : null
 }
 
-/** The git repos under a root, three levels deep. */
-function findRepos(root: string, depth: number, found: string[] = []): string[] {
+/**
+ * Folders never worth descending into: dependencies, build output, caches.
+ * They can hold thousands of folders, and the repos inside are not ours.
+ */
+export const SKIPPED = new Set([
+  'node_modules',
+  'bower_components',
+  'vendor',
+  'Pods',
+  'build',
+  'out',
+  'dist',
+  'coverage',
+  'venv',
+  '__pycache__',
+  'DerivedData',
+  'target',
+])
+
+const skipped = (name: string): boolean => name.startsWith('.') || SKIPPED.has(name)
+
+/** How deep the repo search goes: ~/Sites/les-ignobles/clients/<client>/<repo> is four levels. */
+export const REPO_DEPTH = 5
+
+/**
+ * The git repos under a root. A repo can hold another repo (its own `.git`,
+ * its own GitHub remote): it is listed as a repo of its own.
+ */
+export function findRepos(root: string, depth = REPO_DEPTH, found: string[] = []): string[] {
   if (depth < 0 || !existsSync(root)) return found
   let entries: string[]
   try {
@@ -149,12 +177,9 @@ function findRepos(root: string, depth: number, found: string[] = []): string[] 
   } catch {
     return found
   }
-  if (entries.includes('.git')) {
-    found.push(root)
-    return found // a repo doesn't contain another repo, we stop
-  }
+  if (entries.includes('.git')) found.push(root)
   for (const e of entries) {
-    if (e.startsWith('.') || e === 'node_modules') continue
+    if (skipped(e)) continue
     const path = join(root, e)
     try {
       if (statSync(path).isDirectory()) findRepos(path, depth - 1, found)
@@ -187,7 +212,7 @@ export function read(path: string): Project | null {
 export function candidates(roots: string[]): Candidate[] {
   const found: Candidate[] = []
   for (const root of roots)
-    for (const repo of findRepos(root, 3)) {
+    for (const repo of findRepos(root)) {
       const slug = githubSlug(repo)
       if (!slug) continue // no GitHub remote, no tickets: out of scope
       found.push({

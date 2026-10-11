@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** todo
+**Status:** done
 
 **Décisions :** [La détection sur les vrais dépôts](../../onboarding/issues/02-la-detection-sur-les-vrais-depots.md).
 
-- [ ] Basta, pol, fitness-camp et lp apparaissent dans la liste.
-- [ ] Un dépôt imbriqué apparaît comme dépôt, et n'est plus pris pour un sous-projet de son parent.
-- [ ] La recherche reste rapide (dossiers ignorés : node_modules, build, Pods…) ; testé sur une arborescence de test.
+- [x] Basta, pol, fitness-camp et lp apparaissent dans la liste.
+- [x] Un dépôt imbriqué apparaît comme dépôt, et n'est plus pris pour un sous-projet de son parent.
+- [x] La recherche reste rapide (dossiers ignorés : node_modules, build, Pods…) ; testé sur une arborescence de test.
