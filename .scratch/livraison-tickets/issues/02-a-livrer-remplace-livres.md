@@ -8,13 +8,13 @@ seule : on ne coche rien encore.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Décisions :** [La colonne À livrer](../../livraison/issues/06-la-colonne-a-livrer.md) ; maquette
 `prototype/a-livrer`.
 
-- [ ] En liste et en tableau, les tickets à PR sont dans « À livrer », même en-tête que les autres groupes.
-- [ ] La CI s'affiche en rappel gris (en cours, verte) ; seul l'échec est rouge.
-- [ ] Une PR fusionnée à la main est marquée « Dans main » et reste dans le groupe.
-- [ ] Une PR fermée sans fusion sort du groupe.
-- [ ] L'état de la CI se relit sans bloquer l'écran ; un GitHub injoignable ne casse rien.
+- [x] En liste et en tableau, les tickets à PR sont dans « À livrer », même en-tête que les autres groupes.
+- [x] La CI s'affiche en rappel gris (en cours, verte) ; seul l'échec est rouge.
+- [x] Une PR fusionnée à la main est marquée « Dans main » et reste dans le groupe.
+- [x] Une PR fermée sans fusion sort du groupe.
+- [x] L'état de la CI se relit sans bloquer l'écran ; un GitHub injoignable ne casse rien.
