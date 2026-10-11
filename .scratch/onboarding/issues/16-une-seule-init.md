@@ -30,3 +30,5 @@ Theo, 2026-10-11 :
   une ligne par prérequis, son état (fait, à faire par toi, facultatif). Ce que l'init ne peut pas
   faire (créer un projet Firebase ou Supabase en ligne, un compte de test, coller un jeton) est une
   case à cocher pour Theo.
+
+- **Figma dans les deux départs** (Theo, 2026-10-11) : la session demande toujours s'il y a des maquettes et rattache les fichiers ou dossiers Figma du projet.

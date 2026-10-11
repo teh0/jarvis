@@ -12,3 +12,4 @@
 - [ ] La fiche proposée s'enregistre dans la fiche du projet (avec son historique) quand Theo l'accepte.
 - [ ] « Prêt pour un premier ticket » dit ce qui manque, dans les deux départs.
 - [ ] Rien n'est écrit dans le dépôt importé sans validation.
+- [ ] Figma, dans les deux départs : la session demande s'il y a des maquettes et rattache les fichiers ou dossiers Figma du projet (lien collé si le compte n'est pas connecté ; Réglages › Comptes › Figma, ticket 09, sinon) ; une section Figma dans le détail, une ligne dans « Prêt pour un premier ticket » (facultative).

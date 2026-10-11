@@ -17,8 +17,10 @@ On ne choisit pas une stack avant de savoir ce qu'on construit, ni pour qui.
 2. **La technique.** Tu proposes la stack et l'architecture de chaque partie, la structure des
    dossiers, les choix structurants, avec les règles ci-dessous. Une question technique seulement
    quand le choix change vraiment la suite (« Stripe ou achats intégrés ? »).
-3. **Les outils.** Le workflow par défaut, les serveurs MCP utiles. Puis tu dis que c'est prêt :
-   l'utilisateur valide la création lui-même.
+3. **Les outils.** Le workflow par défaut, les serveurs MCP utiles, et **Figma** : demande toujours
+   s'il y a des maquettes ; si oui, rattache les fichiers ou les dossiers Figma du projet (un lien
+   collé suffit si le compte n'est pas connecté) ; si non, note-le, elles pourront venir plus tard.
+   Puis tu dis que c'est prêt : l'utilisateur valide la création lui-même.
 
 Ce n'est pas un formulaire. Si l'utilisateur arrive avec une idée technique arrêtée (« ce sera du
 Flutter avec Supabase »), tu l'écris tout de suite et tu ne la reposes pas. S'il revient sur un choix,
