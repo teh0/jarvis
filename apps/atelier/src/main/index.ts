@@ -74,8 +74,8 @@ const worktreesRoot = (): string => {
 import {
   read, candidates, DEFAULT_ROOT, detectedScopes, addedScope, scopePath, slugOf, pickedFolder, initRepo, isMonorepo, folderTree,
 } from './projects.js'
-import { foundRows, keptScopes, choicesOf, type FoundRow, type ScopeChoice, type SetupStep } from '../shared/setup.js'
-import type { Project } from '../shared/types.js'
+import { foundRows, keptScopes, choicesOf, subProjectsRole, type FoundRow, type ScopeChoice, type SetupStep } from '../shared/setup.js'
+import type { Project, Scope } from '../shared/types.js'
 import * as projectIcons from './projectIcon.js'
 import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
@@ -103,6 +103,12 @@ const foundOf = (project: string): FoundRow[] => {
  * tunnel drive its sub-projects; a project without choices keeps what the
  * detection sees.
  */
+/** A declared project's sub-projects, the ones kept at « Ce qu'on a trouvé ». */
+const scopesOf = (path: string): Scope[] => {
+  const d = declaredProjects().find((x) => x.path === path)
+  return (d && projectOf(d.path, d.slug)?.scopes) || []
+}
+
 const projectOf = (path: string, slug: string): Project | null => {
   const p = read(path, slug)
   if (!p) return null
@@ -893,7 +899,8 @@ app.whenReady().then(() => {
       // The role goes through the system prompt: it takes effect without showing
       // as a message. Checked interactively, the flag isn't limited to --print.
       const profile = sessionProfileOf(id, phase, d)
-      const role = profile.role
+      const map = subProjectsRole(scopesOf(localTicket(id)?.project ?? ''))
+      const role = map ? `${profile.role}\n\n${map}` : profile.role
 
       // THIS session, and no other. No fallback on the ticket's `session`
       // column: it holds the LAST session, so resuming it would continue the
@@ -1372,7 +1379,7 @@ app.whenReady().then(() => {
           command: 'claude',
           args: [
             '--session-id', session,
-            '--append-system-prompt', releases.releaseRole(demos.projectSheet(project)?.guardrails ?? ''),
+            '--append-system-prompt', [releases.releaseRole(demos.projectSheet(project)?.guardrails ?? ''), subProjectsRole(scopesOf(project))].filter(Boolean).join('\n\n'),
             // Bash: merge, tag, follow a deployment. No Agent: the release
             // follows a process, it doesn't explore.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',

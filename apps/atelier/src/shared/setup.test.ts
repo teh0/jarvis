@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choicesOf, foundRows, keptScopes, isLocked, stepsOf, isSetupStep, needsSetup } from './setup'
+import { choicesOf, foundRows, keptScopes, isLocked, stepsOf, isSetupStep, needsSetup, subProjectsRole } from './setup'
 import type { Scope, ScopeKind } from './types'
 
 const scope = (path: string, stack = 'Flutter', kind: ScopeKind = 'app'): Scope => ({
@@ -97,5 +97,15 @@ describe('what was found', () => {
       { path: 'apps/mobile/', kept: true, kind: 'app', added: false },
       { path: 'x/', kept: true, kind: 'library', added: true },
     ])
+  })
+})
+
+describe('the sub-projects an agent reads', () => {
+  it('lists each part with its stack, and says nothing for a project in one piece', () => {
+    expect(subProjectsRole([scope('app/'), scope('packages/ui/', 'Flutter', 'library')])).toBe(
+      ['═══ LE PROJET ═══', '', "Ses sous-projets, détectés par l'atelier et validés par l'utilisateur :", '- app/ : Flutter', '- packages/ui/ : Flutter (librairie)'].join('\n'),
+    )
+    expect(subProjectsRole([scope('.')])).toBe('')
+    expect(subProjectsRole([])).toBe('')
   })
 })

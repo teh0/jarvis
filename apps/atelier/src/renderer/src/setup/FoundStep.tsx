@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from 'cn'
 import { Checkbox } from '@/components/ui/checkbox'
-import { SettingsSection, RowGroup, EmptyRow, Segments } from '@/components/design/settings'
+import { SettingsSection, RowGroup, EmptyRow } from '@/components/design/settings'
 import StackLogo from '../StackLogo'
 import { choicesOf, type FoundRow } from '../../../shared/setup'
 import type { FolderNode } from '../../../shared/types'
@@ -10,8 +10,7 @@ import { t } from '../../../shared/i18n'
 
 /**
  * « Ce qu'on a trouvé »: the project's folders as a tree, with the detected
- * sub-projects checked in it — checkbox, stack and its evidence, App /
- * Librairie / Outil. Every other folder is there too, in gray: checking it
+ * sub-projects checked in it — checkbox, stack and its evidence. Every other folder is there too, in gray: checking it
  * makes it a sub-project, so one the detection missed (pol's services/*) is
  * seen and added in place. Every change is stored at once.
  */
@@ -147,17 +146,6 @@ function ScopeRow({
       <span className="min-w-0 flex-1 truncate font-mono text-note text-muted-foreground">
         {[row.kindEvidence, ...row.stacks.map((h) => h.evidence)].filter(Boolean).join(' · ')}
       </span>
-      <Segments
-        label={t('setup.found.role')}
-        value={row.kind}
-        onChoose={(v) => onPatch(row.path, { kind: v })}
-        options={[
-          { id: 'app' as const, name: t('setup.found.app') },
-          { id: 'library' as const, name: t('setup.found.library') },
-          { id: 'tool' as const, name: t('setup.found.tool') },
-          ...(row.kind === 'example' ? [{ id: 'example' as const, name: t('setup.found.example') }] : []),
-        ]}
-      />
     </div>
   )
 }

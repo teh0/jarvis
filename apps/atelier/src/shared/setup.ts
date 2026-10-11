@@ -89,3 +89,19 @@ export const keptScopes = (rows: FoundRow[]): Scope[] =>
 /** The rows as choices, to be stored. */
 export const choicesOf = (rows: FoundRow[]): ScopeChoice[] =>
   rows.map((r) => ({ path: r.path, kept: r.kept, kind: r.kind, added: r.added }))
+
+/**
+ * The project's sub-projects, as a session reads them: where each part lives
+ * and its stack, so an agent knows where to look from the first minute. Empty
+ * for a project in one piece: there is nothing to point at.
+ */
+export function subProjectsRole(scopes: Scope[]): string {
+  if (scopes.length === 0 || (scopes.length === 1 && scopes[0].path === '.')) return ''
+  const kind: Record<ScopeKind, string> = { app: '', library: ' (librairie)', tool: ' (outil)', example: ' (exemple)' }
+  return [
+    '═══ LE PROJET ═══',
+    '',
+    'Ses sous-projets, détectés par l\'atelier et validés par l\'utilisateur :',
+    ...scopes.map((s) => `- ${s.path} : ${s.stacks.map((h) => h.stack).join(' + ')}${kind[s.kind]}`),
+  ].join('\n')
+}
