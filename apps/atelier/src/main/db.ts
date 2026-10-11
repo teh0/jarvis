@@ -1513,6 +1513,21 @@ export function addFigmaAccount(name: string): FigmaAccount[] {
   return figmaAccounts()
 }
 
+/**
+ * The account a creation draft's Figma link was attached to: its `data` carries
+ * the account's slug (`{"account":"basta"}`, written by creation_figma_set).
+ * Null without one, or for an account removed since.
+ */
+export function figmaAccountOfData(data: string): number | null {
+  let slug = ''
+  try {
+    slug = String((JSON.parse(data || '{}') as { account?: unknown }).account ?? '')
+  } catch {
+    return null
+  }
+  return slug ? (accountRows().find((r) => r.slug === slug)?.id ?? null) : null
+}
+
 /** Remove an account and its token; its links go back to « no account » (the first one). */
 export function removeFigmaAccount(id: number): FigmaAccount[] {
   const db = open(dbPath())
