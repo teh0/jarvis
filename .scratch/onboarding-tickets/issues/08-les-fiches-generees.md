@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 04.
 
-**Status:** todo
+**Status:** todo — à revoir selon « La fiche : un texte libre, dans .jarvis/ » : trois textes, écrits dans `.jarvis/projet.md`
 
 **Décisions :** [Comment l'agent écrit les fiches](../../onboarding/issues/03-comment-l-agent-ecrit-les-fiches.md), [Une fiche par projet](../../onboarding/issues/01-une-fiche-par-sous-projet.md).
 
