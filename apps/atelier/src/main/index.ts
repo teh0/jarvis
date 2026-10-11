@@ -31,7 +31,9 @@ import {
   demoProgress,
   queueRank,
   nextAfterDemo,
+  PLACEHOLDER_SHEET,
   type DemoRow,
+  type ProjectSheet,
   type DemoFacts,
 } from '../shared/demo.js'
 import { workflowSheets, workflowRole, workflowKickoff, documentsOf, summaryOf, type WorkflowSheet } from './workflowSheet.js'
@@ -811,10 +813,10 @@ app.whenReady().then(() => {
    * server; the workflow goes from brainstorming to code in the same thread,
    * so it writes and runs commands.
    */
-  /** The guardrails from a ticket's project sheet; empty if it has none. */
-  const guardrailsOf = (id: string): string => {
+  /** A ticket's project sheet: each session receives its parts of it. Null if it has none. */
+  const sheetOf = (id: string): ProjectSheet | null => {
     const project = localTicket(id)?.project
-    return (project && demos.projectSheet(project)?.guardrails) || ''
+    return project ? demos.projectSheet(project) : null
   }
 
   const sessionProfileOf = (
@@ -830,7 +832,7 @@ app.whenReady().then(() => {
       const runningDemo = demos.activeDemos().find((x) => x.ticket === id && x.state === 'running')
       mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
       return {
-        role: demos.demoRole(),
+        role: demos.demoRole(sheetOf(id)),
         kickoff: demos.demoKickoff({
           attempt: runningDemo?.attempt ?? 1,
           screenshotDir: join(draft.folderOf(id), 'demo'),
@@ -844,7 +846,7 @@ app.whenReady().then(() => {
       const f = workflowSheetOf(localTicket(id))
       if (!f || !plugin) throw new Error(tr('main.noWorkflowSheet'))
       return {
-        role: workflowRole(f, guardrailsOf(id)),
+        role: workflowRole(f, sheetOf(id)),
         // The pending request is appended further down, as for the cleanup.
         // The type from the database, not the screen's: the cleanup may have corrected it.
         kickoff: workflowKickoff(f, localTicket(id)?.type ?? d.type),
@@ -854,7 +856,7 @@ app.whenReady().then(() => {
       }
     }
     return {
-      role: cleanupRole(localTicket(id)?.type ?? d.type),
+      role: cleanupRole(localTicket(id)?.type ?? d.type, sheetOf(id)),
       kickoff: CLEANUP_KICKOFF,
       canWrite: false,
       plugins: plugin ? [plugin] : [],
@@ -1398,7 +1400,7 @@ app.whenReady().then(() => {
           command: 'claude',
           args: [
             '--session-id', session,
-            '--append-system-prompt', [releases.releaseRole(demos.projectSheet(project)?.guardrails ?? ''), subProjectsRole(scopesOf(project))].filter(Boolean).join('\n\n'),
+            '--append-system-prompt', [releases.releaseRole(demos.projectSheet(project)), subProjectsRole(scopesOf(project))].filter(Boolean).join('\n\n'),
             // Bash: merge, tag, follow a deployment. No Agent: the release
             // follows a process, it doesn't explore.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
@@ -1725,7 +1727,7 @@ app.whenReady().then(() => {
   ipcMain.handle('prompts:preview', (_e, type: TicketType) => {
     const demo = {
       name: tr('main.sessions.demo'),
-      role: demos.demoRole(),
+      role: demos.demoRole(PLACEHOLDER_SHEET),
       kickoff: demos.demoKickoff({ attempt: 1, screenshotDir: '<dossier du ticket>/demo' }),
       tools: 'Read, Grep, Glob, Bash, Skill, AskUserQuestion',
       canWrite: false,
@@ -1734,7 +1736,7 @@ app.whenReady().then(() => {
     return [
       {
         name: tr('main.sessions.cleanup'),
-        role: cleanupRole(type),
+        role: cleanupRole(type, PLACEHOLDER_SHEET),
         kickoff: CLEANUP_KICKOFF,
         tools: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',
         canWrite: false,
@@ -1743,7 +1745,7 @@ app.whenReady().then(() => {
         ? [
             {
               name: tr('main.sessions.workflow', { name: f.name }),
-              role: workflowRole(f, '<les garde-fous de la fiche du projet>'),
+              role: workflowRole(f, PLACEHOLDER_SHEET),
               kickoff: workflowKickoff(f, type),
               tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
               canWrite: true,

@@ -148,7 +148,7 @@ import {
   type Document as TicketDocument,
   type View,
 } from '../../shared/layout'
-import { figmaChoices, isDevice, isFigmaLink, nameFromLink, isMobileProject, isWebProject } from '../../shared/figma'
+import { figmaChoices, isDevice, isFigmaLink, nameFromLink, isMobileProject, isWebProject, addressIn } from '../../shared/figma'
 import { registerTicket, type TicketContext } from './lib/ticketActions'
 import { ContextGauge, dollars, useSessionUsage, useContextWindow } from './SessionUsage'
 
@@ -287,16 +287,17 @@ export default function TicketCapture({
     ro.observe(workArea)
     return () => ro.disconnect()
   }, [workArea])
-  // The ticket's Figma screen, the project sheet and its Figma files: they
-  // decide the tools at the bottom of the bar.
+  // The ticket's Figma screen and the project's Figma files decide the tools
+  // at the bottom of the bar. The sheet only gives the Browser its first
+  // address, the one written in « Lancer ».
   const [figmaLink, setFigmaLink] = useState('')
-  const [projectSheet, setProjectSheet] = useState<{ view: readonly string[]; url: string } | null>(null)
+  const [browserAddress, setBrowserAddress] = useState('')
   const projectFigmaFiles = useFigmaFiles(onResume.project)
   useEffect(() => {
     void window.atelier
       .projectSheet(onResume.project)
-      .then((f) => setProjectSheet(f ? { view: f.view, url: f.url } : null))
-      .catch(() => setProjectSheet(null))
+      .then((f) => setBrowserAddress(f ? addressIn(f.launch) : ''))
+      .catch(() => setBrowserAddress(''))
   }, [onResume.project])
   // Bumped when the agent writes — and only the agent. That is what tells
   // « it just arrived » from « I am typing ».
@@ -1474,8 +1475,8 @@ export default function TicketCapture({
   const devices = previews.filter(isDevice)
   const pages = previews.filter((a) => !isDevice(a))
   const stacks = project?.scopes.flatMap((x) => x.stacks.map((h) => h.stack)) ?? []
-  const mobile = isMobileProject(projectSheet?.view ?? [], stacks, previews)
-  const web = isWebProject(projectSheet?.view ?? [], projectSheet?.url ?? '', stacks, previews)
+  const mobile = isMobileProject(stacks, previews)
+  const web = isWebProject(stacks, previews)
   const designs = figmaChoices(figmaLink, projectFigmaFiles)
 
   /** What it takes to show a view: its name, its icon, whether it stays mounted. */
@@ -1518,7 +1519,7 @@ export default function TicketCapture({
     if (v === 'files') return <RepoTree cwd={workDir} />
     if (v === 'demo') return id ? <Demo ticket={id} canLaunch={canLaunchDemo} /> : null
     if (v === 'figma') return <FigmaView choices={designs} />
-    if (v === 'browser') return <Browser url={projectSheet?.url ?? ''} ticket={id ?? ''} />
+    if (v === 'browser') return <Browser url={browserAddress} ticket={id ?? ''} />
     if (v === 'simulator')
       return (
         <div className="flex flex-1 items-center justify-center p-6">

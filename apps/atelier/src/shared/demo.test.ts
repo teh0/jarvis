@@ -12,8 +12,9 @@ import {
   queueRank,
   hasPlainSecret,
   nextAfterDemo,
-  readViewers,
-  storeViewers,
+  viewAsSentence,
+  withAddress,
+  sheetRole,
   type DemoRow,
   type DemoStepRow,
 } from './demo.js'
@@ -210,22 +211,79 @@ describe('no secret in the sheet', () => {
   })
 })
 
-describe('the sheet viewers, a list', () => {
-  it('reads the stored list, an old single value, or a comma list', () => {
-    expect(readViewers('["ios-simulator","browser"]')).toEqual(['ios-simulator', 'browser'])
-    expect(readViewers('ios-simulator')).toEqual(['ios-simulator'])
-    expect(readViewers('ios-simulator, browser')).toEqual(['ios-simulator', 'browser'])
-    expect(readViewers(['browser'])).toEqual(['browser'])
-    expect(readViewers('')).toEqual([])
-    expect(readViewers(null)).toEqual([])
+describe('« Voir » as a sentence (the old fixed value, taken over)', () => {
+  it('turns the stored list, or an old single value, into a French sentence', () => {
+    expect(viewAsSentence('["ios-simulator","browser"]')).toBe('Simulateur iOS et navigateur')
+    expect(viewAsSentence('ios-simulator')).toBe('Simulateur iOS')
+    expect(viewAsSentence('["ios-simulator","android-emulator","browser"]')).toBe(
+      'Simulateur iOS, émulateur Android et navigateur',
+    )
+    expect(viewAsSentence(['browser'])).toBe('Navigateur')
+    expect(viewAsSentence('["none"]')).toBe('Aucun')
+    expect(viewAsSentence('[]')).toBe('')
+    expect(viewAsSentence('')).toBe('')
   })
-  it('drops unknown values and duplicates; « none » only stands alone', () => {
-    expect(readViewers(['browser', 'fusée', 'browser'])).toEqual(['browser'])
-    expect(readViewers(['none', 'browser'])).toEqual(['browser'])
-    expect(readViewers(['none'])).toEqual(['none'])
+  it('keeps free text as written: nothing is lost', () => {
+    expect(viewAsSentence("l'app sur le simulateur iOS, le back-office dans le navigateur")).toBe(
+      "l'app sur le simulateur iOS, le back-office dans le navigateur",
+    )
   })
-  it('is stored as a JSON list', () => {
-    expect(storeViewers(['ios-simulator', 'browser'])).toBe('["ios-simulator","browser"]')
-    expect(storeViewers([])).toBe('[]')
+})
+
+describe('the address joins « Lancer »', () => {
+  it('is added after the launch text, unless already there', () => {
+    expect(withAddress('pnpm dev', 'http://localhost:5173')).toBe('pnpm dev\n\nAdresse : http://localhost:5173')
+    expect(withAddress('', 'http://localhost:5173')).toBe('Adresse : http://localhost:5173')
+    expect(withAddress('pnpm dev, puis http://localhost:5173', 'http://localhost:5173')).toBe(
+      'pnpm dev, puis http://localhost:5173',
+    )
+    expect(withAddress('flutter run', '  ')).toBe('flutter run')
+  })
+})
+
+describe('each session receives its parts of the sheet', () => {
+  const sheet = {
+    launch: 'flutter run',
+    view: 'Simulateur iOS',
+    sign_in: 'compte test, .env.local',
+    verify: 'flutter test',
+    guardrails: 'Aucun paiement réel.',
+    release_process: 'Tag app-v<version>',
+  }
+  const text = (s: Parameters<typeof sheetRole>[0]): string => sheetRole(s, sheet).join('\n')
+
+  it('the workflow: Vérifier and the guardrails', () => {
+    const c = text('workflow')
+    expect(c).toContain('Vérifier :\nflutter test')
+    expect(c).not.toContain('flutter run')
+    expect(c).not.toContain('Tag app-v')
+    expect(c).toContain('Aucun paiement réel.')
+  })
+  it('the cleanup: the guardrails only', () => {
+    const c = text('cleanup')
+    expect(c).not.toContain('FICHE DU PROJET')
+    expect(c).not.toContain('flutter test')
+    expect(c).toContain('Aucun paiement réel.')
+  })
+  it('the demo: Lancer, Voir, Entrer, Vérifier and the guardrails', () => {
+    const c = text('demo')
+    for (const x of ['Lancer :\nflutter run', 'Voir :\nSimulateur iOS', 'Entrer :\ncompte test', 'Vérifier :\nflutter test'])
+      expect(c).toContain(x)
+    expect(c).not.toContain('Tag app-v')
+    expect(c.indexOf('Aucun paiement réel.')).toBeGreaterThan(c.indexOf('flutter test'))
+  })
+  it('the release: Livraison and the guardrails', () => {
+    const c = text('release')
+    expect(c).toContain('Livraison :\nTag app-v<version>')
+    expect(c).not.toContain('flutter run')
+    expect(c).toContain('Aucun paiement réel.')
+  })
+  it('always carries the atelier rule; an empty part or a missing sheet is said', () => {
+    expect(text('cleanup')).toMatch(/ceux qui l'utilisent déjà/)
+    expect(sheetRole('demo', { ...sheet, sign_in: '' }).join('\n')).toContain('Entrer :\n(non dit)')
+    const none = sheetRole('demo', null).join('\n')
+    expect(none).toContain("pas encore de fiche")
+    expect(none).toMatch(/ceux qui l'utilisent déjà/)
+    expect(none).toMatch(/pas encore écrit de garde-fous/)
   })
 })

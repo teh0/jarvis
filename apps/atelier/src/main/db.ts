@@ -10,6 +10,7 @@ import type {
 import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/figma.js'
 import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
 import type { WorkflowChoice } from '../shared/workflows.js'
+import { viewAsSentence, withAddress } from '../shared/demo.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -672,6 +673,30 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
           primary key (project, name)
         );
       `),
+  },
+  {
+    // The sheet in free-text parts (.scratch/onboarding-tickets/issues/13):
+    // « Voir » loses its fixed value and becomes a sentence, the address
+    // joins « Lancer ». The history is kept, its « Voir » values made text so
+    // that « Revenir avant » writes text back.
+    name: 'project sheet in free-text parts: view as a sentence, address in launch',
+    run: (d) => {
+      const sheets = d.prepare('select project, view, launch, url from project_sheet').all() as {
+        project: string
+        view: string
+        launch: string
+        url: string
+      }[]
+      const update = d.prepare("update project_sheet set view = ?, launch = ?, url = '' where project = ?")
+      for (const f of sheets) update.run(viewAsSentence(f.view), withAddress(f.launch, f.url), f.project)
+      const rows = d.prepare("select id, value_before, value_after from sheet_history where field = 'view'").all() as {
+        id: number
+        value_before: string
+        value_after: string
+      }[]
+      const updateRow = d.prepare('update sheet_history set value_before = ?, value_after = ? where id = ?')
+      for (const r of rows) updateRow.run(viewAsSentence(r.value_before), viewAsSentence(r.value_after), r.id)
+    },
   },
 ]
 

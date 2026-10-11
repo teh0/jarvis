@@ -107,7 +107,7 @@ describe('the session\'s role', () => {
   const f = parseWorkflowSheet(TEXT)
 
   it('sets the atelier\'s base, then the sheet\'s instructions', () => {
-    const c = workflowRole(f, '')
+    const c = workflowRole(f, null)
     expect(c).toMatch(/ticket_read/)
     expect(c).toMatch(/`ask`/)
     expect(c).not.toMatch(/phase_done|renvoyer|plan_write|plan_read/)
@@ -115,12 +115,20 @@ describe('the session\'s role', () => {
   })
 
   it('gives the guardrails: the atelier\'s rule, then the project\'s', () => {
-    const c = workflowRole(f, 'Aucun paiement réel.')
+    const c = workflowRole(f, { guardrails: 'Aucun paiement réel.' })
     expect(c).toMatch(/GARDE-FOUS/)
     expect(c).toMatch(/ceux qui l'utilisent déjà/)
     expect(c.indexOf('Aucun paiement réel.')).toBeGreaterThan(c.indexOf('GARDE-FOUS'))
-    expect(workflowRole(f, '')).toMatch(/pas encore écrit de garde-fous/)
+    expect(workflowRole(f, null)).toMatch(/pas encore écrit de garde-fous/)
     expect(c).toMatch(/Rétrocompatibilité :/)
+  })
+
+  it('gives « Vérifier » from the sheet, and nothing the workflow does not need', () => {
+    const c = workflowRole(f, { verify: 'flutter test', guardrails: 'Aucun paiement réel.', launch: 'flutter run', release_process: 'Tag' })
+    expect(c).toContain('Vérifier :\nflutter test')
+    expect(c.indexOf('Vérifier :')).toBeGreaterThan(c.indexOf('Sois bref.'))
+    expect(c).not.toContain('flutter run')
+    expect(c).not.toContain('Livraison :')
   })
 
   it('the kickoff gives the ticket type, then reads the ticket and chains the skills', () => {
