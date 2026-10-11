@@ -532,55 +532,89 @@ type Field = {
   question?: { text: string; options: string[] }
 }
 
-const FIELDS: Field[] = [
-  {
-    id: 'view',
-    label: 'Voir',
-    value: 'Simulateur iOS · Navigateur',
-    checks: ['apps/mobile : app Flutter → simulateur', 'apps/admin : Next.js → navigateur'],
+/** What the agent would write for each stack: one line per sub-project, backends included. */
+const PER_STACK: Record<string, { name: string; view?: string; launch: string; verify: string; checks: string[] }> = {
+  Flutter: {
+    name: 'App',
+    view: 'Simulateur iOS',
+    launch: 'flutter run dans {p}, sur l’iPhone 16, flavor dev.',
+    verify: 'flutter test dans {p}.',
+    checks: ['flutter 3.35 installé', 'flavor dev dans {p}/ios'],
   },
-  {
-    id: 'launch',
-    label: 'Lancer',
-    value:
-      'App : flutter run dans apps/mobile, sur l’iPhone 16, flavor dev.\nBack-office : pnpm dev dans apps/admin, puis http://localhost:3000.',
-    checks: ['flutter 3.35 installé', 'script dev dans apps/admin/package.json', 'flavor dev dans apps/mobile/ios'],
+  'Next.js': {
+    name: 'Back-office',
+    view: 'Navigateur',
+    launch: 'pnpm dev dans {p}, puis http://localhost:3000.',
+    verify: 'pnpm test dans {p}.',
+    checks: ['script dev dans {p}/package.json'],
   },
-  {
-    id: 'signIn',
-    label: 'Entrer',
-    value: 'Compte de test : test@basta.app ; mot de passe dans .env.local, TEST_PASSWORD.',
-    checks: ['.env.local présent', 'TEST_PASSWORD défini (valeur non lue)'],
-    question: {
-      text: 'Le README parle de deux comptes de test. Lequel la démo utilise ?',
-      options: ['test@basta.app (recommandé : il a des recettes)', 'demo@basta.app'],
+  NestJS: {
+    name: 'API',
+    launch: 'pnpm start:dev dans {p}, puis http://localhost:3001.',
+    verify: 'pnpm test dans {p}.',
+    checks: ['script start:dev dans {p}/package.json'],
+  },
+  Supabase: {
+    name: 'Supabase',
+    launch: 'rien à lancer : l’app et le back-office utilisent le projet de dev en ligne. En local si besoin : supabase start dans {p} (Docker).',
+    verify: 'supabase test db dans {p}.',
+    checks: ['URL du projet de dev dans le .env de l’app', '{p}/config.toml présent'],
+  },
+  Firebase: {
+    name: 'Firebase',
+    launch: 'rien à lancer : les fonctions et les règles du projet de dev. Pour les tester : firebase emulators:start dans {p}.',
+    verify: 'firebase emulators:exec "npm test" dans {p}.',
+    checks: ['{p}/firebase.json présent', 'aucun émulateur lancé par l’app'],
+  },
+}
+
+function fieldsFor(rows: FoundRow[]): Field[] {
+  const parts = rows.map((r) => {
+    const k = PER_STACK[r.stack] ?? { name: r.path, launch: 'à décrire : stack inconnue de l’atelier ({p}).', verify: '—', checks: [] }
+    const p = r.path.replace(/\/$/, '')
+    const fill = (t: string): string => t.replaceAll('{p}', p)
+    return { name: k.name, view: k.view, p, launch: fill(k.launch), verify: fill(k.verify), checks: k.checks.map(fill) }
+  })
+  const lines = (pick: (x: (typeof parts)[number]) => string): string => parts.map((x) => `${x.name} : ${pick(x)}`).join('\n')
+  const views = [...new Set(parts.map((x) => x.view).filter(Boolean))]
+  return [
+    {
+      id: 'view',
+      label: 'Voir',
+      value: views.join(' · ') || 'Terminal',
+      checks: parts.filter((x) => x.view).map((x) => `${x.p} : ${x.name} → ${x.view}`),
     },
-  },
-  {
-    id: 'verify',
-    label: 'Vérifier',
-    value: 'App : flutter test dans apps/mobile.\nBack-office : pnpm test dans apps/admin.',
-    checks: ['dossier test/ présent', 'script test dans apps/admin/package.json'],
-  },
-  {
-    id: 'guardrails',
-    label: 'Garde-fous',
-    value: 'Ne jamais lancer de migration sur la base de prod (projet Supabase basta-prod).\nLa version : seule la livraison la change.',
-    checks: ['supabase/config.toml : deux projets, dev et prod'],
-  },
-  {
-    id: 'release',
-    label: 'Livraison',
-    value: 'Tag app-v<version> → Codemagic → TestFlight et piste interne. Le back-office part à la fusion (Vercel).',
-    checks: ['codemagic.yaml : déclenché par app-v*', 'vercel.json présent'],
-  },
-]
+    { id: 'launch', label: 'Lancer', value: lines((x) => x.launch), checks: parts.flatMap((x) => x.checks) },
+    {
+      id: 'signIn',
+      label: 'Entrer',
+      value: 'Compte de test : test@basta.app ; mot de passe dans .env.local, TEST_PASSWORD.',
+      checks: ['.env.local présent', 'TEST_PASSWORD défini (valeur non lue)'],
+      question: {
+        text: 'Le README parle de deux comptes de test. Lequel la démo utilise ?',
+        options: ['test@basta.app (recommandé : il a des recettes)', 'demo@basta.app'],
+      },
+    },
+    { id: 'verify', label: 'Vérifier', value: lines((x) => x.verify), checks: ['dossiers de tests présents'] },
+    {
+      id: 'guardrails',
+      label: 'Garde-fous',
+      value: 'Ne jamais lancer de migration ni de déploiement sur les projets de prod (Supabase et Firebase).\nLa version : seule la livraison la change.',
+      checks: ['deux projets par backend : dev et prod'],
+    },
+    {
+      id: 'release',
+      label: 'Livraison',
+      value: 'App : tag app-v<version> → Codemagic → TestFlight et piste interne.\nBack-office : part à la fusion.\nBackends : déployés par la livraison, avant l’app.',
+      checks: ['codemagic.yaml : déclenché par app-v*'],
+    },
+  ]
+}
 
 function SheetsStep({ rows }: { rows: FoundRow[] }): React.JSX.Element {
-  // The mock fields speak of apps/mobile and apps/admin: put the real paths in.
-  const mobile = (rows.find((r) => r.stack === 'Flutter')?.path ?? 'apps/mobile/').replace(/\/$/, '')
-  const admin = (rows.find((r) => r.stack === 'Next.js')?.path ?? 'apps/admin/').replace(/\/$/, '')
-  const real = (t: string): string => t.replaceAll('apps/mobile', mobile).replaceAll('apps/admin', admin)
+  const key = rows.map((r) => r.path).join()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const FIELDS = useMemo(() => fieldsFor(rows), [key])
   // The agent reads the repo and proposes field after field; simulated by a timer.
   const [shown, setShown] = useState(0)
   const [accepted, setAccepted] = useState<string[]>([])
@@ -591,7 +625,7 @@ function SheetsStep({ rows }: { rows: FoundRow[] }): React.JSX.Element {
     if (blocked) return
     const id = setTimeout(() => setShown((n) => n + 1), 1100)
     return () => clearTimeout(id)
-  }, [shown, answered])
+  }, [shown, answered, FIELDS])
   const reading = shown < FIELDS.length && !(FIELDS[shown - 1]?.question && !answered)
   return (
     <>
@@ -611,8 +645,7 @@ function SheetsStep({ rows }: { rows: FoundRow[] }): React.JSX.Element {
         )}
       </div>
       <div className="flex flex-col gap-3">
-        {FIELDS.slice(0, shown).map((f0) => {
-          const f = { ...f0, value: real(f0.value), checks: f0.checks.map(real) }
+        {FIELDS.slice(0, shown).map((f) => {
           const ok = accepted.includes(f.id)
           const waiting = f.question && !answered
           return (
@@ -667,38 +700,56 @@ function SheetsStep({ rows }: { rows: FoundRow[] }): React.JSX.Element {
   )
 }
 
+const FIGMA_TEAMS = [
+  {
+    team: 'Les Ignobles',
+    projects: [
+      { id: 'basta-app', name: 'Basta — App', files: ['App mobile', 'Onboarding', 'Design system'] },
+      { id: 'basta-bo', name: 'Basta — Back-office', files: ['Back-office'] },
+      { id: 'echo', name: 'Echo', files: ['App', 'Site'] },
+    ],
+  },
+  { team: 'Basta (équipe du client)', projects: [{ id: 'basta-brand', name: 'Marque', files: ['Charte 2026'] }] },
+]
+
 function FigmaStep(): React.JSX.Element {
-  const [files, setFiles] = useState([{ name: '', link: '' }])
+  const [picked, setPicked] = useState<string[]>(['basta-app', 'basta-bo'])
   return (
-    <SettingsSection title="Les maquettes">
+    <>
+      <div className="mb-4 flex h-8 items-center gap-2 text-note text-muted-foreground">
+        <StateIcon state="done" muted size={12} />
+        Compte Figma connecté · theo@lesignobles.com · 2 équipes
+        <span className="flex-1" />
+        <span>Réglages › Comptes</span>
+      </div>
+      {FIGMA_TEAMS.map((t) => (
+        <SettingsSection key={t.team} title={t.team}>
+          <RowGroup>
+            {t.projects.map((p) => (
+              <label key={p.id} className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2">
+                <Checkbox checked={picked.includes(p.id)} onCheckedChange={(c) => setPicked((l) => (c ? [...l, p.id] : l.filter((x) => x !== p.id)))} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-ui font-medium">{p.name}</span>
+                  <span className="block truncate text-note text-muted-foreground">{p.files.join(' · ')}</span>
+                </span>
+                <span className="font-mono text-note text-muted-foreground">{p.files.length}</span>
+              </label>
+            ))}
+          </RowGroup>
+        </SettingsSection>
+      ))}
       <RowGroup>
-        {files.map((f, i) => (
-          <div key={i} className="flex h-11 items-center gap-2 px-3">
-            <Input
-              placeholder="App mobile"
-              value={f.name}
-              onChange={(e) => setFiles((l) => l.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-              className="h-7 w-48 text-ui"
-            />
-            <Input
-              placeholder="https://www.figma.com/design/…"
-              value={f.link}
-              onChange={(e) => setFiles((l) => l.map((x, j) => (j === i ? { ...x, link: e.target.value } : x)))}
-              className="h-7 flex-1 font-mono text-note"
-            />
-          </div>
-        ))}
         <EmptyRow
           action={
-            <Button variant="ghost" size="sm" className="h-7 gap-1 text-ui" onClick={() => setFiles((l) => [...l, { name: '', link: '' }])}>
-              <Plus className="size-3.5" /> Ajouter un fichier
+            <Button variant="ghost" size="sm" className="h-7 gap-1 text-ui">
+              <Plus className="size-3.5" /> Coller un lien…
             </Button>
           }
         >
-          Facultatif : un ticket pourra pointer un écran de ces fichiers.
+          Un fichier hors de tes équipes ?
         </EmptyRow>
       </RowGroup>
-    </SettingsSection>
+    </>
   )
 }
 
@@ -749,7 +800,7 @@ function ReadyStep({ mode, name, rows }: { mode: Mode; name: string; rows: Found
               <StateLabel state="done" label="Essayée : lancée, connectée, capture de l’accueil" />
             ),
           )}
-          {line('Figma', <span className="text-muted-foreground">Aucun fichier</span>)}
+          {line('Figma', 'Basta — App, Basta — Back-office · 4 fichiers')}
         </RowGroup>
       </SettingsSection>
       {mode === 'create' && (
