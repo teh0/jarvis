@@ -15,7 +15,10 @@ import {
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
+  setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
 } from './db.js'
+import { planOf } from '../shared/creationPlan.js'
+import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO } from '../shared/entities.js'
 import { boardStateOf, type BoardStatus } from '../shared/board.js'
@@ -99,7 +102,7 @@ import * as transcript from './transcript.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
 import { creationRole, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
 import {
-  applyEdit, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY, type CreationRow,
+  applyEdit, tokenVarsOf, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY, type CreationRow,
 } from '../shared/creation.js'
 import { ingestConversation, newConversation, type ConversationState } from '../shared/conversation.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
@@ -1548,6 +1551,7 @@ app.whenReady().then(() => {
       lines: conversation?.lines ?? [],
       workedMs: conversation?.workedMs ?? 0,
       tokens: c.session ? (transcript.consumption(c.session)?.total ?? 0) : 0,
+      run: creationRun(c.id),
     }
   }
 
@@ -1659,6 +1663,89 @@ app.whenReady().then(() => {
       draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
     }
     abandonCreation(c.id)
+    toAllWindows('term:onExit', key, 0)
+  })
+
+  // ── Creating the project for real (.scratch/onboarding-tickets/issues/16) ─
+
+  // A run cut off with the previous Jarvis: its step failed, the draft is open again.
+  recoverInterruptedCreations(`\n${tr('creation.run.interrupted')}`)
+
+  /**
+   * Run a draft's plan from a step: the main process does it, never the
+   * session. Each step lands in the database as it starts and ends; the
+   * screen reads it like the rest.
+   */
+  const runCreation = (id: number, from: number): void => {
+    const c = creation(id)
+    const run = creationRun(id)
+    if (!c || !run) return
+    const steps = run.steps.map(({ position: _p, state: _s, code: _c, output: _o, started_at: _a, ended_at: _e, ...spec }) => spec)
+    // What already went through, for the proofs (the commit, the repo).
+    const previous: Record<string, StepOutcome> = {}
+    for (const x of run.steps.slice(0, from))
+      if (x.state === 'done' || x.state === 'skipped') previous[x.id] = { state: x.state, code: x.code, output: x.output }
+    const r = pluginDir()
+    const workflowNames = r ? workflowSheets(r).map((f) => f.name) : []
+    setCreationState(id, 'creating')
+    void execute(steps, c.project, from, {
+      run: spawnRunner,
+      decisions: () => creationDecisions(id),
+      declare: (outputs) => declareCreated(id, c.project, creationDecisions(id), steps, outputs, workflowNames),
+      tickets: () => createFirstTickets(id, c.project, creationDecisions(id)),
+      report: (i, x) => {
+        const now = new Date().toISOString()
+        setCreationStep(id, i, x.state === 'running' ? { ...x, started_at: now, ended_at: null } : { ...x, ended_at: now })
+      },
+    }, previous)
+      .then(({ failed }) => setCreationState(id, failed === null ? 'created' : 'open'))
+      .catch(() => setCreationState(id, 'open'))
+  }
+
+  /**
+   * « Créer »: the dialog was the only authorization. The plan is read again
+   * from the draft; if it is not the list you just read (the session wrote
+   * meanwhile), nothing runs.
+   */
+  ipcMain.handle('creation:create', (_e, github: boolean, shownCommands: string[]) => {
+    const c = openCreation()
+    if (c.state !== 'open') return { ok: false, reason: 'state' }
+    const decisions = creationDecisions(c.id)
+    const env = Object.fromEntries(tokenVarsOf(decisions).map((v) => [v, Boolean(process.env[v])]))
+    const plan = planOf(decisions, { github: !!github, home: homedir(), env })
+    if (plan.missing.length > 0) return { ok: false, reason: 'missing' }
+    const commands = plan.steps.map((x) => x.command)
+    if (JSON.stringify(commands) !== JSON.stringify(shownCommands)) return { ok: false, reason: 'changed' }
+    saveCreationRun(c.id, plan.steps, plan.todos)
+    setCreationState(c.id, 'creating', { project: plan.root, github: !!github })
+    // The session's tools refuse while it runs: nothing changes under the run.
+    runCreation(c.id, 0)
+    return { ok: true, reason: '' }
+  })
+
+  /** Resume at the step that failed, once you fixed its cause. */
+  ipcMain.handle('creation:resume', () => {
+    const c = openCreation()
+    const failed = creationRun(c.id)?.steps.find((x) => x.state === 'failed')
+    if (c.state !== 'open' || !failed) return { ok: false, reason: 'state' }
+    runCreation(c.id, failed.position)
+    return { ok: true, reason: '' }
+  })
+
+  /** A box you checked: done by you. */
+  ipcMain.handle('creation:todo', (_e, todo: string, done: boolean) => setCreationTodo(openCreation().id, todo, !!done))
+
+  /** Close a created project's screen: the next « Nouveau projet » starts empty. */
+  ipcMain.handle('creation:close', () => {
+    const c = openCreation()
+    if (c.state !== 'created') return
+    const key = CREATION_TERMINAL_KEY(c.id)
+    terminal.close(key)
+    if (c.session) {
+      draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
+      draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
+    }
+    setCreationState(c.id, 'closed')
     toAllWindows('term:onExit', key, 0)
   })
 
