@@ -50,10 +50,12 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - Le premier ticket : « Créer le premier ticket » ouvre la boîte Nouveau ticket sur le projet ; pour un projet neuf, une suggestion grise (« poser l'architecture de l'app… »), rien d'écrit d'avance (Theo, 2026-10-11).
 - [Skills, MCP et architecture](issues/11-skills-mcp-et-architecture.md) : les MCP d'abord ; skills au minimum (lecture seule, plus tard `.agents/skills/` avec raccord Claude hors de git) ; l'architecture dans `AGENTS.md` / `CLAUDE.md` + lint, pas dans une skill ; « MCP », « Comptes », « Sous-projets » ; la page du projet reprend les étapes du tunnel.
 - [La fiche : trois textes libres](issues/12-la-fiche-texte-libre-dans-jarvis.md) : plus de champ fixe (« Voir » retiré) ; trois textes (Travailler sur le projet, Garde-fous, Livraison) glissés dans chaque session ; elle reste dans la base de Jarvis (le dépôt et ses branches écartés pour l'instant) ; l'outil s'appelle Jarvis.
+- [Créer un projet de zéro : un tunnel pour itérer](issues/13-creer-un-projet-en-iterant.md) : Theo décrit, un agent propose parties, stacks et architectures, on itère ; recettes du studio ou « À concevoir » (premier ticket de conversation, qui devient une recette) ; Jarvis crée tout sans IA ; un premier ticket par partie.
 
 ## Not yet specified
 
-_Rien pour l'instant._
+- **La forme d'une recette** : ce qu'elle contient (texte, squelette, règles de lint), à écrire avec Theo sur sa première vraie recette.
+- **L'agent qui propose la structure** : sa session (comme la mise au propre ?), ses outils, comment l'écran affiche ses propositions et les corrections de Theo.
 
 ## Out of scope
 

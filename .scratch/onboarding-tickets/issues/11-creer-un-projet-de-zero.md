@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 10.
 
-**Status:** todo
+**Status:** todo — à revoir selon « Créer un projet de zéro : un tunnel pour itérer » (description → structure proposée par un agent → recettes ou « À concevoir » → création → un premier ticket par partie)
 
 **Décisions :** [Créer un projet de zéro : les commandes](../../onboarding/issues/04-creer-un-projet-de-zero-les-commandes.md).
 
