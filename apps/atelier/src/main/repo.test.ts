@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ajouterExclusions, diffBranche, diffFichier, exclureLocalement, fusionner } from './repo.js'
+import { existsSync } from 'node:fs'
+import { ajouterExclusions, diffBranche, diffFichier, exclureLocalement, fusionner, removeWorktree, worktreeDeLivraison } from './repo.js'
 
 describe('ajouterExclusions', () => {
   it('ajoute ce qui manque, une seule fois', () => {
@@ -26,6 +27,21 @@ describe('exclureLocalement', () => {
       const t = readFileSync(join(d, '.git', 'info', 'exclude'), 'utf8')
       expect(t.split('\n').filter((l) => l === '.superpowers/')).toHaveLength(1)
     })
+  })
+})
+
+describe('worktreeDeLivraison', () => {
+  it('pose une copie détachée sur la branche principale, même quand le dépôt y est déjà', async () => {
+    const d = mkdtempSync(join(tmpdir(), 'depot-'))
+    const g = (...a: string[]): string => execFileSync('git', a, { cwd: d, encoding: 'utf8' }).trim()
+    g('init', '-q', '-b', 'main')
+    g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x')
+    const wt = join(d, '..', `${d.split('/').pop()}-livraison-1`)
+    await worktreeDeLivraison(d, wt)
+    expect(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: wt, encoding: 'utf8' }).trim()).toBe(g('rev-parse', 'HEAD'))
+    expect(execFileSync('git', ['branch', '--show-current'], { cwd: wt, encoding: 'utf8' }).trim()).toBe('')
+    await removeWorktree(d, wt, true)
+    expect(existsSync(wt)).toBe(false)
   })
 })
 

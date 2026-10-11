@@ -392,6 +392,25 @@ export async function worktree(cwd: string, path: string, branch: string): Promi
   return { path, branch }
 }
 
+/**
+ * Le dossier d'une livraison : une copie du dépôt sur la branche principale À
+ * JOUR, DÉTACHÉE. Le dossier du projet est souvent déjà sur main, et git refuse
+ * une même branche dans deux worktrees ; la livraison pousse donc par
+ * `git push origin HEAD:main`. Aucune branche à ranger ensuite.
+ */
+export async function worktreeDeLivraison(cwd: string, path: string): Promise<string> {
+  const base = await defaultBranch(cwd)
+  let depart = base
+  try {
+    await git(cwd, ['fetch', '--quiet', 'origin', base])
+    depart = `origin/${base}`
+  } catch {
+    // Pas de distante, ou pas de réseau : on part du local.
+  }
+  await git(cwd, ['worktree', 'add', '--detach', path, depart])
+  return path
+}
+
 /** Retire le worktree d'un ticket. La branche, elle, reste. */
 /**
  * Ce qu'un worktree porte et qui n'est pas commité.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, Plus, Rows3, Trash2 } from 'lucide-react'
+import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, Plus, Rows3, Trash2 } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
 import {
@@ -16,6 +16,8 @@ import { surValider } from '@/components/langage/dialogue'
 import { Ident, Raccourci, TempsRelatif } from '@/components/langage/divers'
 import { Progression } from '@/components/langage/progression'
 import { IconeProjet } from '@/components/langage/projet'
+import { pourquoiPasCochable, type LivraisonRow } from '../../shared/livraison'
+import Livraison from './Livraison'
 import type { Progression as LaProgression } from '../../shared/progression'
 import {
   AlertDialog,
@@ -82,6 +84,15 @@ export default function Tickets({
       gestion[t.id]?.demo?.etat !== 'en_file' &&
       gestion[t.id]?.demo?.etat !== 'a_venir')
   const [filter, setFilter] = useState('Tous')
+  // Les livraisons en cours, et les tickets déjà livrés (ils sortent d'« À livrer »).
+  const [livs, setLivs] = useState<{
+    enCours: (LivraisonRow & { nom: string; tickets: string[]; attend: boolean })[]
+    livres: string[]
+  }>({ enCours: [], livres: [] })
+  // Les tickets cochés pour la prochaine livraison, et la livraison ouverte.
+  const [coches, setCoches] = useState<Set<string>>(new Set())
+  const [livraisonOuverte, setLivraisonOuverte] = useState<number | null>(null)
+  const [refusLivraison, setRefusLivraison] = useState('')
   // Liste ou tableau : un choix de lecture, retenu d'une fois sur l'autre.
   const [vue, setVue] = useState<Vue>(() => {
     try {
@@ -145,6 +156,8 @@ export default function Tickets({
   }
 
   const load = (): void => {
+    // Un atelier lancé avant les livraisons n'a pas l'appel : rien ne livre.
+    void (window.atelier.etatLivraisons?.() ?? Promise.resolve({ enCours: [], livres: [] })).then(setLivs)
     void window.atelier.localTickets().then(setTickets)
     void window.atelier.terminalStates().then(setRunning)
     void window.atelier.tableau().then(setGestion)
@@ -195,8 +208,53 @@ export default function Tickets({
   // Une fois sa PR ouverte, le ticket passe dans « À livrer » : il attend une
   // livraison, ouverte ou déjà fusionnée à la main. Une PR fermée sans fusion
   // le rend à sa colonne (décisions de .scratch/livraison).
-  const aLivrer = (t: TicketRow): boolean => t.pr != null && prEtat(t) !== 'CLOSED'
+  const aLivrer = (t: TicketRow): boolean =>
+    t.pr != null && prEtat(t) !== 'CLOSED' && !livs.livres.includes(t.id)
   const livrables = visible.filter(aLivrer)
+
+  // ── Cocher, puis « Mettre en prod » ──
+  const enLivraison = new Set(livs.enCours.flatMap((l) => l.tickets))
+  const projetsQuiLivrent = livs.enCours.map((l) => l.projet)
+  const cochesValides = livrables.filter((t) => coches.has(t.id))
+  const projetCoche = cochesValides[0]?.project ?? null
+  const raisonDe = (t: TicketRow): string =>
+    pourquoiPasCochable(
+      { project: t.project, pr_etat: prEtat(t), pr_ci: t.pr_ci },
+      { projetCoche, projetsQuiLivrent },
+    )
+  // Une PR fusionnée à la main est déjà dans main : elle part d'office.
+  const partentDoffice = (projet: string): TicketRow[] =>
+    livrables.filter((t) => t.project === projet && prEtat(t) === 'MERGED' && !enLivraison.has(t.id))
+  const selection = (t: TicketRow): Selection | undefined =>
+    enLivraison.has(t.id)
+      ? undefined
+      : {
+          coche: coches.has(t.id) || (prEtat(t) === 'MERGED' && t.project === projetCoche),
+          raison: raisonDe(t),
+          visible: projetCoche !== null,
+          basculer: () =>
+            setCoches((c) => {
+              const n = new Set(c)
+              if (n.has(t.id)) n.delete(t.id)
+              else n.add(t.id)
+              return n
+            }),
+        }
+  const mettreEnProd = (): void => {
+    if (!projetCoche) return
+    const ids = [...cochesValides.map((t) => t.id), ...partentDoffice(projetCoche).map((t) => t.id)]
+    setRefusLivraison('')
+    void window.atelier.lancerLivraison(projetCoche, ids).then((r) => {
+      if (!r.ok) return setRefusLivraison(r.raison)
+      setCoches(new Set())
+      if (r.id) setLivraisonOuverte(r.id)
+      load()
+    })
+  }
+  const nombreCoches = projetCoche ? cochesValides.length + partentDoffice(projetCoche).length : 0
+  const nomDuProjet = (chemin: string): string =>
+    projects.find((p) => p.path === chemin)?.name ?? chemin.split('/').pop() ?? ''
+  const livraisonsVisibles = livs.enCours.filter((l) => filter === 'Tous' || visible.some((t) => t.project === l.projet) || projects.find((p) => p.path === l.projet)?.slug === filter)
   // Une ligne, une carte : les mêmes données, dans les deux vues.
   const donnees = (t: TicketRow): Ligne => {
     const p = projetDe(t)
@@ -216,7 +274,7 @@ export default function Tickets({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col">
       {/* L'en-tête d'une page d'outil : une ligne, un compteur, les actions.
           Pas de titre d'affiche ni de phrase d'accroche (Linear, Geist). */}
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
@@ -305,9 +363,37 @@ export default function Tickets({
                 <span className="text-ui font-medium">À livrer</span>
                 <span className="font-mono text-note text-muted-foreground">{livrables.length}</span>
               </div>
-              {livrables.map((t) => (
-                <LigneTicket key={t.id} l={donnees(t)} etat={etatDePR(prEtat(t)).etat} />
+              {/* Une livraison en cours : une ligne qui ouvre sa vue, puis ce qui part. */}
+              {livraisonsVisibles.map((l) => (
+                <div key={l.id}>
+                  <button
+                    type="button"
+                    onClick={() => setLivraisonOuverte(l.id)}
+                    className="flex h-8 w-full items-center gap-2.5 border-b border-border/60 px-4 text-left outline-none hover:bg-accent focus-visible:bg-accent"
+                  >
+                    <Etat etat={l.attend ? 't_attend' : 'actif'} libelle={l.attend ? "Livraison · t'attend" : 'Livraison en cours'} />
+                    {projects.length > 1 && <span className="text-note text-muted-foreground">{nomDuProjet(l.projet)}</span>}
+                    <span className="text-note text-muted-foreground">{l.nom}</span>
+                    <span className="flex-1" />
+                    <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
+                  </button>
+                  {livrables
+                    .filter((t) => l.tickets.includes(t.id))
+                    .map((t) => (
+                      <LigneTicket key={t.id} l={donnees(t)} etat={etatDePR(prEtat(t)).etat} />
+                    ))}
+                </div>
               ))}
+              {livraisonsVisibles.length > 0 && livrables.some((t) => !enLivraison.has(t.id)) && (
+                <div className="flex h-8 items-center gap-2 border-b border-border/60 px-4 text-note font-medium">
+                  Pas dans cette livraison
+                </div>
+              )}
+              {livrables
+                .filter((t) => !enLivraison.has(t.id))
+                .map((t) => (
+                  <LigneTicket key={t.id} l={donnees(t)} etat={etatDePR(prEtat(t)).etat} selection={selection(t)} />
+                ))}
             </section>
           )}
         </div>
@@ -339,13 +425,74 @@ export default function Tickets({
                 <span className="font-mono text-note text-muted-foreground">{livrables.length}</span>
               </div>
               <div className="flex flex-col gap-1.5 px-1.5 pb-1.5">
-                {livrables.map((t) => (
-                  <CarteTicket key={t.id} l={donnees(t)} />
+                {livraisonsVisibles.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => setLivraisonOuverte(l.id)}
+                    className="flex flex-col rounded-md border bg-card text-left outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring/50"
+                  >
+                    <span className="flex h-8 items-center gap-2 px-2.5">
+                      <Etat etat={l.attend ? 't_attend' : 'actif'} libelle={l.attend ? "T'attend" : 'Livraison en cours'} />
+                      <span className="flex-1" />
+                      <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
+                    </span>
+                    {livrables
+                      .filter((t) => l.tickets.includes(t.id))
+                      .map((t) => (
+                        <span key={t.id} className="flex h-8 items-center gap-2 border-t border-border/60 px-2.5 text-ui">
+                          <IconeProjet projet={t.project} nom={nomDuProjet(t.project)} taille={14} />
+                          <Ident>{donnees(t).ident}</Ident>
+                          <span className="min-w-0 flex-1 truncate">{t.title.trim() || 'Sans titre'}</span>
+                        </span>
+                      ))}
+                  </button>
                 ))}
+                {livraisonsVisibles.length > 0 && livrables.some((t) => !enLivraison.has(t.id)) && (
+                  <span className="px-1 pt-1.5 text-note text-muted-foreground">Pas dans cette livraison</span>
+                )}
+                {livrables
+                  .filter((t) => !enLivraison.has(t.id))
+                  .map((t) => (
+                    <CarteTicket key={t.id} l={donnees(t)} selection={selection(t)} />
+                  ))}
               </div>
             </section>
           </div>
         </div>
+      )}
+
+      {/* La barre d'action prend la surface du dock : élevée, bordure, ombre douce, rayon de 8 px. */}
+      {projetCoche && nombreCoches > 0 && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex flex-col items-center gap-2">
+          {refusLivraison && (
+            <p className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-surface-elevee px-3 py-1.5 text-ui text-etat-danger-texte shadow-haute">
+              <IconeEtat etat="erreur" />
+              {refusLivraison}
+            </p>
+          )}
+          <div className="pointer-events-auto flex h-10 items-center gap-3 rounded-lg border bg-surface-elevee pr-1.5 pl-3 shadow-haute">
+            <span className="text-ui">
+              <span className="font-mono">{nombreCoches}</span> à livrer
+              {projects.length > 1 ? ` · ${nomDuProjet(projetCoche)}` : ''}
+            </span>
+            <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setCoches(new Set())}>
+              Tout décocher
+            </Button>
+            <Button size="sm" className="h-7 text-ui" onClick={mettreEnProd}>
+              Mettre en prod
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {livraisonOuverte !== null && (
+        <Livraison
+          id={livraisonOuverte}
+          projects={projects}
+          tickets={tickets}
+          fermer={() => setLivraisonOuverte(null)}
+        />
       )}
 
       <AlertDialog
@@ -530,7 +677,29 @@ function MenuTicket({ l }: { l: Ligne }): React.JSX.Element {
  * Une ligne de 32 px, façon Linear : identifiant, type, titre, puis les
  * métadonnées alignées à droite — progression, branche, projet, temps.
  */
-function LigneTicket({ l, etat }: { l: Ligne; etat: NomEtat }): React.JSX.Element {
+/**
+ * La case d'un ticket à livrer, façon Linear : elle remplace l'icône au
+ * survol, et partout dès qu'un ticket est coché. Une case grisée dit pourquoi.
+ */
+type Selection = { coche: boolean; raison: string; visible: boolean; basculer: () => void }
+
+function CaseALivrer({ s, icone }: { s: Selection; icone: React.ReactNode }): React.JSX.Element {
+  const montrer = s.coche || s.visible
+  return (
+    <span className="relative flex size-3.5 items-center justify-center" onClick={(e) => e.stopPropagation()} title={s.raison}>
+      <span className={montrer ? 'hidden' : 'flex group-hover:hidden'}>{icone}</span>
+      <Checkbox
+        checked={s.coche}
+        disabled={s.raison !== ''}
+        onCheckedChange={s.basculer}
+        className={`size-3.5 ${montrer ? '' : 'hidden group-hover:flex'}`}
+        aria-label="Livrer ce ticket"
+      />
+    </span>
+  )
+}
+
+function LigneTicket({ l, etat, selection }: { l: Ligne; etat: NomEtat; selection?: Selection }): React.JSX.Element {
   const { t } = l
   return (
     <div
@@ -540,7 +709,9 @@ function LigneTicket({ l, etat }: { l: Ligne; etat: NomEtat }): React.JSX.Elemen
       onKeyDown={(e) => e.key === 'Enter' && l.ouvrir()}
       className="group flex h-8 items-center gap-3 border-b border-border/60 px-4 text-ui outline-none hover:bg-accent focus-visible:bg-accent"
     >
-      {t.pr != null ? (
+      {selection ? (
+        <CaseALivrer s={selection} icone={<IconeEtat etat={etat} neutre />} />
+      ) : t.pr != null ? (
         <span title={etatDePR(prEtat(t)).mot} role="img" aria-label={etatDePR(prEtat(t)).mot}>
           <IconeEtat etat={etat} neutre />
         </span>
@@ -580,7 +751,7 @@ function LigneTicket({ l, etat }: { l: Ligne; etat: NomEtat }): React.JSX.Elemen
 }
 
 /** La carte du tableau : trois lignes serrées, aucune phrase. */
-function CarteTicket({ l }: { l: Ligne }): React.JSX.Element {
+function CarteTicket({ l, selection }: { l: Ligne; selection?: Selection }): React.JSX.Element {
   const { t } = l
   return (
     <div
@@ -591,6 +762,17 @@ function CarteTicket({ l }: { l: Ligne }): React.JSX.Element {
       className="group flex flex-col gap-1.5 rounded-md border bg-card px-2.5 py-2 outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       <div className="flex h-5 items-center gap-2">
+        {selection && (
+          <span onClick={(e) => e.stopPropagation()} title={selection.raison} className="flex">
+            <Checkbox
+              checked={selection.coche}
+              disabled={selection.raison !== ''}
+              onCheckedChange={selection.basculer}
+              className="size-3.5"
+              aria-label="Livrer ce ticket"
+            />
+          </span>
+        )}
         <IconeProjet projet={t.project} nom={l.projet} taille={14} />
         <Ident>{l.ident}</Ident>
         <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">

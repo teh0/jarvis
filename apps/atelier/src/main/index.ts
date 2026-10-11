@@ -16,6 +16,8 @@ import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../
 import { termTicket, termPhase, termKey, isShell, MISE_AU_PROPRE, WORKFLOW, DEMO } from '../shared/entities.js'
 import { etatDeGestion, type Gestion } from '../shared/gestion.js'
 import * as demos from './demo.js'
+import * as livraisons from './livraison.js'
+import { CLE_LIVRAISON, DOSSIER_LIVRAISON, idDeCle, nomDeLivraison } from '../shared/livraison.js'
 import {
   aMettreEnFile,
   durees,
@@ -978,6 +980,13 @@ app.whenReady().then(() => {
       }
   }
   ipcMain.handle('term:open', (e, key: string, d) => {
+    // Une livraison ne se lance jamais depuis un terminal : « Mettre en prod »
+    // la lance. L'écran s'y rebranche seulement.
+    const liv = idDeCle(key)
+    if (liv !== null) {
+      const l = livraisons.livraison(liv)
+      return { session: l?.session ?? '', consigne: '', worktree: l?.dossier ?? '', branch: '' }
+    }
     // La démo ne s'ouvre jamais depuis l'écran : c'est la file qui la lance, une
     // à la fois. Un onglet monté sur une démo finie la relirait, il ne la
     // relance pas.
@@ -1235,6 +1244,143 @@ app.whenReady().then(() => {
     const p = prochaine(demos.demosActives())
     if (p) await demarrerDemo(p)
   }
+
+  // ── La livraison (décisions de .scratch/livraison) ──────────────────────
+
+  /**
+   * Ranger une livraison dont la session s'est arrêtée : une livraison encore
+   * « en cours » n'a pas fini, elle a échoué en route ; ses questions et son
+   * témoin d'activité ne regardent plus personne ; son dossier se retire.
+   */
+  const rangerLivraison = (id: number, raisonSiEnCours: string): void => {
+    const l = livraisons.livraison(id)
+    if (!l) return
+    if (l.etat === 'en_cours') livraisons.finirLivraison(id, 'echouee', raisonSiEnCours)
+    draft.clearBusy(DOSSIER_LIVRAISON(id), l.session)
+    draft.clearAsks(DOSSIER_LIVRAISON(id), l.session)
+    if (l.dossier) void repo.removeWorktree(l.projet, l.dossier, true).catch(() => {})
+  }
+
+  /**
+   * Lancer une livraison : une ligne en base, un dossier détaché sur la branche
+   * principale à jour, et une session NEUVE qui suit la méthode de livraison et
+   * le champ Livraison de la fiche. Une à la fois par projet ; le dossier du
+   * projet n'est jamais touché.
+   */
+  const lancerLivraison = async (
+    projet: string,
+    tickets: string[],
+  ): Promise<{ ok: boolean; raison: string; id?: number }> => {
+    const p = declaredProjects().find((x) => x.path === projet)
+    if (!p) return { ok: false, raison: 'Projet inconnu.' }
+    const c = livraisons.creerLivraison(projet, tickets)
+    if (!c.ok) return c
+    const id = c.id
+    const dossierId = DOSSIER_LIVRAISON(id)
+    const key = CLE_LIVRAISON(id)
+    try {
+      const dossier = join(racineWorktrees(), slugDossier(p.slug), dossierId)
+      await repo.worktreeDeLivraison(projet, dossier)
+      draft.create(dossierId)
+      const session = randomUUID()
+      livraisons.lierSessionLivraison(id, session, dossier)
+      const plugin = pluginDir()
+      terminal.open(
+        key,
+        {
+          cwd: dossier,
+          command: 'claude',
+          args: [
+            '--session-id', session,
+            '--append-system-prompt', livraisons.consigneLivraison(demos.ficheProjet(projet)?.garde_fous ?? ''),
+            // Bash : fusionner, taguer, suivre un déploiement. Pas d'Agent : la
+            // livraison suit un process, elle n'explore pas.
+            '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
+            '--add-dir', draft.folderOf(dossierId),
+            '--settings', draft.settingsFile(dossierId, true, 'livraison'),
+            // Les serveurs du dépôt (l'onglet Connexions : Codemagic…) et l'atelier.
+            '--mcp-config',
+            draft.mcpConfig(dossierId, dossier, {
+              phase: 'livraison',
+              session,
+              serveur: mcpServerPath(),
+              base: process.env['ATELIER_BASE'] ?? '',
+            }),
+            '--strict-mcp-config',
+            '--setting-sources', 'project',
+            ...(plugin ? ['--plugin-dir', plugin] : []),
+            '--dangerously-skip-permissions',
+            // En dernier : `--allowedTools` est variadique (voir ouvrirTerminal).
+            livraisons.kickoffLivraison(id, p.name),
+          ],
+          cols: 120,
+          rows: 32,
+          env: draft.ENV_DES_SESSIONS,
+        },
+        (text) => aToutes('term:onData', key, text),
+        (code) => {
+          rangerLivraison(id, 'La session s’est arrêtée avant la fin.')
+          aToutes('term:onExit', key, code)
+        },
+      )
+      return { ok: true, raison: '', id }
+    } catch (e) {
+      const raison = `La livraison n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`
+      rangerLivraison(id, raison)
+      return { ok: false, raison }
+    }
+  }
+
+  ipcMain.handle('livraison:lancer', (_e, projet: string, tickets: string[]) => lancerLivraison(projet, tickets))
+
+  /** Arrêter une livraison : elle est notée échouée, sa session coupée, son dossier retiré. */
+  ipcMain.handle('livraison:arreter', (_e, id: number) => {
+    livraisons.finirLivraison(id, 'echouee', 'Arrêtée par toi.')
+    terminal.close(CLE_LIVRAISON(id))
+    rangerLivraison(id, 'Arrêtée par toi.')
+  })
+
+  /** Ce que la page Tickets doit savoir : les livraisons en cours, et les tickets déjà livrés. */
+  ipcMain.handle('livraison:etat', () => ({
+    enCours: livraisons.livraisonsEnCours().map((l) => ({
+      ...l,
+      nom: nomDeLivraison(l.cree_le),
+      tickets: livraisons.ticketsDeLaLivraison(l.id),
+      attend: questionsDe(DOSSIER_LIVRAISON(l.id)).length > 0,
+    })),
+    livres: livraisons.ticketsLivres(),
+  }))
+
+  /** Une livraison, pour sa vue. */
+  ipcMain.handle('livraison:lire', (_e, id: number) => {
+    const l = livraisons.livraison(id)
+    if (!l) return null
+    return {
+      ...l,
+      nom: nomDeLivraison(l.cree_le),
+      tickets: livraisons.ticketsDeLaLivraison(id),
+      vivante: terminal.alive().includes(CLE_LIVRAISON(id)),
+    }
+  })
+
+  // Une livraison finie (par `livraison_finir`) se range quand l'agent a fini
+  // son tour : sa session ne sert plus, son dossier non plus. Une livraison
+  // « en cours » au démarrage a perdu sa session avec l'atelier d'avant.
+  for (const l of livraisons.livraisonsEnCours())
+    if (!terminal.alive().includes(CLE_LIVRAISON(l.id)))
+      rangerLivraison(l.id, "L'atelier s'est arrêté pendant la livraison : vérifie ce qui est parti.")
+  setInterval(() => {
+    for (const cle of terminal.alive()) {
+      const id = idDeCle(cle)
+      if (id === null) continue
+      const l = livraisons.livraison(id)
+      if (!l || l.etat === 'en_cours') continue
+      if (draft.busySessions(DOSSIER_LIVRAISON(id)).length > 0) continue
+      terminal.close(cle)
+      rangerLivraison(id, '')
+      aToutes('term:onExit', cle, 0)
+    }
+  }, 1500)
 
   // Une démo « en cours » au démarrage a perdu sa session avec l'atelier
   // d'avant : elle repart en tête de file.

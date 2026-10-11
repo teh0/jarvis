@@ -8,6 +8,7 @@ import type { Gestion } from '../shared/gestion.js'
 import type { Progression } from '../shared/progression.js'
 import type { Evenement } from '../shared/fil.js'
 import type { DemoRow, EtapeRow, FicheProjet, ModificationFiche } from '../shared/demo.js'
+import type { LivraisonRow } from '../shared/livraison.js'
 import type { FichierFigma } from '../shared/outils.js'
 
 /** Une tentative de démo, avec ses étapes et la durée de chacune. */
@@ -167,6 +168,19 @@ const atelier = {
     ipcRenderer.invoke('ficheProjet:historique', projet),
   /** Revenir à ce qu'un champ valait avant une modification ; une ligne de plus dans l'historique. */
   revenirAvantModification: (id: number): Promise<void> => ipcRenderer.invoke('ficheProjet:revenir', id),
+  /** Mettre en prod : une livraison de ces tickets, pour ce projet. */
+  lancerLivraison: (projet: string, tickets: string[]): Promise<{ ok: boolean; raison: string; id?: number }> =>
+    ipcRenderer.invoke('livraison:lancer', projet, tickets),
+  /** Les livraisons en cours (et si elles attendent une réponse), et les tickets déjà livrés. */
+  etatLivraisons: (): Promise<{
+    enCours: (LivraisonRow & { nom: string; tickets: string[]; attend: boolean })[]
+    livres: string[]
+  }> => ipcRenderer.invoke('livraison:etat'),
+  /** Une livraison, pour sa vue ; nulle si elle n'existe pas. */
+  livraison: (id: number): Promise<(LivraisonRow & { nom: string; tickets: string[]; vivante: boolean }) | null> =>
+    ipcRenderer.invoke('livraison:lire', id),
+  /** Arrêter une livraison en cours : notée échouée, sa session coupée. */
+  arreterLivraison: (id: number): Promise<void> => ipcRenderer.invoke('livraison:arreter', id),
   /** L'icône d'un projet : l'image choisie, sinon celle de l'app trouvée dans le dépôt, sinon nulle. */
   iconeProjet: (projet: string): Promise<{ source: 'image' | 'depot'; url: string } | null> =>
     ipcRenderer.invoke('projet:icone', projet),

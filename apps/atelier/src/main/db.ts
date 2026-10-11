@@ -504,6 +504,31 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         create index if not exists idx_fiche_historique on fiche_historique(projet, id);
       `),
   },
+  {
+    // Une livraison : un lot de tickets d'un projet, mis en prod ensemble par
+    // une session neuve qui suit le champ Livraison de la fiche. « T'attend »
+    // se lit à ses questions ; ici, en cours, faite ou échouée.
+    name: 'les livraisons',
+    run: (d) =>
+      d.exec(`
+        create table if not exists livraison (
+          id      integer primary key autoincrement,
+          projet  text not null,
+          etat    text not null default 'en_cours',
+          version text not null default '',
+          session text not null default '',
+          dossier text not null default '',
+          raison  text not null default '',
+          cree_le text not null,
+          fini_le text
+        );
+        create table if not exists livraison_ticket (
+          livraison integer not null references livraison(id) on delete cascade,
+          ticket    text not null,
+          primary key (livraison, ticket)
+        );
+      `),
+  },
 ]
 
 /** Le nom de chaque pas, dans l'ordre : un test rejoue un pas par son nom. */

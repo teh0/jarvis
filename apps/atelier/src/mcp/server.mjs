@@ -76,7 +76,22 @@ function rendu() {
 }
 
 /** Le projet du ticket : son chemin sur le disque, qui nomme sa fiche. */
-const projetDuTicket = () => db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? ''
+/** Une session de livraison porte « livraison-<n> » à la place d'un ticket. */
+const LIVRAISON = PHASE === 'livraison' ? Number(TICKET.replace(/^livraison-/, '')) || 0 : 0
+
+const projetDuTicket = () =>
+  LIVRAISON
+    ? (db.prepare('select projet from livraison where id = ?').get(LIVRAISON)?.projet ?? '')
+    : (db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '')
+
+/** « BAS-12 » : même dérivation que shared/format.ts (identifiant). */
+const identDe = (t) => {
+  if (!t.numero) return t.id
+  const nom = db.prepare('select name from project where path = ?').get(t.project)?.name ?? t.project.split('/').pop() ?? ''
+  const mots = nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Za-z0-9]+/).filter(Boolean)
+  const brut = mots.length === 0 ? 'TCK' : mots.length >= 3 ? mots.slice(0, 3).map((m) => m[0]).join('') : mots.join('')
+  return `${brut.slice(0, 3).toUpperCase()}-${t.numero}`
+}
 
 /** Même règle que shared/demo.ts (secretEnClair) : la fiche dit OÙ, jamais quoi. */
 const secretDans = (t) => {
@@ -422,6 +437,26 @@ const OUTILS = [
     },
   },
   {
+    name: 'livraison_lire',
+    description:
+      "Lire TA livraison : le projet, les tickets cochés et leur PR (ouverte ou déjà fusionnée, l'état de la CI ; la ligne Rétrocompatibilité est dans le corps de chaque PR, que tu lis avec `gh pr view`), puis la fiche du projet — son champ Livraison, qui dit comment ce projet part en prod, et ses garde-fous.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'livraison_finir',
+    description:
+      "Déclarer la livraison finie : « faite » quand le champ Livraison dit que c'est fini (chez une app : souvent sur TestFlight et la piste interne), « echouee » quand tu ne peux pas aller au bout. Dans « resume », ce qui est parti et ce qui reste à faire à la main. Une fois, à la fin.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        etat: { type: 'string', enum: ['faite', 'echouee'] },
+        resume: { type: 'string', description: "ce qui est parti, où, et ce qui reste à faire à la main ; ou pourquoi ça a échoué" },
+      },
+      required: ['etat', 'resume'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'demo_plan',
     description:
       "Écrire le plan de vérification de la démo : 3 à 6 étapes tirées du TICKET, chacune un geste du client et ce qu'il doit voir à l'écran. Avant de toucher à l'app. Se réécrit tant qu'aucune étape n'est rapportée.",
@@ -496,6 +531,8 @@ const PAR_PHASE = {
     'demander', 'ticket_read', 'apercu', 'appareil', 'workflow_lire',
     'fiche_projet_lire', 'fiche_projet_ecrire', 'fiche_projet_proposer', 'demo_plan', 'demo_etape',
   ],
+  // La livraison ne touche à aucun ticket : elle lit son lot et la fiche, propose, demande, finit.
+  livraison: ['demander', 'fiche_projet_lire', 'fiche_projet_proposer', 'livraison_lire', 'livraison_finir'],
 }
 const PERMIS = new Set(PAR_PHASE[PHASE] ?? PAR_PHASE.workflow)
 const OUTILS_DE_LA_SESSION = OUTILS.filter((o) => PERMIS.has(o.name))
@@ -724,6 +761,50 @@ serveur.setRequestHandler(CallToolRequestSchema, async (requete) => {
       for (const [champ, valeur] of Object.entries(nouveaux))
         if (valeur) noterModification(projet, champ, '', valeur, `Fiche construite et essayée : ${essai}`)
       return texte("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
+    }
+
+    case 'livraison_lire': {
+      const l = db.prepare('select * from livraison where id = ?').get(LIVRAISON)
+      if (!l) return texte("Cette livraison n'existe pas.", true)
+      const tickets = db
+        .prepare(
+          'select t.* from livraison_ticket lt join ticket t on t.id = lt.ticket where lt.livraison = ? order by t.numero',
+        )
+        .all(LIVRAISON)
+      const pr = (t) =>
+        !t.pr_url
+          ? '(pas de PR)'
+          : t.pr_etat === 'MERGED'
+            ? `${t.pr_url} (déjà fusionnée dans main)`
+            : `${t.pr_url} (ouverte${t.pr_ci ? `, CI ${t.pr_ci === 'en_cours' ? 'en cours' : t.pr_ci}` : ''})`
+      const f = db.prepare('select * from fiche_projet where projet = ?').get(l.projet)
+      return texte(
+        [
+          `Livraison ${l.id} du projet ${l.projet}, lancée le ${l.cree_le.slice(0, 16).replace('T', ' ')}.`,
+          '',
+          `Tickets (${tickets.length}) :`,
+          ...tickets.map((t) => `- ${identDe(t)} · ${t.type} · ${t.title || 'Sans titre'} — PR ${pr(t)}`),
+          '',
+          `Livraison : ${f?.livraison || '(non dit — analyse le dépôt et propose ce champ avec fiche_projet_proposer avant de rien fusionner)'}`,
+          `Garde-fous : ${f?.garde_fous || '(non dit)'}`,
+        ].join('\n'),
+      )
+    }
+
+    case 'livraison_finir': {
+      const etat = String(a.etat ?? '')
+      const resume = String(a.resume ?? '').trim()
+      if (etat !== 'faite' && etat !== 'echouee') return texte('Refusé : « etat » vaut faite ou echouee.', true)
+      if (!resume) return texte('Refusé : dis ce qui est parti et ce qui reste, ou pourquoi ça a échoué.', true)
+      const r = db
+        .prepare("update livraison set etat = ?, raison = ?, fini_le = ? where id = ? and etat = 'en_cours'")
+        .run(etat, resume, maintenant(), LIVRAISON)
+      if (r.changes === 0) return texte('Cette livraison est déjà finie.', true)
+      return texte(
+        etat === 'faite'
+          ? "Livraison faite. L'atelier range ses tickets et son dossier ; tu peux t'arrêter."
+          : "Livraison notée en échec. L'utilisateur décidera de la suite ; tu peux t'arrêter.",
+      )
     }
 
     case 'fiche_projet_proposer': {
