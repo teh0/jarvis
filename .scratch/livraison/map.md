@@ -46,11 +46,11 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 - [L'historique des livraisons](issues/07-l-historique-des-livraisons.md) : une troisième vue « Livraisons » de la page Tickets ; une section par livraison, ses tickets, une ligne par partie du monorepo (numéro facultatif, état, étapes) ; chaque projet définit ce qu'est une livraison dans son champ (appwin-v2 : pousser le staging en prod) ; un dépôt muet fait poser des questions ; les parties montrées sont celles vraiment déployées. Maquette sur `prototype/historique-livraisons`.
 - [Ce qui part sans ticket](issues/09-ce-qui-part-sans-ticket.md) : la livraison le montre, en ligne « Hors ticket » (commits et PR), calculé sans IA depuis la dernière livraison.
 - [Vérifier la rétrocompatibilité](issues/10-verifier-la-retrocompatibilite.md) : l'agent qui code écrit une ligne « Rétrocompatibilité » dans chaque PR ; l'agent de livraison la relit, fait partir le backend avant l'app, et s'arrête pour demander si une PR dit que quelque chose casse.
+- [Les notes de livraison](issues/11-les-notes-de-livraison.md) : l'agent rédige le texte « Nouveautés » depuis les tickets, public donc sans rien de technique, ce que l'utilisateur gagne plutôt que « amélioration des performances » ; bouton Copier ; ton et langues dans le champ du projet.
 
 ## Not yet specified
 
-- **Les notes de livraison.** Le texte « Nouveautés » des stores, un historique interne, ou les
-  deux ; tirés des tickets ou des PR.
+_Plus rien : la carte est dégagée (2026-10-11)._
 
 ## Out of scope
 
