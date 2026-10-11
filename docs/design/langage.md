@@ -345,11 +345,13 @@ fois prend la bannière « t'attend » du ticket, avec l'étape. La progression 
 **Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`
 (Theo, 2026-10-12 : « point par point ça passe mieux »). Une page d'objet faite des motifs
 existants, **un point à la fois**, Jarvis toujours à côté :
-- **En-tête de page d'objet** : fermer (Jarvis garde le brouillon), le nom du projet, puis
-  Arrêter quand Jarvis travaille, « Recommencer… », « Masquer Jarvis ⌘J » et **la seule action**
-  (« Ajouter le projet… », « Créer le projet… », « Fermer »). Ligne de faits : l'`Etat` (Décris
-  le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), « Import » ou « Nouveau
-  projet », le dossier copiable, puis `5 / 12 validés`, la durée, les jetons.
+- **Une seule ligne d'en-tête**, comme la page d'un projet : le fil « Projets › appwin-v2 » est le
+  titre (« Projets » ramène à la liste, Jarvis garde le brouillon), l'`Etat` en rappel gris (Décris
+  le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), puis à droite Arrêter quand
+  Jarvis travaille, l'icône du panneau Jarvis (`PanelLeft`, ⌘J), le menu `⋯` (« Recommencer… »)
+  et **la seule action** (« Ajouter le projet… », « Créer le projet… », « Fermer »). Rien n'y
+  est répété : le compte des points validés est dans la progression, le dossier dans « Nom et
+  workflow », la durée et les jetons de Jarvis dans l'en-tête de son panneau.
 - **À droite, la structure du dossier, toujours** (264 px, fond `sidebar`) : le chemin en mono, puis
   les dossiers qui tiennent un sous-projet, repliés avec leurs logos et leur nombre, `AGENTS.md` et
   `.mcp.json`. Rien d'autre : ce qui vit dans Jarvis (fiche, maquettes, workflow) est dans la

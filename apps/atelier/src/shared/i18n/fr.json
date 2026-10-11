@@ -1450,17 +1450,13 @@
       "summaryCreate": "Ce que Jarvis va créer",
       "left": "à relire"
     },
-    "closeKeeps": "Fermer : Jarvis garde le brouillon (Esc)",
+    "closeKeeps": "Revenir aux projets : Jarvis garde le brouillon (Esc)",
     "hideJarvis": "Masquer Jarvis",
-    "kind": {
-      "import": "Import",
-      "create": "Nouveau projet"
-    },
     "asks": "Jarvis te pose une question",
     "answer": "Répondre",
     "skip": "Passer",
     "points": "Les points",
     "reading": "Jarvis lit encore le projet.",
-    "validatedCount": "{{done}} / {{total}} validés"
+    "actions": "Plus d’actions"
   }
 }

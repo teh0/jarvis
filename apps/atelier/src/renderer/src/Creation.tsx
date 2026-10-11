@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, ChevronRight, CornerDownRight, FolderInput, FolderPlus, MessageSquare, Search, Square, SquareTerminal, X } from 'lucide-react'
+import { ArrowUp, ChevronRight, CornerDownRight, MessageSquare, MoreHorizontal, PanelLeft, RotateCcw, Search, Square, SquareTerminal, X } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
@@ -35,7 +36,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
-import { Copyable, Shortcut } from '@/components/design/misc'
+import { Shortcut } from '@/components/design/misc'
 import { submitOnCmdEnter } from '@/components/design/dialog'
 import Terminal from './Terminal'
 
@@ -219,7 +220,6 @@ export default function Creation({
                   : { state: 'pending', label: t('creation.state.yourTurn'), muted: true }
   const name = decisions.find((d) => d.key === 'project.name')?.value ?? ''
   const runSteps = run?.steps ?? []
-  const validated = points.filter(pointDone).length
   const finishName = t(importing ? 'steps.finish.titleImport' : 'steps.finish.titleCreate')
 
   const send = (): void => {
@@ -457,64 +457,55 @@ export default function Creation({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-surface-travail text-foreground">
-      {/* The object header, like a ticket's: close, the name, the verbs of the moment; then the facts. */}
-      <header className="shrink-0 border-b" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
-        <div className="flex h-11 items-center gap-2 pl-24 pr-3">
+      {/* One line, like a project's page: « Projets › appwin-v2 », its state; Jarvis, the menu, the action. */}
+      <header className="flex h-11 shrink-0 items-center gap-2 border-b pl-24 pr-3" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+        <h1 className="flex min-w-0 items-center gap-1 text-page font-semibold" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+          <button
+            type="button"
+            onClick={onClose}
+            title={t('steps.closeKeeps')}
+            className="-mx-1 shrink-0 rounded px-1 font-normal text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            {t('appSidebar.projects')}
+          </button>
+          <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
+          <span className="truncate">{name || (importing ? t('import.title') : t('creation.title'))}</span>
+        </h1>
+        <StateLabel state={status.state} label={status.label} muted className="ml-2 text-note" />
+        <span className="flex-1" />
+        <span className="flex shrink-0 items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+          {busy && (
+            <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note" onClick={() => void window.atelier.creationStop(mode)}>
+              <Square className="size-2.5 fill-current" /> {t('creation.stop')}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 shrink-0"
-            onClick={onClose}
-            title={t('steps.closeKeeps')}
-            aria-label={t('creation.quit')}
-            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+            className={cn('size-7', chat && 'bg-accent')}
+            onClick={() => setChat((v) => !v)}
+            title={`${chat ? t('steps.hideJarvis') : t('steps.jarvis')}  ⌘J`}
+            aria-label={t('steps.jarvis')}
+            aria-pressed={chat}
           >
-            <X className="size-4" />
+            <PanelLeft className="size-4" />
           </Button>
-          <h1 className="min-w-0 flex-1 truncate text-page font-medium">
-            {name || <span className="text-muted-foreground">{importing ? t('import.title') : t('creation.title')}</span>}
-          </h1>
-          <span className="flex shrink-0 items-center gap-1.5" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
-            {busy && (
-              <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note" onClick={() => void window.atelier.creationStop(mode)}>
-                <Square className="size-2.5 fill-current" /> {t('creation.stop')}
-              </Button>
-            )}
-            {started && creation.state === 'open' && (
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-note" onClick={() => setRestart(true)}>
-                {t('creation.restart')}
-              </Button>
-            )}
-            <Button variant="ghost" size="sm" className="h-7 px-2 text-note" onClick={() => setChat((v) => !v)}>
-              {chat ? t('steps.hideJarvis') : t('steps.jarvis')} <Shortcut keys="⌘J" />
-            </Button>
-            {action}
-          </span>
-        </div>
-        {/* The facts: the state, what this is, the folder; then the figures. */}
-        <div className="flex h-7 min-w-0 items-center gap-3 overflow-hidden pb-1 pl-[132px] pr-4 text-note text-muted-foreground">
-          <StateLabel state={status.state} label={status.label} muted={status.muted} />
-          {/* Unnamed yet, the title already says it is a new project. */}
-          {(name || importing) && (
-            <span className="flex shrink-0 items-center gap-1">
-              {importing ? <FolderInput className="size-3 text-trait" aria-hidden /> : <FolderPlus className="size-3 text-trait" aria-hidden />}
-              {importing ? t('steps.kind.import') : t('steps.kind.create')}
-            </span>
+          {started && creation.state === 'open' && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="size-7" aria-label={t('steps.actions')}>
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onSelect={() => setRestart(true)}>
+                  <RotateCcw className="size-3.5" /> {t('creation.restart')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
-          {where && <Copyable text={where.replace(/^\/Users\/[^/]+/, '~')} className="max-w-[360px]" />}
-          {(points.length > 0 || started) && <span className="h-3 w-px shrink-0 bg-border" aria-hidden />}
-          {points.length > 0 && <span className="shrink-0 font-mono tabular-nums">{t('steps.validatedCount', { done: validated, total: points.length })}</span>}
-          {started && (
-            <>
-              {points.length > 0 && <span className="text-trait" aria-hidden>·</span>}
-              <span className="shrink-0 font-mono tabular-nums">{formatDuration(s.workedMs)}</span>
-              <span className="text-trait" aria-hidden>
-                ·
-              </span>
-              <span className="shrink-0 font-mono tabular-nums">{t('creation.tokens', { tokens: formatTokens(s.tokens) })}</span>
-            </>
-          )}
-        </div>
+          <span className="ml-1">{action}</span>
+        </span>
       </header>
 
       {/* Jarvis hidden and asking: the one amber line, with the one thing to do. */}
@@ -536,6 +527,11 @@ export default function Creation({
           <aside className="flex w-[360px] shrink-0 flex-col border-r bg-surface-panneau">
             <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
               <span className="text-note font-medium text-muted-foreground">{t('steps.jarvis')}</span>
+              {started && (
+                <span className="truncate font-mono text-note tabular-nums text-muted-foreground" title={t('creation.tokens', { tokens: formatTokens(s.tokens) })}>
+                  {formatDuration(s.workedMs)} · {formatTokens(s.tokens)}
+                </span>
+              )}
               <span className="flex-1" />
               {alive && (
                 <Button variant="ghost" size="sm" className={cn('h-6 gap-1 px-1.5 text-note', terminal && 'bg-accent')} onClick={() => setTerminal((v) => !v)}>
