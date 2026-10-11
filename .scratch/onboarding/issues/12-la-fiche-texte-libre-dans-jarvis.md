@@ -41,3 +41,9 @@ branche, alors que les tickets en parallèle ont besoin d'une seule version à j
 **pour le moment, la fiche reste dans la base de Jarvis** (SQLite, sur la machine), avec son
 historique et « Revenir avant ». Tout le reste tient : trois textes libres, plus de champ fixe,
 `projet` glissé dans chaque session, le nom Jarvis. Pas de dossier `.jarvis/` pour l'instant.
+
+## Révision du 2026-10-11 (bis) : des parties, toutes libres
+
+Theo garde une granularité : Lancer, Voir, Entrer, Vérifier, Garde-fous, Livraison, chacune en texte
+libre (Voir n'a plus de valeur fixe, l'adresse rejoint Lancer). Chaque session reçoit les parties qui
+la concernent ; un agent peut demander une seule partie ; une proposition vise une partie.

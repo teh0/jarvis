@@ -1,6 +1,6 @@
-# 13: La fiche en trois textes libres
+# 13: La fiche en parties libres
 
-**What to build:** la fiche d'un projet, toujours dans la base de Jarvis, devient trois textes libres : « Travailler sur le projet » (reprend Voir, Lancer, Adresse, Entrer, Vérifier), « Garde-fous », « Livraison ». L'écran de la fiche montre trois blocs ; « Voir » (le champ et la liste) disparaît ; les outils MCP de la fiche lisent et proposent sur les trois textes ; chaque session (workflow, mise au propre, démo, livraison) reçoit la fiche dans sa consigne. La fiche de Basta est reprise : ses champs actuels deviennent « Travailler sur le projet » (migration testée, l'historique gardé).
+**What to build:** la fiche d'un projet, toujours dans la base de Jarvis, garde des **parties nommées, toutes en texte libre** (Theo, 2026-10-11 : la granularité aide l'IA à prendre ce dont elle a besoin) : **Lancer** (l'adresse locale y est ; plus de champ « Adresse »), **Voir** (en texte : « l'app sur le simulateur iOS, le back-office dans le navigateur » ; plus de valeur fixe ni de liste à cocher), **Entrer**, **Vérifier**, **Garde-fous**, **Livraison**. Dans chaque partie, l'IA écrit librement, un paragraphe par sous-projet s'il y en a plusieurs. **Chaque session reçoit ses parties dans sa consigne** : celle qui code (workflow) Vérifier et Garde-fous ; la mise au propre Garde-fous ; la démo Lancer, Voir, Entrer, Vérifier, Garde-fous ; la livraison Livraison et Garde-fous. L'outil MCP de lecture de la fiche peut rendre une seule partie ; une proposition vise une partie. Reprise de la fiche existante (Basta) : l'ancienne valeur fixe de Voir devient une phrase, l'adresse rejoint Lancer, l'historique est gardé (migration testée).
 
 **Blocked by:** None (can start immediately).
 
@@ -8,7 +8,7 @@
 
 **Décisions :** [La fiche : un texte libre, dans .jarvis/](../../onboarding/issues/12-la-fiche-texte-libre-dans-jarvis.md).
 
-- [ ] Plus aucun champ fixe ; « Voir » retiré du code, de la base et de l'écran.
-- [ ] Une session de workflow, de mise au propre, de démo ou de livraison reçoit `projet.md`.
+- [ ] Plus aucune valeur fixe : « Voir » devient un texte, la liste à cocher disparaît.
+- [ ] Chaque session reçoit ses parties de la fiche dans sa consigne.
 - [ ] Une proposition acceptée modifie le bon texte ; l'historique et « Revenir avant » marchent.
 - [ ] La fiche de Basta est reprise sans perte.
