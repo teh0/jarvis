@@ -15,6 +15,7 @@ import { Etat, IconeEtat, etatDePR, type NomEtat } from '@/components/langage/et
 import { surValider } from '@/components/langage/dialogue'
 import { Ident, Raccourci, TempsRelatif } from '@/components/langage/divers'
 import { Progression } from '@/components/langage/progression'
+import PrototypeVueLivraison from './PrototypeVueLivraison'
 import { IconeProjet } from '@/components/langage/projet'
 import type { Progression as LaProgression } from '../../shared/progression'
 import {
@@ -82,6 +83,8 @@ export default function Tickets({
       gestion[t.id]?.demo?.etat !== 'en_file' &&
       gestion[t.id]?.demo?.etat !== 'a_venir')
   const [filter, setFilter] = useState('Tous')
+  // PROTOTYPE (à jeter) : la vue d'une livraison, en dev seulement.
+  const [maquette, setMaquette] = useState(false)
   // Liste ou tableau : un choix de lecture, retenu d'une fois sur l'autre.
   const [vue, setVue] = useState<Vue>(() => {
     try {
@@ -216,7 +219,7 @@ export default function Tickets({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col">
       {/* L'en-tête d'une page d'outil : une ligne, un compteur, les actions.
           Pas de titre d'affiche ni de phrase d'accroche (Linear, Geist). */}
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
@@ -346,6 +349,25 @@ export default function Tickets({
             </section>
           </div>
         </div>
+      )}
+
+      {(import.meta as { env?: { DEV?: boolean } }).env?.DEV && (
+        <>
+          {maquette && (
+            <PrototypeVueLivraison
+              projet={projects.find((p) => p.name.toLowerCase() === 'basta')?.path ?? ''}
+              fermer={() => setMaquette(false)}
+            />
+          )}
+          {!maquette && (
+            <button
+              onClick={() => setMaquette(true)}
+              className="fixed bottom-4 left-16 z-50 rounded-full bg-black px-3 py-1 font-mono text-xs text-white shadow-2xl"
+            >
+              Maquette · vue de livraison
+            </button>
+          )}
+        </>
       )}
 
       <AlertDialog
