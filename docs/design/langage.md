@@ -352,23 +352,28 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   et **la seule action** (« Ajouter le projet… », « Créer le projet… », « Fermer »). Rien n'y
   est répété : le compte des points validés est dans la progression, le dossier dans « Nom et
   workflow », la durée et les jetons de Jarvis dans l'en-tête de son panneau.
-- **À droite, la structure du dossier, toujours** (264 px, fond `sidebar`) : le chemin en mono, puis
-  les dossiers qui tiennent un sous-projet, repliés avec leurs logos et leur nombre, `AGENTS.md` et
-  `.mcp.json`. Rien d'autre : ce qui vit dans Jarvis (fiche, maquettes, workflow) est dans la
-  progression. Une coche grise : validé. Un clic ouvre le point. Au point « Les sous-projets »,
-  « Il en manque un ? » y montre tous les dossiers, pour cocher celui que la détection a raté.
+- **À droite, la structure du dossier, toujours** (340 px, fond `sidebar`) : c'est l'élément central
+  de la phase. Un en-tête de 36 px (« Structure », le chemin en mono), puis l'arbre en lignes de
+  32 px à 13 px, logos de 14 px : les dossiers qui tiennent un sous-projet, ouverts d'office (au
+  premier niveau pour un gros projet), chaque sous-projet avec sa case, son logo et sa stack ;
+  `AGENTS.md`, `.mcp.json`. Rien de ce qui vit dans Jarvis. Une coche grise : validé. Un clic ouvre
+  le point. Au point « Les sous-projets », « Il en manque un ? » y montre tous les dossiers.
 - **En haut du centre, la progression** : le motif « Progression » d'un ticket en large — une
   colonne par grande étape (Le projet `1/4`, La fiche `0/6`, Les outils `1/2`, Ajouter), un
   segment gris par point (plein : validé ; pâle : à faire ; le point affiché cerclé), jamais une
   couleur d'état. Un clic sur une colonne ou un segment y va.
-- **Au centre, dessous, le point** (720 px, calé à gauche) : une section de réglage — son titre, l'icône
-  « En parler à Jarvis » —, un cadre de lignes (libellé gris, valeur qu'un clic corrige, pourquoi
-  en 12 px ; le texte de l'IA en Markdown), puis **Valider ⌘↵**, qui passe au point suivant à
-  valider, et « Passer ». Validé : l'`Etat` « Validé » en gris et « Suivant : … ». Un point que
-  Jarvis réécrit redevient à valider. Ce qu'est le projet se lit en un point par texte : Le produit, La technique, La structure,
-  puis Les choix structurants (leur résumé et chacun). Les sous-projets d'un import : un tableau de données, un
-  groupe par dossier (en-tête de 32 px sur `muted`, son nombre), une ligne de 32 px par
-  sous-projet — gardé ou non, logo, nom, dossier mono, stack et architecture ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et son architecture.
+- **Au centre, dessous, le point** (720 px, calé à gauche) : en 12 px mono, où l'on est (« Le
+  projet · 3/6 ») ; le titre du point et l'icône « En parler à Jarvis » ; un cadre de lignes
+  (libellé gris, valeur qu'un clic corrige, pourquoi en 12 px ; le texte de l'IA en Markdown).
+  Dessous, séparé d'un filet, **le chemin dit en mots** : à gauche « ‹ <point d'avant> ⌥← », à
+  droite « Passer ⌥→ » et **Valider et continuer ⌘↵** — validé : l'`Etat` « Validé » en gris et
+  « Suivant : <point> › ». On avance dans l'ordre des points, puis vers Ajouter ou Créer. Un point
+  que Jarvis réécrit redevient à valider. Ce qu'est le projet se lit en un point par texte : Le
+  produit, La technique, La structure, puis Les choix structurants (leur résumé et chacun). Les
+  sous-projets d'un import : un tableau de données, un groupe par dossier (en-tête de 32 px sur
+  `muted`, son nombre), une ligne de 32 px par sous-projet — gardé ou non, logo, nom, dossier
+  mono, stack et architecture ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et
+  son architecture.
 - **À gauche, Jarvis** (360 px, `surface-panneau`), toujours là sauf si on le masque (⌘J) : la
   conversation, la question en carte, « Terminal ». Masqué pendant qu'il pose une question : la
   bannière « t'attend » avec « Répondre ».

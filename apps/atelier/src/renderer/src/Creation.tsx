@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, ChevronRight, CornerDownRight, MessageSquare, MoreHorizontal, PanelLeft, RotateCcw, Search, Square, SquareTerminal, X } from 'lucide-react'
+import { ArrowUp, ChevronLeft, ChevronRight, CornerDownRight, MessageSquare, MoreHorizontal, PanelLeft, RotateCcw, Search, Square, SquareTerminal, X } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -106,8 +106,9 @@ export default function Creation({
   const [allFolders, setAllFolders] = useState(false)
   const seen = useRef<Map<string, string> | null>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
-  // The latest « Valider », for ⌘↵.
+  // The latest « Valider », for ⌘↵; the latest walk through the points, for ⌥← ⌥→.
   const validateRef = useRef<(() => void) | null>(null)
+  const stepRef = useRef<((delta: number) => void) | null>(null)
 
   // The draft, its session and its conversation: read like the rest, by polling.
   useEffect(() => {
@@ -159,6 +160,10 @@ export default function Creation({
       }
       const el = e.target as HTMLElement | null
       const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+      if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !typing) {
+        e.preventDefault()
+        stepRef.current?.(e.key === 'ArrowLeft' ? -1 : 1)
+      }
       if (e.metaKey && e.key === 'Enter' && !typing && !document.querySelector('[role="dialog"], [role="alertdialog"]')) {
         e.preventDefault()
         validateRef.current?.()
@@ -223,6 +228,13 @@ export default function Creation({
   const name = decisions.find((d) => d.key === 'project.name')?.value ?? ''
   const runSteps = run?.steps ?? []
   const finishName = t(importing ? 'steps.finish.titleImport' : 'steps.finish.titleCreate')
+  // The points in order, then the end: what « Précédent » and « Suivant » walk.
+  const order = [...points.map((p) => p.id), 'finish']
+  stepRef.current = (delta: number) => {
+    const i = order.indexOf(current)
+    const to = order[Math.min(Math.max(i + delta, 0), order.length - 1)]
+    if (to) setPoint(to)
+  }
 
   const send = (): void => {
     const text = input.trim()
@@ -259,7 +271,7 @@ export default function Creation({
   /** « Valider »: every proposal of the point kept, then the next point left. */
   const validate = (p: ReviewPoint): void => {
     for (const b of p.blocks) for (const d of b.decisions) if (d.state === 'proposed') void window.atelier.creationAccept(d.key, mode)
-    setPoint(nextPoint(points.map((x) => (x.id === p.id ? { ...x, blocks: x.blocks.map((b) => ({ ...b, decisions: b.decisions.map((d) => ({ ...d, state: 'kept' as const })) })) } : x)), p.id))
+    setPoint(order[order.indexOf(p.id) + 1] ?? 'finish')
   }
   validateRef.current = shown && !created && !pointDone(shown) ? () => validate(shown) : null
 
@@ -358,32 +370,55 @@ export default function Creation({
       rows(shown.blocks)
     )
     const done = pointDone(shown)
-    const next = nextPoint(points, shown.id)
+    const at = order.indexOf(shown.id)
+    const prev = at > 0 ? order[at - 1] : null
+    const next = order[at + 1] ?? 'finish'
+    const mine = points.filter((p) => p.group === shown.group)
+    const nameOf = (id: string): string => (id === 'finish' ? finishName : pointTitle(id))
     return (
-      <SettingsSection
-        title={title}
-        action={
-          <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" title={t('review.talk')} aria-label={t('review.talk')} onClick={() => talk(title)}>
-            <MessageSquare className="size-3.5" />
-          </Button>
-        }
-      >
-        {body}
-        {/* One thing to do, under what you read: validate it — and on to the next one left. */}
-        <div className="mt-4 flex items-center gap-2">
-          {created ? null : done ? (
-            <StateLabel state="done" label={t('review.validated')} muted />
-          ) : (
-            <Button size="sm" className="h-7 gap-1.5 text-ui" onClick={() => validate(shown)}>
-              {t('review.validate')} <Shortcut keys="⌘↵" />
+      <>
+        {/* Where you are: the big step, and the point's rank in it. */}
+        <p className="mb-1 font-mono text-note text-muted-foreground">
+          {t(GROUP_TITLES[shown.group])} · {mine.indexOf(shown) + 1}/{mine.length}
+        </p>
+        <SettingsSection
+          title={title}
+          action={
+            <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" title={t('review.talk')} aria-label={t('review.talk')} onClick={() => talk(title)}>
+              <MessageSquare className="size-3.5" />
             </Button>
-          )}
-          <Button variant="ghost" size="sm" className="h-7 gap-1 text-ui text-muted-foreground" onClick={() => setPoint(next)}>
-            {done || created ? t('steps.next', { step: next === 'finish' ? finishName : pointTitle(next) }) : t('steps.skip')}
-            <ChevronRight className="size-3.5" />
-          </Button>
-        </div>
-      </SettingsSection>
+          }
+        >
+          {body}
+          {/* How to move on, said in words: back to the point before, on to the next — validating this one. */}
+          <div className="mt-5 flex items-center gap-2 border-t pt-4">
+            {prev && (
+              <Button variant="ghost" size="sm" className="h-8 gap-1 text-ui text-muted-foreground" onClick={() => setPoint(prev)}>
+                <ChevronLeft className="size-3.5" /> {nameOf(prev)}
+                <Shortcut keys="⌥←" />
+              </Button>
+            )}
+            <span className="flex-1" />
+            {created || done ? (
+              <>
+                {!created && <StateLabel state="done" label={t('review.validated')} muted />}
+                <Button size="sm" className="ml-2 h-8 gap-1 text-ui" onClick={() => setPoint(next)}>
+                  {t('steps.next', { step: nameOf(next) })} <ChevronRight className="size-3.5" />
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" className="h-8 text-ui text-muted-foreground" onClick={() => setPoint(next)}>
+                  {t('steps.skip')} <Shortcut keys="⌥→" />
+                </Button>
+                <Button size="sm" className="h-8 gap-1.5 text-ui" onClick={() => validate(shown)}>
+                  {t('review.validateNext')} <Shortcut keys="⌘↵" />
+                </Button>
+              </>
+            )}
+          </div>
+        </SettingsSection>
+      </>
     )
   }
 
@@ -572,7 +607,14 @@ export default function Creation({
         </main>
 
         {/* On the right, the structure, always in view: what is on disk, what lives in Jarvis. */}
-        <aside className="w-[264px] shrink-0 overflow-y-auto border-l bg-sidebar">
+        <aside className="flex w-[340px] shrink-0 flex-col border-l bg-sidebar">
+          <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
+            <span className="shrink-0 text-note font-medium text-muted-foreground">{t('steps.structure')}</span>
+            <span className="min-w-0 truncate font-mono text-note text-muted-foreground" title={where}>
+              {where.replace(/^\/Users\/[^/]+/, '~')}
+            </span>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto py-1">
           <StructureTree
             tree={tree}
             blocks={blocks}
@@ -583,7 +625,9 @@ export default function Creation({
             flash={flash}
             onSelect={select}
             allFolders={allFolders}
+            diskOnly
           />
+          </div>
         </aside>
       </div>
 

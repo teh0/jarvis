@@ -1426,7 +1426,8 @@
     },
     "close": "Fermer",
     "validate": "Valider",
-    "validated": "Validé"
+    "validated": "Validé",
+    "validateNext": "Valider et continuer"
   },
   "steps": {
     "jarvis": "Jarvis",
@@ -1460,6 +1461,7 @@
     "skip": "Passer",
     "points": "Les points",
     "reading": "Jarvis lit encore le projet.",
-    "actions": "Plus d’actions"
+    "actions": "Plus d’actions",
+    "structure": "Structure"
   }
 }

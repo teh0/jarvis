@@ -62,7 +62,7 @@ export function StructureTree({
   const [opened, setOpened] = useState<Record<string, boolean>>({})
   // Many sub-projects: the folders start closed, each saying what it holds.
   const many = tree.filter((n) => n.id.startsWith('part:')).length > 6
-  const isOpen = (n: TreeNode): boolean => opened[n.id] ?? (!many && (n.open ?? false))
+  const isOpen = (n: TreeNode): boolean => opened[n.id] ?? ((n.open ?? false) && (!many || n.depth <= 1))
   const inside = (n: TreeNode): TreeNode[] => {
     const at = tree.indexOf(n)
     const end = tree.findIndex((x, i) => i > at && x.depth <= n.depth)
@@ -75,8 +75,8 @@ export function StructureTree({
   const onDisk = tree.filter((n) => !n.inJarvis && n.id !== 'sheet' && n.id !== 'root' && (allFolders || !importing || matters(n)))
   const shown = importing ? visibleNodes(onDisk, isOpen) : onDisk
   const hasChildren = (n: TreeNode): boolean => {
-    const at = tree.indexOf(n)
-    return tree[at + 1] !== undefined && tree[at + 1].depth > n.depth && tree[at + 1].path !== undefined
+    const at = onDisk.indexOf(n)
+    return onDisk[at + 1] !== undefined && onDisk[at + 1].depth > n.depth && onDisk[at + 1].path !== undefined
   }
   const check = (n: TreeNode, on: boolean): void => {
     const part = n.decisions[0]
@@ -97,13 +97,13 @@ export function StructureTree({
       <div
         key={n.id}
         className={cn(
-          'flex h-[26px] items-center gap-1.5 rounded-[4px] pr-2 text-note',
+          'flex h-8 items-center gap-2 rounded-[4px] pr-3 text-ui',
           block && selected === block ? 'bg-accent text-foreground' : block && 'hover:bg-accent/50',
           lit && 'bg-accent/40',
           !exists && 'text-muted-foreground/70',
           checkable && !n.checked && 'text-muted-foreground',
         )}
-        style={{ paddingLeft: 6 + depth * 14 }}
+        style={{ paddingLeft: 8 + depth * 16 }}
       >
         {importing && n.path !== undefined && hasChildren(n) ? (
           <button
@@ -121,20 +121,20 @@ export function StructureTree({
         {checkable && <Checkbox checked={n.checked} onCheckedChange={(c) => check(n, c === true)} aria-label={n.path ?? n.name} className="size-3.5" />}
         <button type="button" disabled={!block} onClick={() => block && onSelect(block)} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
           {n.stack ? (
-            <StackLogo stack={n.stack} size={12} />
+            <StackLogo stack={n.stack} size={14} />
           ) : (
-            <span className="flex size-3 shrink-0 items-center justify-center text-trait">
-              {n.inJarvis || n.id === 'sheet' ? <PenTool className="size-3" /> : n.file ? <FileText className="size-3" /> : <Folder className="size-3" />}
+            <span className="flex size-3.5 shrink-0 items-center justify-center text-trait">
+              {n.inJarvis || n.id === 'sheet' ? <PenTool className="size-3.5" /> : n.file ? <FileText className="size-3.5" /> : <Folder className="size-3.5" />}
             </span>
           )}
           <span className={cn('min-w-0 truncate', !n.inJarvis && n.id !== 'sheet' && 'font-mono')}>{n.name || t('creation.tree.unnamed')}</span>
-          {n.stack && <span className="min-w-0 shrink truncate text-muted-foreground">{n.stack}</span>}
+          {n.stack && <span className="min-w-0 shrink truncate text-note text-muted-foreground">{n.stack}</span>}
         </button>
-        <span className="ml-auto flex shrink-0 items-center gap-1 font-mono text-micro text-muted-foreground">
+        <span className="ml-auto flex shrink-0 items-center gap-1 font-mono text-note text-muted-foreground">
           {importing && n.path !== undefined && !isOpen(n) && inside(n).length > 0 && (
             <>
               {[...new Set(inside(n).flatMap((x) => (x.stack ? [x.stack] : [])))].slice(0, 4).map((x) => (
-                <StackLogo key={x} stack={x} size={11} />
+                <StackLogo key={x} stack={x} size={12} />
               ))}
               <span className="ml-0.5">{inside(n).length}</span>
             </>
