@@ -11,6 +11,7 @@ import type { ThreadEvent } from '../shared/thread.js'
 import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry } from '../shared/demo.js'
 import type { ReleaseRow } from '../shared/release.js'
 import type { FigmaFile } from '../shared/figma.js'
+import type { RepoSkill, WorkflowChoice, WorkflowSummary } from '../shared/workflows.js'
 
 /** A demo attempt, with its steps and each one's duration. */
 export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number | null })[] }
@@ -165,8 +166,8 @@ const atelier = {
   /** Start a ticket's cleanup, without mounting a terminal. */
   startCleanup: (id: string): Promise<void> => ipcRenderer.invoke('cleanup:start', id),
   /** Launch the ticket's workflow: one session, chaining its sheet's skills. */
-  startWorkflow: (id: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('ticket:start', id),
+  startWorkflow: (id: string, workflow?: string): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('ticket:start', id, workflow),
   /** The ticket's demo: its attempts, most recent first, and its rank in the queue. */
   demo: (ticket: string): Promise<{ queueRank: number | null; attempts: DemoAttempt[] }> =>
     ipcRenderer.invoke('demo:read', ticket),
@@ -215,6 +216,15 @@ const atelier = {
   linkTicketFigma: (id: string, link: string): Promise<void> => ipcRenderer.invoke('figma:ticket', id, link),
   /** The repo's workflow sheets, by name. */
   workflowSheetNames: (): Promise<string[]> => ipcRenderer.invoke('workflowSheets:names'),
+  /** « Les workflows » of a project: the sheets, what was chosen, the repo's skills. */
+  projectWorkflows: (
+    project: string,
+  ): Promise<{ sheets: WorkflowSummary[]; choice: WorkflowChoice | null; skills: RepoSkill[] }> =>
+    ipcRenderer.invoke('workflows:project', project),
+  setProjectWorkflows: (project: string, choice: WorkflowChoice): Promise<void> =>
+    ipcRenderer.invoke('workflows:set', project, choice),
+  /** The workflows a ticket of the project can launch, the default first. */
+  launchableWorkflows: (project: string): Promise<string[]> => ipcRenderer.invoke('workflows:launchable', project),
   /** Each ticket's column and progress, by id. */
   board: (): Promise<Record<string, BoardStatus>> => ipcRenderer.invoke('tickets:board'),
   /** Put away a preview. It comes back if a session reopens it. */

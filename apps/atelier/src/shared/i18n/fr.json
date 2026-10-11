@@ -75,7 +75,8 @@
     "launch": {
       "title": "Lancer le workflow {{name}} sur ce ticket",
       "preparing": "Préparation…",
-      "button": "Lancer"
+      "button": "Lancer",
+      "others": "Lancer un autre workflow"
     },
     "header": {
       "closeKeepsSession": "Fermer — la session continue  (Esc)",
@@ -126,6 +127,7 @@
     },
     "palette": {
       "launch": "Lancer {{name}}",
+      "launchOther": "Lancer {{name}} à la place",
       "stopWorkflow": "Arrêter le workflow…",
       "ship": "Valider et ouvrir la PR…",
       "openPr": "Ouvrir la PR #{{number}} sur GitHub",
@@ -396,6 +398,16 @@
     },
     "committed": " · commité"
   },
+  "workflowsStep": {
+    "workflows": "Workflows",
+    "none": "Aucune fiche de workflow dans l’atelier.",
+    "byDefault": "Par défaut",
+    "makeDefault": "Mettre par défaut",
+    "lastOne": "Un projet garde au moins un workflow.",
+    "skills": "Skills du dépôt",
+    "noSkills": "Aucune skill dans le dépôt.",
+    "failed": "Le choix des workflows n’a pas pu être enregistré : {{reason}}"
+  },
   "mcpStep": {
     "found": "Trouvés dans le projet",
     "noneFound": "Aucun serveur dans le .mcp.json du projet.",
@@ -482,6 +494,7 @@
     "remove": "Retirer de l'atelier",
     "tabs": {
       "scopes": "Sous-projets",
+      "workflows": "Workflows",
       "mcp": "MCP",
       "sheet": "Fiche",
       "figma": "Figma"

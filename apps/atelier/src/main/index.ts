@@ -7,7 +7,7 @@ import type { McpContext, McpServer } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
-  setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices,
+  setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices, workflowChoice, setWorkflowChoice,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, amendments, writeBody,
   setRequest, takeRequest,
@@ -34,7 +34,9 @@ import {
   type DemoRow,
   type DemoFacts,
 } from '../shared/demo.js'
-import { workflowSheet, workflowSheets, workflowRole, workflowKickoff, documentsOf, type WorkflowSheet } from './workflowSheet.js'
+import { workflowSheets, workflowRole, workflowKickoff, documentsOf, summaryOf, type WorkflowSheet } from './workflowSheet.js'
+import { repoSkills } from './repoSkills.js'
+import { launchable, ticketWorkflow, type WorkflowChoice } from '../shared/workflows.js'
 import { readWorkflow, type WorkflowDocs } from './journal.js'
 import { captureDocuments } from './capture.js'
 import { versions, latestVersion } from './documents.js'
@@ -117,14 +119,31 @@ const projectOf = (path: string, slug: string): Project | null => {
 }
 
 /**
- * A ticket's workflow sheet: the one launched on it, otherwise the repo's
- * first. Sheets live at the root of the atelier repo, next to the plugin, and
- * so does their frozen copy (`source`).
+ * A ticket's workflow sheet: the one launched on it, otherwise the one asked
+ * for at launch if its project checked it, otherwise its project's default
+ * (« Les workflows »; a project without a choice: the repo's first). Sheets
+ * live at the root of the atelier repo, next to the plugin, and so does their
+ * frozen copy (`source`).
  */
-const workflowSheetOf = (t: Pick<TicketRow, 'workflow'> | null): WorkflowSheet | null => {
+const workflowSheetOf = (
+  t: (Pick<TicketRow, 'workflow'> & Partial<Pick<TicketRow, 'project'>>) | null,
+  requested?: string,
+): WorkflowSheet | null => {
   const root = pluginDir()
   if (!root) return null
-  return (t?.workflow ? workflowSheet(root, t.workflow) : null) ?? workflowSheets(root)[0] ?? null
+  const sheets = workflowSheets(root)
+  const name = ticketWorkflow(
+    sheets.map((f) => f.name),
+    t?.project ? workflowChoice(t.project) : null,
+    { launched: t?.workflow || undefined, requested },
+  )
+  return sheets.find((f) => f.name === name) ?? null
+}
+
+/** The workflows a ticket of the project can launch, the default first. */
+const launchableOf = (project: string): string[] => {
+  const root = pluginDir()
+  return root ? launchable(workflowSheets(root).map((f) => f.name), workflowChoice(project)) : []
 }
 
 /** What a ticket's workflow wrote, and the progress read from it. */
@@ -1194,10 +1213,10 @@ app.whenReady().then(() => {
    * locally, for the whole repo: the client's repo only receives code
    * (decision 013).
    */
-  ipcMain.handle('ticket:start', async (e, id: string) => {
+  ipcMain.handle('ticket:start', async (e, id: string, requested?: string) => {
     const t = localTicket(id)
     if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
-    const f = workflowSheetOf(t)
+    const f = workflowSheetOf(t, requested)
     if (!f) return { ok: false, reason: tr('main.noWorkflowSheet') }
     setTicketWorkflow(id, f.name)
     const w = await ensureWorktree(id)
@@ -1663,6 +1682,22 @@ app.whenReady().then(() => {
     const r = pluginDir()
     return r ? workflowSheets(r).map((f) => f.name) : []
   })
+
+  /**
+   * « Les workflows » of a project: the atelier's sheets, what was chosen
+   * (null: nothing yet, every sheet), and the skills its repo already carries.
+   */
+  ipcMain.handle('workflows:project', (_e, project: string) => {
+    const r = pluginDir()
+    return {
+      sheets: r ? workflowSheets(r).map(summaryOf) : [],
+      choice: workflowChoice(project),
+      skills: repoSkills(project),
+    }
+  })
+  ipcMain.handle('workflows:set', (_e, project: string, choice: WorkflowChoice) => setWorkflowChoice(project, choice))
+  /** What « Lancer » offers on a ticket of the project, the default first. */
+  ipcMain.handle('workflows:launchable', (_e, project: string) => launchableOf(project))
 
   /**
    * The board: each ticket's board state and progress. Read from facts on

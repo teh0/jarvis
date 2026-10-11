@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   X,
   CirclePlay,
+  ChevronDown,
   CornerDownRight,
   FileText,
   FolderTree,
@@ -231,11 +232,15 @@ export default function TicketCapture({
   // The PR, once open: the ticket is shipped (decision 015).
   const [pr, setPr] = useState<Awaited<ReturnType<Window['atelier']['ticketContent']>>['pr']>(null)
   const [prDialogOpen, setPrDialogOpen] = useState(false)
-  // The name of the workflow the button launches: the first sheet's.
-  const [workflowName, setWorkflowName] = useState('')
+  // The workflows the project checked (« Les workflows »), its default first:
+  // the button launches the default, its menu offers the others.
+  const [workflowNames, setWorkflowNames] = useState<string[]>([])
+  const workflowName = workflowNames[0] ?? ''
+  const projectPath = project?.path ?? ''
   useEffect(() => {
-    void window.atelier.workflowSheetNames().then((l) => setWorkflowName(l[0] ?? ''))
-  }, [])
+    if (!projectPath) return
+    void window.atelier.launchableWorkflows(projectPath).then(setWorkflowNames)
+  }, [projectPath])
   // Launching prepares the worktree before opening the session: the terminal
   // mounts only afterwards, or it would open a second session.
   const [launching, setLaunching] = useState(false)
@@ -644,14 +649,14 @@ export default function TicketCapture({
    * session; the terminal mounts AFTERWARDS and reattaches to it. Mounted
    * before, it would have opened a second one.
    */
-  const startWorkflow = (): void => {
+  const startWorkflow = (workflow?: string): void => {
     if (!id || launching) return
     setFailure(null)
     setLaunching(true)
     setStowed((l) => l.filter((x) => x !== WORKFLOW))
     setSessionTab(WORKFLOW)
     setSessionVisible(true)
-    void window.atelier.startWorkflow(id).then(async (r) => {
+    void window.atelier.startWorkflow(id, workflow).then(async (r) => {
       setLaunching(false)
       if (!r.ok) {
         setFailure(r.reason)
@@ -1046,18 +1051,45 @@ export default function TicketCapture({
 
   // ── The current actions, on the right of the header ───────────────────────
   const canCleanup = phase === 'raw' && !hasSession(CLEANUP) && !isAlive(CLEANUP)
+  const otherWorkflows = workflowNames.slice(1)
   const launchButton = (
-    <Button
-      size="sm"
-      className="h-7"
-      onClick={startWorkflow}
-      disabled={launching || !project}
-      title={t('ticketCapture.launch.title', { name: workflowName })}
-    >
-      <Play className="size-3 fill-current" />
-      {launching ? t('ticketCapture.launch.preparing') : t('ticketCapture.launch.button')}
-      {!launching && <span className="lueur font-normal">{workflowName}</span>}
-    </Button>
+    <div className="flex items-center">
+      <Button
+        size="sm"
+        className={cn('h-7', otherWorkflows.length > 0 && !launching && 'rounded-r-none')}
+        onClick={() => startWorkflow()}
+        disabled={launching || !project}
+        title={t('ticketCapture.launch.title', { name: workflowName })}
+      >
+        <Play className="size-3 fill-current" />
+        {launching ? t('ticketCapture.launch.preparing') : t('ticketCapture.launch.button')}
+        {!launching && <span className="lueur font-normal">{workflowName}</span>}
+      </Button>
+      {/* The other workflows the project checked: the default stays one click. */}
+      {otherWorkflows.length > 0 && !launching && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="sm"
+              className="h-7 rounded-l-none border-l border-l-background/20 px-1.5"
+              disabled={!project}
+              aria-label={t('ticketCapture.launch.others')}
+              title={t('ticketCapture.launch.others')}
+            >
+              <ChevronDown className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            {otherWorkflows.map((n) => (
+              <DropdownMenuItem key={n} onSelect={() => startWorkflow(n)}>
+                <Play className="size-3" />
+                {t('ticketCapture.palette.launch', { name: n })}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
   )
   const stopButton = (p: SessionPhase): React.ReactNode => (
     <Button
@@ -1670,7 +1702,15 @@ export default function TicketCapture({
         ? [{ id: 'propre', name: t('ticketCapture.cleanup'), icon: 'cleanup' as const, run: startCleanup }]
         : []),
       ...(canLaunch
-        ? [{ id: 'lancer', name: t('ticketCapture.palette.launch', { name: workflowName }), icon: 'launch' as const, run: startWorkflow }]
+        ? [
+            { id: 'lancer', name: t('ticketCapture.palette.launch', { name: workflowName }), icon: 'launch' as const, run: () => startWorkflow() },
+            ...otherWorkflows.map((n) => ({
+              id: `lancer-${n}`,
+              name: t('ticketCapture.palette.launchOther', { name: n }),
+              icon: 'launch' as const,
+              run: () => startWorkflow(n),
+            })),
+          ]
         : []),
       ...(canStop
         ? [{ id: 'arreter', name: t('ticketCapture.palette.stopWorkflow'), icon: 'stop' as const, run: () => setStopRequest(WORKFLOW) }]

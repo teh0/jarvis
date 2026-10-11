@@ -15,6 +15,7 @@ import type { Project, RepoLink } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
+import ProjectWorkflows from './ProjectWorkflows'
 import ProjectSheet from './ProjectSheet'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
@@ -49,15 +50,17 @@ export default function ProjectPage({
 }): React.JSX.Element {
   const [servers, setServers] = useState(0)
   const [figmas, setFigmas] = useState(0)
+  const [workflows, setWorkflows] = useState(0)
 
   useEffect(() => {
+    void window.atelier.launchableWorkflows(project.path).then((l) => setWorkflows(l.length))
     void window.atelier.readMcp(project.path).then((r) => setServers(Object.keys(r.servers).length))
     void loadFigmaFiles(project.path).then((l) => setFigmas(l.length))
   }, [project.path])
 
   const moved = project.git.dirty + project.git.ahead + project.git.behind
 
-  const [tab, setTab] = useState<'scopes' | 'mcp' | 'sheet' | 'figma'>('scopes')
+  const [tab, setTab] = useState<'scopes' | 'workflows' | 'mcp' | 'sheet' | 'figma'>('scopes')
 
   // The project's image: a file you pick, or drop onto the icon.
   const icon = useProjectIcon(project.path)
@@ -179,6 +182,7 @@ export default function ProjectPage({
         {(
           [
             ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
+            ['workflows', t('projectPage.tabs.workflows'), workflows],
             ['mcp', t('projectPage.tabs.mcp'), servers],
             ['sheet', t('projectPage.tabs.sheet'), null],
             ['figma', t('projectPage.tabs.figma'), figmas],
@@ -240,6 +244,8 @@ export default function ProjectPage({
           ))}
         </RowGroup>
       )}
+
+      {tab === 'workflows' && <ProjectWorkflows project={project.path} onCount={setWorkflows} />}
 
       {tab === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
 

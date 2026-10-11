@@ -12,6 +12,7 @@ import FolderStep, { type Folder } from './FolderStep'
 import FoundStep from './FoundStep'
 import SoonStep from './SoonStep'
 import McpStep from './McpStep'
+import ProjectWorkflows from '../ProjectWorkflows'
 
 /** The OS drag strip: the tunnel covers the top bar, its buttons must opt out. */
 const drag = { WebkitAppRegion: 'drag' } as React.CSSProperties
@@ -167,8 +168,9 @@ export default function SetupTunnel({
             {step === 'start' && <StartStep mode={mode} onMode={setMode} />}
             {step === 'folder' && <FolderStep picked={folder} onPick={setFolder} />}
             {step === 'found' && project && <FoundStep project={project.path} onChanged={onProjectsChanged} />}
+            {step === 'workflows' && project && <ProjectWorkflows project={project.path} />}
             {step === 'mcp' && project && <McpStep project={project.path} />}
-            {!['start', 'folder', 'found', 'mcp'].includes(step) && <SoonStep />}
+            {!['start', 'folder', 'found', 'workflows', 'mcp'].includes(step) && <SoonStep />}
             {error && <p className="mt-3 text-ui text-etat-danger-texte">{error}</p>}
           </div>
         </div>
