@@ -8,6 +8,7 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
 import Projects from './Projects'
+import PrototypeCreation from './PrototypeCreation'
 import SetupTunnel from './setup/SetupTunnel'
 import Settings from './Settings'
 import Tickets from './Tickets'
@@ -110,6 +111,18 @@ export default function App(): React.JSX.Element {
     if (slugs.length === 0) return
     window.atelier.repoLinks(slugs).then((l) => setRepoLinks(new Map(l.map((x) => [x.slug, x]))))
   }, [projects])
+
+  // PROTOTYPE: ⌘⇧P opens the AI-led creation of a project.
+  const [protoCreation, setProtoCreation] = useState(false)
+  useEffect(() => {
+    const f = (e: KeyboardEvent): void => {
+      if (e.metaKey && e.shiftKey && e.key.toLowerCase() === 'p') setProtoCreation(true)
+      if (e.key === 'Escape') setProtoCreation(false)
+    }
+    window.addEventListener('keydown', f)
+    return () => window.removeEventListener('keydown', f)
+  }, [])
+  if (protoCreation) return <PrototypeCreation onClose={() => setProtoCreation(false)} />
 
   return (
     <div className="flex h-full flex-col">
