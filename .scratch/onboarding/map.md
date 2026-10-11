@@ -35,6 +35,8 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 
 <!-- une ligne par ticket résolu -->
 
+- [La détection des sous-projets tient-elle sur nos vrais dépôts ?](issues/02-la-detection-sur-les-vrais-depots.md) : en partie (7 justes sur 19) ; Basta et pol n'apparaissent même pas dans « Ajouter un projet » (3 niveaux de profondeur, il en faut 4) ; librairies JS prises pour des apps ; Expo, Nuxt, Laravel, Python… hors catalogue ; du bruit (`vendor/`, `labs/`) ; une seule stack par dossier. Recommandations sur `research/detection-sous-projets`.
+
 ## Not yet specified
 
 - **Créer de zéro, l'étape 0 en détail** : ce que l'atelier décide pour toi et ce qu'il demande,
