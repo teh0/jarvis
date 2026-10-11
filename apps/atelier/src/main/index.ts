@@ -14,6 +14,7 @@ import {
   previews, openPreview, closePreview,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
+  openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
 } from './db.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO } from '../shared/entities.js'
@@ -96,6 +97,11 @@ import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
+import { creationRole, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
+import {
+  applyEdit, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY, type CreationRow,
+} from '../shared/creation.js'
+import { ingestConversation, newConversation, type ConversationState } from '../shared/conversation.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 
 /**
@@ -1103,6 +1109,9 @@ app.whenReady().then(() => {
       const l = releases.release(releaseId)
       return { session: l?.session ?? '', kickoff: '', worktree: l?.worktree ?? '', branch: '' }
     }
+    // Nor a creation: your first message starts it. The screen only reattaches.
+    const creationId = creationIdFromKey(key)
+    if (creationId !== null) return { session: creation(creationId)?.session ?? '', kickoff: '', worktree: '', branch: '' }
     // The demo is never opened from the screen: the queue starts it, one at a
     // time. A tab mounted on a finished demo rereads it, it doesn't restart it.
     if (termPhase(key) === DEMO && !terminal.alive().includes(key)) {
@@ -1496,6 +1505,160 @@ app.whenReady().then(() => {
       toAllWindows('term:onExit', key, 0)
     }
   }, 1500)
+
+  // ── Creating a project with the AI (.scratch/onboarding-tickets/issues/15) ─
+
+  /**
+   * The creation session's conversation, read from its transcript where we
+   * left it. The screen gets it whole on every poll: it's a conversation, not
+   * a workflow's thousands of events.
+   */
+  const creationConversations = new Map<string, { path: string | null; offset: number; state: ConversationState }>()
+  const conversationOf = (session: string): ConversationState => {
+    let c = creationConversations.get(session)
+    if (!c) {
+      c = { path: null, offset: 0, state: newConversation() }
+      creationConversations.set(session, c)
+    }
+    c.path ??= transcript.transcriptPath(session)
+    if (c.path) {
+      const r = thread.newLines(c.path, c.offset)
+      // Rewritten: `newLines` reread it from the start, so do we.
+      if (r.restarted) c.state = newConversation()
+      for (const l of r.lines) ingestConversation(c.state, l)
+      c.offset = r.offset
+    }
+    return c.state
+  }
+
+  /** Everything the creation screen shows, read from the facts. */
+  const creationStatus = (c: CreationRow) => {
+    const key = CREATION_TERMINAL_KEY(c.id)
+    const folderId = CREATION_FOLDER_ID(c.id)
+    const alive = terminal.alive().includes(key)
+    // A session whose terminal is dead no longer answers nor waits.
+    const closed = new Set(alive || !c.session ? [] : [c.session])
+    const conversation = c.session ? conversationOf(c.session) : null
+    return {
+      creation: c,
+      decisions: creationDecisions(c.id),
+      alive,
+      busy: alive && draft.busySessions(folderId, closed).includes(c.session),
+      asks: draft.pendingAsks(folderId, closed),
+      lines: conversation?.lines ?? [],
+      workedMs: conversation?.workedMs ?? 0,
+      tokens: c.session ? (transcript.consumption(c.session)?.total ?? 0) : 0,
+    }
+  }
+
+  /**
+   * Start (or resume) the creation session ON YOUR MESSAGE: it goes as the
+   * command's last argument, like every kickoff here — typing it into a TUI
+   * not yet ready was a gamble. Same machinery as the other sessions:
+   * terminal, role in the system prompt, the atelier's MCP server alone,
+   * hooks. Its folder is empty and belongs to Jarvis: it creates nothing.
+   */
+  const startCreationSession = (c: CreationRow, message: string): void => {
+    const key = CREATION_TERMINAL_KEY(c.id)
+    const folderId = CREATION_FOLDER_ID(c.id)
+    mkdirSync(draft.folderOf(folderId), { recursive: true })
+    const cwd = c.folder || join(app.getPath('userData'), 'creations', folderId)
+    mkdirSync(cwd, { recursive: true })
+    // A session killed before its first turn has nothing to resume.
+    const resuming = c.session !== '' && transcript.transcriptExists(c.session)
+    const session = resuming ? c.session : randomUUID()
+    setCreationSession(c.id, session, cwd)
+    const note = resuming ? draft.takeResumeNote(folderId, session) : null
+    const prompt = resuming ? [note, message].filter(Boolean).join('\n\n') : `${CREATION_KICKOFF}\n\n${message}`
+    const plugin = pluginDir()
+    terminal.open(
+      key,
+      {
+        cwd,
+        command: 'claude',
+        args: [
+          ...(resuming ? ['--resume', session] : ['--session-id', session]),
+          '--append-system-prompt', creationRole(),
+          '--allowedTools', CREATION_ALLOWED_TOOLS,
+          // It creates nothing: no writing, no shell, removed from its context.
+          '--disallowedTools', CREATION_DENIED_TOOLS,
+          '--settings', draft.settingsFile(folderId, false, 'creation'),
+          '--mcp-config',
+          draft.mcpConfig(folderId, cwd, {
+            phase: 'creation',
+            session,
+            server: mcpServerPath(),
+            dbPath: process.env['ATELIER_BASE'] ?? '',
+          }),
+          '--strict-mcp-config',
+          '--setting-sources', 'project',
+          ...(plugin ? ['--plugin-dir', plugin] : []),
+          '--dangerously-skip-permissions',
+          // Last: `--disallowedTools` is variadic (see openTerminal).
+          prompt,
+        ],
+        cols: 120,
+        rows: 32,
+        env: draft.SESSION_ENV,
+      },
+      (text) => toAllWindows('term:onData', key, text),
+      (code) => {
+        draft.clearBusy(folderId, session)
+        draft.clearAsks(folderId, session)
+        toAllWindows('term:onExit', key, code)
+      },
+    )
+  }
+
+  /** The open draft and its session, as the screen shows them; opening the screen makes the draft. */
+  ipcMain.handle('creation:read', () => creationStatus(openCreation()))
+
+  /** Your message: to the running session, or starting (resuming) it. */
+  ipcMain.handle('creation:send', (_e, text: string) => {
+    const message = String(text ?? '').trim()
+    if (!message) return { ok: false, reason: '' }
+    const c = openCreation()
+    const key = CREATION_TERMINAL_KEY(c.id)
+    try {
+      if (terminal.alive().includes(key)) terminal.send(key, message)
+      else startCreationSession(c, message)
+      return { ok: true, reason: '' }
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message : String(e) }
+    }
+  })
+
+  /**
+   * A value corrected on the right: kept, by you, and the session hears of it
+   * as a message — now if it runs, otherwise when it resumes.
+   */
+  ipcMain.handle('creation:edit', (_e, key: string, value: string) => {
+    const c = openCreation()
+    const r = applyEdit(creationDecisions(c.id), key, value)
+    if (!r.ok) return r
+    keepDecision(c.id, key, r.decision.value)
+    const termKey = CREATION_TERMINAL_KEY(c.id)
+    const folderId = CREATION_FOLDER_ID(c.id)
+    if (terminal.alive().includes(termKey)) terminal.send(termKey, r.message)
+    else if (c.session) draft.setResumeNote(folderId, c.session, [draft.takeResumeNote(folderId, c.session), r.message].filter(Boolean).join('\n\n'))
+    return { ok: true, reason: '' }
+  })
+
+  /** Interrupt the session's turn, as Esc does in its terminal. */
+  ipcMain.handle('creation:stop', () => terminal.interrupt(CREATION_TERMINAL_KEY(openCreation().id)))
+
+  /** Start over: the session stops, the draft is abandoned; nothing was created. */
+  ipcMain.handle('creation:restart', () => {
+    const c = openCreation()
+    const key = CREATION_TERMINAL_KEY(c.id)
+    terminal.close(key)
+    if (c.session) {
+      draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
+      draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
+    }
+    abandonCreation(c.id)
+    toAllWindows('term:onExit', key, 0)
+  })
 
   // A demo "running" at startup lost its session with the previous atelier:
   // it goes back to the head of the queue.
