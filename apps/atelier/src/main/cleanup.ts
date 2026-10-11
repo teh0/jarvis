@@ -19,7 +19,7 @@ export const CLEANUP_KICKOFF = 'Voici ma demande, mets-la au propre :'
 
 /** The cleanup's tools, as we announce them to it. */
 const CLEANUP_TOOLS = [
-  "Le ticket n'est PAS un fichier : il vit dans l'atelier, et tu y accèdes par les",
+  "Le ticket n'est PAS un fichier : il vit dans Jarvis, et tu y accèdes par les",
   'outils du serveur « atelier ».',
   '',
   '  ticket_read    lire le ticket, et le chemin sur le disque de ses pièces jointes',

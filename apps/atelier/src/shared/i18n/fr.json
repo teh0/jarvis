@@ -101,7 +101,7 @@
     "reading": {
       "noPlan": "Pas encore de plan : il s'écrit après l'entretien.",
       "noJournal": "Pas encore de journal : il commence avec le code.",
-      "journalCopy": "copie gardée par l'atelier, l'original a été effacé",
+      "journalCopy": "copie gardée par Jarvis, l'original a été effacé",
       "planAfterCleanup": "Le plan viendra du workflow, une fois le ticket mis au propre.",
       "planLaunch": "Le plan viendra du workflow : lance {{name}}.",
       "cleaningUp": "Mise au propre…",
@@ -174,7 +174,7 @@
       "chooseRepo": "Choisis un dépôt pour ouvrir une session."
     },
     "figmaField": {
-      "restart": "redémarrer l’atelier",
+      "restart": "redémarrer Jarvis",
       "inputLabel": "Lien Figma de l'écran",
       "openTab": "Ouvrir l’onglet Figma",
       "change": "Changer le lien Figma de l’écran",
@@ -310,7 +310,7 @@
     "title": "Réglages",
     "nav": "Sections des réglages",
     "groups": {
-      "atelier": "Atelier",
+      "atelier": "Jarvis",
       "accounts": "Comptes",
       "agents": "Agents",
       "machine": "Machine"
@@ -400,7 +400,7 @@
   },
   "workflowsStep": {
     "workflows": "Workflows",
-    "none": "Aucune fiche de workflow dans l’atelier.",
+    "none": "Aucune fiche de workflow dans Jarvis.",
     "byDefault": "Par défaut",
     "makeDefault": "Mettre par défaut",
     "lastOne": "Un projet garde au moins un workflow.",
@@ -424,7 +424,7 @@
     "toSet": "À poser",
     "docs": "Documentation officielle",
     "docsOf": "Documentation de {{name}}",
-    "moved": "Le fichier lit maintenant {{names}}. Mets la valeur dans ton environnement (« export {{first}}=… » dans ~/.zshrc), puis relance l’atelier.",
+    "moved": "Le fichier lit maintenant {{names}}. Mets la valeur dans ton environnement (« export {{first}}=… » dans ~/.zshrc), puis relance Jarvis.",
     "inHistory": "Le fichier est commité : l’ancien jeton reste dans l’historique git, régénère-le."
   },
   "mcpSection": {
@@ -491,7 +491,7 @@
     "reveal": "Révéler dans le Finder",
     "openGitHub": "Ouvrir sur GitHub",
     "copyPath": "Copier le chemin",
-    "remove": "Retirer de l'atelier",
+    "remove": "Retirer de Jarvis",
     "tabs": {
       "scopes": "Sous-projets",
       "workflows": "Workflows",
@@ -514,7 +514,7 @@
     "neverTried": "Jamais essayée",
     "toWrite": "À écrire",
     "view": "Voir",
-    "viewHelp": "Où la démo montre le résultat, un ou plusieurs : elle choisit selon le ticket, l'atelier ouvre le panneau qui va avec.",
+    "viewHelp": "Où la démo montre le résultat, un ou plusieurs : elle choisit selon le ticket, Jarvis ouvre le panneau qui va avec.",
     "viewLabel": "Où voir le résultat",
     "address": "Adresse",
     "addressHelp": "Ce qu'on ouvre une fois l'app lancée.",
@@ -528,7 +528,7 @@
     "revert": "Revenir avant"
   },
   "projectFigmaFiles": {
-    "restart": "Redémarre l’atelier pour lier des fichiers Figma.",
+    "restart": "Redémarre Jarvis pour lier des fichiers Figma.",
     "oneScreen": "un écran",
     "wholeFile": "tout le fichier",
     "added": "· ajouté",
@@ -719,7 +719,7 @@
     "ifApi": "Si c'était l'API"
   },
   "app": {
-    "appName": "L'atelier",
+    "appName": "Jarvis",
     "collapseMenu": "Replier le menu",
     "expandMenu": "Déplier le menu",
     "toggleMenu": "Replier ou déplier le menu",
@@ -890,7 +890,7 @@
       "sessionEnded": "La session s’est arrêtée avant la fin.",
       "notStarted": "La livraison n'a pas démarré : {{error}}",
       "stoppedByYou": "Arrêtée par toi.",
-      "atelierStopped": "L'atelier s'est arrêté pendant la livraison : vérifie ce qui est parti."
+      "atelierStopped": "Jarvis s'est arrêté pendant la livraison : vérifie ce qui est parti."
     },
     "sessions": {
       "demo": "Démo",
@@ -979,7 +979,7 @@
       "pickInFinder": "Choisir dans le Finder…",
       "notGit": "Ce dossier n’est pas un dépôt git.",
       "initGit": "Initialiser un dépôt git ici",
-      "declared": "Ce dossier est déjà un projet de l’atelier."
+      "declared": "Ce dossier est déjà un projet de Jarvis."
     },
     "found": {
       "title": "Sous-projets {{count}}",

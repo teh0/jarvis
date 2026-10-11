@@ -101,7 +101,7 @@ export function subProjectsRole(scopes: Scope[]): string {
   return [
     '═══ LE PROJET ═══',
     '',
-    'Ses sous-projets, détectés par l\'atelier et validés par l\'utilisateur :',
+    'Ses sous-projets, détectés par Jarvis et validés par l\'utilisateur :',
     ...scopes.map((s) => `- ${s.path} : ${s.stacks.map((h) => h.stack).join(' + ')}${kind[s.kind]}`),
   ].join('\n')
 }

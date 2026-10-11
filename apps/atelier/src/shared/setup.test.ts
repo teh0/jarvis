@@ -103,7 +103,7 @@ describe('what was found', () => {
 describe('the sub-projects an agent reads', () => {
   it('lists each part with its stack, and says nothing for a project in one piece', () => {
     expect(subProjectsRole([scope('app/'), scope('packages/ui/', 'Flutter', 'library')])).toBe(
-      ['═══ LE PROJET ═══', '', "Ses sous-projets, détectés par l'atelier et validés par l'utilisateur :", '- app/ : Flutter', '- packages/ui/ : Flutter (librairie)'].join('\n'),
+      ['═══ LE PROJET ═══', '', "Ses sous-projets, détectés par Jarvis et validés par l'utilisateur :", '- app/ : Flutter', '- packages/ui/ : Flutter (librairie)'].join('\n'),
     )
     expect(subProjectsRole([scope('.')])).toBe('')
     expect(subProjectsRole([])).toBe('')

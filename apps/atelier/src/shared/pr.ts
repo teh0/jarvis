@@ -230,7 +230,7 @@ export type PrData = {
 function truncateLines(t: string, maxLines: number): string {
   const l = t.split('\n')
   if (l.length <= maxLines) return t
-  return `${l.slice(0, maxLines).join('\n').trimEnd()}\n\n(…coupé ; le reste est dans l'atelier.)`
+  return `${l.slice(0, maxLines).join('\n').trimEnd()}\n\n(…coupé ; le reste est dans Jarvis.)`
 }
 
 /**
@@ -252,7 +252,7 @@ export function prBody(d: PrData): string {
     proof.push(`  - Attendu : ${e.expected}`)
     if (e.note.trim()) proof.push(`  - Vu : ${e.note.trim()}`)
   }
-  proof.push(`- Captures dans l'atelier, ${d.ident}.`)
+  proof.push(`- Captures dans Jarvis, ${d.ident}.`)
   s.push(`## Preuve\n\n${proof.join('\n')}`)
 
   // Always there: a PR says what it would break for those who already have the product.
@@ -267,7 +267,7 @@ export function prBody(d: PrData): string {
     s.push(`## Commits\n\n${l.join('\n')}`)
   }
 
-  s.push(`---\nAtelier : ${d.ident}`)
+  s.push(`---\nJarvis : ${d.ident}`)
   return `${s.join('\n\n')}\n`
 }
 

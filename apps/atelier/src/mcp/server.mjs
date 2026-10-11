@@ -370,7 +370,7 @@ const TOOLS = [
   {
     name: 'preview',
     description:
-      "Montrer une page web à l'utilisateur DANS l'atelier, comme un onglet à côté du ticket et du plan. Sers-t'en dès que tu lances quelque chose qui s'ouvre dans un navigateur : un serveur de développement, une app Flutter en cible web, une page de documentation qu'on va lire ensemble, un rapport de couverture. Écrire « c'est sur http://localhost:8080 » dans le terminal oblige l'utilisateur à aller ouvrir un navigateur à côté ; cet outil le lui met sous les yeux. Rappelle-le avec la même URL ne crée pas de doublon.",
+      "Montrer une page web à l'utilisateur DANS Jarvis, comme un onglet à côté du ticket et du plan. Sers-t'en dès que tu lances quelque chose qui s'ouvre dans un navigateur : un serveur de développement, une app Flutter en cible web, une page de documentation qu'on va lire ensemble, un rapport de couverture. Écrire « c'est sur http://localhost:8080 » dans le terminal oblige l'utilisateur à aller ouvrir un navigateur à côté ; cet outil le lui met sous les yeux. Rappelle-le avec la même URL ne crée pas de doublon.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -387,7 +387,7 @@ const TOOLS = [
   {
     name: 'device',
     description:
-      "Démarrer un simulateur iOS ou un émulateur Android ET le montrer à l'utilisateur, en onglet dans l'atelier. Fait tout d'un coup : démarre le service de diffusion, et pose l'aperçu. Appelle-le AVANT de lancer l'app — sinon la fenêtre du Simulateur s'ouvre par-dessus le travail de l'utilisateur et y reste. Rend l'adresse de l'aperçu et l'identifiant de l'appareil, dont tu auras besoin pour `axe` ou `adb`.",
+      "Démarrer un simulateur iOS ou un émulateur Android ET le montrer à l'utilisateur, en onglet dans Jarvis. Fait tout d'un coup : démarre le service de diffusion, et pose l'aperçu. Appelle-le AVANT de lancer l'app — sinon la fenêtre du Simulateur s'ouvre par-dessus le travail de l'utilisateur et y reste. Rend l'adresse de l'aperçu et l'identifiant de l'appareil, dont tu auras besoin pour `axe` ou `adb`.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -404,7 +404,7 @@ const TOOLS = [
   {
     name: 'workflow_read',
     description:
-      "Lire ce que le workflow a écrit pour ce ticket, tel que l'atelier l'a gardé : la spec, le plan, le journal (avec ses décisions « Ruling: ») et les rapports de tâches, dernière version de chacun. C'est ce qui dit ce qui a été fait, et ce qui a été décidé sans l'utilisateur.",
+      "Lire ce que le workflow a écrit pour ce ticket, tel que Jarvis l'a gardé : la spec, le plan, le journal (avec ses décisions « Ruling: ») et les rapports de tâches, dernière version de chacun. C'est ce qui dit ce qui a été fait, et ce qui a été décidé sans l'utilisateur.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -430,7 +430,7 @@ const TOOLS = [
             { type: 'string', enum: ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'] },
           ],
           description:
-            "où l'on voit le résultat, une liste : plusieurs quand le projet a plusieurs faces (une app ET son back-office : [\"ios-simulator\", \"browser\"]). La démo choisit selon ce que touche le ticket ; l'atelier ouvre le panneau qui va avec",
+            "où l'on voit le résultat, une liste : plusieurs quand le projet a plusieurs faces (une app ET son back-office : [\"ios-simulator\", \"browser\"]). La démo choisit selon ce que touche le ticket ; Jarvis ouvre le panneau qui va avec",
         },
         launch: { type: 'string', description: "comment lancer l'app : commande, appareil, environnement" },
         url: { type: 'string', description: "facultatif : l'adresse à ouvrir, pour le navigateur" },
@@ -624,7 +624,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'ask': {
-      if (!FOLDER) return textResult("L'atelier n'a pas indiqué où déposer les questions.", true)
+      if (!FOLDER) return textResult("Jarvis n'a pas indiqué où déposer les questions.", true)
       const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
       mkdirSync(FOLDER, { recursive: true })
       writeFileSync(
@@ -727,7 +727,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         )
         .all(TICKET)
       if (docs.length === 0)
-        return textResult(`Le workflow n'a rien écrit que l'atelier ait gardé. Lis \`git log\` de la branche.${designs()}`)
+        return textResult(`Le workflow n'a rien écrit que Jarvis ait gardé. Lis \`git log\` de la branche.${designs()}`)
       const MAX = 20000
       return textResult(
         docs
@@ -854,7 +854,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (r.changes === 0) return textResult('Cette livraison est déjà finie.', true)
       return textResult(
         state === 'done'
-          ? "Livraison faite. L'atelier range ses tickets et son dossier ; tu peux t'arrêter."
+          ? "Livraison faite. Jarvis range ses tickets et son dossier ; tu peux t'arrêter."
           : "Livraison notée en échec. L'utilisateur décidera de la suite ; tu peux t'arrêter.",
       )
     }
@@ -874,7 +874,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!reason) return textResult('Refusé : dis pourquoi tu proposes ce changement.', true)
       if (containsSecret(value))
         return textResult("Refusé : un secret est écrit en clair. La fiche dit où le trouver, jamais le secret lui-même.", true)
-      if (!FOLDER) return textResult("L'atelier n'a pas indiqué où déposer la carte.", true)
+      if (!FOLDER) return textResult("Jarvis n'a pas indiqué où déposer la carte.", true)
       const project = ticketProject()
       const f = project ? db.prepare('select * from project_sheet where project = ?').get(project) : null
       if (!f) return textResult("Ce projet n'a pas encore de fiche : construis-la d'abord avec project_sheet_write.", true)
@@ -936,7 +936,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'demo_plan': {
       const d = runningDemo()
-      if (!d) return textResult("Aucune démo en cours pour ce ticket : l'atelier ne t'a pas lancée pour ça.", true)
+      if (!d) return textResult("Aucune démo en cours pour ce ticket : Jarvis ne t'a pas lancée pour ça.", true)
       const steps = Array.isArray(a.steps) ? a.steps : []
       if (steps.length < 3 || steps.length > 6) return textResult('Refusé : un plan de vérification tient en 3 à 6 étapes.', true)
       const cleanSteps = steps.map((e) => ({ action: String(e?.action ?? '').trim(), expected: String(e?.expected ?? '').trim() }))
@@ -959,7 +959,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return textResult(`Le plan n'a pas pu être écrit : ${String(e?.message ?? e)}`, true)
       }
       return textResult(
-        `Plan écrit, ${cleanSteps.length} étapes. Mets l'appareil dans l'atelier (device) ou la page (preview) AVANT de lancer l'app, puis déroule et rapporte chaque étape avec demo_step.`,
+        `Plan écrit, ${cleanSteps.length} étapes. Mets l'appareil dans Jarvis (device) ou la page (preview) AVANT de lancer l'app, puis déroule et rapporte chaque étape avec demo_step.`,
       )
     }
 
@@ -996,7 +996,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         .map((r) => r.n)
       return textResult(
         remaining.length === 0
-          ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; l'atelier prend la suite."
+          ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; Jarvis prend la suite."
           : `Étape ${n} rapportée${bytes ? ', capture gardée' : ', sans capture'}. Reste : ${remaining.join(', ')}.`,
       )
     }
