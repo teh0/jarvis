@@ -15,17 +15,18 @@ const fr = { ...base, ...g1, ...g2, ...g3, ...g4, ...g5, ...g6, ...g7, ...g8 }
  * The screen's text, by key. French is the only language today; the keys are
  * what a second one (`en.json`) would translate.
  *
- * A value can hold `{name}` slots, filled from `vars`. A plural is an object
- * keyed by `Intl.PluralRules` categories (`one`, `other`…), chosen by
- * `vars.count`. Agent instructions are not screen text and stay in the code.
+ * The catalogue follows i18next's format, so moving to it (language switch,
+ * fallbacks) changes no file: `{{name}}` slots filled from `vars`, and plurals
+ * as sibling keys `key_one` / `key_other` chosen by `vars.count`. Agent
+ * instructions are not screen text and stay in the code.
  */
 type Messages = typeof fr
 
-type Leaf = string | { one?: string; other: string }
-
-/** Every dotted path of the catalogue that ends on a message. */
+/** Every dotted path of the catalogue, plural suffixes folded into one key. */
 type Paths<T, P extends string = ''> = {
-  [K in keyof T & string]: T[K] extends Leaf ? `${P}${K}` : Paths<T[K], `${P}${K}.`>
+  [K in keyof T & string]: T[K] extends string
+    ? `${P}${K extends `${infer B}_${'zero' | 'one' | 'two' | 'few' | 'many' | 'other'}` ? B : K}`
+    : Paths<T[K], `${P}${K}.`>
 }[keyof T & string]
 
 export type MessageKey = Paths<Messages>
@@ -34,14 +35,15 @@ const plural = new Intl.PluralRules('fr')
 
 /** A message from `catalog`, slots filled and plural chosen; the key itself when missing. */
 export function translate(catalog: object, key: string, vars: Record<string, string | number> = {}): string {
-  let v: unknown = catalog
-  for (const part of key.split('.')) v = (v as Record<string, unknown>)?.[part]
-  if (v && typeof v === 'object') {
-    const forms = v as Record<string, string>
-    v = forms[plural.select(Number(vars.count ?? 0))] ?? forms.other
-  }
+  const dot = key.lastIndexOf('.')
+  let node: unknown = catalog
+  for (const part of key.slice(0, dot === -1 ? 0 : dot).split('.').filter(Boolean))
+    node = (node as Record<string, unknown>)?.[part]
+  const leaf = key.slice(dot + 1)
+  const n = node as Record<string, unknown> | undefined
+  const v = 'count' in vars ? (n?.[`${leaf}_${plural.select(Number(vars.count))}`] ?? n?.[`${leaf}_other`] ?? n?.[leaf]) : n?.[leaf]
   if (typeof v !== 'string') return key
-  return v.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m))
+  return v.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m))
 }
 
 export const t = (key: MessageKey, vars?: Record<string, string | number>): string => translate(fr, key, vars)
