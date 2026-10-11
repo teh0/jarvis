@@ -6,6 +6,7 @@
  * Pure functions. The main process gathers the facts, and pushes; these
  * functions write the text, and they can be tested on their own.
  */
+import { t } from './i18n/index.js'
 
 // ── The repo's convention ───────────────────────────────────────────────────
 
@@ -311,21 +312,21 @@ export function prUrlFromOutput(output: string): string | null {
 /** What a `git push` or `gh` error means, in plain words. */
 export function plainError(step: 'remote' | 'push' | 'pr', raw: string): string {
   const b = raw.toLowerCase()
-  if (step === 'remote') return 'Le dépôt n’a pas de dépôt distant « origin » : rien où pousser.'
+  if (step === 'remote') return t('pr.error.noRemote')
   if (/not logged|auth login|authentication|gh_token|401/.test(b))
-    return 'gh n’est pas connecté à GitHub : connecte-le dans Réglages › GitHub, puis recommence.'
+    return t('pr.error.ghNotLoggedIn')
   if (/enoent|command not found|spawn gh/.test(b) && step === 'pr')
-    return 'gh n’est pas installé sur cette machine.'
+    return t('pr.error.ghNotInstalled')
   if (step === 'push') {
     if (/non-fast-forward|rejected|fetch first/.test(b))
-      return 'GitHub refuse la branche : elle y a déjà des commits que le dossier de travail n’a pas. Rien n’a été écrasé.'
+      return t('pr.error.pushRejected')
     if (/could not read from remote|permission denied|repository not found|403/.test(b))
-      return 'Le dépôt distant refuse la connexion : droits ou accès réseau.'
+      return t('pr.error.remoteRefused')
   }
   if (step === 'pr' && /no commits between|has no commits/.test(b))
-    return 'La branche n’a aucun commit d’avance sur la base : pas de PR possible.'
+    return t('pr.error.noCommitsAhead')
   const firstLine = raw.split('\n').map((l) => l.trim()).find((l) => l !== '') ?? ''
-  return `${step === 'push' ? 'git push' : 'gh pr create'} a échoué : ${firstLine.slice(0, 200)}`
+  return t('pr.error.failed', { command: step === 'push' ? 'git push' : 'gh pr create', detail: firstLine.slice(0, 200) })
 }
 
 /** A line to add to CLAUDE.md: a bullet, a single line. */

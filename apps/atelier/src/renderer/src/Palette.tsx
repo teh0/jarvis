@@ -24,6 +24,7 @@ import { currentTicket, type TicketAction, type TicketContext } from './lib/tick
 import type { Project } from '../../shared/types'
 import type { TicketRow } from '../../shared/entities'
 import { shortId } from '../../shared/format'
+import { t as tr } from '../../shared/i18n'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
   Command,
@@ -91,8 +92,8 @@ export default function Palette({
         showCloseButton={false}
         className="top-[18%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[560px]"
       >
-        <DialogTitle className="sr-only">Palette de commandes</DialogTitle>
-        <DialogDescription className="sr-only">Aller à un ticket ou lancer une commande</DialogDescription>
+        <DialogTitle className="sr-only">{tr('palette.title')}</DialogTitle>
+        <DialogDescription className="sr-only">{tr('palette.description')}</DialogDescription>
         <Command
           className="[&_[cmdk-group-heading]]:text-note [&_[cmdk-item]_svg]:size-3.5"
           onKeyDown={(e) => {
@@ -105,15 +106,15 @@ export default function Palette({
       <CommandInput
         value={search}
         onValueChange={setSearch}
-        placeholder={level === 'editors' ? 'Ouvrir dans…' : 'Aller à un ticket, lancer une commande…'}
+        placeholder={level === 'editors' ? tr('palette.openInPlaceholder') : tr('palette.placeholder')}
         className="text-ui"
       />
       <CommandList className="max-h-[360px]">
         <CommandEmpty className="py-6 text-center text-ui text-muted-foreground">
-          Aucun résultat
+          {tr('palette.noResults')}
         </CommandEmpty>
         {level === 'editors' && ticket?.worktree && (
-          <CommandGroup heading={`${ticket.ident || 'Ce ticket'} › Ouvrir dans`}>
+          <CommandGroup heading={tr('palette.openInHeading', { ticket: ticket.ident || tr('palette.thisTicket') })}>
             {editors.others.map((e) => (
               <CommandItem
                 key={e.id}
@@ -128,7 +129,7 @@ export default function Palette({
           </CommandGroup>
         )}
         {level === 'root' && ticket && (ticket.actions.length > 0 || ticket.worktree) && (
-          <CommandGroup heading={ticket.ident || 'Ce ticket'}>
+          <CommandGroup heading={ticket.ident || tr('palette.thisTicket')}>
             {ticket.actions.map((a) => (
               <CommandItem key={a.id} value={a.name} onSelect={run(a.run)} className="h-8 py-0 text-ui">
                 <ActionIcon icon={a.icon} />
@@ -138,17 +139,17 @@ export default function Palette({
             ))}
             {ticket.worktree && editors.defaultEditor && (
               <CommandItem
-                value={`Ouvrir dans ${editors.defaultEditor.name}`}
+                value={tr('design.openWith.openIn', { editor: editors.defaultEditor.name })}
                 onSelect={run(() => window.atelier.openWithEditor(ticket.worktree, editors.defaultEditor!.path))}
                 className="h-8 py-0 text-ui"
               >
                 <SquareArrowOutUpRight />
-                Ouvrir dans {editors.defaultEditor.name}
+                {tr('design.openWith.openIn', { editor: editors.defaultEditor.name })}
               </CommandItem>
             )}
             {ticket.worktree && editors.others.length > 0 && (
               <CommandItem
-                value="Ouvrir dans un autre éditeur"
+                value={tr('design.openWith.openInOther')}
                 onSelect={() => {
                   setLevel('editors')
                   setSearch('')
@@ -156,14 +157,14 @@ export default function Palette({
                 className="h-8 py-0 text-ui"
               >
                 <SquareArrowOutUpRight className="invisible" aria-hidden />
-                Ouvrir dans un autre éditeur…
+                {tr('design.openWith.openInOther')}
                 <ChevronRight className="ml-auto text-muted-foreground" />
               </CommandItem>
             )}
           </CommandGroup>
         )}
         {level === 'root' && tickets.length > 0 && (
-          <CommandGroup heading="Tickets">
+          <CommandGroup heading={tr('appSidebar.tickets')}>
             {tickets.map((t) => {
               const p = projects.find((x) => x.path === t.project)
               const id = shortId(p?.name ?? t.slug.split('/').pop() ?? '', t.number)
@@ -176,7 +177,7 @@ export default function Palette({
                   className="h-8 gap-2.5 py-0 text-ui"
                 >
                   <Ident className="w-14">{id}</Ident>
-                  <span className="min-w-0 flex-1 truncate">{t.title.trim() || 'Sans titre'}</span>
+                  <span className="min-w-0 flex-1 truncate">{t.title.trim() || tr('palette.untitled')}</span>
                   <TicketTypeLabel type={t.type} />
                 </CommandItem>
               )
@@ -184,32 +185,32 @@ export default function Palette({
           </CommandGroup>
         )}
         {level === 'root' && (
-        <CommandGroup heading="Commandes">
-          <CommandItem value="Nouveau ticket" onSelect={run(onNewTicket)} className="h-8 py-0 text-ui">
+        <CommandGroup heading={tr('palette.commands')}>
+          <CommandItem value={tr('palette.newTicket')} onSelect={run(onNewTicket)} className="h-8 py-0 text-ui">
             <Plus />
-            Nouveau ticket
+            {tr('palette.newTicket')}
             <Shortcut keys="⌘N" className="ml-auto text-muted-foreground" />
           </CommandItem>
-          <CommandItem value="Ouvrir les réglages" onSelect={run(onSettings)} className="h-8 py-0 text-ui">
+          <CommandItem value={tr('palette.openSettings')} onSelect={run(onSettings)} className="h-8 py-0 text-ui">
             <Settings />
-            Ouvrir les réglages
+            {tr('palette.openSettings')}
             <Shortcut keys="⌘," className="ml-auto text-muted-foreground" />
           </CommandItem>
-          <CommandItem value="Thème clair" onSelect={run(() => persist('light'))} className="h-8 py-0 text-ui">
+          <CommandItem value={tr('palette.themeLight')} onSelect={run(() => persist('light'))} className="h-8 py-0 text-ui">
             <Sun />
-            Thème : clair
+            {tr('palette.themeLight')}
           </CommandItem>
-          <CommandItem value="Thème sombre" onSelect={run(() => persist('dark'))} className="h-8 py-0 text-ui">
+          <CommandItem value={tr('palette.themeDark')} onSelect={run(() => persist('dark'))} className="h-8 py-0 text-ui">
             <Moon />
-            Thème : sombre
+            {tr('palette.themeDark')}
           </CommandItem>
           <CommandItem
-            value="Thème du système"
+            value={tr('palette.themeSystem')}
             onSelect={run(() => persist('system'))}
             className="h-8 py-0 text-ui"
           >
             <Monitor />
-            Thème : celui du système
+            {tr('palette.themeSystem')}
           </CommandItem>
         </CommandGroup>
         )}

@@ -7,6 +7,7 @@
  * says about it. The main process gathers the facts and acts; these
  * functions decide, and they can be tested on their own.
  */
+import { t } from './i18n/index.js'
 import type { Progress } from './progress.js'
 
 // ── The project sheet ───────────────────────────────────────────────────────
@@ -20,11 +21,11 @@ export const VIEWERS = ['ios-simulator', 'android-emulator', 'browser', 'termina
 export type Viewer = (typeof VIEWERS)[number]
 
 export const VIEWER_NAMES: Record<Viewer, string> = {
-  'ios-simulator': 'Simulateur iOS',
-  'android-emulator': 'Émulateur Android',
-  browser: 'Navigateur',
-  terminal: 'Terminal',
-  none: 'Aucun',
+  'ios-simulator': t('demo.viewers.iosSimulator'),
+  'android-emulator': t('demo.viewers.androidEmulator'),
+  browser: t('demo.viewers.browser'),
+  terminal: t('demo.viewers.terminal'),
+  none: t('demo.viewers.none'),
 }
 
 export type ProjectSheet = {
@@ -74,18 +75,18 @@ export const SHEET_FIELDS: {
   name: string
   help: string
 }[] = [
-  { id: 'launch', name: 'Lancer', help: 'La commande, l’appareil, l’environnement' },
-  { id: 'sign_in', name: 'Entrer', help: 'Le compte de test, et où trouver son secret' },
-  { id: 'verify', name: 'Vérifier', help: 'Ce qui prouve que rien n’est cassé' },
+  { id: 'launch', name: t('demo.sheet.launch'), help: t('demo.sheet.launchHelp') },
+  { id: 'sign_in', name: t('demo.sheet.signIn'), help: t('demo.sheet.signInHelp') },
+  { id: 'verify', name: t('demo.sheet.verify'), help: t('demo.sheet.verifyHelp') },
   {
     id: 'guardrails',
-    name: 'Garde-fous',
-    help: 'Ce qu’aucun agent ne fait, même celui qui livre. Rien qui puisse causer des soucis en prod. Si un seul agent a le droit, écris-le (« seule la livraison change la version »).',
+    name: t('demo.sheet.guardrails'),
+    help: t('demo.sheet.guardrailsHelp'),
   },
   {
     id: 'release_process',
-    name: 'Livraison',
-    help: 'Comment ce projet part en prod, partie par partie : ce que l’agent fait seul, ce qu’il te demande, quand c’est fini, le numéro de version et sa règle, le ton des notes de store.',
+    name: t('demo.sheet.releaseProcess'),
+    help: t('demo.sheet.releaseProcessHelp'),
   },
 ]
 
@@ -207,7 +208,7 @@ export function queueRank(demos: DemoRow[], ticket: string): number | null {
 }
 
 /** "1re", "2e", "3e". */
-export const ordinal = (n: number): string => (n === 1 ? '1re' : `${n}e`)
+export const ordinal = (n: number): string => (n === 1 ? t('demo.ordinalFirst') : t('demo.ordinal', { n }))
 
 /**
  * A demo's outcome, once ALL its steps are reported. Null before that, or
@@ -346,15 +347,19 @@ export function demoProgress(f: DemoFacts): Progress | null {
   const p = (label: string): Progress => ({ stage: 'demo', done: f.done, total: f.total, label })
   switch (f.state) {
     case 'upcoming':
-      return p('démo · en file')
+      return p(t('demo.progress.queued'))
     case 'queued':
-      return p(f.queueRank ? `démo · en file, ${ordinal(f.queueRank)}` : 'démo · en file')
+      return p(f.queueRank ? t('demo.progress.queuedRank', { rank: ordinal(f.queueRank) }) : t('demo.progress.queued'))
     case 'running':
     case 'idle':
     case 'passed':
-      return p(f.total > 0 ? `démo ${f.done}/${f.total}` : 'démo')
+      return p(f.total > 0 ? t('demo.progress.steps', { done: f.done, total: f.total }) : t('demo.progress.demo'))
     case 'waitingOnYou':
-      return p(f.step ? `démo · étape ${f.step.n} ${f.step.status === 'blocked' ? 'bloquée' : 'ratée'}` : 'démo · bloquée')
+      return p(
+        f.step
+          ? t(f.step.status === 'blocked' ? 'demo.progress.stepBlocked' : 'demo.progress.stepFailed', { n: f.step.n })
+          : t('demo.progress.blocked'),
+      )
     default:
       return null
   }

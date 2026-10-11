@@ -15,6 +15,7 @@ import {
   type SheetHistoryEntry,
   type Viewer,
 } from '../../shared/demo'
+import { t } from '../../shared/i18n'
 
 type EditableFields = Pick<Sheet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>
 const EMPTY: EditableFields = { view: '', launch: '', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' }
@@ -74,27 +75,27 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
     >
       <RowGroup>
         <SettingsRow
-          label="État"
+          label={t('projectSheet.state')}
           description={
             sheet?.tried_at
-              ? sheet.trial || 'Essayée par une démo'
-              : 'La première démo du projet la remplit avec toi, et l’essaie avant de l’enregistrer.'
+              ? sheet.trial || t('projectSheet.triedByDemo')
+              : t('projectSheet.firstDemo')
           }
         >
           {sheet?.tried_at ? (
             <>
-              <StateLabel state="done" label="Essayée" />
+              <StateLabel state="done" label={t('projectSheet.tried')} />
               <RelativeTime date={sheet.tried_at} />
             </>
           ) : (
-            <StateLabel state="pending" label={sheet ? 'Jamais essayée' : 'À écrire'} />
+            <StateLabel state="pending" label={sheet ? t('projectSheet.neverTried') : t('projectSheet.toWrite')} />
           )}
         </SettingsRow>
 
-        <SettingsRow label="Voir" description="Où la démo montre le résultat : l'atelier ouvre le panneau qui va avec.">
+        <SettingsRow label={t('projectSheet.view')} description={t('projectSheet.viewHelp')}>
           <Select value={fields.view || undefined} onValueChange={(v) => updateField('view', v as Viewer)}>
-            <SelectTrigger size="sm" className="w-48 text-ui data-[size=sm]:h-7" aria-label="Où voir le résultat">
-              <SelectValue placeholder="Non dit" />
+            <SelectTrigger size="sm" className="w-48 text-ui data-[size=sm]:h-7" aria-label={t('projectSheet.viewLabel')}>
+              <SelectValue placeholder={t('projectSheet.unsaid')} />
             </SelectTrigger>
             <SelectContent>
               {VIEWERS.map((v) => (
@@ -108,13 +109,13 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
 
         {fields.view === 'browser' && (
           <>
-            <SettingsRow label="Adresse" description="Ce qu'on ouvre une fois l'app lancée." />
+            <SettingsRow label={t('projectSheet.address')} description={t('projectSheet.addressHelp')} />
             <div className="px-3 pb-2">
               <Input
                 value={fields.url}
                 onChange={(e) => updateField('url', e.target.value)}
                 placeholder="http://localhost:5173"
-                aria-label="Adresse"
+                aria-label={t('projectSheet.address')}
                 className="h-7 font-mono text-note md:text-note"
               />
             </div>
@@ -125,7 +126,7 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
           <div key={c.id}>
             <SettingsRow
               label={c.name}
-              description={c.id === 'sign_in' ? `${c.help}. Aucun secret : dis où le trouver.` : c.help}
+              description={c.id === 'sign_in' ? t('projectSheet.signInHelp', { help: c.help }) : c.help}
             />
             <div className="px-3 pb-2">
               <Textarea
@@ -138,7 +139,7 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
               />
               {hasPlainSecret(fields[c.id]) && (
                 <p className="mt-1 text-note text-etat-danger-texte">
-                  Un secret est écrit en clair. Écris où le trouver (.env.local, trousseau), pas le secret.
+                  {t('projectSheet.plainSecret')}
                 </p>
               )}
             </div>
@@ -148,11 +149,11 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
         <div className="flex h-11 items-center justify-end gap-2 px-3">
           {sheet && (
             <span className="mr-auto text-note text-muted-foreground">
-              Modifiée <RelativeTime date={sheet.updated_at} className="inline" />
+              {t('projectSheet.modified')} <RelativeTime date={sheet.updated_at} className="inline" />
             </span>
           )}
           <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!dirty || secret}>
-            Enregistrer
+            {t('settings.save')}
           </Button>
         </div>
       </RowGroup>
@@ -161,16 +162,16 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
           consent, but sometimes you accept too fast. Reverting adds a row. */}
       {history.length > 0 && (
         <section className="mt-6 flex flex-col gap-2">
-          <h3 className="text-ui font-medium">Historique</h3>
+          <h3 className="text-ui font-medium">{t('projectSheet.history')}</h3>
           <RowGroup>
             {history.map((m) => {
-              const fieldName = m.field === 'view' ? 'Voir' : (SHEET_FIELDS.find((c) => c.id === m.field)?.name ?? m.field)
+              const fieldName = m.field === 'view' ? t('projectSheet.view') : (SHEET_FIELDS.find((c) => c.id === m.field)?.name ?? m.field)
               return (
                 <div key={m.id} className="group flex min-h-8 items-center gap-3 px-3 py-1.5 text-ui">
                   <span className="w-24 shrink-0 font-medium">{fieldName}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-mono text-note" title={m.value_after}>
-                      {m.value_after || <span className="text-muted-foreground">(vidé)</span>}
+                      {m.value_after || <span className="text-muted-foreground">{t('projectSheet.emptied')}</span>}
                     </span>
                     {m.reason && <span className="block truncate text-note text-muted-foreground">{m.reason}</span>}
                   </span>
@@ -181,10 +182,10 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
                     variant="ghost"
                     size="sm"
                     className="h-6 px-2 text-note opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                    title={m.value_before ? `Revenir à : ${m.value_before}` : 'Revenir au champ vide'}
+                    title={m.value_before ? t('projectSheet.revertTo', { value: m.value_before }) : t('projectSheet.revertToEmpty')}
                     onClick={() => void window.atelier.revertChange(m.id).then(() => setVersion((v) => v + 1))}
                   >
-                    Revenir avant
+                    {t('projectSheet.revert')}
                   </Button>
                 </div>
               )

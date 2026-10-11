@@ -22,6 +22,7 @@ import { TypeIcon } from '@/components/design/type'
 import { Segments } from '@/components/design/settings'
 import type { Project } from '../../shared/types'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
+import { t } from '../../shared/i18n'
 
 /**
  * The dialog that makes a ticket: the repo, the type, and the need spelled
@@ -177,9 +178,9 @@ export default function NewTicketDialog({
           dragOver && 'ring-2 ring-ring/50',
         )}
       >
-        <DialogTitle className="sr-only">Nouveau ticket</DialogTitle>
+        <DialogTitle className="sr-only">{t('tickets.newTicket')}</DialogTitle>
         <DialogDescription className="sr-only">
-          Titre, description, captures, projet et type. ⌘↵ pour créer.
+          {t('newTicketDialog.description')}
         </DialogDescription>
 
         <div className="flex h-11 items-center gap-1.5 px-4">
@@ -190,9 +191,9 @@ export default function NewTicketDialog({
             <SelectTrigger
               size="sm"
               className="h-6 gap-1.5 border-input px-2 font-mono text-note shadow-none py-0 data-[size=sm]:h-6 [&_svg]:size-3"
-              aria-label="Projet"
+              aria-label={t('newTicketDialog.project')}
             >
-              <SelectValue placeholder="Projet" />
+              <SelectValue placeholder={t('newTicketDialog.project')} />
             </SelectTrigger>
             <SelectContent>
               {projects.map((p) => (
@@ -203,10 +204,10 @@ export default function NewTicketDialog({
             </SelectContent>
           </Select>
           <ChevronRight className="size-3 text-trait" aria-hidden />
-          <span className="text-note text-muted-foreground">Nouveau ticket</span>
+          <span className="text-note text-muted-foreground">{t('tickets.newTicket')}</span>
           <span className="flex-1" />
           <Segments
-            label="Type"
+            label={t('newTicketDialog.type')}
             value={type}
             options={TEMPLATES.map((x) => ({ id: x.id, name: x.name, icon: <TypeIcon type={x.id} className="size-3" /> }))}
             onChoose={setType}
@@ -218,16 +219,16 @@ export default function NewTicketDialog({
             autoFocus
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Titre du ticket"
-            aria-label="Titre"
+            placeholder={t('newTicketDialog.titlePlaceholder')}
+            aria-label={t('newTicketDialog.titleLabel')}
             className="h-8 w-full bg-transparent text-page font-medium outline-none placeholder:text-muted-foreground"
           />
           <textarea
             rows={5}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Description, ou colle une capture…"
-            aria-label="Description"
+            placeholder={t('newTicketDialog.descriptionPlaceholder')}
+            aria-label={t('newTicketDialog.descriptionLabel')}
             className="field-sizing-content max-h-[40vh] min-h-[96px] w-full resize-none bg-transparent text-ui outline-none placeholder:text-muted-foreground"
           />
 
@@ -247,8 +248,8 @@ export default function NewTicketDialog({
                   </div>
                   <button
                     onClick={() => setImages((l) => l.filter((_, k) => k !== i))}
-                    title="Retirer cette capture"
-                    aria-label="Retirer cette capture"
+                    title={t('newTicketDialog.removeCapture')}
+                    aria-label={t('newTicketDialog.removeCapture')}
                     className="absolute -right-1.5 -top-1.5 rounded-full border bg-background p-0.5 opacity-0 transition-opacity group-hover/img:opacity-100 focus-visible:opacity-100"
                   >
                     <X className="size-3" />
@@ -266,8 +267,8 @@ export default function NewTicketDialog({
               autoFocus
               value={figma}
               onChange={(e) => setFigma(e.target.value)}
-              placeholder="Lien Figma de l’écran, facultatif"
-              aria-label="Lien Figma de l'écran"
+              placeholder={t('newTicketDialog.figmaPlaceholder')}
+              aria-label={t('newTicketDialog.figmaLabel')}
               aria-invalid={!figmaValid || undefined}
               className="h-7 min-w-0 flex-1 bg-transparent font-mono text-note outline-none placeholder:font-sans placeholder:text-muted-foreground aria-invalid:text-etat-danger-texte"
             />
@@ -277,10 +278,10 @@ export default function NewTicketDialog({
         <div className="flex h-12 items-center gap-2 border-t px-3">
           <label
             className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-note text-muted-foreground hover:bg-accent hover:text-foreground"
-            title="Joindre une capture — ou colle-la, ou glisse-la ici"
+            title={t('newTicketDialog.attachHint')}
           >
             <Paperclip className="size-3.5" />
-            {images.length > 0 ? `${images.length} capture${images.length > 1 ? 's' : ''}` : 'Joindre'}
+            {images.length > 0 ? t('newTicketDialog.captures', { count: images.length }) : t('newTicketDialog.attach')}
             <input
               type="file"
               accept="image/*"
@@ -293,11 +294,11 @@ export default function NewTicketDialog({
             <button
               type="button"
               onClick={() => setWithFigma(true)}
-              title="Lier l’écran Figma de la feature"
+              title={t('newTicketDialog.figmaHint')}
               className="flex h-7 items-center gap-1.5 rounded-md px-2 text-note text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <Frame className="size-3.5" />
-              Figma
+              {t('newTicketDialog.figma')}
             </button>
           )}
           <span className="flex-1" />
@@ -305,7 +306,7 @@ export default function NewTicketDialog({
               the click seemed to do nothing. */}
           <Button size="sm" className="h-7 gap-2 text-ui" disabled={!canCreate || busy} onClick={create}>
             {busy && <Loader2 className="animate-spin" />}
-            {busy ? 'Préparation…' : 'Créer le ticket'}
+            {busy ? t('newTicketDialog.preparing') : t('newTicketDialog.create')}
             {!busy && <Shortcut keys="⌘↵" />}
           </Button>
         </div>

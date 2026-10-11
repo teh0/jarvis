@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { embedUrl, targetsFrame, type FigmaChoice } from '../../shared/figma'
+import { t } from '../../shared/i18n'
 
 /**
  * The design, in a ticket tab: Figma's embeddable viewer, in a `<webview>` like
@@ -45,7 +46,7 @@ export default function FigmaView({ choices }: { choices: FigmaChoice[] }): Reac
     return (
       <div className="flex flex-1 items-center justify-center p-6">
         <p className="max-w-[60ch] text-center text-ui text-muted-foreground">
-          Aucune maquette : lie un fichier au projet (Réglages › Projet › Figma) ou un écran au ticket.
+          {t('figmaView.none')}
         </p>
       </div>
     )
@@ -57,19 +58,19 @@ export default function FigmaView({ choices }: { choices: FigmaChoice[] }): Reac
           <DropdownMenuTrigger
             disabled={choices.length < 2}
             className="flex h-7 min-w-0 items-center gap-1.5 rounded-md px-2 text-ui outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 disabled:hover:bg-transparent"
-            title={choices.length < 2 ? current.link : 'Choisir une autre maquette'}
+            title={choices.length < 2 ? current.link : t('figmaView.pickOther')}
           >
             <span className="truncate font-medium">{current.name}</span>
             <span className="shrink-0 text-note text-muted-foreground">
-              {current.source === 'ticket' ? 'ticket' : 'projet'}
-              {targetsFrame(current.link) ? ' · un écran' : ''}
+              {current.source === 'ticket' ? t('figmaView.ticket') : t('figmaView.project')}
+              {targetsFrame(current.link) ? ` · ${t('figmaView.oneScreen')}` : ''}
             </span>
             {choices.length > 1 && <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-72">
             {choices.some((c) => c.source === 'ticket') && (
               <>
-                <DropdownMenuLabel className="text-note font-normal text-muted-foreground">Ce ticket</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-note font-normal text-muted-foreground">{t('figmaView.thisTicket')}</DropdownMenuLabel>
                 {choices
                   .filter((c) => c.source === 'ticket')
                   .map((c) => (
@@ -78,7 +79,7 @@ export default function FigmaView({ choices }: { choices: FigmaChoice[] }): Reac
                 <DropdownMenuSeparator />
               </>
             )}
-            <DropdownMenuLabel className="text-note font-normal text-muted-foreground">Le projet</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-note font-normal text-muted-foreground">{t('figmaView.theProject')}</DropdownMenuLabel>
             {choices
               .filter((c) => c.source === 'project')
               .map((c) => (
@@ -87,11 +88,11 @@ export default function FigmaView({ choices }: { choices: FigmaChoice[] }): Reac
           </DropdownMenuContent>
         </DropdownMenu>
         <span className="flex-1" />
-        {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label="Chargement" />}
+        {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label={t('figmaView.loading')} />}
         <button
           onClick={() => window.open(current.link, '_blank')}
-          title="Ouvrir dans Figma"
-          aria-label="Ouvrir dans Figma"
+          title={t('figmaView.openInFigma')}
+          aria-label={t('figmaView.openInFigma')}
           className="flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <SquareArrowOutUpRight className="size-3.5" />
@@ -114,7 +115,7 @@ function Item({ c, active, onPick }: { c: FigmaChoice; active: boolean; onPick: 
   return (
     <DropdownMenuItem onSelect={onPick} className="flex items-center gap-2">
       <span className="min-w-0 flex-1 truncate">{c.name}</span>
-      {targetsFrame(c.link) && <span className="shrink-0 text-note text-muted-foreground">un écran</span>}
+      {targetsFrame(c.link) && <span className="shrink-0 text-note text-muted-foreground">{t('figmaView.oneScreen')}</span>}
       {active && <Check className="size-3.5 shrink-0" />}
     </DropdownMenuItem>
   )

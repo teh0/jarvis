@@ -8,25 +8,26 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ordinal, type DemoState, type DemoStepStatus } from '../../shared/demo'
+import { t as tr } from '../../shared/i18n'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
 
 /** An attempt's state, in the closed vocabulary of the design language: one icon, one word. */
 const ATTEMPT_STATE: Record<DemoState, { state: StateName; label: string }> = {
-  queued: { state: 'pending', label: 'En file' },
-  running: { state: 'active', label: 'En cours' },
-  passed: { state: 'done', label: 'Passée' },
-  failed: { state: 'error', label: 'Échec' },
-  blocked: { state: 'waitingOnYou', label: 'Bloquée' },
-  cancelled: { state: 'stopped', label: 'Annulée' },
+  queued: { state: 'pending', label: tr('demo.attemptState.queued') },
+  running: { state: 'active', label: tr('demo.attemptState.running') },
+  passed: { state: 'done', label: tr('demo.attemptState.passed') },
+  failed: { state: 'error', label: tr('demo.attemptState.failed') },
+  blocked: { state: 'waitingOnYou', label: tr('demo.attemptState.blocked') },
+  cancelled: { state: 'stopped', label: tr('demo.attemptState.cancelled') },
 }
 
 /** A step's outcome. The one running right now is "En cours". */
 const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string }> = {
-  todo: { state: 'pending', label: 'À faire' },
-  ok: { state: 'done', label: 'Vérifiée' },
-  failed: { state: 'error', label: 'Échec' },
-  blocked: { state: 'waitingOnYou', label: 'Bloquée' },
+  todo: { state: 'pending', label: tr('demo.stepState.todo') },
+  ok: { state: 'done', label: tr('demo.stepState.ok') },
+  failed: { state: 'error', label: tr('demo.attemptState.failed') },
+  blocked: { state: 'waitingOnYou', label: tr('demo.attemptState.blocked') },
 }
 
 /**
@@ -72,14 +73,14 @@ export default function Demo({
     })
   }
 
-  if (!d) return <p className="px-4 py-3 text-ui text-muted-foreground">Lecture de la démo…</p>
+  if (!d) return <p className="px-4 py-3 text-ui text-muted-foreground">{tr('demo.reading')}</p>
 
   const [current, ...previous] = d.attempts
   const launchButton =
     canLaunch && current?.state !== 'running' ? (
       <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-note" onClick={launch}>
         <Play className="size-3" />
-        Lancer la démo maintenant
+        {tr('demo.launchNow')}
       </Button>
     ) : null
 
@@ -90,7 +91,7 @@ export default function Demo({
         // breaking the text word by word beside it.
         <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 text-ui text-muted-foreground">
           <span className="min-w-[14rem] flex-1">
-            Pas encore de démo. Elle se lance seule quand le workflow a fini le code.
+            {tr('demo.none')}
           </span>
           {launchButton}
         </div>
@@ -123,13 +124,13 @@ export default function Demo({
             <>
               <DialogHeader className="pr-8">
                 <DialogTitle className="text-page font-semibold">
-                  Étape {zoomed.n} · {zoomed.action}
+                  {tr('demo.step', { n: zoomed.n, action: zoomed.action })}
                 </DialogTitle>
                 <DialogDescription className="text-ui">{zoomed.expected}</DialogDescription>
               </DialogHeader>
               <img
                 src={`atelier://demo/${zoomed.id}?v=${encodeURIComponent(zoomed.ended_at ?? '')}`}
-                alt={`Capture de l'étape ${zoomed.n}`}
+                alt={tr('demo.screenshotAlt', { n: zoomed.n })}
                 className="max-h-[72vh] w-full rounded border bg-muted object-contain"
               />
             </>
@@ -158,7 +159,7 @@ function Attempt({
   zoom: (e: DemoAttempt['steps'][number]) => void
 }): React.JSX.Element {
   const e = ATTEMPT_STATE[t.state]
-  const label = t.state === 'queued' && queueRank ? `En file, ${ordinal(queueRank)}` : e.label
+  const label = t.state === 'queued' && queueRank ? tr('demo.queuedRank', { rank: ordinal(queueRank) }) : e.label
   const doneCount = t.steps.filter((x) => x.status !== 'todo').length
   const total =
     t.started_at && t.ended_at ? Date.parse(t.ended_at) - Date.parse(t.started_at) : null
@@ -168,7 +169,7 @@ function Attempt({
   const header = (
     <>
       {toggle && <ChevronRight className={cn('size-3.5 shrink-0 text-trait transition-transform', !collapsed && 'rotate-90')} />}
-      <span>Tentative {t.attempt}</span>
+      <span>{tr('demo.attempt', { n: t.attempt })}</span>
       <StateLabel state={e.state} label={label} muted />
       {t.steps.length > 0 && (
         <span className="font-mono font-normal tabular-nums text-muted-foreground">
@@ -179,7 +180,7 @@ function Attempt({
         {/* Finished: its duration (the date in a tooltip); otherwise, since when.
             Both side by side read as two durations. */}
         {total !== null && Number.isFinite(total) && total > 0 ? (
-          <span className="font-mono tabular-nums text-muted-foreground" title={`finie ${t.ended_at ? new Date(t.ended_at).toLocaleString('fr-FR') : ''}`}>
+          <span className="font-mono tabular-nums text-muted-foreground" title={tr('demo.finishedAt', { date: t.ended_at ? new Date(t.ended_at).toLocaleString('fr-FR') : '' })}>
             {formatDuration(total)}
           </span>
         ) : (
@@ -216,16 +217,16 @@ function Attempt({
           )}
           {t.state === 'running' && t.steps.length === 0 && (
             <p className="px-4 py-2 text-ui text-muted-foreground">
-              La session lit le ticket et la fiche du projet, puis écrit son plan de vérification.
+              {tr('demo.planning')}
             </p>
           )}
           {t.state === 'queued' && (
             <p className="px-4 py-2 text-ui text-muted-foreground">
-              Une seule démo tourne à la fois : celle-ci partira dès que la précédente aura fini.
+              {tr('demo.queuedNote')}
             </p>
           )}
           {t.steps.map((x) => {
-            const s = x.id === currentStepId ? { state: 'active' as StateName, label: 'En cours' } : DEMO_STEP_STATE[x.status]
+            const s = x.id === currentStepId ? { state: 'active' as StateName, label: tr('demo.attemptState.running') } : DEMO_STEP_STATE[x.status]
             return (
               <div
                 key={x.id}
@@ -240,23 +241,23 @@ function Attempt({
                 <div className="min-w-0 py-px">
                   <p className="text-ui leading-5">{x.action}</p>
                   <p className="text-note text-muted-foreground">
-                    <span className="text-trait">Attendu</span> {x.expected}
+                    <span className="text-trait">{tr('demo.expected')}</span> {x.expected}
                   </p>
                   {x.note && (
                     <p className={cn('text-note', x.status === 'failed' ? 'text-etat-danger-texte' : 'text-muted-foreground')}>
-                      <span className="text-trait">Vu</span> {x.note}
+                      <span className="text-trait">{tr('demo.seen')}</span> {x.note}
                     </p>
                   )}
                 </div>
                 {x.screenshot ? (
                   <button
                     onClick={() => zoom(x)}
-                    title="Agrandir la capture"
+                    title={tr('demo.enlarge')}
                     className="overflow-hidden rounded border bg-muted outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <img
                       src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`}
-                      alt={`Capture de l'étape ${x.n}`}
+                      alt={tr('demo.screenshotAlt', { n: x.n })}
                       className="h-12 w-16 object-cover object-top"
                     />
                   </button>

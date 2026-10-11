@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/context-menu'
 import { Shortcut } from '@/components/design/misc'
 import type { Pane, View } from '../../shared/layout'
+import { t } from '../../shared/i18n'
 
 /**
  * A ticket's tabs and its dock, WebStorm / VS Code style.
@@ -177,7 +178,7 @@ export function Dock({
   )
   return (
     <nav
-      aria-label="Vues du ticket"
+      aria-label={t('dock.ticketViews')}
       className={cn(
         'flex items-center rounded-lg border bg-surface-elevee shadow-haute',
         compact ? 'gap-px p-0.5' : 'gap-0.5 p-1',
@@ -278,9 +279,9 @@ export function TabPane({
   }
 
   const categories: { name: string; f: ViewDef['category'] }[] = [
-    { name: 'Documents', f: 'document' },
-    { name: 'Outils', f: 'tool' },
-    { name: 'Pages ouvertes par une session', f: 'preview' },
+    { name: t('dock.category.documents'), f: 'document' },
+    { name: t('dock.category.tools'), f: 'tool' },
+    { name: t('dock.category.previews'), f: 'preview' },
   ]
 
   return (
@@ -368,8 +369,8 @@ export function TabPane({
                     <span
                       role="button"
                       tabIndex={-1}
-                      aria-label={`Fermer ${d.name}`}
-                      title="Fermer  ⌘W"
+                      aria-label={t('dock.closeView', { name: d.name })}
+                      title={`${t('dock.close')}  ⌘W`}
                       onClick={(e) => {
                         e.stopPropagation()
                         close(v)
@@ -396,8 +397,8 @@ export function TabPane({
             to reopen; then split and reset. */}
         <DropdownMenu>
           <DropdownMenuTrigger
-            title="Ouvrir une vue"
-            aria-label="Ouvrir une vue"
+            title={t('dock.openView')}
+            aria-label={t('dock.openView')}
             className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
           >
             <Plus className="size-3.5" />
@@ -414,7 +415,7 @@ export function TabPane({
                     <DropdownMenuItem key={d.id} onSelect={() => open(d.id)}>
                       <d.Icon />
                       <span className="min-w-0 flex-1 truncate">{d.name}</span>
-                      {openViews.has(d.id) && <Check className="size-3.5 shrink-0" aria-label="ouverte" />}
+                      {openViews.has(d.id) && <Check className="size-3.5 shrink-0" aria-label={t('dock.open')} />}
                       {d.shortcut && <Shortcut keys={d.shortcut} className="text-muted-foreground" />}
                     </DropdownMenuItem>
                   ))}
@@ -424,12 +425,12 @@ export function TabPane({
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={toggleSplit} disabled={!isSplit && openViews.size < 2}>
               <Columns2 />
-              {isSplit ? 'Rassembler les onglets' : 'Scinder à droite'}
+              {isSplit ? t('dock.mergeTabs') : t('dock.splitRight')}
               <Shortcut keys="⌘\" className="ml-auto text-muted-foreground" />
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={reset}>
               <RotateCcw />
-              Réinitialiser la disposition
+              {t('dock.resetLayout')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -438,8 +439,8 @@ export function TabPane({
           type="button"
           onClick={toggleSplit}
           disabled={!isSplit && openViews.size < 2}
-          title={isSplit ? 'Rassembler les onglets  ⌘\\' : 'Scinder à droite  ⌘\\'}
-          aria-label={isSplit ? 'Rassembler les onglets' : 'Scinder à droite'}
+          title={`${isSplit ? t('dock.mergeTabs') : t('dock.splitRight')}  ⌘\\`}
+          aria-label={isSplit ? t('dock.mergeTabs') : t('dock.splitRight')}
           className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
         >
           {isSplit ? <Square className="size-3.5" /> : <Columns2 className="size-3.5" />}

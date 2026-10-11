@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { skillInstalled } from './skills.js'
 import { skillOf } from '../shared/stacks.js'
 import type { Scope, Project, GitState, Candidate } from '../shared/types.js'
+import { t } from '../shared/i18n/index.js'
 
 /** Runs a read-only command. Returns null rather than throwing. */
 function git(dir: string, ...args: string[]): string | null {
@@ -52,9 +53,9 @@ function detect(dir: string): Omit<Scope, 'path' | 'skill' | 'skillInstalled'> |
       ...((pkg.devDependencies as object) ?? {}),
     } as Record<string, string>
     if ('next' in deps)
-      return { stack: 'Next.js', evidence: 'next dans package.json', isLibrary: false }
+      return { stack: 'Next.js', evidence: t('mainProjects.inPackageJson', { dependency: 'next' }), isLibrary: false }
     if ('@nestjs/core' in deps)
-      return { stack: 'NestJS', evidence: '@nestjs/core dans package.json', isLibrary: false }
+      return { stack: 'NestJS', evidence: t('mainProjects.inPackageJson', { dependency: '@nestjs/core' }), isLibrary: false }
   }
 
   // A Supabase project is recognized by its configuration, or failing that by

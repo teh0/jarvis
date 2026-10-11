@@ -9,6 +9,7 @@ import { Shortcut } from '@/components/design/misc'
 import { StateIcon } from '@/components/design/state'
 import { submitOnCmdEnter } from '@/components/design/dialog'
 import { backwardCompatOf } from '../../shared/pr'
+import { t } from '../../shared/i18n'
 
 type PrPreview = Awaited<ReturnType<Window['atelier']['prPreview']>>
 type PrResult = Awaited<ReturnType<Window['atelier']['openPr']>>
@@ -80,21 +81,21 @@ export default function PrDialog({
     <Dialog open={open} onOpenChange={(o) => !o && !sending && onClose()}>
       <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-[680px]" onKeyDown={submitOnCmdEnter(submit, ready)}>
         <DialogHeader>
-          <DialogTitle>Valider et ouvrir la PR</DialogTitle>
+          <DialogTitle>{t('dialoguePR.title')}</DialogTitle>
           {preview?.ok ? (
             <DialogDescription className="flex items-center gap-1.5 font-mono text-note">
               {/* In GitHub's order: the base receives the branch. */}
               <GitBranch className="size-3 text-trait" aria-hidden />
               {preview.base}
-              <MoveLeft className="size-3 text-trait" aria-label="reçoit" />
+              <MoveLeft className="size-3 text-trait" aria-label={t('dialoguePR.receives')} />
               {preview.branch}
               <span className="font-sans text-muted-foreground">
-                · {preview.commits} commit{preview.commits > 1 ? 's' : ''}
+                · {t('dialoguePR.commits', { count: preview.commits })}
               </span>
             </DialogDescription>
           ) : (
             <DialogDescription className="text-note">
-              {preview && !preview.ok ? preview.reason : 'Lecture du ticket…'}
+              {preview && !preview.ok ? preview.reason : t('dialoguePR.readingTicket')}
             </DialogDescription>
           )}
         </DialogHeader>
@@ -102,11 +103,11 @@ export default function PrDialog({
         {preview?.ok && (
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
             <label className="flex flex-col gap-1">
-              <span className="text-note text-muted-foreground">Titre</span>
+              <span className="text-note text-muted-foreground">{t('newTicketDialog.titleLabel')}</span>
               <Input value={title} onChange={(e) => setTitle(e.target.value)} className="h-8 font-mono text-ui" />
             </label>
             <label className="flex min-h-0 flex-col gap-1">
-              <span className="text-note text-muted-foreground">Corps</span>
+              <span className="text-note text-muted-foreground">{t('dialoguePR.body')}</span>
               <Textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
@@ -116,15 +117,13 @@ export default function PrDialog({
             {missingBackwardCompat && (
               <p className="flex items-center gap-2 text-note text-muted-foreground">
                 <StateIcon state="waitingOnYou" muted />
-                La section « Rétrocompatibilité » est vide : écris « rien ne casse », ou ce qui casserait
-                pour une version déjà installée.
+                {t('dialoguePR.missingBackwardCompat')}
               </p>
             )}
             {preview.uncommitted > 0 && (
               <p className="flex items-center gap-2 text-note text-muted-foreground">
                 <StateIcon state="pending" />
-                {preview.uncommitted} fichier{preview.uncommitted > 1 ? 's' : ''} non commité
-                {preview.uncommitted > 1 ? 's' : ''} dans le dossier de travail : ils ne partent pas.
+                {t('dialoguePR.uncommitted', { count: preview.uncommitted })}
               </p>
             )}
 
@@ -132,14 +131,14 @@ export default function PrDialog({
                 proposes and you accept or not. Unchecked by default: most
                 tickets teach nothing lasting. */}
             <section className="flex flex-col gap-1.5 border-t pt-3">
-              <span className="text-ui font-medium">Leçon pour le projet</span>
+              <span className="text-ui font-medium">{t('dialoguePR.lesson')}</span>
               <Input
                 value={lesson}
                 onChange={(e) => {
                   setLesson(e.target.value)
                   if (e.target.value.trim() === '') setKeepLesson(false)
                 }}
-                placeholder="Aucune leçon proposée"
+                placeholder={t('dialoguePR.noLesson')}
                 className="h-8 text-ui"
               />
               <label className="flex items-center gap-2 text-ui">
@@ -148,8 +147,8 @@ export default function PrDialog({
                   disabled={lesson.trim() === ''}
                   onCheckedChange={(v) => setKeepLesson(v === true)}
                 />
-                Ajouter au CLAUDE.md du projet
-                <span className="text-note text-muted-foreground">un commit docs: avant de pousser</span>
+                {t('dialoguePR.addToClaudeMd')}
+                <span className="text-note text-muted-foreground">{t('dialoguePR.addToClaudeMdHint')}</span>
               </label>
             </section>
           </div>
@@ -164,18 +163,18 @@ export default function PrDialog({
 
         <DialogFooter>
           <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose} disabled={sending}>
-            Annuler
+            {t('common.cancel')}
             <Shortcut keys="Esc" className="text-muted-foreground" />
           </Button>
           <Button size="sm" className="h-7 text-ui" onClick={submit} disabled={!ready}>
             {sending ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                Envoi…
+                {t('dialoguePR.sending')}
               </>
             ) : (
               <>
-                Ouvrir la PR
+                {t('dialoguePR.open')}
                 <Shortcut keys="⌘↵" />
               </>
             )}

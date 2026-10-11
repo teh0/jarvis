@@ -3,6 +3,10 @@ import { Terminal as XTerm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import type { TicketType } from '../../shared/templates'
+import { t as tr } from '../../shared/i18n'
+
+/** Written in the terminal when its session ends. */
+const ENDED = `\r\n\x1b[2m${tr('terminal.ended')}\x1b[0m\r\n`
 
 /** Any CSS color (oklch included) to #rrggbb: xterm only reads hex and rgb. */
 function toHex(c: string): string {
@@ -83,7 +87,7 @@ export default function Terminal({
 
     const detach = window.atelier.onTerminal(
       (which, text) => which === id && t.write(text),
-      (which) => which === id && t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n'),
+      (which) => which === id && t.write(ENDED),
     )
 
     // A session may have kept running without a screen: we reattach to it and
@@ -91,7 +95,7 @@ export default function Terminal({
     void window.atelier.attachTerminal(id).then((r) => {
       if (r.found) {
         if (r.state) t.write(r.state)
-        if (!r.alive) t.write('\r\n\x1b[2m— session terminée —\x1b[0m\r\n')
+        if (!r.alive) t.write(ENDED)
         window.atelier.resizeTerminal(id, t.cols, t.rows)
         return
       }
@@ -139,7 +143,7 @@ export default function Terminal({
   if (!active)
     return (
       <div className="flex h-full items-center justify-center bg-surface-panneau p-6 text-center">
-        <p className="text-ui text-muted-foreground">Choisis un dépôt, puis démarre la session.</p>
+        <p className="text-ui text-muted-foreground">{tr('terminal.pickRepo')}</p>
       </div>
     )
 

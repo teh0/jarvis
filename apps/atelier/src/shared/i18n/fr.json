@@ -2,5 +2,910 @@
   "common": {
     "cancel": "Annuler",
     "close": "Fermer"
+  },
+  "ticketCapture": {
+    "dialog": "Le ticket",
+    "close": "Fermer",
+    "cleanup": "Mettre au propre",
+    "session": "Session",
+    "hideSession": "Masquer la session",
+    "showSession": "Montrer la session",
+    "noSessionYet": "Pas encore de session",
+    "splitRight": "Scinder à droite",
+    "resetLayout": "Réinitialiser la disposition",
+    "sessionNames": {
+      "cleanup": "Mise au propre",
+      "workflow": "Workflow",
+      "demo": "Démo"
+    },
+    "afterStop": {
+      "workflow": "Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.",
+      "demo": "Les étapes déjà jouées restent dans l’onglet Démo.",
+      "cleanup": "Ce qui est déjà écrit dans le ticket reste."
+    },
+    "stop": {
+      "button": "Arrêter",
+      "tooltip": "Arrête la session {{name}} : {{after}}",
+      "title": "Arrêter {{name}} ?",
+      "keepRunning": "Laisser tourner",
+      "busy": "la session est en train de répondre : son tour en cours s’arrête net",
+      "subagents_one": "un sous-agent travaille pour elle : il s’arrête aussi",
+      "subagents_other": "{{count}} sous-agents travaillent pour elle : ils s’arrêtent aussi",
+      "unanswered": "ses questions sans réponse disparaissent"
+    },
+    "sessionStates": {
+      "idle": "Au repos",
+      "closed": "Close"
+    },
+    "stats": {
+      "commits_one": "{{count}} commit",
+      "commits_other": "{{count}} commits",
+      "since": "depuis {{base}}",
+      "diff": "lignes changées depuis {{base}}, commitées ou non",
+      "duration": "durée de la session du workflow",
+      "tokens": "{{tokens}} jetons",
+      "tokensMain": "consommés par la session du workflow : {{tokens}} pour la session",
+      "tokensSubagents_one": "{{tokens}} pour {{count}} sous-agent",
+      "tokensSubagents_other": "{{tokens}} pour {{count}} sous-agents",
+      "tokensCache": "{{tokens}} relus du cache en plus",
+      "cost": "ce que l'API aurait facturé — l'abonnement le couvre"
+    },
+    "pr": {
+      "buttonTitle": "Pousser la branche et ouvrir la PR",
+      "button": "Valider et ouvrir la PR",
+      "openOnGithub": "Ouvrir la PR sur GitHub — {{url}}"
+    },
+    "questions": {
+      "waiting_one": "{{count}} question t'attend",
+      "waiting_other": "{{count}} questions t'attendent",
+      "allAnswered": "Toutes répondues : envoie-les, l’agent reprend.",
+      "progress": "({{answered}}/{{total}} répondues)",
+      "send": "Envoyer les réponses",
+      "answer": "Répondre"
+    },
+    "demo": {
+      "failedTwice": "La démo a échoué deux fois",
+      "blocked": "La démo est bloquée",
+      "step": "Étape {{n}} — {{text}}",
+      "see": "Voir la démo",
+      "stoppedTitle": "La démo s’est arrêtée en route",
+      "stoppedDetail": "Sa session a rendu la main sans rapporter toutes ses étapes.",
+      "seeSession": "Voir la session"
+    },
+    "launch": {
+      "title": "Lancer le workflow {{name}} sur ce ticket",
+      "preparing": "Préparation…",
+      "button": "Lancer"
+    },
+    "header": {
+      "closeKeepsSession": "Fermer — la session continue  (Esc)",
+      "closeEsc": "Fermer  (Esc)",
+      "ticketId": "Identifiant du ticket"
+    },
+    "properties": {
+      "sessions": "Sessions",
+      "subagents": "Sous-agents",
+      "mockup": "Maquette",
+      "repository": "Dépôt",
+      "base": "Base",
+      "worktree": "Worktree",
+      "error": "Erreur"
+    },
+    "notice": {
+      "workflowDone": "Session close : le code est fini. La démo prend la suite.",
+      "resumeConversation": "Reprendre la conversation",
+      "stopped": "La session s’est arrêtée.",
+      "restart": "Repartir de sa conversation"
+    },
+    "reading": {
+      "noPlan": "Pas encore de plan : il s'écrit après l'entretien.",
+      "noJournal": "Pas encore de journal : il commence avec le code.",
+      "journalCopy": "copie gardée par l'atelier, l'original a été effacé",
+      "planAfterCleanup": "Le plan viendra du workflow, une fois le ticket mis au propre.",
+      "planLaunch": "Le plan viendra du workflow : lance {{name}}.",
+      "cleaningUp": "Mise au propre…",
+      "cleanupIdle": "La mise au propre est ouverte mais au repos. Sa session dira ce qu’elle attend.",
+      "cleanupStart": "Lance la mise au propre : c’est elle qui rédigera le ticket, ici même.",
+      "placeholder": "Écris le ticket…"
+    },
+    "tools": {
+      "figma": "Figma",
+      "browser": "Navigateur",
+      "simulator": "Simulateur",
+      "page": "Page",
+      "noDevice": "Aucun appareil à l’écran. La démo ou le workflow le démarre avec l’outil device.",
+      "pageGone": "Cette page n’est plus ouverte par la session."
+    },
+    "menu": {
+      "closeOthers": "Fermer les autres onglets",
+      "closeRight": "Fermer les onglets à droite",
+      "closeLeft": "Fermer les onglets à gauche",
+      "moveToOther": "Déplacer dans l'autre moitié",
+      "merge": "Fusionner les moitiés",
+      "reopen": "Rouvrir l'onglet fermé"
+    },
+    "palette": {
+      "launch": "Lancer {{name}}",
+      "stopWorkflow": "Arrêter le workflow…",
+      "ship": "Valider et ouvrir la PR…",
+      "openPr": "Ouvrir la PR #{{number}} sur GitHub",
+      "launchDemo": "Lancer la démo maintenant",
+      "answer_one": "Répondre à la question",
+      "answer_other": "Répondre aux {{count}} questions",
+      "openFigma": "Ouvrir Figma",
+      "openTool": "Ouvrir le {{name}}",
+      "closeTab": "Fermer l’onglet {{name}}",
+      "reopenTab": "Rouvrir l’onglet fermé",
+      "gather": "Rassembler les onglets",
+      "copyBranch": "Copier la branche"
+    },
+    "openDocument": {
+      "ticket": "Ouvrir le ticket",
+      "plan": "Ouvrir le plan",
+      "journal": "Ouvrir le journal",
+      "changes": "Ouvrir les modifs",
+      "files": "Ouvrir les fichiers",
+      "demo": "Ouvrir la démo"
+    },
+    "sessionBar": {
+      "removeTab": "Retirer cet onglet — la session continue",
+      "terminal": "Terminal {{n}}",
+      "closeTerminal": "Fermer ce terminal",
+      "newTerminalTitle": "Ouvrir un terminal dans le dossier du ticket",
+      "newTerminal": "Nouveau terminal",
+      "readable": "Lisible",
+      "terminalMode": "Terminal",
+      "viewMenu": "Vue et disposition",
+      "layout": "Disposition",
+      "auto": "Selon la place",
+      "bottom": "Sous le ticket",
+      "right": "À côté du ticket",
+      "autoBeside": "à côté",
+      "autoBelow": "dessous",
+      "startOver": "Recommencer à neuf"
+    },
+    "empty": {
+      "demoClosed": "La session de démo est close. Ses étapes sont dans l’onglet Démo.",
+      "preparingWorktree": "Préparation du dossier de travail…",
+      "noSession": "Pas de session ouverte.",
+      "noCleanup": "Pas encore de mise au propre pour ce ticket.",
+      "chooseRepo": "Choisis un dépôt pour ouvrir une session."
+    },
+    "figmaField": {
+      "restart": "redémarrer l’atelier",
+      "inputLabel": "Lien Figma de l'écran",
+      "openTab": "Ouvrir l’onglet Figma",
+      "change": "Changer le lien Figma de l’écran",
+      "link": "Lier un écran Figma à ce ticket",
+      "label": "Lien Figma"
+    },
+    "typeMenu": {
+      "change": "Changer le type",
+      "changeFrom": "Changer le type — créé en {{type}}"
+    },
+    "openMenu": {
+      "title": "Ouvrir le dossier du ticket",
+      "button": "Ouvrir",
+      "reveal": "Révéler dans le Finder",
+      "copyPath": "Copier le chemin"
+    }
+  },
+  "tickets": {
+    "title": "Tickets",
+    "all": "Tous",
+    "reading": "Lecture…",
+    "untitled": "Sans titre",
+    "noProject": "Aucun projet",
+    "noProjectText": "Un ticket appartient à un dépôt. Déclare-en un dans les réglages.",
+    "openSettings": "Ouvrir les réglages",
+    "noTicket": "Aucun ticket",
+    "noTicketText": "Un ticket vit ici de sa demande à sa pull request.",
+    "layout": "Disposition",
+    "list": "Liste",
+    "listHint": "Liste groupée par état",
+    "board": "Tableau",
+    "boardHint": "Tableau en colonnes",
+    "newTicket": "Nouveau ticket",
+    "toShip": "À livrer",
+    "checkedToShip": "à livrer",
+    "notInRelease": "Pas dans cette livraison",
+    "releaseWaiting": "Livraison · t'attend",
+    "releaseRunning": "Livraison en cours",
+    "waitingOnYou": "T'attend",
+    "uncheckAll": "Tout décocher",
+    "shipToProd": "Mettre en prod",
+    "shipThis": "Livrer ce ticket",
+    "inMain": "Dans main",
+    "ci": "CI",
+    "question": "Question",
+    "active": "Actif",
+    "agents_one": "{{count}} agent",
+    "agents_other": "{{count}} agents",
+    "actions": "Actions",
+    "open": "Ouvrir",
+    "deleteMenu": "Supprimer…",
+    "delete": {
+      "failed": "La suppression n'a pas abouti.",
+      "title": "Supprimer ce ticket ?",
+      "description": "{{title}} — avec son brouillon et ses sessions.",
+      "worktree": "Le dossier de travail",
+      "uncommitted_one": "{{count}} fichier modifié et jamais commité — ce travail n'existe nulle part ailleurs",
+      "uncommitted_other": "{{count}} fichiers modifiés et jamais commités — ce travail n'existe nulle part ailleurs",
+      "branch": "La branche",
+      "onlyBranch": "elle est la seule à porter ses commits — les perdre serait définitif",
+      "alreadyIn": "déjà contenue dans {{branches}}",
+      "anotherBranch": "une autre branche",
+      "deletingFolder": "Suppression du dossier…",
+      "deleteAnyway": "Supprimer quand même",
+      "delete": "Supprimer"
+    }
+  },
+  "releaseView": {
+    "done": "Faite",
+    "failed": "Échouée",
+    "running": "En cours",
+    "stop": "Arrêter",
+    "openPrs": "main ← {{prs}} PR",
+    "features_one": "{{count}} feature",
+    "features_other": "{{count}} features",
+    "bugs_one": "{{count}} bug",
+    "bugs_other": "{{count}} bugs",
+    "waitingBanner": "La livraison t'attend",
+    "answer": "Répondre",
+    "merged": "Fusionnée",
+    "opened": "Ouverte",
+    "session": "Session",
+    "closed": "close",
+    "sessionClosed": "La session est close."
+  },
+  "newTicketDialog": {
+    "description": "Titre, description, captures, projet et type. ⌘↵ pour créer.",
+    "project": "Projet",
+    "type": "Type",
+    "titlePlaceholder": "Titre du ticket",
+    "titleLabel": "Titre",
+    "descriptionPlaceholder": "Description, ou colle une capture…",
+    "descriptionLabel": "Description",
+    "removeCapture": "Retirer cette capture",
+    "figmaPlaceholder": "Lien Figma de l’écran, facultatif",
+    "figmaLabel": "Lien Figma de l'écran",
+    "attachHint": "Joindre une capture — ou colle-la, ou glisse-la ici",
+    "captures_one": "{{count}} capture",
+    "captures_other": "{{count}} captures",
+    "attach": "Joindre",
+    "figmaHint": "Lier l’écran Figma de la feature",
+    "figma": "Figma",
+    "preparing": "Préparation…",
+    "create": "Créer le ticket"
+  },
+  "questionDialog": {
+    "numbered": "Question {{position}}",
+    "description": "Une question posée par l'agent.",
+    "recommended": "recommandé",
+    "cost": "Coût :",
+    "freeText": "…ou réponds dans tes mots.",
+    "later": "Plus tard",
+    "keep": "Retenir cette réponse"
+  },
+  "dialoguePR": {
+    "title": "Valider et ouvrir la PR",
+    "receives": "reçoit",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits",
+    "readingTicket": "Lecture du ticket…",
+    "body": "Corps",
+    "missingBackwardCompat": "La section « Rétrocompatibilité » est vide : écris « rien ne casse », ou ce qui casserait pour une version déjà installée.",
+    "uncommitted_one": "{{count}} fichier non commité dans le dossier de travail : ils ne partent pas.",
+    "uncommitted_other": "{{count}} fichiers non commités dans le dossier de travail : ils ne partent pas.",
+    "lesson": "Leçon pour le projet",
+    "noLesson": "Aucune leçon proposée",
+    "addToClaudeMd": "Ajouter au CLAUDE.md du projet",
+    "addToClaudeMdHint": "un commit docs: avant de pousser",
+    "sending": "Envoi…",
+    "open": "Ouvrir la PR"
+  },
+  "settings": {
+    "title": "Réglages",
+    "nav": "Sections des réglages",
+    "groups": {
+      "atelier": "Atelier",
+      "connections": "Connexions",
+      "agents": "Agents",
+      "machine": "Machine"
+    },
+    "sections": {
+      "projects": "Projets",
+      "appearance": "Apparence",
+      "github": "GitHub",
+      "skills": "Skills",
+      "prompts": "Prompts",
+      "folders": "Dossiers",
+      "editors": "Éditeurs"
+    },
+    "reading": "Lecture…",
+    "save": "Enregistrer",
+    "add": "Ajouter",
+    "absent": "Absent",
+    "appearance": {
+      "theme": "Thème",
+      "themeHelp": "« Système » suit le réglage du Mac.",
+      "system": "Système"
+    },
+    "skills": {
+      "missingTitle": "Stacks sans skill",
+      "installedTitle": "Skills posés",
+      "none": "Aucun skill posé."
+    },
+    "folders": {
+      "title": "Où chercher les dépôts",
+      "remove": "Retirer",
+      "none": "Aucun dossier.",
+      "placeholder": "/Users/…/un-dossier",
+      "toAdd": "Dossier à ajouter"
+    },
+    "worktrees": {
+      "title": "Worktrees",
+      "folder": "Dossier des worktrees",
+      "used": "Utilisé :",
+      "pathPattern": "/<dépôt>/<ticket>",
+      "carryOver": "Emporter en plus",
+      "carryOverHelp": "Ce qu'aucune commande ne régénère. Les .env* le sont toujours.",
+      "carryOverFiles": "Fichiers à emporter"
+    },
+    "editors": {
+      "noLineOpening": "sans ouverture à la ligne",
+      "default": "Par défaut",
+      "makeDefault": "Choisir par défaut",
+      "none": "Aucun éditeur connu installé."
+    },
+    "prompts": {
+      "title": "Prompts des sessions",
+      "ticketType": "Type de ticket",
+      "writesRepo": "écrit dans le dépôt",
+      "chars": "{{length}} signes",
+      "kickoff": "Consigne de départ (argument)",
+      "noKickoff": "Pas de consigne de départ.",
+      "role": "Rôle (prompt système)",
+      "tools": "Outils autorisés"
+    }
+  },
+  "connections": {
+    "filterByRisk": "Filtrer par risque",
+    "all": "Tous {{total}}",
+    "risky": "À corriger {{risky}}",
+    "safe": "Sains {{safe}}",
+    "search": "Serveur ou projet",
+    "searchLabel": "Filtrer par serveur ou projet",
+    "surveyed": "Relevé",
+    "columns": {
+      "server": "Serveur",
+      "project": "Projet",
+      "declaration": "Déclaration",
+      "risk": "Risque"
+    },
+    "noServers": "Aucun serveur MCP déclaré.",
+    "noMatch": "Aucun serveur pour ce filtre.",
+    "declaredIn": {
+      "local": "~/.claude.json · local",
+      "user": "~/.claude.json · utilisateur"
+    },
+    "secretHint": {
+      "inline": "écrit en dur dans le fichier",
+      "argv": "passé en argument : lisible par ps",
+      "variable": "lu dans une variable ${VAR}"
+    },
+    "committed": " · commité"
+  },
+  "mcpSection": {
+    "plainIds_one": "{{count}} identifiant en clair",
+    "plainIds_other": "{{count}} identifiants en clair",
+    "addServer": "Ajouter un serveur…",
+    "knownServices": "Services connus",
+    "none": "Aucun serveur déclaré.",
+    "variables": "Variables : {{names}}",
+    "remove": "Retirer de ce dépôt",
+    "removeNamed": "Retirer {{name}} de ce dépôt",
+    "expectedVars": "Variables attendues",
+    "expectedVarsHelp": "Les sessions les lisent dans leur environnement.",
+    "unwritten": "Des changements ne sont pas encore écrits.",
+    "editFile": "Modifier le fichier",
+    "writeFile": "Écrire le fichier",
+    "risk": {
+      "inline": "Secret en clair",
+      "argv": "Secret en argument",
+      "variable": "Variable",
+      "none": "Sans secret"
+    }
+  },
+  "gitHubAccount": {
+    "failed": "La connexion a échoué.",
+    "checking": "Vérification de GitHub…",
+    "cli": "GitHub CLI",
+    "install": "Installe-le avec « brew install gh », puis relis le disque.",
+    "connectedAs": "Connecté en",
+    "noAccount": "Aucun compte connecté",
+    "tokenIn": "Jeton dans {{storage}}. Tout agent qui lance gh hérite de ce compte.",
+    "keyring": "le trousseau macOS",
+    "agentsBlind": "Les agents ne liront pas les issues et n’ouvriront pas de PR.",
+    "connected": "Connecté",
+    "missingRights": "Droits manquants",
+    "disconnected": "Déconnecté",
+    "change": "Changer…",
+    "connectMore": "Connecter…",
+    "granted": "Accordé",
+    "missing": "Manquant",
+    "optional": "Facultatif",
+    "tokenPlaceholder": "ghp_…  jeton personnel classique",
+    "token": "Jeton personnel",
+    "connecting": "Connexion…",
+    "connect": "Connecter",
+    "tokenHelp": "Passé à gh sur son entrée standard, rangé dans le trousseau."
+  },
+  "addProject": {
+    "title": "Ajouter un projet",
+    "description": "Les dépôts de cette machine qui ont un remote GitHub.",
+    "search": "Chercher parmi {{total}} dépôts",
+    "readingDisk": "Lecture du disque…",
+    "noMatch": "Aucun dépôt ne correspond.",
+    "addNamed": "Ajouter {{name}}"
+  },
+  "projects": {
+    "add": "Ajouter un projet…",
+    "notConnected": "Non connecté",
+    "ghLogin": "GitHub CLI : lance « gh auth login ».",
+    "ghInstall": "GitHub CLI : installe-le avec « brew install gh ».",
+    "none": "Aucun projet.",
+    "monorepo": "monorepo",
+    "toPush": "{{moved}} à pousser",
+    "issues_one": "{{count}} issue",
+    "issues_other": "{{count}} issues"
+  },
+  "projectPage": {
+    "chooseImage": "Choisir une image…",
+    "actions": "Actions sur ce projet",
+    "repoIcon": "Reprendre l'icône du dépôt",
+    "reveal": "Révéler dans le Finder",
+    "openGitHub": "Ouvrir sur GitHub",
+    "copyPath": "Copier le chemin",
+    "remove": "Retirer de l'atelier",
+    "noSkill": "{{missing}} sans skill",
+    "tabs": {
+      "scopes": "Périmètres",
+      "mcp": "Connexions",
+      "sheet": "Fiche",
+      "figma": "Figma"
+    },
+    "noScopes": "Aucun périmètre reconnu.",
+    "skillMissing": "Ce skill n'est posé nulle part : un agent ne pourra pas le charger."
+  },
+  "projectSheet": {
+    "state": "État",
+    "triedByDemo": "Essayée par une démo",
+    "firstDemo": "La première démo du projet la remplit avec toi, et l’essaie avant de l’enregistrer.",
+    "tried": "Essayée",
+    "neverTried": "Jamais essayée",
+    "toWrite": "À écrire",
+    "view": "Voir",
+    "viewHelp": "Où la démo montre le résultat : l'atelier ouvre le panneau qui va avec.",
+    "viewLabel": "Où voir le résultat",
+    "unsaid": "Non dit",
+    "address": "Adresse",
+    "addressHelp": "Ce qu'on ouvre une fois l'app lancée.",
+    "signInHelp": "{{help}}. Aucun secret : dis où le trouver.",
+    "plainSecret": "Un secret est écrit en clair. Écris où le trouver (.env.local, trousseau), pas le secret.",
+    "modified": "Modifiée",
+    "history": "Historique",
+    "emptied": "(vidé)",
+    "revertTo": "Revenir à : {{value}}",
+    "revertToEmpty": "Revenir au champ vide",
+    "revert": "Revenir avant"
+  },
+  "projectFigmaFiles": {
+    "restart": "Redémarre l’atelier pour lier des fichiers Figma.",
+    "oneScreen": "un écran",
+    "wholeFile": "tout le fichier",
+    "added": "· ajouté",
+    "open": "Ouvrir dans Figma",
+    "openNamed": "Ouvrir {{name}} dans Figma",
+    "remove": "Retirer ce fichier du projet",
+    "removeNamed": "Retirer {{name}}",
+    "none": "Aucun fichier Figma lié.",
+    "name": "Nom",
+    "nameLabel": "Nom du fichier",
+    "link": "Lien Figma",
+    "badLink": "Un lien figma.com/design, /file ou /proto."
+  },
+  "theme": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Celui du système",
+    "change": "Changer de thème",
+    "chosen": "choisi"
+  },
+  "dock": {
+    "ticketViews": "Vues du ticket",
+    "close": "Fermer",
+    "closeView": "Fermer {{name}}",
+    "openView": "Ouvrir une vue",
+    "open": "ouverte",
+    "mergeTabs": "Rassembler les onglets",
+    "splitRight": "Scinder à droite",
+    "resetLayout": "Réinitialiser la disposition",
+    "category": {
+      "documents": "Documents",
+      "tools": "Outils",
+      "previews": "Pages ouvertes par une session"
+    }
+  },
+  "readableView": {
+    "role": {
+      "implementation": "Implémentation",
+      "review": "Relecture",
+      "other": "Sous-agent"
+    },
+    "files_one": "{{count}} fichier",
+    "files_other": "{{count}} fichiers",
+    "steps_one": "{{count}} étape",
+    "steps_other": "{{count}} étapes",
+    "tasks_one": "{{count}} tâche",
+    "tasks_other": "{{count}} tâches",
+    "actions_one": "{{count}} action",
+    "actions_other": "{{count}} actions",
+    "decisions_one": "{{count}} décision prise seul",
+    "decisions_other": "{{count}} décisions prises seul",
+    "testsPassed": "tests passés",
+    "testsRun": "tests lancés",
+    "tokensUsed": "jetons consommés",
+    "tokens": "{{tokens}} jetons",
+    "question": "question",
+    "noAnswer": "sans réponse",
+    "verificationPlanLabel": "plan de vérification",
+    "verificationPlan": "Plan de vérification",
+    "step": "Étape {{n}} · {{state}}",
+    "commit": "commit",
+    "documentLabel": "document",
+    "document": "Document",
+    "decision": "décision",
+    "stepState": {
+      "ok": "vérifiée",
+      "failed": "échec",
+      "blocked": "bloquée"
+    },
+    "empty": "Rien pour l’instant : cette vue se remplit quand la session travaille."
+  },
+  "changes": {
+    "reading": "Lecture du dépôt…",
+    "noRepo": "Pas de dépôt git dans ce dossier.",
+    "nothingChanged": "Rien de changé depuis {{base}}.",
+    "commits": "Commits",
+    "since": "depuis {{base}}",
+    "copyHash": "Copier le hash complet",
+    "changedFiles": "Fichiers modifiés",
+    "uncommitted": "Non commité",
+    "status": {
+      "added": "ajouté",
+      "modified": "modifié",
+      "deleted": "supprimé",
+      "untracked": "non suivi"
+    },
+    "openIn": "Ouvrir dans {{editor}}",
+    "openInAtFirstChange": "Ouvrir dans {{editor}} au premier changement",
+    "openInAtLine": "Ouvrir dans {{editor}} à la ligne {{line}}",
+    "readingDiff": "Lecture…",
+    "noTextDiff": "Pas de diff texte.",
+    "truncated": "Diff coupé à 1 500 lignes."
+  },
+  "demo": {
+    "attemptState": {
+      "queued": "En file",
+      "running": "En cours",
+      "passed": "Passée",
+      "failed": "Échec",
+      "blocked": "Bloquée",
+      "cancelled": "Annulée"
+    },
+    "stepState": {
+      "todo": "À faire",
+      "ok": "Vérifiée"
+    },
+    "reading": "Lecture de la démo…",
+    "launchNow": "Lancer la démo maintenant",
+    "none": "Pas encore de démo. Elle se lance seule quand le workflow a fini le code.",
+    "step": "Étape {{n}} · {{action}}",
+    "screenshotAlt": "Capture de l'étape {{n}}",
+    "queuedRank": "En file, {{rank}}",
+    "attempt": "Tentative {{n}}",
+    "finishedAt": "finie {{date}}",
+    "planning": "La session lit le ticket et la fiche du projet, puis écrit son plan de vérification.",
+    "queuedNote": "Une seule démo tourne à la fois : celle-ci partira dès que la précédente aura fini.",
+    "expected": "Attendu",
+    "seen": "Vu",
+    "enlarge": "Agrandir la capture",
+    "viewers": {
+      "iosSimulator": "Simulateur iOS",
+      "androidEmulator": "Émulateur Android",
+      "browser": "Navigateur",
+      "terminal": "Terminal",
+      "none": "Aucun"
+    },
+    "sheet": {
+      "launch": "Lancer",
+      "launchHelp": "La commande, l’appareil, l’environnement",
+      "signIn": "Entrer",
+      "signInHelp": "Le compte de test, et où trouver son secret",
+      "verify": "Vérifier",
+      "verifyHelp": "Ce qui prouve que rien n’est cassé",
+      "guardrails": "Garde-fous",
+      "guardrailsHelp": "Ce qu’aucun agent ne fait, même celui qui livre. Rien qui puisse causer des soucis en prod. Si un seul agent a le droit, écris-le (« seule la livraison change la version »).",
+      "releaseProcess": "Livraison",
+      "releaseProcessHelp": "Comment ce projet part en prod, partie par partie : ce que l’agent fait seul, ce qu’il te demande, quand c’est fini, le numéro de version et sa règle, le ton des notes de store."
+    },
+    "ordinalFirst": "1re",
+    "ordinal": "{{n}}e",
+    "progress": {
+      "demo": "démo",
+      "queued": "démo · en file",
+      "queuedRank": "démo · en file, {{rank}}",
+      "steps": "démo {{done}}/{{total}}",
+      "stepBlocked": "démo · étape {{n}} bloquée",
+      "stepFailed": "démo · étape {{n}} ratée",
+      "blocked": "démo · bloquée"
+    }
+  },
+  "browser": {
+    "noResponse": "La page ne répond pas.",
+    "back": "Reculer",
+    "forward": "Avancer",
+    "reload": "Recharger",
+    "addressPlaceholder": "Adresse de la page, puis Entrée",
+    "address": "Adresse",
+    "openInSystem": "Ouvrir dans le navigateur du système",
+    "noPage": "Aucune page ouverte.",
+    "serverStarting": "Un serveur de développement met parfois quelques secondes à démarrer.",
+    "retry": "Réessayer"
+  },
+  "figmaView": {
+    "none": "Aucune maquette : lie un fichier au projet (Réglages › Projet › Figma) ou un écran au ticket.",
+    "pickOther": "Choisir une autre maquette",
+    "ticket": "ticket",
+    "project": "projet",
+    "oneScreen": "un écran",
+    "thisTicket": "Ce ticket",
+    "theProject": "Le projet",
+    "loading": "Chargement",
+    "openInFigma": "Ouvrir dans Figma"
+  },
+  "terminal": {
+    "ended": "— session terminée —",
+    "pickRepo": "Choisis un dépôt, puis démarre la session."
+  },
+  "sessionUsage": {
+    "baseline": "Socle",
+    "baselineHint": "rôle, outils, mémoire : chargé à chaque tour",
+    "conversation": "Échange",
+    "conversationHint": "ce qui s’est dit depuis le début",
+    "free": "Libre",
+    "freeHint": "avant le résumé automatique",
+    "gaugeTitle": "Fenêtre de contexte : {{percent}} % rempli — détail",
+    "gauge": "contexte {{used}} / {{size}}",
+    "context": "Contexte",
+    "ifApi": "Si c'était l'API"
+  },
+  "app": {
+    "appName": "L'atelier",
+    "collapseMenu": "Replier le menu",
+    "expandMenu": "Déplier le menu",
+    "toggleMenu": "Replier ou déplier le menu",
+    "searchHint": "Aller à un ticket, une commande…",
+    "reload": "Relire le disque",
+    "collapsePanel": "Replier le panneau",
+    "expandPanel": "Déplier le panneau",
+    "togglePanel": "Replier ou déplier le panneau",
+    "readFailed": "La lecture a échoué",
+    "loadingConnections": "Relevé des connexions…"
+  },
+  "appSidebar": {
+    "tickets": "Tickets",
+    "connections": "Connexions",
+    "settings": "Réglages",
+    "closeTicket": "{{page}} — fermer le ticket"
+  },
+  "palette": {
+    "title": "Palette de commandes",
+    "description": "Aller à un ticket ou lancer une commande",
+    "openInPlaceholder": "Ouvrir dans…",
+    "placeholder": "Aller à un ticket, lancer une commande…",
+    "noResults": "Aucun résultat",
+    "thisTicket": "Ce ticket",
+    "openInHeading": "{{ticket}} › Ouvrir dans",
+    "untitled": "Sans titre",
+    "commands": "Commandes",
+    "newTicket": "Nouveau ticket",
+    "openSettings": "Ouvrir les réglages",
+    "themeLight": "Thème : clair",
+    "themeDark": "Thème : sombre",
+    "themeSystem": "Thème : celui du système"
+  },
+  "pathChip": {
+    "openFolder": "Ouvrir ce dossier",
+    "revealInFinder": "Révéler dans le Finder",
+    "copyPath": "Copier le chemin"
+  },
+  "design": {
+    "misc": {
+      "copy": "Copier {{text}}",
+      "copied": "Copié"
+    },
+    "openWith": {
+      "openIn": "Ouvrir dans {{editor}}",
+      "openInOther": "Ouvrir dans un autre éditeur…"
+    },
+    "progress": {
+      "interview": "Entretien",
+      "plan": "Plan",
+      "code": "Code",
+      "step": "{{stage}} · étape {{step}} sur {{total}}"
+    },
+    "state": {
+      "todo": "À faire",
+      "inProgress": "En cours",
+      "waitingOnYou": "T'attend",
+      "toReview": "À vérifier",
+      "pending": "En attente",
+      "active": "Actif",
+      "error": "Erreur",
+      "done": "Fini",
+      "stopped": "Arrêté",
+      "prMerged": "Fusionnée",
+      "prClosed": "Fermée",
+      "prOpen": "Ouverte"
+    }
+  },
+  "pr": {
+    "error": {
+      "noRemote": "Le dépôt n’a pas de dépôt distant « origin » : rien où pousser.",
+      "ghNotLoggedIn": "gh n’est pas connecté à GitHub : connecte-le dans Réglages › GitHub, puis recommence.",
+      "ghNotInstalled": "gh n’est pas installé sur cette machine.",
+      "pushRejected": "GitHub refuse la branche : elle y a déjà des commits que le dossier de travail n’a pas. Rien n’a été écrasé.",
+      "remoteRefused": "Le dépôt distant refuse la connexion : droits ou accès réseau.",
+      "noCommitsAhead": "La branche n’a aucun commit d’avance sur la base : pas de PR possible.",
+      "failed": "{{command}} a échoué : {{detail}}"
+    }
+  },
+  "readable": {
+    "preparation": "Préparation"
+  },
+  "thread": {
+    "tokens": "{{tokens}} jetons",
+    "kiloTokens": "{{thousands}} k jetons",
+    "finished": "fini",
+    "finishedDetail": "fini — {{detail}}",
+    "launched": "lancé",
+    "stoppedWithSession": "arrêté avec la session",
+    "inError": "en erreur",
+    "verificationPlan": "Plan de vérification",
+    "question": "question"
+  },
+  "format": {
+    "justNow": "à l'instant",
+    "seconds": "{{seconds}} s",
+    "minutes": "{{minutes}} min",
+    "minutesSeconds": "{{minutes}} min {{seconds}} s",
+    "hours": "{{hours}} h",
+    "hoursMinutes": "{{hours}} h {{minutes}}",
+    "days": "{{days}} j",
+    "thousands": "{{n}} k",
+    "millions": "{{n}} M"
+  },
+  "figma": {
+    "file": "Fichier Figma",
+    "ticketScreen": "Écran du ticket"
+  },
+  "release": {
+    "projectReleasing": "Une livraison de ce projet est en cours.",
+    "alreadyMerged": "Déjà dans main : elle part avec la prochaine livraison.",
+    "oneProject": "Une livraison ne concerne qu’un projet.",
+    "ciFailing": "La CI de cette PR échoue.",
+    "ciRunning": "La CI de cette PR tourne encore.",
+    "name": "Livraison du {{date}}"
+  },
+  "progress": {
+    "done": "fini",
+    "inProgress": "en cours",
+    "interview": "entretien",
+    "plan": "plan",
+    "code": "code {{done}}",
+    "codeOf": "code {{done}}/{{total}}"
+  },
+  "layout": {
+    "documents": {
+      "ticket": "Ticket",
+      "plan": "Plan",
+      "journal": "Journal",
+      "changes": "Modifs",
+      "files": "Fichiers",
+      "demo": "Démo"
+    }
+  },
+  "templates": {
+    "feature": "Feature",
+    "featureHint": "Ce qu’on veut construire, en une phrase",
+    "bug": "Bug",
+    "bugHint": "Ce qui ne marche pas, en une phrase"
+  },
+  "mcp": {
+    "notes": {
+      "supabase": "Le project_ref identifie la base : il diffère d'un projet à l'autre.",
+      "figma": "La clé passe par l'environnement, pas par un argument : un argument de ligne de commande est lisible par tout process avec « ps ».",
+      "firebase": "S'appuie sur ta session « firebase login », pas sur une clé.",
+      "context7": "La documentation à jour des bibliothèques."
+    }
+  },
+  "main": {
+    "ticketNotFound": "Ticket introuvable.",
+    "unknownProject": "Projet inconnu.",
+    "noWorkflowSheet": "Aucune fiche de workflow lisible dans workflows/.",
+    "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
+    "noWorktree": "Le ticket n'a pas de dossier de travail.",
+    "noWorktreeYet": "Le ticket n'a pas encore de dossier de travail.",
+    "noBranch": "Le dossier de travail n’est sur aucune branche.",
+    "demo": {
+      "ticketGone": "Le ticket a disparu.",
+      "notStarted": "La session de démo n'a pas démarré : {{error}}",
+      "stoppedEarly": "La session de démo s'est arrêtée avant d'avoir rapporté toutes ses étapes.",
+      "alreadyRunning": "La démo de ce ticket tourne déjà."
+    },
+    "release": {
+      "sessionEnded": "La session s’est arrêtée avant la fin.",
+      "notStarted": "La livraison n'a pas démarré : {{error}}",
+      "stoppedByYou": "Arrêtée par toi.",
+      "atelierStopped": "L'atelier s'est arrêté pendant la livraison : vérifie ce qui est parti."
+    },
+    "sessions": {
+      "demo": "Démo",
+      "cleanup": "Mise au propre",
+      "workflow": "Workflow « {{name}} »"
+    },
+    "author": {
+      "you": "Toi",
+      "release": "Livraison",
+      "session": "Session",
+      "of": "{{source}} de {{ident}}"
+    }
+  },
+  "github": {
+    "scopes": {
+      "repo": "lire les issues, ouvrir des PR, atteindre les dépôts privés",
+      "readOrg": "lister les dépôts de tes organisations",
+      "workflow": "toucher aux fichiers .github/workflows",
+      "project": "lire et écrire sur les projets GitHub"
+    },
+    "repoNotFound": "Dépôt introuvable, ou ce compte n'y a pas accès.",
+    "ghFailed": "gh a échoué",
+    "ghUnreadable": "réponse de gh illisible"
+  },
+  "inventory": {
+    "allProjects": "(tous les projets)"
+  },
+  "mainPr": {
+    "lessonNotCommitted": "La leçon n’a pas pu être committée : {{error}}"
+  },
+  "projectIcon": {
+    "notAnImage": "Ce fichier n'est pas une image.",
+    "tooLarge": "Image trop lourde : 2 Mo au plus."
+  },
+  "mainProjects": {
+    "inPackageJson": "{{dependency}} dans package.json"
+  },
+  "mainRelease": {
+    "noTicket": "Coche au moins un ticket.",
+    "oneProject": "Une livraison ne concerne qu’un projet.",
+    "alreadyRunning": "Une livraison de ce projet est déjà en cours."
+  },
+  "repo": {
+    "binaryFile": "Fichier binaire"
+  },
+  "skills": {
+    "personal": "personnel"
   }
 }

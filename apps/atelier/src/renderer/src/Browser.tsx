@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { ArrowLeft, ArrowRight, ExternalLink, Loader2, RotateCw, TriangleAlert } from 'lucide-react'
+import { t } from '../../shared/i18n'
 
 /**
  * A web page, inside the atelier, in a tab next to the ticket.
@@ -70,7 +71,7 @@ export default function Browser({
       const d = e as Event & { errorDescription?: string; errorCode?: number }
       if (d.errorCode === -3) return // navigation aborted, not an error
       setLoading(false)
-      setLoadError(d.errorDescription || 'La page ne répond pas.')
+      setLoadError(d.errorDescription || t('browser.noResponse'))
     }
     v.addEventListener('did-start-loading', onStart)
     v.addEventListener('did-stop-loading', onStop)
@@ -99,8 +100,8 @@ export default function Browser({
           className={buttonClass}
           disabled={!canGoBack}
           onClick={() => webviewRef.current?.goBack()}
-          title="Reculer"
-          aria-label="Reculer"
+          title={t('browser.back')}
+          aria-label={t('browser.back')}
         >
           <ArrowLeft className="size-4" />
         </button>
@@ -108,32 +109,32 @@ export default function Browser({
           className={buttonClass}
           disabled={!canGoForward}
           onClick={() => webviewRef.current?.goForward()}
-          title="Avancer"
-          aria-label="Avancer"
+          title={t('browser.forward')}
+          aria-label={t('browser.forward')}
         >
           <ArrowRight className="size-4" />
         </button>
-        <button className={buttonClass} onClick={() => webviewRef.current?.reload()} title="Recharger" aria-label="Recharger">
+        <button className={buttonClass} onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
           {loading ? <Loader2 className="size-4 animate-spin" /> : <RotateCw className="size-4" />}
         </button>
         <input
           autoFocus={!mounted}
-          placeholder="Adresse de la page, puis Entrée"
+          placeholder={t('browser.addressPlaceholder')}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') navigate(input.trim())
           }}
           spellCheck={false}
-          aria-label="Adresse"
+          aria-label={t('browser.address')}
           className="min-w-0 flex-1 rounded-md bg-muted px-3 py-1 font-mono text-ui outline-none focus:bg-background focus:ring-1 focus:ring-ring/40"
         />
         <button
           className={buttonClass}
           disabled={!mounted}
           onClick={() => window.open(address, '_blank')}
-          title="Ouvrir dans le navigateur du système"
-          aria-label="Ouvrir dans le navigateur du système"
+          title={t('browser.openInSystem')}
+          aria-label={t('browser.openInSystem')}
         >
           <ExternalLink className="size-3.5" />
         </button>
@@ -142,7 +143,7 @@ export default function Browser({
       <div className="relative min-h-0 flex-1 bg-white dark:bg-neutral-900">
         {!mounted && (
           <div className="absolute inset-0 flex items-center justify-center bg-background">
-            <p className="text-ui text-muted-foreground">Aucune page ouverte.</p>
+            <p className="text-ui text-muted-foreground">{t('browser.noPage')}</p>
           </div>
         )}
         {mounted && <webview
@@ -160,7 +161,7 @@ export default function Browser({
             <TriangleAlert className="size-5 text-trait" />
             <p className="max-w-[46ch] text-ui text-muted-foreground">{loadError}</p>
             <p className="max-w-[46ch] text-ui text-muted-foreground">
-              Un serveur de développement met parfois quelques secondes à démarrer.
+              {t('browser.serverStarting')}
             </p>
             <button
               onClick={() => {
@@ -169,7 +170,7 @@ export default function Browser({
               }}
               className="rounded-md border px-3 py-1.5 text-ui transition-colors hover:bg-accent"
             >
-              Réessayer
+              {t('browser.retry')}
             </button>
           </div>
         )}

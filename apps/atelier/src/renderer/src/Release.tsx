@@ -4,6 +4,7 @@ import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, type ReleaseRow } from '../../shared/release'
 import { shortId } from '../../shared/format'
+import { t } from '../../shared/i18n'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
 import { TicketTypeLabel } from '@/components/design/type'
 import { Ident, RelativeTime } from '@/components/design/misc'
@@ -43,8 +44,8 @@ export default function Release({
   useEffect(() => {
     const read = (): void => void window.atelier.release(id).then(setL)
     read()
-    const t = setInterval(read, 1500)
-    return () => clearInterval(t)
+    const timer = setInterval(read, 1500)
+    return () => clearInterval(timer)
   }, [id])
 
   // Its questions arrive through its folder, like a ticket's.
@@ -59,19 +60,19 @@ export default function Release({
 
   const project = projects.find((p) => p.path === l.project)
   const projectName = project?.name ?? l.project.split('/').pop() ?? ''
-  const shipping = tickets.filter((t) => l.tickets.includes(t.id))
-  const features = shipping.filter((t) => t.type === 'feature').length
+  const shipping = tickets.filter((ticket) => l.tickets.includes(ticket.id))
+  const features = shipping.filter((ticket) => ticket.type === 'feature').length
   const bugs = shipping.length - features
-  const openPrs = shipping.filter((t) => t.pr_state !== 'MERGED').length
+  const openPrs = shipping.filter((ticket) => ticket.pr_state !== 'MERGED').length
   const pendingAsk = asks[0]
   const status: { state: StateName; label: string } =
     l.state === 'done'
-      ? { state: 'done', label: 'Faite' }
+      ? { state: 'done', label: t('releaseView.done') }
       : l.state === 'failed'
-        ? { state: 'error', label: 'Échouée' }
+        ? { state: 'error', label: t('releaseView.failed') }
         : pendingAsk
-          ? { state: 'waitingOnYou', label: "T'attend" }
-          : { state: 'active', label: 'En cours' }
+          ? { state: 'waitingOnYou', label: t('tickets.waitingOnYou') }
+          : { state: 'active', label: t('releaseView.running') }
 
   /** A complete round goes out on its own: the agent is waiting, nothing to confirm (like a ticket). */
   const send = (a: Ask, r: Record<number, string>): void => {
@@ -91,7 +92,7 @@ export default function Release({
     <div className="absolute inset-0 z-30 flex flex-col bg-surface-travail">
       {/* The object page header: close, project, name, the current action. */}
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
-        <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label="Fermer">
+        <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
           <X className="size-4" />
         </Button>
         <ProjectIcon project={l.project} name={projectName} size={16} />
@@ -105,7 +106,7 @@ export default function Release({
             onClick={() => void window.atelier.stopRelease(id)}
           >
             <Square className="size-3" />
-            Arrêter
+            {t('releaseView.stop')}
           </Button>
         )}
       </div>
@@ -115,10 +116,10 @@ export default function Release({
         <span>{projectName}</span>
         <span className="flex items-center gap-1 font-mono">
           <GitMerge className="size-3 text-trait" aria-hidden />
-          main ← {openPrs} PR
+          {t('releaseView.openPrs', { prs: openPrs })}
         </span>
         <span>
-          {[features && `${features} feature${features > 1 ? 's' : ''}`, bugs && `${bugs} bug${bugs > 1 ? 's' : ''}`]
+          {[features && t('releaseView.features', { count: features }), bugs && t('releaseView.bugs', { count: bugs })]
             .filter(Boolean)
             .join(' · ')}
         </span>
@@ -136,11 +137,11 @@ export default function Release({
 
       {pendingAsk && (
         <Banner
-          title="La livraison t'attend"
+          title={t('releaseView.waitingBanner')}
           detail={pendingAsk.questions[0]?.question}
           action={
             <Button size="sm" className="h-7 text-ui" onClick={() => setOpenAsk({ qid: pendingAsk.qid, i: 0 })}>
-              Répondre
+              {t('releaseView.answer')}
             </Button>
           }
         />
@@ -157,29 +158,29 @@ export default function Release({
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-9 shrink-0 items-end bg-surface-panneau shadow-[inset_0_-1px_0_var(--border)]">
             <span className="flex h-9 items-center gap-1.5 border-r bg-surface-travail px-3.5 text-ui font-medium">
-              Tickets
+              {t('tickets.title')}
               <span className="font-mono text-note text-muted-foreground">{shipping.length}</span>
             </span>
           </div>
           <div className="min-h-0 flex-1 overflow-auto">
-            {shipping.map((t) => (
-              <div key={t.id} className="flex h-8 items-center gap-3 border-b border-border/60 px-4 text-ui">
-                <span title={t.pr_state === 'MERGED' ? 'Fusionnée' : 'Ouverte'} className="flex">
-                  <StateIcon state={t.pr_state === 'MERGED' || l.state === 'done' ? 'done' : 'inProgress'} muted />
+            {shipping.map((ticket) => (
+              <div key={ticket.id} className="flex h-8 items-center gap-3 border-b border-border/60 px-4 text-ui">
+                <span title={ticket.pr_state === 'MERGED' ? t('releaseView.merged') : t('releaseView.opened')} className="flex">
+                  <StateIcon state={ticket.pr_state === 'MERGED' || l.state === 'done' ? 'done' : 'inProgress'} muted />
                 </span>
-                <Ident className="w-14">{shortId(projectName, t.number)}</Ident>
+                <Ident className="w-14">{shortId(projectName, ticket.number)}</Ident>
                 <span className="flex w-[72px] shrink-0">
-                  <TicketTypeLabel type={t.type} />
+                  <TicketTypeLabel type={ticket.type} />
                 </span>
-                <span className="min-w-0 flex-1 truncate">{t.title.trim() || 'Sans titre'}</span>
-                {t.pr_url ? (
+                <span className="min-w-0 flex-1 truncate">{ticket.title.trim() || t('tickets.untitled')}</span>
+                {ticket.pr_url ? (
                   <a
-                    href={t.pr_url}
+                    href={ticket.pr_url}
                     target="_blank"
                     rel="noreferrer"
                     className="w-14 text-right font-mono text-note text-muted-foreground hover:text-foreground"
                   >
-                    #{t.pr}
+                    #{ticket.pr}
                   </a>
                 ) : null}
               </div>
@@ -191,14 +192,14 @@ export default function Release({
         <div className="flex w-[520px] shrink-0 flex-col border-l bg-surface-panneau">
           <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
             <StateIcon state={l.alive ? (pendingAsk ? 'waitingOnYou' : 'active') : 'stopped'} muted />
-            <span className="text-ui font-medium">Session</span>
-            {!l.alive && <span className="text-note text-muted-foreground">close</span>}
+            <span className="text-ui font-medium">{t('releaseView.session')}</span>
+            {!l.alive && <span className="text-note text-muted-foreground">{t('releaseView.closed')}</span>}
           </div>
           <div className="min-h-0 flex-1">
             {l.alive ? (
               <Terminal id={RELEASE_TERMINAL_KEY(id)} cwd={l.worktree} slug={projectName} type="feature" active session={l.session} />
             ) : (
-              <p className="p-3 text-ui text-muted-foreground">La session est close.</p>
+              <p className="p-3 text-ui text-muted-foreground">{t('releaseView.sessionClosed')}</p>
             )}
           </div>
         </div>

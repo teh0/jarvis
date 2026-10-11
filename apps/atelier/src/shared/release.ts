@@ -1,3 +1,4 @@
+import { t } from './i18n/index.js'
 import type { PrCi } from './pr.js'
 
 /**
@@ -32,21 +33,21 @@ type TicketToShip = { project: string; pr_state?: string; pr_ci?: PrCi }
  * already in main: it ships regardless, so it is neither checked nor unchecked.
  */
 export function whyNotCheckable(
-  t: TicketToShip,
+  ticket: TicketToShip,
   ctx: { checkedProject: string | null; releasingProjects: readonly string[] },
 ): string {
-  if (ctx.releasingProjects.includes(t.project)) return 'Une livraison de ce projet est en cours.'
-  if (t.pr_state === 'MERGED') return 'Déjà dans main : elle part avec la prochaine livraison.'
-  if (ctx.checkedProject && ctx.checkedProject !== t.project) return 'Une livraison ne concerne qu’un projet.'
-  if (t.pr_ci === 'red') return 'La CI de cette PR échoue.'
-  if (t.pr_ci === 'running') return 'La CI de cette PR tourne encore.'
+  if (ctx.releasingProjects.includes(ticket.project)) return t('release.projectReleasing')
+  if (ticket.pr_state === 'MERGED') return t('release.alreadyMerged')
+  if (ctx.checkedProject && ctx.checkedProject !== ticket.project) return t('release.oneProject')
+  if (ticket.pr_ci === 'red') return t('release.ciFailing')
+  if (ticket.pr_ci === 'running') return t('release.ciRunning')
   return ''
 }
 
 /** "Livraison du 11 octobre": a release is named after its date. */
 export function releaseName(date: string): string {
   const d = new Date(date)
-  return `Livraison du ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
+  return t('release.name', { date: d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) })
 }
 
 /** A release's terminal key, in the sessions' "id:phase" format. */

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { open, dbPath } from './db.js'
+import { t } from '../shared/i18n/index.js'
 
 /**
  * A project's icon: the image chosen for it, else the app icon found in the
@@ -99,8 +100,8 @@ const MAX = 2 * 1024 * 1024
 
 /** Keep the image chosen for a project. It lives in the database, like demo screenshots. */
 export function setProjectIcon(project: string, bytes: Uint8Array, type: string): void {
-  if (!type.startsWith('image/')) throw new Error("Ce fichier n'est pas une image.")
-  if (bytes.byteLength > MAX) throw new Error('Image trop lourde : 2 Mo au plus.')
+  if (!type.startsWith('image/')) throw new Error(t('projectIcon.notAnImage'))
+  if (bytes.byteLength > MAX) throw new Error(t('projectIcon.tooLarge'))
   open(dbPath())
     .prepare(
       `insert into project_icon (project, image, type, updated_at) values (?, ?, ?, ?)

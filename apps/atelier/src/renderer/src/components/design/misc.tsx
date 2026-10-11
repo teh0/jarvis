@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { cn } from 'cn'
 import { fullDate, relativeTime } from '../../../../shared/format'
+import { t } from '../../../../shared/i18n'
 
 /**
  * The small building blocks of the language: an identifier, a time, a shortcut.
@@ -124,13 +125,13 @@ export function Copyable({
         setCopied(true)
         setTimeout(() => setCopied(false), 1000)
       }}
-      title={title ?? `Copier ${text}`}
+      title={title ?? t('design.misc.copy', { text })}
       className={cn(
         'group/copie inline-flex min-w-0 items-center gap-1 rounded px-1 font-mono text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50',
         className,
       )}
     >
-      <span className="min-w-0 truncate">{copied ? 'Copié' : (children ?? text)}</span>
+      <span className="min-w-0 truncate">{copied ? t('design.misc.copied') : (children ?? text)}</span>
       {copied ? (
         <Check className="size-3 shrink-0" aria-hidden />
       ) : (

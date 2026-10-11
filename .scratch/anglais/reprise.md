@@ -39,7 +39,7 @@ Faits depuis : valeurs internes, canaux IPC, valeurs stockées (migration + lect
 valeurs du navigateur), outils MCP (le fil lit les deux noms), fichiers, dossiers `methods/`,
 `workflows/` (clés YAML en anglais), skill `simulator`.
 
-5. Puis **l'i18n** : sortir les textes de l'écran dans `fr.json`, appelés par clé.
+5. FAIT : **l'i18n** (697 textes dans `apps/atelier/src/shared/i18n/fr.json`, format i18next, `t(clé, vars)`). Ancien libellé : : sortir les textes de l'écran dans `fr.json`, appelés par clé.
 
 ## Outils
 

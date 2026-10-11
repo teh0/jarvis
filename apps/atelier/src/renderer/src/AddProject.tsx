@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import type { Candidate } from '../../shared/types'
+import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -54,20 +55,20 @@ export default function AddProject({
         onKeyDown={submitOnCmdEnter(() => picked && onAdd(picked), !!picked)}
       >
         <DialogHeader>
-          <DialogTitle>Ajouter un projet</DialogTitle>
+          <DialogTitle>{t('addProject.title')}</DialogTitle>
           <DialogDescription className="sr-only">
-            Les dépôts de cette machine qui ont un remote GitHub.
+            {t('addProject.description')}
           </DialogDescription>
         </DialogHeader>
 
         <Command className="min-h-0 rounded-md border">
           <CommandInput
-            placeholder={all ? `Chercher parmi ${all.length} dépôts` : 'Lecture du disque…'}
+            placeholder={all ? t('addProject.search', { total: all.length }) : t('addProject.readingDisk')}
             className="text-ui"
           />
           <CommandList className="max-h-[48vh]">
             <CommandEmpty className="py-6 text-center text-ui text-muted-foreground">
-              {all ? 'Aucun dépôt ne correspond.' : 'Lecture du disque…'}
+              {all ? t('addProject.noMatch') : t('addProject.readingDisk')}
             </CommandEmpty>
             {groups.map(([org, list]) => (
               <CommandGroup key={org} heading={org}>
@@ -97,11 +98,11 @@ export default function AddProject({
 
         <DialogFooter>
           <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose}>
-            Annuler
+            {t('common.cancel')}
             <Shortcut keys="Esc" className="text-muted-foreground" />
           </Button>
           <Button size="sm" className="h-7 text-ui" disabled={!picked} onClick={() => picked && onAdd(picked)}>
-            {picked ? `Ajouter ${picked.name}` : 'Ajouter'}
+            {picked ? t('addProject.addNamed', { name: picked.name }) : t('settings.add')}
             <Shortcut keys="⌘↵" />
           </Button>
         </DialogFooter>

@@ -7,6 +7,7 @@
  * that depends on someone remembering to change a label always ends up lying.
  */
 import type { Progress } from './progress.js'
+import { t } from './i18n/index.js'
 import type { DemoFacts } from './demo.js'
 
 export type BoardState = 'todo' | 'inProgress' | 'waitingOnYou' | 'toReview'
@@ -30,10 +31,10 @@ export type BoardStatus = {
  * for a decision from you.
  */
 export const BOARD_COLUMNS: { id: BoardState; title: string; tint: string }[] = [
-  { id: 'todo', title: 'À faire', tint: 'var(--etat-neutre)' },
-  { id: 'inProgress', title: 'En cours', tint: 'var(--etat-actif)' },
-  { id: 'waitingOnYou', title: "T'attend", tint: 'var(--etat-attention)' },
-  { id: 'toReview', title: 'À vérifier', tint: 'var(--etat-succes)' },
+  { id: 'todo', title: t('design.state.todo'), tint: 'var(--etat-neutre)' },
+  { id: 'inProgress', title: t('design.state.inProgress'), tint: 'var(--etat-actif)' },
+  { id: 'waitingOnYou', title: t('design.state.waitingOnYou'), tint: 'var(--etat-attention)' },
+  { id: 'toReview', title: t('design.state.toReview'), tint: 'var(--etat-succes)' },
 ]
 
 /** The facts the state is derived from, gathered by the main process. */

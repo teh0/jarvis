@@ -6,6 +6,7 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useEditors } from '../../lib/editors'
+import { t } from '../../../../shared/i18n'
 
 /**
  * « Ouvrir dans » in a menu: the default editor as a direct action, the others
@@ -20,13 +21,13 @@ export function OpenWithItems({ path }: { path: string }): React.JSX.Element | n
     <>
       <DropdownMenuItem onSelect={() => window.atelier.openWithEditor(path, defaultEditor.path)}>
         <SquareArrowOutUpRight className="size-3.5" />
-        Ouvrir dans {defaultEditor.name}
+        {t('design.openWith.openIn', { editor: defaultEditor.name })}
       </DropdownMenuItem>
       {others.length > 0 && (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <SquareArrowOutUpRight className="invisible size-3.5" aria-hidden />
-            Ouvrir dans un autre éditeur…
+            {t('design.openWith.openInOther')}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             {others.map((e) => (

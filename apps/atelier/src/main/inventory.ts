@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 
 import type { Server, ProjectServers, Inventory } from '../shared/types.js'
+import { t } from '../shared/i18n/index.js'
 export type { Server, ProjectServers, Inventory }
 
 /** A plaintext secret: known tokens, or a JWT. */
@@ -66,7 +67,7 @@ export function survey(roots: string[]): Inventory {
     try {
       const d = JSON.parse(readFileSync(config, 'utf8'))
       for (const [name, conf] of Object.entries(d.mcpServers ?? {}))
-        add('(tous les projets)', '(tous les projets)', {
+        add('(tous les projets)', t('inventory.allProjects'), {
           name,
           scope: 'user',
           committed: null,

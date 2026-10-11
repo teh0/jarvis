@@ -3,6 +3,7 @@ import { join, extname } from 'node:path'
 import { readFileSync, mkdirSync } from 'node:fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey } from './inventory.js'
+import { t as tr } from '../shared/i18n/index.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
@@ -647,7 +648,7 @@ app.whenReady().then(() => {
     id: string,
   ): Promise<{ ok: boolean; path?: string; branch?: string; reason?: string; graft?: unknown }> => {
     const t = localTicket(id)
-    if (!t) return { ok: false, reason: 'Ticket introuvable.' }
+    if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
     if (t.worktree) return { ok: true, path: t.worktree, branch: t.branch }
 
     /* Until the cleanup has written the real title, the name is OPENLY
@@ -724,7 +725,7 @@ app.whenReady().then(() => {
     }
     if (phase === WORKFLOW) {
       const f = workflowSheetOf(localTicket(id))
-      if (!f || !plugin) throw new Error('Aucune fiche de workflow lisible dans workflows/.')
+      if (!f || !plugin) throw new Error(tr('main.noWorkflowSheet'))
       return {
         role: workflowRole(f, guardrailsOf(id)),
         // The pending request is appended further down, as for the cleanup.
@@ -1096,13 +1097,13 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('ticket:start', async (e, id: string) => {
     const t = localTicket(id)
-    if (!t) return { ok: false, reason: 'Ticket introuvable.' }
+    if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
     const f = workflowSheetOf(t)
-    if (!f) return { ok: false, reason: 'Aucune fiche de workflow lisible dans workflows/.' }
+    if (!f) return { ok: false, reason: tr('main.noWorkflowSheet') }
     setTicketWorkflow(id, f.name)
     const w = await ensureWorktree(id)
     if (!w.ok || !w.path)
-      return { ok: false, reason: w.reason ?? "Le dossier de travail n'a pas pu être créé." }
+      return { ok: false, reason: w.reason ?? tr('main.worktreeNotCreated') }
     try {
       await repo.excludeLocally(w.path, f.exclude)
     } catch (err) {
@@ -1128,8 +1129,8 @@ app.whenReady().then(() => {
    */
   const startDemo = async (d: DemoRow): Promise<void> => {
     const t = localTicket(d.ticket)
-    if (!t) return demos.closeDemo(d.id, 'cancelled', 'Le ticket a disparu.')
-    if (!t.worktree) return demos.closeDemo(d.id, 'blocked', "Le ticket n'a pas de dossier de travail.")
+    if (!t) return demos.closeDemo(d.id, 'cancelled', tr('main.demo.ticketGone'))
+    if (!t.worktree) return demos.closeDemo(d.id, 'blocked', tr('main.noWorktree'))
     demos.startDemo(d.id)
     try {
       const r = await openTerminal(toAllWindows, termKey(d.ticket, DEMO), {
@@ -1142,7 +1143,7 @@ app.whenReady().then(() => {
       })
       demos.setDemoSession(d.id, r.session)
     } catch (e) {
-      demos.closeDemo(d.id, 'blocked', `La session de démo n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`)
+      demos.closeDemo(d.id, 'blocked', tr('main.demo.notStarted', { error: e instanceof Error ? e.message : String(e) }))
     }
   }
 
@@ -1222,7 +1223,7 @@ app.whenReady().then(() => {
         demos.closeDemo(
           runningDemo.id,
           'blocked',
-          "La session de démo s'est arrêtée avant d'avoir rapporté toutes ses étapes.",
+          tr('main.demo.stoppedEarly'),
         )
       }
       return
@@ -1259,7 +1260,7 @@ app.whenReady().then(() => {
     tickets: string[],
   ): Promise<{ ok: boolean; reason: string; id?: number }> => {
     const p = declaredProjects().find((x) => x.path === project)
-    if (!p) return { ok: false, reason: 'Projet inconnu.' }
+    if (!p) return { ok: false, reason: tr('main.unknownProject') }
     const c = releases.createRelease(project, tickets)
     if (!c.ok) return c
     const id = c.id
@@ -1306,13 +1307,13 @@ app.whenReady().then(() => {
         },
         (text) => toAllWindows('term:onData', key, text),
         (code) => {
-          closeOutRelease(id, 'La session s’est arrêtée avant la fin.')
+          closeOutRelease(id, tr('main.release.sessionEnded'))
           toAllWindows('term:onExit', key, code)
         },
       )
       return { ok: true, reason: '', id }
     } catch (e) {
-      const reason = `La livraison n'a pas démarré : ${e instanceof Error ? e.message : String(e)}`
+      const reason = tr('main.release.notStarted', { error: e instanceof Error ? e.message : String(e) })
       closeOutRelease(id, reason)
       return { ok: false, reason }
     }
@@ -1322,9 +1323,9 @@ app.whenReady().then(() => {
 
   /** Stop a release: it's marked failed, its session cut, its folder removed. */
   ipcMain.handle('release:stop', (_e, id: number) => {
-    releases.finishRelease(id, 'failed', 'Arrêtée par toi.')
+    releases.finishRelease(id, 'failed', tr('main.release.stoppedByYou'))
     terminal.close(RELEASE_TERMINAL_KEY(id))
-    closeOutRelease(id, 'Arrêtée par toi.')
+    closeOutRelease(id, tr('main.release.stoppedByYou'))
   })
 
   /** What the Tickets page needs to know: running releases, and tickets already shipped. */
@@ -1355,7 +1356,7 @@ app.whenReady().then(() => {
   // release "running" at startup lost its session with the previous atelier.
   for (const l of releases.runningReleases())
     if (!terminal.alive().includes(RELEASE_TERMINAL_KEY(l.id)))
-      closeOutRelease(l.id, "L'atelier s'est arrêté pendant la livraison : vérifie ce qui est parti.")
+      closeOutRelease(l.id, tr('main.release.atelierStopped'))
   setInterval(() => {
     for (const key of terminal.alive()) {
       const id = releaseIdFromKey(key)
@@ -1403,10 +1404,10 @@ app.whenReady().then(() => {
   /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */
   ipcMain.handle('demo:start', (_e, ticket: string) => {
     const t = localTicket(ticket)
-    if (!t?.worktree) return { ok: false, reason: "Le ticket n'a pas encore de dossier de travail." }
+    if (!t?.worktree) return { ok: false, reason: tr('main.noWorktreeYet') }
     return demos.jumpQueue(ticket)
       ? { ok: true, reason: '' }
-      : { ok: false, reason: 'La démo de ce ticket tourne déjà.' }
+      : { ok: false, reason: tr('main.demo.alreadyRunning') }
   })
 
   // ── The PR (decision 015) ───────────────────────────────────────────────
@@ -1424,8 +1425,8 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('pr:preview', async (_e, id: string) => {
     const t = localTicket(id)
-    if (!t) return { ok: false as const, reason: 'Ticket introuvable.' }
-    if (!t.worktree) return { ok: false as const, reason: "Le ticket n'a pas de dossier de travail." }
+    if (!t) return { ok: false as const, reason: tr('main.ticketNotFound') }
+    if (!t.worktree) return { ok: false as const, reason: tr('main.noWorktree') }
     const cwd = t.worktree
     const repoState = await repo.state(cwd)
     const currentBranch = repoState?.branch || t.branch
@@ -1483,11 +1484,11 @@ app.whenReady().then(() => {
     'pr:open',
     async (_e, id: string, d: { title: string; body: string; lesson: string | null }) => {
       const t = localTicket(id)
-      if (!t?.worktree) return { ok: false as const, error: "Le ticket n'a pas de dossier de travail.", lesson: false }
+      if (!t?.worktree) return { ok: false as const, error: tr('main.noWorktree'), lesson: false }
       const repoState = await repo.state(t.worktree)
       const branch = repoState?.branch || t.branch
       if (!branch || branch === 'HEAD')
-        return { ok: false as const, error: 'Le dossier de travail n’est sur aucune branche.', lesson: false }
+        return { ok: false as const, error: tr('main.noBranch'), lesson: false }
       const r = await openPr({
         cwd: t.worktree,
         branch,
@@ -1529,10 +1530,14 @@ app.whenReady().then(() => {
     demos.sheetHistory(project).map((m) => {
       const t = m.ticket ? localTicket(m.ticket) : null
       const ident = t ? displayIdOf(t) : ''
+      const source =
+        m.source === 'demo'
+          ? tr('main.sessions.demo')
+          : m.source === 'release'
+            ? tr('main.author.release')
+            : tr('main.author.session')
       const author =
-        m.source === 'main'
-          ? 'Toi'
-          : `${m.source === 'demo' ? 'Démo' : m.source === 'release' ? 'Livraison' : 'Session'}${ident ? ` de ${ident}` : ''}`
+        m.source === 'main' ? tr('main.author.you') : ident ? tr('main.author.of', { source, ident }) : source
       return { ...m, author }
     }),
   )
@@ -1585,7 +1590,7 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('prompts:preview', (_e, type: TicketType) => {
     const demo = {
-      name: 'Démo',
+      name: tr('main.sessions.demo'),
       role: demos.demoRole(),
       kickoff: demos.demoKickoff({ attempt: 1, screenshotDir: '<dossier du ticket>/demo' }),
       tools: 'Read, Grep, Glob, Bash, Skill, AskUserQuestion',
@@ -1594,7 +1599,7 @@ app.whenReady().then(() => {
     const f = workflowSheetOf(null)
     return [
       {
-        name: 'Mise au propre',
+        name: tr('main.sessions.cleanup'),
         role: cleanupRole(type),
         kickoff: CLEANUP_KICKOFF,
         tools: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',
@@ -1603,7 +1608,7 @@ app.whenReady().then(() => {
       ...(f
         ? [
             {
-              name: `Workflow « ${f.name} »`,
+              name: tr('main.sessions.workflow', { name: f.name }),
               role: workflowRole(f, '<les garde-fous de la fiche du projet>'),
               kickoff: workflowKickoff(f, type),
               tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',

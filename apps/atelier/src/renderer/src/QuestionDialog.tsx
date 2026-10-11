@@ -14,6 +14,7 @@ import { StateLabel } from '@/components/design/state'
 import { Shortcut } from '@/components/design/misc'
 import { submitOnCmdEnter } from '@/components/design/dialog'
 import remarkGfm from 'remark-gfm'
+import { t } from '../../shared/i18n'
 
 type Question = {
   question: string
@@ -128,7 +129,7 @@ export default function QuestionDialog({
           <span className="flex items-center gap-2 text-note text-muted-foreground">
             <StateLabel state="waitingOnYou" />
             <span aria-hidden>·</span>
-            <span className="truncate">{q.header || `Question ${position}`}</span>
+            <span className="truncate">{q.header || t('questionDialog.numbered', { position })}</span>
             {total > 1 && (
               <span className="font-mono tabular-nums">
                 {position}/{total}
@@ -138,7 +139,7 @@ export default function QuestionDialog({
           <DialogTitle className="text-page font-medium leading-snug">
             <RichText>{question}</RichText>
           </DialogTitle>
-          <DialogDescription className="sr-only">Une question posée par l&apos;agent.</DialogDescription>
+          <DialogDescription className="sr-only">{t('questionDialog.description')}</DialogDescription>
         </DialogHeader>
 
         {/* What you need to know to decide, under the question and not in it.
@@ -182,7 +183,7 @@ export default function QuestionDialog({
                     <span className="text-ui font-medium">
                       <RichText>{label(o.label)}</RichText>
                     </span>
-                    {k === 0 && <span className="text-note text-muted-foreground">recommandé</span>}
+                    {k === 0 && <span className="text-note text-muted-foreground">{t('questionDialog.recommended')}</span>}
                   </span>
                   {why && (
                     <span className="mt-1 block text-ui leading-[1.55] text-muted-foreground">
@@ -191,7 +192,7 @@ export default function QuestionDialog({
                   )}
                   {cost && (
                     <span className="mt-1.5 block text-note leading-[1.5] text-muted-foreground">
-                      <span className="font-medium text-foreground/80">Coût : </span>
+                      <span className="font-medium text-foreground/80">{`${t('questionDialog.cost')} `}</span>
                       <RichText>{cost}</RichText>
                     </span>
                   )}
@@ -207,14 +208,14 @@ export default function QuestionDialog({
             rows={2}
             value={freeText}
             onChange={(e) => setFreeText(e.target.value)}
-            placeholder="…ou réponds dans tes mots."
+            placeholder={t('questionDialog.freeText')}
             className="text-ui"
           />
         </div>
 
         <DialogFooter className="px-4 py-3">
           <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose}>
-            Plus tard
+            {t('questionDialog.later')}
             <Shortcut keys="Esc" className="text-muted-foreground" />
           </Button>
           <Button
@@ -226,7 +227,7 @@ export default function QuestionDialog({
               onClose()
             }}
           >
-            Retenir cette réponse
+            {t('questionDialog.keep')}
             <Shortcut keys="⌘↵" />
           </Button>
         </DialogFooter>

@@ -1,3 +1,4 @@
+import { t } from './i18n/index.js'
 import type { ThreadEvent } from './thread.js'
 
 /**
@@ -105,7 +106,7 @@ export function structureChapters(
   const openChapter = (at: string, skill: string | null): Chapter => {
     const c: Chapter = {
       key: `${chapters.length}:${skill ?? ''}`,
-      label: skill ? stageLabel(skill, o.stageLabels) : 'Préparation',
+      label: skill ? stageLabel(skill, o.stageLabels) : t('readable.preparation'),
       skill,
       startedAt: at,
       endedAt: at,

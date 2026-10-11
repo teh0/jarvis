@@ -4,6 +4,8 @@
  * file and nothing else: `--strict-mcp-config` ignores all of the machine's
  * configuration.
  */
+import { t } from './i18n/index.js'
+
 export type McpServer =
   | { type: 'http' | 'sse'; url: string; headers?: Record<string, string> }
   | { type?: 'stdio'; command: string; args?: string[]; env?: Record<string, string> }
@@ -44,7 +46,7 @@ export const CATALOGUE: Catalogue[] = [
       headers: { Authorization: 'Bearer ${SUPABASE_ACCESS_TOKEN}' },
     },
     vars: ['SUPABASE_PROJECT_REF', 'SUPABASE_ACCESS_TOKEN'],
-    note: "Le project_ref identifie la base : il diffère d'un projet à l'autre.",
+    note: t('mcp.notes.supabase'),
   },
   {
     id: 'figma',
@@ -57,7 +59,7 @@ export const CATALOGUE: Catalogue[] = [
       env: { FIGMA_API_KEY: '${FIGMA_API_KEY}' },
     },
     vars: ['FIGMA_API_KEY'],
-    note: "La clé passe par l'environnement, pas par un argument : un argument de ligne de commande est lisible par tout process avec « ps ».",
+    note: t('mcp.notes.figma'),
   },
   {
     id: 'stripe',
@@ -78,7 +80,7 @@ export const CATALOGUE: Catalogue[] = [
     tint: '#DD2C00',
     template: { command: 'npx', args: ['-y', 'firebase-tools@latest', 'experimental:mcp'] },
     vars: [],
-    note: "S'appuie sur ta session « firebase login », pas sur une clé.",
+    note: t('mcp.notes.firebase'),
   },
   {
     id: 'context7',
@@ -87,7 +89,7 @@ export const CATALOGUE: Catalogue[] = [
     tint: '#8CA1AF',
     template: { type: 'http', url: 'https://mcp.context7.com/mcp' },
     vars: [],
-    note: 'La documentation à jour des bibliothèques.',
+    note: t('mcp.notes.context7'),
   },
   {
     id: 'playwright',

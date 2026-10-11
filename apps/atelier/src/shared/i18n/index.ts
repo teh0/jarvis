@@ -1,15 +1,4 @@
-import base from './fr.json'
-// Temporary: one file per extraction group, merged into fr.json when done.
-import g1 from './parts/g1.json'
-import g2 from './parts/g2.json'
-import g3 from './parts/g3.json'
-import g4 from './parts/g4.json'
-import g5 from './parts/g5.json'
-import g6 from './parts/g6.json'
-import g7 from './parts/g7.json'
-import g8 from './parts/g8.json'
-
-const fr = { ...base, ...g1, ...g2, ...g3, ...g4, ...g5, ...g6, ...g7, ...g8 }
+import fr from './fr.json'
 
 /**
  * The screen's text, by key. French is the only language today; the keys are

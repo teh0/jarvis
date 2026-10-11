@@ -5,8 +5,7 @@
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/**/*",
-    "src/shared/i18n/*.json",
-    "src/shared/i18n/parts/*.json"
+    "src/shared/i18n/*.json"
   ],
   "compilerOptions": {
     "composite": true,

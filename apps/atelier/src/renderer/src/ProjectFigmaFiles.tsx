@@ -6,6 +6,7 @@ import { RelativeTime } from '@/components/design/misc'
 import { RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
 import { isFigmaLink, nameFromLink, targetsFrame, type FigmaFile } from '../../shared/figma'
 import { loadFigmaFiles, isFigmaAvailable } from './lib/figma'
+import { t } from '../../shared/i18n'
 
 /**
  * A project's Figma files (Réglages › Projet › Figma): one name and one link
@@ -59,7 +60,7 @@ export default function ProjectFigmaFiles({
   if (!isFigmaAvailable())
     return (
       <RowGroup>
-        <EmptyRow>Redémarre l’atelier pour lier des fichiers Figma.</EmptyRow>
+        <EmptyRow>{t('projectFigmaFiles.restart')}</EmptyRow>
       </RowGroup>
     )
 
@@ -74,9 +75,9 @@ export default function ProjectFigmaFiles({
               <span className="truncate font-mono" title={f.link}>
                 {f.link.replace(/^https:\/\/(www\.)?/, '')}
               </span>
-              <span className="shrink-0">{targetsFrame(f.link) ? 'un écran' : 'tout le fichier'}</span>
+              <span className="shrink-0">{targetsFrame(f.link) ? t('projectFigmaFiles.oneScreen') : t('projectFigmaFiles.wholeFile')}</span>
               <span className="shrink-0">
-                · ajouté <RelativeTime date={f.added_at} className="inline" />
+                {t('projectFigmaFiles.added')} <RelativeTime date={f.added_at} className="inline" />
               </span>
             </span>
           }
@@ -85,8 +86,8 @@ export default function ProjectFigmaFiles({
             variant="ghost"
             size="icon"
             className="size-7"
-            title="Ouvrir dans Figma"
-            aria-label={`Ouvrir ${f.name} dans Figma`}
+            title={t('projectFigmaFiles.open')}
+            aria-label={t('projectFigmaFiles.openNamed', { name: f.name })}
             onClick={() => window.open(f.link, '_blank')}
           >
             <SquareArrowOutUpRight className="size-3.5" />
@@ -95,8 +96,8 @@ export default function ProjectFigmaFiles({
             variant="ghost"
             size="icon"
             className="size-7"
-            title="Retirer ce fichier du projet"
-            aria-label={`Retirer ${f.name}`}
+            title={t('projectFigmaFiles.remove')}
+            aria-label={t('projectFigmaFiles.removeNamed', { name: f.name })}
             onClick={() =>
               void window.atelier.removeFigmaFile(f.id).then(() => showFiles((files ?? []).filter((x) => x.id !== f.id)))
             }
@@ -105,8 +106,8 @@ export default function ProjectFigmaFiles({
           </Button>
         </SettingsRow>
       ))}
-      {files && files.length === 0 && <EmptyRow>Aucun fichier Figma lié.</EmptyRow>}
-      {!files && <EmptyRow>Lecture…</EmptyRow>}
+      {files && files.length === 0 && <EmptyRow>{t('projectFigmaFiles.none')}</EmptyRow>}
+      {!files && <EmptyRow>{t('settings.reading')}</EmptyRow>}
       <form
         className="flex items-center gap-2 px-3 py-2"
         onSubmit={(e) => {
@@ -117,8 +118,8 @@ export default function ProjectFigmaFiles({
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={linkValid ? nameFromLink(link) : 'Nom'}
-          aria-label="Nom du fichier"
+          placeholder={linkValid ? nameFromLink(link) : t('projectFigmaFiles.name')}
+          aria-label={t('projectFigmaFiles.nameLabel')}
           className="h-7 w-44 text-ui md:text-ui"
         />
         <Input
@@ -128,17 +129,17 @@ export default function ProjectFigmaFiles({
             setError('')
           }}
           placeholder="https://www.figma.com/design/…"
-          aria-label="Lien Figma"
+          aria-label={t('projectFigmaFiles.link')}
           aria-invalid={(link.trim() !== '' && !linkValid) || undefined}
           className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
         />
         <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!linkValid}>
-          Ajouter
+          {t('settings.add')}
         </Button>
       </form>
       {(error || (link.trim() !== '' && !linkValid)) && (
         <p className="px-3 pb-2 text-note text-etat-danger-texte">
-          {error || 'Un lien figma.com/design, /file ou /proto.'}
+          {error || t('projectFigmaFiles.badLink')}
         </p>
       )}
     </RowGroup>

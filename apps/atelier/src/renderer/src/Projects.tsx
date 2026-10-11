@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight, Plus } from 'lucide-react'
 import type { Project, RepoLink, GhState } from '../../shared/types'
+import { t } from '../../shared/i18n'
 import StackLogo from './StackLogo'
 import ProjectPage from './ProjectPage'
 import { Button } from '@/components/ui/button'
@@ -40,21 +41,21 @@ export default function Projects({
   const addButton = (
     <Button size="sm" variant="outline" className="h-7 text-ui" onClick={openAdd}>
       <Plus />
-      Ajouter un projet…
+      {t('projects.add')}
     </Button>
   )
 
   return (
-    <SettingsSection title="Projets" action={projects.length > 0 ? addButton : undefined}>
+    <SettingsSection title={t('settings.sections.projects')} action={projects.length > 0 ? addButton : undefined}>
       {gh && (!gh.installed || !gh.connected) && (
         <RowGroup className="mb-3">
-          <EmptyRow action={<StateLabel state="error" label={gh.installed ? 'Non connecté' : 'Absent'} />}>
-            {gh.installed ? 'GitHub CLI : lance « gh auth login ».' : 'GitHub CLI : installe-le avec « brew install gh ».'}
+          <EmptyRow action={<StateLabel state="error" label={gh.installed ? t('projects.notConnected') : t('settings.absent')} />}>
+            {gh.installed ? t('projects.ghLogin') : t('projects.ghInstall')}
           </EmptyRow>
         </RowGroup>
       )}
       <RowGroup>
-        {projects.length === 0 && <EmptyRow action={addButton}>Aucun projet.</EmptyRow>}
+        {projects.length === 0 && <EmptyRow action={addButton}>{t('projects.none')}</EmptyRow>}
         {projects.map((p) => {
           const l = repoLinks.get(p.slug)
           const moved = p.git.dirty + p.git.ahead + p.git.behind
@@ -69,7 +70,7 @@ export default function Projects({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 text-ui font-medium">
                   {p.name}
-                  {p.monorepo && <span className="text-note font-normal text-muted-foreground">monorepo</span>}
+                  {p.monorepo && <span className="text-note font-normal text-muted-foreground">{t('projects.monorepo')}</span>}
                 </span>
                 <span className="block truncate font-mono text-note text-muted-foreground">{p.slug}</span>
               </span>
@@ -81,8 +82,8 @@ export default function Projects({
               </span>
               <span className="w-56 truncate text-right font-mono text-note text-muted-foreground">
                 {p.git.branch}
-                {moved > 0 && ` · ${moved} à pousser`}
-                {l?.openIssues ? ` · ${l.openIssues} issue${l.openIssues > 1 ? 's' : ''}` : ''}
+                {moved > 0 && ` · ${t('projects.toPush', { moved })}`}
+                {l?.openIssues ? ` · ${t('projects.issues', { count: l.openIssues })}` : ''}
               </span>
               <ChevronRight className="size-3.5 shrink-0 text-trait" />
             </button>

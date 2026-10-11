@@ -8,6 +8,8 @@
  * to a subagent with a fresh context window. Same guarantee as child issues,
  * without the tree.
  */
+import { t } from './i18n/index.js'
+
 export type TicketType = 'feature' | 'bug'
 
 export type Template = {
@@ -33,15 +35,15 @@ export type Template = {
 export const TEMPLATES: Template[] = [
   {
     id: 'feature',
-    name: 'Feature',
+    name: t('templates.feature'),
     label: 'enhancement',
-    hint: 'Ce qu’on veut construire, en une phrase',
+    hint: t('templates.featureHint'),
   },
   {
     id: 'bug',
-    name: 'Bug',
+    name: t('templates.bug'),
     label: 'bug',
-    hint: 'Ce qui ne marche pas, en une phrase',
+    hint: t('templates.bugHint'),
   },
 ]
 

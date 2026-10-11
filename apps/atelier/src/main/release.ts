@@ -2,6 +2,7 @@ import { open, dbPath, localTicket } from './db.js'
 import type { ReleaseState, ReleaseRow } from '../shared/release.js'
 import { guardrailsRole } from '../shared/demo.js'
 import { method } from './plugin.js'
+import { t } from '../shared/i18n/index.js'
 
 /**
  * Releases, in the database: one row per release, and its tickets. The
@@ -14,11 +15,11 @@ export function createRelease(
   project: string,
   tickets: string[],
 ): { ok: true; id: number } | { ok: false; reason: string } {
-  if (tickets.length === 0) return { ok: false, reason: 'Coche au moins un ticket.' }
+  if (tickets.length === 0) return { ok: false, reason: t('mainRelease.noTicket') }
   if (tickets.some((t) => localTicket(t)?.project !== project))
-    return { ok: false, reason: 'Une livraison ne concerne qu’un projet.' }
+    return { ok: false, reason: t('mainRelease.oneProject') }
   if (runningReleases().some((l) => l.project === project))
-    return { ok: false, reason: 'Une livraison de ce projet est déjà en cours.' }
+    return { ok: false, reason: t('mainRelease.alreadyRunning') }
   const d = db()
   const r = d
     .prepare("insert into releases (project, state, created_at) values (?, 'running', ?)")

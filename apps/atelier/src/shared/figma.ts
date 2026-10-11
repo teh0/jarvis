@@ -3,6 +3,7 @@
  * what it takes to decide whether they make sense and what they open. No React,
  * no database: it tests on its own.
  */
+import { t } from './i18n/index.js'
 
 // ── Figma ───────────────────────────────────────────────────────────────────
 
@@ -38,10 +39,10 @@ export function nameFromLink(link: string): string {
   try {
     const u = new URL(link.trim())
     const segment = u.pathname.split('/').filter(Boolean)[2]
-    if (!segment) return 'Fichier Figma'
-    return decodeURIComponent(segment).replace(/[-_]+/g, ' ').trim() || 'Fichier Figma'
+    if (!segment) return t('figma.file')
+    return decodeURIComponent(segment).replace(/[-_]+/g, ' ').trim() || t('figma.file')
   } catch {
-    return 'Fichier Figma'
+    return t('figma.file')
   }
 }
 
@@ -52,7 +53,7 @@ export const targetsFrame = (link: string): boolean => /[?&]node-id=/.test(link)
 export function figmaChoices(ticketLink: string, files: Pick<FigmaFile, 'id' | 'name' | 'link'>[]): FigmaChoice[] {
   const l: FigmaChoice[] = []
   if (ticketLink.trim() !== '' && isFigmaLink(ticketLink))
-    l.push({ key: 'ticket', name: 'Écran du ticket', link: ticketLink.trim(), source: 'ticket' })
+    l.push({ key: 'ticket', name: t('figma.ticketScreen'), link: ticketLink.trim(), source: 'ticket' })
   for (const f of files)
     if (!l.some((x) => x.link === f.link)) l.push({ key: `project:${f.id}`, name: f.name, link: f.link, source: 'project' })
   return l

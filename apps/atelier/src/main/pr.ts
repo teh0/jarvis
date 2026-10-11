@@ -11,6 +11,7 @@ import {
   type PrCi,
   ciOf,
 } from '../shared/pr.js'
+import { t } from '../shared/i18n/index.js'
 
 /**
  * Push a ticket's branch and open its PR (decision 015).
@@ -74,7 +75,7 @@ export async function openPr(d: {
   let lessonCommitted = false
   if (d.lesson && d.lesson.trim()) {
     const c = await commitLesson(d.cwd, d.lesson, d.ident)
-    if (!c.ok) return { ok: false, error: `La leçon n’a pas pu être committée : ${c.err.split('\n')[0]}`, lesson: lessonCommitted }
+    if (!c.ok) return { ok: false, error: t('mainPr.lessonNotCommitted', { error: c.err.split('\n')[0] }), lesson: lessonCommitted }
     lessonCommitted = c.out !== 'déjà là'
   }
 

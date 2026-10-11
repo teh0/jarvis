@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import type { ProgressStage, Progress as P } from '../../../../shared/progress'
+import { t } from '../../../../shared/i18n'
 
 /**
  * Where a ticket's workflow stands: four segments (interview, plan, code, done)
@@ -12,10 +13,10 @@ import type { ProgressStage, Progress as P } from '../../../../shared/progress'
  * glance.
  */
 export const STAGES: { id: Exclude<ProgressStage, 'en_cours' | 'demo'>; name: string }[] = [
-  { id: 'interview', name: 'Entretien' },
-  { id: 'plan', name: 'Plan' },
-  { id: 'code', name: 'Code' },
-  { id: 'done', name: 'Fini' },
+  { id: 'interview', name: t('design.progress.interview') },
+  { id: 'plan', name: t('design.progress.plan') },
+  { id: 'code', name: t('design.progress.code') },
+  { id: 'done', name: t('design.state.done') },
 ]
 
 /**
@@ -31,7 +32,7 @@ export function stageIndex(e: ProgressStage): number {
 
 /** "Code 2/5", "Plan", "Fini": the stage name, with the count if there is one. */
 export function stageLabel(p: P): string {
-  if (p.stage === 'inProgress') return 'En cours'
+  if (p.stage === 'inProgress') return t('design.state.inProgress')
   // "Démo · en file, 2e", "Démo 3/5": the atelier writes it itself (shared/demo.ts).
   if (p.stage === 'demo') return p.label.charAt(0).toUpperCase() + p.label.slice(1)
   const label = STAGES[stageIndex(p.stage)]?.name ?? p.label
@@ -52,7 +53,11 @@ export function StageProgress({
   if (!p) return null
   const index = stageIndex(p.stage)
   const done = p.stage === 'done'
-  const title = `${stageLabel(p)} · étape ${Math.min(index + 1, STAGES.length)} sur ${STAGES.length}`
+  const title = t('design.progress.step', {
+    stage: stageLabel(p),
+    step: Math.min(index + 1, STAGES.length),
+    total: STAGES.length,
+  })
   return (
     <span
       className={cn('inline-flex shrink-0 items-center gap-1.5 text-note text-muted-foreground', className)}

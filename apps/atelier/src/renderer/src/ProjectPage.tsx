@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { cn } from 'cn'
 import type { Project, RepoLink } from '../../shared/types'
+import { t } from '../../shared/i18n'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
 import ProjectSheet from './ProjectSheet'
@@ -85,7 +86,7 @@ export default function ProjectPage({
             onClick={back}
             className="-mx-1 rounded px-1 font-normal text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            Projets
+            {t('settings.sections.projects')}
           </button>
           <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
           <button
@@ -96,7 +97,7 @@ export default function ProjectPage({
               e.preventDefault()
               void uploadIcon(e.dataTransfer.files[0])
             }}
-            title="Choisir une image…"
+            title={t('projectPage.chooseImage')}
             className="mx-0.5 rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <ProjectIcon project={project.path} name={project.name} size={20} />
@@ -112,42 +113,42 @@ export default function ProjectPage({
             }}
           />
           {project.name}
-          {project.monorepo && <span className="ml-2 text-note font-normal text-muted-foreground">monorepo</span>}
+          {project.monorepo && <span className="ml-2 text-note font-normal text-muted-foreground">{t('projects.monorepo')}</span>}
         </h2>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-7" aria-label="Actions sur ce projet">
+            <Button variant="ghost" size="icon" className="size-7" aria-label={t('projectPage.actions')}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
               <ImageIcon />
-              Choisir une image…
+              {t('projectPage.chooseImage')}
             </DropdownMenuItem>
             {icon?.source === 'image' && (
               <DropdownMenuItem onSelect={() => void removeIcon()}>
                 <RotateCcw />
-                Reprendre l&apos;icône du dépôt
+                {t('projectPage.repoIcon')}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(project.path)}>
               <FolderOpen />
-              Révéler dans le Finder
+              {t('projectPage.reveal')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => window.open(`https://github.com/${project.slug}`)}>
               <SquareArrowOutUpRight />
-              Ouvrir sur GitHub
+              {t('projectPage.openGitHub')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => window.atelier.copyToClipboard(project.path)}>
               <Copy />
-              Copier le chemin
+              {t('projectPage.copyPath')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={remove}>
               <Trash2 />
-              Retirer de l&apos;atelier
+              {t('projectPage.remove')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -165,13 +166,13 @@ export default function ProjectPage({
         <span className="flex min-w-0 items-center gap-1">
           <GitBranch className="size-3 shrink-0 text-trait" aria-hidden />
           <span className="truncate">{project.git.branch}</span>
-          {moved ? ` · ${moved} à pousser` : ''}
+          {moved ? ` · ${t('projects.toPush', { moved })}` : ''}
         </span>
         {/* Scope and server counts are on the tabs. */}
-        {missingSkills > 0 && <span>{missingSkills} sans skill</span>}
+        {missingSkills > 0 && <span>{t('projectPage.noSkill', { missing: missingSkills })}</span>}
         {link?.openIssues != null && (
           <span>
-            {link.openIssues} issue{link.openIssues > 1 ? 's' : ''}
+            {t('projects.issues', { count: link.openIssues })}
           </span>
         )}
       </p>
@@ -179,10 +180,10 @@ export default function ProjectPage({
       <nav className="mt-4 mb-4 flex h-9 items-stretch gap-0.5 border-b">
         {(
           [
-            ['scopes', 'Périmètres', project.scopes.length],
-            ['mcp', 'Connexions', servers],
-            ['sheet', 'Fiche', null],
-            ['figma', 'Figma', figmas],
+            ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
+            ['mcp', t('projectPage.tabs.mcp'), servers],
+            ['sheet', t('projectPage.tabs.sheet'), null],
+            ['figma', t('projectPage.tabs.figma'), figmas],
           ] as const
         ).map(([id, label, n]) => (
           <div
@@ -207,7 +208,7 @@ export default function ProjectPage({
 
       {tab === 'scopes' && (
         <RowGroup>
-          {project.scopes.length === 0 && <EmptyRow>Aucun périmètre reconnu.</EmptyRow>}
+          {project.scopes.length === 0 && <EmptyRow>{t('projectPage.noScopes')}</EmptyRow>}
           {project.scopes.map((x) => (
             <div key={x.path} className={cn('flex h-9 items-center gap-3 px-3', x.isLibrary && 'opacity-60')}>
               <span className="w-40 truncate font-mono text-note">{x.path}</span>
@@ -222,9 +223,9 @@ export default function ProjectPage({
                   ) : (
                     <span
                       className="flex items-center gap-2"
-                      title="Ce skill n'est posé nulle part : un agent ne pourra pas le charger."
+                      title={t('projectPage.skillMissing')}
                     >
-                      <StateLabel state="error" label="Absent" />
+                      <StateLabel state="error" label={t('settings.absent')} />
                       <span className="font-mono text-note text-muted-foreground">{x.skill}</span>
                     </span>
                   ))}

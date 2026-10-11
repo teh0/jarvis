@@ -1,28 +1,29 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { isExposed, type Survey, type Server } from '../../shared/types'
+import { t } from '../../shared/i18n'
 import { StateLabel } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { RowGroup, EmptyRow, Segments } from '@/components/design/settings'
 
 /** A declaration's risk, in the state vocabulary: icon and word. */
 function ServerRisk({ s }: { s: Server }): React.JSX.Element {
-  if (s.secret === 'inline') return <StateLabel state="error" label="Secret en clair" />
-  if (s.secret === 'argv') return <StateLabel state="error" label="Secret en argument" />
-  if (s.secret === 'variable') return <StateLabel state="done" label="Variable" />
-  return <StateLabel state="pending" label="Sans secret" />
+  if (s.secret === 'inline') return <StateLabel state="error" label={t('mcpSection.risk.inline')} />
+  if (s.secret === 'argv') return <StateLabel state="error" label={t('mcpSection.risk.argv')} />
+  if (s.secret === 'variable') return <StateLabel state="done" label={t('mcpSection.risk.variable')} />
+  return <StateLabel state="pending" label={t('mcpSection.risk.none')} />
 }
 
 const DECLARED_IN: Record<Server['scope'], string> = {
   project: '.mcp.json',
-  local: '~/.claude.json · local',
-  user: '~/.claude.json · utilisateur',
+  local: t('connections.declaredIn.local'),
+  user: t('connections.declaredIn.user'),
 }
 
 const SECRET_HINT: Record<Server['secret'], string> = {
-  inline: 'écrit en dur dans le fichier',
-  argv: 'passé en argument : lisible par ps',
-  variable: 'lu dans une variable ${VAR}',
+  inline: t('connections.secretHint.inline'),
+  argv: t('connections.secretHint.argv'),
+  variable: t('connections.secretHint.variable'),
   none: '',
 }
 
@@ -51,12 +52,12 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 flex h-11 items-center gap-3 border-b bg-background px-4">
         <Segments
-          label="Filtrer par risque"
+          label={t('connections.filterByRisk')}
           value={filter}
           options={[
-            { id: 'all', name: `Tous ${rows.length}` },
-            { id: 'risky', name: `À corriger ${riskyCount}` },
-            { id: 'safe', name: `Sains ${rows.length - riskyCount}` },
+            { id: 'all', name: t('connections.all', { total: rows.length }) },
+            { id: 'risky', name: t('connections.risky', { risky: riskyCount }) },
+            { id: 'safe', name: t('connections.safe', { safe: rows.length - riskyCount }) },
           ]}
           onChoose={setFilter}
         />
@@ -65,14 +66,14 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Serveur ou projet"
-            aria-label="Filtrer par serveur ou projet"
+            placeholder={t('connections.search')}
+            aria-label={t('connections.searchLabel')}
             className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
           />
         </label>
         <span className="flex-1" />
         <span className="flex items-center gap-1 text-note text-muted-foreground">
-          Relevé <RelativeTime date={inv.surveyedAt} />
+          {t('connections.surveyed')} <RelativeTime date={inv.surveyedAt} />
         </span>
       </div>
 
@@ -82,13 +83,13 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
             role="row"
             className="grid h-8 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 bg-muted px-3 text-note font-medium text-muted-foreground"
           >
-            <span>Serveur</span>
-            <span>Projet</span>
-            <span>Déclaration</span>
-            <span>Risque</span>
+            <span>{t('connections.columns.server')}</span>
+            <span>{t('connections.columns.project')}</span>
+            <span>{t('connections.columns.declaration')}</span>
+            <span>{t('connections.columns.risk')}</span>
           </div>
           {visibleRows.length === 0 && (
-            <EmptyRow>{rows.length === 0 ? 'Aucun serveur MCP déclaré.' : 'Aucun serveur pour ce filtre.'}</EmptyRow>
+            <EmptyRow>{rows.length === 0 ? t('connections.noServers') : t('connections.noMatch')}</EmptyRow>
           )}
           {visibleRows.map(({ project, s }) => (
             <div
@@ -101,7 +102,7 @@ export default function Connections({ inv }: { inv: Survey }): React.JSX.Element
               <span className="truncate text-ui">{project}</span>
               <span className="truncate font-mono text-note text-muted-foreground">
                 {DECLARED_IN[s.scope]}
-                {s.committed && ' · commité'}
+                {s.committed && t('connections.committed')}
               </span>
               <span>
                 <ServerRisk s={s} />

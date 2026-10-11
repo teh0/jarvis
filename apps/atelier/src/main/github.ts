@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import type { RepoLink, GhState } from '../shared/types.js'
+import { t } from '../shared/i18n/index.js'
 
 /** Runs `gh` and returns its output. Never an exception: a failure is data. */
 function gh(args: string[], ms = 10000): Promise<{ ok: boolean; out: string; error: string }> {
@@ -19,10 +20,10 @@ function gh(args: string[], ms = 10000): Promise<{ ok: boolean; out: string; err
  * authentication: a scope missing here becomes an agent failure later.
  */
 export const SCOPES: { name: string; reason: string; required: boolean }[] = [
-  { name: 'repo', reason: 'lire les issues, ouvrir des PR, atteindre les dépôts privés', required: true },
-  { name: 'read:org', reason: 'lister les dépôts de tes organisations', required: true },
-  { name: 'workflow', reason: 'toucher aux fichiers .github/workflows', required: false },
-  { name: 'project', reason: 'lire et écrire sur les projets GitHub', required: false },
+  { name: 'repo', reason: t('github.scopes.repo'), required: true },
+  { name: 'read:org', reason: t('github.scopes.readOrg'), required: true },
+  { name: 'workflow', reason: t('github.scopes.workflow'), required: false },
+  { name: 'project', reason: t('github.scopes.project'), required: false },
 ]
 
 /** A broad scope covers smaller ones: we don't ask for what's already granted. */
@@ -89,8 +90,8 @@ export async function repoLink(slug: string): Promise<RepoLink> {
       slug,
       accessible: false,
       reason: notFound
-        ? "Dépôt introuvable, ou ce compte n'y a pas accès."
-        : r.error.split('\n')[0]?.slice(0, 160) || 'gh a échoué',
+        ? t('github.repoNotFound')
+        : r.error.split('\n')[0]?.slice(0, 160) || t('github.ghFailed'),
       private: null, archived: null, defaultBranch: null,
       issuesEnabled: null, openIssues: null, openPrs: null, updatedAt: null,
     }
@@ -112,7 +113,7 @@ export async function repoLink(slug: string): Promise<RepoLink> {
     }
   } catch {
     return {
-      slug, accessible: false, reason: 'réponse de gh illisible',
+      slug, accessible: false, reason: t('github.ghUnreadable'),
       private: null, archived: null, defaultBranch: null,
       issuesEnabled: null, openIssues: null, openPrs: null, updatedAt: null,
     }

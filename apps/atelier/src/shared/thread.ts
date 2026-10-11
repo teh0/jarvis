@@ -23,6 +23,7 @@
  *   with the old process, without a notification.
  */
 
+import { t } from './i18n/index.js'
 import { countDistinct, stripCodeBlocks } from './progress.js'
 
 /** A marker from the workflow sheet: a line matching `pattern` becomes an event. */
@@ -179,8 +180,13 @@ export function notifications(text: string): Notification[] {
 function formatUsage(duration: number | null, tokens: number | null): string {
   const parts: string[] = []
   if (duration !== null)
-    parts.push(duration >= 60_000 ? `${Math.round(duration / 60_000)} min` : `${Math.max(1, Math.round(duration / 1000))} s`)
-  if (tokens !== null) parts.push(tokens >= 1000 ? `${Math.round(tokens / 1000)} k jetons` : `${tokens} jetons`)
+    parts.push(
+      duration >= 60_000
+        ? t('format.minutes', { minutes: Math.round(duration / 60_000) })
+        : t('format.seconds', { seconds: Math.max(1, Math.round(duration / 1000)) }),
+    )
+  if (tokens !== null)
+    parts.push(tokens >= 1000 ? t('thread.kiloTokens', { thousands: Math.round(tokens / 1000) }) : t('thread.tokens', { tokens }))
   return parts.join(' · ')
 }
 
@@ -274,7 +280,7 @@ function finish(
       at,
       agent: l.name,
       kind: 'finished',
-      text: detail ? `fini — ${detail}` : 'fini',
+      text: detail ? t('thread.finishedDetail', { detail }) : t('thread.finished'),
       callId,
       duration,
       tokens,
@@ -374,7 +380,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
     !String(attachment.hookName ?? '').endsWith(':compact') &&
     !isSubagent
   ) {
-    return [...state.launched.keys()].flatMap((callId) => finish(state, callId, at, 'arrêté avec la session'))
+    return [...state.launched.keys()].flatMap((callId) => finish(state, callId, at, t('thread.stoppedWithSession')))
   }
 
   const out: ThreadEvent[] = []
@@ -405,7 +411,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
           at,
           agent: l.name,
           kind: 'launched',
-          text: `lancé${model ? ` (${model})` : ''}${description ? ` — ${truncate(description, 100)}` : ''}`,
+          text: `${t('thread.launched')}${model ? ` (${model})` : ''}${description ? ` — ${truncate(description, 100)}` : ''}`,
           callId,
           agentType: String(e.subagent_type ?? ''),
           model,
@@ -442,7 +448,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
         // Transcripts from before the English rename carry the French names.
         const steps = e.steps ?? e.etapes
         const n = Array.isArray(steps) ? steps.length : 0
-        out.push({ at, agent, kind: 'verification', text: 'Plan de vérification', n: 0, stepCount: n })
+        out.push({ at, agent, kind: 'verification', text: t('thread.verificationPlan'), n: 0, stepCount: n })
       } else if (name.endsWith('__demo_step') || name.endsWith('__demo_etape')) {
         out.push({
           at,
@@ -456,7 +462,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
         const qs = Array.isArray(e.questions) ? (e.questions as JsonLine[]) : []
         const titles = qs.map((q) => String(q?.header || q?.question || '').trim()).filter(Boolean)
         if (callId) state.questions.add(callId)
-        out.push({ at, agent, kind: 'question', text: truncate(titles.join(' · ') || 'question', 140), callId })
+        out.push({ at, agent, kind: 'question', text: truncate(titles.join(' · ') || t('thread.question'), 140), callId })
       }
     }
     return out
@@ -482,7 +488,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
           } else {
             const duration = typeof r.totalDurationMs === 'number' ? r.totalDurationMs : null
             const tokens = typeof r.totalTokens === 'number' ? r.totalTokens : null
-            out.push(...finish(state, callId, at, c.is_error ? 'en erreur' : '', duration, tokens))
+            out.push(...finish(state, callId, at, c.is_error ? t('thread.inError') : '', duration, tokens))
           }
           continue
         }

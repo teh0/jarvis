@@ -3,6 +3,7 @@ import { promisify } from 'node:util'
 import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import type { Commit, BranchDiff, ChangedFile } from '../shared/types.js'
+import { t } from '../shared/i18n/index.js'
 
 export type { BranchDiff }
 
@@ -241,7 +242,7 @@ export async function fileDiff(
   // git's header (diff --git, index, ---, +++) says nothing more than the file's row.
   const start = lines.findIndex((l) => l.startsWith('@@'))
   const body = start === -1 ? lines : lines.slice(start)
-  if (start === -1 && /Binary files/.test(text)) return { text: 'Fichier binaire', truncated: false }
+  if (start === -1 && /Binary files/.test(text)) return { text: t('repo.binaryFile'), truncated: false }
   return { text: body.slice(0, MAX_DIFF_LINES).join('\n').trimEnd(), truncated: body.length > MAX_DIFF_LINES }
 }
 

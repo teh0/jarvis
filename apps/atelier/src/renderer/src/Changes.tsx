@@ -5,6 +5,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Copyable, RelativeTime } from '@/components/design/misc'
 import type { BranchDiff, ChangedFile } from '../../shared/types'
 import { openAtLine, useEditors } from './lib/editors'
+import { t } from '../../shared/i18n'
 
 /**
  * The Modifs tab: the diff of the ticket's branch, like "Files changed" on a
@@ -38,21 +39,21 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
     }
   }, [cwd])
 
-  if (!loaded) return <Notice>Lecture du dépôt…</Notice>
-  if (!d) return <Notice>Pas de dépôt git dans ce dossier.</Notice>
+  if (!loaded) return <Notice>{t('changes.reading')}</Notice>
+  if (!d) return <Notice>{t('changes.noRepo')}</Notice>
 
   const empty = d.commits.length === 0 && d.files.length === 0 && d.uncommitted.length === 0
 
   return (
     <ScrollArea className="min-h-0 w-full flex-1">
-      {empty && <Notice>Rien de changé depuis {d.base}.</Notice>}
+      {empty && <Notice>{t('changes.nothingChanged', { base: d.base })}</Notice>}
 
       {d.commits.length > 0 && (
-        <Section title="Commits" n={d.commits.length} note={`depuis ${d.base}`}>
+        <Section title={t('changes.commits')} n={d.commits.length} note={t('changes.since', { base: d.base })}>
           {d.commits.map((c) => (
             <div key={c.hash} className="flex h-8 items-center gap-2.5 px-4 hover:bg-accent/50">
               <GitCommitHorizontal className="size-3.5 shrink-0 text-trait" aria-hidden />
-              <Copyable text={c.hash} title="Copier le hash complet" className="-mx-1 shrink-0">
+              <Copyable text={c.hash} title={t('changes.copyHash')} className="-mx-1 shrink-0">
                 {c.short}
               </Copyable>
               <span className="min-w-0 flex-1 truncate text-ui">{c.subject}</span>
@@ -64,9 +65,9 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
 
       {d.files.length > 0 && (
         <Section
-          title="Fichiers modifiés"
+          title={t('changes.changedFiles')}
           n={d.files.length}
-          note={d.commits.length === 0 ? `depuis ${d.base}` : undefined}
+          note={d.commits.length === 0 ? t('changes.since', { base: d.base }) : undefined}
         >
           {d.files.map((f) => (
             <FileRow key={f.path} cwd={cwd} f={f} source="branche" />
@@ -75,7 +76,7 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
       )}
 
       {d.uncommitted.length > 0 && (
-        <Section title="Non commité" n={d.uncommitted.length}>
+        <Section title={t('changes.uncommitted')} n={d.uncommitted.length}>
           {d.uncommitted.map((f) => (
             <FileRow key={f.path} cwd={cwd} f={f} source="travail" />
           ))}
@@ -125,10 +126,10 @@ function DiffStat({ additions, deletions }: { additions: number; deletions: numb
 }
 
 const STATUS_LABEL: Record<ChangedFile['status'], string> = {
-  A: 'ajouté',
-  M: 'modifié',
-  D: 'supprimé',
-  '?': 'non suivi',
+  A: t('changes.status.added'),
+  M: t('changes.status.modified'),
+  D: t('changes.status.deleted'),
+  '?': t('changes.status.untracked'),
 }
 
 function FileRow({
@@ -244,9 +245,12 @@ function EditorButton({
 }): React.JSX.Element | null {
   const { defaultEditor } = useEditors()
   if (!defaultEditor) return null
-  const title =
-    `Ouvrir dans ${defaultEditor.name}` +
-    (defaultEditor.opensAtLine ? (line === null ? ' au premier changement' : ` à la ligne ${line}`) : '')
+  const editor = defaultEditor.name
+  const title = !defaultEditor.opensAtLine
+    ? t('changes.openIn', { editor })
+    : line === null
+      ? t('changes.openInAtFirstChange', { editor })
+      : t('changes.openInAtLine', { editor, line })
   return (
     <button
       type="button"
@@ -291,8 +295,8 @@ function DiffBlock({
     }
   }, [cwd, path, source, refreshKey])
 
-  if (!r) return <p className="px-4 pb-2 text-note text-muted-foreground">Lecture…</p>
-  if (r.text === '') return <p className="px-4 pb-2 text-note text-muted-foreground">Pas de diff texte.</p>
+  if (!r) return <p className="px-4 pb-2 text-note text-muted-foreground">{t('changes.readingDiff')}</p>
+  if (r.text === '') return <p className="px-4 pb-2 text-note text-muted-foreground">{t('changes.noTextDiff')}</p>
   if (!r.text.startsWith('@@'))
     return <p className="px-4 pb-2 text-note text-muted-foreground">{r.text}</p>
 
@@ -345,7 +349,7 @@ function DiffBlock({
       </table>
       {r.truncated && (
         <p className="border-t px-4 py-1.5 font-sans text-note text-muted-foreground">
-          Diff coupé à 1 500 lignes.
+          {t('changes.truncated')}
         </p>
       )}
     </div>

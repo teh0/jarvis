@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { GhState } from '../../shared/types'
+import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StateLabel } from '@/components/design/state'
@@ -34,7 +35,7 @@ export default function GitHubAccount({
           setToken('')
           setInput(false)
           reload()
-        } else setReason(r.reason ?? 'La connexion a échoué.')
+        } else setReason(r.reason ?? t('gitHubAccount.failed'))
       })
       .finally(() => setBusy(false))
   }
@@ -42,15 +43,15 @@ export default function GitHubAccount({
   if (!gh)
     return (
       <RowGroup>
-        <EmptyRow>Vérification de GitHub…</EmptyRow>
+        <EmptyRow>{t('gitHubAccount.checking')}</EmptyRow>
       </RowGroup>
     )
 
   if (!gh.installed)
     return (
       <RowGroup>
-        <SettingsRow label="GitHub CLI" description="Installe-le avec « brew install gh », puis relis le disque.">
-          <StateLabel state="error" label="Absent" />
+        <SettingsRow label={t('gitHubAccount.cli')} description={t('gitHubAccount.install')}>
+          <StateLabel state="error" label={t('settings.absent')} />
         </SettingsRow>
       </RowGroup>
     )
@@ -60,16 +61,16 @@ export default function GitHubAccount({
   return (
     <RowGroup>
       <SettingsRow
-        label={gh.connected ? <>Connecté en <span className="font-mono">{gh.account}</span></> : 'Aucun compte connecté'}
+        label={gh.connected ? <>{t('gitHubAccount.connectedAs')} <span className="font-mono">{gh.account}</span></> : t('gitHubAccount.noAccount')}
         description={
           gh.connected
-            ? `Jeton dans ${gh.storage === 'keyring' ? 'le trousseau macOS' : gh.storage}. Tout agent qui lance gh hérite de ce compte.`
-            : 'Les agents ne liront pas les issues et n’ouvriront pas de PR.'
+            ? t('gitHubAccount.tokenIn', { storage: gh.storage === 'keyring' ? t('gitHubAccount.keyring') : String(gh.storage) })
+            : t('gitHubAccount.agentsBlind')
         }
       >
-        <StateLabel state={state} label={state === 'done' ? 'Connecté' : state === 'waitingOnYou' ? 'Droits manquants' : 'Déconnecté'} />
+        <StateLabel state={state} label={state === 'done' ? t('gitHubAccount.connected') : state === 'waitingOnYou' ? t('gitHubAccount.missingRights') : t('gitHubAccount.disconnected')} />
         <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => setInput((v) => !v)}>
-          {gh.connected ? 'Changer…' : 'Connecter…'}
+          {gh.connected ? t('gitHubAccount.change') : t('gitHubAccount.connectMore')}
         </Button>
       </SettingsRow>
 
@@ -78,11 +79,11 @@ export default function GitHubAccount({
         return (
           <SettingsRow key={x.name} label={x.name} mono description={x.reason}>
             {a ? (
-              <StateLabel state="done" label="Accordé" />
+              <StateLabel state="done" label={t('gitHubAccount.granted')} />
             ) : x.required ? (
-              <StateLabel state="error" label="Manquant" />
+              <StateLabel state="error" label={t('gitHubAccount.missing')} />
             ) : (
-              <StateLabel state="pending" label="Facultatif" />
+              <StateLabel state="pending" label={t('gitHubAccount.optional')} />
             )}
           </SettingsRow>
         )
@@ -102,16 +103,16 @@ export default function GitHubAccount({
               type="password"
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              placeholder="ghp_…  jeton personnel classique"
-              aria-label="Jeton personnel"
+              placeholder={t('gitHubAccount.tokenPlaceholder')}
+              aria-label={t('gitHubAccount.token')}
               className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
             />
             <Button type="submit" size="sm" className="h-7 text-ui" disabled={!token.trim() || busy}>
-              {busy ? 'Connexion…' : 'Connecter'}
+              {busy ? t('gitHubAccount.connecting') : t('gitHubAccount.connect')}
             </Button>
           </div>
           <span className="text-note text-muted-foreground">
-            Passé à gh sur son entrée standard, rangé dans le trousseau.
+            {t('gitHubAccount.tokenHelp')}
           </span>
           {reason && <span className="text-note text-etat-danger-texte">{reason}</span>}
         </form>

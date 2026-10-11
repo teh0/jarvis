@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
+import { t } from '../shared/i18n/index.js'
 
 /**
  * A skill is installed if it sits in ~/.claude/skills, or is provided by a
@@ -54,7 +55,7 @@ export function installedSkills(): InstalledSkill[] {
   if (existsSync(personalDir))
     for (const e of readdirSync(personalDir, { withFileTypes: true }))
       if (e.isDirectory() && existsSync(join(personalDir, e.name, 'SKILL.md')))
-        found.set(e.name, 'personnel')
+        found.set(e.name, t('skills.personal'))
 
   const plugins = join(homedir(), '.claude', 'plugins', 'cache')
   if (existsSync(plugins))

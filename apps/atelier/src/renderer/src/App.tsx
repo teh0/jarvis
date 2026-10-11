@@ -18,6 +18,7 @@ import Palette from './Palette'
 import { Shortcut } from '@/components/design/misc'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase } from '../../shared/entities'
+import { t } from '../../shared/i18n'
 
 export default function App(): React.JSX.Element {
   const [page, setPage] = useState<Page>('tickets')
@@ -128,15 +129,15 @@ export default function App(): React.JSX.Element {
             size="icon"
             className="size-7"
             onClick={() => setRailOpen((v) => !v)}
-            title={railOpen ? 'Replier le menu' : 'Déplier le menu'}
-            aria-label="Replier ou déplier le menu"
+            title={railOpen ? t('app.collapseMenu') : t('app.expandMenu')}
+            aria-label={t('app.toggleMenu')}
           >
             <PanelLeft className="size-4" />
           </Button>
         </div>
 
         <span className="ml-1.5 select-none text-ui font-medium text-muted-foreground">
-          L&apos;atelier
+          {t('app.appName')}
         </span>
 
         <span className="flex-1" />
@@ -150,7 +151,7 @@ export default function App(): React.JSX.Element {
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
           <Search className="size-3.5" />
-          <span className="flex-1 text-left">Aller à un ticket, une commande…</span>
+          <span className="flex-1 text-left">{t('app.searchHint')}</span>
           <Shortcut keys="⌘K" />
         </button>
 
@@ -164,8 +165,8 @@ export default function App(): React.JSX.Element {
             className="size-7"
             onClick={reload}
             disabled={busy}
-            title="Relire le disque"
-            aria-label="Relire le disque"
+            title={t('app.reload')}
+            aria-label={t('app.reload')}
           >
             <RefreshCw className={busy ? 'size-4 animate-spin' : 'size-4'} />
           </Button>
@@ -176,8 +177,8 @@ export default function App(): React.JSX.Element {
             className="size-7"
             onClick={() => setRightPanelOpen((v) => !v)}
             disabled={!capture}
-            title={rightPanelOpen ? 'Replier le panneau' : 'Déplier le panneau'}
-            aria-label="Replier ou déplier le panneau"
+            title={rightPanelOpen ? t('app.collapsePanel') : t('app.expandPanel')}
+            aria-label={t('app.togglePanel')}
           >
             <PanelRight className="size-4" />
           </Button>
@@ -226,7 +227,7 @@ export default function App(): React.JSX.Element {
               {error && (
                 <Alert variant="destructive" className="m-6 w-auto">
                   <AlertTriangle />
-                  <AlertTitle>La lecture a échoué</AlertTitle>
+                  <AlertTitle>{t('app.readFailed')}</AlertTitle>
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
@@ -235,7 +236,7 @@ export default function App(): React.JSX.Element {
             (survey ? (
               <Connections inv={survey} />
             ) : (
-              <Loading kind="Relevé des connexions…" />
+              <Loading kind={t('app.loadingConnections')} />
             ))}
 
           {page === 'tickets' && (

@@ -10,6 +10,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
+import { t } from '../../shared/i18n'
 
 /**
  * « Les décisions » left the rail: the page was empty, a placeholder until
@@ -21,8 +22,8 @@ export type Page = 'tickets' | 'connections'
 /** Projects are configuration: they live in settings. This rail carries only
  *  the work. Neutral line icons, one per entry. */
 const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
-  { id: 'tickets', label: 'Tickets', Icon: ListTodo },
-  { id: 'connections', label: 'Connexions', Icon: Cable },
+  { id: 'tickets', label: t('appSidebar.tickets'), Icon: ListTodo },
+  { id: 'connections', label: t('appSidebar.connections'), Icon: Cable },
 ]
 
 // 28 px entries in 13 px type: a tool's density (Linear, VS Code).
@@ -59,7 +60,7 @@ export default function AppSidebar({
                   <SidebarMenuButton
                     isActive={id === page}
                     onClick={() => go(id)}
-                    tooltip={ticketOpen && id === page ? `${label} — fermer le ticket` : label}
+                    tooltip={ticketOpen && id === page ? t('appSidebar.closeTicket', { page: label }) : label}
                     className={MENU_BUTTON_CLASS}
                   >
                     <Icon />
@@ -80,9 +81,9 @@ export default function AppSidebar({
       <SidebarFooter className="px-2 py-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={onSettings} tooltip="Réglages" className={MENU_BUTTON_CLASS}>
+            <SidebarMenuButton onClick={onSettings} tooltip={t('appSidebar.settings')} className={MENU_BUTTON_CLASS}>
               <Settings />
-              <span>Réglages</span>
+              <span>{t('appSidebar.settings')}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

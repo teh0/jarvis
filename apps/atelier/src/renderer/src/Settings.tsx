@@ -3,6 +3,7 @@ import { ArrowLeft, Check, ChevronRight, PenLine } from 'lucide-react'
 import type { GhState, Project, RepoLink } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
 import { STACKS } from '../../shared/stacks'
+import { t } from '../../shared/i18n'
 import GitHubAccount from './GitHubAccount'
 import Projects from './Projects'
 import StackLogo from './StackLogo'
@@ -26,13 +27,13 @@ type SectionId =
   | 'editors'
 
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
-  { id: 'projects', title: 'Projets', group: 'Atelier' },
-  { id: 'appearance', title: 'Apparence', group: 'Atelier' },
-  { id: 'github', title: 'GitHub', group: 'Connexions' },
-  { id: 'skills', title: 'Skills', group: 'Agents' },
-  { id: 'prompts', title: 'Prompts', group: 'Agents' },
-  { id: 'folders', title: 'Dossiers', group: 'Machine' },
-  { id: 'editors', title: 'Éditeurs', group: 'Machine' },
+  { id: 'projects', title: t('settings.sections.projects'), group: t('settings.groups.atelier') },
+  { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
+  { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.connections') },
+  { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents') },
+  { id: 'prompts', title: t('settings.sections.prompts'), group: t('settings.groups.agents') },
+  { id: 'folders', title: t('settings.sections.folders'), group: t('settings.groups.machine') },
+  { id: 'editors', title: t('settings.sections.editors'), group: t('settings.groups.machine') },
 ]
 
 /** Data pages: they take the full width. */
@@ -64,14 +65,14 @@ export default function Settings({
     <div className="flex min-h-0 flex-1">
       {/* Settings navigation, Linear style: compact, groups in gray, one
           28 px entry per section. */}
-      <nav className="flex w-[200px] shrink-0 flex-col gap-3 border-r bg-sidebar px-2 py-2" aria-label="Sections des réglages">
+      <nav className="flex w-[200px] shrink-0 flex-col gap-3 border-r bg-sidebar px-2 py-2" aria-label={t('settings.nav')}>
         <button
           type="button"
           onClick={onClose}
           className="flex h-7 items-center gap-2 rounded-md px-2 text-ui text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
         >
           <ArrowLeft className="size-3.5" />
-          Réglages
+          {t('settings.title')}
         </button>
         {groups.map((g) => (
           <div key={g} className="flex flex-col">
@@ -110,7 +111,7 @@ export default function Settings({
           )}
           {section === 'appearance' && <AppearanceSection />}
           {section === 'github' && (
-            <SettingsSection title="GitHub">
+            <SettingsSection title={t('settings.sections.github')}>
               <GitHubAccount gh={gh} reload={reloadGh} />
             </SettingsSection>
           )}
@@ -132,16 +133,16 @@ export default function Settings({
 function AppearanceSection(): React.JSX.Element {
   const { theme, persist } = useTheme()
   return (
-    <SettingsSection title="Apparence">
+    <SettingsSection title={t('settings.sections.appearance')}>
       <RowGroup>
-        <SettingsRow label="Thème" description="« Système » suit le réglage du Mac.">
+        <SettingsRow label={t('settings.appearance.theme')} description={t('settings.appearance.themeHelp')}>
           <Segments
-            label="Thème"
+            label={t('settings.appearance.theme')}
             value={theme}
             options={[
-              { id: 'light', name: 'Clair' },
-              { id: 'dark', name: 'Sombre' },
-              { id: 'system', name: 'Système' },
+              { id: 'light', name: t('theme.light') },
+              { id: 'dark', name: t('theme.dark') },
+              { id: 'system', name: t('settings.appearance.system') },
             ]}
             onChoose={(v: Theme) => persist(v)}
           />
@@ -163,7 +164,7 @@ function SkillsSection(): React.JSX.Element {
   return (
     <>
       {missing.length > 0 && (
-        <SettingsSection title="Stacks sans skill">
+        <SettingsSection title={t('settings.skills.missingTitle')}>
           <RowGroup>
             {missing.map(([stack, f]) => (
               <SettingsRow
@@ -176,21 +177,21 @@ function SkillsSection(): React.JSX.Element {
                 }
                 description={<span className="font-mono">{f.skill}</span>}
               >
-                <StateLabel state="error" label="Absent" />
+                <StateLabel state="error" label={t('settings.absent')} />
               </SettingsRow>
             ))}
           </RowGroup>
         </SettingsSection>
       )}
-      <SettingsSection title="Skills posés">
+      <SettingsSection title={t('settings.skills.installedTitle')}>
         <RowGroup>
           {(installedSkills ?? []).map((s) => (
             <SettingsRow key={s.name} label={s.name} mono>
               <span className="text-note text-muted-foreground">{s.origin}</span>
             </SettingsRow>
           ))}
-          {installedSkills && installedSkills.length === 0 && <EmptyRow>Aucun skill posé.</EmptyRow>}
-          {!installedSkills && <EmptyRow>Lecture…</EmptyRow>}
+          {installedSkills && installedSkills.length === 0 && <EmptyRow>{t('settings.skills.none')}</EmptyRow>}
+          {!installedSkills && <EmptyRow>{t('settings.reading')}</EmptyRow>}
         </RowGroup>
       </SettingsSection>
     </>
@@ -212,7 +213,7 @@ function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): Rea
   }
 
   return (
-    <SettingsSection title="Où chercher les dépôts">
+    <SettingsSection title={t('settings.folders.title')}>
       <RowGroup>
         {(roots ?? []).map((r) => (
           <SettingsRow key={r} label={<PathChip path={r} />}>
@@ -222,12 +223,12 @@ function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): Rea
               className="h-7 text-ui"
               onClick={() => persist((roots ?? []).filter((x) => x !== r))}
             >
-              Retirer
+              {t('settings.folders.remove')}
             </Button>
           </SettingsRow>
         ))}
-        {roots && roots.length === 0 && <EmptyRow>Aucun dossier.</EmptyRow>}
-        {!roots && <EmptyRow>Lecture…</EmptyRow>}
+        {roots && roots.length === 0 && <EmptyRow>{t('settings.folders.none')}</EmptyRow>}
+        {!roots && <EmptyRow>{t('settings.reading')}</EmptyRow>}
         <form
           className="flex items-center gap-2 px-3 py-2"
           onSubmit={(e) => {
@@ -240,12 +241,12 @@ function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): Rea
           <Input
             value={adding}
             onChange={(e) => setAdding(e.target.value)}
-            placeholder="/Users/…/un-dossier"
-            aria-label="Dossier à ajouter"
+            placeholder={t('settings.folders.placeholder')}
+            aria-label={t('settings.folders.toAdd')}
             className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
           />
           <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!adding.trim()}>
-            Ajouter
+            {t('settings.add')}
           </Button>
         </form>
       </RowGroup>
@@ -275,13 +276,13 @@ function WorktreesSection(): React.JSX.Element {
   }, [])
 
   return (
-    <SettingsSection title="Worktrees">
+    <SettingsSection title={t('settings.worktrees.title')}>
       <RowGroup>
         <SettingsRow
-          label="Dossier des worktrees"
+          label={t('settings.worktrees.folder')}
           description={
             <>
-              Utilisé : <span className="font-mono">{effective || '…'}/&lt;dépôt&gt;/&lt;ticket&gt;</span>
+              {t('settings.worktrees.used')} <span className="font-mono">{effective || '…'}{t('settings.worktrees.pathPattern')}</span>
             </>
           }
         />
@@ -302,16 +303,16 @@ function WorktreesSection(): React.JSX.Element {
               setDirty(true)
             }}
             placeholder="~/.ignobles/worktrees"
-            aria-label="Dossier des worktrees"
+            aria-label={t('settings.worktrees.folder')}
             className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
           />
           <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!dirty}>
-            Enregistrer
+            {t('settings.save')}
           </Button>
         </form>
         <SettingsRow
-          label="Emporter en plus"
-          description="Ce qu'aucune commande ne régénère. Les .env* le sont toujours."
+          label={t('settings.worktrees.carryOver')}
+          description={t('settings.worktrees.carryOverHelp')}
         />
         <form
           className="flex items-center gap-2 px-3 pb-2"
@@ -327,11 +328,11 @@ function WorktreesSection(): React.JSX.Element {
               setCarryOverDirty(true)
             }}
             placeholder="serviceAccount.json, .npmrc"
-            aria-label="Fichiers à emporter"
+            aria-label={t('settings.worktrees.carryOverFiles')}
             className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
           />
           <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!carryOverDirty}>
-            Enregistrer
+            {t('settings.save')}
           </Button>
         </form>
       </RowGroup>
@@ -350,7 +351,7 @@ function EditorsSection(): React.JSX.Element {
     void window.atelier.editors().then(() => setLoaded(true))
   }, [])
   return (
-    <SettingsSection title="Éditeurs">
+    <SettingsSection title={t('settings.sections.editors')}>
       <RowGroup>
         {editors.map((e) => (
           <SettingsRow
@@ -359,24 +360,24 @@ function EditorsSection(): React.JSX.Element {
             description={
               <span className="font-mono">
                 {e.path.replace(/^\/Users\/[^/]+/, '~')}
-                {e.opensAtLine ? '' : ' · sans ouverture à la ligne'}
+                {e.opensAtLine ? '' : ` · ${t('settings.editors.noLineOpening')}`}
               </span>
             }
           >
             {e.id === defaultEditor?.id ? (
               <span className="flex h-7 items-center gap-1.5 px-2 text-ui text-muted-foreground">
                 <Check className="size-3.5" aria-hidden />
-                Par défaut
+                {t('settings.editors.default')}
               </span>
             ) : (
               <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => void setDefaultEditor(e.id)}>
-                Choisir par défaut
+                {t('settings.editors.makeDefault')}
               </Button>
             )}
           </SettingsRow>
         ))}
-        {loaded && editors.length === 0 && <EmptyRow>Aucun éditeur connu installé.</EmptyRow>}
-        {!loaded && <EmptyRow>Lecture…</EmptyRow>}
+        {loaded && editors.length === 0 && <EmptyRow>{t('settings.editors.none')}</EmptyRow>}
+        {!loaded && <EmptyRow>{t('settings.reading')}</EmptyRow>}
       </RowGroup>
     </SettingsSection>
   )
@@ -403,10 +404,10 @@ function Prompts(): React.JSX.Element {
 
   return (
     <SettingsSection
-      title="Prompts des sessions"
+      title={t('settings.prompts.title')}
       action={
         <Segments
-          label="Type de ticket"
+          label={t('settings.prompts.ticketType')}
           value={type}
           options={TEMPLATES.map((x) => ({ id: x.id, name: x.name, icon: <TypeIcon type={x.id} className="size-3" /> }))}
           onChoose={setType}
@@ -433,23 +434,23 @@ function Prompts(): React.JSX.Element {
                 {r.canWrite && (
                   <span className="flex items-center gap-1 text-note text-muted-foreground">
                     <PenLine className="size-3" />
-                    écrit dans le dépôt
+                    {t('settings.prompts.writesRepo')}
                   </span>
                 )}
                 <span className="w-24 text-right font-mono text-note text-muted-foreground">
-                  {r.role.length.toLocaleString('fr-FR')} signes
+                  {t('settings.prompts.chars', { length: r.role.length.toLocaleString('fr-FR') })}
                 </span>
               </button>
 
               {isExpanded && (
                 <div className="flex flex-col gap-3 border-t px-3 py-3">
                   {r.kickoff !== '' ? (
-                    <PromptBlock title="Consigne de départ (argument)">{r.kickoff}</PromptBlock>
+                    <PromptBlock title={t('settings.prompts.kickoff')}>{r.kickoff}</PromptBlock>
                   ) : (
-                    <p className="text-note text-muted-foreground">Pas de consigne de départ.</p>
+                    <p className="text-note text-muted-foreground">{t('settings.prompts.noKickoff')}</p>
                   )}
-                  <PromptBlock title="Rôle (prompt système)">{r.role}</PromptBlock>
-                  <PromptBlock title="Outils autorisés">{r.tools}</PromptBlock>
+                  <PromptBlock title={t('settings.prompts.role')}>{r.role}</PromptBlock>
+                  <PromptBlock title={t('settings.prompts.tools')}>{r.tools}</PromptBlock>
                 </div>
               )}
             </div>

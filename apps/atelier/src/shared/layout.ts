@@ -8,6 +8,7 @@
  * valid layout — at least one tab, one or two panes, no duplicate view. See
  * docs/design/langage.md, "Onglets et dock".
  */
+import { t } from './i18n/index.js'
 
 /**
  * A ticket view. Documents have a fixed name; a preview set by a session
@@ -21,12 +22,12 @@ export const DOCUMENTS = ['ticket', 'plan', 'journal', 'changes', 'files', 'demo
 export type Document = (typeof DOCUMENTS)[number]
 
 export const DOCUMENT_NAMES: Record<Document, string> = {
-  ticket: 'Ticket',
-  plan: 'Plan',
-  journal: 'Journal',
-  changes: 'Modifs',
-  files: 'Fichiers',
-  demo: 'Démo',
+  ticket: t('layout.documents.ticket'),
+  plan: t('layout.documents.plan'),
+  journal: t('layout.documents.journal'),
+  changes: t('layout.documents.changes'),
+  files: t('layout.documents.files'),
+  demo: t('layout.documents.demo'),
 }
 
 /** ⌥1 for the ticket, ⌥6 for the demo. */

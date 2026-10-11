@@ -6,6 +6,7 @@
  * and reads at a glance, as in Linear (ENG-123), GitHub (RelativeTime) and
  * Geist (tabular figures).
  */
+import { t } from './i18n/index.js'
 
 /**
  * A project's prefix, in three capital letters: "basta" → "BAS",
@@ -40,14 +41,14 @@ const DAY = 24 * HOUR
  * ("12 sept."): a gap that large is no longer counted.
  */
 export function relativeTime(date: string | number | Date, now = Date.now()): string {
-  const t = new Date(date).getTime()
-  if (Number.isNaN(t)) return ''
-  const elapsed = Math.max(0, now - t)
-  if (elapsed < MIN) return "à l'instant"
-  if (elapsed < HOUR) return `${Math.floor(elapsed / MIN)} min`
-  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)} h`
-  if (elapsed < 30 * DAY) return `${Math.floor(elapsed / DAY)} j`
-  return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  const time = new Date(date).getTime()
+  if (Number.isNaN(time)) return ''
+  const elapsed = Math.max(0, now - time)
+  if (elapsed < MIN) return t('format.justNow')
+  if (elapsed < HOUR) return t('format.minutes', { minutes: Math.floor(elapsed / MIN) })
+  if (elapsed < DAY) return t('format.hours', { hours: Math.floor(elapsed / HOUR) })
+  if (elapsed < 30 * DAY) return t('format.days', { days: Math.floor(elapsed / DAY) })
+  return new Date(time).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
 
 /** The full date, for a relative time's tooltip. */
@@ -63,18 +64,18 @@ export function fullDate(date: string | number | Date): string {
  */
 export function formatDuration(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))
-  if (s < 60) return `${s} s`
+  if (s < 60) return t('format.seconds', { seconds: s })
   const m = Math.floor(s / 60)
-  if (m < 60) return s % 60 === 0 ? `${m} min` : `${m} min ${s % 60} s`
+  if (m < 60) return s % 60 === 0 ? t('format.minutes', { minutes: m }) : t('format.minutesSeconds', { minutes: m, seconds: s % 60 })
   const h = Math.floor(m / 60)
-  return `${h} h ${String(m % 60).padStart(2, '0')}`
+  return t('format.hoursMinutes', { hours: h, minutes: String(m % 60).padStart(2, '0') })
 }
 
 /** A token count: "812", "42 k", "1,2 M". */
 export function formatTokens(n: number): string {
   if (n < 1000) return String(n)
-  if (n < 1_000_000) return `${Math.round(n / 1000)} k`
-  return `${(n / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M`
+  if (n < 1_000_000) return t('format.thousands', { n: Math.round(n / 1000) })
+  return t('format.millions', { n: (n / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) })
 }
 
 /** A diff: "+81 −3", with the real minus sign. */

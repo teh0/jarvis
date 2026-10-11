@@ -10,6 +10,7 @@ import {
 } from '../../shared/entities'
 import { BOARD_COLUMNS, type BoardState, type BoardStatus } from '../../shared/board'
 import { shortId } from '../../shared/format'
+import { t } from '../../shared/i18n'
 import { TicketTypeLabel } from '@/components/design/type'
 import { StateLabel, StateIcon, prStateOf, type StateName } from '@/components/design/state'
 import { submitOnCmdEnter } from '@/components/design/dialog'
@@ -148,7 +149,7 @@ export default function Tickets({
     const r = await window.atelier.deleteTicket(doomed.id, dirty.count > 0, takeAlong.worktree, takeAlong.branch)
     setDeleting(false)
     if (!r.ok) {
-      setDeleteError(r.reason || "La suppression n'a pas abouti.")
+      setDeleteError(r.reason || t('tickets.delete.failed'))
       return
     }
     setDoomed(null)
@@ -183,17 +184,17 @@ export default function Tickets({
   if (projects.length === 0)
     return (
       <EmptyState
-        title="Aucun projet"
-        text="Un ticket appartient à un dépôt. Déclare-en un dans les réglages."
+        title={t('tickets.noProject')}
+        text={t('tickets.noProjectText')}
         action={
           <Button size="sm" onClick={onSettings}>
-            Ouvrir les réglages
+            {t('tickets.openSettings')}
           </Button>
         }
       />
     )
 
-  if (!tickets) return <p className="m-4 text-ui text-muted-foreground">Lecture…</p>
+  if (!tickets) return <p className="m-4 text-ui text-muted-foreground">{t('tickets.reading')}</p>
 
   const openTicket = (t: TicketRow): void =>
     onResume({
@@ -278,7 +279,7 @@ export default function Tickets({
       {/* A tool page header: one line, a counter, the actions. No poster
           title or tagline (Linear, Geist). */}
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
-        <h1 className="text-page font-medium">Tickets</h1>
+        <h1 className="text-page font-medium">{t('tickets.title')}</h1>
         <span className="font-mono text-note text-muted-foreground">{visible.length}</span>
 
         {projects.length > 1 && (
@@ -291,7 +292,7 @@ export default function Tickets({
           >
             {['Tous', ...projects.map((p) => p.slug)].map((n) => (
               <ToggleGroupItem key={n} value={n} className="h-6 px-2 text-note">
-                {n === 'Tous' ? n : n.split('/').pop()}
+                {n === 'Tous' ? t('tickets.all') : n.split('/').pop()}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -304,35 +305,35 @@ export default function Tickets({
           size="sm"
           value={layout}
           onValueChange={(v) => v && chooseLayout(v as Layout)}
-          aria-label="Disposition"
+          aria-label={t('tickets.layout')}
           className="rounded-md border p-0.5"
         >
-          <ToggleGroupItem value="liste" className="h-6 gap-1.5 px-2 text-note" title="Liste groupée par état">
+          <ToggleGroupItem value="list" className="h-6 gap-1.5 px-2 text-note" title={t('tickets.listHint')}>
             <Rows3 className="size-3.5" />
-            Liste
+            {t('tickets.list')}
           </ToggleGroupItem>
-          <ToggleGroupItem value="tableau" className="h-6 gap-1.5 px-2 text-note" title="Tableau en colonnes">
+          <ToggleGroupItem value="board" className="h-6 gap-1.5 px-2 text-note" title={t('tickets.boardHint')}>
             <Columns3 className="size-3.5" />
-            Tableau
+            {t('tickets.board')}
           </ToggleGroupItem>
         </ToggleGroup>
         {/* No "reload" button: the list re-reads itself every 1.5 s, and the
             top bar already has "Relire le disque". */}
         <Button size="sm" className="h-7 gap-1.5 px-2.5" onClick={onCapture}>
           <Plus className="size-3.5" />
-          Nouveau ticket
+          {t('tickets.newTicket')}
           <Shortcut keys="⌘N" className="ml-0.5" />
         </Button>
       </div>
 
       {visible.length === 0 ? (
         <EmptyState
-          title="Aucun ticket"
-          text="Un ticket vit ici de sa demande à sa pull request."
+          title={t('tickets.noTicket')}
+          text={t('tickets.noTicketText')}
           action={
             <Button size="sm" variant="outline" className="h-7 gap-1.5" onClick={onCapture}>
               <Plus className="size-3.5" />
-              Nouveau ticket
+              {t('tickets.newTicket')}
               <Shortcut keys="⌘N" />
             </Button>
           }
@@ -360,7 +361,7 @@ export default function Tickets({
             <section>
               <div className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4">
                 <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
-                <span className="text-ui font-medium">À livrer</span>
+                <span className="text-ui font-medium">{t('tickets.toShip')}</span>
                 <span className="font-mono text-note text-muted-foreground">{toShip.length}</span>
               </div>
               {/* A running release: a row that opens its view, then what's shipping. */}
@@ -371,7 +372,7 @@ export default function Tickets({
                     onClick={() => setOpenRelease(l.id)}
                     className="flex h-8 w-full items-center gap-2.5 border-b border-border/60 px-4 text-left outline-none hover:bg-accent focus-visible:bg-accent"
                   >
-                    <StateLabel state={l.waitingOnYou ? 'waitingOnYou' : 'active'} label={l.waitingOnYou ? "Livraison · t'attend" : 'Livraison en cours'} />
+                    <StateLabel state={l.waitingOnYou ? 'waitingOnYou' : 'active'} label={l.waitingOnYou ? t('tickets.releaseWaiting') : t('tickets.releaseRunning')} />
                     {projects.length > 1 && <span className="text-note text-muted-foreground">{projectNameOf(l.project)}</span>}
                     <span className="text-note text-muted-foreground">{l.name}</span>
                     <span className="flex-1" />
@@ -386,7 +387,7 @@ export default function Tickets({
               ))}
               {visibleReleases.length > 0 && toShip.some((t) => !inRelease.has(t.id)) && (
                 <div className="flex h-8 items-center gap-2 border-b border-border/60 px-4 text-note font-medium">
-                  Pas dans cette livraison
+                  {t('tickets.notInRelease')}
                 </div>
               )}
               {toShip
@@ -421,7 +422,7 @@ export default function Tickets({
             <section className="flex min-w-0 flex-col rounded-md bg-surface-panneau">
               <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
                 <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
-                <span className="text-ui font-medium">À livrer</span>
+                <span className="text-ui font-medium">{t('tickets.toShip')}</span>
                 <span className="font-mono text-note text-muted-foreground">{toShip.length}</span>
               </div>
               <div className="flex flex-col gap-1.5 px-1.5 pb-1.5">
@@ -433,23 +434,23 @@ export default function Tickets({
                     className="flex flex-col rounded-md border bg-card text-left outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <span className="flex h-8 items-center gap-2 px-2.5">
-                      <StateLabel state={l.waitingOnYou ? 'waitingOnYou' : 'active'} label={l.waitingOnYou ? "T'attend" : 'Livraison en cours'} />
+                      <StateLabel state={l.waitingOnYou ? 'waitingOnYou' : 'active'} label={l.waitingOnYou ? t('tickets.waitingOnYou') : t('tickets.releaseRunning')} />
                       <span className="flex-1" />
                       <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
                     </span>
                     {toShip
-                      .filter((t) => l.tickets.includes(t.id))
-                      .map((t) => (
-                        <span key={t.id} className="flex h-8 items-center gap-2 border-t border-border/60 px-2.5 text-ui">
-                          <ProjectIcon project={t.project} name={projectNameOf(t.project)} size={14} />
-                          <Ident>{lineOf(t).ident}</Ident>
-                          <span className="min-w-0 flex-1 truncate">{t.title.trim() || 'Sans titre'}</span>
+                      .filter((ticket) => l.tickets.includes(ticket.id))
+                      .map((ticket) => (
+                        <span key={ticket.id} className="flex h-8 items-center gap-2 border-t border-border/60 px-2.5 text-ui">
+                          <ProjectIcon project={ticket.project} name={projectNameOf(ticket.project)} size={14} />
+                          <Ident>{lineOf(ticket).ident}</Ident>
+                          <span className="min-w-0 flex-1 truncate">{ticket.title.trim() || t('tickets.untitled')}</span>
                         </span>
                       ))}
                   </button>
                 ))}
                 {visibleReleases.length > 0 && toShip.some((t) => !inRelease.has(t.id)) && (
-                  <span className="px-1 pt-1.5 text-note text-muted-foreground">Pas dans cette livraison</span>
+                  <span className="px-1 pt-1.5 text-note text-muted-foreground">{t('tickets.notInRelease')}</span>
                 )}
                 {toShip
                   .filter((t) => !inRelease.has(t.id))
@@ -473,14 +474,14 @@ export default function Tickets({
           )}
           <div className="pointer-events-auto flex h-10 items-center gap-3 rounded-lg border bg-surface-elevee pr-1.5 pl-3 shadow-haute">
             <span className="text-ui">
-              <span className="font-mono">{checkedCount}</span> à livrer
+              <span className="font-mono">{checkedCount}</span> {t('tickets.checkedToShip')}
               {projects.length > 1 ? ` · ${projectNameOf(checkedProject)}` : ''}
             </span>
             <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setChecked(new Set())}>
-              Tout décocher
+              {t('tickets.uncheckAll')}
             </Button>
             <Button size="sm" className="h-7 text-ui" onClick={shipToProd}>
-              Mettre en prod
+              {t('tickets.shipToProd')}
             </Button>
           </div>
         </div>
@@ -504,9 +505,9 @@ export default function Tickets({
       >
         <AlertDialogContent onKeyDown={submitOnCmdEnter(() => void confirmDelete(), !deleting)}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce ticket ?</AlertDialogTitle>
+            <AlertDialogTitle>{t('tickets.delete.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {doomed?.title?.trim() || 'Sans titre'} — avec son brouillon et ses sessions.
+              {t('tickets.delete.description', { title: doomed?.title?.trim() || t('tickets.untitled') })}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -517,13 +518,11 @@ export default function Tickets({
             <AlsoDelete
               checked={takeAlong.worktree}
               onToggle={(v) => setTakeAlong((e) => ({ ...e, worktree: v }))}
-              name="Le dossier de travail"
+              name={t('tickets.delete.worktree')}
               detail={doomed?.worktree?.replace(/^\/Users\/[^/]+/, '~') ?? ''}
               warning={
                 dirty.count > 0
-                  ? `${dirty.count} fichier${dirty.count > 1 ? 's' : ''} modifié${
-                      dirty.count > 1 ? 's' : ''
-                    } et jamais commité${dirty.count > 1 ? 's' : ''} — ce travail n'existe nulle part ailleurs`
+                  ? t('tickets.delete.uncommitted', { count: dirty.count })
                   : ''
               }
               note={dirty.files.join(' · ')}
@@ -532,17 +531,19 @@ export default function Tickets({
               <AlsoDelete
                 checked={takeAlong.branch}
                 onToggle={(v) => setTakeAlong((e) => ({ ...e, branch: v }))}
-                name="La branche"
+                name={t('tickets.delete.branch')}
                 detail={dirty.branch}
                 warning={
                   dirty.unique
-                    ? "elle est la seule à porter ses commits — les perdre serait définitif"
+                    ? t('tickets.delete.onlyBranch')
                     : ''
                 }
                 note={
                   dirty.unique
                     ? ''
-                    : `déjà contenue dans ${dirty.elsewhere.join(', ') || 'une autre branche'}`
+                    : t('tickets.delete.alreadyIn', {
+                        branches: dirty.elsewhere.join(', ') || t('tickets.delete.anotherBranch'),
+                      })
                 }
               />
             )}
@@ -557,7 +558,7 @@ export default function Tickets({
 
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleting} className="h-7 text-ui">
-              Annuler
+              {t('common.cancel')}
               <Shortcut keys="Esc" className="text-muted-foreground" />
             </AlertDialogCancel>
             {/* Plain red: deleting destroys, it's the only red action. */}
@@ -575,13 +576,13 @@ export default function Tickets({
               {deleting ? (
                 <span className="flex items-center gap-2">
                   <Loader2 className="size-3.5 animate-spin" />
-                  Suppression du dossier…
+                  {t('tickets.delete.deletingFolder')}
                 </span>
               ) : (
                 <>
                   {(takeAlong.worktree && dirty.count > 0) || (takeAlong.branch && dirty.unique)
-                    ? 'Supprimer quand même'
-                    : 'Supprimer'}
+                    ? t('tickets.delete.deleteAnyway')
+                    : t('tickets.delete.delete')}
                   <Shortcut keys="⌘↵" />
                 </>
               )}
@@ -603,11 +604,11 @@ const prState = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
  * The CI of a PR to ship, muted gray; only failure is red, because it blocks
  * shipping. A PR merged by hand is already in main.
  */
-function PrCi({ t }: { t: TicketRow }): React.JSX.Element | null {
-  if (prState(t) === 'MERGED') return <StateLabel state="done" label="Dans main" muted />
-  if (t.pr_ci === 'red') return <StateLabel state="error" label="CI" />
-  if (t.pr_ci === 'running') return <StateLabel state="active" label="CI" muted />
-  if (t.pr_ci === 'green') return <StateLabel state="done" label="CI" muted />
+function PrCi({ t: ticket }: { t: TicketRow }): React.JSX.Element | null {
+  if (prState(ticket) === 'MERGED') return <StateLabel state="done" label={t('tickets.inMain')} muted />
+  if (ticket.pr_ci === 'red') return <StateLabel state="error" label={t('tickets.ci')} />
+  if (ticket.pr_ci === 'running') return <StateLabel state="active" label={t('tickets.ci')} muted />
+  if (ticket.pr_ci === 'green') return <StateLabel state="done" label={t('tickets.ci')} muted />
   return null
 }
 
@@ -635,13 +636,13 @@ type TicketLine = {
  * state is carried by the group; this carries the session's.
  */
 function Activity({ l }: { l: TicketLine }): React.JSX.Element | null {
-  if (l.waitingOnYou) return <StateLabel state="waitingOnYou" label="Question" muted />
+  if (l.waitingOnYou) return <StateLabel state="waitingOnYou" label={t('tickets.question')} muted />
   if (l.working)
     return (
       <StateLabel
         state="active"
         muted
-        label={l.subagents > 0 ? `${l.subagents} agent${l.subagents > 1 ? 's' : ''}` : 'Actif'}
+        label={l.subagents > 0 ? t('tickets.agents', { count: l.subagents }) : t('tickets.active')}
       />
     )
   return null
@@ -655,17 +656,17 @@ function TicketMenu({ l }: { l: TicketLine }): React.JSX.Element {
           variant="ghost"
           size="icon"
           className="size-6 text-muted-foreground opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100"
-          aria-label="Actions"
+          aria-label={t('tickets.actions')}
           onClick={(e) => e.stopPropagation()}
         >
           <Ellipsis className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-        <DropdownMenuItem onSelect={l.open}>Ouvrir</DropdownMenuItem>
+        <DropdownMenuItem onSelect={l.open}>{t('tickets.open')}</DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onSelect={l.remove}>
           <Trash2 />
-          Supprimer…
+          {t('tickets.deleteMenu')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -692,14 +693,14 @@ function ShipCheckbox({ s, icon }: { s: Selection; icon: React.ReactNode }): Rea
         disabled={s.reason !== ''}
         onCheckedChange={s.toggle}
         className={`size-3.5 ${show ? '' : 'hidden group-hover:flex'}`}
-        aria-label="Livrer ce ticket"
+        aria-label={t('tickets.shipThis')}
       />
     </span>
   )
 }
 
 function TicketListRow({ l, state, selection }: { l: TicketLine; state: StateName; selection?: Selection }): React.JSX.Element {
-  const { t } = l
+  const { t: ticket } = l
   return (
     <div
       role="button"
@@ -710,8 +711,8 @@ function TicketListRow({ l, state, selection }: { l: TicketLine; state: StateNam
     >
       {selection ? (
         <ShipCheckbox s={selection} icon={<StateIcon state={state} muted />} />
-      ) : t.pr != null ? (
-        <span title={prStateOf(prState(t)).word} role="img" aria-label={prStateOf(prState(t)).word}>
+      ) : ticket.pr != null ? (
+        <span title={prStateOf(prState(ticket)).word} role="img" aria-label={prStateOf(prState(ticket)).word}>
           <StateIcon state={state} muted />
         </span>
       ) : (
@@ -719,31 +720,31 @@ function TicketListRow({ l, state, selection }: { l: TicketLine; state: StateNam
       )}
       <Ident className="w-14">{l.ident}</Ident>
       <span className="flex w-[72px] shrink-0">
-        <TicketTypeLabel type={t.type} />
+        <TicketTypeLabel type={ticket.type} />
       </span>
       <span className="min-w-0 flex-1 truncate">
-        {t.title.trim() || <span className="text-muted-foreground">Sans titre</span>}
+        {ticket.title.trim() || <span className="text-muted-foreground">{t('tickets.untitled')}</span>}
       </span>
       <Activity l={l} />
-      {t.pr != null && <PrCi t={t} />}
-      {t.pr != null ? (
-        <span className="w-[104px] shrink-0 font-mono text-note text-muted-foreground">#{t.pr}</span>
+      {ticket.pr != null && <PrCi t={ticket} />}
+      {ticket.pr != null ? (
+        <span className="w-[104px] shrink-0 font-mono text-note text-muted-foreground">#{ticket.pr}</span>
       ) : (
         <StageProgress p={l.progress} className="w-[104px]" />
       )}
-      {t.branch && (
-        <span className="hidden min-w-0 max-w-[200px] items-center gap-1 lg:inline-flex" title={t.branch}>
+      {ticket.branch && (
+        <span className="hidden min-w-0 max-w-[200px] items-center gap-1 lg:inline-flex" title={ticket.branch}>
           <GitBranch className="size-3 shrink-0 text-trait" />
-          <span className="truncate font-mono text-note text-muted-foreground">{t.branch}</span>
+          <span className="truncate font-mono text-note text-muted-foreground">{ticket.branch}</span>
         </span>
       )}
       {l.multipleProjects && (
         <span className="flex w-24 shrink-0 items-center justify-end gap-1.5 text-note text-muted-foreground">
-          <ProjectIcon project={t.project} name={l.project} size={14} />
+          <ProjectIcon project={ticket.project} name={l.project} size={14} />
           <span className="truncate">{l.project}</span>
         </span>
       )}
-      <RelativeTime date={t.updated_at} className="w-16 text-right" />
+      <RelativeTime date={ticket.updated_at} className="w-16 text-right" />
       <TicketMenu l={l} />
     </div>
   )
@@ -751,7 +752,7 @@ function TicketListRow({ l, state, selection }: { l: TicketLine; state: StateNam
 
 /** The board card: three tight lines, no sentence. */
 function TicketCard({ l, selection }: { l: TicketLine; selection?: Selection }): React.JSX.Element {
-  const { t } = l
+  const { t: ticket } = l
   return (
     <div
       role="button"
@@ -768,33 +769,33 @@ function TicketCard({ l, selection }: { l: TicketLine; selection?: Selection }):
               disabled={selection.reason !== ''}
               onCheckedChange={selection.toggle}
               className="size-3.5"
-              aria-label="Livrer ce ticket"
+              aria-label={t('tickets.shipThis')}
             />
           </span>
         )}
-        <ProjectIcon project={t.project} name={l.project} size={14} />
+        <ProjectIcon project={ticket.project} name={l.project} size={14} />
         <Ident>{l.ident}</Ident>
         <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">
           {l.multipleProjects ? l.project : ''}
         </span>
-        <RelativeTime date={t.updated_at} />
+        <RelativeTime date={ticket.updated_at} />
         <span className="-mr-1">
           <TicketMenu l={l} />
         </span>
       </div>
       <span className="line-clamp-2 text-ui leading-[18px]">
-        {t.title.trim() || <span className="text-muted-foreground">Sans titre</span>}
+        {ticket.title.trim() || <span className="text-muted-foreground">{t('tickets.untitled')}</span>}
       </span>
       <div className="flex min-w-0 items-center gap-2.5">
-        <TicketTypeLabel type={t.type} />
-        {t.pr != null ? (
-          <span className="font-mono text-note text-muted-foreground">#{t.pr}</span>
+        <TicketTypeLabel type={ticket.type} />
+        {ticket.pr != null ? (
+          <span className="font-mono text-note text-muted-foreground">#{ticket.pr}</span>
         ) : (
           <StageProgress p={l.progress} />
         )}
         <span className="flex-1" />
         <Activity l={l} />
-        {t.pr != null && <PrCi t={t} />}
+        {ticket.pr != null && <PrCi t={ticket} />}
       </div>
     </div>
   )

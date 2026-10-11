@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { t } from '../../../../shared/i18n'
 
 /**
  * The atelier's CLOSED vocabulary of states. A state = an icon + a word + a
@@ -28,15 +29,15 @@ type Tone = 'neutral' | 'active' | 'attention' | 'success' | 'danger'
 type Shape = 'dotted' | 'half' | 'threeQuarters' | 'spinning' | 'alert' | 'check' | 'cross' | 'slash'
 
 export const STATES: Record<StateName, { word: string; tone: Tone; shape: Shape }> = {
-  todo: { word: 'À faire', tone: 'neutral', shape: 'dotted' },
-  inProgress: { word: 'En cours', tone: 'active', shape: 'half' },
-  waitingOnYou: { word: "T'attend", tone: 'attention', shape: 'alert' },
-  toReview: { word: 'À vérifier', tone: 'success', shape: 'threeQuarters' },
-  pending: { word: 'En attente', tone: 'neutral', shape: 'dotted' },
-  active: { word: 'Actif', tone: 'active', shape: 'spinning' },
-  error: { word: 'Erreur', tone: 'danger', shape: 'cross' },
-  done: { word: 'Fini', tone: 'success', shape: 'check' },
-  stopped: { word: 'Arrêté', tone: 'neutral', shape: 'slash' },
+  todo: { word: t('design.state.todo'), tone: 'neutral', shape: 'dotted' },
+  inProgress: { word: t('design.state.inProgress'), tone: 'active', shape: 'half' },
+  waitingOnYou: { word: t('design.state.waitingOnYou'), tone: 'attention', shape: 'alert' },
+  toReview: { word: t('design.state.toReview'), tone: 'success', shape: 'threeQuarters' },
+  pending: { word: t('design.state.pending'), tone: 'neutral', shape: 'dotted' },
+  active: { word: t('design.state.active'), tone: 'active', shape: 'spinning' },
+  error: { word: t('design.state.error'), tone: 'danger', shape: 'cross' },
+  done: { word: t('design.state.done'), tone: 'success', shape: 'check' },
+  stopped: { word: t('design.state.stopped'), tone: 'neutral', shape: 'slash' },
 }
 
 const ICON_TONE: Record<Tone, string> = {
@@ -233,10 +234,10 @@ export function StateLabel({
 export function prStateOf(e: 'OPEN' | 'MERGED' | 'CLOSED' | ''): { state: StateName; word: string } {
   switch (e) {
     case 'MERGED':
-      return { state: 'done', word: 'Fusionnée' }
+      return { state: 'done', word: t('design.state.prMerged') }
     case 'CLOSED':
-      return { state: 'stopped', word: 'Fermée' }
+      return { state: 'stopped', word: t('design.state.prClosed') }
     default:
-      return { state: 'inProgress', word: 'Ouverte' }
+      return { state: 'inProgress', word: t('design.state.prOpen') }
   }
 }

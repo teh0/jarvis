@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { formatTokens } from '../../shared/format'
+import { t } from '../../shared/i18n'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 /**
@@ -91,15 +92,15 @@ export function ContextGauge({ c }: { c: ContextWindow | null }): React.JSX.Elem
   const percent = Math.round(ratio * 100)
   const nearFull = ratio > 0.75
   const rows = [
-    { label: 'Socle', n: c.baseline, hint: 'rôle, outils, mémoire : chargé à chaque tour' },
-    { label: 'Échange', n: c.conversation, hint: 'ce qui s’est dit depuis le début' },
-    { label: 'Libre', n: c.free, hint: 'avant le résumé automatique' },
+    { label: t('sessionUsage.baseline'), n: c.baseline, hint: t('sessionUsage.baselineHint') },
+    { label: t('sessionUsage.conversation'), n: c.conversation, hint: t('sessionUsage.conversationHint') },
+    { label: t('sessionUsage.free'), n: c.free, hint: t('sessionUsage.freeHint') },
   ]
   return (
     <Popover>
       <PopoverTrigger
         className="flex h-7 shrink-0 flex-col justify-center gap-[3px] whitespace-nowrap rounded-md px-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
-        title={`Fenêtre de contexte : ${percent} % rempli — détail`}
+        title={t('sessionUsage.gaugeTitle', { percent })}
       >
         <span
           className={cn(
@@ -109,7 +110,7 @@ export function ContextGauge({ c }: { c: ContextWindow | null }): React.JSX.Elem
         >
           {/* In a narrow bar (container query), "49 %" alone. */}
           <span className="@max-[820px]:hidden">
-            contexte {formatTokens(used)} / {formatTokens(c.windowSize)}
+            {t('sessionUsage.gauge', { used: formatTokens(used), size: formatTokens(c.windowSize) })}
           </span>
           <span className="hidden @max-[820px]:inline">{percent} %</span>
         </span>
@@ -122,7 +123,7 @@ export function ContextGauge({ c }: { c: ContextWindow | null }): React.JSX.Elem
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 p-0">
         <div className="flex items-baseline justify-between border-b px-3 py-2">
-          <span className="text-ui font-medium">Contexte</span>
+          <span className="text-ui font-medium">{t('sessionUsage.context')}</span>
           <span className="font-mono text-note text-muted-foreground">{c.model}</span>
         </div>
         <dl className="flex flex-col px-3 py-1.5">
@@ -140,7 +141,7 @@ export function ContextGauge({ c }: { c: ContextWindow | null }): React.JSX.Elem
             It's a measure of WEIGHT, the only one that compares two sessions. */}
         {c.cost > 0 && (
           <div className="flex h-8 items-center justify-between border-t px-3">
-            <span className="text-note text-muted-foreground">Si c&apos;était l&apos;API</span>
+            <span className="text-note text-muted-foreground">{t('sessionUsage.ifApi')}</span>
             <span className="font-mono text-note tabular-nums">{dollars(c.cost)}</span>
           </div>
         )}

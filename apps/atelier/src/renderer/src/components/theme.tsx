@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
+import { t } from '../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -51,9 +52,9 @@ const ICONS: Record<Theme, React.JSX.Element> = {
 }
 
 const LABELS: Record<Theme, string> = {
-  light: 'Clair',
-  dark: 'Sombre',
-  system: 'Celui du système',
+  light: t('theme.light'),
+  dark: t('theme.dark'),
+  system: t('theme.system'),
 }
 
 export function ThemeToggle(): React.JSX.Element {
@@ -61,16 +62,16 @@ export function ThemeToggle(): React.JSX.Element {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-7" aria-label="Changer de thème">
+        <Button variant="ghost" size="icon" className="size-7" aria-label={t('theme.change')}>
           {ICONS[theme]}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {(Object.keys(LABELS) as Theme[]).map((t) => (
-          <DropdownMenuItem key={t} onSelect={() => persist(t)}>
-            {ICONS[t]}
-            {LABELS[t]}
-            {theme === t && <Check className="ml-auto size-3.5 text-muted-foreground" aria-label="choisi" />}
+        {(Object.keys(LABELS) as Theme[]).map((x) => (
+          <DropdownMenuItem key={x} onSelect={() => persist(x)}>
+            {ICONS[x]}
+            {LABELS[x]}
+            {theme === x && <Check className="ml-auto size-3.5 text-muted-foreground" aria-label={t('theme.chosen')} />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

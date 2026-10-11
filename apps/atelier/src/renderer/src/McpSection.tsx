@@ -10,6 +10,7 @@ import {
   type McpServer,
   type SecretKind,
 } from '../../shared/mcp'
+import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -89,7 +90,7 @@ export default function McpSection({
           {risky.length > 0 && (
             <StateLabel
               state="error"
-              label={`${risky.length} identifiant${risky.length > 1 ? 's' : ''} en clair`}
+              label={t('mcpSection.plainIds', { count: risky.length })}
             />
           )}
         </span>
@@ -97,11 +98,11 @@ export default function McpSection({
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="h-7 text-ui" disabled={addable.length === 0}>
               <Plus />
-              Ajouter un serveur…
+              {t('mcpSection.addServer')}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel className="text-note text-muted-foreground">Services connus</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-note text-muted-foreground">{t('mcpSection.knownServices')}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {addable.map((c) => (
               <DropdownMenuItem key={c.id} onSelect={() => add(c)} className="items-start gap-2.5 text-ui">
@@ -120,8 +121,8 @@ export default function McpSection({
           in mono, its credentials state. The file itself is one more row, at
           the bottom, which opens in the editor. */}
       <RowGroup>
-        {loaded && Object.keys(servers).length === 0 && <EmptyRow>Aucun serveur déclaré.</EmptyRow>}
-        {!loaded && <EmptyRow>Lecture…</EmptyRow>}
+        {loaded && Object.keys(servers).length === 0 && <EmptyRow>{t('mcpSection.none')}</EmptyRow>}
+        {!loaded && <EmptyRow>{t('settings.reading')}</EmptyRow>}
         {Object.entries(servers).map(([name, s]) => {
           const c = catalogueOf(name)
           const v = varsOf(s)
@@ -138,7 +139,7 @@ export default function McpSection({
                 </span>
               }
               description={
-                <span className="block truncate font-mono" title={v.length ? `Variables : ${v.join(', ')}` : undefined}>
+                <span className="block truncate font-mono" title={v.length ? t('mcpSection.variables', { names: v.join(', ') }) : undefined}>
                   {'url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`}
                 </span>
               }
@@ -149,8 +150,8 @@ export default function McpSection({
                 size="icon"
                 className="size-7"
                 onClick={() => drop(name)}
-                title="Retirer de ce dépôt"
-                aria-label={`Retirer ${c?.name ?? name} de ce dépôt`}
+                title={t('mcpSection.remove')}
+                aria-label={t('mcpSection.removeNamed', { name: c?.name ?? name })}
               >
                 <Trash2 className="size-3.5" />
               </Button>
@@ -159,8 +160,8 @@ export default function McpSection({
         })}
         {vars.length > 0 && (
           <SettingsRow
-            label="Variables attendues"
-            description="Les sessions les lisent dans leur environnement."
+            label={t('mcpSection.expectedVars')}
+            description={t('mcpSection.expectedVarsHelp')}
           >
             <span className="flex max-w-[280px] flex-wrap justify-end gap-1">
               {vars.map((v) => (
@@ -179,16 +180,16 @@ export default function McpSection({
             </span>
           }
           mono
-          description={changed ? 'Des changements ne sont pas encore écrits.' : undefined}
+          description={changed ? t('mcpSection.unwritten') : undefined}
         >
           {fileExists && (
             <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => void openAtLine(mcpFile, 1)}>
-              Modifier le fichier
+              {t('mcpSection.editFile')}
             </Button>
           )}
           {changed && (
             <Button size="sm" className="h-7 text-ui" onClick={writeFile}>
-              Écrire le fichier
+              {t('mcpSection.writeFile')}
             </Button>
           )}
         </SettingsRow>
@@ -202,8 +203,8 @@ export default function McpSection({
  * argument is an error to fix; a variable is fine.
  */
 export function SecretRisk({ k }: { k: SecretKind }): React.JSX.Element {
-  if (k === 'inline') return <StateLabel state="error" label="Secret en clair" />
-  if (k === 'argv') return <StateLabel state="error" label="Secret en argument" />
-  if (k === 'variable') return <StateLabel state="done" label="Variable" />
-  return <StateLabel state="pending" label="Sans secret" />
+  if (k === 'inline') return <StateLabel state="error" label={t('mcpSection.risk.inline')} />
+  if (k === 'argv') return <StateLabel state="error" label={t('mcpSection.risk.argv')} />
+  if (k === 'variable') return <StateLabel state="done" label={t('mcpSection.risk.variable')} />
+  return <StateLabel state="pending" label={t('mcpSection.risk.none')} />
 }

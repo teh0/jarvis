@@ -20,6 +20,7 @@ import type { ThreadEvent, EventKind } from '../../shared/thread'
 import type { SessionPhase } from '../../shared/entities'
 import { structureChapters, type SubagentCard, type Chapter, type Highlight, type Role } from '../../shared/readable'
 import { formatDuration, formatTokens } from '../../shared/format'
+import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
 
 /**
@@ -63,9 +64,11 @@ const elapsed = (start: string, end: string | null): number | null => {
   return Number.isFinite(a) && Number.isFinite(b) ? Math.max(0, b - a) : null
 }
 
-const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' : ''}`
-
-const ROLES: Record<Role, string> = { implementation: 'Implémentation', review: 'Relecture', other: 'Sous-agent' }
+const ROLES: Record<Role, string> = {
+  implementation: t('readableView.role.implementation'),
+  review: t('readableView.role.review'),
+  other: t('readableView.role.other'),
+}
 
 /** A chevron that turns a quarter when the row is open. */
 function Chevron({ open, hidden }: { open: boolean; hidden?: boolean }): React.JSX.Element {
@@ -144,9 +147,9 @@ function AgentLine({ card }: { card: SubagentCard }): React.JSX.Element {
   const state = cardState(card)
   const d = card.duration ?? (card.endedAt === null ? elapsed(card.startedAt, null) : null)
   const summary: React.ReactNode[] = []
-  if (card.files.length > 0) summary.push(plural(card.files.length, 'fichier'))
-  if (card.tests === 'ok') summary.push('tests passés')
-  else if (card.tests === 'neutre') summary.push('tests lancés')
+  if (card.files.length > 0) summary.push(t('readableView.files', { count: card.files.length }))
+  if (card.tests === 'ok') summary.push(t('readableView.testsPassed'))
+  else if (card.tests === 'neutre') summary.push(t('readableView.testsRun'))
   for (const h of card.commits)
     summary.push(
       <span key={h} className="font-mono">
@@ -192,7 +195,7 @@ function AgentLine({ card }: { card: SubagentCard }): React.JSX.Element {
           )}
         </span>
         <span className="flex h-5 shrink-0 items-center gap-3 font-mono text-note tabular-nums text-muted-foreground">
-          {card.tokens !== null && <span title="jetons consommés">{formatTokens(card.tokens)} jetons</span>}
+          {card.tokens !== null && <span title={t('readableView.tokensUsed')}>{t('readableView.tokens', { tokens: formatTokens(card.tokens) })}</span>}
           {d !== null && <span className="w-16 text-right">{formatDuration(d)}</span>}
         </span>
       </button>
@@ -232,7 +235,7 @@ function FactItem({ f }: { f: Highlight }): React.JSX.Element {
       <FactLine
         icon={
           f.answer ? (
-            <MessageCircleQuestion className="size-3.5 text-trait" aria-label="question" />
+            <MessageCircleQuestion className="size-3.5 text-trait" aria-label={t('readableView.question')} />
           ) : (
             <StateIcon state="waitingOnYou" muted />
           )
@@ -242,42 +245,40 @@ function FactItem({ f }: { f: Highlight }): React.JSX.Element {
         {f.answer ? (
           <span className="text-muted-foreground"> — {f.answer}</span>
         ) : (
-          <span className="text-muted-foreground"> — sans réponse</span>
+          <span className="text-muted-foreground"> — {t('readableView.noAnswer')}</span>
         )}
       </FactLine>
     )
   if (f.kind === 'verification') {
     if (f.n === 0)
       return (
-        <FactLine icon={<ListChecks className="size-3.5 text-trait" aria-label="plan de vérification" />}>
-          <span>Plan de vérification</span>
-          <span className="text-muted-foreground"> · {plural(f.stepCount, 'étape')}</span>
+        <FactLine icon={<ListChecks className="size-3.5 text-trait" aria-label={t('readableView.verificationPlanLabel')} />}>
+          <span>{t('readableView.verificationPlan')}</span>
+          <span className="text-muted-foreground"> · {t('readableView.steps', { count: f.stepCount })}</span>
         </FactLine>
       )
     const e = DEMO_STEP_STATES[f.status] ?? DEMO_STEP_STATES.ok
     return (
       <FactLine icon={<StateIcon state={e.state} muted />} title={e.label}>
-        <span>
-          Étape {f.n} · {e.label}
-        </span>
+        <span>{t('readableView.step', { n: f.n, state: e.label })}</span>
         {f.text && <span className="text-muted-foreground"> — {f.text}</span>}
       </FactLine>
     )
   }
   if (f.kind === 'commit')
     return (
-      <FactLine icon={<GitCommitHorizontal className="size-3.5 text-trait" aria-label="commit" />}>
+      <FactLine icon={<GitCommitHorizontal className="size-3.5 text-trait" aria-label={t('readableView.commit')} />}>
         <span className="font-mono text-note">{f.hash}</span>
         <span className="text-muted-foreground"> {f.text.slice(f.hash.length).trim()}</span>
       </FactLine>
     )
   const fileName = f.path.split('/').pop() ?? f.path
   return (
-    <FactLine icon={<FileText className="size-3.5 text-trait" aria-label="document" />} title={f.path}>
-      <span>{f.label || 'Document'}</span>
+    <FactLine icon={<FileText className="size-3.5 text-trait" aria-label={t('readableView.documentLabel')} />} title={f.path}>
+      <span>{f.label || t('readableView.document')}</span>
       <span className="text-muted-foreground">
         {' · '}
-        {f.taskCount ? plural(f.taskCount, 'tâche') : <span className="font-mono text-note">{fileName}</span>}
+        {f.taskCount ? t('readableView.tasks', { count: f.taskCount }) : <span className="font-mono text-note">{fileName}</span>}
       </span>
     </FactLine>
   )
@@ -285,22 +286,22 @@ function FactItem({ f }: { f: Highlight }): React.JSX.Element {
 
 /** A demo step's outcome, in the states' vocabulary. */
 const DEMO_STEP_STATES: Record<string, { state: StateName; label: string }> = {
-  ok: { state: 'done', label: 'vérifiée' },
-  echec: { state: 'error', label: 'échec' },
-  bloque: { state: 'waitingOnYou', label: 'bloquée' },
+  ok: { state: 'done', label: t('readableView.stepState.ok') },
+  echec: { state: 'error', label: t('readableView.stepState.failed') },
+  bloque: { state: 'waitingOnYou', label: t('readableView.stepState.blocked') },
 }
 
 /** Decisions made alone: shown up to two, grouped beyond that. */
 function Decisions({ decisions }: { decisions: ThreadEvent[] }): React.JSX.Element | null {
   if (decisions.length === 0) return null
   const rows = decisions.map((d, i) => (
-    <FactLine key={i} icon={<Signpost className="size-3.5 text-trait" aria-label="décision" />} title={d.label || undefined}>
+    <FactLine key={i} icon={<Signpost className="size-3.5 text-trait" aria-label={t('readableView.decision')} />} title={d.label || undefined}>
       {d.text}
     </FactLine>
   ))
   if (decisions.length <= 2) return <>{rows}</>
   return (
-    <Collapsible label={`${decisions.length} décisions prises seul`}>
+    <Collapsible label={t('readableView.decisions', { count: decisions.length })}>
       <div className="-ml-[30px]">{rows}</div>
     </Collapsible>
   )
@@ -360,7 +361,7 @@ function StageRow({
             </FactLine>
           )}
           {c.actions.length > 0 && (
-            <Collapsible label={plural(c.actions.length, 'action')}>
+            <Collapsible label={t('readableView.actions', { count: c.actions.length })}>
               <EventLines events={c.actions} />
             </Collapsible>
           )}
@@ -440,7 +441,7 @@ export default function ReadableView({
     >
       {chapters.length === 0 ? (
         <p className="px-4 py-3 text-ui text-muted-foreground">
-          Rien pour l’instant : cette vue se remplit quand la session travaille.
+          {t('readableView.empty')}
         </p>
       ) : (
         <div>

@@ -78,6 +78,7 @@ import { PropertyGroup, Property } from '@/components/design/properties'
 import { TypeIcon } from '@/components/design/type'
 import { OpenWithItems } from '@/components/design/openWith'
 import { submitOnCmdEnter } from '@/components/design/dialog'
+import { t } from '../../shared/i18n'
 
 /** What the workflow wrote, as `ticket:content` returns it. */
 type WorkflowRead = Awaited<ReturnType<Window['atelier']['ticketContent']>>['workflow']
@@ -95,12 +96,16 @@ function withAmendments(base: string, amendments: { phase: string; text: string;
 }
 
 /** A ticket's two sessions, on screen: their name. */
-const SESSION_NAMES: Record<SessionPhase, string> = { cleanup: 'Mise au propre', workflow: 'Workflow', demo: 'Démo' }
+const SESSION_NAMES: Record<SessionPhase, string> = {
+  cleanup: t('ticketCapture.sessionNames.cleanup'),
+  workflow: t('ticketCapture.sessionNames.workflow'),
+  demo: t('ticketCapture.sessionNames.demo'),
+}
 /** What remains after a session stops, said before cutting it. */
 const AFTER_STOP: Record<SessionPhase, string> = {
-  workflow: 'Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.',
-  demo: 'Les étapes déjà jouées restent dans l’onglet Démo.',
-  cleanup: 'Ce qui est déjà écrit dans le ticket reste.',
+  workflow: t('ticketCapture.afterStop.workflow'),
+  demo: t('ticketCapture.afterStop.demo'),
+  cleanup: t('ticketCapture.afterStop.cleanup'),
 }
 
 import QuestionDialog from './QuestionDialog'
@@ -780,16 +785,12 @@ export default function TicketCapture({
   /** What stopping will cut, spelled out, from the real state. */
   const stopTarget = stopRequest ?? WORKFLOW
   const stopConsequences: string[] = [
-    ...(isBusy(stopTarget) ? ['la session est en train de répondre : son tour en cours s’arrête net'] : []),
+    ...(isBusy(stopTarget) ? [t('ticketCapture.stop.busy')] : []),
     ...(stopTarget === WORKFLOW && (boardState?.subagents ?? 0) > 0
-      ? [
-          boardState!.subagents > 1
-            ? `${boardState!.subagents} sous-agents travaillent pour elle : ils s’arrêtent aussi`
-            : 'un sous-agent travaille pour elle : il s’arrête aussi',
-        ]
+      ? [t('ticketCapture.stop.subagents', { count: boardState!.subagents })]
       : []),
     ...(asks.some((a) => waitingPhase(a) === stopTarget)
-      ? ['ses questions sans réponse disparaissent']
+      ? [t('ticketCapture.stop.unanswered')]
       : []),
   ]
 
@@ -819,7 +820,10 @@ export default function TicketCapture({
     if (p === DEMO) return 'done'
     return workflowClosed ? 'done' : 'stopped'
   }
-  const SESSION_LABELS: Partial<Record<StateName, string>> = { pending: 'Au repos', done: 'Close' }
+  const SESSION_LABELS: Partial<Record<StateName, string>> = {
+    pending: t('ticketCapture.sessionStates.idle'),
+    done: t('ticketCapture.sessionStates.closed'),
+  }
 
   // ── The header's figures, like a PR page ──────────────────────────────────
   const workflowSession = sessions.filter((x) => x.phase === WORKFLOW).at(-1)
@@ -863,10 +867,10 @@ export default function TicketCapture({
             content: (
               <span className="inline-flex items-center gap-1">
                 <GitCommitHorizontal className="size-3 text-trait" aria-hidden />
-                {`${branchInfo.commits} commit${branchInfo.commits > 1 ? 's' : ''}`}
+                {t('ticketCapture.stats.commits', { count: branchInfo.commits })}
               </span>
             ),
-            title: `depuis ${branchInfo.base}`,
+            title: t('ticketCapture.stats.since', { base: branchInfo.base }),
           },
         ]
       : []),
@@ -882,7 +886,7 @@ export default function TicketCapture({
                 <span className="text-[var(--diff-retrait-texte)]">−{branchInfo.deletions}</span>
               </span>
             ),
-            title: `lignes changées depuis ${branchInfo.base}, commitées ou non`,
+            title: t('ticketCapture.stats.diff', { base: branchInfo.base }),
           },
         ]
       : []),
@@ -896,7 +900,7 @@ export default function TicketCapture({
                 {formatDuration(workDuration)}
               </span>
             ),
-            title: 'durée de la session du workflow',
+            title: t('ticketCapture.stats.duration'),
           },
         ]
       : []),
@@ -906,18 +910,25 @@ export default function TicketCapture({
       ? [
           {
             key: 'jetons',
-            content: `${formatTokens(usage.total)} jetons`,
+            content: t('ticketCapture.stats.tokens', { tokens: formatTokens(usage.total) }),
             title:
-              `consommés par la session du workflow : ${formatTokens(freshTokens(usage.main))} pour la session` +
+              t('ticketCapture.stats.tokensMain', { tokens: formatTokens(freshTokens(usage.main)) }) +
               (usage.subagentCount > 0
-                ? `, ${formatTokens(freshTokens(usage.subagents))} pour ${usage.subagentCount} sous-agent${usage.subagentCount > 1 ? 's' : ''}`
+                ? ', ' +
+                  t('ticketCapture.stats.tokensSubagents', {
+                    tokens: formatTokens(freshTokens(usage.subagents)),
+                    count: usage.subagentCount,
+                  })
                 : '') +
-              ` · ${formatTokens(usage.main.cacheRead + usage.subagents.cacheRead)} relus du cache en plus`,
+              ' · ' +
+              t('ticketCapture.stats.tokensCache', {
+                tokens: formatTokens(usage.main.cacheRead + usage.subagents.cacheRead),
+              }),
           },
         ]
       : []),
     ...(workflowContext && workflowContext.cost > 0
-      ? [{ key: 'cout', content: dollars(workflowContext.cost), title: "ce que l'API aurait facturé — l'abonnement le couvre" }]
+      ? [{ key: 'cout', content: dollars(workflowContext.cost), title: t('ticketCapture.stats.cost') }]
       : []),
   ]
 
@@ -963,9 +974,9 @@ export default function TicketCapture({
   const canShip =
     !!id && !!worktree && !pr && boardState?.state === 'toReview' && (demoFacts?.state === 'passed' || !hasDemo)
   const prButton = (
-    <Button size="sm" className="h-7" onClick={() => setPrDialogOpen(true)} title="Pousser la branche et ouvrir la PR">
+    <Button size="sm" className="h-7" onClick={() => setPrDialogOpen(true)} title={t('ticketCapture.pr.buttonTitle')}>
       <GitPullRequest className="size-3.5" />
-      Valider et ouvrir la PR
+      {t('ticketCapture.pr.button')}
     </Button>
   )
 
@@ -977,19 +988,19 @@ export default function TicketCapture({
   const nextQuestion = turn ? turn.questions.findIndex((_, i) => !answered(turn.qid)[i]) : -1
   const banner = turn ? (
     <Banner
-      title={
-        questionCount > 1 ? `${questionCount} questions t'attendent` : "1 question t'attend"
-      }
+      title={t('ticketCapture.questions.waiting', { count: questionCount })}
       detail={
         turnComplete
-          ? 'Toutes répondues : envoie-les, l’agent reprend.'
+          ? t('ticketCapture.questions.allAnswered')
           : (turn.questions[nextQuestion]?.question ?? '') +
-            (turn.questions.length > 1 ? ` (${answeredInTurn}/${turn.questions.length} répondues)` : '')
+            (turn.questions.length > 1
+              ? ' ' + t('ticketCapture.questions.progress', { answered: answeredInTurn, total: turn.questions.length })
+              : '')
       }
       action={
         turnComplete ? (
           <Button size="sm" className="h-7" onClick={() => sendAnswers(turn)}>
-            Envoyer les réponses
+            {t('ticketCapture.questions.send')}
           </Button>
         ) : (
           <Button
@@ -998,7 +1009,7 @@ export default function TicketCapture({
             className="h-7"
             onClick={() => setOpenAsk({ qid: turn.qid, i: Math.max(0, nextQuestion) })}
           >
-            Répondre
+            {t('ticketCapture.questions.answer')}
           </Button>
         )
       }
@@ -1007,25 +1018,27 @@ export default function TicketCapture({
     /* The demo blocked, or failed twice: the ticket waits on you, and we say
        on which step — without having to open the tab to find out. */
     <Banner
-      title={demoFacts.step?.status === 'failed' ? 'La démo a échoué deux fois' : 'La démo est bloquée'}
+      title={
+        demoFacts.step?.status === 'failed' ? t('ticketCapture.demo.failedTwice') : t('ticketCapture.demo.blocked')
+      }
       detail={
         demoFacts.step
-          ? `Étape ${demoFacts.step.n} — ${demoFacts.step.note || demoFacts.step.action}`
+          ? t('ticketCapture.demo.step', { n: demoFacts.step.n, text: demoFacts.step.note || demoFacts.step.action })
           : demoFacts.reason
       }
       action={
         <Button size="sm" variant="outline" className="h-7" onClick={() => show('demo')}>
-          Voir la démo
+          {t('ticketCapture.demo.see')}
         </Button>
       }
     />
   ) : demoFacts?.state === 'idle' ? (
     <Banner
-      title="La démo s’est arrêtée en route"
-      detail="Sa session a rendu la main sans rapporter toutes ses étapes."
+      title={t('ticketCapture.demo.stoppedTitle')}
+      detail={t('ticketCapture.demo.stoppedDetail')}
       action={
         <Button size="sm" variant="outline" className="h-7" onClick={() => toggleTerminal(DEMO)}>
-          Voir la session
+          {t('ticketCapture.demo.seeSession')}
         </Button>
       }
     />
@@ -1039,10 +1052,10 @@ export default function TicketCapture({
       className="h-7"
       onClick={startWorkflow}
       disabled={launching || !project}
-      title={`Lancer le workflow ${workflowName} sur ce ticket`}
+      title={t('ticketCapture.launch.title', { name: workflowName })}
     >
       <Play className="size-3 fill-current" />
-      {launching ? 'Préparation…' : 'Lancer'}
+      {launching ? t('ticketCapture.launch.preparing') : t('ticketCapture.launch.button')}
       {!launching && <span className="lueur font-normal">{workflowName}</span>}
     </Button>
   )
@@ -1051,13 +1064,13 @@ export default function TicketCapture({
       size="sm"
       variant="ghost"
       className="h-7 shrink-0 whitespace-nowrap px-2 text-note"
-      title={`Arrête la session ${sessionName(p)} : ${AFTER_STOP[p]}`}
-      aria-label="Arrêter"
+      title={t('ticketCapture.stop.tooltip', { name: sessionName(p), after: AFTER_STOP[p] })}
+      aria-label={t('ticketCapture.stop.button')}
       onClick={() => setStopRequest(p)}
     >
       <Square className="size-2.5 fill-current" />
       {/* In the narrow session bar, the icon only (the tooltip says the rest). */}
-      <span className="@max-[640px]:hidden">Arrêter</span>
+      <span className="@max-[640px]:hidden">{t('ticketCapture.stop.button')}</span>
     </Button>
   )
   const workDir = worktree?.path ?? project?.path ?? ''
@@ -1071,12 +1084,12 @@ export default function TicketCapture({
           size="icon"
           className="size-7 shrink-0"
           onClick={leave}
-          title={started ? 'Fermer — la session continue  (Esc)' : 'Fermer  (Esc)'}
-          aria-label="Fermer"
+          title={started ? t('ticketCapture.header.closeKeepsSession') : t('ticketCapture.header.closeEsc')}
+          aria-label={t('ticketCapture.close')}
         >
           <X className="size-4" />
         </Button>
-        <Ident className="text-ui" title="Identifiant du ticket">
+        <Ident className="text-ui" title={t('ticketCapture.header.ticketId')}>
           {shortId(project?.name ?? onResume.project.split('/').pop() ?? '', ticketNumber)}
         </Ident>
         <h1 className="min-w-0 flex-1 truncate text-page font-medium" title={title}>
@@ -1086,7 +1099,7 @@ export default function TicketCapture({
           {canCleanup && (
             <Button size="sm" className="h-7" onClick={startCleanup} disabled={!project}>
               <Play className="size-3 fill-current" />
-              Mettre au propre
+              {t('ticketCapture.cleanup')}
             </Button>
           )}
           {canLaunch && launchButton}
@@ -1098,9 +1111,9 @@ export default function TicketCapture({
               variant="ghost"
               className="h-7 px-2 text-note"
               onClick={toggleSession}
-              title={sessionBlockShown ? 'Masquer la session' : 'Montrer la session'}
+              title={sessionBlockShown ? t('ticketCapture.hideSession') : t('ticketCapture.showSession')}
             >
-              {sessionBlockShown ? 'Masquer la session' : 'Session'}
+              {sessionBlockShown ? t('ticketCapture.hideSession') : t('ticketCapture.session')}
               <Shortcut keys="⌘J" />
             </Button>
           )}
@@ -1121,7 +1134,7 @@ export default function TicketCapture({
               target="_blank"
               rel="noreferrer"
               className="flex shrink-0 items-center gap-1 font-mono text-foreground hover:underline"
-              title={`Ouvrir la PR sur GitHub — ${pr.url}`}
+              title={t('ticketCapture.pr.openOnGithub', { url: pr.url })}
             >
               <GitPullRequest className="size-3 text-trait" aria-hidden />#{pr.number}
             </a>
@@ -1177,7 +1190,7 @@ export default function TicketCapture({
 
   const propertiesPanel = rightPanel ? (
     <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-surface-panneau">
-      <PropertyGroup title="Sessions">
+      <PropertyGroup title={t('ticketCapture.properties.sessions')}>
         {([CLEANUP, WORKFLOW, ...(hasSession(DEMO) ? [DEMO] : [])] as SessionPhase[]).map((p) => {
           const openable = p === WORKFLOW ? hasWorkflow : p === DEMO ? true : phase === 'raw' || hasSession(p)
           const shown = sessionBlockShown && sessionTab === p
@@ -1191,10 +1204,10 @@ export default function TicketCapture({
                 disabled={!openable}
                 title={
                   shown
-                    ? 'Masquer la session  ⌘J'
+                    ? `${t('ticketCapture.hideSession')}  ⌘J`
                     : openable
-                      ? 'Montrer la session  ⌘J'
-                      : 'Pas encore de session'
+                      ? `${t('ticketCapture.showSession')}  ⌘J`
+                      : t('ticketCapture.noSessionYet')
                 }
                 aria-pressed={shown}
                 className={cn(
@@ -1208,13 +1221,13 @@ export default function TicketCapture({
           )
         })}
         {boardState && boardState.subagents > 0 && (
-          <Property name="Sous-agents" mono>
+          <Property name={t('ticketCapture.properties.subagents')} mono>
             {boardState.subagents}
           </Property>
         )}
       </PropertyGroup>
-      <PropertyGroup title="Maquette">
-        <Property name="Figma" title={figmaLink || undefined}>
+      <PropertyGroup title={t('ticketCapture.properties.mockup')}>
+        <Property name={t('ticketCapture.tools.figma')} title={figmaLink || undefined}>
           <FigmaLinkField
             link={figmaLink}
             onOpen={() => show('figma')}
@@ -1227,20 +1240,20 @@ export default function TicketCapture({
           />
         </Property>
       </PropertyGroup>
-      <PropertyGroup title="Dépôt">
+      <PropertyGroup title={t('ticketCapture.properties.repository')}>
         {branchInfo && (
-          <Property name="Base" mono>
+          <Property name={t('ticketCapture.properties.base')} mono>
             {branchInfo.base}
           </Property>
         )}
         {worktree && (
-          <Property name="Worktree" mono title={worktree.path}>
+          <Property name={t('ticketCapture.properties.worktree')} mono title={worktree.path}>
             <Copyable text={worktree.path} className="-mx-1">
               {worktree.path.replace(/^\/Users\/[^/]+/, '~')}
             </Copyable>
           </Property>
         )}
-        <Property name="Session" mono>
+        <Property name={t('ticketCapture.session')} mono>
           {session ? (
             <Copyable text={session} className="-mx-1">
               {session.slice(0, 8)}
@@ -1252,7 +1265,7 @@ export default function TicketCapture({
       </PropertyGroup>
       {failure && (
         <PropertyGroup>
-          <Property name="Erreur">
+          <Property name={t('ticketCapture.properties.error')}>
             <span className="text-etat-danger-texte">{failure}</span>
           </Property>
         </PropertyGroup>
@@ -1321,8 +1334,8 @@ export default function TicketCapture({
     if (p === WORKFLOW && workflowClosed && !showWorkflow)
       return {
         state: 'done' as StateName,
-        text: 'Session close : le code est fini. La démo prend la suite.',
-        buttonLabel: 'Reprendre la conversation',
+        text: t('ticketCapture.notice.workflowDone'),
+        buttonLabel: t('ticketCapture.notice.resumeConversation'),
         run: () => {
           // The dead terminal is still in memory: remove it, so the remount
           // resumes the session.
@@ -1335,8 +1348,8 @@ export default function TicketCapture({
     if (terminalShown && !isAlive(p))
       return {
         state: 'stopped' as StateName,
-        text: 'La session s’est arrêtée.',
-        buttonLabel: 'Repartir de sa conversation',
+        text: t('ticketCapture.notice.stopped'),
+        buttonLabel: t('ticketCapture.notice.restart'),
         run: () => {
           void window.atelier.closeTerminal(keyOf(sessionTab))
           setRestartCount((n) => n + 1)
@@ -1359,8 +1372,8 @@ export default function TicketCapture({
               return (
                 <p className="text-ui text-muted-foreground">
                   {tab === 'plan'
-                    ? "Pas encore de plan : il s'écrit après l'entretien."
-                    : 'Pas encore de journal : il commence avec le code.'}
+                    ? t('ticketCapture.reading.noPlan')
+                    : t('ticketCapture.reading.noJournal')}
                 </p>
               )
             return (
@@ -1370,7 +1383,7 @@ export default function TicketCapture({
                     {doc.path.replace(/^\/Users\/[^/]+/, '~')}
                   </Copyable>
                   {wf.journal?.isCopy && tab === 'journal' && (
-                    <span>copie gardée par l&apos;atelier, l&apos;original a été effacé</span>
+                    <span>{t('ticketCapture.reading.journalCopy')}</span>
                   )}
                 </p>
                 <Document
@@ -1392,24 +1405,24 @@ export default function TicketCapture({
         ) : tab === 'plan' || tab === 'journal' ? (
           <p className="text-ui text-muted-foreground">
             {phase === 'raw'
-              ? 'Le plan viendra du workflow, une fois le ticket mis au propre.'
-              : `Le plan viendra du workflow : lance ${workflowLabel}.`}
+              ? t('ticketCapture.reading.planAfterCleanup')
+              : t('ticketCapture.reading.planLaunch', { name: workflowLabel })}
           </p>
         ) : body.trim() === '' ? (
           isBusy(CLEANUP) ? (
-            <WritingPlaceholder label="Mise au propre…" />
+            <WritingPlaceholder label={t('ticketCapture.reading.cleaningUp')} />
 
           ) : (
             <p className="text-ui text-muted-foreground">
               {hasSession(CLEANUP) || isAlive(CLEANUP)
-                ? 'La mise au propre est ouverte mais au repos. Sa session dira ce qu’elle attend.'
-                : 'Lance la mise au propre : c’est elle qui rédigera le ticket, ici même.'}
+                ? t('ticketCapture.reading.cleanupIdle')
+                : t('ticketCapture.reading.cleanupStart')}
             </p>
           )
         ) : (
           <Document
             text={body}
-            placeholder="Écris le ticket…"
+            placeholder={t('ticketCapture.reading.placeholder')}
             onFocusChange={setEditing}
             onChange={(md) => {
               /* WE STITCH THE TITLE BACK. The editor only gets the
@@ -1452,13 +1465,14 @@ export default function TicketCapture({
           ) : undefined,
       }
     }
-    if (v === 'figma') return { id: v, name: 'Figma', Icon: Frame, category: 'tool', keepMounted: true }
-    if (v === 'browser') return { id: v, name: 'Navigateur', Icon: Globe, category: 'tool', keepMounted: true }
-    if (v === 'simulator') return { id: v, name: 'Simulateur', Icon: Smartphone, category: 'tool' }
+    if (v === 'figma') return { id: v, name: t('ticketCapture.tools.figma'), Icon: Frame, category: 'tool', keepMounted: true }
+    if (v === 'browser')
+      return { id: v, name: t('ticketCapture.tools.browser'), Icon: Globe, category: 'tool', keepMounted: true }
+    if (v === 'simulator') return { id: v, name: t('ticketCapture.tools.simulator'), Icon: Smartphone, category: 'tool' }
     const a = previews.find((x) => `view:${x.id}` === v)
     return {
       id: v,
-      name: a ? a.title || hostOf(a.url) : 'Page',
+      name: a ? a.title || hostOf(a.url) : t('ticketCapture.tools.page'),
       Icon: a && isDevice(a) ? Smartphone : Globe,
       category: 'preview',
       keepMounted: true,
@@ -1477,7 +1491,7 @@ export default function TicketCapture({
       return (
         <div className="flex flex-1 items-center justify-center p-6">
           <p className="max-w-[60ch] text-center text-ui text-muted-foreground">
-            Aucun appareil à l’écran. La démo ou le workflow le démarre avec l’outil device.
+            {t('ticketCapture.tools.noDevice')}
           </p>
         </div>
       )
@@ -1486,7 +1500,7 @@ export default function TicketCapture({
       <Browser url={a.url} ticket={id ?? ''} />
     ) : (
       <div className="flex flex-1 items-center justify-center p-6">
-        <p className="text-ui text-muted-foreground">Cette page n’est plus ouverte par la session.</p>
+        <p className="text-ui text-muted-foreground">{t('ticketCapture.tools.pageGone')}</p>
       </div>
     )
   }
@@ -1506,31 +1520,36 @@ export default function TicketCapture({
     const isOpen = paneOf(disp, v) >= 0
     const closeNeighborsEntry = (q: 'others' | 'right' | 'left'): MenuEntry => ({
       key: q,
-      name: q === 'others' ? 'Fermer les autres onglets' : q === 'right' ? 'Fermer les onglets à droite' : 'Fermer les onglets à gauche',
+      name:
+        q === 'others'
+          ? t('ticketCapture.menu.closeOthers')
+          : q === 'right'
+            ? t('ticketCapture.menu.closeRight')
+            : t('ticketCapture.menu.closeLeft'),
       Icon: q === 'others' ? ListX : q === 'right' ? ArrowRightToLine : ArrowLeftToLine,
       disabled: neighbors(disp, v, q).length === 0,
       run: () => setDisp((d) => closeNeighbors(d, v, q)),
     })
     return [
       [
-        { key: 'fermer', name: 'Fermer', Icon: X, shortcut: '⌘W', disabled: !closable(disp, v), run: () => setDisp((d) => closeView(d, v)) },
+        { key: 'fermer', name: t('ticketCapture.close'), Icon: X, shortcut: '⌘W', disabled: !closable(disp, v), run: () => setDisp((d) => closeView(d, v)) },
         ...(fromTab ? [closeNeighborsEntry('others'), closeNeighborsEntry('right'), closeNeighborsEntry('left')] : []),
       ],
       isSplit
         ? [
             {
               key: 'deplacer',
-              name: "Déplacer dans l'autre moitié",
+              name: t('ticketCapture.menu.moveToOther'),
               Icon: ArrowLeftRight,
               disabled: !isOpen,
               run: () => setDisp((d) => moveToOtherPane(d, v)),
             },
-            { key: 'fusionner', name: 'Fusionner les moitiés', Icon: Square, shortcut: '⌘\\', run: () => setDisp(toggleSplit) },
+            { key: 'fusionner', name: t('ticketCapture.menu.merge'), Icon: Square, shortcut: '⌘\\', run: () => setDisp(toggleSplit) },
           ]
         : [
             {
               key: 'scinder',
-              name: 'Scinder à droite',
+              name: t('ticketCapture.splitRight'),
               Icon: Columns2,
               shortcut: '⌘\\',
               disabled: splitView(disp, v, 'right') === disp,
@@ -1540,13 +1559,13 @@ export default function TicketCapture({
       [
         {
           key: 'rouvrir',
-          name: "Rouvrir l'onglet fermé",
+          name: t('ticketCapture.menu.reopen'),
           Icon: Undo2,
           shortcut: '⌘⇧T',
           disabled: reopenView(disp, viewExists) === disp,
           run: () => setDisp((d) => reopenView(d, viewExists)),
         },
-        { key: 'disposition', name: 'Réinitialiser la disposition', Icon: RotateCcw, run: resetLayout },
+        { key: 'disposition', name: t('ticketCapture.resetLayout'), Icon: RotateCcw, run: resetLayout },
       ],
     ]
   }
@@ -1567,7 +1586,7 @@ export default function TicketCapture({
       ? [
           {
             key: 'simulator',
-            name: 'Simulateur',
+            name: t('ticketCapture.tools.simulator'),
             Icon: Smartphone,
             isOpen: openSet.has('simulator') || devices.some((a) => openSet.has(`view:${a.id}`)),
             inFront: isInFront(simulatorView),
@@ -1581,7 +1600,7 @@ export default function TicketCapture({
       ? [
           {
             key: 'browser',
-            name: 'Navigateur',
+            name: t('ticketCapture.tools.browser'),
             Icon: Globe,
             isOpen: openSet.has('browser') || pages.some((a) => openSet.has(`view:${a.id}`)),
             inFront: isInFront(browserView),
@@ -1595,7 +1614,7 @@ export default function TicketCapture({
       ? [
           {
             key: 'figma',
-            name: 'Figma',
+            name: t('ticketCapture.tools.figma'),
             Icon: Frame,
             isOpen: openSet.has('figma'),
             inFront: isInFront('figma'),
@@ -1648,28 +1667,28 @@ export default function TicketCapture({
     worktree: workDir,
     actions: [
       ...(canCleanup && project
-        ? [{ id: 'propre', name: 'Mettre au propre', icon: 'cleanup' as const, run: startCleanup }]
+        ? [{ id: 'propre', name: t('ticketCapture.cleanup'), icon: 'cleanup' as const, run: startCleanup }]
         : []),
       ...(canLaunch
-        ? [{ id: 'lancer', name: `Lancer ${workflowName}`, icon: 'launch' as const, run: startWorkflow }]
+        ? [{ id: 'lancer', name: t('ticketCapture.palette.launch', { name: workflowName }), icon: 'launch' as const, run: startWorkflow }]
         : []),
       ...(canStop
-        ? [{ id: 'arreter', name: 'Arrêter le workflow…', icon: 'stop' as const, run: () => setStopRequest(WORKFLOW) }]
+        ? [{ id: 'arreter', name: t('ticketCapture.palette.stopWorkflow'), icon: 'stop' as const, run: () => setStopRequest(WORKFLOW) }]
         : []),
       ...(canShip
-        ? [{ id: 'pr', name: 'Valider et ouvrir la PR…', icon: 'pr' as const, run: () => setPrDialogOpen(true) }]
+        ? [{ id: 'pr', name: t('ticketCapture.palette.ship'), icon: 'pr' as const, run: () => setPrDialogOpen(true) }]
         : []),
       ...(pr
-        ? [{ id: 'voir-pr', name: `Ouvrir la PR #${pr.number} sur GitHub`, icon: 'pr' as const, run: () => window.open(pr.url) }]
+        ? [{ id: 'voir-pr', name: t('ticketCapture.palette.openPr', { number: pr.number }), icon: 'pr' as const, run: () => window.open(pr.url) }]
         : []),
       ...(canLaunchDemo && hasWorkflow
-        ? [{ id: 'demo', name: 'Lancer la démo maintenant', icon: 'launch' as const, run: startDemo }]
+        ? [{ id: 'demo', name: t('ticketCapture.palette.launchDemo'), icon: 'launch' as const, run: startDemo }]
         : []),
       ...(turn
         ? [
             {
               id: 'repondre',
-              name: questionCount > 1 ? `Répondre aux ${questionCount} questions` : 'Répondre à la question',
+              name: t('ticketCapture.palette.answer', { count: questionCount }),
               icon: 'answer' as const,
               run: () => setOpenAsk({ qid: turn.qid, i: Math.max(0, nextQuestion) }),
             },
@@ -1679,7 +1698,7 @@ export default function TicketCapture({
         ? [
             {
               id: 'session',
-              name: sessionBlockShown ? 'Masquer la session' : 'Montrer la session',
+              name: sessionBlockShown ? t('ticketCapture.hideSession') : t('ticketCapture.showSession'),
               icon: 'session' as const,
               shortcut: '⌘J',
               run: toggleSession,
@@ -1696,7 +1715,10 @@ export default function TicketCapture({
       })),
       ...toolBar.map((o) => ({
         id: `outil-${o.key}`,
-        name: o.key === 'figma' ? 'Ouvrir Figma' : `Ouvrir le ${o.name.toLowerCase()}`,
+        name:
+          o.key === 'figma'
+            ? t('ticketCapture.palette.openFigma')
+            : t('ticketCapture.palette.openTool', { name: o.name.toLowerCase() }),
         icon: 'view' as const,
         run: o.open,
       })),
@@ -1704,7 +1726,7 @@ export default function TicketCapture({
         ? [
             {
               id: 'fermer-onglet',
-              name: `Fermer l’onglet ${viewDef(active(disp)).name}`,
+              name: t('ticketCapture.palette.closeTab', { name: viewDef(active(disp)).name }),
               icon: 'close' as const,
               shortcut: '⌘W',
               run: () => setDisp((d) => closeView(d, active(d))),
@@ -1715,7 +1737,7 @@ export default function TicketCapture({
         ? [
             {
               id: 'rouvrir-onglet',
-              name: 'Rouvrir l’onglet fermé',
+              name: t('ticketCapture.palette.reopenTab'),
               icon: 'view' as const,
               shortcut: '⌘⇧T',
               run: () => setDisp((d) => reopenView(d, viewExists)),
@@ -1724,17 +1746,17 @@ export default function TicketCapture({
         : []),
       {
         id: 'scinder',
-        name: disp.panes.length === 2 ? 'Rassembler les onglets' : 'Scinder à droite',
+        name: disp.panes.length === 2 ? t('ticketCapture.palette.gather') : t('ticketCapture.splitRight'),
         icon: 'split' as const,
         shortcut: '⌘\\',
         run: () => setDisp(toggleSplit),
       },
-      { id: 'disposition', name: 'Réinitialiser la disposition', icon: 'layout' as const, run: resetLayout },
+      { id: 'disposition', name: t('ticketCapture.resetLayout'), icon: 'layout' as const, run: resetLayout },
       ...(worktree?.branch
         ? [
             {
               id: 'branche',
-              name: 'Copier la branche',
+              name: t('ticketCapture.palette.copyBranch'),
               icon: 'copy' as const,
               run: () => window.atelier.copyToClipboard(worktree.branch),
             },
@@ -1752,7 +1774,7 @@ export default function TicketCapture({
        share a rule, and the room goes to the content rather than margins. */
     <div
       role="dialog"
-      aria-label="Le ticket"
+      aria-label={t('ticketCapture.dialog')}
       className={`absolute inset-0 z-30 flex bg-background ${
         closing ? 'animate-[part_.14s_ease-in_forwards]' : 'animate-[voile_.16s_ease-out]'
       }`}
@@ -1849,7 +1871,7 @@ export default function TicketCapture({
                           icon={<StateLabel state={e} showWord={false} label={SESSION_LABELS[e]} muted />}
                           mono={p === WORKFLOW}
                           dimmed={!hasSession(p)}
-                          closeTitle="Retirer cet onglet — la session continue"
+                          closeTitle={t('ticketCapture.sessionBar.removeTab')}
                           onClose={() => {
                             // We STOW the tab, we don't close the session: it
                             // goes on, and the properties bring it back.
@@ -1869,9 +1891,9 @@ export default function TicketCapture({
                         key={n}
                         isActive={sessionTab === `shell${n}`}
                         onSelect={() => setSessionTab(`shell${n}`)}
-                        name={`Terminal ${n}`}
+                        name={t('ticketCapture.sessionBar.terminal', { n })}
                         icon={<TerminalIcon className="size-3.5 text-trait" />}
-                        closeTitle="Fermer ce terminal"
+                        closeTitle={t('ticketCapture.sessionBar.closeTerminal')}
                         onClose={() => {
                           void window.atelier.closeTerminal(shellKey(id ?? '', n))
                           setShells((l) => l.filter((x) => x !== n))
@@ -1892,8 +1914,8 @@ export default function TicketCapture({
                         setShells((l) => [...l, n])
                         setSessionTab(`shell${n}`)
                       }}
-                      title="Ouvrir un terminal dans le dossier du ticket"
-                      aria-label="Nouveau terminal"
+                      title={t('ticketCapture.sessionBar.newTerminalTitle')}
+                      aria-label={t('ticketCapture.sessionBar.newTerminal')}
                       className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <Plus className="size-3.5" />
@@ -1910,8 +1932,8 @@ export default function TicketCapture({
                         <div className="flex h-7 items-center rounded-md border p-0.5 text-note">
                           {(
                             [
-                              { id: 'readable', name: 'Lisible', Icon: AlignLeft },
-                              { id: 'terminal', name: 'Terminal', Icon: TerminalIcon },
+                              { id: 'readable', name: t('ticketCapture.sessionBar.readable'), Icon: AlignLeft },
+                              { id: 'terminal', name: t('ticketCapture.sessionBar.terminalMode'), Icon: TerminalIcon },
                             ] as const
                           ).map((x) => (
                             <button
@@ -1942,21 +1964,21 @@ export default function TicketCapture({
 
                       <DropdownMenu>
                         <DropdownMenuTrigger
-                          title="Vue et disposition"
-                          aria-label="Vue et disposition"
+                          title={t('ticketCapture.sessionBar.viewMenu')}
+                          aria-label={t('ticketCapture.sessionBar.viewMenu')}
                           className="flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
                         >
                           <MoreHorizontal className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
                           <DropdownMenuLabel className="text-note font-normal text-muted-foreground">
-                            Disposition
+                            {t('ticketCapture.sessionBar.layout')}
                           </DropdownMenuLabel>
                           {(
                             [
-                              { id: 'auto', name: 'Selon la place', icon: Maximize2 },
-                              { id: 'bottom', name: 'Sous le ticket', icon: PanelBottom },
-                              { id: 'right', name: 'À côté du ticket', icon: PanelRight },
+                              { id: 'auto', name: t('ticketCapture.sessionBar.auto'), icon: Maximize2 },
+                              { id: 'bottom', name: t('ticketCapture.sessionBar.bottom'), icon: PanelBottom },
+                              { id: 'right', name: t('ticketCapture.sessionBar.right'), icon: PanelRight },
                             ] as const
                           ).map((d) => (
                             <DropdownMenuItem
@@ -1972,7 +1994,7 @@ export default function TicketCapture({
                                 {d.name}
                                 {d.id === 'auto' && (
                                   <span className="text-note text-muted-foreground">
-                                    {wide ? 'à côté' : 'dessous'}
+                                    {wide ? t('ticketCapture.sessionBar.autoBeside') : t('ticketCapture.sessionBar.autoBelow')}
                                   </span>
                                 )}
                               </span>
@@ -1982,7 +2004,7 @@ export default function TicketCapture({
                           <DropdownMenuSeparator />
                           <DropdownMenuItem onSelect={toggleSession}>
                             <EyeOff className="size-3.5" />
-                            Masquer la session
+                            {t('ticketCapture.hideSession')}
                             <Shortcut keys="⌘J" className="ml-auto" />
                           </DropdownMenuItem>
                           {/* A resumed session replays the role it had at
@@ -1999,7 +2021,7 @@ export default function TicketCapture({
                               }}
                             >
                               <RotateCcw className="size-3.5" />
-                              Recommencer à neuf
+                              {t('ticketCapture.sessionBar.startOver')}
                             </DropdownMenuItem>
                           )}
                         </DropdownMenuContent>
@@ -2026,22 +2048,22 @@ export default function TicketCapture({
                       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
                         {sessionTab === DEMO ? (
                           <p className="text-ui text-muted-foreground">
-                            La session de démo est close. Ses étapes sont dans l’onglet Démo.
+                            {t('ticketCapture.empty.demoClosed')}
                           </p>
                         ) : sessionTab === WORKFLOW ? (
                           <p className="text-ui text-muted-foreground">
-                            {launching ? 'Préparation du dossier de travail…' : 'Pas de session ouverte.'}
+                            {launching ? t('ticketCapture.empty.preparingWorktree') : t('ticketCapture.empty.noSession')}
                           </p>
                         ) : (
                           <>
                             <p className="max-w-[44ch] text-ui text-muted-foreground">
                               {project
-                                ? 'Pas encore de mise au propre pour ce ticket.'
-                                : 'Choisis un dépôt pour ouvrir une session.'}
+                                ? t('ticketCapture.empty.noCleanup')
+                                : t('ticketCapture.empty.chooseRepo')}
                             </p>
                             {phase === 'raw' && (
                               <Button size="sm" onClick={startCleanup} disabled={!project}>
-                                Mettre au propre
+                                {t('ticketCapture.cleanup')}
                               </Button>
                             )}
                           </>
@@ -2130,7 +2152,7 @@ export default function TicketCapture({
       <AlertDialog open={stopRequest !== null} onOpenChange={(o) => !o && setStopRequest(null)}>
         <AlertDialogContent onKeyDown={submitOnCmdEnter(stopSession)}>
           <AlertDialogHeader>
-            <AlertDialogTitle>Arrêter {sessionName(stopTarget)} ?</AlertDialogTitle>
+            <AlertDialogTitle>{t('ticketCapture.stop.title', { name: sessionName(stopTarget) })}</AlertDialogTitle>
             <AlertDialogDescription>{AFTER_STOP[stopTarget]}</AlertDialogDescription>
           </AlertDialogHeader>
           {stopConsequences.length > 0 && (
@@ -2145,11 +2167,11 @@ export default function TicketCapture({
           )}
           <AlertDialogFooter>
             <AlertDialogCancel className="h-7 text-ui">
-              Laisser tourner
+              {t('ticketCapture.stop.keepRunning')}
               <Shortcut keys="Esc" className="text-muted-foreground" />
             </AlertDialogCancel>
             <AlertDialogAction className="h-7 text-ui" onClick={stopSession}>
-              Arrêter
+              {t('ticketCapture.stop.button')}
               <Shortcut keys="⌘↵" />
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -2173,12 +2195,12 @@ const DOCUMENT_ICONS: Record<TicketDocument, LucideIcon> = {
 
 /** The name of the ⌘K command that opens each document. */
 const OPEN_DOCUMENT_LABELS: Record<TicketDocument, string> = {
-  ticket: 'Ouvrir le ticket',
-  plan: 'Ouvrir le plan',
-  journal: 'Ouvrir le journal',
-  changes: 'Ouvrir les modifs',
-  files: 'Ouvrir les fichiers',
-  demo: 'Ouvrir la démo',
+  ticket: t('ticketCapture.openDocument.ticket'),
+  plan: t('ticketCapture.openDocument.plan'),
+  journal: t('ticketCapture.openDocument.journal'),
+  changes: t('ticketCapture.openDocument.changes'),
+  files: t('ticketCapture.openDocument.files'),
+  demo: t('ticketCapture.openDocument.demo'),
 }
 
 /** A field you type in: ⌥ composes a character there, it must not switch tabs. */
@@ -2201,7 +2223,7 @@ function FigmaLinkField({
 }): React.JSX.Element {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(link)
-  if (!isFigmaAvailable()) return <span className="text-note text-muted-foreground">redémarrer l’atelier</span>
+  if (!isFigmaAvailable()) return <span className="text-note text-muted-foreground">{t('ticketCapture.figmaField.restart')}</span>
   if (editing) {
     const valid = draft.trim() === '' || isFigmaLink(draft)
     return (
@@ -2221,7 +2243,7 @@ function FigmaLinkField({
         }}
         onBlur={() => setEditing(false)}
         placeholder="https://www.figma.com/design/…"
-        aria-label="Lien Figma de l'écran"
+        aria-label={t('ticketCapture.figmaField.inputLabel')}
         aria-invalid={!valid || undefined}
         className="h-6 min-w-0 flex-1 rounded border bg-background px-1.5 font-mono text-note outline-none focus:ring-1 focus:ring-ring/40 aria-invalid:border-etat-danger"
       />
@@ -2233,7 +2255,7 @@ function FigmaLinkField({
         <button
           onClick={onOpen}
           className="-mx-1 min-w-0 truncate rounded px-1 text-left hover:bg-accent"
-          title="Ouvrir l’onglet Figma"
+          title={t('ticketCapture.figmaField.openTab')}
         >
           {nameFromLink(link)}
         </button>
@@ -2246,8 +2268,8 @@ function FigmaLinkField({
           setDraft(link)
           setEditing(true)
         }}
-        title={link ? 'Changer le lien Figma de l’écran' : 'Lier un écran Figma à ce ticket'}
-        aria-label="Lien Figma"
+        title={link ? t('ticketCapture.figmaField.change') : t('ticketCapture.figmaField.link')}
+        aria-label={t('ticketCapture.figmaField.label')}
         className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
       >
         <PenLine className="size-3.5" />
@@ -2348,7 +2370,11 @@ function TypeMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className="-mx-1 flex shrink-0 items-center gap-1 rounded px-1 text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-        title={type !== initial ? `Changer le type — créé en ${model(initial).name.toLowerCase()}` : 'Changer le type'}
+        title={
+          type !== initial
+            ? t('ticketCapture.typeMenu.changeFrom', { type: model(initial).name.toLowerCase() })
+            : t('ticketCapture.typeMenu.change')
+        }
       >
         <TypeIcon type={type} />
         {model(type).name}
@@ -2373,9 +2399,9 @@ function OpenMenu({ path }: { path: string }): React.JSX.Element {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" variant="outline" className="h-7 px-2 text-note" title="Ouvrir le dossier du ticket">
+        <Button size="sm" variant="outline" className="h-7 px-2 text-note" title={t('ticketCapture.openMenu.title')}>
           <SquareArrowOutUpRight className="size-3.5" />
-          Ouvrir
+          {t('ticketCapture.openMenu.button')}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
@@ -2386,11 +2412,11 @@ function OpenMenu({ path }: { path: string }): React.JSX.Element {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(path)}>
           <FolderOpen className="size-3.5" />
-          Révéler dans le Finder
+          {t('ticketCapture.openMenu.reveal')}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => window.atelier.copyToClipboard(path)}>
           <Clipboard className="size-3.5" />
-          Copier le chemin
+          {t('ticketCapture.openMenu.copyPath')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
