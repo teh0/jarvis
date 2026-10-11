@@ -7,10 +7,10 @@ une PR sans elle.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Décisions :** [Vérifier la rétrocompatibilité](../../livraison/issues/10-verifier-la-retrocompatibilite.md),
 [Garde-fous](../../livraison/issues/02-ne-jamais-toucher-sans-contradiction.md).
 
-- [ ] Les consignes du workflow demandent la ligne, à côté de la règle de l'atelier.
-- [ ] Le corps de PR proposé la contient ; sans elle, le dialogue le dit et n'ouvre pas.
+- [x] Les consignes du workflow demandent la ligne, à côté de la règle de l'atelier.
+- [x] Le corps de PR proposé la contient ; sans elle, le dialogue le dit et n'ouvre pas.
