@@ -5,7 +5,7 @@
  * project being built on the right. Everything is scripted; nothing is
  * created. Opened with ⌘⇧P.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, ChevronRight, CornerDownRight, FileText, Folder, FolderPlus, Square, Ticket, X } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
@@ -25,7 +25,7 @@ import StackLogo from './StackLogo'
 // ── The project being built ───────────────────────────────────────────────
 
 /** Proposed by the AI, kept by Theo, created by Jarvis (with its proof). */
-type RowState = 'proposed' | 'kept' | 'created' | 'writing'
+type RowState = 'proposed' | 'kept' | 'created' | 'writing' | 'removing'
 
 type Row = {
   id: string
@@ -137,17 +137,28 @@ const SCRIPT: Step[] = [
   { wait: 700, line: { kind: 'ai', text: 'Tout est proposé. Corrige à droite ce que tu veux, ou dis-le-moi ici. Quand c’est bon : « Créer le projet ».' } },
 ]
 
-const COMMANDS = [
-  'mkdir ~/Sites/les-ignobles/clients/fitcoach && git init',
-  'pnpm create next-app@16 apps/landing --yes --skip-install --disable-git',
-  'flutter create --empty --org com.lesignobles apps/mobile',
-  'nest new services/auth --package-manager pnpm --skip-git',
-  'nest new services/payments --package-manager pnpm --skip-git',
-  'nest new services/programs --package-manager pnpm --skip-git',
-  'pnpm install',
-  'écrire AGENTS.md (manifeste) · git commit -m "Squelette"',
-  'gh repo create Les-Ignobles/fitcoach --private --source=. --push',
-]
+/** What Jarvis will run, read from the parts and their stacks. */
+function commandsOf(sections: Section[]): string[] {
+  const parts = sections.find((x) => x.id === 'parts')?.rows ?? []
+  const stackOf = (id: string): string | undefined => parts.find((r) => r.id === `${id}.stack`)?.value
+  const scaffold = parts
+    .filter((r) => !r.child && r.state !== 'removing')
+    .map((p) => {
+      const st = stackOf(p.id)
+      if (st === 'Next.js') return `pnpm create next-app@16 ${p.value} --yes --skip-install --disable-git`
+      if (st === 'Flutter') return `flutter create --empty --org com.lesignobles ${p.value}`
+      if (st === 'NestJS') return `nest new ${p.value} --package-manager pnpm --skip-git`
+      if (st === 'Firebase') return `firebase init functions (${p.value}) — après avoir créé le projet Firebase toi-même`
+      return `mkdir ${p.value}`
+    })
+  return [
+    'mkdir ~/Sites/les-ignobles/clients/fitcoach && git init',
+    ...scaffold,
+    'pnpm install',
+    'écrire AGENTS.md (manifeste) · git commit -m "Squelette"',
+    'gh repo create Les-Ignobles/fitcoach --private --source=. --push',
+  ]
+}
 
 // ── The screen ────────────────────────────────────────────────────────────
 
@@ -164,6 +175,8 @@ export default function PrototypeCreation({ onClose }: { onClose: () => void }):
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [flash, setFlash] = useState<string | null>(null)
   const [selected, setSelected] = useState('root')
+  const [input, setInput] = useState('')
+  const commands = commandsOf(sections)
   const [confirm, setConfirm] = useState(false)
   const [created, setCreated] = useState(-1)
   const [seconds, setSeconds] = useState(0)
@@ -205,12 +218,12 @@ export default function PrototypeCreation({ onClose }: { onClose: () => void }):
 
   // Creating: one command after another, each row turns « created ».
   useEffect(() => {
-    if (created < 0 || created >= COMMANDS.length) return
+    if (created < 0 || created >= commands.length) return
     const id = setTimeout(() => setCreated((c) => c + 1), 650)
     return () => clearTimeout(id)
   }, [created])
   useEffect(() => {
-    if (created === COMMANDS.length)
+    if (created === commands.length)
       setSections((ss) =>
         ss.map((s) => ({
           ...s,
@@ -260,6 +273,40 @@ export default function PrototypeCreation({ onClose }: { onClose: () => void }):
     setWaiting(null)
   }
 
+  // PROTOTYPE: one request is played for real — moving the backend to Firebase.
+  const send = (): void => {
+    const text = input.trim()
+    if (!text) return
+    setInput('')
+    setLines((l) => [...l, { kind: 'theo', text }])
+    if (!/firebase/i.test(text)) {
+      setTimeout(() => setLines((l) => [...l, { kind: 'ai', text: 'Noté. (Maquette : seule une demande « Firebase » est jouée.)' }]), 700)
+      return
+    }
+    const at = (ms: number, f: () => void): void => void setTimeout(f, ms)
+    const services = ['auth', 'payments', 'programs']
+    at(700, () =>
+      setLines((l) => [...l, { kind: 'ai', text: 'Je remplace les trois services NestJS par un seul backend en Firebase Functions. Les paiements passeront par l’extension Stripe de Firebase.' }]),
+    )
+    at(1400, () =>
+      setSections((ss) => ss.map((x) => ({ ...x, rows: x.rows.map((r) => (services.includes(r.id.split('.')[0]) ? { ...r, state: 'removing' } : r)) }))),
+    )
+    at(2300, () => {
+      setSections((ss) => ss.map((x) => ({ ...x, rows: x.rows.filter((r) => !services.includes(r.id.split('.')[0])) })))
+      setRow('parts', r({ id: 'firebase', label: 'Backend', value: 'backend/firebase', mono: true, why: 'Auth, paiements et programmes dans des Functions ; pas de serveur à gérer.', state: 'writing' }), true)
+      setSelected('firebase')
+    })
+    at(2900, () => setRow('parts', r({ id: 'firebase.stack', child: true, label: 'Stack', value: 'Firebase', logo: 'Firebase', why: 'Functions en TypeScript ; Auth et Firestore inclus.', state: 'writing' }), true))
+    at(3400, () => setRow('parts', r({ id: 'firebase.arch', child: true, label: 'Architecture', value: 'Un fichier par domaine', why: 'auth, payments, programs ; pas encore de recette du studio : à confirmer au premier ticket.', state: 'writing' }), true))
+    at(4000, () => setRow('choices', r({ id: 'c1', label: 'Firebase Functions', value: 'pour le backend', why: 'Ta demande : un seul backend, sans serveur à gérer.', state: 'writing' }), false))
+    at(4400, () => setRow('choices', r({ id: 'c2', label: 'Stripe', value: 'via l’extension Firebase', why: 'Les abonnements se gèrent depuis Firebase.', state: 'writing' }), false))
+    at(4800, () => setRow('tools', r({ id: 'mcp4', label: 'MCP', value: 'firebase', mono: true, why: 'Lire Firestore, les règles et les Functions.', state: 'writing' }), true))
+    at(5300, () => setLines((l) => [...l, { kind: 'activity', text: 'Backend → Firebase Functions · 3 parties retirées, 1 ajoutée', target: 'firebase' }]))
+    at(5900, () =>
+      setLines((l) => [...l, { kind: 'ai', text: 'C’est à jour à droite : l’arbre, les choix, les serveurs MCP et les étapes de création. Une chose à faire toi-même : créer le projet Firebase en ligne.' }]),
+    )
+  }
+
   const goTo = (id: string): void => {
     setSelected(nodeOfRow(id))
     setTimeout(() => document.getElementById(`row-${id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50)
@@ -280,9 +327,9 @@ export default function PrototypeCreation({ onClose }: { onClose: () => void }):
             <StateLabel state="waitingOnYou" label="T’attend" />
           ) : thinking ? (
             <StateLabel state="active" label="L’IA travaille" muted />
-          ) : created >= 0 && created < COMMANDS.length ? (
+          ) : created >= 0 && created < commands.length ? (
             <StateLabel state="active" label="Création" muted />
-          ) : created >= COMMANDS.length ? (
+          ) : created >= commands.length ? (
             <StateLabel state="done" label="Créé" muted />
           ) : (
             <StateLabel state="pending" label="À valider" muted />
@@ -311,10 +358,18 @@ export default function PrototypeCreation({ onClose }: { onClose: () => void }):
             <div className="flex items-end gap-2 rounded-md border bg-card px-3 py-2">
               <Textarea
                 rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    send()
+                  }
+                }}
                 placeholder={waiting ? 'Réponds à la question, ou écris autre chose…' : 'Écris à l’IA…'}
                 className="min-h-0 flex-1 resize-none border-0 bg-transparent p-0 text-ui shadow-none focus-visible:ring-0 dark:bg-transparent"
               />
-              <Button size="icon" className="size-6 shrink-0" aria-label="Envoyer">
+              <Button size="icon" className="size-6 shrink-0" aria-label="Envoyer" onClick={send}>
                 <ArrowUp className="size-3.5" />
               </Button>
             </div>
@@ -339,7 +394,7 @@ export default function PrototypeCreation({ onClose }: { onClose: () => void }):
                 Créer le projet… <Shortcut keys="⌘↵" />
               </Button>
             ) : (
-              created >= COMMANDS.length && (
+              created >= commands.length && (
                 <Button size="sm" className="h-7 gap-1.5 text-ui" onClick={onClose}>
                   Ouvrir les tickets
                 </Button>
@@ -354,14 +409,15 @@ export default function PrototypeCreation({ onClose }: { onClose: () => void }):
             {/* The detail of the selected node: its decisions, why, editable */}
             <div className="min-w-0 flex-1 overflow-y-auto px-5 py-4">
               {created < 0 && <NodeDetail sections={sections} node={selected} flash={flash} onEdit={edit} />}
-              {created >= 0 && <Creation step={created} />}
-              {created >= COMMANDS.length && <FirstTickets />}
+              {created >= 0 && <Creation step={created} commands={commands} />}
+              {created >= commands.length && <FirstTickets sections={sections} />}
             </div>
           </div>
         </section>
       </div>
 
       <ConfirmDialog
+        commands={commands}
         open={confirm}
         missing={missing}
         onClose={() => setConfirm(false)}
@@ -527,6 +583,7 @@ const STATE_OF: Record<RowState, { icon: 'pending' | 'done' | 'active'; word: st
   proposed: { icon: 'pending', word: 'Proposée', muted: true },
   kept: { icon: 'done', word: 'Retenue', muted: true },
   created: { icon: 'done', word: 'Créée', muted: false },
+  removing: { icon: 'pending', word: 'Retirée', muted: true },
 }
 
 function DecisionRow({
@@ -595,12 +652,12 @@ function DecisionRow({
   )
 }
 
-function Creation({ step }: { step: number }): React.JSX.Element {
+function Creation({ step, commands }: { step: number; commands: string[] }): React.JSX.Element {
   return (
     <section className="mb-6">
       <h2 className="mb-2 text-ui font-semibold">Création</h2>
       <div className="divide-y overflow-hidden rounded-md border bg-card">
-        {COMMANDS.map((c, i) => {
+        {commands.map((c, i) => {
           const state = i < step ? 'done' : i === step ? 'active' : 'pending'
           return (
             <div key={c} className="flex h-8 items-center gap-2.5 px-3">
@@ -615,17 +672,15 @@ function Creation({ step }: { step: number }): React.JSX.Element {
   )
 }
 
-function FirstTickets(): React.JSX.Element {
-  const tickets = useMemo(
-    () => [
-      ['FIT-1', 'Poser l’architecture de apps/landing (recette Landing Next.js)'],
-      ['FIT-2', 'Poser l’architecture de apps/mobile (Clean Architecture)'],
-      ['FIT-3', 'Poser l’architecture de services/auth (hexagonal)'],
-      ['FIT-4', 'Poser l’architecture de services/payments (hexagonal)'],
-      ['FIT-5', 'Concevoir l’architecture de services/programs'],
-    ],
-    [],
-  )
+function FirstTickets({ sections }: { sections: Section[] }): React.JSX.Element {
+  const parts = sections.find((x) => x.id === 'parts')?.rows ?? []
+  const tickets = parts
+    .filter((r) => !r.child)
+    .map((p, k) => {
+      const arch = parts.find((r) => r.id === `${p.id}.arch`)?.value ?? ''
+      const verb = arch === 'À concevoir' ? 'Concevoir' : 'Poser'
+      return [`FIT-${k + 1}`, `${verb} l’architecture de ${p.value}${arch && arch !== 'À concevoir' ? ` (${arch.replace(/^Recette « (.*) »$/, '$1')})` : ''}`]
+    })
   return (
     <section className="mb-6">
       <h2 className="mb-2 text-ui font-semibold">Premiers tickets</h2>
@@ -644,11 +699,13 @@ function FirstTickets(): React.JSX.Element {
 }
 
 function ConfirmDialog({
+  commands,
   open,
   missing,
   onClose,
   onConfirm,
 }: {
+  commands: string[]
   open: boolean
   missing: number
   onClose: () => void
@@ -666,7 +723,7 @@ function ConfirmDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="divide-y rounded-md border">
-          {COMMANDS.map((c) => (
+          {commands.map((c) => (
             <div key={c} className="px-3 py-1.5 font-mono text-note">
               {c}
             </div>
@@ -702,7 +759,7 @@ type TreeNode = {
 /** Which node shows a decision: a part's own rows, the manifest, .mcp.json, else the project. */
 function nodeOfRow(id: string): string {
   const base = id.split('.')[0]
-  if (['landing', 'mobile', 'auth', 'payments', 'programs'].includes(base)) return base
+  if (['landing', 'mobile', 'auth', 'payments', 'programs', 'firebase'].includes(base)) return base
   if (/^m\d/.test(id) || /^c\d/.test(id)) return 'agents'
   if (/^mcp/.test(id)) return 'mcp'
   return 'root'
@@ -750,6 +807,7 @@ function treeOf(sections: Section[]): TreeNode[] {
 function stateOfNode(rows: Row[]): { state: 'active' | 'done' | 'pending'; muted: boolean } | null {
   if (rows.length === 0) return null
   if (rows.some((r) => r.state === 'writing')) return { state: 'active', muted: true }
+  if (rows.every((r) => r.state === 'removing')) return { state: 'pending', muted: true }
   if (rows.every((r) => r.state === 'created')) return { state: 'done', muted: false }
   if (rows.every((r) => r.state === 'kept' || r.state === 'created')) return { state: 'done', muted: true }
   return { state: 'pending', muted: true }
@@ -770,6 +828,7 @@ function ProjectTree({
       {nodes.map((n) => {
         const st = stateOfNode(n.rows)
         const writing = n.rows.some((r) => r.state === 'writing')
+        const removing = n.rows.length > 0 && n.rows.every((r) => r.state === 'removing')
         const selectable = n.rows.length > 0
         return (
           <button
@@ -781,6 +840,7 @@ function ProjectTree({
               'flex min-h-8 items-center gap-1.5 rounded-md pr-2 text-left transition-colors',
               selected === n.id ? 'bg-accent' : selectable && 'hover:bg-accent/50',
               writing && 'bg-accent/40',
+              removing && 'opacity-40 line-through',
             )}
             style={{ paddingLeft: 8 + n.depth * 14 }}
           >
