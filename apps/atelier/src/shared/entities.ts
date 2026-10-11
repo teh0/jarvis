@@ -1,3 +1,4 @@
+import type { CiPR } from './pr'
 /**
  * Les rows de la base, déclarées une fois.
  *
@@ -50,7 +51,7 @@ export type TicketRow = {
   pr_url?: string
   pr_state?: string
   /** la CI de la PR, relue avec elle : verte, rouge, en_cours, ou vide */
-  pr_ci?: string
+  pr_ci?: CiPR
   branch: string
   /** le dossier de travail isolé, vide tant qu'il n'existe pas */
   worktree: string

@@ -1,3 +1,5 @@
+import type { CiPR } from './pr.js'
+
 /**
  * La livraison (décisions de .scratch/livraison) : un lot de tickets d'un
  * projet, mis en prod ensemble par une session qui suit le champ Livraison de
@@ -23,7 +25,7 @@ export type LivraisonRow = {
 }
 
 /** Ce qu'un ticket à livrer doit dire pour qu'on sache s'il peut partir. */
-type TicketALivrer = { project: string; pr_etat?: string; pr_ci?: string }
+type TicketALivrer = { project: string; pr_etat?: string; pr_ci?: CiPR }
 
 /**
  * Pourquoi un ticket ne se coche pas, vide s'il se coche. Une PR fusionnée à la
@@ -36,8 +38,8 @@ export function pourquoiPasCochable(
   if (ctx.projetsQuiLivrent.includes(t.project)) return 'Une livraison de ce projet est en cours.'
   if (t.pr_etat === 'MERGED') return 'Déjà dans main : elle part avec la prochaine livraison.'
   if (ctx.projetCoche && ctx.projetCoche !== t.project) return 'Une livraison ne concerne qu’un projet.'
-  if (t.pr_ci === 'rouge') return 'La CI de cette PR échoue.'
-  if (t.pr_ci === 'en_cours') return 'La CI de cette PR tourne encore.'
+  if (t.pr_ci === 'red') return 'La CI de cette PR échoue.'
+  if (t.pr_ci === 'running') return 'La CI de cette PR tourne encore.'
   return ''
 }
 

@@ -606,9 +606,9 @@ const prEtat = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
  */
 function CiDePR({ t }: { t: TicketRow }): React.JSX.Element | null {
   if (prEtat(t) === 'MERGED') return <Etat etat="fini" libelle="Dans main" neutre />
-  if (t.pr_ci === 'rouge') return <Etat etat="erreur" libelle="CI" />
-  if (t.pr_ci === 'en_cours') return <Etat etat="actif" libelle="CI" neutre />
-  if (t.pr_ci === 'verte') return <Etat etat="fini" libelle="CI" neutre />
+  if (t.pr_ci === 'red') return <Etat etat="erreur" libelle="CI" />
+  if (t.pr_ci === 'running') return <Etat etat="actif" libelle="CI" neutre />
+  if (t.pr_ci === 'green') return <Etat etat="fini" libelle="CI" neutre />
   return null
 }
 
