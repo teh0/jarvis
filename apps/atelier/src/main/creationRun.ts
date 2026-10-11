@@ -17,6 +17,7 @@ import {
 } from '../shared/creationPlan.js'
 import {
   addFigmaFile,
+  figmaAccountOfData,
   declareProject,
   markDecisionsCreated,
   putTicket,
@@ -218,7 +219,7 @@ export function declareCreated(
   if (workflow && workflowNames.includes(workflow)) setWorkflowChoice(root, { enabled: [workflow], byDefault: workflow })
   const figma: string[] = []
   for (const f of decisions.filter((x) => parseKey(x.key)?.kind === 'figma' && x.key !== 'figma.none' && isFigmaLink(x.value))) {
-    addFigmaFile(root, f.label, f.value)
+    addFigmaFile(root, f.label, f.value, figmaAccountOfData(f.data))
     figma.push(f.key)
   }
   setSetupStep(root, 'sheets')

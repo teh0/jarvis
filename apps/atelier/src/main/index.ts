@@ -64,6 +64,35 @@ import * as thread from './thread.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { APP_NAME, dataFolder } from './dataFolder.js'
+import {
+  figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView, figmaAccountOfData,
+} from './db.js'
+import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
+import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
+import { accountOfLink, figmaChoices, fileKeyOf, isFigmaLink, nodeIdOf } from '../shared/figma.js'
+
+/**
+ * What a session gets of Figma: one Framelink per account concerned that has
+ * an MCP access (in its MCP file, the token as `${VAR}`), the tokens in the
+ * `claude` process environment only, and the note saying which server reads
+ * which file. `everyAccount`: the init, which reads the design as soon as a
+ * link is attached, before Jarvis can know its account.
+ */
+function figmaForSession(
+  files: { name: string; link: string; account: number | null }[],
+  everyAccount = false,
+): { servers: Record<string, unknown>; env: Record<string, string>; note: string } {
+  const accounts = figmaAccounts()
+  const wanted = everyAccount ? accounts.map((a) => a.id) : files.flatMap((f) => (f.account == null ? [] : [f.account]))
+  if (wanted.length === 0 && files.length === 0) return { servers: {}, env: {}, note: '' }
+  const s = sessionFigma(wanted, electronCipher)
+  const note = figmaNote(files, s.slugs)
+  return { servers: s.servers, env: s.env, note }
+}
+
+/** A project's designs, for a session: its files and the ticket's screen, each with its account. */
+const projectDesigns = (project: string, ticketLink = ''): { name: string; link: string; account: number | null }[] =>
+  project ? figmaChoices(ticketLink, figmaFiles(project), figmaAccounts()) : []
 
 // The tool is called Jarvis, its data folder keeps its old name: see
 // dataFolder.ts. Both BEFORE anything touches `userData` (lock, base, drafts).
@@ -407,6 +436,9 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
+  // A Figma tab's popups stay in its account's connection when they're
+  // figma.com, open in the browser otherwise; other webviews keep none.
+  mainWindow.webContents.on('did-attach-webview', (_e, wc) => figmaPopups(wc))
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }
@@ -944,7 +976,9 @@ app.whenReady().then(() => {
       // as a message. Checked interactively, the flag isn't limited to --print.
       const profile = sessionProfileOf(id, phase, d)
       const map = subProjectsRole(scopesOf(localTicket(id)?.project ?? ''))
-      const role = map ? `${profile.role}\n\n${map}` : profile.role
+      // Its designs: Framelink for their accounts, and which server reads which file.
+      const figma = figmaForSession(projectDesigns(localTicket(id)?.project ?? '', localTicket(id)?.figma ?? ''))
+      const role = [profile.role, map, figma.note].filter(Boolean).join('\n\n')
 
       // THIS session, and no other. No fallback on the ticket's `session`
       // column: it holds the LAST session, so resuming it would continue the
@@ -1047,12 +1081,17 @@ app.whenReady().then(() => {
             // the system prompt drops from 31,131 to 16,542 tokens, and a turn
             // from $0.22 to $0.04.
             '--mcp-config',
-            draft.mcpConfig(id, ticketCwd, {
-              phase,
-              session,
-              server: mcpServerPath(),
-              dbPath: process.env['ATELIER_BASE'] ?? '',
-            }),
+            draft.mcpConfig(
+              id,
+              ticketCwd,
+              {
+                phase,
+                session,
+                server: mcpServerPath(),
+                dbPath: process.env['ATELIER_BASE'] ?? '',
+              },
+              figma.servers,
+            ),
             '--strict-mcp-config',
             '--setting-sources', 'project',
             // Our skills, loaded explicitly: the project's settings don't see
@@ -1075,7 +1114,9 @@ app.whenReady().then(() => {
           rows: d.rows,
           // A card question must BLOCK the session until answered: see
           // SESSION_ENV. Applies to the cleanup, the workflow and the demo.
-          env: draft.SESSION_ENV,
+          // The Figma tokens go here, and only here: decrypted for this
+          // process's environment, read by Framelink through `${VAR}`.
+          env: { ...draft.SESSION_ENV, ...figma.env },
         },
         (text) => send('term:onData', key, text),
         (code) => {
@@ -1419,6 +1460,7 @@ app.whenReady().then(() => {
       const session = randomUUID()
       releases.setReleaseSession(id, session, folder)
       const plugin = pluginDir()
+      const figma = figmaForSession(projectDesigns(project))
       terminal.open(
         key,
         {
@@ -1426,7 +1468,7 @@ app.whenReady().then(() => {
           command: 'claude',
           args: [
             '--session-id', session,
-            '--append-system-prompt', [releases.releaseRole(demos.projectSheet(project)), subProjectsRole(scopesOf(project))].filter(Boolean).join('\n\n'),
+            '--append-system-prompt', [releases.releaseRole(demos.projectSheet(project)), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
             // Bash: merge, tag, follow a deployment. No Agent: the release
             // follows a process, it doesn't explore.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
@@ -1434,12 +1476,17 @@ app.whenReady().then(() => {
             '--settings', draft.settingsFile(releaseFolderId, true, 'release'),
             // The repo's servers (the MCP tab: Codemagic…) and the atelier.
             '--mcp-config',
-            draft.mcpConfig(releaseFolderId, folder, {
-              phase: 'release',
-              session,
-              server: mcpServerPath(),
-              dbPath: process.env['ATELIER_BASE'] ?? '',
-            }),
+            draft.mcpConfig(
+              releaseFolderId,
+              folder,
+              {
+                phase: 'release',
+                session,
+                server: mcpServerPath(),
+                dbPath: process.env['ATELIER_BASE'] ?? '',
+              },
+              figma.servers,
+            ),
             '--strict-mcp-config',
             '--setting-sources', 'project',
             ...(plugin ? ['--plugin-dir', plugin] : []),
@@ -1449,7 +1496,7 @@ app.whenReady().then(() => {
           ],
           cols: 120,
           rows: 32,
-          env: draft.SESSION_ENV,
+          env: { ...draft.SESSION_ENV, ...figma.env },
         },
         (text) => toAllWindows('term:onData', key, text),
         (code) => {
@@ -1609,6 +1656,15 @@ app.whenReady().then(() => {
         ? message
         : `${CREATION_KICKOFF}\n\n${message}`
     const plugin = pluginDir()
+    // Figma first (methods/creation.md): every account with an MCP access is
+    // there from the start, so the design is read as soon as its link is
+    // attached, before the parts are proposed.
+    const accounts = figmaAccounts()
+    const drafted = creationDecisions(c.id)
+      .filter((x) => x.key.startsWith('figma.') && isFigmaLink(x.value))
+      .map((x) => ({ name: x.label || x.value, link: x.value, account: figmaAccountOfData(x.data) ?? accountOfLink(null, accounts) }))
+    const already = projectDesigns(importing ? c.project : '').filter((f) => !drafted.some((d) => d.link === f.link))
+    const figma = figmaForSession([...drafted, ...already], true)
     terminal.open(
       key,
       {
@@ -1616,18 +1672,23 @@ app.whenReady().then(() => {
         command: 'claude',
         args: [
           ...(resuming ? ['--resume', session] : ['--session-id', session]),
-          '--append-system-prompt', importing ? importRole() : creationRole(),
+          '--append-system-prompt', [importing ? importRole() : creationRole(), figma.note].filter(Boolean).join('\n\n'),
           '--allowedTools', CREATION_ALLOWED_TOOLS,
           // It creates nothing: no writing, no shell, removed from its context.
           '--disallowedTools', CREATION_DENIED_TOOLS,
           '--settings', draft.settingsFile(folderId, false, 'creation'),
           '--mcp-config',
-          draft.mcpConfig(folderId, cwd, {
-            phase: 'creation',
-            session,
-            server: mcpServerPath(),
-            dbPath: process.env['ATELIER_BASE'] ?? '',
-          }),
+          draft.mcpConfig(
+            folderId,
+            cwd,
+            {
+              phase: 'creation',
+              session,
+              server: mcpServerPath(),
+              dbPath: process.env['ATELIER_BASE'] ?? '',
+            },
+            figma.servers,
+          ),
           '--strict-mcp-config',
           '--setting-sources', 'project',
           ...(plugin ? ['--plugin-dir', plugin] : []),
@@ -1637,7 +1698,7 @@ app.whenReady().then(() => {
         ],
         cols: 120,
         rows: 32,
-        env: draft.SESSION_ENV,
+        env: { ...draft.SESSION_ENV, ...figma.env },
       },
       (text) => toAllWindows('term:onData', key, text),
       (code) => {
@@ -2086,9 +2147,48 @@ app.whenReady().then(() => {
   // A project's Figma files, and a ticket's Figma screen: the Figma tab opens
   // on it, and the agent reads it with the ticket.
   ipcMain.handle('figma:project', (_e, project: string) => figmaFiles(project))
-  ipcMain.handle('figma:add', (_e, project: string, name: string, link: string) => addFigmaFile(project, name, link))
+  ipcMain.handle('figma:add', (_e, project: string, name: string, link: string, account?: number | null) =>
+    addFigmaFile(project, name, link, account ?? null),
+  )
   ipcMain.handle('figma:remove', (_e, id: number) => removeFigmaFile(id))
   ipcMain.handle('figma:ticket', (_e, id: string, link: string) => setTicketFigma(id, link))
+  ipcMain.handle('figma:fileAccount', (_e, id: number, account: number | null) => setFigmaFileAccount(id, account))
+
+  // Figma accounts (Réglages › Comptes › Figma). The token comes in once, is
+  // encrypted at once, and never goes back out: the screen gets who it
+  // belongs to and until when.
+  const figmaSlugOf = (id: number): string | null => figmaAccounts().find((a) => a.id === id)?.slug ?? null
+  ipcMain.handle('figma:accounts', () => figmaAccounts())
+  ipcMain.handle('figma:accountAdd', (_e, name: string) => addFigmaAccount(String(name ?? '')))
+  ipcMain.handle('figma:accountRemove', async (_e, id: number) => {
+    const slug = figmaSlugOf(id)
+    if (slug) await signOut(slug).catch(() => {})
+    return removeFigmaAccount(id)
+  })
+  ipcMain.handle('figma:tokenAdd', async (_e, id: number, token: string, days: number) => {
+    const r = await addToken(id, String(token ?? ''), Number(days) || 90, { cipher: electronCipher, fetch: nodeFetch })
+    return r.ok ? { ok: true, reason: '' } : { ok: false, reason: r.reason }
+  })
+  ipcMain.handle('figma:tokenCheck', (_e, id: number) => checkToken(id, { cipher: electronCipher, fetch: nodeFetch }))
+  ipcMain.handle('figma:tokenRemove', (_e, id: number) => removeToken(id))
+  ipcMain.handle('figma:display', (_e, id: number) => {
+    const slug = figmaSlugOf(id)
+    return slug ? displayState(slug) : 'unknown'
+  })
+  ipcMain.handle('figma:signIn', (e, id: number) => {
+    const slug = figmaSlugOf(id)
+    return slug ? signIn(slug, BrowserWindow.fromWebContents(e.sender) ?? undefined) : 'unknown'
+  })
+  ipcMain.handle('figma:signOut', async (_e, id: number) => {
+    const slug = figmaSlugOf(id)
+    if (slug) await signOut(slug)
+  })
+  // The screen Theo looks at in a ticket's Figma tab: figma_current gives it to the agent.
+  ipcMain.handle('figma:looking', (_e, ticket: string, url: string, account: number | null) => {
+    const key = fileKeyOf(url)
+    if (!ticket || !key) return
+    setFigmaView(ticket, { link: url, fileKey: key, nodeId: nodeIdOf(url), account })
+  })
 
   /** The repo's workflow sheets, by name. */
   ipcMain.handle('workflowSheets:names', () => {

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import * as mcp from './mcp.js'
-import { addFigmaFile, closeCreation, creation, creationDecisions, declareProject, setScopeChoices, setWorkflowChoice, workflowChoice } from './db.js'
+import { addFigmaFile, figmaAccountOfData, closeCreation, creation, creationDecisions, declareProject, setScopeChoices, setWorkflowChoice, workflowChoice } from './db.js'
 import { parseKey, type Decision } from '../shared/creation.js'
 import { choicesFromParts, manifestFile, manifestMarkdown, serversToWrite } from '../shared/import.js'
 import { isFigmaLink } from '../shared/figma.js'
@@ -75,7 +75,7 @@ export function addImportedProject(
 
   // A Figma folder isn't a file of the project: it stays in the draft.
   for (const f of decisions)
-    if (parseKey(f.key)?.kind === 'figma' && isFigmaLink(f.value)) addFigmaFile(path, f.label, f.value)
+    if (parseKey(f.key)?.kind === 'figma' && isFigmaLink(f.value)) addFigmaFile(path, f.label, f.value, figmaAccountOfData(f.data))
 
   const writes = input.writeInRepo ? repoWrites(path, decisions) : []
   writeRepo(path, writes)

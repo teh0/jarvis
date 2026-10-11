@@ -187,6 +187,8 @@ export function mcpConfig(
   id: string,
   repo: string,
   d: { phase: string; server: string; dbPath: string; session: string },
+  /** servers Jarvis adds itself (Framelink, one per Figma account): their secrets are `${VAR}` only */
+  extra: Record<string, unknown> = {},
 ): string {
   // The repo's servers, as it declares them — the project stays the source of
   // trust.
@@ -205,6 +207,7 @@ export function mcpConfig(
   const merged = {
     mcpServers: {
       ...servers,
+      ...extra,
       atelier: {
         command: process.execPath,
         args: [

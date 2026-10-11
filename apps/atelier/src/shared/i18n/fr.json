@@ -318,6 +318,7 @@
     "sections": {
       "appearance": "Apparence",
       "github": "GitHub",
+      "figma": "Figma",
       "skills": "Skills",
       "prompts": "Prompts",
       "folders": "Dossiers",
@@ -449,6 +450,45 @@
       "none": "Sans secret"
     }
   },
+  "figmaAccounts": {
+    "restart": "Redémarre Jarvis pour ajouter des comptes Figma.",
+    "none": "Aucun compte Figma : les onglets Figma gardent la connexion commune.",
+    "namePlaceholder": "Nom du compte : Les Ignobles, Basta…",
+    "nameLabel": "Nom du nouveau compte Figma",
+    "remove": "Retirer le compte",
+    "confirmRemove": "Retirer {{name}} ?",
+    "display": "Affichage",
+    "displayIn": "Les onglets Figma de ses maquettes s’ouvrent dans cette connexion.",
+    "displayHelp": "E-mail et mot de passe ; la connexion Google ne marche pas dans Jarvis.",
+    "connected": "Connecté",
+    "notConnected": "Pas connecté",
+    "checking": "Vérification…",
+    "signIn": "Se connecter…",
+    "signOut": "Se déconnecter",
+    "mcp": "Accès MCP",
+    "mcpHelp": "Framelink : les sessions lisent les maquettes de ce compte",
+    "tokenOf": "Jeton de {{handle}}",
+    "expiresIn_one": "expire dans {{count}} j",
+    "expiresIn_other": "expire dans {{count}} j",
+    "expired": "expiré",
+    "active": "Actif",
+    "redo": "À refaire",
+    "noToken": "Aucun jeton",
+    "addToken": "Ajouter un jeton…",
+    "changeToken": "Changer…",
+    "removeToken": "Retirer le jeton",
+    "createToken": "Créer un jeton dans Figma",
+    "where": "Dans Figma : Réglages › Sécurité › Jetons d’accès personnels. Coche en lecture seule :",
+    "scopeFiles": "lire les maquettes",
+    "scopeMe": "dire à qui est le jeton",
+    "token": "Jeton personnel",
+    "tokenPlaceholder": "figd_…  jeton personnel Figma",
+    "duration": "Durée choisie dans Figma",
+    "days": "{{count}} j",
+    "save": "Tester et ranger",
+    "saving": "Test…",
+    "tokenHelp": "Testé auprès de Figma, puis chiffré dans le trousseau de macOS ; jamais écrit en clair. Un siège View ou Collab n’a que 20 lectures par mois."
+  },
   "gitHubAccount": {
     "failed": "La connexion a échoué.",
     "checking": "Vérification de GitHub…",
@@ -536,7 +576,10 @@
     "name": "Nom",
     "nameLabel": "Nom du fichier",
     "link": "Lien Figma",
-    "badLink": "Un lien figma.com/design, /file ou /proto."
+    "badLink": "Un lien figma.com/design, /file ou /proto.",
+    "account": "Compte Figma",
+    "accountOf": "Compte Figma de {{name}}",
+    "pickAccount": "Compte…"
   },
   "theme": {
     "light": "Clair",
@@ -691,7 +734,10 @@
     "thisTicket": "Ce ticket",
     "theProject": "Le projet",
     "loading": "Chargement",
-    "openInFigma": "Ouvrir dans Figma"
+    "openInFigma": "Ouvrir dans Figma",
+    "signedOut": "Figma demande de te connecter{{account}}. E-mail et mot de passe : la connexion Google ne marche pas dans Jarvis.",
+    "signIn": "Se connecter à Figma",
+    "reload": "Recharger"
   },
   "terminal": {
     "ended": "— session terminée —",

@@ -34,7 +34,7 @@ const CREATION_TOOLS = [
   '  creation_part_remove   retirer une partie',
   '  creation_choice_set    un choix structurant',
   '  creation_mcp_set       un serveur MCP qui sert ce projet : son usage, ses jetons (noms de variables)',
-  '  creation_figma_set     un fichier ou dossier Figma rattaché, ou « pas de maquette pour l’instant »',
+  '  creation_figma_set     un fichier ou dossier Figma rattaché, avec son compte, ou « pas de maquette pour l’instant »',
   '  creation_manifest_set  une partie du manifeste : Produit, Technique, Structure, Choix structurants',
   '  creation_sheet_propose une partie de la fiche (Lancer, Voir, Entrer, Vérifier, Garde-fous, Livraison) ;',
   '                         l’utilisateur l’accepte ou la corrige à l’écran',
@@ -43,6 +43,24 @@ const CREATION_TOOLS = [
   'Une décision « retenue » a été corrigée ou confirmée par l’utilisateur à l’écran : l’outil',
   'refuse de la changer. Si tu as une bonne raison, demande-lui avec ask, puis rappelle',
   'l’outil avec « confirmed: true » s’il accepte.',
+]
+
+/**
+ * Figma first (ticket 18): the designs often say what to build. Both
+ * departures ask for them right after the description, and read them through
+ * Framelink, which Jarvis plugs into the session for every account with an
+ * MCP access, before proposing the parts.
+ */
+const FIGMA_FIRST = [
+  '═══ LES MAQUETTES D’ABORD ═══',
+  '',
+  'Juste après la description du projet, demande s’il y a des maquettes Figma. Si oui, rattache',
+  'chaque lien (creation_figma_set ; s’il y a plusieurs comptes Figma dans Jarvis, demande de',
+  'quel compte il vient), puis lis-les par Framelink (get_figma_data du serveur figma-<compte>,',
+  'avec le fileKey tiré du lien) AVANT de proposer les parties : les écrans disent souvent ce',
+  'qu’il faut construire. Lis les pages et les écrans utiles, pas tout le fichier d’un coup. Si',
+  'tu n’as pas de serveur Figma, dis-le : l’utilisateur ajoute un jeton dans Réglages › Comptes ›',
+  'Figma et relance. S’il n’y a pas de maquette, note-le (none: true).',
 ]
 
 /** Jarvis's MCP catalogue, as both departures read it. */
@@ -70,7 +88,7 @@ const IMPORT_TOOLS = [
   '                         l’écarter (kept), sa stack et son architecture telles qu’elles sont',
   '  creation_choice_set    un choix structurant, lu dans le code, avec son pourquoi',
   '  creation_mcp_set       un serveur MCP qui sert ce projet : son usage, ses jetons (noms de variables)',
-  '  creation_figma_set     un fichier ou dossier Figma rattaché, ou « pas de maquette pour l’instant »',
+  '  creation_figma_set     un fichier ou dossier Figma rattaché, avec son compte, ou « pas de maquette pour l’instant »',
   '  creation_manifest_set  une partie du manifeste, écrite depuis le code',
   '  creation_sheet_propose une partie de la fiche ; l’utilisateur l’accepte ou la corrige à l’écran',
   '  ask                    poser une ou plusieurs questions ; elles s’affichent en cartes',
@@ -99,6 +117,8 @@ export function importRole(): string {
     '',
     ...IMPORT_TOOLS,
     '',
+    ...FIGMA_FIRST,
+    '',
     ...catalogueLines(),
     '',
     'TU RÉPONDS DANS LA LANGUE DE TON INTERLOCUTEUR.',
@@ -124,6 +144,8 @@ export function creationRole(): string {
     '═══ LE PROJET ═══',
     '',
     ...CREATION_TOOLS,
+    '',
+    ...FIGMA_FIRST,
     '',
     ...catalogueLines(),
     '',

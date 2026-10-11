@@ -10,7 +10,7 @@ import type { Progress } from '../shared/progress.js'
 import type { ThreadEvent } from '../shared/thread.js'
 import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry, SheetText } from '../shared/demo.js'
 import type { ReleaseRow } from '../shared/release.js'
-import type { FigmaFile } from '../shared/figma.js'
+import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
 import type { RepoSkill, WorkflowChoice, WorkflowSummary } from '../shared/workflows.js'
 import type { CreationMode, CreationRow, Decision } from '../shared/creation.js'
 import type { ConversationLine } from '../shared/conversation.js'
@@ -268,11 +268,32 @@ const atelier = {
   /** The Figma files linked to a project. */
   figmaFiles: (project: string): Promise<FigmaFile[]> => ipcRenderer.invoke('figma:project', project),
   /** Link a Figma file to a project; returns the updated list. Refuses anything that isn't a Figma link. */
-  addFigmaFile: (project: string, name: string, link: string): Promise<FigmaFile[]> =>
-    ipcRenderer.invoke('figma:add', project, name, link),
+  addFigmaFile: (project: string, name: string, link: string, account: number | null = null): Promise<FigmaFile[]> =>
+    ipcRenderer.invoke('figma:add', project, name, link, account),
   removeFigmaFile: (id: number): Promise<void> => ipcRenderer.invoke('figma:remove', id),
+  /** The account a project's Figma file depends on. */
+  setFigmaFileAccount: (id: number, account: number | null): Promise<void> =>
+    ipcRenderer.invoke('figma:fileAccount', id, account),
   /** A ticket's Figma screen; empty to clear it. */
   linkTicketFigma: (id: string, link: string): Promise<void> => ipcRenderer.invoke('figma:ticket', id, link),
+  /** The Figma accounts: names, and who their token belongs to — never the token. */
+  figmaAccounts: (): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accounts'),
+  addFigmaAccount: (name: string): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accountAdd', name),
+  removeFigmaAccount: (id: number): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accountRemove', id),
+  /** Hand a token over once: tested by /v1/me, encrypted in the main process, never sent back. */
+  addFigmaToken: (id: number, token: string, days: number): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('figma:tokenAdd', id, token, days),
+  /** Ask Figma again: a 403 makes the token « à refaire ». */
+  checkFigmaToken: (id: number): Promise<FigmaAccount | null> => ipcRenderer.invoke('figma:tokenCheck', id),
+  removeFigmaToken: (id: number): Promise<void> => ipcRenderer.invoke('figma:tokenRemove', id),
+  /** « Affichage »: is the account's web connection signed in? */
+  figmaDisplay: (id: number): Promise<FigmaDisplayState> => ipcRenderer.invoke('figma:display', id),
+  /** Open figma.com/login in the account's connection; resolves when the window closes. */
+  figmaSignIn: (id: number): Promise<FigmaDisplayState> => ipcRenderer.invoke('figma:signIn', id),
+  figmaSignOut: (id: number): Promise<void> => ipcRenderer.invoke('figma:signOut', id),
+  /** The page a ticket's Figma tab shows, for the agent (figma_current). */
+  figmaLooking: (ticket: string, url: string, account: number | null): Promise<void> =>
+    ipcRenderer.invoke('figma:looking', ticket, url, account),
   /** The repo's workflow sheets, by name. */
   workflowSheetNames: (): Promise<string[]> => ipcRenderer.invoke('workflowSheets:names'),
   /** « Les workflows » of a project: the sheets, what was chosen, the repo's skills. */

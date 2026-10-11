@@ -171,6 +171,26 @@ describe('the MCP server, for a creation session', () => {
     expect(row('choice.payments')).toBeUndefined()
   })
 
+  it('attaches each Figma link to its account: guessed when there is one, asked when there are several', async () => {
+    const a = 'https://www.figma.com/design/Acc1/Un'
+    db.prepare("insert into figma_account (id, name, slug, created_at) values (1, 'Les Ignobles', 'les-ignobles', '')").run()
+    expect((await callTool('creation_figma_set', { link: a, why: 'x' })).isError).toBe(false)
+    expect(JSON.parse(row('figma.Acc1')!.data)).toEqual({ account: 'les-ignobles' })
+
+    db.prepare("insert into figma_account (id, name, slug, created_at) values (2, 'Basta', 'basta', '')").run()
+    const b = 'https://www.figma.com/design/Acc2/Deux'
+    const asked = await callTool('creation_figma_set', { link: b, why: 'x' })
+    expect(asked.isError).toBe(true)
+    expect(asked.text).toContain('Les Ignobles')
+    expect(asked.text).toContain('Basta')
+    expect((await callTool('creation_figma_set', { link: b, why: 'x', account: 'Inconnu' })).isError).toBe(true)
+    expect((await callTool('creation_figma_set', { link: b, why: 'x', account: 'basta' })).isError).toBe(false)
+    expect(JSON.parse(row('figma.Acc2')!.data)).toEqual({ account: 'basta' })
+    expect((await callTool('creation_read')).text).toContain('compte Basta')
+    for (const l of [a, b]) await callTool('creation_figma_set', { link: l, remove: true })
+    db.prepare('delete from figma_account').run()
+  })
+
   it('removes a part with its stack and architecture, unless you kept it', async () => {
     expect((await callTool('creation_part_remove', { id: 'mobile', why: 'x' })).isError).toBe(true)
     expect((await callTool('creation_part_set', { id: 'api', label: 'API', folder: 'services/api', why: 'x', stack: { value: 'NestJS', why: 'x' } })).isError).toBe(false)

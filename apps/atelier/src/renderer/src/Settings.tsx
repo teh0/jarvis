@@ -5,6 +5,7 @@ import { setDefaultEditor, useEditors } from './lib/editors'
 import { STACKS } from '../../shared/stacks'
 import { t } from '../../shared/i18n'
 import GitHubAccount from './GitHubAccount'
+import FigmaAccounts from './FigmaAccounts'
 import McpInventory from './McpInventory'
 import StackLogo from './StackLogo'
 import PathChip from './PathChip'
@@ -21,6 +22,7 @@ type SectionId =
   | 'mcp'
   | 'appearance'
   | 'github'
+  | 'figma'
   | 'skills'
   | 'prompts'
   | 'folders'
@@ -29,6 +31,7 @@ type SectionId =
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
   { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
   { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts') },
+  { id: 'figma', title: t('settings.sections.figma'), group: t('settings.groups.accounts') },
   { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents') },
   { id: 'prompts', title: t('settings.sections.prompts'), group: t('settings.groups.agents') },
   { id: 'mcp', title: t('settings.sections.mcp'), group: t('settings.groups.agents') },
@@ -101,6 +104,11 @@ export default function Settings({
           {section === 'github' && (
             <SettingsSection title={t('settings.sections.github')}>
               <GitHubAccount gh={gh} reload={reloadGh} />
+            </SettingsSection>
+          )}
+          {section === 'figma' && (
+            <SettingsSection title={t('settings.sections.figma')}>
+              <FigmaAccounts />
             </SettingsSection>
           )}
           {section === 'skills' && <SkillsSection />}

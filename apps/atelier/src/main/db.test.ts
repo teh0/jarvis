@@ -433,3 +433,19 @@ describe('the import draft (ticket 17)', () => {
     expect(openCreation('import').id).not.toBe(c.id)
   })
 })
+
+describe('Figma accounts (ticket 18)', () => {
+  it('keeps the links already there, without account, and adds the accounts and the screen looked at', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf('figma accounts: display and MCP access, a link keeps its account'))
+    d.prepare(
+      "insert into figma_file (project, name, link, added_at) values ('/basta', 'Basta', 'https://www.figma.com/design/AAA/Basta', '')",
+    ).run()
+    migrate(d)
+    expect(d.prepare('select name, link, account from figma_file').all()).toEqual([
+      { name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta', account: null },
+    ])
+    expect(d.prepare('select * from figma_account').all()).toEqual([])
+    expect(d.prepare('select * from figma_view').all()).toEqual([])
+  })
+})
