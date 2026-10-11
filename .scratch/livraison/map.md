@@ -29,8 +29,8 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
     l'agent peut faire seul et quand il s'arrête pour demander : aucune règle commune.
   - Les outils de déploiement (Codemagic…) se branchent par l'onglet **Connexions** du projet (des
     serveurs MCP) ; l'agent s'en sert pour suivre un déploiement.
-  - La fiche projet **se met à jour** : l'agent qui s'en sert (démo, livraison) la corrige quand la
-    réalité a changé, avec sa preuve d'essai ; on peut revenir en arrière.
+  - La fiche projet **se met à jour** quand la réalité a changé (le comment : voir « La fiche
+    projet qui se corrige toute seule »).
 
 ## Decisions so far
 
@@ -42,6 +42,7 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 - [La colonne « À livrer » et la sélection](issues/06-la-colonne-a-livrer.md) : un groupe (une colonne en tableau) après « À vérifier » ; on coche façon Linear, une barre « Mettre en prod » apparaît ; CI rouge, autre projet ou livraison en cours ne se cochent pas, une PR fusionnée à la main part d'office ; la livraison en cours se regroupe (ce qui part, les étapes, le reste). Maquette sur `prototype/a-livrer`.
 - [Remplir le champ Livraison au premier besoin](issues/04-remplir-le-champ-livraison.md) : au premier « Mettre en prod », l'agent analyse le dépôt et propose les directives en carte ; Theo valide, rien ne part avant ; pas d'essai en plus. Chez Basta, fini = TestFlight et piste interne (écrit dans son champ). Un produit déployé en continu (le back-office de Basta) n'a rien de spécial : le champ dit que fusionner suffit.
 - [Le numéro de version d'une livraison](issues/08-le-numero-de-version.md) : la version de l'app à monter pour TestFlight ; l'atelier propose (une feature → 1.3.0, que des bugs → 1.2.2) sur le bouton, on peut changer, le clic vaut accord ; le champ Livraison dit si le projet a un numéro et sa règle (un web déployé à la fusion n'en a pas).
+- [La fiche projet qui se corrige toute seule](issues/05-la-fiche-qui-se-corrige.md) : elle ne se corrige plus seule — l'agent propose en carte et attend l'accord de Theo ; il propose quand la fiche n'a pas marché et qu'il a trouvé ce qui marche, ou qu'un piège daté a disparu ; un historique avec « Revenir à cette version ».
 
 ## Not yet specified
 
