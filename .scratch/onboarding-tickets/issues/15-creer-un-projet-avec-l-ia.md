@@ -13,3 +13,5 @@
 - [ ] Une valeur corrigée à droite devient « retenue » et la session en est prévenue.
 - [ ] Quitter puis revenir retrouve la session et le brouillon.
 - [ ] Rien n'est créé sur le disque ni sur GitHub.
+- [ ] Figma, dans les deux départs : la session demande s'il y a des maquettes et rattache les fichiers ou dossiers Figma du projet (lien collé si le compte n'est pas connecté ; Réglages › Comptes › Figma, ticket 09, sinon) ; une section Figma dans le détail, une ligne dans « Prêt pour un premier ticket » (facultative).
+- [ ] Les serveurs MCP, une étape à part (Theo, 2026-10-11) : la session propose ceux qui servent ce projet (stack, dépendances, services dont il parle), à partir du catalogue de `src/shared/mcp.ts` (proposalsFor) ; chacun avec son usage pour les agents et le nom de la variable de son jeton ; le nœud `.mcp.json` du détail les liste ; « Prêt pour un premier ticket » dit quels jetons restent à poser (présence de la variable, jamais sa valeur).

@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 04.
 
-**Status:** todo — à revoir selon « La fiche : un texte libre, dans .jarvis/ » : trois textes, écrits dans `.jarvis/projet.md`
+**Status:** superseded — absorbé par 17 (la fiche est écrite par la session d'init)
 
 **Décisions :** [Comment l'agent écrit les fiches](../../onboarding/issues/03-comment-l-agent-ecrit-les-fiches.md), [Une fiche par projet](../../onboarding/issues/01-une-fiche-par-sous-projet.md).
 
