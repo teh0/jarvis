@@ -76,6 +76,14 @@ describe('the MCP server, for a demo session', () => {
     expect(r.text).toContain('secret')
   })
 
+  it('takes « view » as a list, and refuses an unknown value in it', async () => {
+    const list = await callTool('project_sheet_write', { view: ['ios-simulator', 'browser'], launch: 'x', trial: '' })
+    expect(list.text).toContain('trial')
+    const bad = await callTool('project_sheet_write', { view: ['ios-simulator', 'fusée'], launch: 'x', trial: 'lancée' })
+    expect(bad).toMatchObject({ isError: true })
+    expect(bad.text).toContain('view')
+  })
+
   it('saves a tried sheet, and reads it back', async () => {
     const r = await callTool('project_sheet_write', {
       view: 'ios-simulator',
@@ -85,11 +93,13 @@ describe('the MCP server, for a demo session', () => {
       trial: "lancée, connectée, capture de l'accueil",
     })
     expect(r.isError).toBe(false)
+    // An old call with a single string still works: it becomes a one-item list.
     expect(db.prepare("select view, tried_at is not null as tried from project_sheet where project = '/projets/basta'").get()).toEqual({
-      view: 'ios-simulator',
+      view: '["ios-simulator"]',
       tried: 1,
     })
     const sheetText = (await callTool('project_sheet_read')).text
+    expect(sheetText).toContain('Voir : ios-simulator')
     expect(sheetText).toContain('Lancer : flutter run')
     expect(sheetText).toContain('Garde-fous : Aucun paiement réel.')
     expect(sheetText).toContain('Livraison : (non dit)')
@@ -141,6 +151,21 @@ describe('the MCP server, for a demo session', () => {
     await answerCard('Tag app-v<version>, puis Codemagic')
     expect((await pendingCall).text).toContain('modifiée')
     expect((await callTool('project_sheet_read')).text).toContain('Livraison : Tag app-v<version>, puis Codemagic')
+  })
+
+  it('proposes « Voir » as a list: the app and its back-office', async () => {
+    const pendingCall = callTool('project_sheet_propose', {
+      field: 'view', value: 'ios-simulator, browser', reason: 'le back-office se voit dans le navigateur',
+    })
+    await answerCard('Accepter')
+    expect((await pendingCall).text).toContain('acceptée')
+    expect(db.prepare("select view from project_sheet where project = '/projets/basta'").get()).toEqual({
+      view: '["ios-simulator","browser"]',
+    })
+    const sheetText = (await callTool('project_sheet_read')).text
+    expect(sheetText).toContain('Voir : ios-simulator, browser')
+    expect(sheetText).toContain('choisis')
+    expect((await callTool('project_sheet_propose', { field: 'view', value: 'fusée', reason: 'x' })).isError).toBe(true)
   })
 
   it('refuses an unknown field or a secret, without posting a card', async () => {

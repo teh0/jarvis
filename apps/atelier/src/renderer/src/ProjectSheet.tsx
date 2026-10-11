@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { StateLabel } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { RowGroup, SettingsRow } from '@/components/design/settings'
@@ -11,6 +11,7 @@ import {
   VIEWER_NAMES,
   VIEWERS,
   hasPlainSecret,
+  readViewers,
   type ProjectSheet as Sheet,
   type SheetHistoryEntry,
   type Viewer,
@@ -18,7 +19,7 @@ import {
 import { t } from '../../shared/i18n'
 
 type EditableFields = Pick<Sheet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>
-const EMPTY: EditableFields = { view: '', launch: '', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' }
+const EMPTY: EditableFields = { view: [], launch: '', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' }
 
 /**
  * A project's sheet (decision 012), laid out like the settings: what the AI
@@ -27,7 +28,8 @@ const EMPTY: EditableFields = { view: '', launch: '', url: '', sign_in: '', veri
  * read it and correct it.
  *
  * Only one fixed field, "Voir", because the atelier opens the matching panel;
- * the rest is free text (decision 014).
+ * the rest is free text (decision 014). "Voir" is a list: an app and its
+ * back-office are seen in the simulator AND the browser (decision 012).
  */
 export default function ProjectSheet({ project }: { project: string }): React.JSX.Element {
   const [sheet, setSheet] = useState<Sheet | null>(null)
@@ -52,11 +54,21 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
     }
   }, [project, version])
 
-  const updateField = (k: keyof EditableFields, v: string): void => {
+  const updateField = (k: Exclude<keyof EditableFields, 'view'>, v: string): void => {
     setFields((c) => ({ ...c, [k]: v }))
     setDirty(true)
   }
-  const secret = Object.values(fields).some((v) => hasPlainSecret(v))
+  /** « Aucun » stands alone: picking it clears the others, and the reverse. */
+  const updateViewers = (next: string[]): void => {
+    const added = next.find((v) => !fields.view.includes(v as Viewer))
+    const views = (added === 'none' ? ['none'] : next.filter((v) => v !== 'none')) as Viewer[]
+    setFields((c) => ({ ...c, view: views }))
+    setDirty(true)
+  }
+  const secret = [fields.url, ...SHEET_FIELDS.map((c) => fields[c.id])].some((v) => hasPlainSecret(v))
+  /** A history value as read: « Voir » by its names, the rest as written. */
+  const shown = (field: string, value: string): string =>
+    field === 'view' ? readViewers(value).map((v) => VIEWER_NAMES[v]).join(', ') : value
   const save = (): void => {
     void window.atelier.writeProjectSheet(project, fields).then(() => {
       setDirty(false)
@@ -93,21 +105,22 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
         </SettingsRow>
 
         <SettingsRow label={t('projectSheet.view')} description={t('projectSheet.viewHelp')}>
-          <Select value={fields.view || undefined} onValueChange={(v) => updateField('view', v as Viewer)}>
-            <SelectTrigger size="sm" className="w-48 text-ui data-[size=sm]:h-7" aria-label={t('projectSheet.viewLabel')}>
-              <SelectValue placeholder={t('projectSheet.unsaid')} />
-            </SelectTrigger>
-            <SelectContent>
-              {VIEWERS.map((v) => (
-                <SelectItem key={v} value={v} className="text-ui">
-                  {VIEWER_NAMES[v]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ToggleGroup
+            type="multiple"
+            size="sm"
+            value={fields.view}
+            onValueChange={updateViewers}
+            aria-label={t('projectSheet.viewLabel')}
+          >
+            {VIEWERS.map((v) => (
+              <ToggleGroupItem key={v} value={v} className="h-6 px-2 text-note">
+                {VIEWER_NAMES[v]}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </SettingsRow>
 
-        {fields.view === 'browser' && (
+        {fields.view.includes('browser') && (
           <>
             <SettingsRow label={t('projectSheet.address')} description={t('projectSheet.addressHelp')} />
             <div className="px-3 pb-2">
@@ -170,8 +183,8 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
                 <div key={m.id} className="group flex min-h-8 items-center gap-3 px-3 py-1.5 text-ui">
                   <span className="w-24 shrink-0 font-medium">{fieldName}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-mono text-note" title={m.value_after}>
-                      {m.value_after || <span className="text-muted-foreground">{t('projectSheet.emptied')}</span>}
+                    <span className="block truncate font-mono text-note" title={shown(m.field, m.value_after)}>
+                      {shown(m.field, m.value_after) || <span className="text-muted-foreground">{t('projectSheet.emptied')}</span>}
                     </span>
                     {m.reason && <span className="block truncate text-note text-muted-foreground">{m.reason}</span>}
                   </span>
@@ -182,7 +195,11 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
                     variant="ghost"
                     size="sm"
                     className="h-6 px-2 text-note opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                    title={m.value_before ? t('projectSheet.revertTo', { value: m.value_before }) : t('projectSheet.revertToEmpty')}
+                    title={
+                      shown(m.field, m.value_before)
+                        ? t('projectSheet.revertTo', { value: shown(m.field, m.value_before) })
+                        : t('projectSheet.revertToEmpty')
+                    }
                     onClick={() => void window.atelier.revertChange(m.id).then(() => setVersion((v) => v + 1))}
                   >
                     {t('projectSheet.revert')}

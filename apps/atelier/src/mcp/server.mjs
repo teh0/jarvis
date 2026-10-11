@@ -138,6 +138,39 @@ function designs() {
   )
 }
 
+/**
+ * « Voir », a list (decision 012, 2026-10-11). Same rule as shared/demo.ts
+ * (readViewers): the stored JSON list, an old single value, a comma list or an
+ * array; unknown values and duplicates go, « none » only stands alone. Null
+ * when a value is unknown, so the caller can refuse it.
+ */
+const VIEWERS = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none']
+const readViewers = (raw, strict = false) => {
+  let items = []
+  if (Array.isArray(raw)) items = raw
+  else if (typeof raw === 'string') {
+    const s = raw.trim()
+    if (s.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(s)
+        if (Array.isArray(parsed)) items = parsed
+      } catch {
+        /* not a list */
+      }
+    } else items = s ? s.split(',') : []
+  }
+  const out = []
+  for (const x of items) {
+    const v = String(x).trim()
+    if (!VIEWERS.includes(v)) {
+      if (strict) return null
+      continue
+    }
+    if (!out.includes(v)) out.push(v)
+  }
+  return out.length > 1 ? out.filter((v) => v !== 'none') : out
+}
+
 const projectSheet = () => {
   const p = ticketProject()
   return p ? (db.prepare('select * from project_sheet where project = ?').get(p) ?? null) : null
@@ -388,9 +421,16 @@ const TOOLS = [
       type: 'object',
       properties: {
         view: {
-          type: 'string',
-          enum: ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'],
-          description: "où l'on voit le résultat ; l'atelier ouvre le panneau qui va avec",
+          anyOf: [
+            {
+              type: 'array',
+              minItems: 1,
+              items: { type: 'string', enum: ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'] },
+            },
+            { type: 'string', enum: ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'] },
+          ],
+          description:
+            "où l'on voit le résultat, une liste : plusieurs quand le projet a plusieurs faces (une app ET son back-office : [\"ios-simulator\", \"browser\"]). La démo choisit selon ce que touche le ticket ; l'atelier ouvre le panneau qui va avec",
         },
         launch: { type: 'string', description: "comment lancer l'app : commande, appareil, environnement" },
         url: { type: 'string', description: "facultatif : l'adresse à ouvrir, pour le navigateur" },
@@ -427,7 +467,11 @@ const TOOLS = [
           enum: ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process'],
           description: 'le champ à changer',
         },
-        value: { type: 'string', description: 'le texte ENTIER du champ après modification' },
+        value: {
+          type: 'string',
+          description:
+            "le texte ENTIER du champ après modification ; pour « view », la liste entière, séparée par des virgules (« ios-simulator, browser »)",
+        },
         reason: { type: 'string', description: "ce qui n'a pas marché, ou ce qui a changé, en une ou deux phrases" },
         evidence: { type: 'string', description: "facultatif : ce que tu as essayé et vu avec la nouvelle valeur" },
       },
@@ -697,13 +741,19 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'project_sheet_read': {
       const f = projectSheet()
-      if (!f || (!f.view && !f.launch))
+      const views = f ? readViewers(f.view) : []
+      if (!f || (views.length === 0 && !f.launch))
         return textResult(
           "Ce projet n'a pas encore de fiche. Construis-la avant la démo : lis le dépôt, pose à l'utilisateur ce que le code ne dit pas (par `ask`, une carte par tour), ESSAIE-la — lance l'app, entre, prends une capture —, puis enregistre-la avec project_sheet_write.",
         )
       return textResult(
         [
-          `Voir : ${f.view || '(non dit)'}`,
+          `Voir : ${views.join(', ') || '(non dit)'}`,
+          ...(views.length > 1
+            ? [
+                "  Plusieurs : choisis selon ce que touche le ticket — un écran de l'app, le simulateur (device) ; une page web ou le back-office, le navigateur (preview).",
+              ]
+            : []),
           `Lancer : ${f.launch || '(non dit)'}`,
           ...(f.url ? [`Adresse : ${f.url}`] : []),
           `Entrer : ${f.sign_in || '(non dit)'}`,
@@ -719,9 +769,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'project_sheet_write': {
-      const VIEWS = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none']
-      const view = String(a.view ?? '')
-      if (!VIEWS.includes(view)) return textResult(`Refusé : « view » vaut ${VIEWS.join(', ')}.`, true)
+      // A single string, as before the list, still works.
+      const views = readViewers(typeof a.view === 'string' ? [a.view] : a.view, true)
+      if (!views || views.length === 0)
+        return textResult(`Refusé : « view » est une liste parmi ${VIEWERS.join(', ')}.`, true)
+      const view = JSON.stringify(views)
       const fieldValues = ['launch', 'url', 'sign_in', 'verify', 'guardrails', 'trial', 'release_process'].map((k) =>
         String(a[k] ?? '').trim(),
       )
@@ -742,7 +794,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!project) return textResult("Ce ticket n'a pas de projet.", true)
       // An existing sheet isn't rewritten in one go: every change goes through the user.
       const existing = db.prepare('select view, launch from project_sheet where project = ?').get(project)
-      if (existing && (existing.view || existing.launch))
+      if (existing && (readViewers(existing.view).length > 0 || existing.launch))
         return textResult(
           "Refusé : ce projet a déjà une fiche. Propose chaque changement avec project_sheet_propose : l'utilisateur l'accepte ou non.",
           true,
@@ -758,7 +810,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         db.prepare('update project_sheet set release_process = ? where project = ?').run(release, project)
       const newValues = { view, launch, url, sign_in: signIn, verify, guardrails, release_process: release }
       for (const [field, value] of Object.entries(newValues))
-        if (value) recordSheetChange(project, field, '', value, `Fiche construite et essayée : ${trial}`)
+        if (value)
+          recordSheetChange(project, field, field === 'view' ? '[]' : '', value, `Fiche construite et essayée : ${trial}`)
       return textResult("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
     }
 
@@ -809,9 +862,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'project_sheet_propose': {
       const FIELDS = ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process']
       const field = String(a.field ?? '')
-      const value = String(a.value ?? '').trim()
+      let value = String(a.value ?? '').trim()
       const reason = String(a.reason ?? '').trim()
       if (!FIELDS.includes(field)) return textResult(`Refusé : « field » vaut ${FIELDS.join(', ')}.`, true)
+      if (field === 'view') {
+        const views = readViewers(value, true)
+        if (!views || views.length === 0)
+          return textResult(`Refusé : « view » est une liste parmi ${VIEWERS.join(', ')}, séparée par des virgules.`, true)
+        value = views.join(', ')
+      }
       if (!reason) return textResult('Refusé : dis pourquoi tu proposes ce changement.', true)
       if (containsSecret(value))
         return textResult("Refusé : un secret est écrit en clair. La fiche dit où le trouver, jamais le secret lui-même.", true)
@@ -819,7 +878,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const project = ticketProject()
       const f = project ? db.prepare('select * from project_sheet where project = ?').get(project) : null
       if (!f) return textResult("Ce projet n'a pas encore de fiche : construis-la d'abord avec project_sheet_write.", true)
-      const before = String(f[field] ?? '')
+      const before = field === 'view' ? readViewers(f[field]).join(', ') : String(f[field] ?? '')
       if (before === value) return textResult('Rien à proposer : le champ dit déjà exactement ça.')
       const FIELD_LABELS = { view: 'Voir', launch: 'Lancer', url: 'Adresse', sign_in: 'Entrer', verify: 'Vérifier', guardrails: 'Garde-fous', release_process: 'Livraison' }
       const codeBlock = (t) => (t ? '```\n' + t + '\n```' : '_(vide)_')
@@ -861,8 +920,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (/^refuser$/i.test(answer)) return textResult("Proposition refusée : la fiche ne change pas. Continue sans, et dis-le dans ton rapport.")
       const finalValue = /^accepter$/i.test(answer) ? value : answer
       if (!finalValue || containsSecret(finalValue)) return textResult('La réponse ne peut pas aller dans la fiche : elle ne change pas.')
-      db.prepare(`update project_sheet set ${field} = ?, updated_at = ? where project = ?`).run(finalValue, now(), project)
-      recordSheetChange(project, field, before, finalValue, reason)
+      // « Voir » is stored as a JSON list, the user's own text included.
+      const finalViews = field === 'view' ? readViewers(finalValue, true) : null
+      if (field === 'view' && (!finalViews || finalViews.length === 0))
+        return textResult('La réponse ne peut pas aller dans la fiche : elle ne change pas.')
+      const stored = finalViews ? JSON.stringify(finalViews) : finalValue
+      db.prepare(`update project_sheet set ${field} = ?, updated_at = ? where project = ?`).run(stored, now(), project)
+      recordSheetChange(project, field, finalViews ? JSON.stringify(readViewers(f[field])) : before, stored, reason)
       return textResult(
         finalValue === value
           ? `Proposition acceptée : « ${FIELD_LABELS[field]} » est à jour dans la fiche.`

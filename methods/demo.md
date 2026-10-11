@@ -42,7 +42,9 @@ construis AVANT la démo, avec l'utilisateur.
   recommandation en première option et ce qu'elle coûte. Pas de question en
   texte suivie d'une fin de tour : l'utilisateur ne lit pas le terminal.
 - Les questions qu'un projet se pose : comment je le lance, où je vois le
-  résultat (simulateur iOS, émulateur Android, navigateur, terminal, rien),
+  résultat (simulateur iOS, émulateur Android, navigateur, terminal, rien —
+  plusieurs quand le projet a plusieurs faces : une app ET son back-office,
+  c'est `["ios-simulator", "browser"]`),
   comment j'y entre (compte de test), comment je vérifie que rien n'est cassé,
   ce que je ne touche jamais. Chacune peut être sautée.
 - **Aucun secret dans la fiche.** Elle dit où le trouver : « le mot de passe est
@@ -90,6 +92,12 @@ pour corriger un geste. Jamais pour retirer une ligne de « Quand c'est réglé 
 ni adoucir son attendu.
 
 ## 4. Mettre l'appareil dans l'atelier, PUIS lancer l'app
+
+**Choisis où voir selon ce que touche le ticket.** « Voir » peut lister
+plusieurs endroits (simulateur iOS et navigateur, chez un projet qui a une app
+et un back-office). Un écran de l'app : le simulateur. Le back-office, une page
+web : le navigateur. Le ticket touche les deux : les deux, dans l'ordre du
+parcours. L'atelier ouvre le panneau de ce que tu montres — rien d'autre.
 
 - **Mobile** : appelle **`device`** (`ios` ou `android`) avant toute autre
   chose. Il démarre l'appareil, le diffuse dans un onglet du ticket, et te rend
@@ -144,6 +152,7 @@ toucher.
 | « Je corrige ce petit bug en passant » | Jamais. Tu rapportes `failed` avec ce que tu as vu ; le workflow corrige. |
 | « Je n'arrive pas à entrer, je note ok sur ce que je devine » | Non : `blocked`, avec la raison. Une étape non vérifiée n'est pas verte. |
 | « L'étape 2 a raté, j'arrête tout » | Rapporte-la et continue : les autres étapes disent si le reste tient. |
+| « La fiche dit simulateur et navigateur, j'ouvre le premier » | Tu ouvres celui que touche le ticket : un ticket du back-office se montre dans le navigateur. |
 | « Je démarre le simulateur, je le montrerai après » | `device` d'abord, sinon la fenêtre du Simulateur passe devant le travail de l'utilisateur. |
 | « J'appuie à ces coordonnées, je les ai vues sur la capture » | Lis l'arbre (`axe describe-ui`) et appuie par le libellé. |
 | « Je mets le mot de passe dans la fiche, c'est plus simple » | La fiche dit où le trouver, jamais le secret. |

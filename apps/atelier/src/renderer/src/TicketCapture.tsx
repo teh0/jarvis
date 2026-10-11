@@ -285,7 +285,7 @@ export default function TicketCapture({
   // The ticket's Figma screen, the project sheet and its Figma files: they
   // decide the tools at the bottom of the bar.
   const [figmaLink, setFigmaLink] = useState('')
-  const [projectSheet, setProjectSheet] = useState<{ view: string; url: string } | null>(null)
+  const [projectSheet, setProjectSheet] = useState<{ view: readonly string[]; url: string } | null>(null)
   const projectFigmaFiles = useFigmaFiles(onResume.project)
   useEffect(() => {
     void window.atelier
@@ -1442,8 +1442,8 @@ export default function TicketCapture({
   const devices = previews.filter(isDevice)
   const pages = previews.filter((a) => !isDevice(a))
   const stacks = project?.scopes.flatMap((x) => x.stacks.map((h) => h.stack)) ?? []
-  const mobile = isMobileProject(projectSheet?.view ?? '', stacks, previews)
-  const web = isWebProject(projectSheet?.view ?? '', projectSheet?.url ?? '', stacks, previews)
+  const mobile = isMobileProject(projectSheet?.view ?? [], stacks, previews)
+  const web = isWebProject(projectSheet?.view ?? [], projectSheet?.url ?? '', stacks, previews)
   const designs = figmaChoices(figmaLink, projectFigmaFiles)
 
   /** What it takes to show a view: its name, its icon, whether it stays mounted. */

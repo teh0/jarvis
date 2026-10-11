@@ -29,10 +29,10 @@ beforeAll(() => {
 })
 
 describe('the project sheet', () => {
-  it('is written and read back; an unknown view value is cleared', () => {
+  it('is written and read back; an unknown view value is dropped', () => {
     expect(projectSheet('/p')).toBeNull()
     const f = writeProjectSheet('/p', {
-      view: 'browser',
+      view: ['ios-simulator', 'browser'],
       launch: ' pnpm dev ',
       url: 'http://localhost:5173',
       sign_in: '',
@@ -40,23 +40,23 @@ describe('the project sheet', () => {
       guardrails: 'la prod',
       release_process: ' tag app-v<version>, Codemagic ',
     })
-    expect(f).toMatchObject({ view: 'browser', launch: 'pnpm dev', url: 'http://localhost:5173', tried_at: null })
+    expect(f).toMatchObject({ view: ['ios-simulator', 'browser'], launch: 'pnpm dev', url: 'http://localhost:5173', tried_at: null })
     expect(f.guardrails).toBe('la prod')
     expect(f.release_process).toBe('tag app-v<version>, Codemagic')
-    expect(writeProjectSheet('/p', { ...f, view: 'fusée' as never }).view).toBe('')
+    expect(writeProjectSheet('/p', { ...f, view: ['fusée', 'browser'] as never }).view).toEqual(['browser'])
   })
 })
 
 describe('the sheet history', () => {
   it('keeps every field changed by hand, and can revert a change', () => {
-    const f = writeProjectSheet('/h', { view: 'terminal', launch: 'a', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' })
+    const f = writeProjectSheet('/h', { view: ['terminal'], launch: 'a', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' })
     writeProjectSheet('/h', { ...f, launch: 'b', release_process: 'tag' })
     const h = sheetHistory('/h')
     expect(h.map((e) => [e.field, e.value_before, e.value_after, e.source])).toEqual([
       ['release_process', '', 'tag', 'main'],
       ['launch', 'a', 'b', 'main'],
       ['launch', '', 'a', 'main'],
-      ['view', '', 'terminal', 'main'],
+      ['view', '[]', '["terminal"]', 'main'],
     ])
     revertChange(h.find((e) => e.field === 'launch' && e.value_after === 'b')!.id)
     expect(projectSheet('/h')?.launch).toBe('a')

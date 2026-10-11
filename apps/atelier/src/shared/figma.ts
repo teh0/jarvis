@@ -73,14 +73,14 @@ export function isDevice(a: Preview): boolean {
 }
 
 /**
- * Does the Simulator make sense for this project? Yes for a mobile app (the
- * sheet says it is viewed on a device, or a mobile stack is detected), and as
+ * Does the Simulator make sense for this project? Yes for a mobile app (one
+ * of the sheet's viewers is a device, or a mobile stack is detected), and as
  * soon as a device is on screen.
  */
-export function isMobileProject(view: string, stacks: string[], previews: Preview[]): boolean {
+export function isMobileProject(views: readonly string[], stacks: string[], previews: Preview[]): boolean {
   return (
-    view === 'ios-simulator' ||
-    view === 'android-emulator' ||
+    views.includes('ios-simulator') ||
+    views.includes('android-emulator') ||
     stacks.some((s) => /flutter|react native|expo|swift|kotlin|android|ios/i.test(s)) ||
     previews.some(isDevice)
   )
@@ -90,9 +90,9 @@ export function isMobileProject(view: string, stacks: string[], previews: Previe
  * Does the Browser make sense? For an app viewed in a browser (the sheet says
  * so, or gives a URL), a web stack, and as soon as a page is on screen.
  */
-export function isWebProject(view: string, url: string, stacks: string[], previews: Preview[]): boolean {
+export function isWebProject(views: readonly string[], url: string, stacks: string[], previews: Preview[]): boolean {
   return (
-    view === 'browser' ||
+    views.includes('browser') ||
     url.trim() !== '' ||
     stacks.some((s) => /next|vite|react|vue|svelte|astro|remix|nuxt|angular/i.test(s)) ||
     previews.some((a) => !isDevice(a))

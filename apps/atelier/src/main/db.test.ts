@@ -37,8 +37,9 @@ describe('the English migration', () => {
     expect(d.prepare('select phase from session').get()).toEqual({ phase: 'cleanup' })
     expect(d.prepare('select attempt, state from demo').get()).toEqual({ attempt: 2, state: 'passed' })
     expect(d.prepare('select expected, status from demo_step').get()).toEqual({ expected: 'b', status: 'failed' })
+    // Translated, then made a list by the later step.
     expect(d.prepare('select view, launch, guardrails, release_process from project_sheet').get()).toEqual({
-      view: 'ios-simulator',
+      view: '["ios-simulator"]',
       launch: 'flutter run',
       guardrails: 'la prod',
       release_process: 'tag',
@@ -73,6 +74,30 @@ describe('the English stored values', () => {
     expect(d.prepare('select scope, secret from survey_server order by server').all()).toEqual([
       { scope: 'local', secret: 'inline' },
       { scope: 'user', secret: 'none' },
+    ])
+  })
+})
+
+describe('the sheet view as a list', () => {
+  it('turns a single value into a one-item list, in the sheet and its history', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf('project sheet view as a list'))
+    d.prepare(
+      "insert into project_sheet (project, view, launch, updated_at) values ('/a', 'ios-simulator', '', ''), ('/b', '', '', '')",
+    ).run()
+    d.prepare(
+      "insert into sheet_history (project, field, value_before, value_after, source, ticket, reason, at) values ('/a', 'view', '', 'ios-simulator', 'main', '', '', ''), ('/a', 'launch', '', 'x', 'main', '', '', '')",
+    ).run()
+
+    migrate(d)
+
+    expect(d.prepare('select project, view from project_sheet order by project').all()).toEqual([
+      { project: '/a', view: '["ios-simulator"]' },
+      { project: '/b', view: '[]' },
+    ])
+    expect(d.prepare('select field, value_before, value_after from sheet_history order by id').all()).toEqual([
+      { field: 'view', value_before: '[]', value_after: '["ios-simulator"]' },
+      { field: 'launch', value_before: '', value_after: 'x' },
     ])
   })
 })
