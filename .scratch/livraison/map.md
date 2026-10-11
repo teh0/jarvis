@@ -44,6 +44,7 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 - [Le numéro de version d'une livraison](issues/08-le-numero-de-version.md) : la version de l'app à monter pour TestFlight ; l'atelier propose (une feature → 1.3.0, que des bugs → 1.2.2) sur le bouton, on peut changer, le clic vaut accord ; le champ Livraison dit si le projet a un numéro et sa règle (un web déployé à la fusion n'en a pas).
 - [La fiche projet qui se corrige toute seule](issues/05-la-fiche-qui-se-corrige.md) : elle ne se corrige plus seule — l'agent propose en carte et attend l'accord de Theo ; il propose quand la fiche n'a pas marché et qu'il a trouvé ce qui marche, ou qu'un piège daté a disparu ; un historique avec « Revenir à cette version ».
 - [L'historique des livraisons](issues/07-l-historique-des-livraisons.md) : une troisième vue « Livraisons » de la page Tickets ; une section par livraison, ses tickets, une ligne par partie du monorepo (numéro facultatif, état, étapes) ; chaque projet définit ce qu'est une livraison dans son champ (appwin-v2 : pousser le staging en prod) ; un dépôt muet fait poser des questions ; les parties montrées sont celles vraiment déployées. Maquette sur `prototype/historique-livraisons`.
+- [Ce qui part sans ticket](issues/09-ce-qui-part-sans-ticket.md) : la livraison le montre, en ligne « Hors ticket » (commits et PR), calculé sans IA depuis la dernière livraison.
 
 ## Not yet specified
 
@@ -52,9 +53,6 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
   avant de déployer (le back avant l'app ?).
 - **Les notes de livraison.** Le texte « Nouveautés » des stores, un historique interne, ou les
   deux ; tirés des tickets ou des PR.
-- **Ce qui part sans ticket.** Les commits poussés directement sur la branche principale et les PR
-  faites hors de l'atelier (sans ticket) : apparaissent-ils dans une livraison ? (Une PR de ticket
-  fusionnée à la main est tranchée : elle reste « À livrer ».)
 
 ## Out of scope
 
