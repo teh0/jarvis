@@ -75,6 +75,16 @@ _À éviter_ : fil en direct, onglet « En direct » (l'ancienne liste plate).
 
 **Projet** — un dépôt git d'un client ou du studio, importé dans l'atelier.
 
+**Sous-projet** — une partie d'un projet qui se lance seule, avec sa stack : l'app Flutter, le
+back-office Next, les fonctions Supabase d'un monorepo. L'atelier les repère sans IA, chacun avec
+le fichier qui le prouve (`pubspec.yaml`…).
+_À éviter_ : scope, périmètre, package.
+
+**Mise en place** — le tunnel qui fait d'un dossier un projet de l'atelier, en étapes : le dossier,
+ce qu'on a trouvé, les connexions, les fiches, Figma, c'est prêt. Pour un projet neuf, une étape de
+création la précède.
+_À éviter_ : onboarding, setup, assistant.
+
 **Fiche projet** — ce que l'IA doit savoir pour lancer, voir, entrer dans, vérifier et ne pas
 abîmer un projet. Un seul champ fixe, **voir** (simulateur iOS, émulateur Android, navigateur,
 terminal, aucun), parce que l'atelier ouvre le panneau qui va avec ; le reste est du texte libre.

@@ -1,0 +1,52 @@
+# Carte — la mise en place d'un projet
+
+Label : `wayfinder:map`
+
+## Destination
+
+Une liste de **tickets de l'atelier**, un par morceau du tunnel de mise en place, chacun appuyé sur
+les décisions de cette carte ; l'atelier les construit ensuite lui-même. La carte est finie quand
+plus rien n'est à décider avant d'écrire ces tickets. L'étalon : Theo recrée Basta de zéro et y crée
+son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
+
+## Notes
+
+- Vocabulaire dans `GLOSSARY.md` : **Projet**, **Sous-projet**, **Mise en place**, **Fiche projet**,
+  **Garde-fous**. Décision existante à relire : `docs/decisions/012-une-fiche-par-projet.md`.
+- Chaque ticket se résout avec `/grilling` et `/domain-modeling`, sauf indication de son `Type:`.
+- Ce qui se voit suit `docs/design/langage.md` et `docs/recherche/ux-outils-dev.md` ; une maquette,
+  regardée à l'écran avant d'être montrée.
+- Préférences de Theo : parler simplement, une question par décision, une recommandation à chaque
+  fois. **Pas de rigidité** : l'atelier n'impose pas de recette ; chaque étape arrive pré-remplie
+  (la détection sans IA pour les stacks, un agent pour les fiches) et Theo corrige ou valide.
+- Ce qui existe déjà (2026-10-11) : « Ajouter un projet » = choisir un dépôt git trouvé sur le
+  disque, rien d'autre ; la détection des sous-projets et de leur stack (`src/main/projects.ts`,
+  `src/shared/stacks.ts`, sans IA, chaque verdict nomme son fichier) ne sert qu'aux icônes ; la
+  fiche projet s'écrit à la première démo, le champ Livraison à la première livraison.
+- **Décidé au cadrage** (2026-10-11), que les tickets ne rediscutent pas :
+  - Deux cas : **créer** un projet de zéro, et **importer** un projet déjà sur le disque.
+  - Un **tunnel en étapes**, agréable, dans cet ordre : (0, création seulement : nom, emplacement,
+    stack, dépôt GitHub) → 1. le dossier → 2. ce qu'on a trouvé (sous-projets, stacks, preuves,
+    skills à installer ; corrigeable) → 3. les connexions (MCP trouvés, manquants, secrets en
+    clair) → 4. les fiches (un agent lit le dépôt et propose ; Theo valide champ par champ) →
+    5. Figma (facultatif) → 6. c'est prêt (résumé, « Créer le premier ticket »).
+
+## Decisions so far
+
+<!-- une ligne par ticket résolu -->
+
+## Not yet specified
+
+- **Créer de zéro, l'étape 0 en détail** : ce que l'atelier décide pour toi et ce qu'il demande,
+  une fois connues les commandes de création (ticket de recherche) ; qui de l'atelier ou d'un agent
+  pose le squelette.
+- **Le passage au premier ticket** : ce que le premier ticket hérite de la mise en place (pour un
+  projet neuf : « choisir l'architecture » ?).
+- **Ce qui s'écrit DANS le dépôt** : un `CLAUDE.md` / `AGENTS.md` généré, ou rien (tout reste dans
+  l'atelier) ; à voir après les fiches.
+- **Figma à l'étape 5** : coller des liens suffit-il, ou l'agent rattache-t-il des écrans ?
+
+## Out of scope
+
+- **Cloner un projet depuis GitHub** (le cas « il existe sur GitHub, pas sur le Mac ») : écarté par
+  Theo le 2026-10-11 ; on clone à la main, puis on importe.
