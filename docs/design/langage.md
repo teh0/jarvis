@@ -343,33 +343,33 @@ fois prend la bannière « t'attend » du ticket, avec l'étape. La progression 
 2e » ou « Démo 3/5 », au dernier segment.
 
 **Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`
-(Theo, 2026-10-12 ; l'idée des étapes vient de `maquettes/mise-en-place-etapes.html`, la forme
-de ce document). Une page d'objet, comme un ticket, faite des motifs existants et d'aucun autre :
-- **En-tête de page d'objet** : fermer (Jarvis garde le brouillon), le nom du projet, puis à
-  droite Arrêter quand Jarvis travaille, « Recommencer… », « Jarvis ⌘J » et **la seule action**
-  (« Ajouter le projet… », « Créer le projet… », « Fermer »). La ligne de faits : l'`Etat`
-  (Décris le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), « Import » ou
-  « Nouveau projet », le dossier copiable, puis la durée et les jetons.
-- **Bannière « t'attend »** quand Jarvis pose une question, avec « Répondre », qui ouvre Jarvis.
-- **Les étapes sont des onglets**, ceux des documents d'un ticket : Décrire (pour créer), Le
-  projet, La fiche, Les outils, puis Ajouter ou Créer — un mot, l'`IconeEtat` en rappel gris
-  (fini, ou en attente), une marque mono (`40`, `2/6`). Rien n'oblige à les suivre ; au bas de
-  chaque étape, « Suivant : … » en bouton fantôme.
-- **Une étape est une page de réglages** calée à gauche (720 px) : des sections (« Nom,
-  organisation, workflow », « Les sous-projets », « Ce qu'est le projet », « Les choix
-  structurants », « Les serveurs MCP », « Les maquettes ») dont l'action est « En parler à
-  Jarvis » (icône) et **Valider** — ou l'`Etat` « Validé » en gris. Dans le cadre, une ligne par
-  décision : libellé gris, valeur qu'un clic corrige, pourquoi en 12 px ; le texte de l'IA en
-  Markdown. Une section réécrite par Jarvis redevient à valider.
-- **Les sous-projets** : l'arbre du dépôt, seulement les dossiers qui en tiennent, repliés avec
-  les logos et le nombre de ce qu'ils contiennent ; « Tous les dossiers » pour en cocher un oublié.
-  À la création : une ligne par partie, qui s'ouvre sur sa stack et son architecture.
-- **La fiche** : un cadre, un onglet par partie (le même motif), « Valider » passe à la suivante.
-- **Jarvis** est la session de cette page : un panneau de 360 px qu'on ouvre (⌘J), la conversation
-  et « Terminal ». Le chat n'est pas l'écran principal, sauf à « Décrire ».
-- **Créer** : le déroulé façon GitHub Actions, puis l'arbre qui se remplit en direct (gris tant
-  que le dossier n'existe pas, l'`IconeEtat` de son étape en rappel). Pas de `+` vert : le vert
-  et le rouge restent au diff.
+(Theo, 2026-10-12 : « point par point ça passe mieux »). Une page d'objet faite des motifs
+existants, **un point à la fois**, Jarvis toujours à côté :
+- **En-tête de page d'objet** : fermer (Jarvis garde le brouillon), le nom du projet, puis
+  Arrêter quand Jarvis travaille, « Recommencer… », « Masquer Jarvis ⌘J » et **la seule action**
+  (« Ajouter le projet… », « Créer le projet… », « Fermer »). Ligne de faits : l'`Etat` (Décris
+  le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), « Import » ou « Nouveau
+  projet », le dossier copiable, puis `5 / 12 validés`, la durée, les jetons.
+- **À gauche, les points**, comme la navigation des réglages (200 px, fond `sidebar`) : des
+  groupes en gris 12 px avec leur compte mono (Le projet `1/4`, La fiche `0/6`, Les outils
+  `1/2`), une entrée de 28 px par point — Nom et workflow, Les sous-projets, Ce qu'est le
+  projet, Les choix structurants, chaque partie de la fiche, Les outils des agents, Les
+  maquettes —, l'`IconeEtat` en rappel gris (fini, ou en attente) ; puis, sous un filet, Ajouter
+  ou Créer. Avant que Jarvis ait écrit quoi que ce soit, une seule entrée : Décrire.
+- **Au centre, le point** (720 px, calé à gauche) : une section de réglage — son titre, l'icône
+  « En parler à Jarvis » —, un cadre de lignes (libellé gris, valeur qu'un clic corrige, pourquoi
+  en 12 px ; le texte de l'IA en Markdown), puis **Valider ⌘↵**, qui passe au point suivant à
+  valider, et « Passer ». Validé : l'`Etat` « Validé » en gris et « Suivant : … ». Un point que
+  Jarvis réécrit redevient à valider. Les sous-projets d'un import : l'arbre du dépôt, seulement
+  les dossiers qui en tiennent, repliés avec logos et nombre (« Tous les dossiers » pour en cocher
+  un oublié) ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et son architecture.
+- **À droite, Jarvis** (360 px, `surface-panneau`), toujours là sauf si on le masque (⌘J) : la
+  conversation, la question en carte, « Terminal ». Masqué pendant qu'il pose une question : la
+  bannière « t'attend » avec « Répondre ».
+- **Ajouter / Créer** : un groupe par ligne (`2/4`, « Relire » vers le premier point qui reste) ;
+  pendant la création, le déroulé façon GitHub Actions, puis l'arbre qui se remplit (gris tant que
+  le dossier n'existe pas, l'`IconeEtat` de son étape en rappel). Pas de `+` vert : le vert et le
+  rouge restent au diff.
 
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
 puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la

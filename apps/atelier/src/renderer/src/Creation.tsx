@@ -7,12 +7,13 @@ import type { Ask } from '../../shared/entities'
 import { CREATION_FOLDER_ID, CREATION_TERMINAL_KEY, readinessOf, tokenVarsOf, treeOf, type CreationMode, type Decision } from '../../shared/creation'
 import { importTreeOf } from '../../shared/import'
 import { aiDone, readyLines } from '../../shared/readiness'
-import { firstStep, isSeen, reviewBlocks, stepsOf, withDisk, type ReviewBlock, type ReviewStep, type StepId } from '../../shared/review'
+import { nextPoint, pointDone, pointsOf, reviewBlocks, withDisk, type PointGroup, type ReviewBlock, type ReviewPoint } from '../../shared/review'
 import type { FolderNode } from '../../shared/types'
 import { SHEET_FIELDS, type ProjectSheet } from '../../shared/demo'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AddProjectDialog, ImportFolderChoice } from './CreationImport'
-import { DecisionRow, PartRows, RunBlock, SheetTabs, StructureTree } from './CreationReview'
+import { DecisionRow, PartRows, RunBlock, StructureTree } from './CreationReview'
+import { SheetPartRow } from './CreationReady'
 import { Banner } from '@/components/design/banner'
 import { EmptyRow, RowGroup, SettingsSection } from '@/components/design/settings'
 import type { ConversationLine } from '../../shared/conversation'
@@ -38,32 +39,43 @@ import { Copyable, Shortcut } from '@/components/design/misc'
 import { submitOnCmdEnter } from '@/components/design/dialog'
 import Terminal from './Terminal'
 
-/** The project as the screen reads it: its tree, its blocks, its steps. */
+/** The project as the screen reads it: its tree, its blocks, its points. */
 function reviewOf(s: CreationStatus, mode: CreationMode, folders: FolderNode[]) {
   const base = mode === 'import' ? importTreeOf(s.decisions, folders) : treeOf(s.decisions)
   const tree = mode === 'import' ? base : withDisk(base, folders)
   const blocks = reviewBlocks(base, s.decisions)
-  const steps = stepsOf(mode, blocks, { started: s.creation.session !== '' })
-  return { base, tree, blocks, steps }
+  return { base, tree, blocks, points: pointsOf(blocks) }
 }
 
-const STEP_TITLES: Record<StepId, MessageKey> = {
-  describe: 'steps.describe.title',
+const GROUP_TITLES: Record<PointGroup, MessageKey> = {
   project: 'steps.project.title',
   sheet: 'steps.sheet.title',
   tools: 'steps.tools.title',
-  finish: 'steps.finish.titleImport',
+}
+
+/** A point's name, in the list and above it. */
+function pointTitle(id: string): string {
+  if (id.startsWith('sheet.')) return SHEET_FIELDS.find((f) => `sheet.${f.id}` === id)?.name ?? id
+  const keys: Record<string, MessageKey> = {
+    root: 'review.block.root',
+    parts: 'review.group.parts',
+    manifest: 'review.block.manifest',
+    choices: 'review.block.choices',
+    mcp: 'review.block.mcp',
+    figma: 'review.block.figma',
+  }
+  return keys[id] ? t(keys[id]) : id
 }
 
 /**
  * « Mise en place »: creating a project with the AI (ticket 15) or importing
- * one (ticket 17), in steps you can skip (docs/design/maquettes/
- * mise-en-place-etapes.html): Décrire (to create), Le projet, La fiche, Les
- * outils, then Ajouter or Créer. The step bar is always in view and says
- * where each one stands; one screen shows one thing. Jarvis fills them all
- * behind; its conversation is a panel you open, open of itself when it asks.
- * Everything is read from the draft and the session's transcript, every
- * second and a half, like the rest of Jarvis.
+ * one (ticket 17), point by point (Theo, 2026-10-12): one thing on screen at
+ * a time — the name and workflow, the sub-projects, what the project is, its
+ * choices, each part of the sheet, the servers, the designs — then Ajouter or
+ * Créer. On the left the points, as the settings' navigation, each with its
+ * state; in the middle the point, « Valider » moving on to the next one left;
+ * on the right Jarvis, always there. Everything is read from the draft and the
+ * session's transcript, every second and a half, like the rest of Jarvis.
  */
 export default function Creation({
   onClose,
@@ -73,13 +85,11 @@ export default function Creation({
   mode?: CreationMode
 }): React.JSX.Element {
   const [s, setS] = useState<CreationStatus | null>(null)
-  const [step, setStep] = useState<StepId | null>(null)
-  const [chat, setChat] = useState(false)
-  // The part of the sheet shown in its tabs.
-  const [sheetTab, setSheetTab] = useState<string | null>(null)
+  const [point, setPoint] = useState<string | null>(null)
+  const [chat, setChat] = useState(true)
   const [flash, setFlash] = useState<Set<string>>(new Set())
   const [input, setInput] = useState('')
-  // The block your next message is about (« En parler »).
+  // The point your next message is about (« En parler »).
   const [about, setAbout] = useState('')
   const [sendError, setSendError] = useState('')
   const [confirm, setConfirm] = useState(false)
@@ -91,6 +101,8 @@ export default function Creation({
   const [folders, setFolders] = useState<FolderNode[]>([])
   const seen = useRef<Map<string, string> | null>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
+  // The latest « Valider », for ⌘↵.
+  const validateRef = useRef<(() => void) | null>(null)
 
   // The draft, its session and its conversation: read like the rest, by polling.
   useEffect(() => {
@@ -124,19 +136,27 @@ export default function Creation({
     if (mode === 'import' && project) void window.atelier.importFolders('import').then(setFolders)
   }, [mode, project])
 
-  // The screen opens on the first step left to do — once: reading a step doesn't move you on.
+  // The screen opens on the first point left — once: reading a point doesn't move you on.
+  // Before Jarvis wrote anything, it stays on « Décrire ».
   useEffect(() => {
-    if (!s || step !== null) return
-    const running = s.creation.state === 'creating' || s.creation.state === 'created'
-    setStep(running ? 'finish' : firstStep(reviewOf(s, mode, folders).steps))
-  }, [s, step, mode, folders])
+    if (!s || point !== null) return
+    if (s.creation.state === 'creating' || s.creation.state === 'created') return setPoint('finish')
+    const { points } = reviewOf(s, mode, folders)
+    if (points.length > 0) setPoint(nextPoint(points, null))
+  }, [s, point, mode, folders])
 
-  // ⌘J opens or closes Jarvis, as it does a ticket's session.
+  // ⌘J shows or hides Jarvis, as it does a ticket's session; ⌘↵ validates the point shown.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.metaKey && e.key.toLowerCase() === 'j') {
         e.preventDefault()
         setChat((v) => !v)
+      }
+      const el = e.target as HTMLElement | null
+      const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+      if (e.metaKey && e.key === 'Enter' && !typing && !document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+        e.preventDefault()
+        validateRef.current?.()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -171,9 +191,9 @@ export default function Creation({
   const pending = asks[0] ?? null
   const started = creation.session !== ''
   const importing = mode === 'import'
-  const { base, tree, blocks, steps } = reviewOf(s, mode, folders)
-  const current = step ?? firstStep(steps)
-  const at = steps.findIndex((x) => x.id === current)
+  const { base, tree, blocks, points } = reviewOf(s, mode, folders)
+  const current = point ?? 'describe'
+  const shown = points.find((p) => p.id === current) ?? null
   const ready = readyLines(decisions, { mode, declared: s.declared, github: s.github, sheet: s.sheet, env })
   const running = !importing && run !== null && creation.state !== 'open'
   const failedRun = !importing && run !== null && creation.state === 'open' && run.steps.some((x) => x.state === 'failed')
@@ -197,7 +217,8 @@ export default function Creation({
                   : { state: 'pending', label: t('creation.state.yourTurn'), muted: true }
   const name = decisions.find((d) => d.key === 'project.name')?.value ?? ''
   const runSteps = run?.steps ?? []
-  const describing = current === 'describe'
+  const validated = points.filter(pointDone).length
+  const finishName = t(importing ? 'steps.finish.titleImport' : 'steps.finish.titleCreate')
 
   const send = (): void => {
     const text = input.trim()
@@ -214,13 +235,10 @@ export default function Creation({
     })
   }
 
-  /** To a block: its step, its tab for a part of the sheet, open, in view. */
+  /** To a block: the point that holds it. */
   const select = (block: string): void => {
-    const where = steps.find((x) => x.blocks.some((b) => b.id === block))
-    if (where) setStep(where.id)
-    if (block.startsWith('sheet.')) setSheetTab(block)
-    const id = block.startsWith('sheet.') ? 'sheet' : block
-    setTimeout(() => document.getElementById(`block-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80)
+    const where = points.find((p) => p.blocks.some((b) => b.id === block))
+    if (where) setPoint(where.id)
   }
   const goTo = (key: string): void => {
     const block = blocks.find((b) => b.decisions.some((d) => d.key === key))
@@ -234,47 +252,13 @@ export default function Creation({
     setChat(true)
     setTimeout(() => composer.current?.focus(), 50)
   }
-  /** « C'est juste » for a whole step: every block of it, accepted. */
-  const acceptAll = (list: ReviewBlock[]): void => {
-    for (const b of list) for (const d of b.decisions) if (d.state === 'proposed') void window.atelier.creationAccept(d.key, mode)
+  /** « Valider »: every proposal of the point kept, then the next point left. */
+  const validate = (p: ReviewPoint): void => {
+    for (const b of p.blocks) for (const d of b.decisions) if (d.state === 'proposed') void window.atelier.creationAccept(d.key, mode)
+    setPoint(nextPoint(points.map((x) => (x.id === p.id ? { ...x, blocks: x.blocks.map((b) => ({ ...b, decisions: b.decisions.map((d) => ({ ...d, state: 'kept' as const })) })) } : x)), p.id))
   }
+  validateRef.current = shown && !created && !pointDone(shown) ? () => validate(shown) : null
 
-  // ── The pieces each step is made of ──
-  const stepOf = (id: StepId): ReviewStep => steps.find((x) => x.id === id)!
-  /** A step's mark in its tab, in mono: what is read, out of what there is. */
-  const mark = (x: ReviewStep): string => {
-    const parts = base.filter((n) => n.id.startsWith('part:')).length
-    switch (x.id) {
-      case 'project':
-        return parts > 0 ? String(parts) : ''
-      case 'sheet':
-        return x.blocks.length > 0 ? `${x.blocks.filter(isSeen).length}/${x.blocks.length}` : ''
-      case 'tools':
-        return String(x.blocks.reduce((n, b) => n + b.decisions.filter((d) => d.key !== 'figma.none').length, 0) || '')
-      case 'finish':
-        return running || failedRun ? `${runSteps.filter((r) => r.state === 'done' || r.state === 'skipped').length}/${runSteps.length}` : ''
-      default:
-        return ''
-    }
-  }
-  const stepName = (id: StepId): string => (id === 'finish' ? t(importing ? 'steps.finish.titleImport' : 'steps.finish.titleCreate') : t(STEP_TITLES[id]))
-
-  /** A section's actions: talk about it with Jarvis, and validate it — or that it is validated. */
-  const actions = (title: string, list: ReviewBlock[], accept?: () => void): React.JSX.Element => (
-    <span className="flex items-center gap-1">
-      <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" title={t('review.talk')} aria-label={t('review.talk')} onClick={() => talk(title)}>
-        <MessageSquare className="size-3.5" />
-      </Button>
-      {!created &&
-        (list.every(isSeen) ? (
-          <StateLabel state="done" label={t('review.validated')} muted />
-        ) : (
-          <Button variant="outline" size="sm" className="h-7 text-ui" onClick={accept ?? (() => acceptAll(list))}>
-            {t('review.validate')}
-          </Button>
-        ))}
-    </span>
-  )
   const rows = (list: ReviewBlock[]): React.JSX.Element => (
     <RowGroup className="px-2">
       {list.flatMap((b) => b.decisions).map((d) => (
@@ -282,12 +266,6 @@ export default function Creation({
       ))}
     </RowGroup>
   )
-  const section = (title: string, list: ReviewBlock[], body?: React.JSX.Element): React.JSX.Element | null =>
-    list.length === 0 ? null : (
-      <SettingsSection title={title} action={actions(title, list)}>
-        {body ?? rows(list)}
-      </SettingsSection>
-    )
   const tree0 = (
     <RowGroup className="py-1">
       <StructureTree
@@ -303,95 +281,92 @@ export default function Creation({
       />
     </RowGroup>
   )
-  const onwards = (): React.JSX.Element | null => {
-    const next = steps[at + 1]
-    return next ? (
-      <Button variant="ghost" size="sm" className="-ml-2 h-7 gap-1 text-ui text-muted-foreground" onClick={() => setStep(next.id)}>
-        {t('steps.next', { step: stepName(next.id) })} <ChevronRight className="size-3.5" />
-      </Button>
-    ) : null
-  }
 
+  // ── The point shown ──
   const pane = (): React.JSX.Element => {
-    switch (current) {
-      case 'describe':
-        return <div className="flex h-full flex-col">{chatPane()}</div>
-      case 'project': {
-        const x = stepOf('project')
-        const of = (g: string): ReviewBlock[] => x.blocks.filter((b) => b.group === g)
-        const parts = of('parts')
-        return (
-          <>
-            {section(t('review.block.root'), of('settings'))}
-            {section(
-              t('review.group.parts'),
-              parts,
-              importing ? tree0 : <RowGroup><PartRows blocks={parts} tree={base} mode={mode} flash={flash} /></RowGroup>,
-            )}
-            {section(t('review.block.manifest'), x.blocks.filter((b) => b.id === 'manifest'))}
-            {section(t('review.block.choices'), x.blocks.filter((b) => b.id === 'choices'))}
-            {x.blocks.length === 0 && <EmptyRow>{t('steps.project.empty')}</EmptyRow>}
-          </>
-        )
-      }
-      case 'sheet': {
-        const x = stepOf('sheet')
-        if (x.blocks.length === 0) return <RowGroup><EmptyRow>{t('steps.sheet.writing')}</EmptyRow></RowGroup>
-        const shown = x.blocks.find((b) => b.id === sheetTab) ?? x.blocks.find((b) => !isSeen(b)) ?? x.blocks[0]
-        // « Valider » takes the part shown, then the next one left, as « Viewed » on GitHub.
-        const accept = (): void => {
-          acceptAll([shown])
-          const i = x.blocks.indexOf(shown)
-          const next = [...x.blocks.slice(i + 1), ...x.blocks.slice(0, i)].find((b) => !isSeen(b))
-          if (next) setSheetTab(next.id)
-        }
-        const name = SHEET_FIELDS.find((f) => `sheet.${f.id}` === shown.id)?.name ?? ''
-        return (
-          <SettingsSection title={t('steps.sheet.title')} action={actions(name, [shown], accept)}>
-            <SheetTabs parts={x.blocks} current={shown} onCurrent={setSheetTab} mode={mode} sheet={s.sheet as ProjectSheet | null} flash={flash} />
+    if (current === 'finish')
+      return run && (running || failedRun) ? (
+        <>
+          <SettingsSection title={t('steps.finish.run')}>
+            <RunBlock steps={run.steps} todos={run.todos} state={creation.state} onResume={() => void window.atelier.creationResume()} />
           </SettingsSection>
-        )
-      }
-      case 'tools': {
-        const x = stepOf('tools')
-        return (
-          <>
-            {section(t('review.block.mcp'), x.blocks.filter((b) => b.id === 'mcp'))}
-            {section(t('review.block.figma'), x.blocks.filter((b) => b.id === 'figma'))}
-            {x.blocks.length === 0 && <RowGroup><EmptyRow>{t('steps.tools.none')}</EmptyRow></RowGroup>}
-          </>
-        )
-      }
-      default:
-        return run && (running || failedRun) ? (
-          <>
-            <SettingsSection title={t('steps.finish.run')}>
-              <RunBlock steps={run.steps} todos={run.todos} state={creation.state} onResume={() => void window.atelier.creationResume()} />
-            </SettingsSection>
-            <SettingsSection title={t('review.group.parts')}>{tree0}</SettingsSection>
-          </>
-        ) : (
-          <SettingsSection title={t(importing ? 'steps.finish.summaryImport' : 'steps.finish.summaryCreate')}>
-            <RowGroup>
-              {steps
-                .filter((x) => x.id !== 'finish' && x.id !== 'describe')
-                .map((x) => (
-                  <div key={x.id} className="flex h-10 items-center gap-2.5 px-3">
-                    <StateIcon state={x.done ? 'done' : 'pending'} muted size={14} />
-                    <span className="w-28 shrink-0 text-ui">{stepName(x.id)}</span>
-                    <span className="min-w-0 flex-1 font-mono text-note text-muted-foreground">{mark(x)}</span>
-                    <span className="text-note text-muted-foreground">{x.done ? t('review.validated') : t('steps.finish.left')}</span>
-                    {!x.done && (
-                      <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setStep(x.id)}>
+          <SettingsSection title={t('review.group.parts')}>{tree0}</SettingsSection>
+        </>
+      ) : (
+        <SettingsSection title={t(importing ? 'steps.finish.summaryImport' : 'steps.finish.summaryCreate')}>
+          <RowGroup>
+            {(['project', 'sheet', 'tools'] as PointGroup[])
+              .map((g) => ({ g, mine: points.filter((p) => p.group === g) }))
+              .filter((x) => x.mine.length > 0)
+              .map(({ g, mine }) => {
+                const done = mine.filter(pointDone).length
+                const left = mine.find((p) => !pointDone(p))
+                return (
+                  <div key={g} className="flex h-10 items-center gap-2.5 px-3">
+                    <StateIcon state={left ? 'pending' : 'done'} muted size={14} />
+                    <span className="w-28 shrink-0 text-ui">{t(GROUP_TITLES[g])}</span>
+                    <span className="min-w-0 flex-1 font-mono text-note text-muted-foreground">
+                      {done}/{mine.length}
+                    </span>
+                    {left && (
+                      <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setPoint(left.id)}>
                         {t('steps.finish.review')}
                       </Button>
                     )}
                   </div>
-                ))}
-            </RowGroup>
-          </SettingsSection>
-        )
-    }
+                )
+              })}
+          </RowGroup>
+        </SettingsSection>
+      )
+    if (!shown) return <RowGroup><EmptyRow>{importing ? t('steps.reading') : t('steps.describe.empty')}</EmptyRow></RowGroup>
+    const title = pointTitle(shown.id)
+    const body = shown.id.startsWith('sheet.') ? (
+      <RowGroup className="px-4 py-3">
+        {shown.blocks[0]?.decisions[0]?.why && <p className="mb-2 font-mono text-note text-muted-foreground">{shown.blocks[0].decisions[0].why}</p>}
+        <SheetPartRow
+          key={shown.id}
+          bare
+          name=""
+          current={(s.sheet as ProjectSheet | null)?.[shown.id.slice('sheet.'.length) as keyof ProjectSheet]?.trim() ?? ''}
+          proposal={shown.blocks[0]?.decisions[0] ?? null}
+          mode={mode}
+          lit={false}
+        />
+      </RowGroup>
+    ) : shown.id === 'parts' ? (
+      importing ? tree0 : <RowGroup><PartRows blocks={shown.blocks} tree={base} mode={mode} flash={flash} /></RowGroup>
+    ) : (
+      rows(shown.blocks)
+    )
+    const done = pointDone(shown)
+    const next = nextPoint(points, shown.id)
+    return (
+      <SettingsSection
+        title={title}
+        action={
+          <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" title={t('review.talk')} aria-label={t('review.talk')} onClick={() => talk(title)}>
+            <MessageSquare className="size-3.5" />
+          </Button>
+        }
+      >
+        {body}
+        {/* One thing to do, under what you read: validate it — and on to the next one left. */}
+        <div className="mt-4 flex items-center gap-2">
+          {created ? null : done ? (
+            <StateLabel state="done" label={t('review.validated')} muted />
+          ) : (
+            <Button size="sm" className="h-7 gap-1.5 text-ui" onClick={() => validate(shown)}>
+              {t('review.validate')} <Shortcut keys="⌘↵" />
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" className="h-7 gap-1 text-ui text-muted-foreground" onClick={() => setPoint(next)}>
+            {done || created ? t('steps.next', { step: next === 'finish' ? finishName : pointTitle(next) }) : t('steps.skip')}
+            <ChevronRight className="size-3.5" />
+          </Button>
+        </div>
+      </SettingsSection>
+    )
   }
 
   // ── Jarvis: the conversation, its questions, your message ──
@@ -448,7 +423,7 @@ export default function Creation({
     </>
   )
 
-  // The action of the moment, in the header: the last step's verb.
+  // The action of the moment, in the header.
   const action = importing ? (
     <Button size="sm" className="h-7 text-ui" onClick={() => setAdding(true)}>
       {t('import.add.open')}
@@ -463,6 +438,23 @@ export default function Creation({
     </Button>
   )
   const where = importing ? creation.project : (decisions.find((d) => d.key === 'project.location')?.value ?? '')
+
+  /** An entry of the list on the left, as in the settings' navigation. */
+  const entry = (id: string, label: string, icon: React.ReactNode): React.JSX.Element => (
+    <button
+      key={id}
+      type="button"
+      aria-current={current === id}
+      onClick={() => setPoint(id)}
+      className={cn(
+        'flex h-7 items-center gap-2 rounded-md px-2 text-left text-ui outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50',
+        current === id ? 'bg-sidebar-accent font-medium text-foreground' : 'text-sidebar-foreground',
+      )}
+    >
+      {icon}
+      <span className="min-w-0 truncate">{label}</span>
+    </button>
+  )
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-surface-travail text-foreground">
@@ -494,11 +486,9 @@ export default function Creation({
                 {t('creation.restart')}
               </Button>
             )}
-            {!describing && (
-              <Button variant="ghost" size="sm" className={cn('h-7 px-2 text-note', chat && 'bg-accent')} onClick={() => setChat((v) => !v)}>
-                {chat ? t('steps.hideJarvis') : t('steps.jarvis')} <Shortcut keys="⌘J" />
-              </Button>
-            )}
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-note" onClick={() => setChat((v) => !v)}>
+              {chat ? t('steps.hideJarvis') : t('steps.jarvis')} <Shortcut keys="⌘J" />
+            </Button>
             {action}
           </span>
         </div>
@@ -506,14 +496,18 @@ export default function Creation({
         <div className="flex h-7 min-w-0 items-center gap-3 overflow-hidden pb-1 pl-[132px] pr-4 text-note text-muted-foreground">
           <StateLabel state={status.state} label={status.label} muted={status.muted} />
           {/* Unnamed yet, the title already says it is a new project. */}
-          {(name || importing) && <span className="flex shrink-0 items-center gap-1">
-            {importing ? <FolderInput className="size-3 text-trait" aria-hidden /> : <FolderPlus className="size-3 text-trait" aria-hidden />}
-            {importing ? t('steps.kind.import') : t('steps.kind.create')}
-          </span>}
+          {(name || importing) && (
+            <span className="flex shrink-0 items-center gap-1">
+              {importing ? <FolderInput className="size-3 text-trait" aria-hidden /> : <FolderPlus className="size-3 text-trait" aria-hidden />}
+              {importing ? t('steps.kind.import') : t('steps.kind.create')}
+            </span>
+          )}
           {where && <Copyable text={where.replace(/^\/Users\/[^/]+/, '~')} className="max-w-[360px]" />}
+          {(points.length > 0 || started) && <span className="h-3 w-px shrink-0 bg-border" aria-hidden />}
+          {points.length > 0 && <span className="shrink-0 font-mono tabular-nums">{t('steps.validatedCount', { done: validated, total: points.length })}</span>}
           {started && (
             <>
-              <span className="h-3 w-px shrink-0 bg-border" aria-hidden />
+              {points.length > 0 && <span className="text-trait" aria-hidden>·</span>}
               <span className="shrink-0 font-mono tabular-nums">{formatDuration(s.workedMs)}</span>
               <span className="text-trait" aria-hidden>
                 ·
@@ -524,8 +518,8 @@ export default function Creation({
         </div>
       </header>
 
-      {/* Jarvis asks: the one amber line, with the one thing to do. */}
-      {pending && (
+      {/* Jarvis hidden and asking: the one amber line, with the one thing to do. */}
+      {pending && !chat && (
         <Banner
           title={t('steps.asks')}
           detail={pending.questions[0]?.question}
@@ -537,43 +531,35 @@ export default function Creation({
         />
       )}
 
-      {/* The steps, as the document tabs of a ticket: a word, its state, a mark in mono. */}
-      <nav className="flex h-9 shrink-0 items-stretch overflow-x-auto bg-surface-panneau shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]">
-        {steps.map((x, k) => {
-          const on = x.id === current
-          return (
-            <div
-              key={x.id}
-              className={cn(
-                'flex shrink-0 items-center px-0.5 pb-px',
-                on && (k === 0 ? 'bg-surface-travail shadow-[inset_-1px_0_0_var(--border)]' : 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
-              )}
-            >
-              <button
-                type="button"
-                aria-current={on ? 'step' : undefined}
-                onClick={() => setStep(x.id)}
-                className={cn('flex h-7 items-center gap-1.5 rounded px-2 text-ui leading-none hover:bg-accent', on ? 'font-medium text-foreground' : 'text-muted-foreground')}
-              >
-                {x.id !== 'finish' && <StateIcon state={x.done ? 'done' : 'pending'} muted size={12} />}
-                {stepName(x.id)}
-                {mark(x) && <span className="font-mono text-note font-normal text-muted-foreground">{mark(x)}</span>}
-              </button>
-            </div>
-          )
-        })}
-      </nav>
-
       <div className="flex min-h-0 flex-1">
-        <main className={cn('min-w-0 flex-1', describing ? 'flex flex-col px-4 pt-4' : 'overflow-y-auto px-4 py-5')}>
-          <div className={cn('max-w-[720px]', describing && 'flex h-full w-full flex-col')}>
-            {pane()}
-            {!describing && <div className="mt-6">{onwards()}</div>}
-          </div>
+        {/* The points, as the settings' navigation: by group, each with its state. */}
+        <nav className="flex w-[200px] shrink-0 flex-col gap-3 overflow-y-auto border-r bg-sidebar px-2 py-2" aria-label={t('steps.points')}>
+          {points.length === 0 && !importing && entry('describe', t('steps.describe.title'), <StateIcon state="pending" muted size={12} />)}
+          {(['project', 'sheet', 'tools'] as PointGroup[]).map((g) => {
+            const mine = points.filter((p) => p.group === g)
+            if (mine.length === 0) return null
+            return (
+              <div key={g} className="flex flex-col">
+                <span className="flex h-6 items-center gap-1.5 px-2 text-note text-muted-foreground">
+                  {t(GROUP_TITLES[g])}
+                  <span className="ml-auto font-mono">
+                    {mine.filter(pointDone).length}/{mine.length}
+                  </span>
+                </span>
+                {mine.map((p) => entry(p.id, pointTitle(p.id), <StateIcon state={pointDone(p) ? 'done' : 'pending'} muted size={12} />))}
+              </div>
+            )
+          })}
+          <div className="flex flex-col border-t pt-2">{entry('finish', finishName, <ChevronRight className="size-3 text-trait" />)}</div>
+        </nav>
+
+        {/* The point: one thing to read. */}
+        <main className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
+          <div className="max-w-[720px]">{pane()}</div>
         </main>
 
-        {/* Jarvis, like a ticket's session: a panel you open, ⌘J. */}
-        {chat && !describing && (
+        {/* Jarvis, always there unless you hide it (⌘J). */}
+        {chat && (
           <aside className="flex w-[360px] shrink-0 flex-col border-l bg-surface-panneau">
             <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
               <span className="text-note font-medium text-muted-foreground">{t('steps.jarvis')}</span>
@@ -596,7 +582,7 @@ export default function Creation({
         onClose={() => setConfirm(false)}
         onCreated={() => {
           setConfirm(false)
-          setStep('finish')
+          setPoint('finish')
         }}
       />
       {importing && (
@@ -617,7 +603,7 @@ export default function Creation({
             setRestart(false)
             void window.atelier.creationRestart(mode).then(() => {
               seen.current = null
-              setStep(null)
+              setPoint(null)
             })
           })}
         >
@@ -636,7 +622,7 @@ export default function Creation({
                 setRestart(false)
                 void window.atelier.creationRestart(mode).then(() => {
                   seen.current = null
-                  setStep(null)
+                  setPoint(null)
                 })
               }}
             >

@@ -1398,7 +1398,7 @@
       "choices": "Les choix structurants",
       "mcp": "Les outils des agents",
       "figma": "Les maquettes",
-      "root": "Nom, organisation, workflow"
+      "root": "Nom et workflow"
     },
     "field": {
       "folder": "Dossier"
@@ -1431,19 +1431,17 @@
     "jarvis": "Jarvis",
     "next": "Suivant : {{step}}",
     "describe": {
-      "title": "Décrire"
+      "title": "Décrire",
+      "empty": "Décris le projet à Jarvis, à droite : ce qu’il propose arrive ici, point par point."
     },
     "project": {
-      "title": "Le projet",
-      "empty": "Jarvis lit encore le projet."
+      "title": "Le projet"
     },
     "sheet": {
-      "title": "La fiche",
-      "writing": "Jarvis l’écrit…"
+      "title": "La fiche"
     },
     "tools": {
-      "title": "Les outils",
-      "none": "Pas d’outil proposé pour l’instant."
+      "title": "Les outils"
     },
     "finish": {
       "titleImport": "Ajouter",
@@ -1461,6 +1459,10 @@
       "create": "Nouveau projet"
     },
     "asks": "Jarvis te pose une question",
-    "answer": "Répondre"
+    "answer": "Répondre",
+    "skip": "Passer",
+    "points": "Les points",
+    "reading": "Jarvis lit encore le projet.",
+    "validatedCount": "{{done}} / {{total}} validés"
   }
 }

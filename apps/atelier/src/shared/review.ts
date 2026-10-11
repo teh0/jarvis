@@ -109,39 +109,46 @@ export function withDisk(tree: TreeNode[], folders: FolderNode[]): TreeNode[] {
   })
 }
 
-// ── The steps (docs/design/maquettes/mise-en-place-etapes.html) ───────────
+// ── Point by point ────────────────────────────────────────────────────────
 
 /**
- * The same review cut into steps you can skip: one screen each, the step
- * bar always in view. Creating starts with « Décrire » (the conversation)
- * and ends with « Créer »; importing ends with « Ajouter ».
+ * The review one point at a time (Theo, 2026-10-12: « point par point ça passe
+ * mieux »): a point is one thing to read and validate — the project's name and
+ * workflow, its sub-projects, what it is, its choices, each part of the sheet,
+ * the servers, the designs —, then the end (Ajouter or Créer). Grouped as the
+ * agents need them; the sub-projects of a project being created make one
+ * point, not one each.
  */
-export type StepId = 'describe' | 'project' | 'sheet' | 'tools' | 'finish'
+export type PointGroup = 'project' | 'sheet' | 'tools'
 
-export type ReviewStep = { id: StepId; blocks: ReviewBlock[]; done: boolean }
+export type ReviewPoint = { id: string; group: PointGroup; blocks: ReviewBlock[] }
 
-const STEP_GROUPS: Record<'project' | 'sheet' | 'tools', ReviewGroup[]> = {
-  project: ['settings', 'parts', 'project'],
-  sheet: ['sheet'],
-  tools: ['tools'],
-}
+const POINT_GROUP: Record<ReviewGroup, PointGroup> = { settings: 'project', parts: 'project', project: 'project', sheet: 'sheet', tools: 'tools' }
+const GROUP_ORDER: PointGroup[] = ['project', 'sheet', 'tools']
 
-export function stepsOf(mode: 'create' | 'import', blocks: ReviewBlock[], facts: { started: boolean }): ReviewStep[] {
-  const step = (id: 'project' | 'sheet' | 'tools'): ReviewStep => {
-    const mine = blocks.filter((b) => STEP_GROUPS[id].includes(b.group))
-    // Nothing to read is nothing to do — but the sheet is always to write.
-    return { id, blocks: mine, done: mine.length > 0 ? mine.every(isSeen) : id === 'tools' && facts.started }
+export function pointsOf(blocks: ReviewBlock[]): ReviewPoint[] {
+  const points: ReviewPoint[] = []
+  const order = (b: ReviewBlock): number => (b.group === 'settings' ? 0 : b.group === 'parts' ? 1 : 2)
+  for (const g of GROUP_ORDER) {
+    const mine = blocks.filter((b) => POINT_GROUP[b.group] === g).sort((a, b) => order(a) - order(b))
+    const parts = mine.filter((b) => b.group === 'parts')
+    for (const b of mine) {
+      if (b.group !== 'parts') points.push({ id: b.id, group: g, blocks: [b] })
+      else if (b === parts[0]) points.push({ id: 'parts', group: g, blocks: parts })
+    }
   }
-  return [
-    ...(mode === 'create' ? [{ id: 'describe' as const, blocks: [], done: blocks.length > 0 }] : []),
-    step('project'),
-    step('sheet'),
-    step('tools'),
-    { id: 'finish', blocks: [], done: false },
-  ]
+  return points
 }
 
-/** Where the screen opens: the first step left to do, the last one when all are. */
-export function firstStep(steps: ReviewStep[]): StepId {
-  return steps.find((s) => !s.done)?.id ?? 'finish'
+/** A point is validated once all its blocks are. */
+export const pointDone = (p: ReviewPoint): boolean => p.blocks.every(isSeen)
+
+/**
+ * Where to go after a point: the next one left to validate, from there
+ * on and round again; the end once every one is validated.
+ */
+export function nextPoint(points: ReviewPoint[], from: string | null): string {
+  const at = points.findIndex((p) => p.id === from)
+  const after = [...points.slice(at + 1), ...points.slice(0, Math.max(at, 0))]
+  return after.find((p) => !pointDone(p) && p.id !== from)?.id ?? 'finish'
 }

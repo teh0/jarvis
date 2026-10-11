@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, ChevronRight, FileText, Folder, PenTool } from 'lucide-react'
 import { cn } from 'cn'
 import { isMono, parseKey, serverOf, type CreationMode, type Decision, type TreeNode } from '../../shared/creation'
-import { SHEET_FIELDS, type ProjectSheet } from '../../shared/demo'
+import { SHEET_FIELDS } from '../../shared/demo'
 import { visibleNodes } from '../../shared/import'
 import { blockOfNode, isSeen, liveStateOf, nodeSeen, type LiveState, type ReviewBlock } from '../../shared/review'
 import type { CreationStepRow, CreationTodoRow } from '../../shared/creationPlan'
@@ -14,7 +14,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { submitOnCmdEnter } from '@/components/design/dialog'
 import { Prose } from '@/components/design/prose'
-import { SheetPartRow } from './CreationReady'
 import StackLogo from './StackLogo'
 
 /**
@@ -189,70 +188,6 @@ export function StructureTree({
 
 // ── The blocks, in the middle ─────────────────────────────────────────────
 
-
-/**
- * The sheet, a tab per part (Lancer, Voir…), in its frame — the « Onglets »
- * motif of a document bar: a check on the parts validated. Which part shows
- * and « Valider » belong to the section around it.
- */
-export function SheetTabs({
-  parts,
-  current,
-  onCurrent,
-  mode,
-  sheet,
-  flash,
-}: {
-  parts: ReviewBlock[]
-  current: ReviewBlock
-  onCurrent: (id: string) => void
-  mode: CreationMode
-  sheet: ProjectSheet | null
-  flash: Set<string>
-}): React.JSX.Element {
-  const name = (b: ReviewBlock): string => SHEET_FIELDS.find((f) => `sheet.${f.id}` === b.id)?.name ?? b.id
-  const proposal = current.decisions[0] ?? null
-  return (
-    <div id="block-sheet" className={cn('scroll-mt-4 overflow-hidden rounded-md border bg-card', current.decisions.some((d) => flash.has(d.key)) && 'ring-2 ring-ring/30')}>
-      <nav className="flex h-9 items-stretch overflow-x-auto bg-surface-panneau shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]">
-        {parts.map((p, k) => {
-          const on = p === current
-          return (
-            <div
-              key={p.id}
-              className={cn(
-                'flex shrink-0 items-center px-0.5 pb-px',
-                on && (k === 0 ? 'bg-card shadow-[inset_-1px_0_0_var(--border)]' : 'bg-card shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
-              )}
-            >
-              <button
-                type="button"
-                aria-current={on}
-                onClick={() => onCurrent(p.id)}
-                className={cn('flex h-7 items-center gap-1.5 rounded px-2 text-ui leading-none hover:bg-accent', on ? 'font-medium text-foreground' : 'text-muted-foreground')}
-              >
-                {isSeen(p) && <StateIcon state="done" muted size={12} />}
-                {name(p)}
-              </button>
-            </div>
-          )
-        })}
-      </nav>
-      <div className="px-4 py-3">
-        {proposal?.why && <p className="mb-2 font-mono text-note text-muted-foreground">{proposal.why}</p>}
-        <SheetPartRow
-          key={current.id}
-          bare
-          name=""
-          current={sheet?.[current.id.slice('sheet.'.length) as keyof ProjectSheet]?.trim() ?? ''}
-          proposal={proposal}
-          mode={mode}
-          lit={false}
-        />
-      </div>
-    </div>
-  )
-}
 
 /**
  * The parts of a project being created, one row each — logo, folder in mono,

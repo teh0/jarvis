@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { treeOf, type Decision } from './creation'
 import type { CreationStepRow } from './creationPlan'
-import { blockOfNode, firstStep, isSeen, liveStateOf, nodeSeen, reviewBlocks, reviewCount, stepsOf, withDisk } from './review'
+import { blockOfNode, isSeen, liveStateOf, nextPoint, nodeSeen, pointDone, pointsOf, reviewBlocks, reviewCount, withDisk } from './review'
 
 const d = (key: string, value: string, more: Partial<Decision> = {}): Decision => ({
   key,
@@ -87,25 +87,28 @@ describe('the tree while Jarvis creates the project', () => {
   })
 })
 
-describe('the steps', () => {
+describe('point by point', () => {
   const blocks = reviewBlocks(treeOf(DRAFT), DRAFT)
 
-  it('cut the review into describe, project, sheet, tools and the end', () => {
-    const steps = stepsOf('create', blocks, { started: true })
-    expect(steps.map((s) => [s.id, s.blocks.map((b) => b.id)])).toEqual([
-      ['describe', []],
-      ['project', ['part:landing', 'part:mobile', 'manifest', 'choices', 'root']],
-      ['sheet', ['sheet.launch', 'sheet.verify']],
-      ['tools', ['mcp']],
-      ['finish', []],
+  it('one point each, the sub-projects together, in the order the agents need them', () => {
+    expect(pointsOf(blocks).map((p) => [p.id, p.group, p.blocks.length])).toEqual([
+      ['root', 'project', 1],
+      ['parts', 'project', 2],
+      ['manifest', 'project', 1],
+      ['choices', 'project', 1],
+      ['sheet.launch', 'sheet', 1],
+      ['sheet.verify', 'sheet', 1],
+      ['mcp', 'tools', 1],
     ])
-    expect(stepsOf('import', blocks, { started: true })[0].id).toBe('project')
   })
 
-  it('open on the first step left to do', () => {
-    expect(firstStep(stepsOf('create', [], { started: false }))).toBe('describe')
-    expect(firstStep(stepsOf('create', blocks, { started: true }))).toBe('project')
+  it('go on to the next point left, round again, then the end', () => {
+    const points = pointsOf(blocks)
+    expect(pointDone(points[0])).toBe(true)
+    expect(nextPoint(points, null)).toBe('parts')
+    expect(nextPoint(points, 'parts')).toBe('manifest')
+    expect(nextPoint(points, 'mcp')).toBe('parts')
     const seen = DRAFT.map((x) => ({ ...x, state: 'kept' as const }))
-    expect(firstStep(stepsOf('import', reviewBlocks(treeOf(seen), seen), { started: true }))).toBe('finish')
+    expect(nextPoint(pointsOf(reviewBlocks(treeOf(seen), seen)), 'root')).toBe('finish')
   })
 })
