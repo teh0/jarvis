@@ -86,8 +86,9 @@ création la précède.
 _À éviter_ : onboarding, setup, assistant.
 
 **Fiche projet** — ce que l'IA doit savoir pour lancer, voir, entrer dans, vérifier et ne pas
-abîmer un projet. Un seul champ fixe, **voir** (simulateur iOS, émulateur Android, navigateur,
-terminal, aucun), parce que l'atelier ouvre le panneau qui va avec ; le reste est du texte libre.
+abîmer un projet. Un seul champ fixe, **voir** (un ou plusieurs : simulateur iOS, émulateur Android,
+navigateur, terminal, aucun), parce que l'atelier ouvre le panneau qui va avec ; le reste est du
+texte libre, avec un paragraphe par sous-projet dans un monorepo.
 Aucun secret : elle dit où le trouver. Écrite avec l'IA au premier besoin — la première démo du
 projet —, et essayée avant d'être gardée ([012](docs/decisions/012-une-fiche-par-projet.md)).
 Elle se relit dans Réglages › Projets › Fiche.

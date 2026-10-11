@@ -37,3 +37,11 @@ dans le trousseau. La fiche dit où le trouver.
 
 ## Ce qu'on accepte
 Le déploiement n'y est pas encore. Il viendra avec la sortie du ticket.
+
+## Complément du 2026-10-11 : les monorepos
+
+Toujours **une fiche par projet**, même pour un monorepo : les champs en texte libre ont un
+paragraphe par sous-projet (« App : `flutter run` dans `apps/mobile` … Back-office : `pnpm dev` dans
+`apps/admin` … »). Les garde-fous et la livraison restent au niveau du projet. Seul changement :
+**« Voir » devient une liste** (simulateur iOS + navigateur chez pol) ; l'agent de démo choisit
+selon ce que touche le ticket, et l'atelier ouvre le panneau qui va avec.
