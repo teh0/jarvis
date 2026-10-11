@@ -505,10 +505,11 @@ export default function Creation({
         {/* The facts: the state, what this is, the folder; then the figures. */}
         <div className="flex h-7 min-w-0 items-center gap-3 overflow-hidden pb-1 pl-[132px] pr-4 text-note text-muted-foreground">
           <StateLabel state={status.state} label={status.label} muted={status.muted} />
-          <span className="flex shrink-0 items-center gap-1">
+          {/* Unnamed yet, the title already says it is a new project. */}
+          {(name || importing) && <span className="flex shrink-0 items-center gap-1">
             {importing ? <FolderInput className="size-3 text-trait" aria-hidden /> : <FolderPlus className="size-3 text-trait" aria-hidden />}
             {importing ? t('steps.kind.import') : t('steps.kind.create')}
-          </span>
+          </span>}
           {where && <Copyable text={where.replace(/^\/Users\/[^/]+/, '~')} className="max-w-[360px]" />}
           {started && (
             <>
