@@ -11,7 +11,7 @@ import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/figma.js'
 import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
 import type { WorkflowChoice } from '../shared/workflows.js'
 import { viewAsSentence, withAddress } from '../shared/demo.js'
-import type { CreationRow, Decision } from '../shared/creation.js'
+import type { CreationMode, CreationRow, Decision } from '../shared/creation.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -729,6 +729,16 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    // Importing a project with the AI (.scratch/onboarding-tickets/issues/17):
+    // the same draft, from a folder. A draft already there was a creation.
+    name: 'creation draft: import mode and its folder',
+    run: (d) => {
+      const present = columnNames(d, 'creation')
+      if (!present.includes('mode')) d.exec("alter table creation add column mode text not null default 'create'")
+      if (!present.includes('project')) d.exec("alter table creation add column project text not null default ''")
+    },
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -924,15 +934,20 @@ export function setWorkflowChoice(project: string, choice: WorkflowChoice): void
 
 // ── Creating a project with the AI (ticket 15) ───────────────────────────
 
-/** The open creation draft, made if there is none: one at a time, found again when you come back. */
-export function openCreation(): CreationRow {
+/**
+ * The open draft of a departure — creating or importing —, made if there is
+ * none: one at a time for each, found again when you come back.
+ */
+export function openCreation(mode: CreationMode = 'create'): CreationRow {
   const d = open(dbPath())
-  const found = d.prepare("select * from creation where state = 'open' order by id desc limit 1").get() as CreationRow | undefined
+  const found = d.prepare("select * from creation where state = 'open' and mode = ? order by id desc limit 1").get(mode) as
+    | CreationRow
+    | undefined
   if (found) return found
   const now = new Date().toISOString()
   const { lastInsertRowid } = d
-    .prepare("insert into creation (state, session, folder, created_at, updated_at) values ('open', '', '', ?, ?)")
-    .run(now, now)
+    .prepare("insert into creation (state, mode, session, folder, created_at, updated_at) values ('open', ?, '', '', ?, ?)")
+    .run(mode, now, now)
   return d.prepare('select * from creation where id = ?').get(lastInsertRowid) as CreationRow
 }
 
@@ -950,6 +965,57 @@ export function abandonCreation(id: number): void {
   open(dbPath())
     .prepare("update creation set state = 'abandoned', updated_at = ? where id = ? and state = 'open'")
     .run(new Date().toISOString(), id)
+}
+
+/** The folder of the project being imported. */
+export function setCreationProject(id: number, project: string): void {
+  open(dbPath()).prepare('update creation set project = ?, updated_at = ? where id = ?').run(project, new Date().toISOString(), id)
+}
+
+/** The project is in Jarvis (or created): the draft is closed, its decisions stay. */
+export function closeCreation(id: number): void {
+  open(dbPath())
+    .prepare("update creation set state = 'created', updated_at = ? where id = ? and state = 'open'")
+    .run(new Date().toISOString(), id)
+}
+
+/**
+ * What Jarvis writes when the folder is chosen (shared/import.ts, seedImport):
+ * the draft starts again from these decisions, in this order.
+ */
+export function seedDecisions(id: number, seeds: Pick<Decision, 'key' | 'label' | 'value' | 'why' | 'state' | 'by' | 'data'>[]): void {
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  d.exec('begin')
+  try {
+    d.prepare('delete from creation_decision where creation = ?').run(id)
+    const insert = d.prepare(
+      `insert into creation_decision (creation, key, label, value, why, state, by, position, data, updated_at)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    seeds.forEach((x, i) => insert.run(id, x.key, x.label, x.value, x.why, x.state, x.by, i + 1, x.data, now))
+    d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
+    d.exec('commit')
+  } catch (e) {
+    d.exec('rollback')
+    throw e
+  }
+}
+
+/** What a decision carries beyond its value, changed by you (a sub-project kept or set aside): kept, by you. */
+export function setDecisionData(id: number, key: string, data: string): void {
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  d.prepare("update creation_decision set data = ?, state = 'kept', by = 'you', updated_at = ? where creation = ? and key = ?").run(data, now, id, key)
+  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
+}
+
+/** A proposal you accepted as it is: kept, still the AI's, its why intact. */
+export function acceptDecision(id: number, key: string): void {
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  d.prepare("update creation_decision set state = 'kept', updated_at = ? where creation = ? and key = ?").run(now, id, key)
+  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
 }
 
 /** A draft's decisions, in the order they were first written. */

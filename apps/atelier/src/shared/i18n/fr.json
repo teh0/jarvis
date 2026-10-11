@@ -1125,7 +1125,9 @@
       "fetch": "Page lue : {{url}}",
       "figma": "Figma → {{name}}",
       "figmaRemoved": "Figma {{name}} retiré",
-      "noDesign": "Figma → pas de maquette pour l’instant"
+      "noDesign": "Figma → pas de maquette pour l’instant",
+      "sheet": "Fiche → {{part}}",
+      "partSetAside": "{{part}} écarté"
     },
     "token": {
       "set": "Posée",

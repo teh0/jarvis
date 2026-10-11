@@ -15,10 +15,13 @@ import type { FolderNode, ScopeKind } from './types.js'
  * unless you tick « Écrire dans le dépôt ».
  */
 
+/** How Jarvis's first message starts: the conversation doesn't show it as yours. */
+export const IMPORT_KICKOFF_START = 'Un projet existant à importer dans Jarvis'
+
 /** What the session receives with the folder: it's the agent's, so in French. */
 export const IMPORT_KICKOFF = (path: string): string =>
   [
-    `Un projet existant à importer dans Jarvis : ${path} (c'est ton dossier de travail).`,
+    `${IMPORT_KICKOFF_START} : ${path} (c'est ton dossier de travail).`,
     "Lis le dépôt d'abord (creation_read te donne ce que Jarvis a détecté), puis ne me demande que ce que le code ne dit pas.",
   ].join(' ')
 

@@ -621,6 +621,10 @@ const TOOLS = [
         label: { type: 'string', description: 'son nom pour l’utilisateur : « App mobile »' },
         folder: { type: 'string' },
         why: { type: 'string', description: 'pourquoi cette partie existe, en une phrase' },
+        kept: {
+          type: 'boolean',
+          description: "projet IMPORTÉ seulement : garder (true) ou écarter (false) un sous-projet détecté — un outil, un exemple, une maquette abandonnée",
+        },
         stack: {
           type: 'object',
           properties: { value: { type: 'string' }, why: { type: 'string' } },
@@ -716,6 +720,21 @@ const TOOLS = [
     },
   },
   {
+    name: 'creation_sheet_propose',
+    description:
+      "Proposer UNE partie de la FICHE du projet, celle qui dit aux agents comment travailler dessus : « launch » (Lancer : la commande, l'appareil, l'environnement, l'adresse locale), « view » (Voir : où l'on voit le résultat), « sign_in » (Entrer : le compte de test, et où trouver son secret), « verify » (Vérifier : les commandes de tests), « guardrails » (Garde-fous : ce qu'aucun agent ne fait), « release_process » (Livraison : comment il part en prod). Texte libre, un paragraphe par sous-projet s'il y en a plusieurs ; tiré du dépôt (README, package.json, CI, scripts). Elle s'affiche à l'écran : l'utilisateur l'accepte ou la corrige, rien n'entre dans la fiche sans son accord. Si le projet a déjà une fiche (creation_read la montre), ne propose que ce qui change, le texte ENTIER de la partie. Aucun secret : la fiche dit où le trouver.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        part: { type: 'string', enum: SHEET_PARTS },
+        text: { type: 'string', description: 'le texte entier de la partie' },
+        why: { type: 'string', description: "d'où tu le tiens, ou ce qui change, en une phrase : c'est ce que l'utilisateur lit à côté" },
+      },
+      required: ['part', 'text', 'why'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'creation_manifest_set',
     description:
       "Écrire une partie du MANIFESTE du projet, en Markdown court : « product » (à quoi sert le projet, pour qui, ce qu'il sait faire à grands traits), « tech » (stacks, librairies, commandes), « structure » (les parties, l'architecture de chacune, les conventions), « choices » (une ligne par choix structurant, avec son pourquoi). L'état présent, pas l'histoire : chaque ligne doit servir aux agents qui le liront à chaque session.",
@@ -756,6 +775,33 @@ const PROJECT_FIELD_WORDS = {
 const MANIFEST_WORDS = { product: 'Produit', tech: 'Technique', structure: 'Structure', choices: 'Choix structurants' }
 
 const creationIsOpen = () => db.prepare('select state from creation where id = ?').get(CREATION_ID)?.state === 'open'
+
+/**
+ * An imported project (ticket 17): its folder, or '' for a creation. It is
+ * described as it is: no part is created, none moves, nor does the project.
+ */
+const importedProject = () => {
+  try {
+    const c = db.prepare('select mode, project from creation where id = ?').get(CREATION_ID)
+    return c?.mode === 'import' ? c.project || '' : null
+  } catch {
+    return null
+  }
+}
+const AS_IT_IS =
+  "en import, tu décris le projet tel qu'il est : les sous-projets sont ceux que Jarvis a détectés (creation_read). Tu peux garder ou écarter l'un d'eux (kept), dire son rôle (why), son libellé, sa stack et son architecture ; jamais en créer un ni le déplacer. Si la détection en a manqué un, dis-le à l'utilisateur : il le coche dans l'arbre."
+const partData = (r) => {
+  try {
+    return JSON.parse(r?.data || '{}') ?? {}
+  } catch {
+    return {}
+  }
+}
+/** The project's sheet as it is in Jarvis, for an imported project; null otherwise. */
+const currentSheet = () => {
+  const p = importedProject()
+  return p ? (db.prepare('select * from project_sheet where project = ?').get(p) ?? null) : null
+}
 const decisionAt = (key) => db.prepare('select * from creation_decision where creation = ? and key = ?').get(CREATION_ID, key) ?? null
 const refused = (why) => textResult(`Refusé : ${why}`, true)
 const WHY_MISSING = "dis pourquoi, en une phrase (« why ») : c'est ce que l'utilisateur lit à l'écran, à côté de la valeur."
@@ -875,7 +921,7 @@ function applyWrites(writes, confirmed) {
       if (r) {
         db.prepare(
           "update creation_decision set label = ?, value = ?, why = ?, data = ?, state = ?, by = 'ai', updated_at = ? where creation = ? and key = ?",
-        ).run(w.label ?? r.label, w.value, w.why, w.data ?? r.data, r.state === 'kept' && confirmed ? 'kept' : 'proposed', at, CREATION_ID, w.key)
+        ).run(w.label ?? r.label, w.value, w.why, w.data ?? r.data, r.state === 'kept' && confirmed && !w.reopen ? 'kept' : 'proposed', at, CREATION_ID, w.key)
       } else {
         position += 1
         db.prepare(
@@ -913,13 +959,23 @@ function renderCreation() {
   const line = (r, name) => `- ${name} : ${r.value.replace(/\n/g, ' ↵ ')} — ${state(r)}${r.why ? ` — ${r.why}` : ''}`
   const of = (re) => rows.filter((r) => re.test(r.key))
   const section = (title, lines) => ['', title, ...(lines.length > 0 ? lines : ['(rien encore)'])]
+  const imported = importedProject()
+  const keptWord = (p) => (imported === null ? '' : partData(p).kept === false ? ' [écarté]' : ' [gardé]')
+  const sheet = imported ? currentSheet() : null
   return [
     "Le projet tel qu'il est écrit. « retenue » : l'utilisateur l'a corrigée ou confirmée ; ne la change pas sans lui demander.",
+    ...(imported !== null
+      ? [
+          '',
+          `PROJET IMPORTÉ : ${imported}. Tu le décris tel qu'il est, sans rien restructurer ; un problème vu se signale à l'utilisateur, il pourra devenir un ticket.`,
+          'Les sous-projets ci-dessous sont ceux que Jarvis a détectés : [gardé] coché dans l\'arbre, [écarté] non.',
+        ]
+      : []),
     ...section('LE PROJET', of(/^project\./).map((r) => line(r, r.key.slice(8)))),
     ...section(
       'LES PARTIES',
       of(/^part\.[^.]+$/).flatMap((p) => [
-        line(p, `${p.key.slice(5)} « ${p.label} »`),
+        `${line(p, `${p.key.slice(5)} « ${p.label} »`)}${keptWord(p)}`,
         ...rows
           .filter((r) => r.key === `${p.key}.stack` || r.key === `${p.key}.architecture`)
           .map((r) => `  ${line(r, r.key.split('.').pop())}`),
@@ -943,7 +999,60 @@ function renderCreation() {
       of(/^figma\./).map((r) => (r.key === 'figma.none' ? `- pas de maquette pour l'instant — ${state(r)}` : line(r, r.label || r.key.slice(6)))),
     ),
     ...section('LE MANIFESTE', of(/^manifest\./).map((r) => line(r, MANIFEST_WORDS[r.key.slice(9)] ?? r.key))),
+    ...(sheet
+      ? section(
+          'LA FICHE ACTUELLE DU PROJET (dans Jarvis ; propose seulement ce qui change)',
+          SHEET_PARTS.map((p) => `- ${PART_LABELS[p]} : ${String(sheet[p] ?? '').trim().replace(/\n/g, ' ↵ ') || '(non dit)'}`),
+        )
+      : []),
+    ...section(
+      'LA FICHE PROPOSÉE',
+      of(/^sheet\./).map((r) => `- ${PART_LABELS[r.key.slice(6)] ?? r.key} : ${r.value.replace(/\n/g, ' ↵ ')} — ${r.state === 'kept' ? 'acceptée' : 'à accepter par l’utilisateur'}`),
+    ),
   ].join('\n')
+}
+
+/**
+ * A sub-project of an imported project, described (ticket 17): its label, its
+ * role (why), kept or set aside, its stack and architecture. It exists — the
+ * detection found it — and its folder doesn't move. What the user decided on
+ * screen (kept or set aside) is not taken back without asking.
+ */
+function describeImportedPart(id, existing, { label, folder, why }, a) {
+  if (!existing) return refused(AS_IT_IS)
+  if (folder !== undefined && folder !== existing.value) return refused(AS_IT_IS)
+  if (label === '') return refused('le libellé est vide.')
+  const confirmed = a.confirmed === true
+  const subs = []
+  for (const sub of ['stack', 'architecture']) {
+    if (a[sub] === undefined) continue
+    subs.push({ key: `part.${id}.${sub}`, value: String(a[sub]?.value ?? '').trim(), why: String(a[sub]?.why ?? '').trim() })
+  }
+  for (const w of subs) {
+    if (!w.value) return refused('la valeur est vide.')
+    if (!w.why) return refused(WHY_MISSING)
+  }
+  const data = partData(existing)
+  const keptChange = typeof a.kept === 'boolean' && a.kept !== (data.kept !== false)
+  const partChange = label !== undefined || why !== undefined || keptChange
+  if (!partChange && subs.length === 0) return refused('rien à écrire : passe ce qui change (label, why, kept, stack, architecture).')
+  const conflicts = [...(keptChange && existing.state === 'kept' && !confirmed ? [existing] : []), ...keptConflicts(subs, confirmed)]
+  if (conflicts.length > 0) return keptRefusal(conflicts)
+  if (partChange) {
+    db.prepare('update creation_decision set label = ?, why = ?, data = ?, by = ?, updated_at = ? where creation = ? and key = ?').run(
+      label ?? existing.label,
+      why ?? existing.why,
+      JSON.stringify(keptChange ? { ...data, kept: a.kept } : data),
+      existing.state === 'kept' ? existing.by : 'ai',
+      now(),
+      CREATION_ID,
+      existing.key,
+    )
+  }
+  if (subs.length > 0) applyWrites(subs, confirmed)
+  else db.prepare('update creation set updated_at = ? where id = ?').run(now(), CREATION_ID)
+  const what = [keptChange ? (a.kept ? 'gardé' : 'écarté') : '', label, ...subs.map((w) => `${w.key.split('.').pop()} ${w.value}`)].filter(Boolean)
+  return textResult(`Écrit : sous-projet ${id}${what.length > 0 ? ` → ${what.join(', ')}` : ''}. C'est à l'écran.`)
 }
 
 const server = new Server(
@@ -967,7 +1076,7 @@ const TOOLS_BY_PHASE = {
   // Creating a project: it asks and writes decisions, and touches nothing else.
   creation: [
     'ask', 'creation_read', 'creation_project_set', 'creation_part_set', 'creation_part_remove',
-    'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set',
+    'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set', 'creation_sheet_propose',
   ],
 }
 const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? TOOLS_BY_PHASE.workflow)
@@ -1394,6 +1503,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!creationIsOpen()) return refused(CLOSED)
       const field = String(a.field ?? '')
       if (!(field in PROJECT_FIELD_WORDS)) return refused('« field » vaut name, location, org, visibility ou workflow.')
+      if (field === 'location' && importedProject() !== null)
+        return refused("l'emplacement d'un projet importé est son dossier, choisi par l'utilisateur : il ne change pas.")
       const value = String(a.value ?? '').trim()
       return writeDecisions(
         [{ key: `project.${field}`, value, why: String(a.why ?? '').trim() }],
@@ -1412,6 +1523,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const label = opt(a.label)
       const folder = opt(a.folder)
       const why = opt(a.why)
+      if (importedProject() !== null) return describeImportedPart(id, existing, { label, folder, why }, a)
       if (!existing && (!label || !folder || !why))
         return refused(`la partie « ${id} » est nouvelle : donne son libellé (label), son dossier (folder) et son pourquoi (why).`)
       if (label === '') return refused('le libellé est vide.')
@@ -1436,6 +1548,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'creation_part_remove': {
       if (!creationIsOpen()) return refused(CLOSED)
+      if (importedProject() !== null) return refused(`${AS_IT_IS} Pour l'écarter : creation_part_set avec « kept: false ».`)
       const id = String(a.id ?? '').trim()
       const key = `part.${id}`
       const all = db.prepare('select * from creation_decision where creation = ? and (key = ? or key like ?)').all(CREATION_ID, key, `${key}.%`)
@@ -1529,6 +1642,24 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // A design attached: « no design » no longer holds.
       if (decisionAt('figma.none')) writes.push({ key: 'figma.none', remove: true })
       return writeDecisions(writes, a.confirmed === true, `Écrit : Figma → ${name}.`)
+    }
+
+    case 'creation_sheet_propose': {
+      if (!creationIsOpen()) return refused(CLOSED)
+      const part = String(a.part ?? '')
+      if (!SHEET_PARTS.includes(part)) return refused(`« part » est une partie de la fiche : ${SHEET_PARTS.join(', ')}.`)
+      const text = String(a.text ?? '').trim()
+      const why = String(a.why ?? '').trim()
+      if (!text) return refused('le texte de la partie est vide.')
+      if (!why) return refused(WHY_MISSING)
+      if (containsSecret(text))
+        return refused("un secret est écrit en clair. La fiche dit où le trouver (« dans .env.local, TEST_PASSWORD »), jamais le secret lui-même.")
+      if (String(currentSheet()?.[part] ?? '').trim() === text)
+        return textResult(`Rien à proposer : la fiche dit déjà exactement ça pour « ${PART_LABELS[part]} ».`)
+      // Nothing enters the sheet here: the user accepts or corrects it on screen.
+      // A new text for an accepted part is a new proposal, to accept again.
+      applyWrites([{ key: `sheet.${part}`, value: text, why, reopen: true }], true)
+      return textResult(`Proposé : fiche, partie ${PART_LABELS[part]}. L'utilisateur l'accepte ou la corrige à l'écran ; rien n'entre dans la fiche sans son accord.`)
     }
 
     case 'creation_manifest_set': {
