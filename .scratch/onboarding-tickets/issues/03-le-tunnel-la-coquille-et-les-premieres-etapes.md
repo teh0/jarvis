@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** todo
+**Status:** done
 
 **Décisions :** [Le tunnel à l'écran](../../onboarding/issues/07-le-tunnel-a-l-ecran.md), [Reprendre un tunnel interrompu](../../onboarding/issues/06-reprendre-et-rejouer-la-mise-en-place.md).
 
-- [ ] Le tunnel suit la maquette (`prototype/mise-en-place`) et `docs/design/langage.md`.
-- [ ] Les choix de l'étape « Ce qu'on a trouvé » s'enregistrent et pilotent les sous-projets du projet.
-- [ ] Quitter puis « Reprendre » rouvre à la même étape, rien de perdu ; on peut créer un ticket sur un projet dont la mise en place n'est pas finie.
-- [ ] « Choisir dans le Finder… » ouvre le sélecteur natif ; un dossier sans git propose de l'initialiser.
+- [x] Le tunnel suit la maquette (`prototype/mise-en-place`) et `docs/design/langage.md`.
+- [x] Les choix de l'étape « Ce qu'on a trouvé » s'enregistrent et pilotent les sous-projets du projet.
+- [x] Quitter puis « Reprendre » rouvre à la même étape, rien de perdu ; on peut créer un ticket sur un projet dont la mise en place n'est pas finie.
+- [x] « Choisir dans le Finder… » ouvre le sélecteur natif ; un dossier sans git propose de l'initialiser.

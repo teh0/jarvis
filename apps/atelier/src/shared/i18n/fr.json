@@ -441,14 +441,6 @@
     "connect": "Connecter",
     "tokenHelp": "Passé à gh sur son entrée standard, rangé dans le trousseau."
   },
-  "addProject": {
-    "title": "Ajouter un projet",
-    "description": "Les dépôts de cette machine qui ont un remote GitHub.",
-    "search": "Chercher parmi {{total}} dépôts",
-    "readingDisk": "Lecture du disque…",
-    "noMatch": "Aucun dépôt ne correspond.",
-    "addNamed": "Ajouter {{name}}"
-  },
   "projects": {
     "add": "Ajouter un projet…",
     "notConnected": "Non connecté",
@@ -915,5 +907,59 @@
   },
   "skills": {
     "personal": "personnel"
+  },
+  "setup": {
+    "importing": "Importer un projet",
+    "creating": "Nouveau projet",
+    "untitled": "Mise en place",
+    "quit": "Quitter",
+    "back": "Retour",
+    "continue": "Continuer",
+    "firstTicket": "Créer le premier ticket",
+    "quitKeeps": "Quitter garde ce qui est fait : la mise en place se reprend depuis le projet.",
+    "soon": "Bientôt.",
+    "toFinish": "Mise en place à finir",
+    "resume": "Reprendre",
+    "failed": "La mise en place n’a pas pu enregistrer : {{reason}}",
+    "steps": {
+      "start": "Départ",
+      "create": "Création",
+      "folder": "Le dossier",
+      "found": "Ce qu’on a trouvé",
+      "tools": "Les outils de l’IA",
+      "connections": "Les connexions",
+      "sheets": "Les fiches",
+      "figma": "Figma",
+      "ready": "C’est prêt"
+    },
+    "start": {
+      "importTitle": "Importer un dossier",
+      "importDetail": "Un dépôt git déjà sur ce Mac.",
+      "createTitle": "Créer un projet",
+      "createDetail": "Un dossier, un squelette par stack, un dépôt GitHub privé."
+    },
+    "folder": {
+      "search": "Chercher parmi {{total}} dépôts",
+      "readingDisk": "Lecture du disque…",
+      "noMatch": "Aucun dépôt ne correspond.",
+      "pickInFinder": "Choisir dans le Finder…",
+      "notGit": "Ce dossier n’est pas un dépôt git.",
+      "initGit": "Initialiser un dépôt git ici",
+      "declared": "Ce dossier est déjà un projet de l’atelier."
+    },
+    "found": {
+      "title": "Sous-projets {{count}}",
+      "reading": "Lecture du dépôt…",
+      "none": "Aucun sous-projet trouvé.",
+      "role": "Rôle",
+      "app": "App",
+      "library": "Librairie",
+      "missing": "Un sous-projet manque ?",
+      "addFolder": "Ajouter un dossier…",
+      "addedByHand": "ajouté à la main",
+      "outside": "Ce dossier n’est pas dans le projet.",
+      "tool": "Outil",
+      "example": "Exemple"
+    }
   }
 }

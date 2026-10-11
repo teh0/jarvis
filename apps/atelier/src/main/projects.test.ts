@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 // Skills are looked up under ~/.claude: irrelevant here, and slow.
 vi.mock('./skills.js', () => ({ skillInstalled: () => false }))
 
-import { findRepos, scopes } from './projects.js'
+import { addedScope, findRepos, initRepo, pickedFolder, read, scopePath, scopes } from './projects.js'
 import { checkedByDefault } from '../shared/stacks.js'
 
 /** Lays down a test tree: each key is a file path, each value its content. */
@@ -310,5 +310,41 @@ describe('checkedByDefault', () => {
       ['labs/x/', false],
       ['packages/ui/', true],
     ])
+  })
+})
+
+const folder = (): string => mkdtempSync(join(tmpdir(), 'atelier-projects-'))
+
+describe('a folder added by hand', () => {
+  it('is a path inside the project, never outside nor the project itself', () => {
+    expect(scopePath('/p', '/p/apps/admin')).toBe('apps/admin/')
+    expect(scopePath('/p', '/p')).toBeNull()
+    expect(scopePath('/p', '/other')).toBeNull()
+  })
+
+  it('takes the detected stack, or says it was added by hand', () => {
+    const repo = folder()
+    mkdirSync(join(repo, 'app', 'lib'), { recursive: true })
+    writeFileSync(join(repo, 'app', 'pubspec.yaml'), 'name: app')
+    writeFileSync(join(repo, 'app', 'lib', 'main.dart'), '')
+    mkdirSync(join(repo, 'docs'))
+    expect(addedScope(repo, 'app/')).toMatchObject({ path: 'app/', kind: 'app', stacks: [{ stack: 'Flutter', evidence: 'pubspec.yaml' }] })
+    expect(addedScope(repo, 'docs/')).toMatchObject({ path: 'docs/', stacks: [{ stack: '—', evidence: 'ajouté à la main', skill: '—' }] })
+  })
+})
+
+describe('a folder picked in the Finder', () => {
+  it('says whether it is a git repo, and becomes one once initialized', () => {
+    const dir = folder()
+    expect(pickedFolder(dir, false)).toMatchObject({ isRepo: false, declared: false })
+    initRepo(dir)
+    expect(pickedFolder(dir, false).isRepo).toBe(true)
+  })
+
+  it('is a project without a GitHub remote, under the slug it was declared with', () => {
+    const dir = folder()
+    initRepo(dir)
+    expect(read(dir)).toBeNull()
+    expect(read(dir, 'mon-projet')).toMatchObject({ slug: 'mon-projet', setup: null })
   })
 })

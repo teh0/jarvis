@@ -9,7 +9,7 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
 import Connections from './Connections'
-import AddProject from './AddProject'
+import SetupTunnel from './setup/SetupTunnel'
 import Settings from './Settings'
 import Tickets from './Tickets'
 import NewTicketDialog from './NewTicketDialog'
@@ -26,7 +26,8 @@ export default function App(): React.JSX.Element {
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [adding, setAdding] = useState(false)
+  // The set-up tunnel: a new project, or one whose set-up is resumed.
+  const [setup, setSetup] = useState<{ resume: Project | null } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   // An OPEN ticket. It always exists: we no longer open it to create it.
   const [capture, setCapture] = useState<{
@@ -37,7 +38,8 @@ export default function App(): React.JSX.Element {
     phase?: TicketPhase
   } | null>(null)
   // The small creation dialog. The ticket doesn't exist yet at this point.
-  const [creatingTicket, setCreatingTicket] = useState(false)
+  // `project`: the project to create it on, when the set-up tunnel opened it.
+  const [creatingTicket, setCreatingTicket] = useState<boolean | { project: string }>(false)
   // The command palette, ⌘K.
   const [palette, setPalette] = useState(false)
   const [gh, setGh] = useState<GhState | null>(null)
@@ -194,7 +196,8 @@ export default function App(): React.JSX.Element {
             reloadProjects={reload}
             projects={projects ?? []}
             repoLinks={repoLinks}
-            openAdd={() => setAdding(true)}
+            openAdd={() => setSetup({ resume: null })}
+            resumeSetup={(p) => setSetup({ resume: p })}
             removeProject={(path) => {
               setProjects((l) => (l ?? []).filter((p) => p.path !== path))
               window.atelier.remove(path)
@@ -256,6 +259,7 @@ export default function App(): React.JSX.Element {
               {creatingTicket && (
                 <NewTicketDialog
                   projects={projects ?? []}
+                  initialProject={typeof creatingTicket === 'object' ? creatingTicket.project : undefined}
                   onClose={() => setCreatingTicket(false)}
                   onCreate={({ id, type, project }) => {
                     // The ticket exists with its request held back. We open
@@ -307,14 +311,16 @@ export default function App(): React.JSX.Element {
         onSettings={() => setSettingsOpen(true)}
       />
 
-      {adding && (
-        <AddProject
-          onClose={() => setAdding(false)}
-          onAdd={(c) => {
-            setAdding(false)
-            window.atelier.addProject(c.path, c.slug, c.name).then((p) => {
-              if (p) setProjects((l) => [...(l ?? []), p].sort((a, b) => a.name.localeCompare(b.name)))
-            })
+      {setup && (
+        <SetupTunnel
+          resume={setup.resume}
+          onClose={() => setSetup(null)}
+          onProjectsChanged={() => void window.atelier.projects().then(setProjects)}
+          onFirstTicket={(project) => {
+            setSetup(null)
+            setSettingsOpen(false)
+            setPage('tickets')
+            setCreatingTicket({ project })
           }}
         />
       )}

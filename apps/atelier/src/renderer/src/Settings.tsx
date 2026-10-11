@@ -47,6 +47,7 @@ export default function Settings({
   projects,
   repoLinks,
   openAdd,
+  resumeSetup,
   removeProject,
 }: {
   onClose: () => void
@@ -56,6 +57,8 @@ export default function Settings({
   projects: Project[]
   repoLinks: Map<string, RepoLink>
   openAdd: () => void
+  /** « Reprendre »: reopens the set-up tunnel where it was left */
+  resumeSetup: (p: Project) => void
   removeProject: (path: string) => void
 }): React.JSX.Element {
   const [section, setSection] = useState<SectionId>('projects')
@@ -104,6 +107,7 @@ export default function Settings({
             <Projects
               projects={projects}
               openAdd={openAdd}
+              resumeSetup={resumeSetup}
               repoLinks={repoLinks}
               gh={gh}
               remove={removeProject}

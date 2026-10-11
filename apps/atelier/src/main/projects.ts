@@ -1,10 +1,10 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { join, basename } from 'node:path'
+import { join, basename, relative, isAbsolute } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { skillInstalled } from './skills.js'
 import { skillOf, type Stack } from '../shared/stacks.js'
-import type { Scope, ScopeKind, Project, GitState, Candidate } from '../shared/types.js'
+import type { Scope, ScopeKind, Project, GitState, Candidate, PickedFolder } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 
 /** Runs a read-only command. Returns null rather than throwing. */
@@ -215,16 +215,17 @@ function detect(dir: string, path: string): Found | null {
  * subfolders are found, the root is kept only if it's something more than a
  * plain assembly.
  */
+const toScope = (path: string, f: Found): Scope => ({
+  path,
+  stacks: f.hits.map((h) => {
+    const skill = skillOf(h.stack)
+    return { ...h, skill, skillInstalled: skill !== '—' && skillInstalled(skill) }
+  }),
+  kind: f.kind,
+  kindEvidence: f.kindEvidence,
+})
+
 export function scopes(repo: string): Scope[] {
-  const toScope = (path: string, f: Found): Scope => ({
-    path,
-    stacks: f.hits.map((h) => {
-      const skill = skillOf(h.stack)
-      return { ...h, skill, skillInstalled: skillInstalled(skill) }
-    }),
-    kind: f.kind,
-    kindEvidence: f.kindEvidence,
-  })
 
   const nested: Scope[] = []
   const explore = (relative: string, depth: number): void => {
@@ -306,9 +307,16 @@ export function findRepos(root: string, depth = REPO_DEPTH, found: string[] = []
   return found
 }
 
-/** Reads a repo on disk. Everything is fresh: nothing comes from the database. */
-export function read(path: string): Project | null {
-  const slug = githubSlug(path)
+export const isMonorepo = (p: Scope[]): boolean => p.length > 1 || (p.length === 1 && p[0].path !== '.')
+
+/**
+ * Reads a repo on disk. Everything is fresh: nothing comes from the database.
+ * `declaredSlug` stands in for a repo without a GitHub remote yet (a folder
+ * just initialized in the tunnel): without either, it is not a project.
+ * The set-up and the sub-project choices are the database's: the caller adds them.
+ */
+export function read(path: string, declaredSlug = ''): Project | null {
+  const slug = githubSlug(path) ?? declaredSlug
   if (!slug) return null
   const p = scopes(path)
   return {
@@ -317,8 +325,46 @@ export function read(path: string): Project | null {
     slug,
     git: gitState(path),
     scopes: p,
-    monorepo: p.length > 1 || (p.length === 1 && p[0].path !== '.'),
+    monorepo: isMonorepo(p),
+    setup: null,
   }
+}
+
+/** What the detection sees in a repo now, before any choice. */
+export const detectedScopes = (repo: string): Scope[] => scopes(repo)
+
+/**
+ * A folder added by hand at « Ce qu'on a trouvé », read on disk. When the
+ * detection recognizes nothing, it is still a sub-project, without a stack:
+ * we say it was added by hand rather than invent one.
+ */
+export function addedScope(repo: string, path: string): Scope {
+  const f = detect(join(repo, path), path) ?? {
+    hits: [{ stack: '—' as Stack, evidence: t('setup.found.addedByHand') }],
+    kind: 'app' as const,
+    kindEvidence: null,
+  }
+  return toScope(path, f)
+}
+
+/** A sub-folder of `repo` as a scope path (`apps/admin/`), or null when it is not inside. */
+export function scopePath(repo: string, folder: string): string | null {
+  const rel = relative(repo, folder)
+  if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) return null
+  return `${rel}/`
+}
+
+/** The slug a folder takes as a project: its GitHub repo, otherwise its name. */
+export const slugOf = (path: string): string => githubSlug(path) ?? basename(path)
+
+/** A folder picked in the Finder: is it a git repo? */
+export function pickedFolder(path: string, declared: boolean): PickedFolder {
+  return { path, name: basename(path), isRepo: existsSync(join(path, '.git')), declared }
+}
+
+/** « Initialiser un dépôt git ici ». The only write of this module. */
+export function initRepo(path: string): void {
+  execFileSync('git', ['-C', path, 'init'], { stdio: 'ignore', timeout: 10000 })
 }
 
 /**

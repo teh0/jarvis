@@ -1,11 +1,12 @@
-import { app, shell, BrowserWindow, ipcMain, protocol } from 'electron'
-import { join, extname } from 'node:path'
+import { app, shell, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
+import { join, extname, basename } from 'node:path'
 import { readFileSync, mkdirSync } from 'node:fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey } from './inventory.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
+  setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, amendments, writeBody,
   setRequest, takeRequest,
@@ -69,7 +70,11 @@ const worktreesRoot = (): string => {
   const raw = setting('worktrees', '').trim() || join(homedir(), '.ignobles', 'worktrees')
   return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
 }
-import { read, candidates, DEFAULT_ROOT } from './projects.js'
+import {
+  read, candidates, DEFAULT_ROOT, detectedScopes, addedScope, scopePath, slugOf, pickedFolder, initRepo, isMonorepo,
+} from './projects.js'
+import { foundRows, keptScopes, choicesOf, type FoundRow, type ScopeChoice, type SetupStep } from '../shared/setup.js'
+import type { Project } from '../shared/types.js'
 import * as projectIcons from './projectIcon.js'
 import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
@@ -81,6 +86,28 @@ import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
+
+/**
+ * « Ce qu'on a trouvé »: what the detection sees now, corrected by the choices
+ * made in the tunnel, plus the folders added by hand.
+ */
+const foundOf = (project: string): FoundRow[] => {
+  const choices = scopeChoices(project)
+  const added = choices.filter((c) => c.added).map((c) => addedScope(project, c.path))
+  return foundRows(detectedScopes(project), choices, added)
+}
+
+/**
+ * A declared project, read on disk, with its set-up. The choices made in the
+ * tunnel drive its sub-projects; a project without choices keeps what the
+ * detection sees.
+ */
+const projectOf = (path: string, slug: string): Project | null => {
+  const p = read(path, slug)
+  if (!p) return null
+  const scopes = scopeChoices(path).length > 0 ? keptScopes(foundOf(path)) : p.scopes
+  return { ...p, scopes, monorepo: isMonorepo(scopes), setup: setupOf(path) }
+}
 
 /**
  * A ticket's workflow sheet: the one launched on it, otherwise the repo's
@@ -451,7 +478,7 @@ app.whenReady().then(() => {
   // What the user declared, reread from disk on every call.
   ipcMain.handle('projects:list', () =>
     declaredProjects()
-      .map((d) => read(d.path))
+      .map((d) => projectOf(d.path, d.slug))
       .filter((p) => p !== null),
   )
 
@@ -461,10 +488,48 @@ app.whenReady().then(() => {
     return candidates(roots()).filter((c) => !taken.has(c.path))
   })
 
-  ipcMain.handle('projects:add', (_e, path: string, slug: string, name: string) => {
-    declareProject(path, slug, name)
-    return read(path)
+  // The tunnel creates the project as soon as its folder is chosen
+  // (.scratch/onboarding/issues/06): it opens at « Ce qu'on a trouvé ».
+  ipcMain.handle('projects:add', (_e, path: string) => {
+    const slug = slugOf(path)
+    declareProject(path, slug, basename(path))
+    setSetupStep(path, 'found')
+    return projectOf(path, slug)
   })
+
+  // ── The set-up tunnel ───────────────────────────────────────────────────
+  ipcMain.handle('setup:pickFolder', async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const options = { properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[] }
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    if (r.canceled || !r.filePaths[0]) return null
+    const path = r.filePaths[0]
+    return pickedFolder(path, declaredProjects().some((d) => d.path === path))
+  })
+  ipcMain.handle('setup:initGit', (_e, path: string) => {
+    initRepo(path)
+    return pickedFolder(path, declaredProjects().some((d) => d.path === path))
+  })
+  ipcMain.handle('setup:found', (_e, project: string) => foundOf(project))
+  ipcMain.handle('setup:setChoices', (_e, project: string, choices: ScopeChoice[]) =>
+    setScopeChoices(project, choices),
+  )
+  ipcMain.handle('setup:addFolder', async (e, project: string) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const options = { defaultPath: project, properties: ['openDirectory'] as 'openDirectory'[] }
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    if (r.canceled || !r.filePaths[0]) return { ok: true, rows: foundOf(project) }
+    const path = scopePath(project, r.filePaths[0])
+    if (!path) return { ok: false, reason: tr('setup.found.outside') }
+    const rows = foundOf(project)
+    if (!rows.some((x) => x.path === path)) {
+      const s = addedScope(project, path)
+      setScopeChoices(project, [...choicesOf(rows), { path, kept: true, kind: s.kind, added: true }])
+    }
+    return { ok: true, rows: foundOf(project) }
+  })
+  ipcMain.handle('setup:step', (_e, project: string, step: SetupStep) => setSetupStep(project, step))
+  ipcMain.handle('setup:finish', (_e, project: string) => finishSetup(project))
 
   ipcMain.handle('projects:remove', (_e, path: string) => {
     forgetProject(path)
