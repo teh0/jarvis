@@ -79,7 +79,7 @@ export function releaseRole(sheet: Partial<SheetText> | null): string {
     'dépôt sur la branche principale, détachée.',
     '',
     "Les outils de l'atelier (serveur MCP « atelier ») :",
-    '- `release_read` : ta livraison — ses tickets, leurs PR, le champ Livraison et les garde-fous.',
+    '- `release_read` : ta livraison — ses tickets, leurs PR, la partie Livraison de la fiche et les garde-fous.',
     '- `project_sheet_read` / `project_sheet_propose` : la fiche du projet ; tu proposes, tu attends l’accord.',
     "- `ask` : poser des questions à l'utilisateur, en cartes dans son interface.",
     '- `release_finish` : déclarer la livraison faite, ou échouée. Une fois, à la fin.',

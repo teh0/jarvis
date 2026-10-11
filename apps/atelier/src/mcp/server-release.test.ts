@@ -31,7 +31,7 @@ beforeAll(async () => {
   db.prepare("insert into releases (id, project, state, created_at) values (1, '/projets/basta', 'running', '2026-10-11T00:00:00Z')").run()
   db.prepare("insert into release_tickets (release_id, ticket) values (1, 't1'), (1, 't2')").run()
   db.prepare(
-    "insert into project_sheet (project, view, launch, guardrails, release_process, updated_at) values ('/projets/basta', 'ios-simulator', 'flutter run', 'Aucun paiement réel.', 'Tag app-v<version>, Codemagic.', '')",
+    "insert into project_sheet (project, view, launch, guardrails, release_process, updated_at) values ('/projets/basta', 'Simulateur iOS', 'flutter run', 'Aucun paiement réel.', 'Tag app-v<version>, Codemagic.', '')",
   ).run()
   await client.connect(
     new StdioClientTransport({
@@ -67,6 +67,11 @@ describe('the MCP server, for a release session', () => {
 
   it('reads the release’s project sheet', async () => {
     expect((await callTool('project_sheet_read')).text).toContain('Lancer : flutter run')
+  })
+
+  it('reads one part of the sheet: Livraison alone', async () => {
+    const t = (await callTool('project_sheet_read', { part: 'release_process' })).text
+    expect(t).toBe('Livraison : Tag app-v<version>, Codemagic.')
   })
 
   it('finishes the release, only once', async () => {
