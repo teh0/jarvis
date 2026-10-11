@@ -205,7 +205,7 @@ export default function Palette({
           </CommandItem>
           <CommandItem
             value="Thème du système"
-            onSelect={run(() => persist('systeme'))}
+            onSelect={run(() => persist('system'))}
             className="h-8 py-0 text-ui"
           >
             <Monitor />

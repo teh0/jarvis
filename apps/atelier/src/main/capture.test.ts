@@ -41,7 +41,7 @@ describe('documentKindOf', () => {
   it('the type comes from the tab the file fills', () => {
     expect(documentKindOf('docs/superpowers/plans/x.md', TABS)).toBe('plan')
     expect(documentKindOf('.superpowers/sdd/x/progress.md', TABS)).toBe('journal')
-    expect(documentKindOf('docs/superpowers/specs/x.md', TABS)).toBe('autre')
+    expect(documentKindOf('docs/superpowers/specs/x.md', TABS)).toBe('other')
   })
 })
 
@@ -53,7 +53,7 @@ describe('captureDocuments', () => {
     writeAt('.superpowers/sdd/p/task-1-report.md', 'rapport')
     writeAt('.superpowers/sdd/p/task-1-brief.md', 'brief, pas gardé')
     expect(captureDocuments('c1', wt, WORKFLOW_SHEET)).toBe(4)
-    expect(versions('c1', 'docs/superpowers/specs/s.md')[0]).toMatchObject({ type: 'autre', content: 'la spec' })
+    expect(versions('c1', 'docs/superpowers/specs/s.md')[0]).toMatchObject({ type: 'other', content: 'la spec' })
     expect(versions('c1', '.superpowers/sdd/p/progress.md')[0].type).toBe('journal')
     expect(versions('c1', '.superpowers/sdd/p/task-1-brief.md')).toEqual([])
   })

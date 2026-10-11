@@ -7,7 +7,7 @@ import { RowGroup, EmptyRow, Segments } from '@/components/langage/reglage'
 
 /** A declaration's risk, in the state vocabulary: icon and word. */
 function ServerRisk({ s }: { s: Server }): React.JSX.Element {
-  if (s.secret === 'en-dur') return <StateLabel state="error" label="Secret en clair" />
+  if (s.secret === 'inline') return <StateLabel state="error" label="Secret en clair" />
   if (s.secret === 'argv') return <StateLabel state="error" label="Secret en argument" />
   if (s.secret === 'variable') return <StateLabel state="done" label="Variable" />
   return <StateLabel state="pending" label="Sans secret" />
@@ -15,15 +15,15 @@ function ServerRisk({ s }: { s: Server }): React.JSX.Element {
 
 const DECLARED_IN: Record<Server['scope'], string> = {
   project: '.mcp.json',
-  locale: '~/.claude.json · local',
+  local: '~/.claude.json · local',
   user: '~/.claude.json · utilisateur',
 }
 
 const SECRET_HINT: Record<Server['secret'], string> = {
-  'en-dur': 'écrit en dur dans le fichier',
+  inline: 'écrit en dur dans le fichier',
   argv: 'passé en argument : lisible par ps',
   variable: 'lu dans une variable ${VAR}',
-  aucun: '',
+  none: '',
 }
 
 type RiskFilter = 'all' | 'risky' | 'safe'

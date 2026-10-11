@@ -57,6 +57,26 @@ describe('the English migration', () => {
   })
 })
 
+describe('the English stored values', () => {
+  it('translates demo feedback, document type and the MCP survey', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf('english stored values: demo feedback, document type, mcp survey'))
+    d.prepare("insert into demo (ticket, attempt, state, queued_at, feedback) values ('t1', 1, 'failed', '', 'envoye'), ('t1', 2, 'failed', '', 'repris')").run()
+    d.prepare("insert into document (ticket, path, type, content, hash, written_at) values ('t1', 'a.md', 'autre', '', '', '')").run()
+    d.prepare("insert into survey (made_at, projects, servers, exposed) values ('', 1, 1, 0)").run()
+    d.prepare("insert into survey_server (survey_id, project, path, server, scope, secret) values (1, '/p', 'x', 's', 'locale', 'en-dur'), (1, '/p', 'x', 't', 'user', 'aucun')").run()
+
+    migrate(d)
+
+    expect(d.prepare('select feedback from demo order by attempt').all()).toEqual([{ feedback: 'sent' }, { feedback: 'resumed' }])
+    expect(d.prepare('select type from document').get()).toEqual({ type: 'other' })
+    expect(d.prepare('select scope, secret from survey_server order by server').all()).toEqual([
+      { scope: 'local', secret: 'inline' },
+      { scope: 'user', secret: 'none' },
+    ])
+  })
+})
+
 describe('a new ticket', () => {
   it('takes the next number of its project, and keeps it', () => {
     process.env['ATELIER_BASE'] = ':memory:'

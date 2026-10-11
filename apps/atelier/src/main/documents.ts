@@ -11,7 +11,7 @@ import { open, dbPath } from './db.js'
  * erases its own journal. Every version stays: we want to see the plan
  * evolve.
  */
-export type DocumentKind = 'plan' | 'journal' | 'autre'
+export type DocumentKind = 'plan' | 'journal' | 'other'
 
 export type Version = {
   id: number

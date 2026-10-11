@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 
-type LoadedIcon = { source: 'image' | 'depot'; url: string } | null
+type LoadedIcon = { source: 'image' | 'repo'; url: string } | null
 
 /**
  * Icons already read, by project. A page shows dozens of them (one per card):

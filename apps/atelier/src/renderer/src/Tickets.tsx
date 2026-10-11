@@ -96,9 +96,9 @@ export default function Tickets({
   // List or board: a reading choice, remembered from one time to the next.
   const [layout, setLayout] = useState<Layout>(() => {
     try {
-      return localStorage.getItem('atelier.vue') === 'tableau' ? 'tableau' : 'liste'
+      return localStorage.getItem('atelier.vue') === 'board' || localStorage.getItem('atelier.vue') === 'tableau' ? 'board' : 'list'
     } catch {
-      return 'liste'
+      return 'list'
     }
   })
   const chooseLayout = (v: Layout): void => {
@@ -337,7 +337,7 @@ export default function Tickets({
             </Button>
           }
         />
-      ) : layout === 'liste' ? (
+      ) : layout === 'list' ? (
         <div className="min-h-0 flex-1 overflow-auto">
           {/* A list grouped by state, in the fixed order of the four board
               states (decision 010, Linear's ordered categories). */}
@@ -593,7 +593,7 @@ export default function Tickets({
   )
 }
 
-type Layout = 'liste' | 'tableau'
+type Layout = 'list' | 'board'
 
 /** The PR state of a shipped ticket, as the last check stored it. */
 const prState = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>

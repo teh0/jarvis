@@ -5,12 +5,12 @@
 
 export type Server = {
   name: string
-  /** 'project' = the repo's .mcp.json · 'locale'/'user' = ~/.claude.json */
-  scope: 'project' | 'locale' | 'user'
+  /** 'project' = the repo's .mcp.json · 'local'/'user' = ~/.claude.json */
+  scope: 'project' | 'local' | 'user'
   /** is the .mcp.json tracked by git, hence shared with the team? */
   committed: boolean | null
   /** where the credential comes from, if there is one */
-  secret: 'aucun' | 'variable' | 'en-dur' | 'argv'
+  secret: 'none' | 'variable' | 'inline' | 'argv'
 }
 
 export type ProjectServers = {
@@ -100,7 +100,7 @@ export type Candidate = {
   branch: string
 }
 
-export const isExposed = (s: Server): boolean => s.secret === 'en-dur' || s.secret === 'argv'
+export const isExposed = (s: Server): boolean => s.secret === 'inline' || s.secret === 'argv'
 
 /** A changed file, like a row of a PR's "Files changed". */
 export type ChangedFile = {

@@ -44,14 +44,14 @@ export default function App(): React.JSX.Element {
   // it's a choice of screen space, not a preference to ask again at every
   // launch.
   const [railOpen, setRailOpen] = useState(
-    () => localStorage.getItem('atelier.rail') !== 'ferme',
+    () => !['closed', 'ferme'].includes(localStorage.getItem('atelier.rail') ?? ''),
   )
   const [rightPanelOpen, setRightPanelOpen] = useState(
-    () => localStorage.getItem('atelier.panneau') !== 'ferme',
+    () => !['closed', 'ferme'].includes(localStorage.getItem('atelier.panneau') ?? ''),
   )
   useEffect(() => {
-    localStorage.setItem('atelier.rail', railOpen ? 'ouvert' : 'ferme')
-    localStorage.setItem('atelier.panneau', rightPanelOpen ? 'ouvert' : 'ferme')
+    localStorage.setItem('atelier.rail', railOpen ? 'open' : 'closed')
+    localStorage.setItem('atelier.panneau', rightPanelOpen ? 'open' : 'closed')
   }, [railOpen, rightPanelOpen])
   const [repoLinks, setRepoLinks] = useState<Map<string, RepoLink>>(new Map())
 

@@ -34,7 +34,7 @@ const single = (tabs: string[], active = tabs[0]): Layout => ({
 describe('the initial layout', () => {
   it('opens the ticket in front, then what gets looked up', () => {
     const d = initialLayout()
-    expect(d.panes).toEqual([{ tabs: ['ticket', 'plan', 'modifs', 'fichiers'], active: 'ticket' }])
+    expect(d.panes).toEqual([{ tabs: ['ticket', 'plan', 'changes', 'files'], active: 'ticket' }])
   })
   it('gives ⌥1 to the ticket and ⌥6 to the demo', () => {
     expect(documentShortcut('ticket')).toBe('⌥1')
@@ -48,13 +48,13 @@ describe('open', () => {
     expect(d.panes[0]).toEqual({ tabs: ['ticket', 'plan'], active: 'plan' })
   })
   it('puts a closed view right after the active tab, in front', () => {
-    const d = openView(single(['ticket', 'plan', 'modifs'], 'plan'), 'journal')
-    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'plan', 'journal', 'modifs'], active: 'journal' })
+    const d = openView(single(['ticket', 'plan', 'changes'], 'plan'), 'journal')
+    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'plan', 'journal', 'changes'], active: 'journal' })
   })
   it('goes into the focused pane', () => {
     const d = splitView(single(['ticket', 'plan']), 'plan', 'right')
-    const e = openView(d, 'modifs')
-    expect(e.panes[1].tabs).toEqual(['plan', 'modifs'])
+    const e = openView(d, 'changes')
+    expect(e.panes[1].tabs).toEqual(['plan', 'changes'])
     expect(e.focus).toBe(1)
   })
   it('focuses the pane already showing the view', () => {
@@ -112,8 +112,8 @@ describe('reopen (⌘⇧T)', () => {
     expect(reopenView(d)).toEqual(d)
   })
   it('skips a view that no longer exists', () => {
-    const d = closeView(closeView(single(['a', 'b', 'vue:3']), 'b'), 'vue:3')
-    const e = reopenView(d, (v) => v !== 'vue:3')
+    const d = closeView(closeView(single(['a', 'b', 'view:3']), 'b'), 'view:3')
+    const e = reopenView(d, (v) => v !== 'view:3')
     expect(openViews(e)).toContain('b')
   })
 })
@@ -181,12 +181,12 @@ describe('split', () => {
 
 describe('views that appear on their own', () => {
   it('open once without coming to the front', () => {
-    const d = autoOpen(single(['ticket']), 'vue:4')
-    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'vue:4'], active: 'ticket' })
+    const d = autoOpen(single(['ticket']), 'view:4')
+    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'view:4'], active: 'ticket' })
   })
   it('don’t come back once closed', () => {
-    const d = closeView(autoOpen(single(['ticket']), 'vue:4'), 'vue:4')
-    expect(openViews(autoOpen(d, 'vue:4'))).toEqual(['ticket'])
+    const d = closeView(autoOpen(single(['ticket']), 'view:4'), 'view:4')
+    expect(openViews(autoOpen(d, 'view:4'))).toEqual(['ticket'])
   })
   it('come to the front when asked', () => {
     expect(visible(autoOpen(single(['ticket']), 'demo', true), 'demo')).toBe(true)
@@ -209,9 +209,9 @@ describe('save and read back', () => {
     expect(d.focus).toBe(0)
   })
   it('forgets deleted previews, never the ticket', () => {
-    const d = pruneViews(single(['ticket', 'vue:1', 'vue:2'], 'vue:1'), (v) => v !== 'vue:1')
-    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'vue:2'], active: 'ticket' })
-    expect(pruneViews(single(['vue:1']), () => false).panes[0].tabs).toEqual(['ticket'])
+    const d = pruneViews(single(['ticket', 'view:1', 'view:2'], 'view:1'), (v) => v !== 'view:1')
+    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'view:2'], active: 'ticket' })
+    expect(pruneViews(single(['view:1']), () => false).panes[0].tabs).toEqual(['ticket'])
   })
 })
 
@@ -231,27 +231,27 @@ describe('the right-click menu', () => {
     ...single(['ticket', 'plan']),
     panes: [
       { tabs: ['ticket', 'plan'], active: 'ticket' },
-      { tabs: ['modifs', 'fichiers'], active: 'modifs' },
+      { tabs: ['changes', 'files'], active: 'changes' },
     ],
   })
 
   it('closes the pane’s other tabs, and brings this one forward', () => {
-    const d = closeNeighbors(single(['ticket', 'plan', 'modifs'], 'ticket'), 'plan', 'others')
+    const d = closeNeighbors(single(['ticket', 'plan', 'changes'], 'ticket'), 'plan', 'others')
     expect(d.panes).toEqual([{ tabs: ['plan'], active: 'plan' }])
-    expect(d.closed).toEqual(['ticket', 'modifs'])
+    expect(d.closed).toEqual(['ticket', 'changes'])
   })
 
   it('closes only to the right or to the left', () => {
-    const base = single(['ticket', 'plan', 'modifs', 'fichiers'], 'fichiers')
+    const base = single(['ticket', 'plan', 'changes', 'files'], 'files')
     expect(openViews(closeNeighbors(base, 'plan', 'right'))).toEqual(['ticket', 'plan'])
-    expect(openViews(closeNeighbors(base, 'modifs', 'left'))).toEqual(['modifs', 'fichiers'])
+    expect(openViews(closeNeighbors(base, 'changes', 'left'))).toEqual(['changes', 'files'])
   })
 
   it('leaves the other pane alone', () => {
     const d = closeNeighbors(twoPanes(), 'plan', 'others')
     expect(d.panes).toEqual([
       { tabs: ['plan'], active: 'plan' },
-      { tabs: ['modifs', 'fichiers'], active: 'modifs' },
+      { tabs: ['changes', 'files'], active: 'changes' },
     ])
   })
 
@@ -264,7 +264,7 @@ describe('the right-click menu', () => {
   it('moves a tab to the end of the other pane', () => {
     const d = moveToOtherPane(twoPanes(), 'plan')
     expect(d.panes[0].tabs).toEqual(['ticket'])
-    expect(d.panes[1]).toEqual({ tabs: ['modifs', 'fichiers', 'plan'], active: 'plan' })
+    expect(d.panes[1]).toEqual({ tabs: ['changes', 'files', 'plan'], active: 'plan' })
     expect(d.focus).toBe(1)
   })
 
@@ -272,11 +272,20 @@ describe('the right-click menu', () => {
     const base = twoPanes()
     const d = moveToOtherPane(moveToOtherPane(base, 'plan'), 'ticket')
     expect(d.panes).toHaveLength(1)
-    expect(d.panes[0].tabs).toEqual(['modifs', 'fichiers', 'plan', 'ticket'])
+    expect(d.panes[0].tabs).toEqual(['changes', 'files', 'plan', 'ticket'])
   })
 
   it('moves nothing without a split', () => {
     const base = single(['ticket', 'plan'])
     expect(moveToOtherPane(base, 'plan')).toBe(base)
+  })
+})
+
+describe('a layout saved by an older version', () => {
+  it('reads the French view names as the current ones', () => {
+    const raw = JSON.stringify({ panes: [{ tabs: ['ticket', 'modifs', 'fichiers', 'vue:3', 'navigateur'], active: 'modifs' }], closed: ['simulateur'] })
+    const d = readLayout(raw)
+    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'changes', 'files', 'view:3', 'browser'], active: 'changes' })
+    expect(d.closed).toEqual(['simulator'])
   })
 })

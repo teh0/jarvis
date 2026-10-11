@@ -36,7 +36,7 @@ describe('importOldCopies', () => {
     expect(journal.map((v) => v.content)).toEqual(['Task 1: complete\n', 'Task 1: complete\nTask 2: complete\n'])
     expect(journal.every((v) => v.type === 'journal')).toBe(true)
     expect(latestVersion('r1', WORKFLOW_SHEET.tabs.plan)).toMatchObject({ type: 'plan', content: 'le plan' })
-    expect(latestVersion('r1', 'docs/superpowers/specs/x.md')?.type).toBe('autre')
+    expect(latestVersion('r1', 'docs/superpowers/specs/x.md')?.type).toBe('other')
     expect(existsSync(join(t, 'garde'))).toBe(false)
     expect(existsSync(join(t, 'journal'))).toBe(false)
     expect(existsSync(join(t, 'ticket.md'))).toBe(true)

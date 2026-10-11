@@ -69,7 +69,7 @@ export function importOldCopies(root: string, workflowSheetOf: (ticket: string) 
       if (existsSync(keptDir))
         for (const p of filesIn(keptDir)) {
           const path = relative(keptDir, p).split(sep).join('/')
-          copies.push(readOldCopy(p, path, f ? documentKindOf(path, f.tabs) : 'autre'))
+          copies.push(readOldCopy(p, path, f ? documentKindOf(path, f.tabs) : 'other'))
         }
       // In the order they were written: the latest version must be the most recent.
       for (const x of copies.sort((a, b) => a.modifiedAt - b.modifiedAt)) {

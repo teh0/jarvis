@@ -331,7 +331,7 @@ export default function TicketCapture({
   // (« Terminal »): the same session, two readings. Readable by default, and
   // the choice holds per session while the screen is open. A shell only has
   // its terminal.
-  const [modes, setModes] = useState<Partial<Record<SessionPhase, 'lisible' | 'terminal'>>>({})
+  const [modes, setModes] = useState<Partial<Record<SessionPhase, 'readable' | 'terminal'>>>({})
   // The free terminals open on this ticket: shells in its worktree, for
   // everything done by hand.
   const [shells, setShells] = useState<number[]>([])
@@ -344,9 +344,11 @@ export default function TicketCapture({
    * sometimes plugged into a big screen. Below 1500 px, two columns give a
    * sixty-character terminal, where every line from the agent wraps.
    */
-  const [placement, setPlacement] = useState<'auto' | 'bas' | 'droite'>(
-    () => (localStorage.getItem('atelier.dispo') as 'auto' | 'bas' | 'droite') || 'auto',
-  )
+  const [placement, setPlacement] = useState<'auto' | 'bottom' | 'right'>(() => {
+    // Older versions stored 'bas'/'droite'.
+    const v = localStorage.getItem('atelier.dispo')
+    return v === 'bottom' || v === 'bas' ? 'bottom' : v === 'right' || v === 'droite' ? 'right' : 'auto'
+  })
   const [wide, setWide] = useState(() => window.innerWidth >= 1500)
   useEffect(() => {
     const m = window.matchMedia('(min-width: 1500px)')
@@ -354,7 +356,7 @@ export default function TicketCapture({
     m.addEventListener('change', f)
     return () => m.removeEventListener('change', f)
   }, [])
-  const sideBySide = placement === 'droite' || (placement === 'auto' && wide)
+  const sideBySide = placement === 'right' || (placement === 'auto' && wide)
 
   // The tabs removed from the bar. The session goes on: we stow the tab, we
   // kill nothing — the session's icon, in the panel, brings it back.
@@ -673,7 +675,7 @@ export default function TicketCapture({
   // it reopens its conversation at its prompt, and the kickoff is only set
   // for a new session. One more button for that protected against nothing.
   const isShell = typeof sessionTab === 'string' && sessionTab.startsWith('shell')
-  const mode = isShell ? 'terminal' : (modes[sessionTab as SessionPhase] ?? 'lisible')
+  const mode = isShell ? 'terminal' : (modes[sessionTab as SessionPhase] ?? 'readable')
   const terminalShown =
     isShell ||
     // The workflow does not reopen on its own once closed: mounting its terminal
@@ -930,9 +932,9 @@ export default function TicketCapture({
   const previewIds = previews.map((a) => a.id).join(',')
   useEffect(() => {
     if (!previewsLoaded) return
-    const existing = new Set(previews.map((a) => `vue:${a.id}`))
+    const existing = new Set(previews.map((a) => `view:${a.id}`))
     setDisp((d0) => {
-      let d = pruneViews(d0, (v) => !v.startsWith('vue:') || existing.has(v))
+      let d = pruneViews(d0, (v) => !v.startsWith('view:') || existing.has(v))
       for (const v of existing) d = autoOpen(d, v)
       if (wf?.journal) d = autoOpen(d, 'journal')
       if (hasDemo) d = autoOpen(d, 'demo')
@@ -944,7 +946,7 @@ export default function TicketCapture({
   /** Go back to the initial layout, without bringing back what was closed. */
   const resetLayout = (): void => setDisp((d) => ({ ...initialLayout(), known: d.known }))
   /** Does a view still exist? A preview may have been deleted. */
-  const viewExists = (v: View): boolean => !v.startsWith('vue:') || previews.some((a) => `vue:${a.id}` === v)
+  const viewExists = (v: View): boolean => !v.startsWith('view:') || previews.some((a) => `view:${a.id}` === v)
   const demoRunning = demoFacts?.state === 'running' || demoFacts?.state === 'idle'
   // It can be launched by hand once the ticket has its worktree; it then jumps
   // the queue, without cutting the one running.
@@ -1451,9 +1453,9 @@ export default function TicketCapture({
       }
     }
     if (v === 'figma') return { id: v, name: 'Figma', Icon: Frame, category: 'tool', keepMounted: true }
-    if (v === 'navigateur') return { id: v, name: 'Navigateur', Icon: Globe, category: 'tool', keepMounted: true }
-    if (v === 'simulateur') return { id: v, name: 'Simulateur', Icon: Smartphone, category: 'tool' }
-    const a = previews.find((x) => `vue:${x.id}` === v)
+    if (v === 'browser') return { id: v, name: 'Navigateur', Icon: Globe, category: 'tool', keepMounted: true }
+    if (v === 'simulator') return { id: v, name: 'Simulateur', Icon: Smartphone, category: 'tool' }
+    const a = previews.find((x) => `view:${x.id}` === v)
     return {
       id: v,
       name: a ? a.title || hostOf(a.url) : 'Page',
@@ -1466,12 +1468,12 @@ export default function TicketCapture({
   /** What a view shows. */
   const viewContent = (v: View): React.ReactNode => {
     if (v === 'ticket' || v === 'plan' || v === 'journal') return readingPane(v)
-    if (v === 'modifs') return <Changes cwd={workDir} />
-    if (v === 'fichiers') return <RepoTree cwd={workDir} />
+    if (v === 'changes') return <Changes cwd={workDir} />
+    if (v === 'files') return <RepoTree cwd={workDir} />
     if (v === 'demo') return id ? <Demo ticket={id} canLaunch={canLaunchDemo} /> : null
     if (v === 'figma') return <FigmaView choices={designs} />
-    if (v === 'navigateur') return <Browser url={projectSheet?.url ?? ''} ticket={id ?? ''} />
-    if (v === 'simulateur')
+    if (v === 'browser') return <Browser url={projectSheet?.url ?? ''} ticket={id ?? ''} />
+    if (v === 'simulator')
       return (
         <div className="flex flex-1 items-center justify-center p-6">
           <p className="max-w-[60ch] text-center text-ui text-muted-foreground">
@@ -1479,7 +1481,7 @@ export default function TicketCapture({
           </p>
         </div>
       )
-    const a = previews.find((x) => `vue:${x.id}` === v)
+    const a = previews.find((x) => `view:${x.id}` === v)
     return a ? (
       <Browser url={a.url} ticket={id ?? ''} />
     ) : (
@@ -1489,8 +1491,8 @@ export default function TicketCapture({
     )
   }
 
-  const simulatorView: View = devices.at(-1) ? `vue:${devices.at(-1)!.id}` : 'simulateur'
-  const browserView: View = pages.at(-1) ? `vue:${pages.at(-1)!.id}` : 'navigateur'
+  const simulatorView: View = devices.at(-1) ? `view:${devices.at(-1)!.id}` : 'simulator'
+  const browserView: View = pages.at(-1) ? `view:${pages.at(-1)!.id}` : 'browser'
   const openSet = new Set(openViews(disp))
   const isInFront = (v: View): boolean => visible(disp, v)
 
@@ -1564,10 +1566,10 @@ export default function TicketCapture({
     ...(mobile
       ? [
           {
-            key: 'simulateur',
+            key: 'simulator',
             name: 'Simulateur',
             Icon: Smartphone,
-            isOpen: openSet.has('simulateur') || devices.some((a) => openSet.has(`vue:${a.id}`)),
+            isOpen: openSet.has('simulator') || devices.some((a) => openSet.has(`view:${a.id}`)),
             inFront: isInFront(simulatorView),
             open: () => show(simulatorView),
             view: simulatorView,
@@ -1578,10 +1580,10 @@ export default function TicketCapture({
     ...(web
       ? [
           {
-            key: 'navigateur',
+            key: 'browser',
             name: 'Navigateur',
             Icon: Globe,
-            isOpen: openSet.has('navigateur') || pages.some((a) => openSet.has(`vue:${a.id}`)),
+            isOpen: openSet.has('browser') || pages.some((a) => openSet.has(`view:${a.id}`)),
             inFront: isInFront(browserView),
             open: () => show(browserView),
             view: browserView,
@@ -1609,9 +1611,9 @@ export default function TicketCapture({
   const allViews: ViewDef[] = [
     ...DOCUMENTS.map(viewDef),
     ...(designs.length > 0 ? [viewDef('figma')] : []),
-    ...(web ? [viewDef('navigateur')] : []),
-    ...(mobile && devices.length === 0 ? [viewDef('simulateur')] : []),
-    ...previews.map((a) => viewDef(`vue:${a.id}`)),
+    ...(web ? [viewDef('browser')] : []),
+    ...(mobile && devices.length === 0 ? [viewDef('simulator')] : []),
+    ...previews.map((a) => viewDef(`view:${a.id}`)),
   ]
 
   const tabPane = (i: number): React.ReactNode => (
@@ -1763,7 +1765,7 @@ export default function TicketCapture({
           orientation={sideBySide ? 'horizontal' : 'vertical'}
           /* The key forces a remount when the axis changes: otherwise the
              group keeps the sizes of the old direction. */
-          key={sideBySide ? 'cote' : 'bas'}
+          key={sideBySide ? 'side' : 'bottom'}
           className="min-h-0 flex-1"
         >
           <ResizablePanel
@@ -1908,7 +1910,7 @@ export default function TicketCapture({
                         <div className="flex h-7 items-center rounded-md border p-0.5 text-note">
                           {(
                             [
-                              { id: 'lisible', name: 'Lisible', Icon: AlignLeft },
+                              { id: 'readable', name: 'Lisible', Icon: AlignLeft },
                               { id: 'terminal', name: 'Terminal', Icon: TerminalIcon },
                             ] as const
                           ).map((x) => (
@@ -1953,8 +1955,8 @@ export default function TicketCapture({
                           {(
                             [
                               { id: 'auto', name: 'Selon la place', icon: Maximize2 },
-                              { id: 'bas', name: 'Sous le ticket', icon: PanelBottom },
-                              { id: 'droite', name: 'À côté du ticket', icon: PanelRight },
+                              { id: 'bottom', name: 'Sous le ticket', icon: PanelBottom },
+                              { id: 'right', name: 'À côté du ticket', icon: PanelRight },
                             ] as const
                           ).map((d) => (
                             <DropdownMenuItem
@@ -2067,7 +2069,7 @@ export default function TicketCapture({
                     )}
                     {id &&
                       !isShell &&
-                      mode === 'lisible' &&
+                      mode === 'readable' &&
                       (terminalShown || hasSession(sessionTab as SessionPhase)) && (
                         <div className="absolute inset-0 z-10">
                           <ReadableView
@@ -2164,8 +2166,8 @@ const DOCUMENT_ICONS: Record<TicketDocument, LucideIcon> = {
   ticket: FileText,
   plan: ListChecks,
   journal: ScrollText,
-  modifs: GitCompareArrows,
-  fichiers: FolderTree,
+  changes: GitCompareArrows,
+  files: FolderTree,
   demo: CirclePlay,
 }
 
@@ -2174,8 +2176,8 @@ const OPEN_DOCUMENT_LABELS: Record<TicketDocument, string> = {
   ticket: 'Ouvrir le ticket',
   plan: 'Ouvrir le plan',
   journal: 'Ouvrir le journal',
-  modifs: 'Ouvrir les modifs',
-  fichiers: 'Ouvrir les fichiers',
+  changes: 'Ouvrir les modifs',
+  files: 'Ouvrir les fichiers',
   demo: 'Ouvrir la démo',
 }
 

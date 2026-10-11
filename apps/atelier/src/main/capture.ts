@@ -52,7 +52,7 @@ export function findFiles(root: string, pattern: string): string[] {
 
 /** A document's type, from the tab it fills. */
 export const documentKindOf = (path: string, tabs: CaptureSpec['tabs']): DocumentKind =>
-  matches(tabs.plan, path) ? 'plan' : matches(tabs.journal, path) ? 'journal' : 'autre'
+  matches(tabs.plan, path) ? 'plan' : matches(tabs.journal, path) ? 'journal' : 'other'
 
 /**
  * What was already read, per file: date and size. The board catches up every

@@ -68,7 +68,7 @@ export type DocumentVersion = {
   ticket: string
   /** relative to the ticket's worktree */
   path: string
-  type: 'plan' | 'journal' | 'autre'
+  type: 'plan' | 'journal' | 'other'
   content: string
   hash: string
   written_at: string
@@ -182,7 +182,7 @@ const atelier = {
   /** Stop a running release: marked failed, its session cut. */
   stopRelease: (id: number): Promise<void> => ipcRenderer.invoke('release:stop', id),
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
-  projectIcon: (project: string): Promise<{ source: 'image' | 'depot'; url: string } | null> =>
+  projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
     ipcRenderer.invoke('project:icon', project),
   /** Keep an image for a project; refuses anything that isn't an image or exceeds 2 MB. */
   setProjectIcon: (project: string, bytes: Uint8Array, type: string): Promise<{ ok: boolean; reason: string }> =>

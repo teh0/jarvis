@@ -679,7 +679,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
            where d.ticket = ? and d.id = (
              select id from document x where x.ticket = d.ticket and x.path = d.path
              order by x.written_at desc, x.id desc limit 1)
-           order by case d.type when 'autre' then 0 when 'plan' then 1 else 2 end, d.path`,
+           order by case d.type when 'other' then 0 when 'plan' then 1 else 2 end, d.path`,
         )
         .all(TICKET)
       if (docs.length === 0)

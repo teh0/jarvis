@@ -8,23 +8,25 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-export type Theme = 'light' | 'dark' | 'systeme'
+export type Theme = 'light' | 'dark' | 'system'
 
 const ThemeContext = createContext<{ theme: Theme; persist: (t: Theme) => void }>({
-  theme: 'systeme',
+  theme: 'system',
   persist: () => {},
 })
 
 /** The chosen theme, kept from one launch to the next. « Système » follows the Mac. */
 export function Theme({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem('atelier:theme') as Theme | null) ?? 'systeme',
-  )
+  const [theme, setTheme] = useState<Theme>(() => {
+    // Older versions stored 'systeme'.
+    const v = localStorage.getItem('atelier:theme')
+    return v === 'light' || v === 'dark' ? v : 'system'
+  })
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const applyTheme = (): void => {
-      const dark = theme === 'dark' || (theme === 'systeme' && media.matches)
+      const dark = theme === 'dark' || (theme === 'system' && media.matches)
       document.documentElement.classList.toggle('dark', dark)
     }
     applyTheme()
@@ -45,13 +47,13 @@ export const useTheme = (): { theme: Theme; persist: (t: Theme) => void } => use
 const ICONS: Record<Theme, React.JSX.Element> = {
   light: <Sun />,
   dark: <Moon />,
-  systeme: <Monitor />,
+  system: <Monitor />,
 }
 
 const LABELS: Record<Theme, string> = {
   light: 'Clair',
   dark: 'Sombre',
-  systeme: 'Celui du système',
+  system: 'Celui du système',
 }
 
 export function ThemeToggle(): React.JSX.Element {

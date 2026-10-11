@@ -1157,7 +1157,7 @@ app.whenReady().then(() => {
     if (!t || !s) return
     const message = feedbackMessage(d.attempt, demos.demoStepsOf(d.id))
     const key = termKey(d.ticket, WORKFLOW)
-    demos.setFeedback(d.id, 'envoye')
+    demos.setFeedback(d.id, 'sent')
     if (terminal.alive().includes(key)) {
       terminal.send(key, message)
       return
@@ -1191,8 +1191,8 @@ app.whenReady().then(() => {
       const s = sessionFor(t.id, WORKFLOW)
       if (!s) continue
       const latest = demos.demosOf(t.id).at(-1) ?? null
-      if (latest?.state === 'failed' && latest.feedback === 'envoye' && busySessionsOf(t.id).has(s.id))
-        demos.setFeedback(latest.id, 'repris')
+      if (latest?.state === 'failed' && latest.feedback === 'sent' && busySessionsOf(t.id).has(s.id))
+        demos.setFeedback(latest.id, 'resumed')
       const g = ticketBoardStatus(t, aliveKeys)
       if (g.demo?.state !== 'upcoming') continue
       const n = shouldQueue({ eligible: true, workflowDone: true, latest: demos.demosOf(t.id).at(-1) ?? null })

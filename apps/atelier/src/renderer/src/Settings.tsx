@@ -141,7 +141,7 @@ function AppearanceSection(): React.JSX.Element {
             options={[
               { id: 'light', name: 'Clair' },
               { id: 'dark', name: 'Sombre' },
-              { id: 'systeme', name: 'Système' },
+              { id: 'system', name: 'Système' },
             ]}
             onChoose={(v: Theme) => persist(v)}
           />

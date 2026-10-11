@@ -46,11 +46,11 @@ describe('the icon found in the repo', () => {
 describe("a project's icon", () => {
   it("is the repo's, else nothing; a chosen image wins, and can be removed", () => {
     const r = fakeRepo({ 'web/favicon.png': 8 })
-    expect(projectIcon(r)).toMatchObject({ source: 'depot', url: expect.stringMatching(/^data:image\/png;base64,/) })
+    expect(projectIcon(r)).toMatchObject({ source: 'repo', url: expect.stringMatching(/^data:image\/png;base64,/) })
     setProjectIcon(r, new Uint8Array([1, 2, 3]), 'image/jpeg')
     expect(projectIcon(r)).toEqual({ source: 'image', url: 'data:image/jpeg;base64,AQID' })
     removeProjectIcon(r)
-    expect(projectIcon(r)?.source).toBe('depot')
+    expect(projectIcon(r)?.source).toBe('repo')
     expect(projectIcon(fakeRepo({}))).toBeNull()
   })
 

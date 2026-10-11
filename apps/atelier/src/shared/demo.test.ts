@@ -113,8 +113,8 @@ describe('shouldQueue', () => {
   })
   it('after a send-back to code, the next waits for the workflow to PICK IT UP then finish', () => {
     const d = { state: 'failed' as const, attempt: 1 }
-    expect(shouldQueue({ eligible: true, workflowDone: true, latest: { ...d, feedback: 'envoye' } })).toBeNull()
-    expect(shouldQueue({ eligible: true, workflowDone: true, latest: { ...d, feedback: 'repris' } })).toBe(2)
+    expect(shouldQueue({ eligible: true, workflowDone: true, latest: { ...d, feedback: 'sent' } })).toBeNull()
+    expect(shouldQueue({ eligible: true, workflowDone: true, latest: { ...d, feedback: 'resumed' } })).toBe(2)
   })
   it('a passed, blocked or already queued demo is not queued again', () => {
     for (const state of ['passed', 'blocked', 'queued', 'running'] as const)
@@ -149,7 +149,7 @@ describe('demoFacts and progress', () => {
   })
 
   it('a sent-back failure: back to code, and progress hands over to the workflow', () => {
-    const f = demoFacts({ ...defaults, latest: demo({ state: 'failed', feedback: 'envoye' }) })
+    const f = demoFacts({ ...defaults, latest: demo({ state: 'failed', feedback: 'sent' }) })
     expect(f.state).toBe('backToCode')
     expect(demoProgress(f)).toBeNull()
   })

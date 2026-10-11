@@ -11,21 +11,21 @@
 
 /**
  * A ticket view. Documents have a fixed name; a preview set by a session
- * (`preview` and `device` tools) is `vue:<id>`; "figma", "navigateur" and
- * "simulateur" are the tools' views when there is no preview to show yet.
+ * (`preview` and `device` tools) is `view:<id>`; "figma", "browser" and
+ * "simulator" are the tools' views when there is no preview to show yet.
  */
 export type View = string
 
 /** The ticket's documents, in toolbar and ⌥1…⌥6 order. */
-export const DOCUMENTS = ['ticket', 'plan', 'journal', 'modifs', 'fichiers', 'demo'] as const
+export const DOCUMENTS = ['ticket', 'plan', 'journal', 'changes', 'files', 'demo'] as const
 export type Document = (typeof DOCUMENTS)[number]
 
 export const DOCUMENT_NAMES: Record<Document, string> = {
   ticket: 'Ticket',
   plan: 'Plan',
   journal: 'Journal',
-  modifs: 'Modifs',
-  fichiers: 'Fichiers',
+  changes: 'Modifs',
+  files: 'Fichiers',
   demo: 'Démo',
 }
 
@@ -48,7 +48,7 @@ export type Layout = {
 }
 
 /** What opens the first time: the ticket in front, then what gets looked up. */
-export const DEFAULT_OPEN_VIEWS: View[] = ['ticket', 'plan', 'modifs', 'fichiers']
+export const DEFAULT_OPEN_VIEWS: View[] = ['ticket', 'plan', 'changes', 'files']
 
 /** Enough to reopen everything closed in one sitting, no more. */
 const CLOSED_STACK_MAX = 20
@@ -311,14 +311,27 @@ export function pruneViews(d: Layout, exists: (v: View) => boolean): Layout {
 }
 
 /** Read back a saved layout; anything unreadable returns the initial layout. */
+/** Views saved by older versions under their French names. */
+const OLD_VIEW_NAMES: Record<string, View> = {
+  modifs: 'changes',
+  fichiers: 'files',
+  navigateur: 'browser',
+  simulateur: 'simulator',
+}
+const currentViewName = (v: string): View =>
+  OLD_VIEW_NAMES[v] ?? (v.startsWith('vue:') ? `view:${v.slice(4)}` : v)
+
 export function readLayout(raw: string | null | undefined): Layout {
   if (!raw) return initialLayout()
   try {
     const o = JSON.parse(raw) as Partial<Layout>
     const stringList = (l: unknown): View[] =>
-      Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string' && x !== '') : []
+      Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string' && x !== '').map(currentViewName) : []
     const panes = Array.isArray(o.panes)
-      ? o.panes.map((g) => ({ tabs: stringList(g?.tabs), active: typeof g?.active === 'string' ? g.active : '' }))
+      ? o.panes.map((g) => ({
+          tabs: stringList(g?.tabs),
+          active: typeof g?.active === 'string' ? currentViewName(g.active) : '',
+        }))
       : []
     if (panes.every((g) => g.tabs.length === 0)) return initialLayout()
     return normalizeLayout({

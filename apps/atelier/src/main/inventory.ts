@@ -14,9 +14,9 @@ const SECRET_ARGV = /--[\w-]*(key|token|secret|password)=\S/i
 function classifySecret(conf: unknown): Server['secret'] {
   const raw = JSON.stringify(conf ?? {})
   if (SECRET_ARGV.test(raw)) return 'argv'
-  if (SECRET.test(raw)) return 'en-dur'
+  if (SECRET.test(raw)) return 'inline'
   if (raw.includes('${')) return 'variable'
-  return 'aucun'
+  return 'none'
 }
 
 function trackedByGit(dir: string, file: string): boolean | null {
@@ -76,7 +76,7 @@ export function survey(roots: string[]): Inventory {
         for (const [name, conf] of Object.entries(v?.mcpServers ?? {}))
           add(path, basename(path), {
             name,
-            scope: 'locale',
+            scope: 'local',
             committed: null,
             secret: classifySecret(conf),
           })
@@ -100,8 +100,8 @@ export function survey(roots: string[]): Inventory {
     }
 
   const list = [...projects.values()].sort((a, b) => {
-    const pb = b.servers.filter((s) => s.secret === 'en-dur' || s.secret === 'argv').length
-    const pa = a.servers.filter((s) => s.secret === 'en-dur' || s.secret === 'argv').length
+    const pb = b.servers.filter((s) => s.secret === 'inline' || s.secret === 'argv').length
+    const pa = a.servers.filter((s) => s.secret === 'inline' || s.secret === 'argv').length
     return pb - pa || a.name.localeCompare(b.name)
   })
   return { projects: list, surveyedAt: new Date().toISOString() }

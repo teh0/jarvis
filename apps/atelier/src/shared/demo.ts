@@ -154,7 +154,7 @@ export type DemoRow = {
   /** why it is blocked, when no step says so */
   reason: string
   /** the send-back to code: sent to the workflow, then picked up by it */
-  feedback: '' | 'envoye' | 'repris'
+  feedback: '' | 'sent' | 'resumed'
   /** when the verification plan was written */
   planned_at: string | null
 }
@@ -257,7 +257,7 @@ export function shouldQueue(d: {
 }): number | null {
   if (!d.eligible || !d.workflowDone) return null
   if (!d.latest) return 1
-  if (d.latest.state === 'failed' && d.latest.feedback === 'repris') return d.latest.attempt + 1
+  if (d.latest.state === 'failed' && d.latest.feedback === 'resumed') return d.latest.attempt + 1
   return null
 }
 

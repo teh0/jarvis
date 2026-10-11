@@ -597,6 +597,16 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `)
     },
   },
+  {
+    name: 'english stored values: demo feedback, document type, mcp survey',
+    run: (d) =>
+      d.exec(`
+        update demo set feedback = case feedback when 'envoye' then 'sent' when 'repris' then 'resumed' else feedback end;
+        update document set type = 'other' where type = 'autre';
+        update survey_server set secret = case secret when 'aucun' then 'none' when 'en-dur' then 'inline' else secret end;
+        update survey_server set scope = 'local' where scope = 'locale';
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

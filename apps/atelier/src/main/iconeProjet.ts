@@ -78,7 +78,7 @@ const TYPES: Record<string, string> = {
 const dataUrl = (type: string, bytes: Uint8Array): string =>
   `data:${type};base64,${Buffer.from(bytes).toString('base64')}`
 
-export type ProjectIcon = { source: 'image' | 'depot'; url: string }
+export type ProjectIcon = { source: 'image' | 'repo'; url: string }
 
 export function projectIcon(project: string): ProjectIcon | null {
   const r = open(dbPath()).prepare('select image, type from project_icon where project = ?').get(project) as
@@ -88,7 +88,7 @@ export function projectIcon(project: string): ProjectIcon | null {
   const path = repoIcon(project)
   if (!path) return null
   try {
-    return { source: 'depot', url: dataUrl(TYPES[extname(path).toLowerCase()] ?? 'image/png', readFileSync(path)) }
+    return { source: 'repo', url: dataUrl(TYPES[extname(path).toLowerCase()] ?? 'image/png', readFileSync(path)) }
   } catch {
     return null
   }
