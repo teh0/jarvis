@@ -7,7 +7,7 @@
  * says about it. The main process gathers the facts and acts; these
  * functions decide, and they can be tested on their own.
  */
-import type { Progress } from './progression.js'
+import type { Progress } from './progress.js'
 
 // ── The project sheet ───────────────────────────────────────────────────────
 

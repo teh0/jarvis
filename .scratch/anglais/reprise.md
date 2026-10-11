@@ -35,6 +35,10 @@ Le détail de ce que chaque groupe a repéré est dans `.scratch/anglais/notes-f
    noms (les vieilles transcriptions gardent les anciens).
 4. **Noms de fichiers** (`git mv` + imports) et dossiers `methodes/` → `methods/`, `fiches/` →
    `workflows/` (vérifier le plugin et `pluginDir()`).
+Faits depuis : valeurs internes, canaux IPC, valeurs stockées (migration + lecture des anciennes
+valeurs du navigateur), outils MCP (le fil lit les deux noms), fichiers, dossiers `methods/`,
+`workflows/` (clés YAML en anglais), skill `simulator`.
+
 5. Puis **l'i18n** : sortir les textes de l'écran dans `fr.json`, appelés par clé.
 
 ## Outils
@@ -43,8 +47,9 @@ Le détail de ce que chaque groupe a repéré est dans `.scratch/anglais/notes-f
   d'origine, suit les positions).
 - `.scratch/anglais/outils/corriger-lignes.py '<json ancien→nouveau>'` : remplace des valeurs
   seulement sur les lignes que le typecheck signale.
-- Relancer l'atelier détaché : voir le message de commit ou la session (osascript `do shell
-  script` + `nohup pnpm dev`, puis tuer l'osascript).
+- Relancer l'atelier détaché : `pkill -f electron-vite/bin/electron-vite; pkill -f
+  electron/dist/Electron.app`, VÉRIFIER avec `ps` qu'il n'en reste aucun (sinon l'écran montre
+  l'ancien code), puis osascript `do shell script "… nohup pnpm dev &"` et tuer l'osascript.
 
 ## Après la migration
 

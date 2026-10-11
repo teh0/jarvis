@@ -19,9 +19,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { StateLabel } from '@/components/langage/etat'
-import { RowGroup, SettingsRow, EmptyRow } from '@/components/langage/reglage'
-import { openAtLine } from './lib/editeurs'
+import { StateLabel } from '@/components/design/state'
+import { RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
+import { openAtLine } from './lib/editors'
 
 /**
  * A repo's MCP servers, as settings rows: name, command or URL in mono,

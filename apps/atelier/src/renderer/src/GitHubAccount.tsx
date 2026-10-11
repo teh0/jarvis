@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import type { GhState } from '../../shared/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { StateLabel } from '@/components/langage/etat'
-import { RowGroup, SettingsRow, EmptyRow } from '@/components/langage/reglage'
+import { StateLabel } from '@/components/design/state'
+import { RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
 
 type Scope = { name: string; reason: string; required: boolean }
 

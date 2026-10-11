@@ -4,12 +4,12 @@ import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
 import type { Ask, SessionPhase } from '../shared/entities.js'
-import type { BoardStatus } from '../shared/gestion.js'
-import type { Progress } from '../shared/progression.js'
-import type { ThreadEvent } from '../shared/fil.js'
+import type { BoardStatus } from '../shared/board.js'
+import type { Progress } from '../shared/progress.js'
+import type { ThreadEvent } from '../shared/thread.js'
 import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry } from '../shared/demo.js'
-import type { ReleaseRow } from '../shared/livraison.js'
-import type { FigmaFile } from '../shared/outils.js'
+import type { ReleaseRow } from '../shared/release.js'
+import type { FigmaFile } from '../shared/figma.js'
 
 /** A demo attempt, with its steps and each one's duration. */
 export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number | null })[] }

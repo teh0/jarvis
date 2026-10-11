@@ -48,17 +48,17 @@ export function mcpServerPath(): string {
 }
 
 /**
- * A method: a Markdown file from `methodes/` put into a session's system
+ * A method: a Markdown file from `methods/` put into a session's system
  * prompt, under a heading. Empty if the file is missing — the session keeps its
  * role, it loses the detail.
  *
- * `methodes/` and `skills/` aren't the same thing, and the distinction is the
+ * `methods/` and `skills/` aren't the same thing, and the distinction is the
  * only one that matters here:
  *
  *   skills/    what an agent invokes SOMETIMES, when it needs to — /grilling
- *              to run an interview, /simulateur to drive a device. They're
+ *              to run an interview, /simulator to drive a device. They're
  *              declared in the manifest, so visible to it.
- *   methodes/  what a session ALWAYS gets. Declared nowhere: the agent must
+ *   methods/   what a session ALWAYS gets. Declared nowhere: the agent must
  *              not be able to invoke them, since it already has them.
  *
  * Only one is left, `normalisation`, the cleanup's: what follows belongs to the
@@ -68,7 +68,7 @@ export function method(name: string): string[] {
   const root = pluginDir()
   if (!root) return []
   try {
-    const body = readFileSync(join(root, 'methodes', `${name}.md`), 'utf8').trim()
+    const body = readFileSync(join(root, 'methods', `${name}.md`), 'utf8').trim()
     return body === '' ? [] : ['', '═══ TA MÉTHODE ═══', '', body]
   } catch {
     return []

@@ -221,7 +221,7 @@ export function requeueInterrupted(): number {
 
 /**
  * The demo session's system prompt: a short base, then OUR method
- * (`methodes/demo.md`), set up front rather than invocable — the session always
+ * (`methods/demo.md`), set up front rather than invocable — the session always
  * gets it, it does not have to decide to read it.
  */
 export function demoRole(): string {

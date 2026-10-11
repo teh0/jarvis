@@ -10,9 +10,9 @@ import {
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import Markdown from 'react-markdown'
-import { StateLabel } from '@/components/langage/etat'
-import { Shortcut } from '@/components/langage/divers'
-import { submitOnCmdEnter } from '@/components/langage/dialogue'
+import { StateLabel } from '@/components/design/state'
+import { Shortcut } from '@/components/design/misc'
+import { submitOnCmdEnter } from '@/components/design/dialog'
 import remarkGfm from 'remark-gfm'
 
 type Question = {

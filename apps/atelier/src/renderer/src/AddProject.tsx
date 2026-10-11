@@ -18,8 +18,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Shortcut } from '@/components/langage/divers'
-import { submitOnCmdEnter } from '@/components/langage/dialogue'
+import { Shortcut } from '@/components/design/misc'
+import { submitOnCmdEnter } from '@/components/design/dialog'
 
 export default function AddProject({
   onClose,

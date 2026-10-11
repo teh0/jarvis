@@ -19,8 +19,8 @@ import {
   PenLine,
   GitPullRequest,
 } from 'lucide-react'
-import { useEditors } from './lib/editeurs'
-import { currentTicket, type TicketAction, type TicketContext } from './lib/actionsTicket'
+import { useEditors } from './lib/editors'
+import { currentTicket, type TicketAction, type TicketContext } from './lib/ticketActions'
 import type { Project } from '../../shared/types'
 import type { TicketRow } from '../../shared/entities'
 import { shortId } from '../../shared/format'
@@ -34,8 +34,8 @@ import {
   CommandList,
 } from '@/components/ui/command'
 import { useTheme } from '@/components/theme'
-import { Ident, Shortcut } from '@/components/langage/divers'
-import { TicketTypeLabel } from '@/components/langage/type'
+import { Ident, Shortcut } from '@/components/design/misc'
+import { TicketTypeLabel } from '@/components/design/type'
 
 /**
  * The command palette, ⌘K (Linear, VS Code, Raycast): the open ticket's

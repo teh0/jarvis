@@ -105,8 +105,8 @@ Il faut `claude` installé et connecté à l'abonnement, et `gh` authentifié.
 |---|---|
 | `apps/atelier/` | l'app : Electron, React, SQLite (`node:sqlite`) |
 | `apps/atelier/src/mcp/server.mjs` | les outils que l'atelier donne aux sessions : lire et écrire le ticket, poser une question, montrer une page ou un simulateur… |
-| `methodes/` | `normalisation.md`, la méthode de la mise au propre, posée dans son prompt système |
-| `fiches/` | les fiches de workflow ([011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md)) : `superpowers.yaml` |
+| `methods/` | `cleanup.md`, la méthode de la mise au propre, posée dans son prompt système |
+| `workflows/` | les fiches de workflow ([011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md)) : `superpowers.yaml` |
 | `vendor/superpowers/` | la copie figée de superpowers, chargée comme plugin par la session du workflow |
 | `skills/` | `grilling` et `simulateur`, chargées dans les sessions |
 | `.claude-plugin/plugin.json` | déclare ces skills ; l'atelier le passe en `--plugin-dir` à chaque session |

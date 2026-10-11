@@ -67,17 +67,17 @@ import {
   type SessionPhase,
   type TicketPhase,
 } from '../../shared/entities'
-import type { BoardStatus } from '../../shared/gestion'
+import type { BoardStatus } from '../../shared/board'
 import { formatDuration, shortId, formatTokens } from '../../shared/format'
 import { splitLiveAsks } from '../../shared/questions'
-import { Copyable, Ident, Shortcut } from '@/components/langage/divers'
-import { StateLabel, StateIcon, prStateOf, type StateName } from '@/components/langage/etat'
-import { StageProgress } from '@/components/langage/progression'
-import { Banner } from '@/components/langage/banniere'
-import { PropertyGroup, Property } from '@/components/langage/proprietes'
-import { TypeIcon } from '@/components/langage/type'
-import { OpenWithItems } from '@/components/langage/ouvrir'
-import { submitOnCmdEnter } from '@/components/langage/dialogue'
+import { Copyable, Ident, Shortcut } from '@/components/design/misc'
+import { StateLabel, StateIcon, prStateOf, type StateName } from '@/components/design/state'
+import { StageProgress } from '@/components/design/progress'
+import { Banner } from '@/components/design/banner'
+import { PropertyGroup, Property } from '@/components/design/properties'
+import { TypeIcon } from '@/components/design/type'
+import { OpenWithItems } from '@/components/design/openWith'
+import { submitOnCmdEnter } from '@/components/design/dialog'
 
 /** What the workflow wrote, as `ticket:content` returns it. */
 type WorkflowRead = Awaited<ReturnType<Window['atelier']['ticketContent']>>['workflow']
@@ -105,14 +105,14 @@ const AFTER_STOP: Record<SessionPhase, string> = {
 
 import QuestionDialog from './QuestionDialog'
 import PrDialog from './DialoguePR'
-import Browser from './Navigateur'
+import Browser from './Browser'
 import Document from './Document'
-import ReadableView from './VueLisible'
+import ReadableView from './ReadableView'
 import { RepoTree } from './RepoPanel'
-import Changes from './Modifs'
+import Changes from './Changes'
 import Demo from './Demo'
-import FigmaView from './FigmaVue'
-import { Dock, TabPane, type ViewDef, type MenuEntry, type Tool } from './Onglets'
+import FigmaView from './FigmaView'
+import { Dock, TabPane, type ViewDef, type MenuEntry, type Tool } from './Dock'
 import { useFigmaFiles, isFigmaAvailable } from './lib/figma'
 import {
   DOCUMENTS,
@@ -141,10 +141,10 @@ import {
   type Layout,
   type Document as TicketDocument,
   type View,
-} from '../../shared/disposition'
-import { figmaChoices, isDevice, isFigmaLink, nameFromLink, isMobileProject, isWebProject } from '../../shared/outils'
-import { registerTicket, type TicketContext } from './lib/actionsTicket'
-import { ContextGauge, dollars, useSessionUsage, useContextWindow } from './Tableau'
+} from '../../shared/layout'
+import { figmaChoices, isDevice, isFigmaLink, nameFromLink, isMobileProject, isWebProject } from '../../shared/figma'
+import { registerTicket, type TicketContext } from './lib/ticketActions'
+import { ContextGauge, dollars, useSessionUsage, useContextWindow } from './SessionUsage'
 
 /** A ticket's sections. Questions are not one: they belong to the
  *  conversation, hence to the session block. */

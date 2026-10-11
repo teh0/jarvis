@@ -39,7 +39,7 @@ export type TicketRow = {
   title: string
   /**
    * Cleaned up or not. This is not the board column: that one is read from
-   * facts (`shared/gestion.ts`).
+   * facts (`shared/board.ts`).
    */
   phase: TicketPhase
   /** the issue number, once it exists — not before the PR */

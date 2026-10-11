@@ -14,10 +14,10 @@ import {
 } from './db.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO } from '../shared/entities.js'
-import { boardStateOf, type BoardStatus } from '../shared/gestion.js'
+import { boardStateOf, type BoardStatus } from '../shared/board.js'
 import * as demos from './demo.js'
-import * as releases from './livraison.js'
-import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName } from '../shared/livraison.js'
+import * as releases from './release.js'
+import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName } from '../shared/release.js'
 import {
   shouldQueue,
   stepDurations,
@@ -31,7 +31,7 @@ import {
   type DemoRow,
   type DemoFacts,
 } from '../shared/demo.js'
-import { workflowSheet, workflowSheets, workflowRole, workflowKickoff, documentsOf, type WorkflowSheet } from './fiche.js'
+import { workflowSheet, workflowSheets, workflowRole, workflowKickoff, documentsOf, type WorkflowSheet } from './workflowSheet.js'
 import { readWorkflow, type WorkflowDocs } from './journal.js'
 import { captureDocuments } from './capture.js'
 import { versions, latestVersion } from './documents.js'
@@ -46,8 +46,8 @@ import {
   type PrState,
 } from '../shared/pr.js'
 import { shortId } from '../shared/format.js'
-import { importOldCopies } from './reprise.js'
-import * as thread from './fil.js'
+import { importOldCopies } from './legacyCopies.js'
+import * as thread from './thread.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 
@@ -69,7 +69,7 @@ const worktreesRoot = (): string => {
   return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
 }
 import { read, candidates, DEFAULT_ROOT } from './projects.js'
-import * as projectIcons from './iconeProjet.js'
+import * as projectIcons from './projectIcon.js'
 import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
@@ -78,7 +78,7 @@ import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
-import { cleanupRole, CLEANUP_KICKOFF } from './miseAuPropre.js'
+import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 
 /**
@@ -724,7 +724,7 @@ app.whenReady().then(() => {
     }
     if (phase === WORKFLOW) {
       const f = workflowSheetOf(localTicket(id))
-      if (!f || !plugin) throw new Error('Aucune fiche de workflow lisible dans fiches/.')
+      if (!f || !plugin) throw new Error('Aucune fiche de workflow lisible dans workflows/.')
       return {
         role: workflowRole(f, guardrailsOf(id)),
         // The pending request is appended further down, as for the cleanup.
@@ -1098,7 +1098,7 @@ app.whenReady().then(() => {
     const t = localTicket(id)
     if (!t) return { ok: false, reason: 'Ticket introuvable.' }
     const f = workflowSheetOf(t)
-    if (!f) return { ok: false, reason: 'Aucune fiche de workflow lisible dans fiches/.' }
+    if (!f) return { ok: false, reason: 'Aucune fiche de workflow lisible dans workflows/.' }
     setTicketWorkflow(id, f.name)
     const w = await ensureWorktree(id)
     if (!w.ok || !w.path)

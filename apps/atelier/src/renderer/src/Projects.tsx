@@ -4,9 +4,9 @@ import type { Project, RepoLink, GhState } from '../../shared/types'
 import StackLogo from './StackLogo'
 import ProjectPage from './ProjectPage'
 import { Button } from '@/components/ui/button'
-import { StateLabel } from '@/components/langage/etat'
-import { RowGroup, EmptyRow, SettingsSection } from '@/components/langage/reglage'
-import { ProjectIcon } from '@/components/langage/projet'
+import { StateLabel } from '@/components/design/state'
+import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
+import { ProjectIcon } from '@/components/design/projectIcon'
 
 export default function Projects({
   projects,

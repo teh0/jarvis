@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Clipboard, ClipboardCheck, FolderOpen } from 'lucide-react'
-import { OpenWithItems } from '@/components/langage/ouvrir'
+import { OpenWithItems } from '@/components/design/openWith'
 import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu,

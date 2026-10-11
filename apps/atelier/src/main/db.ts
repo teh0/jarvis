@@ -7,7 +7,7 @@ import type {
   TicketRow,
   TicketInput,
 } from '../shared/entities.js'
-import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/outils.js'
+import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/figma.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -456,7 +456,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   },
   {
     // The image chosen for a project. Without it, the atelier takes the app
-    // icon from the repo (main/iconeProjet.ts): nothing to store.
+    // icon from the repo (main/projectIcon.ts): nothing to store.
     name: 'l’image d’un projet',
     run: (d) =>
       d.exec(`

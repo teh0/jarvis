@@ -14,8 +14,8 @@ import { cn } from 'cn'
 import type { Project, RepoLink } from '../../shared/types'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
-import ProjectSheet from './FicheProjet'
-import ProjectFigmaFiles from './FigmaProjet'
+import ProjectSheet from './ProjectSheet'
+import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
 import { Button } from '@/components/ui/button'
 import {
@@ -25,9 +25,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { StateLabel, StateIcon } from '@/components/langage/etat'
-import { RowGroup, EmptyRow } from '@/components/langage/reglage'
-import { ProjectIcon, notifyIconChanged, useProjectIcon } from '@/components/langage/projet'
+import { StateLabel, StateIcon } from '@/components/design/state'
+import { RowGroup, EmptyRow } from '@/components/design/settings'
+import { ProjectIcon, notifyIconChanged, useProjectIcon } from '@/components/design/projectIcon'
 
 /**
  * A project's page. A single level of tabs: what must be seen at a glance is in

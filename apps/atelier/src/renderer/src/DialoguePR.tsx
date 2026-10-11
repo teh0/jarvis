@@ -5,9 +5,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Shortcut } from '@/components/langage/divers'
-import { StateIcon } from '@/components/langage/etat'
-import { submitOnCmdEnter } from '@/components/langage/dialogue'
+import { Shortcut } from '@/components/design/misc'
+import { StateIcon } from '@/components/design/state'
+import { submitOnCmdEnter } from '@/components/design/dialog'
 import { backwardCompatOf } from '../../shared/pr'
 
 type PrPreview = Awaited<ReturnType<Window['atelier']['prPreview']>>

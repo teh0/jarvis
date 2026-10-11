@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { execFile } from 'node:child_process'
 import { shell } from 'electron'
 import type { Editor } from '../shared/types.js'
-import { LINE_COMMANDS, commandAtLine } from '../shared/editeurs.js'
+import { LINE_COMMANDS, commandAtLine } from '../shared/editors.js'
 
 /**
  * The editors we know how to open on a folder. We only offer the ones actually

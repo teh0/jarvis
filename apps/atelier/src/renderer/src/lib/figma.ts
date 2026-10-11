@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FigmaFile } from '../../../shared/outils'
+import type { FigmaFile } from '../../../shared/figma'
 
 /**
  * Figma as seen from the renderer. Calls go through the main process; an

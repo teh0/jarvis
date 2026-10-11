@@ -3,7 +3,7 @@
 Octobre 2026. Ce document fixe la forme de l'atelier. Chaque règle renvoie à
 [la recherche](../recherche/ux-outils-dev.md) : les numéros entre crochets sont ses sources.
 Le code vit dans `apps/atelier/src/renderer/src/index.css` (les tokens),
-`components/langage/` (les composants) et `src/shared/format.ts` (les formats).
+`components/design/` (les composants) et `src/shared/format.ts` (les formats).
 
 **En une phrase** : un fond neutre et dense ; la couleur ne sert qu'à dire un état, et toujours
 avec une icône et un mot ; tout ce qui vient de la machine s'écrit en mono.
@@ -59,7 +59,7 @@ ou `−`, sur un fond discret (12 % en sombre, un voile pâle en clair).
 L'icône seule n'est permise que dans une ligne dense dont le mot est déjà lu juste au-dessus
 (l'en-tête de son groupe) ; elle garde alors son mot en info-bulle et pour les lecteurs d'écran.
 Le type d'un ticket n'a pas de couleur : un bug n'est pas une erreur de l'outil. Il s'écrit
-partout de la même façon, icône Lucide et mot entier — `<TypeTicket>` (`components/langage/type.tsx`) :
+partout de la même façon, icône Lucide et mot entier — `<TypeTicket>` (`components/design/type.tsx`) :
 « Feature » (boîte), « Bug » (insecte) —, dans la liste, le tableau, l'en-tête, la création et ⌘K.
 
 ## Surfaces
@@ -103,14 +103,14 @@ neutres des tokens fonctionnels [8][12] : aucune surface ne touche aux couleurs 
 
 ## États : un vocabulaire fermé
 
-Composant : `<Etat etat="…" />` et `<IconeEtat />` (`components/langage/etat.tsx`). Un état qui
+Composant : `<Etat etat="…" />` et `<IconeEtat />` (`components/design/state.tsx`). Un état qui
 n'est pas dans cette liste n'existe pas ; en ajouter un est une décision, pas un détail d'écran
 (Sentry, Linear : chaque état a une condition testable [38][7]).
 
 **Gestion d'un ticket** — ce que *toi* tu as à faire, dans cet ordre fixe ([010](../decisions/010-deux-etats-par-ticket.md),
 catégories ordonnées de Linear [5]) :
 
-| État | Icône | Ton | Condition (`shared/gestion.ts`) |
+| État | Icône | Ton | Condition (`shared/board.ts`) |
 |---|---|---|---|
 | À faire | cercle pointillé | neutre | pas de session de workflow |
 | En cours | cercle à moitié plein | actif | la session vit et travaille, ou un sous-agent travaille |
@@ -192,7 +192,7 @@ ont besoin de ton attention » [12][28].
 Composants réutilisables posés en vague 2 (vue d'un ticket), en vague 3 (document, diff,
 réglages, tableau de données) et en vague 4 (dialogue, éditeur par défaut).
 
-**Progression** — `<Progression p={…} />` (`components/langage/progression.tsx`). Quatre
+**Progression** — `<Progression p={…} />` (`components/design/progress.tsx`). Quatre
 segments (entretien, plan, code, fini) puis le nom de l'étape en clair, en gris neutre : c'est le
 travail de l'agent, pas ce que tu as à faire — ça, c'est l'`Etat` de gestion. Jamais un mot seul.
 
@@ -242,7 +242,7 @@ sessions, quand la place manque (requête de conteneur) : la jauge passe en « 4
 Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais de chevauchement.
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
-dans `shared/disposition.ts` (testée), l'écran dans `Onglets.tsx`.
+dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
 - **La barre latérale ne change jamais** : Tickets, Connexions, Réglages, rien d'autre, ticket
   ouvert ou non. C'est la navigation de référence ; la voir changer avec le contexte désoriente
   (essayé : une barre contextuelle façon VS Code, retirée). La page courante garde son fond
@@ -290,7 +290,7 @@ h1 / h2 / h3 à 15 / 14 / 13 px semi-gras (marges 24 / 20 / 16 px au-dessus), co
 filet, blocs de code à 12 / 18. Largeur de lecture `.mesure` : 72 ch, alignée à gauche (Primer :
 80 caractères au plus [29]). Un document n'a jamais de titre d'affiche.
 
-**Diff** — `Modifs.tsx`, sur le modèle de « Files changed » d'une PR GitHub [11][22] et de la
+**Diff** — `Changes.tsx`, sur le modèle de « Files changed » d'une PR GitHub [11][22] et de la
 recommandation 13 de la recherche. Les totaux sont dans l'en-tête du ticket ; l'onglet n'a que des
 sections à en-tête collant de 32 px sur `muted` (« Commits 1 … depuis main », « Fichiers
 modifiés 2 », « Non commité 1 » seulement s'il y en a) :
@@ -306,7 +306,7 @@ modifiés 2 », « Non commité 1 » seulement s'il y en a) :
 Le processus principal le lit par `git` (`repo:diffBranche`, `repo:diffFichier`), depuis l'ancêtre
 commun avec la base distante — le même point qu'une PR.
 
-**Réglage** — `components/langage/reglage.tsx`, façon réglages de Linear et de VS Code. Navigation
+**Réglage** — `components/design/settings.tsx`, façon réglages de Linear et de VS Code. Navigation
 à gauche de 200 px : groupes en gris 12 px, entrées de 28 px. `<SectionReglage titre action>` :
 en-tête de 15 px semi-gras, sans phrase d'introduction, une action à droite s'il le faut.
 `<Cadre>` : un filet fin et arrondi qui groupe des lignes séparées d'un filet. `<LigneReglage
@@ -349,7 +349,7 @@ par-dessus n'importe quel écran, ticket compris ; une fois créé, on va au nou
 **Dialogue** — les `Dialog` et `AlertDialog` de shadcn, repris dans `components/ui/` : 16 px de
 marge, titre de 15 px semi-gras, au plus une ligne de 13 px dessous, pas de prose d'introduction ;
 actions à droite en boutons de 28 px avec leur raccourci — `Esc` pour renoncer (bouton fantôme),
-`⌘↵` pour valider (`surValider`, `components/langage/dialogue.tsx`, marche depuis un champ). Le
+`⌘↵` pour valider (`surValider`, `components/design/dialog.tsx`, marche depuis un champ). Le
 bouton de validation est à l'encre ; il n'est rouge — un rouge sobre, filet et fond pâle — que si
 l'action détruit (supprimer un ticket), pas pour arrêter ce qui se relance. Le voile, `--voile`,
 est léger et neutre : 10 % en clair, 45 % en sombre.
@@ -378,10 +378,10 @@ nouvelle valeur en mono, le pourquoi en gris, qui (« Toi », « Démo de BAS-44
 « Revenir avant » au survol, qui ajoute une ligne : l'historique ne se réécrit pas.
 
 **Éditeur par défaut** — réglé dans Réglages › Éditeurs (sans choix : le premier trouvé), lu par
-`lib/editeurs.ts`. Partout où l'on ouvre quelque chose — ⌘K, le bouton « Ouvrir » d'un ticket, un
+`lib/editors.ts`. Partout où l'on ouvre quelque chose — ⌘K, le bouton « Ouvrir » d'un ticket, un
 chemin, le diff — l'éditeur par défaut est l'action directe, « Ouvrir dans un autre éditeur… » le
 sous-niveau. L'ouverture à une ligne passe par le binaire de chaque éditeur (`code -g`,
-`cursor -g`, `zed f:l`, `webstorm --line`, `xed --line` ; `shared/editeurs.ts`), sinon le fichier
+`cursor -g`, `zed f:l`, `webstorm --line`, `xed --line` ; `shared/editors.ts`), sinon le fichier
 s'ouvre seul.
 
 **Jetons** — l'en-tête d'un ticket dit le **total consommé** par la session du workflow,

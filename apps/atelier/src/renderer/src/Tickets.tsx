@@ -8,17 +8,17 @@ import {
   type TicketRow,
   type TicketPhase,
 } from '../../shared/entities'
-import { BOARD_COLUMNS, type BoardState, type BoardStatus } from '../../shared/gestion'
+import { BOARD_COLUMNS, type BoardState, type BoardStatus } from '../../shared/board'
 import { shortId } from '../../shared/format'
-import { TicketTypeLabel } from '@/components/langage/type'
-import { StateLabel, StateIcon, prStateOf, type StateName } from '@/components/langage/etat'
-import { submitOnCmdEnter } from '@/components/langage/dialogue'
-import { Ident, Shortcut, RelativeTime } from '@/components/langage/divers'
-import { StageProgress } from '@/components/langage/progression'
-import { ProjectIcon } from '@/components/langage/projet'
-import { whyNotCheckable, type ReleaseRow } from '../../shared/livraison'
-import Release from './Livraison'
-import type { Progress } from '../../shared/progression'
+import { TicketTypeLabel } from '@/components/design/type'
+import { StateLabel, StateIcon, prStateOf, type StateName } from '@/components/design/state'
+import { submitOnCmdEnter } from '@/components/design/dialog'
+import { Ident, Shortcut, RelativeTime } from '@/components/design/misc'
+import { StageProgress } from '@/components/design/progress'
+import { ProjectIcon } from '@/components/design/projectIcon'
+import { whyNotCheckable, type ReleaseRow } from '../../shared/release'
+import Release from './Release'
+import type { Progress } from '../../shared/progress'
 import {
   AlertDialog,
   AlertDialogAction,

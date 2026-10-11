@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { isExposed, type Survey, type Server } from '../../shared/types'
-import { StateLabel } from '@/components/langage/etat'
-import { RelativeTime } from '@/components/langage/divers'
-import { RowGroup, EmptyRow, Segments } from '@/components/langage/reglage'
+import { StateLabel } from '@/components/design/state'
+import { RelativeTime } from '@/components/design/misc'
+import { RowGroup, EmptyRow, Segments } from '@/components/design/settings'
 
 /** A declaration's risk, in the state vocabulary: icon and word. */
 function ServerRisk({ s }: { s: Server }): React.JSX.Element {

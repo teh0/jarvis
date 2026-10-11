@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { progressOf, type Progress, type ProgressPatterns } from '../shared/progression.js'
+import { progressOf, type Progress, type ProgressPatterns } from '../shared/progress.js'
 import { captureDocuments } from './capture.js'
 import { latestVersion } from './documents.js'
 
