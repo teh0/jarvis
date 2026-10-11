@@ -8,12 +8,12 @@ un historique (champ, qui l'a proposée, quand), visible dans Réglages › Proj
 
 **Blocked by:** 01.
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Décisions :** [La fiche qui se corrige](../../livraison/issues/05-la-fiche-qui-se-corrige.md).
 
-- [ ] L'outil qui écrivait la fiche d'un coup est remplacé par une proposition qui attend la réponse.
-- [ ] Accepter écrit le champ ; Modifier… laisse corriger le texte avant ; Refuser ne change rien et le dit à l'agent.
-- [ ] La carte passe par la bannière « t'attend », comme une question.
-- [ ] L'historique liste chaque modification acceptée ; « Revenir à cette version » en crée une nouvelle (on ne réécrit pas l'histoire).
-- [ ] Une modification à la main dans les réglages entre aussi dans l'historique, au nom de Theo.
+- [x] L'outil qui écrivait la fiche d'un coup est remplacé par une proposition qui attend la réponse.
+- [x] Accepter écrit le champ ; Modifier… laisse corriger le texte avant ; Refuser ne change rien et le dit à l'agent.
+- [x] La carte passe par la bannière « t'attend », comme une question.
+- [x] L'historique liste chaque modification acceptée ; « Revenir à cette version » en crée une nouvelle (on ne réécrit pas l'histoire).
+- [x] Une modification à la main dans les réglages entre aussi dans l'historique, au nom de Theo.
