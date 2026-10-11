@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, PenLine } from 'lucide-react'
-import type { GhState, Project, RepoLink } from '../../shared/types'
+import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
 import { STACKS } from '../../shared/stacks'
 import { t } from '../../shared/i18n'
 import GitHubAccount from './GitHubAccount'
-import Projects from './Projects'
+import McpInventory from './McpInventory'
 import StackLogo from './StackLogo'
 import PathChip from './PathChip'
 import { useTheme, type Theme } from '@/components/theme'
@@ -18,7 +18,7 @@ import { TypeIcon } from '@/components/design/type'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
 
 type SectionId =
-  | 'projects'
+  | 'mcp'
   | 'appearance'
   | 'github'
   | 'skills'
@@ -27,41 +27,33 @@ type SectionId =
   | 'editors'
 
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
-  { id: 'projects', title: t('settings.sections.projects'), group: t('settings.groups.atelier') },
   { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
   { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts') },
   { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents') },
   { id: 'prompts', title: t('settings.sections.prompts'), group: t('settings.groups.agents') },
+  { id: 'mcp', title: t('settings.sections.mcp'), group: t('settings.groups.agents') },
   { id: 'folders', title: t('settings.sections.folders'), group: t('settings.groups.machine') },
   { id: 'editors', title: t('settings.sections.editors'), group: t('settings.groups.machine') },
 ]
 
 /** Data pages: they take the full width. */
-const FULL_WIDTH_SECTIONS: SectionId[] = ['projects']
+const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp']
 
 export default function Settings({
   onClose,
   gh,
   reloadGh,
   reloadProjects,
-  projects,
-  repoLinks,
-  openAdd,
-  resumeSetup,
-  removeProject,
+  survey,
 }: {
   onClose: () => void
   gh: GhState | null
   reloadGh: () => void
   reloadProjects: () => void
-  projects: Project[]
-  repoLinks: Map<string, RepoLink>
-  openAdd: () => void
-  /** « Reprendre »: reopens the set-up tunnel where it was left */
-  resumeSetup: (p: Project) => void
-  removeProject: (path: string) => void
+  /** the MCP servers of every project, read from their .mcp.json */
+  survey: Survey | null
 }): React.JSX.Element {
-  const [section, setSection] = useState<SectionId>('projects')
+  const [section, setSection] = useState<SectionId>('appearance')
   const groups = [...new Set(SECTIONS.map((s) => s.group))]
 
   return (
@@ -103,16 +95,8 @@ export default function Settings({
             aligned left against the menu; a data page (a project: scopes, MCP
             servers, sheet, Figma) takes the full width, like a table. */}
         <div className={cn('w-full px-8 py-6', !FULL_WIDTH_SECTIONS.includes(section) && 'max-w-[720px]')}>
-          {section === 'projects' && (
-            <Projects
-              projects={projects}
-              openAdd={openAdd}
-              resumeSetup={resumeSetup}
-              repoLinks={repoLinks}
-              gh={gh}
-              remove={removeProject}
-            />
-          )}
+          {section === 'mcp' &&
+            (survey ? <McpInventory inv={survey} /> : <p className="text-ui text-muted-foreground">{t('app.loadingMcp')}</p>)}
           {section === 'appearance' && <AppearanceSection />}
           {section === 'github' && (
             <SettingsSection title={t('settings.sections.github')}>

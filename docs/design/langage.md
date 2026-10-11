@@ -243,8 +243,9 @@ Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais d
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
-- **La barre latérale ne change jamais** : Tickets, MCP, Réglages, rien d'autre, ticket
-  ouvert ou non. C'est la navigation de référence ; la voir changer avec le contexte désoriente
+- **La barre latérale ne change jamais** : Tickets, Projets, Réglages, rien d'autre, ticket
+  ouvert ou non. Un projet est un objet de travail, pas un réglage ; l'inventaire des serveurs MCP,
+  lui, est un réglage (Réglages › Agents › MCP) (Theo, 2026-10-11). C'est la navigation de référence ; la voir changer avec le contexte désoriente
   (essayé : une barre contextuelle façon VS Code, retirée). La page courante garde son fond
   actif ; un clic sur Tickets, ticket ouvert, ferme le ticket.
 - Le **dock** porte les vues du ticket, dans l'écran du ticket : une pastille centrée en bas de

@@ -85,7 +85,7 @@ export default function ProjectPage({
             onClick={back}
             className="-mx-1 rounded px-1 font-normal text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            {t('settings.sections.projects')}
+            {t('appSidebar.projects')}
           </button>
           <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
           <button

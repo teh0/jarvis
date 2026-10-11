@@ -49,7 +49,7 @@ export default function Projects({
   )
 
   return (
-    <SettingsSection title={t('settings.sections.projects')} action={projects.length > 0 ? addButton : undefined}>
+    <SettingsSection title={t('appSidebar.projects')} action={projects.length > 0 ? addButton : undefined}>
       {gh && (!gh.installed || !gh.connected) && (
         <RowGroup className="mb-3">
           <EmptyRow action={<StateLabel state="error" label={gh.installed ? t('projects.notConnected') : t('settings.absent')} />}>

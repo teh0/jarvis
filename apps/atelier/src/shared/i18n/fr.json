@@ -314,13 +314,13 @@
       "machine": "Machine"
     },
     "sections": {
-      "projects": "Projets",
       "appearance": "Apparence",
       "github": "GitHub",
       "skills": "Skills",
       "prompts": "Prompts",
       "folders": "Dossiers",
-      "editors": "Éditeurs"
+      "editors": "Éditeurs",
+      "mcp": "MCP"
     },
     "reading": "Lecture…",
     "save": "Enregistrer",
@@ -720,9 +720,9 @@
   },
   "appSidebar": {
     "tickets": "Tickets",
-    "mcp": "MCP",
     "settings": "Réglages",
-    "closeTicket": "{{page}} — fermer le ticket"
+    "closeTicket": "{{page}} — fermer le ticket",
+    "projects": "Projets"
   },
   "palette": {
     "title": "Palette de commandes",

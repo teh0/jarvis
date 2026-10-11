@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
-import { isExposed } from '../../shared/types'
 import AppSidebar, { type Page } from './AppSidebar'
 import { ThemeToggle } from '@/components/theme'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -8,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
-import McpInventory from './McpInventory'
+import Projects from './Projects'
 import SetupTunnel from './setup/SetupTunnel'
 import Settings from './Settings'
 import Tickets from './Tickets'
@@ -112,8 +111,6 @@ export default function App(): React.JSX.Element {
     window.atelier.repoLinks(slugs).then((l) => setRepoLinks(new Map(l.map((x) => [x.slug, x]))))
   }, [projects])
 
-  const issue = survey ? survey.projects.flatMap((p) => p.servers).filter(isExposed).length : 0
-
   return (
     <div className="flex h-full flex-col">
       {/* The drag strip is handled by the OS, not the DOM: anything covering it
@@ -201,14 +198,7 @@ export default function App(): React.JSX.Element {
             gh={gh}
             reloadGh={() => window.atelier.gh().then(setGh)}
             reloadProjects={reload}
-            projects={projects ?? []}
-            repoLinks={repoLinks}
-            openAdd={() => setSetup({ resume: null })}
-            resumeSetup={(p) => setSetup({ resume: p })}
-            removeProject={(path) => {
-              setProjects((l) => (l ?? []).filter((p) => p.path !== path))
-              window.atelier.remove(path)
-            }}
+            survey={survey}
           />
         ) : (
           <SidebarProvider
@@ -225,7 +215,7 @@ export default function App(): React.JSX.Element {
                 setCapture(null)
                 setPage(p)
               }}
-              badges={{ mcp: issue }}
+              badges={{}}
               onSettings={() => setSettingsOpen(true)}
               ticketOpen={!!capture}
             />
@@ -242,12 +232,22 @@ export default function App(): React.JSX.Element {
                 </Alert>
               )}
 
-          {page === 'mcp' &&
-            (survey ? (
-              <McpInventory inv={survey} />
-            ) : (
-              <Loading kind={t('app.loadingMcp')} />
-            ))}
+          {/* A project is a work object, not a setting: it has its page in the rail. */}
+          {page === 'projects' && (
+            <div className="w-full px-8 py-6">
+              <Projects
+                projects={projects ?? []}
+                openAdd={() => setSetup({ resume: null })}
+                resumeSetup={(p) => setSetup({ resume: p })}
+                repoLinks={repoLinks}
+                gh={gh}
+                remove={(path) => {
+                  setProjects((l) => (l ?? []).filter((p) => p.path !== path))
+                  window.atelier.remove(path)
+                }}
+              />
+            </div>
+          )}
 
           {page === 'tickets' && (
             <Tickets
@@ -337,9 +337,5 @@ export default function App(): React.JSX.Element {
       )}
     </div>
   )
-}
-
-function Loading({ kind }: { kind: string }): React.JSX.Element {
-  return <p className="m-4 text-ui text-muted-foreground">{kind}</p>
 }
 
