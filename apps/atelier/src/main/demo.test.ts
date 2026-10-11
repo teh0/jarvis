@@ -12,6 +12,7 @@ import {
   activeDemos,
   demosOf,
   writeProjectSheet,
+  writeSheetPart,
   demoStepsOf,
   projectSheet,
   enqueueDemo,
@@ -47,6 +48,19 @@ describe('the project sheet', () => {
     expect(f.guardrails).toBe('la prod')
     expect(f.release_process).toBe('tag app-v<version>, Codemagic')
     expect(f).not.toHaveProperty('url')
+  })
+})
+
+describe('a part accepted at the set-up (ticket 17)', () => {
+  it('enters the sheet, made if there is none, with its history under « setup »', () => {
+    writeSheetPart('/imp', 'launch', ' flutter run ', 'Lu dans le README.')
+    expect(projectSheet('/imp')).toMatchObject({ launch: 'flutter run', view: '' })
+    writeSheetPart('/imp', 'launch', 'flutter run --flavor dev', 'Corrigé par toi.')
+    writeSheetPart('/imp', 'launch', 'flutter run --flavor dev', 'rien de neuf')
+    expect(sheetHistory('/imp').map((e) => [e.field, e.value_before, e.value_after, e.source, e.reason])).toEqual([
+      ['launch', 'flutter run', 'flutter run --flavor dev', 'setup', 'Corrigé par toi.'],
+      ['launch', '', 'flutter run', 'setup', 'Lu dans le README.'],
+    ])
   })
 })
 

@@ -12,7 +12,7 @@ import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry, SheetText }
 import type { ReleaseRow } from '../shared/release.js'
 import type { FigmaFile } from '../shared/figma.js'
 import type { RepoSkill, WorkflowChoice, WorkflowSummary } from '../shared/workflows.js'
-import type { CreationRow, Decision } from '../shared/creation.js'
+import type { CreationMode, CreationRow, Decision } from '../shared/creation.js'
 import type { ConversationLine } from '../shared/conversation.js'
 
 /** The creation screen's facts: the draft, its decisions, its session and its conversation. */
@@ -25,6 +25,12 @@ export type CreationStatus = {
   lines: ConversationLine[]
   workedMs: number
   tokens: number
+  /** the imported project is in Jarvis already (ticket 17) */
+  declared: boolean
+  /** its GitHub repo, `owner/repo`; null without one */
+  github: string | null
+  /** the sheet it already has in Jarvis */
+  sheet: ProjectSheet | null
 }
 
 /** A demo attempt, with its steps and each one's duration. */
@@ -213,17 +219,33 @@ const atelier = {
   /** Stop a running release: marked failed, its session cut. */
   stopRelease: (id: number): Promise<void> => ipcRenderer.invoke('release:stop', id),
 
-  /** Creating a project with the AI: the open draft and its session, made on first read. */
-  creation: (): Promise<CreationStatus> => ipcRenderer.invoke('creation:read'),
+  /** Creating (or importing) a project with the AI: the open draft and its session, made on first read. */
+  creation: (mode?: CreationMode): Promise<CreationStatus> => ipcRenderer.invoke('creation:read', mode),
   /** Your message to the creation session; the first one starts it. */
-  creationSend: (text: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:send', text),
+  creationSend: (text: string, mode?: CreationMode): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('creation:send', text, mode),
   /** A value corrected on screen: kept, and the session hears of it. */
-  creationEdit: (key: string, value: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('creation:edit', key, value),
+  creationEdit: (key: string, value: string, mode?: CreationMode): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('creation:edit', key, value, mode),
   /** Interrupt the creation session's turn. */
-  creationStop: (): Promise<void> => ipcRenderer.invoke('creation:stop'),
+  creationStop: (mode?: CreationMode): Promise<void> => ipcRenderer.invoke('creation:stop', mode),
   /** Abandon the draft and its session; the next read starts a new one. */
-  creationRestart: (): Promise<void> => ipcRenderer.invoke('creation:restart'),
+  creationRestart: (mode?: CreationMode): Promise<void> => ipcRenderer.invoke('creation:restart', mode),
+  /** A proposal accepted as it is; a part of the sheet enters an imported project's sheet. */
+  creationAccept: (key: string, mode?: CreationMode): Promise<void> => ipcRenderer.invoke('creation:accept', key, mode),
+  /** Importing (ticket 17): the folder chosen, the draft seeded, the session started on it. */
+  importFolder: (path: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:importFolder', path),
+  /** The imported project's folders. */
+  importFolders: (): Promise<FolderNode[]> => ipcRenderer.invoke('creation:folders'),
+  /** A detected sub-project checked or unchecked. */
+  importKeepPart: (key: string, kept: boolean): Promise<void> => ipcRenderer.invoke('creation:keepPart', key, kept),
+  /** A folder the detection missed, checked: a sub-project of yours. */
+  importAddFolder: (path: string): Promise<void> => ipcRenderer.invoke('creation:addFolder', path),
+  /** What « Ajouter le projet » would write in the repo, with the exact content. */
+  importRepoWrites: (): Promise<{ file: string; exists: boolean; content: string }[]> => ipcRenderer.invoke('creation:repoWrites'),
+  /** « Ajouter le projet »: declared in Jarvis, the repo written only if asked. */
+  importAddProject: (writeInRepo: boolean): Promise<{ ok: boolean; reason: string; project: string }> =>
+    ipcRenderer.invoke('creation:addProject', writeInRepo),
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
     ipcRenderer.invoke('project:icon', project),

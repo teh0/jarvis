@@ -5,7 +5,7 @@ import {
   declareProject, forgetProject, setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices,
   workflowChoice, setWorkflowChoice,
   openCreation, setCreationSession, creationDecisions, keepDecision, abandonCreation, open, dbPath,
-  setCreationProject, seedDecisions, setDecisionData, acceptDecision, closeCreation,
+  setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision, closeCreation,
 } from './db.js'
 
 /**
@@ -365,6 +365,9 @@ describe('the import draft (ticket 17)', () => {
     expect(creationDecisions(c.id).map((x) => [x.key, x.position])).toEqual([['project.name', 1], ['part.apps-mobile', 2]])
     seedDecisions(c.id, [{ key: 'project.name', label: '', value: 'site', why: '', state: 'proposed', by: 'ai', data: '' }])
     expect(creationDecisions(c.id).map((x) => x.value)).toEqual(['site'])
+    // A folder you check comes after.
+    addDecisions(c.id, [{ key: 'part.tools', label: 'tools', value: 'tools', why: '', state: 'kept', by: 'you', data: '' }])
+    expect(creationDecisions(c.id).map((x) => [x.key, x.position])).toEqual([['project.name', 1], ['part.tools', 2]])
   })
 
   it('sets a sub-project aside as your decision, and accepts a proposal as it is', () => {

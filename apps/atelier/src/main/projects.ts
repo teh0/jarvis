@@ -272,7 +272,7 @@ function gitState(repo: string): GitState {
   return { branch, dirty, ahead: ahead || 0, behind: behind || 0 }
 }
 
-function githubSlug(repo: string): string | null {
+export function githubSlug(repo: string): string | null {
   const url = git(repo, 'remote', 'get-url', 'origin')
   if (!url) return null
   const m = url.match(/github\.com[:/](.+?)(?:\.git)?$/)

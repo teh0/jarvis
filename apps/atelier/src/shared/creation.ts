@@ -287,6 +287,9 @@ export function correctionMessage(dec: Decision, value: string): string {
   return `${CORRECTION_PREFIX}« ${shorten(dec.value)} » → « ${shorten(value)} » (${fieldInWords(dec)})${CORRECTION_SUFFIX}`
 }
 
+/** A correction made on screen that isn't a value's (a sub-project checked), worded for the session. */
+export const screenCorrection = (what: string): string => `${CORRECTION_PREFIX}${what}${CORRECTION_SUFFIX}`
+
 /** The correction a message carries, as the conversation shows it; null for any other message. */
 export function parseCorrection(text: string): string | null {
   const s = text.trim()

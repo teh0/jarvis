@@ -892,7 +892,8 @@
       "you": "Toi",
       "release": "Livraison",
       "session": "Session",
-      "of": "{{source}} de {{ident}}"
+      "of": "{{source}} de {{ident}}",
+      "setup": "Mise en place"
     }
   },
   "github": {
@@ -1185,7 +1186,58 @@
     "seed": {
       "name": "Le nom du dossier.",
       "org": "Le remote GitHub : {{slug}}.",
-      "mcp": "Déjà dans le .mcp.json du dépôt."
+      "mcp": "Déjà dans le .mcp.json du dépôt.",
+      "workflow": "Déjà choisi pour ce projet dans Jarvis."
+    },
+    "sheet": {
+      "corrected": "Corrigée par toi à la mise en place.",
+      "title": "La fiche",
+      "hintImport": "Comment les agents travaillent sur le projet. Chaque partie proposée entre dans la fiche quand tu l’acceptes ou la corriges ; l’ancienne reste dans l’historique.",
+      "hintCreate": "Comment les agents travailleront sur le projet. Accepte ou corrige chaque partie proposée.",
+      "proposed": "Proposée",
+      "accepted": "Acceptée",
+      "current": "Dans la fiche",
+      "proposal": "Proposée",
+      "none": "Pas encore proposée.",
+      "accept": "Accepter",
+      "correct": "Corriger",
+      "acceptCorrected": "Accepter ma version"
+    },
+    "folder": {
+      "first": "Choisis d’abord le dossier du projet.",
+      "started": "La session a déjà commencé sur un dossier : recommence pour en choisir un autre.",
+      "step": "Le dossier",
+      "hint": "Choisis le dépôt du projet. L’IA le lit d’abord, puis te demande ce que le code ne dit pas. Rien n’est écrit dans le dépôt sans ton accord.",
+      "declared": "Déjà dans Jarvis : la mise en place le complète, rien de ce qui existe n’est perdu.",
+      "read": "Lire le projet"
+    },
+    "title": "Ajouter un projet",
+    "conversation": {
+      "empty": "L’IA lit le dépôt : sa structure, le README, les paquets, la CI. Elle te demandera ensuite ce que le code ne dit pas."
+    },
+    "tree": {
+      "hint": "Coché : un sous-projet. Coche un dossier que la détection a manqué."
+    },
+    "detail": {
+      "noManifest": "Pas encore de manifeste : l’IA l’écrit depuis le code.",
+      "noMcp": "Aucun serveur MCP pour l’instant.",
+      "noFigma": "L’IA te demandera s’il y a des maquettes."
+    },
+    "add": {
+      "open": "Ajouter le projet…",
+      "title": "Ajouter le projet",
+      "detail": "Le projet entre dans Jarvis avec ses sous-projets, son workflow et ses fichiers Figma. La fiche y est déjà, telle que tu l’as acceptée.",
+      "ready": "Tout est prêt pour un premier ticket.",
+      "remaining": "Prêt pour un premier ticket : {{done}}/{{total}}. Reste : {{items}}.",
+      "reading": "Lecture du dépôt…",
+      "nothingToWrite": "Rien à écrire dans le dépôt.",
+      "writeInRepo": "Écrire dans le dépôt",
+      "willWrite": "Ces fichiers seront écrits tels quels, sans commit.",
+      "wontWrite": "Rien n’est écrit dans le dépôt : le manifeste reste dans Jarvis.",
+      "changed": "existe : complété",
+      "created": "nouveau",
+      "confirm": "Ajouter le projet",
+      "failed": "Le projet n’a pas été ajouté : {{reason}}"
     }
   }
 }

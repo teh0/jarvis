@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { Decision } from './creation'
+import { parseCorrection, type Decision } from './creation'
 import type { FoundRow } from './setup'
 import type { FolderNode } from './types'
 import {
   MANIFEST_END,
+  addedMessage,
+  keptMessage,
   MANIFEST_START,
   choicesFromParts,
   importTreeOf,
@@ -103,6 +105,14 @@ describe('the sub-projects kept, as « Ce qu’on a trouvé » stores them', () 
       { path: 'packages/ui/', kept: true, kind: 'library', added: false },
       { path: 'scripts/seed/', kept: true, kind: 'tool', added: false },
     ])
+  })
+})
+
+describe('what the session hears when you check a sub-project', () => {
+  it('reads as a correction made on screen', () => {
+    const part = seeded().find((x) => x.key === 'part.scripts-seed')!
+    expect(parseCorrection(keptMessage(part, true))).toBe('sous-projet scripts/seed/ gardé')
+    expect(parseCorrection(addedMessage('tools/x/', 'Node.js'))).toBe('sous-projet ajouté : tools/x/ (Node.js)')
   })
 })
 

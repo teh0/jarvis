@@ -1,5 +1,5 @@
 import { t } from './i18n/index.js'
-import { MANIFEST_PARTS, parseKey, sheetDecisions, sheetNode, type Decision, type TreeNode } from './creation.js'
+import { MANIFEST_PARTS, parseKey, screenCorrection, sheetDecisions, sheetNode, type Decision, type TreeNode } from './creation.js'
 import { varsOf, type McpServer } from './mcp.js'
 import type { FoundRow, ScopeChoice } from './setup.js'
 import type { FolderNode, ScopeKind } from './types.js'
@@ -139,6 +139,17 @@ export function choicesFromParts(decisions: Decision[]): ScopeChoice[] {
       const p = importedPartOf(x)
       return p ? [{ path: p.scope, kept: p.kept, kind: p.kind, added: p.added }] : []
     })
+}
+
+/** You checked or unchecked a sub-project: the session hears it (in French, it's the agent's). */
+export function keptMessage(dec: Decision, kept: boolean): string {
+  const scope = importedPartOf(dec)?.scope ?? dec.value
+  return screenCorrection(`sous-projet ${scope} ${kept ? 'gardé' : 'écarté'}`)
+}
+
+/** You checked a folder the detection had missed: it becomes a sub-project. */
+export function addedMessage(scope: string, stacks: string): string {
+  return screenCorrection(`sous-projet ajouté : ${scope}${stacks ? ` (${stacks})` : ''}`)
 }
 
 // ── The tree ──────────────────────────────────────────────────────────────
