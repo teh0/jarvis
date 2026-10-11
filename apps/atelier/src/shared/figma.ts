@@ -73,28 +73,28 @@ export function isDevice(a: Preview): boolean {
 }
 
 /**
- * Does the Simulator make sense for this project? Yes for a mobile app (one
- * of the sheet's viewers is a device, or a mobile stack is detected), and as
- * soon as a device is on screen.
+ * Does the Simulator make sense for this project? Yes for a mobile stack, and
+ * as soon as a device is on screen. The sheet has no say: « Voir » is free
+ * text since ticket 13, and the agent opens the device itself.
  */
-export function isMobileProject(views: readonly string[], stacks: string[], previews: Preview[]): boolean {
+export function isMobileProject(stacks: string[], previews: Preview[]): boolean {
+  return stacks.some((s) => /flutter|react native|expo|swift|kotlin|android|ios/i.test(s)) || previews.some(isDevice)
+}
+
+/** Does the Browser make sense? For a web stack, and as soon as a page is on screen. */
+export function isWebProject(stacks: string[], previews: Preview[]): boolean {
   return (
-    views.includes('ios-simulator') ||
-    views.includes('android-emulator') ||
-    stacks.some((s) => /flutter|react native|expo|swift|kotlin|android|ios/i.test(s)) ||
-    previews.some(isDevice)
+    stacks.some((s) => /next|vite|react|vue|svelte|astro|remix|nuxt|angular/i.test(s)) ||
+    previews.some((a) => !isDevice(a))
   )
 }
 
 /**
- * Does the Browser make sense? For an app viewed in a browser (the sheet says
- * so, or gives a URL), a web stack, and as soon as a page is on screen.
+ * The first web address written in a text — « Lancer », where the local
+ * address lives since the « Adresse » field joined it. The Browser opens on
+ * it; empty when there is none.
  */
-export function isWebProject(views: readonly string[], url: string, stacks: string[], previews: Preview[]): boolean {
-  return (
-    views.includes('browser') ||
-    url.trim() !== '' ||
-    stacks.some((s) => /next|vite|react|vue|svelte|astro|remix|nuxt|angular/i.test(s)) ||
-    previews.some((a) => !isDevice(a))
-  )
+export function addressIn(text: string): string {
+  const m = /https?:\/\/[^\s)<>"'`]+/i.exec(text)
+  return m ? m[0].replace(/[.,;:!?]+$/, '') : ''
 }

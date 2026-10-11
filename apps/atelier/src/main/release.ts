@@ -1,6 +1,6 @@
 import { open, dbPath, localTicket } from './db.js'
 import type { ReleaseState, ReleaseRow } from '../shared/release.js'
-import { guardrailsRole } from '../shared/demo.js'
+import { sheetRole, type SheetText } from '../shared/demo.js'
 import { method } from './plugin.js'
 import { t } from '../shared/i18n/index.js'
 
@@ -67,24 +67,24 @@ export function finishRelease(id: number, state: Exclude<ReleaseState, 'running'
 }
 
 /**
- * What the release session receives before starting: its role, the atelier
- * rule and the project's guardrails, then its method. The Release field it
- * reads itself (`release_read`): it can change along the way, through an
- * accepted proposal.
+ * What the release session receives before starting: its role, its parts of
+ * the sheet (Livraison, then the guardrails with the atelier rule), then its
+ * method. A part that changes along the way, through an accepted proposal, it
+ * reads again (`release_read`, `project_sheet_read`).
  */
-export function releaseRole(guardrails: string): string {
+export function releaseRole(sheet: Partial<SheetText> | null): string {
   return [
     "Tu fais une LIVRAISON dans l'atelier, l'app de bureau du studio Les Ignobles : tu mets en prod un",
     "lot de tickets d'un projet. Tu tournes dans un dossier de travail créé pour elle : une copie du",
     'dépôt sur la branche principale, détachée.',
     '',
     "Les outils de l'atelier (serveur MCP « atelier ») :",
-    '- `release_read` : ta livraison — ses tickets, leurs PR, le champ Livraison et les garde-fous.',
+    '- `release_read` : ta livraison — ses tickets, leurs PR, la partie Livraison de la fiche et les garde-fous.',
     '- `project_sheet_read` / `project_sheet_propose` : la fiche du projet ; tu proposes, tu attends l’accord.',
     "- `ask` : poser des questions à l'utilisateur, en cartes dans son interface.",
     '- `release_finish` : déclarer la livraison faite, ou échouée. Une fois, à la fin.',
     '',
-    ...guardrailsRole(guardrails),
+    ...sheetRole('release', sheet),
     ...method('release'),
   ].join('\n')
 }

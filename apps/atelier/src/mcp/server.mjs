@@ -139,14 +139,33 @@ function designs() {
 }
 
 /**
- * « Voir », a list (decision 012, 2026-10-11). Same rule as shared/demo.ts
- * (readViewers): the stored JSON list, an old single value, a comma list or an
- * array; unknown values and duplicates go, « none » only stands alone. Null
- * when a value is unknown, so the caller can refuse it.
+ * The sheet's parts, all free text (ticket 13). Same list and names as
+ * shared/demo.ts (SHEET_PARTS, PART_LABELS).
  */
-const VIEWERS = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none']
-const readViewers = (raw, strict = false) => {
-  let items = []
+const SHEET_PARTS = ['launch', 'view', 'sign_in', 'verify', 'guardrails', 'release_process']
+const PART_LABELS = {
+  launch: 'Lancer',
+  view: 'Voir',
+  sign_in: 'Entrer',
+  verify: 'Vérifier',
+  guardrails: 'Garde-fous',
+  release_process: 'Livraison',
+}
+
+/**
+ * « Voir » as a sentence, for an old call that still sends the fixed values.
+ * Same rule as shared/demo.ts (viewAsSentence): a list or a known value
+ * becomes « Simulateur iOS et navigateur », free text is kept as written.
+ */
+const VIEWER_WORDS = {
+  'ios-simulator': 'simulateur iOS',
+  'android-emulator': 'émulateur Android',
+  browser: 'navigateur',
+  terminal: 'terminal',
+  none: 'aucun',
+}
+const viewAsSentence = (raw) => {
+  let items = null
   if (Array.isArray(raw)) items = raw
   else if (typeof raw === 'string') {
     const s = raw.trim()
@@ -155,20 +174,23 @@ const readViewers = (raw, strict = false) => {
         const parsed = JSON.parse(s)
         if (Array.isArray(parsed)) items = parsed
       } catch {
-        /* not a list */
+        /* not a list: free text */
       }
-    } else items = s ? s.split(',') : []
-  }
-  const out = []
-  for (const x of items) {
-    const v = String(x).trim()
-    if (!VIEWERS.includes(v)) {
-      if (strict) return null
-      continue
-    }
-    if (!out.includes(v)) out.push(v)
-  }
-  return out.length > 1 ? out.filter((v) => v !== 'none') : out
+    } else if (s && s.split(',').every((x) => x.trim() in VIEWER_WORDS)) items = s.split(',')
+    if (items === null) return s
+  } else return ''
+  const words = [...new Set(items.map((x) => String(x).trim()))].map((x) => VIEWER_WORDS[x] ?? x).filter(Boolean)
+  if (words.length === 0) return ''
+  const sentence = words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} et ${words.at(-1)}`
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1)
+}
+
+/** « Lancer » with an old call's « url » in it. Same rule as shared/demo.ts (withAddress). */
+const withAddress = (launch, url) => {
+  const u = url.trim()
+  const l = launch.trim()
+  if (!u || l.includes(u)) return l
+  return l ? `${l}\n\nAdresse : ${u}` : `Adresse : ${u}`
 }
 
 const projectSheet = () => {
@@ -410,67 +432,73 @@ const TOOLS = [
   {
     name: 'project_sheet_read',
     description:
-      "Lire la fiche du projet : où l'on voit le résultat (voir), comment lancer, l'adresse web, comment entrer, comment vérifier, ses garde-fous (ce qu'aucun agent ne fait), comment il part en prod (livraison), et si elle a été essayée. Dit aussi quand elle manque.",
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      "Lire la fiche du projet, en parties de texte libre : Lancer (launch), Voir (view), Entrer (sign_in), Vérifier (verify), Garde-fous (guardrails, ce qu'aucun agent ne fait), Livraison (release_process, comment il part en prod), et si elle a été essayée. Avec « part », une seule partie. Dit aussi quand elle manque.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        part: {
+          type: 'string',
+          enum: SHEET_PARTS,
+          description: 'facultatif : la seule partie à lire ; sans, la fiche entière',
+        },
+      },
+      additionalProperties: false,
+    },
   },
   {
     name: 'project_sheet_write',
     description:
-      "Enregistrer la fiche du projet, ENTIÈRE, une fois ESSAYÉE : tu as lancé l'app comme elle le dit, tu y es entré, tu as pris une capture. Aucun secret : elle dit où le trouver (« .env.local, TEST_PASSWORD »), un secret écrit en clair est refusé. Les champs de texte sont libres ; laisse vide ce qui ne s'applique pas.",
+      "Enregistrer la fiche du projet, ENTIÈRE, une fois ESSAYÉE : tu as lancé l'app comme elle le dit, tu y es entré, tu as pris une capture. Aucun secret : elle dit où le trouver (« .env.local, TEST_PASSWORD »), un secret écrit en clair est refusé. Chaque partie est un texte libre, un paragraphe par sous-projet s'il y en a plusieurs ; laisse vide ce qui ne s'applique pas.",
     inputSchema: {
       type: 'object',
       properties: {
-        view: {
-          anyOf: [
-            {
-              type: 'array',
-              minItems: 1,
-              items: { type: 'string', enum: ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'] },
-            },
-            { type: 'string', enum: ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'] },
-          ],
-          description:
-            "où l'on voit le résultat, une liste : plusieurs quand le projet a plusieurs faces (une app ET son back-office : [\"ios-simulator\", \"browser\"]). La démo choisit selon ce que touche le ticket ; l'atelier ouvre le panneau qui va avec",
+        launch: {
+          type: 'string',
+          description: "Lancer : comment lancer l'app — commande, appareil, environnement, et l'adresse locale à ouvrir s'il y en a une",
         },
-        launch: { type: 'string', description: "comment lancer l'app : commande, appareil, environnement" },
-        url: { type: 'string', description: "facultatif : l'adresse à ouvrir, pour le navigateur" },
-        sign_in: { type: 'string', description: 'comment y entrer : le compte de test, et où trouver son secret' },
-        verify: { type: 'string', description: "comment vérifier que rien n'est cassé : la commande de tests" },
+        view: {
+          anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+          description:
+            "Voir : où l'on voit le résultat, en texte (« l'app sur le simulateur iOS, le back-office dans le navigateur »). Tu ouvres toi-même le simulateur (device) ou la page (preview)",
+        },
+        url: { type: 'string', description: "ancien champ : une adresse donnée ici rejoint « Lancer »" },
+        sign_in: { type: 'string', description: 'Entrer : comment y entrer — le compte de test, et où trouver son secret' },
+        verify: { type: 'string', description: "Vérifier : comment vérifier que rien n'est cassé — les commandes de tests" },
         guardrails: {
           type: 'string',
           description:
-            'ce qu’aucun agent ne fait, même celui qui livre : rien qui puisse causer des soucis en prod ; ce qu’un seul agent a le droit de faire, écrit avec son nom (« la version : seule la livraison la change »)',
+            'Garde-fous : ce qu’aucun agent ne fait, même celui qui livre — rien qui puisse causer des soucis en prod ; ce qu’un seul agent a le droit de faire, écrit avec son nom (« la version : seule la livraison la change »)',
         },
         release_process: {
           type: 'string',
           description:
-            'facultatif : comment ce projet part en prod. Absent, ce qui est écrit est gardé tel quel.',
+            'Livraison, facultatif : comment ce projet part en prod. Absent, ce qui est écrit est gardé tel quel.',
         },
         trial: {
           type: 'string',
           description: "ce que tu as essayé et vu avant d'enregistrer : « lancée sur iPhone 16, connectée avec le compte de test, capture de l'accueil »",
         },
       },
-      required: ['view', 'launch', 'trial'],
+      required: ['launch', 'trial'],
       additionalProperties: false,
     },
   },
   {
     name: 'project_sheet_propose',
     description:
-      "Proposer de modifier UN champ de la fiche du projet, qui existe déjà. Tu ne la modifies jamais toi-même : une carte s'affiche chez l'utilisateur avec l'avant, l'après, ton pourquoi et ta preuve, et tu ATTENDS sa réponse — Accepter, Refuser, ou son propre texte. Propose quand ce que dit la fiche n'a pas marché et que tu as trouvé ce qui marche, ou qu'un piège daté (« au 2026-10-10 : … ») n'existe plus. Aucun secret : la fiche dit où le trouver.",
+      "Proposer de réécrire UNE partie de la fiche du projet, qui existe déjà. Tu ne la modifies jamais toi-même : une carte s'affiche chez l'utilisateur avec l'avant, l'après, ton pourquoi et ta preuve, et tu ATTENDS sa réponse — Accepter, Refuser, ou son propre texte. Propose quand ce que dit la fiche n'a pas marché et que tu as trouvé ce qui marche, ou qu'un piège daté (« au 2026-10-10 : … ») n'existe plus. Aucun secret : la fiche dit où le trouver.",
     inputSchema: {
       type: 'object',
       properties: {
         field: {
           type: 'string',
-          enum: ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process'],
-          description: 'le champ à changer',
+          enum: SHEET_PARTS,
+          description:
+            'la partie à réécrire : launch (Lancer), view (Voir), sign_in (Entrer), verify (Vérifier), guardrails (Garde-fous), release_process (Livraison)',
         },
         value: {
           type: 'string',
-          description:
-            "le texte ENTIER du champ après modification ; pour « view », la liste entière, séparée par des virgules (« ios-simulator, browser »)",
+          description: 'le texte ENTIER de la partie après modification, en texte libre',
         },
         reason: { type: 'string', description: "ce qui n'a pas marché, ou ce qui a changé, en une ou deux phrases" },
         evidence: { type: 'string', description: "facultatif : ce que tu as essayé et vu avec la nouvelle valeur" },
@@ -482,13 +510,13 @@ const TOOLS = [
   {
     name: 'release_read',
     description:
-      "Lire TA livraison : le projet, les tickets cochés et leur PR (ouverte ou déjà fusionnée, l'état de la CI ; la ligne Rétrocompatibilité est dans le corps de chaque PR, que tu lis avec `gh pr view`), puis la fiche du projet — son champ Livraison, qui dit comment ce projet part en prod, et ses garde-fous.",
+      "Lire TA livraison : le projet, les tickets cochés et leur PR (ouverte ou déjà fusionnée, l'état de la CI ; la ligne Rétrocompatibilité est dans le corps de chaque PR, que tu lis avec `gh pr view`), puis la fiche du projet — sa partie Livraison, qui dit comment ce projet part en prod, et ses garde-fous.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'release_finish',
     description:
-      "Déclarer la livraison finie : `done` quand le champ Livraison dit que c'est fini (chez une app : souvent sur TestFlight et la piste interne), `failed` quand tu ne peux pas aller au bout. Dans « summary », ce qui est parti et ce qui reste à faire à la main. Une fois, à la fin.",
+      "Déclarer la livraison finie : `done` quand la partie Livraison dit que c'est fini (chez une app : souvent sur TestFlight et la piste interne), `failed` quand tu ne peux pas aller au bout. Dans « summary », ce qui est parti et ce qui reste à faire à la main. Une fois, à la fin.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -740,26 +768,19 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'project_sheet_read': {
+      const part = a.part === undefined ? null : String(a.part)
+      if (part !== null && !SHEET_PARTS.includes(part))
+        return textResult(`Refusé : « part » vaut ${SHEET_PARTS.join(', ')}.`, true)
       const f = projectSheet()
-      const views = f ? readViewers(f.view) : []
-      if (!f || (views.length === 0 && !f.launch))
+      if (!f || SHEET_PARTS.every((p) => !String(f[p] ?? '').trim()))
         return textResult(
           "Ce projet n'a pas encore de fiche. Construis-la avant la démo : lis le dépôt, pose à l'utilisateur ce que le code ne dit pas (par `ask`, une carte par tour), ESSAIE-la — lance l'app, entre, prends une capture —, puis enregistre-la avec project_sheet_write.",
         )
+      const line = (p) => `${PART_LABELS[p]} : ${String(f[p] ?? '').trim() || '(non dit)'}`
+      if (part !== null) return textResult(line(part))
       return textResult(
         [
-          `Voir : ${views.join(', ') || '(non dit)'}`,
-          ...(views.length > 1
-            ? [
-                "  Plusieurs : choisis selon ce que touche le ticket — un écran de l'app, le simulateur (device) ; une page web ou le back-office, le navigateur (preview).",
-              ]
-            : []),
-          `Lancer : ${f.launch || '(non dit)'}`,
-          ...(f.url ? [`Adresse : ${f.url}`] : []),
-          `Entrer : ${f.sign_in || '(non dit)'}`,
-          `Vérifier : ${f.verify || '(non dit)'}`,
-          `Garde-fous : ${f.guardrails || '(non dit)'}`,
-          `Livraison : ${f.release_process || '(non dit)'}`,
+          ...SHEET_PARTS.map(line),
           '',
           f.tried_at
             ? `Essayée le ${f.tried_at.slice(0, 16).replace('T', ' ')} : ${f.trial || '(sans détail)'}`
@@ -769,18 +790,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'project_sheet_write': {
-      // A single string, as before the list, still works.
-      const views = readViewers(typeof a.view === 'string' ? [a.view] : a.view, true)
-      if (!views || views.length === 0)
-        return textResult(`Refusé : « view » est une liste parmi ${VIEWERS.join(', ')}.`, true)
-      const view = JSON.stringify(views)
-      const fieldValues = ['launch', 'url', 'sign_in', 'verify', 'guardrails', 'trial', 'release_process'].map((k) =>
-        String(a[k] ?? '').trim(),
+      // An old call still works: « view » as fixed values (a list, or one
+      // value) becomes a sentence, an « url » joins « Lancer ».
+      const view = viewAsSentence(a.view ?? '')
+      const launch = withAddress(String(a.launch ?? ''), String(a.url ?? ''))
+      const [signIn, verify, guardrails, trial, release] = ['sign_in', 'verify', 'guardrails', 'trial', 'release_process'].map(
+        (k) => String(a[k] ?? '').trim(),
       )
-      const [launch, url, signIn, verify, guardrails, trial, release] = fieldValues
+      const fieldValues = [launch, view, signIn, verify, guardrails, trial, release]
       if (!trial)
         return textResult("Refusé : essaie la fiche avant de l'enregistrer — lance l'app, entre, prends une capture — et dis-le dans « trial ».", true)
-      if (url && !/^https?:\/\//i.test(url)) return textResult('Refusé : « url » commence par http:// ou https://.', true)
       // Same rule as shared/demo.ts (hasPlainSecret): the sheet says WHERE, never what.
       const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
       for (const t of fieldValues)
@@ -794,24 +813,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!project) return textResult("Ce ticket n'a pas de projet.", true)
       // An existing sheet isn't rewritten in one go: every change goes through the user.
       const existing = db.prepare('select view, launch from project_sheet where project = ?').get(project)
-      if (existing && (readViewers(existing.view).length > 0 || existing.launch))
+      if (existing && (String(existing.view ?? '').trim() || String(existing.launch ?? '').trim()))
         return textResult(
           "Refusé : ce projet a déjà une fiche. Propose chaque changement avec project_sheet_propose : l'utilisateur l'accepte ou non.",
           true,
         )
       db.prepare(
-        `insert into project_sheet (project, view, launch, url, sign_in, verify, guardrails, trial, tried_at, updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         on conflict(project) do update set view = excluded.view, launch = excluded.launch, url = excluded.url,
+        `insert into project_sheet (project, view, launch, sign_in, verify, guardrails, trial, tried_at, updated_at)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         on conflict(project) do update set view = excluded.view, launch = excluded.launch,
            sign_in = excluded.sign_in, verify = excluded.verify, guardrails = excluded.guardrails,
            trial = excluded.trial, tried_at = excluded.tried_at, updated_at = excluded.updated_at`,
-      ).run(project, view, launch, url, signIn, verify, guardrails, trial, now(), now())
+      ).run(project, view, launch, signIn, verify, guardrails, trial, now(), now())
       if (a.release_process !== undefined)
         db.prepare('update project_sheet set release_process = ? where project = ?').run(release, project)
-      const newValues = { view, launch, url, sign_in: signIn, verify, guardrails, release_process: release }
+      const newValues = { launch, view, sign_in: signIn, verify, guardrails, release_process: release }
       for (const [field, value] of Object.entries(newValues))
-        if (value)
-          recordSheetChange(project, field, field === 'view' ? '[]' : '', value, `Fiche construite et essayée : ${trial}`)
+        if (value) recordSheetChange(project, field, '', value, `Fiche construite et essayée : ${trial}`)
       return textResult("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
     }
 
@@ -837,7 +855,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           `Tickets (${tickets.length}) :`,
           ...tickets.map((t) => `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Sans titre'} — PR ${pr(t)}`),
           '',
-          `Livraison : ${f?.release_process || '(non dit — analyse le dépôt et propose ce champ avec project_sheet_propose avant de rien fusionner)'}`,
+          `Livraison : ${f?.release_process || '(non dit — analyse le dépôt et propose cette partie avec project_sheet_propose avant de rien fusionner)'}`,
           `Garde-fous : ${f?.guardrails || '(non dit)'}`,
         ].join('\n'),
       )
@@ -860,17 +878,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'project_sheet_propose': {
-      const FIELDS = ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process']
       const field = String(a.field ?? '')
-      let value = String(a.value ?? '').trim()
+      const value = String(a.value ?? '').trim()
       const reason = String(a.reason ?? '').trim()
-      if (!FIELDS.includes(field)) return textResult(`Refusé : « field » vaut ${FIELDS.join(', ')}.`, true)
-      if (field === 'view') {
-        const views = readViewers(value, true)
-        if (!views || views.length === 0)
-          return textResult(`Refusé : « view » est une liste parmi ${VIEWERS.join(', ')}, séparée par des virgules.`, true)
-        value = views.join(', ')
-      }
+      if (!SHEET_PARTS.includes(field)) return textResult(`Refusé : « field » est une partie : ${SHEET_PARTS.join(', ')}.`, true)
       if (!reason) return textResult('Refusé : dis pourquoi tu proposes ce changement.', true)
       if (containsSecret(value))
         return textResult("Refusé : un secret est écrit en clair. La fiche dit où le trouver, jamais le secret lui-même.", true)
@@ -878,9 +889,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const project = ticketProject()
       const f = project ? db.prepare('select * from project_sheet where project = ?').get(project) : null
       if (!f) return textResult("Ce projet n'a pas encore de fiche : construis-la d'abord avec project_sheet_write.", true)
-      const before = field === 'view' ? readViewers(f[field]).join(', ') : String(f[field] ?? '')
-      if (before === value) return textResult('Rien à proposer : le champ dit déjà exactement ça.')
-      const FIELD_LABELS = { view: 'Voir', launch: 'Lancer', url: 'Adresse', sign_in: 'Entrer', verify: 'Vérifier', guardrails: 'Garde-fous', release_process: 'Livraison' }
+      const before = String(f[field] ?? '')
+      if (before === value) return textResult('Rien à proposer : la partie dit déjà exactement ça.')
       const codeBlock = (t) => (t ? '```\n' + t + '\n```' : '_(vide)_')
       const proof = String(a.evidence ?? '').trim()
       const author = PHASE === 'demo' ? 'La démo' : PHASE === 'release' ? 'La livraison' : 'La session'
@@ -895,7 +905,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             questions: [
               {
                 header: 'Fiche projet',
-                question: `${author} propose de modifier « ${FIELD_LABELS[field]} » : on l'accepte ?`,
+                question: `${author} propose de modifier « ${PART_LABELS[field]} » : on l'accepte ?`,
                 context: [
                   `**Avant**\n\n${codeBlock(before)}`,
                   `**Après**\n\n${codeBlock(value)}`,
@@ -920,17 +930,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (/^refuser$/i.test(answer)) return textResult("Proposition refusée : la fiche ne change pas. Continue sans, et dis-le dans ton rapport.")
       const finalValue = /^accepter$/i.test(answer) ? value : answer
       if (!finalValue || containsSecret(finalValue)) return textResult('La réponse ne peut pas aller dans la fiche : elle ne change pas.')
-      // « Voir » is stored as a JSON list, the user's own text included.
-      const finalViews = field === 'view' ? readViewers(finalValue, true) : null
-      if (field === 'view' && (!finalViews || finalViews.length === 0))
-        return textResult('La réponse ne peut pas aller dans la fiche : elle ne change pas.')
-      const stored = finalViews ? JSON.stringify(finalViews) : finalValue
-      db.prepare(`update project_sheet set ${field} = ?, updated_at = ? where project = ?`).run(stored, now(), project)
-      recordSheetChange(project, field, finalViews ? JSON.stringify(readViewers(f[field])) : before, stored, reason)
+      db.prepare(`update project_sheet set ${field} = ?, updated_at = ? where project = ?`).run(finalValue, now(), project)
+      recordSheetChange(project, field, before, finalValue, reason)
       return textResult(
         finalValue === value
-          ? `Proposition acceptée : « ${FIELD_LABELS[field]} » est à jour dans la fiche.`
-          : `Proposition modifiée par l'utilisateur : « ${FIELD_LABELS[field]} » vaut maintenant :\n${finalValue}`,
+          ? `Proposition acceptée : « ${PART_LABELS[field]} » est à jour dans la fiche.`
+          : `Proposition modifiée par l'utilisateur : « ${PART_LABELS[field]} » vaut maintenant :\n${finalValue}`,
       )
     }
 

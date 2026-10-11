@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { figmaChoices, isDevice, isFigmaLink, embedUrl, nameFromLink, isMobileProject, isWebProject, targetsFrame } from './figma'
+import { figmaChoices, isDevice, isFigmaLink, embedUrl, nameFromLink, isMobileProject, isWebProject, addressIn, targetsFrame } from './figma'
 
 describe('Figma', () => {
   const link = 'https://www.figma.com/design/AbC123xyz/Basta-App?node-id=12-34&t=x'
@@ -49,23 +49,25 @@ describe('the simulator', () => {
     expect(isDevice({ title: 'Accueil', url: 'http://localhost:5173' })).toBe(false)
   })
   it('only makes sense for a mobile app, or a device on screen', () => {
-    expect(isMobileProject(['ios-simulator'], [], [])).toBe(true)
-    expect(isMobileProject([], ['Flutter', 'Firebase'], [])).toBe(true)
-    expect(isMobileProject(['browser'], ['Next.js'], [])).toBe(false)
-    expect(isMobileProject([], ['Next.js'], [{ title: 'Simulateur', url: 'http://x' }])).toBe(true)
+    expect(isMobileProject(['Flutter', 'Firebase'], [])).toBe(true)
+    expect(isMobileProject(['Next.js'], [])).toBe(false)
+    expect(isMobileProject(['Next.js'], [{ title: 'Simulateur', url: 'http://x' }])).toBe(true)
   })
 })
 
 describe('the browser', () => {
   it('only makes sense for a web app, or a page on screen', () => {
-    expect(isWebProject(['browser'], '', [], [])).toBe(true)
-    expect(isWebProject([], 'http://localhost:5173', [], [])).toBe(true)
-    expect(isWebProject([], '', ['Next.js'], [])).toBe(true)
-    expect(isWebProject(['ios-simulator'], '', ['Flutter'], [])).toBe(false)
-    expect(isWebProject([], '', ['Flutter'], [{ title: 'Accueil', url: 'http://localhost:5173' }])).toBe(true)
+    expect(isWebProject(['Next.js'], [])).toBe(true)
+    expect(isWebProject(['Flutter'], [])).toBe(false)
+    expect(isWebProject(['Flutter'], [{ title: 'Accueil', url: 'http://localhost:5173' }])).toBe(true)
   })
   it('an app and its back-office: both the simulator and the browser', () => {
-    expect(isMobileProject(['ios-simulator', 'browser'], [], [])).toBe(true)
-    expect(isWebProject(['ios-simulator', 'browser'], '', [], [])).toBe(true)
+    expect(isMobileProject(['Flutter', 'Vite'], [])).toBe(true)
+    expect(isWebProject(['Flutter', 'Vite'], [])).toBe(true)
+  })
+  it('opens on the first address « Lancer » gives', () => {
+    expect(addressIn('pnpm dev\n\nAdresse : http://localhost:5173.')).toBe('http://localhost:5173')
+    expect(addressIn('Back-office : pnpm dev (https://admin.localhost:3000), app : flutter run')).toBe('https://admin.localhost:3000')
+    expect(addressIn('flutter run')).toBe('')
   })
 })

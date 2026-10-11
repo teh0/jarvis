@@ -76,33 +76,40 @@ describe('the MCP server, for a demo session', () => {
     expect(r.text).toContain('secret')
   })
 
-  it('takes « view » as a list, and refuses an unknown value in it', async () => {
+  it('still takes an old call with « view » as a list', async () => {
     const list = await callTool('project_sheet_write', { view: ['ios-simulator', 'browser'], launch: 'x', trial: '' })
     expect(list.text).toContain('trial')
-    const bad = await callTool('project_sheet_write', { view: ['ios-simulator', 'fusée'], launch: 'x', trial: 'lancée' })
-    expect(bad).toMatchObject({ isError: true })
-    expect(bad.text).toContain('view')
   })
 
   it('saves a tried sheet, and reads it back', async () => {
     const r = await callTool('project_sheet_write', {
       view: 'ios-simulator',
       launch: 'flutter run -d "iPhone 16"',
+      url: 'http://localhost:5173',
       sign_in: 'compte test@basta.fr, mot de passe dans .env.local (TEST_PASSWORD)',
       guardrails: 'Aucun paiement réel.',
       trial: "lancée, connectée, capture de l'accueil",
     })
     expect(r.isError).toBe(false)
-    // An old call with a single string still works: it becomes a one-item list.
-    expect(db.prepare("select view, tried_at is not null as tried from project_sheet where project = '/projets/basta'").get()).toEqual({
-      view: '["ios-simulator"]',
+    // An old call — « view » as a value, an « url » — still works: a sentence, and the address in « Lancer ».
+    expect(
+      db.prepare("select view, launch, tried_at is not null as tried from project_sheet where project = '/projets/basta'").get(),
+    ).toEqual({
+      view: 'Simulateur iOS',
+      launch: 'flutter run -d "iPhone 16"\n\nAdresse : http://localhost:5173',
       tried: 1,
     })
     const sheetText = (await callTool('project_sheet_read')).text
-    expect(sheetText).toContain('Voir : ios-simulator')
+    expect(sheetText).toContain('Voir : Simulateur iOS')
     expect(sheetText).toContain('Lancer : flutter run')
     expect(sheetText).toContain('Garde-fous : Aucun paiement réel.')
     expect(sheetText).toContain('Livraison : (non dit)')
+  })
+
+  it('reads a single part when asked', async () => {
+    expect((await callTool('project_sheet_read', { part: 'guardrails' })).text).toBe('Garde-fous : Aucun paiement réel.')
+    expect((await callTool('project_sheet_read', { part: 'release_process' })).text).toBe('Livraison : (non dit)')
+    expect((await callTool('project_sheet_read', { part: 'url' })).isError).toBe(true)
   })
 
   it('does not rewrite an existing sheet: it changes through proposals', async () => {
@@ -138,7 +145,12 @@ describe('the MCP server, for a demo session', () => {
     const r = await pendingCall
     expect(r.text).toContain('acceptée')
     expect((await callTool('project_sheet_read')).text).toContain('Lancer : flutter run --flavor prod')
-    expect(sheetHistory().at(-1)).toEqual({ field: 'launch', value_before: 'flutter run -d "iPhone 16"', value_after: 'flutter run --flavor prod', source: 'demo' })
+    expect(sheetHistory().at(-1)).toEqual({
+      field: 'launch',
+      value_before: 'flutter run -d "iPhone 16"\n\nAdresse : http://localhost:5173',
+      value_after: 'flutter run --flavor prod',
+      source: 'demo',
+    })
   })
 
   it('refused, nothing changes; edited, the user’s text is written', async () => {
@@ -153,23 +165,19 @@ describe('the MCP server, for a demo session', () => {
     expect((await callTool('project_sheet_read')).text).toContain('Livraison : Tag app-v<version>, puis Codemagic')
   })
 
-  it('proposes « Voir » as a list: the app and its back-office', async () => {
-    const pendingCall = callTool('project_sheet_propose', {
-      field: 'view', value: 'ios-simulator, browser', reason: 'le back-office se voit dans le navigateur',
-    })
+  it('proposes « Voir » as text: the app and its back-office', async () => {
+    const value = "L'app sur le simulateur iOS, le back-office dans le navigateur."
+    const pendingCall = callTool('project_sheet_propose', { field: 'view', value, reason: 'le back-office se voit dans le navigateur' })
     await answerCard('Accepter')
     expect((await pendingCall).text).toContain('acceptée')
-    expect(db.prepare("select view from project_sheet where project = '/projets/basta'").get()).toEqual({
-      view: '["ios-simulator","browser"]',
-    })
-    const sheetText = (await callTool('project_sheet_read')).text
-    expect(sheetText).toContain('Voir : ios-simulator, browser')
-    expect(sheetText).toContain('choisis')
-    expect((await callTool('project_sheet_propose', { field: 'view', value: 'fusée', reason: 'x' })).isError).toBe(true)
+    expect(db.prepare("select view from project_sheet where project = '/projets/basta'").get()).toEqual({ view: value })
+    expect(sheetHistory().at(-1)).toEqual({ field: 'view', value_before: 'Simulateur iOS', value_after: value, source: 'demo' })
+    expect((await callTool('project_sheet_read', { part: 'view' })).text).toBe(`Voir : ${value}`)
   })
 
-  it('refuses an unknown field or a secret, without posting a card', async () => {
+  it('refuses an unknown part, the old « url », or a secret, without posting a card', async () => {
     expect((await callTool('project_sheet_propose', { field: 'essai', value: 'x', reason: 'x' })).isError).toBe(true)
+    expect((await callTool('project_sheet_propose', { field: 'url', value: 'http://x', reason: 'x' })).isError).toBe(true)
     const r = await callTool('project_sheet_propose', { field: 'sign_in', value: 'token: abcd1234efgh', reason: 'x' })
     expect(r.isError).toBe(true)
   })

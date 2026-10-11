@@ -8,7 +8,7 @@ import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { BoardStatus } from '../shared/board.js'
 import type { Progress } from '../shared/progress.js'
 import type { ThreadEvent } from '../shared/thread.js'
-import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry } from '../shared/demo.js'
+import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry, SheetText } from '../shared/demo.js'
 import type { ReleaseRow } from '../shared/release.js'
 import type { FigmaFile } from '../shared/figma.js'
 import type { RepoSkill, WorkflowChoice, WorkflowSummary } from '../shared/workflows.js'
@@ -178,12 +178,12 @@ const atelier = {
   projectSheet: (project: string): Promise<ProjectSheet | null> => ipcRenderer.invoke('projectSheet:read', project),
   writeProjectSheet: (
     project: string,
-    f: Pick<ProjectSheet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>,
+    f: SheetText,
   ): Promise<ProjectSheet> => ipcRenderer.invoke('projectSheet:write', project, f),
   /** A sheet's accepted changes, most recent first, with who proposed them. */
   sheetHistory: (project: string): Promise<(SheetHistoryEntry & { author: string })[]> =>
     ipcRenderer.invoke('projectSheet:history', project),
-  /** Revert a field to its value before a change; one more row in the history. */
+  /** Revert a part to its value before a change; one more row in the history. */
   revertChange: (id: number): Promise<void> => ipcRenderer.invoke('projectSheet:revert', id),
   /** Ship to prod: a release of these tickets, for this project. */
   startRelease: (project: string, tickets: string[]): Promise<{ ok: boolean; reason: string; id?: number }> =>

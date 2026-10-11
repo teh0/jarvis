@@ -13,30 +13,84 @@ import type { Progress } from './progress.js'
 // ── The project sheet ───────────────────────────────────────────────────────
 
 /**
- * Where the result is seen: the sheet's only fixed field, because the atelier
- * needs it itself to open the right panel (decision 014). The rest is free
- * text, which the AI reads. A list since 2026-10-11 (decision 012): an app and
- * its back-office are seen in the simulator AND the browser; the demo picks
- * the one the ticket touches.
+ * The sheet's parts, all free text (.scratch/onboarding/issues/12, revised
+ * 2026-10-11): no fixed value left, not even « Voir » — the agent opens the
+ * simulator or the page itself. The parts stay named so that each session
+ * receives the ones it needs, and an agent can read or propose just one.
+ * In the order the screen and the AI read them.
  */
-export const VIEWERS = ['ios-simulator', 'android-emulator', 'browser', 'terminal', 'none'] as const
-export type Viewer = (typeof VIEWERS)[number]
+export const SHEET_PARTS = ['launch', 'view', 'sign_in', 'verify', 'guardrails', 'release_process'] as const
+export type SheetPart = (typeof SHEET_PARTS)[number]
 
-export const VIEWER_NAMES: Record<Viewer, string> = {
-  'ios-simulator': t('demo.viewers.iosSimulator'),
-  'android-emulator': t('demo.viewers.androidEmulator'),
-  browser: t('demo.viewers.browser'),
-  terminal: t('demo.viewers.terminal'),
-  none: t('demo.viewers.none'),
+export const isSheetPart = (x: unknown): x is SheetPart => (SHEET_PARTS as readonly unknown[]).includes(x)
+
+/** The parts' names as the agents read them: in French, like everything sent to them. */
+export const PART_LABELS: Record<SheetPart, string> = {
+  launch: 'Lancer',
+  view: 'Voir',
+  sign_in: 'Entrer',
+  verify: 'Vérifier',
+  guardrails: 'Garde-fous',
+  release_process: 'Livraison',
+}
+
+/** The parts' names and help, for the screen. */
+export const SHEET_FIELDS: { id: SheetPart; name: string; help: string }[] = [
+  { id: 'launch', name: t('demo.sheet.launch'), help: t('demo.sheet.launchHelp') },
+  { id: 'view', name: t('demo.sheet.view'), help: t('demo.sheet.viewHelp') },
+  { id: 'sign_in', name: t('demo.sheet.signIn'), help: t('demo.sheet.signInHelp') },
+  { id: 'verify', name: t('demo.sheet.verify'), help: t('demo.sheet.verifyHelp') },
+  { id: 'guardrails', name: t('demo.sheet.guardrails'), help: t('demo.sheet.guardrailsHelp') },
+  { id: 'release_process', name: t('demo.sheet.releaseProcess'), help: t('demo.sheet.releaseProcessHelp') },
+]
+
+/** The parts' text: what the screen edits and the sessions receive. */
+export type SheetText = Record<SheetPart, string>
+
+export type ProjectSheet = SheetText & {
+  /** the project's path on disk */
+  project: string
+  /** what was tried before saving, and when; null if never tried */
+  trial: string
+  tried_at: string | null
+  updated_at: string
+}
+
+/** An accepted change to one part of the sheet. */
+export type SheetHistoryEntry = {
+  id: number
+  project: string
+  /** a part; `url` in rows written before the address joined « Lancer » */
+  field: string
+  value_before: string
+  value_after: string
+  /** who proposed it: `main` (Theo, in settings), `demo`, `release`… */
+  source: string
+  /** the ticket of the session that proposed it, empty when by hand */
+  ticket: string
+  reason: string
+  at: string
 }
 
 /**
- * The viewers out of whatever was stored or sent: the JSON list (stored), an
- * old single value, a comma list (an agent's proposal), or an array. Unknown
- * values and duplicates go; « none » only stands alone.
+ * The old fixed values of « Voir », as the sentence that replaces them. Stored
+ * text read by the agents: in French.
  */
-export function readViewers(raw: unknown): Viewer[] {
-  let items: unknown[] = []
+const VIEWER_WORDS: Record<string, string> = {
+  'ios-simulator': 'simulateur iOS',
+  'android-emulator': 'émulateur Android',
+  browser: 'navigateur',
+  terminal: 'terminal',
+  none: 'aucun',
+}
+
+/**
+ * « Voir » as a sentence: the old stored list (`["ios-simulator","browser"]`),
+ * an old single value or an array becomes « Simulateur iOS et navigateur ».
+ * Anything else is already free text, and is kept as written.
+ */
+export function viewAsSentence(raw: unknown): string {
+  let items: unknown[] | null = null
   if (Array.isArray(raw)) items = raw
   else if (typeof raw === 'string') {
     const s = raw.trim()
@@ -45,83 +99,24 @@ export function readViewers(raw: unknown): Viewer[] {
         const parsed: unknown = JSON.parse(s)
         if (Array.isArray(parsed)) items = parsed
       } catch {
-        /* not a list: read as text below */
+        /* not a list: free text */
       }
-    }
-    if (items.length === 0 && !s.startsWith('[')) items = s.split(',')
-  }
-  const out: Viewer[] = []
-  for (const x of items) {
-    const v = String(x).trim()
-    if ((VIEWERS as readonly string[]).includes(v) && !out.includes(v as Viewer)) out.push(v as Viewer)
-  }
-  return out.length > 1 ? out.filter((v) => v !== 'none') : out
+    } else if (s && s.split(',').every((x) => x.trim() in VIEWER_WORDS)) items = s.split(',')
+    if (items === null) return s
+  } else return ''
+  const words = [...new Set(items.map((x) => String(x).trim()))].map((x) => VIEWER_WORDS[x] ?? x).filter(Boolean)
+  if (words.length === 0) return ''
+  const sentence = words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} et ${words.at(-1)}`
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1)
 }
 
-/** How the list is stored in `project_sheet.view`, and in its history. */
-export const storeViewers = (v: readonly string[]): string => JSON.stringify(readViewers(v))
-
-export type ProjectSheet = {
-  /** the project's path on disk */
-  project: string
-  /** empty until someone says; several when the project has several faces */
-  view: Viewer[]
-  /** how to launch the app, in free text */
-  launch: string
-  /** the URL to open when viewing in a browser; optional */
-  url: string
-  /** how to sign in: test account, and WHERE to find its secret — never the secret */
-  sign_in: string
-  /** how to verify nothing is broken */
-  verify: string
-  /** what no agent does, the releasing one included */
-  guardrails: string
-  /** how this project ships to prod: what the agent does alone, what it asks, when it's done */
-  release_process: string
-  /** what was tried before saving, and when; null if never tried */
-  trial: string
-  tried_at: string | null
-  updated_at: string
+/** « Lancer » with the old « Adresse » field in it, unless it already says it. */
+export function withAddress(launch: string, url: string): string {
+  const u = url.trim()
+  const l = launch.trim()
+  if (!u || l.includes(u)) return l
+  return l ? `${l}\n\nAdresse : ${u}` : `Adresse : ${u}`
 }
-
-/** An accepted change to one sheet field. */
-export type SheetHistoryEntry = {
-  id: number
-  project: string
-  field: string
-  value_before: string
-  value_after: string
-  /** who proposed it: `main` (Theo, in settings), `demo`, `livraison`… */
-  source: string
-  /** the ticket of the session that proposed it, empty when by hand */
-  ticket: string
-  reason: string
-  at: string
-}
-
-/** The fields an agent may propose to change: all but the trial. */
-export const PROPOSABLE_FIELDS = ['view', 'launch', 'url', 'sign_in', 'verify', 'guardrails', 'release_process'] as const
-
-/** The free-text fields, in the order the screen and the AI read them. */
-export const SHEET_FIELDS: {
-  id: 'launch' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'
-  name: string
-  help: string
-}[] = [
-  { id: 'launch', name: t('demo.sheet.launch'), help: t('demo.sheet.launchHelp') },
-  { id: 'sign_in', name: t('demo.sheet.signIn'), help: t('demo.sheet.signInHelp') },
-  { id: 'verify', name: t('demo.sheet.verify'), help: t('demo.sheet.verifyHelp') },
-  {
-    id: 'guardrails',
-    name: t('demo.sheet.guardrails'),
-    help: t('demo.sheet.guardrailsHelp'),
-  },
-  {
-    id: 'release_process',
-    name: t('demo.sheet.releaseProcess'),
-    help: t('demo.sheet.releaseProcessHelp'),
-  },
-]
 
 /**
  * The atelier's rule, the same for every project: a sheet's guardrails add to
@@ -142,6 +137,47 @@ export function guardrailsRole(fromProject: string): string[] {
       : "Ce projet n'a pas encore écrit de garde-fous dans sa fiche : dans le doute, demande avant de toucher à ce qui part en prod.",
   ]
 }
+
+/** The sessions that receive part of the sheet in their system prompt. */
+export type SheetSession = 'workflow' | 'cleanup' | 'demo' | 'release'
+
+/**
+ * Which parts each session receives (ticket 13): the one that codes needs to
+ * verify, the demo to launch, see, sign in and verify, the release to ship.
+ * Everyone gets the guardrails.
+ */
+export const SESSION_PARTS: Record<SheetSession, readonly SheetPart[]> = {
+  workflow: ['verify', 'guardrails'],
+  cleanup: ['guardrails'],
+  demo: ['launch', 'view', 'sign_in', 'verify', 'guardrails'],
+  release: ['release_process', 'guardrails'],
+}
+
+/**
+ * A session's parts of the sheet, for its system prompt: its parts as the
+ * project wrote them, then the guardrails, last, with the atelier's rule.
+ */
+export function sheetRole(session: SheetSession, sheet: Partial<SheetText> | null): string[] {
+  const parts = SESSION_PARTS[session].filter((p) => p !== 'guardrails')
+  const lines: string[] = []
+  if (parts.length > 0) {
+    lines.push('═══ LA FICHE DU PROJET ═══', '')
+    if (!sheet) lines.push("Ce projet n'a pas encore de fiche.", '')
+    else {
+      lines.push("Ce que la fiche du projet dit pour ton travail, écrit avec l'utilisateur, en texte libre :", '')
+      for (const p of parts) lines.push(`${PART_LABELS[p]} :`, sheet[p]?.trim() || '(non dit)', '')
+    }
+  }
+  return [...lines, ...guardrailsRole(sheet?.guardrails ?? '')]
+}
+
+/**
+ * A placeholder sheet, for showing a session's prompt without a project: each
+ * part says where its text will come from.
+ */
+export const PLACEHOLDER_SHEET: SheetText = Object.fromEntries(
+  SHEET_PARTS.map((p) => [p, `<la partie « ${PART_LABELS[p]} » de la fiche du projet>`]),
+) as SheetText
 
 /**
  * A secret written in plain text in a sheet field. The sheet says WHERE to find

@@ -41,9 +41,9 @@ describe('the English migration', () => {
     expect(d.prepare('select phase from session').get()).toEqual({ phase: 'cleanup' })
     expect(d.prepare('select attempt, state from demo').get()).toEqual({ attempt: 2, state: 'passed' })
     expect(d.prepare('select expected, status from demo_step').get()).toEqual({ expected: 'b', status: 'failed' })
-    // Translated, then made a list by the later step.
+    // Translated, made a list by a later step, then a sentence by the free-text parts.
     expect(d.prepare('select view, launch, guardrails, release_process from project_sheet').get()).toEqual({
-      view: '["ios-simulator"]',
+      view: 'Simulateur iOS',
       launch: 'flutter run',
       guardrails: 'la prod',
       release_process: 'tag',
@@ -93,7 +93,7 @@ describe('the sheet view as a list', () => {
       "insert into sheet_history (project, field, value_before, value_after, source, ticket, reason, at) values ('/a', 'view', '', 'ios-simulator', 'main', '', '', ''), ('/a', 'launch', '', 'x', 'main', '', '', '')",
     ).run()
 
-    migrate(d)
+    migrate(d, STEP_NAMES.indexOf('project sheet in free-text parts: view as a sentence, address in launch'))
 
     expect(d.prepare('select project, view from project_sheet order by project').all()).toEqual([
       { project: '/a', view: '["ios-simulator"]' },
@@ -102,6 +102,57 @@ describe('the sheet view as a list', () => {
     expect(d.prepare('select field, value_before, value_after from sheet_history order by id').all()).toEqual([
       { field: 'view', value_before: '[]', value_after: '["ios-simulator"]' },
       { field: 'launch', value_before: '', value_after: 'x' },
+    ])
+  })
+})
+
+describe('the sheet in free-text parts', () => {
+  const STEP = 'project sheet in free-text parts: view as a sentence, address in launch'
+
+  it("takes Basta's sheet over without loss: « Voir » becomes a sentence, the address joins « Lancer »", () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf(STEP))
+    d.prepare(
+      `insert into project_sheet (project, view, launch, url, sign_in, verify, guardrails, release_process, trial, tried_at, updated_at)
+       values ('/basta', '["ios-simulator","browser"]', 'App : flutter run -d "iPhone 16". Back-office : pnpm dev dans apps/admin.',
+               'http://localhost:5173', 'compte test@basta.fr, .env.local (TEST_PASSWORD)', 'flutter test', 'Aucun paiement réel.',
+               'Tag app-v<version>, Codemagic.', 'lancée, capture', '2026-10-10T10:00:00.000Z', '2026-10-10T10:00:00.000Z'),
+              ('/site', '["browser"]', 'pnpm dev, sur http://localhost:3000', 'http://localhost:3000', '', '', '', '', '', null, ''),
+              ('/vide', '[]', '', '', '', '', '', '', '', null, '')`,
+    ).run()
+    d.prepare(
+      `insert into sheet_history (project, field, value_before, value_after, source, ticket, reason, at)
+       values ('/basta', 'view', '[]', '["ios-simulator"]', 'demo', 't1', 'fiche construite', '2026-10-10'),
+              ('/basta', 'view', '["ios-simulator"]', '["ios-simulator","browser"]', 'main', '', '', '2026-10-11'),
+              ('/basta', 'url', '', 'http://localhost:5173', 'main', '', '', '2026-10-11'),
+              ('/basta', 'launch', '', 'flutter run', 'demo', 't1', '', '2026-10-10')`,
+    ).run()
+
+    migrate(d)
+
+    expect(d.prepare("select * from project_sheet where project = '/basta'").get()).toMatchObject({
+      view: 'Simulateur iOS et navigateur',
+      launch: 'App : flutter run -d "iPhone 16". Back-office : pnpm dev dans apps/admin.\n\nAdresse : http://localhost:5173',
+      url: '',
+      sign_in: 'compte test@basta.fr, .env.local (TEST_PASSWORD)',
+      verify: 'flutter test',
+      guardrails: 'Aucun paiement réel.',
+      release_process: 'Tag app-v<version>, Codemagic.',
+      trial: 'lancée, capture',
+      tried_at: '2026-10-10T10:00:00.000Z',
+      updated_at: '2026-10-10T10:00:00.000Z',
+    })
+    // Already in « Lancer »: not repeated. An empty list: an empty part.
+    expect(d.prepare('select project, view, launch from project_sheet where project <> ? order by project').all('/basta')).toEqual([
+      { project: '/site', view: 'Navigateur', launch: 'pnpm dev, sur http://localhost:3000' },
+      { project: '/vide', view: '', launch: '' },
+    ])
+    // The history is kept, its « Voir » values readable and revertible as text.
+    expect(d.prepare('select field, value_before, value_after, source, reason from sheet_history order by id').all()).toEqual([
+      { field: 'view', value_before: '', value_after: 'Simulateur iOS', source: 'demo', reason: 'fiche construite' },
+      { field: 'view', value_before: 'Simulateur iOS', value_after: 'Simulateur iOS et navigateur', source: 'main', reason: '' },
+      { field: 'url', value_before: '', value_after: 'http://localhost:5173', source: 'main', reason: '' },
+      { field: 'launch', value_before: '', value_after: 'flutter run', source: 'demo', reason: '' },
     ])
   })
 })

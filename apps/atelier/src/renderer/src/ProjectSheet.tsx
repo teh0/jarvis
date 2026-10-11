@@ -1,39 +1,36 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { StateLabel } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { RowGroup, SettingsRow } from '@/components/design/settings'
 import {
   SHEET_FIELDS,
-  VIEWER_NAMES,
-  VIEWERS,
+  SHEET_PARTS,
   hasPlainSecret,
-  readViewers,
+  isSheetPart,
   type ProjectSheet as Sheet,
   type SheetHistoryEntry,
-  type Viewer,
+  type SheetText,
 } from '../../shared/demo'
 import { t } from '../../shared/i18n'
 
-type EditableFields = Pick<Sheet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>
-const EMPTY: EditableFields = { view: [], launch: '', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' }
+const EMPTY = Object.fromEntries(SHEET_PARTS.map((p) => [p, ''])) as SheetText
+const textOf = (f: Sheet): SheetText => Object.fromEntries(SHEET_PARTS.map((p) => [p, f[p] ?? ''])) as SheetText
 
 /**
  * A project's sheet (decision 012), laid out like the settings: what the AI
- * needs to know to launch the app, see it, sign in, verify it and not break
- * it. The project's first demo fills it in with you and tries it; here you
- * read it and correct it.
+ * needs to know to launch the app, see it, sign in, verify it, not break it
+ * and ship it. The project's first demo fills it in with you and tries it;
+ * here you read it and correct it.
  *
- * Only one fixed field, "Voir", because the atelier opens the matching panel;
- * the rest is free text (decision 014). "Voir" is a list: an app and its
- * back-office are seen in the simulator AND the browser (decision 012).
+ * Every part is free text (ticket 13): « Voir » no longer has a fixed value,
+ * the local address is written in « Lancer ». A monorepo has a paragraph per
+ * sub-project in each part.
  */
 export default function ProjectSheet({ project }: { project: string }): React.JSX.Element {
   const [sheet, setSheet] = useState<Sheet | null>(null)
-  const [fields, setFields] = useState<EditableFields>(EMPTY)
+  const [fields, setFields] = useState<SheetText>(EMPTY)
   const [dirty, setDirty] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [history, setHistory] = useState<(SheetHistoryEntry & { author: string })[]>([])
@@ -46,7 +43,7 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
     void window.atelier.projectSheet(project).then((f) => {
       if (!alive) return
       setSheet(f)
-      setFields(f ? { view: f.view, launch: f.launch, url: f.url, sign_in: f.sign_in, verify: f.verify, guardrails: f.guardrails, release_process: f.release_process ?? '' } : EMPTY)
+      setFields(f ? textOf(f) : EMPTY)
       setLoaded(true)
     })
     return () => {
@@ -54,21 +51,14 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
     }
   }, [project, version])
 
-  const updateField = (k: Exclude<keyof EditableFields, 'view'>, v: string): void => {
+  const updateField = (k: keyof SheetText, v: string): void => {
     setFields((c) => ({ ...c, [k]: v }))
     setDirty(true)
   }
-  /** « Aucun » stands alone: picking it clears the others, and the reverse. */
-  const updateViewers = (next: string[]): void => {
-    const added = next.find((v) => !fields.view.includes(v as Viewer))
-    const views = (added === 'none' ? ['none'] : next.filter((v) => v !== 'none')) as Viewer[]
-    setFields((c) => ({ ...c, view: views }))
-    setDirty(true)
-  }
-  const secret = [fields.url, ...SHEET_FIELDS.map((c) => fields[c.id])].some((v) => hasPlainSecret(v))
-  /** A history value as read: « Voir » by its names, the rest as written. */
-  const shown = (field: string, value: string): string =>
-    field === 'view' ? readViewers(value).map((v) => VIEWER_NAMES[v]).join(', ') : value
+  const secret = SHEET_PARTS.some((p) => hasPlainSecret(fields[p]))
+  /** A part's name in the history; rows of the old « Adresse » keep theirs. */
+  const partName = (field: string): string =>
+    SHEET_FIELDS.find((c) => c.id === field)?.name ?? (field === 'url' ? t('projectSheet.address') : field)
   const save = (): void => {
     void window.atelier.writeProjectSheet(project, fields).then(() => {
       setDirty(false)
@@ -103,37 +93,6 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
             <StateLabel state="pending" label={sheet ? t('projectSheet.neverTried') : t('projectSheet.toWrite')} />
           )}
         </SettingsRow>
-
-        <SettingsRow label={t('projectSheet.view')} description={t('projectSheet.viewHelp')}>
-          <ToggleGroup
-            type="multiple"
-            size="sm"
-            value={fields.view}
-            onValueChange={updateViewers}
-            aria-label={t('projectSheet.viewLabel')}
-          >
-            {VIEWERS.map((v) => (
-              <ToggleGroupItem key={v} value={v} className="h-6 px-2 text-note">
-                {VIEWER_NAMES[v]}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </SettingsRow>
-
-        {fields.view.includes('browser') && (
-          <>
-            <SettingsRow label={t('projectSheet.address')} description={t('projectSheet.addressHelp')} />
-            <div className="px-3 pb-2">
-              <Input
-                value={fields.url}
-                onChange={(e) => updateField('url', e.target.value)}
-                placeholder="http://localhost:5173"
-                aria-label={t('projectSheet.address')}
-                className="h-7 font-mono text-note md:text-note"
-              />
-            </div>
-          </>
-        )}
 
         {SHEET_FIELDS.map((c) => (
           <div key={c.id}>
@@ -177,36 +136,39 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
         <section className="mt-6 flex flex-col gap-2">
           <h3 className="text-ui font-medium">{t('projectSheet.history')}</h3>
           <RowGroup>
-            {history.map((m) => {
-              const fieldName = m.field === 'view' ? t('projectSheet.view') : (SHEET_FIELDS.find((c) => c.id === m.field)?.name ?? m.field)
-              return (
-                <div key={m.id} className="group flex min-h-8 items-center gap-3 px-3 py-1.5 text-ui">
-                  <span className="w-24 shrink-0 font-medium">{fieldName}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-mono text-note" title={shown(m.field, m.value_after)}>
-                      {shown(m.field, m.value_after) || <span className="text-muted-foreground">{t('projectSheet.emptied')}</span>}
-                    </span>
-                    {m.reason && <span className="block truncate text-note text-muted-foreground">{m.reason}</span>}
+            {history.map((m) => (
+              <div key={m.id} className="group flex min-h-8 items-center gap-3 px-3 py-1.5 text-ui">
+                <span className="w-24 shrink-0 font-medium">{partName(m.field)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-mono text-note" title={m.value_after}>
+                    {m.value_after || <span className="text-muted-foreground">{t('projectSheet.emptied')}</span>}
                   </span>
-                  <span className="shrink-0 text-note text-muted-foreground">{m.author}</span>
-                  <RelativeTime date={m.at} className="w-16 text-right" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 px-2 text-note opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                    title={
-                      shown(m.field, m.value_before)
-                        ? t('projectSheet.revertTo', { value: shown(m.field, m.value_before) })
-                        : t('projectSheet.revertToEmpty')
-                    }
-                    onClick={() => void window.atelier.revertChange(m.id).then(() => setVersion((v) => v + 1))}
-                  >
-                    {t('projectSheet.revert')}
-                  </Button>
-                </div>
-              )
-            })}
+                  {m.reason && <span className="block truncate text-note text-muted-foreground">{m.reason}</span>}
+                </span>
+                <span className="shrink-0 text-note text-muted-foreground">{m.author}</span>
+                <RelativeTime date={m.at} className="w-16 text-right" />
+                {/* A row of the old « Adresse » is not reverted: the address is in « Lancer » now. */}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={!isSheetPart(m.field)}
+                  className={
+                    isSheetPart(m.field)
+                      ? 'h-6 px-2 text-note opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+                      : 'invisible h-6 px-2 text-note'
+                  }
+                  title={
+                    m.value_before
+                      ? t('projectSheet.revertTo', { value: m.value_before })
+                      : t('projectSheet.revertToEmpty')
+                  }
+                  onClick={() => void window.atelier.revertChange(m.id).then(() => setVersion((v) => v + 1))}
+                >
+                  {t('projectSheet.revert')}
+                </Button>
+              </div>
+            ))}
           </RowGroup>
         </section>
       )}

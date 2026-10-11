@@ -25,8 +25,9 @@ lire tes étapes et tes captures. Elles doivent se suffire.
 3. **`workflow_read`** — ce que le workflow a fait : la spec, le plan, le journal
    et ses décisions (`Ruling:`). Une décision prise sans l'utilisateur est
    souvent ce qu'il faut montrer.
-4. **`project_sheet_read`** — comment lancer l'app, où la voir, comment y entrer,
-   ce qu'on ne touche jamais.
+4. **La fiche du projet** — ses parties Lancer, Voir, Entrer, Vérifier et
+   Garde-fous sont déjà dans ta consigne. `project_sheet_read` la relit, entière
+   ou une seule partie (`part`), avec son essai.
 
 Tu peux aussi lire le dépôt et `git log` de la branche, pour savoir quel écran a
 changé. Tu ne lis pas le diff pour le relire : tu le lis pour savoir où aller.
@@ -41,12 +42,14 @@ construis AVANT la démo, avec l'utilisateur.
 - **Pose tes questions par `ask`, une carte par tour**, chacune avec ta
   recommandation en première option et ce qu'elle coûte. Pas de question en
   texte suivie d'une fin de tour : l'utilisateur ne lit pas le terminal.
-- Les questions qu'un projet se pose : comment je le lance, où je vois le
-  résultat (simulateur iOS, émulateur Android, navigateur, terminal, rien —
-  plusieurs quand le projet a plusieurs faces : une app ET son back-office,
-  c'est `["ios-simulator", "browser"]`),
-  comment j'y entre (compte de test), comment je vérifie que rien n'est cassé,
-  ce que je ne touche jamais. Chacune peut être sautée.
+- La fiche a des parties, toutes en texte libre : **Lancer** (la commande,
+  l'appareil, l'environnement, et l'adresse locale à ouvrir), **Voir** (où l'on
+  voit le résultat, en phrase : « l'app sur le simulateur iOS, le back-office
+  dans le navigateur »), **Entrer** (le compte de test), **Vérifier** (ce qui
+  prouve que rien n'est cassé), **Garde-fous** (ce qu'aucun agent ne fait),
+  **Livraison** (comment le projet part en prod). Un projet à plusieurs
+  sous-projets : un paragraphe par sous-projet dans chaque partie. Chacune peut
+  être sautée.
 - **Aucun secret dans la fiche.** Elle dit où le trouver : « le mot de passe est
   dans `.env.local`, `TEST_PASSWORD` », « dans le trousseau, entrée basta-test ».
   L'outil refuse un secret écrit en clair.
@@ -60,7 +63,7 @@ construis AVANT la démo, avec l'utilisateur.
 Une fiche qui existe ne se réécrit pas : **tu proposes, l'utilisateur décide.**
 Quand ce qu'elle dit n'a pas marché et que tu as trouvé ce qui marche — une
 commande qui a changé, un compte de test déplacé —, ou qu'un piège daté (« au
-2026-10-10 : … ») n'existe plus, appelle **`project_sheet_propose`** : le champ,
+2026-10-10 : … ») n'existe plus, appelle **`project_sheet_propose`** : la partie,
 son texte ENTIER après correction, pourquoi, et ce que tu as essayé. Une carte
 s'affiche, et tu attends la réponse : acceptée, refusée, ou réécrite par
 l'utilisateur. Puis reprends la démo avec ce qui marche.
@@ -93,11 +96,12 @@ ni adoucir son attendu.
 
 ## 4. Mettre l'appareil dans l'atelier, PUIS lancer l'app
 
-**Choisis où voir selon ce que touche le ticket.** « Voir » peut lister
-plusieurs endroits (simulateur iOS et navigateur, chez un projet qui a une app
-et un back-office). Un écran de l'app : le simulateur. Le back-office, une page
-web : le navigateur. Le ticket touche les deux : les deux, dans l'ordre du
-parcours. L'atelier ouvre le panneau de ce que tu montres — rien d'autre.
+**Choisis où voir selon ce que touche le ticket.** « Voir » peut nommer
+plusieurs endroits (le simulateur iOS et le navigateur, chez un projet qui a une
+app et un back-office). Un écran de l'app : le simulateur. Le back-office, une
+page web : le navigateur. Le ticket touche les deux : les deux, dans l'ordre du
+parcours. C'est toi qui ouvres l'appareil (`device`) ou la page (`preview`) :
+l'atelier montre ce que tu ouvres — rien d'autre.
 
 - **Mobile** : appelle **`device`** (`ios` ou `android`) avant toute autre
   chose. Il démarre l'appareil, le diffuse dans un onglet du ticket, et te rend
