@@ -45,16 +45,13 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - [Le tunnel à l'écran](issues/07-le-tunnel-a-l-ecran.md) : maquette validée (`prototype/mise-en-place`) — plein écran, rail d'étapes, chaque étape pré-remplie, les fiches écrites champ par champ avec ce qui a été contrôlé.
 - [Reprendre un tunnel interrompu, rejouer la mise en place](issues/06-reprendre-et-rejouer-la-mise-en-place.md) : le projet existe dès le dossier choisi, « Mise en place à finir » + « Reprendre » ; chaque étape se rejoue seule depuis la page du projet ; Basta passe le tunnel une fois, sa fiche comme point de départ.
 - [L'API et le MCP de Figma](issues/09-l-api-et-le-mcp-de-figma.md) : jeton personnel en lecture seule chiffré par `safeStorage` ; équipes par leur lien ; « dossiers » v2 (`/v2/teams/:id/folders`) ; le MCP officiel sert aux agents, pas au tunnel.
+- [Ce que la mise en place écrit dans le dépôt du client](issues/10-rien-dans-le-depot-du-client.md) : rien ; tout reste dans l'atelier, seules les leçons vont au `CLAUDE.md` comme aujourd'hui.
+- L'étape 0 (créer) est tranchée par la recherche et la maquette validée : nom, emplacement, organisation, stacks, identifiant de l'app ; l'atelier lance lui-même les commandes officielles (pas d'agent), un seul git, Firebase et les projets en ligne à faire par Theo, le dépôt GitHub créé à la fin après confirmation.
 
 ## Not yet specified
 
-- **Créer de zéro, l'étape 0 en détail** : ce que l'atelier décide pour toi et ce qu'il demande,
-  une fois connues les commandes de création (ticket de recherche) ; qui de l'atelier ou d'un agent
-  pose le squelette.
 - **Le passage au premier ticket** : ce que le premier ticket hérite de la mise en place (pour un
   projet neuf : « choisir l'architecture » ?).
-- **Ce qui s'écrit DANS le dépôt** : un `CLAUDE.md` / `AGENTS.md` généré, ou rien (tout reste dans
-  l'atelier) ; à voir après les fiches.
 
 ## Out of scope
 
