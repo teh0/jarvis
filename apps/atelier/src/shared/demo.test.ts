@@ -94,12 +94,12 @@ describe('a demo’s outcome and what follows', () => {
     expect(demoOutcome([{ status: 'failed' }, { status: 'blocked' }])).toBe('blocked')
   })
   it('a failure goes back to code once, then waits on you', () => {
-    expect(nextAfterDemo('failed', false)).toBe('retour_code')
-    expect(nextAfterDemo('failed', true)).toBe('t_attend')
+    expect(nextAfterDemo('failed', false)).toBe('backToCode')
+    expect(nextAfterDemo('failed', true)).toBe('waitingOnYou')
   })
   it('blocked: waits on you directly; passed: to review', () => {
-    expect(nextAfterDemo('blocked', false)).toBe('t_attend')
-    expect(nextAfterDemo('passed', true)).toBe('a_verifier')
+    expect(nextAfterDemo('blocked', false)).toBe('waitingOnYou')
+    expect(nextAfterDemo('passed', true)).toBe('toReview')
   })
 })
 
@@ -127,48 +127,48 @@ describe('demoFacts and progress', () => {
 
   it('queued: "démo · en file, 2e"', () => {
     const f = demoFacts({ ...defaults, latest: demo({}), queueRank: 2 })
-    expect(f.state).toBe('en_file')
+    expect(f.state).toBe('queued')
     expect(demoProgress(f)?.label).toBe('démo · en file, 2e')
   })
 
   it('running: "démo 3/5"', () => {
     const steps = [1, 2, 3, 4, 5].map((n) => step({ id: n, n, status: n <= 3 ? 'ok' : 'todo' }))
     const f = demoFacts({ ...defaults, latest: demo({ state: 'running' }), steps })
-    expect(f.state).toBe('en_cours')
+    expect(f.state).toBe('running')
     expect(demoProgress(f)).toMatchObject({ stage: 'demo', done: 3, total: 5, label: 'démo 3/5' })
   })
 
   it('idle without having reported everything', () => {
-    expect(demoFacts({ ...defaults, latest: demo({ state: 'running' }), idle: true }).state).toBe('au_repos')
+    expect(demoFacts({ ...defaults, latest: demo({ state: 'running' }), idle: true }).state).toBe('idle')
   })
 
   it('upcoming when the code just finished', () => {
     const f = demoFacts({ ...defaults, latest: null, shouldQueue: true })
-    expect(f.state).toBe('a_venir')
+    expect(f.state).toBe('upcoming')
     expect(demoProgress(f)?.label).toBe('démo · en file')
   })
 
   it('a sent-back failure: back to code, and progress hands over to the workflow', () => {
     const f = demoFacts({ ...defaults, latest: demo({ state: 'failed', feedback: 'envoye' }) })
-    expect(f.state).toBe('retour_code')
+    expect(f.state).toBe('backToCode')
     expect(demoProgress(f)).toBeNull()
   })
 
   it('a second failure: waits on you, with the failed step', () => {
     const steps = [step({ n: 1, status: 'ok' }), step({ id: 2, n: 2, status: 'failed', note: 'une ligne à 0' })]
     const f = demoFacts({ ...defaults, latest: demo({ state: 'failed', attempt: 2 }), steps, previousSentBack: true })
-    expect(f.state).toBe('t_attend')
+    expect(f.state).toBe('waitingOnYou')
     expect(f.step).toMatchObject({ n: 2, note: 'une ligne à 0' })
     expect(demoProgress(f)?.label).toBe('démo · étape 2 ratée')
   })
 
   it('blocked: waits on you, with the reason', () => {
     const f = demoFacts({ ...defaults, latest: demo({ state: 'blocked', reason: 'la session s’est arrêtée' }) })
-    expect(f).toMatchObject({ state: 't_attend', reason: 'la session s’est arrêtée' })
+    expect(f).toMatchObject({ state: 'waitingOnYou', reason: 'la session s’est arrêtée' })
   })
 
   it('no demo: nothing to say', () => {
-    expect(demoFacts({ ...defaults, latest: null }).state).toBe('aucune')
+    expect(demoFacts({ ...defaults, latest: null }).state).toBe('none')
   })
 })
 

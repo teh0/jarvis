@@ -12,10 +12,10 @@ import type { ProgressStage, Progress as P } from '../../../../shared/progressio
  * glance.
  */
 export const STAGES: { id: Exclude<ProgressStage, 'en_cours' | 'demo'>; name: string }[] = [
-  { id: 'entretien', name: 'Entretien' },
+  { id: 'interview', name: 'Entretien' },
   { id: 'plan', name: 'Plan' },
   { id: 'code', name: 'Code' },
-  { id: 'fini', name: 'Fini' },
+  { id: 'done', name: 'Fini' },
 ]
 
 /**
@@ -24,14 +24,14 @@ export const STAGES: { id: Exclude<ProgressStage, 'en_cours' | 'demo'>; name: st
  * prepared.
  */
 export function stageIndex(e: ProgressStage): number {
-  if (e === 'en_cours') return 2
+  if (e === 'inProgress') return 2
   if (e === 'demo') return 3
   return STAGES.findIndex((x) => x.id === e)
 }
 
 /** "Code 2/5", "Plan", "Fini": the stage name, with the count if there is one. */
 export function stageLabel(p: P): string {
-  if (p.stage === 'en_cours') return 'En cours'
+  if (p.stage === 'inProgress') return 'En cours'
   // "Démo · en file, 2e", "Démo 3/5": the atelier writes it itself (shared/demo.ts).
   if (p.stage === 'demo') return p.label.charAt(0).toUpperCase() + p.label.slice(1)
   const label = STAGES[stageIndex(p.stage)]?.name ?? p.label
@@ -51,7 +51,7 @@ export function StageProgress({
 }): React.JSX.Element | null {
   if (!p) return null
   const index = stageIndex(p.stage)
-  const done = p.stage === 'fini'
+  const done = p.stage === 'done'
   const title = `${stageLabel(p)} · étape ${Math.min(index + 1, STAGES.length)} sur ${STAGES.length}`
   return (
     <span

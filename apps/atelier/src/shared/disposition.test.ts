@@ -52,13 +52,13 @@ describe('open', () => {
     expect(d.panes[0]).toEqual({ tabs: ['ticket', 'plan', 'journal', 'modifs'], active: 'journal' })
   })
   it('goes into the focused pane', () => {
-    const d = splitView(single(['ticket', 'plan']), 'plan', 'droite')
+    const d = splitView(single(['ticket', 'plan']), 'plan', 'right')
     const e = openView(d, 'modifs')
     expect(e.panes[1].tabs).toEqual(['plan', 'modifs'])
     expect(e.focus).toBe(1)
   })
   it('focuses the pane already showing the view', () => {
-    const d = splitView(single(['ticket', 'plan']), 'plan', 'droite')
+    const d = splitView(single(['ticket', 'plan']), 'plan', 'right')
     expect(openView(d, 'ticket').focus).toBe(0)
   })
   it('removes the view from the closed stack', () => {
@@ -89,13 +89,13 @@ describe('close', () => {
     expect(d.closed).toEqual(['c', 'b'])
   })
   it('unsplits when a pane empties', () => {
-    const d = splitView(single(['ticket', 'plan']), 'plan', 'droite')
+    const d = splitView(single(['ticket', 'plan']), 'plan', 'right')
     const e = closeView(d, 'plan')
     expect(e.panes).toEqual([{ tabs: ['ticket'], active: 'ticket' }])
     expect(e.focus).toBe(0)
   })
   it('won’t close the last tab, even when split', () => {
-    const d = splitView(single(['ticket', 'plan']), 'plan', 'droite')
+    const d = splitView(single(['ticket', 'plan']), 'plan', 'right')
     expect(closable(closeView(d, 'ticket'), 'plan')).toBe(false)
   })
 })
@@ -125,14 +125,14 @@ describe('reorder by dragging', () => {
     expect(d.panes[0].active).toBe('a')
   })
   it('moves a tab to the other pane, at the chosen position', () => {
-    const d = splitView(single(['a', 'b', 'c']), 'c', 'droite')
+    const d = splitView(single(['a', 'b', 'c']), 'c', 'right')
     const e = moveView(d, 'a', 1, 0)
     expect(e.panes[0].tabs).toEqual(['b'])
     expect(e.panes[1].tabs).toEqual(['a', 'c'])
     expect(e.focus).toBe(1)
   })
   it('closes the pane left empty, and follows the focus', () => {
-    const d = splitView(single(['a', 'b']), 'a', 'gauche')
+    const d = splitView(single(['a', 'b']), 'a', 'left')
     const e = moveView(d, 'a', 1, 0)
     expect(e.panes).toEqual([{ tabs: ['a', 'b'], active: 'a' }])
     expect(e.focus).toBe(0)
@@ -141,30 +141,30 @@ describe('reorder by dragging', () => {
 
 describe('split', () => {
   it('puts the view in a new pane on the chosen side', () => {
-    const d = splitView(single(['a', 'b', 'c'], 'b'), 'b', 'droite')
+    const d = splitView(single(['a', 'b', 'c'], 'b'), 'b', 'right')
     expect(d.panes).toEqual([
       { tabs: ['a', 'c'], active: 'c' },
       { tabs: ['b'], active: 'b' },
     ])
-    const g = splitView(single(['a', 'b', 'c'], 'a'), 'c', 'gauche')
+    const g = splitView(single(['a', 'b', 'c'], 'a'), 'c', 'left')
     expect(g.panes[0]).toEqual({ tabs: ['c'], active: 'c' })
     expect(g.panes[1].active).toBe('a')
     expect(g.focus).toBe(0)
   })
   it('doesn’t split a lone tab', () => {
     const d = single(['a'])
-    expect(splitView(d, 'a', 'droite')).toBe(d)
+    expect(splitView(d, 'a', 'right')).toBe(d)
   })
   it('opens a closed view on that side', () => {
-    const d = splitView(single(['a']), 'plan', 'droite')
+    const d = splitView(single(['a']), 'plan', 'right')
     expect(d.panes).toEqual([
       { tabs: ['a'], active: 'a' },
       { tabs: ['plan'], active: 'plan' },
     ])
   })
   it('when already split, moves the view to the target pane', () => {
-    const d = splitView(single(['a', 'b', 'c']), 'c', 'droite')
-    const e = splitView(d, 'a', 'droite')
+    const d = splitView(single(['a', 'b', 'c']), 'c', 'right')
+    const e = splitView(d, 'a', 'right')
     expect(e.panes[1].tabs).toEqual(['c', 'a'])
   })
   it('⌘\\ splits the active tab to the right, then merges everything back', () => {
@@ -195,7 +195,7 @@ describe('views that appear on their own', () => {
 
 describe('save and read back', () => {
   it('reads back what it wrote', () => {
-    const d = activatePane(splitView(single(['a', 'b']), 'b', 'droite'), 0)
+    const d = activatePane(splitView(single(['a', 'b']), 'b', 'right'), 0)
     expect(readLayout(JSON.stringify(d))).toEqual(d)
   })
   it('returns the initial layout for anything unreadable', () => {
@@ -236,19 +236,19 @@ describe('the right-click menu', () => {
   })
 
   it('closes the pane’s other tabs, and brings this one forward', () => {
-    const d = closeNeighbors(single(['ticket', 'plan', 'modifs'], 'ticket'), 'plan', 'autres')
+    const d = closeNeighbors(single(['ticket', 'plan', 'modifs'], 'ticket'), 'plan', 'others')
     expect(d.panes).toEqual([{ tabs: ['plan'], active: 'plan' }])
     expect(d.closed).toEqual(['ticket', 'modifs'])
   })
 
   it('closes only to the right or to the left', () => {
     const base = single(['ticket', 'plan', 'modifs', 'fichiers'], 'fichiers')
-    expect(openViews(closeNeighbors(base, 'plan', 'droite'))).toEqual(['ticket', 'plan'])
-    expect(openViews(closeNeighbors(base, 'modifs', 'gauche'))).toEqual(['modifs', 'fichiers'])
+    expect(openViews(closeNeighbors(base, 'plan', 'right'))).toEqual(['ticket', 'plan'])
+    expect(openViews(closeNeighbors(base, 'modifs', 'left'))).toEqual(['modifs', 'fichiers'])
   })
 
   it('leaves the other pane alone', () => {
-    const d = closeNeighbors(twoPanes(), 'plan', 'autres')
+    const d = closeNeighbors(twoPanes(), 'plan', 'others')
     expect(d.panes).toEqual([
       { tabs: ['plan'], active: 'plan' },
       { tabs: ['modifs', 'fichiers'], active: 'modifs' },
@@ -257,8 +257,8 @@ describe('the right-click menu', () => {
 
   it('does nothing when there is nothing to close', () => {
     const base = single(['ticket', 'plan'])
-    expect(neighbors(base, 'plan', 'droite')).toEqual([])
-    expect(closeNeighbors(base, 'plan', 'droite')).toBe(base)
+    expect(neighbors(base, 'plan', 'right')).toEqual([])
+    expect(closeNeighbors(base, 'plan', 'right')).toBe(base)
   })
 
   it('moves a tab to the end of the other pane', () => {

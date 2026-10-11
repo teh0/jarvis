@@ -230,7 +230,7 @@ const ticketBoardStatus = (
   aliveKeys: Set<string>,
 ): BoardStatus => {
   const s = sessionFor(t.id, WORKFLOW)
-  if (!s) return { state: 'a_faire', progress: null, subagents: 0, demo: null }
+  if (!s) return { state: 'todo', progress: null, subagents: 0, demo: null }
   const alive = aliveKeys.has(termKey(t.id, WORKFLOW))
   const busy = alive && busySessionsOf(t.id).has(s.id)
   const reading = workflowReadingOf(t)
@@ -256,7 +256,7 @@ const ticketBoardStatus = (
   // Has the workflow finished? Same condition as "to review" before the demo,
   // minus the question: a question from the demo says nothing about the workflow.
   const workflowDone =
-    boardStateOf({ ...facts, question: false }) === 'a_verifier' &&
+    boardStateOf({ ...facts, question: false }) === 'toReview' &&
     (s.ended_at === null || reading?.journal != null)
   const demo = demoFactsOf(t, s, workflowDone, aliveKeys)
   const state = boardStateOf({ ...facts, demo })
@@ -1194,7 +1194,7 @@ app.whenReady().then(() => {
       if (latest?.state === 'failed' && latest.feedback === 'envoye' && busySessionsOf(t.id).has(s.id))
         demos.setFeedback(latest.id, 'repris')
       const g = ticketBoardStatus(t, aliveKeys)
-      if (g.demo?.state !== 'a_venir') continue
+      if (g.demo?.state !== 'upcoming') continue
       const n = shouldQueue({ eligible: true, workflowDone: true, latest: demos.demosOf(t.id).at(-1) ?? null })
       if (n !== null) demos.enqueueDemo(t.id, n)
     }
@@ -1211,7 +1211,7 @@ app.whenReady().then(() => {
         endSession(key)
         demos.closeDemo(runningDemo.id, i)
         const previous = demos.demosOf(runningDemo.ticket).filter((x) => x.id < runningDemo.id).at(-1)
-        if (nextAfterDemo(i, (previous?.feedback ?? '') !== '') === 'retour_code')
+        if (nextAfterDemo(i, (previous?.feedback ?? '') !== '') === 'backToCode')
           await sendBackToCode({ ...runningDemo, state: i })
         return
       }

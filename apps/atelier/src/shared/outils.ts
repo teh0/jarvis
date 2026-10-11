@@ -10,7 +10,7 @@
 export type FigmaFile = { id: number; project: string; name: string; link: string; added_at: string }
 
 /** What the Figma tab can show: the ticket's link first, then the project's. */
-export type FigmaChoice = { key: string; name: string; link: string; source: 'ticket' | 'projet' }
+export type FigmaChoice = { key: string; name: string; link: string; source: 'ticket' | 'project' }
 
 /** A link to a Figma file, design or prototype. */
 export function isFigmaLink(link: string): boolean {
@@ -54,7 +54,7 @@ export function figmaChoices(ticketLink: string, files: Pick<FigmaFile, 'id' | '
   if (ticketLink.trim() !== '' && isFigmaLink(ticketLink))
     l.push({ key: 'ticket', name: 'Écran du ticket', link: ticketLink.trim(), source: 'ticket' })
   for (const f of files)
-    if (!l.some((x) => x.link === f.link)) l.push({ key: `projet:${f.id}`, name: f.name, link: f.link, source: 'projet' })
+    if (!l.some((x) => x.link === f.link)) l.push({ key: `project:${f.id}`, name: f.name, link: f.link, source: 'project' })
   return l
 }
 

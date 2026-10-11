@@ -80,9 +80,9 @@ export default function Tickets({
   // A demo waiting its turn isn't working: the progress says "en file".
   const works = (t: TicketRow): boolean =>
     busy.has(termKey(t.id, CLEANUP)) ||
-    (boardStates[t.id]?.state === 'en_cours' &&
-      boardStates[t.id]?.demo?.state !== 'en_file' &&
-      boardStates[t.id]?.demo?.state !== 'a_venir')
+    (boardStates[t.id]?.state === 'inProgress' &&
+      boardStates[t.id]?.demo?.state !== 'queued' &&
+      boardStates[t.id]?.demo?.state !== 'upcoming')
   const [filter, setFilter] = useState('Tous')
   // Running releases, and tickets already shipped (they leave "À livrer").
   const [releases, setReleases] = useState<{
@@ -204,7 +204,7 @@ export default function Tickets({
       phase: t.phase,
     })
   const projectOf = (t: TicketRow): Project | undefined => projects.find((p) => p.path === t.project)
-  const boardStateOf = (t: TicketRow): BoardState => boardStates[t.id]?.state ?? 'a_faire'
+  const boardStateOf = (t: TicketRow): BoardState => boardStates[t.id]?.state ?? 'todo'
   // Once its PR is open, the ticket moves to "À livrer": it awaits a release,
   // open or already merged by hand. A PR closed without merging returns it to
   // its column (decisions in .scratch/livraison).
@@ -371,7 +371,7 @@ export default function Tickets({
                     onClick={() => setOpenRelease(l.id)}
                     className="flex h-8 w-full items-center gap-2.5 border-b border-border/60 px-4 text-left outline-none hover:bg-accent focus-visible:bg-accent"
                   >
-                    <StateLabel state={l.waitingOnYou ? 't_attend' : 'actif'} label={l.waitingOnYou ? "Livraison · t'attend" : 'Livraison en cours'} />
+                    <StateLabel state={l.waitingOnYou ? 'waitingOnYou' : 'active'} label={l.waitingOnYou ? "Livraison · t'attend" : 'Livraison en cours'} />
                     {projects.length > 1 && <span className="text-note text-muted-foreground">{projectNameOf(l.project)}</span>}
                     <span className="text-note text-muted-foreground">{l.name}</span>
                     <span className="flex-1" />
@@ -433,7 +433,7 @@ export default function Tickets({
                     className="flex flex-col rounded-md border bg-card text-left outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <span className="flex h-8 items-center gap-2 px-2.5">
-                      <StateLabel state={l.waitingOnYou ? 't_attend' : 'actif'} label={l.waitingOnYou ? "T'attend" : 'Livraison en cours'} />
+                      <StateLabel state={l.waitingOnYou ? 'waitingOnYou' : 'active'} label={l.waitingOnYou ? "T'attend" : 'Livraison en cours'} />
                       <span className="flex-1" />
                       <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
                     </span>
@@ -467,7 +467,7 @@ export default function Tickets({
         <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex flex-col items-center gap-2">
           {releaseRefusal && (
             <p className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-surface-elevee px-3 py-1.5 text-ui text-etat-danger-texte shadow-haute">
-              <StateIcon state="erreur" />
+              <StateIcon state="error" />
               {releaseRefusal}
             </p>
           )}
@@ -550,7 +550,7 @@ export default function Tickets({
 
           {deleteError !== '' && (
             <p className="flex items-start gap-2 text-ui text-etat-danger-texte">
-              <StateIcon state="erreur" className="mt-[3px]" />
+              <StateIcon state="error" className="mt-[3px]" />
               {deleteError}
             </p>
           )}
@@ -604,10 +604,10 @@ const prState = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
  * shipping. A PR merged by hand is already in main.
  */
 function PrCi({ t }: { t: TicketRow }): React.JSX.Element | null {
-  if (prState(t) === 'MERGED') return <StateLabel state="fini" label="Dans main" muted />
-  if (t.pr_ci === 'red') return <StateLabel state="erreur" label="CI" />
-  if (t.pr_ci === 'running') return <StateLabel state="actif" label="CI" muted />
-  if (t.pr_ci === 'green') return <StateLabel state="fini" label="CI" muted />
+  if (prState(t) === 'MERGED') return <StateLabel state="done" label="Dans main" muted />
+  if (t.pr_ci === 'red') return <StateLabel state="error" label="CI" />
+  if (t.pr_ci === 'running') return <StateLabel state="active" label="CI" muted />
+  if (t.pr_ci === 'green') return <StateLabel state="done" label="CI" muted />
   return null
 }
 
@@ -635,11 +635,11 @@ type TicketLine = {
  * state is carried by the group; this carries the session's.
  */
 function Activity({ l }: { l: TicketLine }): React.JSX.Element | null {
-  if (l.waitingOnYou) return <StateLabel state="t_attend" label="Question" muted />
+  if (l.waitingOnYou) return <StateLabel state="waitingOnYou" label="Question" muted />
   if (l.working)
     return (
       <StateLabel
-        state="actif"
+        state="active"
         muted
         label={l.subagents > 0 ? `${l.subagents} agent${l.subagents > 1 ? 's' : ''}` : 'Actif'}
       />

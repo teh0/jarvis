@@ -48,7 +48,7 @@ export default function Projects({
     <SettingsSection title="Projets" action={projects.length > 0 ? addButton : undefined}>
       {gh && (!gh.installed || !gh.connected) && (
         <RowGroup className="mb-3">
-          <EmptyRow action={<StateLabel state="erreur" label={gh.installed ? 'Non connecté' : 'Absent'} />}>
+          <EmptyRow action={<StateLabel state="error" label={gh.installed ? 'Non connecté' : 'Absent'} />}>
             {gh.installed ? 'GitHub CLI : lance « gh auth login ».' : 'GitHub CLI : installe-le avec « brew install gh ».'}
           </EmptyRow>
         </RowGroup>

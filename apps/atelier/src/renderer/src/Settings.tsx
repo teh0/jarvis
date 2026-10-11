@@ -176,7 +176,7 @@ function SkillsSection(): React.JSX.Element {
                 }
                 description={<span className="font-mono">{f.skill}</span>}
               >
-                <StateLabel state="erreur" label="Absent" />
+                <StateLabel state="error" label="Absent" />
               </SettingsRow>
             ))}
           </RowGroup>

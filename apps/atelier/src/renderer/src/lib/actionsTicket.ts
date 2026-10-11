@@ -9,7 +9,7 @@ export type TicketAction = {
   id: string
   name: string
   /** a Lucide icon name, resolved by the palette */
-  icon: 'lancer' | 'arreter' | 'repondre' | 'copier' | 'session' | 'propre' | 'vue' | 'fermer' | 'scinder' | 'disposition' | 'pr'
+  icon: 'launch' | 'stop' | 'answer' | 'copy' | 'session' | 'cleanup' | 'view' | 'close' | 'split' | 'layout' | 'pr'
   shortcut?: string
   run: () => void
 }

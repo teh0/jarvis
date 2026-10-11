@@ -63,7 +63,7 @@ export default function Palette({
   const editors = useEditors()
   // A sub-level: "Ouvrir dans un autre éditeur…" replaces the list with the
   // editors, like cmdk pages. Backspace on an empty field goes back up.
-  const [level, setLevel] = useState<'racine' | 'editeurs'>('racine')
+  const [level, setLevel] = useState<'root' | 'editors'>('root')
   const [search, setSearch] = useState('')
   const [ticket, setTicket] = useState<TicketContext | null>(null)
   const { persist } = useTheme()
@@ -73,7 +73,7 @@ export default function Palette({
   useEffect(() => {
     if (!open) return
     setTicket(currentTicket())
-    setLevel('racine')
+    setLevel('root')
     setSearch('')
     void window.atelier.localTickets().then(setTickets)
   }, [open])
@@ -96,23 +96,23 @@ export default function Palette({
         <Command
           className="[&_[cmdk-group-heading]]:text-note [&_[cmdk-item]_svg]:size-3.5"
           onKeyDown={(e) => {
-            if (level !== 'racine' && e.key === 'Backspace' && search === '') {
+            if (level !== 'root' && e.key === 'Backspace' && search === '') {
               e.preventDefault()
-              setLevel('racine')
+              setLevel('root')
             }
           }}
         >
       <CommandInput
         value={search}
         onValueChange={setSearch}
-        placeholder={level === 'editeurs' ? 'Ouvrir dans…' : 'Aller à un ticket, lancer une commande…'}
+        placeholder={level === 'editors' ? 'Ouvrir dans…' : 'Aller à un ticket, lancer une commande…'}
         className="text-ui"
       />
       <CommandList className="max-h-[360px]">
         <CommandEmpty className="py-6 text-center text-ui text-muted-foreground">
           Aucun résultat
         </CommandEmpty>
-        {level === 'editeurs' && ticket?.worktree && (
+        {level === 'editors' && ticket?.worktree && (
           <CommandGroup heading={`${ticket.ident || 'Ce ticket'} › Ouvrir dans`}>
             {editors.others.map((e) => (
               <CommandItem
@@ -127,7 +127,7 @@ export default function Palette({
             ))}
           </CommandGroup>
         )}
-        {level === 'racine' && ticket && (ticket.actions.length > 0 || ticket.worktree) && (
+        {level === 'root' && ticket && (ticket.actions.length > 0 || ticket.worktree) && (
           <CommandGroup heading={ticket.ident || 'Ce ticket'}>
             {ticket.actions.map((a) => (
               <CommandItem key={a.id} value={a.name} onSelect={run(a.run)} className="h-8 py-0 text-ui">
@@ -150,7 +150,7 @@ export default function Palette({
               <CommandItem
                 value="Ouvrir dans un autre éditeur"
                 onSelect={() => {
-                  setLevel('editeurs')
+                  setLevel('editors')
                   setSearch('')
                 }}
                 className="h-8 py-0 text-ui"
@@ -162,7 +162,7 @@ export default function Palette({
             )}
           </CommandGroup>
         )}
-        {level === 'racine' && tickets.length > 0 && (
+        {level === 'root' && tickets.length > 0 && (
           <CommandGroup heading="Tickets">
             {tickets.map((t) => {
               const p = projects.find((x) => x.path === t.project)
@@ -183,7 +183,7 @@ export default function Palette({
             })}
           </CommandGroup>
         )}
-        {level === 'racine' && (
+        {level === 'root' && (
         <CommandGroup heading="Commandes">
           <CommandItem value="Nouveau ticket" onSelect={run(onNewTicket)} className="h-8 py-0 text-ui">
             <Plus />
@@ -222,25 +222,25 @@ export default function Palette({
 
 function ActionIcon({ icon }: { icon: TicketAction['icon'] }): React.JSX.Element {
   switch (icon) {
-    case 'lancer':
+    case 'launch':
       return <Play />
-    case 'arreter':
+    case 'stop':
       return <CircleStop />
-    case 'repondre':
+    case 'answer':
       return <MessageSquareReply />
-    case 'copier':
+    case 'copy':
       return <Copy />
     case 'session':
       return <PanelBottom />
-    case 'propre':
+    case 'cleanup':
       return <PenLine />
-    case 'vue':
+    case 'view':
       return <AppWindow />
-    case 'fermer':
+    case 'close':
       return <X />
-    case 'scinder':
+    case 'split':
       return <Columns2 />
-    case 'disposition':
+    case 'layout':
       return <RotateCcw />
     case 'pr':
       return <GitPullRequest />

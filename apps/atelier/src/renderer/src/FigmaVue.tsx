@@ -80,7 +80,7 @@ export default function FigmaView({ choices }: { choices: FigmaChoice[] }): Reac
             )}
             <DropdownMenuLabel className="text-note font-normal text-muted-foreground">Le projet</DropdownMenuLabel>
             {choices
-              .filter((c) => c.source === 'projet')
+              .filter((c) => c.source === 'project')
               .map((c) => (
                 <Item key={c.key} c={c} active={c.key === current.key} onPick={() => ((pickedByHand.current = true), setSelectedKey(c.key))} />
               ))}

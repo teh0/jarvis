@@ -14,29 +14,29 @@ import { cn } from 'cn'
  * Adding a state here is a language decision, not a screen detail.
  */
 export type StateName =
-  | 'a_faire'
-  | 'en_cours'
-  | 't_attend'
-  | 'a_verifier'
-  | 'en_attente'
-  | 'actif'
-  | 'erreur'
-  | 'fini'
-  | 'arrete'
+  | 'todo'
+  | 'inProgress'
+  | 'waitingOnYou'
+  | 'toReview'
+  | 'pending'
+  | 'active'
+  | 'error'
+  | 'done'
+  | 'stopped'
 
 type Tone = 'neutral' | 'active' | 'attention' | 'success' | 'danger'
 type Shape = 'dotted' | 'half' | 'threeQuarters' | 'spinning' | 'alert' | 'check' | 'cross' | 'slash'
 
 export const STATES: Record<StateName, { word: string; tone: Tone; shape: Shape }> = {
-  a_faire: { word: 'À faire', tone: 'neutral', shape: 'dotted' },
-  en_cours: { word: 'En cours', tone: 'active', shape: 'half' },
-  t_attend: { word: "T'attend", tone: 'attention', shape: 'alert' },
-  a_verifier: { word: 'À vérifier', tone: 'success', shape: 'threeQuarters' },
-  en_attente: { word: 'En attente', tone: 'neutral', shape: 'dotted' },
-  actif: { word: 'Actif', tone: 'active', shape: 'spinning' },
-  erreur: { word: 'Erreur', tone: 'danger', shape: 'cross' },
-  fini: { word: 'Fini', tone: 'success', shape: 'check' },
-  arrete: { word: 'Arrêté', tone: 'neutral', shape: 'slash' },
+  todo: { word: 'À faire', tone: 'neutral', shape: 'dotted' },
+  inProgress: { word: 'En cours', tone: 'active', shape: 'half' },
+  waitingOnYou: { word: "T'attend", tone: 'attention', shape: 'alert' },
+  toReview: { word: 'À vérifier', tone: 'success', shape: 'threeQuarters' },
+  pending: { word: 'En attente', tone: 'neutral', shape: 'dotted' },
+  active: { word: 'Actif', tone: 'active', shape: 'spinning' },
+  error: { word: 'Erreur', tone: 'danger', shape: 'cross' },
+  done: { word: 'Fini', tone: 'success', shape: 'check' },
+  stopped: { word: 'Arrêté', tone: 'neutral', shape: 'slash' },
 }
 
 const ICON_TONE: Record<Tone, string> = {
@@ -233,10 +233,10 @@ export function StateLabel({
 export function prStateOf(e: 'OPEN' | 'MERGED' | 'CLOSED' | ''): { state: StateName; word: string } {
   switch (e) {
     case 'MERGED':
-      return { state: 'fini', word: 'Fusionnée' }
+      return { state: 'done', word: 'Fusionnée' }
     case 'CLOSED':
-      return { state: 'arrete', word: 'Fermée' }
+      return { state: 'stopped', word: 'Fermée' }
     default:
-      return { state: 'en_cours', word: 'Ouverte' }
+      return { state: 'inProgress', word: 'Ouverte' }
   }
 }

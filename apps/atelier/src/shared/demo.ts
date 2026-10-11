@@ -231,10 +231,10 @@ export function demoOutcome(steps: Pick<DemoStepRow, 'status'>[]): 'passed' | 'f
 export function nextAfterDemo(
   i: 'passed' | 'failed' | 'blocked',
   alreadySentBack: boolean,
-): 'a_verifier' | 'retour_code' | 't_attend' {
-  if (i === 'passed') return 'a_verifier'
-  if (i === 'failed' && !alreadySentBack) return 'retour_code'
-  return 't_attend'
+): 'toReview' | 'backToCode' | 'waitingOnYou' {
+  if (i === 'passed') return 'toReview'
+  if (i === 'failed' && !alreadySentBack) return 'backToCode'
+  return 'waitingOnYou'
 }
 
 /**
@@ -272,14 +272,14 @@ export function shouldQueue(d: {
  * - `t_attend`: blocked, or failed a second time.
  */
 export type TicketDemoState =
-  | 'aucune'
-  | 'a_venir'
-  | 'en_file'
-  | 'en_cours'
-  | 'au_repos'
-  | 'retour_code'
-  | 'passee'
-  | 't_attend'
+  | 'none'
+  | 'upcoming'
+  | 'queued'
+  | 'running'
+  | 'idle'
+  | 'backToCode'
+  | 'passed'
+  | 'waitingOnYou'
 
 export type DemoFacts = {
   state: TicketDemoState
@@ -317,24 +317,24 @@ export function demoFacts(d: {
   const step = failedStep
     ? { n: failedStep.n, action: failedStep.action, expected: failedStep.expected, note: failedStep.note, status: failedStep.status }
     : null
-  if (d.shouldQueue) return { ...base, state: 'a_venir' }
+  if (d.shouldQueue) return { ...base, state: 'upcoming' }
   const x = d.latest
-  if (!x || x.state === 'cancelled') return { ...base, state: 'aucune' }
+  if (!x || x.state === 'cancelled') return { ...base, state: 'none' }
   switch (x.state) {
     case 'queued':
-      return { ...base, state: 'en_file' }
+      return { ...base, state: 'queued' }
     case 'running':
-      return { ...base, state: d.idle ? 'au_repos' : 'en_cours' }
+      return { ...base, state: d.idle ? 'idle' : 'running' }
     case 'passed':
-      return { ...base, state: 'passee' }
+      return { ...base, state: 'passed' }
     case 'blocked':
-      return { ...base, state: 't_attend', step, reason: x.reason }
+      return { ...base, state: 'waitingOnYou', step, reason: x.reason }
     case 'failed':
       // Sent back to code: the workflow fixes it, the demo will restart on its own.
-      if (x.feedback !== '') return { ...base, state: 'retour_code', step }
-      return { ...base, state: nextAfterDemo('failed', d.previousSentBack) === 'retour_code' ? 'retour_code' : 't_attend', step }
+      if (x.feedback !== '') return { ...base, state: 'backToCode', step }
+      return { ...base, state: nextAfterDemo('failed', d.previousSentBack) === 'backToCode' ? 'backToCode' : 'waitingOnYou', step }
   }
-  return { ...base, state: 'aucune' }
+  return { ...base, state: 'none' }
 }
 
 /**
@@ -345,15 +345,15 @@ export function demoFacts(d: {
 export function demoProgress(f: DemoFacts): Progress | null {
   const p = (label: string): Progress => ({ stage: 'demo', done: f.done, total: f.total, label })
   switch (f.state) {
-    case 'a_venir':
+    case 'upcoming':
       return p('démo · en file')
-    case 'en_file':
+    case 'queued':
       return p(f.queueRank ? `démo · en file, ${ordinal(f.queueRank)}` : 'démo · en file')
-    case 'en_cours':
-    case 'au_repos':
-    case 'passee':
+    case 'running':
+    case 'idle':
+    case 'passed':
       return p(f.total > 0 ? `démo ${f.done}/${f.total}` : 'démo')
-    case 't_attend':
+    case 'waitingOnYou':
       return p(f.step ? `démo · étape ${f.step.n} ${f.step.status === 'blocked' ? 'bloquée' : 'ratée'}` : 'démo · bloquée')
     default:
       return null

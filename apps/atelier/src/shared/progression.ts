@@ -14,7 +14,7 @@
  * `demo` doesn't come from the workflow: the atelier sets it when the code is
  * done and the ticket's demo is queued or running (`shared/demo.ts`).
  */
-export type ProgressStage = 'entretien' | 'plan' | 'code' | 'en_cours' | 'fini' | 'demo'
+export type ProgressStage = 'interview' | 'plan' | 'code' | 'inProgress' | 'done' | 'demo'
 
 export type Progress = {
   stage: ProgressStage
@@ -44,16 +44,16 @@ export function progressOf(d: {
   patterns?: ProgressPatterns | null
 }): Progress {
   if (!d.patterns) {
-    if (d.ended) return { stage: 'fini', done: 0, total: 0, label: 'fini' }
+    if (d.ended) return { stage: 'done', done: 0, total: 0, label: 'fini' }
     if (d.plan !== null || d.journal !== null)
-      return { stage: 'en_cours', done: 0, total: 0, label: 'en cours' }
-    return { stage: 'entretien', done: 0, total: 0, label: 'entretien' }
+      return { stage: 'inProgress', done: 0, total: 0, label: 'en cours' }
+    return { stage: 'interview', done: 0, total: 0, label: 'entretien' }
   }
   const total = d.plan ? countDistinct(stripCodeBlocks(d.plan), d.patterns.total) : 0
   const done = d.journal ? countDistinct(d.journal, d.patterns.done) : 0
-  if (d.ended) return { stage: 'fini', done, total, label: 'fini' }
+  if (d.ended) return { stage: 'done', done, total, label: 'fini' }
   if (d.journal !== null)
     return { stage: 'code', done, total, label: total > 0 ? `code ${done}/${total}` : `code ${done}` }
   if (d.plan !== null) return { stage: 'plan', done, total, label: 'plan' }
-  return { stage: 'entretien', done, total, label: 'entretien' }
+  return { stage: 'interview', done, total, label: 'entretien' }
 }

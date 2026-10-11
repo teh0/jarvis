@@ -38,16 +38,16 @@ export type WorkflowDocument = { pattern: string; label: string; countPattern?: 
 
 export type EventKind =
   | 'skill'
-  | 'lance'
-  | 'fini'
+  | 'launched'
+  | 'finished'
   | 'bash'
-  | 'ecrit'
+  | 'wrote'
   | 'commit'
   | 'question'
-  | 'texte'
-  | 'repere'
+  | 'text'
+  | 'marker'
   /** the answer to a question, when the transcript carries it */
-  | 'reponse'
+  | 'answer'
   /** the result of a test command (`ok`: no visible failure) */
   | 'test'
   /** a workflow sheet document written (spec, plan…) */
@@ -251,7 +251,7 @@ function findMarkers(state: ThreadState, text: string, markers: Marker[], ev: Om
     const r = patterns.find((m) => m.re.test(line))
     if (!r) continue
     state.seen.add(line)
-    out.push({ ...ev, kind: 'repere', text: truncate(line, 200), label: r.label })
+    out.push({ ...ev, kind: 'marker', text: truncate(line, 200), label: r.label })
   }
   return out
 }
@@ -273,7 +273,7 @@ function finish(
     {
       at,
       agent: l.name,
-      kind: 'fini',
+      kind: 'finished',
       text: detail ? `fini — ${detail}` : 'fini',
       callId,
       duration,
@@ -388,7 +388,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
         // Main session texts only: the subagents' texts are their report,
         // which already arrives with the subagent's end.
         const l = firstLine(t)
-        if (!isSubagent && l && r.length === 0) out.push({ at, agent, kind: 'texte', text: truncate(l, 140) })
+        if (!isSubagent && l && r.length === 0) out.push({ at, agent, kind: 'text', text: truncate(l, 140) })
         continue
       }
       if (c?.type !== 'tool_use') continue
@@ -404,7 +404,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
         out.push({
           at,
           agent: l.name,
-          kind: 'lance',
+          kind: 'launched',
           text: `lancé${model ? ` (${model})` : ''}${description ? ` — ${truncate(description, 100)}` : ''}`,
           callId,
           agentType: String(e.subagent_type ?? ''),
@@ -433,7 +433,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
           .filter((x) => typeof x === 'string')
           .join('\n')
         if (path) {
-          out.push({ at, agent, kind: 'ecrit', text: relativePath(path, roots) })
+          out.push({ at, agent, kind: 'wrote', text: relativePath(path, roots) })
           // The task count only holds for a file written in full.
           out.push(...documentOf(state, relativePath(path, roots), name === 'Write' ? written : '', { at, agent }))
         }
@@ -487,7 +487,7 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
         if (state.questions.has(callId)) {
           state.questions.delete(callId)
           const answer = answerOf(d.toolUseResult, c.content)
-          if (answer) out.push({ at, agent, kind: 'reponse', text: truncate(answer, 140), callId })
+          if (answer) out.push({ at, agent, kind: 'answer', text: truncate(answer, 140), callId })
           continue
         }
         const command = state.bash.get(callId)

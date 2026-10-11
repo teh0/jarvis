@@ -89,7 +89,7 @@ export type ViewDef = {
   /** the view stays mounted while it is open: a web page keeps its history */
   keepMounted?: boolean
   /** « documents » or « outils », to sort the « + » menu */
-  category: 'document' | 'outil' | 'apercu'
+  category: 'document' | 'tool' | 'preview'
 }
 
 // ── The dock ────────────────────────────────────────────────────────────────
@@ -194,7 +194,7 @@ export function Dock({
 
 // ── A pane: its tab bar and its content ─────────────────────────────────────
 
-type DropZone = 'gauche' | 'droite' | 'ici'
+type DropZone = 'left' | 'right' | 'here'
 
 export function TabPane({
   pane,
@@ -234,7 +234,7 @@ export function TabPane({
   open: (v: View) => void
   close: (v: View) => void
   place: (v: View, index: number) => void
-  split: (v: View, side: 'gauche' | 'droite') => void
+  split: (v: View, side: 'left' | 'right') => void
   toggleSplit: () => void
   reset: () => void
   /** a tab's right-click menu */
@@ -271,16 +271,16 @@ export function TabPane({
   }
 
   const zoneUnder = (e: React.DragEvent): DropZone => {
-    if (isSplit) return 'ici'
+    if (isSplit) return 'here'
     const r = e.currentTarget.getBoundingClientRect()
     const x = (e.clientX - r.left) / r.width
-    return x < 0.33 ? 'gauche' : x > 0.67 ? 'droite' : 'ici'
+    return x < 0.33 ? 'left' : x > 0.67 ? 'right' : 'here'
   }
 
   const categories: { name: string; f: ViewDef['category'] }[] = [
     { name: 'Documents', f: 'document' },
-    { name: 'Outils', f: 'outil' },
-    { name: 'Pages ouvertes par une session', f: 'apercu' },
+    { name: 'Outils', f: 'tool' },
+    { name: 'Pages ouvertes par une session', f: 'preview' },
   ]
 
   return (
@@ -478,7 +478,7 @@ export function TabPane({
               const v = takeDrop(e)
               if (!v) return
               e.preventDefault()
-              if (z === 'ici') pane.tabs.includes(v) ? activate(v) : place(v, pane.tabs.length)
+              if (z === 'here') pane.tabs.includes(v) ? activate(v) : place(v, pane.tabs.length)
               else split(v, z)
             }}
           >
@@ -487,7 +487,7 @@ export function TabPane({
                 aria-hidden
                 className={cn(
                   'pointer-events-none absolute inset-y-1 rounded-md border-2 border-dashed border-foreground/25 bg-foreground/[0.05]',
-                  dropZone === 'gauche' ? 'left-1 w-[calc(50%-0.5rem)]' : dropZone === 'droite' ? 'right-1 w-[calc(50%-0.5rem)]' : 'inset-x-1',
+                  dropZone === 'left' ? 'left-1 w-[calc(50%-0.5rem)]' : dropZone === 'right' ? 'right-1 w-[calc(50%-0.5rem)]' : 'inset-x-1',
                 )}
               />
             )}

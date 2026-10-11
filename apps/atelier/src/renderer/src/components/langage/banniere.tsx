@@ -21,7 +21,7 @@ export function Banner({
       role="status"
       className="flex h-10 shrink-0 items-center gap-2.5 border-b border-etat-attention/30 bg-etat-attention-fond px-4"
     >
-      <StateIcon state="t_attend" />
+      <StateIcon state="waitingOnYou" />
       <span className="shrink-0 text-ui font-medium text-etat-attention-texte">{title}</span>
       {detail && <span className="min-w-0 flex-1 truncate text-ui text-muted-foreground">{detail}</span>}
       {!detail && <span className="flex-1" />}

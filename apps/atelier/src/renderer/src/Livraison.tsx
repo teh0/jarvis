@@ -66,12 +66,12 @@ export default function Release({
   const pendingAsk = asks[0]
   const status: { state: StateName; label: string } =
     l.state === 'done'
-      ? { state: 'fini', label: 'Faite' }
+      ? { state: 'done', label: 'Faite' }
       : l.state === 'failed'
-        ? { state: 'erreur', label: 'Échouée' }
+        ? { state: 'error', label: 'Échouée' }
         : pendingAsk
-          ? { state: 't_attend', label: "T'attend" }
-          : { state: 'actif', label: 'En cours' }
+          ? { state: 'waitingOnYou', label: "T'attend" }
+          : { state: 'active', label: 'En cours' }
 
   /** A complete round goes out on its own: the agent is waiting, nothing to confirm (like a ticket). */
   const send = (a: Ask, r: Record<number, string>): void => {
@@ -147,7 +147,7 @@ export default function Release({
       )}
       {l.state !== 'running' && l.reason && (
         <div className="flex min-h-10 shrink-0 items-center gap-2.5 border-b px-4 py-2 text-ui">
-          <StateIcon state={l.state === 'done' ? 'fini' : 'erreur'} muted={l.state === 'done'} />
+          <StateIcon state={l.state === 'done' ? 'done' : 'error'} muted={l.state === 'done'} />
           <span className="whitespace-pre-wrap text-muted-foreground">{l.reason}</span>
         </div>
       )}
@@ -165,7 +165,7 @@ export default function Release({
             {shipping.map((t) => (
               <div key={t.id} className="flex h-8 items-center gap-3 border-b border-border/60 px-4 text-ui">
                 <span title={t.pr_state === 'MERGED' ? 'Fusionnée' : 'Ouverte'} className="flex">
-                  <StateIcon state={t.pr_state === 'MERGED' || l.state === 'done' ? 'fini' : 'en_cours'} muted />
+                  <StateIcon state={t.pr_state === 'MERGED' || l.state === 'done' ? 'done' : 'inProgress'} muted />
                 </span>
                 <Ident className="w-14">{shortId(projectName, t.number)}</Ident>
                 <span className="flex w-[72px] shrink-0">
@@ -190,7 +190,7 @@ export default function Release({
         {/* On the right, the session: the agent's real terminal. */}
         <div className="flex w-[520px] shrink-0 flex-col border-l bg-surface-panneau">
           <div className="flex h-9 shrink-0 items-center gap-2 px-3 shadow-[inset_0_-1px_0_var(--border)]">
-            <StateIcon state={l.alive ? (pendingAsk ? 't_attend' : 'actif') : 'arrete'} muted />
+            <StateIcon state={l.alive ? (pendingAsk ? 'waitingOnYou' : 'active') : 'stopped'} muted />
             <span className="text-ui font-medium">Session</span>
             {!l.alive && <span className="text-note text-muted-foreground">close</span>}
           </div>

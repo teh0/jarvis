@@ -88,7 +88,7 @@ export default function McpSection({
         <span className="flex-1">
           {risky.length > 0 && (
             <StateLabel
-              state="erreur"
+              state="error"
               label={`${risky.length} identifiant${risky.length > 1 ? 's' : ''} en clair`}
             />
           )}
@@ -202,8 +202,8 @@ export default function McpSection({
  * argument is an error to fix; a variable is fine.
  */
 export function SecretRisk({ k }: { k: SecretKind }): React.JSX.Element {
-  if (k === 'inline') return <StateLabel state="erreur" label="Secret en clair" />
-  if (k === 'argv') return <StateLabel state="erreur" label="Secret en argument" />
-  if (k === 'variable') return <StateLabel state="fini" label="Variable" />
-  return <StateLabel state="en_attente" label="Sans secret" />
+  if (k === 'inline') return <StateLabel state="error" label="Secret en clair" />
+  if (k === 'argv') return <StateLabel state="error" label="Secret en argument" />
+  if (k === 'variable') return <StateLabel state="done" label="Variable" />
+  return <StateLabel state="pending" label="Sans secret" />
 }

@@ -36,14 +36,14 @@ import { StateIcon, type StateName } from '@/components/langage/etat'
 /** Each event kind's icon, in the detail. No emoji: the Lucide set. */
 const EVENT_ICONS: Partial<Record<EventKind, LucideIcon>> = {
   skill: ChevronsRight,
-  lance: Play,
-  fini: Square,
+  launched: Play,
+  finished: Square,
   bash: SquareTerminal,
-  ecrit: Pencil,
+  wrote: Pencil,
   commit: GitCommitHorizontal,
   question: MessageCircleQuestion,
-  repere: Signpost,
-  reponse: CornerDownRight,
+  marker: Signpost,
+  answer: CornerDownRight,
   test: FlaskConical,
   document: FileText,
   verification: ListChecks,
@@ -65,7 +65,7 @@ const elapsed = (start: string, end: string | null): number | null => {
 
 const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' : ''}`
 
-const ROLES: Record<Role, string> = { implementation: 'Implémentation', relecture: 'Relecture', autre: 'Sous-agent' }
+const ROLES: Record<Role, string> = { implementation: 'Implémentation', review: 'Relecture', other: 'Sous-agent' }
 
 /** A chevron that turns a quarter when the row is open. */
 function Chevron({ open, hidden }: { open: boolean; hidden?: boolean }): React.JSX.Element {
@@ -92,7 +92,7 @@ function EventLines({ events }: { events: ThreadEvent[] }): React.JSX.Element {
             key={i}
             className={cn(
               'flex gap-2.5 py-[3px] leading-4',
-              l.kind === 'texte' && 'font-sans text-muted-foreground',
+              l.kind === 'text' && 'font-sans text-muted-foreground',
             )}
           >
             <span className="w-10 shrink-0 text-muted-foreground" title={l.at}>
@@ -136,7 +136,7 @@ function Collapsible({
 }
 
 /** A subagent's state: working, done, or cut off. */
-const cardState = (c: SubagentCard): StateName => (c.endedAt === null ? 'actif' : c.status ? 'arrete' : 'fini')
+const cardState = (c: SubagentCard): StateName => (c.endedAt === null ? 'active' : c.status ? 'stopped' : 'done')
 
 /** A subagent on one row with its summary below; its actions on click. */
 function AgentLine({ card }: { card: SubagentCard }): React.JSX.Element {
@@ -226,7 +226,7 @@ function FactLine({
 
 /** What surfaces from a stage without expanding it. */
 function FactItem({ f }: { f: Highlight }): React.JSX.Element {
-  if (f.kind === 'carte') return <AgentLine card={f.card} />
+  if (f.kind === 'card') return <AgentLine card={f.card} />
   if (f.kind === 'question')
     return (
       <FactLine
@@ -234,7 +234,7 @@ function FactItem({ f }: { f: Highlight }): React.JSX.Element {
           f.answer ? (
             <MessageCircleQuestion className="size-3.5 text-trait" aria-label="question" />
           ) : (
-            <StateIcon state="t_attend" muted />
+            <StateIcon state="waitingOnYou" muted />
           )
         }
       >
@@ -285,9 +285,9 @@ function FactItem({ f }: { f: Highlight }): React.JSX.Element {
 
 /** A demo step's outcome, in the states' vocabulary. */
 const DEMO_STEP_STATES: Record<string, { state: StateName; label: string }> = {
-  ok: { state: 'fini', label: 'vérifiée' },
-  echec: { state: 'erreur', label: 'échec' },
-  bloque: { state: 't_attend', label: 'bloquée' },
+  ok: { state: 'done', label: 'vérifiée' },
+  echec: { state: 'error', label: 'échec' },
+  bloque: { state: 'waitingOnYou', label: 'bloquée' },
 }
 
 /** Decisions made alone: shown up to two, grouped beyond that. */
@@ -308,9 +308,9 @@ function Decisions({ decisions }: { decisions: ThreadEvent[] }): React.JSX.Eleme
 
 /** A stage's state: working, waiting on you (unanswered question), or done. */
 function stageState(c: Chapter): StateName {
-  if (c.highlights.some((f) => f.kind === 'question' && f.answer === null) && !c.highlights.some((f) => f.kind === 'carte' && f.card.endedAt === null))
-    return c.inProgress ? 't_attend' : 'fini'
-  return c.inProgress ? 'actif' : 'fini'
+  if (c.highlights.some((f) => f.kind === 'question' && f.answer === null) && !c.highlights.some((f) => f.kind === 'card' && f.card.endedAt === null))
+    return c.inProgress ? 'waitingOnYou' : 'done'
+  return c.inProgress ? 'active' : 'done'
 }
 
 /** A stage: a 32 px collapsible row, and its content indented. */
@@ -446,7 +446,7 @@ export default function ReadableView({
         <div>
           {chapters.map((c, i) => {
             const state = stageState(c)
-            const openByDefault = state === 'actif' || state === 't_attend'
+            const openByDefault = state === 'active' || state === 'waitingOnYou'
             const open = manualOpen[c.key] ?? openByDefault
             return (
               <StageRow

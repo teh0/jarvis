@@ -7,10 +7,10 @@ import { RowGroup, EmptyRow, Segments } from '@/components/langage/reglage'
 
 /** A declaration's risk, in the state vocabulary: icon and word. */
 function ServerRisk({ s }: { s: Server }): React.JSX.Element {
-  if (s.secret === 'en-dur') return <StateLabel state="erreur" label="Secret en clair" />
-  if (s.secret === 'argv') return <StateLabel state="erreur" label="Secret en argument" />
-  if (s.secret === 'variable') return <StateLabel state="fini" label="Variable" />
-  return <StateLabel state="en_attente" label="Sans secret" />
+  if (s.secret === 'en-dur') return <StateLabel state="error" label="Secret en clair" />
+  if (s.secret === 'argv') return <StateLabel state="error" label="Secret en argument" />
+  if (s.secret === 'variable') return <StateLabel state="done" label="Variable" />
+  return <StateLabel state="pending" label="Sans secret" />
 }
 
 const DECLARED_IN: Record<Server['scope'], string> = {

@@ -89,18 +89,18 @@ describe('readEvents', () => {
   })
 
   it('subagents: named, launched with their model, finished with duration and tokens', () => {
-    const l = show(thread().filter((x) => x.kind === 'lance' || x.kind === 'fini'))
+    const l = show(thread().filter((x) => x.kind === 'launched' || x.kind === 'finished'))
     expect(l).toEqual([
-      'implement·1 lance lancé (sonnet) — Implement Task 1: provider fix',
-      'implement·1 fini fini — 53 s · 42 k jetons',
-      'review·1 lance lancé (opus) — Review Task 1 + branch',
-      'review·1 fini fini — 37 s · 43 k jetons',
+      'implement·1 launched lancé (sonnet) — Implement Task 1: provider fix',
+      'implement·1 finished fini — 53 s · 42 k jetons',
+      'review·1 launched lancé (opus) — Review Task 1 + branch',
+      'review·1 finished fini — 37 s · 43 k jetons',
     ])
   })
 
   it('what the subagent does is under its name: file written, commands, commit', () => {
     const l = show(thread().filter((x) => x.agent === 'implement·1'))
-    expect(l).toContain('implement·1 ecrit app/test/session_creation_provider_test.dart')
+    expect(l).toContain('implement·1 wrote app/test/session_creation_provider_test.dart')
     expect(l).toContain('implement·1 commit a6e2b4dc')
     expect(l.some((x) => x.startsWith('implement·1 bash flutter test test/session_creation_provider_test.dart'))).toBe(true)
   })
@@ -110,13 +110,13 @@ describe('readEvents', () => {
   })
 
   it('main session texts, on one line', () => {
-    const t = thread().filter((x) => x.kind === 'texte')
+    const t = thread().filter((x) => x.kind === 'text')
     expect(t[0].text).toBe("Je regarde d'abord le code du parcours.")
     expect(t.every((x) => x.agent === 'main' && !x.text.includes('\n'))).toBe(true)
   })
 
   it('workflow sheet markers: each Ruling once, even if reread or rewritten', () => {
-    const r = thread().filter((x) => x.kind === 'repere')
+    const r = thread().filter((x) => x.kind === 'marker')
     expect(r).toHaveLength(3)
     expect(r.every((x) => x.label === 'décision' && x.text.startsWith('Ruling:'))).toBe(true)
     expect(r[1].text).toMatch(/^Ruling: on borne la demande \(recipeCountFor\)/)
@@ -124,8 +124,8 @@ describe('readEvents', () => {
 
   it('without markers, the thread is still complete', () => {
     const l = thread([])
-    expect(l.some((x) => x.kind === 'repere')).toBe(false)
-    expect(l.filter((x) => x.kind === 'lance')).toHaveLength(2)
+    expect(l.some((x) => x.kind === 'marker')).toBe(false)
+    expect(l.filter((x) => x.kind === 'launched')).toHaveLength(2)
     expect(l.filter((x) => x.kind === 'commit')).toHaveLength(1)
   })
 
@@ -148,10 +148,10 @@ describe('readEvents', () => {
   })
 
   it('the answer to a question, linked to its call', () => {
-    const r = thread().filter((x) => x.kind === 'question' || x.kind === 'reponse')
+    const r = thread().filter((x) => x.kind === 'question' || x.kind === 'answer')
     expect(r.map((x) => [x.kind, x.text])).toEqual([
       ['question', 'Spec'],
-      ['reponse', 'Oui, go'],
+      ['answer', 'Oui, go'],
     ])
     expect(r[0].callId).toBe(r[1].callId)
   })

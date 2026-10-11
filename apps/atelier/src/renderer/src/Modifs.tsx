@@ -182,7 +182,7 @@ function FileRow({
           </span>
           <DiffStat additions={f.additions} deletions={f.deletions} />
         </button>
-        {f.status !== 'D' && <EditorButton line={null} onClick={() => void openAtFirstChange()} group="fichier" />}
+        {f.status !== 'D' && <EditorButton line={null} onClick={() => void openAtFirstChange()} group="file" />}
       </div>
       {expanded && <DiffBlock cwd={cwd} path={f.path} source={source} refreshKey={`${f.additions}:${f.deletions}`} />}
     </div>
@@ -240,7 +240,7 @@ function EditorButton({
 }: {
   line: number | null
   onClick: () => void
-  group: 'fichier' | 'bloc'
+  group: 'file' | 'hunk'
 }): React.JSX.Element | null {
   const { defaultEditor } = useEditors()
   if (!defaultEditor) return null
@@ -258,7 +258,7 @@ function EditorButton({
       aria-label={title}
       className={cn(
         'flex size-6 shrink-0 items-center justify-center rounded font-sans text-muted-foreground opacity-0 outline-none hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50',
-        group === 'fichier' ? 'group-hover/fichier:opacity-100' : 'size-5 group-hover/bloc:opacity-100',
+        group === 'file' ? 'group-hover/file:opacity-100' : 'size-5 group-hover/hunk:opacity-100',
       )}
     >
       <SquareArrowOutUpRight className="size-3.5" aria-hidden />
@@ -331,7 +331,7 @@ function DiffBlock({
                       <EditorButton
                         line={l.target}
                         onClick={() => void openAtLine(filePath, l.target ?? 1)}
-                        group="bloc"
+                        group="hunk"
                       />
                     )}
                   </span>

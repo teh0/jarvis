@@ -115,14 +115,14 @@ export default function PrDialog({
             </label>
             {missingBackwardCompat && (
               <p className="flex items-center gap-2 text-note text-muted-foreground">
-                <StateIcon state="t_attend" muted />
+                <StateIcon state="waitingOnYou" muted />
                 La section « Rétrocompatibilité » est vide : écris « rien ne casse », ou ce qui casserait
                 pour une version déjà installée.
               </p>
             )}
             {preview.uncommitted > 0 && (
               <p className="flex items-center gap-2 text-note text-muted-foreground">
-                <StateIcon state="en_attente" />
+                <StateIcon state="pending" />
                 {preview.uncommitted} fichier{preview.uncommitted > 1 ? 's' : ''} non commité
                 {preview.uncommitted > 1 ? 's' : ''} dans le dossier de travail : ils ne partent pas.
               </p>
@@ -157,7 +157,7 @@ export default function PrDialog({
 
         {error && (
           <p className="flex items-start gap-2 text-ui text-etat-danger-texte">
-            <StateIcon state="erreur" className="mt-[3px]" />
+            <StateIcon state="error" className="mt-[3px]" />
             {error}
           </p>
         )}

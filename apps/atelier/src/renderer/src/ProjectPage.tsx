@@ -154,7 +154,7 @@ export default function ProjectPage({
       </header>
       {iconRejection !== '' && (
         <p className="flex items-center gap-2 text-ui text-etat-danger-texte">
-          <StateIcon state="erreur" />
+          <StateIcon state="error" />
           {iconRejection}
         </p>
       )}
@@ -224,7 +224,7 @@ export default function ProjectPage({
                       className="flex items-center gap-2"
                       title="Ce skill n'est posé nulle part : un agent ne pourra pas le charger."
                     >
-                      <StateLabel state="erreur" label="Absent" />
+                      <StateLabel state="error" label="Absent" />
                       <span className="font-mono text-note text-muted-foreground">{x.skill}</span>
                     </span>
                   ))}

@@ -809,15 +809,15 @@ export default function TicketCapture({
    * closed after its work, stopped midway, or not born.
    */
   const sessionState = (p: SessionPhase): StateName => {
-    if (asks.some((a) => filedUnder(a) === p)) return 't_attend'
-    if (isBusy(p) || (p === WORKFLOW && isAlive(p) && (boardState?.subagents ?? 0) > 0)) return 'actif'
-    if (isAlive(p)) return 'en_attente'
-    if (p === CLEANUP) return phase !== 'raw' ? 'fini' : hasSession(p) ? 'arrete' : 'en_attente'
-    if (!hasSession(p)) return 'en_attente'
-    if (p === DEMO) return 'fini'
-    return workflowClosed ? 'fini' : 'arrete'
+    if (asks.some((a) => filedUnder(a) === p)) return 'waitingOnYou'
+    if (isBusy(p) || (p === WORKFLOW && isAlive(p) && (boardState?.subagents ?? 0) > 0)) return 'active'
+    if (isAlive(p)) return 'pending'
+    if (p === CLEANUP) return phase !== 'raw' ? 'done' : hasSession(p) ? 'stopped' : 'pending'
+    if (!hasSession(p)) return 'pending'
+    if (p === DEMO) return 'done'
+    return workflowClosed ? 'done' : 'stopped'
   }
-  const SESSION_LABELS: Partial<Record<StateName, string>> = { en_attente: 'Au repos', fini: 'Close' }
+  const SESSION_LABELS: Partial<Record<StateName, string>> = { pending: 'Au repos', done: 'Close' }
 
   // ── The header's figures, like a PR page ──────────────────────────────────
   const workflowSession = sessions.filter((x) => x.phase === WORKFLOW).at(-1)
@@ -921,7 +921,7 @@ export default function TicketCapture({
 
   // ── The demo (decision 015) ───────────────────────────────────────────────
   const demoFacts = boardState?.demo ?? null
-  const hasDemo = !!demoFacts && demoFacts.state !== 'aucune'
+  const hasDemo = !!demoFacts && demoFacts.state !== 'none'
 
   // ── The views that appear on their own ────────────────────────────────────
   // A preview a session puts up, the journal when coding starts, the demo when
@@ -945,7 +945,7 @@ export default function TicketCapture({
   const resetLayout = (): void => setDisp((d) => ({ ...initialLayout(), known: d.known }))
   /** Does a view still exist? A preview may have been deleted. */
   const viewExists = (v: View): boolean => !v.startsWith('vue:') || previews.some((a) => `vue:${a.id}` === v)
-  const demoRunning = demoFacts?.state === 'en_cours' || demoFacts?.state === 'au_repos'
+  const demoRunning = demoFacts?.state === 'running' || demoFacts?.state === 'idle'
   // It can be launched by hand once the ticket has its worktree; it then jumps
   // the queue, without cutting the one running.
   const canLaunchDemo = !!worktree && !demoRunning
@@ -959,7 +959,7 @@ export default function TicketCapture({
   // To review, demo passed — or a ticket from before the demo, which has none —,
   // and no PR yet: that is the ticket's main action.
   const canShip =
-    !!id && !!worktree && !pr && boardState?.state === 'a_verifier' && (demoFacts?.state === 'passee' || !hasDemo)
+    !!id && !!worktree && !pr && boardState?.state === 'toReview' && (demoFacts?.state === 'passed' || !hasDemo)
   const prButton = (
     <Button size="sm" className="h-7" onClick={() => setPrDialogOpen(true)} title="Pousser la branche et ouvrir la PR">
       <GitPullRequest className="size-3.5" />
@@ -1001,7 +1001,7 @@ export default function TicketCapture({
         )
       }
     />
-  ) : demoFacts?.state === 't_attend' ? (
+  ) : demoFacts?.state === 'waitingOnYou' ? (
     /* The demo blocked, or failed twice: the ticket waits on you, and we say
        on which step — without having to open the tab to find out. */
     <Banner
@@ -1017,7 +1017,7 @@ export default function TicketCapture({
         </Button>
       }
     />
-  ) : demoFacts?.state === 'au_repos' ? (
+  ) : demoFacts?.state === 'idle' ? (
     <Banner
       title="La démo s’est arrêtée en route"
       detail="Sa session a rendu la main sans rapporter toutes ses étapes."
@@ -1125,7 +1125,7 @@ export default function TicketCapture({
             </a>
           </>
         ) : (
-          <StateLabel state={boardState?.state ?? 'a_faire'} />
+          <StateLabel state={boardState?.state ?? 'todo'} />
         )}
         <TypeMenu
           type={type}
@@ -1318,7 +1318,7 @@ export default function TicketCapture({
     if (p === DEMO) return null
     if (p === WORKFLOW && workflowClosed && !showWorkflow)
       return {
-        state: 'fini' as StateName,
+        state: 'done' as StateName,
         text: 'Session close : le code est fini. La démo prend la suite.',
         buttonLabel: 'Reprendre la conversation',
         run: () => {
@@ -1332,7 +1332,7 @@ export default function TicketCapture({
       }
     if (terminalShown && !isAlive(p))
       return {
-        state: 'arrete' as StateName,
+        state: 'stopped' as StateName,
         text: 'La session s’est arrêtée.',
         buttonLabel: 'Repartir de sa conversation',
         run: () => {
@@ -1445,20 +1445,20 @@ export default function TicketCapture({
         category: 'document',
         dimmed,
         badge:
-          d === 'demo' && demoFacts && demoFacts.state !== 'aucune' && demoFacts.state !== 'a_venir' ? (
+          d === 'demo' && demoFacts && demoFacts.state !== 'none' && demoFacts.state !== 'upcoming' ? (
             <StateLabel state={DEMO_TAB_STATES[demoFacts.state]} showWord={false} muted />
           ) : undefined,
       }
     }
-    if (v === 'figma') return { id: v, name: 'Figma', Icon: Frame, category: 'outil', keepMounted: true }
-    if (v === 'navigateur') return { id: v, name: 'Navigateur', Icon: Globe, category: 'outil', keepMounted: true }
-    if (v === 'simulateur') return { id: v, name: 'Simulateur', Icon: Smartphone, category: 'outil' }
+    if (v === 'figma') return { id: v, name: 'Figma', Icon: Frame, category: 'tool', keepMounted: true }
+    if (v === 'navigateur') return { id: v, name: 'Navigateur', Icon: Globe, category: 'tool', keepMounted: true }
+    if (v === 'simulateur') return { id: v, name: 'Simulateur', Icon: Smartphone, category: 'tool' }
     const a = previews.find((x) => `vue:${x.id}` === v)
     return {
       id: v,
       name: a ? a.title || hostOf(a.url) : 'Page',
       Icon: a && isDevice(a) ? Smartphone : Globe,
-      category: 'apercu',
+      category: 'preview',
       keepMounted: true,
     }
   }
@@ -1502,17 +1502,17 @@ export default function TicketCapture({
   const viewMenu = (v: View, fromTab: boolean): MenuEntry[][] => {
     const isSplit = disp.panes.length === 2
     const isOpen = paneOf(disp, v) >= 0
-    const closeNeighborsEntry = (q: 'autres' | 'droite' | 'gauche'): MenuEntry => ({
+    const closeNeighborsEntry = (q: 'others' | 'right' | 'left'): MenuEntry => ({
       key: q,
-      name: q === 'autres' ? 'Fermer les autres onglets' : q === 'droite' ? 'Fermer les onglets à droite' : 'Fermer les onglets à gauche',
-      Icon: q === 'autres' ? ListX : q === 'droite' ? ArrowRightToLine : ArrowLeftToLine,
+      name: q === 'others' ? 'Fermer les autres onglets' : q === 'right' ? 'Fermer les onglets à droite' : 'Fermer les onglets à gauche',
+      Icon: q === 'others' ? ListX : q === 'right' ? ArrowRightToLine : ArrowLeftToLine,
       disabled: neighbors(disp, v, q).length === 0,
       run: () => setDisp((d) => closeNeighbors(d, v, q)),
     })
     return [
       [
         { key: 'fermer', name: 'Fermer', Icon: X, shortcut: '⌘W', disabled: !closable(disp, v), run: () => setDisp((d) => closeView(d, v)) },
-        ...(fromTab ? [closeNeighborsEntry('autres'), closeNeighborsEntry('droite'), closeNeighborsEntry('gauche')] : []),
+        ...(fromTab ? [closeNeighborsEntry('others'), closeNeighborsEntry('right'), closeNeighborsEntry('left')] : []),
       ],
       isSplit
         ? [
@@ -1531,8 +1531,8 @@ export default function TicketCapture({
               name: 'Scinder à droite',
               Icon: Columns2,
               shortcut: '⌘\\',
-              disabled: splitView(disp, v, 'droite') === disp,
-              run: () => setDisp((d) => splitView(d, v, 'droite')),
+              disabled: splitView(disp, v, 'right') === disp,
+              run: () => setDisp((d) => splitView(d, v, 'right')),
             },
           ],
       [
@@ -1646,13 +1646,13 @@ export default function TicketCapture({
     worktree: workDir,
     actions: [
       ...(canCleanup && project
-        ? [{ id: 'propre', name: 'Mettre au propre', icon: 'propre' as const, run: startCleanup }]
+        ? [{ id: 'propre', name: 'Mettre au propre', icon: 'cleanup' as const, run: startCleanup }]
         : []),
       ...(canLaunch
-        ? [{ id: 'lancer', name: `Lancer ${workflowName}`, icon: 'lancer' as const, run: startWorkflow }]
+        ? [{ id: 'lancer', name: `Lancer ${workflowName}`, icon: 'launch' as const, run: startWorkflow }]
         : []),
       ...(canStop
-        ? [{ id: 'arreter', name: 'Arrêter le workflow…', icon: 'arreter' as const, run: () => setStopRequest(WORKFLOW) }]
+        ? [{ id: 'arreter', name: 'Arrêter le workflow…', icon: 'stop' as const, run: () => setStopRequest(WORKFLOW) }]
         : []),
       ...(canShip
         ? [{ id: 'pr', name: 'Valider et ouvrir la PR…', icon: 'pr' as const, run: () => setPrDialogOpen(true) }]
@@ -1661,14 +1661,14 @@ export default function TicketCapture({
         ? [{ id: 'voir-pr', name: `Ouvrir la PR #${pr.number} sur GitHub`, icon: 'pr' as const, run: () => window.open(pr.url) }]
         : []),
       ...(canLaunchDemo && hasWorkflow
-        ? [{ id: 'demo', name: 'Lancer la démo maintenant', icon: 'lancer' as const, run: startDemo }]
+        ? [{ id: 'demo', name: 'Lancer la démo maintenant', icon: 'launch' as const, run: startDemo }]
         : []),
       ...(turn
         ? [
             {
               id: 'repondre',
               name: questionCount > 1 ? `Répondre aux ${questionCount} questions` : 'Répondre à la question',
-              icon: 'repondre' as const,
+              icon: 'answer' as const,
               run: () => setOpenAsk({ qid: turn.qid, i: Math.max(0, nextQuestion) }),
             },
           ]
@@ -1688,14 +1688,14 @@ export default function TicketCapture({
       ...DOCUMENTS.map((d) => ({
         id: `vue-${d}`,
         name: OPEN_DOCUMENT_LABELS[d],
-        icon: 'vue' as const,
+        icon: 'view' as const,
         shortcut: documentShortcut(d),
         run: () => show(d),
       })),
       ...toolBar.map((o) => ({
         id: `outil-${o.key}`,
         name: o.key === 'figma' ? 'Ouvrir Figma' : `Ouvrir le ${o.name.toLowerCase()}`,
-        icon: 'vue' as const,
+        icon: 'view' as const,
         run: o.open,
       })),
       ...(closable(disp, active(disp))
@@ -1703,7 +1703,7 @@ export default function TicketCapture({
             {
               id: 'fermer-onglet',
               name: `Fermer l’onglet ${viewDef(active(disp)).name}`,
-              icon: 'fermer' as const,
+              icon: 'close' as const,
               shortcut: '⌘W',
               run: () => setDisp((d) => closeView(d, active(d))),
             },
@@ -1714,7 +1714,7 @@ export default function TicketCapture({
             {
               id: 'rouvrir-onglet',
               name: 'Rouvrir l’onglet fermé',
-              icon: 'vue' as const,
+              icon: 'view' as const,
               shortcut: '⌘⇧T',
               run: () => setDisp((d) => reopenView(d, viewExists)),
             },
@@ -1723,17 +1723,17 @@ export default function TicketCapture({
       {
         id: 'scinder',
         name: disp.panes.length === 2 ? 'Rassembler les onglets' : 'Scinder à droite',
-        icon: 'scinder' as const,
+        icon: 'split' as const,
         shortcut: '⌘\\',
         run: () => setDisp(toggleSplit),
       },
-      { id: 'disposition', name: 'Réinitialiser la disposition', icon: 'disposition' as const, run: resetLayout },
+      { id: 'disposition', name: 'Réinitialiser la disposition', icon: 'layout' as const, run: resetLayout },
       ...(worktree?.branch
         ? [
             {
               id: 'branche',
               name: 'Copier la branche',
-              icon: 'copier' as const,
+              icon: 'copy' as const,
               run: () => window.atelier.copyToClipboard(worktree.branch),
             },
           ]
@@ -2255,13 +2255,13 @@ function FigmaLinkField({
 }
 
 /** The Démo tab's icon: where the demo stands, without the word (it is in the header). */
-const DEMO_TAB_STATES: Record<Exclude<NonNullable<BoardStatus['demo']>['state'], 'aucune' | 'a_venir'>, StateName> = {
-  en_file: 'en_attente',
-  en_cours: 'actif',
-  au_repos: 't_attend',
-  retour_code: 'erreur',
-  passee: 'fini',
-  t_attend: 't_attend',
+const DEMO_TAB_STATES: Record<Exclude<NonNullable<BoardStatus['demo']>['state'], 'none' | 'upcoming'>, StateName> = {
+  queued: 'pending',
+  running: 'active',
+  idle: 'waitingOnYou',
+  backToCode: 'error',
+  passed: 'done',
+  waitingOnYou: 'waitingOnYou',
 }
 
 /**
@@ -2403,7 +2403,7 @@ function WritingPlaceholder({ label }: { label: string }): React.JSX.Element {
   const widths = ['92%', '78%', '85%', '45%', '88%', '66%']
   return (
     <div className="flex flex-col gap-5">
-      <StateLabel state="actif" label={label} large />
+      <StateLabel state="active" label={label} large />
       <div className="flex flex-col gap-3 text-muted-foreground">
         {widths.map((l, i) => (
           <div key={i} className="ligne-fantome" style={{ width: l, animationDelay: `${i * 160}ms` }} />

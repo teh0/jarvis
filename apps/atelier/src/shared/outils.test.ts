@@ -33,9 +33,9 @@ describe('Figma', () => {
       { id: 1, name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta' },
       { id: 2, name: 'Même', link: link },
     ])
-    expect(l.map((c) => c.key)).toEqual(['ticket', 'projet:1'])
+    expect(l.map((c) => c.key)).toEqual(['ticket', 'project:1'])
     expect(figmaChoices('', [{ id: 1, name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta' }])[0].source).toBe(
-      'projet',
+      'project',
     )
     expect(figmaChoices('https://evil.com/x', [])).toEqual([])
   })

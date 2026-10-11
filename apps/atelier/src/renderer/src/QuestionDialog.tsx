@@ -123,7 +123,7 @@ export default function QuestionDialog({
         {/* A compact header: the state, the agent's tag, the position. */}
         <DialogHeader className="gap-2 border-b px-4 pb-3 pt-3 pr-12">
           <span className="flex items-center gap-2 text-note text-muted-foreground">
-            <StateLabel state="t_attend" />
+            <StateLabel state="waitingOnYou" />
             <span aria-hidden>·</span>
             <span className="truncate">{q.header || `Question ${position}`}</span>
             {total > 1 && (

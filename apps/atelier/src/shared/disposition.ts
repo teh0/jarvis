@@ -157,14 +157,14 @@ export function closeView(d: Layout, v: View): Layout {
 }
 
 /** What "close others", "to the right" or "to the left" of a tab would close, in its pane. */
-export type Neighbors = 'autres' | 'droite' | 'gauche'
+export type Neighbors = 'others' | 'right' | 'left'
 
 export function neighbors(d: Layout, v: View, which: Neighbors): View[] {
   const g = d.panes[paneOf(d, v)]
   if (!g) return []
   const k = g.tabs.indexOf(v)
-  if (which === 'droite') return g.tabs.slice(k + 1)
-  if (which === 'gauche') return g.tabs.slice(0, k)
+  if (which === 'right') return g.tabs.slice(k + 1)
+  if (which === 'left') return g.tabs.slice(0, k)
   return g.tabs.filter((x) => x !== v)
 }
 
@@ -242,10 +242,10 @@ export function placeView(d: Layout, v: View, pane: number, index: number): Layo
  * goes to a new pane on that side — as long as another view stays behind;
  * a closed view opens along the way.
  */
-export function splitView(d: Layout, v: View, side: 'gauche' | 'droite'): Layout {
+export function splitView(d: Layout, v: View, side: 'left' | 'right'): Layout {
   const from = paneOf(d, v)
   if (d.panes.length === 2) {
-    const target = side === 'gauche' ? 0 : 1
+    const target = side === 'left' ? 0 : 1
     if (from < 0) return openView(d, v, target)
     return from === target ? activatePane(d, target, v) : moveView(d, v, target, d.panes[target].tabs.length)
   }
@@ -261,8 +261,8 @@ export function splitView(d: Layout, v: View, side: 'gauche' | 'droite'): Layout
   const newPane: Pane = { tabs: [v], active: v }
   return normalizeLayout({
     ...d,
-    panes: side === 'gauche' ? [newPane, remaining] : [remaining, newPane],
-    focus: side === 'gauche' ? 0 : 1,
+    panes: side === 'left' ? [newPane, remaining] : [remaining, newPane],
+    focus: side === 'left' ? 0 : 1,
     closed: d.closed.filter((x) => x !== v),
   })
 }
@@ -273,7 +273,7 @@ export function splitView(d: Layout, v: View, side: 'gauche' | 'droite'): Layout
  * pane's active view in front).
  */
 export function toggleSplit(d: Layout): Layout {
-  if (d.panes.length === 1) return splitView(d, d.panes[0].active, 'droite')
+  if (d.panes.length === 1) return splitView(d, d.panes[0].active, 'right')
   const activeView = active(d)
   return normalizeLayout({
     ...d,

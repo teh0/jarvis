@@ -9,7 +9,7 @@
 import type { Progress } from './progression.js'
 import type { DemoFacts } from './demo.js'
 
-export type BoardState = 'a_faire' | 'en_cours' | 't_attend' | 'a_verifier'
+export type BoardState = 'todo' | 'inProgress' | 'waitingOnYou' | 'toReview'
 
 /** What the board shows of a ticket: its column, and how far its workflow has got. */
 export type BoardStatus = {
@@ -30,10 +30,10 @@ export type BoardStatus = {
  * for a decision from you.
  */
 export const BOARD_COLUMNS: { id: BoardState; title: string; tint: string }[] = [
-  { id: 'a_faire', title: 'À faire', tint: 'var(--etat-neutre)' },
-  { id: 'en_cours', title: 'En cours', tint: 'var(--etat-actif)' },
-  { id: 't_attend', title: "T'attend", tint: 'var(--etat-attention)' },
-  { id: 'a_verifier', title: 'À vérifier', tint: 'var(--etat-succes)' },
+  { id: 'todo', title: 'À faire', tint: 'var(--etat-neutre)' },
+  { id: 'inProgress', title: 'En cours', tint: 'var(--etat-actif)' },
+  { id: 'waitingOnYou', title: "T'attend", tint: 'var(--etat-attention)' },
+  { id: 'toReview', title: 'À vérifier', tint: 'var(--etat-succes)' },
 ]
 
 /** The facts the state is derived from, gathered by the main process. */
@@ -67,38 +67,38 @@ export type SessionFacts = {
 }
 
 export function boardStateOf(f: SessionFacts): BoardState {
-  if (!f.hasSession) return 'a_faire'
+  if (!f.hasSession) return 'todo'
   // Before anything else: a session asking a question is still "mid-turn" for
   // Claude Code, but it is waiting on you. The demo asks questions too (the
   // project sheet, the first time it needs it).
-  if (f.question) return 't_attend'
+  if (f.question) return 'waitingOnYou'
   const demo = f.demo?.state ?? 'aucune'
   // A demo that is queued or running: the AI is still working, even if the
   // workflow itself has handed back. Blocked or failed twice: it's on you.
-  if (demo === 'en_file' || demo === 'en_cours') return 'en_cours'
-  if (demo === 't_attend' || demo === 'au_repos') return 't_attend'
+  if (demo === 'queued' || demo === 'running') return 'inProgress'
+  if (demo === 'waitingOnYou' || demo === 'idle') return 'waitingOnYou'
   const baseState = boardStateWithoutDemo(f)
-  if (baseState === 'en_cours') return 'en_cours'
+  if (baseState === 'inProgress') return 'inProgress'
   // "To review" only once the demo has passed: finished code is no longer
   // proof, it is what triggers the demo.
-  if (demo === 'passee') return 'a_verifier'
-  if (demo === 'a_venir' || demo === 'retour_code') return 'en_cours'
+  if (demo === 'passed') return 'toReview'
+  if (demo === 'upcoming' || demo === 'backToCode') return 'inProgress'
   return baseState
 }
 
 /** The state as it read before demos: the workflow session alone. */
 export function boardStateWithoutDemo(f: SessionFacts): BoardState {
-  if (!f.hasSession) return 'a_faire'
-  if (f.question) return 't_attend'
-  if (f.ended) return 'a_verifier'
+  if (!f.hasSession) return 'todo'
+  if (f.question) return 'waitingOnYou'
+  if (f.ended) return 'toReview'
   // An interactive session never exits on its own: when the workflow has
   // finished all its tasks and hands back, it is the demo that waits on you,
   // not a question.
   const working = f.busy || f.subagents > 0
-  if (f.workDone && !working) return 'a_verifier'
+  if (f.workDone && !working) return 'toReview'
   // Alive and idle, but a subagent is working for it: it is waiting for its
   // report, not for you.
-  if (f.alive) return working || !f.started ? 'en_cours' : 't_attend'
+  if (f.alive) return working || !f.started ? 'inProgress' : 'waitingOnYou'
   // Open in the database, terminal dead: a paused session, one click resumes it.
-  return 't_attend'
+  return 'waitingOnYou'
 }

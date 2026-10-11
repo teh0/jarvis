@@ -15,7 +15,7 @@ import type { ThreadEvent } from './fil.js'
  * (`stageLabels`) and markers, both optional (decisions 011 and 014).
  */
 
-export type Role = 'implementation' | 'relecture' | 'autre'
+export type Role = 'implementation' | 'review' | 'other'
 
 /** A subagent, as its card shows it. */
 export type SubagentCard = {
@@ -43,7 +43,7 @@ export type SubagentCard = {
 
 /** What surfaces in a chapter without expanding, in time order. */
 export type Highlight =
-  | { kind: 'carte'; at: string; card: SubagentCard }
+  | { kind: 'card'; at: string; card: SubagentCard }
   | { kind: 'question'; at: string; text: string; answer: string | null }
   | { kind: 'commit'; at: string; hash: string; text: string }
   | { kind: 'document'; at: string; label: string; path: string; taskCount: number | null }
@@ -72,10 +72,10 @@ export type Chapter = {
 /** A subagent's role, from its type or description. */
 export function role(agentType: string, description: string): Role {
   const t = `${agentType} ${description}`.toLowerCase()
-  if (/review|relec|relis|verif|vérif|audit|check|critique/.test(t)) return 'relecture'
+  if (/review|relec|relis|verif|vérif|audit|check|critique/.test(t)) return 'review'
   if (/implement|impl[ée]ment|code|coder|fix|corrig|build|écri|write|refactor|task|tâche/.test(t))
     return 'implementation'
-  return 'autre'
+  return 'other'
 }
 
 /** "superpowers:writing-plans" → "Plan" per the workflow sheet's table, else "writing-plans". */
@@ -127,7 +127,7 @@ export function structureChapters(
       openChapter(e.at, e.text)
       continue
     }
-    if (e.kind === 'lance') {
+    if (e.kind === 'launched') {
       const c: SubagentCard = {
         name: e.agent,
         role: role(e.agentType ?? '', e.description ?? ''),
@@ -145,10 +145,10 @@ export function structureChapters(
         actions: [],
       }
       cards.set(e.agent, c)
-      currentChapter(e.at).highlights.push({ kind: 'carte', at: e.at, card: c })
+      currentChapter(e.at).highlights.push({ kind: 'card', at: e.at, card: c })
       continue
     }
-    if (e.kind === 'fini' && card) {
+    if (e.kind === 'finished' && card) {
       card.endedAt = e.at
       card.status = e.status ?? ''
       const elapsed = Date.parse(e.at) - Date.parse(card.startedAt)
@@ -157,11 +157,11 @@ export function structureChapters(
       continue
     }
     // Decisions surface, wherever they come from.
-    if (e.kind === 'repere') {
+    if (e.kind === 'marker') {
       currentChapter(e.at).decisions.push(e)
       continue
     }
-    if (e.kind === 'reponse') {
+    if (e.kind === 'answer') {
       const q = e.callId ? questions.get(e.callId) : undefined
       if (q) q.answer = e.text
       continue
@@ -176,10 +176,10 @@ export function structureChapters(
     if (card) {
       // What a subagent does stays under its card, summarized.
       if (e.kind === 'test') card.tests = e.ok ? 'ok' : 'neutre'
-      else if (e.kind === 'ecrit' || e.kind === 'document') {
+      else if (e.kind === 'wrote' || e.kind === 'document') {
         const f = e.path ?? e.text
         if (!card.files.includes(f)) card.files.push(f)
-        if (e.kind === 'ecrit') card.actions.push(e)
+        if (e.kind === 'wrote') card.actions.push(e)
       } else {
         if (e.kind === 'commit' && e.hash) card.commits.push(e.hash)
         card.actions.push(e)
@@ -206,7 +206,7 @@ export function structureChapters(
       ch.highlights.push({ kind: 'document', at: e.at, label: e.label ?? '', path, taskCount: e.taskCount ?? null })
     } else if (e.kind !== 'test') {
       ch.actions.push(e)
-      if (e.kind === 'texte' && e.agent === 'main') ch.lastText = e.text
+      if (e.kind === 'text' && e.agent === 'main') ch.lastText = e.text
     }
   }
 
@@ -217,11 +217,11 @@ export function structureChapters(
       c.startedAt,
       ...c.actions.map((a) => a.at),
       ...c.decisions.map((a) => a.at),
-      ...c.highlights.flatMap((f) => (f.kind === 'carte' ? [f.at, f.card.endedAt ?? f.at] : [f.at])),
+      ...c.highlights.flatMap((f) => (f.kind === 'card' ? [f.at, f.card.endedAt ?? f.at] : [f.at])),
     ].filter(Boolean)
     const lastAt = times.reduce((a, b) => (b > a ? b : a), c.startedAt)
     c.endedAt = next ? next.startedAt : lastAt
-    const hasActiveCard = c.highlights.some((f) => f.kind === 'carte' && f.card.endedAt === null)
+    const hasActiveCard = c.highlights.some((f) => f.kind === 'card' && f.card.endedAt === null)
     c.inProgress = hasActiveCard || (!next && o.busy === true)
   })
   return chapters

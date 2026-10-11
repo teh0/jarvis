@@ -13,20 +13,20 @@ type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][nu
 
 /** An attempt's state, in the closed vocabulary of the design language: one icon, one word. */
 const ATTEMPT_STATE: Record<DemoState, { state: StateName; label: string }> = {
-  queued: { state: 'en_attente', label: 'En file' },
-  running: { state: 'actif', label: 'En cours' },
-  passed: { state: 'fini', label: 'Passée' },
-  failed: { state: 'erreur', label: 'Échec' },
-  blocked: { state: 't_attend', label: 'Bloquée' },
-  cancelled: { state: 'arrete', label: 'Annulée' },
+  queued: { state: 'pending', label: 'En file' },
+  running: { state: 'active', label: 'En cours' },
+  passed: { state: 'done', label: 'Passée' },
+  failed: { state: 'error', label: 'Échec' },
+  blocked: { state: 'waitingOnYou', label: 'Bloquée' },
+  cancelled: { state: 'stopped', label: 'Annulée' },
 }
 
 /** A step's outcome. The one running right now is "En cours". */
 const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string }> = {
-  todo: { state: 'en_attente', label: 'À faire' },
-  ok: { state: 'fini', label: 'Vérifiée' },
-  failed: { state: 'erreur', label: 'Échec' },
-  blocked: { state: 't_attend', label: 'Bloquée' },
+  todo: { state: 'pending', label: 'À faire' },
+  ok: { state: 'done', label: 'Vérifiée' },
+  failed: { state: 'error', label: 'Échec' },
+  blocked: { state: 'waitingOnYou', label: 'Bloquée' },
 }
 
 /**
@@ -225,7 +225,7 @@ function Attempt({
             </p>
           )}
           {t.steps.map((x) => {
-            const s = x.id === currentStepId ? { state: 'actif' as StateName, label: 'En cours' } : DEMO_STEP_STATE[x.status]
+            const s = x.id === currentStepId ? { state: 'active' as StateName, label: 'En cours' } : DEMO_STEP_STATE[x.status]
             return (
               <div
                 key={x.id}

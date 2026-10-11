@@ -50,12 +50,12 @@ export default function GitHubAccount({
     return (
       <RowGroup>
         <SettingsRow label="GitHub CLI" description="Installe-le avec « brew install gh », puis relis le disque.">
-          <StateLabel state="erreur" label="Absent" />
+          <StateLabel state="error" label="Absent" />
         </SettingsRow>
       </RowGroup>
     )
 
-  const state = !gh.connected ? 'erreur' : gh.missing.length ? 't_attend' : 'fini'
+  const state = !gh.connected ? 'error' : gh.missing.length ? 'waitingOnYou' : 'done'
 
   return (
     <RowGroup>
@@ -67,7 +67,7 @@ export default function GitHubAccount({
             : 'Les agents ne liront pas les issues et n’ouvriront pas de PR.'
         }
       >
-        <StateLabel state={state} label={state === 'fini' ? 'Connecté' : state === 't_attend' ? 'Droits manquants' : 'Déconnecté'} />
+        <StateLabel state={state} label={state === 'done' ? 'Connecté' : state === 'waitingOnYou' ? 'Droits manquants' : 'Déconnecté'} />
         <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => setInput((v) => !v)}>
           {gh.connected ? 'Changer…' : 'Connecter…'}
         </Button>
@@ -78,11 +78,11 @@ export default function GitHubAccount({
         return (
           <SettingsRow key={x.name} label={x.name} mono description={x.reason}>
             {a ? (
-              <StateLabel state="fini" label="Accordé" />
+              <StateLabel state="done" label="Accordé" />
             ) : x.required ? (
-              <StateLabel state="erreur" label="Manquant" />
+              <StateLabel state="error" label="Manquant" />
             ) : (
-              <StateLabel state="en_attente" label="Facultatif" />
+              <StateLabel state="pending" label="Facultatif" />
             )}
           </SettingsRow>
         )

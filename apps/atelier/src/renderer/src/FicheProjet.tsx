@@ -83,11 +83,11 @@ export default function ProjectSheet({ project }: { project: string }): React.JS
         >
           {sheet?.tried_at ? (
             <>
-              <StateLabel state="fini" label="Essayée" />
+              <StateLabel state="done" label="Essayée" />
               <RelativeTime date={sheet.tried_at} />
             </>
           ) : (
-            <StateLabel state="en_attente" label={sheet ? 'Jamais essayée' : 'À écrire'} />
+            <StateLabel state="pending" label={sheet ? 'Jamais essayée' : 'À écrire'} />
           )}
         </SettingsRow>
 

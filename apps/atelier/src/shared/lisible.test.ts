@@ -23,7 +23,7 @@ function thread(documents = [PLAN, SPEC]): ThreadEvent[] {
   linkSubagent(e, 'a8586ee19847a7bbb', meta.toolUseId)
   return [...out, ...readEvents(readFixture('agent-implementer.jsonl'), markers, e)]
 }
-const cards = (c: Chapter): SubagentCard[] => c.highlights.flatMap((f) => (f.kind === 'carte' ? [f.card] : []))
+const cards = (c: Chapter): SubagentCard[] => c.highlights.flatMap((f) => (f.kind === 'card' ? [f.card] : []))
 
 describe('structureChapters, on the real session', () => {
   const chapters = structureChapters(thread(), { stageLabels: STAGE_LABELS })
@@ -59,7 +59,7 @@ describe('structureChapters, on the real session', () => {
       tokens: 42351,
     })
     expect(impl.endedAt).not.toBeNull()
-    expect(review).toMatchObject({ role: 'relecture', model: 'opus' })
+    expect(review).toMatchObject({ role: 'review', model: 'opus' })
   })
 
   it('a card’s summary: files written, tests, commits', () => {
@@ -82,7 +82,7 @@ describe('structureChapters, on the real session', () => {
 
   it('the rest of the main session is collapsed in its chapter', () => {
     const kinds = new Set(chapters.flatMap((c) => c.actions.map((a) => a.kind)))
-    expect([...kinds].every((g) => ['bash', 'ecrit', 'texte'].includes(g))).toBe(true)
+    expect([...kinds].every((g) => ['bash', 'wrote', 'text'].includes(g))).toBe(true)
     expect(chapters.flatMap((c) => c.actions).every((a) => a.agent === 'main')).toBe(true)
     expect(chapters[0].lastText).toMatch(/^Je tiens la cause/)
   })
@@ -112,7 +112,7 @@ describe('structureChapters, edge cases', () => {
   it('a working subagent keeps its chapter in progress, even a past one', () => {
     const c = structureChapters([
       ev('01', 'main', 'skill', 'x:un'),
-      ev('02', 'impl·1', 'lance', 'lancé', { description: 'Implement A' }),
+      ev('02', 'impl·1', 'launched', 'lancé', { description: 'Implement A' }),
       ev('03', 'main', 'skill', 'x:deux'),
       ev('04', 'impl·1', 'bash', 'npm test'),
     ])
@@ -124,7 +124,7 @@ describe('structureChapters, edge cases', () => {
 
   it('a failing test leaves the summary neutral', () => {
     const c = structureChapters([
-      ev('01', 'a·1', 'lance', 'lancé'),
+      ev('01', 'a·1', 'launched', 'lancé'),
       ev('02', 'a·1', 'test', 'npm test', { ok: true }),
       ev('03', 'a·1', 'test', 'npm test', { ok: false }),
     ])
@@ -132,9 +132,9 @@ describe('structureChapters, edge cases', () => {
   })
 
   it('the role is read from the type or the description', () => {
-    expect(role('code-reviewer', '')).toBe('relecture')
+    expect(role('code-reviewer', '')).toBe('review')
     expect(role('general-purpose', 'Implement Task 2')).toBe('implementation')
-    expect(role('Explore', 'Find the router')).toBe('autre')
+    expect(role('Explore', 'Find the router')).toBe('other')
     expect(stageLabel('superpowers:writing-plans', STAGE_LABELS)).toBe('Plan')
   })
 })
