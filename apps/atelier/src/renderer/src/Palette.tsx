@@ -12,6 +12,7 @@ import {
   PanelBottom,
   Play,
   Plus,
+  FolderPlus,
   Settings,
   SquareArrowOutUpRight,
   CircleStop,
@@ -51,6 +52,7 @@ export default function Palette({
   projects,
   onOpenTicket,
   onNewTicket,
+  onNewProject,
   onSettings,
 }: {
   open: boolean
@@ -58,6 +60,8 @@ export default function Palette({
   projects: Project[]
   onOpenTicket: (t: TicketRow) => void
   onNewTicket: () => void
+  /** create a project from scratch with the AI */
+  onNewProject: () => void
   onSettings: () => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[]>([])
@@ -190,6 +194,10 @@ export default function Palette({
             <Plus />
             {tr('palette.newTicket')}
             <Shortcut keys="⌘N" className="ml-auto text-muted-foreground" />
+          </CommandItem>
+          <CommandItem value={tr('creation.open')} onSelect={run(onNewProject)} className="h-8 py-0 text-ui">
+            <FolderPlus />
+            {tr('creation.open')}
           </CommandItem>
           <CommandItem value={tr('palette.openSettings')} onSelect={run(onSettings)} className="h-8 py-0 text-ui">
             <Settings />

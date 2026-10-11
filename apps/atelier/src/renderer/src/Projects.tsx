@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, FolderPlus, Plus } from 'lucide-react'
 import type { Project, RepoLink, GhState } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import StackLogo from './StackLogo'
@@ -13,6 +13,7 @@ import { needsSetup } from '../../shared/setup'
 export default function Projects({
   projects,
   openAdd,
+  openCreate,
   resumeSetup,
   remove,
   repoLinks,
@@ -20,6 +21,8 @@ export default function Projects({
 }: {
   projects: Project[]
   openAdd: () => void
+  /** create a project from scratch with the AI */
+  openCreate: () => void
   resumeSetup: (p: Project) => void
   remove: (path: string) => void
   repoLinks: Map<string, RepoLink>
@@ -41,11 +44,18 @@ export default function Projects({
       />
     )
 
+  // Two ways in: create a project from scratch with the AI, or add one from the disk.
   const addButton = (
-    <Button size="sm" variant="outline" className="h-7 text-ui" onClick={openAdd}>
-      <Plus />
-      {t('projects.add')}
-    </Button>
+    <span className="flex items-center gap-2">
+      <Button size="sm" variant="outline" className="h-7 text-ui" onClick={openCreate}>
+        <FolderPlus />
+        {t('creation.open')}
+      </Button>
+      <Button size="sm" variant="outline" className="h-7 text-ui" onClick={openAdd}>
+        <Plus />
+        {t('projects.add')}
+      </Button>
+    </span>
   )
 
   return (

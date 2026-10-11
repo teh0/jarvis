@@ -9,6 +9,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
 import Projects from './Projects'
 import SetupTunnel from './setup/SetupTunnel'
+import Creation from './Creation'
 import Settings from './Settings'
 import Tickets from './Tickets'
 import NewTicketDialog from './NewTicketDialog'
@@ -28,6 +29,8 @@ export default function App(): React.JSX.Element {
   // The set-up tunnel: a new project, or one whose set-up is resumed.
   const [setup, setSetup] = useState<{ resume: Project | null } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // Creating a project with the AI: a full screen, its session lives on when it closes.
+  const [creating, setCreating] = useState(false)
   // An OPEN ticket. It always exists: we no longer open it to create it.
   const [capture, setCapture] = useState<{
     id: string
@@ -238,6 +241,7 @@ export default function App(): React.JSX.Element {
               <Projects
                 projects={projects ?? []}
                 openAdd={() => setSetup({ resume: null })}
+                openCreate={() => setCreating(true)}
                 resumeSetup={(p) => setSetup({ resume: p })}
                 repoLinks={repoLinks}
                 gh={gh}
@@ -315,8 +319,18 @@ export default function App(): React.JSX.Element {
           setPage('tickets')
           setCreatingTicket(true)
         }}
+        onNewProject={() => setCreating(true)}
         onSettings={() => setSettingsOpen(true)}
       />
+
+      {creating && (
+        <Creation
+          onClose={() => {
+            setCreating(false)
+            reload()
+          }}
+        />
+      )}
 
       {setup && (
         <SetupTunnel

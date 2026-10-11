@@ -12,6 +12,20 @@ import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry, SheetText }
 import type { ReleaseRow } from '../shared/release.js'
 import type { FigmaFile } from '../shared/figma.js'
 import type { RepoSkill, WorkflowChoice, WorkflowSummary } from '../shared/workflows.js'
+import type { CreationRow, Decision } from '../shared/creation.js'
+import type { ConversationLine } from '../shared/conversation.js'
+
+/** The creation screen's facts: the draft, its decisions, its session and its conversation. */
+export type CreationStatus = {
+  creation: CreationRow
+  decisions: Decision[]
+  alive: boolean
+  busy: boolean
+  asks: Ask[]
+  lines: ConversationLine[]
+  workedMs: number
+  tokens: number
+}
 
 /** A demo attempt, with its steps and each one's duration. */
 export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number | null })[] }
@@ -198,6 +212,18 @@ const atelier = {
     ipcRenderer.invoke('release:read', id),
   /** Stop a running release: marked failed, its session cut. */
   stopRelease: (id: number): Promise<void> => ipcRenderer.invoke('release:stop', id),
+
+  /** Creating a project with the AI: the open draft and its session, made on first read. */
+  creation: (): Promise<CreationStatus> => ipcRenderer.invoke('creation:read'),
+  /** Your message to the creation session; the first one starts it. */
+  creationSend: (text: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:send', text),
+  /** A value corrected on screen: kept, and the session hears of it. */
+  creationEdit: (key: string, value: string): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('creation:edit', key, value),
+  /** Interrupt the creation session's turn. */
+  creationStop: (): Promise<void> => ipcRenderer.invoke('creation:stop'),
+  /** Abandon the draft and its session; the next read starts a new one. */
+  creationRestart: (): Promise<void> => ipcRenderer.invoke('creation:restart'),
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
     ipcRenderer.invoke('project:icon', project),

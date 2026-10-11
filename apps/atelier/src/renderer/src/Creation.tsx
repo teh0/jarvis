@@ -1,0 +1,829 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowUp,
+  ChevronRight,
+  CornerDownRight,
+  FileText,
+  Folder,
+  FolderPlus,
+  PenTool,
+  RotateCcw,
+  Search,
+  Square,
+  SquareTerminal,
+  X,
+} from 'lucide-react'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { cn } from 'cn'
+import type { Ask } from '../../shared/entities'
+import {
+  CREATION_FOLDER_ID,
+  CREATION_TERMINAL_KEY,
+  commandsOf,
+  isMono,
+  keptCount,
+  nodeOfKey,
+  parseKey,
+  readinessOf,
+  serverOf,
+  stateOfNode,
+  tokenVarsOf,
+  treeOf,
+  type Decision,
+  type TreeNode,
+} from '../../shared/creation'
+import type { ConversationLine } from '../../shared/conversation'
+/** What the main process reads for this screen (preload: CreationStatus). */
+type CreationStatus = Awaited<ReturnType<typeof window.atelier.creation>>
+import { formatDuration, formatTokens } from '../../shared/format'
+import { t, type MessageKey } from '../../shared/i18n'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
+import { Shortcut } from '@/components/design/misc'
+import { submitOnCmdEnter } from '@/components/design/dialog'
+import StackLogo from './StackLogo'
+import Terminal from './Terminal'
+
+/**
+ * Creating a project with the AI (ticket 15), in the shape of the approved
+ * mock-up (`prototype/creation`): the conversation on the left — the creation
+ * session, its questions as cards —, the project on the right as the tree of
+ * what will exist on disk, and the selected node's decisions, editable in
+ * place. Everything is read from the draft and the session's transcript, every
+ * second and a half, like the rest of Jarvis. Nothing is created here.
+ */
+export default function Creation({ onClose }: { onClose: () => void }): React.JSX.Element {
+  const [s, setS] = useState<CreationStatus | null>(null)
+  const [selected, setSelected] = useState('root')
+  const [flash, setFlash] = useState<Set<string>>(new Set())
+  const [input, setInput] = useState('')
+  const [sendError, setSendError] = useState('')
+  const [confirm, setConfirm] = useState(false)
+  const [restart, setRestart] = useState(false)
+  const [terminal, setTerminal] = useState(false)
+  const [env, setEnv] = useState<Record<string, boolean>>({})
+  const seen = useRef<Map<string, string> | null>(null)
+
+  // The draft, its session and its conversation: read like the rest, by polling.
+  useEffect(() => {
+    let alive = true
+    const read = (): void =>
+      void window.atelier.creation().then((r) => {
+        if (!alive) return
+        // A decision written since the last read lights up a moment: you see where the AI writes.
+        const before = seen.current
+        const changed = before ? r.decisions.filter((d) => before.get(d.key) !== d.updated_at).map((d) => d.key) : []
+        seen.current = new Map(r.decisions.map((d) => [d.key, d.updated_at]))
+        if (changed.length > 0) {
+          setFlash(new Set(changed))
+          setTimeout(() => alive && setFlash(new Set()), 900)
+        }
+        setS(r)
+      })
+    read()
+    const timer = setInterval(read, 1500)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [])
+
+  // Whether each token's variable is set: its presence only, never its value.
+  const vars = useMemo(() => tokenVarsOf(s?.decisions ?? []).join(','), [s?.decisions])
+  useEffect(() => {
+    if (vars) void window.atelier.envHas(vars.split(',')).then(setEnv)
+  }, [vars])
+
+  // Esc leaves, unless a dialog or a field has it: the session lives on.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || confirm || restart) return
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [confirm, restart, onClose])
+
+  if (!s) return <div className="fixed inset-0 z-50 bg-surface-travail" />
+
+  const { creation, decisions, asks, lines, alive, busy } = s
+  const folderId = CREATION_FOLDER_ID(creation.id)
+  const pending = asks[0] ?? null
+  const started = creation.session !== ''
+  const status: { state: StateName; label: string; muted: boolean } = pending
+    ? { state: 'waitingOnYou', label: t('creation.state.waitingOnYou'), muted: false }
+    : busy
+      ? { state: 'active', label: t('creation.state.working'), muted: true }
+      : !started
+        ? { state: 'pending', label: t('creation.state.notStarted'), muted: true }
+        : !alive
+          ? { state: 'stopped', label: t('creation.state.stopped'), muted: true }
+          : { state: 'pending', label: t('creation.state.yourTurn'), muted: true }
+  const count = keptCount(decisions)
+  const tree = treeOf(decisions)
+
+  const send = (): void => {
+    const text = input.trim()
+    if (!text) return
+    setInput('')
+    setSendError('')
+    void window.atelier.creationSend(text).then((r) => {
+      if (!r.ok) {
+        setInput(text)
+        setSendError(t('creation.input.failed', { reason: r.reason }))
+      }
+    })
+  }
+
+  const goTo = (key: string): void => {
+    setSelected(nodeOfKey(key))
+    setTimeout(() => document.getElementById(`decision-${key}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50)
+    setFlash(new Set([key]))
+    setTimeout(() => setFlash(new Set()), 900)
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-surface-travail text-foreground">
+      {/* The page header: the title, the facts, the verbs of the moment. */}
+      <header
+        className="flex h-11 shrink-0 items-center gap-3 border-b pl-24 pr-3"
+        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+      >
+        <FolderPlus className="size-4 text-muted-foreground" />
+        <h1 className="text-page font-semibold">{t('creation.title')}</h1>
+        <span className="flex items-center gap-2 text-note text-muted-foreground">
+          <StateLabel state={status.state} label={status.label} muted={status.muted} />
+          {started && (
+            <>
+              <span className="h-3 w-px bg-border" />
+              <span className="font-mono">{formatDuration(s.workedMs)}</span>
+              <span>·</span>
+              <span className="font-mono">{t('creation.tokens', { tokens: formatTokens(s.tokens) })}</span>
+            </>
+          )}
+        </span>
+        <span className="flex-1" />
+        <span className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+          {busy && (
+            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.creationStop()}>
+              <Square className="size-3" /> {t('creation.stop')}
+            </Button>
+          )}
+          {started && (
+            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => setRestart(true)}>
+              <RotateCcw className="size-3.5" /> {t('creation.restart')}
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={onClose}>
+            <X className="size-3.5" /> {t('creation.quit')} <Shortcut keys="Esc" />
+          </Button>
+        </span>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        {/* Left: the conversation */}
+        <section className="flex w-[44%] min-w-[420px] flex-col border-r bg-surface-panneau">
+          {alive && (
+            <div className="flex h-9 shrink-0 items-center justify-end px-2 shadow-[inset_0_-1px_0_var(--border)]">
+              <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-note text-muted-foreground" onClick={() => setTerminal((v) => !v)}>
+                <SquareTerminal className="size-3.5" />
+                {terminal ? t('creation.showConversation') : t('creation.showTerminal')}
+              </Button>
+            </div>
+          )}
+          <div className="relative min-h-0 flex-1">
+            {terminal && alive ? (
+              <Terminal id={CREATION_TERMINAL_KEY(creation.id)} cwd={creation.folder} slug="" type="feature" active session={creation.session} />
+            ) : (
+              <Conversation
+                key={creation.id}
+                lines={lines}
+                ask={pending}
+                folderId={folderId}
+                thinking={busy && !pending}
+                onGo={goTo}
+              />
+            )}
+          </div>
+          <div className="border-t p-3">
+            {sendError && <p className="mb-2 text-note text-etat-danger-texte">{sendError}</p>}
+            <div className="flex items-end gap-2 rounded-md border bg-card px-3 py-2">
+              <Textarea
+                rows={started ? 1 : 3}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    send()
+                  }
+                }}
+                placeholder={!started ? t('creation.input.first') : pending ? t('creation.input.question') : t('creation.input.next')}
+                className="max-h-40 min-h-0 flex-1 resize-none border-0 bg-transparent p-0 text-ui shadow-none focus-visible:ring-0 dark:bg-transparent"
+              />
+              <Button size="icon" className="size-6 shrink-0" aria-label={t('creation.input.send')} onClick={send} disabled={!input.trim()}>
+                <ArrowUp className="size-3.5" />
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* Right: the project being built */}
+        <section className="flex min-w-0 flex-1 flex-col">
+          <div className="flex h-11 shrink-0 items-center gap-3 border-b px-4">
+            <span className="text-ui font-medium">{t('creation.panel.title')}</span>
+            {count.total > 0 && (
+              <span className="font-mono text-note text-muted-foreground">{t('creation.panel.kept', { kept: count.kept, total: count.total })}</span>
+            )}
+            <span className="flex-1" />
+            <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={count.total === 0} onClick={() => setConfirm(true)}>
+              {t('creation.panel.create')}
+            </Button>
+          </div>
+          <div className="flex min-h-0 flex-1">
+            <div className="w-[300px] shrink-0 overflow-y-auto border-r px-2 py-3">
+              <ProjectTree tree={tree} selected={selected} flash={flash} onSelect={setSelected} />
+            </div>
+            <div className="min-w-0 flex-1 overflow-y-auto px-5 py-4">
+              <NodeDetail node={tree.find((n) => n.id === selected) ?? null} flash={flash} env={env} />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <ConfirmDialog open={confirm} decisions={decisions} env={env} onClose={() => setConfirm(false)} />
+
+      <AlertDialog open={restart} onOpenChange={(o) => !o && setRestart(false)}>
+        <AlertDialogContent
+          onKeyDown={submitOnCmdEnter(() => {
+            setRestart(false)
+            void window.atelier.creationRestart().then(() => {
+              seen.current = null
+              setSelected('root')
+            })
+          })}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('creation.restartTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('creation.restartDetail')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-7 text-ui">
+              {t('creation.confirm.cancel')} <Shortcut keys="Esc" />
+            </AlertDialogCancel>
+            <Button
+              size="sm"
+              className="h-7 gap-1.5 text-ui"
+              onClick={() => {
+                setRestart(false)
+                void window.atelier.creationRestart().then(() => {
+                  seen.current = null
+                  setSelected('root')
+                })
+              }}
+            >
+              {t('creation.restartConfirm')} <Shortcut keys="⌘↵" />
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}
+
+// ── Left side ─────────────────────────────────────────────────────────────
+
+function Conversation({
+  lines,
+  ask,
+  folderId,
+  thinking,
+  onGo,
+}: {
+  lines: ConversationLine[]
+  ask: Ask | null
+  folderId: string
+  thinking: boolean
+  onGo: (key: string) => void
+}): React.JSX.Element {
+  const scroller = useRef<HTMLDivElement>(null)
+  // Stuck to the bottom until you scroll up to read.
+  const stuck = useRef(true)
+  useEffect(() => {
+    const z = scroller.current
+    if (z && stuck.current) z.scrollTop = z.scrollHeight
+  }, [lines.length, ask?.qid, thinking])
+
+  return (
+    <div
+      ref={scroller}
+      onScroll={(e) => {
+        const z = e.currentTarget
+        stuck.current = z.scrollHeight - z.scrollTop - z.clientHeight < 24
+      }}
+      className="h-full overflow-y-auto px-4 py-4"
+    >
+      <div className="flex flex-col gap-3">
+        {lines.length === 0 && !ask && <p className="text-ui text-muted-foreground">{t('creation.conversation.empty')}</p>}
+        {lines.map((l, i) => {
+          if (l.kind === 'you')
+            return (
+              <div key={i} className="ml-10 whitespace-pre-wrap rounded-md border bg-card px-3 py-2 text-lecture">
+                {l.text}
+              </div>
+            )
+          if (l.kind === 'ai')
+            return (
+              <div
+                key={i}
+                className="prose prose-sm max-w-none text-lecture text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none dark:prose-invert"
+              >
+                <Markdown remarkPlugins={[remarkGfm]}>{l.text}</Markdown>
+              </div>
+            )
+          if (l.kind === 'correction')
+            return (
+              <div key={i} className="flex items-start gap-2 text-note text-muted-foreground">
+                <CornerDownRight className="mt-0.5 size-3 shrink-0" />
+                <span>
+                  {t('creation.conversation.corrected')} {l.text}
+                </span>
+              </div>
+            )
+          if (l.kind === 'research')
+            return (
+              <div key={i} className="flex h-6 items-center gap-2 px-1 text-note text-muted-foreground">
+                <Search className="size-3 shrink-0" />
+                <span className="min-w-0 flex-1 truncate font-mono">{l.text}</span>
+              </div>
+            )
+          if (l.kind === 'activity')
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={!l.key}
+                onClick={() => l.key && onGo(l.key)}
+                className="flex h-7 items-center gap-2 rounded-md px-1 text-left text-note text-muted-foreground enabled:hover:bg-accent/60 enabled:hover:text-foreground"
+              >
+                <StateIcon state={l.refused ? 'error' : 'done'} muted size={12} />
+                <span className={cn('min-w-0 flex-1 truncate', l.refused && 'line-through')}>{l.text}</span>
+                {l.refused && <span>{t('creation.conversation.refused')}</span>}
+                {l.key && <ChevronRight className="size-3" />}
+              </button>
+            )
+          // A question already asked: its answer under it, once it came.
+          if (ask && ask.questions.some((q) => q.question === l.text) && l.answer === null) return null
+          return (
+            <div key={i} className="rounded-md border px-3 py-2">
+              <div className="text-note text-muted-foreground">{l.header}</div>
+              <div className="text-ui">{l.text}</div>
+              {l.answer && (
+                <div className="mt-1 flex items-center gap-1.5 text-note text-muted-foreground">
+                  <CornerDownRight className="size-3" /> {l.answer}
+                </div>
+              )}
+            </div>
+          )
+        })}
+        {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folderId} />}
+        {thinking && (
+          <div className="flex items-center gap-2 text-note text-muted-foreground">
+            <StateIcon state="active" muted size={12} />
+            {t('creation.conversation.thinking')}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** The agent sticks "(recommandé)" in the label; the card says it its own way. */
+const optionLabel = (s: string): string => s.replace(/\s*\((recommand[ée]|recommended)\)\s*$/i, '')
+
+/**
+ * The question that waits, in the conversation where you act: one question of
+ * the round at a time, the recommended option first, `1`–`4` to pick, ⌘↵ to
+ * answer, « Passer » to take the recommendation. The round goes out whole, as
+ * for a ticket.
+ */
+function QuestionCard({ ask, folderId }: { ask: Ask; folderId: string }): React.JSX.Element {
+  const [i, setI] = useState(0)
+  const [answers, setAnswers] = useState<Record<number, string>>({})
+  const q = ask.questions[i]
+  const [picked, setPicked] = useState(q ? optionLabel(q.options[0]?.label ?? '') : '')
+  const [free, setFree] = useState('')
+  const context = (q?.context ?? q?.contexte ?? '').trim()
+
+  const answer = (r: string): void => {
+    if (!r) return
+    const all = { ...answers, [i]: r }
+    setAnswers(all)
+    const next = ask.questions.findIndex((_, k) => !all[k])
+    if (next >= 0) {
+      setI(next)
+      setPicked(optionLabel(ask.questions[next].options[0]?.label ?? ''))
+      setFree('')
+      return
+    }
+    const text = ask.questions.map((x, k) => `${x.header || `Q${k + 1}`} — ${x.question}\nRéponse : ${all[k]}`).join('\n\n')
+    void window.atelier.replyAsk(folderId, ask.qid, text)
+  }
+  const chosen = free.trim() || picked
+
+  if (!q) return <></>
+  return (
+    <div
+      className="overflow-hidden rounded-md border bg-card"
+      onKeyDown={(e) => {
+        submitOnCmdEnter(() => answer(chosen), !!chosen)(e)
+        const el = e.target as HTMLElement
+        if (el.tagName === 'TEXTAREA') return
+        const n = Number(e.key)
+        if (n >= 1 && n <= Math.min(4, q.options.length)) {
+          setPicked(optionLabel(q.options[n - 1].label))
+          setFree('')
+        }
+      }}
+      tabIndex={-1}
+    >
+      <div className="border-b px-3 py-2.5">
+        <div className="flex items-center gap-2 text-note text-muted-foreground">
+          <StateLabel state="waitingOnYou" />
+          <span>·</span>
+          <span className="truncate">{q.header}</span>
+          {ask.questions.length > 1 && (
+            <span className="font-mono">
+              {i + 1}/{ask.questions.length}
+            </span>
+          )}
+        </div>
+        <div className="mt-1 text-ui font-medium">{q.question}</div>
+      </div>
+      {context && (
+        <div className="prose prose-sm max-w-none border-b px-3 py-2 text-note text-muted-foreground prose-p:my-1 prose-li:my-0 dark:prose-invert">
+          <Markdown remarkPlugins={[remarkGfm]}>{context}</Markdown>
+        </div>
+      )}
+      {q.options.map((o, k) => {
+        const on = !free.trim() && picked === optionLabel(o.label)
+        return (
+          <button
+            key={o.label}
+            type="button"
+            onClick={() => {
+              setPicked(optionLabel(o.label))
+              setFree('')
+            }}
+            className={cn('flex w-full gap-3 border-b px-3 py-2.5 text-left', on ? 'bg-accent' : 'hover:bg-accent/50')}
+          >
+            <span className={cn('mt-[3px] flex size-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px]', on ? 'border-foreground' : 'border-trait')}>
+              {on && <span className="size-1.5 rounded-full bg-foreground" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline gap-2">
+                <span className="text-ui font-medium">{optionLabel(o.label)}</span>
+                {k === 0 && <span className="text-note text-muted-foreground">{t('creation.question.recommended')}</span>}
+                {k < 4 && <span className="ml-auto font-mono text-micro text-muted-foreground">{k + 1}</span>}
+              </span>
+              {o.description && <span className="block text-note text-muted-foreground">{o.description}</span>}
+            </span>
+          </button>
+        )
+      })}
+      <div className="border-b px-3 py-2">
+        <Textarea
+          rows={1}
+          value={free}
+          onChange={(e) => setFree(e.target.value)}
+          placeholder={t('creation.question.freeText')}
+          className="min-h-0 resize-none text-ui"
+        />
+      </div>
+      <div className="flex items-center gap-2 px-3 py-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 text-ui"
+          onClick={() => answer(t('creation.question.skipped', { answer: optionLabel(q.options[0]?.label ?? '') }))}
+        >
+          {t('creation.question.skip')}
+        </Button>
+        <span className="flex-1" />
+        <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={!chosen} onClick={() => answer(chosen)}>
+          {t('creation.question.answer')} <Shortcut keys="⌘↵" />
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+// ── Right side ────────────────────────────────────────────────────────────
+
+function ProjectTree({
+  tree,
+  selected,
+  flash,
+  onSelect,
+}: {
+  tree: TreeNode[]
+  selected: string
+  flash: Set<string>
+  onSelect: (id: string) => void
+}): React.JSX.Element {
+  const hasParts = tree.some((n) => n.id.startsWith('part:'))
+  return (
+    <div className="flex flex-col">
+      {tree.map((n) => {
+        const st = stateOfNode(n.decisions)
+        const lit = n.decisions.some((d) => flash.has(d.key))
+        const selectable = n.decisions.length > 0 || n.id === 'root'
+        return (
+          <button
+            key={n.id}
+            type="button"
+            disabled={!selectable}
+            onClick={() => onSelect(n.id)}
+            className={cn(
+              'flex min-h-8 items-center gap-1.5 rounded-md pr-2 text-left transition-colors',
+              selected === n.id ? 'bg-accent' : selectable && 'hover:bg-accent/50',
+              lit && 'bg-accent/40',
+            )}
+            style={{ paddingLeft: 8 + n.depth * 14 }}
+          >
+            {n.stack ? (
+              <StackLogo stack={n.stack} size={13} />
+            ) : (
+              <span className="flex size-[13px] items-center justify-center text-muted-foreground">
+                {n.inJarvis ? <PenTool className="size-3.5" /> : n.file ? <FileText className="size-3.5" /> : <Folder className="size-3.5" />}
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              {n.name ? (
+                <span className={cn('block truncate text-note', !n.inJarvis && 'font-mono', n.depth === 0 && 'font-semibold text-foreground')}>
+                  {n.name}
+                </span>
+              ) : (
+                <span className="block truncate text-note text-muted-foreground">{t('creation.tree.unnamed')}</span>
+              )}
+              {n.meta && <span className="block truncate text-micro text-muted-foreground">{n.meta}</span>}
+            </span>
+            {st !== 'empty' && (
+              <span title={t(st === 'kept' ? 'creation.decision.kept' : 'creation.decision.proposed')} className="flex">
+                <StateIcon state={st === 'kept' ? 'done' : 'pending'} muted size={12} />
+              </span>
+            )}
+          </button>
+        )
+      })}
+      {!hasParts && <p className="px-2 py-1.5 text-ui text-muted-foreground">{t('creation.tree.noParts')}</p>}
+    </div>
+  )
+}
+
+/** A decision's name on screen: the fixed fields by their word, the others by their own label. */
+function labelOf(d: Decision): string {
+  const k = parseKey(d.key)
+  if (!k) return d.key
+  switch (k.kind) {
+    case 'project':
+      return t(`creation.field.${k.field}`)
+    case 'stack':
+    case 'architecture':
+      return t(`creation.field.${k.kind}`)
+    case 'manifest':
+      return t(`creation.field.${k.part}`)
+    case 'mcp':
+      return t('creation.field.mcp')
+    case 'figma':
+      return k.id === 'none' ? t('creation.field.noDesign') : d.label || t('creation.field.figma')
+    default:
+      return d.label || d.key
+  }
+}
+
+const NODE_TITLES: Record<string, MessageKey> = {
+  root: 'creation.detail.root',
+  agents: 'creation.detail.agents',
+  mcp: 'creation.detail.mcp',
+  figma: 'creation.detail.figma',
+}
+
+function NodeDetail({ node, flash, env }: { node: TreeNode | null; flash: Set<string>; env: Record<string, boolean> }): React.JSX.Element {
+  if (!node || node.decisions.length === 0)
+    return <p className="text-ui text-muted-foreground">{node?.id === 'root' ? t('creation.detail.empty') : t('creation.detail.choose')}</p>
+  const title = NODE_TITLES[node.id]
+  return (
+    <section>
+      <h2 className={cn('mb-1 text-ui font-semibold', !title && 'font-mono')}>{title ? t(title) : node.name}</h2>
+      <p className="mb-3 text-note text-muted-foreground">
+        {node.id === 'figma' ? `${t('creation.detail.figmaHint')} ` : ''}
+        {t('creation.detail.hint')}
+      </p>
+      <div className="divide-y overflow-hidden rounded-md border bg-card">
+        {node.decisions.map((d) => (
+          <DecisionRow key={d.key} d={d} lit={flash.has(d.key)} env={env} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function DecisionRow({ d, lit, env }: { d: Decision; lit: boolean; env: Record<string, boolean> }): React.JSX.Element {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(d.value)
+  const [error, setError] = useState('')
+  const k = parseKey(d.key)
+  const long = k?.kind === 'manifest'
+  const fixed = k?.kind === 'figma' && k.id === 'none'
+  const server = serverOf(d)
+  const mono = isMono(d.key)
+
+  const save = (): void => {
+    const v = draft.trim()
+    if (!v || v === d.value) {
+      setEditing(false)
+      return
+    }
+    void window.atelier.creationEdit(d.key, v).then((r) => {
+      if (r.ok) {
+        setEditing(false)
+        setError('')
+      } else setError(t(`creation.invalid.${r.reason}` as MessageKey))
+    })
+  }
+
+  const config = server?.config
+    ? typeof server.config.url === 'string'
+      ? server.config.url
+      : [server.config.command, ...((server.config.args as string[] | undefined) ?? [])].filter(Boolean).join(' ')
+    : ''
+
+  return (
+    <div id={`decision-${d.key}`} className={cn('px-3 py-1.5 transition-colors', lit && 'bg-accent/40')}>
+      <div className="flex min-h-7 items-start gap-3">
+        <span className="w-28 shrink-0 pt-1 text-note text-muted-foreground">{labelOf(d)}</span>
+        {editing ? (
+          long ? (
+            <Textarea
+              autoFocus
+              rows={6}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                submitOnCmdEnter(save)(e)
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  setEditing(false)
+                }
+              }}
+              onBlur={() => setEditing(false)}
+              className="min-w-0 flex-1 text-ui"
+            />
+          ) : (
+            <input
+              autoFocus
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={() => setEditing(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') save()
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  setEditing(false)
+                }
+              }}
+              className={cn(
+                'h-6 min-w-0 flex-1 rounded-[4px] border bg-background px-1.5 outline-none focus:ring-2 focus:ring-ring/50',
+                mono ? 'font-mono text-note' : 'text-ui',
+              )}
+            />
+          )
+        ) : (
+          <button
+            type="button"
+            disabled={fixed}
+            onClick={() => {
+              setDraft(d.value)
+              setError('')
+              setEditing(true)
+            }}
+            title={fixed ? undefined : t('creation.detail.edit')}
+            className={cn(
+              '-mx-1 flex min-h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[4px] px-1 text-left enabled:hover:bg-accent/60',
+              mono ? 'font-mono text-note' : 'text-ui',
+              long && 'whitespace-pre-wrap py-1',
+            )}
+          >
+            {k?.kind === 'stack' && <StackLogo stack={d.value} size={13} />}
+            <span className={cn(!long && 'truncate')}>{fixed ? t('creation.tree.noDesign') : d.value}</span>
+          </button>
+        )}
+        <span className="flex shrink-0 pt-1.5" title={t(d.state === 'kept' ? 'creation.decision.kept' : 'creation.decision.proposed')}>
+          <StateIcon state={d.state === 'kept' ? 'done' : 'pending'} muted size={13} />
+        </span>
+      </div>
+      {error && <div className="pb-0.5 pl-[124px] text-note text-etat-danger-texte">{error}</div>}
+      {(d.why || d.by === 'you') && (
+        <div className="pb-0.5 pl-[124px] text-note text-muted-foreground">{d.by === 'you' ? t('creation.detail.byYou') : d.why}</div>
+      )}
+      {server && (
+        <div className="flex flex-col gap-0.5 pb-1 pl-[124px] text-note text-muted-foreground">
+          <span className="truncate font-mono" title={server.source}>
+            {config || t('creation.detail.noConfig')}
+          </span>
+          {server.vars.map((v) => (
+            <span key={v} className="flex items-center gap-1.5">
+              <span className="font-mono">{v}</span>
+              <StateLabel state={env[v] ? 'done' : 'pending'} label={env[v] ? t('creation.token.set') : t('creation.token.toSet')} muted />
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * « Créer le projet… »: exactly what would run, read from the draft, and what
+ * remains for a first ticket. The creation itself is ticket 16: the button
+ * stays off, and says so.
+ */
+function ConfirmDialog({
+  open,
+  decisions,
+  env,
+  onClose,
+}: {
+  open: boolean
+  decisions: Decision[]
+  env: Record<string, boolean>
+  onClose: () => void
+}): React.JSX.Element {
+  const commands = commandsOf(decisions)
+  const proposed = decisions.filter((d) => d.state === 'proposed').length
+  const ready = readinessOf(decisions, env)
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="gap-3 sm:max-w-[680px]">
+        <DialogHeader>
+          <DialogTitle>{t('creation.confirm.title')}</DialogTitle>
+          <DialogDescription className="text-ui">
+            {proposed > 0 ? t('creation.confirm.proposed', { count: proposed }) : t('creation.confirm.allKept')}
+          </DialogDescription>
+        </DialogHeader>
+        <p className="text-note text-muted-foreground">{t('creation.confirm.detail')}</p>
+        <div className="max-h-[50vh] divide-y overflow-y-auto rounded-md border">
+          {commands.map((c, i) => (
+            <div key={i} className="flex items-baseline gap-2 px-3 py-1.5">
+              <span className="min-w-0 flex-1 break-all font-mono text-note">{c.command}</span>
+              {c.manual && <span className="shrink-0 text-note text-muted-foreground">{t('creation.confirm.manual')}</span>}
+            </div>
+          ))}
+        </div>
+        <p className="text-note text-muted-foreground">{t('creation.confirm.irreversible')}</p>
+        <div>
+          <h3 className="mb-1 text-ui font-semibold">{t('creation.ready.title')}</h3>
+          <ul className="flex flex-col gap-0.5 text-note text-muted-foreground">
+            <li>
+              {ready.figma.state === 'linked'
+                ? t('creation.ready.figmaLinked', { count: ready.figma.count })
+                : ready.figma.state === 'none'
+                  ? t('creation.ready.figmaNone')
+                  : t('creation.ready.figmaUnasked')}
+            </li>
+            <li className="font-mono">
+              {ready.tokensToSet.length > 0
+                ? t('creation.ready.tokensToSet', { vars: ready.tokensToSet.join(', ') })
+                : t('creation.ready.noTokens')}
+            </li>
+            {ready.tokensSet.length > 0 && <li className="font-mono">{t('creation.ready.tokensSet', { vars: ready.tokensSet.join(', ') })}</li>}
+          </ul>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onClose}>
+            {t('creation.confirm.cancel')} <Shortcut keys="Esc" />
+          </Button>
+          <Button size="sm" className="h-7 gap-1.5 text-ui" disabled>
+            {t('creation.confirm.soon')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
