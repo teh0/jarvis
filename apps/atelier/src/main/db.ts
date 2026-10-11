@@ -864,9 +864,9 @@ export function setDemande(id: string, demande: string): void {
 /** Elle est CONSOMMÉE au premier lancement : une demande ne se renvoie pas deux fois. */
 export function prendreDemande(id: string): string {
   const r = open(dbPath()).prepare('select request from ticket where id = ?').get(id) as
-    | { demande: string }
+    | { request: string }
     | undefined
-  const d = r?.demande ?? ''
+  const d = r?.request ?? ''
   if (d !== '') {
     open(dbPath()).prepare("update ticket set request = '' where id = ?").run(id)
   }

@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
-import { ETAPES, localTickets, migrate, putTicket } from './db.js'
+import { ETAPES, localTickets, migrate, prendreDemande, putTicket, setDemande } from './db.js'
 
 /**
  * The historical steps already ran on every real base; what can still break is
@@ -67,5 +67,15 @@ describe('a new ticket', () => {
     putTicket({ ...t, id: 'x1', project: '/a', title: 'renommé' })
     const n = Object.fromEntries(localTickets().map((r) => [r.id, r.number]))
     expect(n).toEqual({ x1: 1, x2: 2, y1: 1 })
+  })
+})
+
+describe('the pending request of a ticket', () => {
+  it('is taken once, then gone', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    putTicket({ id: 'r1', project: '/a', slug: 's', type: 'bug', title: 't', phase: 'raw' })
+    setDemande('r1', 'le panier se vide')
+    expect(prendreDemande('r1')).toBe('le panier se vide')
+    expect(prendreDemande('r1')).toBe('')
   })
 })
