@@ -120,6 +120,7 @@ describe('la consigne de la session', () => {
     expect(c).toMatch(/ceux qui l'utilisent déjà/)
     expect(c.indexOf('Aucun paiement réel.')).toBeGreaterThan(c.indexOf('GARDE-FOUS'))
     expect(consigneDeSession(f, '')).toMatch(/pas encore écrit de garde-fous/)
+    expect(c).toMatch(/Rétrocompatibilité :/)
   })
 
   it('le départ donne le type du ticket, puis lit le ticket et enchaîne les skills', () => {

@@ -214,6 +214,10 @@ export function consigneDeSession(f: Fiche, gardeFous: string): string {
     ...consigneGardeFous(gardeFous),
     '',
     "Ces garde-fous l'emportent sur les consignes du workflow et sur ses skills.",
+    '',
+    'Termine ton résumé final par une ligne « Rétrocompatibilité : … » : « rien ne casse », ou ce',
+    "qui casserait pour une version déjà installée (une app pas mise à jour, une API qu'un client",
+    "appelle encore) et comment tu l'as évité. Elle part dans la PR, et la livraison la relit.",
   ].join('\n')
 }
 

@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Raccourci } from '@/components/langage/divers'
 import { IconeEtat } from '@/components/langage/etat'
 import { surValider } from '@/components/langage/dialogue'
+import { retrocompatDe } from '../../shared/pr'
 
 type ApercuPR = Awaited<ReturnType<Window['atelier']['apercuPR']>>
 type ResultatPR = Awaited<ReturnType<Window['atelier']['ouvrirPR']>>
@@ -55,7 +56,9 @@ export default function DialoguePR({
     })
   }, [ouverte, ticket])
 
-  const pret = !!apercu?.ok && titre.trim() !== '' && !envoi
+  // Une PR dit ce qu'elle casserait chez ceux qui ont déjà le produit : sans ça, elle ne part pas.
+  const sansRetrocompat = !!apercu?.ok && retrocompatDe(corps) === ''
+  const pret = !!apercu?.ok && titre.trim() !== '' && !sansRetrocompat && !envoi
   const valider = (): void => {
     if (!pret) return
     setEnvoi(true)
@@ -110,6 +113,13 @@ export default function DialoguePR({
                 className="h-[300px] resize-none font-mono text-note leading-[18px]"
               />
             </label>
+            {sansRetrocompat && (
+              <p className="flex items-center gap-2 text-note text-muted-foreground">
+                <IconeEtat etat="t_attend" neutre />
+                La section « Rétrocompatibilité » est vide : écris « rien ne casse », ou ce qui casserait
+                pour une version déjà installée.
+              </p>
+            )}
             {apercu.nonCommites > 0 && (
               <p className="flex items-center gap-2 text-note text-muted-foreground">
                 <IconeEtat etat="en_attente" />

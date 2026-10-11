@@ -108,6 +108,34 @@ export function extraireLecon(texte: string): string | null {
 }
 
 /**
+ * La ligne « Rétrocompatibilité : » du résumé : ce qui casserait pour une
+ * version déjà installée, ou « rien ne casse ». La dernière gagne ; nulle s'il
+ * n'y en a pas.
+ */
+export function extraireRetrocompat(texte: string): string | null {
+  let r: string | null = null
+  for (const l of texte.split('\n')) {
+    const m = /^\s*(?:[-*]\s+)?(?:\*\*)?R[ée]trocompatibilit[ée](?:\*\*)?\s*:\s*(?:\*\*)?\s*(.+)$/i.exec(l)
+    if (m?.[1].trim()) r = m[1].trim()
+  }
+  return r
+}
+
+/** Ce qu'on écrit quand l'agent n'a rien dit : une invite, que le dialogue refuse. */
+const INVITE_RETROCOMPAT =
+  '_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._'
+
+/**
+ * Le texte de la section « Rétrocompatibilité » d'un corps de PR, vide si elle
+ * manque ou ne contient que l'invite. Le dialogue n'ouvre pas une PR sans lui.
+ */
+export function retrocompatDe(corps: string): string {
+  const m = /^##\s*R[ée]trocompatibilit[ée]\s*$([\s\S]*?)(?=^##\s|^---\s*$|(?![\s\S]))/im.exec(corps)
+  const t = (m?.[1] ?? '').trim()
+  return t.startsWith('_À écrire') ? '' : t
+}
+
+/**
  * Le résumé final, débarrassé de ce que le corps dit ailleurs : la leçon (elle
  * a sa case), et la liste des rulings (elle a sa section).
  */
@@ -124,7 +152,7 @@ export function nettoyerResume(texte: string): string {
       if (l.trim() === '' || /^\s*([-*]|\d+\.)\s/.test(l)) continue
       dansRulings = false
     }
-    if (/^\s*(?:[-*]\s+)?(?:\*\*)?(Le[çc]on|Ruling)(?:\*\*)?\s*:/i.test(l)) continue
+    if (/^\s*(?:[-*]\s+)?(?:\*\*)?(Le[çc]on|Ruling|R[ée]trocompatibilit[ée])(?:\*\*)?\s*:/i.test(l)) continue
     out.push(l)
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
@@ -225,6 +253,9 @@ export function corpsPR(d: DonneesPR): string {
   }
   preuve.push(`- Captures dans l'atelier, ${d.ident}.`)
   s.push(`## Preuve\n\n${preuve.join('\n')}`)
+
+  // Toujours là : une PR dit ce qu'elle casserait chez ceux qui ont déjà le produit.
+  s.push(`## Rétrocompatibilité\n\n${extraireRetrocompat(d.resume ?? '') ?? INVITE_RETROCOMPAT}`)
 
   if (d.rulings.length > 0)
     s.push(`## Décisions prises sans validation\n\n${d.rulings.map((r) => `- ${r}`).join('\n')}`)

@@ -11,6 +11,7 @@ import {
   nettoyerResume,
   numeroDeLien,
   resumerDemande,
+  retrocompatDe,
   titrePR,
 } from './pr'
 
@@ -108,6 +109,7 @@ describe('corpsPR', () => {
         '## Signalement\n\nLe panier se vide.',
         '## Cause et correctif\n\nLa cause : le cache.',
         "## Preuve\n\n- 42 tests passent\n- ✓ 1. Ouvrir le panier\n  - Attendu : 2 articles\n  - Vu : 2 articles\n- Captures dans l'atelier, BAS-1.",
+        '## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._',
         '## Décisions prises sans validation\n\n- pas de migration',
         '## Commits\n\n- `abc1234` fix(app): le cache',
         '---\nAtelier : BAS-1\n',
@@ -118,7 +120,26 @@ describe('corpsPR', () => {
     const c = corpsPR({
       ident: 'BAS-2', demande: '', resume: null, spec: '# Spec\n\nOn filtre.', tests: [], etapes: [], rulings: [], commits: [],
     })
-    expect(c).toBe("## Cause et correctif\n\nOn filtre.\n\n## Preuve\n\n- Captures dans l'atelier, BAS-2.\n\n---\nAtelier : BAS-2\n")
+    expect(c).toBe(
+      "## Cause et correctif\n\nOn filtre.\n\n## Preuve\n\n- Captures dans l'atelier, BAS-2.\n\n## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._\n\n---\nAtelier : BAS-2\n",
+    )
+  })
+  it('reprend la ligne « Rétrocompatibilité » du résumé dans sa section, et l’ôte du résumé', () => {
+    const c = corpsPR({
+      ident: 'BAS-3', demande: '', resume: 'Colonne renommée.\nRétrocompatibilité : l’ancienne colonne reste jusqu’à la 1.4.', spec: null,
+      tests: [], etapes: [], rulings: [], commits: [],
+    })
+    expect(c).toContain('## Cause et correctif\n\nColonne renommée.\n\n## Preuve')
+    expect(retrocompatDe(c)).toBe('l’ancienne colonne reste jusqu’à la 1.4.')
+  })
+})
+
+describe('retrocompatDe', () => {
+  it('rend le texte de la section, vide s’il manque ou n’est que l’invite', () => {
+    expect(retrocompatDe('## Preuve\n\nx\n\n## Rétrocompatibilité\n\nRien ne casse.\n\n## Commits\n\n- a')).toBe('Rien ne casse.')
+    expect(retrocompatDe('## Preuve\n\nx')).toBe('')
+    expect(retrocompatDe('## Rétrocompatibilité\n\n_À écrire : …_\n\n---')).toBe('')
+    expect(retrocompatDe('## Retrocompatibilite\n\nRien.')).toBe('Rien.')
   })
 })
 
