@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage } from '../shared/types.js'
+import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder } from '../shared/types.js'
+import type { FoundRow, ScopeChoice, SetupStep } from '../shared/setup.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpServer } from '../shared/mcp.js'
@@ -79,8 +80,21 @@ const atelier = {
   survey: (): Promise<Survey> => ipcRenderer.invoke('inventory:survey'),
   projects: (): Promise<Project[]> => ipcRenderer.invoke('projects:list'),
   candidates: (): Promise<Candidate[]> => ipcRenderer.invoke('projects:candidates'),
-  addProject: (path: string, slug: string, name: string): Promise<Project | null> =>
-    ipcRenderer.invoke('projects:add', path, slug, name),
+  /** creates the project from its folder, its set-up opened at « Ce qu'on a trouvé » */
+  addProject: (path: string): Promise<Project | null> => ipcRenderer.invoke('projects:add', path),
+  setup: {
+    /** the native folder picker; null when cancelled */
+    pickFolder: (): Promise<PickedFolder | null> => ipcRenderer.invoke('setup:pickFolder'),
+    initGit: (path: string): Promise<PickedFolder> => ipcRenderer.invoke('setup:initGit', path),
+    found: (project: string): Promise<FoundRow[]> => ipcRenderer.invoke('setup:found', project),
+    setChoices: (project: string, choices: ScopeChoice[]): Promise<void> =>
+      ipcRenderer.invoke('setup:setChoices', project, choices),
+    /** « Ajouter un dossier… »: the picker, opened in the project */
+    addFolder: (project: string): Promise<{ ok: true; rows: FoundRow[] } | { ok: false; reason: string }> =>
+      ipcRenderer.invoke('setup:addFolder', project),
+    step: (project: string, step: SetupStep): Promise<void> => ipcRenderer.invoke('setup:step', project, step),
+    finish: (project: string): Promise<void> => ipcRenderer.invoke('setup:finish', project),
+  },
   remove: (path: string): Promise<void> => ipcRenderer.invoke('projects:remove', path),
   roots: (): Promise<string[]> => ipcRenderer.invoke('settings:roots'),
   setRoots: (l: string[]): Promise<string[]> => ipcRenderer.invoke('settings:setRoots', l),

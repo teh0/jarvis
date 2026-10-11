@@ -8,16 +8,19 @@ import { Button } from '@/components/ui/button'
 import { StateLabel } from '@/components/design/state'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { ProjectIcon } from '@/components/design/projectIcon'
+import { needsSetup } from '../../shared/setup'
 
 export default function Projects({
   projects,
   openAdd,
+  resumeSetup,
   remove,
   repoLinks,
   gh,
 }: {
   projects: Project[]
   openAdd: () => void
+  resumeSetup: (p: Project) => void
   remove: (path: string) => void
   repoLinks: Map<string, RepoLink>
   gh: GhState | null
@@ -60,33 +63,42 @@ export default function Projects({
           const l = repoLinks.get(p.slug)
           const moved = p.git.dirty + p.git.ahead + p.git.behind
           return (
-            <button
-              key={p.path}
-              type="button"
-              onClick={() => setOpened(p.path)}
-              className="flex min-h-11 w-full items-center gap-4 px-3 py-2 text-left outline-none hover:bg-accent/50 focus-visible:bg-accent"
-            >
-              <ProjectIcon project={p.path} name={p.name} size={28} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 text-ui font-medium">
-                  {p.name}
-                  {p.monorepo && <span className="text-note font-normal text-muted-foreground">{t('projects.monorepo')}</span>}
+            <div key={p.path} className="flex min-h-11 items-center gap-4 pr-3 hover:bg-accent/50">
+              <button
+                type="button"
+                onClick={() => setOpened(p.path)}
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left outline-none focus-visible:bg-accent"
+              >
+                <ProjectIcon project={p.path} name={p.name} size={28} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 text-ui font-medium">
+                    {p.name}
+                    {p.monorepo && <span className="text-note font-normal text-muted-foreground">{t('projects.monorepo')}</span>}
+                  </span>
+                  <span className="block truncate font-mono text-note text-muted-foreground">{p.slug}</span>
                 </span>
-                <span className="block truncate font-mono text-note text-muted-foreground">{p.slug}</span>
-              </span>
-              <span className="flex items-center gap-1">
-                {p.scopes.slice(0, 5).map((x) => (
-                  <StackLogo key={x.path} stack={x.stack} size={13} />
-                ))}
-                {p.scopes.length > 5 && <span className="text-note text-muted-foreground">+{p.scopes.length - 5}</span>}
-              </span>
-              <span className="w-56 truncate text-right font-mono text-note text-muted-foreground">
-                {p.git.branch}
-                {moved > 0 && ` · ${t('projects.toPush', { moved })}`}
-                {l?.openIssues ? ` · ${t('projects.issues', { count: l.openIssues })}` : ''}
-              </span>
+                <span className="flex items-center gap-1">
+                  {p.scopes.slice(0, 5).map((x) => (
+                    <StackLogo key={x.path} stack={x.stack} size={13} />
+                  ))}
+                  {p.scopes.length > 5 && <span className="text-note text-muted-foreground">+{p.scopes.length - 5}</span>}
+                </span>
+                <span className="w-56 truncate text-right font-mono text-note text-muted-foreground">
+                  {p.git.branch}
+                  {moved > 0 && ` · ${t('projects.toPush', { moved })}`}
+                  {l?.openIssues ? ` · ${t('projects.issues', { count: l.openIssues })}` : ''}
+                </span>
+              </button>
+              {needsSetup(p.setup) && (
+                <span className="flex shrink-0 items-center gap-2">
+                  <StateLabel state="todo" label={t('setup.toFinish')} />
+                  <Button size="sm" variant="outline" className="h-7 text-ui" onClick={() => resumeSetup(p)}>
+                    {t('setup.resume')}
+                  </Button>
+                </span>
+              )}
               <ChevronRight className="size-3.5 shrink-0 text-trait" />
-            </button>
+            </div>
           )
         })}
       </RowGroup>

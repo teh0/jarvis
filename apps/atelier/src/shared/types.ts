@@ -2,6 +2,7 @@
  * The contract between the main process and the renderer.
  * Everything that crosses the bridge goes through here, and nothing else.
  */
+import type { SetupState } from './setup.js'
 
 export type Server = {
   name: string
@@ -58,6 +59,8 @@ export type Project = {
   git: GitState
   scopes: Scope[]
   monorepo: boolean
+  /** where the set-up tunnel stands; null for a project imported before it */
+  setup: SetupState | null
 }
 
 /** The state of the `gh` tool on the machine. */
@@ -98,6 +101,16 @@ export type Candidate = {
   path: string
   slug: string
   branch: string
+}
+
+/** A folder picked in the Finder at « Le dossier ». */
+export type PickedFolder = {
+  path: string
+  name: string
+  /** has a .git: otherwise the tunnel offers to initialize one */
+  isRepo: boolean
+  /** already a project of the atelier */
+  declared: boolean
 }
 
 export const isExposed = (s: Server): boolean => s.secret === 'inline' || s.secret === 'argv'
