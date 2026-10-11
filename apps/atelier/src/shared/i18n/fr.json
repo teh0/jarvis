@@ -459,7 +459,7 @@
     "confirmRemove": "Retirer {{name}} ?",
     "display": "Affichage",
     "displayIn": "Les onglets Figma de ses maquettes s’ouvrent dans cette connexion.",
-    "displayHelp": "E-mail et mot de passe ; la connexion Google ne marche pas dans Jarvis.",
+    "displayHelp": "Google ou e-mail : la connexion reste dans Jarvis, propre à ce compte.",
     "connected": "Connecté",
     "notConnected": "Pas connecté",
     "checking": "Vérification…",
@@ -735,7 +735,7 @@
     "theProject": "Le projet",
     "loading": "Chargement",
     "openInFigma": "Ouvrir dans Figma",
-    "signedOut": "Figma demande de te connecter{{account}}. E-mail et mot de passe : la connexion Google ne marche pas dans Jarvis.",
+    "signedOut": "Figma demande de te connecter{{account}}.",
     "signIn": "Se connecter à Figma",
     "reload": "Recharger"
   },
