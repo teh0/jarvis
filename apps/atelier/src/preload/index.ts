@@ -246,8 +246,8 @@ const atelier = {
   creationAccept: (key: string, mode?: CreationMode): Promise<void> => ipcRenderer.invoke('creation:accept', key, mode),
   /** Importing (ticket 17): the folder chosen, the draft seeded, the session started on it. */
   importFolder: (path: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:importFolder', path),
-  /** The imported project's folders. */
-  importFolders: (): Promise<FolderNode[]> => ipcRenderer.invoke('creation:folders'),
+  /** The project's folders: an imported one's, or one being created as Jarvis makes them. */
+  importFolders: (mode?: CreationMode): Promise<FolderNode[]> => ipcRenderer.invoke('creation:folders', mode),
   /** A detected sub-project checked or unchecked. */
   importKeepPart: (key: string, kept: boolean): Promise<void> => ipcRenderer.invoke('creation:keepPart', key, kept),
   /** A folder the detection missed, checked: a sub-project of yours. */

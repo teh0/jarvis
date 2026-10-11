@@ -1,0 +1,23 @@
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { cn } from 'cn'
+
+/**
+ * Text the AI wrote, read as it meant it: its Markdown — code in mono, lists,
+ * bold — at the reading size (`text-lecture`).
+ */
+export function Prose({ text, className }: { text: string; className?: string }): React.JSX.Element {
+  return (
+    <div
+      className={cn(
+        'prose prose-sm max-w-none text-lecture text-foreground prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:text-ui prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:font-normal prose-code:before:content-none prose-code:after:content-none dark:prose-invert [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
+        className,
+      )}
+    >
+      <Markdown remarkPlugins={[remarkGfm]}>{withBreaks(text)}</Markdown>
+    </div>
+  )
+}
+
+/** A line break the AI typed stays one, as in its text; lists and paragraphs keep theirs. */
+const withBreaks = (text: string): string => text.replace(/([^\n])\n(?!\n|\s*(?:[-*+]|\d+\.)\s)/g, '$1  \n')

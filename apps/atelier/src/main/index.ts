@@ -1893,8 +1893,10 @@ app.whenReady().then(() => {
   })
 
   /** The imported project's folders, as « Ce qu'on a trouvé » walks them. */
-  ipcMain.handle('creation:folders', () => {
-    const c = openCreation('import')
+  ipcMain.handle('creation:folders', (_e, mode?: CreationMode) => {
+    const c = openCreation(modeOf(mode))
+    // A project being created: its folders once Jarvis starts making them.
+    if (c.mode === 'create' && c.state !== 'creating' && c.state !== 'created') return []
     return c.project ? folderTree(c.project) : []
   })
 

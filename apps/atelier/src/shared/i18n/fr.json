@@ -1062,7 +1062,7 @@
       "failed": "Message non envoyé : {{reason}}"
     },
     "conversation": {
-      "empty": "Décris le projet en quelques phrases, comme tu veux. L’IA pose ses questions, puis propose la structure à droite.",
+      "empty": "Décris le projet en quelques phrases, comme tu veux. Jarvis pose ses questions, puis propose la structure au centre.",
       "corrected": "Corrigé à droite :",
       "thinking": "L’IA réfléchit…",
       "refused": "refusé",
@@ -1371,5 +1371,54 @@
   },
   "budget": {
     "soon": "Bientôt : ce que coûtent les agents, projet par projet."
+  },
+  "review": {
+    "crumb": {
+      "import": "Importer",
+      "create": "Nouveau projet"
+    },
+    "tree": {
+      "disk": "Dans le dépôt",
+      "jarvis": "Dans Jarvis"
+    },
+    "group": {
+      "sheet": "La fiche · ce que les agents suivent",
+      "parts": "Les sous-projets",
+      "project": "Ce qu’ils savent du projet",
+      "tools": "Ce qu’ils peuvent utiliser",
+      "settings": "Réglages"
+    },
+    "block": {
+      "parts": "Les sous-projets",
+      "manifest": "Ce qu’est le projet",
+      "choices": "Les choix structurants",
+      "mcp": "Les outils des agents",
+      "figma": "Les maquettes",
+      "root": "Nom, organisation, workflow"
+    },
+    "field": {
+      "folder": "Dossier"
+    },
+    "inJarvis": "dans Jarvis",
+    "seen": "Vu",
+    "markSeen": "Relu : le bloc se replie, Jarvis garde ce qu’il dit",
+    "seenHint": "Relu. Si Jarvis le réécrit, il redevient à relire.",
+    "talk": "En parler",
+    "corrected": "Corrigé",
+    "seenCount": "{{seen}} / {{total}} relus",
+    "steps": "{{done}} / {{total}} étapes",
+    "about": "À propos de « {{title}} » : {{text}}",
+    "aboutChip": "À propos de « {{title}} »",
+    "showWork": "Voir son travail",
+    "showConversation": "Revenir à la conversation",
+    "empty": {
+      "import": "Jarvis lit le dépôt : ce qu’il comprend s’écrit ici, bloc par bloc.",
+      "create": "Décris le projet à Jarvis, à droite : sa proposition s’écrit ici, bloc par bloc."
+    },
+    "state": {
+      "creating": "Crée le projet",
+      "created": "Créé"
+    },
+    "close": "Fermer"
   }
 }
