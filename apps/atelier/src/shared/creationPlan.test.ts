@@ -60,8 +60,10 @@ describe('the steps that create the project', () => {
     expect(plan.steps.map((s) => s.command)).toEqual([
       'mkdir -p ~/Sites/clients/fitcoach',
       'git init',
+      'mkdir -p apps',
       'npx --yes create-next-app@16 apps/landing --yes --ts --tailwind --eslint --app --src-dir --use-pnpm --skip-install --disable-git',
       'flutter create --org com.lesignobles --project-name mobile --platforms ios,android --empty --no-pub apps/mobile',
+      'mkdir -p services',
       'npx --yes @nestjs/cli@11 new api --directory services/api --package-manager pnpm --skip-install --skip-git --strict',
       'package.json, pnpm-workspace.yaml ← apps/landing, services/api',
       'pnpm install',
@@ -118,7 +120,7 @@ describe('the steps that create the project', () => {
 
   it('name an app identifier Flutter accepts', () => {
     const plan = planOf([d('part.app-mobile', 'apps/app-mobile'), d('part.app-mobile.stack', 'Flutter')], { github: true })
-    expect(plan.steps[2].argv).toContain('app_mobile')
+    expect(plan.steps.find((x) => x.id === 'part:app-mobile')?.argv).toContain('app_mobile')
   })
 
   it('say what is missing before anything can run', () => {

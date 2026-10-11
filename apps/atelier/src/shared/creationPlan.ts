@@ -117,10 +117,21 @@ export function planOf(decisions: Decision[], opts: { github: boolean; home?: st
 
   const parts = partsOf(decisions)
   const jsFolders: string[] = []
+  // The scaffolders refuse a folder whose parent doesn't exist yet
+  // (create-next-app: « The application path is not writable »): the
+  // parent is made first, once.
+  const parents = new Set<string>()
+  const parentOf = (folder: string): void => {
+    const parent = folder.split('/').slice(0, -1).join('/')
+    if (!parent || parents.has(parent) || steps.some((x) => x.id === `mkdir:${parent}`)) return
+    parents.add(parent)
+    mkdir(parent, t('creation.plan.mkdir', { path: parent }), false)
+  }
   const hasFlutter = parts.some((p) => p.stack === 'Flutter')
   for (const p of parts) {
     const label = t('creation.plan.part', { part: p.label || p.id, stack: p.stack || '—' })
     if (JS_STACKS.has(p.stack)) jsFolders.push(p.folder)
+    if (['Next.js', 'Flutter', 'NestJS', 'Expo'].includes(p.stack)) parentOf(p.folder)
     if (p.stack === 'Next.js')
       run(`part:${p.id}`, label, [
         'npx', '--yes', 'create-next-app@16', p.folder,
