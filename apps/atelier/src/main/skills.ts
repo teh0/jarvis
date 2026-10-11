@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { t } from '../shared/i18n/index.js'
+import type { InstalledSkill } from '../shared/skills.js'
 
 /**
  * A skill is installed if it sits in ~/.claude/skills, or is provided by a
@@ -45,7 +46,6 @@ export function skillInstalled(name: string): boolean {
   return r
 }
 
-export type InstalledSkill = { name: string; origin: string }
 
 /** All the skills installed on the machine, with where they come from. */
 export function installedSkills(): InstalledSkill[] {

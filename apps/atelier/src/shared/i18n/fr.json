@@ -337,7 +337,8 @@
     "skills": {
       "missingTitle": "Stacks sans skill",
       "installedTitle": "Skills posés",
-      "none": "Aucun skill posé."
+      "none": "Aucun skill posé.",
+      "yours": "Les tiens"
     },
     "folders": {
       "title": "Où chercher les dépôts",

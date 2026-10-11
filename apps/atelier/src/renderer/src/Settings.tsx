@@ -3,6 +3,7 @@ import { ArrowLeft, Check, ChevronRight, PenLine } from 'lucide-react'
 import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
 import { STACKS } from '../../shared/stacks'
+import { skillGroups } from '../../shared/skills'
 import { t } from '../../shared/i18n'
 import GitHubAccount from './GitHubAccount'
 import FigmaAccounts from './FigmaAccounts'
@@ -154,6 +155,10 @@ function SkillsSection(): React.JSX.Element {
     window.atelier.installedSkills().then(setInstalledSkills)
   }, [])
 
+  const [tab, setTab] = useState<string | null>(null)
+  const personal = t('skills.personal')
+  const groups = skillGroups(installedSkills ?? [], personal)
+  const current = groups.find((g) => g.id === tab) ?? groups[0]
   const installedNames = new Set((installedSkills ?? []).map((s) => s.name))
   const missing = Object.entries(STACKS).filter(([, f]) => f.skill !== '—' && !installedNames.has(f.skill))
 
@@ -180,10 +185,31 @@ function SkillsSection(): React.JSX.Element {
         </SettingsSection>
       )}
       <SettingsSection title={t('settings.skills.installedTitle')}>
+        {/* One tab per origin: yours, then each plugin, the largest first. */}
+        {groups.length > 1 && (
+          <nav className="mb-3 flex h-9 items-stretch gap-0.5 overflow-x-auto border-b [scrollbar-width:none]">
+            {groups.map((g) => (
+              <div key={g.id} className={cn('-mb-px flex shrink-0 items-center border-b-2', current?.id === g.id ? 'border-foreground' : 'border-transparent')}>
+                <button
+                  type="button"
+                  aria-current={current?.id === g.id}
+                  onClick={() => setTab(g.id)}
+                  className={cn(
+                    'flex h-7 items-center gap-1.5 rounded px-2 text-ui hover:bg-accent',
+                    current?.id === g.id ? 'font-medium text-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {g.id === personal ? t('settings.skills.yours') : g.id}
+                  <span className="font-mono text-note font-normal text-muted-foreground">{g.skills.length}</span>
+                </button>
+              </div>
+            ))}
+          </nav>
+        )}
         <RowGroup>
-          {(installedSkills ?? []).map((s) => (
+          {(current?.skills ?? []).map((s) => (
             <SettingsRow key={s.name} label={s.name} mono>
-              <span className="text-note text-muted-foreground">{s.origin}</span>
+              {s.origin !== current?.id && <span className="text-note text-muted-foreground">{s.origin}</span>}
             </SettingsRow>
           ))}
           {installedSkills && installedSkills.length === 0 && <EmptyRow>{t('settings.skills.none')}</EmptyRow>}
