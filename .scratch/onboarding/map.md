@@ -38,6 +38,7 @@ son premier ticket sans accroc ; il démarre un projet neuf de la même façon.
 - [La détection des sous-projets tient-elle sur nos vrais dépôts ?](issues/02-la-detection-sur-les-vrais-depots.md) : en partie (7 justes sur 19) ; Basta et pol n'apparaissent même pas dans « Ajouter un projet » (3 niveaux de profondeur, il en faut 4) ; librairies JS prises pour des apps ; Expo, Nuxt, Laravel, Python… hors catalogue ; du bruit (`vendor/`, `labs/`) ; une seule stack par dossier. Recommandations sur `research/detection-sous-projets`.
 - [Créer un projet de zéro : les commandes officielles et le dépôt GitHub](issues/04-creer-un-projet-de-zero-les-commandes.md) : Flutter, Next, Nest, Supabase se posent sans IA ni compte en quelques secondes ; Firebase et les projets en ligne demandent Theo ; monorepo `apps/*` + `packages/*` + un seul git ; `gh repo create --private --source=. --push` après confirmation. Détail sur `research/creer-un-projet-de-zero`.
 - [Une fiche par projet, ou une par sous-projet ?](issues/01-une-fiche-par-sous-projet.md) : une par projet, un paragraphe par sous-projet dans le texte libre ; « Voir » devient une liste, la démo choisit selon le ticket.
+- [Comment l'agent écrit les fiches à l'étape 4](issues/03-comment-l-agent-ecrit-les-fiches.md) : il lit et propose, Theo valide ; un contrôle rapide sans build dans le tunnel ; l'essai complet sur « Essayer la fiche » ou à la première démo.
 
 ## Not yet specified
 

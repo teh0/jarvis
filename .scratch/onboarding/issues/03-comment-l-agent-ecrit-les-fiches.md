@@ -1,7 +1,7 @@
 # Comment l'agent écrit les fiches à l'étape 4
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 01
 
 ## Question
@@ -12,3 +12,12 @@ contente-t-il de LIRE le dépôt (README, scripts, CI, `.env.example`), ou ESSAI
 Ce que ça coûte en temps pendant le tunnel ; ce qu'il fait quand il ne sait pas (une question en
 carte) ; comment Theo valide champ par champ ; ce qui se passe si Theo saute l'étape (la fiche
 s'écrit alors au premier besoin, comme aujourd'hui ?).
+
+## Answer
+
+L'agent lit le dépôt et propose ; Theo valide champ par champ. Pas d'essai complet dans le tunnel
+(un build et un simulateur en fond, trop lourd — Theo, 2026-10-11) : un **contrôle rapide** sans
+build — la commande de lancement existe (script `dev`, Flutter installé), les fichiers cités sont
+là, l'endroit du mot de passe de test existe sans le lire. L'**essai complet** (lancer, voir,
+entrer, vérifier, capture) part sur « Essayer la fiche », sinon à la première démo comme
+aujourd'hui ; un échec devient une proposition en carte. Complément écrit dans la décision 012.
