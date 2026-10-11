@@ -584,7 +584,261 @@ const TOOLS = [
       "Dire que le ticket est au propre : il devient prêt pour le workflow, et ta session est finie. N'appelle cet outil qu'une fois le ticket écrit avec ticket_write — il refuse un ticket vide, en disant pourquoi.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
+  // ── Creating a project (ticket 15): each decision written, with its why ──
+  {
+    name: 'creation_read',
+    description:
+      "Lire le projet tel qu'il est écrit : chaque décision, sa valeur, son pourquoi, et son état — « proposée » (par toi) ou « retenue » (l'utilisateur l'a corrigée ou confirmée : tu ne la changes plus sans lui demander).",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'creation_project_set',
+    description:
+      "Écrire une décision sur le projet lui-même, avec son pourquoi en une phrase. « name » : court, en minuscules, avec des tirets (fitcoach) ; le dossier et le dépôt le prennent. « location » : le dossier où il sera créé, chemin absolu ou en ~/. « org » : l'organisation GitHub du dépôt (Les-Ignobles par défaut, celle du client si l'utilisateur le dit). « visibility » : private (par défaut) ou public. « workflow » : le workflow proposé par défaut.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        field: { type: 'string', enum: ['name', 'location', 'org', 'visibility', 'workflow'] },
+        value: { type: 'string' },
+        why: { type: 'string', description: "pourquoi, en une phrase : c'est ce que l'utilisateur lit à l'écran" },
+        confirmed: {
+          type: 'boolean',
+          description: "seulement pour changer une décision RETENUE, après que l'utilisateur l'a accepté par ask",
+        },
+      },
+      required: ['field', 'value', 'why'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'creation_part_set',
+    description:
+      "Poser ou modifier une PARTIE du projet (une landing, une app mobile, un backend…) : son libellé, son dossier, son pourquoi ; et, quand tu les proposes, sa stack et son architecture, chacune avec son pourquoi. Une partie nouvelle demande label, folder et why ; ensuite, ne passe que ce qui change. Le dossier est relatif à la racine : apps/mobile, services/payments, backend/firebase, ou « . » pour un projet d'une seule partie. La stack porte le nom du catalogue quand il y est : Flutter, Next.js, Nuxt, Expo, React Native, NestJS, AdonisJS, Node.js, Supabase, Firebase, Laravel, Python. L'architecture : une architecture reconnue dite en une phrase, ou « À concevoir ».",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'court, en minuscules, avec des tirets : mobile, landing, payments' },
+        label: { type: 'string', description: 'son nom pour l’utilisateur : « App mobile »' },
+        folder: { type: 'string' },
+        why: { type: 'string', description: 'pourquoi cette partie existe, en une phrase' },
+        stack: {
+          type: 'object',
+          properties: { value: { type: 'string' }, why: { type: 'string' } },
+          required: ['value', 'why'],
+          additionalProperties: false,
+        },
+        architecture: {
+          type: 'object',
+          properties: { value: { type: 'string' }, why: { type: 'string' } },
+          required: ['value', 'why'],
+          additionalProperties: false,
+        },
+        confirmed: {
+          type: 'boolean',
+          description: "seulement pour changer une décision RETENUE, après que l'utilisateur l'a accepté par ask",
+        },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'creation_part_remove',
+    description:
+      "Retirer une partie, avec sa stack et son architecture : quand l'utilisateur change d'avis ou qu'une autre partie la remplace. Dis pourquoi.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        why: { type: 'string' },
+        confirmed: { type: 'boolean', description: "seulement si la partie porte une décision RETENUE, après accord par ask" },
+      },
+      required: ['id', 'why'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'creation_choice_set',
+    description:
+      "Écrire un CHOIX STRUCTURANT : un choix qui compte pour toute la suite (« Micro-services » → « pour le backend », « Stripe » → « paiement sur la landing »), avec son pourquoi. Une dizaine au plus. `remove: true` le retire.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'court, en minuscules, avec des tirets' },
+        title: { type: 'string', description: 'le choix en deux ou trois mots' },
+        value: { type: 'string', description: 'ce qui est choisi, en quelques mots' },
+        why: { type: 'string' },
+        remove: { type: 'boolean' },
+        confirmed: { type: 'boolean', description: "seulement pour changer un choix RETENU, après accord par ask" },
+      },
+      required: ['id', 'why'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'creation_mcp_set',
+    description:
+      "Proposer un SERVEUR MCP utile aux agents de ce projet (stripe, figma, firebase, dart…), avec son pourquoi. `remove: true` le retire.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'le nom du serveur, en minuscules' },
+        why: { type: 'string' },
+        remove: { type: 'boolean' },
+        confirmed: { type: 'boolean', description: "seulement pour retirer un serveur RETENU, après accord par ask" },
+      },
+      required: ['name', 'why'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'creation_manifest_set',
+    description:
+      "Écrire une partie du MANIFESTE du projet, en Markdown court : « product » (à quoi sert le projet, pour qui, ce qu'il sait faire à grands traits), « tech » (stacks, librairies, commandes), « structure » (les parties, l'architecture de chacune, les conventions), « choices » (une ligne par choix structurant, avec son pourquoi). L'état présent, pas l'histoire : chaque ligne doit servir aux agents qui le liront à chaque session.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        part: { type: 'string', enum: ['product', 'tech', 'structure', 'choices'] },
+        text: { type: 'string' },
+        why: { type: 'string', description: 'facultatif : ce qui a changé, en une phrase' },
+        confirmed: { type: 'boolean', description: "seulement pour réécrire une partie RETENUE, après accord par ask" },
+      },
+      required: ['part', 'text'],
+      additionalProperties: false,
+    },
+  },
 ]
+
+// ── Creating a project (ticket 15) ──────────────────────────────────────────
+//
+// The session writes the project draft decision by decision; the screen reads
+// it. Same keys and rules as shared/creation.ts, repeated here because this
+// server runs as plain Node. A decision the user KEPT (corrected or confirmed
+// on screen) is never rewritten silently: the refusal sends the session to ask.
+
+/** A creation session carries "creation-<n>" in place of a ticket. */
+const CREATION_ID = PHASE === 'creation' ? Number(TICKET.replace(/^creation-/, '')) || 0 : 0
+const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const FOLDER_PATTERN = /^(?:\.|[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)*)$/
+const ORG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]*$/
+const SERVER_PATTERN = /^[a-z0-9][a-z0-9._-]*$/
+const PROJECT_FIELD_WORDS = {
+  name: 'le nom',
+  location: "l'emplacement",
+  org: "l'organisation du dépôt",
+  visibility: 'la visibilité du dépôt',
+  workflow: 'le workflow',
+}
+const MANIFEST_WORDS = { product: 'Produit', tech: 'Technique', structure: 'Structure', choices: 'Choix structurants' }
+
+const creationIsOpen = () => db.prepare('select state from creation where id = ?').get(CREATION_ID)?.state === 'open'
+const decisionAt = (key) => db.prepare('select * from creation_decision where creation = ? and key = ?').get(CREATION_ID, key) ?? null
+const refused = (why) => textResult(`Refusé : ${why}`, true)
+const WHY_MISSING = "dis pourquoi, en une phrase (« why ») : c'est ce que l'utilisateur lit à l'écran, à côté de la valeur."
+const CLOSED = "ce brouillon de projet est fermé (abandonné, ou déjà créé). Arrête-toi."
+
+/** Why a value doesn't fit its decision; null when it does. Same rules as shared/creation.ts (invalidValue). */
+function invalidCreationValue(key, value) {
+  if (value === '') return 'la valeur est vide.'
+  if (key === 'project.name' && !ID_PATTERN.test(value)) return 'le nom est court, en minuscules, avec des tirets (fitcoach, coach-pro).'
+  if (key === 'project.org' && !ORG_PATTERN.test(value)) return "l'organisation est un nom GitHub, sans espace (Les-Ignobles)."
+  if (key === 'project.location' && !/^(?:\/|~\/)/.test(value)) return "l'emplacement est un chemin absolu, ou qui commence par ~/."
+  if (key === 'project.visibility' && value !== 'private' && value !== 'public') return 'la visibilité vaut private ou public.'
+  if (/^part\.[^.]+$/.test(key) && !FOLDER_PATTERN.test(value))
+    return 'le dossier est un chemin relatif dans le projet (apps/mobile, services/api), ou « . » pour la racine.'
+  return null
+}
+
+/** The KEPT decisions a set of writes would change, unless the user agreed through ask. */
+function keptConflicts(writes, confirmed) {
+  if (confirmed) return []
+  return writes.flatMap((w) => {
+    const r = decisionAt(w.key)
+    return r && r.state === 'kept' && (w.remove || r.value !== w.value) ? [r] : []
+  })
+}
+
+const keptRefusal = (rows) =>
+  refused(
+    `${rows.map((r) => `« ${r.value} » (${r.key})`).join(', ')} : ${rows.length > 1 ? 'retenus' : 'retenu'} par l'utilisateur, qui l'a corrigé ou confirmé à l'écran. ` +
+      "Ne le change pas de toi-même : demande-lui avec ask, en disant pourquoi ; s'il accepte, rappelle cet outil avec « confirmed: true ».",
+  )
+
+/** Apply writes and removals at once: a call is written whole, or not at all. */
+function applyWrites(writes, confirmed) {
+  const at = now()
+  db.exec('begin')
+  try {
+    let position = db.prepare('select coalesce(max(position), 0) as p from creation_decision where creation = ?').get(CREATION_ID).p
+    for (const w of writes) {
+      if (w.remove) {
+        db.prepare('delete from creation_decision where creation = ? and (key = ? or key like ?)').run(
+          CREATION_ID,
+          w.key,
+          w.withChildren ? `${w.key}.%` : w.key,
+        )
+        continue
+      }
+      const r = decisionAt(w.key)
+      if (r && r.state === 'kept' && r.value === w.value) continue
+      if (r) {
+        db.prepare(
+          "update creation_decision set label = ?, value = ?, why = ?, state = ?, by = 'ai', updated_at = ? where creation = ? and key = ?",
+        ).run(w.label ?? r.label, w.value, w.why, r.state === 'kept' && confirmed ? 'kept' : 'proposed', at, CREATION_ID, w.key)
+      } else {
+        position += 1
+        db.prepare(
+          `insert into creation_decision (creation, key, label, value, why, state, by, position, updated_at)
+           values (?, ?, ?, ?, ?, 'proposed', 'ai', ?, ?)`,
+        ).run(CREATION_ID, w.key, w.label ?? '', w.value, w.why, position, at)
+      }
+    }
+    db.prepare('update creation set updated_at = ? where id = ?').run(at, CREATION_ID)
+    db.exec('commit')
+  } catch (e) {
+    db.exec('rollback')
+    throw e
+  }
+}
+
+/** Check, refuse what the user kept, write: the common end of every creation tool. */
+function writeDecisions(writes, confirmed, done) {
+  for (const w of writes) {
+    if (w.remove) continue
+    const invalid = invalidCreationValue(w.key, w.value)
+    if (invalid) return refused(invalid)
+    if (!w.why && !w.whyOptional) return refused(WHY_MISSING)
+  }
+  const kept = keptConflicts(writes, confirmed)
+  if (kept.length > 0) return keptRefusal(kept)
+  applyWrites(writes, confirmed)
+  return textResult(`${done} C'est à l'écran.`)
+}
+
+/** The draft as the session reads it back. */
+function renderCreation() {
+  const rows = db.prepare('select * from creation_decision where creation = ? order by position, key').all(CREATION_ID)
+  const state = (r) => (r.state === 'kept' ? `retenue${r.by === 'you' ? ' (corrigée par l’utilisateur)' : ''}` : 'proposée')
+  const line = (r, name) => `- ${name} : ${r.value.replace(/\n/g, ' ↵ ')} — ${state(r)}${r.why ? ` — ${r.why}` : ''}`
+  const of = (re) => rows.filter((r) => re.test(r.key))
+  const section = (title, lines) => ['', title, ...(lines.length > 0 ? lines : ['(rien encore)'])]
+  return [
+    "Le projet tel qu'il est écrit. « retenue » : l'utilisateur l'a corrigée ou confirmée ; ne la change pas sans lui demander.",
+    ...section('LE PROJET', of(/^project\./).map((r) => line(r, r.key.slice(8)))),
+    ...section(
+      'LES PARTIES',
+      of(/^part\.[^.]+$/).flatMap((p) => [
+        line(p, `${p.key.slice(5)} « ${p.label} »`),
+        ...rows
+          .filter((r) => r.key === `${p.key}.stack` || r.key === `${p.key}.architecture`)
+          .map((r) => `  ${line(r, r.key.split('.').pop())}`),
+      ]),
+    ),
+    ...section('CHOIX STRUCTURANTS', of(/^choice\./).map((r) => line(r, `${r.key.slice(7)} « ${r.label} »`))),
+    ...section('SERVEURS MCP', of(/^mcp\./).map((r) => line(r, r.key.slice(4)))),
+    ...section('LE MANIFESTE', of(/^manifest\./).map((r) => line(r, MANIFEST_WORDS[r.key.slice(9)] ?? r.key))),
+  ].join('\n')
+}
 
 const server = new Server(
   { name: 'atelier', version: '1.0.0' },
@@ -604,6 +858,11 @@ const TOOLS_BY_PHASE = {
   ],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
   release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish'],
+  // Creating a project: it asks and writes decisions, and touches nothing else.
+  creation: [
+    'ask', 'creation_read', 'creation_project_set', 'creation_part_set', 'creation_part_remove',
+    'creation_choice_set', 'creation_mcp_set', 'creation_manifest_set',
+  ],
 }
 const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? TOOLS_BY_PHASE.workflow)
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
@@ -1020,6 +1279,109 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         TICKET,
       )
       return textResult("Le ticket est au propre. Ton travail est fini : n'écris plus rien sur ce ticket.")
+    }
+
+    case 'creation_read':
+      return textResult(renderCreation())
+
+    case 'creation_project_set': {
+      if (!creationIsOpen()) return refused(CLOSED)
+      const field = String(a.field ?? '')
+      if (!(field in PROJECT_FIELD_WORDS)) return refused('« field » vaut name, location, org, visibility ou workflow.')
+      const value = String(a.value ?? '').trim()
+      return writeDecisions(
+        [{ key: `project.${field}`, value, why: String(a.why ?? '').trim() }],
+        a.confirmed === true,
+        `Écrit : ${PROJECT_FIELD_WORDS[field]} → ${value}.`,
+      )
+    }
+
+    case 'creation_part_set': {
+      if (!creationIsOpen()) return refused(CLOSED)
+      const id = String(a.id ?? '').trim()
+      if (!ID_PATTERN.test(id)) return refused("l'identifiant d'une partie est court, en minuscules, avec des tirets (mobile, landing, payments).")
+      const key = `part.${id}`
+      const existing = decisionAt(key)
+      const opt = (v) => (v === undefined ? undefined : String(v).trim())
+      const label = opt(a.label)
+      const folder = opt(a.folder)
+      const why = opt(a.why)
+      if (!existing && (!label || !folder || !why))
+        return refused(`la partie « ${id} » est nouvelle : donne son libellé (label), son dossier (folder) et son pourquoi (why).`)
+      if (label === '') return refused('le libellé est vide.')
+      const writes = []
+      if (label !== undefined || folder !== undefined || why !== undefined) {
+        const value = folder ?? existing.value
+        if (existing && value !== existing.value && !why) return refused(WHY_MISSING)
+        const twin = db
+          .prepare("select key from creation_decision where creation = ? and key like 'part.%' and key not like 'part.%.%' and value = ? and key != ?")
+          .get(CREATION_ID, value, key)
+        if (twin && value !== '.') return refused(`le dossier ${value} est déjà celui de ${twin.key.slice(5)}.`)
+        writes.push({ key, label: label ?? existing.label, value, why: why ?? existing.why })
+      }
+      for (const sub of ['stack', 'architecture']) {
+        if (a[sub] === undefined) continue
+        writes.push({ key: `${key}.${sub}`, value: String(a[sub]?.value ?? '').trim(), why: String(a[sub]?.why ?? '').trim() })
+      }
+      if (writes.length === 0) return refused('rien à écrire : passe ce qui change (label, folder, why, stack, architecture).')
+      const what = writes.map((w) => (w.key === key ? w.value : `${w.key.split('.').pop()} ${w.value}`)).join(', ')
+      return writeDecisions(writes, a.confirmed === true, `Écrit : partie ${id} → ${what}.`)
+    }
+
+    case 'creation_part_remove': {
+      if (!creationIsOpen()) return refused(CLOSED)
+      const id = String(a.id ?? '').trim()
+      const key = `part.${id}`
+      const all = db.prepare('select * from creation_decision where creation = ? and (key = ? or key like ?)').all(CREATION_ID, key, `${key}.%`)
+      if (all.length === 0) return refused(`il n'y a pas de partie « ${id} ».`)
+      if (!String(a.why ?? '').trim()) return refused(WHY_MISSING)
+      const kept = a.confirmed === true ? [] : all.filter((r) => r.state === 'kept')
+      if (kept.length > 0) return keptRefusal(kept)
+      applyWrites([{ key, remove: true, withChildren: true }], true)
+      return textResult(`Partie ${id} retirée, avec sa stack et son architecture. C'est à l'écran.`)
+    }
+
+    case 'creation_choice_set': {
+      if (!creationIsOpen()) return refused(CLOSED)
+      const id = String(a.id ?? '').trim()
+      if (!ID_PATTERN.test(id)) return refused("l'identifiant d'un choix est court, en minuscules, avec des tirets.")
+      const key = `choice.${id}`
+      const existing = decisionAt(key)
+      if (a.remove === true) {
+        if (!existing) return textResult(`Il n'y avait pas de choix « ${id} » : rien à retirer.`)
+        return writeDecisions([{ key, remove: true }], a.confirmed === true, `Choix « ${existing.label || id} » retiré.`)
+      }
+      const title = String(a.title ?? existing?.label ?? '').trim()
+      if (!title) return refused('donne le choix en deux ou trois mots (« title »).')
+      const value = String(a.value ?? '').trim()
+      return writeDecisions(
+        [{ key, label: title, value, why: String(a.why ?? '').trim() }],
+        a.confirmed === true,
+        `Écrit : choix « ${title} » → ${value}.`,
+      )
+    }
+
+    case 'creation_mcp_set': {
+      if (!creationIsOpen()) return refused(CLOSED)
+      const name = String(a.name ?? '').trim()
+      if (!SERVER_PATTERN.test(name)) return refused('le nom du serveur est en minuscules, sans espace (stripe, figma).')
+      const key = `mcp.${name}`
+      if (a.remove === true) {
+        if (!decisionAt(key)) return textResult(`Le serveur ${name} n'était pas proposé : rien à retirer.`)
+        return writeDecisions([{ key, remove: true }], a.confirmed === true, `Serveur ${name} retiré.`)
+      }
+      return writeDecisions([{ key, value: name, why: String(a.why ?? '').trim() }], a.confirmed === true, `Écrit : serveur MCP ${name}.`)
+    }
+
+    case 'creation_manifest_set': {
+      if (!creationIsOpen()) return refused(CLOSED)
+      const part = String(a.part ?? '')
+      if (!(part in MANIFEST_WORDS)) return refused('« part » vaut product, tech, structure ou choices.')
+      return writeDecisions(
+        [{ key: `manifest.${part}`, value: String(a.text ?? '').trim(), why: String(a.why ?? '').trim(), whyOptional: true }],
+        a.confirmed === true,
+        `Écrit : manifeste, partie ${MANIFEST_WORDS[part]}.`,
+      )
     }
 
     default:
