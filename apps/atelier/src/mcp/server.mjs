@@ -124,18 +124,50 @@ function designs() {
   }
   try {
     const p = ticketProject()
-    if (p) files = db.prepare('select name, link from figma_file where project = ? order by id').all(p)
+    if (p) files = db.prepare('select name, link, account from figma_file where project = ? order by id').all(p)
   } catch {
     /* missing table */
   }
   if (!screen && files.length === 0) return ''
+  // The ticket's screen reads through the account of its file, else of the project's first file.
+  const screenFile = files.find((f) => figmaIdOf(f.link) === figmaIdOf(screen)) ?? files[0]
+  const via = (f) => {
+    const s = framelinkOf(f?.account ?? null)
+    return s ? ` → serveur ${s}` : ''
+  }
+  const anyServer = [screenFile, ...files].some((f) => framelinkOf(f?.account ?? null))
   return (
     `\n\n---\n\nLA MAQUETTE FIGMA. ` +
     (screen
-      ? `L'écran de ce ticket : ${screen}\nC'est lui que tu suis. Lis-le avec le MCP Figma si tu l'as (get_design_context, get_screenshot sur ce lien).`
+      ? `L'écran de ce ticket : ${screen}${via(screenFile)}\nC'est lui que tu suis.`
       : `Ce ticket n'a pas d'écran Figma à lui ; les fichiers du projet peuvent servir de référence.`) +
-    (files.length > 0 ? `\nLes fichiers Figma du projet :\n${files.map((f) => `- ${f.name} : ${f.link}`).join('\n')}` : '')
+    (anyServer
+      ? ` Lis une maquette avec get_figma_data (fileKey et nodeId tirés du lien) du serveur de son compte ; figma_current dit l'écran que l'utilisateur regarde dans l'onglet Figma.`
+      : screen
+        ? ` Lis-le avec un MCP Figma si tu en as un.`
+        : '') +
+    (files.length > 0 ? `\nLes fichiers Figma du projet :\n${files.map((f) => `- ${f.name} : ${f.link}${via(f)}`).join('\n')}` : '')
   )
+}
+
+/** The Figma accounts, without their token. A base without the table has none. */
+function figmaAccountsList() {
+  try {
+    return db.prepare("select id, name, slug, token != '' and token_state != 'redo' as mcp from figma_account order by id").all()
+  } catch {
+    return []
+  }
+}
+
+/**
+ * The Framelink server that reads an account's designs, as Jarvis names it in
+ * the session's MCP file (shared/figma.ts, serverNameOf); a link without
+ * account goes to the first account. Empty when that account has no MCP access.
+ */
+function framelinkOf(account) {
+  const accounts = figmaAccountsList()
+  const a = accounts.find((x) => x.id === account) ?? accounts[0]
+  return a && a.mcp ? `figma-${a.slug}` : ''
 }
 
 /**
@@ -388,6 +420,12 @@ const TOOLS = [
       required: ['body'],
       additionalProperties: false,
     },
+  },
+  {
+    name: 'figma_current',
+    description:
+      "Dire quel écran Figma l'utilisateur regarde en ce moment dans l'onglet Figma du ticket : le lien, le fileKey et le nodeId, et le serveur Framelink de son compte. Appelle ensuite get_figma_data de ce serveur avec ce fileKey et ce nodeId pour lire l'écran. Sers-t'en quand il parle de « cet écran », « ce que je regarde ».",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'preview',
@@ -712,6 +750,10 @@ const TOOLS = [
         link: { type: 'string', description: 'le lien figma.com/design/…, /file/…, ou un dossier /files/…/project/…' },
         name: { type: 'string', description: 'facultatif : son nom, tiré du lien sinon' },
         why: { type: 'string', description: 'ce que ce fichier contient pour le projet, en une phrase' },
+        account: {
+          type: 'string',
+          description: "le compte Figma d'où vient ce lien (son nom dans Jarvis) ; deviné s'il n'y en a qu'un, à demander s'il y en a plusieurs",
+        },
         none: { type: 'boolean', description: "pas de maquette pour l'instant" },
         remove: { type: 'boolean' },
         confirmed: { type: 'boolean', description: "seulement pour changer un lien RETENU, après accord par ask" },
@@ -996,7 +1038,18 @@ function renderCreation() {
     ),
     ...section(
       'FIGMA',
-      of(/^figma\./).map((r) => (r.key === 'figma.none' ? `- pas de maquette pour l'instant — ${state(r)}` : line(r, r.label || r.key.slice(6)))),
+      of(/^figma\./).map((r) => {
+        if (r.key === 'figma.none') return `- pas de maquette pour l'instant — ${state(r)}`
+        let slug = ''
+        try {
+          slug = JSON.parse(r.data || '{}').account ?? ''
+        } catch {
+          /* no data */
+        }
+        const acc = figmaAccountsList().find((x) => x.slug === slug)
+        const server = acc && acc.mcp ? `figma-${acc.slug}` : ''
+        return `${line(r, r.label || r.key.slice(6))}${acc ? ` — compte ${acc.name}${server ? `, lu par ${server}` : ', sans accès MCP'}` : ''}`
+      }),
     ),
     ...section('LE MANIFESTE', of(/^manifest\./).map((r) => line(r, MANIFEST_WORDS[r.key.slice(9)] ?? r.key))),
     ...(sheet
@@ -1065,10 +1118,10 @@ const server = new Server(
    and showing it would invite it to use it. The demo reads the ticket without
    being able to write it, and only it has the project sheet and its reports. */
 const TOOLS_BY_PHASE = {
-  cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done'],
-  workflow: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device'],
+  cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
+  workflow: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current'],
   demo: [
-    'ask', 'ticket_read', 'preview', 'device', 'workflow_read',
+    'ask', 'ticket_read', 'preview', 'device', 'workflow_read', 'figma_current',
     'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step',
   ],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
@@ -1164,6 +1217,29 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       db.prepare('update ticket set updated_at = ? where id = ?').run(now(), TICKET)
       return textResult(
         `C'est à l'écran, en onglet « ${title || url} », à côté du ticket. L'utilisateur peut le fermer quand il veut.`,
+      )
+    }
+
+    case 'figma_current': {
+      /* Written by the Figma tab as Theo moves in it (did-navigate,
+         did-navigate-in-page): the editor puts the screen in its URL. */
+      let v = null
+      try {
+        v = db.prepare('select link, file_key, node_id, account from figma_view where ticket = ?').get(TICKET) ?? null
+      } catch {
+        /* missing table */
+      }
+      if (!v) return textResult("L'utilisateur n'a pas ouvert l'onglet Figma de ce ticket. Les maquettes du projet sont dans ticket_read.")
+      const server = framelinkOf(v.account)
+      return textResult(
+        [
+          `L'utilisateur regarde : ${v.link}`,
+          `fileKey : ${v.file_key}`,
+          v.node_id ? `nodeId : ${v.node_id}` : "nodeId : aucun (tout le fichier, ou une page sans cadre choisi)",
+          server
+            ? `Lis-le avec get_figma_data du serveur ${server} (fileKey, nodeId).`
+            : "Son compte Figma n'a pas d'accès MCP : tu ne peux pas le lire toi-même ; demande une capture si tu en as besoin.",
+        ].join('\n'),
       )
     }
 
@@ -1638,7 +1714,22 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return writeDecisions([{ key, remove: true }], a.confirmed === true, 'Lien Figma retiré.')
       }
       const name = String(a.name ?? '').trim() || figmaNameOf(link)
-      const writes = [{ key, label: name, value: link, why: String(a.why ?? '').trim() }]
+      // Each link keeps its account: given, guessed when there's only one, asked when there are several.
+      const accounts = figmaAccountsList()
+      let account = ''
+      if (accounts.length > 0) {
+        const wanted = String(a.account ?? '').trim().toLowerCase()
+        const names = accounts.map((x) => x.name).join(', ')
+        if (wanted) {
+          const found = accounts.find((x) => x.name.toLowerCase() === wanted || x.slug === wanted)
+          if (!found) return refused(`ce compte Figma n'existe pas dans Jarvis. Les comptes : ${names}.`)
+          account = found.slug
+        } else if (accounts.length === 1) account = accounts[0].slug
+        else return refused(`plusieurs comptes Figma (${names}) : demande à l'utilisateur de quel compte vient ce lien, puis passe « account ».`)
+      }
+      const writes = [
+        { key, label: name, value: link, why: String(a.why ?? '').trim(), ...(account ? { data: JSON.stringify({ account }) } : {}) },
+      ]
       // A design attached: « no design » no longer holds.
       if (decisionAt('figma.none')) writes.push({ key: 'figma.none', remove: true })
       return writeDecisions(writes, a.confirmed === true, `Écrit : Figma → ${name}.`)

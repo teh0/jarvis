@@ -57,7 +57,7 @@ describe('the MCP server, for a demo session', () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
     expect(names).toEqual(
       [
-        'preview', 'device', 'ask', 'demo_step', 'demo_plan',
+        'preview', 'device', 'ask', 'demo_step', 'demo_plan', 'figma_current',
         'project_sheet_write', 'project_sheet_read', 'project_sheet_propose', 'ticket_read', 'workflow_read',
       ].sort(),
     )
@@ -240,6 +240,28 @@ describe('the MCP server, for a demo session', () => {
     expect(t).toContain("L'écran de ce ticket : https://www.figma.com/design/AbC/Basta?node-id=1-2")
     expect(t).toContain('- Basta : https://www.figma.com/design/AbC/Basta')
     expect((await callTool('workflow_read')).text).toContain('LA MAQUETTE FIGMA')
+  })
+
+  it('names the Framelink server of the design’s account, once it has an MCP access', async () => {
+    db.prepare(
+      "insert into figma_account (id, name, slug, token, token_handle, token_state, created_at) values (1, 'Studio', 'studio', 'Q0lQSEVS', 'Theo', 'ok', '')",
+    ).run()
+    const t = (await callTool('ticket_read')).text
+    expect(t).toContain('figma-studio')
+    expect(t).toContain('get_figma_data')
+    expect(t).not.toContain('Q0lQSEVS')
+  })
+
+  it('tells which screen Theo is looking at in the Figma tab', async () => {
+    expect((await callTool('figma_current')).text).toContain("n'a pas ouvert")
+    db.prepare(
+      "insert into figma_view (ticket, link, file_key, node_id, account, updated_at) values ('t1', 'https://www.figma.com/design/AbC/Basta?node-id=5-620', 'AbC', '5:620', 1, '')",
+    ).run()
+    const t = (await callTool('figma_current')).text
+    expect(t).toContain('fileKey : AbC')
+    expect(t).toContain('nodeId : 5:620')
+    expect(t).toContain('figma-studio')
+    expect(t).not.toContain('Q0lQSEVS')
   })
 })
 
