@@ -1,6 +1,6 @@
 # 05: L'étape « Les outils de l'IA »
 
-**What to build:** Les workflows d'un projet : on coche ceux qu'on peut y lancer (parmi les fiches de workflow de l'atelier) et celui par défaut ; un ticket lance le défaut, ou un autre coché. Les skills par stack : pour chaque stack trouvée, sa skill et son état (incluse, à écrire, proposée avec « Installer »), en gris.
+**What to build:** Les workflows d'un projet : on coche ceux qu'on peut y lancer (parmi les fiches de workflow de l'atelier) et celui par défaut ; un ticket lance le défaut, ou un autre coché. Les skills : en lecture seule, celles que le dépôt contient déjà (`.agents/skills/`, `.claude/skills/`) ; pas d'installation pour l'instant (« Skills, MCP et architecture »). La même chose dans l'onglet « Outils de l'IA » de la page du projet.
 
 **Blocked by:** 03.
 

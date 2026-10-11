@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** todo
+**Status:** postponed (2026-10-11 : Theo travaille surtout avec des MCP ; l'architecture va dans `AGENTS.md`, pas dans une skill — voir « Skills, MCP et architecture »)
 
 **Décisions :** [Les connexions et les skills](../../onboarding/issues/05-connexions-et-skills-a-l-etape-3.md).
 
