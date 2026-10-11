@@ -4,14 +4,14 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** todo
+**Status:** done
 
 **Décisions :** [La mise en place menée par l'IA](../../onboarding/issues/14-la-mise-en-place-menee-par-l-ia.md), [Le manifeste vivant](../../onboarding/issues/15-le-manifeste-vivant.md), [Créer un projet de zéro : un tunnel pour itérer](../../onboarding/issues/13-creer-un-projet-en-iterant.md).
 
-- [ ] « Nouveau projet » (depuis la page Projets et ⌘K) ouvre l'écran et lance la session ; on décrit le projet dans la zone du bas.
-- [ ] Chaque décision écrite par la session apparaît à droite sans recharger, avec son pourquoi et son état.
-- [ ] Une valeur corrigée à droite devient « retenue » et la session en est prévenue.
-- [ ] Quitter puis revenir retrouve la session et le brouillon.
-- [ ] Rien n'est créé sur le disque ni sur GitHub.
-- [ ] Figma, dans les deux départs : la session demande s'il y a des maquettes et rattache les fichiers ou dossiers Figma du projet (lien collé si le compte n'est pas connecté ; Réglages › Comptes › Figma, ticket 09, sinon) ; une section Figma dans le détail, une ligne dans « Prêt pour un premier ticket » (facultative).
-- [ ] Les serveurs MCP, une étape à part (Theo, 2026-10-11) : la session propose ceux qui servent ce projet (stack, dépendances, services dont il parle), à partir du catalogue de `src/shared/mcp.ts` (proposalsFor) ; chacun avec son usage pour les agents et le nom de la variable de son jeton ; le nœud `.mcp.json` du détail les liste ; « Prêt pour un premier ticket » dit quels jetons restent à poser (présence de la variable, jamais sa valeur).
+- [x] « Nouveau projet » (depuis la page Projets et ⌘K) ouvre l'écran et lance la session ; on décrit le projet dans la zone du bas.
+- [x] Chaque décision écrite par la session apparaît à droite sans recharger, avec son pourquoi et son état.
+- [x] Une valeur corrigée à droite devient « retenue » et la session en est prévenue.
+- [x] Quitter puis revenir retrouve la session et le brouillon.
+- [x] Rien n'est créé sur le disque ni sur GitHub.
+- [x] Figma, dans les deux départs : la session demande s'il y a des maquettes et rattache les fichiers ou dossiers Figma du projet (lien collé si le compte n'est pas connecté ; Réglages › Comptes › Figma, ticket 09, sinon) ; une section Figma dans le détail, une ligne dans « Prêt pour un premier ticket » (facultative).
+- [x] Les serveurs MCP, une étape à part (Theo, 2026-10-11) : la session propose ceux qui servent ce projet (stack, dépendances, services dont il parle), à partir du catalogue de `src/shared/mcp.ts` (proposalsFor) ; chacun avec son usage pour les agents et le nom de la variable de son jeton ; le nœud `.mcp.json` du détail les liste ; « Prêt pour un premier ticket » dit quels jetons restent à poser (présence de la variable, jamais sa valeur).

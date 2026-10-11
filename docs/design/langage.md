@@ -342,6 +342,18 @@ son mot (À faire, En cours, Vérifiée, Échec, Bloquée), numéro mono, le ges
 fois prend la bannière « t'attend » du ticket, avec l'étape. La progression dit « Démo · en file,
 2e » ou « Démo 3/5 », au dernier segment.
 
+**Nouveau projet** — `Creation.tsx`, maquette validée (`prototype/creation`). Plein écran : à
+gauche la conversation de la session (tes messages en bulle, ses phrases en `text-lecture`, une
+ligne d'activité repliée par décision écrite, qui mène à sa ligne à droite ; la question qui
+t'attend en carte, l'option recommandée en premier, `1`…`4`, « Passer », « Répondre ⌘↵ ») ; à
+droite l'arborescence de ce qui existera (dossiers et fichiers en mono, logo de stack, « stack ·
+architecture » en 11 px, Figma à part : il vit dans Jarvis) et le détail du nœud choisi, une
+ligne par décision, la valeur modifiable sur place, son pourquoi en 12 px gris. Une décision a
+deux états, rappelés en gris : **Proposée** (cercle pointillé, l'IA l'a écrite) et **Retenue**
+(coche, tu l'as corrigée ou confirmée) ; l'ambre ne sert qu'à la question. « Créer le projet… »
+montre les commandes exactes en mono et ce qui reste pour un premier ticket (jetons « Posée » /
+« À poser », d'après la présence de la variable seulement).
+
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
 puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la
 boîte ; en bas « Joindre » et « Créer le ticket ⌘↵ ». Pas de mode d'emploi. ⌘N l'ouvre
