@@ -213,8 +213,7 @@ export function ReviewProgress({
                   onClick={() => onGo(p.id)}
                   className={cn(
                     'h-1.5 min-w-2 flex-1 rounded-[1.5px] transition-colors',
-                    p.done ? 'bg-muted-foreground/70' : 'bg-muted-foreground/15 hover:bg-muted-foreground/30',
-                    p.id === current && 'outline outline-1 outline-offset-2 outline-foreground/60',
+                    p.id === current ? 'bg-foreground' : p.done ? 'bg-muted-foreground/60' : 'bg-muted-foreground/15 hover:bg-muted-foreground/30',
                   )}
                 />
               ))}

@@ -298,38 +298,46 @@ export default function Creation({
     </RowGroup>
   )
 
-  /** How to move on, said in words — in the sticky band, never scrolled away. */
+  /**
+   * Where you are and how to move on, in the sticky band: ‹ the point's name ›
+   * (the arrows name the point they lead to), its rank in its big step, then
+   * « En parler » and « Valider et continuer ».
+   */
   const navOf = (shown: ReviewPoint): React.JSX.Element => {
     const done = pointDone(shown)
     const at = order.indexOf(shown.id)
     const prev = at > 0 ? order[at - 1] : null
     const next = order[at + 1] ?? 'finish'
     const nameOf = (id: string): string => (id === 'finish' ? finishName : pointTitle(id))
+    const mine = points.filter((p) => p.group === shown.group)
+    const title = pointTitle(shown.id)
     return (
-      <div className="flex items-center gap-2">
-        {prev && (
-          <Button variant="ghost" size="sm" className="h-8 gap-1 text-ui text-muted-foreground" onClick={() => setPoint(prev)}>
-            <ChevronLeft className="size-3.5" /> {nameOf(prev)}
-            <Shortcut keys="⌥←" />
-          </Button>
-        )}
+      <div className="flex items-center gap-1">
+        <Button variant="ghost" size="icon" className="size-8 shrink-0" disabled={!prev} onClick={() => prev && setPoint(prev)} title={prev ? `${nameOf(prev)}  ⌥←` : undefined} aria-label={prev ? nameOf(prev) : undefined}>
+          <ChevronLeft className="size-4" />
+        </Button>
+        <h2 className="min-w-0 truncate text-page font-semibold">{title}</h2>
+        <Button variant="ghost" size="icon" className="size-8 shrink-0" onClick={() => setPoint(next)} title={`${nameOf(next)}  ⌥→`} aria-label={nameOf(next)}>
+          <ChevronRight className="size-4" />
+        </Button>
+        <span className="ml-1 shrink-0 font-mono text-note text-muted-foreground">
+          {mine.indexOf(shown) + 1}/{mine.length}
+        </span>
         <span className="flex-1" />
-        {created || done ? (
+        <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" title={t('review.talk')} aria-label={t('review.talk')} onClick={() => talk(title)}>
+          <MessageSquare className="size-3.5" />
+        </Button>
+        {created ? null : done ? (
           <>
-            {!created && <StateLabel state="done" label={t('review.validated')} muted />}
-            <Button size="sm" className="ml-2 h-8 gap-1 text-ui" onClick={() => setPoint(next)}>
+            <StateLabel state="done" label={t('review.validated')} muted className="mx-2" />
+            <Button size="sm" className="h-8 gap-1 text-ui" onClick={() => setPoint(next)}>
               {t('steps.next', { step: nameOf(next) })} <ChevronRight className="size-3.5" />
             </Button>
           </>
         ) : (
-          <>
-            <Button variant="ghost" size="sm" className="h-8 text-ui text-muted-foreground" onClick={() => setPoint(next)}>
-              {t('steps.skip')} <Shortcut keys="⌥→" />
-            </Button>
-            <Button size="sm" className="h-8 gap-1.5 text-ui" onClick={() => validate(shown)}>
-              {t('review.validateNext')} <Shortcut keys="⌘↵" />
-            </Button>
-          </>
+          <Button size="sm" className="ml-1 h-8 gap-1.5 text-ui" onClick={() => validate(shown)}>
+            {t('review.validateNext')} <Shortcut keys="⌘↵" />
+          </Button>
         )}
       </div>
     )
@@ -373,20 +381,22 @@ export default function Creation({
         </SettingsSection>
       )
     if (!shown) return <p className="pt-2 text-ui text-muted-foreground">{importing ? t('steps.reading') : t('steps.describe.empty')}</p>
-    const title = pointTitle(shown.id)
-    const body = shown.id.startsWith('sheet.') ? (
-      <RowGroup className="px-4 py-3">
-        {shown.blocks[0]?.decisions[0]?.why && <p className="mb-2 font-mono text-note text-muted-foreground">{shown.blocks[0].decisions[0].why}</p>}
+    // A point that is one text (a part of the sheet, of the manifest): the text itself, a click corrects it.
+    const lone = shown.id.startsWith('sheet.') || shown.id.startsWith('manifest.')
+    const text = lone ? (shown.blocks[0]?.decisions[0] ?? null) : null
+    const body = lone ? (
+      <div>
         <SheetPartRow
           key={shown.id}
           bare
           name=""
-          current={(s.sheet as ProjectSheet | null)?.[shown.id.slice('sheet.'.length) as keyof ProjectSheet]?.trim() ?? ''}
-          proposal={shown.blocks[0]?.decisions[0] ?? null}
+          current={shown.id.startsWith('sheet.') ? ((s.sheet as ProjectSheet | null)?.[shown.id.slice('sheet.'.length) as keyof ProjectSheet]?.trim() ?? '') : ''}
+          proposal={text}
           mode={mode}
           lit={false}
         />
-      </RowGroup>
+        {text?.why && <p className="mt-4 font-mono text-note text-muted-foreground">{text.why}</p>}
+      </div>
     ) : shown.id === 'parts' ? (
       importing ? (
       <>
@@ -420,25 +430,7 @@ export default function Creation({
     ) : (
       rows(shown.blocks)
     )
-    const mine = points.filter((p) => p.group === shown.group)
-    return (
-      <>
-        {/* Where you are: the big step, and the point's rank in it. */}
-        <p className="mb-1 font-mono text-note text-muted-foreground">
-          {t(GROUP_TITLES[shown.group])} · {mine.indexOf(shown) + 1}/{mine.length}
-        </p>
-        <SettingsSection
-          title={title}
-          action={
-            <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" title={t('review.talk')} aria-label={t('review.talk')} onClick={() => talk(title)}>
-              <MessageSquare className="size-3.5" />
-            </Button>
-          }
-        >
-          {body}
-        </SettingsSection>
-      </>
-    )
+    return body
   }
 
   // ── Jarvis: a message bar at the bottom of the point; unfolded, the conversation above it (⌘J) ──
@@ -615,7 +607,7 @@ export default function Creation({
                       { id: 'finish', name: finishName, points: [] },
                     ]}
                   />
-                  {shown && <div className="mt-3">{navOf(shown)}</div>}
+                  {shown && <div className="mt-4">{navOf(shown)}</div>}
                 </div>
               )}
               {pane()}

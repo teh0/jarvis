@@ -362,12 +362,15 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   colonne par grande étape (Le projet `1/4`, La fiche `0/6`, Les outils `1/2`, Ajouter), un
   segment gris par point (plein : validé ; pâle : à faire ; le point affiché cerclé), jamais une
   couleur d'état. Un clic sur une colonne ou un segment y va.
-- **Au centre, dessous, le point** (760 px, centré dans l'espace du milieu) : en 12 px mono, où l'on est (« Le
-  projet · 3/6 ») ; le titre du point et l'icône « En parler à Jarvis » ; un cadre de lignes
-  (libellé gris, valeur qu'un clic corrige, pourquoi en 12 px ; le texte de l'IA en Markdown).
-  **Le chemin dit en mots**, dans un bandeau collant avec la progression (il ne défile jamais) : à gauche « ‹ <point d'avant> ⌥← », à
-  droite « Passer ⌥→ » et **Valider et continuer ⌘↵** — validé : l'`Etat` « Validé » en gris et
-  « Suivant : <point> › ». On avance dans l'ordre des points, puis vers Ajouter ou Créer. Un point
+- **Au centre, le point** (760 px, centré dans l'espace du milieu). **Un bandeau collant** porte la
+  progression, puis une ligne : « ‹ **Le produit** › » (le titre du point, à 15 px ; les flèches
+  disent en info-bulle le point où elles mènent, ⌥← ⌥→), son rang mono (`3/6`), l'icône « En
+  parler à Jarvis » et **Valider et continuer ⌘↵** — validé : l'`Etat` « Validé » en gris et
+  « Suivant : <point> › ». Le nom d'un point n'est écrit qu'une fois. Dessous, le contenu défile :
+  un point qui est un seul texte (une partie de la fiche, du manifeste) est ce texte, en Markdown,
+  sans cadre ni libellé — un clic le corrige —, sa source en 12 px mono dessous ; un point fait de
+  plusieurs valeurs (Nom et workflow, Les choix, Les outils) est un cadre de lignes (libellé gris,
+  valeur, pourquoi). Un point
   que Jarvis réécrit redevient à valider. Ce qu'est le projet se lit en un point par texte : Le
   produit, La technique, La structure, puis Les choix structurants (leur résumé et chacun). Les
   sous-projets d'un import : un résumé par dossier (logos, nombre gardés / trouvés) ; la structure
