@@ -985,5 +985,131 @@
       "example": "Exemple",
       "treeHint": "Coche un dossier pour en faire un sous-projet."
     }
+  },
+  "creation": {
+    "title": "Nouveau projet",
+    "open": "Nouveau projet…",
+    "quit": "Quitter",
+    "stop": "Arrêter",
+    "restart": "Recommencer…",
+    "restartTitle": "Recommencer le projet",
+    "restartDetail": "La session s’arrête et ce brouillon est abandonné. Rien n’a été créé sur le disque.",
+    "restartConfirm": "Recommencer",
+    "showTerminal": "Terminal",
+    "showConversation": "Conversation",
+    "state": {
+      "notStarted": "Décris le projet",
+      "working": "L’IA travaille",
+      "waitingOnYou": "T’attend",
+      "yourTurn": "À toi",
+      "stopped": "Session arrêtée"
+    },
+    "tokens": "{{tokens}} jetons",
+    "input": {
+      "first": "Décris le projet : pour qui, pour faire quoi, ce qui doit exister au lancement…",
+      "next": "Écris à l’IA…",
+      "question": "Réponds à la question, ou écris autre chose…",
+      "send": "Envoyer",
+      "failed": "Message non envoyé : {{reason}}"
+    },
+    "conversation": {
+      "empty": "Décris le projet en quelques phrases, comme tu veux. L’IA pose ses questions, puis propose la structure à droite.",
+      "corrected": "Corrigé à droite :",
+      "thinking": "L’IA réfléchit…",
+      "refused": "refusé",
+      "noTerminal": "La session n’est pas lancée : écris ton premier message."
+    },
+    "question": {
+      "recommended": "recommandé",
+      "freeText": "Ta réponse…",
+      "skip": "Passer",
+      "answer": "Répondre",
+      "skipped": "{{answer}} (recommandé, question passée)"
+    },
+    "panel": {
+      "title": "Le projet",
+      "kept": "{{kept}}/{{total}} retenues",
+      "create": "Créer le projet…"
+    },
+    "tree": {
+      "unnamed": "nouveau projet",
+      "noParts": "Pas encore de parties",
+      "manifest": "le manifeste"
+    },
+    "detail": {
+      "hint": "Clique une valeur pour la modifier. ◌ proposée, ✓ retenue.",
+      "choose": "Choisis un dossier dans l’arborescence.",
+      "empty": "Pas encore de décision",
+      "byYou": "Corrigé par toi.",
+      "edit": "Modifier",
+      "save": "Enregistrer",
+      "root": "Le projet",
+      "agents": "Le manifeste",
+      "mcp": "Les serveurs MCP"
+    },
+    "decision": {
+      "proposed": "Proposée",
+      "kept": "Retenue"
+    },
+    "field": {
+      "name": "Nom",
+      "location": "Emplacement",
+      "org": "Organisation",
+      "visibility": "Visibilité",
+      "workflow": "Workflow",
+      "stack": "Stack",
+      "architecture": "Architecture",
+      "mcp": "Serveur",
+      "product": "Produit",
+      "tech": "Technique",
+      "structure": "Structure",
+      "choices": "Choix structurants"
+    },
+    "visibility": {
+      "private": "privé",
+      "public": "public"
+    },
+    "invalid": {
+      "empty": "Une valeur est attendue.",
+      "name": "Un nom court, en minuscules, avec des tirets.",
+      "folder": "Un chemin relatif : apps/mobile, ou . pour la racine.",
+      "org": "Un nom d’organisation GitHub.",
+      "location": "Un chemin absolu, ou qui commence par ~/.",
+      "visibility": "« private » ou « public ».",
+      "unknown": "Cette décision n’existe plus.",
+      "unchanged": "La valeur n’a pas changé."
+    },
+    "commands": {
+      "name": "<nom>",
+      "location": "<emplacement>",
+      "org": "<organisation>",
+      "firebase": "firebase init (dans {{folder}})",
+      "manifest": "AGENTS.md ← le manifeste",
+      "mcp": ".mcp.json ← {{servers}}"
+    },
+    "confirm": {
+      "title": "Créer le projet",
+      "detail": "Les commandes que Jarvis lancera, dans cet ordre. Rien n’est lancé pour l’instant.",
+      "manual": "à faire par toi",
+      "proposed_one": "{{count}} décision est encore proposée : elle sera retenue telle quelle.",
+      "proposed_other": "{{count}} décisions sont encore proposées : elles seront retenues telles quelles.",
+      "allKept": "Toutes les décisions sont retenues.",
+      "soon": "Bientôt",
+      "cancel": "Annuler",
+      "irreversible": "Le dépôt GitHub est la seule action qui ne se défait pas d’un clic."
+    },
+    "activity": {
+      "project": "{{field}} → {{value}}",
+      "part": "{{part}} → {{value}}",
+      "partRemoved": "{{part}} retirée",
+      "choice": "Choix « {{title}} » → {{value}}",
+      "choiceRemoved": "Choix « {{title}} » retiré",
+      "mcp": "MCP → {{name}}",
+      "mcpRemoved": "MCP {{name}} retiré",
+      "manifest": "Manifeste → {{part}}",
+      "read": "Lu : {{path}}",
+      "search": "Recherché : {{query}}",
+      "fetch": "Page lue : {{url}}"
+    }
   }
 }
