@@ -114,6 +114,20 @@ function researchOf(name: string, e: JsonLine, at: string): ConversationLine | n
 }
 
 /** The answer an `ask` result carries: its « Réponse : » lines, else its first line. */
+/**
+ * The answer to ONE question of a round: the reply holds a block per question,
+ * « header — question » then « Réponse : … ». Falls back to the whole reply.
+ */
+function answerFor(content: unknown, question: string): string {
+  const text = textOf(content)
+  const at = question ? text.indexOf(`— ${question}`) : -1
+  if (at >= 0) {
+    const m = /R[ée]ponse\s*:\s*(.+)/i.exec(text.slice(at))
+    if (m) return m[1].trim()
+  }
+  return answerOf(content)
+}
+
 function answerOf(content: unknown): string {
   const text = textOf(content)
   const lines = [...text.matchAll(/^\s*R[ée]ponse\s*:\s*(.+)$/gim)].map((m) => m[1].trim())
@@ -177,10 +191,9 @@ export function ingestConversation(state: ConversationState, raw: string): Conve
         if (c?.type !== 'tool_result') continue
         const callId = String(c.tool_use_id ?? '')
         if (!state.asks.has(callId)) counts = true
-        const answer = answerOf(c.content)
-        // Every question of the round gets the round's answer.
+        // Each question of the round gets its own answer.
         for (const l of state.lines.concat(out))
-          if (l.kind === 'question' && l.callId === callId) l.answer = answer || null
+          if (l.kind === 'question' && l.callId === callId) l.answer = answerFor(c.content, l.text) || null
         const line = state.calls.get(callId)
         if (line && line.kind === 'activity' && c.is_error === true) line.refused = true
         state.calls.delete(callId)

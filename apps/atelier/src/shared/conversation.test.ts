@@ -127,3 +127,26 @@ describe('the conversation of a creation session', () => {
     expect(c.workedMs).toBe((10 + 5 + 2 + 3 + 5) * 1000)
   })
 })
+
+describe('a round of several questions', () => {
+  it('gives each question its own answer', () => {
+    const state = newConversation()
+    ingestConversation(
+      state,
+      assistant(T(1), [
+        toolUse('q2', 'mcp__atelier__ask', {
+          questions: [
+            { header: 'Les coachs', question: 'Qui crée les programmes ?', options: [] },
+            { header: 'L’achat', question: 'Où achète-t-on ?', options: [] },
+          ],
+        }),
+      ]),
+    )
+    ingestConversation(
+      state,
+      user(T(30), [result('q2', 'Les coachs — Qui crée les programmes ?\nRéponse : Un seul coach\n\nL’achat — Où achète-t-on ?\nRéponse : Sur la landing')]),
+    )
+    const answers = state.lines.filter((l) => l.kind === 'question').map((l) => (l as { answer: string | null }).answer)
+    expect(answers.slice(-2)).toEqual(['Un seul coach', 'Sur la landing'])
+  })
+})

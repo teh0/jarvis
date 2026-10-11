@@ -457,11 +457,20 @@ function QuestionCard({ ask, folderId }: { ask: Ask; folderId: string }): React.
     void window.atelier.replyAsk(folderId, ask.qid, text)
   }
   const chosen = free.trim() || picked
+  // The card takes the keyboard when a question comes, so ⌘↵ and 1–4 work at
+  // once — unless you are typing in the message box.
+  const card = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = document.activeElement
+    if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') && !card.current?.contains(el)) return
+    card.current?.focus()
+  }, [i, ask.qid])
 
   if (!q) return <></>
   return (
     <div
-      className="overflow-hidden rounded-md border bg-card"
+      ref={card}
+      className="overflow-hidden rounded-md border bg-card outline-none"
       onKeyDown={(e) => {
         submitOnCmdEnter(() => answer(chosen), !!chosen)(e)
         const el = e.target as HTMLElement
