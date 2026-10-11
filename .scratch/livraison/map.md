@@ -40,23 +40,18 @@ démo, PR). La carte est finie quand plus rien n'est à décider avant d'écrire
 - [L'agent de livraison, du clic à la fin](issues/03-l-agent-de-livraison-du-clic-a-la-fin.md) : session neuve dans un worktree à part ; c'est elle qui fusionne les PR cochées (ouvertes jusque-là) ; le reste — seul ou confirmé, quand c'est « en prod » — est dans la fiche ; états en cours / t'attend / échouée / faite ; une à la fois par projet ; une PR fusionnée à la main reste « À livrer ».
 - [« Ne jamais toucher » ne contredit plus « Livraison »](issues/02-ne-jamais-toucher-sans-contradiction.md) : le champ devient « Garde-fous », pour tous les agents livraison comprise — rien qui cause des soucis en prod, l'exception d'un agent écrite avec son nom ; règle commune de l'atelier : ne pas casser ceux qui ont déjà le produit ; Basta corrigée. **Déjà construit** à la demande de Theo (commit « Garde-fous »).
 - [La colonne « À livrer » et la sélection](issues/06-la-colonne-a-livrer.md) : un groupe (une colonne en tableau) après « À vérifier » ; on coche façon Linear, une barre « Mettre en prod » apparaît ; CI rouge, autre projet ou livraison en cours ne se cochent pas, une PR fusionnée à la main part d'office ; la livraison en cours se regroupe (ce qui part, les étapes, le reste). Maquette sur `prototype/a-livrer`.
+- [Remplir le champ Livraison au premier besoin](issues/04-remplir-le-champ-livraison.md) : au premier « Mettre en prod », l'agent analyse le dépôt et propose les directives en carte ; Theo valide, rien ne part avant ; pas d'essai en plus. Chez Basta, fini = TestFlight et piste interne (écrit dans son champ). Un produit déployé en continu (le back-office de Basta) n'a rien de spécial : le champ dit que fusionner suffit.
 
 ## Not yet specified
 
 - **Vérifier la rétrocompatibilité.** Règle de l'atelier décidée (ne pas casser ceux qui ont déjà
   le produit) ; reste qui la vérifie et quand : l'agent qui code, la revue, l'agent de livraison
   avant de déployer (le back avant l'app ?).
-- **Le versioning.** Comment un projet numérote ses livraisons, qui décide du numéro (l'IA selon
-  le contenu ? toi ?), et le monorepo à plusieurs apps qui ont chacune leurs versions. Theo ne sait
-  pas encore comment faire ; on y revient avec un exemple concret, une fois l'agent de livraison
-  posé.
 - **Les notes de livraison.** Le texte « Nouveautés » des stores, un historique interne, ou les
   deux ; tirés des tickets ou des PR.
 - **Ce qui part sans ticket.** Les commits poussés directement sur la branche principale et les PR
   faites hors de l'atelier (sans ticket) : apparaissent-ils dans une livraison ? (Une PR de ticket
   fusionnée à la main est tranchée : elle reste « À livrer ».)
-- **Les produits déployés en continu** (un back-office qui part à chaque fusion) : ont-ils seulement
-  besoin d'une livraison ?
 
 ## Out of scope
 
