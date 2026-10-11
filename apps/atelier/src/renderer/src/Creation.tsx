@@ -635,6 +635,7 @@ export default function Creation({
             flash={flash}
             onSelect={select}
             allFolders={allFolders}
+            editable={current === 'parts'}
             diskOnly
           />
           </div>

@@ -41,7 +41,10 @@ export function StructureTree({
   onSelect,
   diskOnly = false,
   allFolders = false,
+  editable = false,
 }: {
+  /** the point « Les sous-projets »: the boxes to keep or set aside a sub-project; elsewhere a view */
+  editable?: boolean
   /** every folder, to check a sub-project the detection missed */
   allFolders?: boolean
   /** only « Dans le dépôt »: the steps show the rest on their own */
@@ -91,7 +94,7 @@ export function StructureTree({
     const ms = step ? durationOf(step) : null
     // A project being created: grey while it doesn't exist.
     const exists = importing || n.id.startsWith('disk:') || live === 'done' || live === 'running' || (live === null && steps !== null && !n.id.startsWith('folder:'))
-    const checkable = importing && n.checked !== undefined && (allFolders || n.id.startsWith('part:'))
+    const checkable = editable && importing && n.checked !== undefined && (allFolders || n.id.startsWith('part:'))
     const lit = n.decisions.some((d) => flash.has(d.key))
     return (
       <div
@@ -101,7 +104,7 @@ export function StructureTree({
           block && selected === block && block !== 'parts' ? 'bg-accent text-foreground' : block && 'hover:bg-accent/50',
           lit && 'bg-accent/40',
           !exists && 'text-muted-foreground/70',
-          checkable && !n.checked && 'text-muted-foreground',
+          importing && n.checked === false && 'text-muted-foreground',
         )}
         style={{ paddingLeft: 8 + depth * 16 }}
       >

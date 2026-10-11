@@ -355,7 +355,8 @@ existants, **un point à la fois**, Jarvis toujours à côté :
 - **À droite, la structure du dossier, toujours** (340 px, fond `sidebar`) : c'est l'élément central
   de la phase. Un en-tête de 36 px (« Structure », le chemin en mono), puis l'arbre en lignes de
   32 px à 13 px, logos de 14 px : les dossiers qui tiennent un sous-projet, ouverts d'office (au
-  premier niveau pour un gros projet), chaque sous-projet avec sa case, son logo et sa stack ;
+  premier niveau pour un gros projet), chaque sous-projet avec son logo et sa stack, gris s'il est écarté ; les cases pour garder ou écarter
+  n'y paraissent qu'au point « Les sous-projets » — ailleurs, la structure est une vue ;
   `AGENTS.md`, `.mcp.json`. Rien de ce qui vit dans Jarvis. Une coche grise : validé. Un clic ouvre
   le point. Au point « Les sous-projets », « Il en manque un ? » y montre tous les dossiers.
 - **En haut du centre, la progression** : le motif « Progression » d'un ticket en large — une
