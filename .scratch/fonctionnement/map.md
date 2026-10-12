@@ -110,6 +110,12 @@ décider avant de construire.
 - **L'écran de la mise en place pour un projet neuf** : l'onglet Fondation lance `setup` sur un
   projet déclaré ; la création d'un projet à partir d'une idée passe encore par l'ancien tunnel.
 - **Le glossaire d'un projet** : ticket ouvert, non construit.
+- **La discussion libre comme porte d'entrée** (Theo, 2026-10-12) : elle reste en lecture seule
+  dans le dossier de la personne, et passe la main aux flux par des ponts. Deux existent :
+  « transforme ça en ticket (et lance-le) » (`to-ticket`, `ticket_create`) et « fais la mise en
+  place » (`setup_open`, qui ouvre l'écran de mise en place). À penser d'ensemble, pas au coup par
+  coup : lancer une livraison, reprendre un ticket qui attend, répondre à une question, ouvrir un
+  ticket existant ; ce que la discussion sait du board ; comment Theo voit qu'un pont a été pris.
 - **Le ménage** : le code des workflows (fiche, copie figée, onglets Plan/Journal), la fiche du
   projet en base et les `methods/` restent pour les anciens tickets ; à retirer quand plus rien
   n'en dépend.
