@@ -7,9 +7,9 @@
   "description": "Les skills du studio Les Ignobles, en plugin Claude Code installable.",
   "plugins": [
     {
-      "name": "ignobles-ia-workflow",
+      "name": "jarvis",
       "source": "./",
-      "description": "Les skills que Jarvis charge dans ses sessions : grilling et simulator.",
+      "description": "Les skills de Jarvis : cleanup, plan, implement, review, setup…",
       "category": "engineering",
       "keywords": [
         "atelier",
