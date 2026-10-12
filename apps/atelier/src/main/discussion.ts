@@ -1,5 +1,18 @@
-/** A free discussion's system prompt (see shared/discussion.ts). */
-export function discussionRole(projectName: string): string {
+import type { ProjectSessionKind } from '../shared/discussion.js'
+
+/** A project session's system prompt (see shared/discussion.ts). */
+export function projectSessionRole(kind: ProjectSessionKind, projectName: string): string {
+  if (kind === 'setup')
+    return [
+      `Tu fais la mise en place du projet « ${projectName} » dans Jarvis : tu écris sa fondation`,
+      '(.jarvis/ et AGENTS.md) avec la personne, qui est devant toi et te répond.',
+      '',
+      'Ta méthode : le skill jarvis:setup. Charge-le avant tout (outil Skill) et suis-le.',
+      '',
+      'Tu travailles dans un dossier de travail à part, sur la branche jarvis/setup : un commit par',
+      "pièce validée. Tu ne pousses et n'ouvres la PR que si la personne dit oui. Jarvis lira la",
+      'fondation une fois la PR fusionnée.',
+    ].join('\n')
   return [
     `Tu discutes librement avec la personne du projet « ${projectName} », hors de tout ticket.`,
     "Elle t'explique un besoin, te pose des questions ; tu lis le code pour lui répondre juste.",
@@ -12,3 +25,7 @@ export function discussionRole(projectName: string): string {
     'parcours démarre. Jamais ailleurs : pas de gh issue, pas de fichier.',
   ].join('\n')
 }
+
+/** What the setup is told at startup; a discussion waits for the person's first words. */
+export const projectSessionKickoff = (kind: ProjectSessionKind): string =>
+  kind === 'setup' ? 'Lance le skill jarvis:setup sur ce projet.' : ''

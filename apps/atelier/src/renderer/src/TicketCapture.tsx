@@ -106,6 +106,7 @@ const SESSION_NAMES: Record<SessionPhase, string> = {
   plan: t('ticketCapture.sessionNames.plan'),
   implement: t('ticketCapture.sessionNames.implement'),
   review: t('ticketCapture.sessionNames.review'),
+  foundation: t('ticketCapture.sessionNames.foundation'),
   demo: t('ticketCapture.sessionNames.demo'),
 }
 /** What remains after a session stops, said before cutting it. */
@@ -116,6 +117,7 @@ const AFTER_STOP: Record<SessionPhase, string> = {
   plan: t('ticketCapture.afterStop.plan'),
   implement: t('ticketCapture.afterStop.implement'),
   review: t('ticketCapture.afterStop.review'),
+  foundation: t('ticketCapture.afterStop.foundation'),
 }
 
 import QuestionDialog from './QuestionDialog'

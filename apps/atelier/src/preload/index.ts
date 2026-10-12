@@ -208,12 +208,30 @@ const atelier = {
     ipcRenderer.invoke('projectSheet:history', project),
   /** Revert a part to its value before a change; one more row in the history. */
   revertChange: (id: number): Promise<void> => ipcRenderer.invoke('projectSheet:revert', id),
-  /** A project's free discussion: open it (or get the running one), read it, stop it. */
-  startDiscussion: (project: string): Promise<{ ok: boolean; reason: string; key: string }> =>
-    ipcRenderer.invoke('discussion:start', project),
-  discussion: (project: string): Promise<{ key: string; folder: string; session: string; alive: boolean } | null> =>
-    ipcRenderer.invoke('discussion:read', project),
-  stopDiscussion: (project: string): Promise<void> => ipcRenderer.invoke('discussion:stop', project),
+  /** A project's own session — the free discussion or the setup: open it (or get the running one), read it, stop it. */
+  startProjectSession: (project: string, kind: 'discussion' | 'setup'): Promise<{ ok: boolean; reason: string; key: string }> =>
+    ipcRenderer.invoke('projectSession:start', project, kind),
+  projectSession: (
+    project: string,
+    kind: 'discussion' | 'setup',
+  ): Promise<{ key: string; folder: string; session: string; alive: boolean; cwd: string } | null> =>
+    ipcRenderer.invoke('projectSession:read', project, kind),
+  stopProjectSession: (project: string, kind: 'discussion' | 'setup'): Promise<void> =>
+    ipcRenderer.invoke('projectSession:stop', project, kind),
+  /** A project's foundation (.jarvis/), from its repo or from the setup's worktree. */
+  foundation: (
+    project: string,
+  ): Promise<{
+    source: 'repo' | 'setup' | null
+    foundation: {
+      name: string
+      parts: { path: string; role: string; see: string; url: string; needs: string[]; install: string; run: string; verify: string }[]
+      figma: { name: string; url: string }[]
+    } | null
+    error: string
+    texts: string[]
+    agents: boolean
+  }> => ipcRenderer.invoke('foundation:read', project),
   /** Ship to prod: a release of these tickets, for this project. */
   startRelease: (project: string, tickets: string[]): Promise<{ ok: boolean; reason: string; id?: number }> =>
     ipcRenderer.invoke('release:start', project, tickets),

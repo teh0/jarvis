@@ -24,9 +24,15 @@ steps:
     skill: jarvis:review
     model: opus
     verdicts:
-      accepted: demo
+      accepted: foundation
       to_fix: implement
       to_rule: wait
+  foundation:
+    skill: jarvis:foundation-update
+    model: sonnet
+    verdicts:
+      updated: demo
+      unchanged: demo
 
 # Combien de fois un verdict peut renvoyer en arrière avant que le ticket t'attende.
 rounds:

@@ -159,7 +159,7 @@ export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO | Rout
  * the key "ticket:plan", "ticket:implement", "ticket:review". They replace the
  * long workflow session; old tickets keep theirs, as history.
  */
-export const ROUTE_STEPS = ['plan', 'implement', 'review'] as const
+export const ROUTE_STEPS = ['plan', 'implement', 'review', 'foundation'] as const
 export type RouteStep = (typeof ROUTE_STEPS)[number]
 export const isRouteStep = (p: string): p is RouteStep => (ROUTE_STEPS as readonly string[]).includes(p)
 

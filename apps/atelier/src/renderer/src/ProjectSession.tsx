@@ -10,22 +10,29 @@ import { Button } from '@/components/ui/button'
 import Terminal from './Terminal'
 import QuestionDialog from './QuestionDialog'
 
-type DiscussionState = { key: string; folder: string; session: string; alive: boolean }
+type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
 /**
- * A project's free discussion (« Le skill to-ticket »), laid out like a
- * release's view: the object header, the facts line, the "t'attend" banner,
- * then the session. It reads the code and writes nothing in the repo; « transforme
- * ça en ticket (et lance-le) » puts a ticket on the board.
+ * A project's own session, laid out like a release's view: the object header,
+ * the facts line, the "t'attend" banner, then the session.
+ * - the free DISCUSSION (« Le skill to-ticket ») reads the code and writes
+ *   nothing in the repo; « transforme ça en ticket (et lance-le) » puts a
+ *   ticket on the board;
+ * - the SETUP writes the foundation with you (`setup` skill), in its own
+ *   worktree on `jarvis/setup`.
  */
-export default function Discussion({
+export default function ProjectSession({
   project,
+  kind,
   onClose,
 }: {
   project: Project
+  kind: 'discussion' | 'setup'
   onClose: () => void
 }): React.JSX.Element {
-  const [d, setD] = useState<DiscussionState | null>(null)
+  const [d, setD] = useState<SessionState | null>(null)
+  // Its words: the discussion's, or the setup session's (`setup` is the tunnel's).
+  const words = kind === 'setup' ? 'setupSession' : 'discussion'
   const [asks, setAsks] = useState<Ask[]>([])
   const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
   const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
@@ -33,17 +40,17 @@ export default function Discussion({
 
   // Opening the view opens the discussion, or reattaches to the running one.
   useEffect(() => {
-    void window.atelier.startDiscussion(project.path).then((r) => {
+    void window.atelier.startProjectSession(project.path, kind).then((r) => {
       if (!r.ok) setFailure(r.reason)
     })
-  }, [project.path])
+  }, [project.path, kind])
 
   useEffect(() => {
-    const read = (): void => void window.atelier.discussion(project.path).then(setD)
+    const read = (): void => void window.atelier.projectSession(project.path, kind).then(setD)
     read()
     const timer = setInterval(read, 1500)
     return () => clearInterval(timer)
-  }, [project.path])
+  }, [project.path, kind])
 
   // Its questions arrive through its folder, like a release's.
   const folder = d?.folder ?? ''
@@ -72,11 +79,11 @@ export default function Discussion({
         </Button>
         <ProjectIcon project={project.path} name={project.name} size={16} />
         <span className="truncate text-page font-medium">
-          {t('discussion.title')} · {project.name}
+          {t(`${words}.title`)} · {project.name}
         </span>
         <span className="flex-1" />
         {d?.alive ? (
-          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.stopDiscussion(project.path)}>
+          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.stopProjectSession(project.path, kind)}>
             <Square className="size-3" />
             {t('discussion.stop')}
           </Button>
@@ -85,10 +92,10 @@ export default function Discussion({
             variant="outline"
             size="sm"
             className="h-7 gap-1.5 text-ui"
-            onClick={() => void window.atelier.startDiscussion(project.path)}
+            onClick={() => void window.atelier.startProjectSession(project.path, kind)}
           >
             <MessagesSquare className="size-3.5" />
-            {t('discussion.restart')}
+            {t(`${words}.restart`)}
           </Button>
         )}
       </div>
@@ -97,7 +104,7 @@ export default function Discussion({
           state={pendingAsk ? 'waitingOnYou' : d?.alive ? 'active' : 'stopped'}
           label={pendingAsk ? t('tickets.waitingOnYou') : d?.alive ? t('discussion.running') : t('discussion.closed')}
         />
-        <span className="truncate">{t('discussion.readOnly')}</span>
+        <span className="truncate">{t(`${words}.facts`)}</span>
       </div>
       {pendingAsk && (
         <Banner
@@ -118,7 +125,7 @@ export default function Discussion({
       )}
       <div className="min-h-0 flex-1 bg-surface-panneau">
         {d?.alive ? (
-          <Terminal id={d.key} cwd={project.path} slug={project.name} type="feature" active session={d.session} />
+          <Terminal id={d.key} cwd={d.cwd} slug={project.name} type="feature" active session={d.session} />
         ) : (
           <p className="p-4 text-ui text-muted-foreground">{t('discussion.closed')}</p>
         )}

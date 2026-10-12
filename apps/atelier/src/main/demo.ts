@@ -1,5 +1,4 @@
 import { open, dbPath } from './db.js'
-import { method } from './plugin.js'
 import {
   SHEET_PARTS,
   isSheetPart,
@@ -243,7 +242,7 @@ export function requeueInterrupted(): number {
  * Lancer, Voir, Entrer, Vérifier, Garde-fous — come with it (ticket 13);
  * null when the project has none yet.
  */
-export function demoRole(sheet: Partial<SheetText> | null): string {
+export function demoRole(sheet: Partial<SheetText> | null, hasFoundation = false): string {
   return [
     "Tu fais la DÉMO d'un ticket de Jarvis, l'app de bureau du studio Les Ignobles. Une autre",
     "session a écrit le code ; toi, tu ne l'as pas vu s'écrire, et c'est ta qualité. Tu tournes",
@@ -265,8 +264,17 @@ export function demoRole(sheet: Partial<SheetText> | null): string {
     '- `demo_plan` : écrire ton plan de vérification, 3 à 6 étapes.',
     '- `demo_step` : rapporter une étape, avec sa capture.',
     '',
-    ...sheetRole('demo', sheet),
-    ...method('demo'),
+    // The method is the `demo` skill's; the project's facts, its foundation
+    // (.jarvis/jarvis.yaml, sign-in.md) when it has one, its old sheet otherwise.
+    'Ta méthode : le skill jarvis:demo. Charge-le avant tout (outil Skill) et suis-le.',
+    '',
+    ...(hasFoundation
+      ? [
+          'Ce projet a sa fondation : .jarvis/jarvis.yaml (les parties, où voir le résultat, `run`, `url`,',
+          '`needs`), .jarvis/sign-in.md (comment entrer). La fiche du projet ne sert plus.',
+          '',
+        ]
+      : sheetRole('demo', sheet)),
   ].join('\n')
 }
 
@@ -276,6 +284,6 @@ export function demoKickoff(d: { attempt: number; screenshotDir: string }): stri
     `Fais la démo de ce ticket${d.attempt > 1 ? ` (tentative ${d.attempt} : la précédente a échoué, le workflow a corrigé)` : ''}.`,
     '',
     `Range tes captures dans ${d.screenshotDir} — un fichier PNG par étape.`,
-    "Commence par ticket_read, puis écris ton plan avec demo_plan AVANT de lire le workflow ; ensuite workflow_read et project_sheet_read.",
+    "Charge le skill jarvis:demo, puis ticket_read, puis écris ton plan avec demo_plan AVANT de lire le code.",
   ].join('\n')
 }

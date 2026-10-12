@@ -19,7 +19,7 @@ import { StageProgress } from '@/components/design/progress'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { whyNotCheckable, type ReleaseRow } from '../../shared/release'
 import Release from './Release'
-import Discussion from './Discussion'
+import ProjectSession from './ProjectSession'
 import type { Progress } from '../../shared/progress'
 import {
   AlertDialog,
@@ -521,7 +521,7 @@ export default function Tickets({
         </div>
       )}
 
-      {discussing && <Discussion project={discussing} onClose={() => setDiscussing(null)} />}
+      {discussing && <ProjectSession project={discussing} kind="discussion" onClose={() => setDiscussing(null)} />}
 
       {openRelease !== null && (
         <Release

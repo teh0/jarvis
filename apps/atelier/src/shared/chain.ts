@@ -9,7 +9,7 @@ import { parse } from 'yaml'
  * The cleanup (at the ticket's creation) and the demo (from its queue) stay
  * outside: the chain starts at `start` and hands over to the demo with `demo`.
  */
-export const STEPS = ['plan', 'implement', 'review'] as const
+export const STEPS = ['plan', 'implement', 'review', 'foundation'] as const
 export type Step = (typeof STEPS)[number]
 
 /** Where a verdict leads: another step, the demo queue, or the person. */
@@ -83,6 +83,20 @@ export function nextAfter(chain: Chain, step: Step, verdict: string, history: Ve
     if (used > limit) return 'wait'
   }
   return n
+}
+
+/**
+ * Is the code done, as far as the demo is concerned? The last step's verdict
+ * leads to the demo, and no demo failed after it: a review accepted before a
+ * failed demo says nothing about the fix that the demo sends back for.
+ */
+export function codeDone(
+  next: Next | null,
+  verdictAt: string,
+  lastDemo: { state: string; queued_at: string } | null,
+): boolean {
+  if (next !== 'demo') return false
+  return !(lastDemo && lastDemo.state === 'failed' && verdictAt < lastDemo.queued_at)
 }
 
 /**

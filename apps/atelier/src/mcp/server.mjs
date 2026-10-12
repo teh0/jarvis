@@ -1167,10 +1167,13 @@ const TOOLS_BY_PHASE = {
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
   // A free discussion: it asks, and creates tickets when told to.
   discussion: ['ask', 'ticket_create'],
+  // The setup: it asks; the foundation is written as files in its worktree.
+  setup: ['ask'],
   // The route's steps (chain.yaml): each reads and writes its ticket, then hands back its verdict.
   plan: ['ask', 'ticket_read', 'ticket_write', 'preview', 'figma_current', 'verdict'],
   implement: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current', 'verdict'],
   review: ['ask', 'ticket_read', 'ticket_write', 'figma_current', 'verdict'],
+  foundation: ['ask', 'ticket_read', 'ticket_write', 'verdict'],
   release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish'],
   // Creating a project: it asks and writes decisions, and touches nothing else.
   creation: [

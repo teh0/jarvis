@@ -24,6 +24,7 @@ const JOB: Record<Step, string> = {
   plan: "Tu es l'étape PLAN de ce ticket : tu le situes dans le code, tu dis ce que « fini » veut dire et comment ce sera prouvé, et tu écris les tâches.",
   implement: "Tu es l'étape CODE de ce ticket : tu construis le plan écrit dans le ticket, tâche par tâche, et tu commites.",
   review: "Tu es l'étape RELECTURE de ce ticket : tu relis les commits contre le ticket, puis contre les règles du projet. Tu ne touches jamais au code.",
+  foundation: "Tu es l'étape FONDATION de ce ticket : ce qu'il a changé dans le projet, la fondation (.jarvis/) doit-elle le dire ? Un seul commit docs(jarvis), ou rien.",
 }
 
 /**

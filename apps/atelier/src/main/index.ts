@@ -24,11 +24,17 @@ import { planOf } from '../shared/creationPlan.js'
 import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO, isRouteStep, type RouteStep } from '../shared/entities.js'
-import { nextAfter, planProgress } from '../shared/chain.js'
+import { nextAfter, planProgress, codeDone } from '../shared/chain.js'
 import { chainOf, stepRole, stepKickoff, runCommands } from './route.js'
 import { foundationOf, commandsOf } from './foundation.js'
-import { discussionRole } from './discussion.js'
-import { DISCUSSION_FOLDER_ID, DISCUSSION_TERMINAL_KEY, DISCUSSION_PHASE, isDiscussionKey } from '../shared/discussion.js'
+import { projectSessionRole, projectSessionKickoff } from './discussion.js'
+import {
+  PROJECT_SESSION_FOLDER_ID,
+  PROJECT_SESSION_KEY,
+  SETUP_BRANCH,
+  isProjectSessionKey,
+  type ProjectSessionKind,
+} from '../shared/discussion.js'
 import { boardStateOf, withDemo, type BoardStatus } from '../shared/board.js'
 import * as demos from './demo.js'
 import * as releases from './release.js'
@@ -425,19 +431,18 @@ const routeBoardStatus = (
   const subagents = alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
   // Done for the demo only if accepted AFTER the last demo began: a review
   // accepted before a failed demo says nothing about the fix that follows.
-  const lastDemo = demos.demosOf(t.id).at(-1) ?? null
-  const codeDone = next === 'demo' && (!lastDemo || (own?.at ?? '') > (lastDemo.queued_at ?? ''))
+  const done = codeDone(next, own?.at ?? '', demos.demosOf(t.id).at(-1) ?? null)
   const base = question
     ? 'waitingOnYou'
     : own === null
       ? 'inProgress'
       : next === 'wait'
         ? 'waitingOnYou'
-        : codeDone
+        : done
           ? 'toReview'
           : 'inProgress'
   const first = sessionsOf(t.id).find((x) => isRouteStep(x.phase)) ?? s
-  const demo = demoFactsOf(t, first, codeDone && !question, aliveKeys)
+  const demo = demoFactsOf(t, first, done && !question, aliveKeys)
   const plan = planProgress(t.body ?? '')
   const progress =
     step === 'plan' && own === null
@@ -1015,7 +1020,7 @@ app.whenReady().then(() => {
       const runningDemo = demos.activeDemos().find((x) => x.ticket === id && x.state === 'running')
       mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
       return {
-        role: demos.demoRole(sheetOf(id)),
+        role: demos.demoRole(sheetOf(id), foundationOf(localTicket(id)?.worktree || '').foundation !== null),
         kickoff: demos.demoKickoff({
           attempt: runningDemo?.attempt ?? 1,
           screenshotDir: join(draft.folderOf(id), 'demo'),
@@ -1294,7 +1299,7 @@ app.whenReady().then(() => {
       return { session: l?.session ?? '', kickoff: '', worktree: l?.worktree ?? '', branch: '' }
     }
     // Nor a discussion: its button starts it. The screen only reattaches.
-    if (isDiscussionKey(key)) return { session: discussionSessions.get(key) ?? '', kickoff: '', worktree: '', branch: '' }
+    if (isProjectSessionKey(key)) return { session: projectSessions.get(key) ?? '', kickoff: '', worktree: '', branch: '' }
     // Nor a creation: your first message starts it. The screen only reattaches.
     const creationId = creationIdFromKey(key)
     if (creationId !== null) return { session: creation(creationId)?.session ?? '', kickoff: '', worktree: '', branch: '' }
@@ -1474,46 +1479,65 @@ app.whenReady().then(() => {
     return { ok: true, reason: '' }
   })
 
-  // ── The free discussion (« Le skill to-ticket ») ────────────────────────
+  // ── A project's own sessions: the discussion and the setup ──────────────
 
-  /** A live discussion's session, by terminal key. */
-  const discussionSessions = new Map<string, string>()
+  /** A live project session's Claude session, by terminal key. */
+  const projectSessions = new Map<string, string>()
 
   /**
-   * Open a project's discussion, or hand back the one already running: a
-   * Claude terminal in the repo, reading only, that creates tickets when told.
+   * Open a project's discussion or setup, or hand back the one already
+   * running. The discussion reads the repo and creates tickets when told; the
+   * setup writes the foundation with you, in its own worktree on `jarvis/setup`.
    */
-  ipcMain.handle('discussion:start', async (_e, project: string) => {
+  const startProjectSession = async (
+    project: string,
+    kind: ProjectSessionKind,
+  ): Promise<{ ok: boolean; reason: string; key: string }> => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
-    const key = DISCUSSION_TERMINAL_KEY(p.slug)
+    const key = PROJECT_SESSION_KEY(kind, p.slug)
     if (terminal.alive().includes(key)) return { ok: true, reason: '', key }
-    const folderId = DISCUSSION_FOLDER_ID(p.slug)
+    const folderId = PROJECT_SESSION_FOLDER_ID(kind, p.slug)
     draft.create(folderId)
+    let cwd = project
+    try {
+      if (kind === 'setup') {
+        cwd = join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup')
+        await repo.worktree(project, cwd, SETUP_BRANCH)
+        trustFolder(cwd)
+      }
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
+    }
     const session = randomUUID()
-    discussionSessions.set(key, session)
+    projectSessions.set(key, session)
     const plugin = pluginDir()
     const figma = figmaForSession(projectDesigns(project))
+    const kickoff = projectSessionKickoff(kind)
     try {
       terminal.open(
         key,
         {
-          cwd: project,
+          cwd,
           command: 'claude',
           args: [
             '--session-id', session,
             '--append-system-prompt',
-            [discussionRole(p.name), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
-            // Reading and searching; the deny rule keeps the repo untouched.
-            '--allowedTools', 'Read,Grep,Glob,Bash,Agent,Skill,AskUserQuestion',
+            [projectSessionRole(kind, p.name), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
+            // The discussion reads; the deny rule keeps the repo untouched. The
+            // setup writes its pieces, in its own worktree.
+            '--allowedTools',
+            kind === 'setup'
+              ? 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion'
+              : 'Read,Grep,Glob,Bash,Agent,Skill,AskUserQuestion',
             '--add-dir', draft.folderOf(folderId),
-            '--settings', draft.settingsFile(folderId, false, DISCUSSION_PHASE),
+            '--settings', draft.settingsFile(folderId, kind === 'setup', kind),
             '--mcp-config',
             draft.mcpConfig(
               folderId,
-              project,
+              cwd,
               {
-                phase: DISCUSSION_PHASE,
+                phase: kind,
                 session,
                 server: mcpServerPath(),
                 dbPath: process.env['ATELIER_BASE'] ?? '',
@@ -1525,6 +1549,8 @@ app.whenReady().then(() => {
             '--setting-sources', 'project',
             ...(plugin ? ['--plugin-dir', plugin] : []),
             '--dangerously-skip-permissions',
+            // Last: `--allowedTools` is variadic (see openTerminal).
+            ...(kickoff ? [kickoff] : []),
           ],
           cols: 120,
           rows: 32,
@@ -1532,7 +1558,7 @@ app.whenReady().then(() => {
         },
         (text) => toAllWindows('term:onData', key, text),
         (code) => {
-          discussionSessions.delete(key)
+          projectSessions.delete(key)
           draft.clearAsks(folderId, session)
           toAllWindows('term:onExit', key, code)
         },
@@ -1541,19 +1567,47 @@ app.whenReady().then(() => {
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
     }
-  })
+  }
 
-  /** A project's discussion: its key, and whether it runs. */
-  ipcMain.handle('discussion:read', (_e, project: string) => {
+  ipcMain.handle('projectSession:start', (_e, project: string, kind: ProjectSessionKind) =>
+    startProjectSession(project, kind),
+  )
+
+  /** A project session: its key, its folder, and whether it runs. */
+  ipcMain.handle('projectSession:read', (_e, project: string, kind: ProjectSessionKind) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return null
-    const key = DISCUSSION_TERMINAL_KEY(p.slug)
-    return { key, folder: DISCUSSION_FOLDER_ID(p.slug), session: discussionSessions.get(key) ?? '', alive: terminal.alive().includes(key) }
+    const key = PROJECT_SESSION_KEY(kind, p.slug)
+    return {
+      key,
+      folder: PROJECT_SESSION_FOLDER_ID(kind, p.slug),
+      session: projectSessions.get(key) ?? '',
+      alive: terminal.alive().includes(key),
+      cwd: kind === 'setup' ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : project,
+    }
   })
 
-  ipcMain.handle('discussion:stop', (_e, project: string) => {
+  ipcMain.handle('projectSession:stop', (_e, project: string, kind: ProjectSessionKind) => {
     const p = declaredProjects().find((x) => x.path === project)
-    if (p) terminal.close(DISCUSSION_TERMINAL_KEY(p.slug))
+    if (p) terminal.close(PROJECT_SESSION_KEY(kind, p.slug))
+  })
+
+  /**
+   * A project's foundation, for its page: from the repo, or — before the
+   * setup's PR is merged — from the setup's worktree.
+   */
+  ipcMain.handle('foundation:read', (_e, project: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    const setupDir = p ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : ''
+    for (const [source, dir] of [['repo', project], ['setup', setupDir]] as const) {
+      if (!dir || !existsSync(join(dir, '.jarvis'))) continue
+      const { foundation, error } = foundationOf(dir)
+      const texts = ['guardrails.md', 'product.md', 'architecture.md', 'sign-in.md', 'release.md'].filter((f) =>
+        existsSync(join(dir, '.jarvis', f)),
+      )
+      return { source, foundation, error, texts, agents: existsSync(join(dir, 'AGENTS.md')) }
+    }
+    return { source: null, foundation: null, error: '', texts: [], agents: existsSync(join(project, 'AGENTS.md')) }
   })
 
   // ── The route (decision 017, chain.yaml) ────────────────────────────────

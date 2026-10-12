@@ -19,6 +19,7 @@
       "plan": "Plan",
       "implement": "Code",
       "review": "Relecture",
+      "foundation": "Fondation",
       "demo": "Démo"
     },
     "afterStop": {
@@ -27,7 +28,8 @@
       "cleanup": "Ce qui est déjà écrit dans le ticket reste.",
       "plan": "Le parcours s’arrête ici et le ticket t’attend. Ce que le plan a écrit reste ; « Lancer » le reprend.",
       "implement": "Le parcours s’arrête ici et le ticket t’attend. Les commits et les cases cochées restent ; « Lancer » le reprend.",
-      "review": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance la relecture."
+      "review": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance la relecture.",
+      "foundation": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance l’étape fondation."
     },
     "stop": {
       "button": "Arrêter",
@@ -259,7 +261,26 @@
     "restart": "Nouvelle discussion",
     "waitingBanner": "La discussion t’attend",
     "answer": "Répondre",
-    "readOnly": "Lecture seule : elle lit le code, n’écrit rien dans le dépôt, et crée les tickets que tu lui demandes."
+    "facts": "Lecture seule : elle lit le code, n’écrit rien dans le dépôt, et crée les tickets que tu lui demandes."
+  },
+  "setupSession": {
+    "title": "Mise en place",
+    "restart": "Relancer la mise en place",
+    "facts": "Elle écrit la fondation (.jarvis/, AGENTS.md) avec toi, pièce par pièce, sur la branche jarvis/setup ; rien ne part sans ton oui."
+  },
+  "foundation": {
+    "tab": "Fondation",
+    "none": "Ce projet n’a pas encore de fondation : Jarvis ne sait pas quoi lancer ni quoi vérifier, et les sessions suivent l’ancienne fiche.",
+    "fromSetup": "Lue sur la branche jarvis/setup : elle s’appliquera aux tickets une fois sa PR fusionnée.",
+    "fromRepo": "Lue dans le dépôt : chaque ticket la suit.",
+    "broken": "jarvis.yaml n’est pas lisible : {{error}}",
+    "start": "Mise en place avec l’IA",
+    "resume": "Compléter ou réécrire avec l’IA",
+    "parts": "Les sous-projets",
+    "texts": "Les textes",
+    "missing": "pas encore écrit",
+    "see": "Où voir",
+    "commands": "Commandes"
   },
   "releaseView": {
     "done": "Faite",
