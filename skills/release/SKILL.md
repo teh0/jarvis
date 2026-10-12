@@ -44,9 +44,22 @@ The user's own project folder is never touched.
 
 ## 2. Ship
 
-- **Merge the open PRs** of the release (`gh pr merge`), the way the repo merges. A PR already
-  merged is already in main: it ships with the rest. Then update your folder
-  (`git pull --ff-only origin main`).
+- **Merge the open PRs** of the release (`gh pr merge`), the way the repo merges, oldest ticket
+  first. A PR already merged is already in main: it ships with the rest. After each merge, update
+  your folder (`git pull --ff-only origin main`).
+- **A PR that no longer merges** (an earlier one in the batch touched the same lines): bring its
+  branch up to date with main in your folder (`git fetch origin <branch>`, check it out, merge
+  main in), resolve, push the branch (a normal push, never forced), then merge the PR.
+  - **The foundation** (`.jarvis/`, `AGENTS.md`): each ticket's `foundation` step adds to it, so
+    two tickets often touch the same piece. Additions are kept from both sides: two glossary
+    terms, two guardrails, two parts in `jarvis.yaml`, each in its place in the piece's format.
+    A term added twice is written once. If the two sides **disagree** (the same line changed two
+    ways, two different `verify` for one part, a guardrail one ticket removed and the other
+    relied on), you don't choose: `ask`, both versions quoted, your recommendation first.
+  - **The code**: resolve only what is mechanical (imports, neighbouring lines, two entries in a
+    list). Two tickets that changed the same logic: stop and ask, nothing merged further; say
+    which ticket should be redone on top of the other.
+  - After a resolution, run the `verify` of the parts it touched before merging.
 - **Check the merged tree**: run each shipped part's `verify` from `.jarvis/jarvis.yaml`. Red on the
   merged tree: stop and ask; nothing has gone to production yet.
 - **Follow `release.md` step by step.** What it says to do alone, you do. What it says to ask, you
@@ -82,5 +95,7 @@ Failed at: <step, what you saw, what is already done> (failed only)
 | "This guardrail is in my way, I'll skip it" | Guardrails hold for you too. Propose to change it. |
 | "The PR says the old app breaks, but that's rare" | You stop and ask. |
 | "Each PR was green, the merged tree is fine" | A green run proves only the tree it ran on. Run `verify` on main. |
+| "Both tickets changed the glossary, I'll keep the newer file" | Additions are kept from both sides. Only a real disagreement goes up. |
+| "Two tickets changed this function, I'll merge the two by eye" | Same logic changed twice: you ask. Mechanical conflicts only. |
 | "The build failed, I'll rerun, force, re-tag" | You say what you saw, and ask. |
 | "I'll push from the project folder, it's quicker" | You work in the release's folder, never elsewhere. |
