@@ -63,7 +63,12 @@ redessiner l'init dessus.
 - **L'écran et les instructions de l'init v2** : une carte à part, construite sur la fondation.
 - **Le socle commun des sessions** (« qui est Jarvis, à quoi il sert, ses outils », à la façon du
   routeur de Matt Pocock) : soulevé par Theo le 2026-10-12 ; une carte à part, qui recevra la
-  fondation comme une de ses entrées.
+  fondation comme une de ses entrées. Ce qui est déjà dit pour elle : chaque session, quelle que
+  soit la tâche, est assemblée des mêmes quatre couches (Jarvis, le rôle, le workflow, la
+  fondation) ; on uniformise l'assemblage, pas la façon de travailler. **Les workflows tiers
+  (Superpowers, Matt Pocock…) doivent rester branchables** : le cadre est à Jarvis (le ticket et
+  ses états, les garde-fous, la fondation, à qui on pose une question, la fin d'un ticket), le
+  métier au workflow (planifier, coder, relire) ; en cas de conflit, le cadre gagne.
 - **La migration** de ce qui vit aujourd'hui dans la base de Jarvis (fiche, workflow, Figma) vers
   `.jarvis/` : de l'exécution, après la carte.
 - **Les tickets** : ils restent dans la base de Jarvis.
