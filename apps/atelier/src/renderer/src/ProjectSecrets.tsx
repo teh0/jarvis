@@ -10,20 +10,19 @@ import { RelativeTime } from '@/components/design/misc'
 type Secret = Awaited<ReturnType<typeof window.atelier.secrets.list>>[number]
 
 /**
- * A project's secrets (« Les secrets d'un projet »): the names, never the values.
- * A value goes in (typed here, imported from a `.env`, or pasted in a session's
- * request) and never comes back to the screen. The studio's secrets show too,
+ * A project's secrets (« Les secrets d'un projet »): what Jarvis needs to work on
+ * it (a tool's token, the test account's password), names only. A value goes in
+ * (typed here, or pasted in a session's request) and never comes back to the
+ * screen. The app's own variables stay in its `.env` files. The studio's secrets show too,
  * ticked when they reach this project.
  */
 export default function ProjectSecrets({ project }: { project: Project }): React.JSX.Element {
   const [list, setList] = useState<Secret[]>([])
-  const [envNames, setEnvNames] = useState<{ name: string; file: string }[]>([])
   const [adding, setAdding] = useState<{ scope: 'project' | 'studio'; name: string; value: string } | null>(null)
   const [error, setError] = useState('')
 
   const read = (): void => {
     void window.atelier.secrets.list(project.path).then(setList)
-    void window.atelier.secrets.envNames(project.path).then(setEnvNames)
   }
   useEffect(read, [project.path])
 
@@ -38,7 +37,6 @@ export default function ProjectSecrets({ project }: { project: Project }): React
   }
   const own = list.filter((s) => s.scope === 'project')
   const studio = list.filter((s) => s.scope === 'studio')
-  const toImport = envNames.filter((e) => !own.some((s) => s.name === e.name))
 
   return (
     <div className="flex flex-col gap-6">
@@ -60,24 +58,6 @@ export default function ProjectSecrets({ project }: { project: Project }): React
           ))}
         </RowGroup>
       </section>
-
-      {toImport.length > 0 && (
-        <section className="flex flex-col gap-1.5">
-          <h3 className="text-ui font-medium">{t('projectSecrets.fromEnv')}</h3>
-          <RowGroup>
-            {toImport.map((e) => (
-              <div key={e.name} className="flex h-9 items-center gap-3 px-3">
-                <span className="font-mono text-note">{e.name}</span>
-                <span className="font-mono text-note text-muted-foreground">{e.file}</span>
-                <span className="flex-1" />
-                <Button size="sm" variant="ghost" className="h-7" onClick={() => void window.atelier.secrets.importEnv(project.path, e.name).then(read)}>
-                  {t('projectSecrets.import')}
-                </Button>
-              </div>
-            ))}
-          </RowGroup>
-        </section>
-      )}
 
       <section className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">

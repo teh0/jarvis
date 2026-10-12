@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -17,6 +17,18 @@ beforeAll(async () => {
   process.env['ATELIER_BASE'] = join(mkdtempSync(join(tmpdir(), 'base-secrets-')), 'atelier.db')
   db = await import('./db')
   s = await import('./secrets')
+})
+
+describe("a project's .env files", () => {
+  it('give their values to mask, examples left out, and are never copied to the store', () => {
+    const p = mkdtempSync(join(tmpdir(), 'envs-'))
+    writeFileSync(join(p, '.env.local'), 'API_URL=https://x.test\nSTRIPE_KEY="sk_live_abc"\n')
+    mkdirSync(join(p, 'app'))
+    writeFileSync(join(p, 'app', '.env'), 'export DB_PASS=pw-123456\n')
+    writeFileSync(join(p, '.env.example'), 'STRIPE_KEY=sk_example_000\n')
+    expect(s.envFileValues(p).sort()).toEqual(['https://x.test', 'pw-123456', 'sk_live_abc'])
+    expect(s.secretsOf(p)).toEqual(expect.not.arrayContaining([expect.objectContaining({ scope: 'project' })]))
+  })
 })
 
 describe('a leak', () => {

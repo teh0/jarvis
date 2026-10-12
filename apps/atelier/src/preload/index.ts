@@ -243,8 +243,6 @@ const atelier = {
     requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; created_at: string }[]> =>
       ipcRenderer.invoke('secrets:requests'),
     answer: (id: number, value: string | null): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answer', id, value),
-    envNames: (project: string): Promise<{ name: string; file: string }[]> => ipcRenderer.invoke('secrets:envNames', project),
-    importEnv: (project: string, name: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:importEnv', project, name),
   },
   /** A project's decisions (ADRs) and its glossary, for its page. */
   decisions: (project: string): Promise<{ file: string; number: number; title: string; status: string; body: string }[]> =>

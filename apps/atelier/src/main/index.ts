@@ -241,8 +241,9 @@ const projectSecrets = (project: string): Record<string, string> => {
     return {}
   }
 }
-/** What must never come back to the screen from a project's sessions: its secrets' values. */
-const secretMask = (project: string): string[] => maskable(Object.values(projectSecrets(project)))
+/** What must never come back to the screen from a project's sessions: its secrets' values, and its `.env` values. */
+const secretMask = (project: string): string[] =>
+  project ? maskable([...Object.values(projectSecrets(project)), ...secrets.envFileValues(project)]) : []
 
 /** When this atelier started: a step stopped before it was cut by the restart, not by a crash. */
 const STARTED_AT = new Date().toISOString()
@@ -1293,6 +1294,7 @@ app.whenReady().then(() => {
         },
         (text) => send('term:onData', key, text),
         (code) => {
+          draft.clearSecretsFile(id)
           // The session stopped — killed, finished, or ctrl-C'd in the
           // terminal. The database must know: a row left open on a dead process
           // suggests work in progress, and that's what made it look like the
@@ -1618,6 +1620,7 @@ app.whenReady().then(() => {
         (code) => {
           projectSessions.delete(key)
           draft.clearAsks(folderId, session)
+          draft.clearSecretsFile(folderId)
           toAllWindows('term:onExit', key, code)
         },
       )
@@ -1753,14 +1756,19 @@ app.whenReady().then(() => {
 
   // ── The route (decision 017, chain.yaml) ────────────────────────────────
 
-  /** A session folder's `secrets.env`: the project's secrets, for a command to source (outside the repo, owner only). */
-  const writeSecretsFile = (folder: string, project: string): void => {
+  /**
+   * A session folder's `secrets.env`: the ONE secret it just asked for, for a
+   * command to source before the next session has it in its environment.
+   * Outside the repo, owner only, unreadable by the session's Read tool, and
+   * deleted when the session ends.
+   */
+  const writeSecretsFile = (folder: string, project: string, name: string): void => {
     try {
-      const env = projectSecrets(project)
+      const value = projectSecrets(project)[name]
+      if (value === undefined) return
       const quote = (v: string): string => `'${v.replace(/'/g, `'\\''`)}'`
-      const text = Object.entries(env).map(([k, v]) => `${k}=${quote(v)}`).join('\n') + '\n'
       const file = join(draft.folderOf(folder), 'secrets.env')
-      writeFileSync(file, text, { mode: 0o600 })
+      writeFileSync(file, `${name}=${quote(value)}\n`, { mode: 0o600 })
     } catch (e) {
       console.log('[atelier] secrets.env :', e instanceof Error ? e.message : String(e))
     }
@@ -1963,18 +1971,14 @@ app.whenReady().then(() => {
   ipcMain.handle('secrets:requests', () => secrets.pendingRequests())
   /**
    * Answer a session's request. Stored: the value goes to the project's store,
-   * and to `secrets.env` in the session's own folder (outside the repo, 0600),
-   * so a command can use it before the next session starts with it.
+   * and to `secrets.env` in the session's own folder (see writeSecretsFile).
    */
   ipcMain.handle('secrets:answer', (_e, id: number, value: string | null) => {
     const r = secrets.pendingRequests().find((x) => x.id === id)
     const out = secrets.answerRequest(electronCipher, id, value)
-    if (out.ok && r && value !== null) writeSecretsFile(r.folder, r.project)
+    if (out.ok && r && value !== null) writeSecretsFile(r.folder, r.project, r.name)
     return out
   })
-  /** The names in the project's own `.env` files that the store doesn't hold yet — never the values. */
-  ipcMain.handle('secrets:envNames', (_e, project: string) => secrets.envFileNames(project, secrets.secretsOf(project).map((x) => x.name)))
-  ipcMain.handle('secrets:importEnv', (_e, project: string, name: string) => secrets.importFromEnvFile(electronCipher, project, name))
 
   /** A ticket's verdicts, for its journal: what each step handed back, and Jarvis's own checks. */
   ipcMain.handle('route:verdicts', (_e, ticket: string) => verdictsOf(ticket))
@@ -2180,6 +2184,7 @@ app.whenReady().then(() => {
         },
         (text) => toAllWindows('term:onData', key, text),
         (code) => {
+          draft.clearSecretsFile(releaseFolderId)
           closeOutRelease(id, tr('main.release.sessionEnded'))
           toAllWindows('term:onExit', key, code)
         },

@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { open, dbPath } from './db.js'
 import type { Cipher } from './figmaAccounts.js'
 import { leaksIn } from '../shared/redact.js'
 
 /**
- * A project's secrets (« Les secrets d'un projet »): a name and a value,
+ * A project's secrets (« Les secrets d'un projet »): what Jarvis itself needs to
+ * work on the project — a tool's token (Figma, Supabase…), the test account's
+ * password. The app's own variables stay in its `.env` files, never copied here.
+ * A name and a value,
  * encrypted the moment it arrives (Electron's safeStorage, the macOS keychain),
  * decrypted only to go into a session's environment or a command Jarvis runs.
  * Never in a file of the repo, never in an argument, never sent back to the
@@ -132,7 +135,7 @@ export function answerRequest(cipher: Cipher, id: number, value: string | null):
   return { ok: true, reason: '' }
 }
 
-// ── Importing a project's existing `.env` files ──
+// ── A project's own `.env` files ──
 
 
 /** The real `.env` files of a project (root and one level down), examples left out. */
@@ -161,24 +164,19 @@ function parseEnv(text: string): Record<string, string> {
   return out
 }
 
-/** Names found in the project's `.env` files and not yet in the store, with the file each comes from. Never values. */
-export function envFileNames(project: string, known: string[]): { name: string; file: string }[] {
-  const seen = new Set(known)
-  const out: { name: string; file: string }[] = []
-  for (const f of envFiles(project))
-    for (const [name, value] of Object.entries(parseEnv(readFileSync(f, 'utf8'))))
-      if (value && !seen.has(name)) {
-        seen.add(name)
-        out.push({ name, file: relative(project, f) })
-      }
-  return out
-}
-
-/** Store one `.env` value in the project's store: read here, never sent to the screen. */
-export function importFromEnvFile(cipher: Cipher, project: string, name: string): { ok: boolean; reason: string } {
+/**
+ * The values of a project's own `.env` files. They stay where they are — the
+ * app reads them, Jarvis never copies them into its store — and are read here
+ * only so the screen can mask them like the store's.
+ */
+export function envFileValues(project: string): string[] {
+  const out: string[] = []
   for (const f of envFiles(project)) {
-    const v = parseEnv(readFileSync(f, 'utf8'))[name]
-    if (v) return setSecret(cipher, 'project', project, name, v)
+    try {
+      out.push(...Object.values(parseEnv(readFileSync(f, 'utf8'))).filter(Boolean))
+    } catch {
+      /* unreadable: nothing to mask */
+    }
   }
-  return { ok: false, reason: 'missing' }
+  return out
 }

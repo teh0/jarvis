@@ -122,11 +122,18 @@ export const SECRET_DENY: readonly string[] = [
   'Read(**/.env.*.local)',
   'Read(**/.env.production)',
   'Read(**/.env.development)',
+  // The one secret a session just asked for, to source in a command, not to read.
+  'Read(**/secrets.env)',
   'Bash(printenv*)',
   'Bash(env)',
   'Bash(cat .env*)',
   'Bash(cat *.env*)',
 ]
+
+/** A session's `secrets.env` (one secret it asked for): gone with the session. */
+export function clearSecretsFile(id: string): void {
+  rmSync(join(folderOf(id), 'secrets.env'), { force: true })
+}
 
 export function settingsFile(id: string, writes = false, suffix = ''): string {
   // One file per session when needed: the demo runs while the workflow is

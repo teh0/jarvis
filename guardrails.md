@@ -13,7 +13,9 @@ project's own `.jarvis/guardrails.md` adds to them; it never lifts one.
 - **Data already there is someone's.** Never change or delete existing data without a way back.
 - **Nothing leaves without a person.** No push to the main branch, no force push, no merge, no store
   submission: a PR, and the person decides.
-- **No secret in a file, a commit or a message.** Say where it lives, never its value. A secret is
-  used as `$NAME`, from the environment Jarvis gives the session; never printed (`echo`, `env`,
-  `printenv`), never read from a `.env`, never passed as an argument when a variable will do. One
-  you need and don't have: ask for it (`secret_request`), never in the conversation.
+- **No secret in a file, a commit or a message.** Say where it lives, never its value. Never print
+  one (`echo`, `env`, `printenv`), never read or show a `.env`, never pass one as an argument when a
+  variable will do. The app's variables live in its `.env`: a command that needs them loads them
+  itself (`set -a && . ./.env.local && set +a && …`). What you need for your own work (a tool's
+  token, the test password) is in your environment as `$NAME`; one that's missing, ask for it
+  (`secret_request`), never in the conversation.

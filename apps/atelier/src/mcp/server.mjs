@@ -403,7 +403,7 @@ const TOOLS = [
   {
     name: 'secret_request',
     description:
-      "Demander à la personne un secret dont ton travail a besoin (un mot de passe de compte de test, une clé d'API) et ATTENDRE sa réponse. Elle le colle dans Jarvis : la valeur va dans la réserve chiffrée du projet, tu ne la vois JAMAIS. Donne un nom en MAJUSCULES (TEST_PASSWORD) et, en une phrase, pourquoi. Avant, regarde secret_list : il y est peut-être déjà.",
+      "Demander à la personne un secret dont TON travail a besoin (le jeton d'un outil : Figma, Supabase, Sentry… ; le mot de passe du compte de test) et ATTENDRE sa réponse. Elle le colle dans Jarvis : la valeur va dans la réserve chiffrée du projet, tu ne la vois JAMAIS. Donne un nom en MAJUSCULES (TEST_PASSWORD) et, en une phrase, pourquoi. Avant, regarde secret_list : il y est peut-être déjà. Une variable dont l'APP a besoin vit dans son .env, pas ici : si elle manque, dis-le à la personne.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -1673,7 +1673,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           const file = join(FOLDER, 'secrets.env')
           return textResult(
             `${name} est dans la réserve du projet. Les prochaines sessions l'auront dans leur environnement. ` +
-              `Pour une commande qui en a besoin maintenant : set -a; . '${file}'; set +a; <ta commande avec $${name}>. ` +
+              `Pour une commande qui en a besoin maintenant : set -a; . '${file}'; set +a; <ta commande avec $${name}> (ce fichier ne se lit pas, il s'utilise ; il disparaît avec ta session). ` +
               "N'affiche jamais la valeur, ne l'écris dans aucun fichier, ne la commite pas.",
           )
         }
