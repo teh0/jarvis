@@ -1,6 +1,6 @@
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join, extname, basename } from 'node:path'
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
 import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
@@ -27,6 +27,8 @@ import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO, isRou
 import { nextAfter, planProgress } from '../shared/chain.js'
 import { chainOf, stepRole, stepKickoff, runCommands } from './route.js'
 import { foundationOf, commandsOf } from './foundation.js'
+import { discussionRole } from './discussion.js'
+import { DISCUSSION_FOLDER_ID, DISCUSSION_TERMINAL_KEY, DISCUSSION_PHASE, isDiscussionKey } from '../shared/discussion.js'
 import { boardStateOf, withDemo, type BoardStatus } from '../shared/board.js'
 import * as demos from './demo.js'
 import * as releases from './release.js'
@@ -1291,6 +1293,8 @@ app.whenReady().then(() => {
       const l = releases.release(releaseId)
       return { session: l?.session ?? '', kickoff: '', worktree: l?.worktree ?? '', branch: '' }
     }
+    // Nor a discussion: its button starts it. The screen only reattaches.
+    if (isDiscussionKey(key)) return { session: discussionSessions.get(key) ?? '', kickoff: '', worktree: '', branch: '' }
     // Nor a creation: your first message starts it. The screen only reattaches.
     const creationId = creationIdFromKey(key)
     if (creationId !== null) return { session: creation(creationId)?.session ?? '', kickoff: '', worktree: '', branch: '' }
@@ -1470,6 +1474,88 @@ app.whenReady().then(() => {
     return { ok: true, reason: '' }
   })
 
+  // ── The free discussion (« Le skill to-ticket ») ────────────────────────
+
+  /** A live discussion's session, by terminal key. */
+  const discussionSessions = new Map<string, string>()
+
+  /**
+   * Open a project's discussion, or hand back the one already running: a
+   * Claude terminal in the repo, reading only, that creates tickets when told.
+   */
+  ipcMain.handle('discussion:start', async (_e, project: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
+    const key = DISCUSSION_TERMINAL_KEY(p.slug)
+    if (terminal.alive().includes(key)) return { ok: true, reason: '', key }
+    const folderId = DISCUSSION_FOLDER_ID(p.slug)
+    draft.create(folderId)
+    const session = randomUUID()
+    discussionSessions.set(key, session)
+    const plugin = pluginDir()
+    const figma = figmaForSession(projectDesigns(project))
+    try {
+      terminal.open(
+        key,
+        {
+          cwd: project,
+          command: 'claude',
+          args: [
+            '--session-id', session,
+            '--append-system-prompt',
+            [discussionRole(p.name), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
+            // Reading and searching; the deny rule keeps the repo untouched.
+            '--allowedTools', 'Read,Grep,Glob,Bash,Agent,Skill,AskUserQuestion',
+            '--add-dir', draft.folderOf(folderId),
+            '--settings', draft.settingsFile(folderId, false, DISCUSSION_PHASE),
+            '--mcp-config',
+            draft.mcpConfig(
+              folderId,
+              project,
+              {
+                phase: DISCUSSION_PHASE,
+                session,
+                server: mcpServerPath(),
+                dbPath: process.env['ATELIER_BASE'] ?? '',
+                project,
+              },
+              figma.servers,
+            ),
+            '--strict-mcp-config',
+            '--setting-sources', 'project',
+            ...(plugin ? ['--plugin-dir', plugin] : []),
+            '--dangerously-skip-permissions',
+          ],
+          cols: 120,
+          rows: 32,
+          env: { ...draft.SESSION_ENV, ...figma.env },
+        },
+        (text) => toAllWindows('term:onData', key, text),
+        (code) => {
+          discussionSessions.delete(key)
+          draft.clearAsks(folderId, session)
+          toAllWindows('term:onExit', key, code)
+        },
+      )
+      return { ok: true, reason: '', key }
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
+    }
+  })
+
+  /** A project's discussion: its key, and whether it runs. */
+  ipcMain.handle('discussion:read', (_e, project: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return null
+    const key = DISCUSSION_TERMINAL_KEY(p.slug)
+    return { key, folder: DISCUSSION_FOLDER_ID(p.slug), session: discussionSessions.get(key) ?? '', alive: terminal.alive().includes(key) }
+  })
+
+  ipcMain.handle('discussion:stop', (_e, project: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (p) terminal.close(DISCUSSION_TERMINAL_KEY(p.slug))
+  })
+
   // ── The route (decision 017, chain.yaml) ────────────────────────────────
 
   /** Launch a step in a FRESH session, from the main process, screen open or not. */
@@ -1555,8 +1641,19 @@ app.whenReady().then(() => {
     const aliveKeys = new Set(terminal.alive())
     for (const t of localTickets()) {
       if (verifying.has(t.id)) continue
+      // A ticket created by a discussion has no folder yet: its sessions need one.
+      if (!existsSync(draft.folderOf(t.id))) draft.create(t.id)
       const s = routeSessionOf(t.id)
-      if (!s) continue
+      if (!s) {
+        // « … et lance-le » from a discussion: the route starts on its own.
+        const request = verdictsOf(t.id).find((v) => v.step === 'start' && !v.handled)
+        if (request) {
+          markVerdictHandled(request.id)
+          const w = await ensureWorktree(t.id)
+          if (w.ok) await launchStep(t.id, chain.start)
+        }
+        continue
+      }
       const step = s.phase as RouteStep
       const key = termKey(t.id, step)
       const verdicts = verdictsOf(t.id)

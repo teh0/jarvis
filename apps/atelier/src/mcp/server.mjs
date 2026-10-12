@@ -36,6 +36,8 @@ const SESSION = arg('session')
 const DB_PATH = arg('db')
 /** A route step's possible verdicts (chain.yaml), passed by Jarvis. Empty: not a route step. */
 const VERDICTS = arg('verdicts').split(',').filter(Boolean)
+/** A discussion's project (its repo path): where `ticket_create` puts its tickets. */
+const PROJECT = arg('project')
 if (!TICKET || !DB_PATH) {
   console.error("atelier-mcp : --ticket et --db sont requis")
   process.exit(2)
@@ -395,6 +397,21 @@ const TOOLS = [
         },
       },
       required: ['questions'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'ticket_create',
+    description:
+      "Créer un ticket sur le board de Jarvis, depuis la discussion : déjà accepté (la personne l'a demandé). Le corps commence par « # titre ». start: true lance son parcours tout de suite (« et lance-le »). Une fois par ticket ; plusieurs sujets, plusieurs appels.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        body: { type: 'string', description: 'le ticket entier, en Markdown, titre « # … » en première ligne' },
+        type: { type: 'string', enum: ['feature', 'bug'] },
+        start: { type: 'boolean', description: 'lancer le parcours tout de suite' },
+      },
+      required: ['body', 'type'],
       additionalProperties: false,
     },
   },
@@ -1148,6 +1165,8 @@ const TOOLS_BY_PHASE = {
     'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step',
   ],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
+  // A free discussion: it asks, and creates tickets when told to.
+  discussion: ['ask', 'ticket_create'],
   // The route's steps (chain.yaml): each reads and writes its ticket, then hands back its verdict.
   plan: ['ask', 'ticket_read', 'ticket_write', 'preview', 'figma_current', 'verdict'],
   implement: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current', 'verdict'],
@@ -1580,6 +1599,30 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         remaining.length === 0
           ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; Jarvis prend la suite."
           : `Étape ${n} rapportée${bytes ? ', capture gardée' : ', sans capture'}. Reste : ${remaining.join(', ')}.`,
+      )
+    }
+
+    case 'ticket_create': {
+      if (!PROJECT) return textResult('Outil réservé à la discussion libre.', true)
+      const body = String(a.body ?? '').trim()
+      const title = titleOf(body)
+      if (!title) return textResult('Refusé : le corps doit commencer par « # titre ».', true)
+      const type = a.type === 'bug' ? 'bug' : 'feature'
+      const project = db.prepare('select slug from project where path = ?').get(PROJECT)
+      if (!project) return textResult(`Projet inconnu de Jarvis : ${PROJECT}.`, true)
+      const id = Math.random().toString(36).slice(2, 11).padEnd(9, '0')
+      const at = now()
+      db.prepare(
+        `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total, valid, created_at, updated_at, number, body)
+         values (?, ?, ?, ?, ?, 'ready', 0, 0, 1, ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?)`,
+      ).run(id, PROJECT, project.slug, type, title, at, at, PROJECT, body)
+      if (a.start === true)
+        db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
+          id, SESSION, 'start', 'requested', 'depuis la discussion', at,
+        )
+      const n = db.prepare('select number from ticket where id = ?').get(id)?.number
+      return textResult(
+        `Ticket n°${n} créé sur le board${a.start === true ? ', et son parcours démarre' : ', en À faire'} : « ${title} ».`,
       )
     }
 

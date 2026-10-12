@@ -186,7 +186,7 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
 export function mcpConfig(
   id: string,
   repo: string,
-  d: { phase: string; server: string; dbPath: string; session: string; verdicts?: string[] },
+  d: { phase: string; server: string; dbPath: string; session: string; verdicts?: string[]; project?: string },
   /** servers Jarvis adds itself (Framelink, one per Figma account): their secrets are `${VAR}` only */
   extra: Record<string, unknown> = {},
 ): string {
@@ -221,6 +221,8 @@ export function mcpConfig(
           '--session', d.session,
           // A route step: the verdicts it may give (chain.yaml), so the tool refuses any other.
           ...(d.verdicts?.length ? ['--verdicts', d.verdicts.join(',')] : []),
+          // A discussion: the project its tickets are created in.
+          ...(d.project ? ['--project', d.project] : []),
         ],
         env: { ELECTRON_RUN_AS_NODE: '1' },
         // `ask` waits for a human for up to an hour: see ATELIER_SERVER_TIMEOUT_MS.

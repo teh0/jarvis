@@ -249,6 +249,18 @@
       "delete": "Supprimer"
     }
   },
+  "discussion": {
+    "button": "Discuter",
+    "buttonHint": "Une conversation avec l’IA sur le projet. Dis « transforme ça en ticket (et lance-le) » quand c’est mûr.",
+    "title": "Discussion",
+    "stop": "Arrêter",
+    "running": "En cours",
+    "closed": "La discussion est fermée.",
+    "restart": "Nouvelle discussion",
+    "waitingBanner": "La discussion t’attend",
+    "answer": "Répondre",
+    "readOnly": "Lecture seule : elle lit le code, n’écrit rien dans le dépôt, et crée les tickets que tu lui demandes."
+  },
   "releaseView": {
     "done": "Faite",
     "failed": "Échouée",

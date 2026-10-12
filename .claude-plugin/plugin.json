@@ -17,11 +17,17 @@
     "./skills/cleanup",
     "./skills/plan",
     "./skills/implement",
+    "./skills/debug",
+    "./skills/tdd",
     "./skills/review",
     "./skills/setup",
     "./skills/to-ticket",
     "./skills/grilling",
-    "./skills/simulator"
+    "./skills/simulator",
+    "./skills/demo",
+    "./skills/foundation-update",
+    "./skills/release",
+    "./skills/retro"
   ],
   "agents": [
     "./agents/answerer.md"

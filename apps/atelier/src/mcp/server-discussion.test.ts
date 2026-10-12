@@ -1,0 +1,65 @@
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { migrate } from '../main/db.js'
+
+/** The MCP server as a free discussion sees it: it asks, and creates tickets on the board. */
+const folder = mkdtempSync(join(tmpdir(), 'mcp-discussion-'))
+const dbPath = join(folder, 'atelier.db')
+const client = new Client({ name: 'test', version: '1' })
+let db: DatabaseSync
+
+const callTool = async (name: string, args: Record<string, unknown> = {}) => {
+  const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean }
+  return { text: r.content[0]?.text ?? '', isError: r.isError === true }
+}
+
+beforeAll(async () => {
+  db = new DatabaseSync(dbPath)
+  migrate(db)
+  db.prepare("insert into project (path, slug, name, added_at) values ('/p/basta', 'b/basta', 'Basta', '')").run()
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [
+        join(import.meta.dirname, 'server.mjs'),
+        '--ticket', 'discussion-basta', '--phase', 'discussion', '--db', dbPath, '--folder', folder,
+        '--session', 's1', '--project', '/p/basta',
+      ],
+      stderr: 'ignore',
+    }),
+  )
+}, 20_000)
+
+afterAll(async () => {
+  await client.close()
+})
+
+describe('ticket_create, from a discussion', () => {
+  it('offers only ask and ticket_create', async () => {
+    const names = (await client.listTools()).tools.map((t) => t.name).sort()
+    expect(names).toEqual(['ask', 'ticket_create'])
+  })
+
+  it('refuses a body without a title', async () => {
+    expect((await callTool('ticket_create', { body: 'no title', type: 'bug' })).isError).toBe(true)
+  })
+
+  it('creates a ready ticket, numbered, and asks the route to start when told', async () => {
+    const a = await callTool('ticket_create', { body: '# Pod install fails\n\nThe symptom.', type: 'bug' })
+    expect(a.text).toContain('n°1')
+    const b = await callTool('ticket_create', { body: '# Add a filter', type: 'feature', start: true })
+    expect(b.text).toContain('n°2')
+    const rows = db.prepare('select title, type, phase, number, slug from ticket order by number').all()
+    expect(rows).toEqual([
+      { title: 'Pod install fails', type: 'bug', phase: 'ready', number: 1, slug: 'b/basta' },
+      { title: 'Add a filter', type: 'feature', phase: 'ready', number: 2, slug: 'b/basta' },
+    ])
+    const start = db.prepare("select step, verdict from verdict").all()
+    expect(start).toEqual([{ step: 'start', verdict: 'requested' }])
+  })
+})
