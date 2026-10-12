@@ -67,6 +67,7 @@ décider avant de construire.
 <!-- une ligne par ticket résolu -->
 
 - [Ce que les moteurs lisent seuls](issues/06-ce-que-les-moteurs-lisent-seuls.md) : un `CLAUDE.md` en lien (pas `@AGENTS.md`) à côté de chaque `AGENTS.md`, racine et sous-projets ; `.mcp.json` à la racine ; `.jarvis/` lu seulement parce que `AGENTS.md` y renvoie.
+- [Le catalogue des skills et agents de Jarvis](issues/08-le-catalogue-des-skills-et-agents.md) : douze petits skills en anglais rangés par moment (`triage`, `grilling`, `plan`, `implement`, `tdd`, `debug`, `review`, `demo`, `foundation-update`, `release`, `setup`, `retro`), un `answerer` avant Theo ; Jarvis fixe les moments, l'IA suit un chemin par défaut par type, réglable par projet ; on commence par `triage`.
 
 ## Not yet specified
 
@@ -75,8 +76,8 @@ décider avant de construire.
 - **L'écran et les instructions de l'init v2** : redessinés sur la fondation et le socle commun, une
   fois ceux-ci arrêtés ; peut-être deux mises en page (créer : la conversation au centre ; importer :
   ce que l'IA a compris au centre), mêmes pièces.
-- **La réécriture de Superpowers, morceau par morceau** : l'ordre et la manière, une fois les étapes
-  du workflow Jarvis connues.
+- **Les skills suivants, un à la fois** : `plan`, `implement`, `review` sur un même ticket mené au
+  bout, une fois la forme d'un skill fixée par `triage` ; puis les autres du catalogue.
 - **Les recettes d'architecture** : elles naissent de la répétition (« À concevoir », puis une
   recette quand on refait la même chose), jamais imposées ; leur forme (squelette, lint, texte) quand
   la première se présente. Chaque projet déclare son archi et vérifie ses règles importantes (voir
