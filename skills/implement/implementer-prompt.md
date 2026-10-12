@@ -15,7 +15,9 @@ Your task is Task [N]; read the whole ticket for "Where it happens", "Done when"
 
 Follow the task's checkboxes in order. Tick each box in the ticket ([TICKET_PATH]) as soon as
 you have seen its output, one box at a time, before starting the next step: someone may be
-watching the list move. Never tick ahead.
+watching the list move. Never tick ahead. One step per command: run it, read what it printed,
+compare it with the plan's expected output, then tick in a separate call. A script that runs a
+step and ticks its box in the same go has ticked on output nobody saw.
 
 - Red: write the task's tests with the plan's exact names and values (a red test the plan left
   in the working tree is your start). Run them. They must fail for the reason the task gives.
