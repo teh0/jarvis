@@ -13,6 +13,9 @@ Brancher Superpowers devait nous éviter d'entretenir une méthode. La photo de 
 - **Jarvis se protège de son propre workflow** : Superpowers pose ses questions en texte, propose
   une fusion locale, committe sa spec dans le dépôt, efface son journal ; chaque fois une consigne
   ou une exclusion pour le corriger (voir la fin de 011) ;
+- **les workflows existants sont trop différents fonctionnellement** (Theo) : chacun a ses étapes,
+  ses documents, sa façon de poser une question et de finir ; les faire coexister avec le parcours
+  de Jarvis (le ticket, la démo, la PR, la livraison) demande un adaptateur par workflow ;
 - **la session qui code ne connaît pas Jarvis** : environ 90 lignes de consigne, aucune méthode,
   tout son savoir-faire vient d'un workflow qui ignore la démo, la fiche, la fondation et la PR.
 
