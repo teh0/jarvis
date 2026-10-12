@@ -129,6 +129,7 @@ import PrDialog from './DialoguePR'
 import Browser from './Browser'
 import Document from './Document'
 import ReadableView from './ReadableView'
+import { phaseStatesOf } from './AgentsAtWork'
 import { RepoTree } from './RepoPanel'
 import Changes from './Changes'
 import Demo from './Demo'
@@ -675,6 +676,15 @@ export default function TicketCapture({
   const routeSteps = ROUTE_STEPS.filter((p) => hasSession(p))
   /** The ticket session (decision 021): the whole route in one conversation. */
   const hasTicketSession = hasSession(TICKET)
+  // Its verdicts, « started » rows included: the side panel's phases.
+  const [routeVerdicts, setRouteVerdicts] = useState<{ id: number; step: string; verdict: string; at: string }[]>([])
+  useEffect(() => {
+    if (!id || !hasTicketSession || typeof window.atelier.routeVerdicts !== 'function') return
+    const read = (): void => void window.atelier.routeVerdicts(id).then(setRouteVerdicts)
+    read()
+    const timer = setInterval(read, 3000)
+    return () => clearInterval(timer)
+  }, [id, hasTicketSession])
   const currentStep = (sessions.filter((x) => isRouteStep(x.phase)).at(-1)?.phase ?? null) as RouteStep | null
   const stepAlive = (currentStep !== null && isAlive(currentStep)) || isAlive(TICKET)
   /** Has the work started, by the route or by an old workflow? */
@@ -1333,6 +1343,16 @@ export default function TicketCapture({
             </Property>
           )
         })}
+        {/* The ticket session's phases: the overview stays when the session is hidden. */}
+        {hasTicketSession && (
+          <div className="ml-2 border-l pl-1.5">
+            {phaseStatesOf(routeVerdicts, demoFacts).map((x) => (
+              <Property key={x.label} name={x.label}>
+                <StateLabel state={x.state} label={x.word} muted />
+              </Property>
+            ))}
+          </div>
+        )}
         {boardState && boardState.subagents > 0 && (
           <Property name={t('ticketCapture.properties.subagents')} mono>
             {boardState.subagents}

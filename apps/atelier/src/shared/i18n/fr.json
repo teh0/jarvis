@@ -788,6 +788,8 @@
     "session": "La session",
     "starting": "démarre…",
     "toCome": "à venir",
+    "queued": "en file",
+    "atWork": "au travail",
     "passage": "Passage {{n}}",
     "rounds_one": "{{count}} passage",
     "rounds_other": "{{count}} passages",

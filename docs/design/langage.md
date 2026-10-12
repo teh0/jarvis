@@ -256,6 +256,9 @@ ticket rouvre sa session (`--resume`) : on lui parle sans clic (Theo, 2026-10-12
   récent à l'encre, les plus vieux qui s'effacent ; une ligne neuve arrive avec `apparait`. La
   session qui travaille seule fait de même au pied de la phase. Rien n'est dit deux fois : pas de
   carte à part, pas de ligne d'étape sous la frise (Theo, 2026-10-13 : « bcp d'info en double »).
+- **dans le panneau de propriétés**, sous « Session », ses cinq phases en lignes, filet à gauche :
+  le nom, puis l'`Etat` en rappel avec son mot (« prêt », « au travail », « 5/5 vérifiées »).
+  C'est l'aperçu qui reste quand la session est masquée (Theo, 2026-10-13).
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.

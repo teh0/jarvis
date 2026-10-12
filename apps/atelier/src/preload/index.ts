@@ -224,7 +224,7 @@ const atelier = {
   routeWaiting: (id: string): Promise<{ step: string; verdict: string; note: string } | null> => ipcRenderer.invoke('route:waiting', id),
   /** The person's answer to a waiting step, written in the ticket. */
   /** A ticket's verdicts: what each step handed back, and Jarvis's checks (its « started » rows included). */
-  routeVerdicts: (id: string): Promise<{ step: string; verdict: string; at: string; note: string }[]> =>
+  routeVerdicts: (id: string): Promise<{ id: number; step: string; verdict: string; at: string; note: string }[]> =>
     ipcRenderer.invoke('route:verdicts', id),
   routeAnswer: (id: string, text: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('route:answer', id, text),
   /** The discussions' history (« Lancer une discussion »): every project's, newest first. */

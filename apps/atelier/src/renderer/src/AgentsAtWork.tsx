@@ -12,6 +12,7 @@ import {
 import { cn } from 'cn'
 import type { ThreadEvent } from '../../shared/thread'
 import type { Chapter } from '../../shared/readable'
+import type { DemoFacts } from '../../shared/demo'
 import { formatDuration } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
@@ -25,7 +26,7 @@ import { StateIcon, type StateName } from '@/components/design/state'
  */
 
 /** A verdict as a word, the way the strip says it. */
-export type RouteVerdict = { step: string; verdict: string; at: string }
+export type RouteVerdict = { id?: number; step: string; verdict: string; at: string }
 
 export const PHASES = [
   { step: 'plan', label: 'Plan' },
@@ -152,6 +153,39 @@ export function phaseOf(chapters: Chapter[], c: Chapter): string {
   const labels: readonly string[] = PHASES.map((p) => p.label)
   for (let i = chapters.indexOf(c); i >= 0; i--) if (labels.includes(chapters[i].label)) return chapters[i].label
   return PHASES[0].label
+}
+
+/** The verdicts after which the ticket waits on the person. */
+const WAITS = new Set(['missing_info', 'not_for_ai', 'already_done', 'stopped', 'to_rule', 'crashed', 'paused'])
+
+/**
+ * Each phase's state and word, read from the ticket's verdicts (the « started »
+ * rows included) and its demo: for the side panel, which keeps the overview
+ * when the session is hidden.
+ */
+export function phaseStatesOf(verdicts: (RouteVerdict & { id: number })[], demo: DemoFacts | null): { label: string; state: StateName; word: string }[] {
+  return PHASES.map((p) => {
+    if (p.step === 'demo') {
+      const d = demo?.state ?? 'none'
+      const state: StateName =
+        d === 'passed' ? 'done' : d === 'running' ? 'active' : d === 'idle' || d === 'waitingOnYou' ? 'waitingOnYou' : d === 'backToCode' ? 'error' : 'pending'
+      const word =
+        d === 'none' || d === 'upcoming'
+          ? t('agentsAtWork.toCome')
+          : d === 'queued'
+            ? t('agentsAtWork.queued')
+            : demo && demo.total > 0
+              ? t('agentsAtWork.demoScore', { ok: demo.done, total: demo.total })
+              : ''
+      return { label: p.label, state, word }
+    }
+    const own = verdicts.filter((v) => v.step === p.step)
+    const started = own.filter((v) => v.verdict === 'started').at(-1)
+    const real = own.filter((v) => v.verdict !== 'started').at(-1)
+    if (started && (!real || real.id < started.id)) return { label: p.label, state: 'active' as StateName, word: t('agentsAtWork.atWork') }
+    if (real) return { label: p.label, state: (WAITS.has(real.verdict) ? 'waitingOnYou' : 'done') as StateName, word: verdictWord(real.verdict) }
+    return { label: p.label, state: 'pending' as StateName, word: t('agentsAtWork.toCome') }
+  })
 }
 
 /** The demo's score, from the steps its subagent reported: « 4/6 vérifiées ». */
