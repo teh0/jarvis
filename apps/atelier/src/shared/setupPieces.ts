@@ -16,6 +16,8 @@ export const PIECES: Piece[] = [
   { id: 'architecture', file: '.jarvis/architecture.md', name: 'Architecture', title: 'L’architecture', optional: false },
   { id: 'signin', file: '.jarvis/sign-in.md', name: 'Entrer', title: 'Entrer dans l’app', optional: true },
   { id: 'release', file: '.jarvis/release.md', name: 'Livrer', title: 'La livraison', optional: true },
+  // The tidy-up: what doesn't fit Jarvis's mould goes, moves or is renamed, in one commit; the list stays as its record.
+  { id: 'tidy', file: '.jarvis/cleanup.md', name: 'Ménage', title: 'Le ménage', optional: true },
   { id: 'agents', file: 'AGENTS.md', name: 'AGENTS.md', title: 'La porte d’entrée', optional: false },
 ]
 

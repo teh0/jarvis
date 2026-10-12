@@ -42,6 +42,7 @@ English.
 | `architecture.md` | required, short: the **model domain** (how one domain is filed, taken from the repo), then the project's few rules | — |
 | `sign-in.md` | optional | at the first demo |
 | `release.md` | optional | at the first release |
+| `cleanup.md` | recommended: the tidy-up, so the repo fits the mould (below) | at the next `setup` |
 | `AGENTS.md` + `CLAUDE.md` | required, last | — |
 
 ## 1. Look first, ask second
@@ -88,7 +89,8 @@ The session tells you so. Then the screen is the conversation; keep the terminal
 - **Jarvis proves `install`, `verify` and `run` itself** as soon as `jarvis.yaml` is written, and
   shows the result. Don't run them; if one is red, the person will tell you.
 - Pieces in this order: `jarvis.yaml`, `guardrails.md`, `product.md`, `glossary.md`, `architecture.md`,
-  `sign-in.md` (recommend passing it when no test account is readable), `release.md`, `AGENTS.md`.
+  `sign-in.md` (recommend passing it when no test account is readable), `release.md`, `cleanup.md`,
+  `AGENTS.md`.
 
 ## 3. `jarvis.yaml`, and the proof
 
@@ -111,13 +113,20 @@ exists, keep what the user wrote, move what belongs to a piece there (with their
 add the pointer. `CLAUDE.md` becomes a symlink to `AGENTS.md`, at the root and next to every
 sub-folder `AGENTS.md`. If a `CLAUDE.md` holds content, it moves into `AGENTS.md` first.
 
+**The tidy-up piece (`cleanup.md`): fitting the mould.** Draft the list of what doesn't fit, one line
+each with the action and why: another workflow's files (below), leftovers of tools (`.igw/`,
+`.playwright-mcp/`, `.swarm/`, debug logs tracked by git), duplicates of a piece (`CONTEXT.md` →
+`.jarvis/glossary.md`), `CLAUDE.md` files to turn into `AGENTS.md` with their link, and what you
+**keep on purpose** though it looked like a candidate (the project's own scripts and commands). Code
+re-filing by domain isn't done here: list it as proposed tickets. On `Validé`, do it all in one
+commit `chore(jarvis): tidy the repo`, with `cleanup.md` as its record. Never delete what's
+untracked and unknown: ask.
+
 **One workflow only: Jarvis's.** Two AI workflows can't share a repo: their rules contradict and a
 session follows whichever it read last. If the repo carries another one (Matt Pocock's "Agent
 skills" block and `docs/agents/`, Superpowers, Spec-Kit's `.specify/`, Ruflo or claude-flow, another
 workflow's skills, agents or hooks in `.claude/`), the setup **removes it**: not carried into
-`AGENTS.md`, its files deleted in their own commit `chore(jarvis): retire <workflow>`, at the
-`AGENTS.md` piece. In that piece's one-line summary, list what goes and what each did, and wait for
-the person's validation like any piece. Keep what still holds whatever the workflow (the glossary,
+`AGENTS.md`, its files listed in the tidy-up piece, and removed with it. Keep what still holds whatever the workflow (the glossary,
 the ADRs, the project's own scripts). If the person wants to keep the other workflow, stop: the
 project isn't for Jarvis.
 
