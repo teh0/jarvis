@@ -579,3 +579,49 @@ export async function graft(cwd: string, wt: string, extras: string[] = []): Pro
 export async function restoreTracked(cwd: string): Promise<void> {
   await git(cwd, ['checkout', '--', '.'])
 }
+
+/** Where a branch started: the up-to-date default branch if there is a remote, the local one otherwise. */
+async function baseRef(cwd: string): Promise<string> {
+  const base = await defaultBranch(cwd)
+  try {
+    await git(cwd, ['rev-parse', '--verify', '--quiet', `origin/${base}`])
+    return `origin/${base}`
+  } catch {
+    return base
+  }
+}
+
+/**
+ * A file of the setup's worktree: committed on its branch since the base,
+ * and whether it has changes not committed yet. Read by the setup screen.
+ */
+export async function fileProgress(cwd: string, file: string): Promise<{ committed: boolean; dirty: boolean }> {
+  const base = await baseRef(cwd)
+  const log = await git(cwd, ['log', '--format=%H', `${base}..HEAD`, '--', file]).catch(() => '')
+  const status = await git(cwd, ['status', '--porcelain', '--', file]).catch(() => '')
+  return { committed: log.trim() !== '', dirty: status.trim() !== '' }
+}
+
+/** How many commits the current branch has on top of its base. */
+export async function commitsAhead(cwd: string): Promise<number> {
+  const base = await baseRef(cwd)
+  const n = await git(cwd, ['rev-list', '--count', `${base}..HEAD`]).catch(() => '0')
+  return Number(n.trim()) || 0
+}
+
+/** The tracked files with changes right now (paths relative to the worktree). */
+export async function changedTracked(cwd: string): Promise<string[]> {
+  const out = await git(cwd, ['diff', '--name-only']).catch(() => '')
+  return out.split('\n').filter(Boolean)
+}
+
+/**
+ * Undo only what a command changed in tracked files: those changed after it
+ * that weren't before. Drafts being written alongside are left alone.
+ */
+export async function restoreChangedSince(cwd: string, before: string[]): Promise<string[]> {
+  const was = new Set(before)
+  const now = (await changedTracked(cwd)).filter((f) => !was.has(f))
+  if (now.length > 0) await git(cwd, ['checkout', '--', ...now])
+  return now
+}

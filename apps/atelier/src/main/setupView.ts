@@ -1,0 +1,172 @@
+import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PIECES, currentPiece, readEntries, type Check, type PieceStatus, type SetupState } from '../shared/setupPieces.js'
+import { foundationOf } from './foundation.js'
+import { runCommands } from './route.js'
+import * as repo from './repo.js'
+import { transcriptPath, lastMessage } from './transcript.js'
+
+/**
+ * What the setup screen shows, read from facts: the setup's worktree (which
+ * piece exists, is committed, or was passed), its session's transcript (what
+ * it read, its last sentence), and Jarvis's own proof of the commands. Nothing
+ * is told by the AI to the screen: the screen looks.
+ */
+
+/** Pieces passed by the person, kept in the setup's draft folder. */
+const skippedFile = (folder: string): string => join(folder, 'setup-skipped.json')
+export function skipped(folder: string): string[] {
+  try {
+    return JSON.parse(readFileSync(skippedFile(folder), 'utf8')) as string[]
+  } catch {
+    return []
+  }
+}
+export function skip(folder: string, piece: string): void {
+  writeFileSync(skippedFile(folder), JSON.stringify([...new Set([...skipped(folder), piece])]))
+}
+
+/** The paths a session read (Read, and the paths of Grep and Glob), from its transcript. */
+function readPaths(session: string): string[] {
+  const p = transcriptPath(session)
+  if (!p) return []
+  const out: string[] = []
+  for (const line of readFileSync(p, 'utf8').split('\n')) {
+    if (!line.includes('"tool_use"')) continue
+    try {
+      const d = JSON.parse(line) as { message?: { content?: { type: string; input?: Record<string, unknown> }[] } }
+      for (const c of d.message?.content ?? [])
+        if (c.type === 'tool_use') {
+          const f = c.input?.['file_path'] ?? c.input?.['path']
+          if (typeof f === 'string') out.push(f)
+        }
+    } catch {
+      /* a line being written */
+    }
+  }
+  return out
+}
+
+// ── The proof of the commands, run by Jarvis once jarvis.yaml is written ──
+
+type Proof = { hash: string; checks: Check[] }
+const proofs = new Map<string, Proof>()
+
+/** Start a long-running command and see it hold: its url answers, or it is still up after a while. */
+function proveRun(cwd: string, command: string, url: string): Promise<{ ok: boolean; log: string }> {
+  return new Promise((resolve) => {
+    let log = ''
+    const child = spawn(command, { cwd, shell: true, detached: true, env: process.env })
+    const done = (ok: boolean): void => {
+      clearInterval(poll)
+      clearTimeout(timer)
+      try {
+        process.kill(-child.pid!, 'SIGTERM')
+      } catch {
+        /* already gone */
+      }
+      resolve({ ok, log: log.split('\n').slice(-30).join('\n') })
+    }
+    child.stdout?.on('data', (b) => (log += String(b)))
+    child.stderr?.on('data', (b) => (log += String(b)))
+    child.on('exit', (code) => done(code === 0 && !url))
+    const poll = setInterval(() => {
+      if (!url) return
+      fetch(url).then((r) => r.status < 500 && done(true)).catch(() => undefined)
+    }, 1500)
+    const timer = setTimeout(() => done(!url), url ? 90_000 : 12_000)
+  })
+}
+
+/** Prove each part's commands, one after the other; the screen reads the statuses as they move. */
+async function prove(cwd: string, proof: Proof, parts: { path: string; see: string; url: string; install: string; verify: string; run: string }[]): Promise<void> {
+  for (const c of proof.checks) {
+    if (proofs.get(cwd) !== proof || c.status !== 'pending') continue
+    const part = parts.find((p) => p.path === c.part)!
+    c.status = 'running'
+    const before = await repo.changedTracked(cwd)
+    const r =
+      c.kind === 'run'
+        ? await proveRun(join(cwd, part.path), part.run, part.url)
+        : await runCommands(cwd, [{ path: part.path, command: part[c.kind] }])
+    c.status = r.ok ? 'ok' : 'red'
+    c.log = r.log
+    // A command that rewrote a tracked file (a lockfile): undone, never committed.
+    // Only what it changed: the drafts being written stay.
+    const undone = await repo.restoreChangedSince(cwd, before).catch(() => [])
+    if (undone.length > 0) c.log += `\n(annulé : ${undone.join(', ')} réécrit par la commande)`
+  }
+}
+
+/** The proof of a jarvis.yaml, started when it appears or changes. */
+function checksFor(cwd: string, text: string, parts: NonNullable<ReturnType<typeof foundationOf>['foundation']>['parts']): Check[] {
+  const hash = createHash('sha1').update(text).digest('hex')
+  const known = proofs.get(cwd)
+  if (known?.hash === hash) return known.checks
+  const checks: Check[] = parts.flatMap((p) =>
+    (['install', 'verify', 'run'] as const)
+      .filter((k) => p[k])
+      .map((kind) => ({
+        part: p.path,
+        kind,
+        // An app seen on a simulator is proved at its first demo: it needs a device.
+        status: kind === 'run' && p.see === 'simulator' ? ('later' as const) : ('pending' as const),
+        log: '',
+      })),
+  )
+  const proof = { hash, checks }
+  proofs.set(cwd, proof)
+  void prove(cwd, proof, parts)
+  return checks
+}
+
+export async function setupState(d: {
+  key: string
+  folder: string
+  session: string
+  alive: boolean
+  cwd: string
+}): Promise<SetupState> {
+  const passed = skipped(d.folder)
+  const statuses: PieceStatus[] = await Promise.all(
+    PIECES.map(async (p): Promise<PieceStatus> => {
+      if (!existsSync(join(d.cwd, p.file))) return passed.includes(p.id) ? 'skip' : 'todo'
+      const f = await repo.fileProgress(d.cwd, p.file)
+      return f.committed && !f.dirty ? 'done' : f.dirty ? 'draft' : passed.includes(p.id) ? 'skip' : 'todo'
+    }),
+  )
+  const current = currentPiece(statuses)
+  const piece = current >= 0 ? PIECES[current] : null
+  let text = ''
+  try {
+    if (piece) text = readFileSync(join(d.cwd, piece.file), 'utf8')
+  } catch {
+    /* not written yet */
+  }
+  const yaml = join(d.cwd, '.jarvis', 'jarvis.yaml')
+  const { foundation, error } = existsSync(yaml) ? foundationOf(d.cwd) : { foundation: null, error: '' }
+  const parts = foundation
+    ? foundation.parts.map((p) => ({
+        path: p.path,
+        role: p.role,
+        see: p.see,
+        commands: (['install', 'verify', 'run'] as const).filter((k) => p[k]),
+      }))
+    : null
+  const checks = foundation ? checksFor(d.cwd, readFileSync(yaml, 'utf8'), foundation.parts) : []
+  return {
+    ...d,
+    statuses,
+    current,
+    text,
+    parts,
+    partsError: error,
+    checks,
+    tree: repo.tree(d.cwd, '').filter((e) => e.name !== '.jarvis' || existsSync(join(d.cwd, '.jarvis'))),
+    read: d.session ? readEntries(readPaths(d.session), d.cwd) : [],
+    commits: await repo.commitsAhead(d.cwd),
+    last: d.session ? (lastMessage(d.session) ?? '') : '',
+  }
+}

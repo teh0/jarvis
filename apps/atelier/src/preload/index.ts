@@ -218,6 +218,15 @@ const atelier = {
     ipcRenderer.invoke('projectSession:read', project, kind),
   stopProjectSession: (project: string, kind: 'discussion' | 'setup'): Promise<void> =>
     ipcRenderer.invoke('projectSession:stop', project, kind),
+  /** The setup screen: what it shows, and the person's gestures (said to the session). */
+  setupView: {
+    state: (project: string): Promise<import('../shared/setupPieces').SetupState | null> =>
+      ipcRenderer.invoke('setupView:state', project),
+    validate: (project: string, piece: string): Promise<void> => ipcRenderer.invoke('setupView:validate', project, piece),
+    fix: (project: string, piece: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:fix', project, piece, text),
+    skip: (project: string, piece: string): Promise<void> => ipcRenderer.invoke('setupView:skip', project, piece),
+    say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),
+  },
   /** A project's foundation (.jarvis/), from its repo or from the setup's worktree. */
   foundation: (
     project: string,

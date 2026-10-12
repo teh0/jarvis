@@ -5,7 +5,7 @@ import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import { RowGroup, EmptyRow } from '@/components/design/settings'
-import ProjectSession from './ProjectSession'
+import SetupView from './SetupView'
 
 type Read = Awaited<ReturnType<typeof window.atelier.foundation>>
 
@@ -93,7 +93,7 @@ export default function ProjectFoundation({ project }: { project: Project }): Re
         </section>
       )}
 
-      {setup && <ProjectSession project={project} kind="setup" onClose={() => setSetup(false)} />}
+      {setup && <SetupView project={project} onClose={() => setSetup(false)} />}
     </div>
   )
 }

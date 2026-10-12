@@ -11,7 +11,7 @@ import Projects from './Projects'
 import Budget from './Budget'
 import SetupTunnel from './setup/SetupTunnel'
 import Creation from './Creation'
-import ProjectSession from './ProjectSession'
+import SetupView from './SetupView'
 import Settings from './Settings'
 import Tickets from './Tickets'
 import NewTicketDialog from './NewTicketDialog'
@@ -313,7 +313,7 @@ export default function App(): React.JSX.Element {
                 />
               )}
               {/* The setup of a project just added: over the content, like a release, not over the title bar. */}
-              {settingUp && <ProjectSession project={settingUp} kind="setup" onClose={() => setSettingUp(null)} />}
+              {settingUp && <SetupView project={settingUp} onClose={() => setSettingUp(null)} />}
             </SidebarInset>
 
           </SidebarProvider>

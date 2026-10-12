@@ -62,6 +62,23 @@ For each piece:
 Where existing files already say it (a `CLAUDE.md` with rules, a `CONTEXT.md`), start from them and
 say so. Content that belongs to a piece moves there; ask before removing it from its old place.
 
+## When Jarvis shows the setup screen
+
+The session tells you so. Then the screen is the conversation; keep the terminal quiet:
+
+- **The draft goes straight into the piece's file**, never pasted in the conversation. One short
+  sentence says what you wrote ("Wrote the guardrails from CLAUDE.md and MANDAT.md.").
+- **Questions are closed**: `AskUserQuestion`, two or three options, your recommendation first.
+  No open question, no paragraph of context: one line of context at most.
+- **Then wait for the person's gesture**, which arrives as a message:
+  - `Validé : <file>` → commit that file alone, go to the next piece;
+  - `Correction sur <file> : …` → rewrite the file, don't commit, wait again;
+  - `Passe <file>` → don't write it, go to the next piece.
+- **Jarvis proves `install`, `verify` and `run` itself** as soon as `jarvis.yaml` is written, and
+  shows the result. Don't run them; if one is red, the person will tell you.
+- Pieces in this order: `jarvis.yaml`, `guardrails.md`, `product.md`, `architecture.md`,
+  `sign-in.md` (recommend passing it when no test account is readable), `release.md`, `AGENTS.md`.
+
 ## 3. `jarvis.yaml`, and the proof
 
 Propose the parts from what you read: each folder that runs on its own. Leave out tools, examples,

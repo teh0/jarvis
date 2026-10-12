@@ -28,6 +28,8 @@ import { nextAfter, planProgress, codeDone } from '../shared/chain.js'
 import { chainOf, stepRole, stepKickoff, runCommands } from './route.js'
 import { foundationOf, commandsOf } from './foundation.js'
 import { projectSessionRole, projectSessionKickoff } from './discussion.js'
+import { setupState, skip as skipPiece } from './setupView.js'
+import { PIECES } from '../shared/setupPieces.js'
 import {
   PROJECT_SESSION_FOLDER_ID,
   PROJECT_SESSION_KEY,
@@ -1605,6 +1607,49 @@ app.whenReady().then(() => {
       alive: terminal.alive().includes(key),
       cwd: kind === 'setup' ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : project,
     }
+  })
+
+  /**
+   * The setup screen (« Mise en place, pièce par pièce »): what it shows, read
+   * from the setup's worktree, its transcript and Jarvis's proof of the commands.
+   */
+  const setupSessionOf = (project: string): { key: string; folder: string; session: string; alive: boolean; cwd: string } | null => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return null
+    const key = PROJECT_SESSION_KEY('setup', p.slug)
+    return {
+      key,
+      folder: draft.folderOf(PROJECT_SESSION_FOLDER_ID('setup', p.slug)),
+      session: projectSessions.get(key) ?? '',
+      alive: terminal.alive().includes(key),
+      cwd: join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup'),
+    }
+  }
+  ipcMain.handle('setupView:state', async (_e, project: string) => {
+    const s = setupSessionOf(project)
+    return s && existsSync(s.cwd) ? setupState(s) : null
+  })
+  /** The person's three gestures, said to the session in words it acts on (the `setup` skill waits for them). */
+  ipcMain.handle('setupView:validate', (_e, project: string, piece: string) => {
+    const s = setupSessionOf(project)
+    const p = PIECES.find((x) => x.id === piece)
+    if (s?.alive && p) terminal.send(s.key, tr('main.setup.validated', { file: p.file }))
+  })
+  ipcMain.handle('setupView:fix', (_e, project: string, piece: string, text: string) => {
+    const s = setupSessionOf(project)
+    const p = PIECES.find((x) => x.id === piece)
+    if (s?.alive && p && text.trim()) terminal.send(s.key, tr('main.setup.fix', { file: p.file, text: text.trim() }))
+  })
+  ipcMain.handle('setupView:say', (_e, project: string, text: string) => {
+    const s = setupSessionOf(project)
+    if (s?.alive && text.trim()) terminal.send(s.key, text.trim())
+  })
+  ipcMain.handle('setupView:skip', (_e, project: string, piece: string) => {
+    const s = setupSessionOf(project)
+    const p = PIECES.find((x) => x.id === piece)
+    if (!s || !p) return
+    skipPiece(s.folder, p.id)
+    if (s.alive) terminal.send(s.key, tr('main.setup.skipped', { file: p.file }))
   })
 
   ipcMain.handle('projectSession:stop', (_e, project: string, kind: ProjectSessionKind) => {
