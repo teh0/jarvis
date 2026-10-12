@@ -75,6 +75,7 @@ décider avant de construire.
 
 - [Le skill cleanup, essayé sur de vraies demandes](issues/11-le-skill-cleanup.md) : `cleanup`, pas `triage` — une mise au propre rapide, le reste va à `plan` ; écrit et essayé seul sur Basta n°1 (10 s), jugé prêt ; il fixe la forme d'un skill : ~80 lignes en anglais, marche seul, le rôle dit où ranger le résultat.
 - [Le skill plan, sur le ticket Basta](issues/13-le-skill-plan.md) : un seul parcours `cleanup` → `plan` → `implement` → `review`, bugs compris ; `debug` devient une méthode appelée, pas une étape ; sur un bug, `plan` prouve la cause par un test rouge avant le plan ; essayé sur Basta n°1 (2 min, 1 $), même cause que Superpowers, mieux prouvée, jugé prêt.
+- [Le skill implement, sur le ticket Basta](issues/14-le-skill-implement.md) : `plan` est la notice du lead dev, `implement` l'exécute ; un chef qui ne code pas, un sous-agent Sonnet neuf par tâche, une relecture par tâche dès 2 tâches, 3 allers-retours (le 3e en Opus) puis `Choice:` ; les cases du plan cochées au fil de l'eau servent de journal, de reprise et d'écran ; essayé sur Basta n°1 (2 min, 0,84 $), même correctif, jugement à l'essai du parcours complet.
 
 ## Not yet specified
 
@@ -91,7 +92,8 @@ décider avant de construire.
   quand la liste des skills à y faire passer est arrêtée.
 - **Les outils de Jarvis qu'appellent les skills** : chaque skill rend son résultat par un outil
   (le ticket, le verdict, le plan), et Jarvis en déduit l'état du ticket ; la liste exacte et ce que
-  Jarvis fait de chaque verdict, au câblage.
+  Jarvis fait de chaque verdict, au câblage. Les cases à cocher de chaque tâche (cochées par `implement`)
+  s'affichent sous « Code », dépliables, comme les étapes du terminal aujourd'hui.
 - **Les recettes d'architecture** : elles naissent de la répétition (« À concevoir », puis une
   recette quand on refait la même chose), jamais imposées ; leur forme (squelette, lint, texte) quand
   la première se présente. Chaque projet déclare son archi et vérifie ses règles importantes (voir

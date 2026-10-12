@@ -7,7 +7,7 @@ Blocked by: 14
 ## Question
 
 Écrire `skills/review/SKILL.md` (en anglais, sur le modèle de `cleanup`, `plan` et `implement`) et le
-lancer seul sur le commit `79941786` qu'`implement` a laissé dans le dossier d'essai Basta (au-dessus
+lancer seul sur le commit `a3cae8e7` qu'`implement` a laissé dans le dossier d'essai Basta (au-dessus
 de `f7643038`, ticket et plan dans `.ticket/ticket.md`). Il reprend Superpowers
 `requesting-code-review` et son `task-reviewer-prompt.md` (conformité au plan, puis qualité) et Matt
 `/code-review` (deux axes en parallèle : les règles du dépôt, et ce que le ticket demandait). Ce qui

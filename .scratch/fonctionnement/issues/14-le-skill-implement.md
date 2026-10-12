@@ -1,7 +1,7 @@
 # Le skill implement, sur le ticket Basta
 
 Type: prototype
-Status: open
+Status: resolved
 Assignee: Theo
 Blocked by: 13
 
@@ -96,3 +96,24 @@ Lus en entier : Superpowers `subagent-driven-development` (le skill, `implemente
   puis le chef tranche chaque point en `Choice:`.
 - **`review` reste l'étape suivante** : la grande relecture du ticket entier, pas dans `implement`.
 - Écrit : `skills/implement/` (commit `8b91448`).
+
+### L'essai
+
+Seul, en `claude -p --plugin-dir`, sur Basta n°1, dossier d'essai neuf à `f7643038` avec le plan
+et le test rouge de `plan` : 2 min 22, 12 tours pour le chef, 0,84 $ (0,65 $ en Opus pour le
+chef, 0,19 $ en Sonnet pour le codeur ; avant : 0,66 $, tout dans une session).
+
+- Le chef a lu le plan, vérifié la cause dans le code, écrit les cases sous la tâche (quatre,
+  sans « relu » puisqu'il n'y a qu'une tâche), lancé la suite de référence, puis confié la tâche à
+  un codeur Sonnet, avec ses constats en pointeurs. Il n'a pas codé.
+- Le codeur a vu 3 tests rouges pour la bonne raison (« attendu 1, obtenu 2 ») et le 4e vert
+  avant correctif ; une ligne de correctif, la même qu'avant et que Superpowers sans son plafond ;
+  4 verts, suite complète 27 verts, analyse sans rien de nouveau ; un commit au style de Basta
+  (`a3cae8e7`, tête détachée). Il a noté deux `Choice:` justes, dont « le plan se trompait : les
+  2 tests widget dits cassés passent ».
+- **Deux défauts, corrigés** (commit `586375e`) : la suite de référence du chef a réécrit
+  `pubspec.lock` et il ne l'a remis qu'à la fin, donc le codeur l'a pris pour un changement d'avant
+  et a écrit un `Choice:` faux (rectifié par le chef) ; le codeur a coché les quatre cases d'un coup
+  à la fin, pas au fil de l'eau, ce qui ne laisserait rien voir bouger à l'écran.
+- Jugé sur une seule tâche : la relecture par tâche et les allers-retours n'ont pas tourné. Ils
+  se verront sur un ticket à plusieurs tâches, à l'essai du parcours complet.
