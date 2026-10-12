@@ -22,3 +22,13 @@ architectures dans une partie, c'est le pire), la recette pour le code neuf, ou 
 À trancher : la première stack (recommandé : Flutter), le contenu exact de sa recette et son degré,
 la forme du lint, la question à l'import. Essai : un vrai projet neuf du studio, ou une partie de
 Basta en lecture.
+
+Précisé avec Theo (2026-10-12) : une recette est **un couple stack × architecture**, une base du
+studio ; on ne couvre pas tout. Premier catalogue : **Flutter × Clean archi** (léger :
+presentation → domain ← data), **SwiftUI × MVVM** (léger : View → ViewModel → Service), **Next.js ×
+?** (recommandé : par features, comme le back-office de Basta). Hors catalogue : la règle de la
+création (une architecture reconnue en une phrase, ou « À concevoir ») ; une base naît quand on
+refait deux fois la même chose. Chaque base se pose comme un skill : benchmark des références lues
+en entier (Flutter : Very Good Ventures, la doc d'architecture de Flutter ; SwiftUI : Apple,
+Point-Free ; Next.js : la doc, bulletproof-react), la recette (texte, squelette, lint), un essai
+sur un projet neuf mené par le parcours. Une base à la fois, Flutter d'abord.
