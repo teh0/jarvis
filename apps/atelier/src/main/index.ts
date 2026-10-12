@@ -29,6 +29,7 @@ import { chainOf, stepRole, stepKickoff, runCommands } from './route.js'
 import { foundationOf, commandsOf } from './foundation.js'
 import { projectSessionRole, projectSessionKickoff } from './discussion.js'
 import { setupState, skip as skipPiece } from './setupView.js'
+import * as secrets from './secrets.js'
 import { PIECES } from '../shared/setupPieces.js'
 import {
   PROJECT_SESSION_FOLDER_ID,
@@ -229,6 +230,15 @@ const routeChain = (): ReturnType<typeof chainOf> => {
 /** A ticket's latest route session (plan, implement or review): the one the board follows. */
 const routeSessionOf = (id: string): ReturnType<typeof sessionsOf>[number] | null =>
   sessionsOf(id).filter((s) => isRouteStep(s.phase)).at(-1) ?? null
+
+/** A project's secrets, for a session's or a command's environment (never shown, never written in the repo). */
+const projectSecrets = (project: string): Record<string, string> => {
+  try {
+    return secrets.envFor(electronCipher, project)
+  } catch {
+    return {}
+  }
+}
 
 /** When this atelier started: a step stopped before it was cut by the restart, not by a crash. */
 const STARTED_AT = new Date().toISOString()
@@ -946,7 +956,7 @@ app.whenReady().then(() => {
       const { foundation } = foundationOf(path)
       const install = foundation ? commandsOf(foundation, 'install') : []
       if (install.length > 0) {
-        const r = await runCommands(path, install)
+        const r = await runCommands(path, install, undefined, projectSecrets(localTicket(id)?.project ?? ''))
         recordVerdict({ ticket: id, step: 'install', verdict: r.ok ? 'passed' : 'failed', note: r.log })
         // `install` may rewrite a lockfile: never let it reach a commit (guardrail).
         await repo.restoreTracked(path).catch(() => undefined)
@@ -1273,7 +1283,8 @@ app.whenReady().then(() => {
           // SESSION_ENV. Applies to the cleanup, the workflow and the demo.
           // The Figma tokens go here, and only here: decrypted for this
           // process's environment, read by Framelink through `${VAR}`.
-          env: { ...draft.SESSION_ENV, ...figma.env },
+          // The project's secrets: its own, and the studio's linked to it.
+          env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(localTicket(id)?.project ?? '') },
         },
         (text) => send('term:onData', key, text),
         (code) => {
@@ -1595,7 +1606,7 @@ app.whenReady().then(() => {
           ],
           cols: 120,
           rows: 32,
-          env: { ...draft.SESSION_ENV, ...figma.env },
+          env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(project) },
         },
         (text) => toAllWindows('term:onData', key, text),
         (code) => {
@@ -1652,7 +1663,7 @@ app.whenReady().then(() => {
   }
   ipcMain.handle('setupView:state', async (_e, project: string) => {
     const s = setupSessionOf(project)
-    return s && existsSync(s.cwd) ? setupState(s) : null
+    return s && existsSync(s.cwd) ? setupState(s, projectSecrets(project)) : null
   })
   /** The person's three gestures, said to the session in words it acts on (the `setup` skill waits for them). */
   ipcMain.handle('setupView:validate', (_e, project: string, piece: string) => {
@@ -1736,6 +1747,19 @@ app.whenReady().then(() => {
 
   // ── The route (decision 017, chain.yaml) ────────────────────────────────
 
+  /** A session folder's `secrets.env`: the project's secrets, for a command to source (outside the repo, owner only). */
+  const writeSecretsFile = (folder: string, project: string): void => {
+    try {
+      const env = projectSecrets(project)
+      const quote = (v: string): string => `'${v.replace(/'/g, `'\\''`)}'`
+      const text = Object.entries(env).map(([k, v]) => `${k}=${quote(v)}`).join('\n') + '\n'
+      const file = join(draft.folderOf(folder), 'secrets.env')
+      writeFileSync(file, text, { mode: 0o600 })
+    } catch (e) {
+      console.log('[atelier] secrets.env :', e instanceof Error ? e.message : String(e))
+    }
+  }
+
   /** Launch a step in a FRESH session, from the main process, screen open or not. */
   const launchStep = async (id: string, step: RouteStep, extra = ''): Promise<void> => {
     const t = localTicket(id)
@@ -1787,7 +1811,7 @@ app.whenReady().then(() => {
       return
     }
     verifying.add(id)
-    void runCommands(t.worktree, checks)
+    void runCommands(t.worktree, checks, undefined, projectSecrets(t.project))
       .then(async (r) => {
         recordVerdict({ ticket: id, step: 'verify', verdict: r.ok ? 'passed' : 'failed', note: r.log })
         const v = verdictsOf(id)
@@ -1902,6 +1926,29 @@ app.whenReady().then(() => {
       toAllWindows('setup:open', r.note)
     }
   }, 1000)
+
+  // ── Secrets (« Les secrets d'un projet ») ───────────────────────────────
+  ipcMain.handle('secrets:list', (_e, project: string) => secrets.secretsOf(project))
+  ipcMain.handle('secrets:set', (_e, scope: secrets.SecretScope, project: string, name: string, value: string) =>
+    secrets.setSecret(electronCipher, scope, project, String(name ?? '').trim(), String(value ?? '')),
+  )
+  ipcMain.handle('secrets:remove', (_e, scope: secrets.SecretScope, project: string, name: string) => secrets.removeSecret(scope, project, name))
+  ipcMain.handle('secrets:link', (_e, project: string, name: string, on: boolean) => secrets.linkStudioSecret(project, name, on))
+  ipcMain.handle('secrets:requests', () => secrets.pendingRequests())
+  /**
+   * Answer a session's request. Stored: the value goes to the project's store,
+   * and to `secrets.env` in the session's own folder (outside the repo, 0600),
+   * so a command can use it before the next session starts with it.
+   */
+  ipcMain.handle('secrets:answer', (_e, id: number, value: string | null) => {
+    const r = secrets.pendingRequests().find((x) => x.id === id)
+    const out = secrets.answerRequest(electronCipher, id, value)
+    if (out.ok && r && value !== null) writeSecretsFile(r.folder, r.project)
+    return out
+  })
+  /** The names in the project's own `.env` files that the store doesn't hold yet — never the values. */
+  ipcMain.handle('secrets:envNames', (_e, project: string) => secrets.envFileNames(project, secrets.secretsOf(project).map((x) => x.name)))
+  ipcMain.handle('secrets:importEnv', (_e, project: string, name: string) => secrets.importFromEnvFile(electronCipher, project, name))
 
   /** A ticket's verdicts, for its journal: what each step handed back, and Jarvis's own checks. */
   ipcMain.handle('route:verdicts', (_e, ticket: string) => verdictsOf(ticket))
@@ -2100,7 +2147,7 @@ app.whenReady().then(() => {
           ],
           cols: 120,
           rows: 32,
-          env: { ...draft.SESSION_ENV, ...figma.env },
+          env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(project) },
         },
         (text) => toAllWindows('term:onData', key, text),
         (code) => {

@@ -61,10 +61,10 @@ type Proof = { hash: string; checks: Check[] }
 const proofs = new Map<string, Proof>()
 
 /** Start a long-running command and see it hold: its url answers, or it is still up after a while. */
-function proveRun(cwd: string, command: string, url: string): Promise<{ ok: boolean; log: string }> {
+function proveRun(cwd: string, command: string, url: string, extraEnv: Record<string, string> = {}): Promise<{ ok: boolean; log: string }> {
   return new Promise((resolve) => {
     let log = ''
-    const child = spawn(command, { cwd, shell: true, detached: true, env: process.env })
+    const child = spawn(command, { cwd, shell: true, detached: true, env: { ...process.env, ...extraEnv } })
     const done = (ok: boolean): void => {
       clearInterval(poll)
       clearTimeout(timer)
@@ -87,7 +87,7 @@ function proveRun(cwd: string, command: string, url: string): Promise<{ ok: bool
 }
 
 /** Prove each part's commands, one after the other; the screen reads the statuses as they move. */
-async function prove(cwd: string, proof: Proof, parts: { path: string; see: string; url: string; install: string; verify: string; run: string }[]): Promise<void> {
+async function prove(cwd: string, proof: Proof, env: Record<string, string>, parts: { path: string; see: string; url: string; install: string; verify: string; run: string }[]): Promise<void> {
   for (const c of proof.checks) {
     if (proofs.get(cwd) !== proof || c.status !== 'pending') continue
     const part = parts.find((p) => p.path === c.part)!
@@ -95,8 +95,8 @@ async function prove(cwd: string, proof: Proof, parts: { path: string; see: stri
     const before = await repo.changedTracked(cwd)
     const r =
       c.kind === 'run'
-        ? await proveRun(join(cwd, part.path), part.run, part.url)
-        : await runCommands(cwd, [{ path: part.path, command: part[c.kind] }])
+        ? await proveRun(join(cwd, part.path), part.run, part.url, env)
+        : await runCommands(cwd, [{ path: part.path, command: part[c.kind] }], undefined, env)
     c.status = r.ok ? 'ok' : 'red'
     c.log = r.log
     // A command that rewrote a tracked file (a lockfile): undone, never committed.
@@ -107,7 +107,7 @@ async function prove(cwd: string, proof: Proof, parts: { path: string; see: stri
 }
 
 /** The proof of a jarvis.yaml, started when it appears or changes. */
-function checksFor(cwd: string, text: string, parts: NonNullable<ReturnType<typeof foundationOf>['foundation']>['parts']): Check[] {
+function checksFor(cwd: string, text: string, env: Record<string, string>, parts: NonNullable<ReturnType<typeof foundationOf>['foundation']>['parts']): Check[] {
   const hash = createHash('sha1').update(text).digest('hex')
   const known = proofs.get(cwd)
   if (known?.hash === hash) return known.checks
@@ -124,17 +124,20 @@ function checksFor(cwd: string, text: string, parts: NonNullable<ReturnType<type
   )
   const proof = { hash, checks }
   proofs.set(cwd, proof)
-  void prove(cwd, proof, parts)
+  void prove(cwd, proof, env, parts)
   return checks
 }
 
-export async function setupState(d: {
-  key: string
-  folder: string
-  session: string
-  alive: boolean
-  cwd: string
-}): Promise<SetupState> {
+export async function setupState(
+  d: {
+    key: string
+    folder: string
+    session: string
+    alive: boolean
+    cwd: string
+  },
+  env: Record<string, string> = {},
+): Promise<SetupState> {
   const passed = skipped(d.folder)
   const statuses: PieceStatus[] = await Promise.all(
     PIECES.map(async (p): Promise<PieceStatus> => {
@@ -165,7 +168,7 @@ export async function setupState(d: {
         commands: (['install', 'verify', 'run'] as const).filter((k) => p[k]),
       }))
     : null
-  const checks = foundation ? checksFor(d.cwd, readFileSync(yaml, 'utf8'), foundation.parts) : []
+  const checks = foundation ? checksFor(d.cwd, readFileSync(yaml, 'utf8'), env, foundation.parts) : []
   const t = d.session ? readTranscript(d.session, d.cwd) : { paths: [], activity: [] }
   return {
     ...d,

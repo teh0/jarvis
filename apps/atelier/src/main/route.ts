@@ -80,13 +80,15 @@ export async function runCommands(
   worktree: string,
   commands: { path: string; command: string }[],
   timeoutMs = 15 * 60_000,
+  /** the project's secrets, on top of Jarvis's environment */
+  extraEnv: Record<string, string> = {},
 ): Promise<{ ok: boolean; log: string }> {
   let ok = true
   const out: string[] = []
   for (const c of commands) {
     const cwd = join(worktree, c.path)
     const r = await new Promise<{ code: number; text: string }>((resolve) => {
-      exec(c.command, { cwd, timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024, env: process.env }, (err, stdout, stderr) => {
+      exec(c.command, { cwd, timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024, env: { ...process.env, ...extraEnv } }, (err, stdout, stderr) => {
         const code = err ? ((err as { code?: number }).code ?? 1) : 0
         resolve({ code, text: `${stdout}\n${stderr}` })
       })

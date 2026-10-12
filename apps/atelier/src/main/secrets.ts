@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { open, dbPath } from './db.js'
 import type { Cipher } from './figmaAccounts.js'
 
@@ -89,4 +91,55 @@ export function answerRequest(cipher: Cipher, id: number, value: string | null):
   }
   db().prepare('update secret_request set answered_at = ?, answer = ? where id = ?').run(new Date().toISOString(), value === null ? 'refused' : 'stored', id)
   return { ok: true, reason: '' }
+}
+
+// ── Importing a project's existing `.env` files ──
+
+
+/** The real `.env` files of a project (root and one level down), examples left out. */
+function envFiles(project: string): string[] {
+  const out: string[] = []
+  const dirs = [project, ...readdirSafe(project).filter((d) => !d.startsWith('.') && d !== 'node_modules').map((d) => join(project, d))]
+  for (const dir of dirs)
+    for (const f of readdirSafe(dir))
+      if (/^\.env(\..+)?$/.test(f) && !/(example|exemple|sample|template|dist)$/i.test(f)) out.push(join(dir, f))
+  return out
+}
+function readdirSafe(d: string): string[] {
+  try {
+    return existsSync(d) ? readdirSync(d) : []
+  } catch {
+    return []
+  }
+}
+function parseEnv(text: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const line of text.split('\n')) {
+    const m = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(.*)\s*$/.exec(line)
+    if (!m) continue
+    out[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2')
+  }
+  return out
+}
+
+/** Names found in the project's `.env` files and not yet in the store, with the file each comes from. Never values. */
+export function envFileNames(project: string, known: string[]): { name: string; file: string }[] {
+  const seen = new Set(known)
+  const out: { name: string; file: string }[] = []
+  for (const f of envFiles(project))
+    for (const [name, value] of Object.entries(parseEnv(readFileSync(f, 'utf8'))))
+      if (value && !seen.has(name)) {
+        seen.add(name)
+        out.push({ name, file: relative(project, f) })
+      }
+  return out
+}
+
+/** Store one `.env` value in the project's store: read here, never sent to the screen. */
+export function importFromEnvFile(cipher: Cipher, project: string, name: string): { ok: boolean; reason: string } {
+  for (const f of envFiles(project)) {
+    const v = parseEnv(readFileSync(f, 'utf8'))[name]
+    if (v) return setSecret(cipher, 'project', project, name, v)
+  }
+  return { ok: false, reason: 'missing' }
 }

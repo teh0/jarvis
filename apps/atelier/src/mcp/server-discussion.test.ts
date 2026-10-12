@@ -40,10 +40,22 @@ afterAll(async () => {
 })
 
 describe('ticket_create, from a discussion', () => {
-  it('offers only ask, ticket_create and setup_open', async () => {
+  it('offers ask, ticket_create, setup_open and the secret tools', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'setup_open', 'ticket_create'])
+    expect(names).toEqual(['ask', 'secret_list', 'secret_request', 'setup_open', 'ticket_create'])
   })
+
+  it('secret_request waits for the person, and never returns the value', async () => {
+    const asking = callTool('secret_request', { name: 'TEST_PASSWORD', why: 'se connecter pour la démo' })
+    // The screen answers: the value went to the store (stored by the main process).
+    await new Promise((r) => setTimeout(r, 300))
+    const row = db.prepare("select id from secret_request where name = 'TEST_PASSWORD'").get() as { id: number }
+    db.prepare("update secret_request set answered_at = 'now', answer = 'stored' where id = ?").run(row.id)
+    const r = await asking
+    expect(r.isError).toBe(false)
+    expect(r.text).toContain('TEST_PASSWORD est dans la réserve')
+    expect((await callTool('secret_request', { name: 'bad', why: 'x' })).isError).toBe(true)
+  }, 15_000)
 
   it('setup_open leaves a request for the screen, with its project', async () => {
     expect((await callTool('setup_open')).isError).toBe(false)

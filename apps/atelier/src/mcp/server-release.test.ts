@@ -52,7 +52,7 @@ afterAll(async () => {
 describe('the MCP server, for a release session', () => {
   it('shows only the release tools', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'project_sheet_propose', 'project_sheet_read', 'release_finish', 'release_read'])
+    expect(names).toEqual(['ask', 'project_sheet_propose', 'project_sheet_read', 'release_finish', 'release_read', 'secret_list', 'secret_request'])
   })
 
   it('reads the release: its tickets, their PRs, and the project sheet', async () => {

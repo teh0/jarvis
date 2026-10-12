@@ -59,6 +59,7 @@ describe('the MCP server, for a demo session', () => {
       [
         'preview', 'device', 'ask', 'demo_step', 'demo_plan', 'figma_current',
         'project_sheet_write', 'project_sheet_read', 'project_sheet_propose', 'ticket_read', 'workflow_read',
+        'secret_request', 'secret_list',
       ].sort(),
     )
     expect((await callTool('ticket_write', { body: '# x' })).isError).toBe(true)

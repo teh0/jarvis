@@ -401,6 +401,25 @@ const TOOLS = [
     },
   },
   {
+    name: 'secret_request',
+    description:
+      "Demander à la personne un secret dont ton travail a besoin (un mot de passe de compte de test, une clé d'API) et ATTENDRE sa réponse. Elle le colle dans Jarvis : la valeur va dans la réserve chiffrée du projet, tu ne la vois JAMAIS. Donne un nom en MAJUSCULES (TEST_PASSWORD) et, en une phrase, pourquoi. Avant, regarde secret_list : il y est peut-être déjà.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'le nom de la variable, en MAJUSCULES_ET_SOULIGNÉS' },
+        why: { type: 'string', description: "une phrase : à quoi il sert, pour qu'elle sache quoi coller" },
+      },
+      required: ['name', 'why'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'secret_list',
+    description: "Les secrets du projet que ta session a dans son environnement : les NOMS seulement, jamais les valeurs. Un secret s'utilise par $NOM dans une commande, sans jamais l'afficher, l'écrire dans un fichier ou le commiter.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
     name: 'setup_open',
     description:
       "Ouvrir, dans Jarvis, l'écran de mise en place de ce projet (le skill setup y écrit la fondation avec la personne, sur sa branche). À appeler quand la personne demande une mise en place, une fondation, ou de « réécrire » une pièce de .jarvis/ : la discussion ne l'écrit jamais elle-même.",
@@ -1169,18 +1188,19 @@ const TOOLS_BY_PHASE = {
   demo: [
     'ask', 'ticket_read', 'preview', 'device', 'workflow_read', 'figma_current',
     'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step',
+    'secret_request', 'secret_list',
   ],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
   // A free discussion: it asks, and creates tickets when told to.
-  discussion: ['ask', 'ticket_create', 'setup_open'],
+  discussion: ['ask', 'ticket_create', 'setup_open', 'secret_request', 'secret_list'],
   // The setup: it asks; the foundation is written as files in its worktree.
-  setup: ['ask'],
+  setup: ['ask', 'secret_request', 'secret_list'],
   // The route's steps (chain.yaml): each reads and writes its ticket, then hands back its verdict.
-  plan: ['ask', 'ticket_read', 'ticket_write', 'preview', 'figma_current', 'verdict'],
-  implement: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current', 'verdict'],
+  plan: ['ask', 'ticket_read', 'ticket_write', 'preview', 'figma_current', 'verdict', 'secret_request', 'secret_list'],
+  implement: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current', 'verdict', 'secret_request', 'secret_list'],
   review: ['ask', 'ticket_read', 'ticket_write', 'figma_current', 'verdict'],
   foundation: ['ask', 'ticket_read', 'ticket_write', 'verdict'],
-  release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish'],
+  release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish', 'secret_request', 'secret_list'],
   // Creating a project: it asks and writes decisions, and touches nothing else.
   creation: [
     'ask', 'creation_read', 'creation_project_set', 'creation_part_set', 'creation_part_remove',
@@ -1619,6 +1639,47 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; Jarvis prend la suite."
           : `Étape ${n} rapportée${bytes ? ', capture gardée' : ', sans capture'}. Reste : ${remaining.join(', ')}.`,
       )
+    }
+
+    case 'secret_list': {
+      const project = PROJECT || db.prepare('select project from ticket where id = ?').get(TICKET)?.project || ''
+      if (!project) return textResult('Pas de projet pour cette session.', true)
+      const links = new Set(db.prepare('select name from secret_link where project = ?').all(project).map((r) => r.name))
+      const rows = db
+        .prepare("select scope, name from secret where (scope = 'project' and project = ?) or scope = 'studio' order by name")
+        .all(project)
+        .filter((r) => r.scope === 'project' || links.has(r.name))
+      return textResult(
+        rows.length === 0
+          ? 'Aucun secret pour ce projet. secret_request pour en demander un.'
+          : `Dans ton environnement : ${rows.map((r) => `$${r.name}`).join(', ')}. Utilise-les par $NOM dans une commande ; ne les affiche jamais.`,
+      )
+    }
+
+    case 'secret_request': {
+      const project = PROJECT || db.prepare('select project from ticket where id = ?').get(TICKET)?.project || ''
+      if (!project) return textResult('Pas de projet pour cette session.', true)
+      const name = String(a.name ?? '').trim()
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refusé : un nom en MAJUSCULES_ET_SOULIGNÉS (TEST_PASSWORD).', true)
+      const id = db
+        .prepare('insert into secret_request (project, folder, session, name, why, created_at) values (?, ?, ?, ?, ?, ?)')
+        .run(project, TICKET, SESSION, name, String(a.why ?? '').trim(), now()).lastInsertRowid
+      // Wait for the person, like `ask`: the screen shows a card, the value goes to the store.
+      const deadline = Date.now() + 55 * 60_000
+      while (Date.now() < deadline) {
+        const r = db.prepare('select answer from secret_request where id = ? and answered_at is not null').get(id)
+        if (r) {
+          if (r.answer === 'refused') return textResult(`La personne n'a pas donné ${name}. Fais sans, ou dis-le dans ton verdict.`)
+          const file = join(FOLDER, 'secrets.env')
+          return textResult(
+            `${name} est dans la réserve du projet. Les prochaines sessions l'auront dans leur environnement. ` +
+              `Pour une commande qui en a besoin maintenant : set -a; . '${file}'; set +a; <ta commande avec $${name}>. ` +
+              "N'affiche jamais la valeur, ne l'écris dans aucun fichier, ne la commite pas.",
+          )
+        }
+        await new Promise((res) => setTimeout(res, 1000))
+      }
+      return textResult(`Pas de réponse pour ${name} : fais sans, ou redemande plus tard.`, true)
     }
 
     case 'setup_open': {
