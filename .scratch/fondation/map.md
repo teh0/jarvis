@@ -20,6 +20,10 @@ redessiner l'init dessus.
 - Mot d'ordre de Theo : **un harness, pas une prison**. Une règle qui compte est vérifiée (lint,
   test, CI), pas seulement écrite ; ce que le code dit, la fondation ne le recopie pas.
 - Préférences : parler simplement, une recommandation à chaque question.
+- Photo de l'existant (2026-10-12) : « Jarvis sous le capot », https://claude.ai/artifact/A3W2hKSvyQVMYSW2FofQGH
+  — le parcours d'un ticket, les six sessions et ce que chacune reçoit, où vit chaque information.
+- Ouvert par Theo le 2026-10-12, à porter sur la carte « Le fonctionnement de Jarvis » : un workflow
+  100 % Jarvis inspiré des meilleurs (Superpowers, Matt Pocock), plutôt que des workflows branchés.
 - **Décidé au cadrage** (Theo, 2026-10-12), que les tickets ne rediscutent pas :
   - La fondation vit **dans le dépôt**, dans `.jarvis/`, et change par une PR comme le code. Sans
     aucun secret. (Revient sur « rien dans le dépôt du client » de la carte précédente.)
