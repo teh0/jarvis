@@ -37,7 +37,10 @@ export default function AppSidebar({
   badges,
   onSettings,
   ticketOpen,
+  children,
 }: {
+  /** under the pages: the discussions' history */
+  children?: React.ReactNode
   page: Page
   go: (p: Page) => void
   badges: Partial<Record<Page, number>>
@@ -78,6 +81,7 @@ export default function AppSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        {children}
       </SidebarContent>
 
       <SidebarFooter className="px-2 py-2">

@@ -333,19 +333,18 @@
     "reviseHint": "L’IA relit chaque pièce contre le code d’aujourd’hui et ne te montre que ce qui a changé."
   },
   "chat": {
-    "greeting": "De quoi on parle ?",
-    "placeholder": "Une idée, une question sur le code, un bug à comprendre…",
-    "hint": "Elle lit le code pour te répondre, sans rien modifier. « Fais-en un ticket et lance-le » le met sur le board.",
     "noProject": "Ajoute un projet pour commencer une discussion.",
-    "pickProject": "Choisir un projet",
-    "thinking": "Réfléchit…",
-    "send": "Envoyer (Entrée)",
-    "stop": "Arrêter la réponse",
+    "starting": "La discussion démarre…",
+    "switchProject": "Changer de projet",
+    "untitled": "Nouvelle discussion"
+  },
+  "discussions": {
+    "title": "Discussions",
+    "filter": "Filtrer par projet",
+    "all": "Tous les projets",
     "new": "Nouvelle discussion",
-    "terminal": "Terminal",
-    "conversation": "Conversation",
-    "actions": "{{count}} actions",
-    "stuck": "Pas de réponse ? La session attend peut-être quelque chose que seul son terminal montre."
+    "running": "en cours",
+    "none": "Aucune discussion encore."
   },
   "projectSecrets": {
     "tab": "Secrets",

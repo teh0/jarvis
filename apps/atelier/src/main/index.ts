@@ -1,6 +1,6 @@
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join, extname, basename } from 'node:path'
-import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
@@ -15,7 +15,7 @@ import {
   previews, openPreview, closePreview,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
-  recordVerdict, verdictsOf, markVerdictHandled, pendingScreenRequests,
+  recordVerdict, recordDiscussion, discussionsAll, verdictsOf, markVerdictHandled, pendingScreenRequests,
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
   setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
   setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision,
@@ -153,7 +153,7 @@ import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
-import { chatItems, type ChatItem } from '../shared/chat.js'
+import { discussionTitle } from '../shared/discussionTitle.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
 import { creationRole, importRole, workflowsNote, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
 import {
@@ -1593,7 +1593,11 @@ app.whenReady().then(() => {
     const resuming = saved !== '' && transcript.transcriptExists(saved)
     const session = resuming ? saved : randomUUID()
     projectSessions.set(key, session)
-    if (kind === 'discussion') writeFileSync(conversationFile(folderId), session)
+    if (kind === 'discussion') {
+      writeFileSync(conversationFile(folderId), session)
+      // A resumed one may predate the history: recorded too (once).
+      recordDiscussion(session, project)
+    }
     const plugin = pluginDir()
     const figma = figmaForSession(projectDesigns(project))
     const kickoff =
@@ -1668,32 +1672,42 @@ app.whenReady().then(() => {
   })
 
   /**
-   * The discussion as a conversation, for the chat (« Lancer une discussion »):
-   * its messages and what the AI did, read from its transcript, secrets masked;
-   * whether it runs, and whether it is answering right now.
+   * The discussions' history, every project: each conversation, its title
+   * (Claude Code's own, or the first words), when it last moved, and whether
+   * it is the one running. One that nobody spoke in is left out.
    */
-  ipcMain.handle('discussion:chat', (_e, project: string) => {
+  ipcMain.handle('discussion:list', () => {
+    const live = new Set(terminal.alive())
+    const out: { session: string; project: string; title: string; updated_at: string; alive: boolean }[] = []
+    for (const r of discussionsAll()) {
+      const p = declaredProjects().find((x) => x.path === r.project)
+      if (!p) continue
+      const key = PROJECT_SESSION_KEY('discussion', p.slug)
+      const path = transcript.transcriptPath(r.session)
+      if (!path) continue
+      let title = ''
+      let updated = r.created_at
+      try {
+        title = discussionTitle(readFileSync(path, 'utf8').split('\n'))
+        updated = statSync(path).mtime.toISOString()
+      } catch {
+        /* being written: next read */
+      }
+      if (!title) continue
+      out.push({ session: r.session, project: r.project, title, updated_at: updated, alive: live.has(key) && projectSessions.get(key) === r.session })
+    }
+    return out.sort((x, y) => y.updated_at.localeCompare(x.updated_at))
+  })
+
+  /** Open a past discussion: the project's running one stops, this one resumes in its terminal. */
+  ipcMain.handle('discussion:open', async (_e, project: string, session: string) => {
     const p = declaredProjects().find((x) => x.path === project)
-    if (!p) return null
+    if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
     const key = PROJECT_SESSION_KEY('discussion', p.slug)
-    const folder = PROJECT_SESSION_FOLDER_ID('discussion', p.slug)
-    const session = projectSessions.get(key) ?? savedConversation(folder)
-    const alive = terminal.alive().includes(key)
-    const path = session ? transcript.transcriptPath(session) : null
-    let items: ChatItem[] = []
-    try {
-      if (path) items = chatItems(readFileSync(path, 'utf8').split('\n'), project)
-    } catch {
-      /* the transcript is being written: next read */
-    }
-    return {
-      key,
-      folder,
-      session,
-      alive,
-      busy: alive && session !== '' && draft.busySessions(folder).includes(session),
-      items: redactDeep(items, secretMask(project)),
-    }
+    if (projectSessions.get(key) === session && terminal.alive().includes(key)) return { ok: true, reason: '', key }
+    terminal.close(key)
+    writeFileSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), session)
+    return startProjectSession(project, 'discussion')
   })
   /** One piece of a project's foundation, as text, for its tab: from the repo, or the setup's branch. */
   ipcMain.handle('foundation:file', (_e, project: string, file: string) => {

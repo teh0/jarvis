@@ -15,7 +15,8 @@ import SetupView from './SetupView'
 import SecretRequests from './SecretRequests'
 import Settings from './Settings'
 import Tickets from './Tickets'
-import Chat from './Chat'
+import Chat, { type DiscussionTarget } from './Chat'
+import Discussions from './Discussions'
 import NewTicketDialog from './NewTicketDialog'
 import TicketCapture from './TicketCapture'
 import Palette from './Palette'
@@ -25,10 +26,28 @@ import type { TicketPhase } from '../../shared/entities'
 import { t } from '../../shared/i18n'
 
 export default function App(): React.JSX.Element {
-  // The first page is the conversation (« Lancer une discussion »).
+  // The first page is the discussion (« Lancer une discussion »): which one, and the one on screen.
   const [page, setPage] = useState<Page>('chat')
-  // « Discuter » from elsewhere: the project the chat opens on.
-  const [chatProject, setChatProject] = useState<string | undefined>(undefined)
+  const [discussion, setDiscussion] = useState<DiscussionTarget | null>(() => {
+    try {
+      const project = localStorage.getItem('atelier.chat.project')
+      return project ? { project, session: null, fresh: false, n: 0 } : null
+    } catch {
+      return null
+    }
+  })
+  const [discussionOnScreen, setDiscussionOnScreen] = useState<string | null>(null)
+  const showDiscussion = (project: string, session: string | null, fresh = false): void => {
+    try {
+      localStorage.setItem('atelier.chat.project', project)
+    } catch {
+      /* private window: not remembered */
+    }
+    setCapture(null)
+    setSettingsOpen(false)
+    setPage('chat')
+    setDiscussion((d) => ({ project, session, fresh, n: (d?.n ?? 0) + 1 }))
+  }
   const [survey, setSurvey] = useState<Survey | null>(null)
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -240,7 +259,7 @@ export default function App(): React.JSX.Element {
             open={railOpen}
             onOpenChange={setRailOpen}
             className="min-h-0 flex-1"
-            style={{ '--sidebar-width': '12.5rem' } as React.CSSProperties}
+            style={{ '--sidebar-width': '15rem' } as React.CSSProperties}
           >
             <AppSidebar
               page={page}
@@ -253,7 +272,17 @@ export default function App(): React.JSX.Element {
               badges={{}}
               onSettings={() => setSettingsOpen(true)}
               ticketOpen={!!capture}
-            />
+            >
+              <Discussions
+                projects={projects ?? []}
+                current={page === 'chat' ? discussionOnScreen : null}
+                onOpen={(d) => showDiscussion(d.project, d.session)}
+                onNew={(p) => {
+                  const project = p ?? discussion?.project ?? projects?.[0]?.path
+                  if (project) showDiscussion(project, null, true)
+                }}
+              />
+            </AppSidebar>
 
             {/* `relative`: a ticket's sheet sits HERE, over the content, and
                 leaves both side panels visible. */}
@@ -290,15 +319,20 @@ export default function App(): React.JSX.Element {
             </div>
           )}
 
-          {page === 'chat' && <Chat projects={projects ?? []} initialProject={chatProject} />}
+          {page === 'chat' && (
+            <Chat
+              projects={projects ?? []}
+              target={discussion}
+              onProject={(p) => showDiscussion(p, null)}
+              onNew={(p) => showDiscussion(p, null, true)}
+              onSession={setDiscussionOnScreen}
+            />
+          )}
 
           {page === 'tickets' && (
             <Tickets
               projects={projects ?? []}
-              onDiscuss={(p) => {
-                setChatProject(p.path)
-                setPage('chat')
-              }}
+              onDiscuss={(p) => showDiscussion(p.path, null)}
               onCapture={() => setCreatingTicket(true)}
               onResume={(t) => setCapture(t)}
               onSettings={() => setSettingsOpen(true)}

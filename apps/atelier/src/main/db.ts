@@ -872,6 +872,17 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    name: 'discussion',
+    run: (d) =>
+      d.exec(`
+        create table if not exists discussion (
+          session    text primary key,
+          project    text not null,
+          created_at text not null
+        );
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -1394,6 +1405,20 @@ export function recordVerdict(v: { ticket: string; session?: string; step: strin
   open(dbPath())
     .prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)')
     .run(v.ticket, v.session ?? '', v.step, v.verdict, v.note ?? '', new Date().toISOString())
+}
+
+/** A discussion started fresh: it joins the history (its title is read from its transcript). */
+export function recordDiscussion(session: string, project: string): void {
+  open(dbPath()).prepare('insert or ignore into discussion (session, project, created_at) values (?, ?, ?)').run(session, project, new Date().toISOString())
+}
+
+/** Every discussion, newest first. */
+export function discussionsAll(): { session: string; project: string; created_at: string }[] {
+  return open(dbPath()).prepare('select session, project, created_at from discussion order by created_at desc').all() as {
+    session: string
+    project: string
+    created_at: string
+  }[]
 }
 
 /** A ticket's verdicts, oldest first. */
