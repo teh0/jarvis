@@ -5,6 +5,8 @@ import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import { RowGroup, EmptyRow } from '@/components/design/settings'
+import { cn } from 'cn'
+import { PIECES, type PieceStatus, type SetupState } from '../../shared/setupPieces'
 import SetupView from './SetupView'
 
 type Read = Awaited<ReturnType<typeof window.atelier.foundation>>
@@ -19,9 +21,14 @@ type Read = Awaited<ReturnType<typeof window.atelier.foundation>>
 export default function ProjectFoundation({ project }: { project: Project }): React.JSX.Element {
   const [f, setF] = useState<Read | null>(null)
   const [setup, setSetup] = useState(false)
+  // A setup already started: its pieces, as its worktree has them.
+  const [started, setStarted] = useState<SetupState | null>(null)
 
   useEffect(() => {
-    const read = (): void => void window.atelier.foundation(project.path).then(setF)
+    const read = (): void => {
+      void window.atelier.foundation(project.path).then(setF)
+      void window.atelier.setupView.state(project.path).then(setStarted)
+    }
     read()
     const timer = setInterval(read, 3000)
     return () => clearInterval(timer)
@@ -31,23 +38,53 @@ export default function ProjectFoundation({ project }: { project: Project }): Re
   const parts = f.foundation?.parts ?? []
   const TEXTS = ['guardrails.md', 'product.md', 'architecture.md', 'sign-in.md', 'release.md']
 
+  // The pieces: the setup's when one is under way, otherwise what the repo holds.
+  const statuses: PieceStatus[] =
+    started?.statuses ??
+    PIECES.map((p) =>
+      f.source === 'repo' && (p.file === '.jarvis/jarvis.yaml' ? f.foundation !== null : p.file === 'AGENTS.md' ? f.agents : f.texts.includes(p.file.replace('.jarvis/', '')))
+        ? 'done'
+        : 'todo',
+    )
+  const done = statuses.filter((x) => x === 'done').length
+  const inRepo = f.source === 'repo'
+  const underway = !inRepo && started !== null && statuses.some((x) => x !== 'todo')
+  const title = inRepo
+    ? t('foundation.titleOf', { name: project.name })
+    : underway
+      ? t('foundation.titleStarted')
+      : t('foundation.titleNone')
+  const text = f.error
+    ? t('foundation.broken', { error: f.error })
+    : inRepo
+      ? t('foundation.fromRepo')
+      : underway
+        ? t('foundation.started', { done, total: PIECES.length })
+        : t('foundation.none')
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-start gap-3">
-        <p className="max-w-[68ch] flex-1 text-ui text-muted-foreground">
-          {f.source === null
-            ? t('foundation.none')
-            : f.error
-              ? t('foundation.broken', { error: f.error })
-              : f.source === 'setup'
-                ? t('foundation.fromSetup')
-                : t('foundation.fromRepo')}
-        </p>
-        <Button size="sm" className="h-7 shrink-0 gap-1.5" onClick={() => setSetup(true)}>
+    <div className="flex flex-col gap-6">
+      <section className="rounded-lg border bg-card px-8 pt-9 pb-8 text-center">
+        <p className="text-[15px] font-semibold">{title}</p>
+        <p className="mx-auto mt-1.5 max-w-[56ch] text-ui text-muted-foreground">{text}</p>
+        {/* The seven pieces, the setup screen's progression: what will be written, or what is. */}
+        <div className="mx-auto mt-7 grid max-w-[620px] grid-cols-7 gap-1.5 text-left">
+          {PIECES.map((p, i) => (
+            <div key={p.id} className={cn('flex min-w-0 flex-col gap-1.5', statuses[i] === 'done' && 'mep-done', statuses[i] === 'skip' && 'mep-skip')}>
+              <span className={cn('truncate text-note', statuses[i] === 'done' ? 'text-foreground' : 'text-muted-foreground')}>
+                {p.name}
+                {p.optional && <span className="text-trait"> ·</span>}
+              </span>
+              <div className="mep-bar" />
+            </div>
+          ))}
+        </div>
+        <Button size="sm" className="mt-7 h-8 gap-1.5 px-3.5" onClick={() => setSetup(true)}>
           <Sparkles className="size-3.5" />
-          {f.source === null ? t('foundation.start') : t('foundation.resume')}
+          {inRepo ? t('foundation.resume') : underway ? t('foundation.continue') : t('foundation.start')}
         </Button>
-      </div>
+        {!inRepo && <p className="mt-2.5 text-note text-muted-foreground">{t('foundation.hint')}</p>}
+      </section>
 
       {parts.length > 0 && (
         <section className="flex flex-col gap-1.5">
