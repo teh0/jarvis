@@ -26,5 +26,10 @@ pris dans son propre code (le mieux rangé à l'import, celui du scaffold à la 
 arborescence, une ligne par dossier. Un exemple à recopier guide mieux l'IA qu'une règle écrite ;
 `.jarvis/architecture.md` devient donc obligatoire, court.
 
+**Un projet importé qui ne range pas par domaine** : s'il a sa propre logique, cohérente, on la garde
+et le domaine modèle la montre ; s'il n'en a pas, la mise en place pose un domaine modèle **cible**,
+le code neuf le suit (018), l'existant reste en place, et un ticket de rangement par domaine est
+proposé, que Theo lance quand il veut.
+
 Pas de DDD « tactique » imposé (agrégats, entités, repositories partout) : le cap d'architecture le
 laisse à chaque stack. On en ajoutera si de vrais tickets le demandent.

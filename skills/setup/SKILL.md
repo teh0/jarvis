@@ -121,6 +121,17 @@ the person's validation like any piece. Keep what still holds whatever the workf
 the ADRs, the project's own scripts). If the person wants to keep the other workflow, stop: the
 project isn't for Jarvis.
 
+**The model domain of an imported repo.** One closed question at the `architecture.md` piece:
+- **its own logic, coherent but different** (filed by type everywhere, say) → keep it: the model
+  domain shows how *this* project files things. One imperfect architecture followed everywhere beats
+  two mixed;
+- **no real logic** → write a **target** model domain (how a domain *should* be filed, from the
+  studio's heading and the stack), marked as the target. New code follows it from the first ticket;
+  existing code stays put (a ticket files what it creates, it doesn't reorganise what it crosses);
+  list one proposed ticket per domain to file ("File the Shopping domain"), for the person to launch
+  when they choose.
+The glossary is written either way: the domains exist in the business even when the code ignores them.
+
 ## Where it lands
 
 - **A repo with history** (an import): a branch `jarvis/setup`, one commit per piece. At the end,
