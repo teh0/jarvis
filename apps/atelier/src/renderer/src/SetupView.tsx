@@ -112,9 +112,8 @@ export default function SetupView({ project, onClose }: { project: Project; onCl
   }
 
   const mode: 'work' | 'ask' | 'idle' = question ? 'ask' : !s?.alive ? 'idle' : status === 'draft' && !sent ? 'idle' : 'work'
-  const line = question
-    ? question.question
-    : (s?.last ?? '').split('\n').find((l) => l.trim()) ?? t('setupView.reading')
+  // While a question waits, the line says what Jarvis last said (often the why of the question).
+  const line = (s?.last ?? '').split('\n').find((l) => l.trim()) ?? t('setupView.reading')
 
   return (
     <div className="absolute inset-0 z-30 flex flex-col bg-surface-travail">
@@ -260,21 +259,29 @@ export default function SetupView({ project, onClose }: { project: Project; onCl
                 </div>
               )}
               {question && (
-                <div className="mep-enter px-3 pt-2.5">
-                  <div className="mb-2 text-note text-muted-foreground">{question.header}</div>
-                  <div className="flex flex-wrap gap-2">
+                <div className="mep-enter px-3 pt-3">
+                  {/* A question reads on its own: its subject, the question whole, then each
+                      answer with what it means. */}
+                  <div className="text-note text-muted-foreground">{question.header}</div>
+                  <p className="mt-0.5 mb-2.5 text-ui font-medium">{question.question}</p>
+                  {question.context && (
+                    <p className="-mt-1 mb-2.5 text-note whitespace-pre-line text-muted-foreground">{question.context}</p>
+                  )}
+                  <div className="grid gap-1.5">
                     {question.options.map((o, i) => (
                       <button
                         key={o.label}
                         onClick={() => answer(o.label)}
-                        title={o.description}
                         className={cn(
-                          'inline-flex h-8 items-center gap-2 rounded-md border bg-card px-3 text-ui hover:border-foreground/40',
+                          'flex items-start gap-2.5 rounded-md border bg-card px-3 py-2 text-left hover:border-foreground/40',
                           i === 0 && 'border-foreground/40',
                         )}
                       >
-                        {o.label}
-                        <span className="font-mono text-micro text-muted-foreground">{i + 1}</span>
+                        <span className="mt-px font-mono text-micro text-muted-foreground">{i + 1}</span>
+                        <span className="min-w-0">
+                          <span className="block text-ui">{o.label}</span>
+                          {o.description && <span className="block text-note text-muted-foreground">{o.description}</span>}
+                        </span>
                       </button>
                     ))}
                   </div>
