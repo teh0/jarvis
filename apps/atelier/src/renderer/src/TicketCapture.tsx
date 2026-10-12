@@ -64,8 +64,11 @@ import {
   shellKey,
   termKey,
   WORKFLOW,
+  ROUTE_STEPS,
+  isRouteStep,
   type Ask,
   type SessionPhase,
+  type RouteStep,
   type TicketPhase,
 } from '../../shared/entities'
 import type { BoardStatus } from '../../shared/board'
@@ -100,6 +103,9 @@ function withAmendments(base: string, amendments: { phase: string; text: string;
 const SESSION_NAMES: Record<SessionPhase, string> = {
   cleanup: t('ticketCapture.sessionNames.cleanup'),
   workflow: t('ticketCapture.sessionNames.workflow'),
+  plan: t('ticketCapture.sessionNames.plan'),
+  implement: t('ticketCapture.sessionNames.implement'),
+  review: t('ticketCapture.sessionNames.review'),
   demo: t('ticketCapture.sessionNames.demo'),
 }
 /** What remains after a session stops, said before cutting it. */
@@ -107,6 +113,9 @@ const AFTER_STOP: Record<SessionPhase, string> = {
   workflow: t('ticketCapture.afterStop.workflow'),
   demo: t('ticketCapture.afterStop.demo'),
   cleanup: t('ticketCapture.afterStop.cleanup'),
+  plan: t('ticketCapture.afterStop.plan'),
+  implement: t('ticketCapture.afterStop.implement'),
+  review: t('ticketCapture.afterStop.review'),
 }
 
 import QuestionDialog from './QuestionDialog'
@@ -438,6 +447,11 @@ export default function TicketCapture({
       const existingWorkflow = await window.atelier.sessionForPhase(ticketId, WORKFLOW)
       if (!alive) return
       if (existingWorkflow) setSessionTab(WORKFLOW)
+      // A route ticket opens on its latest step: the one working, or the last to have.
+      const steps = await window.atelier.ticketSessions(ticketId)
+      if (!alive) return
+      const step = steps.filter((x) => isRouteStep(x.phase)).at(-1)
+      if (step) setSessionTab(step.phase as SessionPhase)
       // A running demo comes to the front: it is the one working.
       const demo = await window.atelier.sessionForPhase(ticketId, DEMO)
       if (!alive) return
@@ -637,10 +651,19 @@ export default function TicketCapture({
   const workflowClosed =
     !isAlive(WORKFLOW) && (sessions.find((x) => x.phase === WORKFLOW)?.ended_at ?? null) !== null
 
+  /** The route (decision 017): its steps that have had a session, and the latest one. */
+  const routeSteps = ROUTE_STEPS.filter((p) => hasSession(p))
+  const currentStep = (sessions.filter((x) => isRouteStep(x.phase)).at(-1)?.phase ?? null) as RouteStep | null
+  const stepAlive = currentStep !== null && isAlive(currentStep)
+  /** Has the work started, by the route or by an old workflow? */
+  const hasWork = hasWorkflow || routeSteps.length > 0
+
   // The session tabs: the cleanup, then the workflow once launched.
   const sessionTabs: SessionPhase[] = [
     ...phaseTabs,
     ...(hasWorkflow && !stowed.includes(WORKFLOW) ? [WORKFLOW] : []),
+    // The route's steps, one tab each, once they have had a session.
+    ...routeSteps.filter((p) => !stowed.includes(p)),
     // The demo, once it has had a session: the queue opens it.
     ...(hasSession(DEMO) && !stowed.includes(DEMO) ? [DEMO] : []),
   ]
@@ -655,8 +678,8 @@ export default function TicketCapture({
     if (!id || launching) return
     setFailure(null)
     setLaunching(true)
-    setStowed((l) => l.filter((x) => x !== WORKFLOW))
-    setSessionTab(WORKFLOW)
+    setStowed((l) => l.filter((x) => x !== WORKFLOW && !isRouteStep(x)))
+    setSessionTab(hasSession(WORKFLOW) ? WORKFLOW : (currentStep ?? 'plan'))
     setSessionVisible(true)
     void window.atelier.startWorkflow(id, workflow).then(async (r) => {
       setLaunching(false)
@@ -681,7 +704,7 @@ export default function TicketCapture({
   const sessionBlockShown =
     sessionVisible &&
     hasTabs &&
-    (viewRequested || shells.length > 0 || hasWorkflow || launching)
+    (viewRequested || shells.length > 0 || hasWork || launching)
 
   // Opening a session's tab is ENOUGH to get it back. Resuming runs nothing:
   // it reopens its conversation at its prompt, and the kickoff is only set
@@ -693,9 +716,10 @@ export default function TicketCapture({
     // The workflow does not reopen on its own once closed: mounting its terminal
     // would resume it, and a ticket « à vérifier » would restart without being
     // asked. We show it alive, open, or when we clicked to resume.
-    (sessionTab === DEMO
-      ? // A demo never reopens from the screen: only while alive.
-        isAlive(DEMO)
+    (sessionTab === DEMO || isRouteStep(sessionTab)
+      ? // A demo, a route step, never reopen from the screen: only while alive.
+        // A finished step is read in its readable view; « Lancer » resumes the route.
+        isAlive(sessionTab as SessionPhase)
       : sessionTab === WORKFLOW
       ? !launching && (isAlive(WORKFLOW) || showWorkflow || (hasSession(WORKFLOW) && !workflowClosed))
       : (sessionTab === CLEANUP && started) ||
@@ -776,21 +800,29 @@ export default function TicketCapture({
     void window.atelier.closeTerminal(keyOf(p))
   }
   // The workflow starts once the ticket is cleaned up, and only once.
-  const canLaunch = phase !== 'raw' && !hasWorkflow && workflowName !== ''
+  // The route resumes from « Lancer » once it waits on you (a question in the
+  // ticket, a stop, two failed rounds): never while a step works.
+  const canLaunch =
+    phase !== 'raw' &&
+    !hasWorkflow &&
+    !stepAlive &&
+    (routeSteps.length === 0 || boardState?.state === 'waitingOnYou')
   // Stopping means cutting: the button only exists while the session runs, and
   // it asks for confirmation, saying what will be cut. « Terminer » suggested a
   // clean finish; it closed the session mid-work.
   // In the header and the palette: the workflow. In the session bar: the tab's
   // session, WHATEVER ITS STATE — busy, idle, or waiting on you with a
   // question. A waiting session is still running.
-  const canStop = isAlive(WORKFLOW)
+  const canStop = isAlive(WORKFLOW) || stepAlive
+  /** What « Arrêter » cuts from the header: the workflow, or the route's working step. */
+  const workPhase: SessionPhase = stepAlive && currentStep ? currentStep : WORKFLOW
   /** The session whose stop is being confirmed, or null. */
   const [stopRequest, setStopRequest] = useState<SessionPhase | null>(null)
   const workflowLabel = wf?.name || workflowName || SESSION_NAMES[WORKFLOW]
   const sessionName = (p: SessionPhase): string => (p === WORKFLOW ? workflowLabel : SESSION_NAMES[p])
 
   /** What stopping will cut, spelled out, from the real state. */
-  const stopTarget = stopRequest ?? WORKFLOW
+  const stopTarget = stopRequest ?? workPhase
   const stopConsequences: string[] = [
     ...(isBusy(stopTarget) ? [t('ticketCapture.stop.busy')] : []),
     ...(stopTarget === WORKFLOW && (boardState?.subagents ?? 0) > 0
@@ -820,11 +852,11 @@ export default function TicketCapture({
    */
   const sessionState = (p: SessionPhase): StateName => {
     if (asks.some((a) => filedUnder(a) === p)) return 'waitingOnYou'
-    if (isBusy(p) || (p === WORKFLOW && isAlive(p) && (boardState?.subagents ?? 0) > 0)) return 'active'
+    if (isBusy(p) || ((p === WORKFLOW || isRouteStep(p)) && isAlive(p) && (boardState?.subagents ?? 0) > 0)) return 'active'
     if (isAlive(p)) return 'pending'
     if (p === CLEANUP) return phase !== 'raw' ? 'done' : hasSession(p) ? 'stopped' : 'pending'
     if (!hasSession(p)) return 'pending'
-    if (p === DEMO) return 'done'
+    if (p === DEMO || isRouteStep(p)) return 'done'
     return workflowClosed ? 'done' : 'stopped'
   }
   const SESSION_LABELS: Partial<Record<StateName, string>> = {
@@ -833,7 +865,7 @@ export default function TicketCapture({
   }
 
   // ── The header's figures, like a PR page ──────────────────────────────────
-  const workflowSession = sessions.filter((x) => x.phase === WORKFLOW).at(-1)
+  const workflowSession = sessions.filter((x) => x.phase === WORKFLOW || isRouteStep(x.phase)).at(-1)
   const workflowContext = useContextWindow(workflowSession?.id ?? '')
   const usage = useSessionUsage(workflowSession?.id ?? '')
   /** What the model read or wrote for the first time, excluding cache rereads. */
@@ -1065,7 +1097,7 @@ export default function TicketCapture({
       >
         <Play className="size-3 fill-current" />
         {launching ? t('ticketCapture.launch.preparing') : t('ticketCapture.launch.button')}
-        {!launching && <span className="lueur font-normal">{workflowName}</span>}
+        {!launching && workflowName && <span className="lueur font-normal">{workflowName}</span>}
       </Button>
       {/* The other workflows the project checked: the default stays one click. */}
       {otherWorkflows.length > 0 && !launching && (
@@ -1138,7 +1170,7 @@ export default function TicketCapture({
           )}
           {canLaunch && launchButton}
           {canShip && prButton}
-          {canStop && !sessionBlockShown && stopButton(WORKFLOW)}
+          {canStop && !sessionBlockShown && stopButton(workPhase)}
           {hasTabs && (
             <Button
               size="sm"
@@ -1225,8 +1257,9 @@ export default function TicketCapture({
   const propertiesPanel = rightPanel ? (
     <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-surface-panneau">
       <PropertyGroup title={t('ticketCapture.properties.sessions')}>
-        {([CLEANUP, WORKFLOW, ...(hasSession(DEMO) ? [DEMO] : [])] as SessionPhase[]).map((p) => {
-          const openable = p === WORKFLOW ? hasWorkflow : p === DEMO ? true : phase === 'raw' || hasSession(p)
+        {([CLEANUP, ...(routeSteps.length > 0 ? routeSteps : [WORKFLOW]), ...(hasSession(DEMO) ? [DEMO] : [])] as SessionPhase[]).map((p) => {
+          const openable =
+            p === WORKFLOW ? hasWorkflow : p === DEMO || isRouteStep(p) ? true : phase === 'raw' || hasSession(p)
           const shown = sessionBlockShown && sessionTab === p
           const e = sessionState(p)
           return (
@@ -1715,7 +1748,7 @@ export default function TicketCapture({
           ]
         : []),
       ...(canStop
-        ? [{ id: 'arreter', name: t('ticketCapture.palette.stopWorkflow'), icon: 'stop' as const, run: () => setStopRequest(WORKFLOW) }]
+        ? [{ id: 'arreter', name: t('ticketCapture.palette.stopWorkflow'), icon: 'stop' as const, run: () => setStopRequest(workPhase) }]
         : []),
       ...(canShip
         ? [{ id: 'pr', name: t('ticketCapture.palette.ship'), icon: 'pr' as const, run: () => setPrDialogOpen(true) }]
@@ -1723,7 +1756,7 @@ export default function TicketCapture({
       ...(pr
         ? [{ id: 'voir-pr', name: t('ticketCapture.palette.openPr', { number: pr.number }), icon: 'pr' as const, run: () => window.open(pr.url) }]
         : []),
-      ...(canLaunchDemo && hasWorkflow
+      ...(canLaunchDemo && hasWork
         ? [{ id: 'demo', name: t('ticketCapture.palette.launchDemo'), icon: 'launch' as const, run: startDemo }]
         : []),
       ...(turn
@@ -2092,9 +2125,13 @@ export default function TicketCapture({
                           <p className="text-ui text-muted-foreground">
                             {t('ticketCapture.empty.demoClosed')}
                           </p>
-                        ) : sessionTab === WORKFLOW ? (
+                        ) : sessionTab === WORKFLOW || isRouteStep(sessionTab) ? (
                           <p className="text-ui text-muted-foreground">
-                            {launching ? t('ticketCapture.empty.preparingWorktree') : t('ticketCapture.empty.noSession')}
+                            {launching
+                              ? t('ticketCapture.empty.preparingWorktree')
+                              : isRouteStep(sessionTab) && hasSession(sessionTab)
+                                ? t('ticketCapture.empty.stepDone')
+                                : t('ticketCapture.empty.noSession')}
                           </p>
                         ) : (
                           <>

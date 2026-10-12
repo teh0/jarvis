@@ -569,3 +569,13 @@ export async function graft(cwd: string, wt: string, extras: string[] = []): Pro
   }
   return result
 }
+
+/**
+ * Undo what a command changed in tracked files, right after it ran in a fresh
+ * worktree: an `install` that rewrites a lockfile must not leave it for a step
+ * to commit (the guardrail « never commit a rewritten lockfile »). Untracked
+ * files (dependencies, build output) stay.
+ */
+export async function restoreTracked(cwd: string): Promise<void> {
+  await git(cwd, ['checkout', '--', '.'])
+}

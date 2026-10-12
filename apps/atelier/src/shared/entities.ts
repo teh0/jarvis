@@ -152,7 +152,16 @@ export const DEMO = 'demo' as const
  * `session.phase` column holds one of them; sessions from the old phases stay
  * in the database, as history.
  */
-export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO
+export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO | RouteStep
+
+/**
+ * The route's steps (chain.yaml, decision 017): one FRESH session each, under
+ * the key "ticket:plan", "ticket:implement", "ticket:review". They replace the
+ * long workflow session; old tickets keep theirs, as history.
+ */
+export const ROUTE_STEPS = ['plan', 'implement', 'review'] as const
+export type RouteStep = (typeof ROUTE_STEPS)[number]
+export const isRouteStep = (p: string): p is RouteStep => (ROUTE_STEPS as readonly string[]).includes(p)
 
 /**
  * A FREE terminal: a plain shell in the ticket's worktree.

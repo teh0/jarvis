@@ -15,6 +15,7 @@ import {
   previews, openPreview, closePreview,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
+  recordVerdict, verdictsOf, markVerdictHandled,
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
   setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
   setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision,
@@ -22,8 +23,11 @@ import {
 import { planOf } from '../shared/creationPlan.js'
 import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
-import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO } from '../shared/entities.js'
-import { boardStateOf, type BoardStatus } from '../shared/board.js'
+import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO, isRouteStep, type RouteStep } from '../shared/entities.js'
+import { nextAfter, planProgress } from '../shared/chain.js'
+import { chainOf, stepRole, stepKickoff, runCommands } from './route.js'
+import { foundationOf, commandsOf } from './foundation.js'
+import { boardStateOf, withDemo, type BoardStatus } from '../shared/board.js'
 import * as demos from './demo.js'
 import * as releases from './release.js'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName } from '../shared/release.js'
@@ -193,6 +197,27 @@ const workflowSheetOf = (
   return sheets.find((f) => f.name === name) ?? null
 }
 
+/**
+ * The route's chain (chain.yaml), reread each time: an edit takes effect at
+ * the next step. Null without a plugin, or if the file is broken (said once
+ * in the log, rather than crashing the loop).
+ */
+const routeChain = (): ReturnType<typeof chainOf> => {
+  try {
+    return chainOf(pluginDir())
+  } catch (e) {
+    console.log('[atelier] chain.yaml :', e instanceof Error ? e.message : String(e))
+    return null
+  }
+}
+
+/** A ticket's latest route session (plan, implement or review): the one the board follows. */
+const routeSessionOf = (id: string): ReturnType<typeof sessionsOf>[number] | null =>
+  sessionsOf(id).filter((s) => isRouteStep(s.phase)).at(-1) ?? null
+
+/** When this atelier started: a step stopped before it was cut by the restart, not by a crash. */
+const STARTED_AT = new Date().toISOString()
+
 /** The workflows a ticket of the project can launch, the default first. */
 const launchableOf = (project: string): string[] => {
   const root = pluginDir()
@@ -336,6 +361,8 @@ const ticketBoardStatus = (
   t: TicketRow,
   aliveKeys: Set<string>,
 ): BoardStatus => {
+  const route = routeSessionOf(t.id)
+  if (route) return routeBoardStatus(t, route, aliveKeys)
   const s = sessionFor(t.id, WORKFLOW)
   if (!s) return { state: 'todo', progress: null, subagents: 0, demo: null }
   const alive = aliveKeys.has(termKey(t.id, WORKFLOW))
@@ -368,6 +395,55 @@ const ticketBoardStatus = (
   const demo = demoFactsOf(t, s, workflowDone, aliveKeys)
   const state = boardStateOf({ ...facts, demo })
   return { state, progress: demoProgress(demo) ?? progress, subagents, demo }
+}
+
+/**
+ * A route ticket's board state: read from its latest step's verdict. A verdict
+ * leading to `wait` waits on you; to the demo, the code is done and the demo
+ * decides; to another step, the AI is still at work (the loop launches it).
+ * Without a verdict, the step is working — the loop relaunches it if it died.
+ */
+const routeBoardStatus = (
+  t: TicketRow,
+  s: ReturnType<typeof sessionsOf>[number],
+  aliveKeys: Set<string>,
+): BoardStatus => {
+  const step = s.phase as RouteStep
+  const alive = aliveKeys.has(termKey(t.id, step))
+  const verdicts = verdictsOf(t.id)
+  const own = verdicts.find((v) => v.session === s.id && v.step === step) ?? null
+  const chain = routeChain()
+  const next = own && chain ? nextAfter(chain, step, own.verdict, verdicts.filter((v) => isRouteStep(v.step))) : null
+  const question = pendingAsksOf(t.id).length > 0
+  const subagents = alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
+  // Done for the demo only if accepted AFTER the last demo began: a review
+  // accepted before a failed demo says nothing about the fix that follows.
+  const lastDemo = demos.demosOf(t.id).at(-1) ?? null
+  const codeDone = next === 'demo' && (!lastDemo || (own?.at ?? '') > (lastDemo.queued_at ?? ''))
+  const base = question
+    ? 'waitingOnYou'
+    : own === null
+      ? 'inProgress'
+      : next === 'wait'
+        ? 'waitingOnYou'
+        : codeDone
+          ? 'toReview'
+          : 'inProgress'
+  const first = sessionsOf(t.id).find((x) => isRouteStep(x.phase)) ?? s
+  const demo = demoFactsOf(t, first, codeDone && !question, aliveKeys)
+  const plan = planProgress(t.body ?? '')
+  const progress =
+    step === 'plan' && own === null
+      ? { stage: 'plan' as const, done: 0, total: 0, label: tr('progress.plan') }
+      : plan
+        ? {
+            stage: 'code' as const,
+            done: plan.done,
+            total: plan.total,
+            label: step === 'review' ? tr('progress.review') : tr('progress.codeOf', { done: plan.done, total: plan.total }),
+          }
+        : null
+  return { state: withDemo(base, question, demo), progress: demoProgress(demo) ?? progress, subagents, demo }
 }
 
 /**
@@ -830,6 +906,16 @@ app.whenReady().then(() => {
           .filter(Boolean),
       )
       setTicketWorktree(id, path, branch)
+      // The project's own `install` (jarvis.yaml), so no step starts on missing
+      // dependencies. A failure doesn't block: it's recorded, the plan sees it.
+      const { foundation } = foundationOf(path)
+      const install = foundation ? commandsOf(foundation, 'install') : []
+      if (install.length > 0) {
+        const r = await runCommands(path, install)
+        recordVerdict({ ticket: id, step: 'install', verdict: r.ok ? 'passed' : 'failed', note: r.log })
+        // `install` may rewrite a lockfile: never let it reach a commit (guardrail).
+        await repo.restoreTracked(path).catch(() => undefined)
+      }
       return { ok: true, path, branch, graft }
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e) }
@@ -878,8 +964,39 @@ app.whenReady().then(() => {
     id: string,
     phase: SessionPhase,
     d: { type: TicketType },
-  ): { role: string; kickoff: string | null; canWrite: boolean; plugins: string[]; tools: string } => {
+  ): {
+    role: string
+    kickoff: string | null
+    canWrite: boolean
+    plugins: string[]
+    tools: string
+    model?: string
+    verdicts?: string[]
+  } => {
     const plugin = pluginDir()
+    if (isRouteStep(phase)) {
+      // A route step (decision 017): a fresh session, one skill, a verdict at the end.
+      const chain = routeChain()
+      if (!chain || !plugin) throw new Error(tr('main.noChain'))
+      const t = localTicket(id)
+      const { foundation } = foundationOf(t?.worktree || t?.project || '')
+      const extra = stepExtras.get(termKey(id, phase)) ?? ''
+      stepExtras.delete(termKey(id, phase))
+      return {
+        role: stepRole(phase, chain, {
+          number: t?.number ?? null,
+          hasFoundation: foundation !== null,
+          sheetGuardrails: sheetOf(id)?.guardrails ?? '',
+        }),
+        kickoff: stepKickoff(phase, chain, extra),
+        // The review reads and judges; it never touches the code.
+        canWrite: phase !== 'review',
+        plugins: [plugin],
+        tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
+        model: chain.steps[phase].model,
+        verdicts: Object.keys(chain.steps[phase].verdicts),
+      }
+    }
     if (phase === DEMO) {
       // A fresh session that didn't see the code being written. It launches,
       // looks, reports: Bash to drive the device and take its screenshots, but
@@ -925,6 +1042,9 @@ app.whenReady().then(() => {
    * isn't in here — it was reopened to be read.
    */
   const closeWhenReady = new Set<string>()
+
+  /** What a step is told on top of its kickoff, set by whoever launches it (a review's send-back, a demo, a red check). */
+  const stepExtras = new Map<string, string>()
 
   /**
    * Open a session. Named rather than anonymous because the atelier also calls
@@ -1073,7 +1193,8 @@ app.whenReady().then(() => {
             '--allowedTools',
             profile.tools,
             '--add-dir', draft.folderOf(id),
-            '--settings', draft.settingsFile(id, canWriteRepo, phase === DEMO ? DEMO : ''),
+            '--settings', draft.settingsFile(id, canWriteRepo, phase === DEMO || isRouteStep(phase) ? phase : ''),
+            ...(profile.model ? ['--model', profile.model] : []),
             // The source of trust is the repo, not the machine. "Only use MCP
             // servers from --mcp-config, ignoring all other MCP
             // configurations": a project gets what it declares, and nothing
@@ -1089,6 +1210,7 @@ app.whenReady().then(() => {
                 session,
                 server: mcpServerPath(),
                 dbPath: process.env['ATELIER_BASE'] ?? '',
+                verdicts: profile.verdicts,
               },
               figma.servers,
             ),
@@ -1216,7 +1338,17 @@ app.whenReady().then(() => {
   ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
     terminal.resize(id, c, l),
   )
-  ipcMain.handle('term:close', (_e, key: string) => endSession(key))
+  ipcMain.handle('term:close', (_e, key: string) => {
+    // A route step stopped by hand: the route waits for you, it doesn't relaunch it.
+    const phase = termPhase(key)
+    if (!isShell(key) && isRouteStep(phase)) {
+      const ticket = termTicket(key)
+      const s = sessionFor(ticket, phase)
+      if (s && !verdictsOf(ticket).some((v) => v.session === s.id))
+        recordVerdict({ ticket, session: s.id, step: phase, verdict: 'paused', note: tr('main.route.pausedByYou') })
+    }
+    endSession(key)
+  })
   // The tickets with a session waiting for an answer. A question blocks an
   // agent: it must be visible from anywhere, not only when its ticket's screen
   // is open.
@@ -1285,6 +1417,28 @@ app.whenReady().then(() => {
   ipcMain.handle('ticket:start', async (e, id: string, requested?: string) => {
     const t = localTicket(id)
     if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
+    // The route (decision 017): its first step, or the step it stopped at.
+    // Only a ticket already started on an old workflow keeps it.
+    const chain = routeChain()
+    if (chain && !sessionFor(id, WORKFLOW)) {
+      const w = await ensureWorktree(id)
+      if (!w.ok || !w.path) return { ok: false, reason: w.reason ?? tr('main.worktreeNotCreated') }
+      const last = routeSessionOf(id)
+      const step = (last?.phase as RouteStep | undefined) ?? chain.start
+      const own = last ? verdictsOf(id).find((v) => v.session === last.id) : undefined
+      if (own) markVerdictHandled(own.id)
+      // Resumed after a wait: tell the step why it's back.
+      if (own) stepExtras.set(termKey(id, step), tr('main.route.resumed', { verdict: own.verdict, note: own.note }))
+      await openTerminal(toScreen(e), termKey(id, step), {
+        cwd: w.path,
+        slug: t.slug,
+        type: t.type,
+        cols: 120,
+        rows: 32,
+        fresh: true,
+      })
+      return { ok: true, reason: '' }
+    }
     const f = workflowSheetOf(t, requested)
     if (!f) return { ok: false, reason: tr('main.noWorkflowSheet') }
     setTicketWorkflow(id, f.name)
@@ -1306,6 +1460,143 @@ app.whenReady().then(() => {
     })
     return { ok: true, reason: '' }
   })
+
+  // ── The route (decision 017, chain.yaml) ────────────────────────────────
+
+  /** Launch a step in a FRESH session, from the main process, screen open or not. */
+  const launchStep = async (id: string, step: RouteStep, extra = ''): Promise<void> => {
+    const t = localTicket(id)
+    if (!t) return
+    if (extra) stepExtras.set(termKey(id, step), extra)
+    try {
+      await openTerminal(toAllWindows, termKey(id, step), {
+        cwd: t.worktree || t.project,
+        slug: t.slug,
+        type: t.type,
+        cols: 120,
+        rows: 32,
+        fresh: true,
+      })
+    } catch (e) {
+      const s = routeSessionOf(id)
+      recordVerdict({
+        ticket: id,
+        session: s?.id ?? '',
+        step,
+        verdict: 'crashed',
+        note: tr('main.route.notStarted', { error: e instanceof Error ? e.message : String(e) }),
+      })
+    }
+  }
+
+  /** What a step is told when an earlier verdict sends it back. */
+  const sentBackBy = (step: string, verdict: string, note: string): string =>
+    step === 'review' && verdict === 'to_fix'
+      ? tr('main.route.reviewToFix', { note })
+      : ''
+
+  /** Tickets whose `verify` is running: the loop leaves them alone meanwhile. */
+  const verifying = new Set<string>()
+
+  /**
+   * Between `implement` and `review`, Jarvis runs the project's `verify`
+   * itself (jarvis.yaml): a proof that doesn't depend on what the AI says. Red,
+   * the code goes back to `implement` once with the output; red again, it waits.
+   */
+  const verifyThenReview = (id: string): void => {
+    const t = localTicket(id)
+    const { foundation } = foundationOf(t?.worktree || '')
+    const checks = foundation ? commandsOf(foundation, 'verify') : []
+    if (!t?.worktree || checks.length === 0) {
+      void launchStep(id, 'review')
+      return
+    }
+    verifying.add(id)
+    void runCommands(t.worktree, checks)
+      .then(async (r) => {
+        recordVerdict({ ticket: id, step: 'verify', verdict: r.ok ? 'passed' : 'failed', note: r.log })
+        const v = verdictsOf(id)
+        const lastPlan = v.filter((x) => x.step === 'plan').at(-1)?.id ?? 0
+        const reds = v.filter((x) => x.step === 'verify' && x.verdict === 'failed' && x.id > lastPlan).length
+        if (r.ok) await launchStep(id, 'review')
+        else if (reds <= 1) await launchStep(id, 'implement', tr('main.route.verifyRed', { log: r.log }))
+        // Red twice: the board shows it waiting, with the output in the journal.
+      })
+      .finally(() => verifying.delete(id))
+  }
+
+  /** Sessions already reminded to hand back their verdict. */
+  const reminded = new Set<string>()
+  let routeBusy = false
+
+  /**
+   * The route, reread every second and a half, screen open or not:
+   *  1. a step that handed back its verdict is closed once its turn is over,
+   *     and what follows is launched (chain.yaml);
+   *  2. a step idle without a verdict is reminded once;
+   *  3. a step that died without a verdict is relaunched (`retries`), from the
+   *     ticket — the ticked boxes and the commits say where it was. One cut by
+   *     an atelier restart is relaunched without counting.
+   */
+  const advanceRoute = async (): Promise<void> => {
+    const chain = routeChain()
+    if (!chain) return
+    const aliveKeys = new Set(terminal.alive())
+    for (const t of localTickets()) {
+      if (verifying.has(t.id)) continue
+      const s = routeSessionOf(t.id)
+      if (!s) continue
+      const step = s.phase as RouteStep
+      const key = termKey(t.id, step)
+      const verdicts = verdictsOf(t.id)
+      const own = verdicts.find((v) => v.session === s.id && v.step === step)
+      const alive = aliveKeys.has(key)
+      if (own) {
+        if (own.handled) continue
+        if (alive && busySessionsOf(t.id).has(s.id)) continue
+        if (alive) endSession(key)
+        markVerdictHandled(own.id)
+        const next = nextAfter(chain, step, own.verdict, verdicts.filter((v) => isRouteStep(v.step)))
+        if (next === 'review' && step === 'implement') verifyThenReview(t.id)
+        else if (next !== 'wait' && next !== 'demo') await launchStep(t.id, next, sentBackBy(step, own.verdict, own.note))
+        // 'demo': the queue takes over; 'wait': the board shows it.
+        continue
+      }
+      if (alive) {
+        const idle =
+          !busySessionsOf(t.id).has(s.id) &&
+          draft.hasResponded(t.id, s.id) &&
+          pendingAsksOf(t.id).length === 0 &&
+          thread.activeSubagents(s.id, threadSettingsOf(t)) === 0
+        if (idle && !reminded.has(s.id)) {
+          reminded.add(s.id)
+          terminal.send(key, tr('main.route.remind'))
+        }
+        continue
+      }
+      // Dead without a verdict. Give a just-launched one time to be born.
+      if (Date.now() - Date.parse(s.started_at) < 15_000) continue
+      if (s.ended_at === null) closeSession(s.id)
+      const since = verdicts.at(-1)?.at ?? ''
+      const crashes = sessionsOf(t.id).filter(
+        (x) => x.phase === step && x.started_at > since && x.started_at > STARTED_AT && !verdicts.some((v) => v.session === x.id),
+      ).length
+      if (crashes <= chain.retries) await launchStep(t.id, step, tr('main.route.relaunched'))
+      else recordVerdict({ ticket: t.id, session: s.id, step, verdict: 'crashed', note: tr('main.route.crashedTwice') })
+    }
+  }
+  setInterval(() => {
+    if (routeBusy) return
+    routeBusy = true
+    advanceRoute()
+      .catch((e) => console.log('[atelier] parcours :', e instanceof Error ? e.message : String(e)))
+      .finally(() => {
+        routeBusy = false
+      })
+  }, 1500)
+
+  /** A ticket's verdicts, for its journal: what each step handed back, and Jarvis's own checks. */
+  ipcMain.handle('route:verdicts', (_e, ticket: string) => verdictsOf(ticket))
 
   // ── The demo (decision 015) ─────────────────────────────────────────────
 
@@ -1341,6 +1632,12 @@ app.whenReady().then(() => {
    */
   const sendBackToCode = async (d: DemoRow): Promise<void> => {
     const t = localTicket(d.ticket)
+    if (t && routeSessionOf(d.ticket)) {
+      // The route: a fresh `implement`, told what the demo saw.
+      demos.setFeedback(d.id, 'sent')
+      await launchStep(d.ticket, 'implement', feedbackMessage(d.attempt, demos.demoStepsOf(d.id)))
+      return
+    }
     const s = sessionFor(d.ticket, WORKFLOW)
     if (!t || !s) return
     const message = feedbackMessage(d.attempt, demos.demoStepsOf(d.id))
@@ -1375,8 +1672,7 @@ app.whenReady().then(() => {
   const advanceQueue = async (): Promise<void> => {
     const aliveKeys = new Set(terminal.alive())
     for (const t of localTickets()) {
-      if (!t.workflow) continue
-      const s = sessionFor(t.id, WORKFLOW)
+      const s = sessionFor(t.id, WORKFLOW) ?? routeSessionOf(t.id)
       if (!s) continue
       const latest = demos.demosOf(t.id).at(-1) ?? null
       if (latest?.state === 'failed' && latest.feedback === 'sent' && busySessionsOf(t.id).has(s.id))
@@ -2216,7 +2512,8 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('workflows:set', (_e, project: string, choice: WorkflowChoice) => setWorkflowChoice(project, choice))
   /** What « Lancer » offers on a ticket of the project, the default first. */
-  ipcMain.handle('workflows:launchable', (_e, project: string) => launchableOf(project))
+  // With the route (chain.yaml), there is no workflow to choose: « Lancer » starts the route.
+  ipcMain.handle('workflows:launchable', (_e, project: string) => (routeChain() ? [] : launchableOf(project)))
 
   /**
    * The board: each ticket's board state and progress. Read from facts on

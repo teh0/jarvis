@@ -69,16 +69,23 @@ export type SessionFacts = {
 
 export function boardStateOf(f: SessionFacts): BoardState {
   if (!f.hasSession) return 'todo'
+  return withDemo(boardStateWithoutDemo(f), f.question, f.demo ?? null)
+}
+
+/**
+ * The state once the demo has its say, from the state the work alone gives.
+ * Shared by the old workflow session and the route (decision 017).
+ */
+export function withDemo(baseState: BoardState, question: boolean, d: Pick<DemoFacts, 'state'> | null): BoardState {
   // Before anything else: a session asking a question is still "mid-turn" for
   // Claude Code, but it is waiting on you. The demo asks questions too (the
   // project sheet, the first time it needs it).
-  if (f.question) return 'waitingOnYou'
-  const demo = f.demo?.state ?? 'aucune'
+  if (question) return 'waitingOnYou'
+  const demo = d?.state ?? 'aucune'
   // A demo that is queued or running: the AI is still working, even if the
   // workflow itself has handed back. Blocked or failed twice: it's on you.
   if (demo === 'queued' || demo === 'running') return 'inProgress'
   if (demo === 'waitingOnYou' || demo === 'idle') return 'waitingOnYou'
-  const baseState = boardStateWithoutDemo(f)
   if (baseState === 'inProgress') return 'inProgress'
   // "To review" only once the demo has passed: finished code is no longer
   // proof, it is what triggers the demo.

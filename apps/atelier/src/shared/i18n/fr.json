@@ -16,12 +16,18 @@
     "sessionNames": {
       "cleanup": "Mise au propre",
       "workflow": "Workflow",
+      "plan": "Plan",
+      "implement": "Code",
+      "review": "Relecture",
       "demo": "Démo"
     },
     "afterStop": {
       "workflow": "Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.",
       "demo": "Les étapes déjà jouées restent dans l’onglet Démo.",
-      "cleanup": "Ce qui est déjà écrit dans le ticket reste."
+      "cleanup": "Ce qui est déjà écrit dans le ticket reste.",
+      "plan": "Le parcours s’arrête ici et le ticket t’attend. Ce que le plan a écrit reste ; « Lancer » le reprend.",
+      "implement": "Le parcours s’arrête ici et le ticket t’attend. Les commits et les cases cochées restent ; « Lancer » le reprend.",
+      "review": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance la relecture."
     },
     "stop": {
       "button": "Arrêter",
@@ -170,6 +176,7 @@
       "demoClosed": "La session de démo est close. Ses étapes sont dans l’onglet Démo.",
       "preparingWorktree": "Préparation du dossier de travail…",
       "noSession": "Pas de session ouverte.",
+      "stepDone": "Cette étape est finie : sa vue lisible garde ce qu’elle a fait. « Lancer » reprend le parcours quand il t’attend.",
       "noCleanup": "Pas encore de mise au propre pour ce ticket.",
       "chooseRepo": "Choisis un dépôt pour ouvrir une session."
     },
@@ -882,7 +889,8 @@
     "interview": "entretien",
     "plan": "plan",
     "code": "code {{done}}",
-    "codeOf": "code {{done}}/{{total}}"
+    "codeOf": "code {{done}}/{{total}}",
+    "review": "relecture"
   },
   "layout": {
     "documents": {
@@ -916,6 +924,17 @@
     "ticketNotFound": "Ticket introuvable.",
     "unknownProject": "Projet inconnu.",
     "noWorkflowSheet": "Aucune fiche de workflow lisible dans workflows/.",
+    "noChain": "Pas de chain.yaml lisible à la racine du plugin : le parcours ne peut pas démarrer.",
+    "route": {
+      "resumed": "Tu reprends cette étape après une attente. Le dernier verdict était « {{verdict}} » ({{note}}). Relis le ticket : la personne a pu y répondre ou le compléter.",
+      "pausedByYou": "arrêtée par toi",
+      "notStarted": "l’étape n’a pas pu démarrer : {{error}}",
+      "reviewToFix": "La relecture a rendu « À corriger » ({{note}}). Sa liste de points, dans sa section du ticket, est ta prochaine tâche : ajoute-la au plan en cases, puis construis-la.",
+      "verifyRed": "Jarvis a lancé les commandes de vérification du projet après ton étape, et elles sont rouges. Corrige avant toute autre chose :\n\n{{log}}",
+      "remind": "Tu n’as pas rendu de verdict. Rends-le maintenant avec l’outil verdict du serveur atelier, même si ton travail s’est arrêté : dis pourquoi dans la note.",
+      "relaunched": "Une session précédente de cette étape s’est arrêtée avant son verdict. Reprends depuis le ticket : les cases cochées et les commits disent où elle en était.",
+      "crashedTwice": "l’étape s’est arrêtée deux fois sans verdict"
+    },
     "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
     "noWorktree": "Le ticket n'a pas de dossier de travail.",
     "noWorktreeYet": "Le ticket n'a pas encore de dossier de travail.",
