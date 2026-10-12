@@ -401,6 +401,12 @@ const TOOLS = [
     },
   },
   {
+    name: 'setup_open',
+    description:
+      "Ouvrir, dans Jarvis, l'écran de mise en place de ce projet (le skill setup y écrit la fondation avec la personne, sur sa branche). À appeler quand la personne demande une mise en place, une fondation, ou de « réécrire » une pièce de .jarvis/ : la discussion ne l'écrit jamais elle-même.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
     name: 'ticket_create',
     description:
       "Créer un ticket sur le board de Jarvis, depuis la discussion : déjà accepté (la personne l'a demandé). Le corps commence par « # titre ». start: true lance son parcours tout de suite (« et lance-le »). Une fois par ticket ; plusieurs sujets, plusieurs appels.",
@@ -1166,7 +1172,7 @@ const TOOLS_BY_PHASE = {
   ],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
   // A free discussion: it asks, and creates tickets when told to.
-  discussion: ['ask', 'ticket_create'],
+  discussion: ['ask', 'ticket_create', 'setup_open'],
   // The setup: it asks; the foundation is written as files in its worktree.
   setup: ['ask'],
   // The route's steps (chain.yaml): each reads and writes its ticket, then hands back its verdict.
@@ -1613,6 +1619,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; Jarvis prend la suite."
           : `Étape ${n} rapportée${bytes ? ', capture gardée' : ', sans capture'}. Reste : ${remaining.join(', ')}.`,
       )
+    }
+
+    case 'setup_open': {
+      if (!PROJECT) return textResult('Outil réservé à la discussion libre.', true)
+      db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
+        TICKET, SESSION, 'open-setup', 'requested', PROJECT, now(),
+      )
+      return textResult("L'écran de mise en place s'ouvre dans Jarvis. Dis-le à la personne en une phrase, et n'écris rien toi-même.")
     }
 
     case 'ticket_create': {

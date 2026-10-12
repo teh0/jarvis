@@ -348,6 +348,12 @@ const atelier = {
   /** Attach an image to a ticket. Returns the path the agent can read. */
   attachImage: (id: string, name: string, data: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('draft:image', id, name, data),
+  /** A discussion asked to open its project's setup screen. */
+  onSetupOpen: (f: (project: string) => void): (() => void) => {
+    const h = (_e: unknown, project: string): void => f(project)
+    ipcRenderer.on('setup:open', h)
+    return () => ipcRenderer.off('setup:open', h)
+  },
   onDraftChange: (
     f: (id: string, d: Draft) => void,
   ): (() => void) => {

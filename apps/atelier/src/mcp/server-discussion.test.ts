@@ -40,9 +40,14 @@ afterAll(async () => {
 })
 
 describe('ticket_create, from a discussion', () => {
-  it('offers only ask and ticket_create', async () => {
+  it('offers only ask, ticket_create and setup_open', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'ticket_create'])
+    expect(names).toEqual(['ask', 'setup_open', 'ticket_create'])
+  })
+
+  it('setup_open leaves a request for the screen, with its project', async () => {
+    expect((await callTool('setup_open')).isError).toBe(false)
+    expect(db.prepare("select note from verdict where step = 'open-setup'").all()).toEqual([{ note: '/p/basta' }])
   })
 
   it('refuses a body without a title', async () => {
@@ -59,7 +64,7 @@ describe('ticket_create, from a discussion', () => {
       { title: 'Pod install fails', type: 'bug', phase: 'ready', number: 1, slug: 'b/basta' },
       { title: 'Add a filter', type: 'feature', phase: 'ready', number: 2, slug: 'b/basta' },
     ])
-    const start = db.prepare("select step, verdict from verdict").all()
+    const start = db.prepare("select step, verdict from verdict where step = 'start'").all()
     expect(start).toEqual([{ step: 'start', verdict: 'requested' }])
   })
 })

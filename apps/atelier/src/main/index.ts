@@ -15,7 +15,7 @@ import {
   previews, openPreview, closePreview,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
-  recordVerdict, verdictsOf, markVerdictHandled,
+  recordVerdict, verdictsOf, markVerdictHandled, pendingScreenRequests,
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
   setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
   setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision,
@@ -1835,6 +1835,14 @@ app.whenReady().then(() => {
         routeBusy = false
       })
   }, 1500)
+
+  // A discussion asked to open its project's setup screen: tell the windows.
+  setInterval(() => {
+    for (const r of pendingScreenRequests('open-setup')) {
+      markVerdictHandled(r.id)
+      toAllWindows('setup:open', r.note)
+    }
+  }, 1000)
 
   /** A ticket's verdicts, for its journal: what each step handed back, and Jarvis's own checks. */
   ipcMain.handle('route:verdicts', (_e, ticket: string) => verdictsOf(ticket))

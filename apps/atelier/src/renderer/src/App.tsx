@@ -38,6 +38,17 @@ export default function App(): React.JSX.Element {
   // the folder, the project is declared, and its setup session opens — the
   // `setup` skill writes the foundation with you.
   const [settingUp, setSettingUp] = useState<Project | null>(null)
+  // « Fais la mise en place » in a discussion: its setup screen opens, over it.
+  useEffect(
+    () =>
+      window.atelier.onSetupOpen((path) => {
+        void window.atelier.projects().then((l) => {
+          const p = l.find((x) => x.path === path)
+          if (p) setSettingUp(p)
+        })
+      }),
+    [],
+  )
   const importProject = async (): Promise<void> => {
     const f = await window.atelier.setup.pickFolder()
     if (!f) return

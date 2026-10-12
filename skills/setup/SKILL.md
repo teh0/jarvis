@@ -9,6 +9,10 @@ The foundation tells Jarvis and every future agent what the code can't: what to 
 who it's for. You write it **with the user**, who is here and answers. One piece at a time: ask,
 show the draft, they approve or correct, you write it, next piece.
 
+**First, check you may write here.** If the session can't write in this folder (a free
+discussion, a read-only session), stop: say the setup has its own screen in Jarvis (the project's
+Fondation tab), and call `setup_open` if you have it. Never work around it with the shell.
+
 ## What the foundation is, and isn't
 
 - **Prescribe, never describe.** Stacks, libraries, folder structure: any agent reads them in the repo
