@@ -1,6 +1,6 @@
 # Signing in
 
-How an agent gets into the app to see a result. No secret here: where to find it.
+<!-- How an agent gets into the app to see a result. No secret here: where to find it. -->
 
 ## <path>
 

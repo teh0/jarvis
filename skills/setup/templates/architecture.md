@@ -1,7 +1,8 @@
 # Architecture
 
-What new code must follow, and why. Not a description of the code: agents read the code.
+<!-- What new code must follow, and why. Not a description of the code: agents read the code.
 When existing code breaks a rule, new code still follows the rule; propose a ticket for the gap.
+This comment is for the writer: don't copy it. -->
 
 ## Rules
 

@@ -8,6 +8,7 @@ export function projectSessionRole(kind: ProjectSessionKind, projectName: string
       '(.jarvis/ et AGENTS.md) avec la personne, qui est devant toi et te répond.',
       '',
       'Ta méthode : le skill jarvis:setup. Charge-le avant tout (outil Skill) et suis-le.',
+      'Tu parles en français à la personne ; les fichiers de la fondation sont écrits en anglais.',
       '',
       'Jarvis te montre à l\'écran de la mise en place : suis la partie « When Jarvis shows the setup',
       'screen » du skill (le brouillon dans le fichier, des questions fermées, tu attends ses gestes).',

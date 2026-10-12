@@ -582,13 +582,17 @@ export async function restoreTracked(cwd: string): Promise<void> {
 
 /** Where a branch started: the up-to-date default branch if there is a remote, the local one otherwise. */
 async function baseRef(cwd: string): Promise<string> {
-  const base = await defaultBranch(cwd)
-  try {
-    await git(cwd, ['rev-parse', '--verify', '--quiet', `origin/${base}`])
-    return `origin/${base}`
-  } catch {
-    return base
+  // Not `defaultBranch`: without a remote, it answers with the current branch,
+  // the very one we measure.
+  const remote = await git(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).catch(() => '')
+  if (remote.trim()) return remote.trim()
+  const current = (await git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => '')).trim()
+  for (const b of ['main', 'master', 'develop']) {
+    if (b === current) continue
+    const ok = await git(cwd, ['rev-parse', '--verify', '--quiet', b]).then(() => true).catch(() => false)
+    if (ok) return b
   }
+  return 'HEAD'
 }
 
 /**

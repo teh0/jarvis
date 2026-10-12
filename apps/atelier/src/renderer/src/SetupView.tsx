@@ -71,6 +71,10 @@ export default function SetupView({ project, onClose }: { project: Project; onCl
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && piece && status === 'draft' && !sent) validate()
       if (e.key === 'j' && (e.metaKey || e.ctrlKey)) setConversation((c) => !c)
+      // 1, 2, 3 answer the question, outside a text field.
+      const n = Number(e.key)
+      const field = (e.target as HTMLElement | null)?.closest('input, textarea, .xterm')
+      if (question && !field && n >= 1 && n <= question.options.length) answer(question.options[n - 1].label)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

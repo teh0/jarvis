@@ -1,6 +1,6 @@
 # Release
 
-How this project reaches production. The release step follows it; no other step does.
+<!-- How this project reaches production. The release step follows it; no other step does. -->
 
 ## <path>
 

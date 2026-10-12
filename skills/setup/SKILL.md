@@ -23,7 +23,11 @@ show the draft, they approve or correct, you write it, next piece.
 - **Every fact you write, you checked**, and checked against the others: a test account that turns
   out to be someone's personal one can't stay "the test account" two pieces later.
 
-The shape of each piece is in `templates/` next to this file. Follow it; never copy it as is.
+The shape of each piece is in `templates/` next to this file. Follow it; never copy it as is,
+and never its `<!-- -->` comments, which are for you.
+
+**Talk to the person in their language** (French for the studio); the foundation's files stay in
+English.
 
 | Piece | | Written when skipped |
 |---|---|---|
@@ -66,6 +70,8 @@ say so. Content that belongs to a piece moves there; ask before removing it from
 
 The session tells you so. Then the screen is the conversation; keep the terminal quiet:
 
+- **No "now or later?" question**: the screen has a Passer button. Write the draft of every piece;
+  the person passes the optional ones.
 - **The draft goes straight into the piece's file**, never pasted in the conversation. One short
   sentence says what you wrote ("Wrote the guardrails from CLAUDE.md and MANDAT.md.").
 - **Questions are closed**: `AskUserQuestion`, two or three options, your recommendation first.

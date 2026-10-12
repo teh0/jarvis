@@ -1,7 +1,8 @@
 # Guardrails
 
-What no agent does on this project, the one that releases included. Each line: the rule, then why.
-Only what could hurt production or other people's work; style belongs to `architecture.md`.
+<!-- What no agent does on this project, the one that releases included. Each line: the rule,
+then why. Only what could hurt production or other people's work; style belongs to
+`architecture.md`. This comment is for the writer: don't copy it. -->
 
 - Never <action>. <Why, in one sentence: what breaks, for whom.>
 - Only <step> may <action>. <Why.>
