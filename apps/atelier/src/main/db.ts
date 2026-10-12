@@ -823,6 +823,41 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         create index if not exists verdict_ticket on verdict(ticket);
       `),
   },
+  {
+    // Secrets (« Les secrets d'un projet »): per project or for the studio,
+    // encrypted like the Figma tokens; a studio secret reaches a project only
+    // once linked to it. A session asks for one through a request the screen answers.
+    name: 'secret, secret_link, secret_request',
+    run: (d) =>
+      d.exec(`
+        create table if not exists secret (
+          id          integer primary key autoincrement,
+          scope       text not null,
+          project     text not null default '',
+          name        text not null,
+          value       blob not null,
+          fingerprint text not null default '',
+          updated_at  text not null,
+          unique (scope, project, name)
+        );
+        create table if not exists secret_link (
+          project text not null,
+          name    text not null,
+          primary key (project, name)
+        );
+        create table if not exists secret_request (
+          id           integer primary key autoincrement,
+          project      text not null,
+          folder       text not null default '',
+          session      text not null default '',
+          name         text not null,
+          why          text not null default '',
+          created_at   text not null,
+          answered_at  text,
+          answer       text not null default ''
+        );
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

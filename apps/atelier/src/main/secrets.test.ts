@@ -1,0 +1,50 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { beforeAll, describe, expect, it } from 'vitest'
+import type { Cipher } from './figmaAccounts'
+
+/** A fake keychain: reversible, and never the plain value at rest. */
+const cipher: Cipher = {
+  available: () => true,
+  encrypt: (p) => Buffer.from(`enc:${Buffer.from(p).toString('base64')}`),
+  decrypt: (b) => Buffer.from(String(b).slice(4), 'base64').toString(),
+}
+
+let s: typeof import('./secrets')
+let db: typeof import('./db')
+beforeAll(async () => {
+  process.env['ATELIER_BASE'] = join(mkdtempSync(join(tmpdir(), 'base-secrets-')), 'atelier.db')
+  db = await import('./db')
+  s = await import('./secrets')
+})
+
+describe('the secret store', () => {
+  it('stores encrypted, lists names only, and gives a project its environment', () => {
+    expect(s.setSecret(cipher, 'project', '/p/basta', 'TEST_PASSWORD', 'hunter2').ok).toBe(true)
+    expect(s.setSecret(cipher, 'studio', '', 'SUPABASE_ACCESS_TOKEN', 'sbp_x').ok).toBe(true)
+    expect(s.setSecret(cipher, 'project', '/p/basta', 'bad name', 'x').ok).toBe(false)
+    const raw = db.open(db.dbPath()).prepare('select value from secret').all() as { value: Uint8Array }[]
+    expect(raw.every((r) => !Buffer.from(r.value).toString().includes('hunter2'))).toBe(true)
+    expect(s.secretsOf('/p/basta')).toEqual([
+      expect.objectContaining({ name: 'TEST_PASSWORD', scope: 'project', linked: true }),
+      expect.objectContaining({ name: 'SUPABASE_ACCESS_TOKEN', scope: 'studio', linked: false }),
+    ])
+    // A studio secret reaches a project only once linked.
+    expect(s.envFor(cipher, '/p/basta')).toEqual({ TEST_PASSWORD: 'hunter2' })
+    s.linkStudioSecret('/p/basta', 'SUPABASE_ACCESS_TOKEN', true)
+    expect(s.envFor(cipher, '/p/basta')).toEqual({ TEST_PASSWORD: 'hunter2', SUPABASE_ACCESS_TOKEN: 'sbp_x' })
+    expect(s.envFor(cipher, '/p/other')).toEqual({})
+  })
+
+  it('answers a request: the value goes to the project store, the request closes', () => {
+    db.open(db.dbPath())
+      .prepare("insert into secret_request (project, name, why, created_at) values ('/p/basta', 'STRIPE_TEST_KEY', 'la démo paie', '')")
+      .run()
+    const [r] = s.pendingRequests()
+    expect(r.name).toBe('STRIPE_TEST_KEY')
+    expect(s.answerRequest(cipher, r.id, 'sk_test_1').ok).toBe(true)
+    expect(s.pendingRequests()).toEqual([])
+    expect(s.envFor(cipher, '/p/basta').STRIPE_TEST_KEY).toBe('sk_test_1')
+  })
+})
