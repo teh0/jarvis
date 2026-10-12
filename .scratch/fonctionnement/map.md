@@ -1,18 +1,24 @@
-# Carte — la fondation d'un projet
+# Carte — le fonctionnement de Jarvis
 
 Label : `wayfinder:map`
 
 ## Destination
 
-**La fondation d'un projet, arrêtée** : ses briques (chacune lue par Jarvis ou par l'IA, déduite du
-code ou écrite), sa forme exacte dans `.jarvis/`, et comment les tickets la font évoluer. La carte
-est finie quand plus rien n'est à décider avant d'écrire les tickets qui la construisent et de
-redessiner l'init dessus.
+**Le manifeste du fonctionnement de Jarvis, arrêté** : qui est Jarvis, comment une session est
+assemblée (le socle commun), le workflow 100 % Jarvis étape par étape, ce qui passe par quel canal
+(consigne, skill, lint, fondation), et la fondation d'un projet (ses briques, sa forme dans
+`.jarvis/`, comment les tickets la font évoluer). La carte est finie quand plus rien n'est à
+décider avant de construire.
 
 ## Notes
 
 - Née du bilan de la v1 de l'init (2026-10-12) : on a construit l'écran et les prompts avant d'avoir
-  arrêté les briques d'un projet ; la forme a changé trois fois. Ici, les briques d'abord.
+  arrêté les briques d'un projet ; la forme a changé trois fois. Ouverte d'abord comme « la
+  fondation d'un projet », élargie le même jour au fonctionnement de Jarvis : la fondation en est un
+  chapitre. Ici, le fonctionnement d'abord, l'écran ensuite.
+- **Jarvis en une phrase** (Theo, 2026-10-12, dans `GLOSSARY.md`) : un workflow d'IA comme ceux de
+  Matt Pocock ou de Superpowers, mais avec une interface, pour une expérience de dev plus soignée.
+  L'étalon reste le support client en fond : un ticket entre, un résultat prouvé sort, sans Theo.
 - Vocabulaire : `GLOSSARY.md`, **Fondation** (ajouté le 2026-10-12), **Fiche projet**, **Leçon**,
   **Serveur MCP**, **Sous-projet**. Décisions à relire : `docs/decisions/014-des-champs-fixes-seulement-pour-lapp.md`,
   `012-une-fiche-par-projet.md`. Carte précédente : `.scratch/onboarding/map.md`.
@@ -23,8 +29,10 @@ redessiner l'init dessus.
 - Photo de l'existant (2026-10-12) : « Jarvis sous le capot », https://claude.ai/artifact/A3W2hKSvyQVMYSW2FofQGH
   — le parcours d'un ticket, les six sessions et ce que chacune reçoit, où vit chaque information.
 - **Tranché par Theo le 2026-10-12** ([016](../../docs/decisions/016-un-workflow-100-jarvis.md)) : un
-  workflow 100 % Jarvis, inspiré de Superpowers et de Matt Pocock, sans workflow tiers branché.
-- **Décidé au cadrage** (Theo, 2026-10-12), que les tickets ne rediscutent pas :
+  workflow 100 % Jarvis, inspiré de Superpowers et de Matt Pocock, sans workflow tiers branché
+  (trop différents pour coexister). Superpowers reste branché le temps de la réécriture, qui part de
+  sa copie figée plutôt que d'une page blanche.
+- **Décidé au cadrage de la fondation** (Theo, 2026-10-12), que les tickets ne rediscutent pas :
   - La fondation vit **dans le dépôt**, dans `.jarvis/`, et change par une PR comme le code. Sans
     aucun secret. (Revient sur « rien dans le dépôt du client » de la carte précédente.)
   - Les **tickets restent dans la base de Jarvis** : le travail, pas la description.
@@ -57,20 +65,18 @@ redessiner l'init dessus.
 
 - **Comment la création remplit la fondation** et **comment l'import la remplit** : à voir une fois
   les champs et la règle « déduit ou écrit » tranchés. C'est là que l'init v1 se raccordera.
-- **Les recettes d'architecture et les skills de stack** : briques du studio, pas d'un projet ;
-  à revoir si la fondation d'un projet doit y faire référence.
-- **Comment une session reçoit la fondation** (tout, ou les parties qui la concernent) : touche au
-  socle commun des sessions, voir hors périmètre.
+- **L'écran et les instructions de l'init v2** : redessinés sur la fondation et le socle commun, une
+  fois ceux-ci arrêtés ; peut-être deux mises en page (créer : la conversation au centre ; importer :
+  ce que l'IA a compris au centre), mêmes pièces.
+- **La réécriture de Superpowers, morceau par morceau** : l'ordre et la manière, une fois les étapes
+  du workflow Jarvis connues.
+- **Les recettes d'architecture** : elles naissent de la répétition (« À concevoir », puis une
+  recette quand on refait la même chose), jamais imposées ; leur forme (squelette, lint, texte) quand
+  la première se présente. Chaque projet déclare son archi et vérifie ses règles importantes (voir
+  « Les règles vérifiées »).
 
 ## Out of scope
 
-- **L'écran et les instructions de l'init v2** : une carte à part, construite sur la fondation.
-- **Le socle commun des sessions** (« qui est Jarvis, à quoi il sert, ses outils », à la façon du
-  routeur de Matt Pocock) : soulevé par Theo le 2026-10-12 ; une carte à part, qui recevra la
-  fondation comme une de ses entrées. Piste : chaque session, quelle que soit la tâche, est
-  assemblée de la même façon (qui est Jarvis, le rôle, le savoir-faire, la fondation) ; on
-  uniformise l'assemblage. Le savoir-faire vient d'un workflow 100 % Jarvis (016) ; sa forme se
-  décide sur cette carte.
 - **La migration** de ce qui vit aujourd'hui dans la base de Jarvis (fiche, workflow, Figma) vers
-  `.jarvis/` : de l'exécution, après la carte.
+  `.jarvis/`, et la construction elle-même : de l'exécution, après la carte.
 - **Les tickets** : ils restent dans la base de Jarvis.
