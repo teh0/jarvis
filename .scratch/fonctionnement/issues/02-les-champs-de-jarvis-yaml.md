@@ -18,3 +18,9 @@ deux fichiers.
 Fait à garder en tête (« Le catalogue des skills et agents de Jarvis ») : les chemins par type de
 ticket (feature, bug…) sont réglables par projet, dans ses paramètres : un champ de `jarvis.yaml`,
 le défaut de Jarvis sinon.
+
+Fait à garder en tête (« Le skill plan ») : la version des outils du projet (Flutter, Node…) est
+une candidate. Sur Basta, le Flutter du Mac, plus récent que celui du projet, a réécrit
+`pubspec.lock` au premier `flutter test` et relevé le Dart minimum de 3.9.2 à 3.10 : une PR qui
+l'emporterait casserait l'installation chez les autres et dans Codemagic. Si la fondation dit la
+version et que Jarvis lance les sessions avec, plus aucun skill ne tombe dessus.

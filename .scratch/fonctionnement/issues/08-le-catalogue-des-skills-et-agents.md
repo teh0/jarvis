@@ -66,3 +66,5 @@ Theo, 2026-10-12 :
   `implement`, `review` sur un même ticket mené au bout.
 
 Renommé ensuite (« Le skill cleanup ») : `triage` devient **`cleanup`** ; ce que fait le triage de Matt va dans `plan`.
+
+Revu ensuite (« Le skill plan ») : plus de chemin propre aux bugs. `cleanup` → `plan` → `implement` → `review` pour tous ; `debug` devient une méthode que `plan` et `implement` appellent.

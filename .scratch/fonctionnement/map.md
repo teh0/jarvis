@@ -70,6 +70,8 @@ décider avant de construire.
 - [Le catalogue des skills et agents de Jarvis](issues/08-le-catalogue-des-skills-et-agents.md) : douze petits skills en anglais rangés par moment (`triage`, `grilling`, `plan`, `implement`, `tdd`, `debug`, `review`, `demo`, `foundation-update`, `release`, `setup`, `retro`), un `answerer` avant Theo ; Jarvis fixe les moments, l'IA suit un chemin par défaut par type, réglable par projet ; on commence par `triage` (devenu `cleanup`).
 
 - [Le skill cleanup, essayé sur de vraies demandes](issues/11-le-skill-cleanup.md) : `cleanup`, pas `triage` — une mise au propre rapide, le reste va à `plan` ; écrit et essayé seul sur Basta n°1 (10 s), jugé prêt ; il fixe la forme d'un skill : ~80 lignes en anglais, marche seul, le rôle dit où ranger le résultat.
+- [Le skill plan, sur le ticket Basta](issues/13-le-skill-plan.md) : un seul parcours `cleanup` → `plan` → `implement` → `review`, bugs compris ; `debug` devient une méthode appelée, pas une étape ; sur un bug, `plan` prouve la cause par un test rouge avant le plan ; essayé sur Basta n°1 (2 min, 1 $), même cause que Superpowers, mieux prouvée, jugé prêt.
+
 ## Not yet specified
 
 - **Comment la création remplit la fondation** et **comment l'import la remplit** : à voir une fois
@@ -77,8 +79,12 @@ décider avant de construire.
 - **L'écran et les instructions de l'init v2** : redessinés sur la fondation et le socle commun, une
   fois ceux-ci arrêtés ; peut-être deux mises en page (créer : la conversation au centre ; importer :
   ce que l'IA a compris au centre), mêmes pièces.
-- **Les skills suivants, un à la fois** : `implement`, `review` sur le ticket Basta mené au bout,
-  après `plan` ; puis les autres du catalogue.
+- **Les skills suivants, un à la fois** : `implement`, puis `review`, sur le ticket Basta mené au
+  bout, en partant du plan et du test rouge de `plan` ; puis les autres du catalogue (`debug` en
+  méthode courte, appelée par `plan` et `implement`).
+- **Les outils de Jarvis qu'appellent les skills** : chaque skill rend son résultat par un outil
+  (le ticket, le verdict, le plan), et Jarvis en déduit l'état du ticket ; la liste exacte et ce que
+  Jarvis fait de chaque verdict, au câblage.
 - **Les recettes d'architecture** : elles naissent de la répétition (« À concevoir », puis une
   recette quand on refait la même chose), jamais imposées ; leur forme (squelette, lint, texte) quand
   la première se présente. Chaque projet déclare son archi et vérifie ses règles importantes (voir
