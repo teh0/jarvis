@@ -38,7 +38,8 @@ Don't fix what you haven't seen fail. Use the `debug` skill if it is there. Othe
 - Write the smallest test that goes red **because of that cause**, at the closest seam (a unit
   test on the class that holds the state beats a UI test).
 - Run it and see it fail for the right reason. Leave it uncommitted in the working tree; the first
-  task starts from it.
+  task starts from it. It is the only change you leave: anything a command changed on its own,
+  put it back.
 - If you can't make it fail, say so: the cause is a lead, not a finding, and that's a verdict
   (missing information: the exact steps, the version, the account).
 
