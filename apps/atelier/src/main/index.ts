@@ -15,7 +15,7 @@ import {
   previews, openPreview, closePreview,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
-  recordVerdict, recordDiscussion, discussionsAll, verdictsOf, markVerdictHandled, pendingScreenRequests,
+  recordVerdict, recordStarted, recordDiscussion, discussionsAll, verdictsOf, markVerdictHandled, pendingScreenRequests,
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
   setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
   setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision,
@@ -23,9 +23,9 @@ import {
 import { planOf } from '../shared/creationPlan.js'
 import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
-import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO, isRouteStep, type RouteStep } from '../shared/entities.js'
+import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO, TICKET, isRouteStep, type RouteStep } from '../shared/entities.js'
 import { nextAfter, planProgress, codeDone } from '../shared/chain.js'
-import { chainOf, stepRole, stepKickoff, runCommands } from './route.js'
+import { chainOf, ticketRole, stepMessage, demoMessage, runCommands } from './route.js'
 import { foundationOf, commandsOf } from './foundation.js'
 import { projectSessionRole, projectSessionKickoff } from './discussion.js'
 import { setupState, skip as skipPiece } from './setupView.js'
@@ -232,7 +232,38 @@ const routeChain = (): ReturnType<typeof chainOf> => {
 
 /** A ticket's latest route session (plan, implement or review): the one the board follows. */
 const routeSessionOf = (id: string): ReturnType<typeof sessionsOf>[number] | null =>
-  sessionsOf(id).filter((s) => isRouteStep(s.phase)).at(-1) ?? null
+  sessionsOf(id).filter((s) => isRouteStep(s.phase) || s.phase === TICKET).at(-1) ?? null
+
+/** A ticket's verdicts without the « started » rows: what the steps handed back, and Jarvis's checks. */
+const realVerdictsOf = (id: string): ReturnType<typeof verdictsOf> => verdictsOf(id).filter((v) => v.verdict !== 'started')
+
+/**
+ * Where a ticket's route stands: its session, the step in progress, the
+ * terminal to talk to, and that step's verdict if it gave one. In a ticket
+ * session (decision 021), the step is the last one Jarvis handed it; on the
+ * old per-step sessions, it's the session's own phase.
+ */
+type RouteState = {
+  session: ReturnType<typeof sessionsOf>[number]
+  step: RouteStep
+  key: string
+  own: ReturnType<typeof verdictsOf>[number] | null
+  /** the « started » row, in a ticket session */
+  handedId: number
+}
+const routeStateOf = (id: string): RouteState | null => {
+  const s = routeSessionOf(id)
+  if (!s) return null
+  const verdicts = verdictsOf(id)
+  if (s.phase === TICKET) {
+    const h = verdicts.filter((v) => v.verdict === 'started').at(-1)
+    if (!h || !isRouteStep(h.step)) return null
+    const own = verdicts.filter((v) => v.step === h.step && v.id > h.id && v.verdict !== 'started').at(-1) ?? null
+    return { session: s, step: h.step, key: termKey(id, TICKET), own, handedId: h.id }
+  }
+  const step = s.phase as RouteStep
+  return { session: s, step, key: termKey(id, step), own: verdicts.find((v) => v.session === s.id && v.step === step) ?? null, handedId: 0 }
+}
 
 /** A project's secrets, for a session's or a command's environment (never shown, never written in the repo). */
 const projectSecrets = (project: string): Record<string, string> => {
@@ -402,7 +433,7 @@ const ticketBoardStatus = (
   t: TicketRow,
   aliveKeys: Set<string>,
 ): BoardStatus => {
-  const route = routeSessionOf(t.id)
+  const route = routeStateOf(t.id)
   if (route) return routeBoardStatus(t, route, aliveKeys)
   const s = sessionFor(t.id, WORKFLOW)
   if (!s) return { state: 'todo', progress: null, subagents: 0, demo: null }
@@ -446,13 +477,12 @@ const ticketBoardStatus = (
  */
 const routeBoardStatus = (
   t: TicketRow,
-  s: ReturnType<typeof sessionsOf>[number],
+  r: RouteState,
   aliveKeys: Set<string>,
 ): BoardStatus => {
-  const step = s.phase as RouteStep
-  const alive = aliveKeys.has(termKey(t.id, step))
-  const verdicts = verdictsOf(t.id)
-  const own = verdicts.find((v) => v.session === s.id && v.step === step) ?? null
+  const { session: s, step, own } = r
+  const alive = aliveKeys.has(r.key)
+  const verdicts = realVerdictsOf(t.id)
   const chain = routeChain()
   const next = own && chain ? nextAfter(chain, step, own.verdict, verdicts.filter((v) => isRouteStep(v.step))) : null
   const question = pendingAsksOf(t.id).length > 0
@@ -472,7 +502,7 @@ const routeBoardStatus = (
         : done
           ? 'toReview'
           : 'inProgress'
-  const first = sessionsOf(t.id).find((x) => isRouteStep(x.phase)) ?? s
+  const first = sessionsOf(t.id).find((x) => isRouteStep(x.phase) || x.phase === TICKET) ?? s
   const demo = demoFactsOf(t, first, done && !question, aliveKeys)
   // The plan in its own place; older tickets have it in their body.
   const plan = planProgress(t.plan?.trim() ? t.plan : (t.body ?? ''))
@@ -495,6 +525,13 @@ const routeBoardStatus = (
  * its automatic demo if its workflow was born after the demo feature, or if it
  * already had one; older ones start it by hand.
  */
+/**
+ * The session running a demo: its own demo session, or the ticket session
+ * whose subagent runs it (decision 021).
+ */
+const demoSessionOf = (d: DemoRow): ReturnType<typeof sessionsOf>[number] | null =>
+  (d.session ? sessionsOf(d.ticket).find((x) => x.id === d.session) : undefined) ?? sessionFor(d.ticket, DEMO)
+
 const demoFactsOf = (
   t: TicketRow,
   s: { id: string; started_at: string },
@@ -504,10 +541,10 @@ const demoFactsOf = (
   const allDemos = demos.demosOf(t.id)
   const latest = allDemos.at(-1) ?? null
   const eligible = latest !== null || s.started_at >= setting('demo_since', '9999')
-  const demoSession = latest?.state === 'running' ? sessionFor(t.id, DEMO) : null
+  const demoSession = latest?.state === 'running' ? demoSessionOf(latest) : null
   const idle =
     demoSession !== null &&
-    aliveKeys.has(termKey(t.id, DEMO)) &&
+    aliveKeys.has(termKey(t.id, demoSession.phase as SessionPhase)) &&
     !busySessionsOf(t.id).has(demoSession.id) &&
     draft.hasResponded(t.id, demoSession.id)
   return demoFacts({
@@ -1036,24 +1073,44 @@ app.whenReady().then(() => {
     tools: string
     model?: string
     verdicts?: string[]
+    steps?: Record<string, string[]>
   } => {
     const plugin = pluginDir()
-    if (isRouteStep(phase)) {
-      // A route step (decision 017): a fresh session, one skill, a verdict at the end.
+    if (phase === TICKET) {
+      // The ticket session (decision 021): the whole route in one conversation.
+      // Its first message is the step or the demo that opened it.
       const chain = routeChain()
       if (!chain || !plugin) throw new Error(tr('main.noChain'))
       const t = localTicket(id)
       const { foundation } = foundationOf(t?.worktree || t?.project || '')
-      const extra = stepExtras.get(termKey(id, phase)) ?? ''
-      stepExtras.delete(termKey(id, phase))
+      const kickoff = stepExtras.get(termKey(id, TICKET)) ?? null
+      stepExtras.delete(termKey(id, TICKET))
+      mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
       return {
-        role: stepRole(phase, chain, {
+        role: ticketRole(chain, {
           number: t?.number ?? null,
           hasFoundation: foundation !== null,
           sheetGuardrails: sheetOf(id)?.guardrails ?? '',
         }),
-        kickoff: stepKickoff(phase, chain, extra),
-        // The review reads and judges; it never touches the code.
+        kickoff,
+        canWrite: true,
+        plugins: [plugin],
+        tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
+        model: chain.steps.plan.model,
+        steps: Object.fromEntries(Object.entries(chain.steps).map(([k, v]) => [k, Object.keys(v.verdicts)])),
+      }
+    }
+    if (isRouteStep(phase)) {
+      // An old per-step session (decision 017), only ever resumed now: its
+      // role was recorded at its first launch, and new steps go to the ticket
+      // session.
+      const chain = routeChain()
+      if (!chain || !plugin) throw new Error(tr('main.noChain'))
+      const t = localTicket(id)
+      const { foundation } = foundationOf(t?.worktree || t?.project || '')
+      return {
+        role: ticketRole(chain, { number: t?.number ?? null, hasFoundation: foundation !== null, sheetGuardrails: sheetOf(id)?.guardrails ?? '' }),
+        kickoff: null,
         canWrite: phase !== 'review',
         plugins: [plugin],
         tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
@@ -1257,7 +1314,7 @@ app.whenReady().then(() => {
             '--allowedTools',
             profile.tools,
             '--add-dir', draft.folderOf(id),
-            '--settings', draft.settingsFile(id, canWriteRepo, phase === DEMO || isRouteStep(phase) ? phase : ''),
+            '--settings', draft.settingsFile(id, canWriteRepo, phase === DEMO || phase === TICKET || isRouteStep(phase) ? phase : ''),
             ...(profile.model ? ['--model', profile.model] : []),
             // The source of trust is the repo, not the machine. "Only use MCP
             // servers from --mcp-config, ignoring all other MCP
@@ -1275,6 +1332,7 @@ app.whenReady().then(() => {
                 server: mcpServerPath(),
                 dbPath: process.env['ATELIER_BASE'] ?? '',
                 verdicts: profile.verdicts,
+                steps: profile.steps,
               },
               figma.servers,
             ),
@@ -1410,11 +1468,11 @@ app.whenReady().then(() => {
   ipcMain.handle('term:close', (_e, key: string) => {
     // A route step stopped by hand: the route waits for you, it doesn't relaunch it.
     const phase = termPhase(key)
-    if (!isShell(key) && isRouteStep(phase)) {
+    if (!isShell(key) && (isRouteStep(phase) || phase === TICKET)) {
       const ticket = termTicket(key)
-      const s = sessionFor(ticket, phase)
-      if (s && !verdictsOf(ticket).some((v) => v.session === s.id))
-        recordVerdict({ ticket, session: s.id, step: phase, verdict: 'paused', note: tr('main.route.pausedByYou') })
+      const r = routeStateOf(ticket)
+      if (r && r.key === key && !r.own)
+        recordVerdict({ ticket, session: r.session.id, step: r.step, verdict: 'paused', note: tr('main.route.pausedByYou') })
     }
     endSession(key)
   })
@@ -1492,20 +1550,19 @@ app.whenReady().then(() => {
     if (chain && !sessionFor(id, WORKFLOW)) {
       const w = await ensureWorktree(id)
       if (!w.ok || !w.path) return { ok: false, reason: w.reason ?? tr('main.worktreeNotCreated') }
-      const last = routeSessionOf(id)
-      const step = (last?.phase as RouteStep | undefined) ?? chain.start
-      const own = last ? verdictsOf(id).find((v) => v.session === last.id) : undefined
-      if (own) markVerdictHandled(own.id)
-      // Resumed after a wait: tell the step why it's back.
-      if (own) stepExtras.set(termKey(id, step), tr('main.route.resumed', { verdict: own.verdict, note: own.note }))
-      await openTerminal(toScreen(e), termKey(id, step), {
-        cwd: w.path,
-        slug: t.slug,
-        type: t.type,
-        cols: 120,
-        rows: 32,
-        fresh: true,
-      })
+      const st = routeStateOf(id)
+      if (!st) {
+        await launchStep(id, chain.start)
+        return { ok: true, reason: '' }
+      }
+      // Waiting, or stopped by hand: the step is handed again, and told why it's back.
+      if (st.own) {
+        markVerdictHandled(st.own.id)
+        await launchStep(id, st.step, tr('main.route.resumed', { verdict: st.own.verdict, note: st.own.note }))
+        return { ok: true, reason: '' }
+      }
+      // Working: open its terminal if it died, it picks up where it was.
+      if (!terminal.alive().includes(st.key)) await launchStep(id, st.step, tr('main.route.relaunched'))
       return { ok: true, reason: '' }
     }
     const f = workflowSheetOf(t, requested)
@@ -1853,23 +1910,48 @@ app.whenReady().then(() => {
     }
   }
 
-  /** Launch a step in a FRESH session, from the main process, screen open or not. */
-  const launchStep = async (id: string, step: RouteStep, extra = ''): Promise<void> => {
+  /**
+   * Say something to a ticket's session (decision 021), from the main
+   * process, screen open or not: typed into it if it's alive; otherwise it
+   * resumes (`--resume`) with the message as its first word, or is born on it.
+   * `before` runs once the message is sure to go out (a step's « started »).
+   */
+  const tellTicketSession = async (id: string, message: string, before: () => void = () => {}): Promise<void> => {
     const t = localTicket(id)
     if (!t) return
-    if (extra) stepExtras.set(termKey(id, step), extra)
+    const key = termKey(id, TICKET)
+    if (terminal.alive().includes(key)) {
+      before()
+      terminal.send(key, message)
+      return
+    }
+    const s = sessionFor(id, TICKET)
+    if (s && transcript.transcriptExists(s.id)) draft.setResumeNote(id, s.id, message)
+    else stepExtras.set(key, message)
+    before()
+    await openTerminal(toAllWindows, key, {
+      cwd: t.worktree || t.project,
+      slug: t.slug,
+      type: t.type,
+      cols: 120,
+      rows: 32,
+      // A ticket session without a transcript (born and lost before its first
+      // word) starts over; one with a transcript resumes.
+      fresh: !(s && transcript.transcriptExists(s.id)),
+    })
+  }
+
+  /** Hand a step to the ticket session: a « started » row, then the message that says what to do. */
+  const launchStep = async (id: string, step: RouteStep, extra = ''): Promise<void> => {
+    const t = localTicket(id)
+    const chain = routeChain()
+    if (!t || !chain) return
     try {
-      await openTerminal(toAllWindows, termKey(id, step), {
-        cwd: t.worktree || t.project,
-        slug: t.slug,
-        type: t.type,
-        cols: 120,
-        rows: 32,
-        fresh: true,
-      })
+      await tellTicketSession(id, stepMessage(step, chain, { number: t.number }, extra), () =>
+        recordStarted(id, step, sessionFor(id, TICKET)?.id ?? ''),
+      )
     } catch (e) {
-      // The session row was born before the failure: close it, the verdict says why.
-      const s = routeSessionOf(id)
+      const s = sessionFor(id, TICKET)
       if (s && s.ended_at === null) closeSession(s.id)
       recordVerdict({
         ticket: id,
@@ -1917,18 +1999,19 @@ app.whenReady().then(() => {
       .finally(() => verifying.delete(id))
   }
 
-  /** Sessions already reminded to hand back their verdict. */
+  /** Steps already reminded to hand back their verdict: « session:handed row ». */
   const reminded = new Set<string>()
   let routeBusy = false
 
   /**
    * The route, reread every second and a half, screen open or not:
-   *  1. a step that handed back its verdict is closed once its turn is over,
-   *     and what follows is launched (chain.yaml);
+   *  1. a step that handed back its verdict is read once the session's turn is
+   *     over, and what follows is handed to the same session (chain.yaml); the
+   *     session stays open — the person may talk to it;
    *  2. a step idle without a verdict is reminded once;
-   *  3. a step that died without a verdict is relaunched (`retries`), from the
-   *     ticket — the ticked boxes and the commits say where it was. One cut by
-   *     an atelier restart is relaunched without counting.
+   *  3. a session that died without a verdict is resumed on its step
+   *     (`retries`) — the ticket, the ticked boxes and the commits say where it
+   *     was. One cut by an atelier restart is resumed without counting.
    */
   const advanceRoute = async (): Promise<void> => {
     const chain = routeChain()
@@ -1938,8 +2021,8 @@ app.whenReady().then(() => {
       if (verifying.has(t.id)) continue
       // A ticket created by a discussion has no folder yet: its sessions need one.
       if (!existsSync(draft.folderOf(t.id))) draft.create(t.id)
-      const s = routeSessionOf(t.id)
-      if (!s) {
+      const r = routeStateOf(t.id)
+      if (!r) {
         // « … et lance-le » from a discussion: the route starts on its own.
         const request = verdictsOf(t.id).find((v) => v.step === 'start' && !v.handled)
         if (request) {
@@ -1949,19 +2032,19 @@ app.whenReady().then(() => {
         }
         continue
       }
-      const step = s.phase as RouteStep
-      const key = termKey(t.id, step)
-      const verdicts = verdictsOf(t.id)
-      const own = verdicts.find((v) => v.session === s.id && v.step === step)
+      const { session: s, step, key, own } = r
+      const verdicts = realVerdictsOf(t.id)
+      const history = verdicts.filter((v) => isRouteStep(v.step))
       const alive = aliveKeys.has(key)
+      const busy = busySessionsOf(t.id).has(s.id)
       if (own) {
         if (own.handled) {
           // Handled, but what follows never started (Jarvis stopped in
           // between, or the chain changed): catch up, once it's clearly stuck.
           // Not after a red `verify`: that one waits, or already relaunched.
-          const next = nextAfter(chain, step, own.verdict, verdicts.filter((v) => isRouteStep(v.step)))
+          const next = nextAfter(chain, step, own.verdict, history)
           const stuck =
-            !alive &&
+            !busy &&
             verdicts.at(-1)?.id === own.id &&
             Date.now() - Date.parse(own.at) > 30_000 &&
             next !== 'wait' &&
@@ -1970,10 +2053,11 @@ app.whenReady().then(() => {
           else if (stuck) await launchStep(t.id, next as RouteStep)
           continue
         }
-        if (alive && busySessionsOf(t.id).has(s.id)) continue
-        if (alive) endSession(key)
+        if (alive && busy) continue
+        // An old per-step session ends with its verdict; the ticket session stays.
+        if (alive && key !== termKey(t.id, TICKET)) endSession(key)
         markVerdictHandled(own.id)
-        const next = nextAfter(chain, step, own.verdict, verdicts.filter((v) => isRouteStep(v.step)))
+        const next = nextAfter(chain, step, own.verdict, history)
         if (next === 'review' && step === 'implement') verifyThenReview(t.id)
         else if (next !== 'wait' && next !== 'demo') await launchStep(t.id, next, sentBackBy(step, own.verdict, own.note))
         // 'demo': the queue takes over; 'wait': the board shows it.
@@ -1981,23 +2065,28 @@ app.whenReady().then(() => {
       }
       if (alive) {
         const idle =
-          !busySessionsOf(t.id).has(s.id) &&
+          !busy &&
           draft.hasResponded(t.id, s.id) &&
           pendingAsksOf(t.id).length === 0 &&
           thread.activeSubagents(s.id, threadSettingsOf(t)) === 0
-        if (idle && !reminded.has(s.id)) {
-          reminded.add(s.id)
+        const mark = `${s.id}:${r.handedId}`
+        if (idle && !reminded.has(mark)) {
+          reminded.add(mark)
           terminal.send(key, tr('main.route.remind'))
         }
         continue
       }
       // Dead without a verdict. Give a just-launched one time to be born.
       if (Date.now() - Date.parse(s.started_at) < 15_000) continue
-      if (s.ended_at === null) closeSession(s.id)
       const since = verdicts.at(-1)?.at ?? ''
-      const crashes = sessionsOf(t.id).filter(
-        (x) => x.phase === step && x.started_at > since && x.started_at > STARTED_AT && !verdicts.some((v) => v.session === x.id),
-      ).length
+      if (s.ended_at === null) closeSession(s.id)
+      // How many times this step was handed since its last verdict, in this run of the atelier.
+      const crashes =
+        key === termKey(t.id, TICKET)
+          ? verdictsOf(t.id).filter((v) => v.verdict === 'started' && v.step === step && v.at > since && v.at > STARTED_AT).length
+          : sessionsOf(t.id).filter(
+              (x) => x.phase === step && x.started_at > since && x.started_at > STARTED_AT && !verdicts.some((v) => v.session === x.id),
+            ).length
       if (crashes <= chain.retries) await launchStep(t.id, step, tr('main.route.relaunched'))
       else recordVerdict({ ticket: t.id, session: s.id, step, verdict: 'crashed', note: tr('main.route.crashedTwice') })
     }
@@ -2066,13 +2155,12 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('route:waiting', (_e, id: string) => {
     const chain = routeChain()
-    const last = routeSessionOf(id)
-    if (!chain || !last || terminal.alive().includes(termKey(id, last.phase as RouteStep))) return null
-    const history = verdictsOf(id)
-    const own = history.filter((v) => v.session === last.id).at(-1)
-    if (!own) return null
-    const step = last.phase as RouteStep
-    const facts = history.filter((v) => v.id < own.id && isRouteStep(v.step)).map((v) => ({ step: v.step, verdict: v.verdict }))
+    const st = routeStateOf(id)
+    if (!chain || !st?.own) return null
+    // Being worked on again (the person is talking to it): not waiting.
+    if (terminal.alive().includes(st.key) && busySessionsOf(id).has(st.session.id)) return null
+    const { own, step } = st
+    const facts = realVerdictsOf(id).filter((v) => v.id < own.id && isRouteStep(v.step)).map((v) => ({ step: v.step, verdict: v.verdict }))
     if (own.verdict !== 'crashed' && nextAfter(chain, step, own.verdict, facts) !== 'wait') return null
     return { step, verdict: own.verdict, note: own.note }
   })
@@ -2101,6 +2189,23 @@ app.whenReady().then(() => {
     if (!t) return demos.closeDemo(d.id, 'cancelled', tr('main.demo.ticketGone'))
     if (!t.worktree) return demos.closeDemo(d.id, 'blocked', tr('main.noWorktree'))
     demos.startDemo(d.id)
+    // A route ticket (decision 021): its own session runs the demo, through a
+    // fresh subagent given the demo's brief — and your answer to the previous
+    // attempt, if this one comes from it.
+    if (routeChain() && !sessionFor(d.ticket, WORKFLOW)) {
+      try {
+        mkdirSync(join(draft.folderOf(d.ticket), 'demo'), { recursive: true })
+        const brief = [
+          demos.demoRole(sheetOf(d.ticket), foundationOf(t.worktree).foundation !== null),
+          demos.demoKickoff({ attempt: d.attempt, screenshotDir: join(draft.folderOf(d.ticket), 'demo') }),
+        ].join('\n\n')
+        await tellTicketSession(d.ticket, demoMessage(brief, d.reply))
+        demos.setDemoSession(d.id, sessionFor(d.ticket, TICKET)?.id ?? '')
+      } catch (e) {
+        demos.closeDemo(d.id, 'blocked', tr('main.demo.notStarted', { error: e instanceof Error ? e.message : String(e) }))
+      }
+      return
+    }
     // Your answer to the previous attempt: the same conversation resumes with
     // it, so the demo keeps what it saw and tried. Otherwise, a fresh session.
     const previous = d.reply ? sessionFor(d.ticket, DEMO) : null
@@ -2180,14 +2285,15 @@ app.whenReady().then(() => {
 
     const runningDemo = demos.activeDemos().find((d) => d.state === 'running')
     if (runningDemo) {
-      const key = termKey(runningDemo.ticket, DEMO)
+      const demoSession = demoSessionOf(runningDemo)
+      const key = termKey(runningDemo.ticket, (demoSession?.phase as SessionPhase | undefined) ?? DEMO)
       const steps = demos.demoStepsOf(runningDemo.id)
       const i = demoOutcome(steps)
-      const demoSession = sessionFor(runningDemo.ticket, DEMO)
       if (i) {
         // It reported everything; let it finish its turn before closing it.
         if (aliveKeys.has(key) && demoSession && busySessionsOf(runningDemo.ticket).has(demoSession.id)) return
-        endSession(key)
+        // A demo session ends with its demo; the ticket session stays, for the person.
+        if (demoSession?.phase !== TICKET) endSession(key)
         demos.closeDemo(runningDemo.id, i)
         const previous = demos.demosOf(runningDemo.ticket).filter((x) => x.id < runningDemo.id).at(-1)
         if (nextAfterDemo(i, (previous?.feedback ?? '') !== '') === 'backToCode')

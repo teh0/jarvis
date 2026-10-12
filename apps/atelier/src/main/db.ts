@@ -1424,6 +1424,17 @@ export function recordVerdict(v: { ticket: string; session?: string; step: strin
     .run(v.ticket, v.session ?? '', v.step, v.verdict, v.note ?? '', new Date().toISOString())
 }
 
+/**
+ * Jarvis handed a step to a ticket session (decision 021): a « started » row,
+ * already handled. The step in progress is the last one; its verdict is the
+ * first real one after it.
+ */
+export function recordStarted(ticket: string, step: string, session = ''): void {
+  open(dbPath())
+    .prepare('insert into verdict (ticket, session, step, verdict, note, at, handled) values (?, ?, ?, ?, ?, ?, 1)')
+    .run(ticket, session, step, 'started', '', new Date().toISOString())
+}
+
 /** A discussion started fresh: it joins the history (its title is read from its transcript). */
 export function recordDiscussion(session: string, project: string): void {
   open(dbPath()).prepare('insert or ignore into discussion (session, project, created_at) values (?, ?, ?)').run(session, project, new Date().toISOString())

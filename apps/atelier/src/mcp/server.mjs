@@ -36,6 +36,18 @@ const SESSION = arg('session')
 const DB_PATH = arg('db')
 /** A route step's possible verdicts (chain.yaml), passed by Jarvis. Empty: not a route step. */
 const VERDICTS = arg('verdicts').split(',').filter(Boolean)
+/** The ticket session (decision 021): every step's verdicts, `{ plan: [...], ... }`. Empty otherwise. */
+const STEP_VERDICTS = (() => {
+  try {
+    return JSON.parse(arg('steps') || '{}')
+  } catch {
+    return {}
+  }
+})()
+const ALL_VERDICTS = [...new Set([...VERDICTS, ...Object.values(STEP_VERDICTS).flat()])]
+/** The step Jarvis last handed the ticket session: its « started » row, or null. */
+const currentStep = () =>
+  db.prepare("select id, step from verdict where ticket = ? and verdict = 'started' order by id desc limit 1").get(TICKET) ?? null
 /** A discussion's project (its repo path): where `ticket_create` puts its tickets. */
 const PROJECT = arg('project')
 if (!TICKET || !DB_PATH) {
@@ -445,13 +457,15 @@ const TOOLS = [
   {
     name: 'verdict',
     description:
-      "Rendre le verdict de ton étape, une seule fois, quand tout est écrit dans le ticket (ticket_write). Jarvis le lit et lance l'étape suivante dans une session neuve, ou fait attendre la personne. Après le verdict, ton travail est fini : n'écris plus rien.",
+      PHASE === 'ticket'
+        ? `Rendre le verdict de l'étape en cours, quand elle est finie et écrite dans le ticket. Jarvis le lit et t'envoie l'étape suivante, ou fait attendre la personne. Les verdicts de chaque étape : ${Object.entries(STEP_VERDICTS).map(([s, v]) => `${s} (${v.join(', ')})`).join(' ; ')}.`
+        : "Rendre le verdict de ton étape, une seule fois, quand tout est écrit dans le ticket (ticket_write). Jarvis le lit et lance l'étape suivante dans une session neuve, ou fait attendre la personne. Après le verdict, ton travail est fini : n'écris plus rien.",
     inputSchema: {
       type: 'object',
       properties: {
         verdict: {
           type: 'string',
-          ...(VERDICTS.length ? { enum: VERDICTS } : {}),
+          ...(ALL_VERDICTS.length ? { enum: ALL_VERDICTS } : {}),
           description: 'le verdict, tel que ton étape le définit',
         },
         note: {
@@ -1232,6 +1246,12 @@ const TOOLS_BY_PHASE = {
   implement: ['ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'device', 'figma_current', 'verdict', 'secret_request', 'secret_list'],
   review: ['ask', 'ticket_read', 'ticket_write', 'figma_current', 'verdict'],
   foundation: ['ask', 'ticket_read', 'ticket_write', 'verdict'],
+  // The ticket session (decision 021): every step's tools, the demo's for its subagent.
+  ticket: [
+    'ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'device', 'figma_current', 'verdict',
+    'secret_request', 'secret_list', 'workflow_read',
+    'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step', 'demo_summary',
+  ],
   release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish', 'secret_request', 'secret_list'],
   // Creating a project: it asks and writes decisions, and touches nothing else.
   creation: [
@@ -1616,6 +1636,19 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'demo_plan': {
+      /* In the ticket session, a demo replayed from the conversation (the
+         person answered what it saw) opens the next attempt itself. */
+      if (!runningDemo() && PHASE === 'ticket') {
+        const last = db.prepare('select attempt, state from demo where ticket = ? order by id desc limit 1').get(TICKET)
+        if (last && !['queued', 'running'].includes(last.state))
+          db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, started_at, session) values (?, ?, 'running', 0, ?, ?, ?)").run(
+            TICKET,
+            last.attempt + 1,
+            now(),
+            now(),
+            SESSION,
+          )
+      }
       const d = runningDemo()
       if (!d) return textResult("Aucune démo en cours pour ce ticket : Jarvis ne t'a pas lancée pour ça.", true)
       const steps = Array.isArray(a.steps) ? a.steps : []
@@ -1774,6 +1807,30 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'verdict': {
+      if (PHASE === 'ticket') {
+        /* The step in progress is the one Jarvis handed last. A verdict given
+           again for the same step (after a wait, after the person spoke) is
+           taken, once Jarvis has read the previous one. */
+        const cur = currentStep()
+        if (!cur) return textResult("Jarvis ne t'a encore donné aucune étape.", true)
+        const allowed = STEP_VERDICTS[cur.step] ?? []
+        const v = String(a.verdict ?? '')
+        if (!allowed.includes(v))
+          return textResult(`Verdict inconnu pour l'étape ${cur.step} : « ${v} ». Possibles : ${allowed.join(', ')}.`, true)
+        const pending = db
+          .prepare("select count(*) as n from verdict where ticket = ? and step = ? and id > ? and handled = 0 and verdict <> 'started'")
+          .get(TICKET, cur.step, cur.id)
+        if (pending.n > 0) return textResult("Un verdict de cette étape attend déjà que Jarvis le lise. Attends son message.", true)
+        db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
+          TICKET,
+          SESSION,
+          cur.step,
+          v,
+          String(a.note ?? '').trim(),
+          now(),
+        )
+        return textResult(`Verdict « ${v} » rendu pour l'étape ${cur.step}. Attends le message de Jarvis ; la personne peut aussi te parler d'ici là.`)
+      }
       if (VERDICTS.length === 0) return textResult('Outil réservé aux étapes du parcours.', true)
       const v = String(a.verdict ?? '')
       if (!VERDICTS.includes(v))

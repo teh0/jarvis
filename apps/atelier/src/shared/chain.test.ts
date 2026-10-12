@@ -14,6 +14,8 @@ describe('parseChain', () => {
     expect(c.steps.foundation.verdicts.updated).toBe('demo')
     expect(c.rounds['review.to_fix']).toBe(2)
     expect(c.retries).toBe(1)
+    // Decision 021: the session plans and codes; fresh subagents review and update the foundation.
+    expect([c.steps.plan.by, c.steps.implement.by, c.steps.review.by, c.steps.foundation.by]).toEqual(['session', 'session', 'agent', 'agent'])
   })
 
   it('refuses a step without skill, an unknown target, a round on no verdict', () => {
@@ -24,6 +26,8 @@ describe('parseChain', () => {
     expect(() => parseChain(base('').replace('ready: implement', 'ready: deploy'))).toThrow(/deploy/)
     expect(() => parseChain(base('rounds: {review.nope: 1}'))).toThrow(/review.nope/)
     expect(() => parseChain(base('').replace('start: plan', 'start: demo'))).toThrow(/start/)
+    expect(parseChain(base('')).steps.plan.by).toBe('session')
+    expect(() => parseChain(base('').replace('skill: c,', 'skill: c, by: robot,'))).toThrow(/review.by/)
   })
 })
 

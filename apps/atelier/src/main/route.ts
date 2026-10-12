@@ -6,10 +6,10 @@ import { parseChain, type Chain, type Step } from '../shared/chain.js'
 import { guardrailsRole } from '../shared/demo.js'
 
 /**
- * The route of a ticket (decision 017, « Le câblage »): one fresh session per
- * step, each with one skill, ending with the `verdict` tool. This file holds
- * what a step's session is told; the chaining itself lives in `index.ts`,
- * driven by `chain.yaml`.
+ * The route of a ticket (decisions 017 and 021): one session per ticket, which
+ * Jarvis hands each step as a message; the steps that need fresh eyes go to
+ * subagents. This file holds what the session is told; the chaining itself
+ * lives in `index.ts`, driven by `chain.yaml`.
  */
 
 /** The chain shipped with the plugin. Null without a plugin or a chain: the route can't start. */
@@ -20,50 +20,42 @@ export function chainOf(plugin: string | null): Chain | null {
   return parseChain(readFileSync(file, 'utf8'))
 }
 
-/** What each step does, in a line, as the session is told. */
+/** What each step does, in a line. */
 const JOB: Record<Step, string> = {
-  plan: "Tu es l'étape PLAN de ce ticket : tu le situes dans le code, tu dis ce que « fini » veut dire et comment ce sera prouvé, et tu écris les tâches.",
-  implement: "Tu es l'étape CODE de ce ticket : tu construis son plan, tâche par tâche, et tu commites.",
-  review: "Tu es l'étape RELECTURE de ce ticket : tu relis les commits contre le ticket, puis contre les règles du projet. Tu ne touches jamais au code.",
-  foundation: "Tu es l'étape FONDATION de ce ticket : ce qu'il a changé dans le projet, la fondation (.jarvis/) doit-elle le dire ? Un seul commit docs(jarvis), ou rien.",
+  plan: "l'étape PLAN : situer le ticket dans le code, dire ce que « fini » veut dire et comment ce sera prouvé, écrire les tâches.",
+  implement: "l'étape CODE : construire le plan, tâche par tâche, et commiter.",
+  review: "l'étape RELECTURE : relire les commits contre le ticket, puis contre les règles du projet, sans jamais toucher au code.",
+  foundation: "l'étape FONDATION : ce que le ticket a changé dans le projet, la fondation (.jarvis/) doit-elle le dire ? Un seul commit docs(jarvis), ou rien.",
 }
 
-/** The steps that write the plan: plan writes it, implement ticks its boxes. */
-const PLAN_WRITERS: readonly Step[] = ['plan', 'implement']
+/** How the session names a step to the person. */
+const LABEL: Record<Step, string> = { plan: 'Plan', implement: 'Code', review: 'Relecture', foundation: 'Fondation' }
 
 /**
- * A step's system prompt. Short on purpose: the method is the skill's, the
- * project's rules are in the repo (`AGENTS.md`, `.jarvis/`). What Jarvis adds:
- * where the ticket lives, how to end, and the guardrails when the project has
- * no foundation yet (its old sheet's).
+ * The ticket session's system prompt (decision 021). Short on purpose: the
+ * method is each step's skill, the project's rules are in the repo. What
+ * Jarvis adds: how the steps reach it, how to end each, and when to hand a
+ * step to a fresh subagent rather than do it.
  */
-export function stepRole(
-  step: Step,
-  chain: Chain,
-  d: { number: number | null; hasFoundation: boolean; sheetGuardrails: string },
-): string {
-  const verdicts = Object.keys(chain.steps[step].verdicts)
+export function ticketRole(_chain: Chain, d: { number: number | null; hasFoundation: boolean; sheetGuardrails: string }): string {
   return [
-    JOB[step],
-    `Ta méthode : le skill ${chain.steps[step].skill}. Charge-le avant tout (outil Skill) et suis-le.`,
+    `Tu es la session du ticket${d.number ? ` n°${d.number}` : ''}. Tu le portes de bout en bout, du plan à la démo, dans cette seule conversation.`,
+    "Jarvis te donne chaque étape par un message qui commence par « Étape : ». Tu la fais, tu rends son verdict avec l'outil verdict, puis tu attends le message suivant.",
     '',
-    `Tu travailles seul, dans une session neuve${d.number ? `, sur le ticket n°${d.number}` : ''}. Personne ne te regarde.`,
-    'Le ticket N\'EST PAS un fichier : il vit dans Jarvis, par les outils du serveur « atelier ».',
-    '',
+    "Le ticket N'EST PAS un fichier : il vit dans Jarvis, par les outils du serveur « atelier ».",
     '  ticket_read    lire le ticket (la demande, les lignes Choice:), puis son plan sous « # Plan »',
-    "  ticket_write   écrire le ticket ENTIER : tu gardes tout ce qui y est et tu ajoutes ta partie",
-    ...(PLAN_WRITERS.includes(step)
-      ? ["  plan_write     écrire le plan ENTIER, à sa place : jamais dans le ticket (les cases se cochent là)"]
-      : []),
-    `  verdict        rendre ton verdict, une seule fois, à la fin : ${verdicts.join(', ')}`,
-    '  ask            poser une question à la personne : seulement après l\'agent answerer',
+    '  ticket_write   écrire le ticket ENTIER : tu gardes tout ce qui y est et tu ajoutes ta partie',
+    '  plan_write     écrire le plan ENTIER, à sa place : jamais dans le ticket (les cases se cochent là)',
+    "  verdict        rendre le verdict de l'étape en cours, une fois qu'elle est finie",
+    "  ask            poser une question à la personne : seulement après l'agent answerer",
     '',
-    "Quand ton skill dit « quand la session te donne des outils pour écrire le ticket », c'est",
-    PLAN_WRITERS.includes(step)
-      ? "ticket_write, et pour le plan plan_write ; « marquer la phase finie » ou « rendre le verdict », c'est l'outil verdict."
-      : "ticket_write ; « marquer la phase finie » ou « rendre le verdict », c'est l'outil verdict.",
-    "Tout ce que l'étape suivante doit savoir va dans le ticket : elle ne verra rien d'autre.",
-    'Après le verdict, ton travail est fini. Tu ne pousses rien, tu n\'ouvres pas de PR.',
+    "Une étape se fait de l'une de deux façons, et le message te dit laquelle :",
+    "- PAR TOI : tu charges son skill (outil Skill) et tu le suis. Quand le skill dit « quand la session te donne des outils pour écrire le ticket », c'est ticket_write, et pour le plan plan_write ; « marquer la phase finie » ou « rendre le verdict », c'est l'outil verdict.",
+    "- PAR UN SOUS-AGENT NEUF : tu lances l'outil Agent avec le brief donné, MOT POUR MOT. Tu ne fais pas son travail et tu ne lui souffles pas ce que tu sais du code : il compte justement parce qu'il ne l'a pas écrit. Quand il répond, tu rends le verdict qu'il donne, avec sa raison en note. S'il remonte un point à trancher, tu le soumets à l'agent answerer, puis à la personne s'il le faut.",
+    '',
+    "La personne peut te parler à tout moment, ici. Réponds-lui. Si ce qu'elle dit change une étape déjà rendue, refais-la et rends un nouveau verdict : Jarvis reprend la suite de là.",
+    "Tout ce qui compte va dans le ticket : le plan, ce que tu as fait, ce qui a été décidé. Le board ne lit que lui.",
+    "Tu ne pousses rien, tu n'ouvres pas de PR.",
     '',
     d.hasFoundation ? 'Les règles du projet sont dans AGENTS.md et dans .jarvis/.' : '',
     '',
@@ -74,10 +66,65 @@ export function stepRole(
     .trim()
 }
 
-/** What a step is told at startup. `extra` carries what sent it back (a review, a demo, a red check). */
-export function stepKickoff(step: Step, chain: Chain, extra = ''): string {
-  const base = `Lis le ticket (ticket_read), puis applique le skill ${chain.steps[step].skill}. Termine par l'outil verdict.`
-  return extra ? `${base}\n\n${extra}` : base
+/** What a subagent step is told: its job, its skill, and that its last word is the verdict. */
+export function agentBrief(step: Step, chain: Chain, d: { number: number | null }, extra = ''): string {
+  const verdicts = Object.keys(chain.steps[step].verdicts)
+  return [
+    `Tu fais ${JOB[step]}${d.number ? ` C'est le ticket n°${d.number}.` : ''}`,
+    `Ta méthode : le skill ${chain.steps[step].skill}. Charge-le avant tout (outil Skill) et suis-le.`,
+    "Le ticket n'est pas un fichier : lis-le avec ticket_read (son plan est dessous), écris ta partie avec ticket_write en gardant tout ce qui y est.",
+    step === 'review' ? 'Tu ne touches jamais au code.' : '',
+    `Tu ne rends pas de verdict avec un outil et tu ne parles pas à la personne. Ta réponse finale commence par ton verdict, un mot parmi : ${verdicts.join(', ')} ; puis, en une ou deux lignes, pourquoi. Un point produit à trancher : mets-le dans ta réponse, sans consulter personne.`,
+    extra,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+/**
+ * What Jarvis sends the ticket session to hand it a step (decision 021).
+ * `extra` carries what sent it there (a review's send-back, a red check, the
+ * demo's failure, a restart).
+ */
+export function stepMessage(step: Step, chain: Chain, d: { number: number | null }, extra = ''): string {
+  const spec = chain.steps[step]
+  const verdicts = Object.keys(spec.verdicts).join(', ')
+  if (spec.by === 'agent')
+    return [
+      `Étape : ${LABEL[step]}, par un sous-agent neuf.`,
+      `Lance l'outil Agent (subagent_type « general-purpose »${spec.model ? `, model « ${spec.model} »` : ''}, description « ${LABEL[step]} ») avec ce brief, mot pour mot :`,
+      '',
+      '<<<',
+      agentBrief(step, chain, d, extra),
+      '>>>',
+      '',
+      `Quand il a répondu, rends son verdict avec l'outil verdict (${verdicts}), sa raison en note.`,
+    ].join('\n')
+  return [
+    `Étape : ${LABEL[step]}, par toi. Lis le ticket (ticket_read), charge le skill ${spec.skill} et suis-le.`,
+    `Termine par l'outil verdict : ${verdicts}.`,
+    extra,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+/** What Jarvis sends the ticket session when the demo queue gives it its turn: a fresh subagent, with the demo's brief. */
+export function demoMessage(brief: string, reply = ''): string {
+  return [
+    reply ? `La personne a répondu à ce que la démo avait constaté :\n\n${reply}\n` : '',
+    'Étape : Démo, par un sous-agent neuf.',
+    "Lance l'outil Agent (subagent_type « general-purpose », description « Démo ») avec ce brief, mot pour mot :",
+    '',
+    '<<<',
+    brief,
+    reply ? `\nCe que la personne a répondu à la tentative précédente : ${reply}` : '',
+    '>>>',
+    '',
+    "Le sous-agent rapporte lui-même (demo_plan, demo_step, demo_summary) : tu n'as pas de verdict à rendre, Jarvis lit ses étapes. S'il bloque sur un geste qui revient à la personne, dis-le-lui ici en une phrase.",
+  ]
+    .filter((l, i) => l !== '' || i > 0)
+    .join('\n')
 }
 
 /**

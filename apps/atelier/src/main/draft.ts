@@ -215,7 +215,7 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
 export function mcpConfig(
   id: string,
   repo: string,
-  d: { phase: string; server: string; dbPath: string; session: string; verdicts?: string[]; project?: string },
+  d: { phase: string; server: string; dbPath: string; session: string; verdicts?: string[]; steps?: Record<string, string[]>; project?: string },
   /** servers Jarvis adds itself (Framelink, one per Figma account): their secrets are `${VAR}` only */
   extra: Record<string, unknown> = {},
 ): string {
@@ -250,6 +250,8 @@ export function mcpConfig(
           '--session', d.session,
           // A route step: the verdicts it may give (chain.yaml), so the tool refuses any other.
           ...(d.verdicts?.length ? ['--verdicts', d.verdicts.join(',')] : []),
+          // The ticket session (decision 021): every step's verdicts, the step in progress read from the database.
+          ...(d.steps ? ['--steps', JSON.stringify(d.steps)] : []),
           // A discussion: the project its tickets are created in.
           ...(d.project ? ['--project', d.project] : []),
         ],
@@ -261,7 +263,7 @@ export function mcpConfig(
   }
   // The demo has its own: the workflow, still alive, keeps its tools.
   // Each route step too: the next one is born while the last may still be finishing its turn.
-  const file = d.phase === 'demo' || d.verdicts?.length ? `mcp-${d.phase}.json` : 'mcp.json'
+  const file = d.phase === 'demo' || d.phase === 'ticket' || d.verdicts?.length ? `mcp-${d.phase}.json` : 'mcp.json'
   const path = join(folderOf(id), file)
   mkdirSync(folderOf(id), { recursive: true })
   writeFileSync(path, JSON.stringify(merged, null, 2), 'utf8')

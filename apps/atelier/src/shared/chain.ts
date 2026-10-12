@@ -17,6 +17,8 @@ export type Next = Step | 'demo' | 'wait'
 
 export type StepSpec = {
   skill: string
+  /** who does it in the ticket's session (decision 021): the session itself, or a fresh subagent it dispatches */
+  by: 'session' | 'agent'
   /** the model passed to `claude --model`; empty: the default */
   model: string
   /** verdict → what follows; the keys are the only verdicts the step may give */
@@ -49,8 +51,11 @@ export function parseChain(text: string): Chain {
     if (Object.keys(v).length === 0) throw new Error(`chain : l'étape « ${s} » n'a pas de verdicts`)
     for (const [k, n] of Object.entries(v))
       if (!isNext(n)) throw new Error(`chain : ${s}.${k} mène à « ${String(n)} », inconnu`)
+    if (o['by'] !== undefined && o['by'] !== 'session' && o['by'] !== 'agent')
+      throw new Error(`chain : ${s}.by vaut « session » ou « agent »`)
     steps[s] = {
       skill: o['skill'],
+      by: o['by'] === 'agent' ? 'agent' : 'session',
       model: typeof o['model'] === 'string' ? o['model'] : '',
       verdicts: v as Record<string, Next>,
     }

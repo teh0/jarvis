@@ -150,11 +150,19 @@ export const WORKFLOW = 'workflow' as const
 export const DEMO = 'demo' as const
 
 /**
+ * The TICKET session (decision 021): one Claude Code session for the whole
+ * route, under the key "ticket:ticket". Jarvis hands it each step as a message;
+ * the steps that need fresh eyes (review, foundation, demo) it gives to
+ * subagents. The person talks to it at any time.
+ */
+export const TICKET = 'ticket' as const
+
+/**
  * A ticket's sessions: its cleanup, its workflow, then its demo. The
  * `session.phase` column holds one of them; sessions from the old phases stay
  * in the database, as history.
  */
-export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO | RouteStep
+export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO | typeof TICKET | RouteStep
 
 /**
  * The route's steps (chain.yaml, decision 017): one FRESH session each, under

@@ -20,7 +20,8 @@
       "implement": "Code",
       "review": "Relecture",
       "foundation": "Fondation",
-      "demo": "Démo"
+      "demo": "Démo",
+      "ticket": "Session"
     },
     "afterStop": {
       "workflow": "Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.",
@@ -29,7 +30,8 @@
       "plan": "Le parcours s’arrête ici et le ticket t’attend. Ce que le plan a écrit reste ; « Lancer » le reprend.",
       "implement": "Le parcours s’arrête ici et le ticket t’attend. Les commits et les cases cochées restent ; « Lancer » le reprend.",
       "review": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance la relecture.",
-      "foundation": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance l’étape fondation."
+      "foundation": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance l’étape fondation.",
+      "ticket": "Le parcours s’arrête ici et le ticket t’attend. Sa conversation reste : « Lancer » ou « Reprendre la conversation » la rouvre."
     },
     "stop": {
       "button": "Arrêter",
@@ -104,7 +106,9 @@
       "workflowDone": "Session close : le code est fini. La démo prend la suite.",
       "resumeConversation": "Reprendre la conversation",
       "stopped": "La session s’est arrêtée.",
-      "restart": "Repartir de sa conversation"
+      "restart": "Repartir de sa conversation",
+      "ticketPaused": "La session est fermée. Sa conversation est gardée : rouvre-la pour lui parler.",
+      "ticketResume": "Reprendre la conversation"
     },
     "reading": {
       "noPlan": "Pas encore de plan : il s'écrit après l'entretien.",

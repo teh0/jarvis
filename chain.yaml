@@ -1,5 +1,8 @@
-# La chaîne d'un ticket, écrite une seule fois. Jarvis la lit pour enchaîner les étapes, chacune
-# dans une session neuve ; un skill ne sait jamais ce qui vient après lui. Une étape finit par
+# La chaîne d'un ticket, écrite une seule fois. Jarvis la lit pour enchaîner les étapes dans la
+# session du ticket (décision 021) : il lui donne chaque étape par un message ; `by` dit si la
+# session la fait elle-même ou la confie à un sous-agent neuf (les yeux neufs : relecture,
+# fondation). `model` est celui du sous-agent ; la session a celui de `plan`. Un skill ne sait
+# jamais ce qui vient après lui. Une étape finit par
 # l'outil `verdict` ; ses verdicts possibles sont les clés ci-dessous, et chacun mène à une
 # étape, à la démo (la file des démos de Jarvis) ou à `wait` (le ticket t'attend).
 # La mise au propre (à la création du ticket) et la démo vivent hors de la chaîne.
@@ -8,6 +11,7 @@ start: plan
 steps:
   plan:
     skill: jarvis:plan
+    by: session
     model: opus
     verdicts:
       ready: implement
@@ -16,12 +20,14 @@ steps:
       already_done: wait
   implement:
     skill: jarvis:implement
+    by: session
     model: opus
     verdicts:
       done: review
       stopped: wait
   review:
     skill: jarvis:review
+    by: agent
     model: opus
     verdicts:
       accepted: foundation
@@ -29,6 +35,7 @@ steps:
       to_rule: wait
   foundation:
     skill: jarvis:foundation-update
+    by: agent
     model: sonnet
     verdicts:
       updated: demo
