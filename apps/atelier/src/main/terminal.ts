@@ -1,3 +1,4 @@
+import { redact } from '../shared/redact.js'
 import * as pty from 'node-pty'
 // Both xterm packages are CommonJS; the main process is ESM, so named exports
 // don't come through. We go through the default export.
@@ -82,6 +83,8 @@ export function open(
     rows: number
     /** set AFTER the cleanup: these are the ones the atelier wants */
     env?: Readonly<Record<string, string>>
+    /** values masked in what the session prints: the project's secrets */
+    mask?: readonly string[]
   },
   onData: (text: string) => void,
   onExit: (code: number) => void,
@@ -108,7 +111,11 @@ export function open(
   }
   terminals.set(id, v)
 
-  proc.onData((text) => {
+  const mask = d.mask ?? []
+  proc.onData((raw) => {
+    // A secret's value never reaches the screen, nor the mirror a reload reads.
+    // A value cut across two chunks gets through: the transcript scan catches it.
+    const text = mask.length ? redact(raw, mask) : raw
     // The mirror first: it must be up to date even if nobody is listening.
     v.mirror.write(text)
     v.listener?.(text)

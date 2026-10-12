@@ -109,6 +109,25 @@ export const ATELIER_SERVER_TIMEOUT_MS = 65 * 60 * 1000
  * 2026-10-07 — so we can drop every permission prompt without opening the repo
  * to writes.
  */
+/**
+ * A session never reads a secret's value: it uses `$NAME`, which Jarvis put in
+ * its environment from the project's store. These refusals hold even with
+ * permissions skipped (checked on 2026-10-12). A determined command gets
+ * around them; they stop the ordinary slip, and the transcripts are scanned
+ * for what gets through. `.env.example` stays readable: names, no values.
+ */
+export const SECRET_DENY: readonly string[] = [
+  'Read(**/.env)',
+  'Read(**/.env.local)',
+  'Read(**/.env.*.local)',
+  'Read(**/.env.production)',
+  'Read(**/.env.development)',
+  'Bash(printenv*)',
+  'Bash(env)',
+  'Bash(cat .env*)',
+  'Bash(cat *.env*)',
+]
+
 export function settingsFile(id: string, writes = false, suffix = ''): string {
   // One file per session when needed: the demo runs while the workflow is
   // still alive, and rewriting ITS settings would take away its right to write
@@ -124,7 +143,7 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
     // nothing else to do — and it works in a worktree that belongs to this
     // ticket alone, so what it breaks only breaks there.
     JSON.stringify({
-      permissions: { deny: writes ? [] : ['Edit(./**)'] },
+      permissions: { deny: [...(writes ? [] : ['Edit(./**)']), ...SECRET_DENY] },
       // The `AskUserQuestion` call is diverted to the UI. The timeout is long
       // because it waits for a human; past it, the hook hands back control and
       // the question shows in the terminal.

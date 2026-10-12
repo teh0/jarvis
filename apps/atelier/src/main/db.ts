@@ -858,6 +858,20 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    name: 'secret_leak',
+    run: (d) =>
+      d.exec(`
+        create table if not exists secret_leak (
+          scope    text not null,
+          project  text not null default '',
+          name     text not null,
+          session  text not null,
+          found_at text not null,
+          primary key (scope, project, name, session)
+        );
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

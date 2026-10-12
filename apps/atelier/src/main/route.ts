@@ -1,3 +1,4 @@
+import { maskable, redact } from '../shared/redact.js'
 import { exec } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -97,5 +98,6 @@ export async function runCommands(
     const tail = r.text.trim().split('\n').slice(-40).join('\n')
     out.push(`$ (${c.path}) ${c.command}  → ${r.code === 0 ? 'ok' : `échec (code ${r.code})`}${r.code === 0 ? '' : `\n${tail}`}`)
   }
-  return { ok, log: out.join('\n\n') }
+  // A command may print a secret it received: the log goes to the screen and the ticket.
+  return { ok, log: redact(out.join('\n\n'), maskable(Object.values(extraEnv))) }
 }

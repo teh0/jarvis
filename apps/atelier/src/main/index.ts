@@ -151,6 +151,8 @@ import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
+import { maskable, redact, redactDeep } from '../shared/redact.js'
+import { makeScanner, transcriptsUnder } from './leaks.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
 import { creationRole, importRole, workflowsNote, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
 import {
@@ -239,6 +241,8 @@ const projectSecrets = (project: string): Record<string, string> => {
     return {}
   }
 }
+/** What must never come back to the screen from a project's sessions: its secrets' values. */
+const secretMask = (project: string): string[] => maskable(Object.values(projectSecrets(project)))
 
 /** When this atelier started: a step stopped before it was cut by the restart, not by a crash. */
 const STARTED_AT = new Date().toISOString()
@@ -1285,6 +1289,7 @@ app.whenReady().then(() => {
           // process's environment, read by Framelink through `${VAR}`.
           // The project's secrets: its own, and the studio's linked to it.
           env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(localTicket(id)?.project ?? '') },
+          mask: secretMask(localTicket(id)?.project ?? ''),
         },
         (text) => send('term:onData', key, text),
         (code) => {
@@ -1607,6 +1612,7 @@ app.whenReady().then(() => {
           cols: 120,
           rows: 32,
           env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(project) },
+          mask: secretMask(project),
         },
         (text) => toAllWindows('term:onData', key, text),
         (code) => {
@@ -1663,7 +1669,7 @@ app.whenReady().then(() => {
   }
   ipcMain.handle('setupView:state', async (_e, project: string) => {
     const s = setupSessionOf(project)
-    return s && existsSync(s.cwd) ? setupState(s, projectSecrets(project)) : null
+    return s && existsSync(s.cwd) ? redactDeep(await setupState(s, projectSecrets(project)), secretMask(project)) : null
   })
   /** The person's three gestures, said to the session in words it acts on (the `setup` skill waits for them). */
   ipcMain.handle('setupView:validate', (_e, project: string, piece: string) => {
@@ -1928,6 +1934,26 @@ app.whenReady().then(() => {
   }, 1000)
 
   // ── Secrets (« Les secrets d'un projet ») ───────────────────────────────
+
+  // A value seen in clear in a session's transcript: Claude Code keeps it on
+  // disk, so the only remedy is a new value. Every 30 s, what the transcripts
+  // of each project with secrets gained is read; a value found marks its
+  // secret "to change" on the Secrets tab, and windows are told.
+  const scanLeaks = makeScanner()
+  setInterval(() => {
+    for (const d of declaredProjects()) {
+      if (Object.keys(projectSecrets(d.path)).length === 0) continue
+      const files = transcriptsUnder([d.path, join(worktreesRoot(), folderSlug(d.slug))])
+      scanLeaks(files, (session, text) => {
+        try {
+          const found = secrets.recordLeaks(electronCipher, d.path, session, text)
+          if (found.length) toAllWindows('secrets:leak', d.path, found)
+        } catch (e) {
+          console.log('[atelier] secrets :', e instanceof Error ? e.message : String(e))
+        }
+      })
+    }
+  }, 30_000)
   ipcMain.handle('secrets:list', (_e, project: string) => secrets.secretsOf(project))
   ipcMain.handle('secrets:set', (_e, scope: secrets.SecretScope, project: string, name: string, value: string) =>
     secrets.setSecret(electronCipher, scope, project, String(name ?? '').trim(), String(value ?? '')),
@@ -2150,6 +2176,7 @@ app.whenReady().then(() => {
           cols: 120,
           rows: 32,
           env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(project) },
+          mask: secretMask(project),
         },
         (text) => toAllWindows('term:onData', key, text),
         (code) => {
@@ -2685,9 +2712,10 @@ app.whenReady().then(() => {
     const convention = detectConvention(await repo.baseSubjects(cwd))
 
     const workflowSession = sessionFor(t.id, WORKFLOW)
-    const summary = workflowSession ? transcript.lastMessage(workflowSession.id) : null
+    const mask = secretMask(t.project)
+    const summary = workflowSession ? redact(transcript.lastMessage(workflowSession.id) ?? '', mask) || null : null
     const demoSession = sessionFor(t.id, DEMO)
-    const demoSummary = demoSession ? transcript.lastMessage(demoSession.id) : null
+    const demoSummary = demoSession ? redact(transcript.lastMessage(demoSession.id) ?? '', mask) || null : null
     const f = workflowSheetOf(t)
     const specPattern = f?.keep.find((g) => /spec/i.test(g))
     const spec = specPattern ? (latestVersion(t.id, specPattern)?.content ?? null) : null
@@ -2939,7 +2967,7 @@ app.whenReady().then(() => {
     const s = t ? sessionFor(ticket, phase) : null
     const stages = (t?.workflow ? workflowSheetOf(t)?.stages : null) ?? {}
     if (!t || !s) return { generation: '', total: 0, events: [], stages }
-    return { ...thread.readThread(s.id, from, threadSettingsOf(t)), stages }
+    return { ...redactDeep(thread.readThread(s.id, from, threadSettingsOf(t)), secretMask(t.project)), stages }
   })
 
   /** What fills a session's window: the baseline, the conversation, the free space. */

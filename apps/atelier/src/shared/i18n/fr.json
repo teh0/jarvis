@@ -345,6 +345,8 @@
     "value": "La valeur",
     "save": "Enregistrer",
     "never": "Chiffrée par le trousseau du Mac. Elle ne revient jamais à l’écran.",
+    "leaked": "vue en clair dans une session · à changer",
+    "leakedWhy": "Sa valeur apparaît dans l’historique d’une session, que Claude Code garde sur le disque. Change-la chez le service, puis remplace-la ici.",
     "error": {
       "name": "Un nom en MAJUSCULES_ET_SOULIGNÉS, 2 à 64 caractères.",
       "empty": "Colle la valeur.",

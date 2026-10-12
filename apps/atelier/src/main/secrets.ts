@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { open, dbPath } from './db.js'
 import type { Cipher } from './figmaAccounts.js'
+import { leaksIn } from '../shared/redact.js'
 
 /**
  * A project's secrets (« Les secrets d'un projet »): a name and a value,
@@ -13,7 +14,14 @@ import type { Cipher } from './figmaAccounts.js'
  * project only once linked to it.
  */
 export type SecretScope = 'project' | 'studio'
-export type SecretInfo = { name: string; scope: SecretScope; linked: boolean; updated_at: string }
+export type SecretInfo = {
+  name: string
+  scope: SecretScope
+  linked: boolean
+  updated_at: string
+  /** when its value was last seen in clear in a session's transcript; cleared once the value changes */
+  leaked_at: string | null
+}
 
 const NAME = /^[A-Z][A-Z0-9_]{1,63}$/
 export const validName = (n: string): boolean => NAME.test(n)
@@ -31,11 +39,18 @@ export function setSecret(cipher: Cipher, scope: SecretScope, project: string, n
        on conflict(scope, project, name) do update set value = excluded.value, fingerprint = excluded.fingerprint, updated_at = excluded.updated_at`,
     )
     .run(scope, scope === 'studio' ? '' : project, name, cipher.encrypt(value), fingerprint(value), new Date().toISOString())
+  // A new value: the old one may have leaked, this one hasn't.
+  forgetLeaks(scope, project, name)
   return { ok: true, reason: '' }
 }
 
 export function removeSecret(scope: SecretScope, project: string, name: string): void {
   db().prepare('delete from secret where scope = ? and project = ? and name = ?').run(scope, scope === 'studio' ? '' : project, name)
+  forgetLeaks(scope, project, name)
+}
+
+const forgetLeaks = (scope: SecretScope, project: string, name: string): void => {
+  db().prepare('delete from secret_leak where scope = ? and project = ? and name = ?').run(scope, scope === 'studio' ? '' : project, name)
 }
 
 export function linkStudioSecret(project: string, name: string, on: boolean): void {
@@ -47,8 +62,12 @@ export function linkStudioSecret(project: string, name: string, on: boolean): vo
 export function secretsOf(project: string): SecretInfo[] {
   const links = new Set((db().prepare('select name from secret_link where project = ?').all(project) as { name: string }[]).map((r) => r.name))
   const rows = db()
-    .prepare("select scope, name, updated_at from secret where (scope = 'project' and project = ?) or scope = 'studio' order by scope, name")
-    .all(project) as { scope: SecretScope; name: string; updated_at: string }[]
+    .prepare(
+      `select s.scope, s.name, s.updated_at,
+         (select max(found_at) from secret_leak l where l.scope = s.scope and l.project = s.project and l.name = s.name) as leaked_at
+       from secret s where (s.scope = 'project' and s.project = ?) or s.scope = 'studio' order by s.scope, s.name`,
+    )
+    .all(project) as { scope: SecretScope; name: string; updated_at: string; leaked_at: string | null }[]
   return rows.map((r) => ({ ...r, linked: r.scope === 'project' || links.has(r.name) }))
 }
 
@@ -71,6 +90,26 @@ export function envFor(cipher: Cipher, project: string): Record<string, string> 
     }
   }
   return env
+}
+
+// ── Leaks: a value seen in clear in a session's transcript ──
+
+/**
+ * Note the project's secrets whose value appears in this text, read from a
+ * session's transcript. The transcript stays on disk in clear (Claude Code
+ * writes it): the only remedy is a new value, so the screen says "to change".
+ */
+export function recordLeaks(cipher: Cipher, project: string, session: string, text: string): string[] {
+  const env = envFor(cipher, project)
+  const found = leaksIn(text, env)
+  if (found.length === 0) return []
+  const own = new Set(
+    (db().prepare("select name from secret where scope = 'project' and project = ?").all(project) as { name: string }[]).map((r) => r.name),
+  )
+  const insert = db().prepare('insert or ignore into secret_leak (scope, project, name, session, found_at) values (?, ?, ?, ?, ?)')
+  const now = new Date().toISOString()
+  for (const name of found) insert.run(own.has(name) ? 'project' : 'studio', own.has(name) ? project : '', name, session, now)
+  return found
 }
 
 // ── Requests: a session asks, the person pastes, the value goes to the store ──

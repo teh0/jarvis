@@ -234,7 +234,7 @@ const atelier = {
   },
   /** A project's secrets: names only on the screen; values go in, never come back. */
   secrets: {
-    list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; updated_at: string }[]> =>
+    list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; updated_at: string; leaked_at: string | null }[]> =>
       ipcRenderer.invoke('secrets:list', project),
     set: (scope: 'project' | 'studio', project: string, name: string, value: string): Promise<{ ok: boolean; reason: string }> =>
       ipcRenderer.invoke('secrets:set', scope, project, name, value),

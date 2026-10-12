@@ -19,6 +19,17 @@ beforeAll(async () => {
   s = await import('./secrets')
 })
 
+describe('a leak', () => {
+  it('is noted against the secret, and forgotten once its value changes', () => {
+    s.setSecret(cipher, 'project', '/p/leaky', 'API_TOKEN', 'tok-abcdef-123')
+    expect(s.recordLeaks(cipher, '/p/leaky', 'sess-9', '{"text":"nothing here"}')).toEqual([])
+    expect(s.recordLeaks(cipher, '/p/leaky', 'sess-9', '{"text":"Bearer tok-abcdef-123"}')).toEqual(['API_TOKEN'])
+    expect(s.secretsOf('/p/leaky').find((x) => x.name === 'API_TOKEN')?.leaked_at).toBeTruthy()
+    s.setSecret(cipher, 'project', '/p/leaky', 'API_TOKEN', 'tok-new-value-456')
+    expect(s.secretsOf('/p/leaky').find((x) => x.name === 'API_TOKEN')?.leaked_at).toBeNull()
+  })
+})
+
 describe('the secret store', () => {
   it('stores encrypted, lists names only, and gives a project its environment', () => {
     expect(s.setSecret(cipher, 'project', '/p/basta', 'TEST_PASSWORD', 'hunter2').ok).toBe(true)

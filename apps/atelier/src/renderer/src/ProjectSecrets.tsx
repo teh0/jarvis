@@ -156,6 +156,11 @@ function Row({
       <KeyRound className="size-3.5 text-trait" />
       <span className="font-mono text-note">{s.name}</span>
       <span className="font-mono text-note tracking-widest text-muted-foreground">••••••••</span>
+      {s.leaked_at && (
+        <span className="text-note text-etat-danger-texte" title={t('projectSecrets.leakedWhy')}>
+          {t('projectSecrets.leaked')}
+        </span>
+      )}
       <span className="flex-1" />
       <RelativeTime date={s.updated_at} className="text-note text-muted-foreground" />
       {linkable && (
