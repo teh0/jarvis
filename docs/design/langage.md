@@ -241,6 +241,13 @@ défilement reste dans le contenu, en retrait de 4 px du filet. À droite de la 
 sessions, quand la place manque (requête de conteneur) : la jauge passe en « 49 % », puis
 Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais de chevauchement.
 
+**Session du ticket** (décision 021) — un ticket du parcours a une seule session, et un seul
+onglet de session, « Session », à la place de Plan, Code, Relecture, Fondation et Démo. Sa vue
+lisible se range par étape : chaque message « Étape : … » de Jarvis ouvre une ligne repliable
+(le nom de l'étape, le skill en mono gris, la durée), avec dedans les sous-agents (une tâche de
+code, la relecture, la démo). Fermée, la session dit « La session est fermée. Sa conversation est
+gardée » et propose « Reprendre la conversation » : un clic rouvre son terminal, où l'on parle.
+
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
 - **La barre latérale ne change jamais** : Discussion, Tickets, Projets, Budget, Réglages, puis
