@@ -103,10 +103,10 @@ export function structureChapters(
   const cards = new Map<string, SubagentCard>()
   const questions = new Map<string, Extract<Highlight, { kind: 'question' }>>()
 
-  const openChapter = (at: string, skill: string | null): Chapter => {
+  const openChapter = (at: string, skill: string | null, label?: string): Chapter => {
     const c: Chapter = {
-      key: `${chapters.length}:${skill ?? ''}`,
-      label: skill ? stageLabel(skill, o.stageLabels) : t('readable.preparation'),
+      key: `${chapters.length}:${skill ?? label ?? ''}`,
+      label: label ?? (skill ? stageLabel(skill, o.stageLabels) : t('readable.preparation')),
       skill,
       startedAt: at,
       endedAt: at,
@@ -124,8 +124,16 @@ export function structureChapters(
   for (const e of thread) {
     const card = e.agent === 'main' ? undefined : cards.get(e.agent)
 
+    // A step handed by Jarvis (decision 021) opens its stage; the skill it
+    // loads then names the stage rather than opening another.
+    if (e.kind === 'stage' && e.agent === 'main') {
+      openChapter(e.at, null, e.text)
+      continue
+    }
     if (e.kind === 'skill' && e.agent === 'main') {
-      openChapter(e.at, e.text)
+      const c = chapters.at(-1)
+      if (c && c.skill === null && c.key.endsWith(`:${c.label}`) && c.label !== t('readable.preparation')) c.skill = e.text
+      else openChapter(e.at, e.text)
       continue
     }
     if (e.kind === 'launched') {

@@ -55,6 +55,8 @@ export type EventKind =
   | 'document'
   /** the demo: its verification plan (`n` = 0, `stepCount`), then each reported step */
   | 'verification'
+  /** Jarvis handed the ticket session a step (« Étape : Relecture… », decision 021): `text` is its name */
+  | 'stage'
 
 /** One line of the thread. */
 export type ThreadEvent = {
@@ -473,6 +475,9 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
       out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens))
 
   if (d.type === 'user') {
+    // A step Jarvis handed the ticket session: the readable view opens a stage on it.
+    const stage = agent === 'main' ? /^Étape : ([^,\n]+)/m.exec(textOf(message?.content))?.[1]?.trim() : undefined
+    if (stage) out.push({ at, agent, kind: 'stage', text: stage })
     for (const n of notifications(textOf(message?.content)))
       out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens))
     if (Array.isArray(message?.content))
