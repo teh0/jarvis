@@ -27,7 +27,9 @@
     "./skills/demo",
     "./skills/foundation-update",
     "./skills/release",
-    "./skills/retro"
+    "./skills/retro",
+    "./skills/domain-modeling",
+    "./skills/codebase-design"
   ],
   "agents": [
     "./agents/answerer.md"

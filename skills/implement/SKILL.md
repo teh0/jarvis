@@ -19,6 +19,8 @@ fills your context.
 - **You don't re-plan.** A detail the plan got wrong is a choice you record; a cause it got wrong
   stops you (below).
 - **You don't widen.** "Out of scope" is binding. A neighbour you notice goes in your notes.
+- **You name with the glossary.** A new domain word: the `domain-modeling` skill adds it to
+  `.jarvis/glossary.md` in the task's commit.
 - **You don't ask mid-way.** What the plan doesn't settle, you decide and record. When it's more
   than a detail of how to build (what a user sees, data, a contract), ask the `answerer` agent
   first: its `Answer:` is your `Choice: … (answerer)`; its `Up:` stops the task (verdict

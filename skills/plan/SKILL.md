@@ -26,7 +26,8 @@ run in the background, nobody watches you, and nobody answers your questions mid
 The ticket, every image in it (`Read`), then the project's entry docs (`AGENTS.md`, `CLAUDE.md`,
 whatever they point to). They tell you the conventions and the commands to run tests. Read
 `.jarvis/glossary.md`: say which domain the ticket belongs to, and name everything in the plan with
-its words. A concept it lacks is written in the plan as a proposed term.
+its words. A concept it lacks, or a word that's unclear: use the `domain-modeling` skill (it updates the
+glossary). Designing a new module or a seam: the `codebase-design` skill's vocabulary.
 
 ## 2. Situate and check it isn't done
 
