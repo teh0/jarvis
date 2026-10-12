@@ -15,3 +15,7 @@ langue (celle du projet, alors que la fondation est en anglais) ; quels skills l
 qu'ils en font (`cleanup`, `plan`, `review`) ; qui l'écrit et comment un ticket l'enrichit (une
 proposition qui passe par la PR, comme une leçon) ; ce que les réglages du projet en montrent, et
 si Theo peut l'y modifier ; comment l'import le trouve ou l'amorce (un `CONTEXT.md` existant).
+
+Fait à garder en tête (« Les recettes d'architecture », 2026-10-12) : le langage omniprésent est le
+premier principe des packs. Recommandation : le glossaire devient une huitième pièce de la
+fondation, écrite par la mise en place (sur Basta, le CONTEXT.md existant en serait la base).

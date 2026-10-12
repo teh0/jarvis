@@ -45,3 +45,17 @@ eslint-plugin-boundaries + server-only). Pas de MCP qui donne des architectures 
 stack (vérifié le 2026-10-12) : les packs restent au studio. **Chaque pack déclare le MCP officiel
 de sa stack**, proposé à la mise en place dans `.mcp.json` : `dart mcp-server` (Flutter), le
 serveur MCP d'Xcode (SwiftUI), celui de Next.js ; Context7 pour la doc.
+
+**Le principe du studio, commun à tous les packs** (Theo, 2026-10-12 : imposer une architecture pour
+toutes les stacks, à la croisée du DDD et de Matt Pocock) :
+1. un **langage omniprésent** (ubiquitous language), tenu dans le glossaire du projet : les mots du
+   domaine, ceux à éviter ; les agents les lisent avant de nommer quoi que ce soit ;
+2. le **domaine au centre**, il ne dépend de rien ;
+3. **un dossier par fonctionnalité**, des contextes séparés quand le projet grandit ;
+4. des **modules profonds** (beaucoup de comportement derrière une petite interface) ;
+5. les **accès extérieurs aux bords**, derrière une interface (base, API, stockage) ;
+6. les choix structurants en **décisions (ADR)**.
+Chaque pack le décline à la manière de sa stack (Flutter : clean archi légère ; SwiftUI : MVVM, les
+ViewModels appellent le domaine ; Next.js : par features, data.ts au bord), avec une fonctionnalité
+d'exemple et le lint. Dire seulement « Flutter + DDD » ne suffit pas : chaque session neuve
+l'interpréterait autrement.
