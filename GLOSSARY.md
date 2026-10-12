@@ -6,7 +6,8 @@ c'est ce fichier qui a raison.
 ## L'outil
 
 **Jarvis** — le nom de l'outil : l'app de bureau du studio, et tout ce qu'elle lance (sessions,
-démos, livraisons). C'est le nom à l'écran, dans la barre du haut et dans les consignes des agents.
+démos, livraisons). En une phrase (Theo, 2026-10-12) : un workflow d'IA comme ceux de Matt Pocock
+ou de Superpowers, mais avec une interface, pour une expérience de dev plus soignée. C'est le nom à l'écran, dans la barre du haut et dans les consignes des agents.
 Le code garde l'ancien nom (`apps/atelier`, `ATELIER_BASE`, le serveur MCP `atelier`), et le
 dossier de données aussi (`ignobles-atelier`).
 _À éviter_ : l'atelier (l'ancien nom, avant le 11 octobre 2026).
