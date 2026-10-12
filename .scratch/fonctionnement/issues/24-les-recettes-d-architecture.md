@@ -32,3 +32,8 @@ refait deux fois la même chose. Chaque base se pose comme un skill : benchmark 
 en entier (Flutter : Very Good Ventures, la doc d'architecture de Flutter ; SwiftUI : Apple,
 Point-Free ; Next.js : la doc, bulletproof-react), la recette (texte, squelette, lint), un essai
 sur un projet neuf mené par le parcours. Une base à la fois, Flutter d'abord.
+
+Theo, 2026-10-12 : on appelle ça un **pack** (une stack et son architecture). L'architecture de
+chaque pack est **ce qui se fait le mieux pour la stack**, établi par une recherche sur les
+références de la communauté, pas par goût. Recherches lancées : Flutter, SwiftUI, Next.js
+(`.scratch/fonctionnement/research/`).
