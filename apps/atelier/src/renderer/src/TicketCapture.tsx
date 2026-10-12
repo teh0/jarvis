@@ -121,6 +121,7 @@ const AFTER_STOP: Record<SessionPhase, string> = {
 }
 
 import QuestionDialog from './QuestionDialog'
+import StepAnswerDialog from './StepAnswerDialog'
 import PrDialog from './DialoguePR'
 import Browser from './Browser'
 import Document from './Document'
@@ -243,6 +244,16 @@ export default function TicketCapture({
   // The PR, once open: the ticket is shipped (decision 015).
   const [pr, setPr] = useState<Awaited<ReturnType<Window['atelier']['ticketContent']>>['pr']>(null)
   const [prDialogOpen, setPrDialogOpen] = useState(false)
+  // A step that stopped to wait on you (« T'attend »): what it said, and the answer dialog.
+  const [stepWaiting, setStepWaiting] = useState<{ step: string; verdict: string; note: string } | null>(null)
+  const [answeringStep, setAnsweringStep] = useState(false)
+  useEffect(() => {
+    if (!id || typeof window.atelier.routeWaiting !== 'function') return
+    const read = (): void => void window.atelier.routeWaiting(id).then(setStepWaiting)
+    read()
+    const timer = setInterval(read, 3000)
+    return () => clearInterval(timer)
+  }, [id])
   // The workflows the project checked (« Les workflows »), its default first:
   // the button launches the default, its menu offers the others.
   const [workflowNames, setWorkflowNames] = useState<string[]>([])
@@ -1070,6 +1081,17 @@ export default function TicketCapture({
       action={
         <Button size="sm" variant="outline" className="h-7" onClick={() => show('demo')}>
           {t('ticketCapture.demo.see')}
+        </Button>
+      }
+    />
+  ) : stepWaiting ? (
+    /* A step stopped on a question only you can settle: what it asks, and the answer. */
+    <Banner
+      title={t('stepAnswer.banner', { step: t(`stepAnswer.step.${stepWaiting.step as 'plan'}`) })}
+      detail={stepWaiting.note.split('\n')[0]}
+      action={
+        <Button size="sm" className="h-7" onClick={() => setAnsweringStep(true)}>
+          {t('stepAnswer.answer')}
         </Button>
       }
     />
@@ -2216,6 +2238,22 @@ export default function TicketCapture({
             />
           )
         })()}
+
+      {id && answeringStep && stepWaiting && (
+        <StepAnswerDialog
+          step={stepWaiting.step}
+          note={stepWaiting.note}
+          onClose={() => setAnsweringStep(false)}
+          onSend={async (text) => {
+            const r = await window.atelier.routeAnswer(id, text)
+            if (!r.ok) return
+            setAnsweringStep(false)
+            setStepWaiting(null)
+            // The step starts again, told the person may have answered in the ticket.
+            startWorkflow()
+          }}
+        />
+      )}
 
       {id && (
         <PrDialog

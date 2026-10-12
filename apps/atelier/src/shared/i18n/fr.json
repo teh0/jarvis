@@ -338,6 +338,21 @@
     "switchProject": "Changer de projet",
     "untitled": "Nouvelle discussion"
   },
+  "stepAnswer": {
+    "banner": "{{step}} t’attend",
+    "answer": "Répondre",
+    "title": "{{step}} attend ta réponse",
+    "hint": "Ta réponse va dans le ticket, sous son propre titre ; l’étape repart de là.",
+    "placeholder": "Ta réponse, comme tu la dirais : les choix, les cas, ce qui compte.",
+    "send": "Répondre et relancer",
+    "noNote": "L’étape n’a rien précisé : regarde sa session.",
+    "step": {
+      "plan": "La mise au point",
+      "implement": "Le code",
+      "review": "La relecture",
+      "foundation": "La fondation"
+    }
+  },
   "discussions": {
     "title": "Discussions",
     "filter": "Filtrer par projet",
@@ -1093,7 +1108,8 @@
       "verifyRed": "Jarvis a lancé les commandes de vérification du projet après ton étape, et elles sont rouges. Corrige avant toute autre chose :\n\n{{log}}",
       "remind": "Tu n’as pas rendu de verdict. Rends-le maintenant avec l’outil verdict du serveur atelier, même si ton travail s’est arrêté : dis pourquoi dans la note.",
       "relaunched": "Une session précédente de cette étape s’est arrêtée avant son verdict. Reprends depuis le ticket : les cases cochées et les commits disent où elle en était.",
-      "crashedTwice": "l’étape s’est arrêtée deux fois sans verdict"
+      "crashedTwice": "l’étape s’est arrêtée deux fois sans verdict",
+    "answerHeading": "Réponse de la personne ({{at}})"
     },
     "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
     "noWorktree": "Le ticket n'a pas de dossier de travail.",

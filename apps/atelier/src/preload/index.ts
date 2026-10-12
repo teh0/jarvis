@@ -216,6 +216,10 @@ const atelier = {
     /** the discussion's message, from the chat */
     message = '',
   ): Promise<{ ok: boolean; reason: string; key: string }> => ipcRenderer.invoke('projectSession:start', project, kind, revision, message),
+  /** Why a ticket waits on the person after a step, if it does. */
+  routeWaiting: (id: string): Promise<{ step: string; verdict: string; note: string } | null> => ipcRenderer.invoke('route:waiting', id),
+  /** The person's answer to a waiting step, written in the ticket. */
+  routeAnswer: (id: string, text: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('route:answer', id, text),
   /** The discussions' history (« Lancer une discussion »): every project's, newest first. */
   discussions: (): Promise<{ session: string; project: string; title: string; updated_at: string; alive: boolean }[]> =>
     ipcRenderer.invoke('discussion:list'),

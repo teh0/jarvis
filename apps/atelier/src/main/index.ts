@@ -2056,6 +2056,33 @@ app.whenReady().then(() => {
     return out
   })
 
+  /**
+   * Why a ticket waits on the person after a step (« T'attend »): the step,
+   * its verdict and its note — the questions of a plan missing information,
+   * a review that needs a ruling. Null when it doesn't wait on a step.
+   */
+  ipcMain.handle('route:waiting', (_e, id: string) => {
+    const chain = routeChain()
+    const last = routeSessionOf(id)
+    if (!chain || !last || terminal.alive().includes(termKey(id, last.phase as RouteStep))) return null
+    const history = verdictsOf(id)
+    const own = history.filter((v) => v.session === last.id).at(-1)
+    if (!own) return null
+    const step = last.phase as RouteStep
+    const facts = history.filter((v) => v.id < own.id && isRouteStep(v.step)).map((v) => ({ step: v.step, verdict: v.verdict }))
+    if (own.verdict !== 'crashed' && nextAfter(chain, step, own.verdict, facts) !== 'wait') return null
+    return { step, verdict: own.verdict, note: own.note }
+  })
+
+  /** The person's answer to a waiting step: written in the ticket, under its own heading, for the step to read when it resumes. */
+  ipcMain.handle('route:answer', (_e, id: string, text: string) => {
+    const t = localTicket(id)
+    if (!t || !text.trim()) return { ok: false }
+    const at = new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+    writeBody(id, `${(t.body ?? '').trimEnd()}\n\n## ${tr('main.route.answerHeading', { at })}\n\n${text.trim()}\n`, t.title ?? '')
+    return { ok: true }
+  })
+
   /** A ticket's verdicts, for its journal: what each step handed back, and Jarvis's own checks. */
   ipcMain.handle('route:verdicts', (_e, ticket: string) => verdictsOf(ticket))
 
