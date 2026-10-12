@@ -59,3 +59,10 @@ Chaque pack le décline à la manière de sa stack (Flutter : clean archi légè
 ViewModels appellent le domaine ; Next.js : par features, data.ts au bord), avec une fonctionnalité
 d'exemple et le lint. Dire seulement « Flutter + DDD » ne suffit pas : chaque session neuve
 l'interpréterait autrement.
+
+**Allégé par Theo, même jour** : « je ne veux pas imposer trop de barrières à l'IA ». Retenu : le
+principe du studio en quelques lignes (un cap, pas une barrière), donné à toutes les sessions à côté
+des garde-fous du studio ; le glossaire du projet. Pas de lint d'architecture ni de librairies
+imposées pour l'instant : l'IA choisit ce qui se fait de mieux pour la stack. Les packs sont en pause,
+repris seulement si de vrais tickets montrent l'IA diverger d'une session à l'autre ; les recherches
+restent dans `.scratch/fonctionnement/research/`.

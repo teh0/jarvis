@@ -633,7 +633,14 @@ app.whenReady().then(() => {
   // The studio's guardrails, the same for every project and every session.
   try {
     const plugin = pluginDir()
-    if (plugin) setStudioGuardrails(readFileSync(join(plugin, 'guardrails.md'), 'utf8').replace(/^# .*\n+/, ''))
+    const read = (f: string): string => {
+      try {
+        return readFileSync(join(plugin ?? '', f), 'utf8').replace(/^# .*\n+/, '')
+      } catch {
+        return ''
+      }
+    }
+    if (plugin) setStudioGuardrails(read('guardrails.md'), read('architecture.md'))
   } catch {
     /* without the file, sessions keep the short rule */
   }

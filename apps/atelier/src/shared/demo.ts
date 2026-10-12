@@ -130,8 +130,10 @@ export const ATELIER_RULE =
  * plugin's root), set once by the main process. Until then, the short rule.
  */
 let studioGuardrails = ''
-export function setStudioGuardrails(text: string): void {
+let studioArchitecture = ''
+export function setStudioGuardrails(text: string, architecture = ''): void {
   studioGuardrails = text.trim()
+  studioArchitecture = architecture.trim()
 }
 
 /**
@@ -143,6 +145,8 @@ export function guardrailsRole(fromProject: string, hasFoundation = false): stri
     '═══ GARDE-FOUS ═══',
     '',
     studioGuardrails ? `Pour tous les projets :\n\n${studioGuardrails}` : `Pour tous les projets : ${ATELIER_RULE}`,
+    '',
+    ...(studioArchitecture ? ['', `Le cap d'architecture du studio (un cap, pas une barrière) :\n\n${studioArchitecture}`] : []),
     '',
     hasFoundation
       ? 'Pour ce projet : .jarvis/guardrails.md, à lire avant tout. Il s’ajoute aux garde-fous ci-dessus.'
