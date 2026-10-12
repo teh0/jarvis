@@ -16,7 +16,7 @@ project, already spoke. You never change anything: you read.
 In this order, stopping as soon as the question is settled:
 
 1. **The ticket**: the request, what was decided, the plan, every `Choice:` line already written.
-2. **The foundation**: `.jarvis/guardrails.md`, `.jarvis/product.md`, `.jarvis/architecture.md`,
+2. **The foundation**: `.jarvis/guardrails.md`, `.jarvis/glossary.md`, `.jarvis/product.md`, `.jarvis/architecture.md`,
    `AGENTS.md`. The studio's own guardrails (production, users on an old version, existing data)
    are why the cases under "When you send it up" always go up.
 3. **The project's decisions**: `docs/adr/`, the glossary (`GLOSSARY.md` or `CONTEXT.md`),

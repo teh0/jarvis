@@ -10,6 +10,8 @@ export const PIECES: Piece[] = [
   { id: 'parts', file: '.jarvis/jarvis.yaml', name: 'Sous-projets', title: 'Les sous-projets', optional: false },
   { id: 'guardrails', file: '.jarvis/guardrails.md', name: 'Garde-fous', title: 'Les garde-fous', optional: false },
   { id: 'product', file: '.jarvis/product.md', name: 'Produit', title: 'Le produit', optional: true },
+  // Domain-driven (decision 020): the domains and their ubiquitous language. Not optional.
+  { id: 'glossary', file: '.jarvis/glossary.md', name: 'Glossaire', title: 'Les domaines et leurs mots', optional: false },
   { id: 'architecture', file: '.jarvis/architecture.md', name: 'Architecture', title: 'L’architecture', optional: true },
   { id: 'signin', file: '.jarvis/sign-in.md', name: 'Entrer', title: 'Entrer dans l’app', optional: true },
   { id: 'release', file: '.jarvis/release.md', name: 'Livrer', title: 'La livraison', optional: true },

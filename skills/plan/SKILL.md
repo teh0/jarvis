@@ -24,7 +24,9 @@ run in the background, nobody watches you, and nobody answers your questions mid
 ## 1. Read
 
 The ticket, every image in it (`Read`), then the project's entry docs (`AGENTS.md`, `CLAUDE.md`,
-whatever they point to). They tell you the conventions and the commands to run tests.
+whatever they point to). They tell you the conventions and the commands to run tests. Read
+`.jarvis/glossary.md`: say which domain the ticket belongs to, and name everything in the plan with
+its words. A concept it lacks is written in the plan as a proposed term.
 
 ## 2. Situate and check it isn't done
 

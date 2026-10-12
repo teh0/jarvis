@@ -38,6 +38,7 @@ Go down this list. Each hit needs evidence from step 1.
 | What the ticket did | What changes, where |
 |---|---|
 | Added a folder that runs on its own, or changed how one installs, runs or is checked | `jarvis.yaml`: the part, or its `install` / `run` / `verify` / `url` / `needs` |
+| Named a concept of the domain that `glossary.md` lacks, or split a domain | `glossary.md`: the term with its meaning and what to avoid; a new domain with where it lives |
 | Made a structural choice future code must follow (a `Choice:` line, a new pattern the review held) | `architecture.md`: one rule, with its why |
 | Met something that could hurt production or other people's work | `guardrails.md`: "Never…" or "Only…", with its why |
 | Changed the test account, the way to sign in, or the way to ship | `sign-in.md`, `release.md` |

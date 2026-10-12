@@ -1,7 +1,7 @@
 # Le glossaire d'un projet
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 03
 
 ## Question
@@ -19,3 +19,7 @@ si Theo peut l'y modifier ; comment l'import le trouve ou l'amorce (un `CONTEXT.
 Fait à garder en tête (« Les recettes d'architecture », 2026-10-12) : le langage omniprésent est le
 premier principe des packs. Recommandation : le glossaire devient une huitième pièce de la
 fondation, écrite par la mise en place (sur Basta, le CONTEXT.md existant en serait la base).
+
+## Answer
+
+Theo, 2026-10-12 : « une idée fondamentale », et le développement repose sur le DDD (décision [020](../../../docs/decisions/020-le-developpement-sur-le-ddd.md)). Le glossaire est une pièce obligatoire de la fondation, `.jarvis/glossary.md` : les domaines (ce que chacun couvre, où il vit) et le langage omniprésent de chacun (le mot, son sens, ceux à éviter). La mise en place l'écrit depuis l'existant (CONTEXT.md…) ; plan, review et foundation-update s'en servent ; l'answerer le lit.

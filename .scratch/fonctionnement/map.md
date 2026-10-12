@@ -104,6 +104,7 @@ décider avant de construire.
 - [Un dépôt qui a déjà ses fichiers](issues/07-un-depot-qui-a-deja-les-siens.md) : `setup` garde le contenu, `CLAUDE.md` devient `AGENTS.md` et son lien.
 - [Ce qui passe par quel canal](issues/09-ce-qui-passe-par-quel-canal.md) : consigne courte, méthode en skill, projet en fondation, règle lancée par Jarvis.
 - [Le socle commun des sessions](issues/10-le-socle-commun-des-sessions.md) : rôle court + `AGENTS.md` + `.jarvis/`, `guardrails.md` toujours.
+- [Le glossaire d'un projet](issues/20-le-glossaire-d-un-projet.md) : une pièce obligatoire de la fondation, `.jarvis/glossary.md` — les domaines et leur langage omniprésent ; le développement repose sur le DDD (décision 020).
 
 ## Not yet specified
 
@@ -112,7 +113,6 @@ décider avant de construire.
   d'architecture (le catalogue des packs comme recommandations), qui écrit un manifeste
   d'architecture par partie puis lance le scaffold. À maquetter d'abord ; la création passe encore
   par l'ancien tunnel.
-- **Le glossaire d'un projet** : ticket ouvert, non construit.
 - **La discussion libre comme porte d'entrée** (Theo, 2026-10-12) : elle reste en lecture seule
   dans le dossier de la personne, et passe la main aux flux par des ponts. Deux existent :
   « transforme ça en ticket (et lance-le) » (`to-ticket`, `ticket_create`) et « fais la mise en

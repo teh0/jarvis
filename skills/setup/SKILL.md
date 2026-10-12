@@ -38,6 +38,7 @@ English.
 | `jarvis.yaml` | required | — |
 | `guardrails.md` | recommended, offer it first | at the next `setup` |
 | `product.md` | optional | at the next `setup` |
+| `glossary.md` | required: the domains and their ubiquitous language (decision 020) | — |
 | `architecture.md` | optional | at the first structural choice of a ticket |
 | `sign-in.md` | optional | at the first demo |
 | `release.md` | optional | at the first release |
@@ -86,7 +87,7 @@ The session tells you so. Then the screen is the conversation; keep the terminal
   - `Passe <file>` → don't write it, go to the next piece.
 - **Jarvis proves `install`, `verify` and `run` itself** as soon as `jarvis.yaml` is written, and
   shows the result. Don't run them; if one is red, the person will tell you.
-- Pieces in this order: `jarvis.yaml`, `guardrails.md`, `product.md`, `architecture.md`,
+- Pieces in this order: `jarvis.yaml`, `guardrails.md`, `product.md`, `glossary.md`, `architecture.md`,
   `sign-in.md` (recommend passing it when no test account is readable), `release.md`, `AGENTS.md`.
 
 ## 3. `jarvis.yaml`, and the proof

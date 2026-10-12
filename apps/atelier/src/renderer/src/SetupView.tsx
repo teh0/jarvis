@@ -156,7 +156,7 @@ export default function SetupView({ project, onClose }: { project: Project; onCl
           <div className="min-h-0 flex-1 overflow-auto px-8 pt-6 pb-44">
             <div className="mx-auto max-w-[760px]">
               {/* The seven pieces: the progression of a ticket, wide. */}
-              <div className="mb-8 grid grid-cols-7 gap-1.5">
+              <div className="mb-8 grid grid-cols-8 gap-1.5">
                 {PIECES.map((p, i) => {
                   const st = s?.statuses[i] ?? 'todo'
                   return (

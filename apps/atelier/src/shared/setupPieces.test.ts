@@ -3,9 +3,9 @@ import { currentPiece, readEntries } from './setupPieces'
 
 describe('currentPiece', () => {
   it('is the draft being written, otherwise the first left to do', () => {
-    expect(currentPiece(['done', 'draft', 'todo', 'todo', 'todo', 'todo', 'todo'])).toBe(1)
-    expect(currentPiece(['done', 'done', 'skip', 'todo', 'todo', 'todo', 'todo'])).toBe(3)
-    expect(currentPiece(['done', 'done', 'skip', 'done', 'skip', 'done', 'done'])).toBe(-1)
+    expect(currentPiece(['done', 'draft', 'todo', 'todo', 'todo', 'todo', 'todo', 'todo'])).toBe(1)
+    expect(currentPiece(['done', 'done', 'skip', 'todo', 'todo', 'todo', 'todo', 'todo'])).toBe(3)
+    expect(currentPiece(['done', 'done', 'skip', 'done', 'done', 'skip', 'done', 'done'])).toBe(-1)
   })
 })
 

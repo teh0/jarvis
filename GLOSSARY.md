@@ -104,12 +104,18 @@ les valide, et ils sont écrits dans la **fondation** avec leur chemin et leur r
 _À éviter_ : scope, périmètre, package.
 
 **Fondation** — tout ce qui décrit un projet pour Jarvis et pour l'IA, rangé dans le dépôt, dans
-`.jarvis/` : une partie que Jarvis lit (`jarvis.yaml`) et des textes que l'IA lit (le produit,
-l'architecture, les garde-fous, la fiche). Elle ne garde que ce que le code ne dit pas : ce que
+`.jarvis/` : une partie que Jarvis lit (`jarvis.yaml`) et des textes que l'IA lit (le produit, le
+glossaire, l'architecture, les garde-fous, comment entrer, comment livrer). Elle ne garde que ce que le code ne dit pas : ce que
 l'IA peut lire dans le dépôt, elle le déduit à chaque session. Ses textes disent ce qui doit être,
 et pourquoi, jamais ce qui existe ; pour du code neuf, elle l'emporte sur le code. Elle change par
 une PR, comme le code. Les tickets n'en font pas partie : ils vivent dans Jarvis.
 _À éviter_ : manifeste (l'ancien nom d'une de ses parties), config.
+
+**Glossaire du projet** — la pièce de la fondation qui nomme les **domaines** du projet (ce que
+chacun couvre, où il vit dans le code) et leur **langage omniprésent** : les mots justes, le même dans
+la bouche du client, les tickets, le code et les tests, et ceux à éviter
+([020](docs/decisions/020-le-developpement-sur-le-ddd.md)). Toute session le lit avant de nommer.
+_À éviter_ : vocabulaire, dictionnaire.
 
 **Mise en place** — ce qui fait d'un dossier, ou d'une idée, un projet de Jarvis : l'IA écrit la
 **fondation** avec toi, une pièce à la fois, en une conversation ; tu valides chacune, tu passes

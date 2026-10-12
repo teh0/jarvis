@@ -1681,7 +1681,7 @@ app.whenReady().then(() => {
     for (const [source, dir] of [['repo', project], ['setup', setupDir]] as const) {
       if (!dir || !existsSync(join(dir, '.jarvis'))) continue
       const { foundation, error } = foundationOf(dir)
-      const texts = ['guardrails.md', 'product.md', 'architecture.md', 'sign-in.md', 'release.md'].filter((f) =>
+      const texts = ['guardrails.md', 'product.md', 'glossary.md', 'architecture.md', 'sign-in.md', 'release.md'].filter((f) =>
         existsSync(join(dir, '.jarvis', f)),
       )
       return { source, foundation, error, texts, agents: existsSync(join(dir, 'AGENTS.md')) }

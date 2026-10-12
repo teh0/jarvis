@@ -36,7 +36,7 @@ export default function ProjectFoundation({ project }: { project: Project }): Re
 
   if (!f) return <div />
   const parts = f.foundation?.parts ?? []
-  const TEXTS = ['guardrails.md', 'product.md', 'architecture.md', 'sign-in.md', 'release.md']
+  const TEXTS = ['guardrails.md', 'product.md', 'glossary.md', 'architecture.md', 'sign-in.md', 'release.md']
 
   // The pieces: the setup's when one is under way, otherwise what the repo holds.
   const statuses: PieceStatus[] =
@@ -68,7 +68,7 @@ export default function ProjectFoundation({ project }: { project: Project }): Re
         <p className="text-[15px] font-semibold">{title}</p>
         <p className="mx-auto mt-1.5 max-w-[56ch] text-ui text-muted-foreground">{text}</p>
         {/* The seven pieces, the setup screen's progression: what will be written, or what is. */}
-        <div className="mx-auto mt-7 grid max-w-[620px] grid-cols-7 gap-1.5 text-left">
+        <div className="mx-auto mt-7 grid max-w-[620px] grid-cols-8 gap-1.5 text-left">
           {PIECES.map((p, i) => (
             <div key={p.id} className={cn('flex min-w-0 flex-col gap-1.5', statuses[i] === 'done' && 'mep-done', statuses[i] === 'skip' && 'mep-skip')}>
               <span className={cn('truncate text-note', statuses[i] === 'done' ? 'text-foreground' : 'text-muted-foreground')}>

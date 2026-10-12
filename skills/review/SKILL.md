@@ -42,6 +42,7 @@ Read the diff once with the plan beside it.
 - **Each task**: its boxes ticked, its commit in the range, its files touched.
 - **Extra**: code the ticket didn't ask for, a file it didn't name, anything in "Out of scope".
 - **Misunderstood**: the right place, the wrong behaviour.
+- **Names**: new names follow `.jarvis/glossary.md`; a synonym it lists under _Avoid_ is a finding.
 - **Each `Choice:` line**: holds (one line why) or contested (it's then a finding).
 - **What a person will meet**: the request names one case; a person meets others. For behaviour
   the ticket is silent on, judge by what a reasonable person using the software expects. Its
