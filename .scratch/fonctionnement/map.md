@@ -82,8 +82,6 @@ décider avant de construire.
 
 ## Not yet specified
 
-- **Comment la création remplit la fondation** et **comment l'import la remplit** : à voir une fois
-  les champs et la règle « déduit ou écrit » tranchés. C'est là que l'init v1 se raccordera.
 - **L'écran et les instructions de l'init v2** : redessinés sur la fondation et le socle commun, une
   fois ceux-ci arrêtés ; peut-être deux mises en page (créer : la conversation au centre ; importer :
   ce que l'IA a compris au centre), mêmes pièces.
