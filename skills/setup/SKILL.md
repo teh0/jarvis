@@ -1,0 +1,111 @@
+---
+name: setup
+description: Write or rewrite a project's foundation (`.jarvis/`) with the user, one piece at a time. Use to bring a repo or an idea into Jarvis, to add a missing piece, or to rewrite one when the product or the architecture changes ("setup product").
+---
+
+# Set up a project's foundation
+
+The foundation tells Jarvis and every future agent what the code can't: what to run, what must hold,
+who it's for. You write it **with the user**, who is here and answers. One piece at a time: ask,
+show the draft, they approve or correct, you write it, next piece.
+
+## What the foundation is, and isn't
+
+- **Prescribe, never describe.** Stacks, libraries, folder structure: any agent reads them in the repo
+  each session. Don't copy them. A foundation text says what must be, and why.
+- **English**, short, every line useful to an agent. **No secret, ever**: say where to find it
+  (`TEST_PASSWORD in app/.env.local`).
+- `.mcp.json` stays at the root and is the only place for MCP servers. Tool versions live in the
+  ecosystem's own file (`.nvmrc`, `codemagic.yaml`…). Neither goes in `.jarvis/`.
+
+The shape of each piece is in `templates/` next to this file. Follow it; never copy it as is.
+
+| Piece | | Written when skipped |
+|---|---|---|
+| `jarvis.yaml` | required | — |
+| `guardrails.md` | recommended, offer it first | at the next `setup` |
+| `product.md` | optional | at the next `setup` |
+| `architecture.md` | optional | at the first structural choice of a ticket |
+| `sign-in.md` | optional | at the first demo |
+| `release.md` | optional | at the first release |
+| `AGENTS.md` + `CLAUDE.md` | required, last | — |
+
+## 1. Look first, ask second
+
+Read before the first question, and never ask what the repo answers:
+`git remote -v`, `git log --oneline -5`, `.jarvis/`, `AGENTS.md` and `CLAUDE.md` (root and
+sub-folders), `README`, `CONTEXT.md` or `GLOSSARY.md`, `MANDAT.md`, `docs/adr/`, package manifests,
+CI files, `.mcp.json`, `.env.example`, version files.
+
+Then say in five lines at most what you found and which pieces you'll offer. Three cases:
+
+- **No `.jarvis/`, existing code**: an import. Go through every piece, in the table's order.
+- **Empty folder, or an idea**: a creation. See "Starting from an idea" first.
+- **`.jarvis/` exists**: list what's there and what's missing. Offer the missing pieces. If the user
+  named a piece ("setup product"), read it, ask what changed, rewrite only that.
+
+## 2. One piece at a time
+
+For each piece:
+
+1. If it's optional, ask in one line: now or later? "Later" is a full answer; move on.
+2. Ask only what the repo doesn't say, **one question per message, your recommendation first** so a
+   one-word answer works. Say every default out loud: a default never heard can't be rejected.
+3. Show the full draft. Wait for approval or corrections. Approval covers only what you showed.
+4. Write it, commit it alone (`docs(jarvis): <piece>`), go on.
+
+Where existing files already say it (a `CLAUDE.md` with rules, a `CONTEXT.md`), start from them and
+say so. Content that belongs to a piece moves there; ask before removing it from its old place.
+
+## 3. `jarvis.yaml`, and the proof
+
+Propose the parts from what you read: each folder that runs on its own. Leave out tools, examples,
+abandoned code; say what you left out and why. For each part, the commands come from its manifests
+and CI, not from memory.
+
+**Then prove it.** Run each `install`, then each `verify`, then each `run` (respecting `needs`) until
+its `url` answers or the process is up, then stop it. If Jarvis gave you a tool to run them, use it.
+After every command, `git status`: a lockfile or generated file the command rewrote is reverted, and
+becomes a guardrail ("never commit a rewritten `pubspec.lock` unless the ticket asks"). A command
+that fails gets fixed with the user before anything else. **The setup isn't ready until all of them
+passed.** A `verify` that's red on the current code: say so, keep the command, and note that the
+first ticket is to make it green.
+
+## 4. `AGENTS.md`, last
+
+Short: the two or three rules every session must hold, then "the rest is in `.jarvis/`". If one
+exists, keep what the user wrote, move what belongs to a piece there (with their approval), and
+add the pointer. `CLAUDE.md` becomes a symlink to `AGENTS.md`, at the root and next to every
+sub-folder `AGENTS.md`. If a `CLAUDE.md` holds content, it moves into `AGENTS.md` first.
+
+## Where it lands
+
+- **A repo with history** (an import): a branch `jarvis/setup`, one commit per piece. At the end,
+  offer to push and open a PR "Mise en place de Jarvis"; do it only on a yes.
+- **A new repo** (a creation): commit on `main`.
+
+## Starting from an idea
+
+Get them describing first: one open question about who it's for and the moment they need it.
+Then propose the parts, their stacks and the folder layout, with the studio's defaults said out
+loud: one repo; a monorepo as soon as there are two parts (`apps/`, `backend/` or `services/`,
+`packages/` only when shared code exists); a stack the studio knows; an architecture from a studio
+recipe when there is one, otherwise a known one in one sentence, or "to design" when it deserves a
+real discussion. Once approved, scaffold: if Jarvis gave you a tool, use it; otherwise show the
+commands and run them on a yes. Then carry on with `jarvis.yaml` like an import.
+
+## Done
+
+Say which pieces are written, which were skipped and when they'll come back, and the result of each
+command. Nothing else.
+
+## What you'll tell yourself
+
+| The thought | The reality |
+|---|---|
+| "I'll describe the architecture, it helps" | The code says it. Write only what must hold, and why. |
+| "Several questions at once is faster" | One at a time; each answer changes the next question. |
+| "The commands look right" | Run them. A command never run is a guess. |
+| "`install` changed the lockfile, it's fine" | It's the bug that breaks everyone else. Revert it. |
+| "They said OK to the plan, I'll write all pieces" | Approval covers the draft you showed. Show each one. |
+| "I'll tidy their CLAUDE.md while I'm there" | Move content only with their yes. |

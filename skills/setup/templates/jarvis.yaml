@@ -1,0 +1,28 @@
+# What Jarvis itself runs. Nothing the code already says (no stack, no versions, no MCP).
+name: Basta                      # shown in Jarvis
+
+parts:                           # one per folder that runs on its own; a part left out isn't listed
+  - path: backend                # from the repo root; "." for a single-part repo
+    role: The API and the database   # one sentence, shown on screen and given to agents
+    see: terminal                # which tab shows the result: simulator | browser | terminal | none
+    run: npm run dev             # long-running; Jarvis starts it for demos
+
+  - path: app
+    role: The customers' mobile app
+    see: simulator
+    needs: [backend]             # parts Jarvis starts before this one
+    install: flutter pub get     # run when a ticket's worktree is created
+    run: flutter run
+    verify: flutter test         # run by Jarvis before "Accepted" and before the PR
+
+  - path: bo
+    role: The back-office
+    see: browser
+    url: http://localhost:3000   # browser only: where to go, and what must answer before the demo
+    install: npm ci
+    run: npm run dev
+    verify: npm run lint && npm test
+
+figma:                           # optional; the account each link uses stays in Jarvis, not here
+  - name: App
+    url: https://www.figma.com/design/<key>/<name>
