@@ -110,10 +110,15 @@ exists, keep what the user wrote, move what belongs to a piece there (with their
 add the pointer. `CLAUDE.md` becomes a symlink to `AGENTS.md`, at the root and next to every
 sub-folder `AGENTS.md`. If a `CLAUDE.md` holds content, it moves into `AGENTS.md` first.
 
-**Another workflow's ticket setup** (an "Agent skills" block sending issues to GitHub, Linear…, a
-`docs/agents/issue-tracker.md`): in Jarvis, tickets live in Jarvis. Don't carry that block into
-`AGENTS.md`; say so in the draft's one-line summary, and keep only what still holds (the glossary,
-the ADRs). A session that reads "issues live on GitHub" will open one on the client's tracker.
+**One workflow only: Jarvis's.** Two AI workflows can't share a repo: their rules contradict and a
+session follows whichever it read last. If the repo carries another one (Matt Pocock's "Agent
+skills" block and `docs/agents/`, Superpowers, Spec-Kit's `.specify/`, Ruflo or claude-flow, another
+workflow's skills, agents or hooks in `.claude/`), the setup **removes it**: not carried into
+`AGENTS.md`, its files deleted in their own commit `chore(jarvis): retire <workflow>`, at the
+`AGENTS.md` piece. In that piece's one-line summary, list what goes and what each did, and wait for
+the person's validation like any piece. Keep what still holds whatever the workflow (the glossary,
+the ADRs, the project's own scripts). If the person wants to keep the other workflow, stop: the
+project isn't for Jarvis.
 
 ## Where it lands
 
