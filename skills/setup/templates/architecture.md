@@ -4,6 +4,19 @@
 When existing code breaks a rule, new code still follows the rule; propose a ticket for the gap.
 This comment is for the writer: don't copy it. -->
 
+## How a domain is filed
+
+<!-- The model: a real domain of this project, the best filed one (an import) or the one the scaffold
+created (a new project). A new domain is filed the same way. -->
+
+`<path/to/domain>/` — <the domain, from glossary.md>
+
+```
+<domain>/
+  <folder>/    <what goes here, one line>
+  <folder>/    <what goes here>
+```
+
 ## Rules
 
 - <Rule.> <Why.>

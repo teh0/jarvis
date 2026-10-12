@@ -21,5 +21,10 @@ mise en place à partir de ce qui existe (un `CONTEXT.md`, un `GLOSSARY.md`, les
 les sessions le lisent avant de nommer ; `plan` dit le domaine du ticket et nomme avec ses mots ;
 `review` refuse un synonyme listé à éviter ; `foundation-update` y ajoute un mot nouveau.
 
+**Le code est rangé par domaine**, et l'architecture de chaque projet montre **un domaine modèle**,
+pris dans son propre code (le mieux rangé à l'import, celui du scaffold à la création) : son
+arborescence, une ligne par dossier. Un exemple à recopier guide mieux l'IA qu'une règle écrite ;
+`.jarvis/architecture.md` devient donc obligatoire, court.
+
 Pas de DDD « tactique » imposé (agrégats, entités, repositories partout) : le cap d'architecture le
 laisse à chaque stack. On en ajoutera si de vrais tickets le demandent.

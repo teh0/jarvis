@@ -39,7 +39,7 @@ English.
 | `guardrails.md` | recommended, offer it first | at the next `setup` |
 | `product.md` | optional | at the next `setup` |
 | `glossary.md` | required: the domains and their ubiquitous language (decision 020) | — |
-| `architecture.md` | optional | at the first structural choice of a ticket |
+| `architecture.md` | required, short: the **model domain** (how one domain is filed, taken from the repo), then the project's few rules | — |
 | `sign-in.md` | optional | at the first demo |
 | `release.md` | optional | at the first release |
 | `AGENTS.md` + `CLAUDE.md` | required, last | — |
