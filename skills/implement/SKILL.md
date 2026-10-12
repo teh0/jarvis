@@ -52,6 +52,10 @@ own (a lock file), put it back now, or the implementer will take it for a change
 Read the tasks once against each other: a name one produces that another consumes, a file two of
 them touch. A mismatch is a ruling you make now, recorded, and carried into both dispatches.
 
+**Back from `review`.** If the ticket's last review says "To fix", its numbered findings are your
+next task: write it under the review as `Task N: fixes from review (round R)`, with the five boxes
+and one line per finding, and dispatch it like any task. Fix only those findings.
+
 ## 2. Each task, in order, one at a time
 
 1. **Dispatch** a fresh implementer with [implementer-prompt.md](implementer-prompt.md), on
