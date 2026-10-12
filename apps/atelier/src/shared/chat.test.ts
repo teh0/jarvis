@@ -46,7 +46,7 @@ describe('the conversation', () => {
 
   it("says Jarvis's own tools in the person's words", () => {
     const items = chatItems(
-      [assistant('m', [{ type: 'tool_use', id: 'c', name: 'mcp__atelier__ticket_create', input: { title: 'Coupon en pourcentage' } }])],
+      [assistant('m', [{ type: 'tool_use', id: 'c', name: 'mcp__atelier__ticket_create', input: { body: '# Coupon en pourcentage\n\nLe coupon…', type: 'bug' } }])],
       '/r',
     )
     expect(items).toEqual([expect.objectContaining({ kind: 'action', activity: { id: 'c', verb: 'ticket', target: 'Coupon en pourcentage' } })])

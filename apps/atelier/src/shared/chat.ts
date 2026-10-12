@@ -28,7 +28,8 @@ function atelierActivity(id: string, tool: string, input: Record<string, unknown
   const name = tool.replace(/^mcp__atelier__/, '')
   switch (name) {
     case 'ticket_create':
-      return { id, verb: 'ticket', target: String(input['title'] ?? '') }
+      // Its title is the body's first line, « # … ».
+      return { id, verb: 'ticket', target: /^#\s+(.+)$/m.exec(String(input['body'] ?? ''))?.[1]?.trim() ?? '' }
     case 'setup_open':
       return { id, verb: 'setup', target: '' }
     case 'ask':

@@ -315,17 +315,19 @@ function UserMessage({ text, pending }: { text: string; pending?: boolean }): Re
 /** What it did between two messages: folded to one line, unfolded on click. */
 function Actions({ list }: { list: Extract<ChatItem, { kind: 'action' }>[] }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const notable = list.filter((a) => ['ticket', 'setup', 'secret'].includes(a.activity.verb))
-  const shown = open ? list : list.slice(-1)
+  // What changes something outside the conversation stays in view; the rest folds.
+  const isNotable = (a: Extract<ChatItem, { kind: 'action' }>): boolean => ['ticket', 'setup', 'secret'].includes(a.activity.verb)
+  const notable = list.filter(isNotable)
+  const shown = open ? list.filter((a) => !isNotable(a)) : list.filter((a) => !isNotable(a)).slice(-1)
   return (
     <div className="flex flex-col gap-1">
       {notable.map((a) => (
         <ActionLine key={`n-${a.id}`} a={a.activity} strong />
       ))}
-      {list.length > 1 && (
+      {list.length - notable.length > 1 && (
         <button className="flex w-fit items-center gap-1 text-note text-muted-foreground hover:text-foreground" onClick={() => setOpen((v) => !v)}>
           <ChevronDown className={cn('size-3 transition-transform', !open && '-rotate-90')} />
-          {t('chat.actions', { count: list.length })}
+          {t('chat.actions', { count: list.length - notable.length })}
         </button>
       )}
       {shown.map((a) => (
