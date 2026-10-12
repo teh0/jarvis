@@ -64,3 +64,5 @@ Theo, 2026-10-12 :
   champs de jarvis.yaml »).
 - **Le premier skill écrit** : `triage`, essayé sur 3 ou 4 vraies demandes de support ; puis `plan`,
   `implement`, `review` sur un même ticket mené au bout.
+
+Renommé ensuite (« Le skill cleanup ») : `triage` devient **`cleanup`** ; ce que fait le triage de Matt va dans `plan`.
