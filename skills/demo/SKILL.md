@@ -104,6 +104,10 @@ carries what he needs and nothing else.
 - **todo**: what *he* has to do for the next attempt to get through, one concrete gesture per line
   ("Apply migration 20261012 on a test database", "Add a fresh test account to the project's
   secrets"). Empty when a failure goes back to code: the fix is the code's job.
+  The gesture happens where the project's foundation says things run and who does them
+  (`.jarvis/guardrails.md`, `.jarvis/release.md`). A project with one environment, where a human
+  applies migrations by hand: the todo is "apply migration X in production, deploy the
+  Functions", then "answer the demo". Never invent an environment the project doesn't have.
 
 Jarvis reads the steps: all `ok`, the ticket goes to "to check"; a `failed`, it goes back to code once; `blocked`
 or failed twice, it waits for Theo. Leave the app and the device as they are: he may want to touch
