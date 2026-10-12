@@ -303,7 +303,9 @@
     "donePassed": "{{list}} : à la première occasion.",
     "committed": "commité",
     "openPr": "Ouvrir la PR « Mise en place de Jarvis »",
-    "prMessage": "Pousse la branche jarvis/setup et ouvre la PR « Mise en place de Jarvis ». Puis dis-moi son lien."
+    "prMessage": "Pousse la branche jarvis/setup et ouvre la PR « Mise en place de Jarvis ». Puis dis-moi son lien.",
+    "prOpened": "PR n°{{number}} ouverte : à fusionner pour que Jarvis lise la fondation.",
+    "seePr": "Voir la PR"
   },
   "projectPiece": {
     "missing": "{{title}} : pas encore écrit",

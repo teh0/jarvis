@@ -53,6 +53,10 @@ export type SetupState = {
   last: string
   /** what the AI did last, newest last: what it read, searched, ran, wrote (its tool calls) */
   activity: Activity[]
+  /** the session is answering right now (Claude Code's own start/stop hooks), not waiting for you */
+  busy: boolean
+  /** the setup's PR, once opened */
+  pr: { number: number; url: string; state: string } | null
 }
 
 /** One of the AI's actions, as the screen says it. */
@@ -94,6 +98,15 @@ export function activityOf(id: string, name: string, input: Record<string, unkno
     default:
       return null
   }
+}
+
+/**
+ * A piece left to do while a later one is written was passed, whether with
+ * the « Passer » button or in the conversation: the session moved on.
+ */
+export function settled(statuses: PieceStatus[]): PieceStatus[] {
+  const last = statuses.reduce((n, s, i) => (s === 'done' || s === 'draft' ? i : n), -1)
+  return statuses.map((s, i) => (s === 'todo' && i < last ? 'skip' : s))
 }
 
 /** The first piece neither done nor passed: what the setup works on. */

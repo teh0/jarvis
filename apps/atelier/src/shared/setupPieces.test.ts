@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityOf, currentPiece, readEntries } from './setupPieces'
+import { activityOf, currentPiece, readEntries, settled } from './setupPieces'
 
 describe('currentPiece', () => {
   it('is the draft being written, otherwise the first left to do', () => {
@@ -23,5 +23,13 @@ describe('activityOf', () => {
     expect(activityOf('2', 'Grep', { pattern: 'session', path: '/w/basta/backend' }, '/w/basta')?.target).toBe('« session » dans backend')
     expect(activityOf('3', 'Bash', { command: 'flutter test', description: 'Run the app tests' }, '/w')?.target).toBe('Run the app tests')
     expect(activityOf('4', 'TodoWrite', {}, '/w')).toBeNull()
+  })
+})
+
+describe('a piece passed in the conversation', () => {
+  it('counts as passed once a later piece is written', () => {
+    expect(settled(['done', 'todo', 'done', 'todo'])).toEqual(['done', 'skip', 'done', 'todo'])
+    expect(settled(['done', 'todo', 'draft'])).toEqual(['done', 'skip', 'draft'])
+    expect(settled(['todo', 'todo'])).toEqual(['todo', 'todo'])
   })
 })

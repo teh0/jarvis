@@ -120,7 +120,8 @@ export default function SetupView({
     setFixing(false)
   }
 
-  const mode: 'work' | 'ask' | 'idle' = question ? 'ask' : !s?.alive ? 'idle' : status === 'draft' && !sent ? 'idle' : 'work'
+  // « Jarvis travaille » only while the session answers (its own hooks say so); otherwise it's yours.
+  const mode: 'work' | 'ask' | 'idle' = question ? 'ask' : !s?.alive || !s.busy ? 'idle' : status === 'draft' && !sent ? 'idle' : 'work'
   // Working: what Jarvis is doing right now. Otherwise, what it last said (often the why of a question).
   const doing = s?.activity?.at(-1)
   const said = (s?.last ?? '').split('\n').find((l) => l.trim())
@@ -600,10 +601,19 @@ function Done({ s, onPr }: { s: SetupState; onPr: () => void }): React.JSX.Eleme
           </div>
         ))}
       </div>
-      <div className="mt-5 flex justify-center gap-2">
-        <Button size="sm" className="h-7 text-ui" onClick={onPr}>
-          {t('setupView.openPr')}
-        </Button>
+      <div className="mt-5 flex items-center justify-center gap-3">
+        {s.pr ? (
+          <>
+            <span className="text-ui text-muted-foreground">{t('setupView.prOpened', { number: s.pr.number })}</span>
+            <Button size="sm" className="h-7 text-ui" onClick={() => window.open(s.pr!.url, '_blank')}>
+              {t('setupView.seePr')}
+            </Button>
+          </>
+        ) : (
+          <Button size="sm" className="h-7 text-ui" onClick={onPr}>
+            {t('setupView.openPr')}
+          </Button>
+        )}
       </div>
     </div>
   )

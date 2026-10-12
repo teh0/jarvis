@@ -2,11 +2,12 @@ import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { PIECES, currentPiece, readEntries, activityOf, type Activity, type Check, type PieceStatus, type SetupState } from '../shared/setupPieces.js'
+import { PIECES, currentPiece, settled, readEntries, activityOf, type Activity, type Check, type PieceStatus, type SetupState } from '../shared/setupPieces.js'
 import { foundationOf } from './foundation.js'
 import { runCommands } from './route.js'
 import * as repo from './repo.js'
 import { transcriptPath, lastMessage } from './transcript.js'
+import { busySessions } from './draft.js'
 
 /**
  * What the setup screen shows, read from facts: the setup's worktree (which
@@ -139,7 +140,7 @@ export async function setupState(
   env: Record<string, string> = {},
 ): Promise<SetupState> {
   const passed = skipped(d.folder)
-  const statuses: PieceStatus[] = await Promise.all(
+  const raw: PieceStatus[] = await Promise.all(
     PIECES.map(async (p): Promise<PieceStatus> => {
       // The tidy-up leaves no file: its list is a draft, deleted once done; its commit says it.
       if (p.id === 'tidy' && !existsSync(join(d.cwd, p.file)))
@@ -150,6 +151,7 @@ export async function setupState(
       return f.dirty ? 'draft' : 'done'
     }),
   )
+  const statuses = settled(raw)
   const current = currentPiece(statuses)
   const piece = current >= 0 ? PIECES[current] : null
   let text = ''
@@ -183,5 +185,32 @@ export async function setupState(
     activity: t.activity,
     commits: await repo.commitsAhead(d.cwd),
     last: d.session ? (lastMessage(d.session) ?? '') : '',
+    busy: d.alive && !!d.session && busySessions(d.folder).includes(d.session),
+    pr: setupPr(d.cwd),
   }
+}
+
+/**
+ * The setup's PR, asked of GitHub at most every 30 s (the screen reads every
+ * second): the session opens it when the person says so, the screen sees it.
+ */
+const prs = new Map<string, { at: number; pr: SetupState['pr'] }>()
+function setupPr(cwd: string): SetupState['pr'] {
+  const seen = prs.get(cwd)
+  if (!seen || Date.now() - seen.at > 30_000) {
+    prs.set(cwd, { at: Date.now(), pr: seen?.pr ?? null })
+    const child = spawn('gh', ['pr', 'view', '--json', 'number,url,state'], { cwd })
+    let out = ''
+    child.stdout.on('data', (b) => (out += b))
+    child.on('error', () => undefined)
+    child.on('exit', (code) => {
+      if (code !== 0) return
+      try {
+        prs.set(cwd, { at: Date.now(), pr: JSON.parse(out) as SetupState['pr'] })
+      } catch {
+        /* not JSON: no PR */
+      }
+    })
+  }
+  return prs.get(cwd)?.pr ?? null
 }
