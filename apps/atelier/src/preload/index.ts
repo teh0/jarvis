@@ -209,8 +209,13 @@ const atelier = {
   /** Revert a part to its value before a change; one more row in the history. */
   revertChange: (id: number): Promise<void> => ipcRenderer.invoke('projectSheet:revert', id),
   /** A project's own session — the free discussion or the setup: open it (or get the running one), read it, stop it. */
-  startProjectSession: (project: string, kind: 'discussion' | 'setup'): Promise<{ ok: boolean; reason: string; key: string }> =>
-    ipcRenderer.invoke('projectSession:start', project, kind),
+  startProjectSession: (
+    project: string,
+    kind: 'discussion' | 'setup',
+    revision = false,
+  ): Promise<{ ok: boolean; reason: string; key: string }> => ipcRenderer.invoke('projectSession:start', project, kind, revision),
+  /** One piece of the foundation, as text (null if not written). */
+  foundationFile: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('foundation:file', project, file),
   projectSession: (
     project: string,
     kind: 'discussion' | 'setup',

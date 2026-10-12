@@ -59,6 +59,11 @@ Then say in five lines at most what you found and which pieces you'll offer. Thr
 - **`.jarvis/` exists**: list what's there and what's missing. Offer the missing pieces. If the user
   named a piece ("setup product"), read it, ask what changed, rewrite only that.
 
+**A revision** (the session says so): the foundation exists. Go through the pieces in order and
+reread each against today's code. One that still holds: say so in one line, write nothing, go on.
+One that changed: rewrite its file (a draft, not committed) and wait for the person's gesture, as
+for a new piece. Done when every piece was reread.
+
 ## 2. One piece at a time
 
 For each piece:

@@ -31,7 +31,16 @@ import Terminal from './Terminal'
  * question. Everything shown is read (the worktree, the transcript, Jarvis's
  * own proof of the commands); the person's gestures are said to the session.
  */
-export default function SetupView({ project, onClose }: { project: Project; onClose: () => void }): React.JSX.Element {
+export default function SetupView({
+  project,
+  revision = false,
+  onClose,
+}: {
+  project: Project
+  /** a revision: the foundation exists; the AI rereads each piece against today's code */
+  revision?: boolean
+  onClose: () => void
+}): React.JSX.Element {
   const [s, setS] = useState<SetupState | null>(null)
   const [folderId, setFolderId] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
@@ -44,7 +53,7 @@ export default function SetupView({ project, onClose }: { project: Project; onCl
   const [sent, setSent] = useState<string | null>(null)
 
   useEffect(() => {
-    void window.atelier.startProjectSession(project.path, 'setup').then((r) => !r.ok && setFailure(r.reason))
+    void window.atelier.startProjectSession(project.path, 'setup', revision).then((r) => !r.ok && setFailure(r.reason))
     void window.atelier.projectSession(project.path, 'setup').then((d) => d && setFolderId(d.folder))
   }, [project.path])
 
@@ -240,6 +249,11 @@ export default function SetupView({ project, onClose }: { project: Project; onCl
                       </Button>
                     </div>
                   )}
+                </section>
+              ) : s && revision && s.alive ? (
+                <section className="mep-enter">
+                  <div className="mb-3.5 text-[15px] font-semibold">{t('setupView.revising')}</div>
+                  <Writing activity={s.activity ?? []} />
                 </section>
               ) : s ? (
                 <Done s={s} onPr={() => void window.atelier.setupView.say(project.path, t('setupView.prMessage'))} />

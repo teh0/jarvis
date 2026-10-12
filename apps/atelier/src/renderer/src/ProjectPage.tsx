@@ -15,7 +15,12 @@ import type { Project, RepoLink } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
-import ProjectFoundation from './ProjectFoundation'
+import ProjectParts from './ProjectParts'
+import ProjectPiece from './ProjectPiece'
+import SetupView from './SetupView'
+import { Banner } from '@/components/design/banner'
+import { PIECES, type SetupState } from '../../shared/setupPieces'
+import { Sparkles } from 'lucide-react'
 import { ProjectDecisions, ProjectGlossary } from './ProjectDocs'
 import ProjectSheet from './ProjectSheet'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
@@ -58,7 +63,24 @@ export default function ProjectPage({
 
   const moved = project.git.dirty + project.git.ahead + project.git.behind
 
-  const [tab, setTab] = useState<'scopes' | 'foundation' | 'glossary' | 'decisions' | 'mcp' | 'sheet' | 'figma'>('foundation')
+  type Tab = 'scopes' | 'guardrails' | 'product' | 'glossary' | 'architecture' | 'signin' | 'release' | 'decisions' | 'mcp' | 'sheet' | 'figma'
+  const [tab, setTab] = useState<Tab>('scopes')
+  // The foundation's pieces are the tabs; a banner says when there's none yet, or a setup under way.
+  const [f, setF] = useState<Awaited<ReturnType<typeof window.atelier.foundation>> | null>(null)
+  const [setupState, setSetupState] = useState<SetupState | null>(null)
+  const [setupOpen, setSetupOpen] = useState<{ revision: boolean } | null>(null)
+  useEffect(() => {
+    const read = (): void => {
+      void window.atelier.foundation(project.path).then(setF)
+      void window.atelier.setupView.state(project.path).then(setSetupState)
+    }
+    read()
+    const timer = setInterval(read, 4000)
+    return () => clearInterval(timer)
+  }, [project.path])
+  const inRepo = f?.source === 'repo'
+  const done = setupState?.statuses.filter((x) => x === 'done').length ?? 0
+  const underway = !inRepo && (setupState?.statuses.some((x) => x !== 'todo') ?? false)
   const [decisions, setDecisions] = useState<number | null>(null)
   useEffect(() => {
     void window.atelier.decisions(project.path).then((l) => setDecisions(l.length))
@@ -119,6 +141,18 @@ export default function ProjectPage({
           {project.name}
           {project.monorepo && <span className="ml-2 text-note font-normal text-muted-foreground">{t('projects.monorepo')}</span>}
         </h2>
+        {inRepo && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1.5"
+            title={t('projectBanner.reviseHint')}
+            onClick={() => setSetupOpen({ revision: true })}
+          >
+            <Sparkles className="size-3.5" />
+            {t('projectBanner.revise')}
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-7" aria-label={t('projectPage.actions')}>
@@ -180,15 +214,31 @@ export default function ProjectPage({
         )}
       </p>
 
-      <nav className="mt-4 mb-4 flex h-9 items-stretch gap-0.5 border-b">
+      {f && !inRepo && (
+        <div className="mt-4 overflow-hidden rounded-md border">
+          <Banner
+            title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
+            detail={underway ? t('projectBanner.underwayDetail', { done, total: PIECES.length }) : t('projectBanner.noneDetail')}
+            action={
+              <Button size="sm" className="h-7 gap-1.5" onClick={() => setSetupOpen({ revision: false })}>
+                <Sparkles className="size-3.5" />
+                {underway ? t('projectBanner.resume') : t('projectBanner.start')}
+              </Button>
+            }
+          />
+        </div>
+      )}
+
+      <nav className="mt-4 mb-4 flex h-9 items-stretch gap-0.5 overflow-x-auto border-b">
         {(
           [
-            ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
-            ['foundation', t('foundation.tab'), null],
-            ['glossary', t('projectDocs.glossaryTab'), null],
+            ['scopes', t('projectPage.tabs.scopes'), f?.foundation?.parts.length ?? project.scopes.length],
+            ...PIECES.filter((p) => !['parts', 'tidy', 'agents'].includes(p.id)).map(
+              (p) => [p.id as Tab, p.name, null] as const,
+            ),
             ['decisions', t('projectDocs.decisionsTab'), decisions],
             ['mcp', t('projectPage.tabs.mcp'), servers],
-            ['sheet', t('projectPage.tabs.sheet'), null],
+            ...(f?.source ? [] : [['sheet', t('projectPage.tabs.sheet'), null] as const]),
             ['figma', t('projectPage.tabs.figma'), figmas],
           ] as const
         ).map(([id, label, n]) => (
@@ -212,7 +262,9 @@ export default function ProjectPage({
         ))}
       </nav>
 
-      {tab === 'scopes' && (
+      {tab === 'scopes' && f?.foundation && <ProjectParts parts={f.foundation.parts} />}
+
+      {tab === 'scopes' && !f?.foundation && (
         <RowGroup>
           {project.scopes.length === 0 && <EmptyRow>{t('projectPage.noScopes')}</EmptyRow>}
           {project.scopes.map((x) => (
@@ -249,9 +301,13 @@ export default function ProjectPage({
         </RowGroup>
       )}
 
-      {tab === 'foundation' && <ProjectFoundation project={project} />}
-
       {tab === 'glossary' && <ProjectGlossary project={project} />}
+
+      {PIECES.filter((p) => p.id === tab && p.id !== 'glossary').map((p) => (
+        <ProjectPiece key={p.id} project={project} piece={p} onWrite={() => setSetupOpen({ revision: inRepo })} />
+      ))}
+
+      {setupOpen && <SetupView project={project} revision={setupOpen.revision} onClose={() => setSetupOpen(null)} />}
 
       {tab === 'decisions' && <ProjectDecisions project={project} />}
 

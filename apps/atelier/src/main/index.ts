@@ -1508,10 +1508,15 @@ app.whenReady().then(() => {
    * running. The discussion reads the repo and creates tickets when told; the
    * setup writes the foundation with you, in its own worktree on `jarvis/setup`.
    */
+  /** A setup asked as a revision: the foundation exists, the AI rereads each piece against today's code. */
+  const revisions = new Set<string>()
+
   const startProjectSession = async (
     project: string,
     kind: ProjectSessionKind,
+    revision = false,
   ): Promise<{ ok: boolean; reason: string; key: string }> => {
+    if (revision) revisions.add(project)
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
     const key = PROJECT_SESSION_KEY(kind, p.slug)
@@ -1539,7 +1544,7 @@ app.whenReady().then(() => {
     try {
       if (kind === 'setup') {
         cwd = join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup')
-        await repo.worktree(project, cwd, SETUP_BRANCH)
+        await repo.setupWorktree(project, cwd, SETUP_BRANCH)
         trustFolder(cwd)
       }
     } catch (e) {
@@ -1549,7 +1554,7 @@ app.whenReady().then(() => {
     projectSessions.set(key, session)
     const plugin = pluginDir()
     const figma = figmaForSession(projectDesigns(project))
-    const kickoff = projectSessionKickoff(kind)
+    const kickoff = kind === 'setup' && revisions.delete(project) ? tr('main.setup.revision') : projectSessionKickoff(kind)
     try {
       terminal.open(
         key,
@@ -1605,9 +1610,15 @@ app.whenReady().then(() => {
     }
   }
 
-  ipcMain.handle('projectSession:start', (_e, project: string, kind: ProjectSessionKind) =>
-    startProjectSession(project, kind),
+  ipcMain.handle('projectSession:start', (_e, project: string, kind: ProjectSessionKind, revision = false) =>
+    startProjectSession(project, kind, revision),
   )
+  /** One piece of a project's foundation, as text, for its tab: from the repo, or the setup's branch. */
+  ipcMain.handle('foundation:file', (_e, project: string, file: string) => {
+    if (!/^(\.jarvis\/[a-z-]+\.(md|yaml)|AGENTS\.md)$/.test(file)) return null
+    const f = join(docsDirOf(project), file)
+    return existsSync(f) ? readFileSync(f, 'utf8') : null
+  })
 
   /** A project session: its key, its folder, and whether it runs. */
   ipcMain.handle('projectSession:read', (_e, project: string, kind: ProjectSessionKind) => {

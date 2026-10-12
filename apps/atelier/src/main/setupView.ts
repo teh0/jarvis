@@ -142,8 +142,9 @@ export async function setupState(d: {
       if (p.id === 'tidy' && !existsSync(join(d.cwd, p.file)))
         return (await repo.hasCommitSince(d.cwd, 'chore(jarvis): tidy')) ? 'done' : passed.includes(p.id) ? 'skip' : 'todo'
       if (!existsSync(join(d.cwd, p.file))) return passed.includes(p.id) ? 'skip' : 'todo'
+      // Present and unchanged: done, whether committed by this pass or already in the base.
       const f = await repo.fileProgress(d.cwd, p.file)
-      return f.committed && !f.dirty ? 'done' : f.dirty ? 'draft' : passed.includes(p.id) ? 'skip' : 'todo'
+      return f.dirty ? 'draft' : 'done'
     }),
   )
   const current = currentPiece(statuses)

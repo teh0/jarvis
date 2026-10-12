@@ -636,3 +636,21 @@ export async function hasCommitSince(cwd: string, text: string): Promise<boolean
   const out = await git(cwd, ['log', '--format=%s', `${base}..HEAD`]).catch(() => '')
   return out.split('\n').some((s) => s.includes(text))
 }
+
+/**
+ * The setup's worktree, ready for a new pass: one still holding unmerged work is
+ * resumed as is; one whose work is all in the base is brought up to date; none
+ * yet: created from the up-to-date base (a branch left fully merged is reused).
+ */
+export async function setupWorktree(cwd: string, path: string, branch: string): Promise<void> {
+  const base = await baseRef(cwd).catch(() => 'HEAD')
+  if (existsSync(path)) {
+    const ahead = await commitsAhead(path)
+    const dirty = (await git(path, ['status', '--porcelain']).catch(() => '')).trim() !== ''
+    if (ahead === 0 && !dirty) await git(path, ['merge', '--ff-only', '--quiet', base]).catch(() => undefined)
+    return
+  }
+  const merged = await git(cwd, ['rev-list', '--count', `${base}..${branch}`]).then((n) => n.trim() === '0').catch(() => false)
+  if (merged) await git(cwd, ['branch', '-D', branch]).catch(() => undefined)
+  await worktree(cwd, path, branch)
+}

@@ -274,6 +274,7 @@
     "resume": "Reprendre",
     "optional": "facultative",
     "writing": "Jarvis l’écrit",
+    "revising": "Jarvis relit la fondation contre le code d’aujourd’hui",
     "verb": { "read": "Lit", "search": "Cherche", "run": "Lance", "write": "Écrit", "agent": "Délègue", "skill": "Suit le skill", "ask": "Te pose une question" },
     "pass": "Passer",
     "fix": "Corriger",
@@ -300,6 +301,28 @@
     "committed": "commité",
     "openPr": "Ouvrir la PR « Mise en place de Jarvis »",
     "prMessage": "Pousse la branche jarvis/setup et ouvre la PR « Mise en place de Jarvis ». Puis dis-moi son lien."
+  },
+  "projectPiece": {
+    "missing": "{{title}} : pas encore écrit",
+    "write": "Écrire avec l’IA",
+    "why": {
+      "guardrails": "Ce qu’aucun agent ne fait sur ce projet, et pourquoi. Il s’ajoute aux garde-fous du studio.",
+      "product": "Pour qui est le produit, et ce qui compte pour eux : ce qui départage les choix de l’IA.",
+      "glossary": "Les domaines du projet et leurs mots : l’IA nomme les choses comme le client.",
+      "architecture": "Comment un domaine est rangé, et les rares règles propres au projet.",
+      "signin": "Comment un agent se connecte à l’app pour la démo : le compte, où trouver le secret.",
+      "release": "Comment le projet part en prod : la livraison le suit."
+    }
+  },
+  "projectBanner": {
+    "none": "Pas encore de fondation",
+    "noneDetail": "Jarvis ne sait ni quoi lancer ni quoi vérifier sur ce projet.",
+    "start": "Commencer la mise en place",
+    "underway": "Mise en place commencée",
+    "underwayDetail": "{{done}} pièces sur {{total}} · sur la branche jarvis/setup, pas encore fusionnée",
+    "resume": "Reprendre",
+    "revise": "Réviser la fondation",
+    "reviseHint": "L’IA relit chaque pièce contre le code d’aujourd’hui et ne te montre que ce qui a changé."
   },
   "projectDocs": {
     "glossaryTab": "Glossaire",
@@ -1006,7 +1029,8 @@
     "setup": {
       "validated": "Validé : {{file}}. Commite-la seule, puis passe à la pièce suivante.",
       "fix": "Correction sur {{file}} : {{text}}. Réécris la pièce dans son fichier, sans la commiter, puis attends que je valide.",
-      "skipped": "Passe {{file}} : on la fera plus tard. Ne l'écris pas ; passe à la pièce suivante."
+      "skipped": "Passe {{file}} : on la fera plus tard. Ne l'écris pas ; passe à la pièce suivante.",
+      "revision": "Lance le skill jarvis:setup en révision : la fondation existe déjà. Relis chaque pièce contre le code d'aujourd'hui, dans l'ordre. Une pièce qui tient : dis-le en une ligne et passe. Une pièce qui a changé : réécris son fichier sans le commiter et attends que je valide."
     },
     "route": {
       "resumed": "Tu reprends cette étape après une attente. Le dernier verdict était « {{verdict}} » ({{note}}). Relis le ticket : la personne a pu y répondre ou le compléter.",
