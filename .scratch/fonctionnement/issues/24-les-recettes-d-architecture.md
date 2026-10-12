@@ -37,3 +37,11 @@ Theo, 2026-10-12 : on appelle ça un **pack** (une stack et son architecture). L
 chaque pack est **ce qui se fait le mieux pour la stack**, établi par une recherche sur les
 références de la communauté, pas par goût. Recherches lancées : Flutter, SwiftUI, Next.js
 (`.scratch/fonctionnement/research/`).
+
+Recherches rendues (`.scratch/fonctionnement/research/`) : Flutter (guide officiel, Riverpod 3,
+go_router, freezed, import_lint + un test d'architecture), SwiftUI (MVVM allégé avec @Observable,
+package Swift local pour la frontière, SwiftLint), Next.js (par features, data.ts serveur,
+eslint-plugin-boundaries + server-only). Pas de MCP qui donne des architectures normalisées par
+stack (vérifié le 2026-10-12) : les packs restent au studio. **Chaque pack déclare le MCP officiel
+de sa stack**, proposé à la mise en place dans `.mcp.json` : `dart mcp-server` (Flutter), le
+serveur MCP d'Xcode (SwiftUI), celui de Next.js ; Context7 pour la doc.
