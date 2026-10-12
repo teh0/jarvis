@@ -22,3 +22,9 @@ d'allers-retours, quand il s'arrête et rend la main), ce que Jarvis lit de lui 
 démo hors de Jarvis (le simulateur). Benchmark d'abord : `using-superpowers`,
 `subagent-driven-development`, Matt `ask-matt` et `implement`, notre `routeur`. Essai : Basta n°1
 de bout en bout, en terminal.
+
+Précisé avec Theo (2026-10-12) : dans Jarvis, ce n'est pas `ticket` qui tourne. La boucle de 017
+lance chaque étape dans sa propre session, pour garder un vrai onglet de terminal par étape
+(suivi en direct, coût, relance, taper quand l'étape attend). Des sous-agents dans une session
+n'ont pas de terminal à eux. `ticket` sert hors de Jarvis et aux essais ; les deux suivent la même
+chaîne.
