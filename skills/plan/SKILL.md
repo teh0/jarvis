@@ -43,10 +43,17 @@ Don't fix what you haven't seen fail. Use the `debug` skill if it is there. Othe
 - If you can't make it fail, say so: the cause is a lead, not a finding, and that's a verdict
   (missing information: the exact steps, the version, the account).
 
-Look past the reported case: the same cause usually breaks neighbours (another category, another
-screen). Name them; they go in "Done when".
+## 4. Find the cases the request implies
 
-## 4. Write the brief
+A request names one case; a person using the software meets others. For a bug, the same cause
+usually breaks neighbours (another category, another screen). For a feature, the inputs it will
+meet that nobody wrote down: empty, zero, one, the maximum, going back, doing it twice. Its
+silence on one isn't permission for it to break.
+
+Keep the five most likely to bite a person, most likely first. Each one becomes a "Done when"
+line and gets its test in the task that owns the code. None found is an answer, once you looked.
+
+## 5. Write the brief
 
 In the language of the ticket, added under the existing content:
 
@@ -54,10 +61,10 @@ In the language of the ticket, added under the existing content:
 |---|---|
 | Where it happens | the files and functions, one line each; for a bug, the cause in one or two sentences and the red test |
 | Done when | checkable sentences, each one true or false by looking: "choosing 1 breakfast gives 1 recipe", not "breakfasts work" |
-| Proof | the tests that prove it (name and what they assert), then the demo steps a person would follow in the app |
+| Proof | the demo steps a person would follow in the app; the tests are in the tasks, not repeated here |
 | Out of scope | what a builder might be tempted to touch and shouldn't |
 
-## 5. The verdict
+## 6. The verdict
 
 One of four, with its reason in one line:
 
@@ -67,19 +74,51 @@ One of four, with its reason in one line:
 - **Not for the AI.** Why: a product judgement, an outside access, a manual test only a human can run.
 - **Already done.** Where it lives, or the commit.
 
-## 6. The tasks (ready only)
+## 7. The tasks (ready only)
+
+The plan is the builder's notice: `implement` hands each task to a fresh session that reads only
+the ticket, and ticks the task's boxes as it goes. Write the boxes for it.
 
 A task is the smallest piece that carries its own test and that a reviewer could reject on its
-own. A bug fix is usually one. For each:
+own. A bug fix is usually one. Each task, in the ticket's language:
 
-- **What it delivers**, one sentence.
-- **Files** to create or change.
-- **Tests**: names and assertions, with the exact values. For a bug, task 1 starts from the red test.
-- **Check**: the command to run and what passing looks like.
+````markdown
+### Task N: <what it delivers, in a few words>
 
-Decide what the builder can't: names, signatures, values, which tests. Leave the rest to them. A
-plan longer than the code it describes has written the code; a line that decides nothing ("handle
-edge cases") is a hole.
+**Files:** `path/to/file` (change: `functionName`), `path/to/test` (create)
+**Uses:** <from an earlier task: exact name and signature>   (only with two tasks or more)
+**Gives:** <what a later task relies on: exact name and signature>   (only with two tasks or more)
+
+- [ ] **Red**: <the tests, as code, with the exact values>
+      Run: `<command>` → fails: <the failure line it must print, and why that's the cause>
+- [ ] **Green**: <signature and file; one line on the approach if the test leaves a choice>
+      Run: `<command>` → <N> passed
+- [ ] **Check**: `<command>` → <what passing prints>; `<analyzer>` → nothing new on the touched files
+- [ ] **Reviewed**   (only with two tasks or more)
+- [ ] **Committed**: `<message, in the project's style>`
+````
+
+What each step carries, and no more:
+
+- **Red**: the test code, whole: names, setup, assertions, exact values. It's the one place the
+  plan writes code, because the test is the decision. For a bug, task 1's Red starts from the
+  test you left in the tree: point to it, don't copy it, and write only the tests to add.
+- **Green**: the signature, the file, the values the request pins. The body is the builder's,
+  unless it's an algorithm the test doesn't determine or exact wording the ticket fixes.
+- **Every command** with the output that means it passed or failed for the right reason. A box
+  is ticked on that output.
+
+A plan longer than the code it describes has written the code; a line that decides nothing
+("handle edge cases", "add tests") is a hole. Both are wrong.
+
+## 8. Check the plan
+
+Read it once with the ticket beside it, and fix what you find in place:
+
+- Every "Done when" has a test that makes it true, in some task.
+- Every step lets the builder write exactly one reasonable thing.
+- Names and signatures match across tasks and match the code.
+- Code blocks are tests, not bodies.
 
 ## Handing back
 
@@ -96,3 +135,5 @@ search beyond "Where it happens".
 | "I'll pick the most likely behaviour" | If the request and the code don't settle it, it's a question. |
 | "Done when: the bug is fixed" | Not checkable. Say what a person sees. |
 | "I'll write the whole code in the plan, it's clearer" | Signatures, tests and values. The body is the builder's. |
+| "The test names are enough, the builder will write them" | Then the builder decides the values. Write the test. |
+| "It's a feature, there are no neighbours" | Empty, zero, one, the maximum, going back. Look. |
