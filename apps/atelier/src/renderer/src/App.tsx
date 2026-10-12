@@ -73,6 +73,20 @@ export default function App(): React.JSX.Element {
       }),
     [],
   )
+  // A ticket link clicked in a terminal (« jarvis://ticket/… », written by a discussion): its page opens.
+  useEffect(() => {
+    const open = (e: Event): void => {
+      const id = (e as CustomEvent<string>).detail
+      void window.atelier.ticket(id).then((t) => {
+        if (!t) return
+        setSettingsOpen(false)
+        setPage('tickets')
+        setCapture({ id: t.id, type: t.type, project: t.project, phase: t.phase })
+      })
+    }
+    window.addEventListener('jarvis:open-ticket', open)
+    return () => window.removeEventListener('jarvis:open-ticket', open)
+  }, [])
   const importProject = async (): Promise<void> => {
     const f = await window.atelier.setup.pickFolder()
     if (!f) return

@@ -68,9 +68,11 @@ describe('ticket_create, from a discussion', () => {
 
   it('creates a ready ticket, numbered, and asks the route to start when told', async () => {
     const a = await callTool('ticket_create', { body: '# Pod install fails\n\nThe symptom.', type: 'bug' })
-    expect(a.text).toContain('n°1')
+    expect(a.text).toMatch(/Ticket \w+-1 créé/)
+    // The link that opens the ticket in Jarvis, from the terminal.
+    expect(a.text).toMatch(/jarvis:\/\/ticket\/[a-z0-9]{9}/)
     const b = await callTool('ticket_create', { body: '# Add a filter', type: 'feature', start: true })
-    expect(b.text).toContain('n°2')
+    expect(b.text).toMatch(/Ticket \w+-2 créé/)
     const rows = db.prepare('select title, type, phase, number, slug from ticket order by number').all()
     expect(rows).toEqual([
       { title: 'Pod install fails', type: 'bug', phase: 'ready', number: 1, slug: 'b/basta' },

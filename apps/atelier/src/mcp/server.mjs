@@ -1708,9 +1708,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
           id, SESSION, 'start', 'requested', 'depuis la discussion', at,
         )
-      const n = db.prepare('select number from ticket where id = ?').get(id)?.number
+      const row = db.prepare('select * from ticket where id = ?').get(id)
+      // The link opens the ticket's page in Jarvis, from the terminal: a click on it.
       return textResult(
-        `Ticket n°${n} créé sur le board${a.start === true ? ', et son parcours démarre' : ', en À faire'} : « ${title} ».`,
+        `Ticket ${displayIdOf(row)} créé sur le board${a.start === true ? ', et son parcours démarre' : ', en À faire'} : « ${title} ».\n` +
+          `Donne ce lien à la personne, tel quel et seul sur sa ligne (un clic ouvre le ticket dans Jarvis) : jarvis://ticket/${id}`,
       )
     }
 
