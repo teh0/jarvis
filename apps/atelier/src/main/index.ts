@@ -2107,6 +2107,8 @@ app.whenReady().then(() => {
     try {
       const folder = join(worktreesRoot(), folderSlug(p.slug), releaseFolderId)
       await repo.releaseWorktree(project, folder)
+      // A fresh folder: Claude Code would stop on "do you trust this folder?".
+      trustFolder(folder)
       draft.create(releaseFolderId)
       const session = randomUUID()
       releases.setReleaseSession(id, session, folder)
