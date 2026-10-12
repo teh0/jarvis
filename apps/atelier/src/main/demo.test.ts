@@ -151,7 +151,7 @@ describe('the demo queue, in the database', () => {
     startDemo(b)
     closeDemo(b, 'blocked')
     expect(enqueueReply('tr', 'utilise la base de staging')).toBe(true)
-    expect(demosOf('tr').at(-1)).toMatchObject({ attempt: 2, state: 'queued', reply: 'utilise la base de staging' })
+    expect(demosOf('tr').at(-1)).toMatchObject({ attempt: 2, state: 'queued', reply: 'utilise la base de staging', origin: 'reply' })
     expect(nextDemo(activeDemos())?.ticket).toBe('tr')
     // Not twice: the answered attempt is already waiting.
     expect(enqueueReply('tr', 'encore')).toBe(false)

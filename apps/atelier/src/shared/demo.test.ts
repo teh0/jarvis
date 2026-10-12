@@ -34,6 +34,7 @@ const demo = (x: Partial<DemoRow>): DemoRow => ({
   summary: '',
   todo: '[]',
   reply: '',
+  origin: '',
   feedback: '',
   planned_at: null,
   ...x,

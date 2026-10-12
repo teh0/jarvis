@@ -473,7 +473,8 @@ export default function TicketCapture({
       // A running demo comes to the front: it is the one working.
       const demo = await window.atelier.sessionForPhase(ticketId, DEMO)
       if (!alive) return
-      if (demo && demo.ended_at === null) setSessionTab(DEMO)
+      // Only an old demo session: in a ticket session, the demo is one of its subagents.
+      if (demo && demo.ended_at === null && !steps.some((x) => x.phase === TICKET)) setSessionTab(DEMO)
 
       // The cleanup. We show it even if it no longer runs, so the panel tells
       // the truth.
@@ -1116,7 +1117,7 @@ export default function TicketCapture({
       title={t('ticketCapture.demo.stoppedTitle')}
       detail={t('ticketCapture.demo.stoppedDetail')}
       action={
-        <Button size="sm" variant="outline" className="h-7" onClick={() => toggleTerminal(DEMO)}>
+        <Button size="sm" variant="outline" className="h-7" onClick={() => toggleTerminal(hasTicketSession ? TICKET : DEMO)}>
           {t('ticketCapture.demo.seeSession')}
         </Button>
       }

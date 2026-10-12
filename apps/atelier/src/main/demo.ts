@@ -167,10 +167,10 @@ export function screenshotOf(stepId: number): Uint8Array | null {
 }
 
 /** Queue a demo. `priority` > 0 moves it to the front. */
-export function enqueueDemo(ticket: string, attempt: number, priority = 0): number {
+export function enqueueDemo(ticket: string, attempt: number, priority = 0, origin: DemoRow['origin'] = ''): number {
   const r = open(dbPath())
-    .prepare('insert into demo (ticket, attempt, state, priority, queued_at) values (?, ?, ?, ?, ?)')
-    .run(ticket, attempt, 'queued', priority, new Date().toISOString())
+    .prepare('insert into demo (ticket, attempt, state, priority, queued_at, origin) values (?, ?, ?, ?, ?, ?)')
+    .run(ticket, attempt, 'queued', priority, new Date().toISOString(), origin)
   return Number(r.lastInsertRowid)
 }
 
@@ -190,7 +190,7 @@ export function jumpQueue(ticket: string): boolean {
     return true
   }
   const last = demosOf(ticket).at(-1)
-  enqueueDemo(ticket, (last?.attempt ?? 0) + 1, front)
+  enqueueDemo(ticket, (last?.attempt ?? 0) + 1, front, 'hand')
   return true
 }
 
@@ -203,7 +203,7 @@ export function enqueueReply(ticket: string, reply: string): boolean {
   if (active.some((x) => x.ticket === ticket)) return false
   const front = Math.max(0, ...active.map((x) => x.priority)) + 1
   const last = demosOf(ticket).at(-1)
-  const id = enqueueDemo(ticket, (last?.attempt ?? 0) + 1, front)
+  const id = enqueueDemo(ticket, (last?.attempt ?? 0) + 1, front, 'reply')
   open(dbPath()).prepare('update demo set reply = ? where id = ?').run(reply, id)
   return true
 }

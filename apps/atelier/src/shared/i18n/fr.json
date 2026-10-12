@@ -860,6 +860,13 @@
     "reading": "Lecture de la démo…",
     "launchNow": "Lancer la démo maintenant",
     "relaunch": "Relancer la démo",
+    "origin": {
+      "code": "après le code",
+      "fix": "après la correction",
+      "hand": "relancée à la main",
+      "reply": "après ta réponse",
+      "session": "demandée dans la session"
+    },
     "reply": "Répondre à la démo",
     "replyTitle": "Répondre à la démo",
     "replyHint": "Ta réponse rouvre sa conversation : elle en tient compte et rejoue. Tu pourras continuer à lui parler dans sa session.",

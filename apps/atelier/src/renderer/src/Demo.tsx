@@ -197,6 +197,8 @@ function Attempt({
     <>
       {toggle && <ChevronRight className={cn('size-3.5 shrink-0 text-trait transition-transform', !collapsed && 'rotate-90')} />}
       <span className="whitespace-nowrap">{tr('demo.attempt', { n: t.attempt })}</span>
+      {/* Why there is a second one: after a fix, your answer, a request in the session. */}
+      {t.origin && <span className="truncate font-normal text-muted-foreground">{tr(`demo.origin.${t.origin}`)}</span>}
       <StateLabel state={e.state} label={label} muted />
       {t.steps.length > 0 && (
         <span className="font-mono font-normal tabular-nums text-muted-foreground">

@@ -900,6 +900,13 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'demo', 'reply', "text not null default ''")
     },
   },
+  {
+    name: 'demo: where an attempt comes from',
+    run: (d) => {
+      // « Tentative 2 » said nothing of why there was a second one.
+      addColumn(d, 'demo', 'origin', "text not null default ''")
+    },
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

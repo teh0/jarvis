@@ -1641,7 +1641,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!runningDemo() && PHASE === 'ticket') {
         const last = db.prepare('select attempt, state from demo where ticket = ? order by id desc limit 1').get(TICKET)
         if (last && !['queued', 'running'].includes(last.state))
-          db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, started_at, session) values (?, ?, 'running', 0, ?, ?, ?)").run(
+          db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, started_at, session, origin) values (?, ?, 'running', 0, ?, ?, ?, 'session')").run(
             TICKET,
             last.attempt + 1,
             now(),

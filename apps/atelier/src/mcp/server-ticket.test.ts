@@ -76,9 +76,9 @@ describe('the ticket session', () => {
     db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, ended_at) values ('t1', 1, 'blocked', 0, '', 'x')").run()
     const steps = [1, 2, 3].map((n) => ({ action: `geste ${n}`, expected: `vu ${n}` }))
     expect((await callTool('demo_plan', { steps })).isError).toBe(false)
-    expect(db.prepare("select attempt, state, session from demo where ticket = 't1' order by id").all()).toEqual([
-      { attempt: 1, state: 'blocked', session: '' },
-      { attempt: 2, state: 'running', session: 's1' },
+    expect(db.prepare("select attempt, state, session, origin from demo where ticket = 't1' order by id").all()).toEqual([
+      { attempt: 1, state: 'blocked', session: '', origin: '' },
+      { attempt: 2, state: 'running', session: 's1', origin: 'session' },
     ])
   })
 })

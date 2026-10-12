@@ -226,6 +226,9 @@ export type DemoState = 'queued' | 'running' | 'passed' | 'failed' | 'blocked' |
 
 export type DemoStepStatus = 'todo' | 'ok' | 'failed' | 'blocked'
 
+/** Where a demo attempt comes from. */
+export type DemoOrigin = 'code' | 'fix' | 'hand' | 'reply' | 'session'
+
 export type DemoRow = {
   id: number
   ticket: string
@@ -247,6 +250,8 @@ export type DemoRow = {
   todo: string
   /** the person's answer to the previous attempt, which opened this one in the same conversation */
   reply: string
+  /** why this attempt: after the code, after a fix, relaunched by hand, after your answer, asked in the session; empty before it was kept */
+  origin: DemoOrigin | ''
   /** the send-back to code: sent to the workflow, then picked up by it */
   feedback: '' | 'sent' | 'resumed'
   /** when the verification plan was written */

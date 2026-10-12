@@ -546,6 +546,8 @@ const demoFactsOf = (
     demoSession !== null &&
     aliveKeys.has(termKey(t.id, demoSession.phase as SessionPhase)) &&
     !busySessionsOf(t.id).has(demoSession.id) &&
+    // The ticket session hands its demo to a subagent and may wait on it idle.
+    thread.activeSubagents(demoSession.id, threadSettingsOf(t)) === 0 &&
     draft.hasResponded(t.id, demoSession.id)
   return demoFacts({
     latest,
@@ -2280,7 +2282,7 @@ app.whenReady().then(() => {
       const g = ticketBoardStatus(t, aliveKeys)
       if (g.demo?.state !== 'upcoming') continue
       const n = shouldQueue({ eligible: true, workflowDone: true, latest: demos.demosOf(t.id).at(-1) ?? null })
-      if (n !== null) demos.enqueueDemo(t.id, n)
+      if (n !== null) demos.enqueueDemo(t.id, n, 0, n > 1 ? 'fix' : 'code')
     }
 
     const runningDemo = demos.activeDemos().find((d) => d.state === 'running')
