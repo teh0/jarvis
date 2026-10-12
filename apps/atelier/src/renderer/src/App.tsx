@@ -11,6 +11,7 @@ import Projects from './Projects'
 import Budget from './Budget'
 import SetupTunnel from './setup/SetupTunnel'
 import Creation from './Creation'
+import ProjectSession from './ProjectSession'
 import Settings from './Settings'
 import Tickets from './Tickets'
 import NewTicketDialog from './NewTicketDialog'
@@ -33,6 +34,19 @@ export default function App(): React.JSX.Element {
   // Creating a project with the AI, or importing one (« Ajouter un projet… », ticket 17):
   // the same full screen, its session lives on when it closes.
   const [creating, setCreating] = useState<false | 'create' | 'import'>(false)
+  // Importing a repo (« Les parcours de mise en place », decision 019): choose
+  // the folder, the project is declared, and its setup session opens — the
+  // `setup` skill writes the foundation with you.
+  const [settingUp, setSettingUp] = useState<Project | null>(null)
+  const importProject = async (): Promise<void> => {
+    const f = await window.atelier.setup.pickFolder()
+    if (!f) return
+    if (!f.isRepo) await window.atelier.setup.initGit(f.path)
+    const p = await window.atelier.addProject(f.path)
+    await window.atelier.setup.finish(f.path)
+    setProjects(await window.atelier.projects())
+    if (p) setSettingUp(p)
+  }
   // An OPEN ticket. It always exists: we no longer open it to create it.
   const [capture, setCapture] = useState<{
     id: string
@@ -247,7 +261,7 @@ export default function App(): React.JSX.Element {
             <div className="w-full px-8 py-6">
               <Projects
                 projects={projects ?? []}
-                openAdd={() => setCreating('import')}
+                openAdd={() => void importProject()}
                 openCreate={() => setCreating('create')}
                 resumeSetup={(p) => setSetup({ resume: p })}
                 repoLinks={repoLinks}
@@ -340,6 +354,8 @@ export default function App(): React.JSX.Element {
           }}
         />
       )}
+
+      {settingUp && <ProjectSession project={settingUp} kind="setup" onClose={() => setSettingUp(null)} />}
 
       {setup && (
         <SetupTunnel
