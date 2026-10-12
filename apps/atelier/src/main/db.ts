@@ -883,6 +883,15 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    name: 'demo: its summary — why, and what the person has to do',
+    run: (d) => {
+      // A blocked demo told its reason six times, once per step, and never what
+      // to do about it. The session sums it up once, at the end.
+      addColumn(d, 'demo', 'summary', "text not null default ''")
+      addColumn(d, 'demo', 'todo', "text not null default '[]'")
+    },
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

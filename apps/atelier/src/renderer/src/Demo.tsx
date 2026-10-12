@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, Play } from 'lucide-react'
+import { Camera, ChevronRight, Circle, Play, RotateCcw } from 'lucide-react'
 import { cn } from 'cn'
 import { formatDuration } from '../../shared/format'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
@@ -7,7 +7,7 @@ import { RelativeTime } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { ordinal, type DemoState, type DemoStepStatus } from '../../shared/demo'
+import { ordinal, todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
@@ -79,8 +79,8 @@ export default function Demo({
   const launchButton =
     canLaunch && current?.state !== 'running' ? (
       <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-note" onClick={launch}>
-        <Play className="size-3" />
-        {tr('demo.launchNow')}
+        {current && current.state !== 'queued' ? <RotateCcw className="size-3" /> : <Play className="size-3" />}
+        {current && current.state !== 'queued' ? tr('demo.relaunch') : tr('demo.launchNow')}
       </Button>
     ) : null
 
@@ -165,11 +165,14 @@ function Attempt({
     t.started_at && t.ended_at ? Date.parse(t.ended_at) - Date.parse(t.started_at) : null
   // The step in progress: the first one still to do, while the demo runs.
   const currentStepId = t.state === 'running' ? t.steps.find((x) => x.status === 'todo')?.id : undefined
+  const todo = todoOf(t.todo)
+  // A step opens on a click; a failed one is open from the start (it's what to read).
+  const [openSteps, setOpenSteps] = useState<Record<number, boolean>>({})
 
   const header = (
     <>
       {toggle && <ChevronRight className={cn('size-3.5 shrink-0 text-trait transition-transform', !collapsed && 'rotate-90')} />}
-      <span>{tr('demo.attempt', { n: t.attempt })}</span>
+      <span className="whitespace-nowrap">{tr('demo.attempt', { n: t.attempt })}</span>
       <StateLabel state={e.state} label={label} muted />
       {t.steps.length > 0 && (
         <span className="font-mono font-normal tabular-nums text-muted-foreground">
@@ -180,7 +183,7 @@ function Attempt({
         {/* Finished: its duration (the date in a tooltip); otherwise, since when.
             Both side by side read as two durations. */}
         {total !== null && Number.isFinite(total) && total > 0 ? (
-          <span className="font-mono tabular-nums text-muted-foreground" title={tr('demo.finishedAt', { date: t.ended_at ? new Date(t.ended_at).toLocaleString('fr-FR') : '' })}>
+          <span className="whitespace-nowrap font-mono tabular-nums text-muted-foreground" title={tr('demo.finishedAt', { date: t.ended_at ? new Date(t.ended_at).toLocaleString('fr-FR') : '' })}>
             {formatDuration(total)}
           </span>
         ) : (
@@ -215,6 +218,34 @@ function Attempt({
               <span className="text-muted-foreground">{t.reason}</span>
             </div>
           )}
+          {(t.summary || todo.length > 0) && (
+            /* What the person reads first: why, in a sentence, and what they have
+               to do. The steps below are the evidence, opened on demand. */
+            <div className="mesure flex flex-col gap-3 border-b px-4 py-3.5">
+              {t.summary && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-note text-muted-foreground">{tr('demo.why')}</span>
+                  <p className="text-lecture">{t.summary}</p>
+                </div>
+              )}
+              {todo.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-note text-muted-foreground">{tr('demo.yourMove')}</span>
+                  <ul className="flex flex-col">
+                    {todo.map((line, i) => (
+                      <li key={i} className="flex items-start gap-2.5 py-1 text-ui">
+                        <Circle className="mt-[5px] size-2.5 shrink-0 text-trait" />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+          {t.steps.length > 0 && (t.summary || todo.length > 0) && (
+            <div className="flex h-8 items-center px-4 text-note text-muted-foreground">{tr('demo.scenario')}</div>
+          )}
           {t.state === 'running' && t.steps.length === 0 && (
             <p className="px-4 py-2 text-ui text-muted-foreground">
               {tr('demo.planning')}
@@ -225,53 +256,95 @@ function Attempt({
               {tr('demo.queuedNote')}
             </p>
           )}
-          {t.steps.map((x) => {
-            const s = x.id === currentStepId ? { state: 'active' as StateName, label: tr('demo.attemptState.running') } : DEMO_STEP_STATE[x.status]
-            return (
-              <div
-                key={x.id}
-                className="grid grid-cols-[104px_16px_minmax(0,1fr)_auto_76px] items-start gap-x-3 px-4 py-1.5 hover:bg-accent/40"
-              >
-                <span className="flex h-5 items-center">
-                  <StateLabel state={s.state} label={s.label} muted />
-                </span>
-                <span className="flex h-5 items-center font-mono text-note text-muted-foreground tabular-nums">
-                  {x.n}
-                </span>
-                <div className="min-w-0 py-px">
-                  <p className="text-ui leading-5">{x.action}</p>
-                  <p className="text-note text-muted-foreground">
-                    <span className="text-trait">{tr('demo.expected')}</span> {x.expected}
-                  </p>
-                  {x.note && (
-                    <p className={cn('text-note', x.status === 'failed' ? 'text-etat-danger-texte' : 'text-muted-foreground')}>
-                      <span className="text-trait">{tr('demo.seen')}</span> {x.note}
-                    </p>
-                  )}
-                </div>
-                {x.screenshot ? (
-                  <button
-                    onClick={() => zoom(x)}
-                    title={tr('demo.enlarge')}
-                    className="overflow-hidden rounded border bg-muted outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/50"
-                  >
-                    <img
-                      src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`}
-                      alt={tr('demo.screenshotAlt', { n: x.n })}
-                      className="h-12 w-16 object-cover object-top"
-                    />
-                  </button>
-                ) : (
-                  <span className="w-16" />
-                )}
-                <span className="flex h-5 items-center justify-end whitespace-nowrap font-mono text-note tabular-nums text-muted-foreground">
-                  {x.duration !== null ? formatDuration(x.duration) : ''}
-                </span>
-              </div>
-            )
-          })}
+          {t.steps.map((x) => (
+            <StepRow
+              key={x.id}
+              x={x}
+              running={x.id === currentStepId}
+              open={openSteps[x.id] ?? x.status === 'failed'}
+              toggle={() => setOpenSteps((o) => ({ ...o, [x.id]: !(o[x.id] ?? x.status === 'failed') }))}
+              zoom={zoom}
+            />
+          ))}
         </div>
       )}
     </section>
+  )
+}
+
+type DemoStep = DemoAttempt['steps'][number]
+
+/**
+ * A step of the scenario, on the model of a GitHub Actions step: one 32 px row
+ * (state, number, the gesture on one line, a camera if there is a screenshot,
+ * the duration), which opens on what was expected, what was seen, and the
+ * screenshot large enough to read.
+ */
+function StepRow({
+  x,
+  running,
+  open,
+  toggle,
+  zoom,
+}: {
+  x: DemoStep
+  running: boolean
+  open: boolean
+  toggle: () => void
+  zoom: (e: DemoStep) => void
+}): React.JSX.Element {
+  const s = running ? { state: 'active' as StateName, label: tr('demo.attemptState.running') } : DEMO_STEP_STATE[x.status]
+  const shot = `atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`
+  return (
+    <div className={cn('border-b last:border-b-0', open && 'bg-accent/30')}>
+      <button
+        onClick={toggle}
+        aria-expanded={open}
+        className="grid h-8 w-full grid-cols-[14px_14px_18px_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 px-4 text-left hover:bg-accent/50"
+      >
+        <ChevronRight className={cn('size-3.5 text-trait transition-transform', open && 'rotate-90')} />
+        {/* The icon alone: the word is read once, in the attempt's header; it stays in the tooltip. */}
+        <span title={s.label} className="flex">
+          <StateIcon state={s.state} muted />
+        </span>
+        <span className="font-mono text-note tabular-nums text-muted-foreground">{x.n}</span>
+        <span className="truncate text-ui" title={x.action}>
+          {x.action}
+        </span>
+        {x.screenshot ? <Camera className="size-3.5 text-trait" aria-label={tr('demo.hasScreenshot')} /> : <span />}
+        <span className="whitespace-nowrap text-right font-mono text-note tabular-nums text-muted-foreground">
+          {x.duration !== null ? formatDuration(x.duration) : ''}
+        </span>
+      </button>
+      {open && (
+        <div className="flex flex-wrap gap-x-6 gap-y-3 pb-4 pl-[calc(16px+14px+10px+14px+10px+18px+10px)] pr-4">
+          <dl className="mesure flex min-w-[16rem] flex-1 flex-col gap-2.5 text-ui">
+            <div>
+              <dt className="text-note text-muted-foreground">{tr('demo.gesture')}</dt>
+              <dd>{x.action}</dd>
+            </div>
+            <div>
+              <dt className="text-note text-muted-foreground">{tr('demo.expected')}</dt>
+              <dd>{x.expected}</dd>
+            </div>
+            {x.note && (
+              <div>
+                <dt className="text-note text-muted-foreground">{tr('demo.seen')}</dt>
+                <dd className={cn(x.status === 'failed' && 'text-etat-danger-texte')}>{x.note}</dd>
+              </div>
+            )}
+          </dl>
+          {x.screenshot && (
+            <button
+              onClick={() => zoom(x)}
+              title={tr('demo.enlarge')}
+              className="h-fit overflow-hidden rounded-md border bg-muted outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <img src={shot} alt={tr('demo.screenshotAlt', { n: x.n })} className="max-h-64 w-56 object-cover object-top" />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   )
 }

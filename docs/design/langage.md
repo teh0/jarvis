@@ -336,13 +336,19 @@ s'il y en a une. Jamais un paragraphe ni une illustration : « Rien de changé d
 
 **Démo** — `Demo.tsx`, l'onglet Démo d'un ticket ([015](../decisions/015-la-fin-dun-ticket.md)).
 Une section par tentative, la plus récente d'abord, en-tête collant de 32 px sur `muted`
-(« Tentative 2 », `Etat`, `3/5`, la durée si elle est finie, sinon depuis quand ; « Lancer la démo
-maintenant » à droite). Les tentatives d'avant sont repliées. Une étape = une ligne : `Etat` avec
-son mot (À faire, En cours, Vérifiée, Échec, Bloquée), numéro mono, le geste en 13 px puis
-« Attendu » et « Vu » en 12 px gris (« Vu » en rouge sur un échec), la capture en vignette de
-64 × 48 qui s'agrandit dans un dialogue, la durée mono à droite. Une démo bloquée ou ratée deux
-fois prend la bannière « t'attend » du ticket, avec l'étape. La progression dit « Démo · en file,
-2e » ou « Démo 3/5 », au dernier segment.
+(« Tentative 2 », `Etat`, `3/5`, la durée si elle est finie, sinon depuis quand ; « Relancer la
+démo » à droite, « Lancer la démo maintenant » avant la première). Les tentatives d'avant sont
+repliées. **Ce qu'on lit d'abord** (Theo, 2026-10-12 : « rien n'est mis en valeur pour
+m'expliquer ») : une démo bloquée ou ratée ouvre sur son résumé, écrit une fois par la session
+(`demo_summary`) — « Pourquoi », une phrase en 14 px, puis « À faire de ton côté », un geste par
+ligne. Pas de couleur : la bannière ambre du ticket porte déjà l'alerte, et reprend ce
+« Pourquoi ». Dessous, « Le scénario » : une étape = une ligne de 32 px façon GitHub Actions —
+chevron, `IconeEtat` seule en gris (le mot est dans l'en-tête de la tentative, et en info-bulle),
+numéro mono, le geste tronqué sur une ligne, une icône d'appareil photo s'il y a une capture, la
+durée mono. Un clic l'ouvre sur « Geste », « Attendu » et « Vu » en 13 px (« Vu » en rouge sur un
+échec), la capture à côté en 224 px, qui s'agrandit dans un dialogue. Une étape en échec est
+ouverte d'office ; un choix à la main l'emporte. La progression dit « Démo · en file, 2e » ou
+« Démo 3/5 », au dernier segment.
 
 **Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`
 (Theo, 2026-10-12 : « point par point ça passe mieux »). Une page d'objet faite des motifs

@@ -695,6 +695,25 @@ const TOOLS = [
     },
   },
   {
+    name: 'demo_summary',
+    description:
+      "Résumer la démo, une fois toutes les étapes rapportées, quand une étape n'est pas « ok ». La personne lit ce résumé en premier, avant les étapes : « why » dit en une phrase pourquoi la démo n'a pas pu tout vérifier, ou ce qui ne va pas ; « todo » dit ce qu'ELLE doit faire pour que la prochaine tentative passe, un geste par ligne, concret (« Appliquer la migration 20261012 sur la base de test »). Pas de jargon inutile, pas de répétition des étapes.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        why: { type: 'string', description: 'en une phrase, pourquoi la démo bloque ou échoue' },
+        todo: {
+          type: 'array',
+          items: { type: 'string' },
+          maxItems: 5,
+          description: "ce que la personne doit faire, un geste par ligne ; vide pour un échec qui repart au code",
+        },
+      },
+      required: ['why', 'todo'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'phase_done',
     description:
       "Dire que le ticket est au propre : il devient prêt pour le workflow, et ta session est finie. N'appelle cet outil qu'une fois le ticket écrit avec ticket_write — il refuse un ticket vide, en disant pourquoi.",
@@ -1200,7 +1219,7 @@ const TOOLS_BY_PHASE = {
   workflow: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current'],
   demo: [
     'ask', 'ticket_read', 'preview', 'device', 'workflow_read', 'figma_current',
-    'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step',
+    'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step', 'demo_summary',
     'secret_request', 'secret_list',
   ],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
@@ -1656,11 +1675,27 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         .prepare("select n from demo_step where demo = ? and status = 'todo' order by n")
         .all(d.id)
         .map((r) => r.n)
+      const allOk =
+        remaining.length === 0 &&
+        db.prepare("select count(*) as n from demo_step where demo = ? and status != 'ok'").get(d.id).n === 0
       return textResult(
         remaining.length === 0
-          ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; Jarvis prend la suite."
+          ? allOk
+            ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; Jarvis prend la suite."
+            : "Toutes les étapes sont rapportées. Dernier geste : demo_summary — pourquoi, en une phrase, et ce que la personne doit faire pour que la prochaine tentative passe. Puis arrête-toi, sans compte rendu."
           : `Étape ${n} rapportée${bytes ? ', capture gardée' : ', sans capture'}. Reste : ${remaining.join(', ')}.`,
       )
+    }
+
+    case 'demo_summary': {
+      // The latest attempt, even if Jarvis closed it as the session finished its turn.
+      const d = runningDemo() ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(TICKET)
+      if (!d) return textResult('Aucune démo pour ce ticket.', true)
+      const why = String(a.why ?? '').trim()
+      if (!why) return textResult('Refusé : dis en une phrase pourquoi la démo bloque ou échoue.', true)
+      const todo = (Array.isArray(a.todo) ? a.todo : []).map((x) => String(x).trim()).filter(Boolean)
+      db.prepare('update demo set summary = ?, todo = ? where id = ?').run(why, JSON.stringify(todo), d.id)
+      return textResult('Résumé gardé. Arrête-toi maintenant ; Jarvis prend la suite.')
     }
 
     case 'secret_list': {

@@ -241,6 +241,10 @@ export type DemoRow = {
   session: string
   /** why it is blocked, when no step says so */
   reason: string
+  /** the session's summary of the attempt, in a sentence: why it stopped, or what it proved */
+  summary: string
+  /** what the person has to do for the next attempt to get through, as a JSON list of lines */
+  todo: string
   /** the send-back to code: sent to the workflow, then picked up by it */
   feedback: '' | 'sent' | 'resumed'
   /** when the verification plan was written */
@@ -380,6 +384,8 @@ export type DemoFacts = {
   step: Pick<DemoStepRow, 'n' | 'action' | 'expected' | 'note' | 'status'> | null
   /** why it's blocked when no step says so */
   reason: string
+  /** the session's summary of the attempt (demo_summary) */
+  summary: string
 }
 
 /**
@@ -399,7 +405,7 @@ export function demoFacts(d: {
 }): DemoFacts {
   const done = d.steps.filter((e) => e.status !== 'todo').length
   const total = d.steps.length
-  const base = { queueRank: d.queueRank, done, total, step: null, reason: '' }
+  const base = { queueRank: d.queueRank, done, total, step: null, reason: '', summary: d.latest?.summary ?? '' }
   const failedStep =
     d.steps.find((e) => e.status === 'blocked') ?? d.steps.find((e) => e.status === 'failed') ?? null
   const step = failedStep
@@ -489,4 +495,14 @@ export function feedbackMessage(attempt: number, steps: DemoStepRow[]): string {
   ]
     .join('\n')
     .trim()
+}
+
+/** What the person has to do, read from the demo's `todo` column; a broken value reads as nothing. */
+export function todoOf(raw: string | undefined): string[] {
+  try {
+    const l = JSON.parse(raw || '[]') as unknown
+    return Array.isArray(l) ? l.map(String).filter((x) => x.trim() !== '') : []
+  } catch {
+    return []
+  }
 }

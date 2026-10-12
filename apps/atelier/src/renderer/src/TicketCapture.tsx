@@ -1077,7 +1077,9 @@ export default function TicketCapture({
         demoFacts.step?.status === 'failed' ? t('ticketCapture.demo.failedTwice') : t('ticketCapture.demo.blocked')
       }
       detail={
-        demoFacts.step
+        demoFacts.summary
+          ? demoFacts.summary
+          : demoFacts.step
           ? t('ticketCapture.demo.step', { n: demoFacts.step.n, text: demoFacts.step.note || demoFacts.step.action })
           : demoFacts.reason
       }

@@ -94,8 +94,18 @@ nothing to judge.
 
 ## Handing back
 
-When every step is reported, you're done: stop, no summary, your steps are the report. Jarvis
-reads them: all `ok`, the ticket goes to "to check"; a `failed`, it goes back to code once; `blocked`
+When every step is reported and all are `ok`, you're done: stop, no summary, your steps are the
+report. When one isn't `ok`, one last call, `demo_summary`: Theo reads it before any step, so it
+carries what he needs and nothing else.
+
+- **why**: one sentence, the cause, not the symptoms of each step. "The back-office and the app
+  only reach production, where the ticket's migration and Functions aren't deployed", not "step 2
+  blocked, step 3 blocked…".
+- **todo**: what *he* has to do for the next attempt to get through, one concrete gesture per line
+  ("Apply migration 20261012 on a test database", "Add a fresh test account to the project's
+  secrets"). Empty when a failure goes back to code: the fix is the code's job.
+
+Jarvis reads the steps: all `ok`, the ticket goes to "to check"; a `failed`, it goes back to code once; `blocked`
 or failed twice, it waits for Theo. Leave the app and the device as they are: he may want to touch
 them. If you wrote `.jarvis/sign-in.md`, your last line says so.
 
