@@ -1,8 +1,7 @@
 # Le skill implement, sur le ticket Basta
 
 Type: prototype
-Status: resolved
-Assignee: Theo
+Status: open
 Blocked by: 13
 
 ## Question
@@ -38,3 +37,14 @@ Theo, 2026-10-12 :
 - **Le jugement est reporté** à l'essai du parcours complet (décision de Theo) : on écrit les skills
   suivants, chacun essayé seul juste pour voir qu'il tourne, puis une séance lance tout d'un coup sur
   un vrai ticket, et on juge chaque skill sur ce qu'il a reçu du précédent.
+
+## Rouvert
+
+Theo, 2026-10-12, après la résolution : **reprendre la délégation de Superpowers**, un sous-agent neuf
+par tâche, la session principale qui distribue, tranche et tient le journal. Le choix « tout dans une
+session » ci-dessus est donc écarté. À refaire, en commençant par un vrai benchmark (voir les notes de
+la carte) : `subagent-driven-development` lu en entier avec `implementer-prompt.md`,
+`task-reviewer-prompt.md`, `re-review-prompt.md` et ses scripts, `executing-plans`, et Matt
+`/implement` + `/tdd`. Reste à décider : la relecture par tâche (dans `implement`, ou laissée à
+`review`), le modèle de chaque sous-agent, le nombre d'allers-retours, et ce que devient `review`.
+Réessayer seul sur Basta n°1, depuis le plan de `plan` (dossier d'essai neuf à `f7643038`).

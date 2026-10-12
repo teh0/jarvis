@@ -75,7 +75,6 @@ décider avant de construire.
 
 - [Le skill cleanup, essayé sur de vraies demandes](issues/11-le-skill-cleanup.md) : `cleanup`, pas `triage` — une mise au propre rapide, le reste va à `plan` ; écrit et essayé seul sur Basta n°1 (10 s), jugé prêt ; il fixe la forme d'un skill : ~80 lignes en anglais, marche seul, le rôle dit où ranger le résultat.
 - [Le skill plan, sur le ticket Basta](issues/13-le-skill-plan.md) : un seul parcours `cleanup` → `plan` → `implement` → `review`, bugs compris ; `debug` devient une méthode appelée, pas une étape ; sur un bug, `plan` prouve la cause par un test rouge avant le plan ; essayé sur Basta n°1 (2 min, 1 $), même cause que Superpowers, mieux prouvée, jugé prêt.
-- [Le skill implement, sur le ticket Basta](issues/14-le-skill-implement.md) : suit le plan tâche par tâche, test rouge d'abord, un commit par tâche, choix notés au ticket, s'arrête si la cause ne tient pas ; essayé seul sur Basta n°1 (2 min, 0,66 $, même correctif que Superpowers) ; **jugé à l'essai du parcours complet**, pas seul.
 
 ## Not yet specified
 
