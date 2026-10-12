@@ -804,6 +804,25 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'figma_file', 'account', 'integer')
     },
   },
+  {
+    // The route (chain.yaml): each step ends with a verdict, which Jarvis reads
+    // to launch the next one. Jarvis records its own checks here too (`verify`).
+    name: 'verdict: what each step of the route handed back',
+    run: (d) =>
+      d.exec(`
+        create table if not exists verdict (
+          id       integer primary key autoincrement,
+          ticket   text not null,
+          session  text not null default '',
+          step     text not null,
+          verdict  text not null,
+          note     text not null default '',
+          at       text not null,
+          handled  integer not null default 0
+        );
+        create index if not exists verdict_ticket on verdict(ticket);
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -1308,6 +1327,36 @@ export function sessionFor(ticket: string, phase: string): SessionRow | null {
   return (open(dbPath())
     .prepare('select * from session where ticket = ? and phase = ? order by started_at desc limit 1')
     .get(ticket, phase) ?? null) as SessionRow | null
+}
+
+export type VerdictRow = {
+  id: number
+  ticket: string
+  session: string
+  step: string
+  verdict: string
+  note: string
+  at: string
+  handled: number
+}
+
+/** Record a verdict: a step's (through the MCP tool) or one of Jarvis's own checks. */
+export function recordVerdict(v: { ticket: string; session?: string; step: string; verdict: string; note?: string }): void {
+  open(dbPath())
+    .prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)')
+    .run(v.ticket, v.session ?? '', v.step, v.verdict, v.note ?? '', new Date().toISOString())
+}
+
+/** A ticket's verdicts, oldest first. */
+export function verdictsOf(ticket: string): VerdictRow[] {
+  return open(dbPath())
+    .prepare('select * from verdict where ticket = ? order by id')
+    .all(ticket) as VerdictRow[]
+}
+
+/** The route acted on this verdict: it won't launch anything twice. */
+export function markVerdictHandled(id: number): void {
+  open(dbPath()).prepare('update verdict set handled = 1 where id = ?').run(id)
 }
 
 /** A ticket's worktree and branch, set when it moves to plan. */

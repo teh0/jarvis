@@ -1,0 +1,36 @@
+# La chaîne d'un ticket, écrite une seule fois. Jarvis la lit pour enchaîner les étapes, chacune
+# dans une session neuve ; un skill ne sait jamais ce qui vient après lui. Une étape finit par
+# l'outil `verdict` ; ses verdicts possibles sont les clés ci-dessous, et chacun mène à une
+# étape, à la démo (la file des démos de Jarvis) ou à `wait` (le ticket t'attend).
+# La mise au propre (à la création du ticket) et la démo vivent hors de la chaîne.
+start: plan
+
+steps:
+  plan:
+    skill: jarvis:plan
+    model: opus
+    verdicts:
+      ready: implement
+      missing_info: wait
+      not_for_ai: wait
+      already_done: wait
+  implement:
+    skill: jarvis:implement
+    model: opus
+    verdicts:
+      done: review
+      stopped: wait
+  review:
+    skill: jarvis:review
+    model: opus
+    verdicts:
+      accepted: demo
+      to_fix: implement
+      to_rule: wait
+
+# Combien de fois un verdict peut renvoyer en arrière avant que le ticket t'attende.
+rounds:
+  review.to_fix: 2
+
+# Combien de fois une étape arrêtée sans verdict (plantage, Jarvis fermé) est relancée.
+retries: 1

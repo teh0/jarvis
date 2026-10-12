@@ -186,7 +186,7 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
 export function mcpConfig(
   id: string,
   repo: string,
-  d: { phase: string; server: string; dbPath: string; session: string },
+  d: { phase: string; server: string; dbPath: string; session: string; verdicts?: string[] },
   /** servers Jarvis adds itself (Framelink, one per Figma account): their secrets are `${VAR}` only */
   extra: Record<string, unknown> = {},
 ): string {
@@ -219,6 +219,8 @@ export function mcpConfig(
           // arrive. Same meeting point as the hook, another door.
           '--folder', folderOf(id),
           '--session', d.session,
+          // A route step: the verdicts it may give (chain.yaml), so the tool refuses any other.
+          ...(d.verdicts?.length ? ['--verdicts', d.verdicts.join(',')] : []),
         ],
         env: { ELECTRON_RUN_AS_NODE: '1' },
         // `ask` waits for a human for up to an hour: see ATELIER_SERVER_TIMEOUT_MS.
@@ -227,7 +229,9 @@ export function mcpConfig(
     },
   }
   // The demo has its own: the workflow, still alive, keeps its tools.
-  const path = join(folderOf(id), d.phase === 'demo' ? 'mcp-demo.json' : 'mcp.json')
+  // Each route step too: the next one is born while the last may still be finishing its turn.
+  const file = d.phase === 'demo' || d.verdicts?.length ? `mcp-${d.phase}.json` : 'mcp.json'
+  const path = join(folderOf(id), file)
   mkdirSync(folderOf(id), { recursive: true })
   writeFileSync(path, JSON.stringify(merged, null, 2), 'utf8')
   return path

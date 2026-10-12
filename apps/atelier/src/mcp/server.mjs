@@ -34,6 +34,8 @@ const TICKET = arg('ticket')
 const PHASE = arg('phase') || 'cleanup'
 const SESSION = arg('session')
 const DB_PATH = arg('db')
+/** A route step's possible verdicts (chain.yaml), passed by Jarvis. Empty: not a route step. */
+const VERDICTS = arg('verdicts').split(',').filter(Boolean)
 if (!TICKET || !DB_PATH) {
   console.error("atelier-mcp : --ticket et --db sont requis")
   process.exit(2)
@@ -393,6 +395,27 @@ const TOOLS = [
         },
       },
       required: ['questions'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'verdict',
+    description:
+      "Rendre le verdict de ton étape, une seule fois, quand tout est écrit dans le ticket (ticket_write). Jarvis le lit et lance l'étape suivante dans une session neuve, ou fait attendre la personne. Après le verdict, ton travail est fini : n'écris plus rien.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        verdict: {
+          type: 'string',
+          ...(VERDICTS.length ? { enum: VERDICTS } : {}),
+          description: 'le verdict, tel que ton étape le définit',
+        },
+        note: {
+          type: 'string',
+          description: "une ligne : la raison, ou la question qui fait attendre la personne",
+        },
+      },
+      required: ['verdict'],
       additionalProperties: false,
     },
   },
@@ -1125,6 +1148,10 @@ const TOOLS_BY_PHASE = {
     'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step',
   ],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
+  // The route's steps (chain.yaml): each reads and writes its ticket, then hands back its verdict.
+  plan: ['ask', 'ticket_read', 'ticket_write', 'preview', 'figma_current', 'verdict'],
+  implement: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current', 'verdict'],
+  review: ['ask', 'ticket_read', 'ticket_write', 'figma_current', 'verdict'],
   release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish'],
   // Creating a project: it asks and writes decisions, and touches nothing else.
   creation: [
@@ -1554,6 +1581,26 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; Jarvis prend la suite."
           : `Étape ${n} rapportée${bytes ? ', capture gardée' : ', sans capture'}. Reste : ${remaining.join(', ')}.`,
       )
+    }
+
+    case 'verdict': {
+      if (VERDICTS.length === 0) return textResult('Outil réservé aux étapes du parcours.', true)
+      const v = String(a.verdict ?? '')
+      if (!VERDICTS.includes(v))
+        return textResult(`Verdict inconnu : « ${v} ». Possibles : ${VERDICTS.join(', ')}.`, true)
+      const done = db
+        .prepare("select count(*) as n from verdict where ticket = ? and session = ? and step = ?")
+        .get(TICKET, SESSION, PHASE)
+      if (done.n > 0) return textResult('Ton verdict est déjà rendu. Ton travail est fini.', true)
+      db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
+        TICKET,
+        SESSION,
+        PHASE,
+        v,
+        String(a.note ?? '').trim(),
+        now(),
+      )
+      return textResult(`Verdict « ${v} » rendu. Ton travail est fini : n'écris plus rien sur ce ticket.`)
     }
 
     case 'phase_done': {
