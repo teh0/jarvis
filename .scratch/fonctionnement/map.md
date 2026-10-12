@@ -71,6 +71,7 @@ décider avant de construire.
 
 - [Le skill cleanup, essayé sur de vraies demandes](issues/11-le-skill-cleanup.md) : `cleanup`, pas `triage` — une mise au propre rapide, le reste va à `plan` ; écrit et essayé seul sur Basta n°1 (10 s), jugé prêt ; il fixe la forme d'un skill : ~80 lignes en anglais, marche seul, le rôle dit où ranger le résultat.
 - [Le skill plan, sur le ticket Basta](issues/13-le-skill-plan.md) : un seul parcours `cleanup` → `plan` → `implement` → `review`, bugs compris ; `debug` devient une méthode appelée, pas une étape ; sur un bug, `plan` prouve la cause par un test rouge avant le plan ; essayé sur Basta n°1 (2 min, 1 $), même cause que Superpowers, mieux prouvée, jugé prêt.
+- [Le skill implement, sur le ticket Basta](issues/14-le-skill-implement.md) : suit le plan tâche par tâche, test rouge d'abord, un commit par tâche, choix notés au ticket, s'arrête si la cause ne tient pas ; essayé seul sur Basta n°1 (2 min, 0,66 $, même correctif que Superpowers) ; **jugé à l'essai du parcours complet**, pas seul.
 
 ## Not yet specified
 
@@ -79,9 +80,13 @@ décider avant de construire.
 - **L'écran et les instructions de l'init v2** : redessinés sur la fondation et le socle commun, une
   fois ceux-ci arrêtés ; peut-être deux mises en page (créer : la conversation au centre ; importer :
   ce que l'IA a compris au centre), mêmes pièces.
-- **Les skills suivants, un à la fois** : `review` sur le ticket Basta mené au bout, après
-  `implement` ; puis les autres du catalogue (`debug` en
-  méthode courte, appelée par `plan` et `implement`).
+- **Les skills suivants** : `review` (sur le commit qu'`implement` a laissé), puis les autres du
+  catalogue (`debug` en méthode courte, appelée par `plan` et `implement`). Chacun écrit et essayé
+  seul juste pour voir qu'il tourne ; le jugement se fait à l'essai du parcours complet.
+- **L'essai du parcours complet** (Theo, 2026-10-12) : une séance qui lance tous les skills d'un
+  coup sur un vrai ticket, de la demande au commit relu, pour juger chacun dans son contexte réel
+  et corriger ce qui doit l'être. `cleanup`, `plan` et `implement` y passent aussi. À ticketer
+  quand la liste des skills à y faire passer est arrêtée.
 - **Les outils de Jarvis qu'appellent les skills** : chaque skill rend son résultat par un outil
   (le ticket, le verdict, le plan), et Jarvis en déduit l'état du ticket ; la liste exacte et ce que
   Jarvis fait de chaque verdict, au câblage.
