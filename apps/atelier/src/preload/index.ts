@@ -1,15 +1,40 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage } from '../shared/types.js'
+import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode } from '../shared/types.js'
+import type { FoundRow, ScopeChoice, SetupStep } from '../shared/setup.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
-import type { McpServer } from '../shared/mcp.js'
+import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { BoardStatus } from '../shared/board.js'
 import type { Progress } from '../shared/progress.js'
 import type { ThreadEvent } from '../shared/thread.js'
-import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry } from '../shared/demo.js'
+import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry, SheetText } from '../shared/demo.js'
 import type { ReleaseRow } from '../shared/release.js'
-import type { FigmaFile } from '../shared/figma.js'
+import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
+import type { RepoSkill, WorkflowChoice, WorkflowSummary } from '../shared/workflows.js'
+import type { CreationMode, CreationRow, Decision } from '../shared/creation.js'
+import type { ConversationLine } from '../shared/conversation.js'
+import type { CreationStepRow, CreationTodoRow } from '../shared/creationPlan.js'
+
+/** The creation screen's facts: the draft, its decisions, its session and its conversation. */
+export type CreationStatus = {
+  creation: CreationRow
+  decisions: Decision[]
+  alive: boolean
+  busy: boolean
+  asks: Ask[]
+  lines: ConversationLine[]
+  workedMs: number
+  tokens: number
+  /** the last run of « Créer »; null before */
+  run: { steps: CreationStepRow[]; todos: CreationTodoRow[] } | null
+  /** the imported project is in Jarvis already (ticket 17) */
+  declared: boolean
+  /** its GitHub repo, `owner/repo`; null without one */
+  github: string | null
+  /** the sheet it already has in Jarvis */
+  sheet: ProjectSheet | null
+}
 
 /** A demo attempt, with its steps and each one's duration. */
 export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number | null })[] }
@@ -79,8 +104,23 @@ const atelier = {
   survey: (): Promise<Survey> => ipcRenderer.invoke('inventory:survey'),
   projects: (): Promise<Project[]> => ipcRenderer.invoke('projects:list'),
   candidates: (): Promise<Candidate[]> => ipcRenderer.invoke('projects:candidates'),
-  addProject: (path: string, slug: string, name: string): Promise<Project | null> =>
-    ipcRenderer.invoke('projects:add', path, slug, name),
+  /** creates the project from its folder, its set-up opened at « Ce qu'on a trouvé » */
+  addProject: (path: string): Promise<Project | null> => ipcRenderer.invoke('projects:add', path),
+  setup: {
+    /** the native folder picker; null when cancelled */
+    pickFolder: (): Promise<PickedFolder | null> => ipcRenderer.invoke('setup:pickFolder'),
+    initGit: (path: string): Promise<PickedFolder> => ipcRenderer.invoke('setup:initGit', path),
+    found: (project: string): Promise<FoundRow[]> => ipcRenderer.invoke('setup:found', project),
+    tree: (project: string): Promise<FolderNode[]> => ipcRenderer.invoke('setup:tree', project),
+    addPath: (project: string, path: string): Promise<FoundRow[]> => ipcRenderer.invoke('setup:addPath', project, path),
+    setChoices: (project: string, choices: ScopeChoice[]): Promise<void> =>
+      ipcRenderer.invoke('setup:setChoices', project, choices),
+    /** « Ajouter un dossier… »: the picker, opened in the project */
+    addFolder: (project: string): Promise<{ ok: true; rows: FoundRow[] } | { ok: false; reason: string }> =>
+      ipcRenderer.invoke('setup:addFolder', project),
+    step: (project: string, step: SetupStep): Promise<void> => ipcRenderer.invoke('setup:step', project, step),
+    finish: (project: string): Promise<void> => ipcRenderer.invoke('setup:finish', project),
+  },
   remove: (path: string): Promise<void> => ipcRenderer.invoke('projects:remove', path),
   roots: (): Promise<string[]> => ipcRenderer.invoke('settings:roots'),
   setRoots: (l: string[]): Promise<string[]> => ipcRenderer.invoke('settings:setRoots', l),
@@ -149,8 +189,8 @@ const atelier = {
   /** Start a ticket's cleanup, without mounting a terminal. */
   startCleanup: (id: string): Promise<void> => ipcRenderer.invoke('cleanup:start', id),
   /** Launch the ticket's workflow: one session, chaining its sheet's skills. */
-  startWorkflow: (id: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('ticket:start', id),
+  startWorkflow: (id: string, workflow?: string): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('ticket:start', id, workflow),
   /** The ticket's demo: its attempts, most recent first, and its rank in the queue. */
   demo: (ticket: string): Promise<{ queueRank: number | null; attempts: DemoAttempt[] }> =>
     ipcRenderer.invoke('demo:read', ticket),
@@ -161,12 +201,12 @@ const atelier = {
   projectSheet: (project: string): Promise<ProjectSheet | null> => ipcRenderer.invoke('projectSheet:read', project),
   writeProjectSheet: (
     project: string,
-    f: Pick<ProjectSheet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>,
+    f: SheetText,
   ): Promise<ProjectSheet> => ipcRenderer.invoke('projectSheet:write', project, f),
   /** A sheet's accepted changes, most recent first, with who proposed them. */
   sheetHistory: (project: string): Promise<(SheetHistoryEntry & { author: string })[]> =>
     ipcRenderer.invoke('projectSheet:history', project),
-  /** Revert a field to its value before a change; one more row in the history. */
+  /** Revert a part to its value before a change; one more row in the history. */
   revertChange: (id: number): Promise<void> => ipcRenderer.invoke('projectSheet:revert', id),
   /** Ship to prod: a release of these tickets, for this project. */
   startRelease: (project: string, tickets: string[]): Promise<{ ok: boolean; reason: string; id?: number }> =>
@@ -181,6 +221,42 @@ const atelier = {
     ipcRenderer.invoke('release:read', id),
   /** Stop a running release: marked failed, its session cut. */
   stopRelease: (id: number): Promise<void> => ipcRenderer.invoke('release:stop', id),
+
+  /** Creating (or importing) a project with the AI: the open draft and its session, made on first read. */
+  creation: (mode?: CreationMode): Promise<CreationStatus> => ipcRenderer.invoke('creation:read', mode),
+  /** Your message to the creation session; the first one starts it. */
+  creationSend: (text: string, mode?: CreationMode): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('creation:send', text, mode),
+  /** A value corrected on screen: kept, and the session hears of it. */
+  creationEdit: (key: string, value: string, mode?: CreationMode): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('creation:edit', key, value, mode),
+  /** Interrupt the creation session's turn. */
+  creationStop: (mode?: CreationMode): Promise<void> => ipcRenderer.invoke('creation:stop', mode),
+  /** Abandon the draft and its session; the next read starts a new one. */
+    /** « Créer »: runs the plan you read, exactly; refused if it changed meanwhile. */
+  creationCreate: (github: boolean, commands: string[]): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('creation:create', github, commands),
+  /** Resume the run at the step that failed. */
+  creationResume: (): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:resume'),
+  creationTodo: (id: string, done: boolean): Promise<void> => ipcRenderer.invoke('creation:todo', id, done),
+  /** Close a created project's screen. */
+  creationClose: (): Promise<void> => ipcRenderer.invoke('creation:close'),
+  creationRestart: (mode?: CreationMode): Promise<void> => ipcRenderer.invoke('creation:restart', mode),
+  /** A proposal accepted as it is; a part of the sheet enters an imported project's sheet. */
+  creationAccept: (key: string, mode?: CreationMode): Promise<void> => ipcRenderer.invoke('creation:accept', key, mode),
+  /** Importing (ticket 17): the folder chosen, the draft seeded, the session started on it. */
+  importFolder: (path: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:importFolder', path),
+  /** The project's folders: an imported one's, or one being created as Jarvis makes them. */
+  importFolders: (mode?: CreationMode): Promise<FolderNode[]> => ipcRenderer.invoke('creation:folders', mode),
+  /** A detected sub-project checked or unchecked. */
+  importKeepPart: (key: string, kept: boolean): Promise<void> => ipcRenderer.invoke('creation:keepPart', key, kept),
+  /** A folder the detection missed, checked: a sub-project of yours. */
+  importAddFolder: (path: string): Promise<void> => ipcRenderer.invoke('creation:addFolder', path),
+  /** What « Ajouter le projet » would write in the repo, with the exact content. */
+  importRepoWrites: (): Promise<{ file: string; exists: boolean; content: string }[]> => ipcRenderer.invoke('creation:repoWrites'),
+  /** « Ajouter le projet »: declared in Jarvis, the repo written only if asked. */
+  importAddProject: (writeInRepo: boolean): Promise<{ ok: boolean; reason: string; project: string }> =>
+    ipcRenderer.invoke('creation:addProject', writeInRepo),
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
     ipcRenderer.invoke('project:icon', project),
@@ -192,13 +268,43 @@ const atelier = {
   /** The Figma files linked to a project. */
   figmaFiles: (project: string): Promise<FigmaFile[]> => ipcRenderer.invoke('figma:project', project),
   /** Link a Figma file to a project; returns the updated list. Refuses anything that isn't a Figma link. */
-  addFigmaFile: (project: string, name: string, link: string): Promise<FigmaFile[]> =>
-    ipcRenderer.invoke('figma:add', project, name, link),
+  addFigmaFile: (project: string, name: string, link: string, account: number | null = null): Promise<FigmaFile[]> =>
+    ipcRenderer.invoke('figma:add', project, name, link, account),
   removeFigmaFile: (id: number): Promise<void> => ipcRenderer.invoke('figma:remove', id),
+  /** The account a project's Figma file depends on. */
+  setFigmaFileAccount: (id: number, account: number | null): Promise<void> =>
+    ipcRenderer.invoke('figma:fileAccount', id, account),
   /** A ticket's Figma screen; empty to clear it. */
   linkTicketFigma: (id: string, link: string): Promise<void> => ipcRenderer.invoke('figma:ticket', id, link),
+  /** The Figma accounts: names, and who their token belongs to — never the token. */
+  figmaAccounts: (): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accounts'),
+  addFigmaAccount: (name: string): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accountAdd', name),
+  removeFigmaAccount: (id: number): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accountRemove', id),
+  /** Hand a token over once: tested by /v1/me, encrypted in the main process, never sent back. */
+  addFigmaToken: (id: number, token: string, days: number): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('figma:tokenAdd', id, token, days),
+  /** Ask Figma again: a 403 makes the token « à refaire ». */
+  checkFigmaToken: (id: number): Promise<FigmaAccount | null> => ipcRenderer.invoke('figma:tokenCheck', id),
+  removeFigmaToken: (id: number): Promise<void> => ipcRenderer.invoke('figma:tokenRemove', id),
+  /** « Affichage »: is the account's web connection signed in? */
+  figmaDisplay: (id: number): Promise<FigmaDisplayState> => ipcRenderer.invoke('figma:display', id),
+  /** Open figma.com/login in the account's connection; resolves when the window closes. */
+  figmaSignIn: (id: number): Promise<FigmaDisplayState> => ipcRenderer.invoke('figma:signIn', id),
+  figmaSignOut: (id: number): Promise<void> => ipcRenderer.invoke('figma:signOut', id),
+  /** The page a ticket's Figma tab shows, for the agent (figma_current). */
+  figmaLooking: (ticket: string, url: string, account: number | null): Promise<void> =>
+    ipcRenderer.invoke('figma:looking', ticket, url, account),
   /** The repo's workflow sheets, by name. */
   workflowSheetNames: (): Promise<string[]> => ipcRenderer.invoke('workflowSheets:names'),
+  /** « Les workflows » of a project: the sheets, what was chosen, the repo's skills. */
+  projectWorkflows: (
+    project: string,
+  ): Promise<{ sheets: WorkflowSummary[]; choice: WorkflowChoice | null; skills: RepoSkill[] }> =>
+    ipcRenderer.invoke('workflows:project', project),
+  setProjectWorkflows: (project: string, choice: WorkflowChoice): Promise<void> =>
+    ipcRenderer.invoke('workflows:set', project, choice),
+  /** The workflows a ticket of the project can launch, the default first. */
+  launchableWorkflows: (project: string): Promise<string[]> => ipcRenderer.invoke('workflows:launchable', project),
   /** Each ticket's column and progress, by id. */
   board: (): Promise<Record<string, BoardStatus>> => ipcRenderer.invoke('tickets:board'),
   /** Put away a preview. It comes back if a session reopens it. */
@@ -372,6 +478,13 @@ const atelier = {
     ipcRenderer.invoke('mcp:preview', servers),
   writeMcp: (repo: string, servers: Record<string, McpServer>): Promise<string> =>
     ipcRenderer.invoke('mcp:write', repo, servers),
+  /** Put one server in the repo's `.mcp.json`, or take it out with null. */
+  putMcp: (repo: string, name: string, server: McpServer | null): Promise<string> =>
+    ipcRenderer.invoke('mcp:put', repo, name, server),
+  /** What the servers proposed for a project are made from. */
+  mcpContext: (repo: string): Promise<McpContext> => ipcRenderer.invoke('mcp:context', repo),
+  /** Whether each variable is set in the atelier's environment — never its value. */
+  envHas: (names: string[]): Promise<Record<string, boolean>> => ipcRenderer.invoke('mcp:envHas', names),
 
   editors: (): Promise<Editor[]> => ipcRenderer.invoke('open:editors'),
   revealInFinder: (path: string): void => ipcRenderer.send('open:revealInFinder', path),

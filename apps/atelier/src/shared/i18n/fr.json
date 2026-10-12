@@ -75,7 +75,8 @@
     "launch": {
       "title": "Lancer le workflow {{name}} sur ce ticket",
       "preparing": "Préparation…",
-      "button": "Lancer"
+      "button": "Lancer",
+      "others": "Lancer un autre workflow"
     },
     "header": {
       "closeKeepsSession": "Fermer — la session continue  (Esc)",
@@ -100,7 +101,7 @@
     "reading": {
       "noPlan": "Pas encore de plan : il s'écrit après l'entretien.",
       "noJournal": "Pas encore de journal : il commence avec le code.",
-      "journalCopy": "copie gardée par l'atelier, l'original a été effacé",
+      "journalCopy": "copie gardée par Jarvis, l'original a été effacé",
       "planAfterCleanup": "Le plan viendra du workflow, une fois le ticket mis au propre.",
       "planLaunch": "Le plan viendra du workflow : lance {{name}}.",
       "cleaningUp": "Mise au propre…",
@@ -126,6 +127,7 @@
     },
     "palette": {
       "launch": "Lancer {{name}}",
+      "launchOther": "Lancer {{name}} à la place",
       "stopWorkflow": "Arrêter le workflow…",
       "ship": "Valider et ouvrir la PR…",
       "openPr": "Ouvrir la PR #{{number}} sur GitHub",
@@ -172,7 +174,7 @@
       "chooseRepo": "Choisis un dépôt pour ouvrir une session."
     },
     "figmaField": {
-      "restart": "redémarrer l’atelier",
+      "restart": "redémarrer Jarvis",
       "inputLabel": "Lien Figma de l'écran",
       "openTab": "Ouvrir l’onglet Figma",
       "change": "Changer le lien Figma de l’écran",
@@ -308,19 +310,20 @@
     "title": "Réglages",
     "nav": "Sections des réglages",
     "groups": {
-      "atelier": "Atelier",
-      "connections": "Connexions",
+      "atelier": "Jarvis",
+      "accounts": "Comptes",
       "agents": "Agents",
       "machine": "Machine"
     },
     "sections": {
-      "projects": "Projets",
       "appearance": "Apparence",
       "github": "GitHub",
+      "figma": "Figma",
       "skills": "Skills",
       "prompts": "Prompts",
       "folders": "Dossiers",
-      "editors": "Éditeurs"
+      "editors": "Éditeurs",
+      "mcp": "MCP"
     },
     "reading": "Lecture…",
     "save": "Enregistrer",
@@ -334,7 +337,8 @@
     "skills": {
       "missingTitle": "Stacks sans skill",
       "installedTitle": "Skills posés",
-      "none": "Aucun skill posé."
+      "none": "Aucun skill posé.",
+      "yours": "Les tiens"
     },
     "folders": {
       "title": "Où chercher les dépôts",
@@ -369,7 +373,7 @@
       "tools": "Outils autorisés"
     }
   },
-  "connections": {
+  "mcpInventory": {
     "filterByRisk": "Filtrer par risque",
     "all": "Tous {{total}}",
     "risky": "À corriger {{risky}}",
@@ -396,7 +400,37 @@
     },
     "committed": " · commité"
   },
+  "workflowsStep": {
+    "workflows": "Workflows",
+    "none": "Aucune fiche de workflow dans Jarvis.",
+    "byDefault": "Par défaut",
+    "makeDefault": "Mettre par défaut",
+    "lastOne": "Un projet garde au moins un workflow.",
+    "skills": "Skills du dépôt",
+    "noSkills": "Aucune skill dans le dépôt.",
+    "failed": "Le choix des workflows n’a pas pu être enregistré : {{reason}}"
+  },
+  "mcpStep": {
+    "found": "Trouvés dans le projet",
+    "noneFound": "Aucun serveur dans le .mcp.json du projet.",
+    "toVariable": "Passer en variable",
+    "proposed": "Proposés pour ta stack",
+    "failed": "Le .mcp.json n’a pas pu être écrit : {{reason}}"
+  },
+  "mcpProposals": {
+    "none": "Rien à proposer pour cette stack.",
+    "for": "pour {{what}}",
+    "inVariable": "jeton dans",
+    "valueIn": "valeur dans",
+    "set": "Posée",
+    "toSet": "À poser",
+    "docs": "Documentation officielle",
+    "docsOf": "Documentation de {{name}}",
+    "moved": "Le fichier lit maintenant {{names}}. Mets la valeur dans ton environnement (« export {{first}}=… » dans ~/.zshrc), puis relance Jarvis.",
+    "inHistory": "Le fichier est commité : l’ancien jeton reste dans l’historique git, régénère-le."
+  },
   "mcpSection": {
+    "proposed": "Proposés pour sa stack",
     "plainIds_one": "{{count}} identifiant en clair",
     "plainIds_other": "{{count}} identifiants en clair",
     "addServer": "Ajouter un serveur…",
@@ -416,6 +450,45 @@
       "variable": "Variable",
       "none": "Sans secret"
     }
+  },
+  "figmaAccounts": {
+    "restart": "Redémarre Jarvis pour ajouter des comptes Figma.",
+    "none": "Aucun compte Figma : les onglets Figma gardent la connexion commune.",
+    "namePlaceholder": "Nom du compte : Les Ignobles, Basta…",
+    "nameLabel": "Nom du nouveau compte Figma",
+    "remove": "Retirer le compte",
+    "confirmRemove": "Retirer {{name}} ?",
+    "display": "Affichage",
+    "displayIn": "Les onglets Figma de ses maquettes s’ouvrent dans cette connexion.",
+    "displayHelp": "Google ou e-mail : la connexion reste dans Jarvis, propre à ce compte.",
+    "connected": "Connecté",
+    "notConnected": "Pas connecté",
+    "checking": "Vérification…",
+    "signIn": "Se connecter…",
+    "signOut": "Se déconnecter",
+    "mcp": "Accès MCP",
+    "mcpHelp": "Framelink : les sessions lisent les maquettes de ce compte",
+    "tokenOf": "Jeton de {{handle}}",
+    "expiresIn_one": "expire dans {{count}} j",
+    "expiresIn_other": "expire dans {{count}} j",
+    "expired": "expiré",
+    "active": "Actif",
+    "redo": "À refaire",
+    "noToken": "Aucun jeton",
+    "addToken": "Ajouter un jeton…",
+    "changeToken": "Changer…",
+    "removeToken": "Retirer le jeton",
+    "createToken": "Créer un jeton dans Figma",
+    "where": "Dans Figma : Réglages › Sécurité › Jetons d’accès personnels. Coche en lecture seule :",
+    "scopeFiles": "lire les maquettes",
+    "scopeMe": "dire à qui est le jeton",
+    "token": "Jeton personnel",
+    "tokenPlaceholder": "figd_…  jeton personnel Figma",
+    "duration": "Durée choisie dans Figma",
+    "days": "{{count}} j",
+    "save": "Tester et ranger",
+    "saving": "Test…",
+    "tokenHelp": "Testé auprès de Figma, puis chiffré dans le trousseau de macOS ; jamais écrit en clair. Un siège View ou Collab n’a que 20 lectures par mois."
   },
   "gitHubAccount": {
     "failed": "La connexion a échoué.",
@@ -441,14 +514,6 @@
     "connect": "Connecter",
     "tokenHelp": "Passé à gh sur son entrée standard, rangé dans le trousseau."
   },
-  "addProject": {
-    "title": "Ajouter un projet",
-    "description": "Les dépôts de cette machine qui ont un remote GitHub.",
-    "search": "Chercher parmi {{total}} dépôts",
-    "readingDisk": "Lecture du disque…",
-    "noMatch": "Aucun dépôt ne correspond.",
-    "addNamed": "Ajouter {{name}}"
-  },
   "projects": {
     "add": "Ajouter un projet…",
     "notConnected": "Non connecté",
@@ -467,16 +532,20 @@
     "reveal": "Révéler dans le Finder",
     "openGitHub": "Ouvrir sur GitHub",
     "copyPath": "Copier le chemin",
-    "remove": "Retirer de l'atelier",
-    "noSkill": "{{missing}} sans skill",
+    "remove": "Retirer de Jarvis",
     "tabs": {
-      "scopes": "Périmètres",
-      "mcp": "Connexions",
+      "scopes": "Sous-projets",
+      "workflows": "Workflows",
+      "mcp": "MCP",
       "sheet": "Fiche",
       "figma": "Figma"
     },
-    "noScopes": "Aucun périmètre reconnu.",
-    "skillMissing": "Ce skill n'est posé nulle part : un agent ne pourra pas le charger."
+    "noScopes": "Aucun sous-projet reconnu.",
+    "kind": {
+      "library": "librairie",
+      "tool": "outil",
+      "example": "exemple"
+    }
   },
   "projectSheet": {
     "state": "État",
@@ -485,12 +554,7 @@
     "tried": "Essayée",
     "neverTried": "Jamais essayée",
     "toWrite": "À écrire",
-    "view": "Voir",
-    "viewHelp": "Où la démo montre le résultat : l'atelier ouvre le panneau qui va avec.",
-    "viewLabel": "Où voir le résultat",
-    "unsaid": "Non dit",
     "address": "Adresse",
-    "addressHelp": "Ce qu'on ouvre une fois l'app lancée.",
     "signInHelp": "{{help}}. Aucun secret : dis où le trouver.",
     "plainSecret": "Un secret est écrit en clair. Écris où le trouver (.env.local, trousseau), pas le secret.",
     "modified": "Modifiée",
@@ -498,10 +562,11 @@
     "emptied": "(vidé)",
     "revertTo": "Revenir à : {{value}}",
     "revertToEmpty": "Revenir au champ vide",
-    "revert": "Revenir avant"
+    "revert": "Revenir avant",
+    "unsaved": "modifiée, pas encore enregistrée"
   },
   "projectFigmaFiles": {
-    "restart": "Redémarre l’atelier pour lier des fichiers Figma.",
+    "restart": "Redémarre Jarvis pour lier des fichiers Figma.",
     "oneScreen": "un écran",
     "wholeFile": "tout le fichier",
     "added": "· ajouté",
@@ -513,7 +578,10 @@
     "name": "Nom",
     "nameLabel": "Nom du fichier",
     "link": "Lien Figma",
-    "badLink": "Un lien figma.com/design, /file ou /proto."
+    "badLink": "Un lien figma.com/design, /file ou /proto.",
+    "account": "Compte Figma",
+    "accountOf": "Compte Figma de {{name}}",
+    "pickAccount": "Compte…"
   },
   "theme": {
     "light": "Clair",
@@ -621,16 +689,11 @@
     "expected": "Attendu",
     "seen": "Vu",
     "enlarge": "Agrandir la capture",
-    "viewers": {
-      "iosSimulator": "Simulateur iOS",
-      "androidEmulator": "Émulateur Android",
-      "browser": "Navigateur",
-      "terminal": "Terminal",
-      "none": "Aucun"
-    },
     "sheet": {
       "launch": "Lancer",
-      "launchHelp": "La commande, l’appareil, l’environnement",
+      "launchHelp": "La commande, l’appareil, l’environnement, l’adresse locale",
+      "view": "Voir",
+      "viewHelp": "Où l’on voit le résultat : « l’app sur le simulateur iOS, le back-office dans le navigateur »",
       "signIn": "Entrer",
       "signInHelp": "Le compte de test, et où trouver son secret",
       "verify": "Vérifier",
@@ -673,7 +736,10 @@
     "thisTicket": "Ce ticket",
     "theProject": "Le projet",
     "loading": "Chargement",
-    "openInFigma": "Ouvrir dans Figma"
+    "openInFigma": "Ouvrir dans Figma",
+    "signedOut": "Figma demande de te connecter{{account}}.",
+    "signIn": "Se connecter à Figma",
+    "reload": "Recharger"
   },
   "terminal": {
     "ended": "— session terminée —",
@@ -692,7 +758,7 @@
     "ifApi": "Si c'était l'API"
   },
   "app": {
-    "appName": "L'atelier",
+    "appName": "Jarvis",
     "collapseMenu": "Replier le menu",
     "expandMenu": "Déplier le menu",
     "toggleMenu": "Replier ou déplier le menu",
@@ -702,13 +768,14 @@
     "expandPanel": "Déplier le panneau",
     "togglePanel": "Replier ou déplier le panneau",
     "readFailed": "La lecture a échoué",
-    "loadingConnections": "Relevé des connexions…"
+    "loadingMcp": "Relevé des serveurs MCP…"
   },
   "appSidebar": {
     "tickets": "Tickets",
-    "connections": "Connexions",
     "settings": "Réglages",
-    "closeTicket": "{{page}} — fermer le ticket"
+    "closeTicket": "{{page}} — fermer le ticket",
+    "projects": "Projets",
+    "budget": "Budget"
   },
   "palette": {
     "title": "Palette de commandes",
@@ -836,8 +903,12 @@
   "mcp": {
     "notes": {
       "supabase": "Le project_ref identifie la base : il diffère d'un projet à l'autre.",
-      "figma": "La clé passe par l'environnement, pas par un argument : un argument de ligne de commande est lisible par tout process avec « ps ».",
+      "figma": "Le serveur officiel : connexion à ton compte Figma au premier usage (/mcp dans une session).",
       "firebase": "S'appuie sur ta session « firebase login », pas sur une clé.",
+      "posthog": "Une clé personnelle, préréglage « MCP Server » dans les réglages de PostHog.",
+      "dart": "Demande Dart 3.9 ou plus.",
+      "nextDevtools": "Next.js 16 ou plus : il lit le serveur de dev lancé.",
+      "expo": "Connexion à ton compte Expo au premier usage (/mcp dans une session).",
       "context7": "La documentation à jour des bibliothèques."
     }
   },
@@ -859,7 +930,7 @@
       "sessionEnded": "La session s’est arrêtée avant la fin.",
       "notStarted": "La livraison n'a pas démarré : {{error}}",
       "stoppedByYou": "Arrêtée par toi.",
-      "atelierStopped": "L'atelier s'est arrêté pendant la livraison : vérifie ce qui est parti."
+      "atelierStopped": "Jarvis s'est arrêté pendant la livraison : vérifie ce qui est parti."
     },
     "sessions": {
       "demo": "Démo",
@@ -870,7 +941,8 @@
       "you": "Toi",
       "release": "Livraison",
       "session": "Session",
-      "of": "{{source}} de {{ident}}"
+      "of": "{{source}} de {{ident}}",
+      "setup": "Mise en place"
     }
   },
   "github": {
@@ -895,7 +967,10 @@
     "tooLarge": "Image trop lourde : 2 Mo au plus."
   },
   "mainProjects": {
-    "inPackageJson": "{{dependency}} dans package.json"
+    "inPackageJson": "{{dependency}} dans package.json",
+    "underFolder": "rangé sous {{folder}}",
+    "noMainDart": "pubspec.yaml sans lib/main.dart",
+    "libraryEntry": "{{field}} dans package.json, ni dev ni start"
   },
   "mainRelease": {
     "noTicket": "Coche au moins un ticket.",
@@ -907,5 +982,490 @@
   },
   "skills": {
     "personal": "personnel"
+  },
+  "setup": {
+    "importing": "Importer un projet",
+    "creating": "Nouveau projet",
+    "untitled": "Mise en place",
+    "quit": "Quitter",
+    "back": "Retour",
+    "continue": "Continuer",
+    "firstTicket": "Créer le premier ticket",
+    "quitKeeps": "Quitter garde ce qui est fait : la mise en place se reprend depuis le projet.",
+    "soon": "Bientôt.",
+    "toFinish": "Mise en place à finir",
+    "resume": "Reprendre",
+    "failed": "La mise en place n’a pas pu enregistrer : {{reason}}",
+    "steps": {
+      "start": "Départ",
+      "create": "Création",
+      "folder": "Le dossier",
+      "found": "Ce qu’on a trouvé",
+      "workflows": "Les workflows",
+      "mcp": "Les serveurs MCP",
+      "sheets": "Les fiches",
+      "figma": "Figma",
+      "ready": "C’est prêt"
+    },
+    "start": {
+      "importTitle": "Importer un dossier",
+      "importDetail": "Un dépôt git déjà sur ce Mac.",
+      "createTitle": "Créer un projet",
+      "createDetail": "Un dossier, un squelette par stack, un dépôt GitHub privé."
+    },
+    "folder": {
+      "search": "Chercher parmi {{total}} dépôts",
+      "readingDisk": "Lecture du disque…",
+      "noMatch": "Aucun dépôt ne correspond.",
+      "pickInFinder": "Choisir dans le Finder…",
+      "notGit": "Ce dossier n’est pas un dépôt git.",
+      "initGit": "Initialiser un dépôt git ici",
+      "declared": "Ce dossier est déjà un projet de Jarvis."
+    },
+    "found": {
+      "title": "Sous-projets {{count}}",
+      "reading": "Lecture du dépôt…",
+      "none": "Aucun sous-projet trouvé.",
+      "role": "Rôle",
+      "app": "App",
+      "library": "Librairie",
+      "addedByHand": "ajouté à la main",
+      "outside": "Ce dossier n’est pas dans le projet.",
+      "tool": "Outil",
+      "example": "Exemple",
+      "treeHint": "Coche un dossier pour en faire un sous-projet."
+    }
+  },
+  "creation": {
+    "title": "Nouveau projet",
+    "open": "Nouveau projet…",
+    "quit": "Quitter",
+    "stop": "Arrêter",
+    "restart": "Recommencer…",
+    "restartTitle": "Recommencer le projet",
+    "restartDetail": "La session s’arrête et ce brouillon est abandonné. Rien n’a été créé sur le disque.",
+    "restartConfirm": "Recommencer",
+    "showTerminal": "Terminal",
+    "showConversation": "Conversation",
+    "state": {
+      "notStarted": "Décris le projet",
+      "working": "L’IA travaille",
+      "waitingOnYou": "T’attend",
+      "yourTurn": "À toi",
+      "finished": "Fini",
+      "stopped": "Session arrêtée"
+    },
+    "tokens": "{{tokens}} jetons",
+    "input": {
+      "first": "Décris le projet : pour qui, pour faire quoi, ce qui doit exister au lancement…",
+      "next": "Écris à l’IA…",
+      "question": "Réponds à la question, ou écris autre chose…",
+      "send": "Envoyer",
+      "failed": "Message non envoyé : {{reason}}"
+    },
+    "conversation": {
+      "empty": "Décris le projet en quelques phrases, comme tu veux. Jarvis pose ses questions, puis remplit les étapes suivantes.",
+      "corrected": "Corrigé à droite :",
+      "thinking": "L’IA réfléchit…",
+      "refused": "refusé",
+      "noTerminal": "La session n’est pas lancée : écris ton premier message."
+    },
+    "question": {
+      "recommended": "recommandé",
+      "freeText": "Ta réponse…",
+      "skip": "Passer",
+      "answer": "Répondre",
+      "skipped": "{{answer}} (recommandé, question passée)"
+    },
+    "panel": {
+      "title": "Le projet",
+      "create": "Créer le projet…"
+    },
+    "tree": {
+      "unnamed": "nouveau projet",
+      "noParts": "Pas encore de parties",
+      "manifest": "le manifeste",
+      "noDesign": "pas de maquette",
+      "sheet": "Fiche",
+      "sheetAccepted": "{{accepted}}/{{total}} acceptées"
+    },
+    "detail": {
+      "hint": "Clique une valeur pour la modifier.",
+      "choose": "Choisis un dossier dans l’arborescence.",
+      "empty": "Pas encore de décision",
+      "byYou": "Corrigé par toi.",
+      "edit": "Modifier",
+      "save": "Enregistrer",
+      "root": "Le projet",
+      "agents": "Le manifeste",
+      "mcp": "Les serveurs MCP",
+      "figma": "Figma",
+      "figmaHint": "Rattachés au projet dans Jarvis à sa création.",
+      "usage": "Usage",
+      "config": "Configuration",
+      "noConfig": "à préciser",
+      "source": "Source"
+    },
+    "decision": {
+      "proposed": "Proposée",
+      "kept": "Retenue",
+      "created": "Créée"
+    },
+    "field": {
+      "name": "Nom",
+      "location": "Emplacement",
+      "org": "Organisation",
+      "visibility": "Visibilité",
+      "workflow": "Workflow",
+      "stack": "Stack",
+      "architecture": "Architecture",
+      "mcp": "Serveur",
+      "product": "Produit",
+      "tech": "Technique",
+      "structure": "Structure",
+      "choices": "Choix structurants",
+      "figma": "Fichier",
+      "noDesign": "Maquettes"
+    },
+    "visibility": {
+      "private": "privé",
+      "public": "public"
+    },
+    "invalid": {
+      "empty": "Une valeur est attendue.",
+      "name": "Un nom court, en minuscules, avec des tirets.",
+      "folder": "Un chemin relatif : apps/mobile, ou . pour la racine.",
+      "org": "Un nom d’organisation GitHub.",
+      "location": "Un chemin absolu, ou qui commence par ~/.",
+      "visibility": "« private » ou « public ».",
+      "unknown": "Cette décision n’existe plus.",
+      "unchanged": "La valeur n’a pas changé.",
+      "figma": "Un lien vers un fichier ou un dossier Figma.",
+      "secret": "Pas de secret en clair : dis où le trouver (une variable, le trousseau)."
+    },
+    "commands": {
+      "name": "<nom>",
+      "location": "<emplacement>",
+      "org": "<organisation>",
+      "mcp": ".mcp.json ← {{servers}}"
+    },
+    "confirm": {
+      "title": "Créer le projet",
+      "detail": "Ce que Jarvis lancera, dans cet ordre, quand tu valides. Rien n’est lancé avant.",
+      "proposed_one": "{{count}} décision est encore proposée : elle sera retenue telle quelle.",
+      "proposed_other": "{{count}} décisions sont encore proposées : elles seront retenues telles quelles.",
+      "allKept": "Toutes les décisions sont retenues.",
+      "github": "Créer aussi le dépôt GitHub",
+      "githubHint": "Décoché, l’étape GitHub est sautée : pour essayer sans rien pousser.",
+      "create": "Créer",
+      "cancel": "Annuler",
+      "irreversible": "Le dépôt GitHub est la seule action qui ne se défait pas d’un clic.",
+      "missing": "À décider avant de créer : {{fields}}.",
+      "changed": "Le projet a changé pendant que tu lisais : relis la liste.",
+      "refused": "Création refusée : {{reason}}",
+      "todos": "À faire par toi ensuite"
+    },
+    "activity": {
+      "project": "{{field}} → {{value}}",
+      "part": "{{part}} → {{value}}",
+      "partRemoved": "{{part}} retirée",
+      "choice": "Choix « {{title}} » → {{value}}",
+      "choiceRemoved": "Choix « {{title}} » retiré",
+      "mcp": "MCP → {{name}}",
+      "mcpRemoved": "MCP {{name}} retiré",
+      "manifest": "Manifeste → {{part}}",
+      "read": "Lu : {{path}}",
+      "search": "Recherché : {{query}}",
+      "fetch": "Page lue : {{url}}",
+      "figma": "Figma → {{name}}",
+      "figmaRemoved": "Figma {{name}} retiré",
+      "noDesign": "Figma → pas de maquette pour l’instant",
+      "sheet": "Fiche → {{part}}",
+      "partSetAside": "{{part}} écarté"
+    },
+    "token": {
+      "set": "Posée",
+      "toSet": "À poser"
+    },
+    "ready": {
+      "title": "Prêt pour un premier ticket",
+      "figmaLinked_one": "{{count}} fichier Figma rattaché",
+      "figmaLinked_other": "{{count}} fichiers Figma rattachés",
+      "figmaNone": "Pas de maquette pour l’instant",
+      "figmaUnasked": "Figma : pas encore demandé (facultatif)",
+      "tokensToSet": "Jetons à poser : {{vars}}",
+      "tokensSet": "Jetons posés : {{vars}}",
+      "noTokens": "Aucun jeton à poser"
+    },
+    "plan": {
+      "folder": "Le dossier du projet",
+      "gitInit": "Le dépôt git",
+      "part": "{{part}} ({{stack}})",
+      "mkdir": "Le dossier {{path}}",
+      "workspace": "L’espace de travail pnpm",
+      "workspaceCommand": "package.json, pnpm-workspace.yaml ← {{folders}}",
+      "install": "Les dépendances",
+      "manifest": "Le manifeste",
+      "manifestCommand": "AGENTS.md ← le manifeste ; CLAUDE.md → @AGENTS.md",
+      "mcp": "Les serveurs MCP",
+      "gitAdd": "Les fichiers du squelette",
+      "commit": "Le premier commit",
+      "github": "Le dépôt {{repo}}",
+      "declare": "Le projet dans Jarvis",
+      "declareCommand": "Jarvis ← le projet, son workflow, ses fichiers Figma, ses sous-projets",
+      "tickets": "Les premiers tickets",
+      "ticketsCommand_one": "Jarvis ← {{count}} ticket, un par partie",
+      "ticketsCommand_other": "Jarvis ← {{count}} tickets, un par partie"
+    },
+    "run": {
+      "running": "Création en cours",
+      "failed": "Création arrêtée",
+      "created": "Projet créé",
+      "failedDetail": "Une étape a échoué : la création s’est arrêtée là. Ce qui a été fait reste sur le disque, listé ci-dessous.",
+      "createdDetail": "Le projet est sur le disque et dans Jarvis, avec un premier ticket par partie.",
+      "resume": "Reprendre à l’étape en échec",
+      "review": "Revoir la liste",
+      "close": "Fermer",
+      "code": "code {{code}}",
+      "skipped": "sautée",
+      "todo": "À faire",
+      "noOutput": "Pas de sortie.",
+      "interrupted": "Interrompue : Jarvis a été fermé pendant l’étape.",
+      "notEmpty": "Le dossier {{path}} existe déjà et n’est pas vide : Jarvis ne crée pas un projet par-dessus."
+    },
+    "todo": {
+      "supabase": "Créer le projet Supabase en ligne et le relier",
+      "firebase": "Créer le projet Firebase en ligne, puis lancer firebase init dans {{folder}}",
+      "flutterfire": "Relier l’app Flutter à Firebase",
+      "mcp": "Configurer le serveur MCP {{name}}",
+      "token": "Poser le jeton {{name}}",
+      "github": "Créer le dépôt GitHub et pousser",
+      "figmaFolder": "Rattacher les fichiers du dossier Figma {{name}}",
+      "sheet": "Compléter la fiche du projet : lancer, voir, vérifier"
+    },
+    "manifest": {
+      "folded": "Consignes posées par le squelette de `{{folder}}` ; leurs chemins partent de ce dossier.",
+      "toWrite": "À écrire."
+    },
+    "proof": {
+      "commit": "commit {{commit}}",
+      "workflow": "workflow du projet dans Jarvis",
+      "ticket": "ticket « {{title}} »",
+      "figma": "rattaché au projet dans Jarvis",
+      "declared": "projet déclaré : {{slug}}",
+      "tickets_one": "{{count}} ticket créé",
+      "tickets_other": "{{count}} tickets créés"
+    },
+    "ticket": {
+      "lay": "Poser l’architecture de {{folder}} ({{architecture}})",
+      "design": "Concevoir l’architecture de {{folder}}",
+      "context": "{{part}} (`{{folder}}`, {{stack}}) vient d’être créée avec le squelette officiel de sa stack, sans code métier.",
+      "layBody": "Architecture retenue à la création : {{architecture}}. Pose-la : les dossiers, une première brique qui la montre, les tests qui vont avec.",
+      "designBody": "L’architecture de cette partie a été laissée « À concevoir » : le choix mérite une vraie discussion. Mène-la avec l’utilisateur, propose deux ou trois options avec leurs compromis, puis pose celle qui est retenue.",
+      "manifest": "Le manifeste du projet (AGENTS.md) donne le produit, la technique et les choix structurants. Mets à jour sa partie Structure avec ce que ce ticket pose."
+    }
+  },
+  "ready": {
+    "title": "Prêt pour un premier ticket",
+    "count": "{{done}}/{{total}}",
+    "hint": "Ce qu’il faut pour qu’un premier ticket parte et aille au bout sans toi.",
+    "state": {
+      "done": "Fait",
+      "todo": "À faire",
+      "optional": "Facultatif"
+    },
+    "project": "Projet dans Jarvis",
+    "projectDone": "Déclaré.",
+    "projectImport": "Par toi : « Ajouter le projet » le déclare.",
+    "projectCreate": "Par toi : « Créer le projet… » le crée.",
+    "github": "Dépôt GitHub",
+    "githubNone": "Par toi : pas de remote GitHub. Crée le dépôt et pousse-le.",
+    "githubCreate": "Créé avec le projet : {{repo}}",
+    "parts": "Sous-projets",
+    "partsNone": "Aucun sous-projet gardé.",
+    "manifest": "Manifeste",
+    "manifestDone": "Ses quatre parties sont écrites.",
+    "manifestMissing": "La session l’écrit ; manque : {{parts}}.",
+    "sheet": "Fiche · {{part}}",
+    "sheetAccepted": "Acceptée.",
+    "sheetToAccept": "Par toi : proposée, à accepter ou corriger.",
+    "sheetInJarvis": "Dans la fiche du projet.",
+    "sheetNone": "Pas encore proposée.",
+    "workflow": "Workflow",
+    "workflowNone": "Pas encore choisi.",
+    "mcp": "Serveurs MCP",
+    "mcpNone": "Aucun serveur proposé.",
+    "server": "MCP · {{name}}",
+    "tokensToSet": "Par toi : pose {{vars}} dans ton environnement.",
+    "tokensSet": "Jeton posé.",
+    "noToken": "Sans jeton.",
+    "figma": "Figma",
+    "figmaUnasked": "Pas encore demandé.",
+    "left": {
+      "sheet_one": "accepter {{count}} partie de la fiche",
+      "sheet_other": "accepter les {{count}} parties de la fiche",
+      "workflow": "choisir le workflow",
+      "tokens": "poser {{vars}}",
+      "github": "pousser le dépôt sur GitHub",
+      "title_one": "Il te reste {{count}} chose",
+      "title_other": "Il te reste {{count}} choses",
+      "none": "Tout est prêt"
+    }
+  },
+  "import": {
+    "seed": {
+      "name": "Le nom du dossier.",
+      "org": "Le remote GitHub : {{slug}}.",
+      "mcp": "Déjà dans le .mcp.json du dépôt.",
+      "workflow": "Déjà choisi pour ce projet dans Jarvis.",
+      "workflowDefault": "Le workflow par défaut de Jarvis."
+    },
+    "sheet": {
+      "corrected": "Corrigée par toi à la mise en place.",
+      "title": "La fiche",
+      "hintImport": "Comment les agents travaillent sur le projet. Chaque partie proposée entre dans la fiche quand tu l’acceptes ou la corriges ; l’ancienne reste dans l’historique.",
+      "hintCreate": "Comment les agents travailleront sur le projet. Accepte ou corrige chaque partie proposée.",
+      "proposed": "Proposée",
+      "accepted": "Acceptée",
+      "current": "Dans la fiche",
+      "proposal": "Proposée",
+      "none": "Pas encore proposée.",
+      "accept": "Accepter",
+      "correct": "Corriger",
+      "acceptCorrected": "Accepter ma version"
+    },
+    "folder": {
+      "first": "Choisis d’abord le dossier du projet.",
+      "started": "La session a déjà commencé sur un dossier : recommence pour en choisir un autre.",
+      "step": "Le dossier",
+      "hint": "Choisis le dépôt du projet. L’IA le lit d’abord, puis te demande ce que le code ne dit pas. Rien n’est écrit dans le dépôt sans ton accord.",
+      "declared": "Déjà dans Jarvis : la mise en place le complète, rien de ce qui existe n’est perdu.",
+      "read": "Lire le projet"
+    },
+    "title": "Ajouter un projet",
+    "conversation": {
+      "empty": "L’IA lit le dépôt : sa structure, le README, les paquets, la CI. Elle te demandera ensuite ce que le code ne dit pas."
+    },
+    "tree": {
+      "hint": "Coché : un sous-projet. Coche un dossier que la détection a manqué."
+    },
+    "detail": {
+      "noManifest": "Pas encore de manifeste : l’IA l’écrit depuis le code.",
+      "noMcp": "Aucun serveur MCP pour l’instant.",
+      "noFigma": "L’IA te demandera s’il y a des maquettes."
+    },
+    "add": {
+      "open": "Ajouter le projet…",
+      "title": "Ajouter le projet",
+      "detail": "Le projet entre dans Jarvis avec ses sous-projets, son workflow et ses fichiers Figma. La fiche y est déjà, telle que tu l’as acceptée.",
+      "ready": "Tout est prêt pour un premier ticket.",
+      "remaining": "Prêt pour un premier ticket : {{done}}/{{total}}. Reste : {{items}}.",
+      "reading": "Lecture du dépôt…",
+      "nothingToWrite": "Rien à écrire dans le dépôt.",
+      "writeInRepo": "Écrire dans le dépôt",
+      "willWrite": "Ces fichiers seront écrits tels quels, sans commit.",
+      "wontWrite": "Rien n’est écrit dans le dépôt : le manifeste reste dans Jarvis.",
+      "changed": "existe : complété",
+      "created": "nouveau",
+      "confirm": "Ajouter le projet",
+      "failed": "Le projet n’a pas été ajouté : {{reason}}"
+    }
+  },
+  "budget": {
+    "soon": "Bientôt : ce que coûtent les agents, projet par projet."
+  },
+  "review": {
+    "crumb": {
+      "import": "Importer",
+      "create": "Nouveau projet"
+    },
+    "tree": {
+      "allFolders": "Afficher tous les dossiers",
+      "lessFolders": "N’afficher que les sous-projets"
+    },
+    "group": {
+      "sheet": "La fiche · ce que les agents suivent",
+      "parts": "Les sous-projets",
+      "project": "Ce qu’ils savent du projet",
+      "tools": "Ce qu’ils peuvent utiliser",
+      "settings": "Réglages"
+    },
+    "block": {
+      "parts": "Les sous-projets",
+      "manifest": "Ce qu’est le projet",
+      "choices": "Les choix structurants",
+      "mcp": "Les outils des agents",
+      "figma": "Les maquettes",
+      "root": "Nom et workflow",
+      "product": "Le produit",
+      "tech": "La technique",
+      "structure": "La structure"
+    },
+    "field": {
+      "folder": "Dossier"
+    },
+    "inJarvis": "dans Jarvis",
+    "seen": "Validé",
+    "markSeen": "Valider : Jarvis garde ce qu’il a écrit",
+    "seenHint": "Relu. Si Jarvis le réécrit, il redevient à relire.",
+    "talk": "En parler à Jarvis",
+    "corrected": "Corrigé",
+    "seenCount": "{{seen}} / {{total}} relus",
+    "steps": "{{done}} / {{total}} étapes",
+    "about": "À propos de « {{title}} » : {{text}}",
+    "aboutChip": "À propos de « {{title}} »",
+    "showWork": "Voir son travail",
+    "showConversation": "Revenir à la conversation",
+    "empty": {
+      "import": "Jarvis lit le dépôt : ce qu’il comprend s’écrit ici, bloc par bloc.",
+      "create": "Décris le projet à Jarvis, à droite : sa proposition s’écrit ici, bloc par bloc."
+    },
+    "state": {
+      "creating": "Crée le projet",
+      "created": "Créé"
+    },
+    "close": "Fermer",
+    "validate": "Valider",
+    "validated": "Validé",
+    "validateNext": "Valider et continuer"
+  },
+  "steps": {
+    "jarvis": "Jarvis",
+    "next": "Suivant : {{step}}",
+    "describe": {
+      "title": "Décrire",
+      "empty": "Décris le projet à Jarvis, en bas : ce qu’il propose arrive ici, point par point."
+    },
+    "project": {
+      "title": "Le projet"
+    },
+    "sheet": {
+      "title": "La fiche"
+    },
+    "tools": {
+      "title": "Les outils"
+    },
+    "finish": {
+      "titleImport": "Ajouter",
+      "titleCreate": "Créer",
+      "review": "Relire",
+      "run": "La création",
+      "summaryImport": "Ce qui entre dans Jarvis",
+      "summaryCreate": "Ce que Jarvis va créer",
+      "left": "à relire"
+    },
+    "closeKeeps": "Revenir aux projets : Jarvis garde le brouillon (Esc)",
+    "hideJarvis": "Masquer Jarvis",
+    "asks": "Jarvis te pose une question",
+    "answer": "Répondre",
+    "skip": "Passer",
+    "points": "Les points",
+    "reading": "Jarvis lit encore le projet.",
+    "actions": "Plus d’actions",
+    "structure": "Structure",
+    "partsHint": "Coche ou décoche-les dans la structure, à droite. Il en manque un ?",
+    "seeConversation": "Voir la conversation",
+    "fold": "Replier",
+    "writeJarvis": "Écris à Jarvis…"
   }
 }

@@ -13,7 +13,7 @@ export function Banner({
   action,
 }: {
   title: string
-  detail?: string
+  detail?: React.ReactNode
   action: React.ReactNode
 }): React.JSX.Element {
   return (

@@ -1,14 +1,15 @@
 import { open, dbPath } from './db.js'
 import { method } from './plugin.js'
 import {
-  VIEWERS,
+  SHEET_PARTS,
+  isSheetPart,
+  sheetRole,
   type DemoRow,
   type DemoStepRow,
   type ProjectSheet,
-  type Viewer,
-  ATELIER_RULE,
-  PROPOSABLE_FIELDS,
   type SheetHistoryEntry,
+  type SheetPart,
+  type SheetText,
 } from '../shared/demo.js'
 
 /**
@@ -22,44 +23,58 @@ import {
 
 // ── The project sheet ───────────────────────────────────────────────────────
 
+/**
+ * A project's sheet: its parts, all free text. The old `url` column stays in
+ * the table, empty since the address joined « Lancer »; it is not read.
+ */
 export function projectSheet(project: string): ProjectSheet | null {
-  return (open(dbPath()).prepare('select * from project_sheet where project = ?').get(project) ??
-    null) as ProjectSheet | null
+  const r = open(dbPath()).prepare('select * from project_sheet where project = ?').get(project) as
+    | (ProjectSheet & { url?: string })
+    | undefined
+  if (!r) return null
+  const { url: _url, ...sheet } = r
+  return sheet
 }
 
 /**
  * Write the sheet by hand, from the project settings. What is written by hand
  * has been seen by someone: the AI's trial stays as it is.
- * Every field that changes goes into the history, under Theo's name.
+ * Every part that changes goes into the history, under Theo's name.
  */
-export function writeProjectSheet(
-  project: string,
-  f: Pick<ProjectSheet, 'view' | 'launch' | 'url' | 'sign_in' | 'verify' | 'guardrails' | 'release_process'>,
-): ProjectSheet {
-  const view: Viewer | '' = (VIEWERS as readonly string[]).includes(f.view) ? f.view : ''
+export function writeProjectSheet(project: string, f: SheetText): ProjectSheet {
   const previous = projectSheet(project)
-  const updated = {
-    view,
-    launch: f.launch.trim(),
-    url: f.url.trim(),
-    sign_in: f.sign_in.trim(),
-    verify: f.verify.trim(),
-    guardrails: f.guardrails.trim(),
-    release_process: f.release_process.trim(),
-  }
+  const updated = Object.fromEntries(SHEET_PARTS.map((p) => [p, String(f[p] ?? '').trim()])) as SheetText
   const d = open(dbPath())
   d.prepare(
-    `insert into project_sheet (project, view, launch, url, sign_in, verify, guardrails, release_process, updated_at)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-     on conflict(project) do update set view = excluded.view, launch = excluded.launch,
-       url = excluded.url, sign_in = excluded.sign_in, verify = excluded.verify,
-       guardrails = excluded.guardrails, release_process = excluded.release_process, updated_at = excluded.updated_at`,
-  ).run(project, ...Object.values(updated), new Date().toISOString())
-  for (const field of PROPOSABLE_FIELDS) {
-    const a = String(previous?.[field] ?? '')
-    if (a !== updated[field]) logSheetChange(project, field, a, updated[field], 'main', '', '')
+    `insert into project_sheet (project, ${SHEET_PARTS.join(', ')}, updated_at)
+     values (?, ${SHEET_PARTS.map(() => '?').join(', ')}, ?)
+     on conflict(project) do update set ${SHEET_PARTS.map((p) => `${p} = excluded.${p}`).join(', ')},
+       updated_at = excluded.updated_at`,
+  ).run(project, ...SHEET_PARTS.map((p) => updated[p]), new Date().toISOString())
+  for (const p of SHEET_PARTS) {
+    const before = String(previous?.[p] ?? '')
+    if (before !== updated[p]) logSheetChange(project, p, before, updated[p], 'main', '', '')
   }
   return projectSheet(project)!
+}
+
+/**
+ * One part of the sheet, accepted at the set-up (ticket 17): the session
+ * proposed it, you accepted or corrected it. The sheet is made if the project
+ * has none; the change goes into its history under « setup ».
+ */
+export function writeSheetPart(project: string, part: SheetPart, value: string, reason: string): void {
+  const v = value.trim()
+  const before = String(projectSheet(project)?.[part] ?? '')
+  if (before === v) return
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  d.prepare(
+    `insert into project_sheet (project, ${SHEET_PARTS.join(', ')}, updated_at)
+     values (?, ${SHEET_PARTS.map(() => '?').join(', ')}, ?)
+     on conflict(project) do update set ${part} = excluded.${part}, updated_at = excluded.updated_at`,
+  ).run(project, ...SHEET_PARTS.map((p) => (p === part ? v : '')), now)
+  logSheetChange(project, part, before, v, 'setup', '', reason)
 }
 
 function logSheetChange(
@@ -87,14 +102,15 @@ export function sheetHistory(project: string): SheetHistoryEntry[] {
 }
 
 /**
- * Revert a field to what it was before a change: one more row in the history,
- * under Theo's name. The history is never rewritten.
+ * Revert a part to what it was before a change: one more row in the history,
+ * under Theo's name. The history is never rewritten. A row of the old
+ * « Adresse » is not reverted: the address lives in « Lancer » now.
  */
 export function revertChange(id: number): void {
   const d = open(dbPath())
   const m = d.prepare('select * from sheet_history where id = ?').get(id) as SheetHistoryEntry | undefined
-  if (!m || !(PROPOSABLE_FIELDS as readonly string[]).includes(m.field)) return
-  const current = String((projectSheet(m.project) as Record<string, unknown> | null)?.[m.field] ?? '')
+  if (!m || !isSheetPart(m.field)) return
+  const current = String(projectSheet(m.project)?.[m.field] ?? '')
   d.prepare(`update project_sheet set ${m.field} = ?, updated_at = ? where project = ?`).run(
     m.value_before,
     new Date().toISOString(),
@@ -102,6 +118,7 @@ export function revertChange(id: number): void {
   )
   logSheetChange(m.project, m.field, current, m.value_before, 'main', '', `Retour avant la modification du ${m.at.slice(0, 10)}`)
 }
+
 
 // ── Demos ───────────────────────────────────────────────────────────────────
 
@@ -222,30 +239,33 @@ export function requeueInterrupted(): number {
 /**
  * The demo session's system prompt: a short base, then OUR method
  * (`methods/demo.md`), set up front rather than invocable — the session always
- * gets it, it does not have to decide to read it.
+ * gets it, it does not have to decide to read it. Its parts of the sheet —
+ * Lancer, Voir, Entrer, Vérifier, Garde-fous — come with it (ticket 13);
+ * null when the project has none yet.
  */
-export function demoRole(): string {
+export function demoRole(sheet: Partial<SheetText> | null): string {
   return [
-    "Tu fais la DÉMO d'un ticket de l'atelier, l'app de bureau du studio Les Ignobles. Une autre",
+    "Tu fais la DÉMO d'un ticket de Jarvis, l'app de bureau du studio Les Ignobles. Une autre",
     "session a écrit le code ; toi, tu ne l'as pas vu s'écrire, et c'est ta qualité. Tu tournes",
     "dans le dossier de travail du ticket : un worktree git sur sa branche.",
     '',
     'TU NE MODIFIES JAMAIS LE CODE. Ni fichier, ni commit, ni branche. Tu lances, tu regardes, tu',
     'rapportes. Ce qui ne va pas, tu le dis dans le rapport de l’étape : le workflow corrigera.',
     '',
-    "Les outils de l'atelier (serveur MCP « atelier ») :",
+    "Les outils de Jarvis (serveur MCP « atelier ») :",
     '- `ticket_read` : le ticket, et le chemin de ses pièces jointes.',
     "- `workflow_read` : ce que le workflow a écrit — la spec, le plan, le journal et ses décisions.",
-    '- `project_sheet_read` / `project_sheet_write` : la fiche du projet — lancer, voir, entrer, vérifier,',
-    '  et ses garde-fous, que tu respectes. `project_sheet_write` seulement pour une fiche qui n’existe pas.',
-    '- `project_sheet_propose` : proposer de corriger un champ de la fiche ; tu attends l’accord.',
+    '- `project_sheet_read` : la fiche du projet, entière ou une seule partie (Lancer, Voir, Entrer,',
+    '  Vérifier, Garde-fous, Livraison), et si elle a été essayée.',
+    '- `project_sheet_write` : enregistrer la fiche, seulement pour un projet qui n’en a pas.',
+    '- `project_sheet_propose` : proposer de réécrire une partie de la fiche ; tu attends l’accord.',
     "- `ask` : poser des questions à l'utilisateur, en cartes dans son interface.",
-    "- `device` : démarrer un simulateur iOS ou un émulateur Android et le montrer dans l'atelier.",
-    "- `preview` : montrer une page web locale en onglet dans l'atelier.",
+    "- `device` : démarrer un simulateur iOS ou un émulateur Android et le montrer dans Jarvis.",
+    "- `preview` : montrer une page web locale en onglet dans Jarvis.",
     '- `demo_plan` : écrire ton plan de vérification, 3 à 6 étapes.',
     '- `demo_step` : rapporter une étape, avec sa capture.',
     '',
-    `Pour tous les projets : ${ATELIER_RULE}`,
+    ...sheetRole('demo', sheet),
     ...method('demo'),
   ].join('\n')
 }

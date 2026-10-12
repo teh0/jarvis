@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mise en place par étapes</title>
+<!-- Maquette, pas du code de l'app : l'import d'appwin-v2 en quatre étapes qu'on peut sauter,
+     la barre d'étapes toujours visible, Jarvis dans un panneau qu'on ouvre. Thème sombre, comme Jarvis chez Theo. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cadre: oklch(0.15 0 0); --panneau: oklch(0.19 0 0); --travail: oklch(0.205 0 0); --eleve: oklch(0.24 0 0);
+    --fg: #ededef; --fg2: #c9c9cf; --muted: #9a9aa3; --trait: #6b6b74;
+    --border: oklch(0.3 0 0); --accent: oklch(0.28 0 0);
+    --actif: #4c9aff; --succes: #3fb950; --attention: #e3a008; --add: #3fb950;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 13px/20px Inter, system-ui, sans-serif; color: var(--fg); background: var(--cadre); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  .mono { font-family: "Google Sans Code", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  code { font-family: "Google Sans Code", ui-monospace, monospace; font-size: 12px; background: var(--accent); padding: 1px 5px; border-radius: 4px; color: var(--fg); }
+  svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .ti { display: inline-block; width: 13px; height: 13px; background: var(--c, currentColor); -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; flex: none; }
+
+  header { height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 96px; border-bottom: 1px solid var(--border); background: var(--travail); position: relative; }
+  .lights { position: absolute; left: 14px; display: flex; gap: 8px; } .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .crumb { color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  h1 { font-size: 15px; font-weight: 600; }
+  .state { display: inline-flex; align-items: center; gap: 6px; color: var(--succes); font-weight: 500; font-size: 12px; }
+  .spacer { flex: 1; }
+  .btn { height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--travail); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; color: var(--fg); }
+  .btn.primary { background: var(--fg); color: #111; border-color: var(--fg); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--fg2); }
+  .btn.on { background: var(--accent); }
+  kbd { font-family: "Google Sans Code", monospace; font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+  .badge { min-width: 16px; height: 16px; border-radius: 8px; background: var(--attention); color: #111; font-size: 11px; font-weight: 600; display: grid; place-items: center; padding: 0 4px; }
+
+  /* La barre d'étapes : toujours là, cliquable, l'état de chacune. */
+  .steps { flex: none; display: flex; align-items: stretch; height: 52px; padding: 0 24px; border-bottom: 1px solid var(--border); background: var(--travail); }
+  .step { display: flex; align-items: center; gap: 10px; padding: 0 16px 0 0; position: relative; color: var(--muted); }
+  .step + .step { padding-left: 16px; }
+  .step + .step::before { content: ""; position: absolute; left: -8px; width: 16px; height: 1px; background: var(--border); top: 50%; }
+  .step .n { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--trait); display: grid; place-items: center; font-size: 12px; font-weight: 500; }
+  .step .t { font-weight: 500; }
+  .step .s { font-size: 12px; color: var(--muted); }
+  .step.done .n { border-color: var(--succes); color: var(--succes); }
+  .step.cur { color: var(--fg); }
+  .step.cur .n { border-color: var(--fg); background: var(--fg); color: #111; }
+  .step.cur::after { content: ""; position: absolute; left: 0; right: 16px; bottom: -1px; height: 2px; background: var(--fg); }
+  .step + .step.cur::after { left: 16px; }
+  .step:hover .t { color: var(--fg); }
+
+  .body { flex: 1; display: flex; min-height: 0; }
+  main { flex: 1; overflow: auto; padding: 28px 24px 24px; }
+  .col { max-width: 760px; margin: 0 auto; }
+  .lead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
+  .lead h2 { font-size: 15px; font-weight: 600; }
+  .lead p { color: var(--muted); }
+
+  .card { border: 1px solid var(--border); border-radius: 8px; background: var(--travail); }
+  .tabs { display: flex; align-items: stretch; height: 40px; padding: 0 8px; border-bottom: 1px solid var(--border); }
+  .tab { display: flex; align-items: center; gap: 6px; padding: 0 10px; color: var(--muted); position: relative; font-size: 13px; }
+  .tab.cur { color: var(--fg); font-weight: 500; }
+  .tab.cur::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: -1px; height: 2px; background: var(--fg); }
+  .tab .ok { color: var(--muted); }
+  .tab .ok svg { width: 12px; height: 12px; }
+  .text { padding: 16px 20px 8px; font-size: 14px; line-height: 23px; color: var(--fg); }
+  .text p + p { margin-top: 10px; }
+  .foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px 20px; }
+  .src { font-size: 12px; color: var(--muted); }
+  .vu { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; font-weight: 500; }
+  .chk { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--trait); display: grid; place-items: center; }
+
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+  .row + .row { border-top: 1px solid var(--border); }
+  .row .k { width: 120px; color: var(--muted); font-size: 12px; flex: none; }
+  .row .v { flex: 1; min-width: 0; }
+  .logos { display: inline-flex; align-items: center; gap: 5px; }
+  .chev { color: var(--trait); }
+
+  .navfoot { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 24px; border-top: 1px solid var(--border); background: var(--travail); }
+  .navfoot .hint { color: var(--muted); font-size: 12px; }
+
+  /* Jarvis, en panneau qu'on ouvre. */
+  .chat { width: 360px; flex: none; border-left: 1px solid var(--border); background: var(--panneau); display: flex; flex-direction: column; }
+  .chat .ch { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--border); font-weight: 600; }
+  .msgs { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; line-height: 20px; }
+  .who { font-weight: 600; display: block; }
+  .act { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .act .d { margin-left: auto; }
+  .composer { margin: 0 12px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--travail); padding: 10px; color: var(--muted); min-height: 64px; }
+
+  .note { position: fixed; left: 16px; bottom: 72px; width: 300px; background: #2a2410; border: 1px dashed var(--attention); border-radius: 6px; padding: 10px 12px; font-size: 12px; line-height: 18px; color: #f0d58a; }
+  .note b { display: block; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+  <header>
+    <span class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></span>
+    <span class="crumb"><svg viewBox="0 0 24 24"><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="M2 13h10"/><path d="m9 16 3-3-3-3"/></svg>Importer /</span>
+    <h1>appwin-v2</h1>
+    <span class="state"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Jarvis a fini de lire</span>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="chatBtn"><svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Jarvis <span class="badge">1</span></button>
+    <button class="btn ghost"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg><kbd>Esc</kbd></button>
+  </header>
+
+  <nav class="steps">
+    <button class="step done" data-go="projet"><span class="n"><svg viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M20 6 9 17l-5-5"/></svg></span><span><span class="t">Le projet</span><br><span class="s">40 sous-projets</span></span></button>
+    <button class="step cur" data-go="fiche"><span class="n">2</span><span><span class="t">La fiche</span><br><span class="s mono">2 / 6 relues</span></span></button>
+    <button class="step" data-go="outils"><span class="n">3</span><span><span class="t">Les outils</span><br><span class="s">5 serveurs · 1 maquette</span></span></button>
+    <button class="step" data-go="ajouter"><span class="n">4</span><span><span class="t">Ajouter</span><br><span class="s">à Jarvis</span></span></button>
+  </nav>
+
+  <div class="body">
+    <main>
+      <!-- ── 1. Le projet ── -->
+      <div class="col" data-pane="projet" hidden>
+        <div class="lead"><h2>Le projet</h2><p>Ce que Jarvis a lu dans le dépôt.</p></div>
+        <div class="card">
+          <div class="row"><span class="k">Nom</span><span class="v mono">appwin-v2</span></div>
+          <div class="row"><span class="k">Dossier</span><span class="v mono" style="color:var(--fg2)">~/Sites/les-ignobles/internal/appwin-v2</span></div>
+          <div class="row"><span class="k">Dépôt</span><span class="v mono">Les-Ignobles/appwin-v2</span></div>
+          <div class="row"><span class="k">Workflow</span><span class="v">superpowers <span style="color:var(--muted);font-size:12px">· par défaut</span></span><button class="btn" style="height:24px;font-size:12px">Changer</button></div>
+        </div>
+        <div class="lead" style="margin-top:24px"><h2 style="font-size:13px">Sous-projets</h2><p>40, lancés et testés séparément par les agents</p></div>
+        <div class="card">
+          <div class="row"><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="v mono">apps/</span><span class="logos"><i class="ti" data-i="nestjs" style="--c:#E0234E"></i><i class="ti" data-i="nextdotjs" style="--c:#fff"></i><i class="ti" data-i="nodedotjs" style="--c:#5FA04E"></i></span><span class="mono" style="color:var(--muted)">14</span></div>
+          <div class="row"><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="v mono">packages/</span><span class="logos"><i class="ti" data-i="typescript" style="--c:#3178C6"></i><i class="ti" data-i="nestjs" style="--c:#E0234E"></i></span><span class="mono" style="color:var(--muted)">9</span></div>
+          <div class="row"><svg class="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><span class="v mono">sdk/</span><span class="logos"><i class="ti" data-i="swift" style="--c:#F05138"></i><i class="ti" data-i="kotlin" style="--c:#7F52FF"></i><i class="ti" data-i="flutter" style="--c:#02569B"></i><i class="ti" data-i="react" style="--c:#61DAFB"></i></span><span class="mono" style="color:var(--muted)">17</span></div>
+        </div>
+      </div>
+
+      <!-- ── 2. La fiche ── -->
+      <div class="col" data-pane="fiche">
+        <div class="lead"><h2>La fiche</h2><p>Ce que les agents suivent pour lancer, voir et vérifier le projet.</p></div>
+        <div class="card">
+          <div class="tabs">
+            <button class="tab">Lancer <span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+            <button class="tab">Voir <span class="ok"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+            <button class="tab">Entrer</button>
+            <button class="tab cur">Vérifier</button>
+            <button class="tab">Garde-fous</button>
+            <button class="tab">Livraison</button>
+          </div>
+          <div class="text">
+            <p>Avant chaque commit, ce que la CI lance : <code>pnpm turbo run lint typecheck check:i18n test</code>. Sur une seule app : <code>pnpm --filter @app-win/&lt;app&gt; test</code>.</p>
+            <p>Build : <code>pnpm build</code>. Après un changement d'initialisation NestJS, démarrer vraiment le service : un build vert ne prouve pas qu'il démarre.</p>
+            <p>Migrations : <code>pnpm db:generate</code> puis <code>pnpm db:migrate</code> en local ; une migration doit passer sur une base déjà remplie.</p>
+            <p>SDK : <code>pnpm sdk:versions</code>, <code>pnpm sdk:parity</code>, puis <code>pnpm sdk:check</code>.</p>
+          </div>
+          <div class="foot">
+            <span class="src">Lu dans <span class="mono">ci.yml</span> et <span class="mono">sdk/README.md</span> · clique le texte pour le corriger</span>
+            <span class="spacer"></span>
+            <button class="btn ghost"><svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>En parler</button>
+            <button class="vu"><span class="chk"></span>C'est juste</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── 3. Les outils ── -->
+      <div class="col" data-pane="outils" hidden>
+        <div class="lead"><h2>Les outils</h2><p>Ce que les agents pourront utiliser.</p></div>
+        <div class="card">
+          <div class="row"><span class="k mono" style="color:var(--fg2)">figma</span><span class="v">Lire les écrans des maquettes avant de coder une page.</span></div>
+          <div class="row"><span class="k mono" style="color:var(--fg2)">context7</span><span class="v">La doc à jour de NestJS, Next.js, Drizzle, plutôt que de mémoire.</span></div>
+          <div class="row"><span class="k mono" style="color:var(--fg2)">next-devtools</span><span class="v">Les erreurs et les routes des apps Next.js en dev.</span></div>
+          <div class="row"><span class="k mono" style="color:var(--fg2)">dart</span><span class="v">Analyse et tests des plugins Flutter du SDK.</span></div>
+          <div class="row"><span class="k mono" style="color:var(--fg2)">claude-flow</span><span class="v">Déjà dans le dépôt.</span></div>
+        </div>
+        <div class="lead" style="margin-top:24px"><h2 style="font-size:13px">Maquettes</h2></div>
+        <div class="card"><div class="row"><i class="ti" data-i="figma" style="--c:#F24E1E"></i><span class="v">AppWin - Discover</span><span style="color:var(--muted);font-size:12px">compte Les Ignobles</span></div></div>
+      </div>
+
+      <!-- ── 4. Ajouter ── -->
+      <div class="col" data-pane="ajouter" hidden>
+        <div class="lead"><h2>Ajouter à Jarvis</h2></div>
+        <div class="card">
+          <div class="row"><span style="color:var(--succes)"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="v">Le projet, 40 sous-projets, superpowers</span></div>
+          <div class="row"><span style="color:var(--attention)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></span><span class="v">La fiche : 4 parties pas encore relues</span><button class="btn" style="height:24px;font-size:12px" data-go="fiche">Relire</button></div>
+          <div class="row"><span style="color:var(--succes)"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="v">5 outils, 1 maquette</span></div>
+          <div class="row"><span class="chk"></span><span class="v">Écrire aussi <span class="mono">AGENTS.md</span> et <span class="mono">.mcp.json</span> dans le dépôt<br><span style="color:var(--muted);font-size:12px">Décoché : rien ne change dans le dépôt.</span></span></div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="chat" id="chat" hidden>
+      <div class="ch">Jarvis<span class="spacer"></span><button class="btn ghost" id="chatClose" style="height:24px;padding:0 6px"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="msgs">
+        <div class="act"><span style="color:var(--succes)"><svg viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M20 6 9 17l-5-5"/></svg></span>Lire le dépôt<span class="d mono">4 min 12 s</span></div>
+        <div class="act"><span style="color:var(--succes)"><svg viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M20 6 9 17l-5-5"/></svg></span>Écrire la fiche<span class="d mono">2 min 28 s</span></div>
+        <div><span class="who">Jarvis</span>J'ai lu le dépôt et proposé la fiche. Un point que je n'ai pas pu vérifier : y a-t-il un compte de test sur staging ?</div>
+        <div><span class="who" style="color:var(--muted);font-weight:500;font-size:12px">3 remarques en passant</span><span style="color:var(--muted)">→ proposées en tickets à la fin</span></div>
+      </div>
+      <div class="composer">Réponds à Jarvis…</div>
+    </aside>
+  </div>
+
+  <footer class="navfoot">
+    <button class="btn ghost" id="prev"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>Le projet</button>
+    <span class="spacer"></span>
+    <span class="hint">Rien ne bloque : tu peux passer et revenir.</span>
+    <button class="btn primary" id="next">Suivant : Les outils<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+  </footer>
+
+  <div class="note"><b>Maquette — par étapes</b>Clique la barre d'étapes, « Suivant », ou « Jarvis » en haut. Une étape = un écran, une seule chose à regarder.</div>
+
+  <script>
+    document.querySelectorAll('.ti').forEach((i) => i.style.setProperty('--m', `url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/${i.dataset.i}.svg)`))
+    const order = ['projet', 'fiche', 'outils', 'ajouter']
+    const names = { projet: 'Le projet', fiche: 'La fiche', outils: 'Les outils', ajouter: 'Ajouter' }
+    let cur = 'fiche'
+    const go = (id) => {
+      cur = id
+      document.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== id))
+      document.querySelectorAll('.step').forEach((s) => s.classList.toggle('cur', s.dataset.go === id))
+      const i = order.indexOf(id)
+      const prev = document.getElementById('prev'), next = document.getElementById('next')
+      prev.style.visibility = i === 0 ? 'hidden' : 'visible'
+      prev.lastChild.textContent = i > 0 ? names[order[i - 1]] : ''
+      next.firstChild.textContent = i < 3 ? `Suivant : ${names[order[i + 1]]}` : 'Ajouter le projet'
+    }
+    document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)))
+    document.getElementById('next').addEventListener('click', () => { const i = order.indexOf(cur); if (i < 3) go(order[i + 1]) })
+    document.getElementById('prev').addEventListener('click', () => { const i = order.indexOf(cur); if (i > 0) go(order[i - 1]) })
+    document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('cur', x === t))))
+    const chat = document.getElementById('chat'), btn = document.getElementById('chatBtn')
+    const toggle = () => { chat.hidden = !chat.hidden; btn.classList.toggle('on', !chat.hidden) }
+    btn.addEventListener('click', toggle); document.getElementById('chatClose').addEventListener('click', toggle)
+    go('fiche')
+  </script>
+</body>
+</html>

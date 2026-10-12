@@ -57,7 +57,7 @@ describe('the MCP server, for a demo session', () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
     expect(names).toEqual(
       [
-        'preview', 'device', 'ask', 'demo_step', 'demo_plan',
+        'preview', 'device', 'ask', 'demo_step', 'demo_plan', 'figma_current',
         'project_sheet_write', 'project_sheet_read', 'project_sheet_propose', 'ticket_read', 'workflow_read',
       ].sort(),
     )
@@ -76,23 +76,40 @@ describe('the MCP server, for a demo session', () => {
     expect(r.text).toContain('secret')
   })
 
+  it('still takes an old call with « view » as a list', async () => {
+    const list = await callTool('project_sheet_write', { view: ['ios-simulator', 'browser'], launch: 'x', trial: '' })
+    expect(list.text).toContain('trial')
+  })
+
   it('saves a tried sheet, and reads it back', async () => {
     const r = await callTool('project_sheet_write', {
       view: 'ios-simulator',
       launch: 'flutter run -d "iPhone 16"',
+      url: 'http://localhost:5173',
       sign_in: 'compte test@basta.fr, mot de passe dans .env.local (TEST_PASSWORD)',
       guardrails: 'Aucun paiement réel.',
       trial: "lancée, connectée, capture de l'accueil",
     })
     expect(r.isError).toBe(false)
-    expect(db.prepare("select view, tried_at is not null as tried from project_sheet where project = '/projets/basta'").get()).toEqual({
-      view: 'ios-simulator',
+    // An old call — « view » as a value, an « url » — still works: a sentence, and the address in « Lancer ».
+    expect(
+      db.prepare("select view, launch, tried_at is not null as tried from project_sheet where project = '/projets/basta'").get(),
+    ).toEqual({
+      view: 'Simulateur iOS',
+      launch: 'flutter run -d "iPhone 16"\n\nAdresse : http://localhost:5173',
       tried: 1,
     })
     const sheetText = (await callTool('project_sheet_read')).text
+    expect(sheetText).toContain('Voir : Simulateur iOS')
     expect(sheetText).toContain('Lancer : flutter run')
     expect(sheetText).toContain('Garde-fous : Aucun paiement réel.')
     expect(sheetText).toContain('Livraison : (non dit)')
+  })
+
+  it('reads a single part when asked', async () => {
+    expect((await callTool('project_sheet_read', { part: 'guardrails' })).text).toBe('Garde-fous : Aucun paiement réel.')
+    expect((await callTool('project_sheet_read', { part: 'release_process' })).text).toBe('Livraison : (non dit)')
+    expect((await callTool('project_sheet_read', { part: 'url' })).isError).toBe(true)
   })
 
   it('does not rewrite an existing sheet: it changes through proposals', async () => {
@@ -128,7 +145,12 @@ describe('the MCP server, for a demo session', () => {
     const r = await pendingCall
     expect(r.text).toContain('acceptée')
     expect((await callTool('project_sheet_read')).text).toContain('Lancer : flutter run --flavor prod')
-    expect(sheetHistory().at(-1)).toEqual({ field: 'launch', value_before: 'flutter run -d "iPhone 16"', value_after: 'flutter run --flavor prod', source: 'demo' })
+    expect(sheetHistory().at(-1)).toEqual({
+      field: 'launch',
+      value_before: 'flutter run -d "iPhone 16"\n\nAdresse : http://localhost:5173',
+      value_after: 'flutter run --flavor prod',
+      source: 'demo',
+    })
   })
 
   it('refused, nothing changes; edited, the user’s text is written', async () => {
@@ -143,8 +165,19 @@ describe('the MCP server, for a demo session', () => {
     expect((await callTool('project_sheet_read')).text).toContain('Livraison : Tag app-v<version>, puis Codemagic')
   })
 
-  it('refuses an unknown field or a secret, without posting a card', async () => {
+  it('proposes « Voir » as text: the app and its back-office', async () => {
+    const value = "L'app sur le simulateur iOS, le back-office dans le navigateur."
+    const pendingCall = callTool('project_sheet_propose', { field: 'view', value, reason: 'le back-office se voit dans le navigateur' })
+    await answerCard('Accepter')
+    expect((await pendingCall).text).toContain('acceptée')
+    expect(db.prepare("select view from project_sheet where project = '/projets/basta'").get()).toEqual({ view: value })
+    expect(sheetHistory().at(-1)).toEqual({ field: 'view', value_before: 'Simulateur iOS', value_after: value, source: 'demo' })
+    expect((await callTool('project_sheet_read', { part: 'view' })).text).toBe(`Voir : ${value}`)
+  })
+
+  it('refuses an unknown part, the old « url », or a secret, without posting a card', async () => {
     expect((await callTool('project_sheet_propose', { field: 'essai', value: 'x', reason: 'x' })).isError).toBe(true)
+    expect((await callTool('project_sheet_propose', { field: 'url', value: 'http://x', reason: 'x' })).isError).toBe(true)
     const r = await callTool('project_sheet_propose', { field: 'sign_in', value: 'token: abcd1234efgh', reason: 'x' })
     expect(r.isError).toBe(true)
   })
@@ -207,6 +240,28 @@ describe('the MCP server, for a demo session', () => {
     expect(t).toContain("L'écran de ce ticket : https://www.figma.com/design/AbC/Basta?node-id=1-2")
     expect(t).toContain('- Basta : https://www.figma.com/design/AbC/Basta')
     expect((await callTool('workflow_read')).text).toContain('LA MAQUETTE FIGMA')
+  })
+
+  it('names the Framelink server of the design’s account, once it has an MCP access', async () => {
+    db.prepare(
+      "insert into figma_account (id, name, slug, token, token_handle, token_state, created_at) values (1, 'Studio', 'studio', 'Q0lQSEVS', 'Theo', 'ok', '')",
+    ).run()
+    const t = (await callTool('ticket_read')).text
+    expect(t).toContain('figma-studio')
+    expect(t).toContain('get_figma_data')
+    expect(t).not.toContain('Q0lQSEVS')
+  })
+
+  it('tells which screen Theo is looking at in the Figma tab', async () => {
+    expect((await callTool('figma_current')).text).toContain("n'a pas ouvert")
+    db.prepare(
+      "insert into figma_view (ticket, link, file_key, node_id, account, updated_at) values ('t1', 'https://www.figma.com/design/AbC/Basta?node-id=5-620', 'AbC', '5:620', 1, '')",
+    ).run()
+    const t = (await callTool('figma_current')).text
+    expect(t).toContain('fileKey : AbC')
+    expect(t).toContain('nodeId : 5:620')
+    expect(t).toContain('figma-studio')
+    expect(t).not.toContain('Q0lQSEVS')
   })
 })
 

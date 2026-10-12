@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Relance l'atelier en tuant d'abord celui qui tourne.
+# Relance Jarvis en tuant d'abord celui qui tourne.
 #
 # Sans ça on empile les instances : elles partagent toutes le même dossier de
 # données, donc la même base SQLite et les mêmes brouillons. On ne sait plus

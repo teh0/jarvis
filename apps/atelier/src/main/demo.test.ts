@@ -12,6 +12,7 @@ import {
   activeDemos,
   demosOf,
   writeProjectSheet,
+  writeSheetPart,
   demoStepsOf,
   projectSheet,
   enqueueDemo,
@@ -29,44 +30,86 @@ beforeAll(() => {
 })
 
 describe('the project sheet', () => {
-  it('is written and read back; an unknown view value is cleared', () => {
+  it('is written and read back, every part as text', () => {
     expect(projectSheet('/p')).toBeNull()
     const f = writeProjectSheet('/p', {
-      view: 'browser',
-      launch: ' pnpm dev ',
-      url: 'http://localhost:5173',
+      launch: ' pnpm dev, sur http://localhost:5173 ',
+      view: "l'app sur le simulateur iOS, le back-office dans le navigateur",
       sign_in: '',
       verify: 'pnpm test',
       guardrails: 'la prod',
       release_process: ' tag app-v<version>, Codemagic ',
     })
-    expect(f).toMatchObject({ view: 'browser', launch: 'pnpm dev', url: 'http://localhost:5173', tried_at: null })
+    expect(f).toMatchObject({
+      launch: 'pnpm dev, sur http://localhost:5173',
+      view: "l'app sur le simulateur iOS, le back-office dans le navigateur",
+      tried_at: null,
+    })
     expect(f.guardrails).toBe('la prod')
     expect(f.release_process).toBe('tag app-v<version>, Codemagic')
-    expect(writeProjectSheet('/p', { ...f, view: 'fusée' as never }).view).toBe('')
+    expect(f).not.toHaveProperty('url')
+  })
+})
+
+describe('a part accepted at the set-up (ticket 17)', () => {
+  it('enters the sheet, made if there is none, with its history under « setup »', () => {
+    writeSheetPart('/imp', 'launch', ' flutter run ', 'Lu dans le README.')
+    expect(projectSheet('/imp')).toMatchObject({ launch: 'flutter run', view: '' })
+    writeSheetPart('/imp', 'launch', 'flutter run --flavor dev', 'Corrigé par toi.')
+    writeSheetPart('/imp', 'launch', 'flutter run --flavor dev', 'rien de neuf')
+    expect(sheetHistory('/imp').map((e) => [e.field, e.value_before, e.value_after, e.source, e.reason])).toEqual([
+      ['launch', 'flutter run', 'flutter run --flavor dev', 'setup', 'Corrigé par toi.'],
+      ['launch', '', 'flutter run', 'setup', 'Lu dans le README.'],
+    ])
   })
 })
 
 describe('the sheet history', () => {
-  it('keeps every field changed by hand, and can revert a change', () => {
-    const f = writeProjectSheet('/h', { view: 'terminal', launch: 'a', url: '', sign_in: '', verify: '', guardrails: '', release_process: '' })
-    writeProjectSheet('/h', { ...f, launch: 'b', release_process: 'tag' })
+  it('keeps every part changed by hand, and can revert a change', () => {
+    const f = writeProjectSheet('/h', { view: 'Terminal', launch: 'a', sign_in: '', verify: '', guardrails: '', release_process: '' })
+    writeProjectSheet('/h', { ...f, launch: 'b', view: 'le terminal, rien à voir', release_process: 'tag' })
     const h = sheetHistory('/h')
     expect(h.map((e) => [e.field, e.value_before, e.value_after, e.source])).toEqual([
       ['release_process', '', 'tag', 'main'],
+      ['view', 'Terminal', 'le terminal, rien à voir', 'main'],
       ['launch', 'a', 'b', 'main'],
+      ['view', '', 'Terminal', 'main'],
       ['launch', '', 'a', 'main'],
-      ['view', '', 'terminal', 'main'],
     ])
     revertChange(h.find((e) => e.field === 'launch' && e.value_after === 'b')!.id)
     expect(projectSheet('/h')?.launch).toBe('a')
     expect(sheetHistory('/h')[0]).toMatchObject({ field: 'launch', value_before: 'b', value_after: 'a', source: 'main' })
+    revertChange(h.find((e) => e.field === 'view' && e.value_after === 'le terminal, rien à voir')!.id)
+    expect(projectSheet('/h')?.view).toBe('Terminal')
+  })
+
+  it('does not revert a row of the old « Adresse »: it is in « Lancer » now', () => {
+    writeProjectSheet('/u', { view: '', launch: 'pnpm dev', sign_in: '', verify: '', guardrails: '', release_process: '' })
+    const d = open(dbPath())
+    d.prepare(
+      "insert into sheet_history (project, field, value_before, value_after, source, ticket, reason, at) values ('/u', 'url', 'http://a', 'http://b', 'main', '', '', '')",
+    ).run()
+    revertChange((d.prepare("select id from sheet_history where field = 'url'").get() as { id: number }).id)
+    expect(sheetHistory('/u')[0].field).toBe('url')
   })
 })
 
 describe('the demo role', () => {
   it('carries the atelier rule: do not break those who already have the product', () => {
-    expect(demoRole()).toMatch(/ceux qui l'utilisent déjà/)
+    expect(demoRole(null)).toMatch(/ceux qui l'utilisent déjà/)
+  })
+  it('carries its parts of the sheet: Lancer, Voir, Entrer, Vérifier, the guardrails', () => {
+    const c = demoRole({
+      launch: 'flutter run',
+      view: 'Simulateur iOS',
+      sign_in: 'compte test',
+      verify: 'flutter test',
+      guardrails: 'Aucun paiement réel.',
+      release_process: 'Tag',
+    })
+    for (const x of ['Lancer :\nflutter run', 'Voir :\nSimulateur iOS', 'Entrer :\ncompte test', 'Vérifier :\nflutter test', 'Aucun paiement réel.'])
+      expect(c).toContain(x)
+    expect(c).not.toContain('Livraison :')
   })
 })
 

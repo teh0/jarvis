@@ -2,6 +2,7 @@
  * The contract between the main process and the renderer.
  * Everything that crosses the bridge goes through here, and nothing else.
  */
+import type { SetupState } from './setup.js'
 
 export type Server = {
   name: string
@@ -38,17 +39,30 @@ export type GitState = {
   behind: number
 }
 
+/** One stack found in a folder. */
+export type StackHit = {
+  stack: string
+  /** the file that produced this verdict — nothing is guessed */
+  evidence: string
+  skill: string
+  /** is the skill actually installed on this machine? we don't promise a missing tool */
+  skillInstalled: boolean
+}
+
+/**
+ * What a scope is for. An app is what tickets target; a library is touched in
+ * passing; a tool (erd/, labs/…) or an example is shown but unchecked.
+ */
+export type ScopeKind = 'app' | 'library' | 'tool' | 'example'
+
 export type Scope = {
   /** relative to the repo, '.' for the root */
   path: string
-  stack: string
-  skill: string
-  /** the file that produced this verdict — nothing is guessed */
-  evidence: string
-  /** a library has no entry point: a ticket touches it, it doesn't target it */
-  isLibrary: boolean
-  /** is the skill actually installed on this machine? we don't promise a missing tool */
-  skillInstalled: boolean
+  /** one or more stacks (Supabase and Firebase can share a folder), the main one first */
+  stacks: StackHit[]
+  kind: ScopeKind
+  /** what made it a library, a tool or an example — null for an app */
+  kindEvidence: string | null
 }
 
 export type Project = {
@@ -58,6 +72,8 @@ export type Project = {
   git: GitState
   scopes: Scope[]
   monorepo: boolean
+  /** where the set-up tunnel stands; null for a project imported before it */
+  setup: SetupState | null
 }
 
 /** The state of the `gh` tool on the machine. */
@@ -98,6 +114,19 @@ export type Candidate = {
   path: string
   slug: string
   branch: string
+}
+
+/** A folder of a project, for the tree of « Ce qu'on a trouvé »: `path` ends with '/'. */
+export type FolderNode = { path: string; name: string; children: FolderNode[] }
+
+/** A folder picked in the Finder at « Le dossier ». */
+export type PickedFolder = {
+  path: string
+  name: string
+  /** has a .git: otherwise the tunnel offers to initialize one */
+  isRepo: boolean
+  /** already a project of the atelier */
+  declared: boolean
 }
 
 export const isExposed = (s: Server): boolean => s.secret === 'inline' || s.secret === 'argv'

@@ -37,3 +37,19 @@ dans le trousseau. La fiche dit où le trouver.
 
 ## Ce qu'on accepte
 Le déploiement n'y est pas encore. Il viendra avec la sortie du ticket.
+
+## Complément du 2026-10-11 : les monorepos
+
+Toujours **une fiche par projet**, même pour un monorepo : les champs en texte libre ont un
+paragraphe par sous-projet (« App : `flutter run` dans `apps/mobile` … Back-office : `pnpm dev` dans
+`apps/admin` … »). Les garde-fous et la livraison restent au niveau du projet. Seul changement :
+**« Voir » devient une liste** (simulateur iOS + navigateur chez pol) ; l'agent de démo choisit
+selon ce que touche le ticket, et l'atelier ouvre le panneau qui va avec.
+
+## Complément du 2026-10-11 : l'essai, allégé
+
+« Essayée avant d'être gardée » coûtait un build et un simulateur pendant la mise en place. Dans
+le tunnel, l'agent fait un **contrôle rapide** sans rien construire : la commande de lancement
+existe, les fichiers cités sont là, l'endroit du mot de passe de test existe (sans le lire). L'**essai
+complet** (lancer, voir, entrer, capture) part sur le bouton « Essayer la fiche », sinon à la
+première démo, comme aujourd'hui.

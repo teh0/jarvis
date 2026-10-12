@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Loader2, SquareArrowOutUpRight } from 'lucide-react'
+import { Check, ChevronDown, Loader2, RotateCw, SquareArrowOutUpRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,16 +9,29 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { embedUrl, targetsFrame, type FigmaChoice } from '../../shared/figma'
+import {
+  chromeUserAgent, fileKeyOf, isLoginUrl, partitionOf, targetsFrame, viewUrl, type FigmaAccountRef, type FigmaChoice,
+} from '../../shared/figma'
 import { t } from '../../shared/i18n'
 
 /**
- * The design, in a ticket tab: Figma's embeddable viewer, in a `<webview>` like
+ * The design, in a ticket tab: the Figma editor itself, in a `<webview>` like
  * a preview (its own process, without our preload). The ticket's screen first,
- * else the project's first file; the bar's menu switches to the others. Storage
- * is shared across tickets: no signing back in to Figma for every ticket.
+ * else the project's first file; the bar's menu switches to the others. Each
+ * design opens in its account's connection (`persist:figma-<account>`), the
+ * shared one while no account exists: no signing back in for every ticket.
+ * Where Theo goes in it is written down for the agent (figma_current).
  */
-export default function FigmaView({ choices }: { choices: FigmaChoice[] }): React.JSX.Element {
+export default function FigmaView({
+  choices,
+  ticket,
+  accounts = [],
+}: {
+  choices: FigmaChoice[]
+  /** the ticket whose tab this is: the screen looked at is kept for it */
+  ticket: string
+  accounts?: FigmaAccountRef[]
+}): React.JSX.Element {
   const [selectedKey, setSelectedKey] = useState(choices[0]?.key ?? '')
   // The ticket's link may arrive after the tab opens: follow the first choice
   // until one has been picked by hand.
@@ -27,20 +41,42 @@ export default function FigmaView({ choices }: { choices: FigmaChoice[] }): Reac
   }, [choices, selectedKey])
   const current = choices.find((c) => c.key === selectedKey) ?? choices[0]
   const [loading, setLoading] = useState(true)
+  const [signedOut, setSignedOut] = useState(false)
   const webviewRef = useRef<HTMLElement | null>(null)
+  const account = accounts.find((a) => a.id === current?.account) ?? null
+  const accountId = account?.id ?? null
 
   useEffect(() => {
     const v = webviewRef.current
     if (!v) return
+    setSignedOut(false)
     const onStart = (): void => setLoading(true)
     const onStop = (): void => setLoading(false)
+    // The editor writes the screen in its URL (node-id): keep it for the agent.
+    // Sent to /login: this account's connection isn't signed in.
+    const onNavigate = (e: Event): void => {
+      const { url, isMainFrame } = e as Event & { url?: string; isMainFrame?: boolean }
+      if (!url || isMainFrame === false) return
+      setSignedOut(isLoginUrl(url))
+      if (fileKeyOf(url) && typeof window.atelier.figmaLooking === 'function')
+        void window.atelier.figmaLooking(ticket, url, accountId).catch(() => {})
+    }
     v.addEventListener('did-start-loading', onStart)
     v.addEventListener('did-stop-loading', onStop)
+    v.addEventListener('did-navigate', onNavigate)
+    v.addEventListener('did-navigate-in-page', onNavigate)
     return () => {
       v.removeEventListener('did-start-loading', onStart)
       v.removeEventListener('did-stop-loading', onStop)
+      v.removeEventListener('did-navigate', onNavigate)
+      v.removeEventListener('did-navigate-in-page', onNavigate)
     }
-  }, [current?.link])
+  }, [current?.link, accountId, ticket])
+
+  const reload = (): void => {
+    const v = webviewRef.current as unknown as { loadURL?: (u: string) => Promise<void> } | null
+    if (current) void v?.loadURL?.(viewUrl(current.link)).catch(() => {})
+  }
 
   if (!current)
     return (
@@ -64,6 +100,7 @@ export default function FigmaView({ choices }: { choices: FigmaChoice[] }): Reac
             <span className="shrink-0 text-note text-muted-foreground">
               {current.source === 'ticket' ? t('figmaView.ticket') : t('figmaView.project')}
               {targetsFrame(current.link) ? ` · ${t('figmaView.oneScreen')}` : ''}
+              {account && accounts.length > 1 ? ` · ${account.name}` : ''}
             </span>
             {choices.length > 1 && <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />}
           </DropdownMenuTrigger>
@@ -98,12 +135,35 @@ export default function FigmaView({ choices }: { choices: FigmaChoice[] }): Reac
           <SquareArrowOutUpRight className="size-3.5" />
         </button>
       </div>
+      {signedOut && (
+        <div className="flex h-10 shrink-0 items-center gap-2 border-b px-3">
+          <span className="min-w-0 flex-1 truncate text-ui text-muted-foreground" title={t('figmaView.signedOut', { account: '' })}>
+            {t('figmaView.signedOut', { account: account ? ` (${account.name})` : '' })}
+          </span>
+          {account && typeof window.atelier.figmaSignIn === 'function' && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-ui"
+              onClick={() => void window.atelier.figmaSignIn(account.id).then(reload)}
+            >
+              {t('figmaView.signIn')}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" className="h-7 gap-1.5 text-ui" onClick={reload}>
+            <RotateCw className="size-3.5" />
+            {t('figmaView.reload')}
+          </Button>
+        </div>
+      )}
       <div className="relative min-h-0 flex-1 bg-muted">
+        {/* The partition is fixed before the first navigation: the account is
+            in the key, so changing account makes a new webview. */}
         <webview
-          key={current.link}
+          key={`${account?.slug ?? ''}|${current.link}`}
           ref={webviewRef as unknown as React.Ref<HTMLWebViewElement>}
-          src={embedUrl(current.link)}
-          {...({ partition: 'persist:figma' } as Record<string, string>)}
+          src={viewUrl(current.link)}
+          {...({ partition: partitionOf(account?.slug ?? null), allowpopups: 'true', useragent: chromeUserAgent(navigator.userAgent) } as Record<string, string>)}
           className="size-full"
         />
       </div>

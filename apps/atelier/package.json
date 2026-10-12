@@ -1,7 +1,8 @@
 {
   "name": "ignobles-atelier",
+  "productName": "Jarvis",
   "version": "0.1.0",
-  "description": "L'atelier : voir ce que les agents font sur tous les projets, et répondre au même endroit.",
+  "description": "Jarvis : voir ce que les agents font sur tous les projets, et répondre au même endroit.",
   "main": "./out/main/index.js",
   "private": true,
   "type": "module",

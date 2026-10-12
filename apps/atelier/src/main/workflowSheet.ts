@@ -4,7 +4,8 @@ import { parse } from 'yaml'
 import type { TicketType } from '../shared/templates.js'
 import type { ProgressPatterns } from '../shared/progress.js'
 import type { WorkflowDocument, Marker } from '../shared/thread.js'
-import { guardrailsRole } from '../shared/demo.js'
+import { sheetRole, type SheetText } from '../shared/demo.js'
+import type { WorkflowSummary } from '../shared/workflows.js'
 
 /**
  * A workflow sheet: the small file that plugs a workflow into the atelier. See
@@ -180,6 +181,18 @@ export function workflowSheets(root: string): WorkflowSheet[] {
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
+/**
+ * A sheet as « Les workflows » shows it: its stages, by their readable name
+ * when the sheet gives one, then its frozen copy.
+ */
+export function summaryOf(f: WorkflowSheet): WorkflowSummary {
+  const stages = f.skills.map((s) => {
+    const short = s.split(':').at(-1) ?? s
+    return f.stages[short] ?? short
+  })
+  return { name: f.name, detail: `${stages.join(', ')} · ${f.source}` }
+}
+
 export const workflowSheet = (root: string, name: string): WorkflowSheet | null =>
   workflowSheets(root).find((f) => f.name === name) ?? null
 
@@ -190,17 +203,17 @@ export const workflowSheet = (root: string, name: string): WorkflowSheet | null 
  * The base only names the tools that matter here. `phase_done` belongs to the
  * cleanup: naming it would invite the workflow to use it.
  */
-export function workflowRole(f: WorkflowSheet, guardrails: string): string {
+export function workflowRole(f: WorkflowSheet, sheet: Partial<SheetText> | null): string {
   return [
-    "Tu travailles sur un ticket de l'atelier, l'app de bureau du studio Les Ignobles. Tu tournes",
+    "Tu travailles sur un ticket de Jarvis, l'app de bureau du studio Les Ignobles. Tu tournes",
     "dans le dossier de travail du ticket : un worktree git sur sa propre branche, créé pour lui.",
     '',
-    "Les outils de l'atelier (serveur MCP « atelier ») :",
+    "Les outils de Jarvis (serveur MCP « atelier ») :",
     '- `ticket_read` : lire le ticket — la demande, ce qui a été découvert en route, et le chemin',
     '  sur le disque de ses pièces jointes, que tu ouvres avec Read.',
     "- `ask` : poser des questions à l'utilisateur et attendre ses réponses. Elles",
     "  s'affichent en cartes dans son interface ; il ne lit pas le terminal.",
-    "- `preview` : montrer une page web locale (un serveur de dev) en onglet dans l'atelier.",
+    "- `preview` : montrer une page web locale (un serveur de dev) en onglet dans Jarvis.",
     '- `device` : démarrer un simulateur iOS ou un émulateur Android et le montrer.',
     '',
     `Tu suis le workflow « ${f.name} ». Ses consignes ci-dessous l'emportent sur celles de ses skills.`,
@@ -209,9 +222,9 @@ export function workflowRole(f: WorkflowSheet, guardrails: string): string {
     '',
     f.role.trim(),
     '',
-    // Last, and above everything else: neither the workflow nor its skills lift
-    // them.
-    ...guardrailsRole(guardrails),
+    // Its parts of the sheet (Vérifier), then the guardrails, last and above
+    // everything else: neither the workflow nor its skills lift them.
+    ...sheetRole('workflow', sheet),
     '',
     "Ces garde-fous l'emportent sur les consignes du workflow et sur ses skills.",
     '',

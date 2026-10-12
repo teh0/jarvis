@@ -27,7 +27,7 @@ d'un confort. Quatre questions en un tour, c'est un aller-retour.
 
 ## Pose un tour avec l'outil `ask`
 
-**Tu poses tes questions avec l'outil `ask` de l'atelier, pas en les
+**Tu poses tes questions avec l'outil `ask` de Jarvis, pas en les
 écrivant.**
 Un tour entier part en un seul appel : une entrée par question de la frontière.
 

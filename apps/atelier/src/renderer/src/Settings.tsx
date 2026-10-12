@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, PenLine } from 'lucide-react'
-import type { GhState, Project, RepoLink } from '../../shared/types'
+import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
 import { STACKS } from '../../shared/stacks'
+import { skillGroups } from '../../shared/skills'
 import { t } from '../../shared/i18n'
 import GitHubAccount from './GitHubAccount'
-import Projects from './Projects'
+import FigmaAccounts from './FigmaAccounts'
+import McpInventory from './McpInventory'
 import StackLogo from './StackLogo'
 import PathChip from './PathChip'
 import { useTheme, type Theme } from '@/components/theme'
@@ -18,47 +20,44 @@ import { TypeIcon } from '@/components/design/type'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
 
 type SectionId =
-  | 'projects'
+  | 'mcp'
   | 'appearance'
   | 'github'
+  | 'figma'
   | 'skills'
   | 'prompts'
   | 'folders'
   | 'editors'
 
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
-  { id: 'projects', title: t('settings.sections.projects'), group: t('settings.groups.atelier') },
   { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
-  { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.connections') },
+  { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts') },
+  { id: 'figma', title: t('settings.sections.figma'), group: t('settings.groups.accounts') },
   { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents') },
   { id: 'prompts', title: t('settings.sections.prompts'), group: t('settings.groups.agents') },
+  { id: 'mcp', title: t('settings.sections.mcp'), group: t('settings.groups.agents') },
   { id: 'folders', title: t('settings.sections.folders'), group: t('settings.groups.machine') },
   { id: 'editors', title: t('settings.sections.editors'), group: t('settings.groups.machine') },
 ]
 
 /** Data pages: they take the full width. */
-const FULL_WIDTH_SECTIONS: SectionId[] = ['projects']
+const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp']
 
 export default function Settings({
   onClose,
   gh,
   reloadGh,
   reloadProjects,
-  projects,
-  repoLinks,
-  openAdd,
-  removeProject,
+  survey,
 }: {
   onClose: () => void
   gh: GhState | null
   reloadGh: () => void
   reloadProjects: () => void
-  projects: Project[]
-  repoLinks: Map<string, RepoLink>
-  openAdd: () => void
-  removeProject: (path: string) => void
+  /** the MCP servers of every project, read from their .mcp.json */
+  survey: Survey | null
 }): React.JSX.Element {
-  const [section, setSection] = useState<SectionId>('projects')
+  const [section, setSection] = useState<SectionId>('appearance')
   const groups = [...new Set(SECTIONS.map((s) => s.group))]
 
   return (
@@ -100,19 +99,17 @@ export default function Settings({
             aligned left against the menu; a data page (a project: scopes, MCP
             servers, sheet, Figma) takes the full width, like a table. */}
         <div className={cn('w-full px-8 py-6', !FULL_WIDTH_SECTIONS.includes(section) && 'max-w-[720px]')}>
-          {section === 'projects' && (
-            <Projects
-              projects={projects}
-              openAdd={openAdd}
-              repoLinks={repoLinks}
-              gh={gh}
-              remove={removeProject}
-            />
-          )}
+          {section === 'mcp' &&
+            (survey ? <McpInventory inv={survey} /> : <p className="text-ui text-muted-foreground">{t('app.loadingMcp')}</p>)}
           {section === 'appearance' && <AppearanceSection />}
           {section === 'github' && (
             <SettingsSection title={t('settings.sections.github')}>
               <GitHubAccount gh={gh} reload={reloadGh} />
+            </SettingsSection>
+          )}
+          {section === 'figma' && (
+            <SettingsSection title={t('settings.sections.figma')}>
+              <FigmaAccounts />
             </SettingsSection>
           )}
           {section === 'skills' && <SkillsSection />}
@@ -158,6 +155,10 @@ function SkillsSection(): React.JSX.Element {
     window.atelier.installedSkills().then(setInstalledSkills)
   }, [])
 
+  const [tab, setTab] = useState<string | null>(null)
+  const personal = t('skills.personal')
+  const groups = skillGroups(installedSkills ?? [], personal)
+  const current = groups.find((g) => g.id === tab) ?? groups[0]
   const installedNames = new Set((installedSkills ?? []).map((s) => s.name))
   const missing = Object.entries(STACKS).filter(([, f]) => f.skill !== '—' && !installedNames.has(f.skill))
 
@@ -184,10 +185,31 @@ function SkillsSection(): React.JSX.Element {
         </SettingsSection>
       )}
       <SettingsSection title={t('settings.skills.installedTitle')}>
+        {/* One tab per origin: yours, then each plugin, the largest first. */}
+        {groups.length > 1 && (
+          <nav className="mb-3 flex h-9 items-stretch gap-0.5 overflow-x-auto border-b [scrollbar-width:none]">
+            {groups.map((g) => (
+              <div key={g.id} className={cn('-mb-px flex shrink-0 items-center border-b-2', current?.id === g.id ? 'border-foreground' : 'border-transparent')}>
+                <button
+                  type="button"
+                  aria-current={current?.id === g.id}
+                  onClick={() => setTab(g.id)}
+                  className={cn(
+                    'flex h-7 items-center gap-1.5 rounded px-2 text-ui hover:bg-accent',
+                    current?.id === g.id ? 'font-medium text-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {g.id === personal ? t('settings.skills.yours') : g.id}
+                  <span className="font-mono text-note font-normal text-muted-foreground">{g.skills.length}</span>
+                </button>
+              </div>
+            ))}
+          </nav>
+        )}
         <RowGroup>
-          {(installedSkills ?? []).map((s) => (
+          {(current?.skills ?? []).map((s) => (
             <SettingsRow key={s.name} label={s.name} mono>
-              <span className="text-note text-muted-foreground">{s.origin}</span>
+              {s.origin !== current?.id && <span className="text-note text-muted-foreground">{s.origin}</span>}
             </SettingsRow>
           ))}
           {installedSkills && installedSkills.length === 0 && <EmptyRow>{t('settings.skills.none')}</EmptyRow>}

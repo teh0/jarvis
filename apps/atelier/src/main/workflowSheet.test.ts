@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { parseWorkflowSheet, workflowSheets, workflowSheet, workflowRole, workflowKickoff, documentsOf } from './workflowSheet.js'
+import { parseWorkflowSheet, workflowSheets, workflowSheet, workflowRole, workflowKickoff, documentsOf, summaryOf } from './workflowSheet.js'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..')
 
@@ -107,7 +107,7 @@ describe('the session\'s role', () => {
   const f = parseWorkflowSheet(TEXT)
 
   it('sets the atelier\'s base, then the sheet\'s instructions', () => {
-    const c = workflowRole(f, '')
+    const c = workflowRole(f, null)
     expect(c).toMatch(/ticket_read/)
     expect(c).toMatch(/`ask`/)
     expect(c).not.toMatch(/phase_done|renvoyer|plan_write|plan_read/)
@@ -115,12 +115,20 @@ describe('the session\'s role', () => {
   })
 
   it('gives the guardrails: the atelier\'s rule, then the project\'s', () => {
-    const c = workflowRole(f, 'Aucun paiement réel.')
+    const c = workflowRole(f, { guardrails: 'Aucun paiement réel.' })
     expect(c).toMatch(/GARDE-FOUS/)
     expect(c).toMatch(/ceux qui l'utilisent déjà/)
     expect(c.indexOf('Aucun paiement réel.')).toBeGreaterThan(c.indexOf('GARDE-FOUS'))
-    expect(workflowRole(f, '')).toMatch(/pas encore écrit de garde-fous/)
+    expect(workflowRole(f, null)).toMatch(/pas encore écrit de garde-fous/)
     expect(c).toMatch(/Rétrocompatibilité :/)
+  })
+
+  it('gives « Vérifier » from the sheet, and nothing the workflow does not need', () => {
+    const c = workflowRole(f, { verify: 'flutter test', guardrails: 'Aucun paiement réel.', launch: 'flutter run', release_process: 'Tag' })
+    expect(c).toContain('Vérifier :\nflutter test')
+    expect(c.indexOf('Vérifier :')).toBeGreaterThan(c.indexOf('Sois bref.'))
+    expect(c).not.toContain('flutter run')
+    expect(c).not.toContain('Livraison :')
   })
 
   it('the kickoff gives the ticket type, then reads the ticket and chains the skills', () => {
@@ -128,5 +136,19 @@ describe('the session\'s role', () => {
       'Type du ticket : bug\n\nLis le ticket avec ticket_read, puis utilise dans l’ordre : essai:un, essai:deux.',
     )
     expect(workflowKickoff(f, 'feature').split('\n')[0]).toBe('Type du ticket : feature')
+  })
+})
+
+describe('summaryOf', () => {
+  it('says the stages by their readable name, then the frozen copy', () => {
+    const f = parseWorkflowSheet(TEXT + 'stages:\n  un: Entretien\n')
+    expect(summaryOf(f)).toEqual({ name: 'essai', detail: 'Entretien, deux · vendor/essai' })
+  })
+
+  it('reads the real superpowers sheet', () => {
+    expect(workflowSheet(ROOT, 'superpowers') && summaryOf(workflowSheet(ROOT, 'superpowers')!)).toEqual({
+      name: 'superpowers',
+      detail: 'Entretien, Plan, Code · vendor/superpowers',
+    })
   })
 })

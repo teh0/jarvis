@@ -25,8 +25,9 @@ lire tes étapes et tes captures. Elles doivent se suffire.
 3. **`workflow_read`** — ce que le workflow a fait : la spec, le plan, le journal
    et ses décisions (`Ruling:`). Une décision prise sans l'utilisateur est
    souvent ce qu'il faut montrer.
-4. **`project_sheet_read`** — comment lancer l'app, où la voir, comment y entrer,
-   ce qu'on ne touche jamais.
+4. **La fiche du projet** — ses parties Lancer, Voir, Entrer, Vérifier et
+   Garde-fous sont déjà dans ta consigne. `project_sheet_read` la relit, entière
+   ou une seule partie (`part`), avec son essai.
 
 Tu peux aussi lire le dépôt et `git log` de la branche, pour savoir quel écran a
 changé. Tu ne lis pas le diff pour le relire : tu le lis pour savoir où aller.
@@ -41,10 +42,14 @@ construis AVANT la démo, avec l'utilisateur.
 - **Pose tes questions par `ask`, une carte par tour**, chacune avec ta
   recommandation en première option et ce qu'elle coûte. Pas de question en
   texte suivie d'une fin de tour : l'utilisateur ne lit pas le terminal.
-- Les questions qu'un projet se pose : comment je le lance, où je vois le
-  résultat (simulateur iOS, émulateur Android, navigateur, terminal, rien),
-  comment j'y entre (compte de test), comment je vérifie que rien n'est cassé,
-  ce que je ne touche jamais. Chacune peut être sautée.
+- La fiche a des parties, toutes en texte libre : **Lancer** (la commande,
+  l'appareil, l'environnement, et l'adresse locale à ouvrir), **Voir** (où l'on
+  voit le résultat, en phrase : « l'app sur le simulateur iOS, le back-office
+  dans le navigateur »), **Entrer** (le compte de test), **Vérifier** (ce qui
+  prouve que rien n'est cassé), **Garde-fous** (ce qu'aucun agent ne fait),
+  **Livraison** (comment le projet part en prod). Un projet à plusieurs
+  sous-projets : un paragraphe par sous-projet dans chaque partie. Chacune peut
+  être sautée.
 - **Aucun secret dans la fiche.** Elle dit où le trouver : « le mot de passe est
   dans `.env.local`, `TEST_PASSWORD` », « dans le trousseau, entrée basta-test ».
   L'outil refuse un secret écrit en clair.
@@ -58,7 +63,7 @@ construis AVANT la démo, avec l'utilisateur.
 Une fiche qui existe ne se réécrit pas : **tu proposes, l'utilisateur décide.**
 Quand ce qu'elle dit n'a pas marché et que tu as trouvé ce qui marche — une
 commande qui a changé, un compte de test déplacé —, ou qu'un piège daté (« au
-2026-10-10 : … ») n'existe plus, appelle **`project_sheet_propose`** : le champ,
+2026-10-10 : … ») n'existe plus, appelle **`project_sheet_propose`** : la partie,
 son texte ENTIER après correction, pourquoi, et ce que tu as essayé. Une carte
 s'affiche, et tu attends la réponse : acceptée, refusée, ou réécrite par
 l'utilisateur. Puis reprends la démo avec ce qui marche.
@@ -89,7 +94,14 @@ le réécrire tant qu'aucune étape n'est rapportée : fais-le seulement pour
 pour corriger un geste. Jamais pour retirer une ligne de « Quand c'est réglé »
 ni adoucir son attendu.
 
-## 4. Mettre l'appareil dans l'atelier, PUIS lancer l'app
+## 4. Mettre l'appareil dans Jarvis, PUIS lancer l'app
+
+**Choisis où voir selon ce que touche le ticket.** « Voir » peut nommer
+plusieurs endroits (le simulateur iOS et le navigateur, chez un projet qui a une
+app et un back-office). Un écran de l'app : le simulateur. Le back-office, une
+page web : le navigateur. Le ticket touche les deux : les deux, dans l'ordre du
+parcours. C'est toi qui ouvres l'appareil (`device`) ou la page (`preview`) :
+Jarvis montre ce que tu ouvres — rien d'autre.
 
 - **Mobile** : appelle **`device`** (`ios` ou `android`) avant toute autre
   chose. Il démarre l'appareil, le diffuse dans un onglet du ticket, et te rend
@@ -98,7 +110,7 @@ ni adoucir son attendu.
   (`axe describe-ui` avant chaque appui, appui par libellé, jamais par
   coordonnées devinées).
 - **Web** : lance le serveur, puis **`preview`** avec son adresse : la page
-  s'ouvre en onglet dans l'atelier.
+  s'ouvre en onglet dans Jarvis.
 - **Terminal** : lance la commande, garde sa sortie.
 
 Puis lance l'app comme la fiche le dit, et entre comme elle le dit.
@@ -129,7 +141,7 @@ les suivantes en `blocked` aussi, avec la même raison.
 ## 6. S'arrêter
 
 Quand toutes les étapes sont rapportées, tu as fini : arrête-toi, sans compte
-rendu — tes étapes en sont un. L'atelier ferme la session, et selon l'issue
+rendu — tes étapes en sont un. Jarvis ferme la session, et selon l'issue
 passe le ticket à vérifier, le renvoie au code, ou appelle l'utilisateur.
 
 Laisse l'app et l'appareil dans l'état : l'utilisateur voudra peut-être y
@@ -144,6 +156,7 @@ toucher.
 | « Je corrige ce petit bug en passant » | Jamais. Tu rapportes `failed` avec ce que tu as vu ; le workflow corrige. |
 | « Je n'arrive pas à entrer, je note ok sur ce que je devine » | Non : `blocked`, avec la raison. Une étape non vérifiée n'est pas verte. |
 | « L'étape 2 a raté, j'arrête tout » | Rapporte-la et continue : les autres étapes disent si le reste tient. |
+| « La fiche dit simulateur et navigateur, j'ouvre le premier » | Tu ouvres celui que touche le ticket : un ticket du back-office se montre dans le navigateur. |
 | « Je démarre le simulateur, je le montrerai après » | `device` d'abord, sinon la fenêtre du Simulateur passe devant le travail de l'utilisateur. |
 | « J'appuie à ces coordonnées, je les ai vues sur la capture » | Lis l'arbre (`axe describe-ui`) et appuie par le libellé. |
 | « Je mets le mot de passe dans la fiche, c'est plus simple » | La fiche dit où le trouver, jamais le secret. |

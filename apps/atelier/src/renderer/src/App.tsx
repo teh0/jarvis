@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
-import { isExposed } from '../../shared/types'
 import AppSidebar, { type Page } from './AppSidebar'
 import { ThemeToggle } from '@/components/theme'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -8,8 +7,10 @@ import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
-import Connections from './Connections'
-import AddProject from './AddProject'
+import Projects from './Projects'
+import Budget from './Budget'
+import SetupTunnel from './setup/SetupTunnel'
+import Creation from './Creation'
 import Settings from './Settings'
 import Tickets from './Tickets'
 import NewTicketDialog from './NewTicketDialog'
@@ -26,8 +27,12 @@ export default function App(): React.JSX.Element {
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [adding, setAdding] = useState(false)
+  // The old set-up tunnel: only « Reprendre » leads there now, for a project whose set-up is unfinished.
+  const [setup, setSetup] = useState<{ resume: Project | null } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // Creating a project with the AI, or importing one (« Ajouter un projet… », ticket 17):
+  // the same full screen, its session lives on when it closes.
+  const [creating, setCreating] = useState<false | 'create' | 'import'>(false)
   // An OPEN ticket. It always exists: we no longer open it to create it.
   const [capture, setCapture] = useState<{
     id: string
@@ -37,7 +42,8 @@ export default function App(): React.JSX.Element {
     phase?: TicketPhase
   } | null>(null)
   // The small creation dialog. The ticket doesn't exist yet at this point.
-  const [creatingTicket, setCreatingTicket] = useState(false)
+  // `project`: the project to create it on, when the set-up tunnel opened it.
+  const [creatingTicket, setCreatingTicket] = useState<boolean | { project: string }>(false)
   // The command palette, ⌘K.
   const [palette, setPalette] = useState(false)
   const [gh, setGh] = useState<GhState | null>(null)
@@ -73,6 +79,10 @@ export default function App(): React.JSX.Element {
 
   useEffect(reload, [])
 
+  // The MCP page reads the .mcp.json files: the tunnel and a project's MCP tab
+  // write them, so it is read again when they close.
+  const refreshSurvey = (): void => void window.atelier.survey().then(setSurvey)
+
   // ⌘N opens ticket creation from any screen: a request comes when it comes,
   // not when you happen to be on the right page.
   useEffect(() => {
@@ -105,8 +115,6 @@ export default function App(): React.JSX.Element {
     if (slugs.length === 0) return
     window.atelier.repoLinks(slugs).then((l) => setRepoLinks(new Map(l.map((x) => [x.slug, x]))))
   }, [projects])
-
-  const issue = survey ? survey.projects.flatMap((p) => p.servers).filter(isExposed).length : 0
 
   return (
     <div className="flex h-full flex-col">
@@ -188,17 +196,14 @@ export default function App(): React.JSX.Element {
       <div className="flex min-h-0 flex-1">
         {settingsOpen ? (
           <Settings
-            onClose={() => setSettingsOpen(false)}
+            onClose={() => {
+              setSettingsOpen(false)
+              refreshSurvey()
+            }}
             gh={gh}
             reloadGh={() => window.atelier.gh().then(setGh)}
             reloadProjects={reload}
-            projects={projects ?? []}
-            repoLinks={repoLinks}
-            openAdd={() => setAdding(true)}
-            removeProject={(path) => {
-              setProjects((l) => (l ?? []).filter((p) => p.path !== path))
-              window.atelier.remove(path)
-            }}
+            survey={survey}
           />
         ) : (
           <SidebarProvider
@@ -215,7 +220,7 @@ export default function App(): React.JSX.Element {
                 setCapture(null)
                 setPage(p)
               }}
-              badges={{ connections: issue }}
+              badges={{}}
               onSettings={() => setSettingsOpen(true)}
               ticketOpen={!!capture}
             />
@@ -232,12 +237,28 @@ export default function App(): React.JSX.Element {
                 </Alert>
               )}
 
-          {page === 'connections' &&
-            (survey ? (
-              <Connections inv={survey} />
-            ) : (
-              <Loading kind={t('app.loadingConnections')} />
-            ))}
+          {/* A project is a work object, not a setting: it has its page in the rail. */}
+          {page === 'budget' && (
+            <div className="w-full px-8 py-6">
+              <Budget />
+            </div>
+          )}
+          {page === 'projects' && (
+            <div className="w-full px-8 py-6">
+              <Projects
+                projects={projects ?? []}
+                openAdd={() => setCreating('import')}
+                openCreate={() => setCreating('create')}
+                resumeSetup={(p) => setSetup({ resume: p })}
+                repoLinks={repoLinks}
+                gh={gh}
+                remove={(path) => {
+                  setProjects((l) => (l ?? []).filter((p) => p.path !== path))
+                  window.atelier.remove(path)
+                }}
+              />
+            </div>
+          )}
 
           {page === 'tickets' && (
             <Tickets
@@ -256,6 +277,7 @@ export default function App(): React.JSX.Element {
               {creatingTicket && (
                 <NewTicketDialog
                   projects={projects ?? []}
+                  initialProject={typeof creatingTicket === 'object' ? creatingTicket.project : undefined}
                   onClose={() => setCreatingTicket(false)}
                   onCreate={({ id, type, project }) => {
                     // The ticket exists with its request held back. We open
@@ -304,25 +326,39 @@ export default function App(): React.JSX.Element {
           setPage('tickets')
           setCreatingTicket(true)
         }}
+        onNewProject={() => setCreating('create')}
         onSettings={() => setSettingsOpen(true)}
       />
 
-      {adding && (
-        <AddProject
-          onClose={() => setAdding(false)}
-          onAdd={(c) => {
-            setAdding(false)
-            window.atelier.addProject(c.path, c.slug, c.name).then((p) => {
-              if (p) setProjects((l) => [...(l ?? []), p].sort((a, b) => a.name.localeCompare(b.name)))
-            })
+      {creating && (
+        <Creation
+          key={creating}
+          mode={creating}
+          onClose={() => {
+            setCreating(false)
+            reload()
+          }}
+        />
+      )}
+
+      {setup && (
+        <SetupTunnel
+          resume={setup.resume}
+          onClose={() => {
+            setSetup(null)
+            refreshSurvey()
+          }}
+          onProjectsChanged={() => void window.atelier.projects().then(setProjects)}
+          onFirstTicket={(project) => {
+            setSetup(null)
+            refreshSurvey()
+            setSettingsOpen(false)
+            setPage('tickets')
+            setCreatingTicket({ project })
           }}
         />
       )}
     </div>
   )
-}
-
-function Loading({ kind }: { kind: string }): React.JSX.Element {
-  return <p className="m-4 text-ui text-muted-foreground">{kind}</p>
 }
 

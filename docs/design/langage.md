@@ -1,6 +1,6 @@
-# Le langage visuel de l'atelier
+# Le langage visuel de Jarvis
 
-Octobre 2026. Ce document fixe la forme de l'atelier. Chaque règle renvoie à
+Octobre 2026. Ce document fixe la forme de Jarvis. Chaque règle renvoie à
 [la recherche](../recherche/ux-outils-dev.md) : les numéros entre crochets sont ses sources.
 Le code vit dans `apps/atelier/src/renderer/src/index.css` (les tokens),
 `components/design/` (les composants) et `src/shared/format.ts` (les formats).
@@ -51,7 +51,7 @@ bleu (actif) suivent la même règle : en couleur là où l'on décide, en neutr
 Un message d'échec qui demande une décision (une PR refusée, un lancement en panne) garde son rouge.
 
 **Le diff, seule exception sémantique.** Le vert et le rouge d'un diff (`--diff-ajout-*`,
-`--diff-retrait-*`) ne disent pas un état de l'atelier : ils disent « ligne ajoutée » et « ligne
+`--diff-retrait-*`) ne disent pas un état de Jarvis : ils disent « ligne ajoutée » et « ligne
 retirée », comme sur GitHub et Zed [22]. Ils ne servent qu'au diff, toujours doublés du signe `+`
 ou `−`, sur un fond discret (12 % en sombre, un voile pâle en clair).
 
@@ -206,7 +206,7 @@ trait devant les commits (`GitCommitHorizontal`) et la durée (`Clock`), des « 
 
 **Bannière « t'attend »** — `<Banniere titre detail action />`. Une ligne ambre sobre de 40 px,
 pleine largeur, sous l'en-tête, avec une seule action ; visible quel que soit l'onglet. C'est le
-seul fond ambre de l'atelier. Une question qui bloque un agent passe avant la démo bloquée ;
+seul fond ambre de Jarvis. Une question qui bloque un agent passe avant la démo bloquée ;
 il n'y en a jamais deux.
 
 **Panneau de propriétés** — `<GroupeProprietes titre>` / `<Propriete nom mono>`, façon Linear :
@@ -243,8 +243,9 @@ Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais d
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
-- **La barre latérale ne change jamais** : Tickets, Connexions, Réglages, rien d'autre, ticket
-  ouvert ou non. C'est la navigation de référence ; la voir changer avec le contexte désoriente
+- **La barre latérale ne change jamais** : Tickets, Projets, Budget, Réglages, rien d'autre, ticket
+  ouvert ou non. Un projet est un objet de travail, pas un réglage ; l'inventaire des serveurs MCP,
+  lui, est un réglage (Réglages › Agents › MCP) (Theo, 2026-10-11). C'est la navigation de référence ; la voir changer avec le contexte désoriente
   (essayé : une barre contextuelle façon VS Code, retirée). La page courante garde son fond
   actif ; un clic sur Tickets, ticket ouvert, ferme le ticket.
 - Le **dock** porte les vues du ticket, dans l'écran du ticket : une pastille centrée en bas de
@@ -318,9 +319,9 @@ droit manquant, skill absent, identifiant en clair) passe par `Etat`. Un fichier
 le fichier une dernière ligne dont l'action « Modifier le fichier » l'ouvre dans l'éditeur.
 Deux largeurs : une page de réglages simples (Apparence, Éditeurs, Compte…) garde une largeur de
 lecture de 720 px, calée à gauche contre la navigation ; une page de données (un projet :
-périmètres, serveurs MCP, fiche, Figma) prend toute la largeur, comme un tableau.
+sous-projets, serveurs MCP, fiche, Figma) prend toute la largeur, comme un tableau.
 
-**Tableau de données** — l'inventaire des connexions. Une barre d'outils collante de 44 px en haut
+**Tableau de données** — l'inventaire des serveurs MCP (la page « MCP » de la barre latérale). Une barre d'outils collante de 44 px en haut
 (filtres en `Segments` avec leur nombre, recherche, âge du relevé à droite), puis un `Cadre` : un
 en-tête de colonnes de 32 px sur `muted`, des lignes de 32 px en grille. Mono pour les noms de
 machine et les chemins, `Etat` pour le risque, ce qui est à corriger trié en tête. Pas de titre de
@@ -340,6 +341,52 @@ son mot (À faire, En cours, Vérifiée, Échec, Bloquée), numéro mono, le ges
 64 × 48 qui s'agrandit dans un dialogue, la durée mono à droite. Une démo bloquée ou ratée deux
 fois prend la bannière « t'attend » du ticket, avec l'étape. La progression dit « Démo · en file,
 2e » ou « Démo 3/5 », au dernier segment.
+
+**Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`
+(Theo, 2026-10-12 : « point par point ça passe mieux »). Une page d'objet faite des motifs
+existants, **un point à la fois**, Jarvis toujours à côté :
+- **Une seule ligne d'en-tête**, comme la page d'un projet : le fil « Projets › appwin-v2 » est le
+  titre (« Projets » ramène à la liste, Jarvis garde le brouillon), l'`Etat` en rappel gris (Décris
+  le projet, L'IA travaille, T'attend, Fini, Crée le projet, Créé), puis à droite Arrêter quand
+  Jarvis travaille, le menu `⋯` (« Recommencer… »)
+  et **la seule action** (« Ajouter le projet… », « Créer le projet… », « Fermer »). Rien n'y
+  est répété : le compte des points validés est dans la progression, le dossier dans « Nom et
+  workflow », la durée et les jetons de Jarvis dans l'en-tête de son panneau.
+- **À droite, la structure du dossier, toujours** (340 px, fond `sidebar`) : c'est l'élément central
+  de la phase. Un en-tête de 36 px (« Structure », le chemin en mono), puis l'arbre en lignes de
+  32 px à 13 px, logos de 14 px : les dossiers qui tiennent un sous-projet, ouverts d'office (au
+  premier niveau pour un gros projet), chaque sous-projet avec son logo et sa stack, gris s'il est écarté ; les cases pour garder ou écarter
+  n'y paraissent qu'au point « Les sous-projets » — ailleurs, la structure est une vue ;
+  `AGENTS.md`, `.mcp.json`. Rien de ce qui vit dans Jarvis. Une coche grise : validé. Un clic ouvre
+  le point. Au point « Les sous-projets », « Il en manque un ? » y montre tous les dossiers.
+- **En haut du centre, la progression** : le motif « Progression » d'un ticket en large — une
+  colonne par grande étape (Le projet `1/4`, La fiche `0/6`, Les outils `1/2`, Ajouter), un
+  segment gris par point (plein : validé ; pâle : à faire ; le point affiché cerclé), jamais une
+  couleur d'état. Un clic sur une colonne ou un segment y va.
+- **Au centre, le point** (760 px, centré dans l'espace du milieu). **Un bandeau collant** porte la
+  progression, puis une ligne : « ‹ **Le produit** › » (le titre du point, à 15 px ; les flèches
+  disent en info-bulle le point où elles mènent, ⌥← ⌥→), son rang mono (`3/6`), l'icône « En
+  parler à Jarvis » et **Valider et continuer ⌘↵** — validé : l'`Etat` « Validé » en gris et
+  « Suivant : <point> › ». Le nom d'un point n'est écrit qu'une fois. Dessous, le contenu défile :
+  un point qui est un seul texte (une partie de la fiche, du manifeste) est ce texte, en Markdown,
+  sans cadre ni libellé — un clic le corrige —, sa source en 12 px mono dessous ; un point fait de
+  plusieurs valeurs (Nom et workflow, Les choix, Les outils) est un cadre de lignes (libellé gris,
+  valeur, pourquoi). Un point
+  que Jarvis réécrit redevient à valider. Ce qu'est le projet se lit en un point par texte : Le
+  produit, La technique, La structure, puis Les choix structurants (leur résumé et chacun). Les
+  sous-projets d'un import : un résumé par dossier (logos, nombre gardés / trouvés) ; la structure
+  à droite est le contenu du point — on y coche, et elle porte un filet sur son bord tant qu'on est
+  sur ce point ; d'une création : une ligne par partie, qui s'ouvre sur sa stack et
+  son architecture.
+- **Jarvis, une barre de message au pied du point** (760 px, centrée, `surface-elevee`) : « Jarvis »,
+  sa dernière phrase ou sa question sur une ligne, « Voir la conversation ⌘J », puis la zone de
+  message. Dépliée (⌘J, ou un clic sur la ligne), la conversation monte au-dessus (52 % de la
+  hauteur) avec la durée, les jetons, « Terminal » et « Replier ». Le point garde toute la hauteur.
+  Avant que Jarvis ait écrit, elle est dépliée : on décrit le projet.
+- **Ajouter / Créer** : un groupe par ligne (`2/4`, « Relire » vers le premier point qui reste) ;
+  pendant la création, le déroulé façon GitHub Actions, puis l'arbre qui se remplit (gris tant que
+  le dossier n'existe pas, l'`IconeEtat` de son étape en rappel). Pas de `+` vert : le vert et le
+  rouge restent au diff.
 
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
 puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la
@@ -373,8 +420,8 @@ de la progression. Une PR fermée sans fusion rend le ticket à sa colonne.
 la même carte qu'une question (`project_sheet_propose`) — « La démo propose de modifier « Lancer » :
 on l'accepte ? », l'avant et l'après en blocs mono, le pourquoi, ce qu'il a essayé ; Accepter,
 Refuser, ou ton propre texte à la place d'un choix. L'agent attend. Dans Réglages › Projets › Fiche,
-une section **Historique** sous le cadre : une ligne par modification acceptée — le champ, la
-nouvelle valeur en mono, le pourquoi en gris, qui (« Toi », « Démo de BAS-44 »), quand — et
+une section **Historique** sous le cadre : une ligne par modification acceptée — la partie, le
+nouveau texte en mono, le pourquoi en gris, qui (« Toi », « Démo de BAS-44 »), quand — et
 « Revenir avant » au survol, qui ajoute une ligne : l'historique ne se réécrit pas.
 
 **Éditeur par défaut** — réglé dans Réglages › Éditeurs (sans choix : le premier trouvé), lu par

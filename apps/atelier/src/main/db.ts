@@ -1,13 +1,18 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import type { Inventory } from '../shared/types.js'
+import type { Inventory, ScopeKind } from '../shared/types.js'
 import type {
   ProjectRow,
   TicketRow,
   TicketInput,
 } from '../shared/entities.js'
-import { isFigmaLink, nameFromLink, type FigmaFile } from '../shared/figma.js'
+import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
+import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
+import type { WorkflowChoice } from '../shared/workflows.js'
+import { viewAsSentence, withAddress } from '../shared/demo.js'
+import type { CreationMode, CreationRow, Decision } from '../shared/creation.js'
+import type { CreationStepRow, CreationTodoRow, PlanStep, Todo } from '../shared/creationPlan.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -607,6 +612,198 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         update survey_server set scope = 'local' where scope = 'locale';
       `),
   },
+  {
+    // « Voir » becomes a list (decision 012, 2026-10-11): an old single value
+    // becomes a one-item list, in the sheet and in its history.
+    name: 'project sheet view as a list',
+    run: (d) =>
+      d.exec(`
+        update project_sheet set view = case when trim(coalesce(view, '')) = '' then '[]' else json_array(view) end
+          where coalesce(view, '') not like '[%';
+        update sheet_history set
+          value_before = case when trim(value_before) = '' then '[]' when value_before like '[%' then value_before else json_array(value_before) end,
+          value_after = case when trim(value_after) = '' then '[]' when value_after like '[%' then value_after else json_array(value_after) end
+          where field = 'view';
+      `),
+  },
+  {
+    // The set-up tunnel (.scratch/onboarding-tickets/issues/03). A project
+    // created by the tunnel has a row in project_setup; a project imported
+    // before has none, and is left alone.
+    name: 'project set-up: step reached, choices on sub-projects',
+    run: (d) =>
+      d.exec(`
+        create table if not exists project_setup (
+          project     text primary key,
+          step        text not null,
+          finished_at text,
+          updated_at  text not null
+        );
+        create table if not exists project_scope (
+          project    text    not null,
+          path       text    not null,
+          kept       integer not null,
+          kind       text    not null,
+          added      integer not null default 0,
+          primary key (project, path)
+        );
+      `),
+  },
+  {
+    // « Les connexions » became « Les serveurs MCP » (ticket 07): a tunnel
+    // left on that step reopens on its new name.
+    name: 'set-up step connections renamed mcp',
+    run: (d) => d.exec(`update project_setup set step = 'mcp' where step = 'connections'`),
+  },
+  {
+    // « Les outils de l'IA » became « Les workflows » (Theo, 2026-10-11): a
+    // tunnel left on that step reopens on its new name.
+    name: 'set-up step tools renamed workflows',
+    run: (d) => d.exec(`update project_setup set step = 'workflows' where step = 'tools'`),
+  },
+  {
+    // « Les workflows » (.scratch/onboarding-tickets/issues/05): the sheets
+    // checked on a project, and its default. No row: every sheet, the first
+    // by default — a project from before keeps working as it did.
+    name: 'project workflows: checked sheets and the default',
+    run: (d) =>
+      d.exec(`
+        create table if not exists project_workflow (
+          project    text    not null,
+          name       text    not null,
+          by_default integer not null default 0,
+          primary key (project, name)
+        );
+      `),
+  },
+  {
+    // The sheet in free-text parts (.scratch/onboarding-tickets/issues/13):
+    // « Voir » loses its fixed value and becomes a sentence, the address
+    // joins « Lancer ». The history is kept, its « Voir » values made text so
+    // that « Revenir avant » writes text back.
+    name: 'project sheet in free-text parts: view as a sentence, address in launch',
+    run: (d) => {
+      const sheets = d.prepare('select project, view, launch, url from project_sheet').all() as {
+        project: string
+        view: string
+        launch: string
+        url: string
+      }[]
+      const update = d.prepare("update project_sheet set view = ?, launch = ?, url = '' where project = ?")
+      for (const f of sheets) update.run(viewAsSentence(f.view), withAddress(f.launch, f.url), f.project)
+      const rows = d.prepare("select id, value_before, value_after from sheet_history where field = 'view'").all() as {
+        id: number
+        value_before: string
+        value_after: string
+      }[]
+      const updateRow = d.prepare('update sheet_history set value_before = ?, value_after = ? where id = ?')
+      for (const r of rows) updateRow.run(viewAsSentence(r.value_before), viewAsSentence(r.value_after), r.id)
+    },
+  },
+  {
+    // Creating a project with the AI (.scratch/onboarding-tickets/issues/15):
+    // the draft a creation session writes, one row per decision with its why
+    // and its state (shared/creation.ts). One draft open at a time.
+    name: 'project creation draft: decisions and their state',
+    run: (d) =>
+      d.exec(`
+        create table if not exists creation (
+          id         integer primary key autoincrement,
+          state      text not null default 'open',
+          session    text not null default '',
+          folder     text not null default '',
+          created_at text not null,
+          updated_at text not null
+        );
+        create table if not exists creation_decision (
+          creation   integer not null,
+          key        text    not null,
+          label      text    not null default '',
+          value      text    not null default '',
+          why        text    not null default '',
+          state      text    not null default 'proposed',
+          by         text    not null default 'ai',
+          position   integer not null default 0,
+          data       text    not null default '',
+          updated_at text    not null,
+          primary key (creation, key)
+        );
+      `),
+  },
+  {
+    // Creating the project for real (.scratch/onboarding-tickets/issues/16):
+    // each step of the run with its state and exit code, the boxes left to
+    // you, and each decision's proof once it exists.
+    name: 'project creation run: steps, boxes and proofs',
+    run: (d) =>
+      d.exec(`
+        alter table creation add column project text not null default '';
+        alter table creation add column github integer not null default 1;
+        alter table creation_decision add column proof text not null default '';
+        create table if not exists creation_step (
+          creation   integer not null,
+          position   integer not null,
+          spec       text    not null,
+          state      text    not null default 'todo',
+          code       integer,
+          output     text    not null default '',
+          started_at text,
+          ended_at   text,
+          primary key (creation, position)
+        );
+        create table if not exists creation_todo (
+          creation integer not null,
+          id       text    not null,
+          label    text    not null,
+          command  text    not null default '',
+          done     integer not null default 0,
+          position integer not null default 0,
+          primary key (creation, id)
+        );
+      `),
+  },
+  {
+    // Importing a project with the AI (.scratch/onboarding-tickets/issues/17):
+    // the same draft, from a folder. A draft already there was a creation.
+    name: 'creation draft: import mode and its folder',
+    run: (d) => {
+      const present = columnNames(d, 'creation')
+      if (!present.includes('mode')) d.exec("alter table creation add column mode text not null default 'create'")
+      if (!present.includes('project')) d.exec("alter table creation add column project text not null default ''")
+    },
+  },
+  {
+    // Figma, display and MCP access (.scratch/onboarding-tickets/issues/18):
+    // several accounts, each with its web connection and its token, ENCRYPTED
+    // by the main process (figmaAccounts.ts) — the clear token is never stored.
+    // A link made before keeps no account (null): it goes to the first one.
+    // The screen Theo looks at in a ticket's Figma tab, for the agent.
+    name: 'figma accounts: display and MCP access, a link keeps its account',
+    run: (d) => {
+      d.exec(`
+        create table if not exists figma_account (
+          id               integer primary key autoincrement,
+          name             text not null,
+          slug             text not null unique,
+          token            text not null default '',
+          token_handle     text not null default '',
+          token_added_at   text not null default '',
+          token_expires_at text not null default '',
+          token_state      text not null default '',
+          created_at       text not null
+        );
+        create table if not exists figma_view (
+          ticket     text primary key,
+          link       text not null,
+          file_key   text not null,
+          node_id    text not null default '',
+          account    integer,
+          updated_at text not null
+        );
+      `)
+      addColumn(d, 'figma_file', 'account', 'integer')
+    },
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -722,7 +919,286 @@ export function declareProject(path: string, slug: string, name: string): void {
 }
 
 export function forgetProject(path: string): void {
-  open(dbPath()).prepare('delete from project where path = ?').run(path)
+  const d = open(dbPath())
+  d.prepare('delete from project where path = ?').run(path)
+  d.prepare('delete from project_setup where project = ?').run(path)
+  d.prepare('delete from project_scope where project = ?').run(path)
+  d.prepare('delete from project_workflow where project = ?').run(path)
+}
+
+/** Where a project's set-up stands; null for a project imported before the tunnel. */
+export function setupOf(project: string): SetupState | null {
+  const r = open(dbPath())
+    .prepare('select step, finished_at from project_setup where project = ?')
+    .get(project) as { step: string; finished_at: string | null } | undefined
+  if (!r) return null
+  return { step: isSetupStep(r.step) ? r.step : 'found', finished: r.finished_at !== null }
+}
+
+/** The step the tunnel reached: « Reprendre » reopens there. */
+export function setSetupStep(project: string, step: SetupStep): void {
+  open(dbPath())
+    .prepare(
+      `insert into project_setup (project, step, updated_at) values (?, ?, ?)
+       on conflict(project) do update set step = excluded.step, updated_at = excluded.updated_at`,
+    )
+    .run(project, step, new Date().toISOString())
+}
+
+export function finishSetup(project: string): void {
+  const now = new Date().toISOString()
+  open(dbPath())
+    .prepare('update project_setup set finished_at = coalesce(finished_at, ?), updated_at = ? where project = ?')
+    .run(now, now, project)
+}
+
+/** What was decided at « Ce qu'on a trouvé ». */
+export function scopeChoices(project: string): ScopeChoice[] {
+  const rows = open(dbPath())
+    .prepare('select path, kept, kind, added from project_scope where project = ? order by rowid')
+    .all(project) as { path: string; kept: number; kind: string; added: number }[]
+  return rows.map((r) => ({ path: r.path, kept: !!r.kept, kind: r.kind as ScopeKind, added: !!r.added }))
+}
+
+export function setScopeChoices(project: string, choices: ScopeChoice[]): void {
+  const d = open(dbPath())
+  d.exec('begin')
+  try {
+    d.prepare('delete from project_scope where project = ?').run(project)
+    const row = d.prepare('insert or replace into project_scope (project, path, kept, kind, added) values (?, ?, ?, ?, ?)')
+    for (const c of choices) row.run(project, c.path, c.kept ? 1 : 0, c.kind, c.added ? 1 : 0)
+    d.exec('commit')
+  } catch (e) {
+    d.exec('rollback')
+    throw e
+  }
+}
+
+/** The workflows checked on a project, and its default; null if none was chosen. */
+export function workflowChoice(project: string): WorkflowChoice | null {
+  const rows = open(dbPath())
+    .prepare('select name, by_default from project_workflow where project = ? order by rowid')
+    .all(project) as { name: string; by_default: number }[]
+  if (rows.length === 0) return null
+  return { enabled: rows.map((r) => r.name), byDefault: rows.find((r) => r.by_default)?.name ?? rows[0].name }
+}
+
+export function setWorkflowChoice(project: string, choice: WorkflowChoice): void {
+  const d = open(dbPath())
+  d.exec('begin')
+  try {
+    d.prepare('delete from project_workflow where project = ?').run(project)
+    const row = d.prepare('insert or replace into project_workflow (project, name, by_default) values (?, ?, ?)')
+    for (const n of choice.enabled) row.run(project, n, n === choice.byDefault ? 1 : 0)
+    d.exec('commit')
+  } catch (e) {
+    d.exec('rollback')
+    throw e
+  }
+}
+
+// ── Creating a project with the AI (ticket 15) ───────────────────────────
+
+/**
+ * The open draft of a departure — creating or importing —, made if there is
+ * none: one at a time for each, found again when you come back.
+ */
+export function openCreation(mode: CreationMode = 'create'): CreationRow {
+  const d = open(dbPath())
+  // A creation being run, or created and not yet closed, stays on screen; an import, while open.
+  const states = mode === 'create' ? "('open', 'creating', 'created')" : "('open')"
+  const found = d.prepare(`select * from creation where state in ${states} and mode = ? order by id desc limit 1`).get(mode) as
+    | CreationRow
+    | undefined
+  if (found) return found
+  const now = new Date().toISOString()
+  const { lastInsertRowid } = d
+    .prepare("insert into creation (state, mode, session, folder, created_at, updated_at) values ('open', ?, '', '', ?, ?)")
+    .run(mode, now, now)
+  return d.prepare('select * from creation where id = ?').get(lastInsertRowid) as CreationRow
+}
+
+export function creation(id: number): CreationRow | null {
+  return (open(dbPath()).prepare('select * from creation where id = ?').get(id) as CreationRow | undefined) ?? null
+}
+
+export function setCreationSession(id: number, session: string, folder: string): void {
+  open(dbPath())
+    .prepare('update creation set session = ?, folder = ?, updated_at = ? where id = ?')
+    .run(session, folder, new Date().toISOString(), id)
+}
+
+export function abandonCreation(id: number): void {
+  open(dbPath())
+    .prepare("update creation set state = 'abandoned', updated_at = ? where id = ? and state = 'open'")
+    .run(new Date().toISOString(), id)
+}
+
+/** The folder of the project being imported. */
+export function setCreationProject(id: number, project: string): void {
+  open(dbPath()).prepare('update creation set project = ?, updated_at = ? where id = ?').run(project, new Date().toISOString(), id)
+}
+
+/** The project is in Jarvis (or created): the draft is closed, its decisions stay. */
+export function closeCreation(id: number): void {
+  open(dbPath())
+    .prepare("update creation set state = 'created', updated_at = ? where id = ? and state = 'open'")
+    .run(new Date().toISOString(), id)
+}
+
+/**
+ * What Jarvis writes when the folder is chosen (shared/import.ts, seedImport):
+ * the draft starts again from these decisions, in this order.
+ */
+export function seedDecisions(id: number, seeds: Pick<Decision, 'key' | 'label' | 'value' | 'why' | 'state' | 'by' | 'data'>[]): void {
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  d.exec('begin')
+  try {
+    d.prepare('delete from creation_decision where creation = ?').run(id)
+    const insert = d.prepare(
+      `insert into creation_decision (creation, key, label, value, why, state, by, position, data, updated_at)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    seeds.forEach((x, i) => insert.run(id, x.key, x.label, x.value, x.why, x.state, x.by, i + 1, x.data, now))
+    d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
+    d.exec('commit')
+  } catch (e) {
+    d.exec('rollback')
+    throw e
+  }
+}
+
+/** Decisions added after the seed (a folder you checked), after the others. */
+export function addDecisions(id: number, seeds: Pick<Decision, 'key' | 'label' | 'value' | 'why' | 'state' | 'by' | 'data'>[]): void {
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  let position = (d.prepare('select coalesce(max(position), 0) as p from creation_decision where creation = ?').get(id) as { p: number }).p
+  const insert = d.prepare(
+    `insert or replace into creation_decision (creation, key, label, value, why, state, by, position, data, updated_at)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+  for (const x of seeds) insert.run(id, x.key, x.label, x.value, x.why, x.state, x.by, ++position, x.data, now)
+  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
+}
+
+/** What a decision carries beyond its value, changed by you (a sub-project kept or set aside): kept, by you. */
+export function setDecisionData(id: number, key: string, data: string): void {
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  d.prepare("update creation_decision set data = ?, state = 'kept', by = 'you', updated_at = ? where creation = ? and key = ?").run(data, now, id, key)
+  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
+}
+
+/** A proposal you accepted as it is: kept, still the AI's, its why intact. */
+export function acceptDecision(id: number, key: string): void {
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  d.prepare("update creation_decision set state = 'kept', updated_at = ? where creation = ? and key = ?").run(now, id, key)
+  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
+}
+
+/** A draft's decisions, in the order they were first written. */
+export function creationDecisions(id: number): Decision[] {
+  return open(dbPath())
+    .prepare('select key, label, value, why, state, by, position, updated_at, data, proof from creation_decision where creation = ? order by position, key')
+    .all(id) as Decision[]
+}
+
+/** A value you corrected: kept, by you; the AI's why no longer holds. */
+export function keepDecision(id: number, key: string, value: string): void {
+  const now = new Date().toISOString()
+  const d = open(dbPath())
+  d.prepare(
+    "update creation_decision set value = ?, state = 'kept', by = 'you', why = '', updated_at = ? where creation = ? and key = ?",
+  ).run(value, now, id, key)
+  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
+}
+
+// ── Creating the project for real (ticket 16) ───────────────────────────
+
+/** The draft moves on: creating, back to open on a failure, created, closed. */
+export function setCreationState(id: number, state: CreationRow['state'], run?: { project: string; github: boolean }): void {
+  const d = open(dbPath())
+  const now = new Date().toISOString()
+  d.prepare('update creation set state = ?, updated_at = ? where id = ?').run(state, now, id)
+  if (run) d.prepare('update creation set project = ?, github = ? where id = ?').run(run.project, run.github ? 1 : 0, id)
+}
+
+/** A new run replaces the last one: its steps, all to do, and the boxes left to you. */
+export function saveCreationRun(id: number, steps: PlanStep[], todos: Todo[]): void {
+  const d = open(dbPath())
+  d.exec('begin')
+  try {
+    d.prepare('delete from creation_step where creation = ?').run(id)
+    d.prepare('delete from creation_todo where creation = ?').run(id)
+    const step = d.prepare("insert into creation_step (creation, position, spec, state) values (?, ?, ?, 'todo')")
+    steps.forEach((s, i) => step.run(id, i, JSON.stringify(s)))
+    const todo = d.prepare('insert into creation_todo (creation, id, label, command, position) values (?, ?, ?, ?, ?)')
+    todos.forEach((x, i) => todo.run(id, x.id, x.label, x.command, i))
+    d.exec('commit')
+  } catch (e) {
+    d.exec('rollback')
+    throw e
+  }
+}
+
+export function setCreationStep(
+  id: number,
+  position: number,
+  r: Pick<CreationStepRow, 'state' | 'code' | 'output'> & Partial<Pick<CreationStepRow, 'started_at' | 'ended_at'>>,
+): void {
+  open(dbPath())
+    .prepare(
+      `update creation_step set state = ?, code = ?, output = ?,
+         started_at = coalesce(?, started_at), ended_at = ? where creation = ? and position = ?`,
+    )
+    .run(r.state, r.code, r.output, r.started_at ?? null, r.ended_at ?? null, id, position)
+}
+
+/** The last run of a draft; null before the first. */
+export function creationRun(id: number): { steps: CreationStepRow[]; todos: CreationTodoRow[] } | null {
+  const d = open(dbPath())
+  const rows = d
+    .prepare('select position, spec, state, code, output, started_at, ended_at from creation_step where creation = ? order by position')
+    .all(id) as { position: number; spec: string; state: CreationStepRow['state']; code: number | null; output: string; started_at: string | null; ended_at: string | null }[]
+  if (rows.length === 0) return null
+  const todos = d
+    .prepare('select id, label, command, done from creation_todo where creation = ? order by position')
+    .all(id) as { id: string; label: string; command: string; done: number }[]
+  return {
+    steps: rows.map(({ spec, ...r }) => ({ ...(JSON.parse(spec) as PlanStep), ...r })),
+    todos: todos.map((x) => ({ ...x, done: !!x.done })),
+  }
+}
+
+export function setCreationTodo(id: number, todo: string, done: boolean): void {
+  open(dbPath()).prepare('update creation_todo set done = ? where creation = ? and id = ?').run(done ? 1 : 0, id, todo)
+}
+
+/** The decisions now exist: created, each with its proof. Those without one stay as they were. */
+export function markDecisionsCreated(id: number, proofs: Record<string, string>): void {
+  const d = open(dbPath())
+  const now = new Date().toISOString()
+  const row = d.prepare("update creation_decision set state = 'created', proof = ?, updated_at = ? where creation = ? and key = ?")
+  for (const [key, proof] of Object.entries(proofs)) row.run(proof, now, id, key)
+}
+
+/**
+ * At launch, a run left « creating » lost its process with the previous
+ * Jarvis: its running step failed, interrupted, and the draft is open again.
+ */
+export function recoverInterruptedCreations(reason: string): void {
+  const d = open(dbPath())
+  const ids = (d.prepare("select id from creation where state = 'creating'").all() as { id: number }[]).map((r) => r.id)
+  for (const id of ids) {
+    d.prepare("update creation_step set state = 'failed', output = output || ?, ended_at = ? where creation = ? and state = 'running'").run(
+      reason,
+      new Date().toISOString(),
+      id,
+    )
+    setCreationState(id, 'open')
+  }
 }
 
 export function setting(key: string, fallback: string): string {
@@ -953,24 +1429,152 @@ export function closePreview(id: number): void {
 
 export function figmaFiles(project: string): FigmaFile[] {
   return open(dbPath())
-    .prepare('select id, project, name, link, added_at from figma_file where project = ? order by id')
+    .prepare('select id, project, name, link, added_at, account from figma_file where project = ? order by id')
     .all(project) as FigmaFile[]
 }
 
-/** Link a Figma file to a project. The same link twice makes a single one. */
-export function addFigmaFile(project: string, name: string, link: string): FigmaFile[] {
+/**
+ * Link a Figma file to a project, with the account it depends on (none: the
+ * first account, guessed at read time). The same link twice makes a single one.
+ */
+export function addFigmaFile(project: string, name: string, link: string, account: number | null = null): FigmaFile[] {
   const db = open(dbPath())
   const trimmed = link.trim()
   if (!isFigmaLink(trimmed)) throw new Error("Ce n'est pas un lien Figma.")
   const existing = db.prepare('select id from figma_file where project = ? and link = ?').get(project, trimmed)
   if (!existing)
-    db.prepare('insert into figma_file (project, name, link, added_at) values (?, ?, ?, ?)').run(
+    db.prepare('insert into figma_file (project, name, link, added_at, account) values (?, ?, ?, ?, ?)').run(
       project,
       name.trim() || nameFromLink(trimmed),
       trimmed,
       new Date().toISOString(),
+      account,
     )
   return figmaFiles(project)
+}
+
+/** The account a project's Figma file depends on. */
+export function setFigmaFileAccount(id: number, account: number | null): void {
+  open(dbPath()).prepare('update figma_file set account = ? where id = ?').run(account, id)
+}
+
+// ── Figma accounts ──────────────────────────────────────────────────────────
+//
+// The token column holds the token ENCRYPTED by the main process
+// (figmaAccounts.ts, Electron's safeStorage). Nothing here sees it in clear,
+// and `figmaAccounts` never returns it.
+
+type FigmaAccountRow = {
+  id: number
+  name: string
+  slug: string
+  token: string
+  token_handle: string
+  token_added_at: string
+  token_expires_at: string
+  token_state: string
+}
+
+const accountRows = (): FigmaAccountRow[] =>
+  open(dbPath()).prepare('select * from figma_account order by id').all() as FigmaAccountRow[]
+
+/** The accounts, oldest first — the first one takes the links without account. No token in there. */
+export function figmaAccounts(): FigmaAccount[] {
+  return accountRows().map((r) => ({
+    id: r.id,
+    name: r.name,
+    slug: r.slug,
+    token: r.token
+      ? {
+          handle: r.token_handle,
+          addedAt: r.token_added_at,
+          expiresAt: r.token_expires_at,
+          state: r.token_state === 'redo' ? 'redo' : 'ok',
+        }
+      : null,
+  }))
+}
+
+/**
+ * Add an account. Its slug is set once and never changes: it names its web
+ * connection, its MCP server and its variable. The first account takes the
+ * links that had none.
+ */
+export function addFigmaAccount(name: string): FigmaAccount[] {
+  const clean = name.trim()
+  if (!clean) throw new Error('Le compte a besoin d’un nom.')
+  const db = open(dbPath())
+  const rows = accountRows()
+  const slug = accountSlug(clean, rows.map((r) => r.slug))
+  const { lastInsertRowid } = db
+    .prepare('insert into figma_account (name, slug, created_at) values (?, ?, ?)')
+    .run(clean, slug, new Date().toISOString())
+  if (rows.length === 0) db.prepare('update figma_file set account = ? where account is null').run(lastInsertRowid as number)
+  return figmaAccounts()
+}
+
+/**
+ * The account a creation draft's Figma link was attached to: its `data` carries
+ * the account's slug (`{"account":"basta"}`, written by creation_figma_set).
+ * Null without one, or for an account removed since.
+ */
+export function figmaAccountOfData(data: string): number | null {
+  let slug = ''
+  try {
+    slug = String((JSON.parse(data || '{}') as { account?: unknown }).account ?? '')
+  } catch {
+    return null
+  }
+  return slug ? (accountRows().find((r) => r.slug === slug)?.id ?? null) : null
+}
+
+/** Remove an account and its token; its links go back to « no account » (the first one). */
+export function removeFigmaAccount(id: number): FigmaAccount[] {
+  const db = open(dbPath())
+  db.prepare('delete from figma_account where id = ?').run(id)
+  db.prepare('update figma_file set account = null where account = ?').run(id)
+  return figmaAccounts()
+}
+
+/** An account's ENCRYPTED token (base64), empty without one. Main process only. */
+export function figmaTokenCipher(id: number): string {
+  return accountRows().find((r) => r.id === id)?.token ?? ''
+}
+
+/** Store an account's encrypted token, who it belongs to and until when. Empty `cipher` removes it. */
+export function setFigmaToken(
+  id: number,
+  t: { cipher: string; handle: string; addedAt: string; expiresAt: string },
+): void {
+  open(dbPath())
+    .prepare(
+      "update figma_account set token = ?, token_handle = ?, token_added_at = ?, token_expires_at = ?, token_state = ? where id = ?",
+    )
+    .run(t.cipher, t.handle, t.addedAt, t.expiresAt, t.cipher ? 'ok' : '', id)
+}
+
+/** The token answered 403: expired or revoked, to redo. */
+export function setFigmaTokenState(id: number, state: 'ok' | 'redo'): void {
+  open(dbPath()).prepare('update figma_account set token_state = ? where id = ?').run(state, id)
+}
+
+/** The screen Theo looks at in a ticket's Figma tab: the file, the frame, the account. */
+export function setFigmaView(ticket: string, v: { link: string; fileKey: string; nodeId: string; account: number | null }): void {
+  open(dbPath())
+    .prepare(
+      `insert into figma_view (ticket, link, file_key, node_id, account, updated_at) values (?, ?, ?, ?, ?, ?)
+       on conflict(ticket) do update set link = excluded.link, file_key = excluded.file_key, node_id = excluded.node_id,
+         account = excluded.account, updated_at = excluded.updated_at`,
+    )
+    .run(ticket, v.link, v.fileKey, v.nodeId, v.account, new Date().toISOString())
+}
+
+export function figmaView(ticket: string): { link: string; file_key: string; node_id: string; account: number | null } | null {
+  return (
+    (open(dbPath()).prepare('select link, file_key, node_id, account from figma_view where ticket = ?').get(ticket) as
+      | { link: string; file_key: string; node_id: string; account: number | null }
+      | undefined) ?? null
+  )
 }
 
 export function removeFigmaFile(id: number): void {

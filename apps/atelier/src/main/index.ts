@@ -1,18 +1,26 @@
-import { app, shell, BrowserWindow, ipcMain, protocol } from 'electron'
-import { join, extname } from 'node:path'
-import { readFileSync, mkdirSync } from 'node:fs'
+import { app, shell, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
+import { join, extname, basename } from 'node:path'
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { survey } from './inventory.js'
+import { survey, trackedByGit } from './inventory.js'
+import { catalogueForSessions, type McpContext, type McpServer } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
+  setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices, workflowChoice, setWorkflowChoice,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, amendments, writeBody,
   setRequest, takeRequest,
   previews, openPreview, closePreview,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
+  openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
+  setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
+  setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision,
 } from './db.js'
+import { planOf } from '../shared/creationPlan.js'
+import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO } from '../shared/entities.js'
 import { boardStateOf, type BoardStatus } from '../shared/board.js'
@@ -29,10 +37,14 @@ import {
   demoProgress,
   queueRank,
   nextAfterDemo,
+  PLACEHOLDER_SHEET,
   type DemoRow,
+  type ProjectSheet,
   type DemoFacts,
 } from '../shared/demo.js'
-import { workflowSheet, workflowSheets, workflowRole, workflowKickoff, documentsOf, type WorkflowSheet } from './workflowSheet.js'
+import { workflowSheets, workflowRole, workflowKickoff, documentsOf, summaryOf, type WorkflowSheet } from './workflowSheet.js'
+import { repoSkills } from './repoSkills.js'
+import { launchable, ticketWorkflow, type WorkflowChoice } from '../shared/workflows.js'
 import { readWorkflow, type WorkflowDocs } from './journal.js'
 import { captureDocuments } from './capture.js'
 import { versions, latestVersion } from './documents.js'
@@ -51,6 +63,41 @@ import { importOldCopies } from './legacyCopies.js'
 import * as thread from './thread.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
+import { APP_NAME, dataFolder } from './dataFolder.js'
+import {
+  figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView, figmaAccountOfData,
+} from './db.js'
+import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
+import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
+import { accountOfLink, figmaChoices, fileKeyOf, isFigmaLink, nodeIdOf } from '../shared/figma.js'
+
+/**
+ * What a session gets of Figma: one Framelink per account concerned that has
+ * an MCP access (in its MCP file, the token as `${VAR}`), the tokens in the
+ * `claude` process environment only, and the note saying which server reads
+ * which file. `everyAccount`: the init, which reads the design as soon as a
+ * link is attached, before Jarvis can know its account.
+ */
+function figmaForSession(
+  files: { name: string; link: string; account: number | null }[],
+  everyAccount = false,
+): { servers: Record<string, unknown>; env: Record<string, string>; note: string } {
+  const accounts = figmaAccounts()
+  const wanted = everyAccount ? accounts.map((a) => a.id) : files.flatMap((f) => (f.account == null ? [] : [f.account]))
+  if (wanted.length === 0 && files.length === 0) return { servers: {}, env: {}, note: '' }
+  const s = sessionFigma(wanted, electronCipher)
+  const note = figmaNote(files, s.slugs)
+  return { servers: s.servers, env: s.env, note }
+}
+
+/** A project's designs, for a session: its files and the ticket's screen, each with its account. */
+const projectDesigns = (project: string, ticketLink = ''): { name: string; link: string; account: number | null }[] =>
+  project ? figmaChoices(ticketLink, figmaFiles(project), figmaAccounts()) : []
+
+// The tool is called Jarvis, its data folder keeps its old name: see
+// dataFolder.ts. Both BEFORE anything touches `userData` (lock, base, drafts).
+app.setName(APP_NAME)
+app.setPath('userData', dataFolder(app.getPath('appData')))
 
 /** The repo as a single path segment: "Les-Ignobles/basta" → "basta". */
 const folderSlug = (slug: string): string =>
@@ -69,7 +116,12 @@ const worktreesRoot = (): string => {
   const raw = setting('worktrees', '').trim() || join(homedir(), '.ignobles', 'worktrees')
   return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
 }
-import { read, candidates, DEFAULT_ROOT } from './projects.js'
+import {
+  read, candidates, DEFAULT_ROOT, detectedScopes, addedScope, scopePath, slugOf, pickedFolder, initRepo, isMonorepo, folderTree,
+  githubSlug,
+} from './projects.js'
+import { foundRows, keptScopes, choicesOf, subProjectsRole, type FoundRow, type ScopeChoice, type SetupStep } from '../shared/setup.js'
+import type { Project, Scope } from '../shared/types.js'
 import * as projectIcons from './projectIcon.js'
 import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
@@ -80,17 +132,71 @@ import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
+import { creationRole, importRole, workflowsNote, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
+import {
+  applyEdit, tokenVarsOf, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY, parseKey,
+  type CreationMode, type CreationRow,
+} from '../shared/creation.js'
+import { IMPORT_KICKOFF, addedMessage, importedPartOf, keptMessage, partIdOf, partSeeds, seedImport } from '../shared/import.js'
+import { addImportedProject, repoWrites } from './importProject.js'
+import { isSheetPart } from '../shared/demo.js'
+import { ingestConversation, newConversation, type ConversationState } from '../shared/conversation.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 
 /**
- * A ticket's workflow sheet: the one launched on it, otherwise the repo's
- * first. Sheets live at the root of the atelier repo, next to the plugin, and
- * so does their frozen copy (`source`).
+ * « Ce qu'on a trouvé »: what the detection sees now, corrected by the choices
+ * made in the tunnel, plus the folders added by hand.
  */
-const workflowSheetOf = (t: Pick<TicketRow, 'workflow'> | null): WorkflowSheet | null => {
+const foundOf = (project: string): FoundRow[] => {
+  const choices = scopeChoices(project)
+  const added = choices.filter((c) => c.added).map((c) => addedScope(project, c.path))
+  return foundRows(detectedScopes(project), choices, added)
+}
+
+/**
+ * A declared project, read on disk, with its set-up. The choices made in the
+ * tunnel drive its sub-projects; a project without choices keeps what the
+ * detection sees.
+ */
+/** A declared project's sub-projects, the ones kept at « Ce qu'on a trouvé ». */
+const scopesOf = (path: string): Scope[] => {
+  const d = declaredProjects().find((x) => x.path === path)
+  return (d && projectOf(d.path, d.slug)?.scopes) || []
+}
+
+const projectOf = (path: string, slug: string): Project | null => {
+  const p = read(path, slug)
+  if (!p) return null
+  const scopes = scopeChoices(path).length > 0 ? keptScopes(foundOf(path)) : p.scopes
+  return { ...p, scopes, monorepo: isMonorepo(scopes), setup: setupOf(path) }
+}
+
+/**
+ * A ticket's workflow sheet: the one launched on it, otherwise the one asked
+ * for at launch if its project checked it, otherwise its project's default
+ * (« Les workflows »; a project without a choice: the repo's first). Sheets
+ * live at the root of the atelier repo, next to the plugin, and so does their
+ * frozen copy (`source`).
+ */
+const workflowSheetOf = (
+  t: (Pick<TicketRow, 'workflow'> & Partial<Pick<TicketRow, 'project'>>) | null,
+  requested?: string,
+): WorkflowSheet | null => {
   const root = pluginDir()
   if (!root) return null
-  return (t?.workflow ? workflowSheet(root, t.workflow) : null) ?? workflowSheets(root)[0] ?? null
+  const sheets = workflowSheets(root)
+  const name = ticketWorkflow(
+    sheets.map((f) => f.name),
+    t?.project ? workflowChoice(t.project) : null,
+    { launched: t?.workflow || undefined, requested },
+  )
+  return sheets.find((f) => f.name === name) ?? null
+}
+
+/** The workflows a ticket of the project can launch, the default first. */
+const launchableOf = (project: string): string[] => {
+  const root = pluginDir()
+  return root ? launchable(workflowSheets(root).map((f) => f.name), workflowChoice(project)) : []
 }
 
 /** What a ticket's workflow wrote, and the progress read from it. */
@@ -314,6 +420,7 @@ function createWindow(): void {
     minHeight: 600,
     show: false,
     backgroundColor: '#F9FAFC',
+    title: APP_NAME,
     titleBarStyle: 'hiddenInset',
     // The traffic lights are centered in a 44 px bar: (44 − 12) / 2 = 16.
     // Higher up, they touched the window's rounded corner and the system
@@ -329,6 +436,9 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
+  // A Figma tab's popups stay in its account's connection when they're
+  // figma.com, open in the browser otherwise; other webviews keep none.
+  mainWindow.webContents.on('did-attach-webview', (_e, wc) => figmaPopups(wc))
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }
@@ -451,7 +561,7 @@ app.whenReady().then(() => {
   // What the user declared, reread from disk on every call.
   ipcMain.handle('projects:list', () =>
     declaredProjects()
-      .map((d) => read(d.path))
+      .map((d) => projectOf(d.path, d.slug))
       .filter((p) => p !== null),
   )
 
@@ -461,10 +571,59 @@ app.whenReady().then(() => {
     return candidates(roots()).filter((c) => !taken.has(c.path))
   })
 
-  ipcMain.handle('projects:add', (_e, path: string, slug: string, name: string) => {
-    declareProject(path, slug, name)
-    return read(path)
+  // The tunnel creates the project as soon as its folder is chosen
+  // (.scratch/onboarding/issues/06): it opens at « Ce qu'on a trouvé ».
+  ipcMain.handle('projects:add', (_e, path: string) => {
+    const slug = slugOf(path)
+    declareProject(path, slug, basename(path))
+    setSetupStep(path, 'found')
+    return projectOf(path, slug)
   })
+
+  // ── The set-up tunnel ───────────────────────────────────────────────────
+  ipcMain.handle('setup:pickFolder', async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const options = { properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[] }
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    if (r.canceled || !r.filePaths[0]) return null
+    const path = r.filePaths[0]
+    return pickedFolder(path, declaredProjects().some((d) => d.path === path))
+  })
+  ipcMain.handle('setup:initGit', (_e, path: string) => {
+    initRepo(path)
+    return pickedFolder(path, declaredProjects().some((d) => d.path === path))
+  })
+  ipcMain.handle('setup:found', (_e, project: string) => foundOf(project))
+  ipcMain.handle('setup:setChoices', (_e, project: string, choices: ScopeChoice[]) =>
+    setScopeChoices(project, choices),
+  )
+  ipcMain.handle('setup:tree', (_e, project: string) => folderTree(project))
+  // A folder checked in the tree becomes a sub-project, read on disk like one
+  // the detection found.
+  ipcMain.handle('setup:addPath', (_e, project: string, path: string) => {
+    const rows = foundOf(project)
+    if (!rows.some((x) => x.path === path)) {
+      const s = addedScope(project, path)
+      setScopeChoices(project, [...choicesOf(rows), { path, kept: true, kind: s.kind, added: true }])
+    }
+    return foundOf(project)
+  })
+  ipcMain.handle('setup:addFolder', async (e, project: string) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const options = { defaultPath: project, properties: ['openDirectory'] as 'openDirectory'[] }
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    if (r.canceled || !r.filePaths[0]) return { ok: true, rows: foundOf(project) }
+    const path = scopePath(project, r.filePaths[0])
+    if (!path) return { ok: false, reason: tr('setup.found.outside') }
+    const rows = foundOf(project)
+    if (!rows.some((x) => x.path === path)) {
+      const s = addedScope(project, path)
+      setScopeChoices(project, [...choicesOf(rows), { path, kept: true, kind: s.kind, added: true }])
+    }
+    return { ok: true, rows: foundOf(project) }
+  })
+  ipcMain.handle('setup:step', (_e, project: string, step: SetupStep) => setSetupStep(project, step))
+  ipcMain.handle('setup:finish', (_e, project: string) => finishSetup(project))
 
   ipcMain.handle('projects:remove', (_e, path: string) => {
     forgetProject(path)
@@ -683,6 +842,21 @@ app.whenReady().then(() => {
   ipcMain.handle('mcp:read', (_e, repo: string) => mcp.read(repo))
   ipcMain.handle('mcp:preview', (_e, servers) => mcp.preview(servers))
   ipcMain.handle('mcp:write', (_e, repo: string, servers) => mcp.write(repo, servers))
+  ipcMain.handle('mcp:put', (_e, repo: string, name: string, server: McpServer | null) => mcp.put(repo, name, server))
+  ipcMain.handle('mcp:context', (_e, repo: string): McpContext => {
+    const d = declaredProjects().find((x) => x.path === repo)
+    const p = d ? projectOf(d.path, d.slug) : null
+    const scopes = p?.scopes ?? []
+    return {
+      stacks: [...new Set(scopes.flatMap((s) => s.stacks.map((h) => h.stack)))],
+      dependencies: mcp.dependenciesOf(repo, scopes.map((s) => s.path)),
+      committed: trackedByGit(repo, '.mcp.json'),
+    }
+  })
+  // Whether a variable is set for the sessions — never its value.
+  ipcMain.handle('mcp:envHas', (_e, names: string[]) =>
+    Object.fromEntries(names.map((n) => [n, !!process.env[n]])),
+  )
 
   // ── The real terminal, with the full TUI ─────────────────────────────────
   /**
@@ -694,10 +868,10 @@ app.whenReady().then(() => {
    * server; the workflow goes from brainstorming to code in the same thread,
    * so it writes and runs commands.
    */
-  /** The guardrails from a ticket's project sheet; empty if it has none. */
-  const guardrailsOf = (id: string): string => {
+  /** A ticket's project sheet: each session receives its parts of it. Null if it has none. */
+  const sheetOf = (id: string): ProjectSheet | null => {
     const project = localTicket(id)?.project
-    return (project && demos.projectSheet(project)?.guardrails) || ''
+    return project ? demos.projectSheet(project) : null
   }
 
   const sessionProfileOf = (
@@ -713,7 +887,7 @@ app.whenReady().then(() => {
       const runningDemo = demos.activeDemos().find((x) => x.ticket === id && x.state === 'running')
       mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
       return {
-        role: demos.demoRole(),
+        role: demos.demoRole(sheetOf(id)),
         kickoff: demos.demoKickoff({
           attempt: runningDemo?.attempt ?? 1,
           screenshotDir: join(draft.folderOf(id), 'demo'),
@@ -727,7 +901,7 @@ app.whenReady().then(() => {
       const f = workflowSheetOf(localTicket(id))
       if (!f || !plugin) throw new Error(tr('main.noWorkflowSheet'))
       return {
-        role: workflowRole(f, guardrailsOf(id)),
+        role: workflowRole(f, sheetOf(id)),
         // The pending request is appended further down, as for the cleanup.
         // The type from the database, not the screen's: the cleanup may have corrected it.
         kickoff: workflowKickoff(f, localTicket(id)?.type ?? d.type),
@@ -737,7 +911,7 @@ app.whenReady().then(() => {
       }
     }
     return {
-      role: cleanupRole(localTicket(id)?.type ?? d.type),
+      role: cleanupRole(localTicket(id)?.type ?? d.type, sheetOf(id)),
       kickoff: CLEANUP_KICKOFF,
       canWrite: false,
       plugins: plugin ? [plugin] : [],
@@ -801,7 +975,10 @@ app.whenReady().then(() => {
       // The role goes through the system prompt: it takes effect without showing
       // as a message. Checked interactively, the flag isn't limited to --print.
       const profile = sessionProfileOf(id, phase, d)
-      const role = profile.role
+      const map = subProjectsRole(scopesOf(localTicket(id)?.project ?? ''))
+      // Its designs: Framelink for their accounts, and which server reads which file.
+      const figma = figmaForSession(projectDesigns(localTicket(id)?.project ?? '', localTicket(id)?.figma ?? ''))
+      const role = [profile.role, map, figma.note].filter(Boolean).join('\n\n')
 
       // THIS session, and no other. No fallback on the ticket's `session`
       // column: it holds the LAST session, so resuming it would continue the
@@ -904,12 +1081,17 @@ app.whenReady().then(() => {
             // the system prompt drops from 31,131 to 16,542 tokens, and a turn
             // from $0.22 to $0.04.
             '--mcp-config',
-            draft.mcpConfig(id, ticketCwd, {
-              phase,
-              session,
-              server: mcpServerPath(),
-              dbPath: process.env['ATELIER_BASE'] ?? '',
-            }),
+            draft.mcpConfig(
+              id,
+              ticketCwd,
+              {
+                phase,
+                session,
+                server: mcpServerPath(),
+                dbPath: process.env['ATELIER_BASE'] ?? '',
+              },
+              figma.servers,
+            ),
             '--strict-mcp-config',
             '--setting-sources', 'project',
             // Our skills, loaded explicitly: the project's settings don't see
@@ -932,7 +1114,9 @@ app.whenReady().then(() => {
           rows: d.rows,
           // A card question must BLOCK the session until answered: see
           // SESSION_ENV. Applies to the cleanup, the workflow and the demo.
-          env: draft.SESSION_ENV,
+          // The Figma tokens go here, and only here: decrypted for this
+          // process's environment, read by Framelink through `${VAR}`.
+          env: { ...draft.SESSION_ENV, ...figma.env },
         },
         (text) => send('term:onData', key, text),
         (code) => {
@@ -976,6 +1160,9 @@ app.whenReady().then(() => {
       const l = releases.release(releaseId)
       return { session: l?.session ?? '', kickoff: '', worktree: l?.worktree ?? '', branch: '' }
     }
+    // Nor a creation: your first message starts it. The screen only reattaches.
+    const creationId = creationIdFromKey(key)
+    if (creationId !== null) return { session: creation(creationId)?.session ?? '', kickoff: '', worktree: '', branch: '' }
     // The demo is never opened from the screen: the queue starts it, one at a
     // time. A tab mounted on a finished demo rereads it, it doesn't restart it.
     if (termPhase(key) === DEMO && !terminal.alive().includes(key)) {
@@ -1095,10 +1282,10 @@ app.whenReady().then(() => {
    * locally, for the whole repo: the client's repo only receives code
    * (decision 013).
    */
-  ipcMain.handle('ticket:start', async (e, id: string) => {
+  ipcMain.handle('ticket:start', async (e, id: string, requested?: string) => {
     const t = localTicket(id)
     if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
-    const f = workflowSheetOf(t)
+    const f = workflowSheetOf(t, requested)
     if (!f) return { ok: false, reason: tr('main.noWorkflowSheet') }
     setTicketWorkflow(id, f.name)
     const w = await ensureWorktree(id)
@@ -1273,6 +1460,7 @@ app.whenReady().then(() => {
       const session = randomUUID()
       releases.setReleaseSession(id, session, folder)
       const plugin = pluginDir()
+      const figma = figmaForSession(projectDesigns(project))
       terminal.open(
         key,
         {
@@ -1280,20 +1468,25 @@ app.whenReady().then(() => {
           command: 'claude',
           args: [
             '--session-id', session,
-            '--append-system-prompt', releases.releaseRole(demos.projectSheet(project)?.guardrails ?? ''),
+            '--append-system-prompt', [releases.releaseRole(demos.projectSheet(project)), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
             // Bash: merge, tag, follow a deployment. No Agent: the release
             // follows a process, it doesn't explore.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
             '--add-dir', draft.folderOf(releaseFolderId),
             '--settings', draft.settingsFile(releaseFolderId, true, 'release'),
-            // The repo's servers (the Connections tab: Codemagic…) and the atelier.
+            // The repo's servers (the MCP tab: Codemagic…) and the atelier.
             '--mcp-config',
-            draft.mcpConfig(releaseFolderId, folder, {
-              phase: 'release',
-              session,
-              server: mcpServerPath(),
-              dbPath: process.env['ATELIER_BASE'] ?? '',
-            }),
+            draft.mcpConfig(
+              releaseFolderId,
+              folder,
+              {
+                phase: 'release',
+                session,
+                server: mcpServerPath(),
+                dbPath: process.env['ATELIER_BASE'] ?? '',
+              },
+              figma.servers,
+            ),
             '--strict-mcp-config',
             '--setting-sources', 'project',
             ...(plugin ? ['--plugin-dir', plugin] : []),
@@ -1303,7 +1496,7 @@ app.whenReady().then(() => {
           ],
           cols: 120,
           rows: 32,
-          env: draft.SESSION_ENV,
+          env: { ...draft.SESSION_ENV, ...figma.env },
         },
         (text) => toAllWindows('term:onData', key, text),
         (code) => {
@@ -1369,6 +1562,409 @@ app.whenReady().then(() => {
       toAllWindows('term:onExit', key, 0)
     }
   }, 1500)
+
+  // ── Creating a project with the AI (.scratch/onboarding-tickets/issues/15) ─
+
+  /**
+   * The creation session's conversation, read from its transcript where we
+   * left it. The screen gets it whole on every poll: it's a conversation, not
+   * a workflow's thousands of events.
+   */
+  const creationConversations = new Map<string, { path: string | null; offset: number; state: ConversationState }>()
+  const conversationOf = (session: string): ConversationState => {
+    let c = creationConversations.get(session)
+    if (!c) {
+      c = { path: null, offset: 0, state: newConversation() }
+      creationConversations.set(session, c)
+    }
+    c.path ??= transcript.transcriptPath(session)
+    if (c.path) {
+      const r = thread.newLines(c.path, c.offset)
+      // Rewritten: `newLines` reread it from the start, so do we.
+      if (r.restarted) c.state = newConversation()
+      for (const l of r.lines) ingestConversation(c.state, l)
+      c.offset = r.offset
+    }
+    return c.state
+  }
+
+  /** A repo's GitHub slug, read at most every half-minute: the screen polls. */
+  const slugCache = new Map<string, { at: number; slug: string | null }>()
+  const cachedSlug = (path: string): string | null => {
+    const hit = slugCache.get(path)
+    if (hit && Date.now() - hit.at < 30_000) return hit.slug
+    const slug = githubSlug(path)
+    slugCache.set(path, { at: Date.now(), slug })
+    return slug
+  }
+
+  /** The departure a call is for: an import says so, everything else is a creation. */
+  const modeOf = (m: unknown): CreationMode => (m === 'import' ? 'import' : 'create')
+
+  /** Everything the creation screen shows, read from the facts. */
+  const creationStatus = (c: CreationRow) => {
+    const key = CREATION_TERMINAL_KEY(c.id)
+    const folderId = CREATION_FOLDER_ID(c.id)
+    const alive = terminal.alive().includes(key)
+    // A session whose terminal is dead no longer answers nor waits.
+    const closed = new Set(alive || !c.session ? [] : [c.session])
+    const conversation = c.session ? conversationOf(c.session) : null
+    return {
+      creation: c,
+      decisions: creationDecisions(c.id),
+      alive,
+      busy: alive && draft.busySessions(folderId, closed).includes(c.session),
+      asks: draft.pendingAsks(folderId, closed),
+      lines: conversation?.lines ?? [],
+      workedMs: conversation?.workedMs ?? 0,
+      tokens: c.session ? (transcript.consumption(c.session)?.total ?? 0) : 0,
+      run: creationRun(c.id),
+      // What « Prêt pour un premier ticket » reads beyond the draft (ticket 17).
+      declared: c.project !== '' && declaredProjects().some((x) => x.path === c.project),
+      github: c.project ? cachedSlug(c.project) : null,
+      sheet: c.project ? demos.projectSheet(c.project) : null,
+    }
+  }
+
+  /**
+   * Start (or resume) the creation session ON YOUR MESSAGE: it goes as the
+   * command's last argument, like every kickoff here — typing it into a TUI
+   * not yet ready was a gamble. Same machinery as the other sessions:
+   * terminal, role in the system prompt, the atelier's MCP server alone,
+   * hooks. Its folder is empty and belongs to Jarvis: it creates nothing.
+   */
+  const startCreationSession = (c: CreationRow, message: string): void => {
+    const key = CREATION_TERMINAL_KEY(c.id)
+    const folderId = CREATION_FOLDER_ID(c.id)
+    mkdirSync(draft.folderOf(folderId), { recursive: true })
+    // The MCP server reads the catalogue there: it can't import it.
+    writeFileSync(join(draft.folderOf(folderId), 'mcp-catalogue.json'), JSON.stringify(catalogueForSessions()), 'utf8')
+    // An import runs IN the project's folder, read-only; a creation in an empty one of Jarvis's.
+    const importing = c.mode === 'import'
+    const cwd = importing ? c.project : c.folder || join(app.getPath('userData'), 'creations', folderId)
+    if (!importing) mkdirSync(cwd, { recursive: true })
+    // A new folder of Jarvis's: without this, Claude Code waits on « Do you trust this folder? ».
+    if (!importing && cwd.startsWith(join(app.getPath('userData'), 'creations'))) trustFolder(cwd)
+    // A session killed before its first turn has nothing to resume.
+    const resuming = c.session !== '' && transcript.transcriptExists(c.session)
+    const session = resuming ? c.session : randomUUID()
+    setCreationSession(c.id, session, cwd)
+    const note = resuming ? draft.takeResumeNote(folderId, session) : null
+    const prompt = resuming
+      ? [note, message].filter(Boolean).join('\n\n')
+      : importing
+        ? message
+        : `${CREATION_KICKOFF}\n\n${message}`
+    const plugin = pluginDir()
+    // Figma first (methods/creation.md): every account with an MCP access is
+    // there from the start, so the design is read as soon as its link is
+    // attached, before the parts are proposed.
+    const accounts = figmaAccounts()
+    const drafted = creationDecisions(c.id)
+      .filter((x) => x.key.startsWith('figma.') && isFigmaLink(x.value))
+      .map((x) => ({ name: x.label || x.value, link: x.value, account: figmaAccountOfData(x.data) ?? accountOfLink(null, accounts) }))
+    const already = projectDesigns(importing ? c.project : '').filter((f) => !drafted.some((d) => d.link === f.link))
+    const figma = figmaForSession([...drafted, ...already], true)
+    terminal.open(
+      key,
+      {
+        cwd,
+        command: 'claude',
+        args: [
+          ...(resuming ? ['--resume', session] : ['--session-id', session]),
+          '--append-system-prompt', [importing ? importRole() : creationRole(), workflowsNote(plugin ? workflowSheets(plugin).map((f) => f.name) : []), figma.note].filter(Boolean).join('\n\n'),
+          '--allowedTools', CREATION_ALLOWED_TOOLS,
+          // It creates nothing: no writing, no shell, removed from its context.
+          '--disallowedTools', CREATION_DENIED_TOOLS,
+          '--settings', draft.settingsFile(folderId, false, 'creation'),
+          '--mcp-config',
+          draft.mcpConfig(
+            folderId,
+            cwd,
+            {
+              phase: 'creation',
+              session,
+              server: mcpServerPath(),
+              dbPath: process.env['ATELIER_BASE'] ?? '',
+            },
+            figma.servers,
+          ),
+          '--strict-mcp-config',
+          '--setting-sources', 'project',
+          ...(plugin ? ['--plugin-dir', plugin] : []),
+          '--dangerously-skip-permissions',
+          // Last: `--disallowedTools` is variadic (see openTerminal).
+          prompt,
+        ],
+        cols: 120,
+        rows: 32,
+        env: { ...draft.SESSION_ENV, ...figma.env },
+      },
+      (text) => toAllWindows('term:onData', key, text),
+      (code) => {
+        draft.clearBusy(folderId, session)
+        draft.clearAsks(folderId, session)
+        toAllWindows('term:onExit', key, code)
+      },
+    )
+  }
+
+  /** The open draft and its session, as the screen shows them; opening the screen makes the draft. */
+  ipcMain.handle('creation:read', (_e, mode?: CreationMode) => creationStatus(openCreation(modeOf(mode))))
+
+  /** Your message: to the running session, or starting (resuming) it. */
+  ipcMain.handle('creation:send', (_e, text: string, mode?: CreationMode) => {
+    const message = String(text ?? '').trim()
+    if (!message) return { ok: false, reason: '' }
+    const c = openCreation(modeOf(mode))
+    if (c.mode === 'import' && !c.project) return { ok: false, reason: tr('import.folder.first') }
+    const key = CREATION_TERMINAL_KEY(c.id)
+    try {
+      if (terminal.alive().includes(key)) terminal.send(key, message)
+      else startCreationSession(c, message)
+      return { ok: true, reason: '' }
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message : String(e) }
+    }
+  })
+
+  /**
+   * A value corrected on the right: kept, by you, and the session hears of it
+   * as a message — now if it runs, otherwise when it resumes.
+   */
+  ipcMain.handle('creation:edit', (_e, key: string, value: string, mode?: CreationMode) => {
+    const c = openCreation(modeOf(mode))
+    const r = applyEdit(creationDecisions(c.id), key, value)
+    if (!r.ok) return r
+    // An imported project's folders don't move: it is described as it is.
+    if (c.mode === 'import' && parseKey(key)?.kind === 'part') return { ok: false, reason: 'unknown' }
+    if (c.mode === 'import' && key === 'project.location') return { ok: false, reason: 'unknown' }
+    keepDecision(c.id, key, r.decision.value)
+    // A part of the sheet you corrected is accepted: it enters the real sheet.
+    const k = parseKey(key)
+    if (c.mode === 'import' && k?.kind === 'sheet') demos.writeSheetPart(c.project, k.part, r.decision.value, tr('import.sheet.corrected'))
+    const termKey = CREATION_TERMINAL_KEY(c.id)
+    const folderId = CREATION_FOLDER_ID(c.id)
+    if (terminal.alive().includes(termKey)) terminal.send(termKey, r.message)
+    else if (c.session) draft.setResumeNote(folderId, c.session, [draft.takeResumeNote(folderId, c.session), r.message].filter(Boolean).join('\n\n'))
+    return { ok: true, reason: '' }
+  })
+
+  /** Interrupt the session's turn, as Esc does in its terminal. */
+  ipcMain.handle('creation:stop', (_e, mode?: CreationMode) => terminal.interrupt(CREATION_TERMINAL_KEY(openCreation(modeOf(mode)).id)))
+
+  /** Start over: the session stops, the draft is abandoned; nothing was created. */
+  ipcMain.handle('creation:restart', (_e, mode?: CreationMode) => {
+    const c = openCreation(modeOf(mode))
+    const key = CREATION_TERMINAL_KEY(c.id)
+    terminal.close(key)
+    if (c.session) {
+      draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
+      draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
+    }
+    abandonCreation(c.id)
+    toAllWindows('term:onExit', key, 0)
+  })
+
+  // ── Creating the project for real (.scratch/onboarding-tickets/issues/16) ─
+
+  // A run cut off with the previous Jarvis: its step failed, the draft is open again.
+  recoverInterruptedCreations(`\n${tr('creation.run.interrupted')}`)
+
+  /**
+   * Run a draft's plan from a step: the main process does it, never the
+   * session. Each step lands in the database as it starts and ends; the
+   * screen reads it like the rest.
+   */
+  const runCreation = (id: number, from: number): void => {
+    const c = creation(id)
+    const run = creationRun(id)
+    if (!c || !run) return
+    const steps = run.steps.map(({ position: _p, state: _s, code: _c, output: _o, started_at: _a, ended_at: _e, ...spec }) => spec)
+    // What already went through, for the proofs (the commit, the repo).
+    const previous: Record<string, StepOutcome> = {}
+    for (const x of run.steps.slice(0, from))
+      if (x.state === 'done' || x.state === 'skipped') previous[x.id] = { state: x.state, code: x.code, output: x.output }
+    const r = pluginDir()
+    const workflowNames = r ? workflowSheets(r).map((f) => f.name) : []
+    setCreationState(id, 'creating')
+    void execute(steps, c.project, from, {
+      run: spawnRunner,
+      decisions: () => creationDecisions(id),
+      declare: (outputs) => declareCreated(id, c.project, creationDecisions(id), steps, outputs, workflowNames),
+      tickets: () => createFirstTickets(id, c.project, creationDecisions(id)),
+      report: (i, x) => {
+        const now = new Date().toISOString()
+        setCreationStep(id, i, x.state === 'running' ? { ...x, started_at: now, ended_at: null } : { ...x, ended_at: now })
+      },
+    }, previous)
+      .then(({ failed }) => setCreationState(id, failed === null ? 'created' : 'open'))
+      .catch(() => setCreationState(id, 'open'))
+  }
+
+  /**
+   * « Créer »: the dialog was the only authorization. The plan is read again
+   * from the draft; if it is not the list you just read (the session wrote
+   * meanwhile), nothing runs.
+   */
+  ipcMain.handle('creation:create', (_e, github: boolean, shownCommands: string[]) => {
+    const c = openCreation()
+    if (c.state !== 'open') return { ok: false, reason: 'state' }
+    const decisions = creationDecisions(c.id)
+    const env = Object.fromEntries(tokenVarsOf(decisions).map((v) => [v, Boolean(process.env[v])]))
+    const plan = planOf(decisions, { github: !!github, home: homedir(), env })
+    if (plan.missing.length > 0) return { ok: false, reason: 'missing' }
+    const commands = plan.steps.map((x) => x.command)
+    if (JSON.stringify(commands) !== JSON.stringify(shownCommands)) return { ok: false, reason: 'changed' }
+    saveCreationRun(c.id, plan.steps, plan.todos)
+    setCreationState(c.id, 'creating', { project: plan.root, github: !!github })
+    // The session's tools refuse while it runs: nothing changes under the run.
+    runCreation(c.id, 0)
+    return { ok: true, reason: '' }
+  })
+
+  /** Resume at the step that failed, once you fixed its cause. */
+  ipcMain.handle('creation:resume', () => {
+    const c = openCreation()
+    const failed = creationRun(c.id)?.steps.find((x) => x.state === 'failed')
+    if (c.state !== 'open' || !failed) return { ok: false, reason: 'state' }
+    runCreation(c.id, failed.position)
+    return { ok: true, reason: '' }
+  })
+
+  /** A box you checked: done by you. */
+  ipcMain.handle('creation:todo', (_e, todo: string, done: boolean) => setCreationTodo(openCreation().id, todo, !!done))
+
+  /** Close a created project's screen: the next « Nouveau projet » starts empty. */
+  ipcMain.handle('creation:close', () => {
+    const c = openCreation()
+    if (c.state !== 'created') return
+    const key = CREATION_TERMINAL_KEY(c.id)
+    terminal.close(key)
+    if (c.session) {
+      draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
+      draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
+    }
+    setCreationState(c.id, 'closed')
+    toAllWindows('term:onExit', key, 0)
+  })
+
+  // ── Importing a project with the AI (.scratch/onboarding-tickets/issues/17) ─
+
+  /** The session hears of a change made on screen: now if it runs, otherwise when it resumes. */
+  const tellSession = (c: CreationRow, message: string): void => {
+    const key = CREATION_TERMINAL_KEY(c.id)
+    const folderId = CREATION_FOLDER_ID(c.id)
+    if (terminal.alive().includes(key)) terminal.send(key, message)
+    else if (c.session) draft.setResumeNote(folderId, c.session, [draft.takeResumeNote(folderId, c.session), message].filter(Boolean).join('\n\n'))
+  }
+
+  /**
+   * The folder chosen: the draft starts from what it and the detection say
+   * (shared/import.ts, seedImport), and the session starts reading it. A
+   * project already in Jarvis keeps its sub-project choices and workflow.
+   */
+  ipcMain.handle('creation:importFolder', (_e, path: string) => {
+    const c = openCreation('import')
+    if (c.session) return { ok: false, reason: tr('import.folder.started') }
+    const folder = String(path ?? '')
+    if (!pickedFolder(folder, false).isRepo) return { ok: false, reason: tr('setup.folder.notGit') }
+    const seeds = seedImport({
+      path: folder,
+      name: basename(folder),
+      slug: githubSlug(folder),
+      rows: foundOf(folder),
+      servers: mcp.read(folder).servers,
+    })
+    // Never left empty: the project's own choice, or Jarvis's default (superpowers); you change it on screen.
+    const chosen = workflowChoice(folder)?.byDefault
+    const names = pluginDir() ? workflowSheets(pluginDir()!).map((f) => f.name) : []
+    const workflow = chosen ?? (names.includes('superpowers') ? 'superpowers' : names[0])
+    if (workflow)
+      seeds.push({ key: 'project.workflow', label: '', value: workflow, why: tr(chosen ? 'import.seed.workflow' : 'import.seed.workflowDefault'), state: 'proposed', by: 'ai', data: '' })
+    setCreationProject(c.id, folder)
+    seedDecisions(c.id, seeds)
+    try {
+      startCreationSession({ ...c, project: folder }, IMPORT_KICKOFF(folder))
+      return { ok: true, reason: '' }
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message : String(e) }
+    }
+  })
+
+  /** The imported project's folders, as « Ce qu'on a trouvé » walks them. */
+  ipcMain.handle('creation:folders', (_e, mode?: CreationMode) => {
+    const c = openCreation(modeOf(mode))
+    // A project being created: its folders once Jarvis starts making them.
+    if (c.mode === 'create' && c.state !== 'creating' && c.state !== 'created') return []
+    return c.project ? folderTree(c.project) : []
+  })
+
+  /** A sub-project checked or unchecked in the tree: your decision, and the session hears it. */
+  ipcMain.handle('creation:keepPart', (_e, key: string, kept: boolean) => {
+    const c = openCreation('import')
+    const dec = creationDecisions(c.id).find((x) => x.key === key)
+    const part = dec ? importedPartOf(dec) : null
+    if (!dec || !part || part.kept === kept) return
+    setDecisionData(c.id, key, JSON.stringify({ ...part, kept }))
+    tellSession(c, keptMessage(dec, kept))
+  })
+
+  /** A folder the detection missed, checked in the tree: it becomes a sub-project, yours. */
+  ipcMain.handle('creation:addFolder', (_e, path: string) => {
+    const c = openCreation('import')
+    if (!c.project) return
+    const decisions = creationDecisions(c.id)
+    if (decisions.some((x) => importedPartOf(x)?.scope === path)) return
+    const scope = addedScope(c.project, path)
+    const taken = new Set(decisions.flatMap((x) => (parseKey(x.key)?.kind === 'part' ? [x.key.slice('part.'.length)] : [])))
+    const seeds = partSeeds({ ...scope, kept: true, added: true }, partIdOf(path, taken), basename(c.project))
+    addDecisions(c.id, seeds.map((x) => ({ ...x, state: 'kept', by: 'you' })))
+    tellSession(c, addedMessage(path, scope.stacks.map((h) => h.stack).filter((x) => x !== '—').join(' + ')))
+  })
+
+  /**
+   * A proposal accepted as it is. A part of the sheet enters the project's
+   * real sheet, with its history under « setup ».
+   */
+  ipcMain.handle('creation:accept', (_e, key: string, mode?: CreationMode) => {
+    const c = openCreation(modeOf(mode))
+    const dec = creationDecisions(c.id).find((x) => x.key === key)
+    if (!dec) return
+    acceptDecision(c.id, key)
+    const part = key.slice('sheet.'.length)
+    if (c.mode === 'import' && key.startsWith('sheet.') && isSheetPart(part)) demos.writeSheetPart(c.project, part, dec.value, dec.why)
+  })
+
+  /** What « Ajouter le projet » would write in the repo, with the exact content. */
+  ipcMain.handle('creation:repoWrites', () => {
+    const c = openCreation('import')
+    return c.project ? repoWrites(c.project, creationDecisions(c.id)) : []
+  })
+
+  /** « Ajouter le projet »: the project enters Jarvis; the repo is written only if you ticked it. */
+  ipcMain.handle('creation:addProject', (_e, writeInRepo: boolean) => {
+    const c = openCreation('import')
+    const root = pluginDir()
+    try {
+      const r = addImportedProject(c.id, {
+        slug: slugOf(c.project),
+        workflows: root ? workflowSheets(root).map((f) => f.name) : [],
+        writeInRepo: writeInRepo === true,
+      })
+      if (r.ok) {
+        // Its work is done: the session stops, the project is in Jarvis.
+        terminal.close(CREATION_TERMINAL_KEY(c.id))
+        if (c.session) {
+          draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
+          draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
+        }
+      }
+      return r.ok ? { ok: true, reason: '', project: c.project } : { ok: false, reason: r.reason, project: '' }
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message : String(e), project: '' }
+    }
+  })
 
   // A demo "running" at startup lost its session with the previous atelier:
   // it goes back to the head of the queue.
@@ -1535,7 +2131,9 @@ app.whenReady().then(() => {
           ? tr('main.sessions.demo')
           : m.source === 'release'
             ? tr('main.author.release')
-            : tr('main.author.session')
+            : m.source === 'setup'
+              ? tr('main.author.setup')
+              : tr('main.author.session')
       const author =
         m.source === 'main' ? tr('main.author.you') : ident ? tr('main.author.of', { source, ident }) : source
       return { ...m, author }
@@ -1555,15 +2153,70 @@ app.whenReady().then(() => {
   // A project's Figma files, and a ticket's Figma screen: the Figma tab opens
   // on it, and the agent reads it with the ticket.
   ipcMain.handle('figma:project', (_e, project: string) => figmaFiles(project))
-  ipcMain.handle('figma:add', (_e, project: string, name: string, link: string) => addFigmaFile(project, name, link))
+  ipcMain.handle('figma:add', (_e, project: string, name: string, link: string, account?: number | null) =>
+    addFigmaFile(project, name, link, account ?? null),
+  )
   ipcMain.handle('figma:remove', (_e, id: number) => removeFigmaFile(id))
   ipcMain.handle('figma:ticket', (_e, id: string, link: string) => setTicketFigma(id, link))
+  ipcMain.handle('figma:fileAccount', (_e, id: number, account: number | null) => setFigmaFileAccount(id, account))
+
+  // Figma accounts (Réglages › Comptes › Figma). The token comes in once, is
+  // encrypted at once, and never goes back out: the screen gets who it
+  // belongs to and until when.
+  const figmaSlugOf = (id: number): string | null => figmaAccounts().find((a) => a.id === id)?.slug ?? null
+  ipcMain.handle('figma:accounts', () => figmaAccounts())
+  ipcMain.handle('figma:accountAdd', (_e, name: string) => addFigmaAccount(String(name ?? '')))
+  ipcMain.handle('figma:accountRemove', async (_e, id: number) => {
+    const slug = figmaSlugOf(id)
+    if (slug) await signOut(slug).catch(() => {})
+    return removeFigmaAccount(id)
+  })
+  ipcMain.handle('figma:tokenAdd', async (_e, id: number, token: string, days: number) => {
+    const r = await addToken(id, String(token ?? ''), Number(days) || 90, { cipher: electronCipher, fetch: nodeFetch })
+    return r.ok ? { ok: true, reason: '' } : { ok: false, reason: r.reason }
+  })
+  ipcMain.handle('figma:tokenCheck', (_e, id: number) => checkToken(id, { cipher: electronCipher, fetch: nodeFetch }))
+  ipcMain.handle('figma:tokenRemove', (_e, id: number) => removeToken(id))
+  ipcMain.handle('figma:display', (_e, id: number) => {
+    const slug = figmaSlugOf(id)
+    return slug ? displayState(slug) : 'unknown'
+  })
+  ipcMain.handle('figma:signIn', (e, id: number) => {
+    const slug = figmaSlugOf(id)
+    return slug ? signIn(slug, BrowserWindow.fromWebContents(e.sender) ?? undefined) : 'unknown'
+  })
+  ipcMain.handle('figma:signOut', async (_e, id: number) => {
+    const slug = figmaSlugOf(id)
+    if (slug) await signOut(slug)
+  })
+  // The screen Theo looks at in a ticket's Figma tab: figma_current gives it to the agent.
+  ipcMain.handle('figma:looking', (_e, ticket: string, url: string, account: number | null) => {
+    const key = fileKeyOf(url)
+    if (!ticket || !key) return
+    setFigmaView(ticket, { link: url, fileKey: key, nodeId: nodeIdOf(url), account })
+  })
 
   /** The repo's workflow sheets, by name. */
   ipcMain.handle('workflowSheets:names', () => {
     const r = pluginDir()
     return r ? workflowSheets(r).map((f) => f.name) : []
   })
+
+  /**
+   * « Les workflows » of a project: the atelier's sheets, what was chosen
+   * (null: nothing yet, every sheet), and the skills its repo already carries.
+   */
+  ipcMain.handle('workflows:project', (_e, project: string) => {
+    const r = pluginDir()
+    return {
+      sheets: r ? workflowSheets(r).map(summaryOf) : [],
+      choice: workflowChoice(project),
+      skills: repoSkills(project),
+    }
+  })
+  ipcMain.handle('workflows:set', (_e, project: string, choice: WorkflowChoice) => setWorkflowChoice(project, choice))
+  /** What « Lancer » offers on a ticket of the project, the default first. */
+  ipcMain.handle('workflows:launchable', (_e, project: string) => launchableOf(project))
 
   /**
    * The board: each ticket's board state and progress. Read from facts on
@@ -1591,7 +2244,7 @@ app.whenReady().then(() => {
   ipcMain.handle('prompts:preview', (_e, type: TicketType) => {
     const demo = {
       name: tr('main.sessions.demo'),
-      role: demos.demoRole(),
+      role: demos.demoRole(PLACEHOLDER_SHEET),
       kickoff: demos.demoKickoff({ attempt: 1, screenshotDir: '<dossier du ticket>/demo' }),
       tools: 'Read, Grep, Glob, Bash, Skill, AskUserQuestion',
       canWrite: false,
@@ -1600,7 +2253,7 @@ app.whenReady().then(() => {
     return [
       {
         name: tr('main.sessions.cleanup'),
-        role: cleanupRole(type),
+        role: cleanupRole(type, PLACEHOLDER_SHEET),
         kickoff: CLEANUP_KICKOFF,
         tools: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',
         canWrite: false,
@@ -1609,7 +2262,7 @@ app.whenReady().then(() => {
         ? [
             {
               name: tr('main.sessions.workflow', { name: f.name }),
-              role: workflowRole(f, '<les garde-fous de la fiche du projet>'),
+              role: workflowRole(f, PLACEHOLDER_SHEET),
               kickoff: workflowKickoff(f, type),
               tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
               canWrite: true,

@@ -15,6 +15,7 @@ import type { Project, RepoLink } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
+import ProjectWorkflows from './ProjectWorkflows'
 import ProjectSheet from './ProjectSheet'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
@@ -26,7 +27,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { StateLabel, StateIcon } from '@/components/design/state'
+import { StateIcon } from '@/components/design/state'
 import { RowGroup, EmptyRow } from '@/components/design/settings'
 import { ProjectIcon, notifyIconChanged, useProjectIcon } from '@/components/design/projectIcon'
 
@@ -49,16 +50,17 @@ export default function ProjectPage({
 }): React.JSX.Element {
   const [servers, setServers] = useState(0)
   const [figmas, setFigmas] = useState(0)
+  const [workflows, setWorkflows] = useState(0)
 
   useEffect(() => {
+    void window.atelier.launchableWorkflows(project.path).then((l) => setWorkflows(l.length))
     void window.atelier.readMcp(project.path).then((r) => setServers(Object.keys(r.servers).length))
     void loadFigmaFiles(project.path).then((l) => setFigmas(l.length))
   }, [project.path])
 
   const moved = project.git.dirty + project.git.ahead + project.git.behind
-  const missingSkills = project.scopes.filter((s) => s.skill !== '—' && !s.skillInstalled).length
 
-  const [tab, setTab] = useState<'scopes' | 'mcp' | 'sheet' | 'figma'>('scopes')
+  const [tab, setTab] = useState<'scopes' | 'workflows' | 'mcp' | 'sheet' | 'figma'>('scopes')
 
   // The project's image: a file you pick, or drop onto the icon.
   const icon = useProjectIcon(project.path)
@@ -86,7 +88,7 @@ export default function ProjectPage({
             onClick={back}
             className="-mx-1 rounded px-1 font-normal text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            {t('settings.sections.projects')}
+            {t('appSidebar.projects')}
           </button>
           <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
           <button
@@ -169,7 +171,6 @@ export default function ProjectPage({
           {moved ? ` · ${t('projects.toPush', { moved })}` : ''}
         </span>
         {/* Scope and server counts are on the tabs. */}
-        {missingSkills > 0 && <span>{t('projectPage.noSkill', { missing: missingSkills })}</span>}
         {link?.openIssues != null && (
           <span>
             {t('projects.issues', { count: link.openIssues })}
@@ -181,6 +182,7 @@ export default function ProjectPage({
         {(
           [
             ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
+            ['workflows', t('projectPage.tabs.workflows'), workflows],
             ['mcp', t('projectPage.tabs.mcp'), servers],
             ['sheet', t('projectPage.tabs.sheet'), null],
             ['figma', t('projectPage.tabs.figma'), figmas],
@@ -210,31 +212,40 @@ export default function ProjectPage({
         <RowGroup>
           {project.scopes.length === 0 && <EmptyRow>{t('projectPage.noScopes')}</EmptyRow>}
           {project.scopes.map((x) => (
-            <div key={x.path} className={cn('flex h-9 items-center gap-3 px-3', x.isLibrary && 'opacity-60')}>
-              <span className="w-40 truncate font-mono text-note">{x.path}</span>
-              <span className="flex w-36 items-center gap-2 text-ui">
-                <StackLogo stack={x.stack} />
-                {x.stack}
+            <div key={x.path} className={cn('flex h-9 items-center gap-3 px-3', x.kind !== 'app' && 'opacity-60')}>
+              <span className="flex w-40 min-w-0 items-baseline gap-2">
+                <span className="truncate font-mono text-note">{x.path}</span>
+                {x.kind !== 'app' && (
+                  <span className="shrink-0 text-note text-muted-foreground" title={x.kindEvidence ?? undefined}>
+                    {t(`projectPage.kind.${x.kind}`)}
+                  </span>
+                )}
               </span>
-              <span className="min-w-0 flex-1">
-                {x.skill !== '—' &&
-                  (x.skillInstalled ? (
-                    <span className="font-mono text-note text-muted-foreground">{x.skill}</span>
-                  ) : (
-                    <span
-                      className="flex items-center gap-2"
-                      title={t('projectPage.skillMissing')}
-                    >
-                      <StateLabel state="error" label={t('settings.absent')} />
-                      <span className="font-mono text-note text-muted-foreground">{x.skill}</span>
-                    </span>
+              <span className="flex w-36 min-w-0 items-center gap-2 text-ui">
+                {x.stacks.map((h) => (
+                  <StackLogo key={h.stack} stack={h.stack} />
+                ))}
+                <span className="truncate">{x.stacks.map((h) => h.stack).join(' + ')}</span>
+              </span>
+              <span className="flex min-w-0 flex-1 items-center gap-3">
+                {/* Stack skills are set aside (« Skills, MCP et architecture »): the
+                    row says what the folder is for, and an installed skill as a reminder. */}
+                <span className="text-note text-muted-foreground">{t(`setup.found.${x.kind}`)}</span>
+                {x.stacks
+                  .filter((h) => h.skill !== '—' && h.skillInstalled)
+                  .map((h) => (
+                    <span key={h.stack} className="font-mono text-note text-muted-foreground">{h.skill}</span>
                   ))}
               </span>
-              <span className="truncate text-right font-mono text-note text-muted-foreground">{x.evidence}</span>
+              <span className="truncate text-right font-mono text-note text-muted-foreground">
+                {[...x.stacks.map((h) => h.evidence), x.kindEvidence].filter(Boolean).join(' · ')}
+              </span>
             </div>
           ))}
         </RowGroup>
       )}
+
+      {tab === 'workflows' && <ProjectWorkflows project={project.path} onCount={setWorkflows} />}
 
       {tab === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
 

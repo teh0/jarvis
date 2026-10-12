@@ -17,7 +17,7 @@ export type ProjectRow = {
   added_at: string
 }
 
-/** A survey of the connections, for the history. */
+/** A survey of the MCP servers, for the history. */
 export type SurveyRow = {
   id: number
   made_at: string
