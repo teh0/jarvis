@@ -1712,7 +1712,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // The link opens the ticket's page in Jarvis, from the terminal: a click on it.
       return textResult(
         `Ticket ${displayIdOf(row)} créé sur le board${a.start === true ? ', et son parcours démarre' : ', en À faire'} : « ${title} ».\n` +
-          `Donne ce lien à la personne, tel quel et seul sur sa ligne (un clic ouvre le ticket dans Jarvis) : jarvis://ticket/${id}`,
+          `Donne-le à la personne en lien Markdown, seul sur sa ligne (un clic ouvre le ticket dans Jarvis) : [${displayIdOf(row)} · ${title}](jarvis://ticket/${id})`,
       )
     }
 

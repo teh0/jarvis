@@ -70,7 +70,7 @@ describe('ticket_create, from a discussion', () => {
     const a = await callTool('ticket_create', { body: '# Pod install fails\n\nThe symptom.', type: 'bug' })
     expect(a.text).toMatch(/Ticket \w+-1 créé/)
     // The link that opens the ticket in Jarvis, from the terminal.
-    expect(a.text).toMatch(/jarvis:\/\/ticket\/[a-z0-9]{9}/)
+    expect(a.text).toMatch(/\[\w+-1 · Pod install fails\]\(jarvis:\/\/ticket\/[a-z0-9]{9}\)/)
     const b = await callTool('ticket_create', { body: '# Add a filter', type: 'feature', start: true })
     expect(b.text).toMatch(/Ticket \w+-2 créé/)
     const rows = db.prepare('select title, type, phase, number, slug from ticket order by number').all()

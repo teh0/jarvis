@@ -90,6 +90,9 @@ export function watch(id: string, notify: (text: string) => void): FSWatcher | n
  */
 export const SESSION_ENV: Readonly<Record<string, string>> = {
   CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS: '0',
+  // Jarvis's terminal shows a link under its text (OSC 8): Claude Code then
+  // writes « TRA-2 · title », clickable, instead of the bare address.
+  FORCE_HYPERLINK: '1',
 }
 
 /**
