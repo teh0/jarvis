@@ -46,7 +46,9 @@ elle qu'il parle, à tout moment, dans son terminal.
 
 ## Ce qu'on accepte
 - **La mémoire grossit** sur un long ticket. Le travail lourd vit dans les sous-agents, et Claude
-  Code résume seul au besoin.
+  Code résume seul au besoin. Après un résumé, un hook (`SessionStart`, `compact`) dit à la session
+  où est sa mémoire : le dernier « Étape : » de Jarvis, le ticket et son plan coché, `git log`.
+  C'est le carnet de Superpowers, tenu par Jarvis plutôt que par un fichier à part.
 - **Un sous-agent ne lance pas de sous-agent** : la relecture ne consulte plus l'agent `answerer`
   elle-même ; un point à trancher remonte à la session, qui le consulte ou demande à Theo.
 - **Un seul modèle pour la session** ; chaque sous-agent a le sien (`model` dans `chain.yaml`).

@@ -138,7 +138,19 @@ export function clearSecretsFile(id: string): void {
   rmSync(join(folderOf(id), 'secrets.env'), { force: true })
 }
 
+/** What the ticket session reads right after a compaction: where its memory is. */
+export const AFTER_COMPACT = [
+  'Ta conversation vient d’être résumée. Avant de continuer :',
+  '- l’étape en cours est celle du dernier message « Étape : » de Jarvis ;',
+  '- relis le ticket (ticket_read) : la demande, puis le plan et ses cases cochées, sont ta mémoire ;',
+  '- `git log` dit ce qui est commité. Une tâche cochée ou commitée est faite : ne la refais jamais.',
+  'Fais confiance au ticket et à git plutôt qu’au résumé.',
+].join('\n')
+
+const afterCompactFile = (id: string): string => join(folderOf(id), 'after-compact.md')
+
 export function settingsFile(id: string, writes = false, suffix = ''): string {
+  if (suffix === 'ticket') writeFileSync(afterCompactFile(id), `${AFTER_COMPACT}\n`, 'utf8')
   // One file per session when needed: the demo runs while the workflow is
   // still alive, and rewriting ITS settings would take away its right to write
   // just as we send it a failure to fix.
@@ -183,6 +195,12 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
         // worth something if something puts it right.
         SessionStart: [
           { hooks: [{ type: 'command', command: `"${busyHookFile(id)}" stop`, timeout: 5 }] },
+          // The ticket session lives long (decision 021): after a compaction, its
+          // memory is the ticket, not its summary. What the hook prints joins its
+          // context — Superpowers does the same with its ledger.
+          ...(suffix === 'ticket'
+            ? [{ matcher: 'compact', hooks: [{ type: 'command', command: `cat "${afterCompactFile(id)}"`, timeout: 5 }] }]
+            : []),
         ],
         // The workflow writes its documents; the atelier must catch them before
         // it deletes them. This hook fires on every write by a tool, subagents

@@ -58,6 +58,15 @@ describe('the « the workflow just wrote » hook', () => {
     expect(rule.hooks[0].command).toMatch(/hook-ecrit\.sh"$/)
   })
 
+  it('the ticket session, after a compaction, is told where its memory is (decision 021)', () => {
+    const start = (suffix: string) => JSON.parse(readFileSync(settingsFile('t2', true, suffix), 'utf8')).hooks.SessionStart
+    expect(start('demo').some((r: { matcher?: string }) => r.matcher === 'compact')).toBe(false)
+    const rule = start('ticket').find((r: { matcher?: string }) => r.matcher === 'compact')
+    const printed = execFileSync('sh', ['-c', rule.hooks[0].command], { encoding: 'utf8' })
+    expect(printed).toContain('ticket_read')
+    expect(printed).toContain('ne la refais jamais')
+  })
+
   it('reads its payload, sets a marker, and the capture takes it', () => {
     execFileSync(writeHookFile('t2'), { input: '{"tool_name":"Write","agent_id":"a"}' })
     expect(readdirSync(folderOf('t2')).some((n) => n.startsWith('ecrit-'))).toBe(true)
