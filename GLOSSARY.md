@@ -47,8 +47,10 @@ superpowers, `.superpowers/sdd/progress.md`.
 
 ## Les workflows
 
-**Workflow** — une méthode de travail de l'IA, en skills : superpowers, Matt Pocock… Il décide de
-ses étapes, de ses sessions et de ses documents.
+**Workflow** — la méthode de travail de l'IA sur un ticket, en skills. Depuis
+[016](docs/decisions/016-un-workflow-100-jarvis.md), c'est celui de Jarvis, écrit par le studio et
+inspiré de Superpowers et de Matt Pocock ; on ne branche plus de workflow tiers. Superpowers reste
+branché le temps de la réécriture. Il décide de ses étapes, de ses sessions et de ses documents.
 Un projet coche les workflows qu'on peut y lancer et en choisit un par défaut (l'étape et l'onglet
 « Workflows ») ; sans choix, tous, le premier par défaut. Un ticket lance le défaut, ou un autre coché.
 _À éviter_ : flux, pipeline, chaîne.
