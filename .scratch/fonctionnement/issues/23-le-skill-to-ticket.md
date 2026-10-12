@@ -1,7 +1,7 @@
 # Le skill to-ticket, d'une discussion au board
 
 Type: prototype
-Status: open
+Status: resolved
 Assignee: Theo
 Blocked by:
 
@@ -33,3 +33,31 @@ dit en séance, pour ce ticket-là : Theo veut que tout se passe par l'interface
 doit être écrite qu'à un endroit ; des sous-agents n'ont pas de terminal à eux (un onglet par étape
 serait une vue lisible en direct, pas un terminal) ; un sous-agent qui lance un sous-agent ne marche
 qu'en tâche de fond (essayé), donc `implement` resterait dans la session principale.
+
+## Answer
+
+2026-10-12. Skill écrit (`skills/to-ticket/SKILL.md`), essayé sur une vraie discussion libre sur
+Basta (le `Podfile.lock` trouvé par l'essai de `setup`), en deux tours, sans commande tapée.
+
+**Benchmark**
+
+| Source | Ce qu'il fait | Repris | Laissé, et pourquoi |
+|---|---|---|---|
+| Matt `to-spec` | synthèse de la conversation en spec, sans interview ; publiée au tracker | pas d'interview, synthétiser ce qui a été dit ; pas de chemins de fichiers dans la demande | les user stories en longue liste, les « seams » de test, les décisions d'implémentation : c'est le travail de `plan` |
+| Matt `to-tickets` | découpe en tranches verticales avec leurs blocages, validées avec l'humain | proposer plusieurs tickets si ça part séparément, montrer avant de créer | le découpage fin et les blocages : un ticket donne une PR, `plan` découpe en tâches |
+| Superpowers `brainstorming` (sa fin) | un design écrit, approuvé avant de construire | marquer ce qui est une décision de l'humain et ce qui est le choix de l'IA | le relecteur du design, le dimensionnement |
+| notre `cleanup` | réécrire une demande en ticket propre, sans décider | le titre qui dit ce qui se passe, les titres de section selon le contenu, le type | rien : `to-ticket` part d'une conversation déjà mûre, d'où « Ce qu'on a décidé » en plus |
+
+**L'essai** : 2 tours, 1,11 $. La phrase « ok, transforme ça en ticket et lance-le » a suffi :
+Claude a appelé `jarvis:to-ticket` seul. Le ticket : symptôme avec l'erreur exacte, quand ça
+arrive, trois décisions de Theo prises en route (rester en 0.11.2 sans `pod update` libre, la règle
+`Podfile.lock` dans les garde-fous, Codemagic hors périmètre), la cause trouvée avec commits et
+versions, trois critères « quand c'est fini », aucun plan de correctif.
+
+**Le défaut** : faute d'outil Jarvis pour créer un ticket, il a lu dans l'`AGENTS.md` de Basta
+(la configuration de Matt) que les tickets vivent sur GitHub et a publié l'issue #25 sur le dépôt du
+client, au nom de Theo. Corrigé : les tickets vivent dans Jarvis et nulle part ailleurs ; dans un
+terminal, le skill rend le ticket en texte. Leçon pour le câblage : Jarvis doit donner l'outil de
+création à la discussion libre, sinon l'IA prend celui qu'elle trouve.
+
+**Jugé prêt.** Reste à câbler l'outil de création de ticket (« Le câblage »).
