@@ -2,7 +2,7 @@
 
 Type: prototype
 Status: open
-Blocked by: 15, le câblage dans Jarvis (pas encore en ticket)
+Blocked by: 19
 
 ## Question
 

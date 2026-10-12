@@ -23,11 +23,12 @@ _À éviter_ : issue, tâche, sous-ticket.
 ([010](docs/decisions/010-deux-etats-par-ticket.md)).
 _À éviter_ : statut, colonne de phase.
 
-**Progression** — où en est le workflow sur un ticket (« 3/5 · tests »). Elle s'affiche dans la
-carte. Jarvis la lit, il ne la définit pas.
+**Progression** — où en est le parcours sur un ticket (« Code 2/4 »). Elle s'affiche dans la
+carte, avec ce qu'on attend de toi s'il y a lieu (« à accepter », une question).
 _À éviter_ : phase.
 
-**Étape** — un moment du workflow (plan, tests, relecture…). Chaque workflow a les siennes.
+**Étape** — un moment du parcours, et une session neuve : nettoyage, plan, code, relecture, démo
+([017](docs/decisions/017-le-parcours-une-session-par-etape.md)).
 _À éviter_ : phase, qui désigne les étapes que Jarvis imposait avant [011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md).
 
 **Vue** — ce qu'un onglet du ticket montre. Les **documents** : Ticket, Plan, Journal, Modifs,
@@ -43,25 +44,25 @@ _À éviter_ : panneau, fenêtre.
 les outils. Un clic ouvre la vue ou la montre. La barre latérale, elle, ne change jamais.
 _À éviter_ : barre d'outils, rail, barre contextuelle.
 
-**Journal** — ce que le workflow a fait et les décisions qu'il a prises sans toi. Chez
-superpowers, `.superpowers/sdd/progress.md`.
+**Journal** — ce que le parcours a fait et les décisions qu'il a prises sans toi : les cases
+cochées du plan et les lignes `Choice:`, dans le ticket.
 
-## Les workflows
+## Le parcours
 
-**Workflow** — la méthode de travail de l'IA sur un ticket, en skills. Depuis
-[016](docs/decisions/016-un-workflow-100-jarvis.md), c'est celui de Jarvis, écrit par le studio et
-inspiré de Superpowers et de Matt Pocock ; on ne branche plus de workflow tiers. Superpowers reste
-branché le temps de la réécriture. Il décide de ses étapes, de ses sessions et de ses documents.
-Un projet coche les workflows qu'on peut y lancer et en choisit un par défaut (l'étape et l'onglet
-« Workflows ») ; sans choix, tous, le premier par défaut. Un ticket lance le défaut, ou un autre coché.
-_À éviter_ : flux, pipeline, chaîne.
+**Parcours** — la suite d'étapes qui résout un ticket : `cleanup` → `plan` → `implement` →
+`review` → démo, une session neuve par étape, qui ne reçoit que le ticket. Jarvis le fait tourner :
+il lit le verdict d'une étape et lance la suivante. Glisser un ticket de À faire à En cours le lance
+([017](docs/decisions/017-le-parcours-une-session-par-etape.md)).
+_À éviter_ : workflow (la notion a disparu avec 017), flux, pipeline.
 
-**Fiche de workflow** — le petit fichier de réglages qui branche un workflow à Jarvis : quelles
-skills lancer, quel fichier remplit quel onglet, comment lire la progression.
-_À éviter_ : adaptateur, plugin (sauf pour parler de l'idée générale).
+**Verdict** — ce qu'une étape rend en finissant, et que Jarvis lit pour choisir la suite : « prêt
+pour l'IA », « il manque une info », « Accepté », « À corriger », « À trancher »…
 
-**Copie figée** — notre copie d'un workflow dans le dépôt. On la met à jour quand on le décide, et
-on la modifie quand une consigne ne nous va pas.
+**Discussion libre** — un terminal Claude ouvert en choisissant un projet, hors de tout parcours.
+Elle lit le code et le board, propose des tickets, commente ; elle n'écrit pas dans le dépôt.
+
+**Ticket proposé** — un ticket qu'une session a proposé : il arrive en À faire, marqué « à
+accepter », et n'existe vraiment qu'après ton clic.
 
 **Moteur** — l'IA qui fait tourner les sessions : Claude aujourd'hui, Codex peut-être demain. Un
 moteur se branchera par sa propre fiche.
@@ -136,7 +137,7 @@ l'IA travaille sans gêner les autres tickets.
 
 ## La fin d'un ticket
 
-**Démo** — l'IA rejoue le parcours sur le simulateur, le navigateur ou le terminal, et te laisse
+**Démo** — l'IA rejoue le parcours utilisateur sur le simulateur, le navigateur ou le terminal, et te laisse
 les preuves. Une session neuve, qui n'a pas vu le code s'écrire, la fait à chaque **tentative** ;
 elle ne touche jamais au code. Passée, le ticket est à vérifier ; ratée, elle retourne au code une
 fois ; bloquée ou ratée deux fois, le ticket t'attend
@@ -163,18 +164,18 @@ depuis les données du ticket, sans IA : le **signalement**, la cause et le corr
 résumé du workflow, sinon la spec), la preuve (tests, étapes de démo vérifiées), les décisions prises
 sans toi (les lignes `Ruling:` du journal) et les commits. Son titre suit la convention du dépôt
 (gitmoji, conventional commits). Les captures restent dans Jarvis.
-_À éviter_ : merge request, livraison (c'est le parcours vers la prod).
+_À éviter_ : merge request, livraison (c'est le chemin vers la prod).
 
 **À livrer** — les tickets dont la PR attend une livraison : ouverte (c'est la livraison qui la
 fusionne), ou fusionnée à la main sans être partie. Ils attendent là qu'on les mette en prod,
 plusieurs à la fois.
 _À éviter_ : livrés (rien n'est encore en prod).
 
-**Livraison** — le parcours qui mène des tickets à PR jusqu'à la prod, pour un projet : voir
+**Livraison** — le chemin qui mène des tickets à PR jusqu'à la prod, pour un projet : voir
 ce qui attend, préparer ce qui sort, le faire partir, le suivre jusqu'à ce qu'il soit en ligne.
 Elle commence où le ticket s'arrête, à la PR. **Une livraison**, c'est une fois : les tickets
 partis ensemble en prod, à une date, avec un numéro de version quand le projet en a un.
-_À éviter_ : workflow (c'est la méthode de l'IA qui code), release, lot, déploiement (une étape de
+_À éviter_ : parcours (c'est celui d'un ticket), release, lot, déploiement (une étape de
 la livraison, pas la livraison). Version : seulement pour le numéro.
 
 **Leçon** — ce qu'un ticket a appris de durable sur un projet. L'IA la propose en une ligne

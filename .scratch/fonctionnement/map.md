@@ -78,6 +78,7 @@ décider avant de construire.
 - [Le skill implement, sur le ticket Basta](issues/14-le-skill-implement.md) : `plan` est la notice du lead dev, `implement` l'exécute ; un chef qui ne code pas, un sous-agent Sonnet neuf par tâche, une relecture par tâche dès 2 tâches, 3 allers-retours (le 3e en Opus) puis `Choice:` ; les cases du plan cochées au fil de l'eau servent de journal, de reprise et d'écran ; essayé sur Basta n°1 (2 min, 0,84 $), même correctif, jugement à l'essai du parcours complet.
 - [Le plan devient la notice](issues/16-le-plan-devient-la-notice.md) : chaque tâche du plan est une liste de cases (rouge, vert, vérifié, relu, commité) avec la commande et ce qu'elle doit afficher, le code des tests en entier, jamais le corps ; pas de « Review Focus », les cas voisins valent aussi pour une nouveauté ; essayé sur Basta n°1, `implement` a coché les cases du plan sans en écrire d'autres.
 - [Le skill review, sur le commit d'implement](issues/15-le-skill-review.md) : une relecture en deux passes (le ticket, puis les règles du projet), rendues séparément ; il ne touche jamais au code ; Accepté, À corriger (la liste devient la tâche suivante d'`implement`) ou À trancher ; 2 allers-retours puis Theo ; essayé sur Basta n°1 (1 min, 0,62 $), accepté avec deux mineurs justes.
+- [Le board, outil partagé ; le parcours, une boucle qui lit le ticket](issues/18-le-board-et-le-parcours.md) : l'état vit dans le ticket ; Jarvis fait tourner une boucle qui lit le verdict ; une session neuve par étape, la notion de workflow disparaît ; colonnes inchangées, la carte montre ce qu'on attend de Theo ; toute session propose des tickets ; discussion libre en terminal, sans écrire dans le dépôt (décision 017).
 
 ## Not yet specified
 
@@ -88,10 +89,7 @@ décider avant de construire.
   ce que l'IA a compris au centre), mêmes pièces.
 - **Les skills suivants** : après `review`, les autres du catalogue (`debug` en méthode courte, appelée par `plan` et `implement`). Chacun écrit et essayé
   seul juste pour voir qu'il tourne ; le jugement se fait à l'essai du parcours complet.
-- **Les outils de Jarvis qu'appellent les skills** (le câblage, après « Le board, outil partagé ; le parcours, une boucle qui lit le ticket ») : chaque skill rend son résultat par un outil
-  (le ticket, le verdict, le plan), et Jarvis en déduit l'état du ticket ; la liste exacte et ce que
-  Jarvis fait de chaque verdict, au câblage. Les cases à cocher de chaque tâche (cochées par `implement`)
-  s'affichent sous « Code », dépliables, comme les étapes du terminal aujourd'hui.
+- **La place de la discussion libre dans l'écran** (Theo, 2026-10-12) : un terminal Claude ouvert en choisissant un projet ; quel onglet, quelle mise en page, à dessiner avec les motifs de `langage.md`.
 - **Les recettes d'architecture** : elles naissent de la répétition (« À concevoir », puis une
   recette quand on refait la même chose), jamais imposées ; leur forme (squelette, lint, texte) quand
   la première se présente. Chaque projet déclare son archi et vérifie ses règles importantes (voir

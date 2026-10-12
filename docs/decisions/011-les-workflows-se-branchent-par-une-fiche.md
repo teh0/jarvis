@@ -1,6 +1,8 @@
 # 011 · Les workflows se branchent par une fiche, et superpowers est le premier
 
 **Adoptée.** 2026-10-10. Remplace [003](003-une-session-par-ticket.md),
+
+**Renversée** le 2026-10-12 par [017](017-le-parcours-une-session-par-etape.md) : plus de workflow ni de fiche de workflow, un parcours d'une session par étape.
 [004](004-pas-de-roles-figes.md), [007](007-lentretien-vient-de-grilling.md) et
 [009](009-le-calibre-et-les-garde-fous.md).
 
