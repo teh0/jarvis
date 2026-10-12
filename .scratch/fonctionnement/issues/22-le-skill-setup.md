@@ -18,3 +18,9 @@ qu'on laisse » : `setup-matt-pocock-skills` (et `wizard` pour ce que seul l'hum
 ce qui est lu dans `CONTEXT.md` et `MANDAT.md`, la relance qui reprend une pièce manquante ou en
 réécrit une. Le format de `jarvis.yaml` y est essayé pour la première fois : ce qui manque ou gêne
 revient comme une correction.
+
+Theo, 2026-10-12 : le skill s'appuie sur des **fichiers modèles** rangés à côté de son `SKILL.md`
+(un `jarvis.yaml` d'exemple commenté, un squelette par texte de `.jarvis/`), comme les fichiers
+annexes des skills de Matt et de Superpowers. Le skill les suit pour la forme ; ils ne sont jamais
+copiés tels quels. Le format de `jarvis.yaml` vit alors à un seul endroit, que Jarvis peut aussi
+lire pour valider un fichier.
