@@ -275,7 +275,10 @@
     "optional": "facultative",
     "writing": "Jarvis l’écrit",
     "revising": "Jarvis relit la fondation contre le code d’aujourd’hui",
-    "verb": { "read": "Lit", "search": "Cherche", "run": "Lance", "write": "Écrit", "agent": "Délègue", "skill": "Suit le skill", "ask": "Te pose une question" },
+    "verb": { "read": "Lit", "search": "Cherche", "run": "Lance", "write": "Écrit", "agent": "Délègue", "skill": "Suit le skill", "ask": "Te pose une question",
+      "ticket": "Crée le ticket",
+      "setup": "Ouvre la mise en place",
+      "secret": "Te demande le secret" },
     "pass": "Passer",
     "fix": "Corriger",
     "fixPlaceholder": "Ce qui ne va pas, en une phrase…",
@@ -328,6 +331,20 @@
     "resume": "Reprendre",
     "revise": "Réviser la fondation",
     "reviseHint": "L’IA relit chaque pièce contre le code d’aujourd’hui et ne te montre que ce qui a changé."
+  },
+  "chat": {
+    "greeting": "De quoi on parle ?",
+    "placeholder": "Une idée, une question sur le code, un bug à comprendre…",
+    "hint": "Elle lit le code pour te répondre, sans rien modifier. « Fais-en un ticket et lance-le » le met sur le board.",
+    "noProject": "Ajoute un projet pour commencer une discussion.",
+    "pickProject": "Choisir un projet",
+    "thinking": "Réfléchit…",
+    "send": "Envoyer (Entrée)",
+    "stop": "Arrêter la réponse",
+    "new": "Nouvelle discussion",
+    "terminal": "Terminal",
+    "conversation": "Conversation",
+    "actions": "{{count}} actions"
   },
   "projectSecrets": {
     "tab": "Secrets",
@@ -914,6 +931,7 @@
     "loadingMcp": "Relevé des serveurs MCP…"
   },
   "appSidebar": {
+    "chat": "Discussion",
     "tickets": "Tickets",
     "settings": "Réglages",
     "closeTicket": "{{page}} — fermer le ticket",

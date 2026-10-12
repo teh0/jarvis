@@ -56,7 +56,11 @@ export type SetupState = {
 }
 
 /** One of the AI's actions, as the screen says it. */
-export type Activity = { id: string; verb: 'read' | 'search' | 'run' | 'write' | 'agent' | 'skill' | 'ask'; target: string }
+export type Activity = {
+  id: string
+  verb: 'read' | 'search' | 'run' | 'write' | 'agent' | 'skill' | 'ask' | 'ticket' | 'setup' | 'secret'
+  target: string
+}
 
 /** A tool call, said as an action; null for one not worth showing. */
 export function activityOf(id: string, name: string, input: Record<string, unknown>, cwd: string): Activity | null {

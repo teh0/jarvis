@@ -1,3 +1,4 @@
+import type { ChatItem } from '../shared/chat'
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode } from '../shared/types.js'
 import type { FoundRow, ScopeChoice, SetupStep } from '../shared/setup.js'
@@ -213,7 +214,16 @@ const atelier = {
     project: string,
     kind: 'discussion' | 'setup',
     revision = false,
-  ): Promise<{ ok: boolean; reason: string; key: string }> => ipcRenderer.invoke('projectSession:start', project, kind, revision),
+    /** the discussion's message, from the chat */
+    message = '',
+  ): Promise<{ ok: boolean; reason: string; key: string }> => ipcRenderer.invoke('projectSession:start', project, kind, revision, message),
+  /** The discussion as a conversation (« Lancer une discussion »). */
+  discussionChat: (
+    project: string,
+  ): Promise<{ key: string; folder: string; session: string; alive: boolean; busy: boolean; items: ChatItem[] } | null> =>
+    ipcRenderer.invoke('discussion:chat', project),
+  /** « Nouvelle discussion »: the next message starts a fresh conversation. */
+  newDiscussion: (project: string): Promise<void> => ipcRenderer.invoke('discussion:new', project),
   /** One piece of the foundation, as text (null if not written). */
   foundationFile: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('foundation:file', project, file),
   projectSession: (

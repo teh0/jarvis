@@ -15,6 +15,7 @@ import SetupView from './SetupView'
 import SecretRequests from './SecretRequests'
 import Settings from './Settings'
 import Tickets from './Tickets'
+import Chat from './Chat'
 import NewTicketDialog from './NewTicketDialog'
 import TicketCapture from './TicketCapture'
 import Palette from './Palette'
@@ -24,7 +25,10 @@ import type { TicketPhase } from '../../shared/entities'
 import { t } from '../../shared/i18n'
 
 export default function App(): React.JSX.Element {
-  const [page, setPage] = useState<Page>('tickets')
+  // The first page is the conversation (« Lancer une discussion »).
+  const [page, setPage] = useState<Page>('chat')
+  // « Discuter » from elsewhere: the project the chat opens on.
+  const [chatProject, setChatProject] = useState<string | undefined>(undefined)
   const [survey, setSurvey] = useState<Survey | null>(null)
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -286,9 +290,15 @@ export default function App(): React.JSX.Element {
             </div>
           )}
 
+          {page === 'chat' && <Chat projects={projects ?? []} initialProject={chatProject} />}
+
           {page === 'tickets' && (
             <Tickets
               projects={projects ?? []}
+              onDiscuss={(p) => {
+                setChatProject(p.path)
+                setPage('chat')
+              }}
               onCapture={() => setCreatingTicket(true)}
               onResume={(t) => setCapture(t)}
               onSettings={() => setSettingsOpen(true)}

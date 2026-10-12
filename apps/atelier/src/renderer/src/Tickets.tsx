@@ -19,7 +19,6 @@ import { StageProgress } from '@/components/design/progress'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { whyNotCheckable, type ReleaseRow } from '../../shared/release'
 import Release from './Release'
-import ProjectSession from './ProjectSession'
 import type { Progress } from '../../shared/progress'
 import {
   AlertDialog,
@@ -52,8 +51,11 @@ export default function Tickets({
   onCapture,
   onResume,
   onSettings,
+  onDiscuss,
 }: {
   projects: Project[]
+  /** « Discuter »: the project's conversation, on the chat page */
+  onDiscuss: (project: Project) => void
   onCapture: () => void
   onResume: (t: {
     id: string
@@ -94,8 +96,6 @@ export default function Tickets({
   // Tickets checked for the next release, and the open release.
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [openRelease, setOpenRelease] = useState<number | null>(null)
-  // The project whose free discussion is open (« Discuter »).
-  const [discussing, setDiscussing] = useState<Project | null>(null)
   const [releaseRefusal, setReleaseRefusal] = useState('')
   // List or board: a reading choice, remembered from one time to the next.
   const [layout, setLayout] = useState<Layout>(() => {
@@ -328,7 +328,7 @@ export default function Tickets({
               variant="outline"
               className="h-7 gap-1.5 px-2.5"
               title={t('discussion.buttonHint')}
-              onClick={() => setDiscussing(projects.find((p) => p.slug === filter) ?? projects[0])}
+              onClick={() => onDiscuss(projects.find((p) => p.slug === filter) ?? projects[0])}
             >
               <MessagesSquare className="size-3.5" />
               {t('discussion.button')}
@@ -343,7 +343,7 @@ export default function Tickets({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 {projects.map((p) => (
-                  <DropdownMenuItem key={p.path} onSelect={() => setDiscussing(p)}>
+                  <DropdownMenuItem key={p.path} onSelect={() => onDiscuss(p)}>
                     <ProjectIcon project={p.path} name={p.name} size={14} />
                     {p.name}
                   </DropdownMenuItem>
@@ -521,7 +521,6 @@ export default function Tickets({
         </div>
       )}
 
-      {discussing && <ProjectSession project={discussing} kind="discussion" onClose={() => setDiscussing(null)} />}
 
       {openRelease !== null && (
         <Release

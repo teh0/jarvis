@@ -1,6 +1,6 @@
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join, extname, basename } from 'node:path'
-import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync } from 'node:fs'
 import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
@@ -153,6 +153,7 @@ import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
+import { chatItems, type ChatItem } from '../shared/chat.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
 import { creationRole, importRole, workflowsNote, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
 import {
@@ -241,6 +242,16 @@ const projectSecrets = (project: string): Record<string, string> => {
     return {}
   }
 }
+/** Where a project's discussion keeps the id of its conversation, to resume it after a restart. */
+const conversationFile = (folderId: string): string => join(draft.folderOf(folderId), 'conversation')
+const savedConversation = (folderId: string): string => {
+  try {
+    return readFileSync(conversationFile(folderId), 'utf8').trim()
+  } catch {
+    return ''
+  }
+}
+
 /** What must never come back to the screen from a project's sessions: its secrets' values, and its `.env` values. */
 const secretMask = (project: string): string[] =>
   project ? maskable([...Object.values(projectSecrets(project)), ...secrets.envFileValues(project)]) : []
@@ -1533,17 +1544,22 @@ app.whenReady().then(() => {
     project: string,
     kind: ProjectSessionKind,
     revision = false,
+    /** the discussion's message, from the chat: its first words, or the next ones */
+    message = '',
   ): Promise<{ ok: boolean; reason: string; key: string }> => {
     if (revision) revisions.add(project)
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
     const key = PROJECT_SESSION_KEY(kind, p.slug)
-    if (terminal.alive().includes(key)) return { ok: true, reason: '', key }
+    if (terminal.alive().includes(key)) {
+      if (message.trim()) terminal.send(key, message)
+      return { ok: true, reason: '', key }
+    }
     // A second call while the first is still preparing (the screen mounts twice
     // in development) waits for it instead of creating the worktree again.
     const pending = startingSessions.get(key)
     if (pending) return pending
-    const start = openProjectSession(p, project, kind, key)
+    const start = openProjectSession(p, project, kind, key, message)
     startingSessions.set(key, start)
     return start.finally(() => startingSessions.delete(key))
   }
@@ -1555,6 +1571,7 @@ app.whenReady().then(() => {
     project: string,
     kind: ProjectSessionKind,
     key: string,
+    message = '',
   ): Promise<{ ok: boolean; reason: string; key: string }> => {
     const folderId = PROJECT_SESSION_FOLDER_ID(kind, p.slug)
     draft.create(folderId)
@@ -1568,11 +1585,17 @@ app.whenReady().then(() => {
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
     }
-    const session = randomUUID()
+    // A discussion is a conversation that outlives Jarvis: it resumes where it
+    // was until « Nouvelle discussion ». The setup starts fresh each time.
+    const saved = kind === 'discussion' ? savedConversation(folderId) : ''
+    const resuming = saved !== '' && transcript.transcriptExists(saved)
+    const session = resuming ? saved : randomUUID()
     projectSessions.set(key, session)
+    if (kind === 'discussion') writeFileSync(conversationFile(folderId), session)
     const plugin = pluginDir()
     const figma = figmaForSession(projectDesigns(project))
-    const kickoff = kind === 'setup' && revisions.delete(project) ? tr('main.setup.revision') : projectSessionKickoff(kind)
+    const kickoff =
+      kind === 'setup' && revisions.delete(project) ? tr('main.setup.revision') : message.trim() || projectSessionKickoff(kind)
     try {
       terminal.open(
         key,
@@ -1580,7 +1603,7 @@ app.whenReady().then(() => {
           cwd,
           command: 'claude',
           args: [
-            '--session-id', session,
+            ...(resuming ? ['--resume', session] : ['--session-id', session]),
             '--append-system-prompt',
             [projectSessionRole(kind, p.name), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
             // The discussion reads; the deny rule keeps the repo untouched. The
@@ -1630,9 +1653,46 @@ app.whenReady().then(() => {
     }
   }
 
-  ipcMain.handle('projectSession:start', (_e, project: string, kind: ProjectSessionKind, revision = false) =>
-    startProjectSession(project, kind, revision),
+  ipcMain.handle('projectSession:start', (_e, project: string, kind: ProjectSessionKind, revision = false, message = '') =>
+    startProjectSession(project, kind, revision, message),
   )
+
+  /** « Nouvelle discussion »: the running one stops, the next message starts a fresh one. */
+  ipcMain.handle('discussion:new', (_e, project: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return
+    terminal.close(PROJECT_SESSION_KEY('discussion', p.slug))
+    rmSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), { force: true })
+  })
+
+  /**
+   * The discussion as a conversation, for the chat (« Lancer une discussion »):
+   * its messages and what the AI did, read from its transcript, secrets masked;
+   * whether it runs, and whether it is answering right now.
+   */
+  ipcMain.handle('discussion:chat', (_e, project: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return null
+    const key = PROJECT_SESSION_KEY('discussion', p.slug)
+    const folder = PROJECT_SESSION_FOLDER_ID('discussion', p.slug)
+    const session = projectSessions.get(key) ?? savedConversation(folder)
+    const alive = terminal.alive().includes(key)
+    const path = session ? transcript.transcriptPath(session) : null
+    let items: ChatItem[] = []
+    try {
+      if (path) items = chatItems(readFileSync(path, 'utf8').split('\n'), project)
+    } catch {
+      /* the transcript is being written: next read */
+    }
+    return {
+      key,
+      folder,
+      session,
+      alive,
+      busy: alive && session !== '' && draft.busySessions(folder).includes(session),
+      items: redactDeep(items, secretMask(project)),
+    }
+  })
   /** One piece of a project's foundation, as text, for its tab: from the repo, or the setup's branch. */
   ipcMain.handle('foundation:file', (_e, project: string, file: string) => {
     if (!/^(\.jarvis\/[a-z-]+\.(md|yaml)|AGENTS\.md)$/.test(file)) return null
