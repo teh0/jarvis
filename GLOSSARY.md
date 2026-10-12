@@ -90,6 +90,12 @@ back-office Next, les fonctions Supabase d'un monorepo. Jarvis les repère sans 
 le fichier qui le prouve (`pubspec.yaml`…).
 _À éviter_ : scope, périmètre, package.
 
+**Fondation** — tout ce qui décrit un projet pour Jarvis et pour l'IA, rangé dans le dépôt, dans
+`.jarvis/` : une partie que Jarvis lit (`jarvis.yaml`) et des textes que l'IA lit (le produit,
+l'architecture, les garde-fous, la fiche). Elle ne garde que ce que le code ne dit pas, et elle
+change par une PR, comme le code. Les tickets n'en font pas partie : ils vivent dans Jarvis.
+_À éviter_ : manifeste (l'ancien nom d'une de ses parties), config.
+
 **Mise en place** — le tunnel qui fait d'un dossier un projet de Jarvis, en étapes : le dossier,
 ce qu'on a trouvé, les workflows, les serveurs MCP, les fiches, Figma, c'est prêt. Pour un projet neuf, une étape de
 création la précède.
@@ -102,8 +108,8 @@ du tunnel, la page de la barre latérale. **Comptes** est le groupe des réglage
 connecte lui-même (GitHub, Figma).
 _À éviter_ : connexion, intégration.
 
-**Fiche projet** — ce que l'IA doit savoir pour lancer, voir, entrer dans, vérifier et ne pas
-abîmer un projet, et comment il part en prod. Des parties nommées, toutes en texte libre :
+**Fiche projet** — la partie pratique de la **fondation** : ce que l'IA doit savoir pour lancer,
+voir, entrer dans, vérifier et ne pas abîmer un projet, et comment il part en prod. Des parties nommées, toutes en texte libre :
 **Lancer** (l'adresse locale y est), **Voir**, **Entrer**, **Vérifier**, **Garde-fous**, **Livraison**,
 avec un paragraphe par sous-projet dans un monorepo. Chaque session reçoit ses parties dans sa
 consigne ; un agent peut en lire une seule, et une proposition en vise une.
