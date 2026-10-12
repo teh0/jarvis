@@ -60,6 +60,8 @@ pour l'IA », « il manque une info », « Accepté », « À corriger », « À
 
 **Discussion libre** — un terminal Claude ouvert en choisissant un projet, hors de tout parcours.
 Elle lit le code et le board, propose des tickets, commente ; elle n'écrit pas dans le dépôt.
+Quand tu lui dis « transforme ça en ticket » (« et lance-le »), elle écrit le ticket avec ce que
+vous avez décidé, déjà accepté, et peut lancer son parcours.
 
 **Ticket proposé** — un ticket qu'une session a proposé : il arrive en À faire, marqué « à
 accepter », et n'existe vraiment qu'après ton clic.

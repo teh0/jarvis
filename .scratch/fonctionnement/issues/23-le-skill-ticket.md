@@ -1,4 +1,4 @@
-# Le skill ticket, la chaîne d'un ticket écrite une fois
+# Le skill ticket, d'une discussion au board
 
 Type: prototype
 Status: open
@@ -6,40 +6,29 @@ Blocked by:
 
 ## Question
 
-Theo, 2026-10-12 : « ça pourrait être intéressant de faire un skill pour faire le ticket », le
-comment laissé à trancher par l'IA. Un skill `ticket` (`/jarvis:ticket`) qui dit la chaîne
-(`cleanup` → `plan` → `implement` → `review` → démo), ce que chaque étape reçoit et rend, et quoi
-faire selon le verdict, puis appelle chaque skill.
+Theo, 2026-10-12, après plusieurs allers-retours (voir plus bas) : dans une discussion libre sur un
+projet, il explique un besoin ; quand c'est mûr, il dit « ok, transforme ça en ticket » (ou « … et
+lance-le »), sans commande à taper. Le skill `ticket` (aussi `/jarvis:ticket`), appelé par Claude
+sur cette phrase :
 
-Piste retenue en séance : chaque étape dans un **sous-agent neuf** (les yeux neufs de `review`, un
-contexte léger, comme `implement` le fait déjà par tâche), pas une longue session qui fait tout
-(retirée par la décision 017). Dans un terminal, la chaîne marche seule ; dans Jarvis, la boucle
-de 017 suit la même chaîne en code, pour montrer, relancer et compter les allers-retours. La chaîne
-n'est écrite qu'à un endroit. L'ancien `routeur` en est une ébauche.
+- écrit le ticket depuis la conversation : le besoin, et surtout **ce qui a été décidé** ensemble,
+  la seule chose que les étapes suivantes ne pourront pas deviner ; propre d'emblée, donc sans
+  `cleanup` ;
+- si la conversation couvre plusieurs sujets, montre les tickets avant de les créer (la seule
+  question qu'il pose) ;
+- le ticket arrive en **À faire**, déjà accepté (Theo l'a demandé) ; « et lance-le » le passe en
+  **En cours** et la résolution démarre, suivie dans la vue du ticket.
 
-À trancher en l'écrivant : ce que le skill garde (la table verdict → étape suivante, le compteur
-d'allers-retours, quand il s'arrête et rend la main), ce que Jarvis lit de lui pour sa boucle, la
-démo hors de Jarvis (le simulateur). Benchmark d'abord : `using-superpowers`,
-`subagent-driven-development`, Matt `ask-matt` et `implement`, notre `routeur`. Essai : Basta n°1
-de bout en bout, en terminal.
+À trancher en l'écrivant : sa description (pour que Claude l'appelle sur la bonne phrase, et pas
+sur un « on pourrait en faire un ticket ? ») ; ce qu'il garde de la conversation et ce qu'il
+laisse ; les outils du board qu'il appelle ; hors de Jarvis (un terminal), où il écrit le ticket.
+Benchmark d'abord : Matt `to-spec` et `to-tickets`, Superpowers `brainstorming` (sa fin, le
+design écrit), notre `cleanup`. Essai : une vraie discussion sur Basta, transformée en ticket.
 
-Précisé avec Theo (2026-10-12) : dans Jarvis, ce n'est pas `ticket` qui tourne. La boucle de 017
-lance chaque étape dans sa propre session, pour garder un vrai onglet de terminal par étape
-(suivi en direct, coût, relance, taper quand l'étape attend). Des sous-agents dans une session
-n'ont pas de terminal à eux. `ticket` sert hors de Jarvis et aux essais ; les deux suivent la même
-chaîne.
-
-**Revu avec Theo, même jour** : « tellement stylé d'avoir une commande ticket qui gère cette
-logique et que ce qu'elle produit soit représenté dans l'UI ; comme ça on évite un doublon ». La
-direction devient : **`/jarvis:ticket` mène la chaîne, aussi dans Jarvis**, et l'écran ne fait que
-représenter ce qu'il produit (le ticket, les verdicts, les cases, et un onglet par étape lu en
-direct dans la transcription de son sous-agent). Revient sur la boucle en code de la décision 017,
-à réécrire en résolvant ce ticket. À tenir :
-- un sous-agent n'a pas de terminal : l'onglet d'une étape est une vue lisible en direct, pas un
-  terminal où taper ; on ne parle qu'à la session `ticket` ;
-- un sous-agent qui lance un sous-agent marche mais en tâche de fond (essayé : la réponse imbriquée
-  n'était pas revenue) : `implement`, qui délègue déjà par tâche, tourne donc dans la session
-  `ticket` elle-même, les autres étapes en sous-agents ;
-- reprise : relancer `ticket` reprend à l'étape que dit le ticket (l'état y vit) ;
-- ce que Jarvis fait encore lui-même (worktree, `verify` comme preuve, file des démos, jetons)
-  devient des outils que `ticket` appelle.
+**Ce que ce ticket n'est plus** : le skill qui enchaîne les étapes d'un ticket. Comment la
+résolution s'enchaîne (une boucle de Jarvis, ou un skill qui mène les étapes en sous-agents) est
+un choix de construction, à trancher dans « Le câblage du parcours dans Jarvis ». Ce qui en a été
+dit en séance, pour ce ticket-là : Theo veut que tout se passe par l'interface, et la chaîne ne
+doit être écrite qu'à un endroit ; des sous-agents n'ont pas de terminal à eux (un onglet par étape
+serait une vue lisible en direct, pas un terminal) ; un sous-agent qui lance un sous-agent ne marche
+qu'en tâche de fond (essayé), donc `implement` resterait dans la session principale.
