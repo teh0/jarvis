@@ -34,7 +34,6 @@ un endroit.
 - **Deux sessions de projet**, hors ticket : la **discussion libre** (lecture seule, « transforme
   ça en ticket (et lance-le) » crée un ticket déjà accepté par `to-ticket`), et la **mise en place**
   (le skill `setup` écrit la fondation avec Theo, sur la branche `jarvis/setup`).
-
 - **Un projet dans Jarvis n'a que le workflow Jarvis** (Theo, 2026-10-12, après la mise en place de
   Basta) : deux workflows ne cohabitent pas (016). La mise en place retire la configuration des
   autres (le bloc « Agent skills » et `docs/agents/` de Matt, Superpowers, Spec-Kit, Ruflo, leurs
