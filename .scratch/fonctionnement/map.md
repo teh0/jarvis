@@ -88,7 +88,7 @@ décider avant de construire.
   ce que l'IA a compris au centre), mêmes pièces.
 - **Les skills suivants** : après `review`, les autres du catalogue (`debug` en méthode courte, appelée par `plan` et `implement`). Chacun écrit et essayé
   seul juste pour voir qu'il tourne ; le jugement se fait à l'essai du parcours complet.
-- **Les outils de Jarvis qu'appellent les skills** : chaque skill rend son résultat par un outil
+- **Les outils de Jarvis qu'appellent les skills** (le câblage, après « Le board, outil partagé ; le parcours, une boucle qui lit le ticket ») : chaque skill rend son résultat par un outil
   (le ticket, le verdict, le plan), et Jarvis en déduit l'état du ticket ; la liste exacte et ce que
   Jarvis fait de chaque verdict, au câblage. Les cases à cocher de chaque tâche (cochées par `implement`)
   s'affichent sous « Code », dépliables, comme les étapes du terminal aujourd'hui.
