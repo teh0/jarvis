@@ -80,8 +80,7 @@ décider avant de construire.
 - **L'écran et les instructions de l'init v2** : redessinés sur la fondation et le socle commun, une
   fois ceux-ci arrêtés ; peut-être deux mises en page (créer : la conversation au centre ; importer :
   ce que l'IA a compris au centre), mêmes pièces.
-- **Les skills suivants** : `review` (sur le commit qu'`implement` a laissé), puis les autres du
-  catalogue (`debug` en méthode courte, appelée par `plan` et `implement`). Chacun écrit et essayé
+- **Les skills suivants** : après `review` (en ticket), les autres du catalogue (`debug` en méthode courte, appelée par `plan` et `implement`). Chacun écrit et essayé
   seul juste pour voir qu'il tourne ; le jugement se fait à l'essai du parcours complet.
 - **L'essai du parcours complet** (Theo, 2026-10-12) : une séance qui lance tous les skills d'un
   coup sur un vrai ticket, de la demande au commit relu, pour juger chacun dans son contexte réel
