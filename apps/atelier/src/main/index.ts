@@ -101,7 +101,12 @@ const projectDesigns = (project: string, ticketLink = ''): { name: string; link:
 // The tool is called Jarvis, its data folder keeps its old name: see
 // dataFolder.ts. Both BEFORE anything touches `userData` (lock, base, drafts).
 app.setName(APP_NAME)
-app.setPath('userData', dataFolder(app.getPath('appData')))
+// In development only, a separate data folder (`ATELIER_DATA`): a second Jarvis
+// with its own base, lock and drafts, to try a change without touching the one in use.
+app.setPath(
+  'userData',
+  !app.isPackaged && process.env.ATELIER_DATA ? process.env.ATELIER_DATA : dataFolder(app.getPath('appData')),
+)
 
 /** The repo as a single path segment: "Les-Ignobles/basta" → "basta". */
 const folderSlug = (slug: string): string =>
@@ -1478,7 +1483,9 @@ app.whenReady().then(() => {
         fresh: true,
       })
     } catch (e) {
+      // The session row was born before the failure: close it, the verdict says why.
       const s = routeSessionOf(id)
+      if (s && s.ended_at === null) closeSession(s.id)
       recordVerdict({
         ticket: id,
         session: s?.id ?? '',
