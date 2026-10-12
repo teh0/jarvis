@@ -46,7 +46,8 @@ ticked, the work is done up to the first empty box: `git log` has the commits. R
 redo a ticked step.
 
 Run the plan's check command once before any dispatch. Anything already failing, apart from the
-plan's red test, is the baseline: note it, it's not yours to fix.
+plan's red test, is the baseline: note it, it's not yours to fix. Anything that run changed on its
+own (a lock file), put it back now, or the implementer will take it for a change of its own.
 
 Read the tasks once against each other: a name one produces that another consumes, a file two of
 them touch. A mismatch is a ruling you make now, recorded, and carried into both dispatches.
