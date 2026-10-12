@@ -107,8 +107,11 @@ décider avant de construire.
 
 ## Not yet specified
 
-- **L'écran de la mise en place pour un projet neuf** : l'onglet Fondation lance `setup` sur un
-  projet déclaré ; la création d'un projet à partir d'une idée passe encore par l'ancien tunnel.
+- **Le parcours de création d'un projet neuf** (Theo, 2026-10-12) : deux parcours, une seule
+  fondation. L'import est construit ; la création sera un parcours à part, de choix de technos et
+  d'architecture (le catalogue des packs comme recommandations), qui écrit un manifeste
+  d'architecture par partie puis lance le scaffold. À maquetter d'abord ; la création passe encore
+  par l'ancien tunnel.
 - **Le glossaire d'un projet** : ticket ouvert, non construit.
 - **La discussion libre comme porte d'entrée** (Theo, 2026-10-12) : elle reste en lecture seule
   dans le dossier de la personne, et passe la main aux flux par des ponts. Deux existent :

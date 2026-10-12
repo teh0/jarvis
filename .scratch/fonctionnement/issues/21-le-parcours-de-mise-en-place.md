@@ -85,3 +85,14 @@ facultatif ; une fondation qui évolue).
   Superpowers `brainstorming` pour l'ouverture par une idée), puis `setup` écrit et essayé seul en
   terminal sur l'**import de Basta** ; la création ensuite, sur une petite idée. Ticket suivant :
   « Le skill setup, sur l'import de Basta ».
+
+**Revu par Theo le 2026-10-12, après l'essai de l'écran sur Basta** : vouloir un seul parcours pour
+l'import et la création le perdait. **Deux parcours, une seule fondation.** Les documents produits
+sont les mêmes (`jarvis.yaml`, les textes de `.jarvis/`, `AGENTS.md`), au même format : Jarvis et les
+sessions ne voient pas la différence. Seuls l'écran et les étapes changent :
+- **l'import** fait découvrir et confirmer : l'écran pièce par pièce, le skill `setup` (construit) ;
+- **la création** fait choisir et construire : un parcours à part (un skill `create`, son écran) —
+  l'idée, les parties, la stack de chaque partie, son architecture (le catalogue des packs comme
+  recommandations), le manifeste d'architecture qui s'écrit, le scaffold ; les pièces de la fondation
+  qui découlent des choix sont pré-remplies, la mise en place ne confirme que le reste.
+Remplace « un skill `setup`, deux ouvertures ».
