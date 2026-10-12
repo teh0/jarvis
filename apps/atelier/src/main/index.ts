@@ -911,6 +911,10 @@ app.whenReady().then(() => {
           .filter(Boolean),
       )
       setTicketWorktree(id, path, branch)
+      // Claude Code asks « do you trust this folder? » for a new folder, and a
+      // step runs with nobody to answer. The project was added on purpose: its
+      // worktree is trusted like it.
+      trustFolder(path)
       // The project's own `install` (jarvis.yaml), so no step starts on missing
       // dependencies. A failure doesn't block: it's recorded, the plan sees it.
       const { foundation } = foundationOf(path)
