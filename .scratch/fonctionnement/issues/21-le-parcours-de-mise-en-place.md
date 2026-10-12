@@ -19,3 +19,21 @@ le scaffold) ou un dépôt existant (import, qui lit le code et ce qui existe d�
 fait sans IA (créer les dossiers, le scaffold) ; quel skill essayer en premier, et sur quel projet.
 Remplace les deux fonds « Comment la création remplit la fondation » et « comment l'import la
 remplit ».
+
+Piste de Theo (2026-10-12, pendant « Déduit ou écrit ») : **un seul skill `setup`**, qui porte la
+logique de toute mise en place, d'une idée ou d'un dépôt existant, quitte à appeler les autres.
+Benchmark fait en séance :
+- **Matt, `setup-matt-pocock-skills`** : un skill lancé une fois ; il explore le dépôt (git,
+  `AGENTS.md`/`CLAUDE.md`, glossaire, ADR, `.scratch/`), résume, pose une question par section avec
+  la recommandation en tête (saute celles que le dépôt a tranchées), montre les fichiers, écrit. Il
+  ne règle que le branchement des skills (tracker, labels, où vit le glossaire) ; le glossaire et
+  les ADR naissent plus tard, paresseusement, au premier terme ou au premier vrai choix. Il
+  n'appelle aucun autre skill. À côté, `wizard` génère un script pas à pas pour ce que seul
+  l'humain peut faire (identifiants, secrets) : candidat pour « comment j'y entre ».
+- **Superpowers** : rien d'équivalent (`using-superpowers` amorce une session, `brainstorming` va
+  d'une idée à un design).
+- Recommandation laissée à trancher ici : un `setup` **porte d'entrée**, qui regarde ce que
+  `.jarvis/` contient et fait la prochaine pièce manquante, un document par lancement, validé par
+  Theo, mêmes règles pour la création et l'import ; pas un chef qui enchaîne tout dans une session
+  (ce serait la session « workflow » retirée par la décision 017). Reprendre de Matt : le minimum
+  au départ (`AGENTS.md`, `jarvis.yaml`, les commandes), le reste grandit avec les tickets.
