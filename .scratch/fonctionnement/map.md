@@ -105,6 +105,7 @@ décider avant de construire.
 - [Ce qui passe par quel canal](issues/09-ce-qui-passe-par-quel-canal.md) : consigne courte, méthode en skill, projet en fondation, règle lancée par Jarvis.
 - [Le socle commun des sessions](issues/10-le-socle-commun-des-sessions.md) : rôle court + `AGENTS.md` + `.jarvis/`, `guardrails.md` toujours.
 - [Le glossaire d'un projet](issues/20-le-glossaire-d-un-projet.md) : une pièce obligatoire de la fondation, `.jarvis/glossary.md` — les domaines et leur langage omniprésent ; le développement repose sur le DDD (décision 020).
+- [Les secrets d'un projet](issues/25-les-secrets-d-un-projet.md) : deux réserves chiffrées (projet, studio) pour ce dont Jarvis a besoin ; les `.env` restent la référence de l'app ; une carte pour demander un secret ; masquage et relecture des historiques contre les fuites.
 
 ## Not yet specified
 
