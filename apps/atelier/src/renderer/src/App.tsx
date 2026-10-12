@@ -12,6 +12,7 @@ import Budget from './Budget'
 import SetupTunnel from './setup/SetupTunnel'
 import Creation from './Creation'
 import SetupView from './SetupView'
+import SecretRequests from './SecretRequests'
 import Settings from './Settings'
 import Tickets from './Tickets'
 import NewTicketDialog from './NewTicketDialog'
@@ -325,6 +326,8 @@ export default function App(): React.JSX.Element {
               )}
               {/* The setup of a project just added: over the content, like a release, not over the title bar. */}
               {settingUp && <SetupView project={settingUp} onClose={() => setSettingUp(null)} />}
+              {/* A session asked for a secret: its card, wherever you are. */}
+              <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
             </SidebarInset>
 
           </SidebarProvider>

@@ -232,6 +232,20 @@ const atelier = {
     skip: (project: string, piece: string): Promise<void> => ipcRenderer.invoke('setupView:skip', project, piece),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),
   },
+  /** A project's secrets: names only on the screen; values go in, never come back. */
+  secrets: {
+    list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; updated_at: string }[]> =>
+      ipcRenderer.invoke('secrets:list', project),
+    set: (scope: 'project' | 'studio', project: string, name: string, value: string): Promise<{ ok: boolean; reason: string }> =>
+      ipcRenderer.invoke('secrets:set', scope, project, name, value),
+    remove: (scope: 'project' | 'studio', project: string, name: string): Promise<void> => ipcRenderer.invoke('secrets:remove', scope, project, name),
+    link: (project: string, name: string, on: boolean): Promise<void> => ipcRenderer.invoke('secrets:link', project, name, on),
+    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; created_at: string }[]> =>
+      ipcRenderer.invoke('secrets:requests'),
+    answer: (id: number, value: string | null): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answer', id, value),
+    envNames: (project: string): Promise<{ name: string; file: string }[]> => ipcRenderer.invoke('secrets:envNames', project),
+    importEnv: (project: string, name: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:importEnv', project, name),
+  },
   /** A project's decisions (ADRs) and its glossary, for its page. */
   decisions: (project: string): Promise<{ file: string; number: number; title: string; status: string; body: string }[]> =>
     ipcRenderer.invoke('decisions:list', project),

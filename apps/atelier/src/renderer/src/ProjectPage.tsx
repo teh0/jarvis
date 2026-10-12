@@ -17,6 +17,7 @@ import StackLogo from './StackLogo'
 import McpSection from './McpSection'
 import ProjectParts from './ProjectParts'
 import ProjectPiece from './ProjectPiece'
+import ProjectSecrets from './ProjectSecrets'
 import SetupView from './SetupView'
 import { Banner } from '@/components/design/banner'
 import { PIECES, type SetupState } from '../../shared/setupPieces'
@@ -63,7 +64,7 @@ export default function ProjectPage({
 
   const moved = project.git.dirty + project.git.ahead + project.git.behind
 
-  type Tab = 'scopes' | 'guardrails' | 'product' | 'glossary' | 'architecture' | 'signin' | 'release' | 'decisions' | 'mcp' | 'sheet' | 'figma'
+  type Tab = 'scopes' | 'guardrails' | 'product' | 'glossary' | 'architecture' | 'signin' | 'release' | 'decisions' | 'secrets' | 'mcp' | 'sheet' | 'figma'
   const [tab, setTab] = useState<Tab>('scopes')
   // The foundation's pieces are the tabs; a banner says when there's none yet, or a setup under way.
   const [f, setF] = useState<Awaited<ReturnType<typeof window.atelier.foundation>> | null>(null)
@@ -237,6 +238,7 @@ export default function ProjectPage({
               (p) => [p.id as Tab, p.name, null] as const,
             ),
             ['decisions', t('projectDocs.decisionsTab'), decisions],
+            ['secrets', t('projectSecrets.tab'), null],
             ['mcp', t('projectPage.tabs.mcp'), servers],
             ...(f?.source ? [] : [['sheet', t('projectPage.tabs.sheet'), null] as const]),
             ['figma', t('projectPage.tabs.figma'), figmas],
@@ -302,6 +304,8 @@ export default function ProjectPage({
       )}
 
       {tab === 'glossary' && <ProjectGlossary project={project} />}
+
+      {tab === 'secrets' && <ProjectSecrets project={project} />}
 
       {PIECES.filter((p) => p.id === tab && p.id !== 'glossary').map((p) => (
         <ProjectPiece key={p.id} project={project} piece={p} settled={inRepo} />
