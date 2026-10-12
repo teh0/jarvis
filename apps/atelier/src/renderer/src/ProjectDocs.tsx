@@ -16,6 +16,7 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
   const [list, setList] = useState<Decision[] | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   useEffect(() => {
+    if (typeof window.atelier.decisions !== 'function') return setList([])
     void window.atelier.decisions(project.path).then((l) => {
       setList(l)
       onCount?.(l.length)
@@ -59,7 +60,8 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
 export function ProjectGlossary({ project }: { project: Project }): React.JSX.Element {
   const [g, setG] = useState<{ file: string; text: string } | null | undefined>(undefined)
   useEffect(() => {
-    void window.atelier.glossary(project.path).then(setG)
+    if (typeof window.atelier.glossary !== 'function') return setG(null)
+    void window.atelier.glossary(project.path).then(setG).catch(() => setG(null))
   }, [project.path])
   if (g === undefined) return <div />
   if (g === null)

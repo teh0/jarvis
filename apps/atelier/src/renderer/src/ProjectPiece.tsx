@@ -23,7 +23,11 @@ export default function ProjectPiece({
 }): React.JSX.Element {
   const [text, setText] = useState<string | null | undefined>(undefined)
   useEffect(() => {
-    const read = (): void => void window.atelier.foundationFile(project.path, piece.file).then(setText)
+    // A window older than the app's bridge has no foundationFile: say nothing rather than crash the screen.
+    const read = (): void => {
+      if (typeof window.atelier.foundationFile !== 'function') return setText(null)
+      void window.atelier.foundationFile(project.path, piece.file).then(setText).catch(() => setText(null))
+    }
     read()
     const timer = setInterval(read, 4000)
     return () => clearInterval(timer)
