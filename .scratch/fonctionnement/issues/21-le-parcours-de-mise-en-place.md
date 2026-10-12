@@ -41,3 +41,8 @@ Benchmark fait en séance :
 Fait à garder en tête (« Déduit ou écrit », décision 018) : la mise en place remplace le catalogue
 de stacks codé ; c'est l'IA qui y propose les sous-projets (chemin et rôle), les serveurs MCP et les
 commandes, que Theo valide.
+
+Fait à garder en tête (« Les champs de jarvis.yaml ») : le format est arrêté à l'essai (`name`,
+`parts` avec `path`, `role`, `see`, `url`, `needs`, `install`/`run`/`verify`, `figma`) et les cinq
+textes (`product`, `architecture`, `guardrails`, `sign-in`, `release`). Le premier `jarvis.yaml`
+écrit par la mise en place, sur Basta, en est l'essai : ce qui manque ou gêne s'y verra.

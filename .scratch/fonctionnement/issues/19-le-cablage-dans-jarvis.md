@@ -15,3 +15,8 @@ progression des cases, « à accepter », la question) ; ce qui disparaît de l'
 workflow (fiche, copie figée, étape « Workflows » de la mise en place, onglets Plan/Journal lus
 dans les fichiers de Superpowers) ; le modèle de chaque étape ; où passent les questions avant Theo
 (l'answerer).
+
+Fait à garder en tête (« Les champs de jarvis.yaml ») : Jarvis exécute lui-même les commandes de
+chaque sous-projet : `install` à la création du worktree, `run` pour la démo (avec `needs` lancés
+avant, `url` attendue pour le navigateur), `verify` avant « Accepté » et avant la PR. Où ces
+lancements prennent place dans la boucle, et ce que fait un `verify` rouge, est à arrêter ici.

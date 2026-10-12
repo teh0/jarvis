@@ -55,15 +55,16 @@ décider avant de construire.
     `CLAUDE.md` n'est qu'un lien vers lui. Les leçons vont dans la partie de la fondation qu'elles
     corrigent, plus au bout de `CLAUDE.md`. Dans Jarvis, c'est Jarvis qui donne la fondation aux
     sessions ; `AGENTS.md` sert hors de Jarvis.
-  - `.mcp.json` reste à la racine (c'est là que le moteur le lit) ; `jarvis.yaml` peut le citer.
-- Esquisse de départ, à corriger par les tickets :
+  - `.mcp.json` reste à la racine (c'est là que le moteur le lit) ; `jarvis.yaml` ne le cite pas (« Les champs de jarvis.yaml »).
+- Esquisse, corrigée par « Les champs de jarvis.yaml » :
   ```
   .jarvis/
-    jarvis.yaml       project, sub-projects (role, kept), workflow, figma, run/verify commands, mcp
+    jarvis.yaml       name, parts (path, role, see, url, needs, install/run/verify), figma
     product.md
-    architecture.md   structure, conventions, key choices and their why
+    architecture.md   conventions, key choices and their why
     guardrails.md     read by every session
-    sheet/            run.md, see.md, login.md, verify.md, release.md
+    sign-in.md
+    release.md
   ```
 
 ## Decisions so far
@@ -80,6 +81,7 @@ décider avant de construire.
 - [Le plan devient la notice](issues/16-le-plan-devient-la-notice.md) : chaque tâche du plan est une liste de cases (rouge, vert, vérifié, relu, commité) avec la commande et ce qu'elle doit afficher, le code des tests en entier, jamais le corps ; pas de « Review Focus », les cas voisins valent aussi pour une nouveauté ; essayé sur Basta n°1, `implement` a coché les cases du plan sans en écrire d'autres.
 - [Le skill review, sur le commit d'implement](issues/15-le-skill-review.md) : une relecture en deux passes (le ticket, puis les règles du projet), rendues séparément ; il ne touche jamais au code ; Accepté, À corriger (la liste devient la tâche suivante d'`implement`) ou À trancher ; 2 allers-retours puis Theo ; essayé sur Basta n°1 (1 min, 0,62 $), accepté avec deux mineurs justes.
 - [Le board, outil partagé ; le parcours, une boucle qui lit le ticket](issues/18-le-board-et-le-parcours.md) : l'état vit dans le ticket ; Jarvis fait tourner une boucle qui lit le verdict ; une session neuve par étape, la notion de workflow disparaît ; colonnes inchangées, la carte montre ce qu'on attend de Theo ; toute session propose des tickets ; discussion libre en terminal, sans écrire dans le dépôt (décision 017).
+- [Les champs de jarvis.yaml](issues/02-les-champs-de-jarvis-yaml.md) : `name`, `parts` (chemin, rôle, `see`, `url`, `needs`, et `install`/`run`/`verify` que Jarvis exécute lui-même), `figma` ; ni version des outils, ni parcours par type, ni MCP, ni compte Figma ; cinq textes à plat (`product`, `architecture`, `guardrails` toujours lu, `sign-in`, `release`) ; à l'essai.
 
 ## Not yet specified
 

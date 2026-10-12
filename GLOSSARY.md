@@ -114,14 +114,12 @@ du tunnel, la page de la barre latérale. **Comptes** est le groupe des réglage
 connecte lui-même (GitHub, Figma).
 _À éviter_ : connexion, intégration.
 
-**Fiche projet** — la partie pratique de la **fondation** : ce que l'IA doit savoir pour lancer,
-voir, entrer dans, vérifier et ne pas abîmer un projet, et comment il part en prod. Des parties nommées, toutes en texte libre :
-**Lancer** (l'adresse locale y est), **Voir**, **Entrer**, **Vérifier**, **Garde-fous**, **Livraison**,
-avec un paragraphe par sous-projet dans un monorepo. Chaque session reçoit ses parties dans sa
-consigne ; un agent peut en lire une seule, et une proposition en vise une.
-Aucun secret : elle dit où le trouver. Écrite avec l'IA au premier besoin — la première démo du
-projet —, et essayée avant d'être gardée ([012](docs/decisions/012-une-fiche-par-projet.md)).
-Elle se relit dans Réglages › Projets › Fiche.
+**Fiche projet** — la partie pratique de la **fondation** : comment lancer, voir, entrer dans,
+vérifier et ne pas abîmer un projet, et comment il part en prod. Lancer et vérifier sont des
+**commandes** par sous-projet, que Jarvis exécute lui-même ; **Voir** est un choix fixe par
+sous-projet (simulateur, navigateur, terminal, aucun) ; **Entrer**, **Garde-fous** et **Livraison**
+restent du texte que l'IA suit. Aucun secret : elle dit où le trouver. Elle se relit dans
+Réglages › Projets › Fiche.
 _À éviter_ : config, profil du projet.
 
 **Garde-fous** — la partie de la fiche projet qui dit ce qu'aucun agent ne fait, celui qui livre

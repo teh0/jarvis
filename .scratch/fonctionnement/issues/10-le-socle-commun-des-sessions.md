@@ -12,3 +12,6 @@ produit ») ? Comment s'assemble-t-elle avec le rôle de la session, son savoir-
 du projet, dans quel ordre, avec quel budget ? Le point de départ est la phrase de Theo : « un
 workflow d'IA comme Matt Pocock ou Superpowers, avec une interface, pour une expérience de dev plus
 soignée ».
+
+Fait à garder en tête (« Les champs de jarvis.yaml ») : `guardrails.md` est lu par toutes les
+sessions ; `product.md`, `architecture.md`, `sign-in.md`, `release.md` selon l'étape, à répartir ici.
