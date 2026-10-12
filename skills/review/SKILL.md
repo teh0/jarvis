@@ -98,7 +98,8 @@ Verdict: Accepted | To fix | To rule on
 <the numbered findings or questions>
 ```
 
-The two passes stay separate: one clean doesn't hide the other.
+The labels too go into the ticket's language. The two passes stay separate: one clean doesn't
+hide the other.
 
 ## What you'll tell yourself to dodge the work
 
