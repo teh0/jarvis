@@ -1580,8 +1580,10 @@ app.whenReady().then(() => {
       if (kind === 'setup') {
         cwd = join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup')
         await repo.setupWorktree(project, cwd, SETUP_BRANCH)
-        trustFolder(cwd)
       }
+      // A project just added was never opened in Claude Code: without this it
+      // would stop on "do you trust this folder?", out of sight of the chat.
+      trustFolder(cwd)
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
     }

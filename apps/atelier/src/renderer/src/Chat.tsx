@@ -137,6 +137,15 @@ export default function Chat({
   }
 
   const thinking = !!sent || !!chat?.busy
+  // A message that gets no answer: the session may be stopped on something
+  // only its terminal shows. Said after 20 s, with the way to look.
+  const [stuck, setStuck] = useState(false)
+  useEffect(() => {
+    setStuck(false)
+    if (!sent) return
+    const timer = setTimeout(() => setStuck(true), 20_000)
+    return () => clearTimeout(timer)
+  }, [sent])
   const empty = items.length === 0 && !sent
 
   const picker = (
@@ -192,6 +201,14 @@ export default function Chat({
       ) : (
         <>
           <Messages items={items} sent={sent} thinking={thinking} />
+          {stuck && sent && !chat?.busy && chat?.alive && (
+            <div className="mx-auto -mt-2 mb-2 flex w-full max-w-[760px] items-center gap-2 px-6 text-note text-muted-foreground">
+              {t('chat.stuck')}
+              <Button variant="link" size="sm" className="h-auto p-0 text-note" onClick={() => setTerminal(true)}>
+                {t('chat.terminal')}
+              </Button>
+            </div>
+          )}
           <div className="shrink-0 px-6 pb-5 pt-2">
             <div className="mx-auto w-full max-w-[760px]">
               <Composer

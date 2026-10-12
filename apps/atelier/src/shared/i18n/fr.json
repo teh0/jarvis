@@ -344,7 +344,8 @@
     "new": "Nouvelle discussion",
     "terminal": "Terminal",
     "conversation": "Conversation",
-    "actions": "{{count}} actions"
+    "actions": "{{count}} actions",
+    "stuck": "Pas de réponse ? La session attend peut-être quelque chose que seul son terminal montre."
   },
   "projectSecrets": {
     "tab": "Secrets",
