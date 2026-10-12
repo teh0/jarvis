@@ -56,6 +56,9 @@ décider avant de construire.
     corrigent, plus au bout de `CLAUDE.md`. Dans Jarvis, c'est Jarvis qui donne la fondation aux
     sessions ; `AGENTS.md` sert hors de Jarvis.
   - `.mcp.json` reste à la racine (c'est là que le moteur le lit) ; `jarvis.yaml` ne le cite pas (« Les champs de jarvis.yaml »).
+- **Un skill ne sait pas combien il y a de sessions** (Theo, 2026-10-12) : on peut en enchaîner
+  plusieurs dans une conversation ou un par session neuve, c'est le câblage qui choisit ; tout ce
+  qu'un skill lit est écrit (ticket, fondation, plan), jamais « ce qu'on s'est dit plus haut ».
 - Esquisse, corrigée par « Les champs de jarvis.yaml » :
   ```
   .jarvis/
@@ -82,6 +85,7 @@ décider avant de construire.
 - [Le skill review, sur le commit d'implement](issues/15-le-skill-review.md) : une relecture en deux passes (le ticket, puis les règles du projet), rendues séparément ; il ne touche jamais au code ; Accepté, À corriger (la liste devient la tâche suivante d'`implement`) ou À trancher ; 2 allers-retours puis Theo ; essayé sur Basta n°1 (1 min, 0,62 $), accepté avec deux mineurs justes.
 - [Le board, outil partagé ; le parcours, une boucle qui lit le ticket](issues/18-le-board-et-le-parcours.md) : l'état vit dans le ticket ; Jarvis fait tourner une boucle qui lit le verdict ; une session neuve par étape, la notion de workflow disparaît ; colonnes inchangées, la carte montre ce qu'on attend de Theo ; toute session propose des tickets ; discussion libre en terminal, sans écrire dans le dépôt (décision 017).
 - [Les champs de jarvis.yaml](issues/02-les-champs-de-jarvis-yaml.md) : `name`, `parts` (chemin, rôle, `see`, `url`, `needs`, et `install`/`run`/`verify` que Jarvis exécute lui-même), `figma` ; ni version des outils, ni parcours par type, ni MCP, ni compte Figma ; cinq textes à plat (`product`, `architecture`, `guardrails` toujours lu, `sign-in`, `release`) ; à l'essai.
+- [Le parcours de mise en place d'un projet](issues/21-le-parcours-de-mise-en-place.md) : un seul skill `setup`, qui écrit ou réécrit une pièce de la fondation avec Theo ; une session, tout proposé, le facultatif se passe (obligatoires `jarvis.yaml` et `AGENTS.md`) ; deux ouvertures (idée, dépôt), même suite ; « prête » seulement si `install`, `verify`, `run` ont tourné ; commit direct (créé) ou PR (importé) ; essai sur l'import de Basta.
 
 ## Not yet specified
 

@@ -1,0 +1,20 @@
+# Le skill setup, sur l'import de Basta
+
+Type: prototype
+Status: open
+Blocked by:
+
+## Question
+
+Écrire le skill `setup` décidé dans « Le parcours de mise en place d'un projet » et l'essayer seul,
+dans un terminal Claude, sur l'import de Basta (`~/Sites/les-ignobles/clients/basta/basta`, sur une
+branche). D'abord le benchmark lu en entier, avec le tableau « ce qu'il fait, ce qu'on reprend, ce
+qu'on laisse » : `setup-matt-pocock-skills` (et `wizard` pour ce que seul l'humain fait),
+`methods/creation.md`, Superpowers `brainstorming`.
+
+À juger sur le transcript : les pièces proposées dans l'ordre, le facultatif qu'on passe, un
+`jarvis.yaml` au format de « Les champs de jarvis.yaml » dont les commandes tournent vraiment
+(`install`, `verify`, `run`, à la main pendant l'essai puisque Jarvis ne les lance pas encore),
+ce qui est lu dans `CONTEXT.md` et `MANDAT.md`, la relance qui reprend une pièce manquante ou en
+réécrit une. Le format de `jarvis.yaml` y est essayé pour la première fois : ce qui manque ou gêne
+revient comme une correction.

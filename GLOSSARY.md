@@ -102,9 +102,10 @@ et pourquoi, jamais ce qui existe ; pour du code neuf, elle l'emporte sur le cod
 une PR, comme le code. Les tickets n'en font pas partie : ils vivent dans Jarvis.
 _À éviter_ : manifeste (l'ancien nom d'une de ses parties), config.
 
-**Mise en place** — le tunnel qui fait d'un dossier un projet de Jarvis, en étapes : le dossier,
-ce qu'on a trouvé, les workflows, les serveurs MCP, les fiches, Figma, c'est prêt. Pour un projet neuf, une étape de
-création la précède.
+**Mise en place** — ce qui fait d'un dossier, ou d'une idée, un projet de Jarvis : l'IA écrit la
+**fondation** avec toi, une pièce à la fois, en une conversation ; tu valides chacune, tu passes
+celles qui peuvent attendre. Elle n'est prête que si les commandes du projet ont tourné. Relancée
+sur une seule pièce, elle la réécrit quand le produit ou l'architecture change.
 _À éviter_ : onboarding, setup, assistant.
 
 **Serveur MCP** — un accès que l'agent reçoit à un service (Supabase, Figma, PostHog), déclaré dans

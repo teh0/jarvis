@@ -1,7 +1,8 @@
 # Le parcours de mise en place d'un projet
 
 Type: grilling
-Status: open
+Status: resolved
+Assignee: Theo
 Blocked by: 01, 02
 
 ## Question
@@ -46,3 +47,41 @@ Fait à garder en tête (« Les champs de jarvis.yaml ») : le format est arrêt
 `parts` avec `path`, `role`, `see`, `url`, `needs`, `install`/`run`/`verify`, `figma`) et les cinq
 textes (`product`, `architecture`, `guardrails`, `sign-in`, `release`). Le premier `jarvis.yaml`
 écrit par la mise en place, sur Basta, en est l'essai : ce qui manque ou gêne s'y verra.
+
+## Answer
+
+Theo, 2026-10-12, recommandations adoptées avec deux ajouts de sa part (tout proposer, passer le
+facultatif ; une fondation qui évolue).
+
+- **Un principe d'abord** (Theo) : un skill ne sait pas combien il y a de sessions. On peut en
+  enchaîner plusieurs dans une conversation ou les lancer chacun dans une session neuve : c'est le
+  câblage de Jarvis qui choisit. Condition : un skill ne s'appuie jamais sur « ce qu'on s'est dit
+  plus haut », tout ce qu'il lui faut est écrit (ticket, fondation, plan). Jarvis est une interface
+  et un harness autour du workflow (boucle, worktrees, commandes, file des démos, jetons).
+- **Un seul skill `setup`**, qui **écrit ou réécrit une pièce de la fondation avec Theo**. Une
+  mise en place, c'est `setup` sur un projet sans `.jarvis/` : il passe toutes les pièces. Relancé
+  plus tard sur une pièce (`setup product` quand le produit pivote, un nouveau sous-projet…), il
+  relit l'existant, demande ce qui change, réécrit ; le tout passe par une PR.
+- **Lancé par Jarvis en une seule session**, Theo devant : une question par sujet, recommandation
+  en tête, le document montré puis validé avant le suivant (le modèle de Matt). Interrompu, une
+  relance reprend à la première pièce qui manque.
+- **Tout est proposé, le facultatif se passe** : obligatoires `jarvis.yaml`, `AGENTS.md` (+ le lien
+  `CLAUDE.md`) ; `guardrails.md` proposé en premier et recommandé ; facultatifs `product.md`,
+  `architecture.md`, `sign-in.md`, `release.md`. Passée, une pièce s'écrit au premier besoin
+  (`sign-in` à la première démo, `release` à la première livraison, `architecture` au premier
+  choix structurant) ou à la prochaine relance de `setup`. Sur un import, `architecture.md`
+  prescrit les conventions à tenir, il ne décrit pas l'existant (018).
+- **Deux ouvertures, la même suite** : une idée → la structure proposée (sous-projets, stacks,
+  recettes d'architecture) puis le scaffold ; un dépôt → la lecture de ce qui existe
+  (`CONTEXT.md`, `CLAUDE.md`, `.mcp.json`, `MANDAT.md`). Si la création grossit (les recettes),
+  elle sort dans son propre skill, appelé par `setup`.
+- **Sans IA, par Jarvis** : les dossiers, le scaffold (`creationPlan.ts`), le lien `CLAUDE.md`. Et
+  **la preuve** : une mise en place n'est « prête » que si Jarvis a lancé lui-même `install`,
+  `verify` et `run` (l'`url` répond) ; une commande qui échoue, la session la corrige d'abord.
+- **Où elle atterrit** : projet créé, commit direct sur `main` ; projet importé, une branche et une
+  PR « Mise en place de Jarvis », un commit par pièce validée. Jarvis lit la fondation sur la
+  branche sans attendre la fusion.
+- **Le premier essai** : benchmark lu en entier (`setup-matt-pocock-skills`, `methods/creation.md`,
+  Superpowers `brainstorming` pour l'ouverture par une idée), puis `setup` écrit et essayé seul en
+  terminal sur l'**import de Basta** ; la création ensuite, sur une petite idée. Ticket suivant :
+  « Le skill setup, sur l'import de Basta ».
