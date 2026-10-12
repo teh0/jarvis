@@ -37,3 +37,7 @@ Benchmark fait en séance :
   Theo, mêmes règles pour la création et l'import ; pas un chef qui enchaîne tout dans une session
   (ce serait la session « workflow » retirée par la décision 017). Reprendre de Matt : le minimum
   au départ (`AGENTS.md`, `jarvis.yaml`, les commandes), le reste grandit avec les tickets.
+
+Fait à garder en tête (« Déduit ou écrit », décision 018) : la mise en place remplace le catalogue
+de stacks codé ; c'est l'IA qui y propose les sous-projets (chemin et rôle), les serveurs MCP et les
+commandes, que Theo valide.

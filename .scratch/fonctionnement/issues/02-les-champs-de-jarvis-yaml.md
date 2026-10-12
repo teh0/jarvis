@@ -24,3 +24,8 @@ une candidate. Sur Basta, le Flutter du Mac, plus récent que celui du projet, a
 `pubspec.lock` au premier `flutter test` et relevé le Dart minimum de 3.9.2 à 3.10 : une PR qui
 l'emporterait casserait l'installation chez les autres et dans Codemagic. Si la fondation dit la
 version et que Jarvis lance les sessions avec, plus aucun skill ne tombe dessus.
+
+Fait à garder en tête (« Déduit ou écrit », décision 018) : la liste des briques écrites pour
+Jarvis est arrêtée (nom, sous-projets avec chemin et rôle, commandes, version des outils, MCP cités,
+liens Figma, parcours par type facultatif) ; **pas de champ « stack »**. « Où je vois le résultat »
+remplace la stack pour choisir mobile ou web dans Figma.

@@ -70,6 +70,7 @@ décider avant de construire.
 
 <!-- une ligne par ticket résolu -->
 
+- [Déduit ou écrit : ce que la fondation garde](issues/01-deduit-ou-ecrit.md) : l'IA déduit du dépôt à chaque session ce que le code dit ; `jarvis.yaml` n'écrit que ce que Jarvis exécute (pas de champ stack) ; les textes prescrivent, ne décrivent pas ; pour du code neuf, la fondation gagne, l'écart devient un ticket proposé (décision 018).
 - [Ce que les moteurs lisent seuls](issues/06-ce-que-les-moteurs-lisent-seuls.md) : un `CLAUDE.md` en lien (pas `@AGENTS.md`) à côté de chaque `AGENTS.md`, racine et sous-projets ; `.mcp.json` à la racine ; `.jarvis/` lu seulement parce que `AGENTS.md` y renvoie.
 - [Le catalogue des skills et agents de Jarvis](issues/08-le-catalogue-des-skills-et-agents.md) : douze petits skills en anglais rangés par moment (`triage`, `grilling`, `plan`, `implement`, `tdd`, `debug`, `review`, `demo`, `foundation-update`, `release`, `setup`, `retro`), un `answerer` avant Theo ; Jarvis fixe les moments, l'IA suit un chemin par défaut par type, réglable par projet ; on commence par `triage` (devenu `cleanup`).
 

@@ -18,6 +18,7 @@ lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du 
 | [015](015-la-fin-dun-ticket.md) | La fin d'un ticket : la démo en file d'attente, puis la PR | adoptée |
 | [016](016-un-workflow-100-jarvis.md) | Un workflow 100 % Jarvis, sans workflow tiers | adoptée, renverse 011 en partie |
 | [017](017-le-parcours-une-session-par-etape.md) | Le parcours : une session par étape, une boucle qui lit le ticket | adoptée, renverse 011 |
+| [018](018-lia-deduit-la-fondation-prescrit.md) | L'IA déduit, la fondation prescrit | adoptée, précise 014 |
 
 ## Avant la base
 

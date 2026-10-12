@@ -90,14 +90,16 @@ _À éviter_ : fil en direct, onglet « En direct » (l'ancienne liste plate).
 **Projet** — un dépôt git d'un client ou du studio, importé dans Jarvis.
 
 **Sous-projet** — une partie d'un projet qui se lance seule, avec sa stack : l'app Flutter, le
-back-office Next, les fonctions Supabase d'un monorepo. Jarvis les repère sans IA, chacun avec
-le fichier qui le prouve (`pubspec.yaml`…).
+back-office Next, les fonctions Supabase d'un monorepo. L'IA les propose à la mise en place, Theo
+les valide, et ils sont écrits dans la **fondation** avec leur chemin et leur rôle.
 _À éviter_ : scope, périmètre, package.
 
 **Fondation** — tout ce qui décrit un projet pour Jarvis et pour l'IA, rangé dans le dépôt, dans
 `.jarvis/` : une partie que Jarvis lit (`jarvis.yaml`) et des textes que l'IA lit (le produit,
-l'architecture, les garde-fous, la fiche). Elle ne garde que ce que le code ne dit pas, et elle
-change par une PR, comme le code. Les tickets n'en font pas partie : ils vivent dans Jarvis.
+l'architecture, les garde-fous, la fiche). Elle ne garde que ce que le code ne dit pas : ce que
+l'IA peut lire dans le dépôt, elle le déduit à chaque session. Ses textes disent ce qui doit être,
+et pourquoi, jamais ce qui existe ; pour du code neuf, elle l'emporte sur le code. Elle change par
+une PR, comme le code. Les tickets n'en font pas partie : ils vivent dans Jarvis.
 _À éviter_ : manifeste (l'ancien nom d'une de ses parties), config.
 
 **Mise en place** — le tunnel qui fait d'un dossier un projet de Jarvis, en étapes : le dossier,

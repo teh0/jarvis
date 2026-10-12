@@ -15,3 +15,8 @@ construit. Qu'est-ce qui empêche la fondation de gonfler ou de dériver ?
 Point de départ proposé (Theo, 2026-10-12, à valider en séance) : c'est l'IA qui met la fondation à
 jour, dans la même PR que le changement ; ce qui se déduit du code n'a pas à l'être (voir « Déduit
 ou écrit ») ; et Jarvis compare le code et la fondation à la PR pour signaler un oubli.
+
+Fait à garder en tête (« Déduit ou écrit », décision 018) : le filet d'une fondation en retard sur
+le code est la deuxième passe de `review`, c'est l'IA qui relit, pas Jarvis qui compare ; et un
+texte de la fondation ne décrit pas ce qui existe, il prescrit, ce qui limite ce qu'il y a à mettre
+à jour.
