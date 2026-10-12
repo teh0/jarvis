@@ -52,10 +52,14 @@ Something that worked and no longer does, or wrong behaviour → `bug`; somethin
 
 ## Handing back
 
-When the session gives you a tool to create tickets, create each one with it (title, body, type),
-already accepted since the user asked; if they said to start it ("et lance-le"), create it started.
-Then say in one line what you created and where it went. Otherwise (a plain terminal), your final
-message is the ticket itself, then one line `Type: bug` or `Type: feature`.
+Tickets live in Jarvis, nowhere else. When the session gives you Jarvis's tool to create tickets,
+create each one with it (title, body, type), already accepted since the user asked; if they said to
+start it ("et lance-le"), create it started. Then say in one line what you created.
+
+Otherwise (a plain terminal), your final message is the ticket itself, then one line `Type: bug` or
+`Type: feature`, and you say Jarvis isn't there to create or start it. **Never publish anywhere
+else**, even if the repo says its issues live on GitHub or Linear: `gh issue create` puts the
+studio's work on the client's tracker, under the user's name.
 
 ## What you'll tell yourself
 
