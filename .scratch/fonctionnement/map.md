@@ -79,8 +79,8 @@ décider avant de construire.
 - **L'écran et les instructions de l'init v2** : redessinés sur la fondation et le socle commun, une
   fois ceux-ci arrêtés ; peut-être deux mises en page (créer : la conversation au centre ; importer :
   ce que l'IA a compris au centre), mêmes pièces.
-- **Les skills suivants, un à la fois** : `implement`, puis `review`, sur le ticket Basta mené au
-  bout, en partant du plan et du test rouge de `plan` ; puis les autres du catalogue (`debug` en
+- **Les skills suivants, un à la fois** : `review` sur le ticket Basta mené au bout, après
+  `implement` ; puis les autres du catalogue (`debug` en
   méthode courte, appelée par `plan` et `implement`).
 - **Les outils de Jarvis qu'appellent les skills** : chaque skill rend son résultat par un outil
   (le ticket, le verdict, le plan), et Jarvis en déduit l'état du ticket ; la liste exacte et ce que
