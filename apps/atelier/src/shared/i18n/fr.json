@@ -304,7 +304,12 @@
   },
   "projectPiece": {
     "missing": "{{title}} : pas encore écrit",
-    "write": "Écrire avec l’IA",
+    "duringSetup": "Elle s’écrit pendant la mise en place.",
+    "later": {
+      "signin": "Passée à la mise en place : elle s’écrira à la première démo, ou à la prochaine révision de la fondation.",
+      "release": "Passée à la mise en place : elle s’écrira à la première livraison, ou à la prochaine révision de la fondation.",
+      "other": "Passée à la mise en place : elle s’écrira à la prochaine révision de la fondation."
+    },
     "why": {
       "guardrails": "Ce qu’aucun agent ne fait sur ce projet, et pourquoi. Il s’ajoute aux garde-fous du studio.",
       "product": "Pour qui est le produit, et ce qui compte pour eux : ce qui départage les choix de l’IA.",

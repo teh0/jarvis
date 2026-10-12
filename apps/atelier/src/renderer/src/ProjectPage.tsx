@@ -304,7 +304,7 @@ export default function ProjectPage({
       {tab === 'glossary' && <ProjectGlossary project={project} />}
 
       {PIECES.filter((p) => p.id === tab && p.id !== 'glossary').map((p) => (
-        <ProjectPiece key={p.id} project={project} piece={p} onWrite={() => setSetupOpen({ revision: inRepo })} />
+        <ProjectPiece key={p.id} project={project} piece={p} settled={inRepo} />
       ))}
 
       {setupOpen && <SetupView project={project} revision={setupOpen.revision} onClose={() => setSetupOpen(null)} />}
