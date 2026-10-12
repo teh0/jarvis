@@ -47,6 +47,8 @@ redessiner l'init dessus.
 
 <!-- une ligne par ticket résolu -->
 
+- [Ce que les moteurs lisent seuls](issues/06-ce-que-les-moteurs-lisent-seuls.md) : un `CLAUDE.md` en lien (pas `@AGENTS.md`) à côté de chaque `AGENTS.md`, racine et sous-projets ; `.mcp.json` à la racine ; `.jarvis/` lu seulement parce que `AGENTS.md` y renvoie.
+
 ## Not yet specified
 
 - **Comment la création remplit la fondation** et **comment l'import la remplit** : à voir une fois
