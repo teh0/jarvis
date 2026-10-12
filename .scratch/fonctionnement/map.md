@@ -32,6 +32,9 @@ décider avant de construire.
 - Préférences : parler simplement, une recommandation à chaque question.
 - Photo de l'existant (2026-10-12) : « Jarvis sous le capot », https://claude.ai/artifact/A3W2hKSvyQVMYSW2FofQGH
   — le parcours d'un ticket, les six sessions et ce que chacune reçoit, où vit chaque information.
+- **La carte de Jarvis** (2026-10-12), le schéma cible : les couches (écran, code, MCP, skills et
+  agents, fondation), le parcours d'un ticket, l'inventaire de ce qui existe ou reste à faire :
+  https://claude.ai/artifact/HijizXu6WZ1ZcTSErssX2F — à tenir à jour quand une décision la change.
 - **Tranché par Theo le 2026-10-12** ([016](../../docs/decisions/016-un-workflow-100-jarvis.md)) : un
   workflow 100 % Jarvis, inspiré de Superpowers et de Matt Pocock, sans workflow tiers branché
   (trop différents pour coexister). Superpowers reste branché le temps de la réécriture, qui part de
