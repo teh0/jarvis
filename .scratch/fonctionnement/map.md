@@ -119,13 +119,7 @@ décider avant de construire.
 - **Le ménage** : le code des workflows (fiche, copie figée, onglets Plan/Journal), la fiche du
   projet en base et les `methods/` restent pour les anciens tickets ; à retirer quand plus rien
   n'en dépend.
-- **Les recettes d'architecture** : elles naissent de la répétition (« À concevoir », puis une
-  recette quand on refait la même chose), jamais imposées ; leur forme (squelette, lint, texte) quand
-  la première se présente. Chaque projet déclare son archi et vérifie ses règles importantes (voir
-  « Les règles vérifiées »).
-
-## Out of scope
-
+- **Les recettes d'architecture** : devenues un ticket (« Les recettes d'architecture, une par stack »).
 - **La migration** de ce qui vit aujourd'hui dans la base de Jarvis (fiche, workflow, Figma) vers
   `.jarvis/`, et la construction elle-même : de l'exécution, après la carte.
 - **Les tickets** : ils restent dans la base de Jarvis.
