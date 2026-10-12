@@ -432,7 +432,10 @@ const routeBoardStatus = (
   // Done for the demo only if accepted AFTER the last demo began: a review
   // accepted before a failed demo says nothing about the fix that follows.
   const done = codeDone(next, own?.at ?? '', demos.demosOf(t.id).at(-1) ?? null)
-  const base = question
+  // `verify` red twice after this step: the output is in the journal, it's on you.
+  const last = verdicts.at(-1)
+  const redCheck = own !== null && last?.step === 'verify' && last.verdict === 'failed' && last.id > own.id
+  const base = question || redCheck
     ? 'waitingOnYou'
     : own === null
       ? 'inProgress'
@@ -1714,7 +1717,21 @@ app.whenReady().then(() => {
       const own = verdicts.find((v) => v.session === s.id && v.step === step)
       const alive = aliveKeys.has(key)
       if (own) {
-        if (own.handled) continue
+        if (own.handled) {
+          // Handled, but what follows never started (Jarvis stopped in
+          // between, or the chain changed): catch up, once it's clearly stuck.
+          // Not after a red `verify`: that one waits, or already relaunched.
+          const next = nextAfter(chain, step, own.verdict, verdicts.filter((v) => isRouteStep(v.step)))
+          const stuck =
+            !alive &&
+            verdicts.at(-1)?.id === own.id &&
+            Date.now() - Date.parse(own.at) > 30_000 &&
+            next !== 'wait' &&
+            next !== 'demo'
+          if (stuck && next === 'review' && step === 'implement') verifyThenReview(t.id)
+          else if (stuck) await launchStep(t.id, next as RouteStep)
+          continue
+        }
         if (alive && busySessionsOf(t.id).has(s.id)) continue
         if (alive) endSession(key)
         markVerdictHandled(own.id)
