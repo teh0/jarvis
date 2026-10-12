@@ -14,9 +14,10 @@ export const PIECES: Piece[] = [
   { id: 'glossary', file: '.jarvis/glossary.md', name: 'Glossaire', title: 'Les domaines et leurs mots', optional: false },
   // Required since decision 020: it shows the model domain, how one domain is filed.
   { id: 'architecture', file: '.jarvis/architecture.md', name: 'Architecture', title: 'L’architecture', optional: false },
-  { id: 'signin', file: '.jarvis/sign-in.md', name: 'Entrer', title: 'Entrer dans l’app', optional: true },
+  { id: 'signin', file: '.jarvis/sign-in.md', name: 'Connexion', title: 'Se connecter à l’app', optional: true },
   { id: 'release', file: '.jarvis/release.md', name: 'Livrer', title: 'La livraison', optional: true },
-  // The tidy-up: what doesn't fit Jarvis's mould goes, moves or is renamed, in one commit; the list stays as its record.
+  // The tidy-up: what doesn't fit Jarvis's mould goes, moves or is renamed, in one commit. Its list is a
+  // draft shown for validation, never committed: git history is the record.
   { id: 'tidy', file: '.jarvis/cleanup.md', name: 'Ménage', title: 'Le ménage', optional: true },
   { id: 'agents', file: 'AGENTS.md', name: 'AGENTS.md', title: 'La porte d’entrée', optional: false },
 ]
@@ -50,6 +51,45 @@ export type SetupState = {
   commits: number
   /** the session's last sentence */
   last: string
+  /** what the AI did last, newest last: what it read, searched, ran, wrote (its tool calls) */
+  activity: Activity[]
+}
+
+/** One of the AI's actions, as the screen says it. */
+export type Activity = { id: string; verb: 'read' | 'search' | 'run' | 'write' | 'agent' | 'skill' | 'ask'; target: string }
+
+/** A tool call, said as an action; null for one not worth showing. */
+export function activityOf(id: string, name: string, input: Record<string, unknown>, cwd: string): Activity | null {
+  const rel = (p: unknown): string => {
+    const s = typeof p === 'string' ? p : ''
+    return s.startsWith(`${cwd}/`) ? s.slice(cwd.length + 1) : s
+  }
+  const short = (s: unknown, n = 70): string => {
+    const t = String(s ?? '').replace(/\s+/g, ' ').trim()
+    return t.length > n ? `${t.slice(0, n - 1)}…` : t
+  }
+  switch (name) {
+    case 'Read':
+      return { id, verb: 'read', target: rel(input['file_path']) }
+    case 'Grep':
+      return { id, verb: 'search', target: `« ${short(input['pattern'], 40)} »${input['path'] ? ` dans ${rel(input['path'])}` : ''}` }
+    case 'Glob':
+      return { id, verb: 'search', target: short(input['pattern'], 50) }
+    case 'Bash':
+      return { id, verb: 'run', target: short(input['description'] || input['command']) }
+    case 'Write':
+    case 'Edit':
+      return { id, verb: 'write', target: rel(input['file_path']) }
+    case 'Agent':
+    case 'Task':
+      return { id, verb: 'agent', target: short(input['description'], 50) }
+    case 'Skill':
+      return { id, verb: 'skill', target: short(input['skill'], 40) }
+    case 'AskUserQuestion':
+      return { id, verb: 'ask', target: '' }
+    default:
+      return null
+  }
 }
 
 /** The first piece neither done nor passed: what the setup works on. */

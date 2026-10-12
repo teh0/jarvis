@@ -629,3 +629,10 @@ export async function restoreChangedSince(cwd: string, before: string[]): Promis
   if (now.length > 0) await git(cwd, ['checkout', '--', ...now])
   return now
 }
+
+/** Has the current branch, since its base, a commit whose subject contains this text? */
+export async function hasCommitSince(cwd: string, text: string): Promise<boolean> {
+  const base = await baseRef(cwd)
+  const out = await git(cwd, ['log', '--format=%s', `${base}..HEAD`]).catch(() => '')
+  return out.split('\n').some((s) => s.includes(text))
+}

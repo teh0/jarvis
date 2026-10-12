@@ -42,7 +42,7 @@ English.
 | `architecture.md` | required, short: the **model domain** (how one domain is filed, taken from the repo), then the project's few rules | — |
 | `sign-in.md` | optional | at the first demo |
 | `release.md` | optional | at the first release |
-| `cleanup.md` | recommended: the tidy-up, so the repo fits the mould (below) | at the next `setup` |
+| `cleanup.md` | recommended: the tidy-up, so the repo fits the mould (below); a draft, never committed | at the next `setup` |
 | `AGENTS.md` + `CLAUDE.md` | required, last | — |
 
 ## 1. Look first, ask second
@@ -118,9 +118,10 @@ each with the action and why: another workflow's files (below), leftovers of too
 `.playwright-mcp/`, `.swarm/`, debug logs tracked by git), duplicates of a piece (`CONTEXT.md` →
 `.jarvis/glossary.md`), `CLAUDE.md` files to turn into `AGENTS.md` with their link, and what you
 **keep on purpose** though it looked like a candidate (the project's own scripts and commands). Code
-re-filing by domain isn't done here: list it as proposed tickets. On `Validé`, do it all in one
-commit `chore(jarvis): tidy the repo`, with `cleanup.md` as its record. Never delete what's
-untracked and unknown: ask.
+re-filing by domain isn't done here: list it as proposed tickets. `cleanup.md` is **a draft for the
+person to validate, never committed**: on `Validé`, do it all, delete `cleanup.md`, and commit the
+changes alone as `chore(jarvis): tidy the repo`, the list of what went in the commit message (git
+history is the record). Never delete what's untracked and unknown: ask.
 
 **One workflow only: Jarvis's.** Two AI workflows can't share a repo: their rules contradict and a
 session follows whichever it read last. If the repo carries another one (Matt Pocock's "Agent

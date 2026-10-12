@@ -133,7 +133,7 @@ _À éviter_ : connexion, intégration.
 **Fiche projet** — la partie pratique de la **fondation** : comment lancer, voir, entrer dans,
 vérifier et ne pas abîmer un projet, et comment il part en prod. Lancer et vérifier sont des
 **commandes** par sous-projet, que Jarvis exécute lui-même ; **Voir** est un choix fixe par
-sous-projet (simulateur, navigateur, terminal, aucun) ; **Entrer**, **Garde-fous** et **Livraison**
+sous-projet (simulateur, navigateur, terminal, aucun) ; **Connexion**, **Garde-fous** et **Livraison**
 restent du texte que l'IA suit. Aucun secret : elle dit où le trouver. Elle se relit dans
 Réglages › Projets › Fiche.
 _À éviter_ : config, profil du projet.

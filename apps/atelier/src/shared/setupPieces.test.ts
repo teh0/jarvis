@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentPiece, readEntries } from './setupPieces'
+import { activityOf, currentPiece, readEntries } from './setupPieces'
 
 describe('currentPiece', () => {
   it('is the draft being written, otherwise the first left to do', () => {
@@ -14,5 +14,14 @@ describe('readEntries', () => {
     expect(
       readEntries(['/w/basta/CLAUDE.md', '/w/basta/app/lib/main.dart', '/w/basta/app/pubspec.yaml', '/elsewhere/x', 'docs/adr/0001.md'], '/w/basta'),
     ).toEqual(['CLAUDE.md', 'app/', 'docs/'])
+  })
+})
+
+describe('activityOf', () => {
+  it('says a tool call as an action, paths relative to the folder', () => {
+    expect(activityOf('1', 'Read', { file_path: '/w/basta/app/lib/main.dart' }, '/w/basta')).toEqual({ id: '1', verb: 'read', target: 'app/lib/main.dart' })
+    expect(activityOf('2', 'Grep', { pattern: 'session', path: '/w/basta/backend' }, '/w/basta')?.target).toBe('« session » dans backend')
+    expect(activityOf('3', 'Bash', { command: 'flutter test', description: 'Run the app tests' }, '/w')?.target).toBe('Run the app tests')
+    expect(activityOf('4', 'TodoWrite', {}, '/w')).toBeNull()
   })
 })

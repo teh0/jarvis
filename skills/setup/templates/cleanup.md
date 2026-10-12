@@ -1,7 +1,8 @@
 # Tidy-up
 
 <!-- What doesn't fit Jarvis's mould, and what the setup does about it, in one commit
-`chore(jarvis): tidy the repo` once validated. Kept as the record of what was tidied. One line each:
+`chore(jarvis): tidy the repo` once validated. A draft for the person: deleted when done, never
+committed (the commit message carries the list). One line each:
 the action, the path, why. This comment is for the writer: don't copy it. -->
 
 ## Removed

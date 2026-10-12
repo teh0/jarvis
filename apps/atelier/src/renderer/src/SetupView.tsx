@@ -17,7 +17,7 @@ import {
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
-import { PIECES, type Check as CheckRow, type SetupState } from '../../shared/setupPieces'
+import { PIECES, type Activity, type Check as CheckRow, type SetupState } from '../../shared/setupPieces'
 import { t } from '../../shared/i18n'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Button } from '@/components/ui/button'
@@ -112,8 +112,10 @@ export default function SetupView({ project, onClose }: { project: Project; onCl
   }
 
   const mode: 'work' | 'ask' | 'idle' = question ? 'ask' : !s?.alive ? 'idle' : status === 'draft' && !sent ? 'idle' : 'work'
-  // While a question waits, the line says what Jarvis last said (often the why of the question).
-  const line = (s?.last ?? '').split('\n').find((l) => l.trim()) ?? t('setupView.reading')
+  // Working: what Jarvis is doing right now. Otherwise, what it last said (often the why of a question).
+  const doing = s?.activity?.at(-1)
+  const said = (s?.last ?? '').split('\n').find((l) => l.trim())
+  const line = mode === 'work' && doing ? actionText(doing) : (said ?? t('setupView.reading'))
 
   return (
     <div className="absolute inset-0 z-30 flex flex-col bg-surface-travail">
@@ -205,7 +207,7 @@ export default function SetupView({ project, onClose }: { project: Project; onCl
                       <Blocks text={s.text} reset={piece.id} />
                     </div>
                   ) : (
-                    <Writing />
+                    <Writing activity={s.activity ?? []} />
                   )}
 
                   <div className="mt-5 flex items-center gap-2 border-t pt-4">
@@ -310,12 +312,38 @@ export default function SetupView({ project, onClose }: { project: Project; onCl
   )
 }
 
-/** Waiting for the AI to write: a line that says so, with a caret. */
-function Writing(): React.JSX.Element {
+/** An action of the AI, in words: « Lit app/lib/main.dart ». */
+const actionText = (a: Activity): string => `${t(`setupView.verb.${a.verb}`)}${a.target ? ` ${a.target}` : ''}`
+
+/**
+ * Waiting for the draft: lines that draw themselves where the text will be, and
+ * the AI's last actions sliding in underneath — what it reads, searches, runs.
+ */
+function Writing({ activity = [] }: { activity?: Activity[] }): React.JSX.Element {
+  const last = activity.slice(-4)
   return (
-    <div className="rounded-md border bg-card px-5 py-3.5 text-ui text-muted-foreground">
-      {t('setupView.writing')}
-      <span className="ml-0.5 inline-block h-[15px] w-[7px] translate-y-[2px] animate-pulse rounded-[1px] bg-muted-foreground" />
+    <div className="rounded-md border bg-card px-5 py-4">
+      <div className="flex flex-col gap-2.5">
+        <div className="mep-skel w-[86%]" />
+        <div className="mep-skel w-[72%]" style={{ animationDelay: '120ms' }} />
+        <div className="mep-skel w-[80%]" style={{ animationDelay: '240ms' }} />
+      </div>
+      {last.length > 0 && (
+        <ul className="mt-4 flex flex-col gap-1 border-t pt-3">
+          {last.map((a, i) => (
+            <li
+              key={a.id}
+              className={cn(
+                'mep-act relative flex items-center gap-2 truncate pl-3 font-mono text-note',
+                i === last.length - 1 ? 'mep-now text-foreground/90' : 'text-muted-foreground',
+              )}
+            >
+              <span className="font-sans">{t(`setupView.verb.${a.verb}`)}</span>
+              <span className="truncate">{a.target}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -362,7 +390,7 @@ const SEE_ICON: Record<string, React.ReactNode> = {
 /** The parts, from jarvis.yaml, and Jarvis's proof of each command. */
 function Parts({ s }: { s: SetupState }): React.JSX.Element {
   if (s.partsError) return <p className="rounded-md border bg-card px-4 py-3 text-ui text-etat-attention-texte">{s.partsError}</p>
-  if (!s.parts) return <Writing />
+  if (!s.parts) return <Writing activity={s.activity ?? []} />
   const red = s.checks.filter((c) => c.status === 'red')
   const running = s.checks.some((c) => c.status === 'running' || c.status === 'pending')
   return (
@@ -431,6 +459,15 @@ function Chip({ c }: { c: CheckRow }): React.JSX.Element {
 function Repo({ s }: { s: SetupState }): React.JSX.Element {
   const before = useRef<Set<string>>(new Set())
   const flashing = s.read.filter((r) => !before.current.has(r))
+  // What the AI is reading right now: its first-level entry is marked.
+  const now = s.activity?.at(-1)
+  const nowEntry =
+    now && (now.verb === 'read' || now.verb === 'search' || now.verb === 'write')
+      ? (() => {
+          const parts = now.target.replace(/^« .* » dans /, '').split('/')
+          return parts.length > 1 ? `${parts[0]}/` : parts[0]
+        })()
+      : ''
   useEffect(() => {
     s.read.forEach((r) => before.current.add(r))
   })
@@ -470,6 +507,7 @@ function Repo({ s }: { s: SetupState }): React.JSX.Element {
                 name={key}
                 read={s.read.includes(key)}
                 flash={flashing.includes(key)}
+                now={key === nowEntry}
                 badge={key === 'AGENTS.md' && agentsNew ? t('setupView.new') : undefined}
               />
             )
@@ -491,6 +529,7 @@ function Row({
   flash,
   fresh,
   badge,
+  now,
 }: {
   icon: React.ReactNode
   name: string
@@ -499,9 +538,18 @@ function Row({
   flash?: boolean
   fresh?: boolean
   badge?: string
+  now?: boolean
 }): React.JSX.Element {
   return (
-    <div className={cn('relative flex h-[30px] items-center gap-2 pr-3 text-foreground/80', indent ? 'pl-7' : 'pl-3', flash && 'mep-read', fresh && 'mep-new')}>
+    <div
+      className={cn(
+        'relative flex h-[30px] items-center gap-2 pr-3 text-foreground/80',
+        indent ? 'pl-7' : 'pl-3',
+        flash && 'mep-read',
+        fresh && 'mep-new',
+        now && 'mep-now bg-accent/40 text-foreground',
+      )}
+    >
       {icon}
       <span className="truncate font-mono text-[12.5px]">{name}</span>
       {badge ? (

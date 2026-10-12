@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { PIECES, currentPiece, readEntries, type Check, type PieceStatus, type SetupState } from '../shared/setupPieces.js'
+import { PIECES, currentPiece, readEntries, activityOf, type Activity, type Check, type PieceStatus, type SetupState } from '../shared/setupPieces.js'
 import { foundationOf } from './foundation.js'
 import { runCommands } from './route.js'
 import * as repo from './repo.js'
@@ -28,25 +28,31 @@ export function skip(folder: string, piece: string): void {
   writeFileSync(skippedFile(folder), JSON.stringify([...new Set([...skipped(folder), piece])]))
 }
 
-/** The paths a session read (Read, and the paths of Grep and Glob), from its transcript. */
-function readPaths(session: string): string[] {
+/**
+ * From a session's transcript: the paths it read (Read, and the paths of Grep
+ * and Glob), and its last actions, as the screen says them.
+ */
+function readTranscript(session: string, cwd: string): { paths: string[]; activity: Activity[] } {
   const p = transcriptPath(session)
-  if (!p) return []
-  const out: string[] = []
+  if (!p) return { paths: [], activity: [] }
+  const paths: string[] = []
+  const activity: Activity[] = []
   for (const line of readFileSync(p, 'utf8').split('\n')) {
     if (!line.includes('"tool_use"')) continue
     try {
-      const d = JSON.parse(line) as { message?: { content?: { type: string; input?: Record<string, unknown> }[] } }
+      const d = JSON.parse(line) as { message?: { content?: { type: string; id?: string; name?: string; input?: Record<string, unknown> }[] } }
       for (const c of d.message?.content ?? [])
         if (c.type === 'tool_use') {
           const f = c.input?.['file_path'] ?? c.input?.['path']
-          if (typeof f === 'string') out.push(f)
+          if (typeof f === 'string') paths.push(f)
+          const a = activityOf(c.id ?? String(activity.length), c.name ?? '', c.input ?? {}, cwd)
+          if (a) activity.push(a)
         }
     } catch {
       /* a line being written */
     }
   }
-  return out
+  return { paths, activity: activity.slice(-6) }
 }
 
 // ── The proof of the commands, run by Jarvis once jarvis.yaml is written ──
@@ -132,6 +138,9 @@ export async function setupState(d: {
   const passed = skipped(d.folder)
   const statuses: PieceStatus[] = await Promise.all(
     PIECES.map(async (p): Promise<PieceStatus> => {
+      // The tidy-up leaves no file: its list is a draft, deleted once done; its commit says it.
+      if (p.id === 'tidy' && !existsSync(join(d.cwd, p.file)))
+        return (await repo.hasCommitSince(d.cwd, 'chore(jarvis): tidy')) ? 'done' : passed.includes(p.id) ? 'skip' : 'todo'
       if (!existsSync(join(d.cwd, p.file))) return passed.includes(p.id) ? 'skip' : 'todo'
       const f = await repo.fileProgress(d.cwd, p.file)
       return f.committed && !f.dirty ? 'done' : f.dirty ? 'draft' : passed.includes(p.id) ? 'skip' : 'todo'
@@ -156,6 +165,7 @@ export async function setupState(d: {
       }))
     : null
   const checks = foundation ? checksFor(d.cwd, readFileSync(yaml, 'utf8'), foundation.parts) : []
+  const t = d.session ? readTranscript(d.session, d.cwd) : { paths: [], activity: [] }
   return {
     ...d,
     statuses,
@@ -165,7 +175,8 @@ export async function setupState(d: {
     partsError: error,
     checks,
     tree: repo.tree(d.cwd, '').filter((e) => e.name !== '.jarvis' || existsSync(join(d.cwd, '.jarvis'))),
-    read: d.session ? readEntries(readPaths(d.session), d.cwd) : [],
+    read: readEntries(t.paths, d.cwd),
+    activity: t.activity,
     commits: await repo.commitsAhead(d.cwd),
     last: d.session ? (lastMessage(d.session) ?? '') : '',
   }
