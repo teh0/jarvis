@@ -32,6 +32,13 @@ décider avant de construire.
   workflow 100 % Jarvis, inspiré de Superpowers et de Matt Pocock, sans workflow tiers branché
   (trop différents pour coexister). Superpowers reste branché le temps de la réécriture, qui part de
   sa copie figée plutôt que d'une page blanche.
+- **L'approche** (Theo, 2026-10-12) : **les skills et les agents d'abord, le logiciel ensuite**, comme
+  Matt Pocock et Superpowers. Jarvis devient un catalogue de skills qui marchent seuls, et l'app ne
+  fait que les enchaîner et les montrer. Dans l'ordre : le catalogue (une séance) ; puis **chaque skill
+  écrit et essayé en prototype pendant la carte**, seul dans un terminal Claude sur un vrai ticket,
+  jugé sur son transcript, un à la fois ; puis le câblage dans Jarvis (qui lance quoi, ce que l'écran
+  montre, quand ça attend Theo). Cette carte porte donc l'écriture des skills, par exception au
+  « planifier, ne pas faire ».
 - **Décidé au cadrage de la fondation** (Theo, 2026-10-12), que les tickets ne rediscutent pas :
   - La fondation vit **dans le dépôt**, dans `.jarvis/`, et change par une PR comme le code. Sans
     aucun secret. (Revient sur « rien dans le dépôt du client » de la carte précédente.)
