@@ -110,6 +110,11 @@ exists, keep what the user wrote, move what belongs to a piece there (with their
 add the pointer. `CLAUDE.md` becomes a symlink to `AGENTS.md`, at the root and next to every
 sub-folder `AGENTS.md`. If a `CLAUDE.md` holds content, it moves into `AGENTS.md` first.
 
+**Another workflow's ticket setup** (an "Agent skills" block sending issues to GitHub, Linear…, a
+`docs/agents/issue-tracker.md`): in Jarvis, tickets live in Jarvis. Don't carry that block into
+`AGENTS.md`; say so in the draft's one-line summary, and keep only what still holds (the glossary,
+the ADRs). A session that reads "issues live on GitHub" will open one on the client's tracker.
+
 ## Where it lands
 
 - **A repo with history** (an import): a branch `jarvis/setup`, one commit per piece. At the end,
