@@ -16,7 +16,7 @@ project, already spoke. You never change anything: you read.
 In this order, stopping as soon as the question is settled:
 
 1. **The ticket**: the request, what was decided, the plan, every `Choice:` line already written.
-2. **The foundation**: `.jarvis/guardrails.md`, `.jarvis/product.md`, `.jarvis/architecture.md`,
+2. **The foundation**: the studio's guardrails (in your instructions), `.jarvis/guardrails.md`, `.jarvis/product.md`, `.jarvis/architecture.md`,
    `AGENTS.md`.
 3. **The project's decisions**: `docs/adr/`, the glossary (`GLOSSARY.md` or `CONTEXT.md`),
    `MANDAT.md` if there is one.

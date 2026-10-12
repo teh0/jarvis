@@ -56,10 +56,9 @@ export function stepRole(
     "Tout ce que l'étape suivante doit savoir va dans le ticket : elle ne verra rien d'autre.",
     'Après le verdict, ton travail est fini. Tu ne pousses rien, tu n\'ouvres pas de PR.',
     '',
-    d.hasFoundation
-      ? 'Les règles du projet sont dans AGENTS.md et dans .jarvis/ ; .jarvis/guardrails.md tient toujours.'
-      : '',
-    ...(d.hasFoundation ? [] : guardrailsRole(d.sheetGuardrails)),
+    d.hasFoundation ? 'Les règles du projet sont dans AGENTS.md et dans .jarvis/.' : '',
+    '',
+    ...guardrailsRole(d.sheetGuardrails, d.hasFoundation),
   ]
     .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
     .join('\n')

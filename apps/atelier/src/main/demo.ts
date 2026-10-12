@@ -3,6 +3,7 @@ import {
   SHEET_PARTS,
   isSheetPart,
   sheetRole,
+  guardrailsRole,
   type DemoRow,
   type DemoStepRow,
   type ProjectSheet,
@@ -275,6 +276,7 @@ export function demoRole(sheet: Partial<SheetText> | null, hasFoundation = false
           '',
         ]
       : sheetRole('demo', sheet)),
+    ...(hasFoundation ? guardrailsRole('', true) : []),
   ].join('\n')
 }
 

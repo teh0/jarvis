@@ -2,7 +2,9 @@
 
 <!-- What no agent does on this project, the one that releases included. Each line: the rule,
 then why. Only what could hurt production or other people's work; style belongs to
-`architecture.md`. This comment is for the writer: don't copy it. -->
+`architecture.md`. The studio's guardrails (production first, backward compatibility, data, nothing
+leaves without a person, no secret) already hold for every project: don't repeat them, only what
+is this project's own. This comment is for the writer: don't copy it. -->
 
 - Never <action>. <Why, in one sentence: what breaks, for whom.>
 - Only <step> may <action>. <Why.>

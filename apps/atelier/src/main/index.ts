@@ -158,7 +158,7 @@ import {
 } from '../shared/creation.js'
 import { IMPORT_KICKOFF, addedMessage, importedPartOf, keptMessage, partIdOf, partSeeds, seedImport } from '../shared/import.js'
 import { addImportedProject, repoWrites } from './importProject.js'
-import { isSheetPart } from '../shared/demo.js'
+import { isSheetPart, setStudioGuardrails } from '../shared/demo.js'
 import { ingestConversation, newConversation, type ConversationState } from '../shared/conversation.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 
@@ -630,6 +630,13 @@ app.whenReady().then(() => {
 
   // The database lives in the app's data folder, not in the repo.
   process.env['ATELIER_BASE'] = join(app.getPath('userData'), 'atelier.db')
+  // The studio's guardrails, the same for every project and every session.
+  try {
+    const plugin = pluginDir()
+    if (plugin) setStudioGuardrails(readFileSync(join(plugin, 'guardrails.md'), 'utf8').replace(/^# .*\n+/, ''))
+  } catch {
+    /* without the file, sessions keep the short rule */
+  }
   draft.init(app.getPath('userData'))
 
   // The previous launch's questions and activity markers are necessarily

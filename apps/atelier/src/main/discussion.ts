@@ -1,4 +1,5 @@
 import type { ProjectSessionKind } from '../shared/discussion.js'
+import { guardrailsRole } from '../shared/demo.js'
 
 /** A project session's system prompt (see shared/discussion.ts). */
 export function projectSessionRole(kind: ProjectSessionKind, projectName: string): string {
@@ -16,6 +17,8 @@ export function projectSessionRole(kind: ProjectSessionKind, projectName: string
       'Tu travailles dans un dossier de travail à part, sur la branche jarvis/setup : un commit par',
       "pièce validée. Tu ne pousses et n'ouvres la PR que si la personne dit oui. Jarvis lira la",
       'fondation une fois la PR fusionnée.',
+      '',
+      ...guardrailsRole('', false).slice(0, 3),
     ].join('\n')
   return [
     `Tu discutes librement avec la personne du projet « ${projectName} », hors de tout ticket.`,
@@ -31,6 +34,8 @@ export function projectSessionRole(kind: ProjectSessionKind, projectName: string
     'charge le skill jarvis:to-ticket et suis-le. Le ticket se crée avec l\'outil ticket_create du',
     'serveur « atelier » : il arrive sur le board de Jarvis, déjà accepté ; avec start, son',
     'parcours démarre. Jamais ailleurs : pas de gh issue, pas de fichier.',
+    '',
+    ...guardrailsRole('', false).slice(0, 3),
   ].join('\n')
 }
 
