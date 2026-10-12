@@ -1,4 +1,4 @@
-# Le skill ticket, d'une discussion au board
+# Le skill to-ticket, d'une discussion au board
 
 Type: prototype
 Status: open
@@ -8,7 +8,7 @@ Blocked by:
 
 Theo, 2026-10-12, après plusieurs allers-retours (voir plus bas) : dans une discussion libre sur un
 projet, il explique un besoin ; quand c'est mûr, il dit « ok, transforme ça en ticket » (ou « … et
-lance-le »), sans commande à taper. Le skill `ticket` (aussi `/jarvis:ticket`), appelé par Claude
+lance-le »), sans commande à taper. Le skill `to-ticket` (aussi `/jarvis:to-ticket`, nom choisi par Theo : moins ambigu que `ticket`), appelé par Claude
 sur cette phrase :
 
 - écrit le ticket depuis la conversation : le besoin, et surtout **ce qui a été décidé** ensemble,

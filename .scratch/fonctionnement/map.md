@@ -59,6 +59,10 @@ décider avant de construire.
 - **Un skill ne sait pas combien il y a de sessions** (Theo, 2026-10-12) : on peut en enchaîner
   plusieurs dans une conversation ou un par session neuve, c'est le câblage qui choisit ; tout ce
   qu'un skill lit est écrit (ticket, fondation, plan), jamais « ce qu'on s'est dit plus haut ».
+- **Les skills sont les étapes, Jarvis est le chef d'orchestre et l'écran** (Theo, 2026-10-12) :
+  Jarvis enchaîne les étapes d'un ticket en code, d'après une chaîne écrite dans un seul fichier ;
+  un skill ne sait jamais ce qui vient après lui, le code de Jarvis ne porte jamais de méthode de
+  travail. Hors de Jarvis, les skills se lancent un par un.
 - Esquisse, corrigée par « Les champs de jarvis.yaml » :
   ```
   .jarvis/
