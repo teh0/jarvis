@@ -9,12 +9,21 @@
   "repository": "https://github.com/Les-Ignobles/ignobles-ia-workflow",
   "license": "MIT",
   "keywords": [
-    "atelier",
-    "grilling",
-    "simulator"
+    "jarvis",
+    "skills",
+    "workflow"
   ],
   "skills": [
+    "./skills/cleanup",
+    "./skills/plan",
+    "./skills/implement",
+    "./skills/review",
+    "./skills/setup",
+    "./skills/to-ticket",
     "./skills/grilling",
     "./skills/simulator"
+  ],
+  "agents": [
+    "./agents/answerer.md"
   ]
 }
