@@ -23,10 +23,13 @@ export function chainOf(plugin: string | null): Chain | null {
 /** What each step does, in a line, as the session is told. */
 const JOB: Record<Step, string> = {
   plan: "Tu es l'étape PLAN de ce ticket : tu le situes dans le code, tu dis ce que « fini » veut dire et comment ce sera prouvé, et tu écris les tâches.",
-  implement: "Tu es l'étape CODE de ce ticket : tu construis le plan écrit dans le ticket, tâche par tâche, et tu commites.",
+  implement: "Tu es l'étape CODE de ce ticket : tu construis son plan, tâche par tâche, et tu commites.",
   review: "Tu es l'étape RELECTURE de ce ticket : tu relis les commits contre le ticket, puis contre les règles du projet. Tu ne touches jamais au code.",
   foundation: "Tu es l'étape FONDATION de ce ticket : ce qu'il a changé dans le projet, la fondation (.jarvis/) doit-elle le dire ? Un seul commit docs(jarvis), ou rien.",
 }
+
+/** The steps that write the plan: plan writes it, implement ticks its boxes. */
+const PLAN_WRITERS: readonly Step[] = ['plan', 'implement']
 
 /**
  * A step's system prompt. Short on purpose: the method is the skill's, the
@@ -47,13 +50,18 @@ export function stepRole(
     `Tu travailles seul, dans une session neuve${d.number ? `, sur le ticket n°${d.number}` : ''}. Personne ne te regarde.`,
     'Le ticket N\'EST PAS un fichier : il vit dans Jarvis, par les outils du serveur « atelier ».',
     '',
-    '  ticket_read    lire le ticket (la demande, le plan, les cases, les lignes Choice:)',
+    '  ticket_read    lire le ticket (la demande, les lignes Choice:), puis son plan sous « # Plan »',
     "  ticket_write   écrire le ticket ENTIER : tu gardes tout ce qui y est et tu ajoutes ta partie",
+    ...(PLAN_WRITERS.includes(step)
+      ? ["  plan_write     écrire le plan ENTIER, à sa place : jamais dans le ticket (les cases se cochent là)"]
+      : []),
     `  verdict        rendre ton verdict, une seule fois, à la fin : ${verdicts.join(', ')}`,
     '  ask            poser une question à la personne : seulement après l\'agent answerer',
     '',
     "Quand ton skill dit « quand la session te donne des outils pour écrire le ticket », c'est",
-    "ticket_write ; « marquer la phase finie » ou « rendre le verdict », c'est l'outil verdict.",
+    PLAN_WRITERS.includes(step)
+      ? "ticket_write, et pour le plan plan_write ; « marquer la phase finie » ou « rendre le verdict », c'est l'outil verdict."
+      : "ticket_write ; « marquer la phase finie » ou « rendre le verdict », c'est l'outil verdict.",
     "Tout ce que l'étape suivante doit savoir va dans le ticket : elle ne verra rien d'autre.",
     'Après le verdict, ton travail est fini. Tu ne pousses rien, tu n\'ouvres pas de PR.',
     '',

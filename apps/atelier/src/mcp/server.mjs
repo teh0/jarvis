@@ -56,7 +56,7 @@ const titleOf = (body) => {
 const readTicket = () =>
   db
     .prepare(
-      'select title, body, phase, type from ticket where id = ?',
+      'select title, body, plan, phase, type from ticket where id = ?',
     )
     .get(TICKET) ?? null
 
@@ -70,7 +70,9 @@ const amendments = () =>
 function renderTicket() {
   const t = readTicket()
   if (!t) return "Ce ticket n'existe pas."
-  const body = t.body
+  /* The plan lives apart from the request (its own tab), but whoever reads the
+     ticket reads both: the request first, then the plan. */
+  const body = t.plan?.trim() ? `${t.body || ''}\n\n# Plan\n\n${t.plan.trim()}\n` : t.body
   const added = amendments()
   if (added.length === 0) return body || ''
   const addedLines = added
@@ -483,6 +485,17 @@ const TOOLS = [
         },
       },
       required: ['body'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'plan_write',
+    description:
+      "Écrire le plan ENTIER du ticket, à sa place à lui (l'onglet Plan de Jarvis), jamais dans le ticket : où ça se passe, les choix tranchés, « Fini quand », la preuve, le hors périmètre, les tâches avec leurs cases. ticket_read le rend sous le ticket, après « # Plan ». Pour cocher des cases, réécris le plan entier avec les cases cochées.",
+    inputSchema: {
+      type: 'object',
+      properties: { plan: { type: 'string', description: 'le plan entier, en Markdown, sans le titre « Plan »' } },
+      required: ['plan'],
       additionalProperties: false,
     },
   },
@@ -1196,8 +1209,8 @@ const TOOLS_BY_PHASE = {
   // The setup: it asks; the foundation is written as files in its worktree.
   setup: ['ask', 'secret_request', 'secret_list'],
   // The route's steps (chain.yaml): each reads and writes its ticket, then hands back its verdict.
-  plan: ['ask', 'ticket_read', 'ticket_write', 'preview', 'figma_current', 'verdict', 'secret_request', 'secret_list'],
-  implement: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current', 'verdict', 'secret_request', 'secret_list'],
+  plan: ['ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'figma_current', 'verdict', 'secret_request', 'secret_list'],
+  implement: ['ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'device', 'figma_current', 'verdict', 'secret_request', 'secret_list'],
   review: ['ask', 'ticket_read', 'ticket_write', 'figma_current', 'verdict'],
   foundation: ['ask', 'ticket_read', 'ticket_write', 'verdict'],
   release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish', 'secret_request', 'secret_list'],
@@ -1227,7 +1240,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'ticket_write': {
-      const body = String(a.body ?? '')
+      /* The plan comes back with ticket_read, under « # Plan »: a step that
+         rewrites the whole ticket from it must not copy it into the request. */
+      const body = String(a.body ?? '').split(/^# Plan[ \t]*$/m)[0].trimEnd()
       /* THE SHAPE IS ENFORCED, NOT REQUESTED.
          We described it in the role and in the skill, and still got walls of
          text without a single heading — an instruction you hope is followed
@@ -1251,6 +1266,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (type && type !== previousType)
         db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, now(), TICKET)
       return textResult(type && type !== previousType ? `Ticket écrit, type changé : ${previousType} → ${type}.` : 'Ticket écrit.')
+    }
+
+    case 'plan_write': {
+      const plan = String(a.plan ?? '').trim()
+      if (!plan) return textResult('Refusé : le plan est vide.', true)
+      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(plan, now(), TICKET)
+      return textResult('Plan écrit.')
     }
 
     case 'ask': {

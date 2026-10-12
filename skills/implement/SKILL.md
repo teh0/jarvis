@@ -35,7 +35,8 @@ Read the ticket with its plan, then the project's entry docs (`AGENTS.md`, `CLAU
 they point to). Run `git status`: the plan may have left a red test in the working tree. That is
 task 1's starting point.
 
-**The checklist is your memory.** Each task in the plan has its steps as checkboxes. If a task has
+**The checklist is your memory.** It lives in the plan: when the session gives a tool to write the
+plan, you tick it there, never in the ticket. Each task in the plan has its steps as checkboxes. If a task has
 none, write them under it before starting, the same for every task:
 
 ```
@@ -107,7 +108,7 @@ you write yours.
 ## Handing back
 
 When the session gives you tools to write to the ticket and mark the phase done, use them.
-Otherwise, add to the ticket after the plan, in the ticket's language, and end with the same as
+Your account goes in the ticket, not the plan. Otherwise, add to the ticket after the plan, in the ticket's language, and end with the same as
 your final message:
 
 - **Outcome**: done, or stopped (and the one-line reason).

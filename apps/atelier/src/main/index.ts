@@ -474,7 +474,8 @@ const routeBoardStatus = (
           : 'inProgress'
   const first = sessionsOf(t.id).find((x) => isRouteStep(x.phase)) ?? s
   const demo = demoFactsOf(t, first, done && !question, aliveKeys)
-  const plan = planProgress(t.body ?? '')
+  // The plan in its own place; older tickets have it in their body.
+  const plan = planProgress(t.plan?.trim() ? t.plan : (t.body ?? ''))
   const progress =
     step === 'plan' && own === null
       ? { stage: 'plan' as const, done: 0, total: 0, label: tr('progress.plan') }
@@ -825,6 +826,8 @@ app.whenReady().then(() => {
       // the ticket: a tab appears with nothing else to wire up.
       previews: previews(id),
       body: t?.body ?? '',
+      // The plan the route's plan step wrote, apart from the request (its own tab).
+      plan: t?.plan ?? '',
       // The amendments noted back when the atelier had phases, rendered under
       // the ticket. Nothing writes them anymore; older ones stay readable.
       amendments: ticketAmendments.map((a) => ({ phase: a.phase, text: a.text, at: a.written_at })),

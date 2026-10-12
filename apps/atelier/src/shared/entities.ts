@@ -56,6 +56,8 @@ export type TicketRow = {
   worktree: string
   /** the ticket itself, written by the agent through the atelier's MCP server */
   body: string
+  /** the plan the route's plan step wrote, apart from the request */
+  plan?: string
   /** the original request, waiting for a session to pick it up */
   request: string
   /**

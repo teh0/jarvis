@@ -19,7 +19,8 @@ run in the background, nobody watches you, and nobody answers your questions mid
   verdict "missing information", with the question written out.
 - **You don't decide the product.** A behaviour the request doesn't settle and the code doesn't
   imply is a question, not a guess.
-- **You don't rewrite the request.** `cleanup` did. You add under it.
+- **You don't rewrite the request.** `cleanup` did. Your plan goes in its own place when the
+  session gives one (a tool to write the plan), never into the request; otherwise under it.
 
 ## 1. Read
 
@@ -127,8 +128,8 @@ Read it once with the ticket beside it, and fix what you find in place:
 
 ## Handing back
 
-When the session gives you tools to write the ticket and the plan, use them, then mark the phase
-done. Otherwise your final message is: the brief, the verdict, the tasks. No account of your
+When the session gives you tools to write the ticket and the plan, use them — the plan with the
+plan's tool, the request untouched — then mark the phase done. Otherwise your final message is: the brief, the verdict, the tasks. No account of your
 search beyond "Where it happens".
 
 ## What you'll tell yourself to dodge the work

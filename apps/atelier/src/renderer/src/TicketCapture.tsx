@@ -236,6 +236,8 @@ export default function TicketCapture({
   // progress —, reread by the same poll as the ticket. Null until a workflow
   // has been launched on this ticket.
   const [wf, setWf] = useState<WorkflowRead>(null)
+  // The plan the route's plan step wrote, apart from the request: the Plan tab.
+  const [routePlan, setRoutePlan] = useState('')
   // True from the first read: before that, a missing preview proves nothing.
   const [previewsLoaded, setPreviewsLoaded] = useState(false)
   // The board column and the progress, read from facts by the main process
@@ -523,6 +525,7 @@ export default function TicketCapture({
         setPreviews(c.previews)
         setPreviewsLoaded(true)
         setWf(c.workflow)
+        setRoutePlan(c.plan ?? '')
         setBoardState(c.boardState)
         setPr(c.pr ?? null)
         // Cleaned up: the cleanup says so by calling phase_done, and the main
@@ -1493,6 +1496,8 @@ export default function TicketCapture({
               </>
             )
           })()
+        ) : tab === 'plan' && routePlan.trim() ? (
+          <Document key="plan" text={routePlan} readOnly onChange={() => {}} />
         ) : tab === 'plan' || tab === 'journal' ? (
           <p className="text-ui text-muted-foreground">
             {phase === 'raw'
@@ -1542,7 +1547,7 @@ export default function TicketCapture({
     if ((DOCUMENTS as readonly string[]).includes(v)) {
       const d = v as TicketDocument
       const dimmed =
-        d === 'plan' ? !wf?.plan : d === 'journal' ? !wf?.journal : d === 'demo' ? !hasDemo : false
+        d === 'plan' ? !wf?.plan && !routePlan.trim() : d === 'journal' ? !wf?.journal : d === 'demo' ? !hasDemo : false
       return {
         id: v,
         name: DOCUMENT_NAMES[d],

@@ -54,6 +54,8 @@ export type TicketContent = {
   /** the pages a session put on screen, as tabs */
   previews: { id: number; url: string; title: string; phase: string }[]
   body: string
+  /** the plan the route's plan step wrote, apart from the request; empty before */
+  plan: string
   /** what the old phases added to the ticket along the way */
   amendments: { phase: string; text: string; at: string }[]
   /** what the workflow wrote in the worktree; null before it's launched */
