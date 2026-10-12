@@ -30,3 +30,10 @@ de fond. **La chaîne vit dans un seul fichier** (la table verdict → étape su
 avec les allers-retours), que Jarvis lit : pas de doublon, un changement à un seul endroit. Hors de
 Jarvis, on lance les skills un par un, à la manière de Matt. Ce ticket arrête la forme et la place
 de ce fichier.
+
+La reprise après une interruption (Theo, 2026-10-12, piste à arrêter ici) : l'état vit dans le
+ticket et le worktree, pas dans la boucle. Au redémarrage, Jarvis relit les tickets En cours ; la
+première étape sans verdict est celle qui a été coupée, relancée dans une session neuve qui reçoit
+le ticket ; `implement` reprend à la première case non cochée du plan. Une tâche coupée au milieu
+(des fichiers modifiés, pas commités) : mise de côté par un `git stash` nommé, puis refaite. Une
+session neuve plutôt que la reprise de la conversation coupée : le même résultat à chaque fois.
