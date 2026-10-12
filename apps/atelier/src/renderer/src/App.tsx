@@ -312,6 +312,8 @@ export default function App(): React.JSX.Element {
                   rightPanel={rightPanelOpen}
                 />
               )}
+              {/* The setup of a project just added: over the content, like a release, not over the title bar. */}
+              {settingUp && <ProjectSession project={settingUp} kind="setup" onClose={() => setSettingUp(null)} />}
             </SidebarInset>
 
           </SidebarProvider>
@@ -354,8 +356,6 @@ export default function App(): React.JSX.Element {
           }}
         />
       )}
-
-      {settingUp && <ProjectSession project={settingUp} kind="setup" onClose={() => setSettingUp(null)} />}
 
       {setup && (
         <SetupTunnel

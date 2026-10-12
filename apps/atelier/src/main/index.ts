@@ -1500,6 +1500,23 @@ app.whenReady().then(() => {
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
     const key = PROJECT_SESSION_KEY(kind, p.slug)
     if (terminal.alive().includes(key)) return { ok: true, reason: '', key }
+    // A second call while the first is still preparing (the screen mounts twice
+    // in development) waits for it instead of creating the worktree again.
+    const pending = startingSessions.get(key)
+    if (pending) return pending
+    const start = openProjectSession(p, project, kind, key)
+    startingSessions.set(key, start)
+    return start.finally(() => startingSessions.delete(key))
+  }
+
+  const startingSessions = new Map<string, Promise<{ ok: boolean; reason: string; key: string }>>()
+
+  const openProjectSession = async (
+    p: { slug: string; name: string },
+    project: string,
+    kind: ProjectSessionKind,
+    key: string,
+  ): Promise<{ ok: boolean; reason: string; key: string }> => {
     const folderId = PROJECT_SESSION_FOLDER_ID(kind, p.slug)
     draft.create(folderId)
     let cwd = project
