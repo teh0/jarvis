@@ -300,6 +300,12 @@
     "openPr": "Ouvrir la PR « Mise en place de Jarvis »",
     "prMessage": "Pousse la branche jarvis/setup et ouvre la PR « Mise en place de Jarvis ». Puis dis-moi son lien."
   },
+  "projectDocs": {
+    "glossaryTab": "Glossaire",
+    "decisionsTab": "Décisions",
+    "noDecisions": "Aucune décision écrite pour l’instant. Elles naissent dans docs/adr/ quand un choix difficile à défaire est fait.",
+    "noGlossary": "Pas encore de glossaire : la mise en place l’écrit (.jarvis/glossary.md), avec les domaines du projet et leurs mots."
+  },
   "foundation": {
     "tab": "Fondation",
     "titleNone": "Pas encore de fondation",

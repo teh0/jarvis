@@ -16,6 +16,7 @@ import { t } from '../../shared/i18n'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
 import ProjectFoundation from './ProjectFoundation'
+import { ProjectDecisions, ProjectGlossary } from './ProjectDocs'
 import ProjectSheet from './ProjectSheet'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
@@ -57,7 +58,11 @@ export default function ProjectPage({
 
   const moved = project.git.dirty + project.git.ahead + project.git.behind
 
-  const [tab, setTab] = useState<'scopes' | 'foundation' | 'mcp' | 'sheet' | 'figma'>('foundation')
+  const [tab, setTab] = useState<'scopes' | 'foundation' | 'glossary' | 'decisions' | 'mcp' | 'sheet' | 'figma'>('foundation')
+  const [decisions, setDecisions] = useState<number | null>(null)
+  useEffect(() => {
+    void window.atelier.decisions(project.path).then((l) => setDecisions(l.length))
+  }, [project.path])
 
   // The project's image: a file you pick, or drop onto the icon.
   const icon = useProjectIcon(project.path)
@@ -180,6 +185,8 @@ export default function ProjectPage({
           [
             ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
             ['foundation', t('foundation.tab'), null],
+            ['glossary', t('projectDocs.glossaryTab'), null],
+            ['decisions', t('projectDocs.decisionsTab'), decisions],
             ['mcp', t('projectPage.tabs.mcp'), servers],
             ['sheet', t('projectPage.tabs.sheet'), null],
             ['figma', t('projectPage.tabs.figma'), figmas],
@@ -243,6 +250,10 @@ export default function ProjectPage({
       )}
 
       {tab === 'foundation' && <ProjectFoundation project={project} />}
+
+      {tab === 'glossary' && <ProjectGlossary project={project} />}
+
+      {tab === 'decisions' && <ProjectDecisions project={project} />}
 
       {tab === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
 

@@ -227,6 +227,10 @@ const atelier = {
     skip: (project: string, piece: string): Promise<void> => ipcRenderer.invoke('setupView:skip', project, piece),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),
   },
+  /** A project's decisions (ADRs) and its glossary, for its page. */
+  decisions: (project: string): Promise<{ file: string; number: number; title: string; status: string; body: string }[]> =>
+    ipcRenderer.invoke('decisions:list', project),
+  glossary: (project: string): Promise<{ file: string; text: string } | null> => ipcRenderer.invoke('glossary:read', project),
   /** A project's foundation (.jarvis/), from its repo or from the setup's worktree. */
   foundation: (
     project: string,

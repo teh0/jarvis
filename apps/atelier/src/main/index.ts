@@ -1,6 +1,6 @@
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
 import { join, extname, basename } from 'node:path'
-import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
@@ -1669,6 +1669,40 @@ app.whenReady().then(() => {
   ipcMain.handle('projectSession:stop', (_e, project: string, kind: ProjectSessionKind) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (p) terminal.close(PROJECT_SESSION_KEY(kind, p.slug))
+  })
+
+  /**
+   * A project's decisions (ADRs, `docs/adr/`) and its glossary, for its page:
+   * from the repo, or from the setup's worktree before its PR is merged.
+   */
+  const docsDirOf = (project: string): string => {
+    const p = declaredProjects().find((x) => x.path === project)
+    const setupDir = p ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : ''
+    return !existsSync(join(project, '.jarvis')) && setupDir && existsSync(join(setupDir, '.jarvis')) ? setupDir : project
+  }
+  ipcMain.handle('decisions:list', (_e, project: string) => {
+    const dir = docsDirOf(project)
+    for (const sub of ['docs/adr', 'docs/decisions']) {
+      const d = join(dir, sub)
+      if (!existsSync(d)) continue
+      return readdirSync(d)
+        .filter((f) => /^\d+.*\.md$/.test(f))
+        .sort()
+        .map((file) => {
+          const body = readFileSync(join(d, file), 'utf8')
+          const title = /^#\s+(.+)$/m.exec(body)?.[1]?.replace(/^\d+\s*[·.:-]\s*/, '').trim() ?? file
+          const status = /^(?:\*\*)?(?:status|statut)(?:\*\*)?\s*:\s*(.+)$/im.exec(body)?.[1]?.trim()
+            ?? /^\*\*([^*]+)\.\*\*/m.exec(body)?.[1]?.trim() ?? ''
+          return { file: `${sub}/${file}`, number: Number(/^(\d+)/.exec(file)?.[1] ?? 0), title, status, body }
+        })
+    }
+    return []
+  })
+  ipcMain.handle('glossary:read', (_e, project: string) => {
+    const dir = docsDirOf(project)
+    for (const f of ['.jarvis/glossary.md', 'GLOSSARY.md', 'CONTEXT.md'])
+      if (existsSync(join(dir, f))) return { file: f, text: readFileSync(join(dir, f), 'utf8') }
+    return null
   })
 
   /**
