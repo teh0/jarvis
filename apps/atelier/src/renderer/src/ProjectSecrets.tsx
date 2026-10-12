@@ -38,6 +38,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
   }
   const own = list.filter((s) => s.scope === 'project')
   const studio = list.filter((s) => s.scope === 'studio')
+  const toImport = envNames.filter((e) => !own.some((s) => s.name === e.name))
 
   return (
     <div className="flex flex-col gap-6">
@@ -60,11 +61,11 @@ export default function ProjectSecrets({ project }: { project: Project }): React
         </RowGroup>
       </section>
 
-      {envNames.length > 0 && (
+      {toImport.length > 0 && (
         <section className="flex flex-col gap-1.5">
           <h3 className="text-ui font-medium">{t('projectSecrets.fromEnv')}</h3>
           <RowGroup>
-            {envNames.map((e) => (
+            {toImport.map((e) => (
               <div key={e.name} className="flex h-9 items-center gap-3 px-3">
                 <span className="font-mono text-note">{e.name}</span>
                 <span className="font-mono text-note text-muted-foreground">{e.file}</span>
