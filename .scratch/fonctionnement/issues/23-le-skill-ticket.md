@@ -28,3 +28,18 @@ lance chaque étape dans sa propre session, pour garder un vrai onglet de termin
 (suivi en direct, coût, relance, taper quand l'étape attend). Des sous-agents dans une session
 n'ont pas de terminal à eux. `ticket` sert hors de Jarvis et aux essais ; les deux suivent la même
 chaîne.
+
+**Revu avec Theo, même jour** : « tellement stylé d'avoir une commande ticket qui gère cette
+logique et que ce qu'elle produit soit représenté dans l'UI ; comme ça on évite un doublon ». La
+direction devient : **`/jarvis:ticket` mène la chaîne, aussi dans Jarvis**, et l'écran ne fait que
+représenter ce qu'il produit (le ticket, les verdicts, les cases, et un onglet par étape lu en
+direct dans la transcription de son sous-agent). Revient sur la boucle en code de la décision 017,
+à réécrire en résolvant ce ticket. À tenir :
+- un sous-agent n'a pas de terminal : l'onglet d'une étape est une vue lisible en direct, pas un
+  terminal où taper ; on ne parle qu'à la session `ticket` ;
+- un sous-agent qui lance un sous-agent marche mais en tâche de fond (essayé : la réponse imbriquée
+  n'était pas revenue) : `implement`, qui délègue déjà par tâche, tourne donc dans la session
+  `ticket` elle-même, les autres étapes en sous-agents ;
+- reprise : relancer `ticket` reprend à l'étape que dit le ticket (l'état y vit) ;
+- ce que Jarvis fait encore lui-même (worktree, `verify` comme preuve, file des démos, jetons)
+  devient des outils que `ticket` appelle.

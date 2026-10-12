@@ -18,6 +18,11 @@ show the draft, they approve or correct, you write it, next piece.
 - `.mcp.json` stays at the root and is the only place for MCP servers. Tool versions live in the
   ecosystem's own file (`.nvmrc`, `codemagic.yaml`…). Neither goes in `.jarvis/`.
 
+- **You write in the repo, nowhere else.** Not the user's memory files, not global config. A fix the
+  machine needs (`pod repo update`, a tool to install) is the user's call: say it, run it on a yes.
+- **Every fact you write, you checked**, and checked against the others: a test account that turns
+  out to be someone's personal one can't stay "the test account" two pieces later.
+
 The shape of each piece is in `templates/` next to this file. Follow it; never copy it as is.
 
 | Piece | | Written when skipped |
