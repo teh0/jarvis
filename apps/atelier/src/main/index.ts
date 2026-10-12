@@ -2101,6 +2101,10 @@ app.whenReady().then(() => {
     if (!t) return demos.closeDemo(d.id, 'cancelled', tr('main.demo.ticketGone'))
     if (!t.worktree) return demos.closeDemo(d.id, 'blocked', tr('main.noWorktree'))
     demos.startDemo(d.id)
+    // Your answer to the previous attempt: the same conversation resumes with
+    // it, so the demo keeps what it saw and tried. Otherwise, a fresh session.
+    const previous = d.reply ? sessionFor(d.ticket, DEMO) : null
+    if (previous) draft.setResumeNote(d.ticket, previous.id, tr('main.demo.replyKickoff', { attempt: d.attempt - 1, reply: d.reply }))
     try {
       const r = await openTerminal(toAllWindows, termKey(d.ticket, DEMO), {
         cwd: t.worktree,
@@ -2108,7 +2112,7 @@ app.whenReady().then(() => {
         type: t.type,
         cols: 120,
         rows: 32,
-        fresh: true,
+        fresh: !previous,
       })
       demos.setDemoSession(d.id, r.session)
     } catch (e) {
@@ -2786,6 +2790,14 @@ app.whenReady().then(() => {
         })
         .reverse(),
     }
+  })
+
+  /** Your answer to what the demo saw: the next attempt resumes its conversation with it. */
+  ipcMain.handle('demo:reply', (_e, ticket: string, text: string) => {
+    const reply = String(text ?? '').trim()
+    if (!reply) return { ok: false, reason: '' }
+    if (!localTicket(ticket)?.worktree) return { ok: false, reason: tr('main.noWorktreeYet') }
+    return demos.enqueueReply(ticket, reply) ? { ok: true, reason: '' } : { ok: false, reason: tr('main.demo.alreadyRunning') }
   })
 
   /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Camera, ChevronRight, Circle, Play, RotateCcw } from 'lucide-react'
+import { Camera, ChevronRight, Circle, MessageSquareReply, Play, RotateCcw } from 'lucide-react'
 import { cn } from 'cn'
 import { formatDuration } from '../../shared/format'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
@@ -7,6 +7,7 @@ import { RelativeTime } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import StepAnswerDialog from './StepAnswerDialog'
 import { ordinal, todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
 
@@ -51,6 +52,7 @@ export default function Demo({
   const [expanded, setExpanded] = useState<Record<number, boolean>>({})
   const [zoomed, setZoomed] = useState<DemoAttempt['steps'][number] | null>(null)
   const [refusal, setRefusal] = useState('')
+  const [replying, setReplying] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -76,6 +78,8 @@ export default function Demo({
   if (!d) return <p className="px-4 py-3 text-ui text-muted-foreground">{tr('demo.reading')}</p>
 
   const [current, ...previous] = d.attempts
+  // What the demo saw, to answer: a finished attempt that didn't pass.
+  const answerable = canLaunch && (current?.state === 'blocked' || current?.state === 'failed')
   const launchButton =
     canLaunch && current?.state !== 'running' ? (
       <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-note" onClick={launch}>
@@ -104,6 +108,23 @@ export default function Demo({
           queueRank={current.state === 'queued' ? d.queueRank : null}
           action={launchButton}
           zoom={setZoomed}
+          onReply={answerable ? () => setReplying(true) : undefined}
+        />
+      )}
+      {replying && current && (
+        <StepAnswerDialog
+          step="demo"
+          note={[current.summary, ...todoOf(current.todo).map((l) => `- ${l}`)].filter(Boolean).join('\n\n')}
+          title={tr('demo.replyTitle')}
+          hint={tr('demo.replyHint')}
+          placeholder={tr('demo.replyPlaceholder')}
+          onClose={() => setReplying(false)}
+          onSend={async (text) => {
+            const r = await window.atelier.demoReply(ticket, text)
+            if (!r.ok) setRefusal(r.reason)
+            setReplying(false)
+            void window.atelier.demo(ticket).then(setD)
+          }}
         />
       )}
 
@@ -149,8 +170,11 @@ function Attempt({
   collapsed,
   toggle,
   zoom,
+  onReply,
 }: {
   t: DemoAttempt
+  /** answer what it saw: the next attempt resumes its conversation */
+  onReply?: () => void
   queueRank: number | null
   action?: React.ReactNode
   /** earlier attempts are collapsed; the current one never is */
@@ -218,7 +242,13 @@ function Attempt({
               <span className="text-muted-foreground">{t.reason}</span>
             </div>
           )}
-          {(t.summary || todo.length > 0) && (
+          {t.reply && (
+            <div className="mesure flex flex-col gap-1 border-b px-4 py-3">
+              <span className="text-note text-muted-foreground">{tr('demo.yourReply')}</span>
+              <p className="whitespace-pre-wrap text-ui">{t.reply}</p>
+            </div>
+          )}
+          {(t.summary || todo.length > 0 || onReply) && (
             /* What the person reads first: why, in a sentence, and what they have
                to do. The steps below are the evidence, opened on demand. */
             <div className="mesure flex flex-col gap-3 border-b px-4 py-3.5">
@@ -241,9 +271,17 @@ function Attempt({
                   </ul>
                 </div>
               )}
+              {onReply && (
+                <div>
+                  <Button size="sm" variant="outline" className="h-7 gap-1.5 text-ui" onClick={onReply}>
+                    <MessageSquareReply className="size-3.5" />
+                    {tr('demo.reply')}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
-          {t.steps.length > 0 && (t.summary || todo.length > 0) && (
+          {t.steps.length > 0 && (t.summary || todo.length > 0 || onReply) && (
             <div className="flex h-8 items-center px-4 text-note text-muted-foreground">{tr('demo.scenario')}</div>
           )}
           {t.state === 'running' && t.steps.length === 0 && (

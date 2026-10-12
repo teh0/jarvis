@@ -197,6 +197,8 @@ const atelier = {
   demo: (ticket: string): Promise<{ queueRank: number | null; attempts: DemoAttempt[] }> =>
     ipcRenderer.invoke('demo:read', ticket),
   /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */
+  demoReply: (ticket: string, text: string): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('demo:reply', ticket, text),
   startDemo: (ticket: string): Promise<{ ok: boolean; reason: string }> =>
     ipcRenderer.invoke('demo:start', ticket),
   /** A project's sheet, null until someone writes it. */

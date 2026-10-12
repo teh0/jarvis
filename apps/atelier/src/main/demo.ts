@@ -194,6 +194,20 @@ export function jumpQueue(ticket: string): boolean {
   return true
 }
 
+/**
+ * You answered what the demo saw: a new attempt, ahead of the others, that will
+ * resume the demo's conversation with your answer. False while one runs.
+ */
+export function enqueueReply(ticket: string, reply: string): boolean {
+  const active = activeDemos()
+  if (active.some((x) => x.ticket === ticket)) return false
+  const front = Math.max(0, ...active.map((x) => x.priority)) + 1
+  const last = demosOf(ticket).at(-1)
+  const id = enqueueDemo(ticket, (last?.attempt ?? 0) + 1, front)
+  open(dbPath()).prepare('update demo set reply = ? where id = ?').run(reply, id)
+  return true
+}
+
 /** The demo starts: its session is born. */
 export function startDemo(id: number, session = ''): void {
   open(dbPath())

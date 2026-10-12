@@ -856,6 +856,11 @@
     "reading": "Lecture de la démo…",
     "launchNow": "Lancer la démo maintenant",
     "relaunch": "Relancer la démo",
+    "reply": "Répondre à la démo",
+    "replyTitle": "Répondre à la démo",
+    "replyHint": "Ta réponse rouvre sa conversation : elle en tient compte et rejoue. Tu pourras continuer à lui parler dans sa session.",
+    "replyPlaceholder": "Ex. : utilise la base de staging, ses accès sont dans les secrets du projet.",
+    "yourReply": "Ta réponse",
     "why": "Pourquoi",
     "yourMove": "À faire de ton côté",
     "scenario": "Le scénario",
@@ -1127,6 +1132,7 @@
       "ticketGone": "Le ticket a disparu.",
       "notStarted": "La session de démo n'a pas démarré : {{error}}",
       "stoppedEarly": "La session de démo s'est arrêtée avant d'avoir rapporté toutes ses étapes.",
+      "replyKickoff": "La personne répond à ce que tu as constaté à la tentative {{attempt}} :\n\n{{reply}}\n\nC'est une nouvelle tentative. Si sa réponse est une question, réponds-lui d'abord ici. Sinon, tiens-en compte : réécris le plan avec demo_plan s'il le faut, rejoue les étapes avec demo_step, et termine par demo_summary si une étape n'est pas ok.",
       "alreadyRunning": "La démo de ce ticket tourne déjà."
     },
     "release": {

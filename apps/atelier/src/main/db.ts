@@ -892,6 +892,14 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'demo', 'todo', "text not null default '[]'")
     },
   },
+  {
+    name: 'demo: the answer that opened an attempt',
+    run: (d) => {
+      // You answer what the demo saw; the next attempt resumes its conversation
+      // with your answer, and keeps it to show above its steps.
+      addColumn(d, 'demo', 'reply', "text not null default ''")
+    },
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

@@ -245,6 +245,8 @@ export type DemoRow = {
   summary: string
   /** what the person has to do for the next attempt to get through, as a JSON list of lines */
   todo: string
+  /** the person's answer to the previous attempt, which opened this one in the same conversation */
+  reply: string
   /** the send-back to code: sent to the workflow, then picked up by it */
   feedback: '' | 'sent' | 'resumed'
   /** when the verification plan was written */

@@ -17,6 +17,7 @@ import {
   projectSheet,
   enqueueDemo,
   jumpQueue,
+  enqueueReply,
   requeueInterrupted,
 } from './demo.js'
 import { nextDemo } from '../shared/demo.js'
@@ -141,6 +142,19 @@ describe('the demo queue, in the database', () => {
     expect(jumpQueue('tz')).toBe(true)
     closeDemo(x, 'passed')
     expect(nextDemo(activeDemos())?.ticket).toBe('tz')
+  })
+
+  it('an answer to a blocked demo queues the next attempt first, carrying the answer', () => {
+    for (const d of activeDemos()) closeDemo(d.id, 'cancelled')
+    enqueueDemo('tq', 1)
+    const b = enqueueDemo('tr', 1)
+    startDemo(b)
+    closeDemo(b, 'blocked')
+    expect(enqueueReply('tr', 'utilise la base de staging')).toBe(true)
+    expect(demosOf('tr').at(-1)).toMatchObject({ attempt: 2, state: 'queued', reply: 'utilise la base de staging' })
+    expect(nextDemo(activeDemos())?.ticket).toBe('tr')
+    // Not twice: the answered attempt is already waiting.
+    expect(enqueueReply('tr', 'encore')).toBe(false)
   })
 
   it('a ticket with no queued demo gets one, at the next attempt', () => {

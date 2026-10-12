@@ -341,8 +341,10 @@ démo » à droite, « Lancer la démo maintenant » avant la première). Les te
 repliées. **Ce qu'on lit d'abord** (Theo, 2026-10-12 : « rien n'est mis en valeur pour
 m'expliquer ») : une démo bloquée ou ratée ouvre sur son résumé, écrit une fois par la session
 (`demo_summary`) — « Pourquoi », une phrase en 14 px, puis « À faire de ton côté », un geste par
-ligne. Pas de couleur : la bannière ambre du ticket porte déjà l'alerte, et reprend ce
-« Pourquoi ». Dessous, « Le scénario » : une étape = une ligne de 32 px façon GitHub Actions —
+ligne, puis « Répondre à la démo » : ta réponse (le dialogue des étapes qui t'attendent) rouvre
+sa conversation dans une nouvelle tentative, qui la montre en tête (« Ta réponse ») ; tu lui
+parles ensuite dans sa session. Pas de couleur : la bannière ambre du ticket porte déjà
+l'alerte, et reprend ce « Pourquoi ». Dessous, « Le scénario » : une étape = une ligne de 32 px façon GitHub Actions —
 chevron, `IconeEtat` seule en gris (le mot est dans l'en-tête de la tentative, et en info-bulle),
 numéro mono, le geste tronqué sur une ligne, une icône d'appareil photo s'il y a une capture, la
 durée mono. Un clic l'ouvre sur « Geste », « Attendu » et « Vu » en 13 px (« Vu » en rouge sur un
