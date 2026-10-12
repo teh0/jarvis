@@ -49,13 +49,14 @@ describe('a release', () => {
 })
 
 describe('the release role', () => {
-  it('carries the atelier rule, the project guardrails and the method', () => {
+  it('carries the atelier rule, the project guardrails and points to the skill', () => {
     const c = releaseRole({ guardrails: 'Aucun paiement réel.', release_process: 'Tag app-v<version>, Codemagic.', launch: 'flutter run' })
     expect(c).toMatch(/ceux qui l'utilisent déjà/)
     expect(c).toContain('Aucun paiement réel.')
     expect(c).toContain('Livraison :\nTag app-v<version>, Codemagic.')
     expect(c).not.toContain('flutter run')
     expect(c).toContain('release_finish')
-    expect(c.indexOf('TA MÉTHODE')).toBeGreaterThan(c.indexOf('GARDE-FOUS'))
+    // The method is the release skill's, loaded by the session.
+    expect(c).toContain('skill jarvis:release')
   })
 })

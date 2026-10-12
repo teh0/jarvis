@@ -1447,6 +1447,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             ? `${t.pr_url} (déjà fusionnée dans main)`
             : `${t.pr_url} (ouverte${t.pr_ci ? `, CI ${t.pr_ci === 'running' ? 'en cours' : t.pr_ci === 'green' ? 'verte' : t.pr_ci === 'red' ? 'rouge' : t.pr_ci}` : ''})`
       const f = db.prepare('select * from project_sheet where project = ?').get(l.project)
+      // The foundation, when the project has one, says how it ships and what must hold.
+      const own = (name) => {
+        try {
+          return readFileSync(join(l.worktree || '', '.jarvis', name), 'utf8').trim()
+        } catch {
+          return ''
+        }
+      }
+      const howToShip = own('release.md') || f?.release_process
+      const guardrails = own('guardrails.md') || f?.guardrails
       return textResult(
         [
           `Livraison ${l.id} du projet ${l.project}, lancée le ${l.created_at.slice(0, 16).replace('T', ' ')}.`,
@@ -1454,8 +1464,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           `Tickets (${tickets.length}) :`,
           ...tickets.map((t) => `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Sans titre'} — PR ${pr(t)}`),
           '',
-          `Livraison : ${f?.release_process || '(non dit — analyse le dépôt et propose cette partie avec project_sheet_propose avant de rien fusionner)'}`,
-          `Garde-fous : ${f?.guardrails || '(non dit)'}`,
+          `Livraison : ${howToShip || '(non dit — analyse le dépôt et propose .jarvis/release.md avant de rien fusionner)'}`,
+          `Garde-fous : ${guardrails || '(non dit)'}`,
         ].join('\n'),
       )
     }

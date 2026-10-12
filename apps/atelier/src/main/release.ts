@@ -1,7 +1,6 @@
 import { open, dbPath, localTicket } from './db.js'
 import type { ReleaseState, ReleaseRow } from '../shared/release.js'
 import { sheetRole, type SheetText } from '../shared/demo.js'
-import { method } from './plugin.js'
 import { t } from '../shared/i18n/index.js'
 
 /**
@@ -84,8 +83,11 @@ export function releaseRole(sheet: Partial<SheetText> | null): string {
     "- `ask` : poser des questions à l'utilisateur, en cartes dans son interface.",
     '- `release_finish` : déclarer la livraison faite, ou échouée. Une fois, à la fin.',
     '',
+    // The method is the `release` skill's; how this project ships, its
+    // `.jarvis/release.md` (release_read gives it), its old sheet otherwise.
+    'Ta méthode : le skill jarvis:release. Charge-le avant tout (outil Skill) et suis-le.',
+    '',
     ...sheetRole('release', sheet),
-    ...method('release'),
   ].join('\n')
 }
 
