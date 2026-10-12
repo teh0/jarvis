@@ -119,6 +119,9 @@ décider avant de construire.
   place » (`setup_open`, qui ouvre l'écran de mise en place). À penser d'ensemble, pas au coup par
   coup : lancer une livraison, reprendre un ticket qui attend, répondre à une question, ouvrir un
   ticket existant ; ce que la discussion sait du board ; comment Theo voit qu'un pont a été pris.
+- **Le glossaire affiché en cartes** (Theo, 2026-10-12) : son format est déjà fixe (domaines, puis
+  `**Mot**:`, sens, `_Avoid_:`) ; Jarvis pourrait le lire comme des données (une carte par domaine,
+  les mots, ceux à éviter, une recherche), avec une vérification du format.
 - **Le ménage** : le code des workflows (fiche, copie figée, onglets Plan/Journal), la fiche du
   projet en base et les `methods/` restent pour les anciens tickets ; à retirer quand plus rien
   n'en dépend.
