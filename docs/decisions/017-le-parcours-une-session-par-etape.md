@@ -1,6 +1,6 @@
 # 017 · Le parcours : une session par étape, une boucle qui lit le ticket
 
-**Adoptée.** 2026-10-12. Renverse [011](011-les-workflows-se-branchent-par-une-fiche.md) en entier
+**Adoptée.** 2026-10-12, en partie remplacée par [021](021-une-session-par-ticket.md) (une session par ticket). Renverse [011](011-les-workflows-se-branchent-par-une-fiche.md) en entier
 (plus de workflow, plus de fiche de workflow) et achève [016](016-un-workflow-100-jarvis.md).
 Garde les colonnes de [010](010-deux-etats-par-ticket.md).
 
