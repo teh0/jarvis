@@ -1,6 +1,6 @@
 import { open, dbPath, localTicket } from './db.js'
 import type { ReleaseState, ReleaseRow } from '../shared/release.js'
-import { sheetRole, type SheetText } from '../shared/demo.js'
+import { guardrailsRole, sheetRole, type SheetText } from '../shared/demo.js'
 import { t } from '../shared/i18n/index.js'
 
 /**
@@ -71,7 +71,24 @@ export function finishRelease(id: number, state: Exclude<ReleaseState, 'running'
  * method. A part that changes along the way, through an accepted proposal, it
  * reads again (`release_read`, `project_sheet_read`).
  */
-export function releaseRole(sheet: Partial<SheetText> | null): string {
+export function releaseRole(sheet: Partial<SheetText> | null, hasFoundation = false): string {
+  // A project with a foundation ships the way `.jarvis/release.md` says; the
+  // old sheet only speaks for a project that has none yet.
+  if (hasFoundation)
+    return [
+      "Tu fais une LIVRAISON dans Jarvis, l'app de bureau du studio Les Ignobles : tu mets en prod un",
+      "lot de tickets d'un projet. Tu tournes dans un dossier de travail créé pour elle : une copie du",
+      'dépôt sur la branche principale, détachée.',
+      '',
+      "Les outils de Jarvis (serveur MCP « atelier ») :",
+      '- `release_read` : ta livraison — ses tickets, leurs PR, la façon de livrer (.jarvis/release.md) et les garde-fous (.jarvis/guardrails.md).',
+      "- `ask` : poser des questions à l'utilisateur, en cartes dans son interface.",
+      '- `release_finish` : déclarer la livraison faite, ou échouée. Une fois, à la fin.',
+      '',
+      'Ta méthode : le skill jarvis:release. Charge-le avant tout (outil Skill) et suis-le.',
+      '',
+      ...guardrailsRole('', true),
+    ].join('\n')
   return [
     "Tu fais une LIVRAISON dans Jarvis, l'app de bureau du studio Les Ignobles : tu mets en prod un",
     "lot de tickets d'un projet. Tu tournes dans un dossier de travail créé pour elle : une copie du",

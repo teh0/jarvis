@@ -59,4 +59,13 @@ describe('the release role', () => {
     // The method is the release skill's, loaded by the session.
     expect(c).toContain('skill jarvis:release')
   })
+
+  it('with a foundation, sends to .jarvis/ and never to the old sheet', () => {
+    const c = releaseRole({ guardrails: 'Aucun paiement réel.', release_process: 'Tag app-v<version>.' }, true)
+    expect(c).toContain('.jarvis/release.md')
+    expect(c).toContain('.jarvis/guardrails.md')
+    expect(c).not.toContain('Aucun paiement réel.')
+    expect(c).not.toContain('project_sheet')
+    expect(c).toContain('skill jarvis:release')
+  })
 })

@@ -2211,7 +2211,7 @@ app.whenReady().then(() => {
           command: 'claude',
           args: [
             '--session-id', session,
-            '--append-system-prompt', [releases.releaseRole(demos.projectSheet(project)), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
+            '--append-system-prompt', [releases.releaseRole(demos.projectSheet(project), existsSync(join(folder, '.jarvis', 'jarvis.yaml'))), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
             // Bash: merge, tag, follow a deployment. No Agent: the release
             // follows a process, it doesn't explore.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
