@@ -679,8 +679,7 @@ export default function TicketCapture({
   const stepAlive = (currentStep !== null && isAlive(currentStep)) || isAlive(TICKET)
   /** Has the work started, by the route or by an old workflow? */
   const hasWork = hasWorkflow || routeSteps.length > 0 || hasTicketSession
-  /** Clicked « Reprendre la conversation »: the ticket session's terminal mounts, and resumes it. */
-  const [ticketResumed, setTicketResumed] = useState(false)
+
 
   // The session tabs: the cleanup, then the workflow once launched.
   const sessionTabs: SessionPhase[] = [
@@ -742,8 +741,10 @@ export default function TicketCapture({
     // would resume it, and a ticket « à vérifier » would restart without being
     // asked. We show it alive, open, or when we clicked to resume.
     (sessionTab === TICKET
-      ? // The ticket session: alive, or reopened by hand to talk to it.
-        isAlive(TICKET) || ticketResumed
+      ? // The ticket session reopens on its own when the ticket is on screen
+        // (Theo, 2026-10-12): mounting its terminal resumes its conversation,
+        // and you talk to it without a click.
+        isAlive(TICKET) || hasTicketSession
       : sessionTab === DEMO || isRouteStep(sessionTab)
       ? // A demo, a route step, never reopen from the screen: only while alive.
         // A finished step is read in its readable view; « Lancer » resumes the route.
@@ -1443,19 +1444,6 @@ export default function TicketCapture({
     if (p === WORKFLOW && launching) return null
     // A finished demo is not resumed: the next one is a new session.
     if (p === DEMO) return null
-    // The ticket session, closed: its conversation is kept, a click reopens it.
-    if (p === TICKET && !isAlive(TICKET) && !ticketResumed && hasTicketSession)
-      return {
-        state: 'stopped' as StateName,
-        text: t('ticketCapture.notice.ticketPaused'),
-        buttonLabel: t('ticketCapture.notice.ticketResume'),
-        run: () => {
-          void window.atelier.closeTerminal(keyOf(TICKET)).then(() => {
-            setTicketResumed(true)
-            setRestartCount((n) => n + 1)
-          })
-        },
-      }
     if (p === WORKFLOW && workflowClosed && !showWorkflow)
       return {
         state: 'done' as StateName,

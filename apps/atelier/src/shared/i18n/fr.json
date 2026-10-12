@@ -106,9 +106,7 @@
       "workflowDone": "Session close : le code est fini. La démo prend la suite.",
       "resumeConversation": "Reprendre la conversation",
       "stopped": "La session s’est arrêtée.",
-      "restart": "Repartir de sa conversation",
-      "ticketPaused": "La session est fermée. Sa conversation est gardée : rouvre-la pour lui parler.",
-      "ticketResume": "Reprendre la conversation"
+      "restart": "Repartir de sa conversation"
     },
     "reading": {
       "noPlan": "Pas encore de plan : il s'écrit après l'entretien.",

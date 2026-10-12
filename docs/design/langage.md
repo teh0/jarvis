@@ -245,8 +245,8 @@ Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais d
 onglet de session, « Session », à la place de Plan, Code, Relecture, Fondation et Démo. Sa vue
 lisible se range par étape : chaque message « Étape : … » de Jarvis ouvre une ligne repliable
 (le nom de l'étape, le skill en mono gris, la durée), avec dedans les sous-agents (une tâche de
-code, la relecture, la démo). Fermée, la session dit « La session est fermée. Sa conversation est
-gardée » et propose « Reprendre la conversation » : un clic rouvre son terminal, où l'on parle.
+code, la relecture, la démo). Ouvrir le ticket rouvre sa session (sa conversation reprend,
+`--resume`) : on lui parle sans clic (Theo, 2026-10-12).
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
