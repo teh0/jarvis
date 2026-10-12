@@ -88,10 +88,6 @@ décider avant de construire.
   ce que l'IA a compris au centre), mêmes pièces.
 - **Les skills suivants** : après `review`, les autres du catalogue (`debug` en méthode courte, appelée par `plan` et `implement`). Chacun écrit et essayé
   seul juste pour voir qu'il tourne ; le jugement se fait à l'essai du parcours complet.
-- **L'essai du parcours complet** (Theo, 2026-10-12) : une séance qui lance tous les skills d'un
-  coup sur un vrai ticket, de la demande au commit relu, pour juger chacun dans son contexte réel
-  et corriger ce qui doit l'être. `cleanup`, `plan` et `implement` y passent aussi. À ticketer
-  quand la liste des skills à y faire passer est arrêtée.
 - **Les outils de Jarvis qu'appellent les skills** : chaque skill rend son résultat par un outil
   (le ticket, le verdict, le plan), et Jarvis en déduit l'état du ticket ; la liste exacte et ce que
   Jarvis fait de chaque verdict, au câblage. Les cases à cocher de chaque tâche (cochées par `implement`)
