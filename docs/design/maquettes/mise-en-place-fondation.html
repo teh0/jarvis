@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mise en place, pièce par pièce</title>
+<!-- Maquette, pas du code de l'app. La mise en place d'un dépôt existant (Basta) : c'est la
+     fondation qui mène, pas la conversation. En haut les sept pièces ; au centre la pièce, déjà
+     rédigée ; à droite le dépôt, où les fichiers de la fondation apparaissent quand on valide ;
+     au pied, Jarvis ne parle que par une ligne ou une question fermée. Thème sombre de Jarvis.
+     Les animations disent ce que fait l'IA (elle lit, elle écrit, elle vérifie), jamais pour décorer. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Google+Sans+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cadre: oklch(0.15 0 0); --panneau: oklch(0.18 0 0); --travail: oklch(0.21 0 0); --eleve: oklch(0.25 0 0); --sidebar: oklch(0.15 0 0);
+    --fg: #ededef; --fg2: #c9c9cf; --muted: #9a9aa3; --trait: #6b6b74;
+    --border: oklch(0.285 0 0); --accent: oklch(0.28 0 0);
+    --succes: #3fb950; --attention: #e3a008; --attention-fond: oklch(0.27 0.05 80); --actif: #58a6ff;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 13px/20px Inter, system-ui, sans-serif; color: var(--fg); background: var(--travail); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  .mono { font-family: "Google Sans Code", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  [hidden] { display: none !important; }
+  kbd { font-family: "Google Sans Code", monospace; font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+
+  header { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 96px; border-bottom: 1px solid var(--border); position: relative; }
+  .lights { position: absolute; left: 14px; display: flex; gap: 8px; } .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .crumb { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+  .crumb .p { color: var(--muted); font-weight: 400; }
+  .state { margin-left: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .spacer { flex: 1; }
+  .btn { height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--travail); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, transform .15s var(--ease), opacity .2s; }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--fg); color: #111; border-color: var(--fg); }
+  .btn.primary kbd { border-color: #0003; color: #333; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--fg); background: var(--accent); }
+  .btn[disabled] { opacity: .35; pointer-events: none; }
+
+  .body { flex: 1; display: flex; min-height: 0; }
+  .center { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+  .scroll { flex: 1; overflow: auto; padding: 24px 32px 160px; }
+  .col { max-width: 760px; margin: 0 auto; }
+
+  /* ── Les sept pièces : la progression d'un ticket, en large ───────────── */
+  .pieces { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 32px; }
+  .pc { display: flex; flex-direction: column; gap: 7px; min-width: 0; cursor: pointer; }
+  .pc .h { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .3s; }
+  .pc.on .h { color: var(--fg); font-weight: 500; }
+  .pc.facult .h::after { content: " ·"; color: var(--trait); }
+  .bar { height: 6px; border-radius: 2px; background: oklch(0.6 0 0 / 0.14); position: relative; overflow: hidden; }
+  .bar::after { content: ""; position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: oklch(0.75 0 0 / 0.75); transition: transform .7s var(--ease); }
+  .pc.done .bar::after { transform: scaleX(1); }
+  .pc.skip .bar { background: repeating-linear-gradient(90deg, oklch(0.6 0 0 / 0.22) 0 4px, transparent 4px 7px); }
+  .pc.on .bar { outline: 1px solid oklch(0.95 0 0 / 0.55); outline-offset: 2px; }
+  .pc.writing .bar::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, oklch(0.9 0 0 / 0.35), transparent); animation: sweep 1.4s linear infinite; }
+  .pc.done .bar::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #fff9, transparent); transform: translateX(-100%); animation: shine .9s .25s var(--ease) 1; z-index: 1; }
+  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @keyframes shine { to { transform: translateX(100%); } }
+
+  /* ── La pièce ─────────────────────────────────────────────────────────── */
+  .stage { position: relative; }
+  .piece { animation: enter .55s var(--ease) both; }
+  .piece.leave { animation: leave .38s var(--ease) both; }
+  @keyframes enter { from { opacity: 0; transform: translateX(28px); filter: blur(6px); } }
+  @keyframes leave { to { opacity: 0; transform: translateX(-28px) scale(.98); filter: blur(6px); } }
+  .where { font-family: "Google Sans Code", monospace; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .title { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .title h2 { font-size: 15px; font-weight: 600; }
+  .title .file { font-family: "Google Sans Code", monospace; font-size: 12px; color: var(--muted); }
+  .frame { border: 1px solid var(--border); border-radius: 6px; background: var(--travail); overflow: hidden; }
+  .text { padding: 14px 18px; font-size: 14px; line-height: 23px; }
+  .text li { list-style: none; position: relative; padding-left: 16px; }
+  .text li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: var(--trait); }
+  .text li + li { margin-top: 6px; }
+  .text p + p { margin-top: 10px; }
+  .why { color: var(--muted); }
+  .src { font-size: 12px; color: var(--muted); font-family: "Google Sans Code", monospace; margin-top: 8px; min-height: 18px; }
+
+  /* L'écriture : les mots arrivent, flous puis nets — l'IA rédige sous tes yeux. */
+  .w { opacity: 0; filter: blur(4px); display: inline-block; transform: translateY(3px); transition: opacity .35s, filter .35s, transform .35s var(--ease); white-space: pre; }
+  .w.in { opacity: 1; filter: none; transform: none; }
+  .caret { display: inline-block; width: 7px; height: 15px; margin-left: 2px; vertical-align: -2px; background: var(--fg2); border-radius: 1px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .fixing { background: linear-gradient(90deg, oklch(0.5 0.1 250 / .0), oklch(0.5 0.1 250 / .25), oklch(0.5 0.1 250 / 0)); background-size: 200% 100%; animation: fix 1.2s linear 2; border-radius: 3px; }
+  @keyframes fix { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+  /* Les sous-projets : une ligne par partie, puis la preuve des commandes. */
+  .part { display: grid; grid-template-columns: 170px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; opacity: 0; transform: translateY(6px); transition: opacity .45s, transform .45s var(--ease); }
+  .part.in { opacity: 1; transform: none; }
+  .part + .part { border-top: 1px solid var(--border); }
+  .part .path { font-family: "Google Sans Code", monospace; font-size: 13px; }
+  .part .role { color: var(--fg2); min-width: 0; }
+  .part .see { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; }
+  .cmds { display: flex; gap: 6px; }
+  .cmd { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 11px; border: 1px solid var(--border); font-family: "Google Sans Code", monospace; font-size: 11px; color: var(--muted); transition: border-color .3s, color .3s, background .3s; }
+  .cmd .ic { width: 12px; height: 12px; display: grid; place-items: center; }
+  .cmd .ic svg { width: 12px; height: 12px; }
+  .cmd.run { color: var(--fg2); border-color: oklch(0.45 0.08 250); }
+  .cmd.run .ic::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+  .cmd.ok { color: var(--succes); border-color: #3fb95066; }
+  .cmd.red { color: var(--attention); border-color: #e3a00866; background: #e3a00812; }
+  .cmd.ok .ic, .cmd.red .ic { animation: pop .35s var(--ease); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pop { from { transform: scale(.3); } 60% { transform: scale(1.25); } }
+  .verdict { display: flex; align-items: flex-start; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); opacity: 0; transition: opacity .5s; }
+  .verdict.in { opacity: 1; }
+
+  .nav { display: flex; align-items: center; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .fixbox { margin-top: 12px; display: flex; gap: 8px; }
+  .fixbox input { flex: 1; height: 30px; border-radius: 6px; border: 1px solid var(--border); background: var(--panneau); color: var(--fg); padding: 0 10px; font: inherit; outline: none; }
+  .fixbox input:focus { border-color: oklch(0.5 0 0); }
+
+  /* ── La fin : la fondation s'assemble ────────────────────────────────── */
+  .done-card { text-align: center; padding: 36px 24px 28px; }
+  .orb { width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #ffffff22, transparent 60%), oklch(0.27 0 0); box-shadow: 0 0 0 1px var(--border); animation: orb 1.2s var(--ease) both; }
+  .orb svg { width: 24px; height: 24px; color: var(--fg); stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .6s .5s var(--ease) forwards; }
+  @keyframes orb { from { transform: scale(.4); opacity: 0; box-shadow: 0 0 0 1px var(--border), 0 0 0 0 #ffffff30; } 60% { box-shadow: 0 0 0 1px var(--border), 0 0 0 18px #ffffff00; } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .done-card h2 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .done-card p { color: var(--muted); max-width: 52ch; margin: 0 auto; }
+  .files { margin: 22px auto 0; max-width: 460px; text-align: left; }
+  .files .f { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px; opacity: 0; transform: translateY(8px); animation: rise .5s var(--ease) forwards; }
+  .files .f + .f { border-top: 1px solid var(--border); }
+  .files .f .mono { font-size: 12px; }
+  .files .f .s { margin-left: auto; font-size: 12px; color: var(--muted); }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  .ctas { display: flex; justify-content: center; gap: 8px; margin-top: 22px; }
+
+  /* ── Jarvis : une ligne, ou une question fermée ──────────────────────── */
+  .jarvis { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 32px 16px; pointer-events: none; }
+  .jbox { max-width: 760px; margin: 0 auto; pointer-events: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--eleve); box-shadow: 0 8px 30px #0006; overflow: hidden; transition: box-shadow .4s; }
+  .jbox.asking { box-shadow: 0 8px 30px #0006, 0 0 0 1px #e3a00855; }
+  .jline { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px; color: var(--fg2); }
+  .jline .who { font-weight: 600; color: var(--fg); flex: none; display: inline-flex; align-items: center; gap: 6px; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--actif); box-shadow: 0 0 0 0 #58a6ff88; animation: pulse 1.6s infinite; }
+  .pulse.idle { background: var(--trait); animation: none; box-shadow: none; }
+  .pulse.ask { background: var(--attention); box-shadow: 0 0 0 0 #e3a00888; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 7px #58a6ff00; } 100% { box-shadow: 0 0 0 0 #58a6ff00; } }
+  .jline .msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jline .msg span { display: inline-block; animation: msg .4s var(--ease); }
+  @keyframes msg { from { opacity: 0; transform: translateY(6px); } }
+  .jline .x { color: var(--muted); font-size: 12px; flex: none; display: flex; align-items: center; gap: 4px; }
+  .q { padding: 0 12px 12px; display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s var(--ease); }
+  .q.open { grid-template-rows: 1fr; }
+  .q > div { overflow: hidden; }
+  .q .ctx { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
+  .opts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .opt { height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--travail); display: inline-flex; align-items: center; gap: 8px; transition: background .15s, border-color .15s; }
+  .opt:hover { border-color: oklch(0.45 0 0); }
+  .opt.rec { border-color: oklch(0.55 0 0); }
+  .opt .tag { font-size: 11px; color: var(--muted); }
+  .opt .n { font-family: "Google Sans Code", monospace; font-size: 11px; color: var(--muted); }
+
+  /* ── Le dépôt : ce que l'IA lit, et la fondation qui y apparaît ──────── */
+  .tree { width: 300px; flex: none; border-left: 1px solid var(--border); background: var(--sidebar); display: flex; flex-direction: column; }
+  .th { height: 36px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; box-shadow: inset 0 -1px 0 var(--border); font-size: 12px; color: var(--muted); }
+  .th b { font-weight: 500; color: var(--fg2); }
+  .tb { flex: 1; overflow: auto; padding: 4px 0; position: relative; }
+  .row { display: flex; align-items: center; gap: 8px; height: 30px; padding-right: 12px; color: var(--fg2); position: relative; transition: color .3s, background .3s; }
+  .row .name { font-family: "Google Sans Code", monospace; font-size: 12.5px; }
+  .row .end { margin-left: auto; font-size: 11px; color: var(--muted); }
+  .row.read::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, #58a6ff22, transparent 70%); animation: read 1s var(--ease) both; }
+  @keyframes read { from { opacity: 1; } to { opacity: 0; } }
+  .row .seen { width: 6px; height: 6px; border-radius: 50%; background: var(--trait); margin-left: auto; opacity: 0; transition: opacity .4s; }
+  .row.wasread .seen { opacity: 1; }
+  .row.new { color: var(--fg); animation: born .9s var(--ease) both; }
+  .row.new .name { background: linear-gradient(90deg, var(--fg), #9fd0ff, var(--fg)); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: glint 1.6s var(--ease) 1; }
+  @keyframes born { from { opacity: 0; transform: translateX(10px); max-height: 0; } to { opacity: 1; transform: none; max-height: 30px; } }
+  @keyframes glint { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  .row .badge { font-size: 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  .tf { flex: none; padding: 10px 12px; font-size: 12px; color: var(--muted); box-shadow: inset 0 1px 0 var(--border); display: flex; align-items: center; gap: 6px; }
+
+  .note { position: fixed; right: 16px; bottom: 56px; width: 268px; background: #2a2410; border: 1px dashed var(--attention); border-radius: 6px; padding: 10px 12px; font-size: 12px; line-height: 18px; color: #f0d58a; z-index: 5; }
+  .note b { display: block; margin-bottom: 6px; }
+  .note button { display: block; width: 100%; text-align: left; padding: 4px 6px; margin-top: 4px; border: 1px solid #e3a00866; border-radius: 4px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <span class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></span>
+    <span class="crumb"><span class="p">Projets</span><svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="m9 18 6-6-6-6"/></svg>basta</span>
+    <span class="state" id="hstate"></span>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="stopBtn"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>Arrêter</button>
+  </header>
+
+  <div class="body">
+    <div class="center">
+      <div class="scroll">
+        <div class="col">
+          <div class="pieces" id="pieces"></div>
+          <div class="stage" id="stage"></div>
+        </div>
+      </div>
+      <div class="jarvis">
+        <div class="jbox" id="jbox">
+          <div class="q" id="q"><div id="qin"></div></div>
+          <div class="jline"><span class="who"><i class="pulse" id="pulse"></i>Jarvis</span><span class="msg" id="msg"></span><span class="x">Conversation <kbd>⌘J</kbd></span></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="tree">
+      <div class="th"><b style="white-space:nowrap">Le dépôt</b><span class="spacer"></span><span class="mono" style="font-size:11px">jarvis/setup</span></div>
+      <div class="tb" id="tree"></div>
+      <div class="tf"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-6 3-6 8"/></svg><span id="commits">0 commit · rien n'est poussé</span></div>
+    </aside>
+  </div>
+
+  <div class="note"><b>Maquette — à essayer</b>
+    Clique « Valider », réponds aux questions, comme pour de vrai.
+    <button id="replay">↺ Rejouer depuis le début</button>
+    <button id="slow">Ralentir les animations</button>
+  </div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s)
+let speed = 1
+const wait = (ms) => new Promise((r) => setTimeout(r, ms * speed))
+const svg = {
+  check: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>',
+  dot: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg>',
+  phone: '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/></svg>',
+  globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>',
+  term: '<svg viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></svg>',
+  file: '<svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>',
+  folder: '<svg viewBox="0 0 24 24" style="color:var(--trait)"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" style="color:#9fd0ff"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
+}
+
+/* ── Les données : la vraie mise en place de Basta, telle que l'essai l'a écrite ── */
+const PIECES = [
+  { id: 'parts', name: 'Sous-projets', title: 'Les sous-projets', file: '.jarvis/jarvis.yaml', kind: 'parts' },
+  { id: 'guard', name: 'Garde-fous', title: 'Les garde-fous', file: '.jarvis/guardrails.md', kind: 'text', src: 'tiré de CLAUDE.md, MANDAT.md et docs/adr/0004',
+    lines: [
+      ['Ne jamais écrire dans les données de prod depuis un test ou un script. ', 'Il n’y a qu’une base : la prod.'],
+      ['Ne jamais appliquer une migration ni déployer une fonction sans que le ticket le demande. ', 'L’app, le back-office et l’API partagent le schéma en direct.'],
+      ['Ne jamais committer un lockfile réécrit. ', 'Un Flutter plus récent réécrit pubspec.lock ; Codemagic casse.'],
+      ['Seule la livraison change la version de l’app. ', 'Un tag part sur TestFlight ; un numéro réutilisé est refusé.'],
+      ['Se connecter avec le compte de test 167. ', ''],
+    ],
+    question: { ctx: 'Garde-fous · un fait que le code ne dit pas', q: 'Le compte 167 est-il un compte de test ?', opts: [['Non, c’est mon compte perso', true], ['Oui, un compte de test', false]],
+      fix: [4, 'Ne jamais se connecter avec le compte 167 : c’est un compte personnel. ', 'Aucun compte de test n’existe encore ; « Entrer » le dira.'] } },
+  { id: 'product', name: 'Produit', title: 'Le produit', file: '.jarvis/product.md', kind: 'text', opt: true, src: 'tiré de MANDAT.md et CONTEXT.md',
+    lines: [
+      ['Basta aide à cuisiner pour la semaine en une session : ', 'recettes, liste de courses, étapes minutées.'],
+      ['Pour qui : ', 'des gens pressés qui veulent manger maison sans y penser chaque soir.'],
+      ['Ce qui compte : ', 'une session générée juste, sans recette en double, et un coût d’IA tenu.'],
+      ['Pas ce produit : ', 'un réseau social de recettes, un suivi nutritionnel.'],
+    ] },
+  { id: 'archi', name: 'Architecture', title: 'L’architecture', file: '.jarvis/architecture.md', kind: 'text', opt: true, src: 'tiré de docs/adr et des CLAUDE.md de chaque sous-projet',
+    lines: [
+      ['Un changement de contrat part dans une seule PR, ', 'avec tous les côtés qui l’utilisent.'],
+      ['Les commandes se lancent depuis le sous-dossier, ', 'jamais depuis la racine.'],
+      ['Le moteur de cuisine garde sa lignée de versions ', '(ADR-0004).'],
+    ] },
+  { id: 'signin', name: 'Entrer', title: 'Entrer dans l’app', file: '.jarvis/sign-in.md', kind: 'skip', opt: true,
+    why: 'Aucun identifiant de test n’est lisible par un agent. Jarvis l’écrira avec toi à la première démo.' },
+  { id: 'release', name: 'Livrer', title: 'La livraison', file: '.jarvis/release.md', kind: 'text', opt: true, src: 'tiré de app/scripts/release.sh et codemagic.yaml',
+    lines: [
+      ['Un tag app-v<version> part sur Codemagic : ', 'TestFlight et la piste interne de Google Play.'],
+      ['Le back-office part à chaque fusion sur main.', ''],
+      ['Vérifier : ', 'la build apparaît dans TestFlight, le back-office répond.'],
+    ] },
+  { id: 'agents', name: 'AGENTS.md', title: 'La porte d’entrée', file: 'AGENTS.md', kind: 'text', src: 'tes CLAUDE.md, gardés ; CLAUDE.md devient un lien',
+    lines: [
+      ['Basta — monorepo de batch cooking. ', 'Trois sous-projets, une seule base : la prod.'],
+      ['Vocabulaire : CONTEXT.md. Décisions : docs/adr/. ', ''],
+      ['Tout le reste est dans .jarvis/. ', 'guardrails.md se lit à chaque session.'],
+    ] },
+]
+const PARTS = [
+  { path: 'app', role: 'L’app mobile de batch cooking', see: ['phone', 'simulateur'], cmds: [['install', 'ok'], ['verify', 'ok'], ['run', 'ok']] },
+  { path: 'bo', role: 'Le back-office des recettes et des abonnements', see: ['globe', 'navigateur'], cmds: [['install', 'ok'], ['verify', 'red'], ['run', 'ok']] },
+  { path: 'backend/functions', role: 'L’API et le moteur de cuisine', see: ['term', 'terminal'], cmds: [['install', 'ok'], ['verify', 'ok']] },
+]
+const TREE = [
+  ['folder', 'app/'], ['folder', 'backend/'], ['folder', 'bo/'], ['folder', 'docs/adr/'],
+  ['file', 'CLAUDE.md'], ['file', 'CONTEXT.md'], ['file', 'MANDAT.md'], ['file', 'README.md'], ['file', 'codemagic.yaml'], ['file', '.mcp.json'],
+]
+
+/* ── L'état ── */
+let state = {}
+const reset = () => { state = { i: 0, status: PIECES.map(() => 'todo'), commits: 0, run: (state.run || 0) + 1 } }
+const alive = (run) => run === state.run
+
+function renderPieces() {
+  $('#pieces').innerHTML = PIECES.map((p, i) =>
+    `<div class="pc ${p.opt ? 'facult' : ''} ${state.status[i]} ${i === state.i ? 'on' : ''}" data-i="${i}"><span class="h">${p.name}</span><div class="bar"></div></div>`).join('')
+}
+function say(text, mode = 'work') {
+  $('#msg').innerHTML = `<span>${text}</span>`
+  $('#pulse').className = 'pulse ' + (mode === 'work' ? '' : mode)
+  $('#hstate').innerHTML = mode === 'work' ? '<i class="pulse" style="width:7px;height:7px"></i>Jarvis travaille' : mode === 'ask' ? '<i class="pulse ask" style="width:7px;height:7px"></i>T’attend' : 'À toi'
+}
+function renderTree() {
+  $('#tree').innerHTML = TREE.map(([k, n]) => `<div class="row" data-n="${n}" style="padding-left:12px">${svg[k]}<span class="name">${n}</span><i class="seen"></i></div>`).join('')
+}
+function addFile(name) {
+  const row = document.createElement('div')
+  row.className = 'row new'
+  row.style.paddingLeft = name.startsWith('.jarvis/') ? '28px' : '12px'
+  row.innerHTML = `${svg.spark}<span class="name">${name.replace('.jarvis/', '')}</span><span class="end"><span class="badge">nouveau</span></span>`
+  let dir = $('#tree .row[data-n=".jarvis/"]')
+  if (name.startsWith('.jarvis/') && !dir) {
+    dir = document.createElement('div'); dir.className = 'row new'; dir.dataset.n = '.jarvis/'; dir.style.paddingLeft = '12px'
+    dir.innerHTML = `${svg.folder}<span class="name">.jarvis/</span>`
+    $('#tree').prepend(dir)
+  }
+  // In the order they're written: after the last file already in .jarvis/.
+  if (name.startsWith('.jarvis/')) { let last = dir; while (last.nextElementSibling?.style.paddingLeft === '28px') last = last.nextElementSibling; last.after(row) } else $('#tree').append(row)
+  state.commits++
+  $('#commits').textContent = `${state.commits} commit${state.commits > 1 ? 's' : ''} · rien n'est poussé`
+}
+
+/* L'écriture : mot à mot, comme si l'IA rédigeait. */
+async function write(el, text, run, cls = '') {
+  const words = text.split(/(?<=\s)/)
+  for (const w of words) {
+    if (!alive(run)) return
+    const s = document.createElement('span'); s.className = 'w ' + cls; s.textContent = w; el.append(s)
+    requestAnimationFrame(() => s.classList.add('in'))
+    await wait(26 + Math.random() * 30)
+  }
+}
+
+/* ── Une pièce ── */
+async function showPiece(i) {
+  const run = state.run
+  const p = PIECES[i]
+  state.i = i; state.status[i] = 'writing'; renderPieces()
+  const old = $('#stage .piece')
+  if (old) { old.classList.add('leave'); await wait(330) }
+  if (!alive(run)) return
+  const el = document.createElement('section'); el.className = 'piece'
+  el.innerHTML = `<div class="where">${i + 1}/7${p.opt ? ' · facultative' : ''}</div>
+    <div class="title"><h2>${p.title}</h2><span class="file">${p.file}</span></div>
+    <div class="frame" id="body"></div><div class="src" id="src"></div>
+    <div class="nav"><span class="spacer"></span>
+      ${p.opt ? '<button class="btn ghost" id="skip">Passer <kbd>⌥→</kbd></button>' : ''}
+      <button class="btn ghost" id="fix">Corriger</button>
+      <button class="btn primary" id="ok" disabled>${i === 6 ? 'Valider et finir' : 'Valider et suivant'} <kbd>⌘↵</kbd></button></div>
+    <div class="fixbox" id="fixbox" hidden><input placeholder="Ce qui ne va pas, en une phrase…"><button class="btn">Envoyer</button></div>`
+  $('#stage').replaceChildren(el)
+  $('#fix', el).onclick = () => { $('#fixbox', el).hidden = false; $('#fixbox input', el).focus() }
+  if (p.opt) $('#skip', el).onclick = () => next(i, 'skip')
+  $('#ok', el).onclick = () => next(i, 'done')
+
+  const body = $('#body', el)
+  if (p.kind === 'parts') await writeParts(body, run)
+  if (p.kind === 'text') await writeText(body, p, run)
+  if (p.kind === 'skip') {
+    body.innerHTML = `<div class="text why" id="t"></div>`
+    say('Celle-ci peut attendre : je te recommande de la passer.', 'idle')
+    await write($('#t', body), p.why, run)
+    $('#skip', el).classList.replace('ghost', 'primary'); $('#ok', el).hidden = true
+    $('#skip', el).innerHTML = 'Passer, à la première démo <kbd>⌘↵</kbd>'
+    return
+  }
+  if (!alive(run)) return
+  if (p.question) await ask(p, body, run)
+  if (!alive(run)) return
+  $('#ok', el).disabled = false
+  if (!p.question) say(p.kind === 'parts' ? 'Les commandes ont tourné. Valide, ou dis-moi ce qui cloche.' : 'Relis, puis valide ou corrige.', 'idle')
+}
+
+async function writeParts(body, run) {
+  say('Je repère les sous-projets dans le dépôt…')
+  body.innerHTML = PARTS.map((x) => `<div class="part"><div><div class="path">${x.path}</div><div class="see">${svg[x.see[0]]}${x.see[1]}</div></div>
+     <div class="role"></div><div class="cmds">${x.cmds.map(([c]) => `<span class="cmd" data-c="${c}"><span class="ic"></span>${c}</span>`).join('')}</div></div>`).join('')
+    + '<div class="verdict" id="vd"></div>'
+  const rows = [...body.querySelectorAll('.part')]
+  for (const [k, r] of rows.entries()) {
+    await wait(220); if (!alive(run)) return
+    r.classList.add('in'); await write($('.role', r), PARTS[k].role, run)
+  }
+  say('Je lance chaque commande pour de vrai : install, verify, run…')
+  for (const [k, r] of rows.entries()) {
+    for (const [ci, [, res]] of PARTS[k].cmds.entries()) {
+      const c = r.querySelectorAll('.cmd')[ci]
+      c.classList.add('run'); await wait(520 + Math.random() * 420); if (!alive(run)) return
+      c.classList.remove('run'); c.classList.add(res === 'ok' ? 'ok' : 'red')
+      $('.ic', c).innerHTML = res === 'ok' ? svg.check : svg.x
+    }
+  }
+  const vd = $('#vd', body)
+  vd.innerHTML = `${svg.x.replace('<svg', '<svg style="color:var(--attention)"')}<span><b style="color:var(--fg2);font-weight:500">verify du bo est rouge sur le code d’aujourd’hui</b> (68 erreurs de lint). Je le garde, et je te proposerai un premier ticket pour le remettre au vert. <span class="mono">pubspec.lock</span> réécrit par install : annulé, et noté dans les garde-fous.</span>`
+  vd.classList.add('in')
+}
+
+async function writeText(body, p, run) {
+  body.innerHTML = `<ul class="text" id="t"></ul>`
+  say(`J’écris ${p.title.toLowerCase()}…`)
+  const ul = $('#t', body)
+  for (const [k, [a, b]] of p.lines.entries()) {
+    const li = document.createElement('li'); li.dataset.k = k; ul.append(li)
+    await write(li, a, run); if (b) await write(li, b, run, 'why')
+    if (!alive(run)) return
+  }
+  $('#src', body.parentElement).textContent = p.src
+}
+
+async function ask(p, body, run) {
+  const qq = p.question
+  say(qq.q, 'ask'); $('#jbox').classList.add('asking')
+  $('#qin').innerHTML = `<div class="ctx">${qq.ctx}</div><div class="opts">${qq.opts.map(([o, rec], k) =>
+    `<button class="opt ${k === 0 ? 'rec' : ''}" data-k="${k}">${o}${k === 0 ? '<span class="tag">recommandé</span>' : ''}<span class="n">${k + 1}</span></button>`).join('')}</div>`
+  requestAnimationFrame(() => $('#q').classList.add('open'))
+  const k = await new Promise((res) => $('#qin').querySelectorAll('.opt').forEach((b) => (b.onclick = () => res(+b.dataset.k))))
+  if (!alive(run)) return
+  $('#q').classList.remove('open'); $('#jbox').classList.remove('asking')
+  if (k === 0 && qq.fix) {
+    say('Je corrige la ligne…')
+    const li = body.querySelector(`li[data-k="${qq.fix[0]}"]`)
+    li.classList.add('fixing'); li.replaceChildren()
+    await write(li, qq.fix[1], run); await write(li, qq.fix[2], run, 'why')
+    await wait(600); li.classList.remove('fixing')
+  }
+  say('C’est noté. Relis, puis valide.', 'idle')
+}
+
+async function next(i, how) {
+  const run = state.run
+  state.status[i] = how === 'skip' ? 'skip' : 'done'; renderPieces()
+  if (how === 'done') addFile(PIECES[i].file)
+  say(how === 'skip' ? 'Passée : je la reproposerai au bon moment.' : `Commité : ${PIECES[i].file}`, 'idle')
+  await wait(650); if (!alive(run)) return
+  if (i < PIECES.length - 1) showPiece(i + 1); else finish(run)
+}
+
+async function finish(run) {
+  state.i = -1; renderPieces()
+  const old = $('#stage .piece'); if (old) { old.classList.add('leave'); await wait(330) }
+  if (!alive(run)) return
+  const written = PIECES.filter((_, k) => state.status[k] === 'done')
+  const skipped = PIECES.filter((_, k) => state.status[k] === 'skip')
+  const el = document.createElement('section'); el.className = 'piece'
+  el.innerHTML = `<div class="frame done-card"><div class="orb">${svg.check}</div>
+    <h2>La fondation de Basta est prête</h2>
+    <p>${written.length} pièces écrites et les commandes vérifiées. ${skipped.length ? `${skipped.map((p) => p.name).join(', ')} : à la première occasion.` : ''}</p>
+    <div class="frame files">${written.map((p, k) => `<div class="f" style="animation-delay:${0.35 + k * 0.09}s">${svg.check.replace('<svg', '<svg style="color:var(--succes)"')}<span class="mono">${p.file}</span><span class="s">commité</span></div>`).join('')}</div>
+    <div class="ctas"><button class="btn">Voir la branche</button><button class="btn primary">Ouvrir la PR « Mise en place de Jarvis »</button></div></div>`
+  $('#stage').replaceChildren(el)
+  say('C’est prêt. La PR attend ton oui ; rien n’est encore poussé.', 'idle')
+  $('#hstate').innerHTML = `${svg.check}Fini`
+  $('#stopBtn').hidden = true
+}
+
+/* ── L'ouverture : Jarvis lit le dépôt ── */
+async function start() {
+  reset(); const run = state.run
+  renderPieces(); renderTree(); $('#stage').replaceChildren(); $('#q').classList.remove('open'); $('#jbox').classList.remove('asking')
+  $('#stopBtn').hidden = false
+  $('#commits').textContent = "0 commit · rien n'est poussé"
+  say('Je lis le dépôt avant de te poser la moindre question…')
+  const intro = document.createElement('section'); intro.className = 'piece'
+  intro.innerHTML = `<div class="frame text" style="color:var(--muted)"><span id="reading"></span><span class="caret"></span></div>`
+  $('#stage').append(intro)
+  for (const n of ['CLAUDE.md', 'CONTEXT.md', 'MANDAT.md', 'docs/adr/', 'app/', 'bo/', 'backend/', 'codemagic.yaml', '.mcp.json']) {
+    if (!alive(run)) return
+    const r = $(`#tree .row[data-n="${n}"]`); r.classList.add('read', 'wasread')
+    $('#reading').textContent = `Lu : ${n}`
+    await wait(330); r.classList.remove('read')
+  }
+  await wait(250); if (!alive(run)) return
+  showPiece(0)
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { const b = $('#ok:not([disabled]):not([hidden])') || $('#skip.primary'); b?.click() }
+  if (/^[12]$/.test(e.key) && $('#q').classList.contains('open')) $(`#qin .opt[data-k="${+e.key - 1}"]`)?.click()
+})
+$('#pieces').addEventListener('click', (e) => { const pc = e.target.closest('.pc'); if (pc && state.status[+pc.dataset.i] !== 'todo') showPiece(+pc.dataset.i) })
+$('#replay').onclick = start
+$('#slow').onclick = (e) => { speed = speed === 1 ? 2.5 : 1; e.target.textContent = speed === 1 ? 'Ralentir les animations' : 'Vitesse normale' }
+start()
+</script>
+</body>
+</html>
