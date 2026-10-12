@@ -242,11 +242,20 @@ sessions, quand la place manque (requête de conteneur) : la jauge passe en « 4
 Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais de chevauchement.
 
 **Session du ticket** (décision 021) — un ticket du parcours a une seule session, et un seul
-onglet de session, « Session », à la place de Plan, Code, Relecture, Fondation et Démo. Sa vue
-lisible se range par étape : chaque message « Étape : … » de Jarvis ouvre une ligne repliable
-(le nom de l'étape, le skill en mono gris, la durée), avec dedans les sous-agents (une tâche de
-code, la relecture, la démo). Ouvrir le ticket rouvre sa session (sa conversation reprend,
-`--resume`) : on lui parle sans clic (Theo, 2026-10-12).
+onglet de session, « Session », à la place de Plan, Code, Relecture, Fondation et Démo. Ouvrir le
+ticket rouvre sa session (`--resume`) : on lui parle sans clic (Theo, 2026-10-12). Sa vue lisible :
+- **la frise des phases**, collante en haut, qui est aussi la navigation : cinq cases (Plan, Code,
+  Relecture, Fondation, Démo), chacune avec un filet de 2 px en tête (plein : faite ; un bloc qui
+  le parcourt : au travail ; pâle : à venir), son `IconeEtat`, son nom, puis sa durée mono et son
+  verdict en mot gris (« prêt », « fait », « acceptée », « inchangée », « 6/6 vérifiées ») ; `×2`
+  quand elle a tourné deux fois. Un clic montre son détail dessous ; d'office, la phase au travail.
+- **le détail de la phase**, sans en-tête de plus (la frise le dit) : ses sous-agents, questions,
+  documents et décisions ; « Passage 1, 2 » quand elle a tourné plusieurs fois.
+- **le travail en direct, sur sa propre ligne** : un sous-agent au travail montre sous sa ligne ses
+  trois derniers gestes, en mono 12 px (« lit cart.js », « npm test », « écrit le plan »), le plus
+  récent à l'encre, les plus vieux qui s'effacent ; une ligne neuve arrive avec `apparait`. La
+  session qui travaille seule fait de même au pied de la phase. Rien n'est dit deux fois : pas de
+  carte à part, pas de ligne d'étape sous la frise (Theo, 2026-10-13 : « bcp d'info en double »).
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.

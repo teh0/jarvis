@@ -784,6 +784,34 @@
       "previews": "Pages ouvertes par une session"
     }
   },
+  "agentsAtWork": {
+    "session": "La session",
+    "starting": "démarre…",
+    "toCome": "à venir",
+    "passage": "Passage {{n}}",
+    "rounds_one": "{{count}} passage",
+    "rounds_other": "{{count}} passages",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits",
+    "demoPlan": "écrit son plan de vérification",
+    "demoStep": "étape {{n}} : {{text}}",
+    "demoScore": "{{ok}}/{{total}} vérifiées",
+    "verdict": {
+      "ready": "prêt",
+      "missing_info": "il manque une info",
+      "not_for_ai": "pas pour l’IA",
+      "already_done": "déjà fait",
+      "done": "fait",
+      "stopped": "arrêté",
+      "accepted": "acceptée",
+      "to_fix": "à corriger",
+      "to_rule": "à trancher",
+      "updated": "mise à jour",
+      "unchanged": "inchangée",
+      "paused": "en pause",
+      "crashed": "plantée"
+    }
+  },
   "readableView": {
     "role": {
       "implementation": "Implémentation",
@@ -1049,7 +1077,18 @@
     "stoppedWithSession": "arrêté avec la session",
     "inError": "en erreur",
     "verificationPlan": "Plan de vérification",
-    "question": "question"
+    "question": "question",
+    "activity": {
+      "read": "lit {{path}}",
+      "search": "cherche « {{pattern}} »",
+      "ticketRead": "lit le ticket",
+      "ticketWrite": "écrit dans le ticket",
+      "planWrite": "écrit le plan",
+      "verdict": "rend son verdict",
+      "demoSummary": "résume la démo",
+      "device": "met l’appareil à l’écran",
+      "preview": "ouvre la page"
+    }
   },
   "format": {
     "justNow": "à l'instant",

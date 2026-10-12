@@ -40,6 +40,8 @@ export type SubagentCard = {
   commits: string[]
   /** everything it did, for the detail */
   actions: ThreadEvent[]
+  /** what it did last, newest last (reads included): the live view's feed */
+  recent: ThreadEvent[]
 }
 
 /** What surfaces in a chapter without expanding, in time order. */
@@ -68,6 +70,19 @@ export type Chapter = {
   actions: ThreadEvent[]
   /** the main session's last sentence in this chapter */
   lastText: string | null
+  /** what the main session did last in this chapter, newest last: the live view's feed */
+  recent: ThreadEvent[]
+}
+
+/** What the live view keeps of an agent's last moves. */
+const RECENT = 4
+const LIVE_KINDS = new Set(['activity', 'bash', 'wrote', 'commit', 'test', 'verification', 'document'])
+const keepRecent = (l: ThreadEvent[], e: ThreadEvent): void => {
+  if (!LIVE_KINDS.has(e.kind)) return
+  // A test is the command just run, read again: it takes its place, not a second line.
+  if (e.kind === 'test' && l.at(-1)?.kind === 'bash' && l.at(-1)?.text === e.text) l.pop()
+  l.push(e)
+  if (l.length > RECENT) l.shift()
 }
 
 /** A subagent's role, from its type or description. */
@@ -115,6 +130,7 @@ export function structureChapters(
       decisions: [],
       actions: [],
       lastText: null,
+      recent: [],
     }
     chapters.push(c)
     return c
@@ -152,6 +168,7 @@ export function structureChapters(
         tests: null,
         commits: [],
         actions: [],
+        recent: [],
       }
       cards.set(e.agent, c)
       currentChapter(e.at).highlights.push({ kind: 'card', at: e.at, card: c })
@@ -183,6 +200,8 @@ export function structureChapters(
     }
 
     if (card) {
+      keepRecent(card.recent, e)
+      if (e.kind === 'activity') continue
       // What a subagent does stays under its card, summarized.
       if (e.kind === 'test') card.tests = e.ok ? 'ok' : 'neutre'
       else if (e.kind === 'wrote' || e.kind === 'document') {
@@ -196,7 +215,14 @@ export function structureChapters(
       continue
     }
 
+    // A read says what the session is doing; it never opens a chapter of its own.
+    if (e.kind === 'activity') {
+      const last = chapters.at(-1)
+      if (last) keepRecent(last.recent, e)
+      continue
+    }
     const ch = currentChapter(e.at)
+    keepRecent(ch.recent, e)
     if (e.kind === 'commit') {
       ch.highlights.push({ kind: 'commit', at: e.at, hash: e.hash ?? e.text.split(' ')[0], text: e.text })
     } else if (e.kind === 'verification') {

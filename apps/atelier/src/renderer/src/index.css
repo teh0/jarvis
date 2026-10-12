@@ -380,6 +380,15 @@
    Ce que l'agent vient d'écrire. Seules les lignes neuves s'animent : une page
    qui bouge entièrement à chaque frappe est illisible.
    ─────────────────────────────────────────────────────────────────────────── */
+/* La phase au travail, dans la frise de la session du ticket : un bloc parcourt
+   sa barre. C'est le seul mouvement de la frise, et il dit « en cours ». */
+@keyframes phase-en-cours {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(300%); }
+}
+.phase-en-cours { animation: phase-en-cours 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .phase-en-cours { animation: none; left: 0; width: 100%; } }
+
 @keyframes apparait {
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
