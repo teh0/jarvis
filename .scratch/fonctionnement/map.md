@@ -22,6 +22,10 @@ décider avant de construire.
 - Vocabulaire : `GLOSSARY.md`, **Fondation** (ajouté le 2026-10-12), **Fiche projet**, **Leçon**,
   **Serveur MCP**, **Sous-projet**. Décisions à relire : `docs/decisions/014-des-champs-fixes-seulement-pour-lapp.md`,
   `012-une-fiche-par-projet.md`. Carte précédente : `.scratch/onboarding/map.md`.
+- **Avant d'écrire un skill, un vrai benchmark** (Theo, 2026-10-12) : lire en entier les skills
+  équivalents (Superpowers dans `vendor/superpowers/skills/`, Matt Pocock, d'autres), prompts et
+  fichiers annexes compris, puis un tableau « ce qu'il fait, ce qu'on reprend, ce qu'on laisse et
+  pourquoi », mis dans la réponse du ticket. Le skill s'écrit après.
 - Chaque ticket se résout avec `/grilling` et `/domain-modeling`, sauf indication de son `Type:`.
 - Mot d'ordre de Theo : **un harness, pas une prison**. Une règle qui compte est vérifiée (lint,
   test, CI), pas seulement écrite ; ce que le code dit, la fondation ne le recopie pas.
