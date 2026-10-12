@@ -1,7 +1,8 @@
 # Le câblage du parcours dans Jarvis
 
 Type: grilling
-Status: open
+Status: resolved
+Assignee: Theo
 Blocked by: 18, 12, 23
 
 ## Question
@@ -37,3 +38,7 @@ première étape sans verdict est celle qui a été coupée, relancée dans une 
 le ticket ; `implement` reprend à la première case non cochée du plan. Une tâche coupée au milieu
 (des fichiers modifiés, pas commités) : mise de côté par un `git stash` nommé, puis refaite. Une
 session neuve plutôt que la reprise de la conversation coupée : le même résultat à chaque fois.
+
+## Answer
+
+2026-10-12, construit sur feat/parcours (Theo : « implémente tout de A à Z »), décision [019](../../../docs/decisions/019-les-skills-sont-les-etapes.md). Outils MCP : `verdict` (verdicts pris dans `chain.yaml`, refus de tout autre, une fois par session), `ticket_read`/`ticket_write` (le plan et ses cases vivent dans le texte du ticket), `ask` (cartes), `ticket_create` (discussion). La table vit dans `chain.yaml` ; la boucle (`advanceRoute`, `apps/atelier/src/main/index.ts`) clôt l'étape à la fin de son tour, lance la suivante, rappelle une fois une étape muette, relance une fois une étape plantée, reprend après un redémarrage, rattrape une suite jamais lancée. `install` à la création du dossier de travail (lockfile remis en état), `verify` entre code et relecture (rouge : retour au code une fois, puis T'attend). Un onglet par étape ; une étape finie se relit sans se relancer ; « Lancer » reprend quand ça attend ; « Arrêter » met le parcours en attente. Modèles : Opus pour plan/code/relecture, Sonnet pour la fondation et l'answerer. Disparaît pour les nouveaux tickets : la fiche de workflow et la copie figée (le code reste pour les anciens tickets). Essayé de bout en bout sur un projet jouet (voir « L'essai du parcours complet »).

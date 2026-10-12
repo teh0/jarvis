@@ -1,7 +1,8 @@
 # Les règles vérifiées : le harness, pas la prison
 
 Type: grilling
-Status: open
+Status: resolved
+Assignee: Theo
 Blocked by:
 
 ## Question
@@ -17,3 +18,7 @@ décidée et tenue, pas l'archi elle-même. Chaque projet déclare son archi dan
 qu'elle soit, avec son pourquoi), et ses deux ou trois règles importantes sont traduites en lint ou
 en tests ; les mêmes conventions de base partout (`apps/`, `services/`, `packages/`, des tests qui
 tournent, pas de secret).
+
+## Answer
+
+2026-10-12, première version : la règle qui compte est celle que Jarvis lance lui-même, `verify` de `jarvis.yaml` (les lint et tests du projet), entre le code et la relecture ; la relecture vérifie ensuite les règles écrites (`architecture.md`, `guardrails.md`). Une règle qui pourrait être vérifiée par une machine et ne l'est pas : `foundation-update` le signale. Plus loin (hooks, CI) : quand un cas le demande.

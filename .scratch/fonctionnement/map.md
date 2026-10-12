@@ -96,15 +96,23 @@ décider avant de construire.
 - [Le skill setup, sur l'import de Basta](issues/22-le-skill-setup.md) : écrit avec sept modèles à côté ; essayé seul sur Basta (9 min, 2,35 $), six pièces, les sept commandes lancées, le lockfile réécrit devenu garde-fou, deux vrais bugs Basta trouvés ; corrigé pour ne jamais écrire hors du dépôt ; jugé prêt, la création reste à essayer.
 - [Le skill to-ticket, d'une discussion au board](issues/23-le-skill-to-ticket.md) : « transforme ça en ticket (et lance-le) » suffit, sans commande ; le ticket porte surtout ce qui a été décidé ensemble ; jamais publié hors de Jarvis (l'essai a créé une issue sur le GitHub du client) ; jugé prêt. En marge : Jarvis enchaîne les étapes en code, d'après une chaîne écrite une fois ; il reprend un ticket coupé à l'étape sans verdict.
 - [L'answerer : ce qu'il lit, quand il remonte](issues/12-l-answerer.md) : un agent en lecture seule, appelé par `plan`, `implement` et `review` avant toute question à Theo ; répond si c'est écrit (cité) ou réversible, remonte l'irréversible, le visible, les garde-fous, le doute ; ses réponses en `Choice: … (answerer)`.
+- [Le câblage du parcours dans Jarvis](issues/19-le-cablage-dans-jarvis.md) : construit (décision 019) — `chain.yaml`, l'outil `verdict`, la boucle en code (relance, reprise, rattrapage), `install` et `verify` lancés par Jarvis, un onglet par étape.
+- [L'essai du parcours complet](issues/17-l-essai-du-parcours-complet.md) : réussi sur un projet jouet, de la discussion libre à « À vérifier » ; l'essai sur Basta reste à Theo.
+- [Comment un ticket fait évoluer la fondation](issues/03-un-ticket-fait-evoluer-la-fondation.md) : une étape `foundation` après la relecture, un commit `docs(jarvis)` dans la PR, ou rien.
+- [Quelle version de la fondation fait foi](issues/04-quelle-version-fait-foi.md) : celle du dossier de travail du ticket ; la page du projet lit le dépôt ou la branche jarvis/setup.
+- [Les règles vérifiées](issues/05-les-regles-verifiees.md) : première version, le `verify` lancé par Jarvis, puis la relecture des règles écrites.
+- [Un dépôt qui a déjà ses fichiers](issues/07-un-depot-qui-a-deja-les-siens.md) : `setup` garde le contenu, `CLAUDE.md` devient `AGENTS.md` et son lien.
+- [Ce qui passe par quel canal](issues/09-ce-qui-passe-par-quel-canal.md) : consigne courte, méthode en skill, projet en fondation, règle lancée par Jarvis.
+- [Le socle commun des sessions](issues/10-le-socle-commun-des-sessions.md) : rôle court + `AGENTS.md` + `.jarvis/`, `guardrails.md` toujours.
 
 ## Not yet specified
 
-- **L'écran et les instructions de l'init v2** : redessinés sur la fondation et le socle commun, une
-  fois ceux-ci arrêtés ; peut-être deux mises en page (créer : la conversation au centre ; importer :
-  ce que l'IA a compris au centre), mêmes pièces.
-- **Les skills suivants** : après `review`, les autres du catalogue (`debug` en méthode courte, appelée par `plan` et `implement`). Chacun écrit et essayé
-  seul juste pour voir qu'il tourne ; le jugement se fait à l'essai du parcours complet.
-- **La place de la discussion libre dans l'écran** (Theo, 2026-10-12) : un terminal Claude ouvert en choisissant un projet ; quel onglet, quelle mise en page, à dessiner avec les motifs de `langage.md`.
+- **L'écran de la mise en place pour un projet neuf** : l'onglet Fondation lance `setup` sur un
+  projet déclaré ; la création d'un projet à partir d'une idée passe encore par l'ancien tunnel.
+- **Le glossaire d'un projet** : ticket ouvert, non construit.
+- **Le ménage** : le code des workflows (fiche, copie figée, onglets Plan/Journal), la fiche du
+  projet en base et les `methods/` restent pour les anciens tickets ; à retirer quand plus rien
+  n'en dépend.
 - **Les recettes d'architecture** : elles naissent de la répétition (« À concevoir », puis une
   recette quand on refait la même chose), jamais imposées ; leur forme (squelette, lint, texte) quand
   la première se présente. Chaque projet déclare son archi et vérifie ses règles importantes (voir

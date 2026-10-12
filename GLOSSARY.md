@@ -50,15 +50,17 @@ cochées du plan et les lignes `Choice:`, dans le ticket.
 ## Le parcours
 
 **Parcours** — la suite d'étapes qui résout un ticket : `cleanup` → `plan` → `implement` →
-`review` → démo, une session neuve par étape, qui ne reçoit que le ticket. Jarvis le fait tourner :
-il lit le verdict d'une étape et lance la suivante. Glisser un ticket de À faire à En cours le lance
-([017](docs/decisions/017-le-parcours-une-session-par-etape.md)).
+`review` → `foundation` → démo, une session neuve par étape, qui ne reçoit que le ticket. Jarvis le
+fait tourner d'après une table écrite une fois (`chain.yaml`) : il lit le verdict d'une étape et
+lance la suivante ; il lance lui-même les vérifications du projet entre le code et la relecture.
+« Lancer » le démarre, ou le reprend quand il t'attend
+([017](docs/decisions/017-le-parcours-une-session-par-etape.md), [019](docs/decisions/019-les-skills-sont-les-etapes.md)).
 _À éviter_ : workflow (la notion a disparu avec 017), flux, pipeline.
 
 **Verdict** — ce qu'une étape rend en finissant, et que Jarvis lit pour choisir la suite : « prêt
 pour l'IA », « il manque une info », « Accepté », « À corriger », « À trancher »…
 
-**Discussion libre** — un terminal Claude ouvert en choisissant un projet, hors de tout parcours.
+**Discussion libre** — un terminal Claude ouvert sur un projet (« Discuter » sur le board), hors de tout parcours.
 Elle lit le code et le board, propose des tickets, commente ; elle n'écrit pas dans le dépôt.
 Quand tu lui dis « transforme ça en ticket » (« et lance-le »), elle écrit le ticket avec ce que
 vous avez décidé, déjà accepté, et peut lancer son parcours.
@@ -73,6 +75,11 @@ moteur se branchera par sa propre fiche.
 
 **Sous-agent** — une session neuve qu'une session délègue pour une tâche précise. Dans le fil, il
 porte sa sorte et un numéro (`reviewer·1`), ou le premier mot de sa description.
+
+**Answerer** — l'agent qui répond à ta place aux questions d'une étape, quand la réponse est déjà
+écrite (le ticket, la fondation, les décisions du projet) ou qu'il s'agit d'un détail réversible.
+Le reste te remonte en carte. Ses réponses sont les lignes `Choice: … (answerer)` du journal.
+_À éviter_ : répondeur (l'ancien, retiré le 10 octobre), mandataire.
 
 **Fil** — ce qui se passe dans une session, une ligne par événement : skills, sous-agents lancés
 et finis, commandes, fichiers écrits, commits, questions. Il est lu dans les transcriptions de

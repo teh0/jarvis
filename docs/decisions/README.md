@@ -19,6 +19,7 @@ lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du 
 | [016](016-un-workflow-100-jarvis.md) | Un workflow 100 % Jarvis, sans workflow tiers | adoptée, renverse 011 en partie |
 | [017](017-le-parcours-une-session-par-etape.md) | Le parcours : une session par étape, une boucle qui lit le ticket | adoptée, renverse 011 |
 | [018](018-lia-deduit-la-fondation-prescrit.md) | L'IA déduit, la fondation prescrit | adoptée, précise 014 |
+| [019](019-les-skills-sont-les-etapes.md) | Les skills sont les étapes, Jarvis est le chef d'orchestre et l'écran | à l'essai, précise 017 |
 
 ## Avant la base
 

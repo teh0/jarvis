@@ -1,7 +1,8 @@
 # Comment un ticket fait évoluer la fondation
 
 Type: grilling
-Status: open
+Status: resolved
+Assignee: Theo
 Blocked by: 08
 
 ## Question
@@ -25,3 +26,7 @@ Fait à garder en tête (« Le parcours de mise en place d'un projet ») : une f
 deux chemins. Par ta décision, d'un coup (le produit pivote, l'archi change) : tu relances `setup`
 sur la pièce, il réécrit avec toi, par une PR. Par le travail, au fil de l'eau : c'est l'objet de
 ce ticket (`foundation-update` dans la PR du ticket).
+
+## Answer
+
+2026-10-12 : par une étape `foundation` (skill `foundation-update`) entre la relecture acceptée et la démo : elle lit le diff, le ticket et ses `Choice:`, et fait un seul commit `docs(jarvis): …` sur la branche du ticket, ou rien (« unchanged »). La fondation change donc dans la PR du ticket. Un gros changement (le produit pivote) : elle recommande de relancer `setup` sur la pièce.
