@@ -44,7 +44,9 @@ function savedChatLayout(): Layout {
   try {
     const raw = localStorage.getItem(LAYOUT_KEY)
     const d = raw ? readLayout(raw) : null
-    if (d && d.panes.every((g) => g.tabs.every((v) => (CHAT_VIEWS as readonly string[]).includes(v)))) return d
+    // The conversation is the page: a layout saved without it gets it back.
+    if (d && d.panes.every((g) => g.tabs.every((v) => (CHAT_VIEWS as readonly string[]).includes(v))))
+      return d.panes.some((g) => g.tabs.includes('session')) ? d : openView(d, 'session', 0)
   } catch {
     /* private window: the default */
   }
