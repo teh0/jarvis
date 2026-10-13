@@ -21,6 +21,7 @@ import { SETUP_PIECES, type Activity, type Check as CheckRow, type SetupState } 
 import { t } from '../../shared/i18n'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import Terminal from './Terminal'
 
 /**
@@ -49,6 +50,7 @@ export default function SetupView({
   const [fixing, setFixing] = useState(false)
   const [fixText, setFixText] = useState('')
   const [conversation, setConversation] = useState(false)
+  const [freeAnswer, setFreeAnswer] = useState('')
   // The piece just validated or passed: its button waits for the disk to follow.
   const [sent, setSent] = useState<string | null>(null)
 
@@ -302,6 +304,19 @@ export default function SetupView({
                       </button>
                     ))}
                   </div>
+                  {/* The right answer isn't necessarily in the list it came up with. */}
+                  <Input
+                    value={freeAnswer}
+                    onChange={(e) => setFreeAnswer(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' || !freeAnswer.trim()) return
+                      e.preventDefault()
+                      answer(freeAnswer.trim())
+                      setFreeAnswer('')
+                    }}
+                    placeholder={t('setupView.freeAnswer')}
+                    className="mt-1.5 h-8"
+                  />
                 </div>
               )}
               <div className="flex items-center gap-2 px-3 py-2.5 text-ui">
