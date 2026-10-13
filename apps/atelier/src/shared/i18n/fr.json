@@ -16,10 +16,6 @@
     "sessionNames": {
       "cleanup": "Mise au propre",
       "workflow": "Workflow",
-      "plan": "Plan",
-      "implement": "Code",
-      "review": "Relecture",
-      "foundation": "Fondation",
       "demo": "Démo",
       "ticket": "Session"
     },
@@ -27,10 +23,6 @@
       "workflow": "Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.",
       "demo": "Les étapes déjà jouées restent dans l’onglet Démo.",
       "cleanup": "Ce qui est déjà écrit dans le ticket reste.",
-      "plan": "Le parcours s’arrête ici et le ticket t’attend. Ce que le plan a écrit reste ; « Lancer » le reprend.",
-      "implement": "Le parcours s’arrête ici et le ticket t’attend. Les commits et les cases cochées restent ; « Lancer » le reprend.",
-      "review": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance la relecture.",
-      "foundation": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance l’étape fondation.",
       "ticket": "Le parcours s’arrête ici et le ticket t’attend. Sa conversation reste : « Lancer » ou « Reprendre la conversation » la rouvre."
     },
     "stop": {
@@ -180,7 +172,6 @@
       "demoClosed": "La session de démo est close. Ses étapes sont dans l’onglet Démo.",
       "preparingWorktree": "Préparation du dossier de travail…",
       "noSession": "Pas de session ouverte.",
-      "stepDone": "Cette étape est finie : sa vue lisible garde ce qu’elle a fait. « Lancer » reprend le parcours quand il t’attend.",
       "noCleanup": "Pas encore de mise au propre pour ce ticket.",
       "chooseRepo": "Choisis un dépôt pour ouvrir une session."
     },
@@ -814,31 +805,11 @@
     "session": "La session",
     "starting": "démarre…",
     "toCome": "à venir",
-    "queued": "en file",
-    "atWork": "au travail",
     "passage": "Passage {{n}}",
-    "rounds_one": "{{count}} passage",
-    "rounds_other": "{{count}} passages",
     "commits_one": "{{count}} commit",
     "commits_other": "{{count}} commits",
     "demoPlan": "écrit son plan de vérification",
-    "demoStep": "étape {{n}} : {{text}}",
-    "demoScore": "{{ok}}/{{total}} vérifiées",
-    "verdict": {
-      "ready": "prêt",
-      "missing_info": "il manque une info",
-      "not_for_ai": "pas pour l’IA",
-      "already_done": "déjà fait",
-      "done": "fait",
-      "stopped": "arrêté",
-      "accepted": "acceptée",
-      "to_fix": "à corriger",
-      "to_rule": "à trancher",
-      "updated": "mise à jour",
-      "unchanged": "inchangée",
-      "paused": "en pause",
-      "crashed": "plantée"
-    }
+    "demoStep": "étape {{n}} : {{text}}"
   },
   "readableView": {
     "role": {
@@ -1227,8 +1198,7 @@
     "interview": "entretien",
     "plan": "plan",
     "code": "code {{done}}",
-    "codeOf": "code {{done}}/{{total}}",
-    "review": "relecture"
+    "codeOf": "code {{done}}/{{total}}"
   },
   "layout": {
     "documents": {
@@ -1262,24 +1232,12 @@
     "ticketNotFound": "Ticket introuvable.",
     "unknownProject": "Projet inconnu.",
     "noWorkflowSheet": "Aucune fiche de workflow lisible dans workflows/.",
-    "noChain": "Pas de chain.yaml lisible à la racine du plugin : le parcours ne peut pas démarrer.",
     "setup": {
       "validated": "Validé : {{file}}. Commite-la seule, puis passe à la pièce suivante.",
       "committed": "Validé : {{file}}, et déjà commité par Jarvis. Ne le recommite pas ; passe à la pièce suivante.",
       "fix": "Correction sur {{file}} : {{text}}. Réécris la pièce dans son fichier, sans la commiter, puis attends que je valide.",
       "skipped": "Passe {{file}} : on la fera plus tard. Ne l'écris pas ; passe à la pièce suivante.",
       "revision": "Lance le skill jarvis:setup en révision : la fondation existe déjà. Relis chaque pièce contre le code d'aujourd'hui, dans l'ordre. Une pièce qui tient : dis-le en une ligne et passe. Une pièce qui a changé : réécris son fichier sans le commiter et attends que je valide."
-    },
-    "route": {
-      "resumed": "Tu reprends cette étape après une attente. Le dernier verdict était « {{verdict}} » ({{note}}). Relis le ticket : la personne a pu y répondre ou le compléter.",
-      "pausedByYou": "arrêtée par toi",
-      "notStarted": "l’étape n’a pas pu démarrer : {{error}}",
-      "reviewToFix": "La relecture a rendu « À corriger » ({{note}}). Sa liste de points, dans sa section du ticket, est ta prochaine tâche : ajoute-la au plan en cases, puis construis-la.",
-      "verifyRed": "Jarvis a lancé les commandes de vérification du projet après ton étape, et elles sont rouges. Corrige avant toute autre chose :\n\n{{log}}",
-      "remind": "Tu n’as pas rendu de verdict. Rends-le maintenant avec l’outil verdict du serveur atelier, même si ton travail s’est arrêté : dis pourquoi dans la note.",
-      "relaunched": "Une session précédente de cette étape s’est arrêtée avant son verdict. Reprends depuis le ticket : les cases cochées et les commits disent où elle en était.",
-      "crashedTwice": "l’étape s’est arrêtée deux fois sans verdict",
-    "answerHeading": "Réponse de la personne ({{at}})"
     },
     "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
     "noWorktree": "Le ticket n'a pas de dossier de travail.",

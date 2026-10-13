@@ -1449,22 +1449,11 @@ export type VerdictRow = {
   handled: number
 }
 
-/** Record a verdict: a step's (through the MCP tool) or one of Jarvis's own checks. */
+/** Record a verdict row: a session's request (start a ticket, open the setup) or one of Jarvis's own checks. */
 export function recordVerdict(v: { ticket: string; session?: string; step: string; verdict: string; note?: string }): void {
   open(dbPath())
     .prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)')
     .run(v.ticket, v.session ?? '', v.step, v.verdict, v.note ?? '', new Date().toISOString())
-}
-
-/**
- * Jarvis handed a step to a ticket session (decision 021): a « started » row,
- * already handled. The step in progress is the last one; its verdict is the
- * first real one after it.
- */
-export function recordStarted(ticket: string, step: string, session = ''): void {
-  open(dbPath())
-    .prepare('insert into verdict (ticket, session, step, verdict, note, at, handled) values (?, ?, ?, ?, ?, ?, 1)')
-    .run(ticket, session, step, 'started', '', new Date().toISOString())
 }
 
 /** A discussion started fresh: it joins the history (its title is read from its transcript). */

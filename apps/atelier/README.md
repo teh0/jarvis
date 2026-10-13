@@ -38,7 +38,7 @@ nom de l'app, et le renommer ferait démarrer sur une base vide. Il est fixé à
 ## Jarvis.app sur ce Mac
 
 `pnpm run dist:mac` fabrique `dist/mac-arm64/Jarvis.app` : l'appli, le plugin (skills,
-`chain.yaml`, méthodes, workflows) et le serveur MCP en un seul fichier. Elle n'est pas signée
+méthodes, workflows) et le serveur MCP en un seul fichier. Elle n'est pas signée
 par Apple (signature ad hoc) : fabriquée sur cette machine, macOS l'ouvre sans notarisation. Elle
 a ses fichiers sous `~/.jarvis` (`data/`, `worktrees/`, `build/`), le Jarvis de développement sous
 `~/.jarvis-dev` : les deux tournent en même temps sans se toucher.

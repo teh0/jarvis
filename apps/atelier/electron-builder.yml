@@ -28,7 +28,6 @@ extraResources:
   - { from: ../../methods, to: plugin/methods }
   - { from: ../../workflows, to: plugin/workflows }
   - { from: ../../vendor, to: plugin/vendor }
-  - { from: ../../chain.yaml, to: plugin/chain.yaml }
   - { from: ../../guardrails.md, to: plugin/guardrails.md }
   - { from: ../../architecture.md, to: plugin/architecture.md }
 mac:

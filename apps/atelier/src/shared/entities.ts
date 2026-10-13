@@ -54,7 +54,7 @@ export type TicketRow = {
   pr_state?: string
   /** the PR's CI, read back with it: green, red, running, or empty */
   pr_ci?: PrCi
-  /** 'skill': the session carries the ticket with jarvis:ticket, not chain.yaml */
+  /** 'skill': the session carries the ticket with jarvis:ticket (every ticket started since decision 023) */
   driver?: '' | 'skill'
   /** what that session last declared with ticket_state: working, to_test, waiting, ready */
   life_state?: '' | LifeState
@@ -161,9 +161,9 @@ export const WORKFLOW = 'workflow' as const
 export const DEMO = 'demo' as const
 
 /**
- * The TICKET session (decision 021): one Claude Code session for the whole
- * route, under the key "ticket:ticket". Jarvis hands it each step as a message;
- * the steps that need fresh eyes (review, foundation, demo) it gives to
+ * The TICKET session (decision 023): one Claude Code session carries the whole
+ * ticket with the jarvis:ticket skill, under the key "ticket:ticket"; the steps
+ * that need fresh eyes (review, foundation, scenario, demo) it gives to
  * subagents. The person talks to it at any time.
  */
 export const TICKET = 'ticket' as const
@@ -173,16 +173,7 @@ export const TICKET = 'ticket' as const
  * `session.phase` column holds one of them; sessions from the old phases stay
  * in the database, as history.
  */
-export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO | typeof TICKET | RouteStep
-
-/**
- * The route's steps (chain.yaml, decision 017): one FRESH session each, under
- * the key "ticket:plan", "ticket:implement", "ticket:review". They replace the
- * long workflow session; old tickets keep theirs, as history.
- */
-export const ROUTE_STEPS = ['plan', 'implement', 'review', 'foundation'] as const
-export type RouteStep = (typeof ROUTE_STEPS)[number]
-export const isRouteStep = (p: string): p is RouteStep => (ROUTE_STEPS as readonly string[]).includes(p)
+export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO | typeof TICKET
 
 /**
  * A FREE terminal: a plain shell in the ticket's worktree.
