@@ -12,7 +12,6 @@ import {
   cleanSummary,
   prNumberFromUrl,
   summarizeRequest,
-  backwardCompatOf,
   ciOf,
   prTitle,
 } from './pr'
@@ -122,19 +121,18 @@ describe('prBody', () => {
         '## Signalement\n\nLe panier se vide.',
         '## Cause et correctif\n\nLa cause : le cache.',
         "## Preuve\n\n- 42 tests passent\n- ✓ 1. Ouvrir le panier\n  - Attendu : 2 articles\n  - Vu : 2 articles\n- Captures dans Jarvis, BAS-1.",
-        '## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._',
         '## Décisions prises sans validation\n\n- pas de migration',
         '## Commits\n\n- `abc1234` fix(app): le cache',
         '---\nJarvis : BAS-1\n',
       ].join('\n\n'),
     )
   })
-  it('skips what is empty', () => {
+  it('skips what is empty — the backward compatibility too: nothing breaking is the guardrail, the default', () => {
     const c = prBody({
       ident: 'BAS-2', request: '', summary: null, tests: [], steps: [], rulings: [], commits: [],
     })
     expect(c).toBe(
-      "## Preuve\n\n- Captures dans Jarvis, BAS-2.\n\n## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._\n\n---\nJarvis : BAS-2\n",
+      "## Preuve\n\n- Captures dans Jarvis, BAS-2.\n\n---\nJarvis : BAS-2\n",
     )
   })
   it('moves the summary’s "Rétrocompatibilité" line into its section, and drops it from the summary', () => {
@@ -143,7 +141,7 @@ describe('prBody', () => {
       tests: [], steps: [], rulings: [], commits: [],
     })
     expect(c).toContain('## Cause et correctif\n\nColonne renommée.\n\n## Preuve')
-    expect(backwardCompatOf(c)).toBe('l’ancienne colonne reste jusqu’à la 1.4.')
+    expect(c).toContain('## Rétrocompatibilité\n\nl’ancienne colonne reste jusqu’à la 1.4.')
   })
 })
 
@@ -157,15 +155,6 @@ describe('ciOf', () => {
     expect(ciOf([{ __typename: 'StatusContext', state: 'ERROR' }])).toBe('red')
     expect(ciOf([])).toBe('')
     expect(ciOf(undefined)).toBe('')
-  })
-})
-
-describe('backwardCompatOf', () => {
-  it('returns the section text, empty if missing or only the prompt', () => {
-    expect(backwardCompatOf('## Preuve\n\nx\n\n## Rétrocompatibilité\n\nRien ne casse.\n\n## Commits\n\n- a')).toBe('Rien ne casse.')
-    expect(backwardCompatOf('## Preuve\n\nx')).toBe('')
-    expect(backwardCompatOf('## Rétrocompatibilité\n\n_À écrire : …_\n\n---')).toBe('')
-    expect(backwardCompatOf('## Retrocompatibilite\n\nRien.')).toBe('Rien.')
   })
 })
 

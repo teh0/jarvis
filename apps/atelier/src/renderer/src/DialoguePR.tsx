@@ -8,7 +8,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { Shortcut } from '@/components/design/misc'
 import { StateIcon } from '@/components/design/state'
 import { submitOnCmdEnter } from '@/components/design/dialog'
-import { backwardCompatOf } from '../../shared/pr'
 import { t } from '../../shared/i18n'
 
 type PrPreview = Awaited<ReturnType<Window['atelier']['prPreview']>>
@@ -60,9 +59,7 @@ export default function PrDialog({
     })
   }, [open, ticket])
 
-  // A PR says what it would break for those who already have the product: without that, it doesn't go out.
-  const missingBackwardCompat = !!preview?.ok && backwardCompatOf(body) === ''
-  const ready = !!preview?.ok && title.trim() !== '' && !missingBackwardCompat && !sending
+  const ready = !!preview?.ok && title.trim() !== '' && !sending
   const submit = (): void => {
     if (!ready) return
     setSending(true)
@@ -121,12 +118,6 @@ export default function PrDialog({
               <p className="flex items-center gap-2 text-note text-muted-foreground">
                 <StateIcon state="waitingOnYou" muted />
                 {t('dialoguePR.untested', untested)}
-              </p>
-            )}
-            {missingBackwardCompat && (
-              <p className="flex items-center gap-2 text-note text-muted-foreground">
-                <StateIcon state="waitingOnYou" muted />
-                {t('dialoguePR.missingBackwardCompat')}
               </p>
             )}
             {preview.uncommitted > 0 && (

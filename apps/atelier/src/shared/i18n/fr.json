@@ -421,7 +421,6 @@
     "commits_other": "{{count}} commits",
     "readingTicket": "Lecture du ticket…",
     "body": "Corps",
-    "missingBackwardCompat": "La section « Rétrocompatibilité » est vide : écris « rien ne casse », ou ce qui casserait pour une version déjà installée.",
     "uncommitted_one": "{{count}} fichier non commité dans le dossier de travail : ils ne partent pas.",
     "uncommitted_other": "{{count}} fichiers non commités dans le dossier de travail : ils ne partent pas.",
     "lesson": "Leçon pour le projet",

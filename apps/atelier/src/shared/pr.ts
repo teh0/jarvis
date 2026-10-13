@@ -148,20 +148,6 @@ export function extractBackwardCompat(text: string): string | null {
   return r
 }
 
-/** What we write when the agent said nothing: a prompt, which the dialog rejects. */
-const BACKWARD_COMPAT_PLACEHOLDER =
-  '_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._'
-
-/**
- * The text of a PR body's "Rétrocompatibilité" section, empty if missing or
- * holding only the prompt. The dialog won't open a PR without it.
- */
-export function backwardCompatOf(body: string): string {
-  const m = /^##\s*R[ée]trocompatibilit[ée]\s*$([\s\S]*?)(?=^##\s|^---\s*$|(?![\s\S]))/im.exec(body)
-  const t = (m?.[1] ?? '').trim()
-  return t.startsWith('_À écrire') ? '' : t
-}
-
 /**
  * The final summary, stripped of what the body says elsewhere: the lesson (it
  * has its checkbox), and the rulings list (it has its section).
@@ -279,8 +265,10 @@ export function prBody(d: PrData): string {
   proof.push(`- Captures dans Jarvis, ${d.ident}.`)
   s.push(`## Preuve\n\n${proof.join('\n')}`)
 
-  // Always there: a PR says what it would break for those who already have the product.
-  s.push(`## Rétrocompatibilité\n\n${extractBackwardCompat(d.summary ?? '') ?? BACKWARD_COMPAT_PLACEHOLDER}`)
+  // Nothing breaking is the studio's guardrail, so the default: the section only says what the
+  // session flagged.
+  const backwardCompat = extractBackwardCompat(d.summary ?? '')
+  if (backwardCompat) s.push(`## Rétrocompatibilité\n\n${backwardCompat}`)
 
   if (d.rulings.length > 0)
     s.push(`## Décisions prises sans validation\n\n${d.rulings.map((r) => `- ${r}`).join('\n')}`)

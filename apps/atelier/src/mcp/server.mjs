@@ -471,7 +471,7 @@ const TOOLS = [
   {
     name: 'release_read',
     description:
-      "Lire TA livraison : le projet, les tickets cochés et leur PR (ouverte ou déjà fusionnée, l'état de la CI ; la ligne Rétrocompatibilité est dans le corps de chaque PR, que tu lis avec `gh pr view`), puis la fondation du projet — .jarvis/release.md, qui dit comment ce projet part en prod, et .jarvis/guardrails.md.",
+      "Lire TA livraison : le projet, les tickets cochés et leur PR (ouverte ou déjà fusionnée, l'état de la CI ; une section Rétrocompatibilité dans le corps d'une PR, que tu lis avec `gh pr view`, signale ce qui casserait ; sans elle, rien ne casse, c'est le garde-fou), puis la fondation du projet — .jarvis/release.md, qui dit comment ce projet part en prod, et .jarvis/guardrails.md.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
