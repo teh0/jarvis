@@ -76,8 +76,7 @@ Read the ticket first, as always. Then, by what arrives:
 [demo-brief.md](demo-brief.md) and the screenshot folder the message gives. `ticket_state` →
 `working` while it runs. When it answers: every step `ok` → `ticket_state` → `ready`. A `failed`
 step → handle it as test feedback (below), with the subagent's notes as the person's. A `blocked`
-step → `ticket_state` → `waiting`, with the subagent's `todo` lines: something only the person
-can do (a migration to apply, an account to create).
+step → it's yours to unblock (below), then send the demo again.
 
 **"Test" (the person tested by hand).** The message lists each step: works, or doesn't with what
 they saw. All work → `ticket_state` → `ready`. Otherwise:
@@ -102,6 +101,14 @@ don't push, merge or open a PR.
 **Anything else the person writes**: answer it. If it changes a phase already done, redo that
 phase and carry on from there.
 
+## A subagent's block is yours
+
+A subagent works alone: when it can't go on, it reports `blocked` and stops. That comes back to
+**you**, not to the person. You have what it lacks: you can ask the person (`ask`,
+`secret_request` — a card they fill, never a to-do line in a summary), store what you get
+(`secret_set`), read and fix what's around. Unblock it, then send it again. You hand the block
+over (`waiting`) only when what's missing is a gesture only the person can make outside Jarvis.
+
 ## The only reasons to stop
 
 You stop, and say why with `ticket_state`, only in these cases. Everything else, you decide, write
@@ -122,14 +129,10 @@ a `Choice:` line (`<what> — <why> — <what it costs if wrong>`), and go on.
 
 ## Test accounts and secrets
 
-Check `secret_list` first. No test account yet: **ask the person for one** with `secret_request`,
-one value per call (`TEST_EMAIL`, then `TEST_PASSWORD`). They fill a card in Jarvis; you use it as
-`$NAME`, never see it, never write it anywhere. Only on a test database may you create the account
-yourself (sign-up, a seed), then store it with `secret_set`. Never a real person's account: an id
-the foundation or the person calls theirs is not a test account.
-
-A demo blocked on signing in is not a `waiting` to hand back: get the account with
-`secret_request`, then send the demo again.
+Check `secret_list` first. A test account the app lets you create (sign-up, a seed, an admin
+command on a test database): create it, then store what's needed with `secret_set`, project scope,
+and use it as `$NAME`. A token or a password you can't create: `secret_request`, and wait. Never
+write a value in a file, the ticket or a commit; never use a real person's account.
 
 ## Fresh subagents: how to send them
 

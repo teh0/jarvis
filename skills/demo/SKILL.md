@@ -64,18 +64,10 @@ answers on its `url` is already running: use it, don't start a second one. A tic
 and its back-office shows both, in the order of the path.
 
 **Signing in**: follow `.jarvis/sign-in.md` for that part. No secret in what you write: it says
-where the secret lives. If the file is missing or says nothing for that part:
-
-1. `secret_list`: a test account may already be there (`TEST_EMAIL`, `TEST_PASSWORD`…).
-2. Otherwise, find the way in from the repo (`README`, `.env.example`, seeds, test fixtures).
-3. Still no account: **ask Theo for one**, with `secret_request`, one value per call
-   (`TEST_EMAIL`, then `TEST_PASSWORD`), saying it's a dedicated test account. He fills a card in
-   Jarvis; you never see the value, you use it as `$TEST_EMAIL`. Never a real person's account, and
-   never create one on an app that writes to production.
-4. Sign in with it, then write `.jarvis/sign-in.md` in the template's form (Account, Secret, Steps),
-   naming the secrets by `$NAME`, and say so in your hand-back.
-
-The steps behind the login are `blocked` only if Theo refused the account or it doesn't work.
+where the secret lives. If the file is missing or says nothing for that part, find the way in from
+the repo (`README`, `.env.example`, seeds, test fixtures), try it, then write `.jarvis/sign-in.md`
+in the template's form (Account, Secret, Steps) and name it in your hand-back: Theo accepts or
+rewrites it. If you can't get in, the steps behind the login are `blocked`.
 
 ## 4. Play and report, one step at a time
 

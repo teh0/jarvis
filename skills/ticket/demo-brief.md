@@ -16,10 +16,8 @@ Your method: the jarvis:demo skill, from section 3. Load it first (Skill tool) a
 
   Play it as it is with demo_step. You rewrite it with demo_plan only to ADD a step.
 - The parts to start, how and where to look: .jarvis/jarvis.yaml. How to sign in:
-  .jarvis/sign-in.md, and the secrets in secret_list (used as $NAME, never shown). No test account
-  yet: ask the person for it with secret_request (TEST_EMAIL, then TEST_PASSWORD), as the skill's
-  "Signing in" says. Never a real person's account; never create one on an app that writes to
-  production.
+  .jarvis/sign-in.md, and the secrets in secret_list (used as $NAME, never shown). A test account
+  you must create: create it, store it with secret_set, project scope.
 - Screenshots go in [SCREENSHOT_DIR], one PNG per step.
 
 You never touch the code: no edit, no commit, no checkout. You dispatch no subagent, and you don't
