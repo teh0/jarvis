@@ -856,12 +856,6 @@
     "cast_one": "lancé {{count}} fois",
     "cast_other": "lancé {{count}} fois",
     "neverCast": "jamais lancé",
-    "life": {
-      "working": "En cours",
-      "to_test": "À tester",
-      "waiting": "T’attend",
-      "ready": "Prêt"
-    },
     "spell": {
       "plan": "Plan",
       "implement": "Code",
