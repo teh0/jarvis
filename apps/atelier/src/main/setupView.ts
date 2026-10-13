@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { PIECES, currentPiece, settled, readEntries, activityOf, type Activity, type Check, type PieceStatus, type SetupState } from '../shared/setupPieces.js'
+import { SETUP_PIECES, currentPiece, settled, readEntries, activityOf, type Activity, type Check, type PieceStatus, type SetupState } from '../shared/setupPieces.js'
 import { foundationOf } from './foundation.js'
 import { runCommands } from './route.js'
 import * as repo from './repo.js'
@@ -141,7 +141,7 @@ export async function setupState(
 ): Promise<SetupState> {
   const passed = skipped(d.folder)
   const raw: PieceStatus[] = await Promise.all(
-    PIECES.map(async (p): Promise<PieceStatus> => {
+    SETUP_PIECES.map(async (p): Promise<PieceStatus> => {
       // The tidy-up leaves no file: its list is a draft, deleted once done; its commit says it.
       if (p.id === 'tidy' && !existsSync(join(d.cwd, p.file)))
         return (await repo.hasCommitSince(d.cwd, 'chore(jarvis): tidy')) ? 'done' : passed.includes(p.id) ? 'skip' : 'todo'
@@ -153,7 +153,7 @@ export async function setupState(
   )
   const statuses = settled(raw)
   const current = currentPiece(statuses)
-  const piece = current >= 0 ? PIECES[current] : null
+  const piece = current >= 0 ? SETUP_PIECES[current] : null
   let text = ''
   try {
     if (piece) text = readFileSync(join(d.cwd, piece.file), 'utf8')

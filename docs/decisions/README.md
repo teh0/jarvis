@@ -36,3 +36,4 @@ lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du 
 | [008](008-la-disposition.md) | La disposition de l'atelier | remplacée par 010 |
 | [009](009-le-calibre-et-les-garde-fous.md) | Le calibre et les garde-fous viennent de superpowers | renversée |
 | [021](021-une-session-par-ticket.md) | Une session par ticket, des sous-agents pour les yeux neufs | adoptée, remplace la session par étape de 017 |
+| [022](022-la-fondation-s-ecrit-les-mains-dans-le-code.md) | La fondation s'écrit les mains dans le code | adoptée, allège 018 et 020 |

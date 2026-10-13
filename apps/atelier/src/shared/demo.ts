@@ -149,7 +149,7 @@ export function guardrailsRole(fromProject: string, hasFoundation = false): stri
     ...(studioArchitecture ? ['', `Le cap d'architecture du studio (un cap, pas une barrière) :\n\n${studioArchitecture}`] : []),
     '',
     hasFoundation
-      ? 'Pour ce projet : .jarvis/guardrails.md, à lire avant tout. Il s’ajoute aux garde-fous ci-dessus.'
+      ? 'Pour ce projet : .jarvis/guardrails.md s’il existe, à lire avant tout. Il s’ajoute aux garde-fous ci-dessus. Il s’écrit au fil des tickets : ce que tu découvres qui pourrait toucher la prod ou les utilisateurs, dis-le dans ton compte rendu, l’étape Fondation l’y ajoutera.'
       : fromProject.trim()
         ? `Pour ce projet (fiche projet) : ${fromProject.trim()}`
         : "Ce projet n'a pas encore écrit de garde-fous : dans le doute, demande avant de toucher à ce qui part en prod.",

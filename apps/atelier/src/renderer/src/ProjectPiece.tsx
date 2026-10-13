@@ -10,6 +10,9 @@ import { RowGroup } from '@/components/design/settings'
  * Glossaire…): the text as written, laid out as a document. Missing: what it's
  * for, and when it gets written — the setup is the one way in, not a button per tab.
  */
+/** The pieces the steps write when they first need them, not the setup (decision 022). */
+const LATER = ['signin', 'release', 'guardrails', 'architecture', 'glossary']
+
 export default function ProjectPiece({
   project,
   piece,
@@ -39,7 +42,12 @@ export default function ProjectPiece({
           <p className="text-ui font-medium">{t('projectPiece.missing', { title: piece.title })}</p>
           <p className="max-w-[56ch] text-note text-muted-foreground">{t(`projectPiece.why.${piece.id}` as 'projectPiece.why.guardrails')}</p>
           <p className="mt-2 max-w-[56ch] text-note text-muted-foreground">
-            {settled ? t(`projectPiece.later.${piece.id === 'signin' || piece.id === 'release' ? piece.id : 'other'}`) : t('projectPiece.duringSetup')}
+            {/* Written hands in the code (decision 022): said whatever the setup's state. */}
+            {LATER.includes(piece.id)
+              ? t(`projectPiece.later.${piece.id as 'signin'}`)
+              : settled
+                ? t('projectPiece.later.other')
+                : t('projectPiece.duringSetup')}
           </p>
         </div>
       </RowGroup>

@@ -14,7 +14,9 @@ the foundation; then you say so and stop.
 
 - **You don't describe the code.** No stack, no file list, no "the app now has a settings screen".
   Any agent reads that in the repo. A foundation line says what must be, and why.
-- **You don't rewrite a piece.** You add or change a few lines. A piece that no longer fits (the
+- **You don't rewrite a piece.** You add or change a few lines. A piece that doesn't exist yet
+  (most of them, after a setup: decision 022) you **create**, with only what this ticket proved —
+  three lines are a fine first `guardrails.md` or `architecture.md`, in the shape of `setup`'s template. A piece that no longer fits (the
   product pivots, the architecture is replaced) is `setup`'s job: recommend `setup <piece>` and stop.
 - **You don't touch the code**, the tests, or anything outside `.jarvis/`, `AGENTS.md` and
   `CLAUDE.md`. A gap between the foundation and existing code becomes a proposed ticket.
@@ -45,6 +47,13 @@ Go down this list. Each hit needs evidence from step 1.
 | Changed who the product is for, or what it deliberately doesn't do | `product.md`, one line; more than that is `setup product` |
 | Cost a step a long detour that one written line would have saved | a **lesson**: one line in the piece it corrects. Rare by principle: at most one per ticket, usually none |
 | Made a written line false | that line, corrected or removed |
+
+**The first `architecture.md`** (decision 022: no longer written at the setup) starts with the
+model domain — how one domain is filed, taken from the repo. If the code has its own coherent
+logic (filed by type everywhere, say), keep it: one imperfect architecture followed everywhere
+beats two mixed. If it has none, write a **target** model domain from the studio's heading and the
+stack, marked as the target; new code follows it, existing code stays put, and you propose one
+ticket per domain to file.
 
 A rule that matters and can be checked (a lint rule, a test, a CI step) is better checked than
 written: write the rule, and propose a ticket for the check.

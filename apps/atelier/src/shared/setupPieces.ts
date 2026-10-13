@@ -1,8 +1,7 @@
 /**
- * The pieces of a project's foundation, in the order the setup offers them
- * (« Le parcours de mise en place », « Les champs de jarvis.yaml »). The setup
- * screen shows them as its progression; their state is read from the setup's
- * worktree (the file exists, is committed on `jarvis/setup`, or was passed).
+ * The pieces of a project's foundation (`.jarvis/`), as its page shows them.
+ * Only some are written at the setup (SETUP_PIECES); the others are written by
+ * the step that first needs them, hands in the code (decision 022).
  */
 export type Piece = { id: string; file: string; name: string; title: string; optional: boolean }
 
@@ -10,9 +9,9 @@ export const PIECES: Piece[] = [
   { id: 'parts', file: '.jarvis/jarvis.yaml', name: 'Sous-projets', title: 'Les sous-projets', optional: false },
   { id: 'guardrails', file: '.jarvis/guardrails.md', name: 'Garde-fous', title: 'Les garde-fous', optional: false },
   { id: 'product', file: '.jarvis/product.md', name: 'Produit', title: 'Le produit', optional: true },
-  // Domain-driven (decision 020): the domains and their ubiquitous language. Not optional.
+  // Domain-driven (decision 020): the domains and their ubiquitous language. Grows with the tickets.
   { id: 'glossary', file: '.jarvis/glossary.md', name: 'Glossaire', title: 'Les domaines et leurs mots', optional: false },
-  // Required since decision 020: it shows the model domain, how one domain is filed.
+  // The model domain, how one domain is filed (decision 020): written by the first ticket that shapes it.
   { id: 'architecture', file: '.jarvis/architecture.md', name: 'Architecture', title: 'L’architecture', optional: false },
   { id: 'signin', file: '.jarvis/sign-in.md', name: 'Connexion', title: 'Se connecter à l’app', optional: true },
   { id: 'release', file: '.jarvis/release.md', name: 'Livrer', title: 'La livraison', optional: true },
@@ -21,6 +20,17 @@ export const PIECES: Piece[] = [
   { id: 'tidy', file: '.jarvis/cleanup.md', name: 'Ménage', title: 'Le ménage', optional: true },
   { id: 'agents', file: 'AGENTS.md', name: 'AGENTS.md', title: 'La porte d’entrée', optional: false },
 ]
+
+/**
+ * What the setup writes, in this order (decision 022): what a project is and
+ * how it runs, the tidy-up, and the entry door. The guardrails, the glossary,
+ * the architecture, signing in and shipping are written later, by the step
+ * that first meets them — the plan, the foundation step, the demo, the
+ * release — from a real case rather than guessed on day one. The setup screen
+ * shows these as its progression; their state is read from the setup's
+ * worktree (the file exists, is committed on `jarvis/setup`, or was passed).
+ */
+export const SETUP_PIECES: Piece[] = PIECES.filter((p) => ['parts', 'product', 'tidy', 'agents'].includes(p.id))
 
 export type PieceStatus = 'todo' | 'draft' | 'done' | 'skip'
 

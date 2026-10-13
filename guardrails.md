@@ -3,6 +3,11 @@
 They hold on every project of the studio, for every session, the one that releases included. A
 project's own `.jarvis/guardrails.md` adds to them; it never lifts one.
 
+- **The people using production come first.** Never do anything that could break production or harm
+  someone who uses it, outside the test accounts.
+- **Know where you write.** Before any command that writes to a database or a service, look where the
+  app's config points (`.env`, constants, the client's options). If you can't tell it isn't
+  production, treat it as production.
 - **Production comes first.** Never deploy, migrate, release or run anything against production
   that could interrupt the service, unless the ticket asks for it and says how. In doubt, stop and
   ask.

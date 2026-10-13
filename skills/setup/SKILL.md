@@ -33,17 +33,23 @@ and never its `<!-- -->` comments, which are for you.
 **Talk to the person in their language** (French for the studio); the foundation's files stay in
 English.
 
+The setup writes four pieces (decision 022): what the project is and how it runs, the tidy-up,
+and the entry door.
+
 | Piece | | Written when skipped |
 |---|---|---|
 | `jarvis.yaml` | required | — |
-| `guardrails.md` | recommended, offer it first | at the next `setup` |
 | `product.md` | optional | at the next `setup` |
-| `glossary.md` | required: the domains and their ubiquitous language (decision 020) | — |
-| `architecture.md` | required, short: the **model domain** (how one domain is filed, taken from the repo), then the project's few rules | — |
-| `sign-in.md` | optional | at the first demo |
-| `release.md` | optional | at the first release |
 | `cleanup.md` | recommended: the tidy-up, so the repo fits the mould (below); a draft, never committed | at the next `setup` |
 | `AGENTS.md` + `CLAUDE.md` | required, last | — |
+
+The rest is written **hands in the code**, by the step that first needs it, from a real case
+rather than guessed on day one: `guardrails.md` and `architecture.md` by the foundation step after
+a ticket, `glossary.md` by the plan (with `domain-modeling`), `sign-in.md` by the first demo that
+signs in, `release.md` by the first release. Until then, the studio's guardrails hold every
+session. Don't guess any of them here. One exception: rules **the team already wrote** (a
+`CLAUDE.md`, the old factory) are lived experience, not guesses — carry them as they are into
+`.jarvis/guardrails.md`, each with its source, and add none of your own.
 
 ## 1. Look first, ask second
 
@@ -84,7 +90,7 @@ The session tells you so. Then the screen is the conversation; keep the terminal
 - **No "now or later?" question**: the screen has a Passer button. Write the draft of every piece;
   the person passes the optional ones.
 - **The draft goes straight into the piece's file**, never pasted in the conversation. One short
-  sentence says what you wrote ("Wrote the guardrails from CLAUDE.md and MANDAT.md.").
+  sentence says what you wrote ("Wrote the product from README.md and MANDAT.md.").
 - **Questions are closed**: `AskUserQuestion`, two or three options, your recommendation first.
   No open question, no paragraph of context: one line of context at most.
 - **Then wait for the person's gesture**, which arrives as a message:
@@ -93,9 +99,7 @@ The session tells you so. Then the screen is the conversation; keep the terminal
   - `Passe <file>` → don't write it, go to the next piece.
 - **Jarvis proves `install`, `verify` and `run` itself** as soon as `jarvis.yaml` is written, and
   shows the result. Don't run them; if one is red, the person will tell you.
-- Pieces in this order: `jarvis.yaml`, `guardrails.md`, `product.md`, `glossary.md`, `architecture.md`,
-  `sign-in.md` (recommend passing it when no test account is readable), `release.md`, `cleanup.md`,
-  `AGENTS.md`.
+- Pieces in this order: `jarvis.yaml`, `product.md`, `cleanup.md`, `AGENTS.md`.
 
 ## 3. `jarvis.yaml`, and the proof
 
@@ -106,7 +110,8 @@ and CI, not from memory.
 **Then prove it.** Run each `install`, then each `verify`, then each `run` (respecting `needs`) until
 its `url` answers or the process is up, then stop it. If Jarvis gave you a tool to run them, use it.
 After every command, `git status`: a lockfile or generated file the command rewrote is reverted, and
-becomes a guardrail ("never commit a rewritten `pubspec.lock` unless the ticket asks"). A command
+becomes the first line of `.jarvis/guardrails.md` ("never commit a rewritten `pubspec.lock` unless the
+ticket asks"): one you met with your own hands. A command
 that fails gets fixed with the user before anything else. **The setup isn't ready until all of them
 passed.** A `verify` that's red on the current code: say so, keep the command, and note that the
 first ticket is to make it green.
@@ -120,8 +125,8 @@ sub-folder `AGENTS.md`. If a `CLAUDE.md` holds content, it moves into `AGENTS.md
 
 **The tidy-up piece (`cleanup.md`): fitting the mould.** Draft the list of what doesn't fit, one line
 each with the action and why: another workflow's files (below), leftovers of tools (`.igw/`,
-`.playwright-mcp/`, `.swarm/`, debug logs tracked by git), duplicates of a piece (`CONTEXT.md` →
-`.jarvis/glossary.md`), `CLAUDE.md` files to turn into `AGENTS.md` with their link, and what you
+`.playwright-mcp/`, `.swarm/`, debug logs tracked by git), `CLAUDE.md` files to turn into
+`AGENTS.md` with their link, and what you
 **keep on purpose** though it looked like a candidate (the project's own scripts and commands). Code
 re-filing by domain isn't done here: list it as proposed tickets. `cleanup.md` is **a draft for the
 person to validate, never committed**: on `Validé`, do it all, delete `cleanup.md`, and commit the
@@ -134,22 +139,12 @@ skills" block and `docs/agents/`, Superpowers, Spec-Kit's `.specify/`, Ruflo or 
 workflow's skills, agents or hooks in `.claude/`), the setup **removes it**: not carried into
 `AGENTS.md`, its files listed in the tidy-up piece, and removed with it. The studio's own earlier
 versions count too: **`.ignobles/`** (the "factory": `qa.md`, `memory.md`, `env.tpl`) and `.igw/`.
-What they wrote still true goes into the pieces (commands, test accounts by name, guardrails), each
-fact rechecked; then they go with the tidy-up. Say where a fact came from: « d'après
+What they wrote still true goes into the pieces (commands into `jarvis.yaml`, rules into
+`.jarvis/guardrails.md` as above, a test account by name into `.jarvis/sign-in.md`), each fact
+rechecked; then they go with the tidy-up. Say where a fact came from: « d'après
 `.ignobles/qa.md`, l'ancienne factory du studio ». Keep what still holds whatever the workflow (the glossary,
 the ADRs, the project's own scripts). If the person wants to keep the other workflow, stop: the
 project isn't for Jarvis.
-
-**The model domain of an imported repo.** One closed question at the `architecture.md` piece:
-- **its own logic, coherent but different** (filed by type everywhere, say) → keep it: the model
-  domain shows how *this* project files things. One imperfect architecture followed everywhere beats
-  two mixed;
-- **no real logic** → write a **target** model domain (how a domain *should* be filed, from the
-  studio's heading and the stack), marked as the target. New code follows it from the first ticket;
-  existing code stays put (a ticket files what it creates, it doesn't reorganise what it crosses);
-  list one proposed ticket per domain to file ("File the Shopping domain"), for the person to launch
-  when they choose.
-The glossary is written either way: the domains exist in the business even when the code ignores them.
 
 ## Where it lands
 

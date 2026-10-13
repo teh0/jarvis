@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityOf, currentPiece, readEntries, settled } from './setupPieces'
+import { activityOf, currentPiece, readEntries, settled, PIECES, SETUP_PIECES } from './setupPieces'
 
 describe('currentPiece', () => {
   it('is the draft being written, otherwise the first left to do', () => {
@@ -31,5 +31,12 @@ describe('a piece passed in the conversation', () => {
     expect(settled(['done', 'todo', 'done', 'todo'])).toEqual(['done', 'skip', 'done', 'todo'])
     expect(settled(['done', 'todo', 'draft'])).toEqual(['done', 'skip', 'draft'])
     expect(settled(['todo', 'todo'])).toEqual(['todo', 'todo'])
+  })
+})
+
+describe('the setup writes four pieces (decision 022)', () => {
+  it('what the project is and how it runs, the tidy-up, the entry door; the rest stays on its page', () => {
+    expect(SETUP_PIECES.map((p) => p.id)).toEqual(['parts', 'product', 'tidy', 'agents'])
+    expect(PIECES.map((p) => p.id)).toEqual(expect.arrayContaining(['guardrails', 'glossary', 'architecture', 'signin', 'release']))
   })
 })

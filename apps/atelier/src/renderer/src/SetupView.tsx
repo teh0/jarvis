@@ -17,7 +17,7 @@ import {
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
-import { PIECES, type Activity, type Check as CheckRow, type SetupState } from '../../shared/setupPieces'
+import { SETUP_PIECES, type Activity, type Check as CheckRow, type SetupState } from '../../shared/setupPieces'
 import { t } from '../../shared/i18n'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Button } from '@/components/ui/button'
@@ -71,7 +71,7 @@ export default function SetupView({
   }, [folderId])
 
   const current = s?.current ?? 0
-  const piece = current >= 0 ? PIECES[current] : null
+  const piece = current >= 0 ? SETUP_PIECES[current] : null
   const status = s && current >= 0 ? s.statuses[current] : 'todo'
   useEffect(() => setSent(null), [current, status])
 
@@ -169,7 +169,7 @@ export default function SetupView({
             <div className="mx-auto max-w-[760px]">
               {/* The seven pieces: the progression of a ticket, wide. */}
               <div className="mb-8 grid grid-cols-9 gap-1.5">
-                {PIECES.map((p, i) => {
+                {SETUP_PIECES.map((p, i) => {
                   const st = s?.statuses[i] ?? 'todo'
                   return (
                     <div
@@ -202,7 +202,7 @@ export default function SetupView({
               {piece && s ? (
                 <section key={piece.id} className="mep-enter">
                   <div className="mb-1 font-mono text-note text-muted-foreground">
-                    {current + 1}/{PIECES.length}
+                    {current + 1}/{SETUP_PIECES.length}
                     {piece.optional ? ` · ${t('setupView.optional')}` : ''}
                   </div>
                   <div className="mb-3.5 flex items-baseline gap-2">
@@ -231,7 +231,7 @@ export default function SetupView({
                       {t('setupView.fix')}
                     </Button>
                     <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={status !== 'draft' || !!sent} onClick={validate}>
-                      {sent ? t('setupView.committing') : current === PIECES.length - 1 ? t('setupView.validateLast') : t('setupView.validate')}
+                      {sent ? t('setupView.committing') : current === SETUP_PIECES.length - 1 ? t('setupView.validateLast') : t('setupView.validate')}
                       <kbd className="rounded border border-black/20 px-1 font-mono text-micro">⌘↵</kbd>
                     </Button>
                   </div>
@@ -486,8 +486,8 @@ function Repo({ s }: { s: SetupState }): React.JSX.Element {
   useEffect(() => {
     s.read.forEach((r) => before.current.add(r))
   })
-  const foundation = PIECES.filter((p, i) => p.file.startsWith('.jarvis/') && s.statuses[i] !== 'todo' && s.statuses[i] !== 'skip')
-  const agentsNew = s.statuses[PIECES.length - 1] === 'done'
+  const foundation = SETUP_PIECES.filter((p, i) => p.file.startsWith('.jarvis/') && s.statuses[i] !== 'todo' && s.statuses[i] !== 'skip')
+  const agentsNew = s.statuses[SETUP_PIECES.length - 1] === 'done'
   return (
     <aside className="flex w-[300px] shrink-0 flex-col border-l bg-sidebar">
       <div className="flex h-9 shrink-0 items-center gap-2 px-3 text-note text-muted-foreground shadow-[inset_0_-1px_0_var(--border)]">
@@ -506,7 +506,7 @@ function Repo({ s }: { s: SetupState }): React.JSX.Element {
                 fresh
                 icon={<Sparkles className="size-3.5 text-etat-actif-texte" />}
                 name={p.file.replace('.jarvis/', '')}
-                badge={s.statuses[PIECES.indexOf(p)] === 'done' ? t('setupView.new') : t('setupView.draft')}
+                badge={s.statuses[SETUP_PIECES.indexOf(p)] === 'done' ? t('setupView.new') : t('setupView.draft')}
               />
             ))}
           </>
@@ -578,8 +578,8 @@ function Row({
 
 /** The end: the foundation assembles, then waits for the PR. */
 function Done({ s, onPr }: { s: SetupState; onPr: () => void }): React.JSX.Element {
-  const written = PIECES.filter((_, i) => s.statuses[i] === 'done')
-  const passed = PIECES.filter((_, i) => s.statuses[i] === 'skip')
+  const written = SETUP_PIECES.filter((_, i) => s.statuses[i] === 'done')
+  const passed = SETUP_PIECES.filter((_, i) => s.statuses[i] === 'skip')
   return (
     <div className="mep-enter rounded-md border bg-card px-6 pt-9 pb-7 text-center">
       <div className="mep-orb mx-auto mb-4 grid size-14 place-items-center rounded-full bg-surface-elevee ring-1 ring-border">
