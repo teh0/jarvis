@@ -316,8 +316,10 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
       }
       return !x
     })
-  const lanes = swimlanes(ps, { now, flat })
   const running = ps.some((p) => p.inProgress)
+  // Jarvis's line runs up to now only while the session works: waiting on you, it stops at its last
+  // move — an hour waiting for a test is not an hour of work.
+  const lanes = swimlanes(ps, { now: running ? now : undefined, flat })
   const scroller = useRef<HTMLDivElement>(null)
   // Held on the latest: the view follows the session as its line grows.
   useLayoutEffect(() => {
