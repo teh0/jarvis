@@ -80,7 +80,6 @@
   --phase-plan: oklch(0.58 0.09 295);        /* violet */
   --phase-implement: oklch(0.58 0.075 190);  /* sarcelle */
   --phase-review: oklch(0.58 0.09 345);      /* mauve */
-  --phase-foundation: oklch(0.56 0.05 55);   /* terre */
   --phase-demo: oklch(0.62 0.075 105);       /* olive */
 
   /* Anciens noms, branchés sur les tons d'état : les écrans de la vague 2
@@ -156,7 +155,6 @@
   --phase-plan: oklch(0.72 0.09 295);
   --phase-implement: oklch(0.72 0.075 190);
   --phase-review: oklch(0.72 0.09 345);
-  --phase-foundation: oklch(0.7 0.05 55);
   --phase-demo: oklch(0.74 0.075 105);
 
   --succes-fond: #12261a;
@@ -249,7 +247,6 @@
   --color-phase-plan: var(--phase-plan);
   --color-phase-implement: var(--phase-implement);
   --color-phase-review: var(--phase-review);
-  --color-phase-foundation: var(--phase-foundation);
   --color-phase-demo: var(--phase-demo);
 
   --font-sans: "Inter", system-ui, sans-serif;

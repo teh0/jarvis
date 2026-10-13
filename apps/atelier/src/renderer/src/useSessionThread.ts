@@ -8,7 +8,8 @@ const TICKET_STAGE_LABELS: Record<string, string> = {
   plan: 'Plan',
   implement: 'Code',
   review: 'Relecture',
-  'foundation-update': 'Fondation',
+  // The foundation update is the review's closing check, not a phase of its own.
+  'foundation-update': 'Relecture',
   demo: 'Démo',
 }
 

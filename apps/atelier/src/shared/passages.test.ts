@@ -25,7 +25,7 @@ const finished = (m: number, agent: string, result: string, tokens: number): Thr
 })
 
 const STAGES = { plan: 'Plan', implement: 'Code', review: 'Relecture', tdd: 'tdd' }
-const SUBAGENTS = { Relecture: 'Relecture', Fondation: 'Fondation', Scénario: 'Démo' }
+const SUBAGENTS = { Relecture: 'Relecture', Fondation: 'Relecture', Scénario: 'Démo' }
 const chaptersOf = (events: ThreadEvent[], busy = false) =>
   structureChapters(events, { stageLabels: STAGES, subagentStages: SUBAGENTS, orchestrators: ['jarvis:ticket'], busy })
 
@@ -76,7 +76,7 @@ describe('passages', () => {
     const p = passages(c, ms(50))
     expect(p.map((x) => [x.label, x.inProgress])).toEqual([
       ['Code', false],
-      ['Fondation', true],
+      ['Relecture', true],
       ['Démo', true],
     ])
     expect(p[1].end).toBe(ms(50))
@@ -108,7 +108,7 @@ describe('layoutTrack', () => {
     expect(t.stacked).toBe(true)
     expect(t.slots.map((s) => [s.above.label, s.below?.label])).toEqual([
       ['Code', undefined],
-      ['Fondation', 'Démo'],
+      ['Relecture', 'Démo'],
     ])
     // The slot is as wide as the longer of the two (12 min, the demo).
     expect(t.slots[1].weight).toBe(weightOf(12 * 60_000 - 20_000))
@@ -151,13 +151,13 @@ describe('swimlanes: one line per phase, time from left to right', () => {
     p('review', 'review', 26, 30),
     p('code2', 'implement', 30, 34),
     p('review2', 'review', 34, 35),
-    p('foundation', 'foundation', 35, 36),
+    p('foundation', 'review', 35, 36),
     p('demo', 'demo', 35, 37, true),
   ]
 
   it('keeps only the phases met, in their order, and places each passage on its own line', () => {
     const l = swimlanes(run)
-    expect(l.rows).toEqual(['plan', 'implement', 'review', 'foundation', 'demo'])
+    expect(l.rows).toEqual(['plan', 'implement', 'review', 'demo'])
     const row = (k: string): number => l.segments.find((x) => x.key === k)!.row
     expect(row('code')).toBe(row('code2'))
     expect(row('foundation')).not.toBe(row('demo'))

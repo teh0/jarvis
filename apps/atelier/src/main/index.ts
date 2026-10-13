@@ -2470,11 +2470,11 @@ app.whenReady().then(() => {
     // A ticket carried by jarvis:ticket: its step skills and its named subagents title the phases.
     const stages =
       t?.driver === 'skill'
-        ? { plan: 'Plan', implement: 'Code', review: 'Relecture', 'foundation-update': 'Fondation', demo: 'Démo' }
+        ? { plan: 'Plan', implement: 'Code', review: 'Relecture', 'foundation-update': 'Relecture', demo: 'Démo' }
         : {}
     // Its fresh-eyes subagents, by the description the skill gives them.
     const subagentStages =
-      t?.driver === 'skill' ? { Relecture: 'Relecture', Fondation: 'Fondation', Scénario: 'Démo', Démo: 'Démo' } : {}
+      t?.driver === 'skill' ? { Relecture: 'Relecture', Fondation: 'Relecture', Scénario: 'Démo', Démo: 'Démo' } : {}
     if (!t || !s) return { generation: '', total: 0, events: [], stages, subagentStages }
     return { ...redactDeep(thread.readThread(s.id, from, threadSettingsOf(t)), secretMask(t.project)), stages, subagentStages }
   })

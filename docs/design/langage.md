@@ -55,9 +55,9 @@ Un message d'échec qui demande une décision (une PR refusée, un lancement en 
 retirée », comme sur GitHub et Zed [22]. Ils ne servent qu'au diff, toujours doublés du signe `+`
 ou `−`, sur un fond discret (12 % en sombre, un voile pâle en clair).
 
-**Les phases, seconde exception.** Une session de ticket passe par cinq phases ; chacune a sa
-couleur (`--phase-plan`, `--phase-implement`, `--phase-review`, `--phase-foundation`,
-`--phase-demo`) : violet, sarcelle, mauve, terre, olive. Elles ne disent pas un état : elles disent
+**Les phases, seconde exception.** Une session de ticket passe par quatre phases ; chacune a sa
+couleur (`--phase-plan`, `--phase-implement`, `--phase-review`, `--phase-demo`) : violet, sarcelle,
+mauve, olive. La fondation n'en est pas une : c'est une vérification qui suit la relecture. Elles ne disent pas un état : elles disent
 « ce morceau-là appartient à telle phase ». Elles ne servent qu'à deux endroits : la **ligne des
 phases** (chaque passage dans une phase est une arche qui quitte la ligne de la session puis y
 revient) et la **jauge des tokens** (ce que chaque phase a mis dans le contexte). Toujours avec le

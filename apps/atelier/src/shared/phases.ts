@@ -1,7 +1,7 @@
 import type { Chapter } from './readable.js'
 
 /**
- * A ticket session's five phases, and what belongs to each: its chapters, a moment, the context
+ * A ticket session's four phases (the foundation update is the review's closing check), and what belongs to each: its chapters, a moment, the context
  * it filled. Each phase has its colour (`--phase-<step>`, index.css), used only by the session
  * graph and the tokens gauge, always next to the phase's name (langage.md).
  */
@@ -10,7 +10,6 @@ export const PHASES = [
   { step: 'plan', label: 'Plan' },
   { step: 'implement', label: 'Code' },
   { step: 'review', label: 'Relecture' },
-  { step: 'foundation', label: 'Fondation' },
   { step: 'demo', label: 'Démo' },
 ] as const
 
