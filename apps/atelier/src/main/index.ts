@@ -3409,9 +3409,16 @@ app.whenReady().then(() => {
   ipcMain.handle('thread:read', (_e, ticket: string, from = 0, phase: SessionPhase = WORKFLOW) => {
     const t = localTicket(ticket)
     const s = t ? sessionFor(ticket, phase) : null
-    const stages = (t?.workflow ? workflowSheetOf(t)?.stages : null) ?? {}
-    if (!t || !s) return { generation: '', total: 0, events: [], stages }
-    return { ...redactDeep(thread.readThread(s.id, from, threadSettingsOf(t)), secretMask(t.project)), stages }
+    // A ticket carried by jarvis:ticket: its step skills and its named subagents title the phases.
+    const stages =
+      t?.driver === 'skill'
+        ? { plan: 'Plan', implement: 'Code', review: 'Relecture', 'foundation-update': 'Fondation', demo: 'Démo' }
+        : ((t?.workflow ? workflowSheetOf(t)?.stages : null) ?? {})
+    // Its fresh-eyes subagents, by the description the skill gives them.
+    const subagentStages =
+      t?.driver === 'skill' ? { Relecture: 'Relecture', Fondation: 'Fondation', Scénario: 'Démo', Démo: 'Démo' } : {}
+    if (!t || !s) return { generation: '', total: 0, events: [], stages, subagentStages }
+    return { ...redactDeep(thread.readThread(s.id, from, threadSettingsOf(t)), secretMask(t.project)), stages, subagentStages }
   })
 
   /** What fills a session's window: the baseline, the conversation, the free space. */

@@ -378,6 +378,15 @@ function StageBody({ c, isLast, working, className }: { c: Chapter; isLast: bool
   )
 }
 
+/** The step skills of a ticket session, and the phase each one opens. */
+const TICKET_STAGE_LABELS: Record<string, string> = {
+  plan: 'Plan',
+  implement: 'Code',
+  review: 'Relecture',
+  'foundation-update': 'Fondation',
+  demo: 'Démo',
+}
+
 export default function ReadableView({
   ticket,
   phase,
@@ -390,6 +399,7 @@ export default function ReadableView({
 }): React.JSX.Element {
   const [events, setEvents] = useState<ThreadEvent[]>([])
   const [stageLabels, setStageLabels] = useState<Record<string, string>>({})
+  const [subagentStages, setSubagentStages] = useState<Record<string, string>>({})
   // What was opened or closed by hand wins over the rule (the active one
   // open, the others collapsed), for as long as the screen stays open.
   const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({})
@@ -407,6 +417,8 @@ export default function ReadableView({
       void window.atelier.readThread(ticket, received, phase).then((r) => {
         if (!alive) return
         setStageLabels((e) => (JSON.stringify(e) === JSON.stringify(r.stages) ? e : r.stages))
+        const sub = r.subagentStages ?? {}
+        setSubagentStages((e) => (JSON.stringify(e) === JSON.stringify(sub) ? e : sub))
         if (r.generation !== generation) {
           // The thread restarted from zero (rewritten, or another session):
           // reread everything from the start on the next poll.
@@ -430,7 +442,16 @@ export default function ReadableView({
     }
   }, [ticket, phase])
 
-  const chapters = useMemo(() => structureChapters(events, { stageLabels, busy: working }), [events, stageLabels, working])
+  // A ticket session's step skills name its phases, even when Jarvis gives no labels (the
+  // route's stages already carry their own; a ticket carried by jarvis:ticket has none).
+  const labels = useMemo(
+    () => (phase === 'ticket' ? { ...TICKET_STAGE_LABELS, ...stageLabels } : stageLabels),
+    [phase, stageLabels],
+  )
+  const chapters = useMemo(
+    () => structureChapters(events, { stageLabels: labels, subagentStages, busy: working }),
+    [events, labels, subagentStages, working],
+  )
 
   // The ticket session (decision 021): its phases' strip, and its agents at work.
   const isTicket = phase === 'ticket'

@@ -106,7 +106,12 @@ export function stageLabel(skill: string, stageLabels: Record<string, string> = 
  */
 export function structureChapters(
   events: ThreadEvent[],
-  o: { stageLabels?: Record<string, string>; busy?: boolean } = {},
+  o: {
+    stageLabels?: Record<string, string>
+    /** a subagent launched under one of these descriptions opens that phase (a ticket carried by jarvis:ticket) */
+    subagentStages?: Record<string, string>
+    busy?: boolean
+  } = {},
 ): Chapter[] {
   // Subagents are read after the session: restore time order.
   const thread = events
@@ -171,6 +176,8 @@ export function structureChapters(
         recent: [],
       }
       cards.set(e.agent, c)
+      const stage = o.subagentStages?.[(e.description ?? '').trim()]
+      if (stage) openChapter(e.at, null, stage)
       currentChapter(e.at).highlights.push({ kind: 'card', at: e.at, card: c })
       continue
     }

@@ -122,6 +122,26 @@ describe('structureChapters, edge cases', () => {
     expect(structureChapters([ev('01', 'main', 'skill', 'x:un')], { busy: true })[0].inProgress).toBe(true)
   })
 
+  it('a ticket carried by jarvis:ticket: a step skill and a named subagent open their phase', () => {
+    const stageLabels = { plan: 'Plan', implement: 'Code' }
+    const subagentStages = { Relecture: 'Relecture', Fondation: 'Fondation', Scénario: 'Démo' }
+    const c = structureChapters(
+      [
+        ev('01', 'main', 'skill', 'jarvis:ticket'),
+        ev('02', 'main', 'skill', 'jarvis:plan'),
+        ev('03', 'main', 'skill', 'jarvis:implement'),
+        ev('04', 'implement·1', 'launched', 'lancé', { description: 'Implement task 1' }),
+        ev('05', 'review·1', 'launched', 'lancé', { description: 'Relecture' }),
+        ev('06', 'foundation·1', 'launched', 'lancé', { description: 'Fondation' }),
+        ev('07', 'scenario·1', 'launched', 'lancé', { description: 'Scénario' }),
+      ],
+      { stageLabels, subagentStages },
+    )
+    expect(c.map((x) => x.label)).toEqual(['ticket', 'Plan', 'Code', 'Relecture', 'Fondation', 'Démo'])
+    expect(cards(c[2]).map((x) => x.name)).toEqual(['implement·1'])
+    expect(cards(c[5]).map((x) => x.name)).toEqual(['scenario·1'])
+  })
+
   it('a failing test leaves the summary neutral', () => {
     const c = structureChapters([
       ev('01', 'a·1', 'launched', 'lancé'),

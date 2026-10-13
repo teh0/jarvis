@@ -132,6 +132,8 @@ write a value in a file, the ticket or a commit; never use a real person's accou
 - **Pointers, not copies.** The ticket number, the commit range, a file path. Never paste the
   conversation, the diff or the plan: they read them.
 - **The model, named**: Opus for review, Sonnet for foundation, scenario and demo.
+- **The description, exactly**: `Relecture`, `Fondation`, `Scénario` or `Démo`. Jarvis opens the
+  ticket's phase on screen by it.
 - **Wait for their answer** in the same turn. Don't end your turn while one runs: nothing wakes
   you up.
 - **Check their claim** against the ticket and git before moving on.

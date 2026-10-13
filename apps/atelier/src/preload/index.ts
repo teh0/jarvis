@@ -160,8 +160,13 @@ const atelier = {
     ticket: string,
     from?: number,
     phase?: SessionPhase,
-  ): Promise<{ generation: string; total: number; events: ThreadEvent[]; stages: Record<string, string> }> =>
-    ipcRenderer.invoke('thread:read', ticket, from, phase),
+  ): Promise<{
+    generation: string
+    total: number
+    events: ThreadEvent[]
+    stages: Record<string, string>
+    subagentStages?: Record<string, string>
+  }> => ipcRenderer.invoke('thread:read', ticket, from, phase),
   /** Change a ticket's type by hand. */
   setTicketType: (id: string, type: TicketType): Promise<void> =>
     ipcRenderer.invoke('ticket:type', id, type),
