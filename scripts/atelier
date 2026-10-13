@@ -17,7 +17,7 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # question posée à l'humain, qui repartait alors en tâche de fond. On les épargne
 # explicitement : ils appartiennent aux sessions Claude, pas à nous.
 nos_pids() {
-  pgrep -f "ignobles-ia-workflow.*electron" 2>/dev/null | while read -r pid; do
+  pgrep -f "internal/jarvis/.*electron" 2>/dev/null | while read -r pid; do
     case "$(ps -o command= -p "$pid" 2>/dev/null)" in
       *mcp/server.mjs*) ;;
       *) echo "$pid" ;;
