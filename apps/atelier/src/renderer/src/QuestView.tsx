@@ -411,8 +411,11 @@ function QuestLog({
     .filter((e) => (everything ? e.kind !== 'text' || e.agent === 'main' : LOG_KINDS.has(e.kind)))
     .filter((e) => e.kind !== 'skill' || e.text !== 'jarvis:ticket')
     .filter((e) => !phase || phaseAt(e.at) === phase)
-    .slice(-300)
-    .reverse()
+    // Subagents are read after the session: back in time order, newest on top.
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => b.e.at.localeCompare(a.e.at) || b.i - a.i)
+    .map((x) => x.e)
+    .slice(0, 300)
   const line = (e: ThreadEvent): { text: string; state?: StateName } => {
     switch (e.kind) {
       case 'test':
