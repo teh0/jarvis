@@ -12,15 +12,18 @@ lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du 
 |---|---|---|
 | [010](010-deux-etats-par-ticket.md) | Deux états par ticket : le tien (les colonnes), celui de l'IA (la progression) | adoptée |
 | [011](011-les-workflows-se-branchent-par-une-fiche.md) | Les workflows se branchent par une fiche, et superpowers est le premier | renversée par 016 puis 017 |
-| [012](012-une-fiche-par-projet.md) | Une fiche par projet, écrite avec l'IA et testée à l'import | adoptée |
+| [012](012-une-fiche-par-projet.md) | Une fiche par projet, écrite avec l'IA et testée à l'import | remplacée par 018, 022 et 023 |
 | [013](013-ce-qui-reste-dans-latelier.md) | Ce qui reste dans l'atelier, ce qui part dans le dépôt | adoptée |
 | [014](014-des-champs-fixes-seulement-pour-lapp.md) | Des champs fixes seulement pour ce que l'app utilise | à l'essai |
-| [015](015-la-fin-dun-ticket.md) | La fin d'un ticket : la démo en file d'attente, puis la PR | adoptée |
+| [015](015-la-fin-dun-ticket.md) | La fin d'un ticket : la démo en file d'attente, puis la PR | la PR tient ; la démo automatique remplacée par 023 |
 | [016](016-un-workflow-100-jarvis.md) | Un workflow 100 % Jarvis, sans workflow tiers | adoptée, renverse 011 en partie |
-| [017](017-le-parcours-une-session-par-etape.md) | Le parcours : une session par étape, une boucle qui lit le ticket | adoptée, renverse 011 ; la session par étape remplacée par 021 |
+| [017](017-le-parcours-une-session-par-etape.md) | Le parcours : une session par étape, une boucle qui lit le ticket | remplacée par 021 puis 023 |
 | [018](018-lia-deduit-la-fondation-prescrit.md) | L'IA déduit, la fondation prescrit | adoptée, précise 014 |
-| [019](019-les-skills-sont-les-etapes.md) | Les skills sont les étapes, Jarvis est le chef d'orchestre et l'écran | à l'essai, précise 017 |
+| [019](019-les-skills-sont-les-etapes.md) | Les skills sont les étapes, Jarvis est le chef d'orchestre et l'écran | les skills tiennent ; le chef d'orchestre devient la session (023) |
 | [020](020-le-developpement-sur-le-ddd.md) | Le développement repose sur le DDD : des domaines, un langage omniprésent | adoptée |
+| [021](021-une-session-par-ticket.md) | Une session par ticket, des sous-agents pour les yeux neufs | adoptée, remplace la session par étape de 017 |
+| [022](022-la-fondation-s-ecrit-les-mains-dans-le-code.md) | La fondation s'écrit les mains dans le code | adoptée, allège 018 et 020 |
+| [023](023-la-session-porte-le-ticket.md) | La session porte le ticket, Jarvis montre et garde tes gestes | adoptée, remplace 017, 019 (orchestre) et la démo de 015 |
 
 ## Avant la base
 
@@ -35,5 +38,3 @@ lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du 
 | [007](007-lentretien-vient-de-grilling.md) | L'entretien vient de grilling | remplacée par 011 |
 | [008](008-la-disposition.md) | La disposition de l'atelier | remplacée par 010 |
 | [009](009-le-calibre-et-les-garde-fous.md) | Le calibre et les garde-fous viennent de superpowers | renversée |
-| [021](021-une-session-par-ticket.md) | Une session par ticket, des sous-agents pour les yeux neufs | adoptée, remplace la session par étape de 017 |
-| [022](022-la-fondation-s-ecrit-les-mains-dans-le-code.md) | La fondation s'écrit les mains dans le code | adoptée, allège 018 et 020 |

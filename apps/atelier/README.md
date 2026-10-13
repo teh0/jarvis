@@ -9,7 +9,7 @@ Depuis la racine du dépôt :
 
 ```bash
 pnpm install
-scripts/atelier
+cd apps/atelier && pnpm dev
 ```
 
 ## Le socle
@@ -22,23 +22,21 @@ Electron 43, donc aucun module natif à recompiler. Elle se trouve dans le dossi
 l'app : `~/.jarvis/data/atelier.db` pour Jarvis.app, `~/.jarvis-dev/data/atelier.db` pour le
 Jarvis lancé depuis le dépôt — les deux ne partagent rien.
 
-Le dossier de données garde son ancien nom, même si l'app s'appelle Jarvis : Electron le déduit du
-nom de l'app, et le renommer ferait démarrer sur une base vide. Il est fixé à la main dans
-`src/main/dataFolder.ts`, avant toute lecture ; ne pas y toucher.
+Le dossier de données est fixé dans `src/main/dataFolder.ts`, avant toute lecture.
 
 ## Où regarder
 
 | Dossier | Contenu |
 |---|---|
 | `src/main/` | le processus principal : base, projets, dossiers de travail, sessions dans un terminal |
-| `src/mcp/server.mjs` | les outils donnés aux sessions (`ticket_read`, `ticket_write`, `ask`, `preview`, `device`, et `phase_done` pour la mise au propre) |
+| `src/mcp/server.mjs` | les outils donnés aux sessions : le ticket (`ticket_read`, `ticket_write`, `plan_write`, `ticket_state`), les questions (`ask`), les secrets, la démo (`demo_plan`, `demo_step`), un simulateur ou une page (`device`, `preview`)… |
 | `src/renderer/` | l'interface |
 | `src/shared/` | les types partagés entre les deux |
 
 ## Jarvis.app sur ce Mac
 
 `pnpm run dist:mac` fabrique `dist/mac-arm64/Jarvis.app` : l'appli, le plugin (skills,
-méthodes, workflows) et le serveur MCP en un seul fichier. Elle n'est pas signée
+agents, méthodes, garde-fous et architecture du studio) et le serveur MCP en un seul fichier. Elle n'est pas signée
 par Apple (signature ad hoc) : fabriquée sur cette machine, macOS l'ouvre sans notarisation. Elle
 a ses fichiers sous `~/.jarvis` (`data/`, `worktrees/`, `build/`), le Jarvis de développement sous
 `~/.jarvis-dev` : les deux tournent en même temps sans se toucher.

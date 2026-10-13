@@ -1,5 +1,7 @@
 # 012 · Une fiche par projet, écrite avec l'IA et testée à l'import
 
+> **Remplacée** par la fondation `.jarvis/` ([018](018-lia-deduit-la-fondation-prescrit.md), [022](022-la-fondation-s-ecrit-les-mains-dans-le-code.md)) ; la fiche projet a disparu du code avec [023](023-la-session-porte-le-ticket.md).
+
 **Adoptée.** 2026-10-10. Complète [005](005-variables-par-projet.md).
 
 ## Le problème
