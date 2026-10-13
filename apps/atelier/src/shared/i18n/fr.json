@@ -572,6 +572,7 @@
       "ticketType": "Type de ticket",
       "writesRepo": "écrit dans le dépôt",
       "chars": "{{length}} signes",
+      "kickoff": "Consigne de départ (argument)",
       "noKickoff": "Pas de consigne de départ.",
       "role": "Rôle (prompt système)",
       "tools": "Outils autorisés"
@@ -1518,6 +1519,7 @@
       "created": "Projet créé",
       "failedDetail": "Une étape a échoué : la création s’est arrêtée là. Ce qui a été fait reste sur le disque, listé ci-dessous.",
       "createdDetail": "Le projet est sur le disque et dans Jarvis, avec un premier ticket par partie.",
+      "resume": "Reprendre à l’étape en échec",
       "review": "Revoir la liste",
       "close": "Fermer",
       "code": "code {{code}}",
