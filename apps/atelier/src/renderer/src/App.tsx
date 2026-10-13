@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import AppSidebar, { type Page } from './AppSidebar'
+import { Releases } from './Release'
 import { ThemeToggle } from '@/components/theme'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -314,6 +315,11 @@ export default function App(): React.JSX.Element {
               )}
 
           {/* A project is a work object, not a setting: it has its page in the rail. */}
+          {page === 'releases' && (
+            <div className="w-full px-8 py-6">
+              <Releases projects={projects ?? []} />
+            </div>
+          )}
           {page === 'budget' && (
             <div className="w-full px-8 py-6">
               <Budget />

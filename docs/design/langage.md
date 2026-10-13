@@ -268,7 +268,7 @@ terminal :
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
-- **La barre latérale ne change jamais** : Discussion, Tickets, Projets, Budget, Réglages, puis
+- **La barre latérale ne change jamais** : Discussion, Tickets, Livraisons, Projets, Budget, Réglages, puis
   l'historique des discussions (titre généré par Claude Code, icône du projet, filtre par projet,
   « + »), ticket ouvert ou non. Jamais une seconde barre dans la page : Theo, 2026-10-12, sur le
   modèle d'Orca. Un projet est un objet de travail, pas un réglage ; l'inventaire des serveurs MCP,

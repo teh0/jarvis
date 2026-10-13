@@ -175,9 +175,10 @@ export default function Tickets({
     return () => clearInterval(t)
   }, [])
 
+  // A shipped ticket leaves the board: its release (page Livraisons) is where it lives now.
   const visible = useMemo(
-    () => (tickets ?? []).filter((t) => filter === 'Tous' || t.slug === filter),
-    [tickets, filter],
+    () => (tickets ?? []).filter((t) => (filter === 'Tous' || t.slug === filter) && !releases.shipped.includes(t.id)),
+    [tickets, filter, releases.shipped],
   )
 
   if (projects.length === 0)

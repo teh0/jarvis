@@ -388,7 +388,7 @@
     "resume": "Reprendre la session",
     "history": "Livraisons",
     "noHistory": "Aucune livraison pour ce projet.",
-    "historyHint": "Une livraison finie se rouvre : sa vue, et sa session reprise avec tout ce qu'elle a dit et fait."
+    "historyHint": "Elles partent de la page Tickets, colonne « À livrer ». Une livraison finie se rouvre : sa vue, et sa session reprise avec tout ce qu'elle a dit et fait."
   },
   "newTicketDialog": {
     "description": "Titre, description, captures, projet et type. ⌘↵ pour créer.",
@@ -927,7 +927,8 @@
     "settings": "Réglages",
     "closeTicket": "{{page}} — fermer le ticket",
     "projects": "Projets",
-    "budget": "Budget"
+    "budget": "Budget",
+    "releases": "Livraisons"
   },
   "palette": {
     "title": "Palette de commandes",

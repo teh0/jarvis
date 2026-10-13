@@ -1892,8 +1892,8 @@ app.whenReady().then(() => {
 
   ipcMain.handle('release:start', (_e, project: string, tickets: string[]) => startRelease(project, tickets))
 
-  /** A project's releases, the latest first, for its history. */
-  ipcMain.handle('release:list', (_e, project: string) =>
+  /** The releases, the latest first (every project's, or one's), for the Livraisons page. */
+  ipcMain.handle('release:list', (_e, project = '') =>
     releases.releasesOf(project).map((l) => ({
       ...l,
       name: releaseName(l.created_at),

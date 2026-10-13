@@ -17,7 +17,6 @@ import StackLogo from './StackLogo'
 import McpSection from './McpSection'
 import ProjectParts from './ProjectParts'
 import ProjectPiece from './ProjectPiece'
-import { ReleaseHistory } from './Release'
 import ProjectSecrets from './ProjectSecrets'
 import SetupView from './SetupView'
 import { Banner } from '@/components/design/banner'
@@ -309,7 +308,6 @@ export default function ProjectPage({
       {PIECES.filter((p) => p.id === tab && p.id !== 'glossary').map((p) => (
         <ProjectPiece key={p.id} project={project} piece={p} settled={inRepo} />
       ))}
-      {tab === 'release' && <ReleaseHistory project={project} />}
 
       {setupOpen && <SetupView project={project} revision={setupOpen.revision} onClose={() => setSetupOpen(null)} />}
 

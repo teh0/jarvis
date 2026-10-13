@@ -258,53 +258,58 @@ export default function Release({
 }
 
 /**
- * A project's releases, the latest first, in its « Livrer » tab: the place to come back to one
- * after it finished (a build that failed later). A row opens the release's view, where its session
- * resumes.
+ * The Livraisons page, in the rail: every release, the latest first — the running ones and the
+ * finished ones, to come back to one (a build that failed after it ended). A row opens the
+ * release's view, where its session resumes. Releases start from the Tickets page, « À livrer ».
  */
-export function ReleaseHistory({ project }: { project: Project }): React.JSX.Element {
+export function Releases({ projects }: { projects: Project[] }): React.JSX.Element {
   const [list, setList] = useState<ReleaseView[] | null>(null)
   const [tickets, setTickets] = useState<TicketRow[]>([])
   const [open, setOpen] = useState<number | null>(null)
   useEffect(() => {
     if (typeof window.atelier.releases !== 'function') return setList([])
-    const read = (): void => void window.atelier.releases(project.path).then(setList)
+    const read = (): void => void window.atelier.releases().then(setList)
     read()
     void window.atelier.localTickets().then(setTickets)
     const timer = setInterval(read, 3000)
     return () => clearInterval(timer)
-  }, [project.path])
+  }, [])
+  const projectOf = (l: ReleaseView): Project | undefined => projects.find((p) => p.path === l.project)
   const identsOf = (l: ReleaseView): string =>
     l.tickets
       .map((id) => tickets.find((x) => x.id === id))
       .filter((x): x is TicketRow => !!x && x.number != null)
-      .map((x) => shortId(project.name, x.number))
+      .map((x) => shortId(projectOf(l)?.name ?? '', x.number))
       .join(' · ')
   return (
-    <SettingsSection title={t('releaseView.history')} className="mt-8">
+    <SettingsSection title={t('releaseView.history')}>
       <p className="mb-2 text-note text-muted-foreground">{t('releaseView.historyHint')}</p>
       <RowGroup>
         {list !== null && list.length === 0 && <EmptyRow>{t('releaseView.noHistory')}</EmptyRow>}
-        {(list ?? []).map((l) => (
-          <button
-            key={l.id}
-            type="button"
-            onClick={() => setOpen(l.id)}
-            className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent/50"
-          >
-            <StateLabel
-              state={l.alive ? 'active' : l.state === 'done' ? 'done' : l.state === 'failed' ? 'error' : 'active'}
-              label={l.state === 'done' ? t('releaseView.done') : l.state === 'failed' ? t('releaseView.failed') : t('releaseView.running')}
-            />
-            <span className="shrink-0 text-ui">{l.name}</span>
-            <span className="shrink-0 font-mono text-note text-muted-foreground">{identsOf(l)}</span>
-            <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{l.reason.split('\n')[0]}</span>
-            {l.ended_at && <RelativeTime date={l.ended_at} />}
-            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          </button>
-        ))}
+        {(list ?? []).map((l) => {
+          const p = projectOf(l)
+          return (
+            <button
+              key={l.id}
+              type="button"
+              onClick={() => setOpen(l.id)}
+              className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent/50"
+            >
+              <StateLabel
+                state={l.state === 'done' ? 'done' : l.state === 'failed' ? 'error' : 'active'}
+                label={l.state === 'done' ? t('releaseView.done') : l.state === 'failed' ? t('releaseView.failed') : t('releaseView.running')}
+              />
+              {p && <ProjectIcon project={p.path} name={p.name} size={14} />}
+              <span className="shrink-0 text-ui">{l.name}</span>
+              <span className="shrink-0 font-mono text-note text-muted-foreground">{identsOf(l)}</span>
+              <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{l.reason.split('\n')[0]}</span>
+              {l.ended_at && <RelativeTime date={l.ended_at} />}
+              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            </button>
+          )
+        })}
       </RowGroup>
-      {open !== null && <Release id={open} projects={[project]} tickets={tickets} onClose={() => setOpen(null)} />}
+      {open !== null && <Release id={open} projects={projects} tickets={tickets} onClose={() => setOpen(null)} />}
     </SettingsSection>
   )
 }
