@@ -41,6 +41,9 @@ function palette(): Record<string, string> {
   }
 }
 
+/** A path as a shell reads it: spaces and quotes escaped, the way a terminal drops a file. */
+const shellQuote = (p: string): string => (/^[\w@%+=:,./-]+$/.test(p) ? p : `'${p.replace(/'/g, `'\\''`)}'`)
+
 /**
  * A real terminal. What shows here is exactly what Claude Code draws: slash
  * commands, shift+tab, dialogs. Nothing is rewritten.
@@ -172,5 +175,24 @@ export default function Terminal({
       </div>
     )
 
-  return <div ref={host} className="h-full w-full overflow-hidden bg-surface-panneau p-2" />
+  // A file dropped on the terminal pastes its path, as iTerm does: Claude Code then attaches an
+  // image. Pasted, not typed, so it sees a paste (bracketed paste) and recognises the image.
+  return (
+    <div
+      ref={host}
+      className="h-full w-full overflow-hidden bg-surface-panneau p-2"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+      }}
+      onDrop={(e) => {
+        const files = [...e.dataTransfer.files]
+        if (files.length === 0) return
+        e.preventDefault()
+        const paths = files.map((f) => window.atelier.pathForFile(f)).filter(Boolean)
+        if (paths.length === 0) return
+        term.current?.paste(paths.map(shellQuote).join(' ') + ' ')
+        term.current?.focus()
+      }}
+    />
+  )
 }

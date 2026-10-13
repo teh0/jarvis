@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
 import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode } from '../shared/types.js'
 import type { FoundRow, ScopeChoice, SetupStep } from '../shared/setup.js'
@@ -459,6 +459,8 @@ const atelier = {
   ): Promise<{ session: string; kickoff: string; worktree: string; branch: string }> =>
     ipcRenderer.invoke('term:open', id, d),
   writeTerminal: (id: string, text: string): void => ipcRenderer.send('term:write', id, text),
+  /** A dropped file's path on disk (Electron no longer puts it on the File). */
+  pathForFile: (f: File): string => webUtils.getPathForFile(f),
   /** Talk to the session: the text is pasted then submitted, in one go. */
   sendTerminal: (id: string, text: string): void => ipcRenderer.send('term:send', id, text),
   /** Interrupt what it's doing without killing it — the terminal's escape key. */
