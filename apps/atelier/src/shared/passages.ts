@@ -27,25 +27,6 @@ export type Passage = {
 }
 
 /** A position on the line: one passage, or two sent together (the second below the line). */
-export type Slot = {
-  above: Passage
-  below?: Passage
-  /** its share of the line's width (flex-grow), from the longer of its passages */
-  weight: number
-}
-
-export type Track = { slots: Slot[]; /** some slot has an arch below the line */ stacked: boolean }
-
-/** How close two passages must start to count as sent together. */
-export const TOGETHER_MS = 90_000
-
-/**
- * The weight of a passage on the line: the square root of its minutes, from half a minute up.
- * Linear widths make a two-minute review a sliver next to forty minutes of code; equal widths say
- * nothing of where the time went. The root keeps the order of magnitude and every label readable.
- */
-export const weightOf = (ms: number): number => Math.round(Math.sqrt(Math.max(ms, 30_000) / 60_000) * 100) / 100
-
 /** The passages through the phases, in time order; `now` closes the one still at work. */
 export function passages(chapters: Chapter[], now: number): Passage[] {
   const out: Passage[] = []
@@ -87,23 +68,6 @@ export function passages(chapters: Chapter[], now: number): Passage[] {
 const tokensOf = (cards: SubagentCard[]): number | null =>
   cards.some((x) => x.tokens != null) ? cards.reduce((n, x) => n + (x.tokens ?? 0), 0) : null
 
-/** The passages laid out on the line: one slot each, two when sent together. */
-export function layoutTrack(ps: Passage[]): Track {
-  const slots: Slot[] = []
-  for (const p of ps) {
-    const s = slots.at(-1)
-    const together = s && !s.below && p.start - s.above.start <= TOGETHER_MS && s.above.end > p.start
-    if (together) {
-      s.below = p
-      s.weight = weightOf(Math.max(s.above.duration, p.duration))
-    } else slots.push({ above: p, weight: weightOf(p.duration) })
-  }
-  return { slots, stacked: slots.some((s) => s.below) }
-}
-
-/** The line of a session's phases, from its chapters. */
-export const phaseTrack = (chapters: Chapter[], now: number): Track => layoutTrack(passages(chapters, now))
-
 /** A passage on its phase's line: where it starts and ends, in pixels from the left. */
 export type Segment = { key: string; row: number; x1: number; x2: number }
 /** `now`: where the session stands, in pixels — Jarvis's line runs up to it. */
@@ -111,61 +75,49 @@ export type Lanes = { rows: PhaseStep[]; segments: Segment[]; width: number; now
 
 /** In time, a minute is always this wide: the line grows slowly, steadily, as the session works. */
 export const PX_PER_MIN = 20
-const MIN_SEGMENT = 32
-/** Flattened, every passage takes this width, side by side when sent together. */
-const FLAT_WIDTH = 80
+/** Room for a passage's curves and its duration: a shorter one is widened, the rest moved along. */
+const MIN_SEGMENT = 100
+/** Flattened, every passage takes this width. */
+const FLAT_WIDTH = MIN_SEGMENT
 const FLAT_GAP = 14
 
 /**
- * One line per phase met (in the phases' order). In time (the default), positions follow the clock
- * linearly from the first passage, up to `now`: the in-progress passage and Jarvis's line keep
- * growing, and a switch to another phase shows as the moment the next line starts. Flattened, time
- * is dropped: each passage gets the same width, in the order they started, passages sent together
- * sharing a place — a macro view of the back-and-forths.
+ * One line per phase met (in the phases' order), and the passages one after the other: each leaves
+ * Jarvis's line once the one before has come back to it, so no two ever cross — work done side by
+ * side (a check still running as the next phase starts) reads as a sequence, its true time kept in
+ * the passage's duration. In time (the default), a minute is always as wide, from the first passage
+ * up to `now`, and the in-progress passage and Jarvis's line keep growing; a passage too short to
+ * read is widened and moves the rest along. Flattened, time is dropped: every passage gets the same
+ * width — a macro view of the back-and-forths.
  */
-/** Passages sent together start side by side, this far apart, rather than nested in each other. */
-const SIDE_BY_SIDE = 14
-
 export function swimlanes(ps: Passage[], o: { now?: number; flat?: boolean } = {}): Lanes {
-  const lanes = rawLanes(ps, o)
-  // Two passages leaving Jarvis at the same place would draw one inside the other: the later ones
-  // in the group shift right, so they read as parallel branches.
-  const seen = new Map<number, number>()
-  const segments = lanes.segments.map((x) => {
-    const n = seen.get(x.x1) ?? 0
-    seen.set(x.x1, n + 1)
-    return n === 0 ? x : { ...x, x1: x.x1 + n * SIDE_BY_SIDE, x2: x.x2 + n * SIDE_BY_SIDE }
-  })
-  return { ...lanes, segments, width: Math.max(lanes.width, ...segments.map((x) => x.x2)) }
-}
-
-function rawLanes(ps: Passage[], o: { now?: number; flat?: boolean }): Lanes {
   const rows = PHASES.map((x) => x.step).filter((step) => ps.some((p) => p.step === step))
   if (ps.length === 0) return { rows, segments: [], width: 0, now: 0 }
   const row = (p: Passage): number => rows.indexOf(p.step)
+  const byStart = [...ps].sort((a, b) => a.start - b.start || a.end - b.end)
   if (o.flat) {
-    const byStart = [...ps].sort((a, b) => a.start - b.start)
-    const segments: Segment[] = []
-    let slot = -1
-    let slotStart = -Infinity
-    for (const p of byStart) {
-      if (p.start - slotStart > TOGETHER_MS) {
-        slot += 1
-        slotStart = p.start
-      }
-      const x1 = slot * (FLAT_WIDTH + FLAT_GAP)
-      segments.push({ key: p.key, row: row(p), x1, x2: x1 + FLAT_WIDTH })
-    }
-    const width = (slot + 1) * (FLAT_WIDTH + FLAT_GAP)
+    const segments = byStart.map((p, i) => {
+      const x1 = i * (FLAT_WIDTH + FLAT_GAP)
+      return { key: p.key, row: row(p), x1, x2: x1 + FLAT_WIDTH }
+    })
+    const width = ps.length * (FLAT_WIDTH + FLAT_GAP)
     return { rows, segments: ps.map((p) => segments.find((x) => x.key === p.key)!), width, now: width }
   }
-  const t0 = Math.min(...ps.map((p) => p.start))
+  const t0 = byStart[0].start
   const end = Math.max(o.now ?? 0, ...ps.map((p) => p.end))
-  const xOf = (t: number): number => Math.round(((t - t0) / 60_000) * PX_PER_MIN)
-  const segments = ps.map((p) => {
-    const x1 = xOf(p.start)
-    return { key: p.key, row: row(p), x1, x2: Math.max(xOf(p.end), x1 + MIN_SEGMENT) }
+  const px = (t: number): number => Math.round(((t - t0) / 60_000) * PX_PER_MIN)
+  // How far the passages placed so far have pushed the clock right, and where the last one ended.
+  let shift = 0
+  let cursor = 0
+  const placed = byStart.map((p) => {
+    const x1 = Math.max(px(p.start) + shift, cursor)
+    const x2 = Math.max(px(p.end) + x1 - px(p.start), x1 + MIN_SEGMENT)
+    shift = x2 - px(p.end)
+    cursor = x2
+    return { key: p.key, row: row(p), x1, x2 }
   })
+  const segments = ps.map((p) => placed.find((x) => x.key === p.key)!)
+  const xOf = (t: number): number => px(t) + shift
   const now = xOf(end)
   return { rows, segments, width: Math.max(now, ...segments.map((x) => x.x2)), now }
 }

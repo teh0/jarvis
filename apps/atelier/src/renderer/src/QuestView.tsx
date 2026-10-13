@@ -287,7 +287,7 @@ const MAIN_Y = 14
 const ROW_GAP = 24
 const PAD = 18
 /** The most a passage's curve runs to leave Jarvis's line and to come back to it. */
-const CURVE = 22
+const CURVE = 32
 
 /**
  * The phases as lines under the session's: Jarvis is the thin line on top, unnamed — the phases are
@@ -310,10 +310,6 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
   // open on its line instead of closing back onto Jarvis — its subagent is done, the phase is not.
   const parked = (p: Passage): boolean => !p.inProgress && isCurrent(p) && (state === 'to_test' || state === 'waiting')
   const open = (p: Passage): boolean => p.inProgress || parked(p)
-  const where =
-    current.length > 0
-      ? `${current.map((p) => (p.round > 1 ? `${p.label} ⟳${p.round}` : p.label)).join(' · ')}${state ? ` · ${t(`quest.state.${state}` as 'quest.state.working')}` : ''}`
-      : ''
   // In time (the line grows with the clock) or flattened (every passage the same width): the
   // person's choice, kept for the next tickets.
   const [flat, setFlat] = useState(() => {
@@ -350,8 +346,7 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
     )
   const yOf = (row: number): number => MAIN_Y + ROW_GAP * (row + 1)
   const height = yOf(lanes.rows.length - 1) + 12
-  // Room after the line for where the ticket stands.
-  const width = lanes.width + 2 * PAD + CURVE + 8 + (where ? 8 * where.length + 24 : 0)
+  const width = lanes.width + 2 * PAD + CURVE + 8
   return (
     <nav className="flex border-b py-1.5" aria-label={t('quest.map')}>
       {/* The lines' names, fixed while the time scrolls. */}
@@ -374,7 +369,11 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
             )}
             style={{ top: yOf(i) }}
           >
-            <span className="size-2 rounded-full" style={{ backgroundColor: phaseColor(step) }} />
+            {/* The phase the ticket stands in: its dot pulses. */}
+            <span
+              className={cn('size-2 rounded-full', current.some((p) => p.step === step) && 'animate-pulse')}
+              style={{ backgroundColor: phaseColor(step) }}
+            />
             {PHASES.find((p) => p.step === step)?.label}
           </span>
         ))}
@@ -394,25 +393,20 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
               strokeWidth={1}
             />
           ))}
-          {/* Jarvis's line, up to now: it grows with the session. */}
-          <line x1={PAD - 6} x2={PAD + lanes.now} y1={MAIN_Y} y2={MAIN_Y} strokeWidth={2} strokeLinecap="round" className="stroke-foreground/35" />
-          {running && !flat && <circle cx={PAD + lanes.now} cy={MAIN_Y} r={3.5} className="animate-pulse fill-foreground/60" />}
-          {/* Where the ticket stands, at the end of Jarvis's line. */}
-          {where && (
-            <text x={PAD + lanes.now + 14} y={MAIN_Y + 4} className="fill-foreground text-note font-medium">
-              {where}
-            </text>
-          )}
+          {/* Jarvis's line, across like the phases': the passages leave it and come back to it. */}
+          <line x1={0} x2="100%" y1={MAIN_Y} y2={MAIN_Y} strokeWidth={1.5} className="stroke-foreground/35" />
           {lanes.segments.map((seg) => {
             const p = ps.find((x) => x.key === seg.key)!
             const y = yOf(seg.row)
             const x1 = PAD + seg.x1
             const x2 = PAD + seg.x2
             const color = phaseColor(p.step)
-            // The curve widens with the drop, so a deep line is reached as gently as a near one, and
-            // never takes more than half the passage.
-            const c = Math.min(Math.max((y - MAIN_Y) * 0.45, 10), CURVE, (x2 - x1) / 2)
-            const end = open(p) ? x2 : x2 - c
+            // The curve widens with the drop, so a deep line is reached as gently as a near one. A
+            // closed passage keeps it within its half; an open one has no way back to share it with,
+            // so a short last passage still comes down gently instead of in a spike.
+            const gentle = Math.min(Math.max((y - MAIN_Y) * 0.5, 12), CURVE)
+            const c = open(p) ? gentle : Math.min(gentle, (x2 - x1) / 2)
+            const end = open(p) ? Math.max(x2, x1 + c) : x2 - c
             // One stroke, one width: down from Jarvis's line, along the phase's, and back up.
             const d =
               `M ${x1} ${MAIN_Y} C ${x1 + c / 2} ${MAIN_Y}, ${x1 + c / 2} ${y}, ${x1 + c} ${y} L ${end} ${y}` +

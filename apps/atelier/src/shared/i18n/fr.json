@@ -837,12 +837,6 @@
   },
   "quest": {
     "gauge": "Tokens",
-    "state": {
-      "working": "en cours",
-      "to_test": "à tester",
-      "waiting": "t’attend",
-      "ready": "prêt pour la PR"
-    },
     "timeOn": "Remettre le temps : chaque phase aussi longue que sa durée",
     "timeOff": "Aplatir le temps : une vue d'ensemble des allers-retours",
     "fillTitle": "Contexte de la session : {{used}} utilisés sur {{size}}. Plein, elle se résume et oublie le détail.",
@@ -850,12 +844,9 @@
     "share": "{{phase}} · {{tokens}} · {{percent}} % du rempli",
     "map": "La carte du ticket",
     "atWork": "au travail…",
-    "finished": "fini",
-    "tokens": "{{n}} jetons",
     "noPhase": "Pas encore de phase : elles s’alignent ici quand la session avance.",
     "passage": {
-      "label": "{{name}}, {{duration}}",
-      "tokens": "{{n}} jetons à eux tous"
+      "tokens": "{{n}} jetons"
     }
   },
   "sessionHud": {

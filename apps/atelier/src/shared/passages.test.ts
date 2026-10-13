@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ThreadEvent } from './thread.js'
 import { structureChapters } from './readable.js'
-import { layoutTrack, passages, phaseTrack, swimlanes, weightOf, type Passage } from './passages.js'
+import { passages, swimlanes, type Passage } from './passages.js'
 
 const at = (m: number, s = 0): string => `2026-10-13T10:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.000Z`
 const ms = (m: number, s = 0): number => Date.parse(at(m, s))
@@ -83,55 +83,6 @@ describe('passages', () => {
   })
 })
 
-describe('layoutTrack', () => {
-  it('one slot per passage, in time order', () => {
-    const c = chaptersOf([skill(1, 'plan'), skill(5, 'implement'), skill(20, 'review'), skill(25, 'implement'), bash(30)])
-    const t = phaseTrack(c, ms(59))
-    expect(t.stacked).toBe(false)
-    expect(t.slots.map((s) => `${s.above.label}${s.above.round > 1 ? ` ⟳${s.above.round}` : ''}`)).toEqual([
-      'Plan',
-      'Code',
-      'Relecture',
-      'Code ⟳2',
-    ])
-  })
-
-  it('subagents sent together share a slot, one above the line and one below', () => {
-    const c = chaptersOf([
-      skill(1, 'implement'),
-      launched(40, 'foundation·1', 'Fondation'),
-      launched(40, 'scenario·1', 'Scénario', 20),
-      finished(44, 'foundation·1', 'Fondation à jour.', 1_000),
-      finished(52, 'scenario·1', 'Démo : 6/6 vérifiées.', 1_000),
-    ])
-    const t = phaseTrack(c, ms(59))
-    expect(t.stacked).toBe(true)
-    expect(t.slots.map((s) => [s.above.label, s.below?.label])).toEqual([
-      ['Code', undefined],
-      ['Relecture', 'Démo'],
-    ])
-    // The slot is as wide as the longer of the two (12 min, the demo).
-    expect(t.slots[1].weight).toBe(weightOf(12 * 60_000 - 20_000))
-  })
-
-  it('back to back is not together: the first must still run when the second starts', () => {
-    const c = chaptersOf([skill(1, 'plan'), skill(1, 'implement')])
-    expect(phaseTrack(c, ms(59)).slots).toHaveLength(2)
-  })
-
-  it('no chapter, no slot', () => {
-    expect(layoutTrack([])).toEqual({ slots: [], stacked: false })
-  })
-})
-
-describe('weightOf', () => {
-  it('grows with the root of the minutes, from half a minute up', () => {
-    expect(weightOf(0)).toBe(weightOf(30_000))
-    expect(weightOf(4 * 60_000)).toBe(2)
-    expect(weightOf(16 * 60_000)).toBe(4)
-  })
-})
-
 describe('swimlanes: one line per phase, time from left to right', () => {
   const p = (key: string, step: Passage['step'], start: number, end: number, inProgress = false): Passage => ({
     key,
@@ -163,17 +114,24 @@ describe('swimlanes: one line per phase, time from left to right', () => {
     expect(row('foundation')).not.toBe(row('demo'))
   })
 
-  it('time goes left to right, every passage readable, sent-together passages side by side in time', () => {
+  it('time goes left to right, every passage readable, passages sent together one after the other', () => {
     const l = swimlanes(run)
     const seg = (k: string) => l.segments.find((x) => x.key === k)!
     for (const x of l.segments) expect(x.x2 - x.x1).toBeGreaterThanOrEqual(16)
     expect(seg('plan').x1).toBeLessThan(seg('code').x1)
     expect(seg('code2').x1).toBeGreaterThan(seg('review').x1)
-    // sent together: side by side, not one inside the other
-    expect(seg('demo').x1 - seg('foundation').x1).toBe(14)
+    // sent together: one after the other, never crossing
+    expect(seg('demo').x1).toBeGreaterThanOrEqual(seg('foundation').x2)
     expect(l.width).toBeGreaterThanOrEqual(Math.max(...l.segments.map((x) => x.x2)))
   })
 
+  it('a short passage is widened without running over the one after it', () => {
+    const l = swimlanes(run)
+    const seg = (k: string) => l.segments.find((x) => x.key === k)!
+    expect(seg('review2').x2 - seg('review2').x1).toBe(100)
+    expect(seg('foundation').x1).toBeGreaterThanOrEqual(seg('review2').x2)
+    expect(seg('code2').x1).toBeGreaterThanOrEqual(seg('review').x2)
+  })
 })
 
 describe('swimlanes: live time, or flattened', () => {
