@@ -2010,6 +2010,10 @@ export default function TicketCapture({
                           active={!!project}
                           session={sessionTab === CLEANUP ? session || undefined : undefined}
                           onSession={rememberSession}
+                          onOpenInside={(u) => {
+                            setBrowserAddress(u)
+                            show('browser')
+                          }}
                         />
                       </div>
                     )}

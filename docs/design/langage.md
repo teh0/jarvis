@@ -325,6 +325,12 @@ démonté) et Modifs (ce qui attend dans le dossier du projet, compté sur l'ong
 un ticket : le bouton de la barre, ⌘\, le menu d'un onglet ou en le glissant sur un bord ; chaque
 moitié a sa barre. La disposition est retenue.
 
+**Lien dans un terminal** — `Terminal.tsx`. Un clic sur une adresse web (lien de Claude Code ou
+texte brut) ouvre une petite carte au pointeur, façon Orca : l'adresse en mono (copiable), puis
+« Navigateur système » (⌘ clic) et « Navigateur de Jarvis » (⇧⌘ clic) là où l'écran en a un — sur un
+ticket, son onglet Navigateur ; dans une discussion, un onglet Navigateur ouvert à côté de la
+session. Échap ou un clic ailleurs la ferme.
+
 **Diff** — `Changes.tsx`, sur le modèle de « Files changed » d'une PR GitHub [11][22] et de la
 recommandation 13 de la recherche ; le même onglet Modifs sur un ticket et dans une discussion. Les
 totaux sont dans l'en-tête du ticket. En haut, la section des commits (en-tête collant de 32 px sur

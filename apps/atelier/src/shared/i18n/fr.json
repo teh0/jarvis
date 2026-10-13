@@ -832,7 +832,13 @@
   },
   "terminal": {
     "ended": "— session terminée —",
-    "pickRepo": "Choisis un dépôt, puis démarre la session."
+    "pickRepo": "Choisis un dépôt, puis démarre la session.",
+    "link": {
+      "title": "Ouvrir le lien",
+      "copy": "Copier le lien",
+      "system": "Navigateur système",
+      "inside": "Navigateur de Jarvis"
+    }
   },
   "quest": {
     "gauge": "Tokens",

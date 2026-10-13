@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeftRight, Check, ChevronDown, Columns2, GitCompare, Plus, Square, SquareTerminal, X } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronDown, Columns2, GitCompare, Globe, Plus, Square, SquareTerminal, X } from 'lucide-react'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -10,6 +10,7 @@ import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import Changes from './Changes'
+import Browser from './Browser'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import {
@@ -32,10 +33,10 @@ type SessionState = { key: string; folder: string; session: string; alive: boole
 
 /**
  * The discussion's views, in tabs and halves with the ticket's logic (shared/layout.ts, Dock.tsx): its
- * terminal, and what it changed in the project's folder.
+ * terminal, what it changed in the project's folder, and Jarvis's browser for the links it gives.
  */
-const CHAT_VIEWS = ['session', 'changes'] as const
-const chatLayout = (): Layout => ({ panes: [{ tabs: [...CHAT_VIEWS], active: 'session' }], focus: 0, size: 50, closed: [], known: [] })
+const CHAT_VIEWS = ['session', 'changes', 'browser'] as const
+const chatLayout = (): Layout => ({ panes: [{ tabs: ['session', 'changes'], active: 'session' }], focus: 0, size: 50, closed: [], known: [] })
 const LAYOUT_KEY = 'jarvis.chat.layout'
 /** The saved layout, if it only holds the discussion's views. */
 function savedChatLayout(): Layout {
@@ -118,6 +119,15 @@ export default function Chat({
       return n
     })
   const [dragging, setDragging] = useState(false)
+  // A link opened in Jarvis's browser: beside the session, so the conversation stays in sight.
+  const [browserUrl, setBrowserUrl] = useState('')
+  const openInside = (u: string): void => {
+    setBrowserUrl(u)
+    setDisp((x) => {
+      const opened = openView(x, 'browser')
+      return opened.panes.length === 1 ? splitView(opened, 'browser', 'right') : opened
+    })
+  }
   // ⌘\ splits or merges, as on a ticket.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -163,7 +173,9 @@ export default function Chat({
   const viewDef = (v: View): ViewDef =>
     v === 'session'
       ? { id: v, name: t('ticketCapture.session'), Icon: SquareTerminal, category: 'document', keepMounted: true }
-      : {
+      : v === 'browser'
+        ? { id: v, name: t('ticketCapture.tools.browser'), Icon: Globe, category: 'tool', keepMounted: true }
+        : {
           id: v,
           name: t('layout.documents.changes'),
           Icon: GitCompare,
@@ -213,11 +225,13 @@ export default function Chat({
         v === 'session' ? (
           <div className="min-h-0 flex-1 bg-surface-panneau">
             {d?.alive ? (
-              <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project?.name ?? ''} type="feature" active session={d.session} />
+              <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project?.name ?? ''} type="feature" active session={d.session} onOpenInside={openInside} />
             ) : (
               <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
             )}
           </div>
+        ) : v === 'browser' ? (
+          <Browser url={browserUrl} ticket={`discussion-${project?.slug ?? ''}`} />
         ) : (
           cwd && <Changes cwd={cwd} />
         )
