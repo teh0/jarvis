@@ -455,14 +455,14 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
                 <TooltipTrigger asChild>
                   <g className={cn('cursor-default', dl.inProgress && 'animate-pulse')}>
                     <rect x={x1 - 4} y={Math.min(yFrom, yBack, yTo) - 4} width={Math.max(x2 - x1, 8) + 8} height={Math.max(yFrom, yBack, yTo) - Math.min(yFrom, yBack, yTo) + 8} fill="transparent" />
-                    <line x1={x1} x2={x1} y1={yFrom} y2={yTo} stroke={own} strokeWidth={1.5} strokeOpacity={0.7} />
+                    <line x1={x1} x2={x1} y1={yFrom} y2={yTo} stroke={own} strokeWidth={1.5} strokeOpacity={0.8} strokeDasharray="2 3" />
                     <line x1={x1} x2={x2} y1={yTo} y2={yTo} stroke={own} strokeWidth={2.5} strokeLinecap="round" />
                     <circle cx={x1} cy={yFrom} r={3} fill={phaseColor(dl.fromStep)} />
                     <circle cx={x1} cy={yTo} r={3} fill={own} />
                     {/* Done, it comes back to the passage that sent it: the same link at its end. */}
                     {!dl.inProgress && (
                       <>
-                        <line x1={x2} x2={x2} y1={yTo} y2={yBack} stroke={own} strokeWidth={1.5} strokeOpacity={0.7} />
+                        <line x1={x2} x2={x2} y1={yTo} y2={yBack} stroke={own} strokeWidth={1.5} strokeOpacity={0.8} strokeDasharray="2 3" />
                         <circle cx={x2} cy={yTo} r={3} fill={own} />
                         <circle cx={x2} cy={yBack} r={3} fill={phaseColor(dl.fromStep)} />
                       </>
