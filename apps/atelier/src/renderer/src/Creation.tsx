@@ -5,15 +5,12 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
-import { CREATION_FOLDER_ID, CREATION_TERMINAL_KEY, readinessOf, tokenVarsOf, treeOf, type CreationMode, type Decision } from '../../shared/creation'
-import { importTreeOf } from '../../shared/import'
+import { CREATION_FOLDER_ID, CREATION_TERMINAL_KEY, readinessOf, tokenVarsOf, treeOf, type Decision } from '../../shared/creation'
 import { aiDone, readyLines } from '../../shared/readiness'
 import { nextPoint, pointDone, pointsOf, reviewBlocks, withDisk, type PointGroup, type ReviewBlock, type ReviewPoint } from '../../shared/review'
 import type { FolderNode } from '../../shared/types'
 import { SHEET_FIELDS, type ProjectSheet } from '../../shared/demo'
 import { Checkbox } from '@/components/ui/checkbox'
-import { AddProjectDialog, ImportFolderChoice } from './CreationImport'
-import StackLogo from './StackLogo'
 import { DecisionRow, PartRows, ReviewProgress, RunBlock, StructureTree } from './CreationReview'
 import { SheetPartRow } from './CreationReady'
 import { RowGroup, SettingsSection } from '@/components/design/settings'
@@ -41,9 +38,9 @@ import { submitOnCmdEnter } from '@/components/design/dialog'
 import Terminal from './Terminal'
 
 /** The project as the screen reads it: its tree, its blocks, its points. */
-function reviewOf(s: CreationStatus, mode: CreationMode, folders: FolderNode[]) {
-  const base = mode === 'import' ? importTreeOf(s.decisions, folders) : treeOf(s.decisions)
-  const tree = mode === 'import' ? base : withDisk(base, folders)
+function reviewOf(s: CreationStatus, folders: FolderNode[]) {
+  const base = treeOf(s.decisions)
+  const tree = withDisk(base, folders)
   const blocks = reviewBlocks(base, s.decisions)
   return { base, tree, blocks, points: pointsOf(blocks) }
 }
@@ -71,8 +68,7 @@ function pointTitle(id: string): string {
 }
 
 /**
- * « Mise en place »: creating a project with the AI (ticket 15) or importing
- * one (ticket 17), point by point (Theo, 2026-10-12): one thing on screen at
+ * « Mise en place »: creating a project with the AI (ticket 15), point by point (Theo, 2026-10-12): one thing on screen at
  * a time — the name, the sub-projects, what the project is, its
  * choices, each part of the sheet, the servers, the designs — then Ajouter or
  * Créer. On the left the points, as the settings' navigation, each with its
@@ -80,13 +76,7 @@ function pointTitle(id: string): string {
  * on the right Jarvis, always there. Everything is read from the draft and the
  * session's transcript, every second and a half, like the rest of Jarvis.
  */
-export default function Creation({
-  onClose,
-  mode = 'create',
-}: {
-  onClose: () => void
-  mode?: CreationMode
-}): React.JSX.Element {
+export default function Creation({ onClose }: { onClose: () => void }): React.JSX.Element {
   const [s, setS] = useState<CreationStatus | null>(null)
   const [point, setPoint] = useState<string | null>(null)
   const [chat, setChat] = useState(false)
@@ -99,11 +89,8 @@ export default function Creation({
   const [restart, setRestart] = useState(false)
   const [terminal, setTerminal] = useState(false)
   const [env, setEnv] = useState<Record<string, boolean>>({})
-  const [adding, setAdding] = useState(false)
-  // The project's folders: an imported one's, or one being created as Jarvis makes them.
+  // The project's folders, as Jarvis makes them.
   const [folders, setFolders] = useState<FolderNode[]>([])
-  // Every folder in the structure, to check a sub-project the detection missed.
-  const [allFolders, setAllFolders] = useState(false)
   const seen = useRef<Map<string, string> | null>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
   // The latest « Valider », for ⌘↵; the latest walk through the points, for ⌥← ⌥→.
@@ -114,7 +101,7 @@ export default function Creation({
   useEffect(() => {
     let alive = true
     const read = (): void =>
-      void window.atelier.creation(mode).then((r) => {
+      void window.atelier.creation().then((r) => {
         if (!alive) return
         // A decision written since the last read lights up a moment: you see where the AI writes.
         const before = seen.current
@@ -126,8 +113,8 @@ export default function Creation({
         }
         setS(r)
         // While Jarvis creates the project, the tree follows the disk.
-        if (mode === 'create' && (r.creation.state === 'creating' || r.creation.state === 'created'))
-          void window.atelier.importFolders('create').then((f) => alive && setFolders(f))
+        if (r.creation.state === 'creating' || r.creation.state === 'created')
+          void window.atelier.creationFolders().then((f) => alive && setFolders(f))
       })
     read()
     const timer = setInterval(read, 1500)
@@ -135,21 +122,16 @@ export default function Creation({
       alive = false
       clearInterval(timer)
     }
-  }, [mode])
-
-  const project = s?.creation.project ?? ''
-  useEffect(() => {
-    if (mode === 'import' && project) void window.atelier.importFolders('import').then(setFolders)
-  }, [mode, project])
+  }, [])
 
   // The screen opens on the first point left — once: reading a point doesn't move you on.
   // Before Jarvis wrote anything, it stays on « Décrire ».
   useEffect(() => {
     if (!s || point !== null) return
     if (s.creation.state === 'creating' || s.creation.state === 'created') return setPoint('finish')
-    const { points } = reviewOf(s, mode, folders)
+    const { points } = reviewOf(s, folders)
     if (points.length > 0) setPoint(nextPoint(points, null))
-  }, [s, point, mode, folders])
+  }, [s, point, folders])
 
   // ⌘J shows or hides Jarvis, as it does a ticket's session; ⌘↵ validates the point shown.
   useEffect(() => {
@@ -182,7 +164,7 @@ export default function Creation({
   // Esc leaves, unless a dialog or a field has it: the session lives on.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || confirm || restart || adding) return
+      if (e.key !== 'Escape' || confirm || restart) return
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
@@ -190,23 +172,20 @@ export default function Creation({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [confirm, restart, adding, onClose])
+  }, [confirm, restart, onClose])
 
   if (!s) return <div className="fixed inset-0 z-50 bg-surface-travail" />
-  // Importing: the folder first.
-  if (mode === 'import' && !s.creation.project) return <ImportFolderChoice onClose={onClose} />
 
   const { creation, decisions, asks, lines, alive, busy, run } = s
   const folderId = CREATION_FOLDER_ID(creation.id)
   const pending = asks[0] ?? null
   const started = creation.session !== ''
-  const importing = mode === 'import'
-  const { base, tree, blocks, points } = reviewOf(s, mode, folders)
+  const { base, tree, blocks, points } = reviewOf(s, folders)
   const current = point ?? 'describe'
   const shown = points.find((p) => p.id === current) ?? null
-  const ready = readyLines(decisions, { mode, declared: s.declared, github: s.github, sheet: s.sheet, env })
-  const running = !importing && run !== null && creation.state !== 'open'
-  const failedRun = !importing && run !== null && creation.state === 'open' && run.steps.some((x) => x.state === 'failed')
+  const ready = readyLines(decisions, { declared: s.declared, github: s.github, sheet: s.sheet, env })
+  const running = run !== null && creation.state !== 'open'
+  const failedRun = run !== null && creation.state === 'open' && run.steps.some((x) => x.state === 'failed')
   const created = creation.state === 'created'
   const finished = started && !busy && !pending && aiDone(ready)
   const status: { state: StateName; label: string; muted: boolean } =
@@ -227,7 +206,7 @@ export default function Creation({
                   : { state: 'pending', label: t('creation.state.yourTurn'), muted: true }
   const name = decisions.find((d) => d.key === 'project.name')?.value ?? ''
   const runSteps = run?.steps ?? []
-  const finishName = t(importing ? 'steps.finish.titleImport' : 'steps.finish.titleCreate')
+  const finishName = t('steps.finish.titleCreate')
   // The points in order, then the end: what « Précédent » and « Suivant » walk.
   const order = [...points.map((p) => p.id), 'finish']
   stepRef.current = (delta: number) => {
@@ -243,7 +222,7 @@ export default function Creation({
     setInput('')
     setAbout('')
     setSendError('')
-    void window.atelier.creationSend(message, mode).then((r) => {
+    void window.atelier.creationSend(message).then((r) => {
       if (!r.ok) {
         setInput(text)
         setSendError(t('creation.input.failed', { reason: r.reason }))
@@ -270,7 +249,7 @@ export default function Creation({
   }
   /** « Valider »: every proposal of the point kept, then the next point left. */
   const validate = (p: ReviewPoint): void => {
-    for (const b of p.blocks) for (const d of b.decisions) if (d.state === 'proposed') void window.atelier.creationAccept(d.key, mode)
+    for (const b of p.blocks) for (const d of b.decisions) if (d.state === 'proposed') void window.atelier.creationAccept(d.key)
     setPoint(order[order.indexOf(p.id) + 1] ?? 'finish')
   }
   validateRef.current = shown && !created && !pointDone(shown) ? () => validate(shown) : null
@@ -278,7 +257,7 @@ export default function Creation({
   const rows = (list: ReviewBlock[]): React.JSX.Element => (
     <RowGroup className="px-2">
       {list.flatMap((b) => b.decisions).map((d) => (
-        <DecisionRow key={d.key} d={d} lit={flash.has(d.key)} mode={mode} />
+        <DecisionRow key={d.key} d={d} lit={flash.has(d.key)} />
       ))}
     </RowGroup>
   )
@@ -287,9 +266,8 @@ export default function Creation({
       <StructureTree
         tree={tree}
         blocks={blocks}
-        mode={mode}
         steps={running || failedRun ? runSteps : null}
-        root={importing ? creation.project : (decisions.find((d) => d.key === 'project.location')?.value ?? '')}
+        root={decisions.find((d) => d.key === 'project.location')?.value ?? ''}
         selected={null}
         flash={flash}
         onSelect={select}
@@ -354,7 +332,7 @@ export default function Creation({
           <SettingsSection title={t('review.group.parts')}>{tree0}</SettingsSection>
         </>
       ) : (
-        <SettingsSection title={t(importing ? 'steps.finish.summaryImport' : 'steps.finish.summaryCreate')}>
+        <SettingsSection title={t('steps.finish.summaryCreate')}>
           <RowGroup>
             {(['project', 'sheet', 'tools'] as PointGroup[])
               .map((g) => ({ g, mine: points.filter((p) => p.group === g) }))
@@ -380,7 +358,7 @@ export default function Creation({
           </RowGroup>
         </SettingsSection>
       )
-    if (!shown) return <p className="pt-2 text-ui text-muted-foreground">{importing ? t('steps.reading') : t('steps.describe.empty')}</p>
+    if (!shown) return <p className="pt-2 text-ui text-muted-foreground">{t('steps.describe.empty')}</p>
     // A point that is one text (a part of the sheet, of the manifest): the text itself, a click corrects it.
     const lone = shown.id.startsWith('sheet.') || shown.id.startsWith('manifest.')
     const text = lone ? (shown.blocks[0]?.decisions[0] ?? null) : null
@@ -392,41 +370,14 @@ export default function Creation({
           name=""
           current={shown.id.startsWith('sheet.') ? ((s.sheet as ProjectSheet | null)?.[shown.id.slice('sheet.'.length) as keyof ProjectSheet]?.trim() ?? '') : ''}
           proposal={text}
-          mode={mode}
           lit={false}
         />
         {text?.why && <p className="mt-4 font-mono text-note text-muted-foreground">{text.why}</p>}
       </div>
     ) : shown.id === 'parts' ? (
-      importing ? (
-      <>
-        <RowGroup>
-          {[...new Set(base.filter((n) => n.id.startsWith('part:')).map((n) => (n.path ?? '').split('/')[0] || '.'))].map((g) => {
-            const mine = base.filter((n) => n.id.startsWith('part:') && ((n.path ?? '').split('/')[0] || '.') === g)
-            const kept = mine.filter((n) => n.checked !== false).length
-            return (
-              <div key={g} className="flex h-10 items-center gap-3 px-3">
-                <span className="w-28 shrink-0 font-mono text-ui">{g === '.' ? './' : `${g}/`}</span>
-                <span className="flex min-w-0 flex-1 items-center gap-1">
-                  {[...new Set(mine.flatMap((n) => (n.stack ? [n.stack] : [])))].slice(0, 6).map((x) => (
-                    <StackLogo key={x} stack={x} size={13} />
-                  ))}
-                </span>
-                <span className="font-mono text-note text-muted-foreground">{kept === mine.length ? mine.length : `${kept}/${mine.length}`}</span>
-              </div>
-            )
-          })}
-        </RowGroup>
-        {/* The structure on the right is where they are checked; a missed one, among every folder. */}
-        <p className="mt-3 flex flex-wrap items-center gap-1 text-note text-muted-foreground">
-          <ChevronRight className="size-3 text-trait" aria-hidden />
-          {t('steps.partsHint')}
-          <button type="button" onClick={() => setAllFolders((v) => !v)} className="underline decoration-border underline-offset-[3px] hover:text-foreground">
-            {allFolders ? t('review.tree.lessFolders') : t('review.tree.allFolders')}
-          </button>
-        </p>
-      </>
-    ) : <RowGroup><PartRows blocks={shown.blocks} tree={base} mode={mode} flash={flash} /></RowGroup>
+      <RowGroup>
+        <PartRows blocks={shown.blocks} tree={base} flash={flash} />
+      </RowGroup>
     ) : (
       rows(shown.blocks)
     )
@@ -441,7 +392,7 @@ export default function Creation({
     ) : (
       <Conversation
         key={creation.id}
-        empty={importing ? t('import.conversation.empty') : t('creation.conversation.empty')}
+        empty={t('creation.conversation.empty')}
         lines={lines}
         ask={pending}
         folderId={folderId}
@@ -528,11 +479,7 @@ export default function Creation({
   )
 
   // The action of the moment, in the header.
-  const action = importing ? (
-    <Button size="sm" className="h-7 text-ui" onClick={() => setAdding(true)}>
-      {t('import.add.open')}
-    </Button>
-  ) : created ? (
+  const action = created ? (
     <Button size="sm" className="h-7 text-ui" onClick={() => void window.atelier.creationClose().then(onClose)}>
       {t('review.close')}
     </Button>
@@ -541,7 +488,7 @@ export default function Creation({
       {t('creation.panel.create')}
     </Button>
   )
-  const where = importing ? creation.project : (decisions.find((d) => d.key === 'project.location')?.value ?? '')
+  const where = decisions.find((d) => d.key === 'project.location')?.value ?? ''
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-surface-travail text-foreground">
@@ -557,13 +504,13 @@ export default function Creation({
             {t('appSidebar.projects')}
           </button>
           <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
-          <span className="truncate">{name || (importing ? t('import.title') : t('creation.title'))}</span>
+          <span className="truncate">{name || t('creation.title')}</span>
         </h1>
         <StateLabel state={status.state} label={status.label} muted className="ml-2 text-note" />
         <span className="flex-1" />
         <span className="flex shrink-0 items-center gap-1" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
           {busy && (
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note" onClick={() => void window.atelier.creationStop(mode)}>
+            <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note" onClick={() => void window.atelier.creationStop()}>
               <Square className="size-2.5 fill-current" /> {t('creation.stop')}
             </Button>
           )}
@@ -628,14 +575,11 @@ export default function Creation({
           <StructureTree
             tree={tree}
             blocks={blocks}
-            mode={mode}
             steps={running || failedRun ? runSteps : null}
             root={where}
             selected={shown?.blocks[0]?.id ?? null}
             flash={flash}
             onSelect={select}
-            allFolders={allFolders}
-            editable={current === 'parts'}
             diskOnly
           />
           </div>
@@ -652,23 +596,11 @@ export default function Creation({
           setPoint('finish')
         }}
       />
-      {importing && (
-        <AddProjectDialog
-          open={adding}
-          lines={ready}
-          onClose={() => setAdding(false)}
-          onAdded={() => {
-            setAdding(false)
-            onClose()
-          }}
-        />
-      )}
-
       <AlertDialog open={restart} onOpenChange={(o) => !o && setRestart(false)}>
         <AlertDialogContent
           onKeyDown={submitOnCmdEnter(() => {
             setRestart(false)
-            void window.atelier.creationRestart(mode).then(() => {
+            void window.atelier.creationRestart().then(() => {
               seen.current = null
               setPoint(null)
             })
@@ -687,7 +619,7 @@ export default function Creation({
               className="h-7 gap-1.5 text-ui"
               onClick={() => {
                 setRestart(false)
-                void window.atelier.creationRestart(mode).then(() => {
+                void window.atelier.creationRestart().then(() => {
                   seen.current = null
                   setPoint(null)
                 })

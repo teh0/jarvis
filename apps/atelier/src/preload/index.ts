@@ -11,7 +11,7 @@ import type { ThreadEvent } from '../shared/thread.js'
 import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry, SheetText } from '../shared/demo.js'
 import type { ReleaseRow } from '../shared/release.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
-import type { CreationMode, CreationRow, Decision } from '../shared/creation.js'
+import type { CreationRow, Decision } from '../shared/creation.js'
 import type { ConversationLine } from '../shared/conversation.js'
 import type { CreationStepRow, CreationTodoRow } from '../shared/creationPlan.js'
 
@@ -27,7 +27,7 @@ export type CreationStatus = {
   tokens: number
   /** the last run of « Créer »; null before */
   run: { steps: CreationStepRow[]; todos: CreationTodoRow[] } | null
-  /** the imported project is in Jarvis already (ticket 17) */
+  /** the project is in Jarvis already */
   declared: boolean
   /** its GitHub repo, `owner/repo`; null without one */
   github: string | null
@@ -291,18 +291,16 @@ const atelier = {
   /** Stop a running release: marked failed, its session cut. */
   stopRelease: (id: number): Promise<void> => ipcRenderer.invoke('release:stop', id),
 
-  /** Creating (or importing) a project with the AI: the open draft and its session, made on first read. */
-  creation: (mode?: CreationMode): Promise<CreationStatus> => ipcRenderer.invoke('creation:read', mode),
+  /** Creating a project with the AI: the open draft and its session, made on first read. */
+  creation: (): Promise<CreationStatus> => ipcRenderer.invoke('creation:read'),
   /** Your message to the creation session; the first one starts it. */
-  creationSend: (text: string, mode?: CreationMode): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('creation:send', text, mode),
+  creationSend: (text: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:send', text),
   /** A value corrected on screen: kept, and the session hears of it. */
-  creationEdit: (key: string, value: string, mode?: CreationMode): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('creation:edit', key, value, mode),
+  creationEdit: (key: string, value: string): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('creation:edit', key, value),
   /** Interrupt the creation session's turn. */
-  creationStop: (mode?: CreationMode): Promise<void> => ipcRenderer.invoke('creation:stop', mode),
-  /** Abandon the draft and its session; the next read starts a new one. */
-    /** « Créer »: runs the plan you read, exactly; refused if it changed meanwhile. */
+  creationStop: (): Promise<void> => ipcRenderer.invoke('creation:stop'),
+  /** « Créer »: runs the plan you read, exactly; refused if it changed meanwhile. */
   creationCreate: (github: boolean, commands: string[]): Promise<{ ok: boolean; reason: string }> =>
     ipcRenderer.invoke('creation:create', github, commands),
   /** Resume the run at the step that failed. */
@@ -310,22 +308,12 @@ const atelier = {
   creationTodo: (id: string, done: boolean): Promise<void> => ipcRenderer.invoke('creation:todo', id, done),
   /** Close a created project's screen. */
   creationClose: (): Promise<void> => ipcRenderer.invoke('creation:close'),
-  creationRestart: (mode?: CreationMode): Promise<void> => ipcRenderer.invoke('creation:restart', mode),
-  /** A proposal accepted as it is; a part of the sheet enters an imported project's sheet. */
-  creationAccept: (key: string, mode?: CreationMode): Promise<void> => ipcRenderer.invoke('creation:accept', key, mode),
-  /** Importing (ticket 17): the folder chosen, the draft seeded, the session started on it. */
-  importFolder: (path: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:importFolder', path),
-  /** The project's folders: an imported one's, or one being created as Jarvis makes them. */
-  importFolders: (mode?: CreationMode): Promise<FolderNode[]> => ipcRenderer.invoke('creation:folders', mode),
-  /** A detected sub-project checked or unchecked. */
-  importKeepPart: (key: string, kept: boolean): Promise<void> => ipcRenderer.invoke('creation:keepPart', key, kept),
-  /** A folder the detection missed, checked: a sub-project of yours. */
-  importAddFolder: (path: string): Promise<void> => ipcRenderer.invoke('creation:addFolder', path),
-  /** What « Ajouter le projet » would write in the repo, with the exact content. */
-  importRepoWrites: (): Promise<{ file: string; exists: boolean; content: string }[]> => ipcRenderer.invoke('creation:repoWrites'),
-  /** « Ajouter le projet »: declared in Jarvis, the repo written only if asked. */
-  importAddProject: (writeInRepo: boolean): Promise<{ ok: boolean; reason: string; project: string }> =>
-    ipcRenderer.invoke('creation:addProject', writeInRepo),
+  /** Abandon the draft and its session; the next read starts a new one. */
+  creationRestart: (): Promise<void> => ipcRenderer.invoke('creation:restart'),
+  /** A proposal accepted as it is. */
+  creationAccept: (key: string): Promise<void> => ipcRenderer.invoke('creation:accept', key),
+  /** The project's folders, as Jarvis makes them. */
+  creationFolders: (): Promise<FolderNode[]> => ipcRenderer.invoke('creation:folders'),
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
     ipcRenderer.invoke('project:icon', project),

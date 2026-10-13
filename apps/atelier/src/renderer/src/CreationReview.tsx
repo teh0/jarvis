@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Check, ChevronRight, FileText, Folder, PenTool } from 'lucide-react'
 import { cn } from 'cn'
-import { isMono, parseKey, serverOf, type CreationMode, type Decision, type TreeNode } from '../../shared/creation'
-import { visibleNodes } from '../../shared/import'
+import { isMono, parseKey, serverOf, type Decision, type TreeNode } from '../../shared/creation'
 import { blockOfNode, isSeen, liveStateOf, nodeSeen, type LiveState, type ReviewBlock } from '../../shared/review'
 import type { CreationStepRow, CreationTodoRow } from '../../shared/creationPlan'
 import { formatDuration } from '../../shared/format'
@@ -18,9 +17,7 @@ import StackLogo from './StackLogo'
 /**
  * « Mise en place », read as a review (docs/design/maquettes/mise-en-place.html):
  * on the left the project's structure, live; in the middle what the session
- * wrote, in blocks you read and mark « Vu », as files in a pull request. The
- * same screen for a project imported and one created; only the run, while
- * Jarvis creates, is the creation's own.
+ * wrote, in blocks you read and mark « Vu », as files in a pull request.
  */
 
 // ── The structure, on the left ────────────────────────────────────────────
@@ -33,25 +30,17 @@ const durationOf = (x: { started_at: string | null; ended_at: string | null }): 
 export function StructureTree({
   tree,
   blocks,
-  mode,
   steps,
   root,
   selected,
   flash,
   onSelect,
   diskOnly = false,
-  allFolders = false,
-  editable = false,
 }: {
-  /** the point « Les sous-projets »: the boxes to keep or set aside a sub-project; elsewhere a view */
-  editable?: boolean
-  /** every folder, to check a sub-project the detection missed */
-  allFolders?: boolean
   /** only « Dans le dépôt »: the steps show the rest on their own */
   diskOnly?: boolean
   tree: TreeNode[]
   blocks: ReviewBlock[]
-  mode: CreationMode
   /** while Jarvis creates the project: its steps, for the state of each node */
   steps: CreationStepRow[] | null
   /** the folder, shown under « Dans le dépôt » */
@@ -61,31 +50,7 @@ export function StructureTree({
   flash: Set<string>
   onSelect: (block: string) => void
 }): React.JSX.Element {
-  const importing = mode === 'import'
-  const [opened, setOpened] = useState<Record<string, boolean>>({})
-  // Many sub-projects: the folders start closed, each saying what it holds.
-  const many = tree.filter((n) => n.id.startsWith('part:')).length > 6
-  const isOpen = (n: TreeNode): boolean => opened[n.id] ?? ((n.open ?? false) && (!many || n.depth <= 1))
-  const inside = (n: TreeNode): TreeNode[] => {
-    const at = tree.indexOf(n)
-    const end = tree.findIndex((x, i) => i > at && x.depth <= n.depth)
-    return tree.slice(at + 1, end === -1 ? undefined : end).filter((x) => x.id.startsWith('part:'))
-  }
-  // In a step, only what matters: the sub-projects and the folders holding one — all, on demand.
-  const scopes = tree.flatMap((n) => (n.id.startsWith('part:') && n.path ? [n.path] : []))
-  const matters = (n: TreeNode): boolean =>
-    n.id.startsWith('part:') || n.id.startsWith('disk:') || n.id.startsWith('group:') || n.file === true || (n.path !== undefined && scopes.some((p) => p !== n.path && p.startsWith(n.path!)))
-  const onDisk = tree.filter((n) => !n.inJarvis && n.id !== 'sheet' && n.id !== 'root' && (allFolders || !importing || matters(n)))
-  const shown = importing ? visibleNodes(onDisk, isOpen) : onDisk
-  const hasChildren = (n: TreeNode): boolean => {
-    const at = onDisk.indexOf(n)
-    return onDisk[at + 1] !== undefined && onDisk[at + 1].depth > n.depth && onDisk[at + 1].path !== undefined
-  }
-  const check = (n: TreeNode, on: boolean): void => {
-    const part = n.decisions[0]
-    if (n.id.startsWith('part:') && part) void window.atelier.importKeepPart(part.key, on)
-    else if (on && n.path) void window.atelier.importAddFolder(n.path)
-  }
+  const shown = tree.filter((n) => !n.inJarvis && n.id !== 'sheet' && n.id !== 'root')
 
   const row = (n: TreeNode, depth: number): React.JSX.Element => {
     const block = blockOfNode(blocks, n.id)
@@ -93,8 +58,7 @@ export function StructureTree({
     const step = live && steps ? steps.find((x) => x.id === n.id || (n.id === 'root' && x.id === 'folder')) : null
     const ms = step ? durationOf(step) : null
     // A project being created: grey while it doesn't exist.
-    const exists = importing || n.id.startsWith('disk:') || live === 'done' || live === 'running' || (live === null && steps !== null && !n.id.startsWith('folder:'))
-    const checkable = editable && importing && n.checked !== undefined && (allFolders || n.id.startsWith('part:'))
+    const exists = n.id.startsWith('disk:') || live === 'done' || live === 'running' || (live === null && steps !== null && !n.id.startsWith('folder:'))
     const lit = n.decisions.some((d) => flash.has(d.key))
     return (
       <div
@@ -104,24 +68,10 @@ export function StructureTree({
           block && selected === block && block !== 'parts' ? 'bg-accent text-foreground' : block && 'hover:bg-accent/50',
           lit && 'bg-accent/40',
           !exists && 'text-muted-foreground/70',
-          importing && n.checked === false && 'text-muted-foreground',
         )}
         style={{ paddingLeft: 8 + depth * 16 }}
       >
-        {importing && n.path !== undefined && hasChildren(n) ? (
-          <button
-            type="button"
-            aria-label={n.name}
-            aria-expanded={isOpen(n)}
-            onClick={() => setOpened((o) => ({ ...o, [n.id]: !isOpen(n) }))}
-            className="flex size-4 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground"
-          >
-            <ChevronRight className={cn('size-3 transition-transform', isOpen(n) && 'rotate-90')} />
-          </button>
-        ) : (
-          <span className="size-4 shrink-0" />
-        )}
-        {checkable && <Checkbox checked={n.checked} onCheckedChange={(c) => check(n, c === true)} aria-label={n.path ?? n.name} className="size-3.5" />}
+        <span className="size-4 shrink-0" />
         <button type="button" disabled={!block} onClick={() => block && onSelect(block)} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
           {n.stack ? (
             <StackLogo stack={n.stack} size={14} />
@@ -134,14 +84,6 @@ export function StructureTree({
           {n.stack && <span className="min-w-0 shrink truncate text-note text-muted-foreground">{n.stack}</span>}
         </button>
         <span className="ml-auto flex shrink-0 items-center gap-1 font-mono text-note text-muted-foreground">
-          {importing && n.path !== undefined && !isOpen(n) && inside(n).length > 0 && (
-            <>
-              {[...new Set(inside(n).flatMap((x) => (x.stack ? [x.stack] : [])))].slice(0, 4).map((x) => (
-                <StackLogo key={x} stack={x} size={12} />
-              ))}
-              <span className="ml-0.5">{inside(n).length}</span>
-            </>
-          )}
           {live && live !== 'todo' ? (
             <>
               <StateIcon state={LIVE_STATE[live]} muted={live !== 'failed'} size={11} />
@@ -232,7 +174,7 @@ export function ReviewProgress({
  * The parts of a project being created, one row each — logo, folder in mono,
  * name, stack — that opens on its decisions, editable in place.
  */
-export function PartRows({ blocks, tree, mode, flash }: { blocks: ReviewBlock[]; tree: TreeNode[]; mode: CreationMode; flash: Set<string> }): React.JSX.Element {
+export function PartRows({ blocks, tree, flash }: { blocks: ReviewBlock[]; tree: TreeNode[]; flash: Set<string> }): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
   return (
     <>
@@ -253,7 +195,7 @@ export function PartRows({ blocks, tree, mode, flash }: { blocks: ReviewBlock[];
             {on && (
               <div className="divide-y border-t px-2">
                 {b.decisions.map((d) => (
-                  <DecisionRow key={d.key} d={d} lit={flash.has(d.key)} mode={mode} />
+                  <DecisionRow key={d.key} d={d} lit={flash.has(d.key)} />
                 ))}
               </div>
             )}
@@ -288,14 +230,13 @@ function labelOf(d: Decision): string {
 }
 
 /** One decision: its name, its value — a click edits it —, its why. */
-export function DecisionRow({ d, lit, mode }: { d: Decision; lit: boolean; mode: CreationMode }): React.JSX.Element {
+export function DecisionRow({ d, lit }: { d: Decision; lit: boolean }): React.JSX.Element {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(d.value)
   const [error, setError] = useState('')
   const k = parseKey(d.key)
   const long = k?.kind === 'manifest'
-  // An imported project is described as it is: its folders and its place don't move.
-  const fixed = (k?.kind === 'figma' && k.id === 'none') || (mode === 'import' && (k?.kind === 'part' || d.key === 'project.location'))
+  const fixed = k?.kind === 'figma' && k.id === 'none'
   const server = serverOf(d)
   const mono = isMono(d.key) && k?.kind !== 'mcp'
   const value = k?.kind === 'mcp' ? server?.usage || d.why : d.value
@@ -306,7 +247,7 @@ export function DecisionRow({ d, lit, mode }: { d: Decision; lit: boolean; mode:
       setEditing(false)
       return
     }
-    void window.atelier.creationEdit(d.key, v, mode).then((r) => {
+    void window.atelier.creationEdit(d.key, v).then((r) => {
       if (r.ok) {
         setEditing(false)
         setError('')

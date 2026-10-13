@@ -63,9 +63,8 @@ export default function App(): React.JSX.Element {
   // The old set-up tunnel: only « Reprendre » leads there now, for a project whose set-up is unfinished.
   const [setup, setSetup] = useState<{ resume: Project | null } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  // Creating a project with the AI, or importing one (« Ajouter un projet… », ticket 17):
-  // the same full screen, its session lives on when it closes.
-  const [creating, setCreating] = useState<false | 'create' | 'import'>(false)
+  // Creating a project with the AI: a full screen, its session lives on when it closes.
+  const [creating, setCreating] = useState(false)
   // Importing a repo (« Les parcours de mise en place », decision 019): choose
   // the folder, the project is declared, and its setup session opens — the
   // `setup` skill writes the foundation with you.
@@ -330,7 +329,7 @@ export default function App(): React.JSX.Element {
               <Projects
                 projects={projects ?? []}
                 openAdd={() => void importProject()}
-                openCreate={() => setCreating('create')}
+                openCreate={() => setCreating(true)}
                 resumeSetup={(p) => setSetup({ resume: p })}
                 repoLinks={repoLinks}
                 gh={gh}
@@ -423,14 +422,12 @@ export default function App(): React.JSX.Element {
           setPage('tickets')
           setCreatingTicket(true)
         }}
-        onNewProject={() => setCreating('create')}
+        onNewProject={() => setCreating(true)}
         onSettings={() => setSettingsOpen(true)}
       />
 
       {creating && (
         <Creation
-          key={creating}
-          mode={creating}
           onClose={() => {
             setCreating(false)
             reload()

@@ -10,7 +10,7 @@ import type {
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
 import { viewAsSentence, withAddress } from '../shared/demo.js'
-import type { CreationMode, CreationRow, Decision } from '../shared/creation.js'
+import type { CreationRow, Decision } from '../shared/creation.js'
 import type { CreationStepRow, CreationTodoRow, PlanStep, Todo } from '../shared/creationPlan.js'
 
 /**
@@ -1105,21 +1105,20 @@ export function setScopeChoices(project: string, choices: ScopeChoice[]): void {
 // ── Creating a project with the AI (ticket 15) ───────────────────────────
 
 /**
- * The open draft of a departure — creating or importing —, made if there is
- * none: one at a time for each, found again when you come back.
+ * The open creation draft, made if there is none: one at a time, found again
+ * when you come back.
  */
-export function openCreation(mode: CreationMode = 'create'): CreationRow {
+export function openCreation(): CreationRow {
   const d = open(dbPath())
-  // A creation being run, or created and not yet closed, stays on screen; an import, while open.
-  const states = mode === 'create' ? "('open', 'creating', 'created')" : "('open')"
-  const found = d.prepare(`select * from creation where state in ${states} and mode = ? order by id desc limit 1`).get(mode) as
-    | CreationRow
-    | undefined
+  // A creation being run, or created and not yet closed, stays on screen.
+  const found = d
+    .prepare("select * from creation where state in ('open', 'creating', 'created') and mode = 'create' order by id desc limit 1")
+    .get() as CreationRow | undefined
   if (found) return found
   const now = new Date().toISOString()
   const { lastInsertRowid } = d
-    .prepare("insert into creation (state, mode, session, folder, created_at, updated_at) values ('open', ?, '', '', ?, ?)")
-    .run(mode, now, now)
+    .prepare("insert into creation (state, mode, session, folder, created_at, updated_at) values ('open', 'create', '', '', ?, ?)")
+    .run(now, now)
   return d.prepare('select * from creation where id = ?').get(lastInsertRowid) as CreationRow
 }
 
@@ -1137,62 +1136,6 @@ export function abandonCreation(id: number): void {
   open(dbPath())
     .prepare("update creation set state = 'abandoned', updated_at = ? where id = ? and state = 'open'")
     .run(new Date().toISOString(), id)
-}
-
-/** The folder of the project being imported. */
-export function setCreationProject(id: number, project: string): void {
-  open(dbPath()).prepare('update creation set project = ?, updated_at = ? where id = ?').run(project, new Date().toISOString(), id)
-}
-
-/** The project is in Jarvis (or created): the draft is closed, its decisions stay. */
-export function closeCreation(id: number): void {
-  open(dbPath())
-    .prepare("update creation set state = 'created', updated_at = ? where id = ? and state = 'open'")
-    .run(new Date().toISOString(), id)
-}
-
-/**
- * What Jarvis writes when the folder is chosen (shared/import.ts, seedImport):
- * the draft starts again from these decisions, in this order.
- */
-export function seedDecisions(id: number, seeds: Pick<Decision, 'key' | 'label' | 'value' | 'why' | 'state' | 'by' | 'data'>[]): void {
-  const now = new Date().toISOString()
-  const d = open(dbPath())
-  d.exec('begin')
-  try {
-    d.prepare('delete from creation_decision where creation = ?').run(id)
-    const insert = d.prepare(
-      `insert into creation_decision (creation, key, label, value, why, state, by, position, data, updated_at)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    seeds.forEach((x, i) => insert.run(id, x.key, x.label, x.value, x.why, x.state, x.by, i + 1, x.data, now))
-    d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
-    d.exec('commit')
-  } catch (e) {
-    d.exec('rollback')
-    throw e
-  }
-}
-
-/** Decisions added after the seed (a folder you checked), after the others. */
-export function addDecisions(id: number, seeds: Pick<Decision, 'key' | 'label' | 'value' | 'why' | 'state' | 'by' | 'data'>[]): void {
-  const now = new Date().toISOString()
-  const d = open(dbPath())
-  let position = (d.prepare('select coalesce(max(position), 0) as p from creation_decision where creation = ?').get(id) as { p: number }).p
-  const insert = d.prepare(
-    `insert or replace into creation_decision (creation, key, label, value, why, state, by, position, data, updated_at)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-  for (const x of seeds) insert.run(id, x.key, x.label, x.value, x.why, x.state, x.by, ++position, x.data, now)
-  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
-}
-
-/** What a decision carries beyond its value, changed by you (a sub-project kept or set aside): kept, by you. */
-export function setDecisionData(id: number, key: string, data: string): void {
-  const now = new Date().toISOString()
-  const d = open(dbPath())
-  d.prepare("update creation_decision set data = ?, state = 'kept', by = 'you', updated_at = ? where creation = ? and key = ?").run(data, now, id, key)
-  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
 }
 
 /** A proposal you accepted as it is: kept, still the AI's, its why intact. */

@@ -1,6 +1,5 @@
 import { t } from './i18n/index.js'
 import { SHEET_FIELDS, isSheetPart } from './demo.js'
-import { IMPORT_KICKOFF_START } from './import.js'
 import { CREATION_KICKOFF, MANIFEST_PARTS, PROJECT_FIELDS, parseCorrection, type ManifestPart, type ProjectField } from './creation.js'
 
 /**
@@ -75,8 +74,6 @@ function activityOf(name: string, e: JsonLine, at: string): ConversationLine | n
     }
     case 'creation_part_set': {
       const id = s(e.id)
-      // An imported sub-project set aside (ticket 17).
-      if (e.kept === false) return { kind: 'activity', at, text: t('creation.activity.partSetAside', { part: s(e.label) || id }), key: `part.${id}` }
       const value = [s(e.folder), nested(e.stack), nested(e.architecture)].filter(Boolean).join(' · ')
       return { kind: 'activity', at, text: t('creation.activity.part', { part: s(e.label) || id, value: truncate(value, 100) }), key: `part.${id}` }
     }
@@ -213,9 +210,7 @@ export function ingestConversation(state: ConversationState, raw: string): Conve
       if (text && !NOT_SAID.test(text)) {
         const correction = parseCorrection(text)
         if (correction) out.push({ kind: 'correction', at, text: correction })
-        // Jarvis's message that starts an import is not yours: the screen already shows the folder.
-        else if (!text.startsWith(IMPORT_KICKOFF_START))
-          out.push({ kind: 'you', at, text: text.startsWith(CREATION_KICKOFF) ? text.slice(CREATION_KICKOFF.length).trim() : text })
+        else out.push({ kind: 'you', at, text: text.startsWith(CREATION_KICKOFF) ? text.slice(CREATION_KICKOFF.length).trim() : text })
       }
     }
   }

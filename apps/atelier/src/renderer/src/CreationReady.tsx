@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { cn } from 'cn'
-import type { CreationMode, Decision } from '../../shared/creation'
+import type { Decision } from '../../shared/creation'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -18,7 +18,6 @@ export function SheetPartRow({
   name,
   current,
   proposal,
-  mode,
   lit,
   bare = false,
 }: {
@@ -26,7 +25,6 @@ export function SheetPartRow({
   name: string
   current: string
   proposal: Decision | null
-  mode: CreationMode
   lit: boolean
 }): React.JSX.Element {
   const [editing, setEditing] = useState(false)
@@ -41,7 +39,7 @@ export function SheetPartRow({
       setEditing(false)
       return
     }
-    void window.atelier.creationEdit(proposal.key, v, mode).then((r) => {
+    void window.atelier.creationEdit(proposal.key, v).then((r) => {
       if (r.ok) {
         setEditing(false)
         setError('')
@@ -130,7 +128,7 @@ export function SheetPartRow({
               >
                 {t('import.sheet.correct')}
               </Button>
-              <Button size="sm" variant="outline" className="h-7 text-ui" onClick={() => void window.atelier.creationAccept(proposal.key, mode)}>
+              <Button size="sm" variant="outline" className="h-7 text-ui" onClick={() => void window.atelier.creationAccept(proposal.key)}>
                 {t('import.sheet.accept')}
               </Button>
             </>

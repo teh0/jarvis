@@ -18,7 +18,7 @@ import {
   recordVerdict, recordDiscussion, discussionsAll, markVerdictHandled, pendingScreenRequests,
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
   setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
-  setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision,
+  acceptDecision,
   setDriver, setLife, takePendingSecrets,
 } from './db.js'
 import { planOf } from '../shared/creationPlan.js'
@@ -155,14 +155,12 @@ import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
 import { discussionTitle } from '../shared/discussionTitle.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
-import { creationRole, importRole, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
+import { creationRole, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
 import {
-  applyEdit, tokenVarsOf, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY, parseKey,
-  type CreationMode, type CreationRow,
+  applyEdit, tokenVarsOf, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY,
+  type CreationRow,
 } from '../shared/creation.js'
-import { IMPORT_KICKOFF, addedMessage, importedPartOf, keptMessage, partIdOf, partSeeds, seedImport } from '../shared/import.js'
-import { addImportedProject, repoWrites } from './importProject.js'
-import { isSheetPart, setStudioGuardrails } from '../shared/demo.js'
+import { setStudioGuardrails } from '../shared/demo.js'
 import { ingestConversation, newConversation, type ConversationState } from '../shared/conversation.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
@@ -1919,9 +1917,6 @@ app.whenReady().then(() => {
     return slug
   }
 
-  /** The departure a call is for: an import says so, everything else is a creation. */
-  const modeOf = (m: unknown): CreationMode => (m === 'import' ? 'import' : 'create')
-
   /** Everything the creation screen shows, read from the facts. */
   const creationStatus = (c: CreationRow) => {
     const key = CREATION_TERMINAL_KEY(c.id)
@@ -1960,12 +1955,11 @@ app.whenReady().then(() => {
     mkdirSync(draft.folderOf(folderId), { recursive: true })
     // The MCP server reads the catalogue there: it can't import it.
     writeFileSync(join(draft.folderOf(folderId), 'mcp-catalogue.json'), JSON.stringify(catalogueForSessions()), 'utf8')
-    // An import runs IN the project's folder, read-only; a creation in an empty one of Jarvis's.
-    const importing = c.mode === 'import'
-    const cwd = importing ? c.project : c.folder || join(app.getPath('userData'), 'creations', folderId)
-    if (!importing) mkdirSync(cwd, { recursive: true })
+    // It runs in an empty folder of Jarvis's.
+    const cwd = c.folder || join(app.getPath('userData'), 'creations', folderId)
+    mkdirSync(cwd, { recursive: true })
     // A new folder of Jarvis's: without this, Claude Code waits on « Do you trust this folder? ».
-    if (!importing && cwd.startsWith(join(app.getPath('userData'), 'creations'))) trustFolder(cwd)
+    if (cwd.startsWith(join(app.getPath('userData'), 'creations'))) trustFolder(cwd)
     // A session killed before its first turn has nothing to resume.
     const resuming = c.session !== '' && transcript.transcriptExists(c.session)
     const session = resuming ? c.session : randomUUID()
@@ -1973,9 +1967,7 @@ app.whenReady().then(() => {
     const note = resuming ? draft.takeResumeNote(folderId, session) : null
     const prompt = resuming
       ? [note, message].filter(Boolean).join('\n\n')
-      : importing
-        ? message
-        : `${CREATION_KICKOFF}\n\n${message}`
+      : `${CREATION_KICKOFF}\n\n${message}`
     const plugin = pluginDir()
     // Figma first (methods/creation.md): every account with an MCP access is
     // there from the start, so the design is read as soon as its link is
@@ -1984,7 +1976,7 @@ app.whenReady().then(() => {
     const drafted = creationDecisions(c.id)
       .filter((x) => x.key.startsWith('figma.') && isFigmaLink(x.value))
       .map((x) => ({ name: x.label || x.value, link: x.value, account: figmaAccountOfData(x.data) ?? accountOfLink(null, accounts) }))
-    const already = projectDesigns(importing ? c.project : '').filter((f) => !drafted.some((d) => d.link === f.link))
+    const already = projectDesigns('').filter((f) => !drafted.some((d) => d.link === f.link))
     const figma = figmaForSession([...drafted, ...already], true)
     terminal.open(
       key,
@@ -1993,7 +1985,7 @@ app.whenReady().then(() => {
         command: 'claude',
         args: [
           ...(resuming ? ['--resume', session] : ['--session-id', session]),
-          '--append-system-prompt', [importing ? importRole() : creationRole(), figma.note].filter(Boolean).join('\n\n'),
+          '--append-system-prompt', [creationRole(), figma.note].filter(Boolean).join('\n\n'),
           '--allowedTools', CREATION_ALLOWED_TOOLS,
           // It creates nothing: no writing, no shell, removed from its context.
           '--disallowedTools', CREATION_DENIED_TOOLS,
@@ -2031,14 +2023,13 @@ app.whenReady().then(() => {
   }
 
   /** The open draft and its session, as the screen shows them; opening the screen makes the draft. */
-  ipcMain.handle('creation:read', (_e, mode?: CreationMode) => creationStatus(openCreation(modeOf(mode))))
+  ipcMain.handle('creation:read', () => creationStatus(openCreation()))
 
   /** Your message: to the running session, or starting (resuming) it. */
-  ipcMain.handle('creation:send', (_e, text: string, mode?: CreationMode) => {
+  ipcMain.handle('creation:send', (_e, text: string) => {
     const message = String(text ?? '').trim()
     if (!message) return { ok: false, reason: '' }
-    const c = openCreation(modeOf(mode))
-    if (c.mode === 'import' && !c.project) return { ok: false, reason: tr('import.folder.first') }
+    const c = openCreation()
     const key = CREATION_TERMINAL_KEY(c.id)
     try {
       if (terminal.alive().includes(key)) terminal.send(key, message)
@@ -2053,17 +2044,11 @@ app.whenReady().then(() => {
    * A value corrected on the right: kept, by you, and the session hears of it
    * as a message — now if it runs, otherwise when it resumes.
    */
-  ipcMain.handle('creation:edit', (_e, key: string, value: string, mode?: CreationMode) => {
-    const c = openCreation(modeOf(mode))
+  ipcMain.handle('creation:edit', (_e, key: string, value: string) => {
+    const c = openCreation()
     const r = applyEdit(creationDecisions(c.id), key, value)
     if (!r.ok) return r
-    // An imported project's folders don't move: it is described as it is.
-    if (c.mode === 'import' && parseKey(key)?.kind === 'part') return { ok: false, reason: 'unknown' }
-    if (c.mode === 'import' && key === 'project.location') return { ok: false, reason: 'unknown' }
     keepDecision(c.id, key, r.decision.value)
-    // A part of the sheet you corrected is accepted: it enters the real sheet.
-    const k = parseKey(key)
-    if (c.mode === 'import' && k?.kind === 'sheet') demos.writeSheetPart(c.project, k.part, r.decision.value, tr('import.sheet.corrected'))
     const termKey = CREATION_TERMINAL_KEY(c.id)
     const folderId = CREATION_FOLDER_ID(c.id)
     if (terminal.alive().includes(termKey)) terminal.send(termKey, r.message)
@@ -2072,11 +2057,11 @@ app.whenReady().then(() => {
   })
 
   /** Interrupt the session's turn, as Esc does in its terminal. */
-  ipcMain.handle('creation:stop', (_e, mode?: CreationMode) => terminal.interrupt(CREATION_TERMINAL_KEY(openCreation(modeOf(mode)).id)))
+  ipcMain.handle('creation:stop', () => terminal.interrupt(CREATION_TERMINAL_KEY(openCreation().id)))
 
   /** Start over: the session stops, the draft is abandoned; nothing was created. */
-  ipcMain.handle('creation:restart', (_e, mode?: CreationMode) => {
-    const c = openCreation(modeOf(mode))
+  ipcMain.handle('creation:restart', () => {
+    const c = openCreation()
     const key = CREATION_TERMINAL_KEY(c.id)
     terminal.close(key)
     if (c.session) {
@@ -2168,113 +2153,17 @@ app.whenReady().then(() => {
     toAllWindows('term:onExit', key, 0)
   })
 
-  // ── Importing a project with the AI (.scratch/onboarding-tickets/issues/17) ─
-
-  /** The session hears of a change made on screen: now if it runs, otherwise when it resumes. */
-  const tellSession = (c: CreationRow, message: string): void => {
-    const key = CREATION_TERMINAL_KEY(c.id)
-    const folderId = CREATION_FOLDER_ID(c.id)
-    if (terminal.alive().includes(key)) terminal.send(key, message)
-    else if (c.session) draft.setResumeNote(folderId, c.session, [draft.takeResumeNote(folderId, c.session), message].filter(Boolean).join('\n\n'))
-  }
-
-  /**
-   * The folder chosen: the draft starts from what it and the detection say
-   * (shared/import.ts, seedImport), and the session starts reading it. A
-   * project already in Jarvis keeps its sub-project choices.
-   */
-  ipcMain.handle('creation:importFolder', (_e, path: string) => {
-    const c = openCreation('import')
-    if (c.session) return { ok: false, reason: tr('import.folder.started') }
-    const folder = String(path ?? '')
-    if (!pickedFolder(folder, false).isRepo) return { ok: false, reason: tr('setup.folder.notGit') }
-    const seeds = seedImport({
-      path: folder,
-      name: basename(folder),
-      slug: githubSlug(folder),
-      rows: foundOf(folder),
-      servers: mcp.read(folder).servers,
-    })
-    setCreationProject(c.id, folder)
-    seedDecisions(c.id, seeds)
-    try {
-      startCreationSession({ ...c, project: folder }, IMPORT_KICKOFF(folder))
-      return { ok: true, reason: '' }
-    } catch (e) {
-      return { ok: false, reason: e instanceof Error ? e.message : String(e) }
-    }
-  })
-
-  /** The imported project's folders, as « Ce qu'on a trouvé » walks them. */
-  ipcMain.handle('creation:folders', (_e, mode?: CreationMode) => {
-    const c = openCreation(modeOf(mode))
-    // A project being created: its folders once Jarvis starts making them.
-    if (c.mode === 'create' && c.state !== 'creating' && c.state !== 'created') return []
+  /** The project's folders once Jarvis starts making them. */
+  ipcMain.handle('creation:folders', () => {
+    const c = openCreation()
+    if (c.state !== 'creating' && c.state !== 'created') return []
     return c.project ? folderTree(c.project) : []
   })
 
-  /** A sub-project checked or unchecked in the tree: your decision, and the session hears it. */
-  ipcMain.handle('creation:keepPart', (_e, key: string, kept: boolean) => {
-    const c = openCreation('import')
-    const dec = creationDecisions(c.id).find((x) => x.key === key)
-    const part = dec ? importedPartOf(dec) : null
-    if (!dec || !part || part.kept === kept) return
-    setDecisionData(c.id, key, JSON.stringify({ ...part, kept }))
-    tellSession(c, keptMessage(dec, kept))
-  })
-
-  /** A folder the detection missed, checked in the tree: it becomes a sub-project, yours. */
-  ipcMain.handle('creation:addFolder', (_e, path: string) => {
-    const c = openCreation('import')
-    if (!c.project) return
-    const decisions = creationDecisions(c.id)
-    if (decisions.some((x) => importedPartOf(x)?.scope === path)) return
-    const scope = addedScope(c.project, path)
-    const taken = new Set(decisions.flatMap((x) => (parseKey(x.key)?.kind === 'part' ? [x.key.slice('part.'.length)] : [])))
-    const seeds = partSeeds({ ...scope, kept: true, added: true }, partIdOf(path, taken), basename(c.project))
-    addDecisions(c.id, seeds.map((x) => ({ ...x, state: 'kept', by: 'you' })))
-    tellSession(c, addedMessage(path, scope.stacks.map((h) => h.stack).filter((x) => x !== '—').join(' + ')))
-  })
-
-  /**
-   * A proposal accepted as it is. A part of the sheet enters the project's
-   * real sheet, with its history under « setup ».
-   */
-  ipcMain.handle('creation:accept', (_e, key: string, mode?: CreationMode) => {
-    const c = openCreation(modeOf(mode))
-    const dec = creationDecisions(c.id).find((x) => x.key === key)
-    if (!dec) return
-    acceptDecision(c.id, key)
-    const part = key.slice('sheet.'.length)
-    if (c.mode === 'import' && key.startsWith('sheet.') && isSheetPart(part)) demos.writeSheetPart(c.project, part, dec.value, dec.why)
-  })
-
-  /** What « Ajouter le projet » would write in the repo, with the exact content. */
-  ipcMain.handle('creation:repoWrites', () => {
-    const c = openCreation('import')
-    return c.project ? repoWrites(c.project, creationDecisions(c.id)) : []
-  })
-
-  /** « Ajouter le projet »: the project enters Jarvis; the repo is written only if you ticked it. */
-  ipcMain.handle('creation:addProject', (_e, writeInRepo: boolean) => {
-    const c = openCreation('import')
-    try {
-      const r = addImportedProject(c.id, {
-        slug: slugOf(c.project),
-        writeInRepo: writeInRepo === true,
-      })
-      if (r.ok) {
-        // Its work is done: the session stops, the project is in Jarvis.
-        terminal.close(CREATION_TERMINAL_KEY(c.id))
-        if (c.session) {
-          draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
-          draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
-        }
-      }
-      return r.ok ? { ok: true, reason: '', project: c.project } : { ok: false, reason: r.reason, project: '' }
-    } catch (e) {
-      return { ok: false, reason: e instanceof Error ? e.message : String(e), project: '' }
-    }
+  /** A proposal accepted as it is. */
+  ipcMain.handle('creation:accept', (_e, key: string) => {
+    const c = openCreation()
+    if (creationDecisions(c.id).some((x) => x.key === key)) acceptDecision(c.id, key)
   })
 
   setInterval(() => {

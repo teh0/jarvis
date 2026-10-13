@@ -1301,7 +1301,6 @@
   "creation": {
     "title": "Nouveau projet",
     "open": "Nouveau projet…",
-    "quit": "Quitter",
     "stop": "Arrêter",
     "restart": "Recommencer…",
     "restartTitle": "Recommencer le projet",
@@ -1441,8 +1440,7 @@
       "figma": "Figma → {{name}}",
       "figmaRemoved": "Figma {{name}} retiré",
       "noDesign": "Figma → pas de maquette pour l’instant",
-      "sheet": "Fiche → {{part}}",
-      "partSetAside": "{{part}} écarté"
+      "sheet": "Fiche → {{part}}"
     },
     "token": {
       "set": "Posée",
@@ -1536,10 +1534,8 @@
     },
     "project": "Projet dans Jarvis",
     "projectDone": "Déclaré.",
-    "projectImport": "Par toi : « Ajouter le projet » le déclare.",
     "projectCreate": "Par toi : « Créer le projet… » le crée.",
     "github": "Dépôt GitHub",
-    "githubNone": "Par toi : pas de remote GitHub. Crée le dépôt et pousse-le.",
     "githubCreate": "Créé avec le projet : {{repo}}",
     "parts": "Sous-projets",
     "partsNone": "Aucun sous-projet gardé.",
@@ -1558,28 +1554,10 @@
     "tokensSet": "Jeton posé.",
     "noToken": "Sans jeton.",
     "figma": "Figma",
-    "figmaUnasked": "Pas encore demandé.",
-    "left": {
-      "sheet_one": "accepter {{count}} partie de la fiche",
-      "sheet_other": "accepter les {{count}} parties de la fiche",
-      "tokens": "poser {{vars}}",
-      "github": "pousser le dépôt sur GitHub",
-      "title_one": "Il te reste {{count}} chose",
-      "title_other": "Il te reste {{count}} choses",
-      "none": "Tout est prêt"
-    }
+    "figmaUnasked": "Pas encore demandé."
   },
   "import": {
-    "seed": {
-      "name": "Le nom du dossier.",
-      "org": "Le remote GitHub : {{slug}}.",
-      "mcp": "Déjà dans le .mcp.json du dépôt."
-    },
     "sheet": {
-      "corrected": "Corrigée par toi à la mise en place.",
-      "title": "La fiche",
-      "hintImport": "Comment les agents travaillent sur le projet. Chaque partie proposée entre dans la fiche quand tu l’acceptes ou la corriges ; l’ancienne reste dans l’historique.",
-      "hintCreate": "Comment les agents travailleront sur le projet. Accepte ou corrige chaque partie proposée.",
       "proposed": "Proposée",
       "accepted": "Acceptée",
       "current": "Dans la fiche",
@@ -1588,42 +1566,6 @@
       "accept": "Accepter",
       "correct": "Corriger",
       "acceptCorrected": "Accepter ma version"
-    },
-    "folder": {
-      "first": "Choisis d’abord le dossier du projet.",
-      "started": "La session a déjà commencé sur un dossier : recommence pour en choisir un autre.",
-      "step": "Le dossier",
-      "hint": "Choisis le dépôt du projet. L’IA le lit d’abord, puis te demande ce que le code ne dit pas. Rien n’est écrit dans le dépôt sans ton accord.",
-      "declared": "Déjà dans Jarvis : la mise en place le complète, rien de ce qui existe n’est perdu.",
-      "read": "Lire le projet"
-    },
-    "title": "Ajouter un projet",
-    "conversation": {
-      "empty": "L’IA lit le dépôt : sa structure, le README, les paquets, la CI. Elle te demandera ensuite ce que le code ne dit pas."
-    },
-    "tree": {
-      "hint": "Coché : un sous-projet. Coche un dossier que la détection a manqué."
-    },
-    "detail": {
-      "noManifest": "Pas encore de manifeste : l’IA l’écrit depuis le code.",
-      "noMcp": "Aucun serveur MCP pour l’instant.",
-      "noFigma": "L’IA te demandera s’il y a des maquettes."
-    },
-    "add": {
-      "open": "Ajouter le projet…",
-      "title": "Ajouter le projet",
-      "detail": "Le projet entre dans Jarvis avec ses sous-projets et ses fichiers Figma. La fiche y est déjà, telle que tu l’as acceptée.",
-      "ready": "Tout est prêt pour un premier ticket.",
-      "remaining": "Prêt pour un premier ticket : {{done}}/{{total}}. Reste : {{items}}.",
-      "reading": "Lecture du dépôt…",
-      "nothingToWrite": "Rien à écrire dans le dépôt.",
-      "writeInRepo": "Écrire dans le dépôt",
-      "willWrite": "Ces fichiers seront écrits tels quels, sans commit.",
-      "wontWrite": "Rien n’est écrit dans le dépôt : le manifeste reste dans Jarvis.",
-      "changed": "existe : complété",
-      "created": "nouveau",
-      "confirm": "Ajouter le projet",
-      "failed": "Le projet n’a pas été ajouté : {{reason}}"
     }
   },
   "budget": {
@@ -1631,12 +1573,7 @@
   },
   "review": {
     "crumb": {
-      "import": "Importer",
       "create": "Nouveau projet"
-    },
-    "tree": {
-      "allFolders": "Afficher tous les dossiers",
-      "lessFolders": "N’afficher que les sous-projets"
     },
     "group": {
       "sheet": "La fiche · ce que les agents suivent",
@@ -1672,7 +1609,6 @@
     "showWork": "Voir son travail",
     "showConversation": "Revenir à la conversation",
     "empty": {
-      "import": "Jarvis lit le dépôt : ce qu’il comprend s’écrit ici, bloc par bloc.",
       "create": "Décris le projet à Jarvis, à droite : sa proposition s’écrit ici, bloc par bloc."
     },
     "state": {
@@ -1701,11 +1637,9 @@
       "title": "Les outils"
     },
     "finish": {
-      "titleImport": "Ajouter",
       "titleCreate": "Créer",
       "review": "Relire",
       "run": "La création",
-      "summaryImport": "Ce qui entre dans Jarvis",
       "summaryCreate": "Ce que Jarvis va créer",
       "left": "à relire"
     },
@@ -1715,10 +1649,8 @@
     "answer": "Répondre",
     "skip": "Passer",
     "points": "Les points",
-    "reading": "Jarvis lit encore le projet.",
     "actions": "Plus d’actions",
     "structure": "Structure",
-    "partsHint": "Coche ou décoche-les dans la structure, à droite. Il en manque un ?",
     "seeConversation": "Voir la conversation",
     "fold": "Replier",
     "writeJarvis": "Écris à Jarvis…"

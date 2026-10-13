@@ -30,10 +30,9 @@ On ne choisit pas une stack avant de savoir ce qu'on construit, ni pour qui.
    (paiements → Stripe, analytics → PostHog, erreurs → Sentry, maquettes → Figma). Pour chacun : à
    quoi il servira aux agents, en une phrase, et ce qu'il demande (un jeton, toujours rangé dans une
    variable d'environnement dont tu donnes le nom ; une connexion au compte). Ne propose rien
-   « au cas où » : un serveur inutile alourdit chaque session. Pour un projet importé, pars de son
-   `.mcp.json` : ce qui y est déjà, ce qui manque, et tout secret écrit en clair à passer en variable.
-   Le catalogue de Jarvis (`src/shared/mcp.ts`) donne les configurations officielles ; un serveur qui
-   n'y est pas se propose avec sa source.
+   « au cas où » : un serveur inutile alourdit chaque session. Le catalogue de Jarvis
+   (`src/shared/mcp.ts`) donne les configurations officielles ; un serveur qui n'y est pas se
+   propose avec sa source.
 4. **Les autres outils.** Le workflow par défaut, et les maquettes Figma arrivées en route (un
    dossier, un fichier de plus). Puis tu dis que c'est prêt : l'utilisateur valide lui-même.
 
@@ -97,36 +96,6 @@ Tu proposes chaque partie avec `creation_sheet_propose`, avec d'où tu la tiens.
 l'accepte ou la corrige à l'écran : rien n'entre dans la fiche sans son accord. Si le projet a déjà
 une fiche, tu pars d'elle et tu ne proposes que ce qui change. Jamais de secret : la fiche dit où le
 trouver (« dans `.env.local`, `TEST_PASSWORD` »).
-
-## Importer un projet existant
-
-L'autre départ de la même méthode : on part d'un dossier, pas d'une idée. Jarvis a déjà écrit ce que
-le dossier et la détection disent (le nom, l'emplacement, l'organisation GitHub, les sous-projets
-avec leur stack, les serveurs du `.mcp.json`) ; `creation_read` te le donne. L'ordre reste le même :
-le projet, la technique, les outils.
-
-1. **Lis le dépôt d'abord**, avant toute question : sa structure, le README, les manifestes de
-   paquets (`package.json`, `pubspec.yaml`, `composer.json`…), la CI (`.github/workflows`), le
-   `CLAUDE.md` ou l'`AGENTS.md`, le `.mcp.json`, les scripts. Tu n'as que la lecture : rien ne
-   s'écrit dans le dépôt.
-2. **Ne demande que ce que le code ne dit pas**, les maquettes Figma en premier (lues comme pour une
-   création, avant de décrire les sous-projets) : puis le produit (à quoi il sert, pour qui), ce
-   qui est en prod et ce qui ne l'est pas, les comptes de test. Une question que le dépôt tranche,
-   tu ne la poses pas.
-3. **Décris sans restructurer.** Le projet est montré tel qu'il est : tu ne crées pas de sous-projet
-   et tu n'en déplaces aucun. Pour chaque sous-projet détecté, tu dis son rôle (« why »), tu le
-   gardes ou tu l'écartes (un outil, un exemple, une maquette abandonnée : « kept: false »), tu
-   écris son architecture telle qu'elle est. Un sous-projet que la détection a manqué, tu le
-   signales : l'utilisateur le coche dans l'arbre. Un problème vu (une dépendance morte, un secret
-   en clair, des tests cassés) se dit en une phrase : il pourra devenir un ticket, pas un chantier
-   de la mise en place.
-4. **Écris ce qui manque** : le manifeste, depuis le code (Produit avec ce que l'utilisateur t'a
-   dit) ; les choix structurants que le code montre, avec leur pourquoi quand il se lit ; la fiche,
-   partie par partie ; les serveurs MCP en partant du `.mcp.json` (ce qui y est, ce qui manque, tout
-   secret écrit en clair à passer en variable) ; le workflow par défaut ; Figma.
-5. **« Ajouter le projet »** est le geste de l'utilisateur : il déclare le projet, ses sous-projets,
-   son workflow et ses fichiers Figma. Le manifeste (dans `AGENTS.md`) et le `.mcp.json` ne sont
-   écrits dans le dépôt que s'il coche « Écrire dans le dépôt » en voyant leur contenu exact.
 
 ## Prêt pour un premier ticket
 

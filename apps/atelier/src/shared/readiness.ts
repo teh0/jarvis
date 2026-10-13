@@ -1,13 +1,12 @@
 import { t } from './i18n/index.js'
-import { MANIFEST_PARTS, parseKey, serverOf, type CreationMode, type Decision } from './creation.js'
+import { MANIFEST_PARTS, parseKey, serverOf, type Decision } from './creation.js'
 import { SHEET_FIELDS, SHEET_PARTS, type SheetText } from './demo.js'
-import { importedPartOf } from './import.js'
 
 /**
  * « Prêt pour un premier ticket » (.scratch/onboarding/issues/16): the init
  * is finished when a first ticket can leave and go to the end without Theo.
  * One line per prerequisite, and its state — done, to do, or optional. Read
- * from the draft and a few facts, in both departures (create, import).
+ * from the draft and a few facts.
  */
 
 export type ReadyState = 'done' | 'todo' | 'optional'
@@ -25,7 +24,6 @@ export type ReadyLine = {
 
 /** What the draft alone doesn't say. */
 export type ReadyFacts = {
-  mode: CreationMode
   /** the project is in Jarvis */
   declared: boolean
   /** its GitHub repo, `owner/repo`; null when it has none (yet) */
@@ -45,7 +43,7 @@ export function readyLines(decisions: Decision[], facts: ReadyFacts): ReadyLine[
   out.push(
     facts.declared
       ? line('project', t('ready.project'), 'done', t('ready.projectDone'))
-      : line('project', t('ready.project'), 'todo', facts.mode === 'import' ? t('ready.projectImport') : t('ready.projectCreate')),
+      : line('project', t('ready.project'), 'todo', t('ready.projectCreate')),
   )
 
   const name = at('project.name')?.value ?? ''
@@ -53,13 +51,10 @@ export function readyLines(decisions: Decision[], facts: ReadyFacts): ReadyLine[
   out.push(
     facts.github
       ? line('github', t('ready.github'), 'done', facts.github)
-      : facts.mode === 'import'
-        ? line('github', t('ready.github'), 'todo', t('ready.githubNone'))
-        : line('github', t('ready.github'), 'todo', t('ready.githubCreate', { repo: `${org || '…'}/${name || '…'}` })),
+      : line('github', t('ready.github'), 'todo', t('ready.githubCreate', { repo: `${org || '…'}/${name || '…'}` })),
   )
 
-  // An imported part counts when it is kept; a created one always does.
-  const parts = of('part').filter((x) => importedPartOf(x)?.kept ?? true)
+  const parts = of('part')
   out.push(
     parts.length > 0
       ? line('parts', t('ready.parts'), 'done', parts.map((x) => x.value).join(', '))
@@ -106,12 +101,6 @@ export function readyLines(decisions: Decision[], facts: ReadyFacts): ReadyLine[
   return out
 }
 
-/** How many lines are done, out of those that count (optional ones left aside). */
-export function readyCount(lines: ReadyLine[]): { done: number; total: number } {
-  const counted = lines.filter((l) => l.state !== 'optional')
-  return { done: counted.filter((l) => l.state === 'done').length, total: counted.length }
-}
-
 /**
  * The AI's part is written: the sub-projects, the four parts of the manifest,
  * a proposal for each part of the sheet. What remains is yours — the screen
@@ -123,24 +112,4 @@ export function aiDone(lines: ReadyLine[]): boolean {
     .filter((l) => l.id.startsWith('sheet.'))
     .every((l) => l.state === 'done' || l.detail === t('ready.sheetToAccept'))
   return at('parts')?.state === 'done' && at('manifest')?.state === 'done' && sheetProposed
-}
-
-/** One thing left to you, and the node of the screen where you do it. */
-export type LeftItem = { id: 'github' | 'sheet' | 'tokens'; label: string; target: string }
-
-/**
- * What only you can do, grouped in a few short lines: the sheet to accept,
- * the tokens to set, the repo to push. Never the project
- * itself: adding or creating it is the button, not a line.
- */
-export function leftToYou(lines: ReadyLine[]): LeftItem[] {
-  const todo = (id: string): boolean => lines.some((l) => l.id === id && l.state === 'todo')
-  const out: LeftItem[] = []
-  const toAccept = lines.filter((l) => l.id.startsWith('sheet.') && l.state === 'todo' && l.detail === t('ready.sheetToAccept'))
-  if (toAccept.length > 0) out.push({ id: 'sheet', label: t('ready.left.sheet', { count: toAccept.length }), target: 'sheet' })
-  const vars = lines.flatMap((l) => (l.id.startsWith('mcp.') && l.state === 'todo' ? (l.vars ?? []) : []))
-  if (vars.length > 0) out.push({ id: 'tokens', label: t('ready.left.tokens', { vars: vars.join(', ') }), target: 'mcp' })
-  if (todo('github') && lines.find((l) => l.id === 'github')?.detail === t('ready.githubNone'))
-    out.push({ id: 'github', label: t('ready.left.github'), target: 'ready' })
-  return out
 }
