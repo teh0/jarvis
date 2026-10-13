@@ -20,7 +20,7 @@ import ProjectPiece from './ProjectPiece'
 import ProjectSecrets from './ProjectSecrets'
 import SetupView from './SetupView'
 import { Banner } from '@/components/design/banner'
-import { PIECES, type SetupState } from '../../shared/setupPieces'
+import { PIECES, SETUP_PIECES, type SetupState } from '../../shared/setupPieces'
 import { Sparkles } from 'lucide-react'
 import { ProjectDecisions, ProjectGlossary } from './ProjectDocs'
 import ProjectSheet from './ProjectSheet'
@@ -219,7 +219,7 @@ export default function ProjectPage({
         <div className="mt-4 overflow-hidden rounded-md border">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
-            detail={underway ? t('projectBanner.underwayDetail', { done, total: PIECES.length }) : t('projectBanner.noneDetail')}
+            detail={underway ? t('projectBanner.underwayDetail', { done, total: SETUP_PIECES.length }) : t('projectBanner.noneDetail')}
             action={
               <Button size="sm" className="h-7 gap-1.5" onClick={() => setSetupOpen({ revision: false })}>
                 <Sparkles className="size-3.5" />
