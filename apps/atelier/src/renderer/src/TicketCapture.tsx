@@ -35,6 +35,8 @@ import {
   type LucideIcon,
   GitCommitHorizontal,
   Clock,
+  MessageSquare,
+  SquareTerminal,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -145,6 +147,7 @@ const hostOf = (url: string): string => {
 }
 
 import Terminal from './Terminal'
+import ChatThread from './ChatThread'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -344,7 +347,11 @@ export default function TicketCapture({
     m.addEventListener('change', f)
     return () => m.removeEventListener('change', f)
   }, [])
-  const sideBySide = placement === 'right' || (placement === 'auto' && wide)
+  // The ticket's session runs in the chat, unless the person moved it to the terminal.
+  const [ticketMode, setTicketMode] = useState<'chat' | 'terminal' | null>(null)
+  // « Auto » puts a terminal below on a narrow screen, so its lines don't wrap; a chat reads well
+  // in a column, and needs the height: beside.
+  const sideBySide = placement === 'right' || (placement === 'auto' && (wide || ticketMode === 'chat'))
 
   // The tabs removed from the bar. The session goes on: we stow the tab, we
   // kill nothing — the session's icon, in the panel, brings it back.
@@ -695,6 +702,15 @@ export default function TicketCapture({
     },
     [sessionTab],
   )
+
+  useEffect(() => {
+    if (!id || typeof window.atelier.sessionMode !== 'function') return setTicketMode('terminal')
+    void window.atelier.sessionMode(termKey(id, TICKET)).then(setTicketMode)
+  }, [id, restartCount])
+  const moveTicketSession = (mode: 'chat' | 'terminal'): void => {
+    if (!id) return
+    void window.atelier.setSessionMode(termKey(id, TICKET), mode).then(() => setRestartCount((n) => n + 1))
+  }
 
   /** What is already answered in a turn. */
   const answered = (qid: string): Record<number, string> => answers[qid] ?? {}
@@ -1920,7 +1936,7 @@ export default function TicketCapture({
                                 {d.name}
                                 {d.id === 'auto' && (
                                   <span className="text-note text-muted-foreground">
-                                    {wide ? t('ticketCapture.sessionBar.autoBeside') : t('ticketCapture.sessionBar.autoBelow')}
+                                    {wide || ticketMode === 'chat' ? t('ticketCapture.sessionBar.autoBeside') : t('ticketCapture.sessionBar.autoBelow')}
                                   </span>
                                 )}
                               </span>
@@ -1933,6 +1949,12 @@ export default function TicketCapture({
                             {t('ticketCapture.hideSession')}
                             <Shortcut keys="⌘J" className="ml-auto" />
                           </DropdownMenuItem>
+                          {sessionTab === TICKET && ticketMode && (
+                            <DropdownMenuItem onSelect={() => moveTicketSession(ticketMode === 'chat' ? 'terminal' : 'chat')}>
+                              {ticketMode === 'chat' ? <SquareTerminal className="size-3.5" /> : <MessageSquare className="size-3.5" />}
+                              {ticketMode === 'chat' ? t('chatView.toTerminal') : t('chatView.toChat')}
+                            </DropdownMenuItem>
+                          )}
                           {/* A resumed session replays the role it had at
                               start: starting over is the ONLY way to make it
                               hear a corrected role. */}
@@ -1997,7 +2019,25 @@ export default function TicketCapture({
                         )}
                       </div>
                     )}
-                    {id && terminalShown && (
+                    {id && terminalShown && sessionTab === TICKET && ticketMode === 'chat' && (
+                      <TicketChat
+                        key={`chat:${restartCount}`}
+                        id={id}
+                        chatKey={keyOf(TICKET)}
+                        project={project?.path ?? ''}
+                        cwd={workDir}
+                        slug={project?.slug ?? ''}
+                        type={onResume.type}
+                        ask={turn ?? null}
+                        onSession={rememberSession}
+                        onOpenInside={(u) => {
+                          setBrowserAddress(u)
+                          show('browser')
+                        }}
+                        onToTerminal={() => moveTicketSession('terminal')}
+                      />
+                    )}
+                    {id && terminalShown && !(sessionTab === TICKET && ticketMode !== 'terminal') && (
                       <div className="h-full">
                         <Terminal
                           key={`${keyOf(sessionTab)}:${restartCount}`}
@@ -2357,4 +2397,47 @@ function WritingPlaceholder({ label }: { label: string }): React.JSX.Element {
       </div>
     </div>
   )
+}
+
+/**
+ * The ticket's session as a chat (ChatThread): opening it is what starts or resumes it, as the
+ * terminal did — the worktree may be born then, and the screen learns its session from here.
+ */
+function TicketChat({
+  id,
+  chatKey,
+  project,
+  cwd,
+  slug,
+  type,
+  ask,
+  onSession,
+  onOpenInside,
+  onToTerminal,
+}: {
+  id: string
+  chatKey: string
+  project: string
+  cwd: string
+  slug: string
+  type: TicketType
+  ask: Ask | null
+  onSession: (session: string, worktree: string, branch: string) => void
+  onOpenInside: (url: string) => void
+  onToTerminal: () => void
+}): React.JSX.Element {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let alive = true
+    void window.atelier.openTerminal(chatKey, { cwd, slug, type, cols: 120, rows: 32 }).then((r) => {
+      if (!alive) return
+      onSession(r.session, r.worktree, r.branch)
+      setReady(true)
+    })
+    return () => {
+      alive = false
+    }
+  }, [chatKey])
+  if (!ready) return <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
+  return <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={id} ask={ask} onOpenInside={onOpenInside} onToTerminal={onToTerminal} />
 }

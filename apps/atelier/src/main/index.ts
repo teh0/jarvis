@@ -260,6 +260,25 @@ const busySessionsOf = (ticket: string): Set<string> =>
 const pendingAsksOf = (ticket: string): Ask[] => draft.pendingAsks(ticket, closedSessions(ticket))
 
 /**
+ * A Jarvis session runs in a terminal or in the chat (main/chat.ts): these answer for both, so
+ * whoever talks to a session doesn't need to know where it runs.
+ */
+const sessions = {
+  alive: (): string[] => [...terminal.alive(), ...chat.keys()],
+  send: (key: string, text: string): void => {
+    if (chat.isOpen(key)) chat.send(key, text)
+    else terminal.send(key, text)
+  },
+  close: (key: string): void => {
+    terminal.close(key)
+    chat.close(key)
+  },
+}
+
+/** Sessions the person moved to the terminal: they stay there until they come back to the chat. */
+const inTerminal = new Set<string>()
+
+/**
  * End a session: its database row, its activity marker, its questions, then
  * its terminal.
  *
@@ -280,7 +299,7 @@ const endSession = (key: string): void => {
       draft.clearAsks(ticket, s.id)
     }
   }
-  terminal.close(key)
+  sessions.close(key)
 }
 
 /**
@@ -569,7 +588,7 @@ app.whenReady().then(() => {
       // request, and it can be changed by hand.
       type: (t?.type === 'bug' ? 'bug' : 'feature') as TicketType,
       // The board column, for the ticket's metadata.
-      boardState: t ? ticketBoardStatus(t, new Set(terminal.alive())) : null,
+      boardState: t ? ticketBoardStatus(t, new Set(sessions.alive())) : null,
       // The pages a session put on screen. They arrive through the same poll as
       // the ticket: a tab appears with nothing else to wire up.
       previews: previews(id),
@@ -916,21 +935,6 @@ app.whenReady().then(() => {
     if (d.prompt) chat.send(key, d.prompt)
   }
 
-  /** A project session runs, in its terminal or its chat. */
-  const projectSessionAlive = (key: string): boolean => terminal.alive().includes(key) || chat.isOpen(key)
-  /** Stop a project session, wherever it runs; its conversation stays on disk. */
-  const closeProjectSession = (key: string): void => {
-    terminal.close(key)
-    chat.close(key)
-  }
-  /** Say something to a running project session, wherever it runs. */
-  const tellProjectSession = (key: string, text: string): void => {
-    if (chat.isOpen(key)) chat.send(key, text)
-    else terminal.send(key, text)
-  }
-  /** Discussions the person moved to the terminal: they stay there until they come back to the chat. */
-  const inTerminal = new Set<string>()
-
   /** Whether a ticket's project has its foundation (`.jarvis/`), read in its worktree first. */
   const hasFoundationOf = (id: string): boolean => {
     const t = localTicket(id)
@@ -1037,7 +1041,7 @@ app.whenReady().then(() => {
       // Already running: we don't respawn, and above all we don't retype the
       // kickoff. `terminal.open` kills the existing process before creating
       // another — reopening meant cutting off a working session.
-      if (terminal.alive().includes(key)) {
+      if (sessions.alive().includes(key)) {
         const existing = sessionFor(id, phase)
         const t = localTicket(id)
         return {
@@ -1114,8 +1118,8 @@ app.whenReady().then(() => {
       // ticket and its first message are its own.
       if (phase === TICKET) {
         const t = localTicket(id)
-        launchJarvis(key, {
-          job: { kind: 'ticket', number: t?.number ?? null },
+        const launch = {
+          job: { kind: 'ticket' as const, number: t?.number ?? null },
           folderId: id,
           cwd: ticketCwd,
           project: t?.project ?? '',
@@ -1124,11 +1128,10 @@ app.whenReady().then(() => {
           resuming,
           prompt: initialPrompt,
           figmaLink: t?.figma ?? '',
-          cols: d.cols,
-          rows: d.rows,
-          onData,
-          onExit,
-        })
+        }
+        // In the chat, unless the person moved it to the terminal.
+        if (inTerminal.has(key)) launchJarvis(key, { ...launch, cols: d.cols, rows: d.rows, onData, onExit })
+        else chatJarvis(key, { ...launch, onExit: () => onExit(0) })
       } else {
         // The cleanup: a few seconds of formatting, before the worktree exists. It reads the
         // request and writes the ticket through the atelier, and doesn't touch the repo.
@@ -1203,7 +1206,7 @@ app.whenReady().then(() => {
     ),
   )
   ipcMain.handle('term:detach', (_e, id: string) => terminal.detach(id))
-  ipcMain.handle('term:alive', () => terminal.alive())
+  ipcMain.handle('term:alive', () => sessions.alive())
   /**
    * Each terminal's real state: is its process alive, and is the SESSION it
    * shows answering right now?
@@ -1213,7 +1216,7 @@ app.whenReady().then(() => {
    * set by `UserPromptSubmit` and removed by `Stop`.
    */
   ipcMain.handle('term:states', () => {
-    const aliveKeys = new Set(terminal.alive())
+    const aliveKeys = new Set(sessions.alive())
     const busyByTicket = new Map<string, Set<string>>()
     return [...new Set([...aliveKeys, ...terminal.states().map((s) => s.id)])].map((key) => {
       const ticket = termTicket(key)
@@ -1252,7 +1255,7 @@ app.whenReady().then(() => {
    * new ticket gets cleaned up with its screen closed.
    */
   setInterval(() => {
-    const aliveKeys = new Set(terminal.alive())
+    const aliveKeys = new Set(sessions.alive())
     for (const key of closeWhenReady) {
       if (!aliveKeys.has(key)) {
         closeWhenReady.delete(key)
@@ -1330,8 +1333,8 @@ app.whenReady().then(() => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
     const key = PROJECT_SESSION_KEY(kind, p.slug)
-    if (projectSessionAlive(key)) {
-      if (message.trim()) tellProjectSession(key, message)
+    if (sessions.alive().includes(key)) {
+      if (message.trim()) sessions.send(key, message)
       return { ok: true, reason: '', key }
     }
     // A second call while the first is still preparing (the screen mounts twice
@@ -1412,7 +1415,7 @@ app.whenReady().then(() => {
   ipcMain.handle('discussion:new', (_e, project: string) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return
-    closeProjectSession(PROJECT_SESSION_KEY('discussion', p.slug))
+    sessions.close(PROJECT_SESSION_KEY('discussion', p.slug))
     rmSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), { force: true })
   })
 
@@ -1422,7 +1425,7 @@ app.whenReady().then(() => {
    * it is the one running. One that nobody spoke in is left out.
    */
   ipcMain.handle('discussion:list', () => {
-    const live = new Set([...terminal.alive(), ...chat.keys()])
+    const live = new Set(sessions.alive())
     const out: { session: string; project: string; title: string; updated_at: string; alive: boolean }[] = []
     for (const r of discussionsAll()) {
       const p = declaredProjects().find((x) => x.path === r.project)
@@ -1453,7 +1456,7 @@ app.whenReady().then(() => {
     if (p) {
       const key = PROJECT_SESSION_KEY('discussion', p.slug)
       if (projectSessions.get(key) === session) {
-        closeProjectSession(key)
+        sessions.close(key)
         rmSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), { force: true })
       }
     }
@@ -1465,8 +1468,8 @@ app.whenReady().then(() => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
     const key = PROJECT_SESSION_KEY('discussion', p.slug)
-    if (projectSessions.get(key) === session && projectSessionAlive(key)) return { ok: true, reason: '', key }
-    closeProjectSession(key)
+    if (projectSessions.get(key) === session && sessions.alive().includes(key)) return { ok: true, reason: '', key }
+    sessions.close(key)
     writeFileSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), session)
     return startProjectSession(project, 'discussion')
   })
@@ -1486,7 +1489,7 @@ app.whenReady().then(() => {
       key,
       folder: PROJECT_SESSION_FOLDER_ID(kind, p.slug),
       session: projectSessions.get(key) ?? '',
-      alive: projectSessionAlive(key),
+      alive: sessions.alive().includes(key),
       cwd: kind === 'setup' ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : project,
       /** where it runs: the chat, or the terminal */
       mode: chat.isOpen(key) ? ('chat' as const) : ('terminal' as const),
@@ -1504,6 +1507,21 @@ app.whenReady().then(() => {
     chat.send(key, String(text ?? ''), images),
   )
   ipcMain.handle('chat:stop', (_e, key: string) => chat.interrupt(key))
+  /**
+   * Where a session runs, or will: the chat for a ticket's session and a discussion, unless the
+   * person moved it to the terminal; the terminal for the others.
+   */
+  ipcMain.handle('session:mode', (_e, key: string): 'chat' | 'terminal' => {
+    if (chat.isOpen(key)) return 'chat'
+    if (terminal.alive().includes(key) || inTerminal.has(key)) return 'terminal'
+    return termPhase(key) === TICKET || isProjectSessionKey(key) ? 'chat' : 'terminal'
+  })
+  /** Move a ticket's session between the chat and the terminal: it stops; the screen reopens it there. */
+  ipcMain.handle('session:setMode', (_e, key: string, mode: 'chat' | 'terminal') => {
+    if (mode === 'terminal') inTerminal.add(key)
+    else inTerminal.delete(key)
+    endSession(key)
+  })
   /** Move a discussion between the chat and the terminal: the same conversation goes on. */
   ipcMain.handle('discussion:mode', (_e, project: string, mode: 'chat' | 'terminal') => {
     const p = declaredProjects().find((x) => x.path === project)
@@ -1511,7 +1529,7 @@ app.whenReady().then(() => {
     const key = PROJECT_SESSION_KEY('discussion', p.slug)
     if (mode === 'terminal') inTerminal.add(key)
     else inTerminal.delete(key)
-    closeProjectSession(key)
+    sessions.close(key)
     return startProjectSession(project, 'discussion')
   })
 
@@ -1527,7 +1545,7 @@ app.whenReady().then(() => {
       key,
       folder: draft.folderOf(PROJECT_SESSION_FOLDER_ID('setup', p.slug)),
       session: projectSessions.get(key) ?? '',
-      alive: terminal.alive().includes(key),
+      alive: sessions.alive().includes(key),
       cwd: join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup'),
     }
   }
@@ -1546,34 +1564,34 @@ app.whenReady().then(() => {
     if (p.id === 'parts' || p.id === 'product') {
       try {
         await repo.commitFile(s.cwd, p.file, `docs(jarvis): ${p.id === 'parts' ? 'jarvis.yaml' : p.id}`)
-        terminal.send(s.key, tr('main.setup.committed', { file: p.file }))
+        sessions.send(s.key, tr('main.setup.committed', { file: p.file }))
         return
       } catch {
         /* the session commits it, as before */
       }
     }
-    terminal.send(s.key, tr('main.setup.validated', { file: p.file }))
+    sessions.send(s.key, tr('main.setup.validated', { file: p.file }))
   })
   ipcMain.handle('setupView:fix', (_e, project: string, piece: string, text: string) => {
     const s = setupSessionOf(project)
     const p = PIECES.find((x) => x.id === piece)
-    if (s?.alive && p && text.trim()) terminal.send(s.key, tr('main.setup.fix', { file: p.file, text: text.trim() }))
+    if (s?.alive && p && text.trim()) sessions.send(s.key, tr('main.setup.fix', { file: p.file, text: text.trim() }))
   })
   ipcMain.handle('setupView:say', (_e, project: string, text: string) => {
     const s = setupSessionOf(project)
-    if (s?.alive && text.trim()) terminal.send(s.key, text.trim())
+    if (s?.alive && text.trim()) sessions.send(s.key, text.trim())
   })
   ipcMain.handle('setupView:skip', (_e, project: string, piece: string) => {
     const s = setupSessionOf(project)
     const p = PIECES.find((x) => x.id === piece)
     if (!s || !p) return
     skipPiece(s.folder, p.id)
-    if (s.alive) terminal.send(s.key, tr('main.setup.skipped', { file: p.file }))
+    if (s.alive) sessions.send(s.key, tr('main.setup.skipped', { file: p.file }))
   })
 
   ipcMain.handle('projectSession:stop', (_e, project: string, kind: ProjectSessionKind) => {
     const p = declaredProjects().find((x) => x.path === project)
-    if (p) closeProjectSession(PROJECT_SESSION_KEY(kind, p.slug))
+    if (p) sessions.close(PROJECT_SESSION_KEY(kind, p.slug))
   })
 
   /**
@@ -1657,8 +1675,8 @@ app.whenReady().then(() => {
     const t = localTicket(id)
     if (!t) return
     const key = termKey(id, TICKET)
-    if (terminal.alive().includes(key)) {
-      terminal.send(key, message)
+    if (sessions.alive().includes(key)) {
+      sessions.send(key, message)
       return
     }
     const s = sessionFor(id, TICKET)
@@ -1697,7 +1715,7 @@ app.whenReady().then(() => {
         setDriver(id, 'skill')
         setLife(id, 'working', tr('main.skill.started'))
       }
-      if (!terminal.alive().includes(termKey(id, TICKET)))
+      if (!sessions.alive().includes(termKey(id, TICKET)))
         await tellTicketSession(id, first ? skillMessages.kickoff : skillMessages.resume)
       return { ok: true, reason: '' }
     } finally {
@@ -1881,7 +1899,7 @@ app.whenReady().then(() => {
    */
   const closeDeadDemo = (): void => {
     const d = demos.runningDemo()
-    if (!d || terminal.alive().includes(termKey(d.ticket, TICKET))) return
+    if (!d || sessions.alive().includes(termKey(d.ticket, TICKET))) return
     if (Date.now() - Date.parse(d.started_at ?? '') < 15_000) return
     demos.closeDemo(d.id, 'blocked', tr('main.demo.stoppedEarly'))
   }
@@ -1978,7 +1996,7 @@ app.whenReady().then(() => {
       ...l,
       name: releaseName(l.created_at),
       tickets: releases.ticketsOfRelease(l.id),
-      alive: terminal.alive().includes(RELEASE_TERMINAL_KEY(l.id)),
+      alive: sessions.alive().includes(RELEASE_TERMINAL_KEY(l.id)),
     })),
   )
 
@@ -1989,7 +2007,7 @@ app.whenReady().then(() => {
   ipcMain.handle('release:resume', async (_e, id: number) => {
     const l = releases.release(id)
     if (!l || !l.session) return { ok: false, reason: tr('main.release.cantResume') }
-    if (terminal.alive().includes(RELEASE_TERMINAL_KEY(id))) return { ok: true, reason: '' }
+    if (sessions.alive().includes(RELEASE_TERMINAL_KEY(id))) return { ok: true, reason: '' }
     const p = declaredProjects().find((x) => x.path === l.project)
     if (!p) return { ok: false, reason: tr('main.unknownProject') }
     try {
@@ -2010,7 +2028,7 @@ app.whenReady().then(() => {
   /** Stop a release: it's marked failed, its session cut, its folder removed. */
   ipcMain.handle('release:stop', (_e, id: number) => {
     releases.finishRelease(id, 'failed', tr('main.release.stoppedByYou'))
-    terminal.close(RELEASE_TERMINAL_KEY(id))
+    sessions.close(RELEASE_TERMINAL_KEY(id))
     closeOutRelease(id, tr('main.release.stoppedByYou'))
   })
 
@@ -2033,7 +2051,7 @@ app.whenReady().then(() => {
       ...l,
       name: releaseName(l.created_at),
       tickets: releases.ticketsOfRelease(id),
-      alive: terminal.alive().includes(RELEASE_TERMINAL_KEY(id)),
+      alive: sessions.alive().includes(RELEASE_TERMINAL_KEY(id)),
     }
   })
 
@@ -2041,16 +2059,16 @@ app.whenReady().then(() => {
   // finished its turn: its session is no longer needed, nor its folder. A
   // release "running" at startup lost its session with the previous atelier.
   for (const l of releases.runningReleases())
-    if (!terminal.alive().includes(RELEASE_TERMINAL_KEY(l.id)))
+    if (!sessions.alive().includes(RELEASE_TERMINAL_KEY(l.id)))
       closeOutRelease(l.id, tr('main.release.atelierStopped'))
   setInterval(() => {
-    for (const key of terminal.alive()) {
+    for (const key of sessions.alive()) {
       const id = releaseIdFromKey(key)
       if (id === null) continue
       const l = releases.release(id)
       if (!l || l.state === 'running' || resumedReleases.has(id)) continue
       if (draft.busySessions(RELEASE_FOLDER_ID(id)).length > 0) continue
-      terminal.close(key)
+      sessions.close(key)
       closeOutRelease(id, '')
       toAllWindows('term:onExit', key, 0)
     }
@@ -2095,7 +2113,7 @@ app.whenReady().then(() => {
   const creationStatus = (c: CreationRow) => {
     const key = CREATION_TERMINAL_KEY(c.id)
     const folderId = CREATION_FOLDER_ID(c.id)
-    const alive = terminal.alive().includes(key)
+    const alive = sessions.alive().includes(key)
     // A session whose terminal is dead no longer answers nor waits.
     const closed = new Set(alive || !c.session ? [] : [c.session])
     const conversation = c.session ? conversationOf(c.session) : null
@@ -2205,7 +2223,7 @@ app.whenReady().then(() => {
     const c = openCreation()
     const key = CREATION_TERMINAL_KEY(c.id)
     try {
-      if (terminal.alive().includes(key)) terminal.send(key, message)
+      if (sessions.alive().includes(key)) sessions.send(key, message)
       else startCreationSession(c, message)
       return { ok: true, reason: '' }
     } catch (e) {
@@ -2224,7 +2242,7 @@ app.whenReady().then(() => {
     keepDecision(c.id, key, r.decision.value)
     const termKey = CREATION_TERMINAL_KEY(c.id)
     const folderId = CREATION_FOLDER_ID(c.id)
-    if (terminal.alive().includes(termKey)) terminal.send(termKey, r.message)
+    if (sessions.alive().includes(termKey)) sessions.send(termKey, r.message)
     else if (c.session) draft.setResumeNote(folderId, c.session, [draft.takeResumeNote(folderId, c.session), r.message].filter(Boolean).join('\n\n'))
     return { ok: true, reason: '' }
   })
@@ -2236,7 +2254,7 @@ app.whenReady().then(() => {
   ipcMain.handle('creation:restart', () => {
     const c = openCreation()
     const key = CREATION_TERMINAL_KEY(c.id)
-    terminal.close(key)
+    sessions.close(key)
     if (c.session) {
       draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
       draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
@@ -2317,7 +2335,7 @@ app.whenReady().then(() => {
     const c = openCreation()
     if (c.state !== 'created') return
     const key = CREATION_TERMINAL_KEY(c.id)
-    terminal.close(key)
+    sessions.close(key)
     if (c.session) {
       draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
       draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
@@ -2577,7 +2595,7 @@ app.whenReady().then(() => {
    * and never stored.
    */
   ipcMain.handle('tickets:board', () => {
-    const aliveKeys = new Set(terminal.alive())
+    const aliveKeys = new Set(sessions.alive())
     const allTickets = localTickets()
     for (const t of allTickets) refreshPrState(t)
     return Object.fromEntries(allTickets.map((t) => [t.id, ticketBoardStatus(t, aliveKeys)]))
@@ -2737,7 +2755,7 @@ app.on('before-quit', () => {
   // callback, so nobody would do it afterwards. A session left open in the
   // database on a dead process would suggest, on the next launch, work in
   // progress — exactly what we just fixed on the display side.
-  for (const key of terminal.alive()) {
+  for (const key of sessions.alive()) {
     const ticket = termTicket(key)
     const s = sessionFor(ticket, termPhase(key))
     if (!s) continue

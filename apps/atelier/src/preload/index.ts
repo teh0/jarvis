@@ -228,6 +228,10 @@ const atelier = {
       return () => ipcRenderer.off('chat:record', h)
     },
   },
+  /** Where a session runs, or will: the chat or the terminal. */
+  sessionMode: (key: string): Promise<'chat' | 'terminal'> => ipcRenderer.invoke('session:mode', key),
+  /** Move a ticket's session between the chat and the terminal: it stops, the screen reopens it there. */
+  setSessionMode: (key: string, mode: 'chat' | 'terminal'): Promise<void> => ipcRenderer.invoke('session:setMode', key, mode),
   /** Move a discussion between the chat and the terminal: the same conversation goes on. */
   discussionMode: (project: string, mode: 'chat' | 'terminal'): Promise<{ ok: boolean; reason: string; key: string }> =>
     ipcRenderer.invoke('discussion:mode', project, mode),
