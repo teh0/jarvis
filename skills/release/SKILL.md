@@ -88,7 +88,8 @@ taken out — is a new question.
    so in the card.
 3. **After the merge**: update your folder from main, run the remaining steps in order (a tag, a
    build), and **watch each deploy until `release.md` says it's done**, through the tool's API
-   (Codemagic, `gh run`).
+   (Codemagic, `gh run`). No access to that API: ask for its token (`secret_request`). Still none:
+   ask the person to tell you when it's done, and wait — a release isn't done while a build runs.
 
 ## 5. Finish
 

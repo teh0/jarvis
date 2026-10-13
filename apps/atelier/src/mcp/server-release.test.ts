@@ -67,6 +67,12 @@ describe('the MCP server, for a release session', () => {
     expect(t).toContain('Garde-fous : Aucun paiement réel.')
   })
 
+  it('knows its project for the secrets: a release is not a ticket', async () => {
+    const r = await callTool('secret_list')
+    expect(r.isError).toBe(false)
+    expect(r.text).not.toContain('Pas de projet')
+  })
+
   it('finishes the release, only once', async () => {
     expect((await callTool('release_finish', { state: 'done', summary: 'Sur TestFlight.' })).isError).toBe(false)
     expect(db.prepare('select state, reason from releases where id = 1').get()).toEqual({ state: 'done', reason: 'Sur TestFlight.' })

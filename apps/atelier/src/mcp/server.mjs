@@ -1238,7 +1238,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'secret_set': {
-      const project = PROJECT || db.prepare('select project from ticket where id = ?').get(TICKET)?.project || ''
+      const project = PROJECT || ticketProject()
       if (!project) return textResult('No project for this session.', true)
       const name = String(a.name ?? '').trim()
       if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refused: a name in UPPER_CASE_WITH_UNDERSCORES (TEST_EMAIL).', true)
@@ -1355,7 +1355,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'secret_list': {
-      const project = PROJECT || db.prepare('select project from ticket where id = ?').get(TICKET)?.project || ''
+      const project = PROJECT || ticketProject()
       if (!project) return textResult('Pas de projet pour cette session.', true)
       const links = new Set(db.prepare('select name from secret_link where project = ?').all(project).map((r) => r.name))
       const rows = db
@@ -1370,7 +1370,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'secret_request': {
-      const project = PROJECT || db.prepare('select project from ticket where id = ?').get(TICKET)?.project || ''
+      const project = PROJECT || ticketProject()
       if (!project) return textResult('Pas de projet pour cette session.', true)
       const name = String(a.name ?? '').trim()
       if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refusé : un nom en MAJUSCULES_ET_SOULIGNÉS (TEST_PASSWORD).', true)
@@ -1404,7 +1404,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'board_read': {
-      const home = PROJECT || String(db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '')
+      const home = PROJECT || ticketProject()
       if (!home) return textResult('No project for this session.', true)
       const LIFE = { working: 'en cours', to_test: 'à tester', waiting: 't’attend', ready: 'prêt pour la PR' }
       const stateOf = (t) =>
