@@ -241,10 +241,31 @@ défilement reste dans le contenu, en retrait de 4 px du filet. À droite de la 
 sessions, quand la place manque (requête de conteneur) : la jauge passe en « 49 % », puis
 Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais de chevauchement.
 
+**Session du ticket** (décision 021) — un ticket du parcours a une seule session, et un seul
+onglet de session, « Session », à la place de Plan, Code, Relecture, Fondation et Démo. Ouvrir le
+ticket rouvre sa session (`--resume`) : on lui parle sans clic (Theo, 2026-10-12). Sa vue lisible :
+- **la frise des phases**, collante en haut, qui est aussi la navigation : cinq cases (Plan, Code,
+  Relecture, Fondation, Démo), chacune avec un filet de 2 px en tête (plein : faite ; un bloc qui
+  le parcourt : au travail ; pâle : à venir), son `IconeEtat`, son nom, puis sa durée mono et son
+  verdict en mot gris (« prêt », « fait », « acceptée », « inchangée », « 6/6 vérifiées ») ; `×2`
+  quand elle a tourné deux fois. Un clic montre son détail dessous ; d'office, la phase au travail.
+- **le détail de la phase**, sans en-tête de plus (la frise le dit) : ses sous-agents, questions,
+  documents et décisions ; « Passage 1, 2 » quand elle a tourné plusieurs fois.
+- **le travail en direct, sur sa propre ligne** : un sous-agent au travail montre sous sa ligne ses
+  trois derniers gestes, en mono 12 px (« lit cart.js », « npm test », « écrit le plan »), le plus
+  récent à l'encre, les plus vieux qui s'effacent ; une ligne neuve arrive avec `apparait`. La
+  session qui travaille seule fait de même au pied de la phase. Rien n'est dit deux fois : pas de
+  carte à part, pas de ligne d'étape sous la frise (Theo, 2026-10-13 : « bcp d'info en double »).
+- **dans le panneau de propriétés**, sous « Session », ses cinq phases en lignes, filet à gauche :
+  le nom, puis l'`Etat` en rappel avec son mot (« prêt », « au travail », « 5/5 vérifiées »).
+  C'est l'aperçu qui reste quand la session est masquée (Theo, 2026-10-13).
+
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
-- **La barre latérale ne change jamais** : Tickets, Projets, Budget, Réglages, rien d'autre, ticket
-  ouvert ou non. Un projet est un objet de travail, pas un réglage ; l'inventaire des serveurs MCP,
+- **La barre latérale ne change jamais** : Discussion, Tickets, Projets, Budget, Réglages, puis
+  l'historique des discussions (titre généré par Claude Code, icône du projet, filtre par projet,
+  « + »), ticket ouvert ou non. Jamais une seconde barre dans la page : Theo, 2026-10-12, sur le
+  modèle d'Orca. Un projet est un objet de travail, pas un réglage ; l'inventaire des serveurs MCP,
   lui, est un réglage (Réglages › Agents › MCP) (Theo, 2026-10-11). C'est la navigation de référence ; la voir changer avec le contexte désoriente
   (essayé : une barre contextuelle façon VS Code, retirée). La page courante garde son fond
   actif ; un clic sur Tickets, ticket ouvert, ferme le ticket.
@@ -334,13 +355,21 @@ s'il y en a une. Jamais un paragraphe ni une illustration : « Rien de changé d
 
 **Démo** — `Demo.tsx`, l'onglet Démo d'un ticket ([015](../decisions/015-la-fin-dun-ticket.md)).
 Une section par tentative, la plus récente d'abord, en-tête collant de 32 px sur `muted`
-(« Tentative 2 », `Etat`, `3/5`, la durée si elle est finie, sinon depuis quand ; « Lancer la démo
-maintenant » à droite). Les tentatives d'avant sont repliées. Une étape = une ligne : `Etat` avec
-son mot (À faire, En cours, Vérifiée, Échec, Bloquée), numéro mono, le geste en 13 px puis
-« Attendu » et « Vu » en 12 px gris (« Vu » en rouge sur un échec), la capture en vignette de
-64 × 48 qui s'agrandit dans un dialogue, la durée mono à droite. Une démo bloquée ou ratée deux
-fois prend la bannière « t'attend » du ticket, avec l'étape. La progression dit « Démo · en file,
-2e » ou « Démo 3/5 », au dernier segment.
+(« Tentative 2 », `Etat`, `3/5`, la durée si elle est finie, sinon depuis quand ; « Relancer la
+démo » à droite, « Lancer la démo maintenant » avant la première). Les tentatives d'avant sont
+repliées. **Ce qu'on lit d'abord** (Theo, 2026-10-12 : « rien n'est mis en valeur pour
+m'expliquer ») : une démo bloquée ou ratée ouvre sur son résumé, écrit une fois par la session
+(`demo_summary`) — « Pourquoi », une phrase en 14 px, puis « À faire de ton côté », un geste par
+ligne, puis « Répondre à la démo » : ta réponse (le dialogue des étapes qui t'attendent) rouvre
+sa conversation dans une nouvelle tentative, qui la montre en tête (« Ta réponse ») ; tu lui
+parles ensuite dans sa session. Pas de couleur : la bannière ambre du ticket porte déjà
+l'alerte, et reprend ce « Pourquoi ». Dessous, « Le scénario » : une étape = une ligne de 32 px façon GitHub Actions —
+chevron, `IconeEtat` seule en gris (le mot est dans l'en-tête de la tentative, et en info-bulle),
+numéro mono, le geste tronqué sur une ligne, une icône d'appareil photo s'il y a une capture, la
+durée mono. Un clic l'ouvre sur « Geste », « Attendu » et « Vu » en 13 px (« Vu » en rouge sur un
+échec), la capture à côté en 224 px, qui s'agrandit dans un dialogue. Une étape en échec est
+ouverte d'office ; un choix à la main l'emporte. La progression dit « Démo · en file, 2e » ou
+« Démo 3/5 », au dernier segment.
 
 **Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`
 (Theo, 2026-10-12 : « point par point ça passe mieux »). Une page d'objet faite des motifs

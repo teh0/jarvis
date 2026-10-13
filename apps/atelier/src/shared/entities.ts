@@ -56,6 +56,8 @@ export type TicketRow = {
   worktree: string
   /** the ticket itself, written by the agent through the atelier's MCP server */
   body: string
+  /** the plan the route's plan step wrote, apart from the request */
+  plan?: string
   /** the original request, waiting for a session to pick it up */
   request: string
   /**
@@ -148,11 +150,28 @@ export const WORKFLOW = 'workflow' as const
 export const DEMO = 'demo' as const
 
 /**
+ * The TICKET session (decision 021): one Claude Code session for the whole
+ * route, under the key "ticket:ticket". Jarvis hands it each step as a message;
+ * the steps that need fresh eyes (review, foundation, demo) it gives to
+ * subagents. The person talks to it at any time.
+ */
+export const TICKET = 'ticket' as const
+
+/**
  * A ticket's sessions: its cleanup, its workflow, then its demo. The
  * `session.phase` column holds one of them; sessions from the old phases stay
  * in the database, as history.
  */
-export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO
+export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO | typeof TICKET | RouteStep
+
+/**
+ * The route's steps (chain.yaml, decision 017): one FRESH session each, under
+ * the key "ticket:plan", "ticket:implement", "ticket:review". They replace the
+ * long workflow session; old tickets keep theirs, as history.
+ */
+export const ROUTE_STEPS = ['plan', 'implement', 'review', 'foundation'] as const
+export type RouteStep = (typeof ROUTE_STEPS)[number]
+export const isRouteStep = (p: string): p is RouteStep => (ROUTE_STEPS as readonly string[]).includes(p)
 
 /**
  * A FREE terminal: a plain shell in the ticket's worktree.

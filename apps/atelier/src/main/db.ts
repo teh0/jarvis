@@ -804,6 +804,109 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'figma_file', 'account', 'integer')
     },
   },
+  {
+    // The route (chain.yaml): each step ends with a verdict, which Jarvis reads
+    // to launch the next one. Jarvis records its own checks here too (`verify`).
+    name: 'verdict: what each step of the route handed back',
+    run: (d) =>
+      d.exec(`
+        create table if not exists verdict (
+          id       integer primary key autoincrement,
+          ticket   text not null,
+          session  text not null default '',
+          step     text not null,
+          verdict  text not null,
+          note     text not null default '',
+          at       text not null,
+          handled  integer not null default 0
+        );
+        create index if not exists verdict_ticket on verdict(ticket);
+      `),
+  },
+  {
+    // Secrets (« Les secrets d'un projet »): per project or for the studio,
+    // encrypted like the Figma tokens; a studio secret reaches a project only
+    // once linked to it. A session asks for one through a request the screen answers.
+    name: 'secret, secret_link, secret_request',
+    run: (d) =>
+      d.exec(`
+        create table if not exists secret (
+          id          integer primary key autoincrement,
+          scope       text not null,
+          project     text not null default '',
+          name        text not null,
+          value       blob not null,
+          fingerprint text not null default '',
+          updated_at  text not null,
+          unique (scope, project, name)
+        );
+        create table if not exists secret_link (
+          project text not null,
+          name    text not null,
+          primary key (project, name)
+        );
+        create table if not exists secret_request (
+          id           integer primary key autoincrement,
+          project      text not null,
+          folder       text not null default '',
+          session      text not null default '',
+          name         text not null,
+          why          text not null default '',
+          created_at   text not null,
+          answered_at  text,
+          answer       text not null default ''
+        );
+      `),
+  },
+  {
+    name: 'secret_leak',
+    run: (d) =>
+      d.exec(`
+        create table if not exists secret_leak (
+          scope    text not null,
+          project  text not null default '',
+          name     text not null,
+          session  text not null,
+          found_at text not null,
+          primary key (scope, project, name, session)
+        );
+      `),
+  },
+  {
+    name: 'discussion',
+    run: (d) =>
+      d.exec(`
+        create table if not exists discussion (
+          session    text primary key,
+          project    text not null,
+          created_at text not null
+        );
+      `),
+  },
+  {
+    name: 'demo: its summary — why, and what the person has to do',
+    run: (d) => {
+      // A blocked demo told its reason six times, once per step, and never what
+      // to do about it. The session sums it up once, at the end.
+      addColumn(d, 'demo', 'summary', "text not null default ''")
+      addColumn(d, 'demo', 'todo', "text not null default '[]'")
+    },
+  },
+  {
+    name: 'demo: the answer that opened an attempt',
+    run: (d) => {
+      // You answer what the demo saw; the next attempt resumes its conversation
+      // with your answer, and keeps it to show above its steps.
+      addColumn(d, 'demo', 'reply', "text not null default ''")
+    },
+  },
+  {
+    name: 'demo: where an attempt comes from',
+    run: (d) => {
+      // « Tentative 2 » said nothing of why there was a second one.
+      addColumn(d, 'demo', 'origin', "text not null default ''")
+    },
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -1308,6 +1411,66 @@ export function sessionFor(ticket: string, phase: string): SessionRow | null {
   return (open(dbPath())
     .prepare('select * from session where ticket = ? and phase = ? order by started_at desc limit 1')
     .get(ticket, phase) ?? null) as SessionRow | null
+}
+
+export type VerdictRow = {
+  id: number
+  ticket: string
+  session: string
+  step: string
+  verdict: string
+  note: string
+  at: string
+  handled: number
+}
+
+/** Record a verdict: a step's (through the MCP tool) or one of Jarvis's own checks. */
+export function recordVerdict(v: { ticket: string; session?: string; step: string; verdict: string; note?: string }): void {
+  open(dbPath())
+    .prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)')
+    .run(v.ticket, v.session ?? '', v.step, v.verdict, v.note ?? '', new Date().toISOString())
+}
+
+/**
+ * Jarvis handed a step to a ticket session (decision 021): a « started » row,
+ * already handled. The step in progress is the last one; its verdict is the
+ * first real one after it.
+ */
+export function recordStarted(ticket: string, step: string, session = ''): void {
+  open(dbPath())
+    .prepare('insert into verdict (ticket, session, step, verdict, note, at, handled) values (?, ?, ?, ?, ?, ?, 1)')
+    .run(ticket, session, step, 'started', '', new Date().toISOString())
+}
+
+/** A discussion started fresh: it joins the history (its title is read from its transcript). */
+export function recordDiscussion(session: string, project: string): void {
+  open(dbPath()).prepare('insert or ignore into discussion (session, project, created_at) values (?, ?, ?)').run(session, project, new Date().toISOString())
+}
+
+/** Every discussion, newest first. */
+export function discussionsAll(): { session: string; project: string; created_at: string }[] {
+  return open(dbPath()).prepare('select session, project, created_at from discussion order by created_at desc').all() as {
+    session: string
+    project: string
+    created_at: string
+  }[]
+}
+
+/** A ticket's verdicts, oldest first. */
+export function verdictsOf(ticket: string): VerdictRow[] {
+  return open(dbPath())
+    .prepare('select * from verdict where ticket = ? order by id')
+    .all(ticket) as VerdictRow[]
+}
+
+/** Requests a session left for the screen (a discussion asking to open the setup), not yet acted on. */
+export function pendingScreenRequests(step: string): VerdictRow[] {
+  return open(dbPath()).prepare('select * from verdict where step = ? and handled = 0 order by id').all(step) as VerdictRow[]
+}
+
+/** The route acted on this verdict: it won't launch anything twice. */
+export function markVerdictHandled(id: number): void {
+  open(dbPath()).prepare('update verdict set handled = 1 where id = ?').run(id)
 }
 
 /** A ticket's worktree and branch, set when it moves to plan. */

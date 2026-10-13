@@ -569,3 +569,88 @@ export async function graft(cwd: string, wt: string, extras: string[] = []): Pro
   }
   return result
 }
+
+/**
+ * Undo what a command changed in tracked files, right after it ran in a fresh
+ * worktree: an `install` that rewrites a lockfile must not leave it for a step
+ * to commit (the guardrail « never commit a rewritten lockfile »). Untracked
+ * files (dependencies, build output) stay.
+ */
+export async function restoreTracked(cwd: string): Promise<void> {
+  await git(cwd, ['checkout', '--', '.'])
+}
+
+/** Where a branch started: the up-to-date default branch if there is a remote, the local one otherwise. */
+async function baseRef(cwd: string): Promise<string> {
+  // Not `defaultBranch`: without a remote, it answers with the current branch,
+  // the very one we measure.
+  const remote = await git(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).catch(() => '')
+  if (remote.trim()) return remote.trim()
+  const current = (await git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => '')).trim()
+  for (const b of ['main', 'master', 'develop']) {
+    if (b === current) continue
+    const ok = await git(cwd, ['rev-parse', '--verify', '--quiet', b]).then(() => true).catch(() => false)
+    if (ok) return b
+  }
+  return 'HEAD'
+}
+
+/**
+ * A file of the setup's worktree: committed on its branch since the base,
+ * and whether it has changes not committed yet. Read by the setup screen.
+ */
+export async function fileProgress(cwd: string, file: string): Promise<{ committed: boolean; dirty: boolean }> {
+  const base = await baseRef(cwd)
+  const log = await git(cwd, ['log', '--format=%H', `${base}..HEAD`, '--', file]).catch(() => '')
+  const status = await git(cwd, ['status', '--porcelain', '--', file]).catch(() => '')
+  return { committed: log.trim() !== '', dirty: status.trim() !== '' }
+}
+
+/** How many commits the current branch has on top of its base. */
+export async function commitsAhead(cwd: string): Promise<number> {
+  const base = await baseRef(cwd)
+  const n = await git(cwd, ['rev-list', '--count', `${base}..HEAD`]).catch(() => '0')
+  return Number(n.trim()) || 0
+}
+
+/** The tracked files with changes right now (paths relative to the worktree). */
+export async function changedTracked(cwd: string): Promise<string[]> {
+  const out = await git(cwd, ['diff', '--name-only']).catch(() => '')
+  return out.split('\n').filter(Boolean)
+}
+
+/**
+ * Undo only what a command changed in tracked files: those changed after it
+ * that weren't before. Drafts being written alongside are left alone.
+ */
+export async function restoreChangedSince(cwd: string, before: string[]): Promise<string[]> {
+  const was = new Set(before)
+  const now = (await changedTracked(cwd)).filter((f) => !was.has(f))
+  if (now.length > 0) await git(cwd, ['checkout', '--', ...now])
+  return now
+}
+
+/** Has the current branch, since its base, a commit whose subject contains this text? */
+export async function hasCommitSince(cwd: string, text: string): Promise<boolean> {
+  const base = await baseRef(cwd)
+  const out = await git(cwd, ['log', '--format=%s', `${base}..HEAD`]).catch(() => '')
+  return out.split('\n').some((s) => s.includes(text))
+}
+
+/**
+ * The setup's worktree, ready for a new pass: one still holding unmerged work is
+ * resumed as is; one whose work is all in the base is brought up to date; none
+ * yet: created from the up-to-date base (a branch left fully merged is reused).
+ */
+export async function setupWorktree(cwd: string, path: string, branch: string): Promise<void> {
+  const base = await baseRef(cwd).catch(() => 'HEAD')
+  if (existsSync(path)) {
+    const ahead = await commitsAhead(path)
+    const dirty = (await git(path, ['status', '--porcelain']).catch(() => '')).trim() !== ''
+    if (ahead === 0 && !dirty) await git(path, ['merge', '--ff-only', '--quiet', base]).catch(() => undefined)
+    return
+  }
+  const merged = await git(cwd, ['rev-list', '--count', `${base}..${branch}`]).then((n) => n.trim() === '0').catch(() => false)
+  if (merged) await git(cwd, ['branch', '-D', branch]).catch(() => undefined)
+  await worktree(cwd, path, branch)
+}

@@ -22,6 +22,7 @@ import { structureChapters, type SubagentCard, type Chapter, type Highlight, typ
 import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
+import { LiveFeed, PhaseStrip, PHASES, phaseOf, useNow, type RouteVerdict } from './AgentsAtWork'
 
 /**
  * A session's readable view: the same session as its terminal, in plain words,
@@ -179,8 +180,9 @@ function AgentLine({ card }: { card: SubagentCard }): React.JSX.Element {
             <span className="shrink-0 font-medium">{ROLES[card.role]}</span>
             <span className="shrink-0 font-mono text-note text-muted-foreground">{card.name}</span>
             {card.model && <span className="shrink-0 text-note text-muted-foreground">{card.model}</span>}
+            {/* Its task, unless it only repeats its role (« Relecture »). */}
             <span className="min-w-0 flex-1 truncate text-muted-foreground" title={card.description}>
-              {card.description}
+              {card.description.trim().toLowerCase() === ROLES[card.role].toLowerCase() ? '' : card.description}
             </span>
           </span>
           {summary.length > 0 && (
@@ -199,6 +201,8 @@ function AgentLine({ card }: { card: SubagentCard }): React.JSX.Element {
           {d !== null && <span className="w-16 text-right">{formatDuration(d)}</span>}
         </span>
       </button>
+      {/* At work: what it does this very second, on its own row. */}
+      {state === 'active' && !open && <LiveFeed events={card.recent} className="pb-1.5 pl-[52px] pr-2" />}
       {open && (
         <div className="pl-[52px] pr-2">
           <EventLines events={card.actions} />
@@ -349,25 +353,28 @@ function StageRow({
           {d !== null ? formatDuration(d) : ''}
         </span>
       </button>
-      {open && !empty && (
-        <div className="pb-2 pl-[22px] pr-1">
-          {c.highlights.map((f, i) => (
-            <FactItem key={i} f={f} />
-          ))}
-          <Decisions decisions={c.decisions} />
-          {isLast && working && c.lastText && (
-            <FactLine icon={<span className="size-1 rounded-full bg-muted-foreground" />}>
-              <span className="text-muted-foreground">{c.lastText}</span>
-            </FactLine>
-          )}
-          {c.actions.length > 0 && (
-            <Collapsible label={t('readableView.actions', { count: c.actions.length })}>
-              <EventLines events={c.actions} />
-            </Collapsible>
-          )}
-        </div>
-      )}
+      {open && !empty && <StageBody c={c} isLast={isLast} working={working} className="pb-2 pl-[22px] pr-1" />}
     </section>
+  )
+}
+
+/** What a stage holds: its subagents, questions, documents, decisions, and the session's own moves. */
+function StageBody({ c, isLast, working, className }: { c: Chapter; isLast: boolean; working: boolean; className?: string }): React.JSX.Element {
+  const agentAtWork = c.highlights.some((f) => f.kind === 'card' && f.card.endedAt === null)
+  return (
+    <div className={className}>
+      {c.highlights.map((f, i) => (
+        <FactItem key={i} f={f} />
+      ))}
+      <Decisions decisions={c.decisions} />
+      {/* The session working itself: its last moves, live. */}
+      {isLast && working && !agentAtWork && c.recent.length > 0 && <LiveFeed events={c.recent} className="px-2 py-1.5 pl-[30px]" />}
+      {c.actions.length > 0 && (
+        <Collapsible label={t('readableView.actions', { count: c.actions.length })}>
+          <EventLines events={c.actions} />
+        </Collapsible>
+      )}
+    </div>
   )
 }
 
@@ -425,6 +432,24 @@ export default function ReadableView({
 
   const chapters = useMemo(() => structureChapters(events, { stageLabels, busy: working }), [events, stageLabels, working])
 
+  // The ticket session (decision 021): its phases' strip, and its agents at work.
+  const isTicket = phase === 'ticket'
+  const [verdicts, setVerdicts] = useState<RouteVerdict[]>([])
+  useEffect(() => {
+    if (!isTicket || typeof window.atelier.routeVerdicts !== 'function') return
+    const read = (): void =>
+      void window.atelier.routeVerdicts(ticket).then((l) => setVerdicts(l.filter((v) => v.verdict !== 'started')))
+    read()
+    const timer = setInterval(read, 3000)
+    return () => clearInterval(timer)
+  }, [ticket, isTicket])
+  const now = useNow(chapters.some((c) => c.inProgress))
+  // The phase shown below the strip: the one chosen, otherwise the one at work, otherwise the last.
+  const [chosenPhase, setChosenPhase] = useState<string | null>(null)
+  const livePhase = chapters.length > 0 ? phaseOf(chapters, chapters.at(-1)!) : PHASES[0].label
+  const shownPhase = chosenPhase ?? livePhase
+  const phaseChapters = chapters.filter((c) => phaseOf(chapters, c) === shownPhase)
+
   useLayoutEffect(() => {
     const z = scroller.current
     if (z && stuckToBottom.current) z.scrollTop = z.scrollHeight
@@ -439,7 +464,35 @@ export default function ReadableView({
       }}
       className="h-full overflow-y-auto bg-surface-panneau"
     >
-      {chapters.length === 0 ? (
+      {isTicket && (
+        <div className="sticky top-0 z-10">
+          <PhaseStrip
+            chapters={chapters}
+            verdicts={verdicts}
+            now={now}
+            selected={shownPhase}
+            onSelect={(l) => setChosenPhase(l === livePhase ? null : l)}
+          />
+        </div>
+      )}
+      {isTicket && (
+        <div className="py-1">
+          {phaseChapters.length === 0 && <p className="px-4 py-3 text-ui text-muted-foreground">{t('readableView.empty')}</p>}
+          {phaseChapters.map((c, i) => (
+            <div key={c.key}>
+              {/* A phase run again (a review's send-back, a red check): each passage, apart. */}
+              {phaseChapters.length > 1 && (
+                <div className="flex h-7 items-center gap-2 px-4 text-note text-muted-foreground">
+                  <span>{t('agentsAtWork.passage', { n: i + 1 })}</span>
+                  {c.skill && <span className="font-mono">{c.skill}</span>}
+                </div>
+              )}
+              <StageBody c={c} isLast={c === chapters.at(-1)} working={working} className="px-1" />
+            </div>
+          ))}
+        </div>
+      )}
+      {isTicket ? null : chapters.length === 0 ? (
         <p className="px-4 py-3 text-ui text-muted-foreground">
           {t('readableView.empty')}
         </p>

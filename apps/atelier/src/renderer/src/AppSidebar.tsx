@@ -1,4 +1,4 @@
-import { FolderGit2, ListTodo, Settings, Wallet } from 'lucide-react'
+import { FolderGit2, ListTodo, MessagesSquare, Settings, Wallet } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -17,11 +17,12 @@ import { t } from '../../shared/i18n'
  * sessions came. A menu entry leading nowhere costs a click and some trust; it
  * will come back when it has something to show.
  */
-export type Page = 'tickets' | 'projects' | 'budget'
+export type Page = 'chat' | 'tickets' | 'projects' | 'budget'
 
 /** Projects are configuration: they live in settings. This rail carries only
  *  the work. Neutral line icons, one per entry. */
 const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
+  { id: 'chat', label: t('appSidebar.chat'), Icon: MessagesSquare },
   { id: 'tickets', label: t('appSidebar.tickets'), Icon: ListTodo },
   { id: 'projects', label: t('appSidebar.projects'), Icon: FolderGit2 },
   { id: 'budget', label: t('appSidebar.budget'), Icon: Wallet },
@@ -36,7 +37,13 @@ export default function AppSidebar({
   badges,
   onSettings,
   ticketOpen,
+  update,
+  children,
 }: {
+  /** a newer Jarvis to install (« v1.1.0 disponible »), beside Réglages */
+  update?: string
+  /** under the pages: the discussions' history */
+  children?: React.ReactNode
   page: Page
   go: (p: Page) => void
   badges: Partial<Record<Page, number>>
@@ -77,6 +84,7 @@ export default function AppSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        {children}
       </SidebarContent>
 
       <SidebarFooter className="px-2 py-2">
@@ -85,6 +93,7 @@ export default function AppSidebar({
             <SidebarMenuButton onClick={onSettings} tooltip={t('appSidebar.settings')} className={MENU_BUTTON_CLASS}>
               <Settings />
               <span>{t('appSidebar.settings')}</span>
+              {update && <span className="ml-auto truncate text-note text-muted-foreground">{update}</span>}
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

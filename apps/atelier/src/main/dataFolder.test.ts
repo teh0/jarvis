@@ -14,7 +14,8 @@ describe('the data folder', () => {
 
   it('is pinned before the single-instance lock and the database read it', () => {
     const src = readFileSync(join(import.meta.dirname, 'index.ts'), 'utf8')
-    const pinned = src.indexOf("app.setPath('userData', dataFolder(")
+    // The default folder, or a separate one in development (ATELIER_DATA).
+    const pinned = src.search(/app\.setPath\(\s*'userData',[^)]*dataFolder\(/)
     expect(pinned).toBeGreaterThan(-1)
     expect(pinned).toBeLessThan(src.indexOf('requestSingleInstanceLock'))
     expect(pinned).toBeLessThan(src.indexOf("app.getPath('userData')"))

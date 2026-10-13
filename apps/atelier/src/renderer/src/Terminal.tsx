@@ -5,6 +5,16 @@ import '@xterm/xterm/css/xterm.css'
 import type { TicketType } from '../../shared/templates'
 import { t as tr } from '../../shared/i18n'
 
+/** A link to something in Jarvis, written by a session: `jarvis://ticket/<id>`. */
+const JARVIS_LINK = /jarvis:\/\/ticket\/[a-z0-9]+/g
+
+/** Open a link from a terminal: Jarvis's own in Jarvis (App listens), the others in the browser. */
+function openLink(uri: string): void {
+  const ticket = /^jarvis:\/\/ticket\/([a-z0-9]+)/.exec(uri)?.[1]
+  if (ticket) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: ticket }))
+  else if (/^https?:\/\//.test(uri)) window.open(uri, '_blank')
+}
+
 /** Written in the terminal when its session ends. */
 const ENDED = `\r\n\x1b[2m${tr('terminal.ended')}\x1b[0m\r\n`
 
@@ -75,10 +85,25 @@ export default function Terminal({
       allowProposedApi: true,
       scrollback: 10000,
       theme: palette(),
+      // A link Claude Code writes as a hyperlink (OSC 8): Jarvis's own open
+      // in Jarvis, the others in the browser.
+      linkHandler: { activate: (_e, uri) => openLink(uri), allowNonHttpProtocols: true },
     })
     const fit = new FitAddon()
     t.loadAddon(fit)
     t.open(host.current)
+    // A Jarvis link written as plain text (`jarvis://ticket/<id>`): clickable too.
+    t.registerLinkProvider({
+      provideLinks: (y, callback) => {
+        const line = t.buffer.active.getLine(y - 1)?.translateToString(true) ?? ''
+        const links = [...line.matchAll(JARVIS_LINK)].map((m) => ({
+          range: { start: { x: (m.index ?? 0) + 1, y }, end: { x: (m.index ?? 0) + m[0].length, y } },
+          text: m[0],
+          activate: () => openLink(m[0]),
+        }))
+        callback(links.length ? links : undefined)
+      },
+    })
     fit.fit()
     term.current = t
 

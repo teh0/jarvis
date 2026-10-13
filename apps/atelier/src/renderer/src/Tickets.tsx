@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, Plus, Rows3, Trash2 } from 'lucide-react'
+import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, MessagesSquare, Plus, Rows3, Trash2 } from 'lucide-react'
 import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
 import {
@@ -51,8 +51,11 @@ export default function Tickets({
   onCapture,
   onResume,
   onSettings,
+  onDiscuss,
 }: {
   projects: Project[]
+  /** « Discuter »: the project's conversation, on the chat page */
+  onDiscuss: (project: Project) => void
   onCapture: () => void
   onResume: (t: {
     id: string
@@ -317,6 +320,37 @@ export default function Tickets({
             {t('tickets.board')}
           </ToggleGroupItem>
         </ToggleGroup>
+        {/* « Discuter »: the filtered project, or a choice among them. */}
+        {projects.length > 0 &&
+          (filter !== 'Tous' || projects.length === 1 ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 gap-1.5 px-2.5"
+              title={t('discussion.buttonHint')}
+              onClick={() => onDiscuss(projects.find((p) => p.slug === filter) ?? projects[0])}
+            >
+              <MessagesSquare className="size-3.5" />
+              {t('discussion.button')}
+            </Button>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" className="h-7 gap-1.5 px-2.5" title={t('discussion.buttonHint')}>
+                  <MessagesSquare className="size-3.5" />
+                  {t('discussion.button')}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {projects.map((p) => (
+                  <DropdownMenuItem key={p.path} onSelect={() => onDiscuss(p)}>
+                    <ProjectIcon project={p.path} name={p.name} size={14} />
+                    {p.name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ))}
         {/* No "reload" button: the list re-reads itself every 1.5 s, and the
             top bar already has "Relire le disque". */}
         <Button size="sm" className="h-7 gap-1.5 px-2.5" onClick={onCapture}>
@@ -486,6 +520,7 @@ export default function Tickets({
           </div>
         </div>
       )}
+
 
       {openRelease !== null && (
         <Release

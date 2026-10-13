@@ -1,9 +1,9 @@
 import { open, dbPath } from './db.js'
-import { method } from './plugin.js'
 import {
   SHEET_PARTS,
   isSheetPart,
   sheetRole,
+  guardrailsRole,
   type DemoRow,
   type DemoStepRow,
   type ProjectSheet,
@@ -167,10 +167,10 @@ export function screenshotOf(stepId: number): Uint8Array | null {
 }
 
 /** Queue a demo. `priority` > 0 moves it to the front. */
-export function enqueueDemo(ticket: string, attempt: number, priority = 0): number {
+export function enqueueDemo(ticket: string, attempt: number, priority = 0, origin: DemoRow['origin'] = ''): number {
   const r = open(dbPath())
-    .prepare('insert into demo (ticket, attempt, state, priority, queued_at) values (?, ?, ?, ?, ?)')
-    .run(ticket, attempt, 'queued', priority, new Date().toISOString())
+    .prepare('insert into demo (ticket, attempt, state, priority, queued_at, origin) values (?, ?, ?, ?, ?, ?)')
+    .run(ticket, attempt, 'queued', priority, new Date().toISOString(), origin)
   return Number(r.lastInsertRowid)
 }
 
@@ -190,7 +190,21 @@ export function jumpQueue(ticket: string): boolean {
     return true
   }
   const last = demosOf(ticket).at(-1)
-  enqueueDemo(ticket, (last?.attempt ?? 0) + 1, front)
+  enqueueDemo(ticket, (last?.attempt ?? 0) + 1, front, 'hand')
+  return true
+}
+
+/**
+ * You answered what the demo saw: a new attempt, ahead of the others, that will
+ * resume the demo's conversation with your answer. False while one runs.
+ */
+export function enqueueReply(ticket: string, reply: string): boolean {
+  const active = activeDemos()
+  if (active.some((x) => x.ticket === ticket)) return false
+  const front = Math.max(0, ...active.map((x) => x.priority)) + 1
+  const last = demosOf(ticket).at(-1)
+  const id = enqueueDemo(ticket, (last?.attempt ?? 0) + 1, front, 'reply')
+  open(dbPath()).prepare('update demo set reply = ? where id = ?').run(reply, id)
   return true
 }
 
@@ -243,7 +257,7 @@ export function requeueInterrupted(): number {
  * Lancer, Voir, Entrer, Vérifier, Garde-fous — come with it (ticket 13);
  * null when the project has none yet.
  */
-export function demoRole(sheet: Partial<SheetText> | null): string {
+export function demoRole(sheet: Partial<SheetText> | null, hasFoundation = false): string {
   return [
     "Tu fais la DÉMO d'un ticket de Jarvis, l'app de bureau du studio Les Ignobles. Une autre",
     "session a écrit le code ; toi, tu ne l'as pas vu s'écrire, et c'est ta qualité. Tu tournes",
@@ -265,8 +279,18 @@ export function demoRole(sheet: Partial<SheetText> | null): string {
     '- `demo_plan` : écrire ton plan de vérification, 3 à 6 étapes.',
     '- `demo_step` : rapporter une étape, avec sa capture.',
     '',
-    ...sheetRole('demo', sheet),
-    ...method('demo'),
+    // The method is the `demo` skill's; the project's facts, its foundation
+    // (.jarvis/jarvis.yaml, sign-in.md) when it has one, its old sheet otherwise.
+    'Ta méthode : le skill jarvis:demo. Charge-le avant tout (outil Skill) et suis-le.',
+    '',
+    ...(hasFoundation
+      ? [
+          'Ce projet a sa fondation : .jarvis/jarvis.yaml (les parties, où voir le résultat, `run`, `url`,',
+          '`needs`), .jarvis/sign-in.md (comment entrer). La fiche du projet ne sert plus.',
+          '',
+        ]
+      : sheetRole('demo', sheet)),
+    ...(hasFoundation ? guardrailsRole('', true) : []),
   ].join('\n')
 }
 
@@ -276,6 +300,6 @@ export function demoKickoff(d: { attempt: number; screenshotDir: string }): stri
     `Fais la démo de ce ticket${d.attempt > 1 ? ` (tentative ${d.attempt} : la précédente a échoué, le workflow a corrigé)` : ''}.`,
     '',
     `Range tes captures dans ${d.screenshotDir} — un fichier PNG par étape.`,
-    "Commence par ticket_read, puis écris ton plan avec demo_plan AVANT de lire le workflow ; ensuite workflow_read et project_sheet_read.",
+    "Charge le skill jarvis:demo, puis ticket_read, puis écris ton plan avec demo_plan AVANT de lire le code.",
   ].join('\n')
 }

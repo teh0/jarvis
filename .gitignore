@@ -8,3 +8,7 @@ node_modules/
 out/
 dist/
 *.tsbuildinfo
+
+# Éditeurs et outils locaux
+.idea/
+.playwright-mcp/

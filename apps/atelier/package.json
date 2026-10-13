@@ -11,7 +11,9 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:mcp": "esbuild src/mcp/server.mjs --bundle --platform=node --format=esm --target=node22 --outfile=out/mcp/server.mjs --banner:js=\"import { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);\"",
+    "dist:mac": "electron-vite build && pnpm run build:mcp && node scripts/build-info.mjs && electron-builder --mac --arm64 -c.extraMetadata.version=$(node -p \"require('./out/build-info.json').version.replace(/-dev$/, '')\")"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",
@@ -57,7 +59,9 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.2.0",
     "electron": "^43.7.5",
+    "electron-builder": "^26.15.3",
     "electron-vite": "^5.0.0",
+    "esbuild": "^0.28.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tailwindcss": "^4.2.4",

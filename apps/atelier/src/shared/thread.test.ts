@@ -205,3 +205,17 @@ describe('tool names from before and after the English rename', () => {
     expect(after.map(([k]) => k)).toEqual(['question', 'verification', 'verification'])
   })
 })
+
+describe('what counts as a test', () => {
+  const run = (command: string) => {
+    const s = newThreadState()
+    const use = JSON.stringify({ type: 'assistant', timestamp: 't', message: { content: [{ type: 'tool_use', id: 'b1', name: 'Bash', input: { command } }] } })
+    const result = JSON.stringify({ type: 'user', timestamp: 't', message: { content: [{ type: 'tool_result', tool_use_id: 'b1', content: 'ok' }] }, toolUseResult: { stdout: 'ok', stderr: '' } })
+    return readEvents([use, result], [], s).filter((e) => e.kind === 'test').length
+  }
+  it('a test runner, not a command that names a test file', () => {
+    expect(run('cat cart.js cart.test.js')).toBe(0)
+    expect(run('npm test')).toBe(1)
+    expect(run('cd app && npx vitest run src')).toBe(1)
+  })
+})

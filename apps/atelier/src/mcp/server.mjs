@@ -34,6 +34,22 @@ const TICKET = arg('ticket')
 const PHASE = arg('phase') || 'cleanup'
 const SESSION = arg('session')
 const DB_PATH = arg('db')
+/** A route step's possible verdicts (chain.yaml), passed by Jarvis. Empty: not a route step. */
+const VERDICTS = arg('verdicts').split(',').filter(Boolean)
+/** The ticket session (decision 021): every step's verdicts, `{ plan: [...], ... }`. Empty otherwise. */
+const STEP_VERDICTS = (() => {
+  try {
+    return JSON.parse(arg('steps') || '{}')
+  } catch {
+    return {}
+  }
+})()
+const ALL_VERDICTS = [...new Set([...VERDICTS, ...Object.values(STEP_VERDICTS).flat()])]
+/** The step Jarvis last handed the ticket session: its « started » row, or null. */
+const currentStep = () =>
+  db.prepare("select id, step from verdict where ticket = ? and verdict = 'started' order by id desc limit 1").get(TICKET) ?? null
+/** A discussion's project (its repo path): where `ticket_create` puts its tickets. */
+const PROJECT = arg('project')
 if (!TICKET || !DB_PATH) {
   console.error("atelier-mcp : --ticket et --db sont requis")
   process.exit(2)
@@ -52,7 +68,7 @@ const titleOf = (body) => {
 const readTicket = () =>
   db
     .prepare(
-      'select title, body, phase, type from ticket where id = ?',
+      'select title, body, plan, phase, type from ticket where id = ?',
     )
     .get(TICKET) ?? null
 
@@ -66,7 +82,9 @@ const amendments = () =>
 function renderTicket() {
   const t = readTicket()
   if (!t) return "Ce ticket n'existe pas."
-  const body = t.body
+  /* The plan lives apart from the request (its own tab), but whoever reads the
+     ticket reads both: the request first, then the plan. */
+  const body = t.plan?.trim() ? `${t.body || ''}\n\n# Plan\n\n${t.plan.trim()}\n` : t.body
   const added = amendments()
   if (added.length === 0) return body || ''
   const addedLines = added
@@ -397,6 +415,69 @@ const TOOLS = [
     },
   },
   {
+    name: 'secret_request',
+    description:
+      "Demander à la personne un secret dont TON travail a besoin (le jeton d'un outil : Figma, Supabase, Sentry… ; le mot de passe du compte de test) et ATTENDRE sa réponse. Elle le colle dans Jarvis : la valeur va dans la réserve chiffrée du projet, tu ne la vois JAMAIS. Donne un nom en MAJUSCULES (TEST_PASSWORD) et, en une phrase, pourquoi. Avant, regarde secret_list : il y est peut-être déjà. Une variable dont l'APP a besoin vit dans son .env, pas ici : si elle manque, dis-le à la personne.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'le nom de la variable, en MAJUSCULES_ET_SOULIGNÉS' },
+        why: { type: 'string', description: "une phrase : à quoi il sert, pour qu'elle sache quoi coller" },
+      },
+      required: ['name', 'why'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'secret_list',
+    description: "Les secrets du projet que ta session a dans son environnement : les NOMS seulement, jamais les valeurs. Un secret s'utilise par $NOM dans une commande, sans jamais l'afficher, l'écrire dans un fichier ou le commiter.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'setup_open',
+    description:
+      "Ouvrir, dans Jarvis, l'écran de mise en place de ce projet (le skill setup y écrit la fondation avec la personne, sur sa branche). À appeler quand la personne demande une mise en place, une fondation, ou de « réécrire » une pièce de .jarvis/ : la discussion ne l'écrit jamais elle-même.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'ticket_create',
+    description:
+      "Créer un ticket sur le board de Jarvis, depuis la discussion : déjà accepté (la personne l'a demandé). Le corps commence par « # titre ». start: true lance son parcours tout de suite (« et lance-le »). Une fois par ticket ; plusieurs sujets, plusieurs appels.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        body: { type: 'string', description: 'le ticket entier, en Markdown, titre « # … » en première ligne' },
+        type: { type: 'string', enum: ['feature', 'bug'] },
+        start: { type: 'boolean', description: 'lancer le parcours tout de suite' },
+      },
+      required: ['body', 'type'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'verdict',
+    description:
+      PHASE === 'ticket'
+        ? `Rendre le verdict de l'étape en cours, quand elle est finie et écrite dans le ticket. Jarvis le lit et t'envoie l'étape suivante, ou fait attendre la personne. Les verdicts de chaque étape : ${Object.entries(STEP_VERDICTS).map(([s, v]) => `${s} (${v.join(', ')})`).join(' ; ')}.`
+        : "Rendre le verdict de ton étape, une seule fois, quand tout est écrit dans le ticket (ticket_write). Jarvis le lit et lance l'étape suivante dans une session neuve, ou fait attendre la personne. Après le verdict, ton travail est fini : n'écris plus rien.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        verdict: {
+          type: 'string',
+          ...(ALL_VERDICTS.length ? { enum: ALL_VERDICTS } : {}),
+          description: 'le verdict, tel que ton étape le définit',
+        },
+        note: {
+          type: 'string',
+          description: "une ligne : la raison, ou la question qui fait attendre la personne",
+        },
+      },
+      required: ['verdict'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'ticket_read',
     description:
       "Lire le ticket : son type (bug ou feature) en première ligne, son corps tel qu'il a été validé, ce qui a été découvert en route, et le CHEMIN SUR LE DISQUE de ses pièces jointes — que tu ouvres avec Read, parce qu'une capture fait partie de la demande. À faire avant toute autre chose.",
@@ -418,6 +499,17 @@ const TOOLS = [
         },
       },
       required: ['body'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'plan_write',
+    description:
+      "Écrire le plan ENTIER du ticket, à sa place à lui (l'onglet Plan de Jarvis), jamais dans le ticket : où ça se passe, les choix tranchés, « Fini quand », la preuve, le hors périmètre, les tâches avec leurs cases. ticket_read le rend sous le ticket, après « # Plan ». Pour cocher des cases, réécris le plan entier avec les cases cochées.",
+    inputSchema: {
+      type: 'object',
+      properties: { plan: { type: 'string', description: 'le plan entier, en Markdown, sans le titre « Plan »' } },
+      required: ['plan'],
       additionalProperties: false,
     },
   },
@@ -613,6 +705,25 @@ const TOOLS = [
         note: { type: 'string', description: "ce que tu as VU, en une ou deux phrases" },
       },
       required: ['n', 'status', 'note'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'demo_summary',
+    description:
+      "Résumer la démo, une fois toutes les étapes rapportées, quand une étape n'est pas « ok ». La personne lit ce résumé en premier, avant les étapes : « why » dit en une phrase pourquoi la démo n'a pas pu tout vérifier, ou ce qui ne va pas ; « todo » dit ce qu'ELLE doit faire pour que la prochaine tentative passe, un geste par ligne, concret (« Appliquer la migration 20261012 sur la base de test »). Pas de jargon inutile, pas de répétition des étapes.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        why: { type: 'string', description: 'en une phrase, pourquoi la démo bloque ou échoue' },
+        todo: {
+          type: 'array',
+          items: { type: 'string' },
+          maxItems: 5,
+          description: "ce que la personne doit faire, un geste par ligne ; vide pour un échec qui repart au code",
+        },
+      },
+      required: ['why', 'todo'],
       additionalProperties: false,
     },
   },
@@ -1122,10 +1233,26 @@ const TOOLS_BY_PHASE = {
   workflow: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current'],
   demo: [
     'ask', 'ticket_read', 'preview', 'device', 'workflow_read', 'figma_current',
-    'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step',
+    'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step', 'demo_summary',
+    'secret_request', 'secret_list',
   ],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
-  release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish'],
+  // A free discussion: it asks, and creates tickets when told to.
+  discussion: ['ask', 'ticket_create', 'setup_open', 'secret_request', 'secret_list'],
+  // The setup: it asks; the foundation is written as files in its worktree.
+  setup: ['ask', 'secret_request', 'secret_list'],
+  // The route's steps (chain.yaml): each reads and writes its ticket, then hands back its verdict.
+  plan: ['ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'figma_current', 'verdict', 'secret_request', 'secret_list'],
+  implement: ['ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'device', 'figma_current', 'verdict', 'secret_request', 'secret_list'],
+  review: ['ask', 'ticket_read', 'ticket_write', 'figma_current', 'verdict'],
+  foundation: ['ask', 'ticket_read', 'ticket_write', 'verdict'],
+  // The ticket session (decision 021): every step's tools, the demo's for its subagent.
+  ticket: [
+    'ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'device', 'figma_current', 'verdict',
+    'secret_request', 'secret_list', 'workflow_read',
+    'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step', 'demo_summary',
+  ],
+  release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish', 'secret_request', 'secret_list'],
   // Creating a project: it asks and writes decisions, and touches nothing else.
   creation: [
     'ask', 'creation_read', 'creation_project_set', 'creation_part_set', 'creation_part_remove',
@@ -1152,7 +1279,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'ticket_write': {
-      const body = String(a.body ?? '')
+      /* The plan comes back with ticket_read, under « # Plan »: a step that
+         rewrites the whole ticket from it must not copy it into the request. */
+      const body = String(a.body ?? '').split(/^# Plan[ \t]*$/m)[0].trimEnd()
       /* THE SHAPE IS ENFORCED, NOT REQUESTED.
          We described it in the role and in the skill, and still got walls of
          text without a single heading — an instruction you hope is followed
@@ -1176,6 +1305,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (type && type !== previousType)
         db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, now(), TICKET)
       return textResult(type && type !== previousType ? `Ticket écrit, type changé : ${previousType} → ${type}.` : 'Ticket écrit.')
+    }
+
+    case 'plan_write': {
+      const plan = String(a.plan ?? '').trim()
+      if (!plan) return textResult('Refusé : le plan est vide.', true)
+      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(plan, now(), TICKET)
+      return textResult('Plan écrit.')
     }
 
     case 'ask': {
@@ -1398,6 +1534,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             ? `${t.pr_url} (déjà fusionnée dans main)`
             : `${t.pr_url} (ouverte${t.pr_ci ? `, CI ${t.pr_ci === 'running' ? 'en cours' : t.pr_ci === 'green' ? 'verte' : t.pr_ci === 'red' ? 'rouge' : t.pr_ci}` : ''})`
       const f = db.prepare('select * from project_sheet where project = ?').get(l.project)
+      // The foundation, when the project has one, says how it ships and what must hold.
+      const own = (name) => {
+        try {
+          return readFileSync(join(l.worktree || '', '.jarvis', name), 'utf8').trim()
+        } catch {
+          return ''
+        }
+      }
+      const howToShip = own('release.md') || f?.release_process
+      const guardrails = own('guardrails.md') || f?.guardrails
       return textResult(
         [
           `Livraison ${l.id} du projet ${l.project}, lancée le ${l.created_at.slice(0, 16).replace('T', ' ')}.`,
@@ -1405,8 +1551,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           `Tickets (${tickets.length}) :`,
           ...tickets.map((t) => `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Sans titre'} — PR ${pr(t)}`),
           '',
-          `Livraison : ${f?.release_process || '(non dit — analyse le dépôt et propose cette partie avec project_sheet_propose avant de rien fusionner)'}`,
-          `Garde-fous : ${f?.guardrails || '(non dit)'}`,
+          `Livraison : ${howToShip || '(non dit — analyse le dépôt et propose .jarvis/release.md avant de rien fusionner)'}`,
+          `Garde-fous : ${guardrails || '(non dit)'}`,
         ].join('\n'),
       )
     }
@@ -1490,6 +1636,19 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'demo_plan': {
+      /* In the ticket session, a demo replayed from the conversation (the
+         person answered what it saw) opens the next attempt itself. */
+      if (!runningDemo() && PHASE === 'ticket') {
+        const last = db.prepare('select attempt, state from demo where ticket = ? order by id desc limit 1').get(TICKET)
+        if (last && !['queued', 'running'].includes(last.state))
+          db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, started_at, session, origin) values (?, ?, 'running', 0, ?, ?, ?, 'session')").run(
+            TICKET,
+            last.attempt + 1,
+            now(),
+            now(),
+            SESSION,
+          )
+      }
       const d = runningDemo()
       if (!d) return textResult("Aucune démo en cours pour ce ticket : Jarvis ne t'a pas lancée pour ça.", true)
       const steps = Array.isArray(a.steps) ? a.steps : []
@@ -1549,11 +1708,146 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         .prepare("select n from demo_step where demo = ? and status = 'todo' order by n")
         .all(d.id)
         .map((r) => r.n)
+      const allOk =
+        remaining.length === 0 &&
+        db.prepare("select count(*) as n from demo_step where demo = ? and status != 'ok'").get(d.id).n === 0
       return textResult(
         remaining.length === 0
-          ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; Jarvis prend la suite."
+          ? allOk
+            ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; Jarvis prend la suite."
+            : "Toutes les étapes sont rapportées. Dernier geste : demo_summary — pourquoi, en une phrase, et ce que la personne doit faire pour que la prochaine tentative passe. Puis arrête-toi, sans compte rendu."
           : `Étape ${n} rapportée${bytes ? ', capture gardée' : ', sans capture'}. Reste : ${remaining.join(', ')}.`,
       )
+    }
+
+    case 'demo_summary': {
+      // The latest attempt, even if Jarvis closed it as the session finished its turn.
+      const d = runningDemo() ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(TICKET)
+      if (!d) return textResult('Aucune démo pour ce ticket.', true)
+      const why = String(a.why ?? '').trim()
+      if (!why) return textResult('Refusé : dis en une phrase pourquoi la démo bloque ou échoue.', true)
+      const todo = (Array.isArray(a.todo) ? a.todo : []).map((x) => String(x).trim()).filter(Boolean)
+      db.prepare('update demo set summary = ?, todo = ? where id = ?').run(why, JSON.stringify(todo), d.id)
+      return textResult('Résumé gardé. Arrête-toi maintenant ; Jarvis prend la suite.')
+    }
+
+    case 'secret_list': {
+      const project = PROJECT || db.prepare('select project from ticket where id = ?').get(TICKET)?.project || ''
+      if (!project) return textResult('Pas de projet pour cette session.', true)
+      const links = new Set(db.prepare('select name from secret_link where project = ?').all(project).map((r) => r.name))
+      const rows = db
+        .prepare("select scope, name from secret where (scope = 'project' and project = ?) or scope = 'studio' order by name")
+        .all(project)
+        .filter((r) => r.scope === 'project' || links.has(r.name))
+      return textResult(
+        rows.length === 0
+          ? 'Aucun secret pour ce projet. secret_request pour en demander un.'
+          : `Dans ton environnement : ${rows.map((r) => `$${r.name}`).join(', ')}. Utilise-les par $NOM dans une commande ; ne les affiche jamais.`,
+      )
+    }
+
+    case 'secret_request': {
+      const project = PROJECT || db.prepare('select project from ticket where id = ?').get(TICKET)?.project || ''
+      if (!project) return textResult('Pas de projet pour cette session.', true)
+      const name = String(a.name ?? '').trim()
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refusé : un nom en MAJUSCULES_ET_SOULIGNÉS (TEST_PASSWORD).', true)
+      const id = db
+        .prepare('insert into secret_request (project, folder, session, name, why, created_at) values (?, ?, ?, ?, ?, ?)')
+        .run(project, TICKET, SESSION, name, String(a.why ?? '').trim(), now()).lastInsertRowid
+      // Wait for the person, like `ask`: the screen shows a card, the value goes to the store.
+      const deadline = Date.now() + 55 * 60_000
+      while (Date.now() < deadline) {
+        const r = db.prepare('select answer from secret_request where id = ? and answered_at is not null').get(id)
+        if (r) {
+          if (r.answer === 'refused') return textResult(`La personne n'a pas donné ${name}. Fais sans, ou dis-le dans ton verdict.`)
+          const file = join(FOLDER, 'secrets.env')
+          return textResult(
+            `${name} est dans la réserve du projet. Les prochaines sessions l'auront dans leur environnement. ` +
+              `Pour une commande qui en a besoin maintenant : set -a; . '${file}'; set +a; <ta commande avec $${name}> (ce fichier ne se lit pas, il s'utilise ; il disparaît avec ta session). ` +
+              "N'affiche jamais la valeur, ne l'écris dans aucun fichier, ne la commite pas.",
+          )
+        }
+        await new Promise((res) => setTimeout(res, 1000))
+      }
+      return textResult(`Pas de réponse pour ${name} : fais sans, ou redemande plus tard.`, true)
+    }
+
+    case 'setup_open': {
+      if (!PROJECT) return textResult('Outil réservé à la discussion libre.', true)
+      db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
+        TICKET, SESSION, 'open-setup', 'requested', PROJECT, now(),
+      )
+      return textResult("L'écran de mise en place s'ouvre dans Jarvis. Dis-le à la personne en une phrase, et n'écris rien toi-même.")
+    }
+
+    case 'ticket_create': {
+      if (!PROJECT) return textResult('Outil réservé à la discussion libre.', true)
+      const body = String(a.body ?? '').trim()
+      const title = titleOf(body)
+      if (!title) return textResult('Refusé : le corps doit commencer par « # titre ».', true)
+      const type = a.type === 'bug' ? 'bug' : 'feature'
+      const project = db.prepare('select slug from project where path = ?').get(PROJECT)
+      if (!project) return textResult(`Projet inconnu de Jarvis : ${PROJECT}.`, true)
+      const id = Math.random().toString(36).slice(2, 11).padEnd(9, '0')
+      const at = now()
+      db.prepare(
+        `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total, valid, created_at, updated_at, number, body)
+         values (?, ?, ?, ?, ?, 'ready', 0, 0, 1, ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?)`,
+      ).run(id, PROJECT, project.slug, type, title, at, at, PROJECT, body)
+      if (a.start === true)
+        db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
+          id, SESSION, 'start', 'requested', 'depuis la discussion', at,
+        )
+      const row = db.prepare('select * from ticket where id = ?').get(id)
+      // The link opens the ticket's page in Jarvis, from the terminal: a click on it.
+      return textResult(
+        `Ticket ${displayIdOf(row)} créé sur le board${a.start === true ? ', et son parcours démarre' : ', en À faire'} : « ${title} ».\n` +
+          `Donne-le à la personne en lien Markdown, seul sur sa ligne (un clic ouvre le ticket dans Jarvis) : [${displayIdOf(row)} · ${title}](jarvis://ticket/${id})`,
+      )
+    }
+
+    case 'verdict': {
+      if (PHASE === 'ticket') {
+        /* The step in progress is the one Jarvis handed last. A verdict given
+           again for the same step (after a wait, after the person spoke) is
+           taken, once Jarvis has read the previous one. */
+        const cur = currentStep()
+        if (!cur) return textResult("Jarvis ne t'a encore donné aucune étape.", true)
+        const allowed = STEP_VERDICTS[cur.step] ?? []
+        const v = String(a.verdict ?? '')
+        if (!allowed.includes(v))
+          return textResult(`Verdict inconnu pour l'étape ${cur.step} : « ${v} ». Possibles : ${allowed.join(', ')}.`, true)
+        const pending = db
+          .prepare("select count(*) as n from verdict where ticket = ? and step = ? and id > ? and handled = 0 and verdict <> 'started'")
+          .get(TICKET, cur.step, cur.id)
+        if (pending.n > 0) return textResult("Un verdict de cette étape attend déjà que Jarvis le lise. Attends son message.", true)
+        db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
+          TICKET,
+          SESSION,
+          cur.step,
+          v,
+          String(a.note ?? '').trim(),
+          now(),
+        )
+        return textResult(`Verdict « ${v} » rendu pour l'étape ${cur.step}. Attends le message de Jarvis ; la personne peut aussi te parler d'ici là.`)
+      }
+      if (VERDICTS.length === 0) return textResult('Outil réservé aux étapes du parcours.', true)
+      const v = String(a.verdict ?? '')
+      if (!VERDICTS.includes(v))
+        return textResult(`Verdict inconnu : « ${v} ». Possibles : ${VERDICTS.join(', ')}.`, true)
+      const done = db
+        .prepare("select count(*) as n from verdict where ticket = ? and session = ? and step = ?")
+        .get(TICKET, SESSION, PHASE)
+      if (done.n > 0) return textResult('Ton verdict est déjà rendu. Ton travail est fini.', true)
+      db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
+        TICKET,
+        SESSION,
+        PHASE,
+        v,
+        String(a.note ?? '').trim(),
+        now(),
+      )
+      return textResult(`Verdict « ${v} » rendu. Ton travail est fini : n'écris plus rien sur ce ticket.`)
     }
 
     case 'phase_done': {

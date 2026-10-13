@@ -57,8 +57,9 @@ describe('the MCP server, for a demo session', () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
     expect(names).toEqual(
       [
-        'preview', 'device', 'ask', 'demo_step', 'demo_plan', 'figma_current',
+        'preview', 'device', 'ask', 'demo_step', 'demo_plan', 'demo_summary', 'figma_current',
         'project_sheet_write', 'project_sheet_read', 'project_sheet_propose', 'ticket_read', 'workflow_read',
+        'secret_request', 'secret_list',
       ].sort(),
     )
     expect((await callTool('ticket_write', { body: '# x' })).isError).toBe(true)
@@ -214,7 +215,17 @@ describe('the MCP server, for a demo session', () => {
 
   it('the last reported step says to stop', async () => {
     await callTool('demo_step', { n: 2, status: 'failed', note: 'une ligne à 0' })
-    expect((await callTool('demo_step', { n: 3, status: 'ok', note: 'ok' })).text).toContain('Arrête-toi')
+    expect((await callTool('demo_step', { n: 3, status: 'ok', note: 'ok' })).text).toContain('demo_summary')
+  })
+
+  it('a demo that did not pass ends with its summary: why, and what the person has to do', async () => {
+    expect((await callTool('demo_summary', { why: ' ', todo: [] })).isError).toBe(true)
+    const r = await callTool('demo_summary', { why: 'La liste garde une ligne à 0.', todo: ['Rien : le code repart corriger.', ' '] })
+    expect(r.text).toContain('Arrête-toi')
+    expect(db.prepare('select summary, todo from demo order by id desc limit 1').get()).toEqual({
+      summary: 'La liste garde une ligne à 0.',
+      todo: '["Rien : le code repart corriger."]',
+    })
   })
 
   it('reads what the workflow wrote, latest version of each document', async () => {

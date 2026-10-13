@@ -11,8 +11,13 @@ import Projects from './Projects'
 import Budget from './Budget'
 import SetupTunnel from './setup/SetupTunnel'
 import Creation from './Creation'
-import Settings from './Settings'
+import SetupView from './SetupView'
+import SecretRequests from './SecretRequests'
+import Settings, { useUpdateState } from './Settings'
+import { newer } from '../../shared/update'
 import Tickets from './Tickets'
+import Chat, { type DiscussionTarget } from './Chat'
+import Discussions from './Discussions'
 import NewTicketDialog from './NewTicketDialog'
 import TicketCapture from './TicketCapture'
 import Palette from './Palette'
@@ -22,7 +27,35 @@ import type { TicketPhase } from '../../shared/entities'
 import { t } from '../../shared/i18n'
 
 export default function App(): React.JSX.Element {
-  const [page, setPage] = useState<Page>('tickets')
+  // A newer Jarvis.app to install: said beside Réglages, where the update lives.
+  const updateState = useUpdateState()
+  const updateHint =
+    updateState?.phase === 'ready' || (updateState?.latest && !updateState.dev && newer(updateState.latest, updateState.current.version))
+      ? t('settings.jarvis.sidebar', { version: `v${updateState.latest}` })
+      : undefined
+
+  // The first page is the discussion (« Lancer une discussion »): which one, and the one on screen.
+  const [page, setPage] = useState<Page>('chat')
+  const [discussion, setDiscussion] = useState<DiscussionTarget | null>(() => {
+    try {
+      const project = localStorage.getItem('atelier.chat.project')
+      return project ? { project, session: null, fresh: false, n: 0 } : null
+    } catch {
+      return null
+    }
+  })
+  const [discussionOnScreen, setDiscussionOnScreen] = useState<string | null>(null)
+  const showDiscussion = (project: string, session: string | null, fresh = false): void => {
+    try {
+      localStorage.setItem('atelier.chat.project', project)
+    } catch {
+      /* private window: not remembered */
+    }
+    setCapture(null)
+    setSettingsOpen(false)
+    setPage('chat')
+    setDiscussion((d) => ({ project, session, fresh, n: (d?.n ?? 0) + 1 }))
+  }
   const [survey, setSurvey] = useState<Survey | null>(null)
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +66,44 @@ export default function App(): React.JSX.Element {
   // Creating a project with the AI, or importing one (« Ajouter un projet… », ticket 17):
   // the same full screen, its session lives on when it closes.
   const [creating, setCreating] = useState<false | 'create' | 'import'>(false)
+  // Importing a repo (« Les parcours de mise en place », decision 019): choose
+  // the folder, the project is declared, and its setup session opens — the
+  // `setup` skill writes the foundation with you.
+  const [settingUp, setSettingUp] = useState<Project | null>(null)
+  // « Fais la mise en place » in a discussion: its setup screen opens, over it.
+  useEffect(
+    () =>
+      window.atelier.onSetupOpen((path) => {
+        void window.atelier.projects().then((l) => {
+          const p = l.find((x) => x.path === path)
+          if (p) setSettingUp(p)
+        })
+      }),
+    [],
+  )
+  // A ticket link clicked in a terminal (« jarvis://ticket/… », written by a discussion): its page opens.
+  useEffect(() => {
+    const open = (e: Event): void => {
+      const id = (e as CustomEvent<string>).detail
+      void window.atelier.ticket(id).then((t) => {
+        if (!t) return
+        setSettingsOpen(false)
+        setPage('tickets')
+        setCapture({ id: t.id, type: t.type, project: t.project, phase: t.phase })
+      })
+    }
+    window.addEventListener('jarvis:open-ticket', open)
+    return () => window.removeEventListener('jarvis:open-ticket', open)
+  }, [])
+  const importProject = async (): Promise<void> => {
+    const f = await window.atelier.setup.pickFolder()
+    if (!f) return
+    if (!f.isRepo) await window.atelier.setup.initGit(f.path)
+    const p = await window.atelier.addProject(f.path)
+    await window.atelier.setup.finish(f.path)
+    setProjects(await window.atelier.projects())
+    if (p) setSettingUp(p)
+  }
   // An OPEN ticket. It always exists: we no longer open it to create it.
   const [capture, setCapture] = useState<{
     id: string
@@ -210,9 +281,10 @@ export default function App(): React.JSX.Element {
             open={railOpen}
             onOpenChange={setRailOpen}
             className="min-h-0 flex-1"
-            style={{ '--sidebar-width': '12.5rem' } as React.CSSProperties}
+            style={{ '--sidebar-width': '15rem' } as React.CSSProperties}
           >
             <AppSidebar
+              update={updateHint}
               page={page}
               go={(p) => {
                 // An open ticket sits ON TOP of the page: going back to it
@@ -223,7 +295,17 @@ export default function App(): React.JSX.Element {
               badges={{}}
               onSettings={() => setSettingsOpen(true)}
               ticketOpen={!!capture}
-            />
+            >
+              <Discussions
+                projects={projects ?? []}
+                current={page === 'chat' ? discussionOnScreen : null}
+                onOpen={(d) => showDiscussion(d.project, d.session)}
+                onNew={(p) => {
+                  const project = p ?? discussion?.project ?? projects?.[0]?.path
+                  if (project) showDiscussion(project, null, true)
+                }}
+              />
+            </AppSidebar>
 
             {/* `relative`: a ticket's sheet sits HERE, over the content, and
                 leaves both side panels visible. */}
@@ -247,7 +329,7 @@ export default function App(): React.JSX.Element {
             <div className="w-full px-8 py-6">
               <Projects
                 projects={projects ?? []}
-                openAdd={() => setCreating('import')}
+                openAdd={() => void importProject()}
                 openCreate={() => setCreating('create')}
                 resumeSetup={(p) => setSetup({ resume: p })}
                 repoLinks={repoLinks}
@@ -260,9 +342,20 @@ export default function App(): React.JSX.Element {
             </div>
           )}
 
+          {page === 'chat' && (
+            <Chat
+              projects={projects ?? []}
+              target={discussion}
+              onProject={(p) => showDiscussion(p, null)}
+              onNew={(p) => showDiscussion(p, null, true)}
+              onSession={setDiscussionOnScreen}
+            />
+          )}
+
           {page === 'tickets' && (
             <Tickets
               projects={projects ?? []}
+              onDiscuss={(p) => showDiscussion(p.path, null)}
               onCapture={() => setCreatingTicket(true)}
               onResume={(t) => setCapture(t)}
               onSettings={() => setSettingsOpen(true)}
@@ -298,6 +391,10 @@ export default function App(): React.JSX.Element {
                   rightPanel={rightPanelOpen}
                 />
               )}
+              {/* The setup of a project just added: over the content, like a release, not over the title bar. */}
+              {settingUp && <SetupView project={settingUp} onClose={() => setSettingUp(null)} />}
+              {/* A session asked for a secret: its card, wherever you are. */}
+              <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
             </SidebarInset>
 
           </SidebarProvider>

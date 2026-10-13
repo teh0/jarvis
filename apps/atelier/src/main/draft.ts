@@ -90,6 +90,9 @@ export function watch(id: string, notify: (text: string) => void): FSWatcher | n
  */
 export const SESSION_ENV: Readonly<Record<string, string>> = {
   CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS: '0',
+  // Jarvis's terminal shows a link under its text (OSC 8): Claude Code then
+  // writes « TRA-2 · title », clickable, instead of the bare address.
+  FORCE_HYPERLINK: '1',
 }
 
 /**
@@ -109,7 +112,45 @@ export const ATELIER_SERVER_TIMEOUT_MS = 65 * 60 * 1000
  * 2026-10-07 — so we can drop every permission prompt without opening the repo
  * to writes.
  */
+/**
+ * A session never reads a secret's value: it uses `$NAME`, which Jarvis put in
+ * its environment from the project's store. These refusals hold even with
+ * permissions skipped (checked on 2026-10-12). A determined command gets
+ * around them; they stop the ordinary slip, and the transcripts are scanned
+ * for what gets through. `.env.example` stays readable: names, no values.
+ */
+export const SECRET_DENY: readonly string[] = [
+  'Read(**/.env)',
+  'Read(**/.env.local)',
+  'Read(**/.env.*.local)',
+  'Read(**/.env.production)',
+  'Read(**/.env.development)',
+  // The one secret a session just asked for, to source in a command, not to read.
+  'Read(**/secrets.env)',
+  'Bash(printenv*)',
+  'Bash(env)',
+  'Bash(cat .env*)',
+  'Bash(cat *.env*)',
+]
+
+/** A session's `secrets.env` (one secret it asked for): gone with the session. */
+export function clearSecretsFile(id: string): void {
+  rmSync(join(folderOf(id), 'secrets.env'), { force: true })
+}
+
+/** What the ticket session reads right after a compaction: where its memory is. */
+export const AFTER_COMPACT = [
+  'Ta conversation vient d’être résumée. Avant de continuer :',
+  '- l’étape en cours est celle du dernier message « Étape : » de Jarvis ;',
+  '- relis le ticket (ticket_read) : la demande, puis le plan et ses cases cochées, sont ta mémoire ;',
+  '- `git log` dit ce qui est commité. Une tâche cochée ou commitée est faite : ne la refais jamais.',
+  'Fais confiance au ticket et à git plutôt qu’au résumé.',
+].join('\n')
+
+const afterCompactFile = (id: string): string => join(folderOf(id), 'after-compact.md')
+
 export function settingsFile(id: string, writes = false, suffix = ''): string {
+  if (suffix === 'ticket') writeFileSync(afterCompactFile(id), `${AFTER_COMPACT}\n`, 'utf8')
   // One file per session when needed: the demo runs while the workflow is
   // still alive, and rewriting ITS settings would take away its right to write
   // just as we send it a failure to fix.
@@ -124,7 +165,7 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
     // nothing else to do — and it works in a worktree that belongs to this
     // ticket alone, so what it breaks only breaks there.
     JSON.stringify({
-      permissions: { deny: writes ? [] : ['Edit(./**)'] },
+      permissions: { deny: [...(writes ? [] : ['Edit(./**)']), ...SECRET_DENY] },
       // The `AskUserQuestion` call is diverted to the UI. The timeout is long
       // because it waits for a human; past it, the hook hands back control and
       // the question shows in the terminal.
@@ -154,6 +195,12 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
         // worth something if something puts it right.
         SessionStart: [
           { hooks: [{ type: 'command', command: `"${busyHookFile(id)}" stop`, timeout: 5 }] },
+          // The ticket session lives long (decision 021): after a compaction, its
+          // memory is the ticket, not its summary. What the hook prints joins its
+          // context — Superpowers does the same with its ledger.
+          ...(suffix === 'ticket'
+            ? [{ matcher: 'compact', hooks: [{ type: 'command', command: `cat "${afterCompactFile(id)}"`, timeout: 5 }] }]
+            : []),
         ],
         // The workflow writes its documents; the atelier must catch them before
         // it deletes them. This hook fires on every write by a tool, subagents
@@ -186,7 +233,7 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
 export function mcpConfig(
   id: string,
   repo: string,
-  d: { phase: string; server: string; dbPath: string; session: string },
+  d: { phase: string; server: string; dbPath: string; session: string; verdicts?: string[]; steps?: Record<string, string[]>; project?: string },
   /** servers Jarvis adds itself (Framelink, one per Figma account): their secrets are `${VAR}` only */
   extra: Record<string, unknown> = {},
 ): string {
@@ -219,6 +266,12 @@ export function mcpConfig(
           // arrive. Same meeting point as the hook, another door.
           '--folder', folderOf(id),
           '--session', d.session,
+          // A route step: the verdicts it may give (chain.yaml), so the tool refuses any other.
+          ...(d.verdicts?.length ? ['--verdicts', d.verdicts.join(',')] : []),
+          // The ticket session (decision 021): every step's verdicts, the step in progress read from the database.
+          ...(d.steps ? ['--steps', JSON.stringify(d.steps)] : []),
+          // A discussion: the project its tickets are created in.
+          ...(d.project ? ['--project', d.project] : []),
         ],
         env: { ELECTRON_RUN_AS_NODE: '1' },
         // `ask` waits for a human for up to an hour: see ATELIER_SERVER_TIMEOUT_MS.
@@ -227,7 +280,9 @@ export function mcpConfig(
     },
   }
   // The demo has its own: the workflow, still alive, keeps its tools.
-  const path = join(folderOf(id), d.phase === 'demo' ? 'mcp-demo.json' : 'mcp.json')
+  // Each route step too: the next one is born while the last may still be finishing its turn.
+  const file = d.phase === 'demo' || d.phase === 'ticket' || d.verdicts?.length ? `mcp-${d.phase}.json` : 'mcp.json'
+  const path = join(folderOf(id), file)
   mkdirSync(folderOf(id), { recursive: true })
   writeFileSync(path, JSON.stringify(merged, null, 2), 'utf8')
   return path

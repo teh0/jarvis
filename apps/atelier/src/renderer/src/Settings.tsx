@@ -18,6 +18,8 @@ import { cn } from 'cn'
 import { StateLabel } from '@/components/design/state'
 import { TypeIcon } from '@/components/design/type'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
+import { newer, type UpdateState } from '../../shared/update'
+import { StateIcon } from '@/components/design/state'
 
 type SectionId =
   | 'mcp'
@@ -28,9 +30,11 @@ type SectionId =
   | 'prompts'
   | 'folders'
   | 'editors'
+  | 'jarvis'
 
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
   { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
+  { id: 'jarvis', title: t('settings.sections.jarvis'), group: t('settings.groups.atelier') },
   { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts') },
   { id: 'figma', title: t('settings.sections.figma'), group: t('settings.groups.accounts') },
   { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents') },
@@ -121,6 +125,7 @@ export default function Settings({
             </>
           )}
           {section === 'editors' && <EditorsSection />}
+          {section === 'jarvis' && <JarvisSection />}
         </div>
       </main>
     </div>
@@ -366,6 +371,91 @@ function WorktreesSection(): React.JSX.Element {
  * The editors found, and the one opened by default — ⌘K, a ticket's « Ouvrir »
  * button, the diff. The others stay one level down.
  */
+/**
+ * Jarvis itself: its version, and its update (« version locale », main/update.ts).
+ * A newer `jarvis-v*` tag on the repo is built on this Mac, then swapped in.
+ */
+function JarvisSection(): React.JSX.Element {
+  const u = useUpdateState()
+  if (!u) return <SettingsSection title={t('settings.sections.jarvis')}><RowGroup><EmptyRow>{t('settings.reading')}</EmptyRow></RowGroup></SettingsSection>
+  const available = u.latest !== null && (u.dev || newer(u.latest, u.current.version))
+  const v = u.latest ? `v${u.latest}` : ''
+  const status =
+    u.phase === 'checking'
+      ? t('settings.jarvis.checking')
+      : u.phase === 'building'
+        ? t('settings.jarvis.building', { version: v })
+        : u.phase === 'ready'
+          ? u.dev
+            ? t('settings.jarvis.readyDev', { version: v })
+            : t('settings.jarvis.ready', { version: v })
+          : u.phase === 'failed'
+            ? t('settings.jarvis.failed', { error: u.error.split('\n')[0] })
+            : u.latest === null && u.checkedAt
+              ? t('settings.jarvis.noRelease')
+              : available
+                ? t('settings.jarvis.available', { version: v })
+                : u.checkedAt
+                  ? t('settings.jarvis.upToDate', { when: new Date(u.checkedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) })
+                  : u.dev
+                    ? t('settings.jarvis.devHint')
+                    : ''
+  return (
+    <SettingsSection title={t('settings.sections.jarvis')}>
+      <RowGroup>
+        <SettingsRow
+          label={t('settings.jarvis.version')}
+          description={
+            <span className="font-mono">
+              {u.dev
+                ? t('settings.jarvis.fromRepo', { commit: u.current.commit })
+                : t('settings.jarvis.builtFrom', { commit: u.current.commit, date: new Date(u.current.builtAt).toLocaleDateString('fr-FR') })}
+            </span>
+          }
+        >
+          <span className="px-2 font-mono text-note">{u.current.version}</span>
+        </SettingsRow>
+        <SettingsRow
+          label={t('settings.jarvis.updates')}
+          description={<span className={cn(u.phase === 'failed' && 'text-etat-danger-texte')}>{status}</span>}
+        >
+          {u.phase === 'building' ? (
+            <StateIcon state="active" />
+          ) : u.phase === 'ready' ? (
+            <Button size="sm" className="h-7 text-ui" onClick={() => void window.atelier.installUpdate()}>
+              {u.dev ? t('settings.jarvis.installApps') : t('settings.jarvis.restart')}
+            </Button>
+          ) : available ? (
+            <Button size="sm" className="h-7 text-ui" onClick={() => void window.atelier.buildUpdate()}>
+              {u.dev ? t('settings.jarvis.installBuild', { version: v }) : t('settings.jarvis.update', { version: v })}
+            </Button>
+          ) : (
+            <Button variant="ghost" size="sm" className="h-7 text-ui" disabled={u.phase === 'checking'} onClick={() => void window.atelier.checkUpdate()}>
+              {t('settings.jarvis.check')}
+            </Button>
+          )}
+        </SettingsRow>
+        {(u.phase === 'building' || u.phase === 'failed') && u.log.length > 0 && (
+          <pre className="max-h-48 overflow-auto bg-muted/40 px-3 py-2 font-mono text-note leading-4 text-muted-foreground">
+            {u.log.slice(-12).join('\n')}
+          </pre>
+        )}
+      </RowGroup>
+    </SettingsSection>
+  )
+}
+
+/** Where Jarvis's update stands, kept current by the main process. */
+export function useUpdateState(): UpdateState | null {
+  const [u, setU] = useState<UpdateState | null>(null)
+  useEffect(() => {
+    if (typeof window.atelier.updateState !== 'function') return
+    void window.atelier.updateState().then(setU)
+    return window.atelier.onUpdateState(setU)
+  }, [])
+  return u
+}
+
 function EditorsSection(): React.JSX.Element {
   const { editors, defaultEditor } = useEditors()
   const [loaded, setLoaded] = useState(false)

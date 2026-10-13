@@ -15,6 +15,7 @@ import {
   viewAsSentence,
   withAddress,
   sheetRole,
+  todoOf,
   type DemoRow,
   type DemoStepRow,
 } from './demo.js'
@@ -30,6 +31,10 @@ const demo = (x: Partial<DemoRow>): DemoRow => ({
   ended_at: null,
   session: '',
   reason: '',
+  summary: '',
+  todo: '[]',
+  reply: '',
+  origin: '',
   feedback: '',
   planned_at: null,
   ...x,
@@ -285,5 +290,13 @@ describe('each session receives its parts of the sheet', () => {
     expect(none).toContain("pas encore de fiche")
     expect(none).toMatch(/ceux qui l'utilisent déjà/)
     expect(none).toMatch(/pas encore écrit de garde-fous/)
+  })
+})
+
+describe('todoOf', () => {
+  it('reads the list, and a broken value as nothing', () => {
+    expect(todoOf('["Appliquer la migration", " "]')).toEqual(['Appliquer la migration'])
+    expect(todoOf('pas du json')).toEqual([])
+    expect(todoOf(undefined)).toEqual([])
   })
 })

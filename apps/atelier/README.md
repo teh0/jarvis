@@ -33,3 +33,22 @@ nom de l'app, et le renommer ferait démarrer sur une base vide. Il est fixé à
 | `src/mcp/server.mjs` | les outils donnés aux sessions (`ticket_read`, `ticket_write`, `ask`, `preview`, `device`, et `phase_done` pour la mise au propre) |
 | `src/renderer/` | l'interface |
 | `src/shared/` | les types partagés entre les deux |
+
+## Jarvis.app sur ce Mac
+
+`pnpm run dist:mac` fabrique `dist/mac-arm64/Jarvis.app` : l'appli, le plugin (skills,
+`chain.yaml`, méthodes, workflows) et le serveur MCP en un seul fichier. Elle n'est pas signée
+par Apple (signature ad hoc) : fabriquée sur cette machine, macOS l'ouvre sans notarisation. Elle
+lit les mêmes données que le Jarvis de développement (`~/Library/Application Support/ignobles-atelier`) :
+n'ouvrir que l'un des deux à la fois.
+
+**Une version** est un tag `jarvis-v<version>` poussé sur le dépôt. Jarvis.app regarde au
+lancement puis toutes les six heures ; une version plus récente se voit à côté de « Réglages » et
+dans Réglages › Jarvis. « Mettre à jour » la fabrique dans `~/.ignobles/jarvis-build` (un clone à
+part, jamais le dépôt où l'on travaille), puis « Redémarrer pour installer » remplace l'appli et la
+rouvre.
+
+**L'icône** : `build/icon.png`, 1024 × 1024 ; electron-builder en tire l'icône du Mac.
+
+Pour la signature Apple et la mise à jour automatique (une équipe), voir
+`electron-builder.yml` : il faudra une identité, la notarisation et un lieu de publication.

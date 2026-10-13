@@ -55,6 +55,10 @@ export type EventKind =
   | 'document'
   /** the demo: its verification plan (`n` = 0, `stepCount`), then each reported step */
   | 'verification'
+  /** Jarvis handed the ticket session a step (« Étape : Relecture… », decision 021): `text` is its name */
+  | 'stage'
+  /** what an agent is doing right now, in words (« lit cart.js », « écrit le plan »): the live view only */
+  | 'activity'
 
 /** One line of the thread. */
 export type ThreadEvent = {
@@ -134,6 +138,21 @@ export const newThreadState = (root = ''): ThreadState => ({
 })
 
 /** The tools a session launches a subagent with. */
+/** A test runner's command line: npm/pnpm/yarn/bun test, vitest, jest, pytest, go test, flutter/dart test, node --test, a project's verify. */
+const TEST_RUNNER =
+  /\b(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|verify)\b|npx\s+(?:vitest|jest)|vitest|jest|pytest|go\s+test|(?:flutter|dart)\s+test|node\s+--test|cargo\s+test|rspec|phpunit)/i
+
+/** Jarvis's own tools, said in words in the live view. */
+const ATELIER_ACTIVITIES: Record<string, 'ticketRead' | 'ticketWrite' | 'planWrite' | 'verdict' | 'demoSummary' | 'device' | 'preview'> = {
+  ticket_read: 'ticketRead',
+  ticket_write: 'ticketWrite',
+  plan_write: 'planWrite',
+  verdict: 'verdict',
+  demo_summary: 'demoSummary',
+  device: 'device',
+  preview: 'preview',
+}
+
 const AGENT_TOOLS = new Set(['Agent', 'Task'])
 const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
 /** Subagent types that say nothing about what it does. */
@@ -417,6 +436,16 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
           model,
           description,
         })
+      } else if (name === 'Read' || name === 'Grep' || name === 'Glob') {
+        const what =
+          name === 'Read'
+            ? t('thread.activity.read', { path: relativePath(String(e.file_path ?? ''), roots) })
+            : t('thread.activity.search', { pattern: truncate(String(e.pattern ?? ''), 60) })
+        out.push({ at, agent, kind: 'activity', text: what })
+      } else if (ATELIER_ACTIVITIES[name.split('__').pop() ?? '']) {
+        const key = ATELIER_ACTIVITIES[name.split('__').pop() ?? '']
+        // `label: write`: it writes (the live view's icon says so), it doesn't read.
+        out.push({ at, agent, kind: 'activity', text: t(`thread.activity.${key}`), ...(key === 'ticketRead' ? {} : { label: 'write' }) })
       } else if (name === 'Skill') {
         out.push({ at, agent, kind: 'skill', text: String(e.skill ?? '') })
       } else if (name === 'Bash') {
@@ -473,6 +502,9 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
       out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens))
 
   if (d.type === 'user') {
+    // A step Jarvis handed the ticket session: the readable view opens a stage on it.
+    const stage = agent === 'main' ? /^Étape : ([^,\n]+)/m.exec(textOf(message?.content))?.[1]?.trim() : undefined
+    if (stage) out.push({ at, agent, kind: 'stage', text: stage })
     for (const n of notifications(textOf(message?.content)))
       out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens))
     if (Array.isArray(message?.content))
@@ -505,8 +537,9 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
           const k = commitOf(command, output)
           if (k)
             out.push({ at, agent, kind: 'commit', text: k.subject ? `${k.hash} ${truncate(k.subject, 100)}` : k.hash, hash: k.hash })
-          // "A command whose text contains test": enough for a summary.
-          if (/test/i.test(command))
+          // A command that RUNS tests, not one that merely names a test file
+          // (`cat cart.test.js` passed for « tests passés »).
+          if (TEST_RUNNER.test(command))
             out.push({ at, agent, kind: 'test', text: truncate(firstLine(command), 100), ok: testOk(output, c.is_error === true) })
         }
       }

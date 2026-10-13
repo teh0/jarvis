@@ -125,16 +125,34 @@ export function withAddress(launch: string, url: string): string {
 export const ATELIER_RULE =
   "Ne casse jamais le produit de ceux qui l'utilisent déjà : une app restée à une ancienne version, des données déjà en base, une API qu'un client appelle encore. Rien qui puisse causer des soucis en prod."
 
-/** The guardrails a session receives: the atelier's rule, then the project's. */
-export function guardrailsRole(fromProject: string): string[] {
+/**
+ * The studio's guardrails, the same for every project (`guardrails.md` at the
+ * plugin's root), set once by the main process. Until then, the short rule.
+ */
+let studioGuardrails = ''
+let studioArchitecture = ''
+export function setStudioGuardrails(text: string, architecture = ''): void {
+  studioGuardrails = text.trim()
+  studioArchitecture = architecture.trim()
+}
+
+/**
+ * The guardrails a session receives: the studio's, then the project's — its
+ * foundation's (`.jarvis/guardrails.md`, read from the repo) or its old sheet's.
+ */
+export function guardrailsRole(fromProject: string, hasFoundation = false): string[] {
   return [
     '═══ GARDE-FOUS ═══',
     '',
-    `Pour tous les projets : ${ATELIER_RULE}`,
+    studioGuardrails ? `Pour tous les projets :\n\n${studioGuardrails}` : `Pour tous les projets : ${ATELIER_RULE}`,
     '',
-    fromProject.trim()
-      ? `Pour ce projet (fiche projet) : ${fromProject.trim()}`
-      : "Ce projet n'a pas encore écrit de garde-fous dans sa fiche : dans le doute, demande avant de toucher à ce qui part en prod.",
+    ...(studioArchitecture ? ['', `Le cap d'architecture du studio (un cap, pas une barrière) :\n\n${studioArchitecture}`] : []),
+    '',
+    hasFoundation
+      ? 'Pour ce projet : .jarvis/guardrails.md, à lire avant tout. Il s’ajoute aux garde-fous ci-dessus.'
+      : fromProject.trim()
+        ? `Pour ce projet (fiche projet) : ${fromProject.trim()}`
+        : "Ce projet n'a pas encore écrit de garde-fous : dans le doute, demande avant de toucher à ce qui part en prod.",
   ]
 }
 
@@ -208,6 +226,9 @@ export type DemoState = 'queued' | 'running' | 'passed' | 'failed' | 'blocked' |
 
 export type DemoStepStatus = 'todo' | 'ok' | 'failed' | 'blocked'
 
+/** Where a demo attempt comes from. */
+export type DemoOrigin = 'code' | 'fix' | 'hand' | 'reply' | 'session'
+
 export type DemoRow = {
   id: number
   ticket: string
@@ -223,6 +244,14 @@ export type DemoRow = {
   session: string
   /** why it is blocked, when no step says so */
   reason: string
+  /** the session's summary of the attempt, in a sentence: why it stopped, or what it proved */
+  summary: string
+  /** what the person has to do for the next attempt to get through, as a JSON list of lines */
+  todo: string
+  /** the person's answer to the previous attempt, which opened this one in the same conversation */
+  reply: string
+  /** why this attempt: after the code, after a fix, relaunched by hand, after your answer, asked in the session; empty before it was kept */
+  origin: DemoOrigin | ''
   /** the send-back to code: sent to the workflow, then picked up by it */
   feedback: '' | 'sent' | 'resumed'
   /** when the verification plan was written */
@@ -362,6 +391,8 @@ export type DemoFacts = {
   step: Pick<DemoStepRow, 'n' | 'action' | 'expected' | 'note' | 'status'> | null
   /** why it's blocked when no step says so */
   reason: string
+  /** the session's summary of the attempt (demo_summary) */
+  summary: string
 }
 
 /**
@@ -381,7 +412,7 @@ export function demoFacts(d: {
 }): DemoFacts {
   const done = d.steps.filter((e) => e.status !== 'todo').length
   const total = d.steps.length
-  const base = { queueRank: d.queueRank, done, total, step: null, reason: '' }
+  const base = { queueRank: d.queueRank, done, total, step: null, reason: '', summary: d.latest?.summary ?? '' }
   const failedStep =
     d.steps.find((e) => e.status === 'blocked') ?? d.steps.find((e) => e.status === 'failed') ?? null
   const step = failedStep
@@ -471,4 +502,14 @@ export function feedbackMessage(attempt: number, steps: DemoStepRow[]): string {
   ]
     .join('\n')
     .trim()
+}
+
+/** What the person has to do, read from the demo's `todo` column; a broken value reads as nothing. */
+export function todoOf(raw: string | undefined): string[] {
+  try {
+    const l = JSON.parse(raw || '[]') as unknown
+    return Array.isArray(l) ? l.map(String).filter((x) => x.trim() !== '') : []
+  } catch {
+    return []
+  }
 }

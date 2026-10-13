@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { UpdateState } from '../shared/update.js'
 import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode } from '../shared/types.js'
 import type { FoundRow, ScopeChoice, SetupStep } from '../shared/setup.js'
 import type { TicketType } from '../shared/templates.js'
@@ -54,6 +55,8 @@ export type TicketContent = {
   /** the pages a session put on screen, as tabs */
   previews: { id: number; url: string; title: string; phase: string }[]
   body: string
+  /** the plan the route's plan step wrote, apart from the request; empty before */
+  plan: string
   /** what the old phases added to the ticket along the way */
   amendments: { phase: string; text: string; at: string }[]
   /** what the workflow wrote in the worktree; null before it's launched */
@@ -195,6 +198,8 @@ const atelier = {
   demo: (ticket: string): Promise<{ queueRank: number | null; attempts: DemoAttempt[] }> =>
     ipcRenderer.invoke('demo:read', ticket),
   /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */
+  demoReply: (ticket: string, text: string): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('demo:reply', ticket, text),
   startDemo: (ticket: string): Promise<{ ok: boolean; reason: string }> =>
     ipcRenderer.invoke('demo:start', ticket),
   /** A project's sheet, null until someone writes it. */
@@ -208,6 +213,87 @@ const atelier = {
     ipcRenderer.invoke('projectSheet:history', project),
   /** Revert a part to its value before a change; one more row in the history. */
   revertChange: (id: number): Promise<void> => ipcRenderer.invoke('projectSheet:revert', id),
+  /** A project's own session — the free discussion or the setup: open it (or get the running one), read it, stop it. */
+  startProjectSession: (
+    project: string,
+    kind: 'discussion' | 'setup',
+    revision = false,
+    /** the discussion's message, from the chat */
+    message = '',
+  ): Promise<{ ok: boolean; reason: string; key: string }> => ipcRenderer.invoke('projectSession:start', project, kind, revision, message),
+  /** Why a ticket waits on the person after a step, if it does. */
+  routeWaiting: (id: string): Promise<{ step: string; verdict: string; note: string } | null> => ipcRenderer.invoke('route:waiting', id),
+  /** The person's answer to a waiting step, written in the ticket. */
+  /** Updating Jarvis.app: where it stands, and the three gestures. */
+  updateState: (): Promise<UpdateState> => ipcRenderer.invoke('update:state'),
+  checkUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('update:check'),
+  buildUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('update:build'),
+  installUpdate: (): Promise<void> => ipcRenderer.invoke('update:install'),
+  onUpdateState: (f: (s: UpdateState) => void): (() => void) => {
+    const h = (_e: unknown, s: UpdateState): void => f(s)
+    ipcRenderer.on('update:state', h)
+    return () => ipcRenderer.removeListener('update:state', h)
+  },
+  /** A ticket's verdicts: what each step handed back, and Jarvis's checks (its « started » rows included). */
+  routeVerdicts: (id: string): Promise<{ id: number; step: string; verdict: string; at: string; note: string }[]> =>
+    ipcRenderer.invoke('route:verdicts', id),
+  routeAnswer: (id: string, text: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('route:answer', id, text),
+  /** The discussions' history (« Lancer une discussion »): every project's, newest first. */
+  discussions: (): Promise<{ session: string; project: string; title: string; updated_at: string; alive: boolean }[]> =>
+    ipcRenderer.invoke('discussion:list'),
+  /** Resume a past discussion in its project's terminal. */
+  openDiscussion: (project: string, session: string): Promise<{ ok: boolean; reason: string; key: string }> =>
+    ipcRenderer.invoke('discussion:open', project, session),
+  /** « Nouvelle discussion »: the next message starts a fresh conversation. */
+  newDiscussion: (project: string): Promise<void> => ipcRenderer.invoke('discussion:new', project),
+  /** One piece of the foundation, as text (null if not written). */
+  foundationFile: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('foundation:file', project, file),
+  projectSession: (
+    project: string,
+    kind: 'discussion' | 'setup',
+  ): Promise<{ key: string; folder: string; session: string; alive: boolean; cwd: string } | null> =>
+    ipcRenderer.invoke('projectSession:read', project, kind),
+  stopProjectSession: (project: string, kind: 'discussion' | 'setup'): Promise<void> =>
+    ipcRenderer.invoke('projectSession:stop', project, kind),
+  /** The setup screen: what it shows, and the person's gestures (said to the session). */
+  setupView: {
+    state: (project: string): Promise<import('../shared/setupPieces').SetupState | null> =>
+      ipcRenderer.invoke('setupView:state', project),
+    validate: (project: string, piece: string): Promise<void> => ipcRenderer.invoke('setupView:validate', project, piece),
+    fix: (project: string, piece: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:fix', project, piece, text),
+    skip: (project: string, piece: string): Promise<void> => ipcRenderer.invoke('setupView:skip', project, piece),
+    say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),
+  },
+  /** A project's secrets: names only on the screen; values go in, never come back. */
+  secrets: {
+    list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; updated_at: string; leaked_at: string | null }[]> =>
+      ipcRenderer.invoke('secrets:list', project),
+    set: (scope: 'project' | 'studio', project: string, name: string, value: string): Promise<{ ok: boolean; reason: string }> =>
+      ipcRenderer.invoke('secrets:set', scope, project, name, value),
+    remove: (scope: 'project' | 'studio', project: string, name: string): Promise<void> => ipcRenderer.invoke('secrets:remove', scope, project, name),
+    link: (project: string, name: string, on: boolean): Promise<void> => ipcRenderer.invoke('secrets:link', project, name, on),
+    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; created_at: string }[]> =>
+      ipcRenderer.invoke('secrets:requests'),
+    answer: (id: number, value: string | null): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answer', id, value),
+  },
+  /** A project's decisions (ADRs) and its glossary, for its page. */
+  decisions: (project: string): Promise<{ file: string; number: number; title: string; status: string; body: string }[]> =>
+    ipcRenderer.invoke('decisions:list', project),
+  glossary: (project: string): Promise<{ file: string; text: string } | null> => ipcRenderer.invoke('glossary:read', project),
+  /** A project's foundation (.jarvis/), from its repo or from the setup's worktree. */
+  foundation: (
+    project: string,
+  ): Promise<{
+    source: 'repo' | 'setup' | null
+    foundation: {
+      name: string
+      parts: { path: string; role: string; see: string; url: string; needs: string[]; install: string; run: string; verify: string }[]
+      figma: { name: string; url: string }[]
+    } | null
+    error: string
+    texts: string[]
+    agents: boolean
+  }> => ipcRenderer.invoke('foundation:read', project),
   /** Ship to prod: a release of these tickets, for this project. */
   startRelease: (project: string, tickets: string[]): Promise<{ ok: boolean; reason: string; id?: number }> =>
     ipcRenderer.invoke('release:start', project, tickets),
@@ -315,6 +401,12 @@ const atelier = {
   /** Attach an image to a ticket. Returns the path the agent can read. */
   attachImage: (id: string, name: string, data: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('draft:image', id, name, data),
+  /** A discussion asked to open its project's setup screen. */
+  onSetupOpen: (f: (project: string) => void): (() => void) => {
+    const h = (_e: unknown, project: string): void => f(project)
+    ipcRenderer.on('setup:open', h)
+    return () => ipcRenderer.off('setup:open', h)
+  },
   onDraftChange: (
     f: (id: string, d: Draft) => void,
   ): (() => void) => {

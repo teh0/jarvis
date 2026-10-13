@@ -157,3 +157,21 @@ describe('structureChapters, on a demo session', () => {
     ])
   })
 })
+
+describe('structureChapters, in a ticket session (decision 021)', () => {
+  const line = (o: object): string => JSON.stringify(o)
+  const at = (s: number): string => new Date(Date.UTC(2026, 9, 12, 20, 0, s)).toISOString()
+  const lines = [
+    line({ type: 'user', timestamp: at(0), message: { role: 'user', content: 'Étape : Plan, par toi. Lis le ticket…' } }),
+    line({ type: 'assistant', timestamp: at(1), message: { content: [{ type: 'tool_use', id: 'k1', name: 'Skill', input: { skill: 'jarvis:plan' } }] } }),
+    line({ type: 'user', timestamp: at(30), message: { role: 'user', content: [{ type: 'text', text: 'Étape : Relecture, par un sous-agent neuf.\nLance l’outil Agent…' }] } }),
+  ]
+  const chapters = structureChapters(readEvents(lines))
+
+  it('opens a stage on each step Jarvis hands it, named by the step, the skill beside it', () => {
+    expect(chapters.map((c) => [c.label, c.skill])).toEqual([
+      ['Plan', 'jarvis:plan'],
+      ['Relecture', null],
+    ])
+  })
+})

@@ -16,12 +16,22 @@
     "sessionNames": {
       "cleanup": "Mise au propre",
       "workflow": "Workflow",
-      "demo": "Démo"
+      "plan": "Plan",
+      "implement": "Code",
+      "review": "Relecture",
+      "foundation": "Fondation",
+      "demo": "Démo",
+      "ticket": "Session"
     },
     "afterStop": {
       "workflow": "Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.",
       "demo": "Les étapes déjà jouées restent dans l’onglet Démo.",
-      "cleanup": "Ce qui est déjà écrit dans le ticket reste."
+      "cleanup": "Ce qui est déjà écrit dans le ticket reste.",
+      "plan": "Le parcours s’arrête ici et le ticket t’attend. Ce que le plan a écrit reste ; « Lancer » le reprend.",
+      "implement": "Le parcours s’arrête ici et le ticket t’attend. Les commits et les cases cochées restent ; « Lancer » le reprend.",
+      "review": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance la relecture.",
+      "foundation": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance l’étape fondation.",
+      "ticket": "Le parcours s’arrête ici et le ticket t’attend. Sa conversation reste : « Lancer » ou « Reprendre la conversation » la rouvre."
     },
     "stop": {
       "button": "Arrêter",
@@ -170,6 +180,7 @@
       "demoClosed": "La session de démo est close. Ses étapes sont dans l’onglet Démo.",
       "preparingWorktree": "Préparation du dossier de travail…",
       "noSession": "Pas de session ouverte.",
+      "stepDone": "Cette étape est finie : sa vue lisible garde ce qu’elle a fait. « Lancer » reprend le parcours quand il t’attend.",
       "noCleanup": "Pas encore de mise au propre pour ce ticket.",
       "chooseRepo": "Choisis un dépôt pour ouvrir une session."
     },
@@ -241,6 +252,174 @@
       "deleteAnyway": "Supprimer quand même",
       "delete": "Supprimer"
     }
+  },
+  "discussion": {
+    "button": "Discuter",
+    "buttonHint": "Une conversation avec l’IA sur le projet. Dis « transforme ça en ticket (et lance-le) » quand c’est mûr.",
+    "title": "Discussion",
+    "stop": "Arrêter",
+    "running": "En cours",
+    "closed": "La discussion est fermée.",
+    "restart": "Nouvelle discussion",
+    "waitingBanner": "La discussion t’attend",
+    "answer": "Répondre",
+    "facts": "Lecture seule : elle lit le code, n’écrit rien dans le dépôt, et crée les tickets que tu lui demandes."
+  },
+  "setupSession": {
+    "title": "Mise en place",
+    "restart": "Relancer la mise en place",
+    "facts": "Elle écrit la fondation (.jarvis/, AGENTS.md) avec toi, pièce par pièce, sur la branche jarvis/setup ; rien ne part sans ton oui."
+  },
+  "setupView": {
+    "reading": "Je lis le dépôt avant de te poser la moindre question…",
+    "state": { "work": "Jarvis travaille", "ask": "T’attend", "idle": "À toi", "done": "Fini" },
+    "resume": "Reprendre",
+    "optional": "facultative",
+    "writing": "Jarvis l’écrit",
+    "revising": "Jarvis relit la fondation contre le code d’aujourd’hui",
+    "verb": { "read": "Lit", "search": "Cherche", "run": "Lance", "write": "Écrit", "agent": "Délègue", "skill": "Suit le skill", "ask": "Te pose une question",
+      "ticket": "Crée le ticket",
+      "setup": "Ouvre la mise en place",
+      "secret": "Te demande le secret" },
+    "pass": "Passer",
+    "fix": "Corriger",
+    "fixPlaceholder": "Ce qui ne va pas, en une phrase…",
+    "send": "Envoyer",
+    "validate": "Valider et suivant",
+    "validateLast": "Valider et finir",
+    "committing": "Commit…",
+    "conversation": "Conversation",
+    "fold": "Replier",
+    "proving": "Jarvis lance chaque commande pour de vrai…",
+    "red": "Rouge sur le code d’aujourd’hui : {{list}}. Gardé tel quel ; ce sera un premier ticket.",
+    "see": { "simulator": "simulateur", "browser": "navigateur", "terminal": "terminal", "none": "rien à voir" },
+    "check": { "pending": "en attente", "running": "en cours", "ok": "passée", "red": "rouge", "later": "prouvée à la première démo (il faut un appareil)" },
+    "repo": "Le dépôt",
+    "new": "nouveau",
+    "draft": "brouillon",
+    "read": "lu par Jarvis",
+    "commits_one": "{{count}} commit · rien n’est poussé",
+    "commits_other": "{{count}} commits · rien n’est poussé",
+    "doneTitle": "La fondation est prête",
+    "doneText": "{{count}} pièces écrites, et les commandes vérifiées.",
+    "donePassed": "{{list}} : à la première occasion.",
+    "committed": "commité",
+    "openPr": "Ouvrir la PR « Mise en place de Jarvis »",
+    "prMessage": "Pousse la branche jarvis/setup et ouvre la PR « Mise en place de Jarvis ». Puis dis-moi son lien.",
+    "prOpened": "PR n°{{number}} ouverte : à fusionner pour que Jarvis lise la fondation.",
+    "seePr": "Voir la PR"
+  },
+  "projectPiece": {
+    "missing": "{{title}} : pas encore écrit",
+    "duringSetup": "Elle s’écrit pendant la mise en place.",
+    "later": {
+      "signin": "Passée à la mise en place : elle s’écrira à la première démo, ou à la prochaine révision de la fondation.",
+      "release": "Passée à la mise en place : elle s’écrira à la première livraison, ou à la prochaine révision de la fondation.",
+      "other": "Passée à la mise en place : elle s’écrira à la prochaine révision de la fondation."
+    },
+    "why": {
+      "guardrails": "Ce qu’aucun agent ne fait sur ce projet, et pourquoi. Il s’ajoute aux garde-fous du studio.",
+      "product": "Pour qui est le produit, et ce qui compte pour eux : ce qui départage les choix de l’IA.",
+      "glossary": "Les domaines du projet et leurs mots : l’IA nomme les choses comme le client.",
+      "architecture": "Comment un domaine est rangé, et les rares règles propres au projet.",
+      "signin": "Comment un agent se connecte à l’app pour la démo : le compte, où trouver le secret.",
+      "release": "Comment le projet part en prod : la livraison le suit."
+    }
+  },
+  "projectBanner": {
+    "none": "Pas encore de fondation",
+    "noneDetail": "Jarvis ne sait ni quoi lancer ni quoi vérifier sur ce projet.",
+    "start": "Commencer la mise en place",
+    "underway": "Mise en place commencée",
+    "underwayDetail": "{{done}} pièces sur {{total}} · sur la branche jarvis/setup, pas encore fusionnée",
+    "resume": "Reprendre",
+    "revise": "Réviser la fondation",
+    "reviseHint": "L’IA relit chaque pièce contre le code d’aujourd’hui et ne te montre que ce qui a changé."
+  },
+  "chat": {
+    "noProject": "Ajoute un projet pour commencer une discussion.",
+    "starting": "La discussion démarre…",
+    "switchProject": "Changer de projet",
+    "untitled": "Nouvelle discussion"
+  },
+  "stepAnswer": {
+    "banner": "{{step}} t’attend",
+    "answer": "Répondre",
+    "title": "{{step}} attend ta réponse",
+    "hint": "Ta réponse va dans le ticket, sous son propre titre ; l’étape repart de là.",
+    "placeholder": "Ta réponse, comme tu la dirais : les choix, les cas, ce qui compte.",
+    "send": "Répondre et relancer",
+    "noNote": "L’étape n’a rien précisé : regarde sa session.",
+    "step": {
+      "plan": "La mise au point",
+      "implement": "Le code",
+      "review": "La relecture",
+      "foundation": "La fondation"
+    }
+  },
+  "discussions": {
+    "title": "Discussions",
+    "filter": "Filtrer par projet",
+    "all": "Tous les projets",
+    "new": "Nouvelle discussion",
+    "running": "en cours",
+    "none": "Aucune discussion encore."
+  },
+  "projectSecrets": {
+    "tab": "Secrets",
+    "intro": "Ce dont Jarvis a besoin pour travailler sur ce projet : le jeton d’un outil (Figma, Supabase, Sentry…), le mot de passe du compte de test. Leurs noms, jamais leurs valeurs. Jarvis les met dans l’environnement de chaque session ; une session les utilise par $NOM sans les voir. Les variables de l’app restent dans ses .env.",
+    "project": "Du projet",
+    "studio": "Du studio",
+    "add": "Ajouter un secret",
+    "addStudio": "Ajouter un secret du studio",
+    "none": "Aucun secret pour ce projet.",
+    "noneStudio": "Aucun secret du studio. Un secret du studio n’arrive dans un projet que si tu le coches.",
+    "linked": "pour ce projet",
+    "remove": "Retirer",
+    "value": "La valeur",
+    "save": "Enregistrer",
+    "never": "Chiffrée par le trousseau du Mac. Elle ne revient jamais à l’écran.",
+    "leaked": "vue en clair dans une session · à changer",
+    "leakedWhy": "Sa valeur apparaît dans l’historique d’une session, que Claude Code garde sur le disque. Change-la chez le service, puis remplace-la ici.",
+    "error": {
+      "name": "Un nom en MAJUSCULES_ET_SOULIGNÉS, 2 à 64 caractères.",
+      "empty": "Colle la valeur.",
+      "encryption": "Le trousseau du Mac n’est pas disponible : le secret ne peut pas être rangé chiffré."
+    }
+  },
+  "secretRequest": {
+    "from": "Une session de {{project}} demande un secret",
+    "asks": "{{name}}",
+    "paste": "Colle la valeur",
+    "never": "Elle va dans la réserve chiffrée du projet. La session ne la voit pas : elle apprend seulement qu’elle est rangée.",
+    "refuse": "Ne pas donner",
+    "store": "Ranger"
+  },
+  "projectDocs": {
+    "glossaryTab": "Glossaire",
+    "decisionsTab": "Décisions",
+    "noDecisions": "Aucune décision écrite pour l’instant. Elles naissent dans docs/adr/ quand un choix difficile à défaire est fait.",
+    "noGlossary": "Pas encore de glossaire : la mise en place l’écrit (.jarvis/glossary.md), avec les domaines du projet et leurs mots."
+  },
+  "foundation": {
+    "tab": "Fondation",
+    "titleNone": "Pas encore de fondation",
+    "titleStarted": "La mise en place est commencée",
+    "titleOf": "La fondation de {{name}}",
+    "none": "Elle dit à Jarvis quoi lancer, quoi vérifier et ce qu’aucun agent ne touche. L’IA l’écrit avec toi, pièce par pièce, en quelques minutes.",
+    "started": "{{done}} pièces sur {{total}} validées. Tu reprends là où tu t’étais arrêté ; rien n’est encore fusionné.",
+    "continue": "Reprendre la mise en place",
+    "hint": "Sur une branche à part, jarvis/setup : rien ne part sans ton oui.",
+    "fromSetup": "Lue sur la branche jarvis/setup : elle s’appliquera aux tickets une fois sa PR fusionnée.",
+    "fromRepo": "Lue dans le dépôt : chaque ticket la suit.",
+    "broken": "jarvis.yaml n’est pas lisible : {{error}}",
+    "start": "Commencer la mise en place",
+    "resume": "Compléter ou réécrire avec l’IA",
+    "parts": "Les sous-projets",
+    "texts": "Les textes",
+    "missing": "pas encore écrit",
+    "see": "Où voir",
+    "commands": "Commandes"
   },
   "releaseView": {
     "done": "Faite",
@@ -323,7 +502,29 @@
       "prompts": "Prompts",
       "folders": "Dossiers",
       "editors": "Éditeurs",
-      "mcp": "MCP"
+      "mcp": "MCP",
+      "jarvis": "Jarvis"
+    },
+    "jarvis": {
+      "version": "Version",
+      "builtFrom": "commit {{commit}} · fabriquée le {{date}}",
+      "fromRepo": "commit {{commit}} · lancée depuis le dépôt",
+      "updates": "Mises à jour",
+      "devHint": "Ce Jarvis tourne depuis le dépôt. « Installer » fabrique la dernière version et la met dans Applications.",
+      "checking": "Vérification…",
+      "noRelease": "Aucune version publiée : un tag jarvis-v1.0.0 sur le dépôt en crée une.",
+      "available": "La version {{version}} est disponible.",
+      "upToDate": "À jour. Vérifié {{when}}.",
+      "building": "Fabrication de la version {{version}}…",
+      "ready": "La version {{version}} est prête.",
+      "readyDev": "La version {{version}} est fabriquée : « Installer » la met dans Applications. Quitte ce Jarvis avant de l’ouvrir.",
+      "failed": "La mise à jour a échoué : {{error}}",
+      "check": "Vérifier",
+      "update": "Mettre à jour vers {{version}}",
+      "installBuild": "Fabriquer {{version}}",
+      "restart": "Redémarrer pour installer",
+      "installApps": "Installer dans Applications",
+      "sidebar": "{{version}} disponible"
     },
     "reading": "Lecture…",
     "save": "Enregistrer",
@@ -605,6 +806,36 @@
       "previews": "Pages ouvertes par une session"
     }
   },
+  "agentsAtWork": {
+    "session": "La session",
+    "starting": "démarre…",
+    "toCome": "à venir",
+    "queued": "en file",
+    "atWork": "au travail",
+    "passage": "Passage {{n}}",
+    "rounds_one": "{{count}} passage",
+    "rounds_other": "{{count}} passages",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits",
+    "demoPlan": "écrit son plan de vérification",
+    "demoStep": "étape {{n}} : {{text}}",
+    "demoScore": "{{ok}}/{{total}} vérifiées",
+    "verdict": {
+      "ready": "prêt",
+      "missing_info": "il manque une info",
+      "not_for_ai": "pas pour l’IA",
+      "already_done": "déjà fait",
+      "done": "fait",
+      "stopped": "arrêté",
+      "accepted": "acceptée",
+      "to_fix": "à corriger",
+      "to_rule": "à trancher",
+      "updated": "mise à jour",
+      "unchanged": "inchangée",
+      "paused": "en pause",
+      "crashed": "plantée"
+    }
+  },
   "readableView": {
     "role": {
       "implementation": "Implémentation",
@@ -678,6 +909,24 @@
     },
     "reading": "Lecture de la démo…",
     "launchNow": "Lancer la démo maintenant",
+    "relaunch": "Relancer la démo",
+    "origin": {
+      "code": "après le code",
+      "fix": "après la correction",
+      "hand": "relancée à la main",
+      "reply": "après ta réponse",
+      "session": "demandée dans la session"
+    },
+    "reply": "Répondre à la démo",
+    "replyTitle": "Répondre à la démo",
+    "replyHint": "Ta réponse rouvre sa conversation : elle en tient compte et rejoue. Tu pourras continuer à lui parler dans sa session.",
+    "replyPlaceholder": "Ex. : utilise la base de staging, ses accès sont dans les secrets du projet.",
+    "yourReply": "Ta réponse",
+    "why": "Pourquoi",
+    "yourMove": "À faire de ton côté",
+    "scenario": "Le scénario",
+    "gesture": "Geste",
+    "hasScreenshot": "Capture",
     "none": "Pas encore de démo. Elle se lance seule quand le workflow a fini le code.",
     "step": "Étape {{n}} · {{action}}",
     "screenshotAlt": "Capture de l'étape {{n}}",
@@ -694,7 +943,7 @@
       "launchHelp": "La commande, l’appareil, l’environnement, l’adresse locale",
       "view": "Voir",
       "viewHelp": "Où l’on voit le résultat : « l’app sur le simulateur iOS, le back-office dans le navigateur »",
-      "signIn": "Entrer",
+      "signIn": "Connexion",
       "signInHelp": "Le compte de test, et où trouver son secret",
       "verify": "Vérifier",
       "verifyHelp": "Ce qui prouve que rien n’est cassé",
@@ -771,6 +1020,7 @@
     "loadingMcp": "Relevé des serveurs MCP…"
   },
   "appSidebar": {
+    "chat": "Discussion",
     "tickets": "Tickets",
     "settings": "Réglages",
     "closeTicket": "{{page}} — fermer le ticket",
@@ -851,7 +1101,18 @@
     "stoppedWithSession": "arrêté avec la session",
     "inError": "en erreur",
     "verificationPlan": "Plan de vérification",
-    "question": "question"
+    "question": "question",
+    "activity": {
+      "read": "lit {{path}}",
+      "search": "cherche « {{pattern}} »",
+      "ticketRead": "lit le ticket",
+      "ticketWrite": "écrit dans le ticket",
+      "planWrite": "écrit le plan",
+      "verdict": "rend son verdict",
+      "demoSummary": "résume la démo",
+      "device": "met l’appareil à l’écran",
+      "preview": "ouvre la page"
+    }
   },
   "format": {
     "justNow": "à l'instant",
@@ -882,7 +1143,8 @@
     "interview": "entretien",
     "plan": "plan",
     "code": "code {{done}}",
-    "codeOf": "code {{done}}/{{total}}"
+    "codeOf": "code {{done}}/{{total}}",
+    "review": "relecture"
   },
   "layout": {
     "documents": {
@@ -916,6 +1178,24 @@
     "ticketNotFound": "Ticket introuvable.",
     "unknownProject": "Projet inconnu.",
     "noWorkflowSheet": "Aucune fiche de workflow lisible dans workflows/.",
+    "noChain": "Pas de chain.yaml lisible à la racine du plugin : le parcours ne peut pas démarrer.",
+    "setup": {
+      "validated": "Validé : {{file}}. Commite-la seule, puis passe à la pièce suivante.",
+      "fix": "Correction sur {{file}} : {{text}}. Réécris la pièce dans son fichier, sans la commiter, puis attends que je valide.",
+      "skipped": "Passe {{file}} : on la fera plus tard. Ne l'écris pas ; passe à la pièce suivante.",
+      "revision": "Lance le skill jarvis:setup en révision : la fondation existe déjà. Relis chaque pièce contre le code d'aujourd'hui, dans l'ordre. Une pièce qui tient : dis-le en une ligne et passe. Une pièce qui a changé : réécris son fichier sans le commiter et attends que je valide."
+    },
+    "route": {
+      "resumed": "Tu reprends cette étape après une attente. Le dernier verdict était « {{verdict}} » ({{note}}). Relis le ticket : la personne a pu y répondre ou le compléter.",
+      "pausedByYou": "arrêtée par toi",
+      "notStarted": "l’étape n’a pas pu démarrer : {{error}}",
+      "reviewToFix": "La relecture a rendu « À corriger » ({{note}}). Sa liste de points, dans sa section du ticket, est ta prochaine tâche : ajoute-la au plan en cases, puis construis-la.",
+      "verifyRed": "Jarvis a lancé les commandes de vérification du projet après ton étape, et elles sont rouges. Corrige avant toute autre chose :\n\n{{log}}",
+      "remind": "Tu n’as pas rendu de verdict. Rends-le maintenant avec l’outil verdict du serveur atelier, même si ton travail s’est arrêté : dis pourquoi dans la note.",
+      "relaunched": "Une session précédente de cette étape s’est arrêtée avant son verdict. Reprends depuis le ticket : les cases cochées et les commits disent où elle en était.",
+      "crashedTwice": "l’étape s’est arrêtée deux fois sans verdict",
+    "answerHeading": "Réponse de la personne ({{at}})"
+    },
     "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
     "noWorktree": "Le ticket n'a pas de dossier de travail.",
     "noWorktreeYet": "Le ticket n'a pas encore de dossier de travail.",
@@ -924,6 +1204,7 @@
       "ticketGone": "Le ticket a disparu.",
       "notStarted": "La session de démo n'a pas démarré : {{error}}",
       "stoppedEarly": "La session de démo s'est arrêtée avant d'avoir rapporté toutes ses étapes.",
+      "replyKickoff": "La personne répond à ce que tu as constaté à la tentative {{attempt}} :\n\n{{reply}}\n\nC'est une nouvelle tentative. Si sa réponse est une question, réponds-lui d'abord ici. Sinon, tiens-en compte : réécris le plan avec demo_plan s'il le faut, rejoue les étapes avec demo_step, et termine par demo_summary si une étape n'est pas ok.",
       "alreadyRunning": "La démo de ce ticket tourne déjà."
     },
     "release": {
