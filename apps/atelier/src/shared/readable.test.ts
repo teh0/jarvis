@@ -16,7 +16,7 @@ const SPEC = { pattern: 'docs/superpowers/specs/*.md', label: 'Spec' }
 
 /** The real ticket's thread (fixture), as the main process serves it. */
 function thread(documents = [PLAN, SPEC]): ThreadEvent[] {
-  const e = newThreadState('/Users/moi/.ignobles/worktrees/appli/tmv2mwp98')
+  const e = newThreadState('/Users/moi/.acme/worktrees/appli/tmv2mwp98')
   e.documents = documents
   const markers = [{ pattern: '^Ruling:', label: 'décision' }]
   const out = readEvents(readFixture('session.jsonl'), markers, e)

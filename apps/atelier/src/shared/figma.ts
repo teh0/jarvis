@@ -135,7 +135,7 @@ export function isGoogleSignIn(url: string): boolean {
 export function chromeUserAgent(ua: string): string {
   return ua
     .replace(/\s+Electron\/\S+/g, '')
-    .replace(/\s+(?:jarvis|ignobles-atelier|atelier)\/\S+/gi, '')
+    .replace(/\s+(?:jarvis(?:-app)?|atelier)\/\S+/gi, '')
     .replace(/\s{2,}/g, ' ')
     .trim()
 }

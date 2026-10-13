@@ -279,8 +279,8 @@ export function githubSlug(repo: string): string | null {
   return m ? m[1] : null
 }
 
-/** How deep the repo search goes: ~/Sites/les-ignobles/clients/<client>/<repo> is four levels. */
-export const REPO_DEPTH = 5
+/** How deep the repo search goes: ~/Sites/<studio>/clients/<client>/<repo> is five levels. */
+export const REPO_DEPTH = 6
 
 /**
  * The git repos under a root. A repo can hold another repo (its own `.git`,

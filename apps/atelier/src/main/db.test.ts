@@ -187,7 +187,7 @@ describe('the set-up migration', () => {
   it('adds the set-up tables to an existing base, projects kept and without a set-up', () => {
     const d = new DatabaseSync(':memory:')
     migrate(d, STEP_NAMES.indexOf('project set-up: step reached, choices on sub-projects'))
-    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Les-Ignobles/basta', 'basta', '')").run()
+    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Acme/basta', 'basta', '')").run()
 
     migrate(d)
 
@@ -292,7 +292,7 @@ describe('the project creation draft', () => {
   it('adds its tables to an existing base, empty', () => {
     const d = new DatabaseSync(':memory:')
     migrate(d, STEP_NAMES.indexOf('project creation draft: decisions and their state'))
-    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Les-Ignobles/basta', 'basta', '')").run()
+    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Acme/basta', 'basta', '')").run()
 
     migrate(d)
 

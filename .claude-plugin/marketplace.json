@@ -1,10 +1,10 @@
 {
-  "name": "ignobles",
+  "name": "jarvis",
   "owner": {
-    "name": "Les Ignobles",
-    "url": "https://github.com/Les-Ignobles"
+    "name": "Theo",
+    "url": "https://github.com/teh0"
   },
-  "description": "Les skills du studio Les Ignobles, en plugin Claude Code installable.",
+  "description": "Les skills de Jarvis, en plugin Claude Code installable.",
   "plugins": [
     {
       "name": "jarvis",

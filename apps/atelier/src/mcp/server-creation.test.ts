@@ -70,7 +70,7 @@ describe('the MCP server, for a creation session', () => {
     expect(bad.text).toContain('minuscules')
     expect((await callTool('creation_project_set', { field: 'visibility', value: 'secret', why: 'x' })).isError).toBe(true)
     expect((await callTool('creation_project_set', { field: 'colour', value: 'bleu', why: 'x' })).isError).toBe(true)
-    const noWhy = await callTool('creation_project_set', { field: 'org', value: 'Les-Ignobles', why: ' ' })
+    const noWhy = await callTool('creation_project_set', { field: 'org', value: 'Acme', why: ' ' })
     expect(noWhy).toMatchObject({ isError: true })
     expect(noWhy.text).toContain('pourquoi')
   })
@@ -173,15 +173,15 @@ describe('the MCP server, for a creation session', () => {
 
   it('attaches each Figma link to its account: guessed when there is one, asked when there are several', async () => {
     const a = 'https://www.figma.com/design/Acc1/Un'
-    db.prepare("insert into figma_account (id, name, slug, created_at) values (1, 'Les Ignobles', 'les-ignobles', '')").run()
+    db.prepare("insert into figma_account (id, name, slug, created_at) values (1, 'Acme', 'acme', '')").run()
     expect((await callTool('creation_figma_set', { link: a, why: 'x' })).isError).toBe(false)
-    expect(JSON.parse(row('figma.Acc1')!.data)).toEqual({ account: 'les-ignobles' })
+    expect(JSON.parse(row('figma.Acc1')!.data)).toEqual({ account: 'acme' })
 
     db.prepare("insert into figma_account (id, name, slug, created_at) values (2, 'Basta', 'basta', '')").run()
     const b = 'https://www.figma.com/design/Acc2/Deux'
     const asked = await callTool('creation_figma_set', { link: b, why: 'x' })
     expect(asked.isError).toBe(true)
-    expect(asked.text).toContain('Les Ignobles')
+    expect(asked.text).toContain('Acme')
     expect(asked.text).toContain('Basta')
     expect((await callTool('creation_figma_set', { link: b, why: 'x', account: 'Inconnu' })).isError).toBe(true)
     expect((await callTool('creation_figma_set', { link: b, why: 'x', account: 'basta' })).isError).toBe(false)

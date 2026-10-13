@@ -271,7 +271,7 @@ export function requeueInterrupted(): number {
  */
 export function demoRole(sheet: Partial<SheetText> | null, hasFoundation = false): string {
   return [
-    "Tu fais la DÉMO d'un ticket de Jarvis, l'app de bureau du studio Les Ignobles. Une autre",
+    "Tu fais la DÉMO d'un ticket de Jarvis, l'app de bureau. Une autre",
     "session a écrit le code ; toi, tu ne l'as pas vu s'écrire, et c'est ta qualité. Tu tournes",
     "dans le dossier de travail du ticket : un worktree git sur sa branche.",
     '',

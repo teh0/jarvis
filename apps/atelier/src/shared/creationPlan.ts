@@ -139,7 +139,8 @@ export function planOf(decisions: Decision[], opts: { github: boolean; home?: st
       ])
     else if (p.stack === 'Flutter')
       run(`part:${p.id}`, label, [
-        'flutter', 'create', '--org', 'com.lesignobles', '--project-name', p.id.replace(/-/g, '_'),
+        // The app's bundle id starts with the GitHub organisation chosen for its repo.
+        'flutter', 'create', '--org', `com.${org.toLowerCase().replace(/[^a-z0-9]/g, '') || 'example'}`, '--project-name', p.id.replace(/-/g, '_'),
         '--platforms', 'ios,android', '--empty', '--no-pub', p.folder,
       ])
     else if (p.stack === 'NestJS')

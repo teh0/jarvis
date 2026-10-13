@@ -20,7 +20,7 @@ const d = (key: string, value: string, more: Partial<Decision> = {}): Decision =
 const decisionsFor = (location: string): Decision[] => [
   d('project.name', 'fitcoach'),
   d('project.location', location),
-  d('project.org', 'Les-Ignobles'),
+  d('project.org', 'Acme'),
   d('project.workflow', 'superpowers'),
   d('part.landing', 'apps/landing', { label: 'Landing', position: 1 }),
   d('part.mobile', 'apps/mobile', { label: 'App mobile', position: 2 }),
@@ -55,7 +55,7 @@ function fakeRunner(fail: (argv: string[]) => boolean = () => false): { run: Run
       writeFileSync(join(dir, 'pubspec.yaml'), 'name: mobile\ndependencies:\n  flutter:\n    sdk: flutter\n')
     }
     if (bin === 'git' && args[0] === 'commit') return { code: 0, output: '[main (root-commit) 1a2b3c4] Squelette\n' }
-    if (bin === 'gh') return { code: 0, output: 'https://github.com/Les-Ignobles/fitcoach\n' }
+    if (bin === 'gh') return { code: 0, output: 'https://github.com/Acme/fitcoach\n' }
     return { code: 0, output: '' }
   }
   return { run, calls }
@@ -132,7 +132,7 @@ describe('creating the project', () => {
     ])
     // The decisions are created, with their proof.
     const after = Object.fromEntries(creationDecisions(id).map((x) => [x.key, x]))
-    expect(after['project.org']).toMatchObject({ state: 'created', proof: 'https://github.com/Les-Ignobles/fitcoach' })
+    expect(after['project.org']).toMatchObject({ state: 'created', proof: 'https://github.com/Acme/fitcoach' })
     expect(after['part.mobile.stack'].proof).toMatch(/^flutter create .* → 0$/)
     expect(after['part.mobile.architecture'].proof).toBe('ticket « Concevoir l’architecture de apps/mobile »')
     expect(after['manifest.product'].proof).toBe('AGENTS.md · commit 1a2b3c4')

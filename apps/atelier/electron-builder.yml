@@ -1,6 +1,6 @@
 # Jarvis.app, built on this Mac (« version locale ») : non signée par Apple, signée
 # ad hoc — macOS fait confiance à ce que la machine a fabriqué elle-même.
-appId: com.lesignobles.jarvis
+appId: com.teh0.jarvis
 productName: Jarvis
 directories:
   output: dist

@@ -74,8 +74,8 @@ describe('« Ajouter le projet »', () => {
   it('declares the project with its sub-projects, workflow and Figma files, and writes nothing in the repo unless asked', () => {
     const repo = mkdtempSync(join(tmpdir(), 'import-repo-'))
     const c = draft(repo)
-    expect(addImportedProject(c.id, { slug: 'Les-Ignobles/pol', workflows: ['superpowers', 'matt'], writeInRepo: false })).toEqual({ ok: true, written: [] })
-    expect(declaredProjects().find((x) => x.path === repo)).toMatchObject({ slug: 'Les-Ignobles/pol', name: 'pol' })
+    expect(addImportedProject(c.id, { slug: 'Acme/pol', workflows: ['superpowers', 'matt'], writeInRepo: false })).toEqual({ ok: true, written: [] })
+    expect(declaredProjects().find((x) => x.path === repo)).toMatchObject({ slug: 'Acme/pol', name: 'pol' })
     expect(scopeChoices(repo)).toEqual([
       { path: 'apps/mobile/', kept: true, kind: 'app', added: false },
       { path: 'scripts/', kept: false, kind: 'tool', added: false },
@@ -91,7 +91,7 @@ describe('« Ajouter le projet »', () => {
   it('writes the manifest in the repo when you tick it', () => {
     const repo = mkdtempSync(join(tmpdir(), 'import-repo-'))
     const c = draft(repo)
-    expect(addImportedProject(c.id, { slug: 'Les-Ignobles/pol', workflows: [], writeInRepo: true })).toEqual({ ok: true, written: ['AGENTS.md'] })
+    expect(addImportedProject(c.id, { slug: 'Acme/pol', workflows: [], writeInRepo: true })).toEqual({ ok: true, written: ['AGENTS.md'] })
     expect(readFileSync(join(repo, 'AGENTS.md'), 'utf8')).toContain('Une app.')
   })
 })

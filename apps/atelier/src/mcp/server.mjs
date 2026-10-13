@@ -783,7 +783,7 @@ const TOOLS = [
   {
     name: 'creation_project_set',
     description:
-      "Écrire une décision sur le projet lui-même, avec son pourquoi en une phrase. « name » : court, en minuscules, avec des tirets (fitcoach) ; le dossier et le dépôt le prennent. « location » : le dossier où il sera créé, chemin absolu ou en ~/. « org » : l'organisation GitHub du dépôt (Les-Ignobles par défaut, celle du client si l'utilisateur le dit). « visibility » : private (par défaut) ou public. « workflow » : le workflow proposé par défaut.",
+      "Écrire une décision sur le projet lui-même, avec son pourquoi en une phrase. « name » : court, en minuscules, avec des tirets (fitcoach) ; le dossier et le dépôt le prennent. « location » : le dossier où il sera créé, chemin absolu ou en ~/. « org » : l'organisation GitHub du dépôt (mon-org par défaut, celle du client si l'utilisateur le dit). « visibility » : private (par défaut) ou public. « workflow » : le workflow proposé par défaut.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -1004,7 +1004,7 @@ const CLOSED = "ce brouillon de projet est fermé (abandonné, ou déjà créé)
 function invalidCreationValue(key, value) {
   if (value === '') return 'la valeur est vide.'
   if (key === 'project.name' && !ID_PATTERN.test(value)) return 'le nom est court, en minuscules, avec des tirets (fitcoach, coach-pro).'
-  if (key === 'project.org' && !ORG_PATTERN.test(value)) return "l'organisation est un nom GitHub, sans espace (Les-Ignobles)."
+  if (key === 'project.org' && !ORG_PATTERN.test(value)) return "l'organisation est un nom GitHub, sans espace (mon-org)."
   if (key === 'project.location' && !/^(?:\/|~\/)/.test(value)) return "l'emplacement est un chemin absolu, ou qui commence par ~/."
   if (key === 'project.visibility' && value !== 'private' && value !== 'public') return 'la visibilité vaut private ou public.'
   if (/^part\.[^.]+$/.test(key) && !FOLDER_PATTERN.test(value))

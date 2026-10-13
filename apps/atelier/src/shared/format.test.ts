@@ -4,7 +4,7 @@ import { diff, formatDuration, shortId, formatTokens, prefixOf, relativeTime } f
 describe('prefix and short id', () => {
   it('takes the start of a short name, the initials of a long one', () => {
     expect(prefixOf('basta')).toBe('BAS')
-    expect(prefixOf('les-ignobles-ia')).toBe('LII')
+    expect(prefixOf('acme-web-app')).toBe('AWA')
     expect(prefixOf('mon appli')).toBe('MON')
     expect(prefixOf('Été')).toBe('ETE')
     expect(prefixOf('')).toBe('TCK')

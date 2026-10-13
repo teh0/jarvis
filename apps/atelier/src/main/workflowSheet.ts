@@ -205,7 +205,7 @@ export const workflowSheet = (root: string, name: string): WorkflowSheet | null 
  */
 export function workflowRole(f: WorkflowSheet, sheet: Partial<SheetText> | null): string {
   return [
-    "Tu travailles sur un ticket de Jarvis, l'app de bureau du studio Les Ignobles. Tu tournes",
+    "Tu travailles sur un ticket de Jarvis, l'app de bureau. Tu tournes",
     "dans le dossier de travail du ticket : un worktree git sur sa propre branche, créé pour lui.",
     '',
     "Les outils de Jarvis (serveur MCP « atelier ») :",

@@ -80,7 +80,7 @@ import { importOldCopies } from './legacyCopies.js'
 import * as thread from './thread.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
-import { APP_NAME, adoptLegacyData, dataFolder, worktreesFolder } from './dataFolder.js'
+import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
 import {
   figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView, figmaAccountOfData,
 } from './db.js'
@@ -125,12 +125,12 @@ app.setPath(
   process.env.ATELIER_DATA
     ? process.env.ATELIER_DATA
     : app.isPackaged
-      ? // Jarvis.app: ~/.jarvis/data, where an older one's data moves on first launch.
-        adoptLegacyData(app.getPath('appData'), dataFolder(homedir()))
+      ? // Jarvis.app: ~/.jarvis/data.
+        dataFolder(homedir())
       : dataFolder(homedir(), true),
 )
 
-/** The repo as a single path segment: "Les-Ignobles/basta" → "basta". */
+/** The repo as a single path segment: "acme/shop" → "shop". */
 const folderSlug = (slug: string): string =>
   (slug.split('/').pop() || slug).replace(/[^A-Za-z0-9._-]+/g, '-')
 
@@ -731,7 +731,7 @@ app.whenReady().then(() => {
     }
   })
 
-  electronApp.setAppUserModelId('studio.lesignobles.atelier')
+  electronApp.setAppUserModelId('jarvis')
   app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
 
   // The database lives in the app's data folder, not in the repo.

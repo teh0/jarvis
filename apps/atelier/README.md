@@ -41,8 +41,7 @@ nom de l'app, et le renommer ferait démarrer sur une base vide. Il est fixé à
 `chain.yaml`, méthodes, workflows) et le serveur MCP en un seul fichier. Elle n'est pas signée
 par Apple (signature ad hoc) : fabriquée sur cette machine, macOS l'ouvre sans notarisation. Elle
 a ses fichiers sous `~/.jarvis` (`data/`, `worktrees/`, `build/`), le Jarvis de développement sous
-`~/.jarvis-dev` : les deux tournent en même temps sans se toucher. Une Jarvis.app d'avant 1.0.2
-déplace seule ses données de `Application Support/ignobles-atelier` au premier lancement.
+`~/.jarvis-dev` : les deux tournent en même temps sans se toucher.
 
 **Une version** est un tag `jarvis-v<version>` poussé sur le dépôt. Jarvis.app regarde au
 lancement puis toutes les six heures ; une version plus récente se voit à côté de « Réglages » et

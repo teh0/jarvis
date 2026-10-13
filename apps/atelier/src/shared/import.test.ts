@@ -54,7 +54,7 @@ const seeded = (): Decision[] =>
   seedImport({
     path: '/tmp/pol',
     name: 'pol',
-    slug: 'Les-Ignobles/pol',
+    slug: 'Acme/pol',
     rows: POL_ROWS,
     servers: { supabase: { type: 'http', url: 'https://mcp.supabase.com/mcp', headers: { Authorization: 'Bearer ${SUPABASE_ACCESS_TOKEN}' } } },
   }).map((s, i) => d(s.key, s.value, { ...s, position: i + 1 }))
@@ -76,7 +76,7 @@ describe('seeding an imported project', () => {
     expect(at('project.name')).toMatchObject({ value: 'pol', state: 'proposed' })
     // You chose the folder: it is kept, and it can't move.
     expect(at('project.location')).toMatchObject({ value: '/tmp/pol', state: 'kept', by: 'you' })
-    expect(at('project.org')).toMatchObject({ value: 'Les-Ignobles' })
+    expect(at('project.org')).toMatchObject({ value: 'Acme' })
     expect(at('part.apps-mobile')).toMatchObject({ value: 'apps/mobile', label: 'mobile', why: 'pubspec.yaml' })
     expect(at('part.apps-mobile.stack')).toMatchObject({ value: 'Flutter' })
     expect(importedPartOf(at('part.scripts-seed')!)).toMatchObject({ scope: 'scripts/seed/', kept: false, kind: 'tool' })

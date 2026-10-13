@@ -10,7 +10,7 @@ import { t } from './i18n/index.js'
 
 /**
  * A project's prefix, in three capital letters: "basta" → "BAS",
- * "les-ignobles-ia" → "LII". Three or more words give their initials;
+ * "acme-web-app" → "AWA". Three or more words give their initials;
  * otherwise we take the start of the name. It is derived, not stored: renaming
  * a project renames its tickets, but their number stays.
  */

@@ -659,7 +659,7 @@
   "figmaAccounts": {
     "restart": "Redémarre Jarvis pour ajouter des comptes Figma.",
     "none": "Aucun compte Figma : les onglets Figma gardent la connexion commune.",
-    "namePlaceholder": "Nom du compte : Les Ignobles, Basta…",
+    "namePlaceholder": "Nom du compte : le studio, Basta…",
     "nameLabel": "Nom du nouveau compte Figma",
     "remove": "Retirer le compte",
     "confirmRemove": "Retirer {{name}} ?",

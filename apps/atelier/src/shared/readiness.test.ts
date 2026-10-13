@@ -19,7 +19,7 @@ const d = (key: string, value: string, more: Partial<Decision> = {}): Decision =
 const part = (id: string, scope: string, kept = true): Decision =>
   d(`part.${id}`, scope.replace(/\/$/, ''), { data: JSON.stringify({ scope, kept, kind: 'app', added: false }) })
 
-const IMPORT: ReadyFacts = { mode: 'import', declared: false, github: 'Les-Ignobles/pol', sheet: null, env: {} }
+const IMPORT: ReadyFacts = { mode: 'import', declared: false, github: 'Acme/pol', sheet: null, env: {} }
 
 const stateOf = (lines: ReturnType<typeof readyLines>, id: string) => lines.find((l) => l.id === id)?.state
 
@@ -98,13 +98,13 @@ describe('« Prêt pour un premier ticket »', () => {
 
   it('works for a creation too: the project and its repo come with « Créer le projet »', () => {
     const lines = readyLines(
-      [d('project.name', 'fitcoach'), d('project.org', 'Les-Ignobles'), d('part.mobile', 'apps/mobile'), d('figma.abc', 'https://www.figma.com/design/abc/x', { label: 'App' })],
+      [d('project.name', 'fitcoach'), d('project.org', 'Acme'), d('part.mobile', 'apps/mobile'), d('figma.abc', 'https://www.figma.com/design/abc/x', { label: 'App' })],
       { mode: 'create', declared: false, github: null, sheet: null, env: {} },
     )
     expect(stateOf(lines, 'project')).toBe('todo')
     const github = lines.find((l) => l.id === 'github')!
     expect(github.state).toBe('todo')
-    expect(github.detail).toContain('Les-Ignobles/fitcoach')
+    expect(github.detail).toContain('Acme/fitcoach')
     expect(stateOf(lines, 'parts')).toBe('done')
     expect(stateOf(lines, 'figma')).toBe('done')
   })

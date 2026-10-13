@@ -97,7 +97,7 @@ describe('an account’s MCP access', () => {
 describe('Framelink in a session', () => {
   it('goes in the MCP file with `${VAR}`, and the token only in the environment', async () => {
     process.env['ATELIER_BASE'] = ':memory:'
-    const studio = addFigmaAccount('Les Ignobles Session').at(-1)!
+    const studio = addFigmaAccount('Acme Session').at(-1)!
     const client = addFigmaAccount('Basta Session').at(-1)!
     const display = addFigmaAccount('Affichage seul').at(-1)!
     await addToken(studio.id, TOKEN, 90, { cipher, fetch: fakeFigma(ME).fetch })
@@ -105,13 +105,13 @@ describe('Framelink in a session', () => {
 
     const s = sessionFigma([studio.id, display.id], cipher)
     // The client's account isn't asked for; the display-only one has no token.
-    expect(Object.keys(s.servers)).toEqual(['figma-les-ignobles-session'])
-    expect(s.servers['figma-les-ignobles-session']).toEqual({
+    expect(Object.keys(s.servers)).toEqual(['figma-acme-session'])
+    expect(s.servers['figma-acme-session']).toEqual({
       command: 'npx',
       args: ['-y', 'figma-developer-mcp@0.13.2', '--stdio', '--env=/dev/null', '--no-telemetry', '--skip-image-downloads'],
-      env: { FIGMA_API_KEY: '${JARVIS_FIGMA_TOKEN_LES_IGNOBLES_SESSION}' },
+      env: { FIGMA_API_KEY: '${JARVIS_FIGMA_TOKEN_ACME_SESSION}' },
     })
-    expect(s.env).toEqual({ JARVIS_FIGMA_TOKEN_LES_IGNOBLES_SESSION: TOKEN })
+    expect(s.env).toEqual({ JARVIS_FIGMA_TOKEN_ACME_SESSION: TOKEN })
 
     init(mkdtempSync(join(tmpdir(), 'atelier-figma-')))
     create('t1')
@@ -119,8 +119,8 @@ describe('Framelink in a session', () => {
     const file = mcpConfig('t1', repo, { phase: 'workflow', server: 's.mjs', dbPath: '', session: 's' }, s.servers)
     const written = readFileSync(file, 'utf8')
     expect(written).not.toContain(TOKEN)
-    expect(JSON.parse(written).mcpServers['figma-les-ignobles-session'].env.FIGMA_API_KEY).toBe(
-      '${JARVIS_FIGMA_TOKEN_LES_IGNOBLES_SESSION}',
+    expect(JSON.parse(written).mcpServers['figma-acme-session'].env.FIGMA_API_KEY).toBe(
+      '${JARVIS_FIGMA_TOKEN_ACME_SESSION}',
     )
     expect(JSON.parse(written).mcpServers.atelier).toBeDefined()
 

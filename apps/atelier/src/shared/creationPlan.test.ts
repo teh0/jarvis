@@ -34,7 +34,7 @@ const STRIPE = d('mcp.stripe', 'stripe', {
 const FITCOACH: Decision[] = [
   d('project.name', 'fitcoach'),
   d('project.location', '~/Sites/clients/fitcoach'),
-  d('project.org', 'Les-Ignobles'),
+  d('project.org', 'Acme'),
   d('project.visibility', 'private'),
   d('project.workflow', 'superpowers'),
   d('part.landing', 'apps/landing', { label: 'Landing', position: 1 }),
@@ -62,7 +62,7 @@ describe('the steps that create the project', () => {
       'git init',
       'mkdir -p apps',
       'npx --yes create-next-app@16 apps/landing --yes --ts --tailwind --eslint --app --src-dir --use-pnpm --skip-install --disable-git',
-      'flutter create --org com.lesignobles --project-name mobile --platforms ios,android --empty --no-pub apps/mobile',
+      'flutter create --org com.acme --project-name mobile --platforms ios,android --empty --no-pub apps/mobile',
       'mkdir -p services',
       'npx --yes @nestjs/cli@11 new api --directory services/api --package-manager pnpm --skip-install --skip-git --strict',
       'package.json, pnpm-workspace.yaml ← apps/landing, services/api',
@@ -71,7 +71,7 @@ describe('the steps that create the project', () => {
       '.mcp.json ← stripe',
       'git add -A',
       'git commit -m Squelette',
-      'gh repo create Les-Ignobles/fitcoach --private --source=. --remote=origin --push',
+      'gh repo create Acme/fitcoach --private --source=. --remote=origin --push',
       'Jarvis ← le projet, son workflow, ses fichiers Figma, ses sous-projets',
       'Jarvis ← 3 tickets, un par partie',
     ])
@@ -166,8 +166,8 @@ describe('the files Jarvis writes', () => {
 describe('after the creation', () => {
   it('reads the commit and the repo in the commands’ output', () => {
     expect(commitOf('[main (root-commit) 1a2b3c4] Squelette\n 12 files changed')).toBe('1a2b3c4')
-    expect(repoUrlOf('✓ Created repository Les-Ignobles/fitcoach on github.com\n  https://github.com/Les-Ignobles/fitcoach\n')).toBe(
-      'https://github.com/Les-Ignobles/fitcoach',
+    expect(repoUrlOf('✓ Created repository Acme/fitcoach on github.com\n  https://github.com/Acme/fitcoach\n')).toBe(
+      'https://github.com/Acme/fitcoach',
     )
     expect(commitOf('nothing')).toBe('')
   })
@@ -176,13 +176,13 @@ describe('after the creation', () => {
     const p = proofsOf(FITCOACH, {
       root: '/Users/theo/Sites/clients/fitcoach',
       commit: '1a2b3c4',
-      repoUrl: 'https://github.com/Les-Ignobles/fitcoach',
+      repoUrl: 'https://github.com/Acme/fitcoach',
       steps: { 'part:mobile': 'flutter create … → 0' },
       tickets: { mobile: 'Concevoir l’architecture de apps/mobile' },
       figma: ['figma.app'],
     })
     expect(p['project.name']).toBe('/Users/theo/Sites/clients/fitcoach')
-    expect(p['project.org']).toBe('https://github.com/Les-Ignobles/fitcoach')
+    expect(p['project.org']).toBe('https://github.com/Acme/fitcoach')
     expect(p['part.mobile.stack']).toBe('flutter create … → 0')
     expect(p['part.mobile.architecture']).toBe('ticket « Concevoir l’architecture de apps/mobile »')
     expect(p['choice.payments']).toBe('AGENTS.md · commit 1a2b3c4')

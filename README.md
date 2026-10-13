@@ -3,7 +3,7 @@
 **Un client signale un problème. Tu en fais un ticket en dix secondes, une capture suffit. L'IA
 s'occupe du reste en fond, et tu ne reviens que pour regarder la preuve que c'est réglé.**
 
-Jarvis est une app de bureau, pensée pour le studio Les Ignobles : du Flutter côté mobile, du
+Jarvis est une app de bureau, pensée pour un studio de dev : du Flutter côté mobile, du
 TypeScript côté back-offices et back-ends. Il fait tourner des workflows IA existants, comme
 superpowers ou celui de Matt Pocock, et leur ajoute ce qui leur manque : un écran.
 

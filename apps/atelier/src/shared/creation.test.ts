@@ -36,7 +36,7 @@ const d = (key: string, value: string, more: Partial<Decision> = {}): Decision =
 const FITCOACH: Decision[] = [
   d('project.name', 'fitcoach'),
   d('project.location', '~/Sites/clients/fitcoach'),
-  d('project.org', 'Les-Ignobles'),
+  d('project.org', 'Acme'),
   d('project.visibility', 'private'),
   d('project.workflow', 'superpowers'),
   d('part.landing', 'apps/landing', { label: 'Landing' }),
@@ -121,7 +121,7 @@ describe('the tree of the project', () => {
     expect(mobile.meta).toBe('Flutter · À concevoir')
     expect(mobile.decisions.map((x) => x.key)).toEqual(['part.mobile', 'part.mobile.stack', 'part.mobile.architecture'])
     expect(tree.find((n) => n.id === 'part:api')!.meta).toBe('NestJS')
-    expect(tree.find((n) => n.id === 'root')!.meta).toBe('Les-Ignobles/fitcoach · privé')
+    expect(tree.find((n) => n.id === 'root')!.meta).toBe('Acme/fitcoach · privé')
     expect(tree.find((n) => n.id === 'mcp')!.meta).toBe('stripe · figma')
     expect(tree.find((n) => n.id === 'agents')!.decisions.map((x) => x.key)).toEqual(['manifest.product', 'choice.payments'])
   })
@@ -180,8 +180,8 @@ describe('the values a decision takes', () => {
     expect(invalidValue('part.mobile', '.')).toBeNull()
     expect(invalidValue('part.mobile', '../ailleurs')).toBe('folder')
     expect(invalidValue('part.mobile', '/abs')).toBe('folder')
-    expect(invalidValue('project.org', 'Les-Ignobles')).toBeNull()
-    expect(invalidValue('project.org', 'les ignobles')).toBe('org')
+    expect(invalidValue('project.org', 'Acme')).toBeNull()
+    expect(invalidValue('project.org', 'les acme')).toBe('org')
     expect(invalidValue('project.location', '~/Sites/fitcoach')).toBeNull()
     expect(invalidValue('project.location', 'Sites/fitcoach')).toBe('location')
     expect(invalidValue('project.visibility', 'public')).toBeNull()

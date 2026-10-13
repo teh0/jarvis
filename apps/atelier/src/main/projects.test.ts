@@ -27,20 +27,20 @@ function tree(files: Record<string, string | object>): string {
 const repo = (path: string): Record<string, string> => ({ [`${path}/.git/HEAD`]: 'ref: refs/heads/main\n' })
 
 describe('findRepos', () => {
-  it('finds repos four levels under the root, like ~/Sites/les-ignobles/clients/<client>/<repo>', () => {
+  it('finds repos four levels under the root, like ~/Sites/acme/clients/<client>/<repo>', () => {
     const root = tree({
-      ...repo('les-ignobles/clients/basta/basta'),
-      ...repo('les-ignobles/clients/pol/pol'),
-      ...repo('les-ignobles/clients/fitness-camp/fitnesscamp-app'),
-      ...repo('les-ignobles/clients/lp/lp-website'),
-      ...repo('les-ignobles/internal/appwin-v2'),
+      ...repo('acme/clients/basta/basta'),
+      ...repo('acme/clients/pol/pol'),
+      ...repo('acme/clients/fitness-camp/fitnesscamp-app'),
+      ...repo('acme/clients/lp/lp-website'),
+      ...repo('acme/internal/appwin-v2'),
     })
     expect(findRepos(root).map((r) => r.slice(root.length + 1)).sort()).toEqual([
-      'les-ignobles/clients/basta/basta',
-      'les-ignobles/clients/fitness-camp/fitnesscamp-app',
-      'les-ignobles/clients/lp/lp-website',
-      'les-ignobles/clients/pol/pol',
-      'les-ignobles/internal/appwin-v2',
+      'acme/clients/basta/basta',
+      'acme/clients/fitness-camp/fitnesscamp-app',
+      'acme/clients/lp/lp-website',
+      'acme/clients/pol/pol',
+      'acme/internal/appwin-v2',
     ])
   })
 

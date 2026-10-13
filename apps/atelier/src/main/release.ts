@@ -76,7 +76,7 @@ export function releaseRole(sheet: Partial<SheetText> | null, hasFoundation = fa
   // old sheet only speaks for a project that has none yet.
   if (hasFoundation)
     return [
-      "Tu fais une LIVRAISON dans Jarvis, l'app de bureau du studio Les Ignobles : tu mets en prod un",
+      "Tu fais une LIVRAISON dans Jarvis, l'app de bureau : tu mets en prod un",
       "lot de tickets d'un projet. Tu tournes dans un dossier de travail créé pour elle : une copie du",
       'dépôt sur la branche principale, détachée.',
       '',
@@ -90,7 +90,7 @@ export function releaseRole(sheet: Partial<SheetText> | null, hasFoundation = fa
       ...guardrailsRole('', true),
     ].join('\n')
   return [
-    "Tu fais une LIVRAISON dans Jarvis, l'app de bureau du studio Les Ignobles : tu mets en prod un",
+    "Tu fais une LIVRAISON dans Jarvis, l'app de bureau : tu mets en prod un",
     "lot de tickets d'un projet. Tu tournes dans un dossier de travail créé pour elle : une copie du",
     'dépôt sur la branche principale, détachée.',
     '',

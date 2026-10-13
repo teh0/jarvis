@@ -73,7 +73,7 @@ describe('readEvents', () => {
 
   /** The real ticket's full thread: the session, then the implementing subagent. */
   function thread(markers = RULING): ThreadEvent[] {
-    const e = newThreadState('/Users/moi/.ignobles/worktrees/appli/tmv2mwp98')
+    const e = newThreadState('/Users/moi/.acme/worktrees/appli/tmv2mwp98')
     const out = readEvents(session, markers, e)
     linkSubagent(e, 'a8586ee19847a7bbb', meta.toolUseId)
     return [...out, ...readEvents(subagentLines, markers, e)].sort((a, b) => a.at.localeCompare(b.at))

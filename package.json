@@ -1,8 +1,8 @@
 {
-  "name": "ignobles",
+  "name": "jarvis",
   "private": true,
   "version": "0.1.0",
-  "description": "Le workflow des Ignobles : le flux en skills, et l'atelier qui le pilote.",
+  "description": "Jarvis : le flux en skills, et l'app qui le pilote.",
   "packageManager": "pnpm@10.24.0",
   "scripts": {
     "dev": "turbo run dev",

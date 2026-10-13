@@ -77,11 +77,11 @@ describe('the browser', () => {
 })
 
 describe('Figma accounts', () => {
-  const A = { id: 1, name: 'Les Ignobles', slug: 'les-ignobles' }
+  const A = { id: 1, name: 'Acme', slug: 'acme' }
   const B = { id: 2, name: 'Basta', slug: 'basta' }
 
   it('name an account by a stable slug, unique among the others', () => {
-    expect(accountSlug('Les Ignobles', [])).toBe('les-ignobles')
+    expect(accountSlug('Acme', [])).toBe('acme')
     expect(accountSlug('Équipe  Café!', [])).toBe('equipe-cafe')
     expect(accountSlug('Basta', ['basta'])).toBe('basta-2')
     expect(accountSlug('Basta', ['basta', 'basta-2'])).toBe('basta-3')
@@ -89,11 +89,11 @@ describe('Figma accounts', () => {
   })
 
   it('derive the connection, the server and the token variable from the slug', () => {
-    expect(partitionOf('les-ignobles')).toBe('persist:figma-les-ignobles')
+    expect(partitionOf('acme')).toBe('persist:figma-acme')
     // No account: the shared connection, as before accounts existed.
     expect(partitionOf(null)).toBe('persist:figma')
-    expect(serverNameOf('les-ignobles')).toBe('figma-les-ignobles')
-    expect(tokenVarOf('les-ignobles')).toBe('JARVIS_FIGMA_TOKEN_LES_IGNOBLES')
+    expect(serverNameOf('acme')).toBe('figma-acme')
+    expect(tokenVarOf('acme')).toBe('JARVIS_FIGMA_TOKEN_ACME')
   })
 
   it('give a link without account to the first account, or to none while there is none', () => {
@@ -169,7 +169,7 @@ describe('the Figma tab', () => {
 
 describe('signing in with Google in a Figma tab', () => {
   it('presents Chrome, not Electron nor the app', () => {
-    const ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) ignobles-atelier/0.1.0 Chrome/138.0.7204.100 Electron/37.2.0 Safari/537.36'
+    const ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) jarvis-app/0.1.0 Chrome/138.0.7204.100 Electron/37.2.0 Safari/537.36'
     expect(chromeUserAgent(ua)).toBe('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.7204.100 Safari/537.36')
   })
   it('keeps Google sign-in pages in Jarvis, and only those', () => {

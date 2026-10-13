@@ -102,4 +102,4 @@ export function survey(roots: string[]): Inventory {
   return { projects: list, surveyedAt: new Date().toISOString() }
 }
 
-export const defaultRoots = (): string[] => [join(homedir(), 'Sites', 'les-ignobles')]
+export const defaultRoots = (): string[] => [join(homedir(), 'Sites')]
