@@ -387,7 +387,7 @@
     "sessionClosed": "La session est close.",
     "resume": "Reprendre la session",
     "history": "Livraisons",
-    "noHistory": "Aucune livraison pour ce projet.",
+    "noHistory": "Aucune livraison pour l’instant.",
     "historyHint": "Elles partent de la page Tickets, colonne « À livrer ». Une livraison finie se rouvre : sa vue, et sa session reprise avec tout ce qu'elle a dit et fait."
   },
   "newTicketDialog": {
