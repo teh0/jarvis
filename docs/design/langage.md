@@ -382,6 +382,16 @@ durée mono. Un clic l'ouvre sur « Geste », « Attendu » et « Vu » en 13 px
 ouverte d'office ; un choix à la main l'emporte. La progression dit « Démo · en file, 2e » ou
 « Démo 3/5 », au dernier segment.
 
+**Plan** — `PlanView.tsx`, l'onglet Plan d'un ticket, lu par `shared/planTasks.ts`. Un plan qui a
+des tâches se lit comme le scénario d'une démo : en tête « Tâches · 2/4 », une barre de 4 px, et
+à droite `Segments` « Tâches / Texte » (« Texte » : le plan tel qu'écrit, en `Document`). Dessous,
+« Le brief » repliable (ouvert tant qu'aucune case n'est cochée), en `.doc`. Puis un `Cadre`, une
+ligne de 32 px par tâche — chevron, `IconeEtat` en gris (en attente, à moitié, fini), « Tâche 2 ·
+titre », `1/5` mono à droite. Une tâche finie est repliée, celle en cours ouverte (avant la
+première case, toutes) : ses fichiers en mono 12 px, puis ses étapes, une case en lecture seule à
+l'encre, le nom en gras, le détail en Markdown (un bloc de code reste du code). Un plan sans tâche
+reste un document.
+
 **Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`
 (Theo, 2026-10-12 : « point par point ça passe mieux »). Une page d'objet faite des motifs
 existants, **un point à la fois**, Jarvis toujours à côté :

@@ -104,6 +104,10 @@ own. A bug fix is usually one. Each task, in the ticket's language:
 - [ ] **Committed**: `<message, in the project's style>`
 ````
 
+Keep both forms as shown, whatever the language: the heading `### <Task> N: <title>`, and one
+`- [ ] **<Step>**: …` line per box with its detail indented under it. The app reads the tasks from
+them and shows the boxes ticking.
+
 What each step carries, and no more:
 
 - **Red**: the test code, whole: names, setup, assertions, exact values. It's the one place the

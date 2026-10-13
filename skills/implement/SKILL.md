@@ -36,7 +36,8 @@ they point to). Run `git status`: the plan may have left a red test in the worki
 task 1's starting point.
 
 **The checklist is your memory.** It lives in the plan: when the session gives a tool to write the
-plan, you tick it there, never in the ticket. Each task in the plan has its steps as checkboxes. If a task has
+plan (`plan_write`), you tick a box in place (`- [ ]` → `- [x]`, nothing else changed) and write the
+whole plan back with it, never in the ticket. Each task in the plan has its steps as checkboxes. If a task has
 none, write them under it before starting, the same for every task:
 
 ```
