@@ -282,12 +282,6 @@ describe('the right-click menu', () => {
 })
 
 describe('a layout saved by an older version', () => {
-  it('reads the French view names as the current ones', () => {
-    const raw = JSON.stringify({ panes: [{ tabs: ['ticket', 'modifs', 'fichiers', 'vue:3', 'navigateur'], active: 'modifs' }], closed: ['simulateur'] })
-    const d = readLayout(raw)
-    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'changes', 'files', 'view:3', 'browser'], active: 'changes' })
-    expect(d.closed).toEqual(['simulator'])
-  })
   it('drops the old workflows’ journal', () => {
     const d = readLayout(JSON.stringify({ panes: [{ tabs: ['ticket', 'journal', 'plan'], active: 'plan' }], known: ['journal'] }))
     expect(d.panes[0].tabs).toEqual(['ticket', 'plan'])

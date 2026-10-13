@@ -186,26 +186,6 @@ describe('readEvents', () => {
   })
 })
 
-describe('tool names from before and after the English rename', () => {
-  const call = (name: string, input: object): string =>
-    JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: `id-${name}`, name, input }] } })
-  it('reads a question, a plan and a step under either name', () => {
-    const kinds = (lines: string[]) => readEvents(lines).map((e) => [e.kind, e.text])
-    const before = kinds([
-      call('mcp__atelier__demander', { questions: [{ header: 'Spec' }] }),
-      call('mcp__atelier__demo_plan', { etapes: [{}, {}, {}] }),
-      call('mcp__atelier__demo_etape', { n: 1, statut: 'ok', note: 'vu' }),
-    ])
-    const after = kinds([
-      call('mcp__atelier__ask', { questions: [{ header: 'Spec' }] }),
-      call('mcp__atelier__demo_plan', { steps: [{}, {}, {}] }),
-      call('mcp__atelier__demo_step', { n: 1, status: 'ok', note: 'vu' }),
-    ])
-    expect(after).toEqual(before)
-    expect(after.map(([k]) => k)).toEqual(['question', 'verification', 'verification'])
-  })
-})
-
 describe('what counts as a test', () => {
   const run = (command: string) => {
     const s = newThreadState()

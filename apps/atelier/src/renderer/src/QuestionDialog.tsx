@@ -19,8 +19,6 @@ import { t } from '../../shared/i18n'
 type Question = {
   question: string
   context?: string
-  /** sessions started before the English rename */
-  contexte?: string
   header: string
   multiSelect?: boolean
   options: { label: string; description?: string }[]
@@ -40,7 +38,7 @@ type Question = {
  */
 function splitQuestion(q: Question): { question: string; context: string } {
   const raw = q.question.trim()
-  const given = (q.context ?? q.contexte)?.trim()
+  const given = q.context?.trim()
   if (given) return { question: raw, context: given }
   if (raw.length < 180) return { question: raw, context: '' }
   const i = raw.lastIndexOf('?')

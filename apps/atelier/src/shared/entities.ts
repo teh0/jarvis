@@ -17,15 +17,6 @@ export type ProjectRow = {
   added_at: string
 }
 
-/** A survey of the MCP servers, for the history. */
-export type SurveyRow = {
-  id: number
-  made_at: string
-  projects: number
-  servers: number
-  exposed: number
-}
-
 /**
  * A ticket, from the day it is captured to its pull request. It is born in the
  * atelier and only reaches GitHub at the end, as a record.
@@ -120,8 +111,6 @@ export type TicketInput = Pick<
     valid?: boolean
   }
 
-export type SettingRow = { key: string; value: string }
-
 /**
  * A terminal's key is "ticket:session", never the ticket alone.
  *
@@ -188,36 +177,9 @@ export type Ask = {
     question: string
     /** what you need to know to decide, in Markdown. Optional. */
     context?: string
-    /** the same, as asked by sessions started before the English rename */
-    contexte?: string
     header: string
     multiSelect?: boolean
     options: { label: string; description?: string }[]
   }[]
 }
 
-
-/**
- * A conversation turn, taken from the transcript Claude Code writes.
- *
- * The terminal shows what is displayed; this shows what was SAID. The agent's
- * actions fit on one line — "read recipe-form.tsx" — where the terminal
- * unrolls the whole output.
- */
-export type Turn =
-  | { kind: 'humain'; text: string; at: string }
-  | { kind: 'agent'; text: string; at: string }
-  /** What the agent said to itself. Collapsed by default: it is context, not
-   *  conversation, but hiding it entirely makes its choices opaque. */
-  | { kind: 'pensee'; text: string; at: string }
-  | {
-      kind: 'outil'
-      name: string
-      /** The MCP server the tool comes from. Empty for built-in tools. */
-      server: string
-      summary: string
-      /** What the tool RETURNED, for anyone who wants to check without opening the terminal. */
-      detail: string
-      failed: boolean
-      at: string
-    }

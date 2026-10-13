@@ -748,7 +748,7 @@ function QuestionCard({ ask, folderId }: { ask: Ask; folderId: string }): React.
   const q = ask.questions[i]
   const [picked, setPicked] = useState(q ? optionLabel(q.options[0]?.label ?? '') : '')
   const [free, setFree] = useState('')
-  const context = (q?.context ?? q?.contexte ?? '').trim()
+  const context = (q?.context ?? '').trim()
 
   const answer = (r: string): void => {
     if (!r) return

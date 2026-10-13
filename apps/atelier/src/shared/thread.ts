@@ -479,20 +479,18 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
         }
         out.push(...findMarkers(state, written, markers, { at, agent }))
       } else if (name.endsWith('__demo_plan')) {
-        // Transcripts from before the English rename carry the French names.
-        const steps = e.steps ?? e.etapes
-        const n = Array.isArray(steps) ? steps.length : 0
+        const n = Array.isArray(e.steps) ? e.steps.length : 0
         out.push({ at, agent, kind: 'verification', text: t('thread.verificationPlan'), n: 0, stepCount: n })
-      } else if (name.endsWith('__demo_step') || name.endsWith('__demo_etape')) {
+      } else if (name.endsWith('__demo_step')) {
         out.push({
           at,
           agent,
           kind: 'verification',
           text: truncate(firstLine(String(e.note ?? '')), 140),
           n: Number(e.n) || 0,
-          status: String(e.status ?? e.statut ?? ''),
+          status: String(e.status ?? ''),
         })
-      } else if (name === 'AskUserQuestion' || name.endsWith('__ask') || name.endsWith('__demander')) {
+      } else if (name === 'AskUserQuestion' || name.endsWith('__ask')) {
         const qs = Array.isArray(e.questions) ? (e.questions as JsonLine[]) : []
         const titles = qs.map((q) => String(q?.header || q?.question || '').trim()).filter(Boolean)
         if (callId) state.questions.add(callId)

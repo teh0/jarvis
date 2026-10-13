@@ -177,9 +177,9 @@ describe('structureChapters, on a demo session', () => {
   const toolCall = (id: string, name: string, input: Record<string, unknown>, at: string): string =>
     JSON.stringify({ type: 'assistant', timestamp: at, message: { content: [{ type: 'tool_use', id, name, input }] } })
   const lines = [
-    toolCall('a1', 'mcp__atelier__demo_plan', { etapes: [{}, {}, {}] }, '2026-10-10T10:00:00Z'),
-    toolCall('a2', 'mcp__atelier__demo_etape', { n: 1, statut: 'ok', note: 'la liste est juste' }, '2026-10-10T10:01:00Z'),
-    toolCall('a3', 'mcp__atelier__demo_etape', { n: 2, statut: 'echec', note: 'une ligne à 0\nencore' }, '2026-10-10T10:02:00Z'),
+    toolCall('a1', 'mcp__atelier__demo_plan', { steps: [{}, {}, {}] }, '2026-10-10T10:00:00Z'),
+    toolCall('a2', 'mcp__atelier__demo_step', { n: 1, status: 'ok', note: 'la liste est juste' }, '2026-10-10T10:01:00Z'),
+    toolCall('a3', 'mcp__atelier__demo_step', { n: 2, status: 'failed', note: 'une ligne à 0\nencore' }, '2026-10-10T10:02:00Z'),
   ]
 
   it('the verification plan and each step surface, without expanding', () => {
@@ -187,7 +187,7 @@ describe('structureChapters, on a demo session', () => {
     expect(c.highlights).toEqual([
       { kind: 'verification', at: '2026-10-10T10:00:00Z', n: 0, status: '', text: 'Plan de vérification', stepCount: 3 },
       { kind: 'verification', at: '2026-10-10T10:01:00Z', n: 1, status: 'ok', text: 'la liste est juste', stepCount: 0 },
-      { kind: 'verification', at: '2026-10-10T10:02:00Z', n: 2, status: 'echec', text: 'une ligne à 0', stepCount: 0 },
+      { kind: 'verification', at: '2026-10-10T10:02:00Z', n: 2, status: 'failed', text: 'une ligne à 0', stepCount: 0 },
     ])
   })
 })

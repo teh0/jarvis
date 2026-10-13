@@ -310,31 +310,22 @@ export function pruneViews(d: Layout, exists: (v: View) => boolean): Layout {
   })
 }
 
-/** Read back a saved layout; anything unreadable returns the initial layout. */
-/** Views saved by older versions under their French names. */
-const OLD_VIEW_NAMES: Record<string, View> = {
-  modifs: 'changes',
-  fichiers: 'files',
-  navigateur: 'browser',
-  simulateur: 'simulator',
-}
-const currentViewName = (v: string): View =>
-  OLD_VIEW_NAMES[v] ?? (v.startsWith('vue:') ? `view:${v.slice(4)}` : v)
 /** Views that no longer exist: the old workflows' journal. */
 const GONE_VIEWS = new Set(['journal'])
 
+/** Read back a saved layout; anything unreadable returns the initial layout. */
 export function readLayout(raw: string | null | undefined): Layout {
   if (!raw) return initialLayout()
   try {
     const o = JSON.parse(raw) as Partial<Layout>
     const stringList = (l: unknown): View[] =>
       Array.isArray(l)
-        ? l.filter((x): x is string => typeof x === 'string' && x !== '' && !GONE_VIEWS.has(x)).map(currentViewName)
+        ? l.filter((x): x is string => typeof x === 'string' && x !== '' && !GONE_VIEWS.has(x))
         : []
     const panes = Array.isArray(o.panes)
       ? o.panes.map((g) => ({
           tabs: stringList(g?.tabs),
-          active: typeof g?.active === 'string' ? currentViewName(g.active) : '',
+          active: typeof g?.active === 'string' ? g.active : '',
         }))
       : []
     if (panes.every((g) => g.tabs.length === 0)) return initialLayout()
