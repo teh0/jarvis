@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, Folder, GitCommitHorizontal, SquareArrowOutUpRight } from 'lucide-react'
 import { cn } from 'cn'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -21,6 +21,7 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
   const [d, setD] = useState<BranchDiff | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [picked, setPicked] = useState('')
+  const list = useRef<HTMLDivElement>(null)
   // The commits start folded, leaving the diff the room; opened, they stay open for the next screens.
   const [commitsOpen, setCommitsOpen] = useState(() => {
     try {
@@ -63,12 +64,13 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
   const empty = d.commits.length === 0 && d.files.length === 0 && d.uncommitted.length === 0
   if (empty) return <Notice>{t('changes.nothingChanged', { base: d.base })}</Notice>
 
-  // The file on screen: the one picked in the tree, else the first one.
-  const all = [
-    ...d.files.map((f) => ({ f, source: 'branche' as const })),
-    ...d.uncommitted.map((f) => ({ f, source: 'travail' as const })),
-  ]
-  const shown = all.find((x) => `${x.source}:${x.f.path}` === picked) ?? all[0]
+  // A click in the tree brings its file to the top of the list, like GitHub's file tree.
+  const pick = (key: string): void => {
+    setPicked(key)
+    list.current?.querySelector(`[data-file="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'start' })
+  }
+  // Past this many files, each starts folded: its diff is read when opened.
+  const unfolded = d.files.length + d.uncommitted.length <= FOLD_PAST
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col">
@@ -95,10 +97,27 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
         </div>
       )}
 
-      {/* The chosen file's diff, large, on the left; the changed files as a tree, on the right. */}
+      {/* Every changed file with its diff, one under the other; the tree on the right to move through them. */}
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
-          {shown && <FileDiffPane cwd={cwd} f={shown.f} source={shown.source} />}
+        <div ref={list} className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          {d.files.length > 0 && (
+            <Section
+              title={t('changes.changedFiles')}
+              n={d.files.length}
+              note={d.commits.length === 0 ? t('changes.since', { base: d.base }) : undefined}
+            >
+              {d.files.map((f) => (
+                <FileDiffPane key={f.path} cwd={cwd} f={f} source="branche" unfolded={unfolded} />
+              ))}
+            </Section>
+          )}
+          {d.uncommitted.length > 0 && (
+            <Section title={t('changes.uncommitted')} n={d.uncommitted.length}>
+              {d.uncommitted.map((f) => (
+                <FileDiffPane key={f.path} cwd={cwd} f={f} source="travail" unfolded={unfolded} />
+              ))}
+            </Section>
+          )}
         </div>
         <ScrollArea className="w-72 shrink-0 border-l bg-surface-panneau">
           {d.files.length > 0 && (
@@ -107,12 +126,12 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
               n={d.files.length}
               note={d.commits.length === 0 ? t('changes.since', { base: d.base }) : undefined}
             >
-              <ChangedTree files={d.files} source="branche" picked={shown && `${shown.source}:${shown.f.path}`} onPick={setPicked} />
+              <ChangedTree files={d.files} source="branche" picked={picked} onPick={pick} />
             </Section>
           )}
           {d.uncommitted.length > 0 && (
             <Section title={t('changes.uncommitted')} n={d.uncommitted.length}>
-              <ChangedTree files={d.uncommitted} source="travail" picked={shown && `${shown.source}:${shown.f.path}`} onPick={setPicked} />
+              <ChangedTree files={d.uncommitted} source="travail" picked={picked} onPick={pick} />
             </Section>
           )}
         </ScrollArea>
@@ -281,8 +300,22 @@ function ChangedTree({
   return <div className="flex flex-col py-1">{folder(treeOf(files), '', 0)}</div>
 }
 
-/** The chosen file: its path and `+N −M` in a 32 px header, then its diff as before. */
-function FileDiffPane({ cwd, f, source }: { cwd: string; f: ChangedFile; source: 'branche' | 'travail' }): React.JSX.Element {
+/** Past this many changed files, each starts folded. */
+const FOLD_PAST = 30
+
+/** A changed file in the list: a 32 px header (fold, status, path, `+N −M`), then its diff as before. */
+function FileDiffPane({
+  cwd,
+  f,
+  source,
+  unfolded,
+}: {
+  cwd: string
+  f: ChangedFile
+  source: 'branche' | 'travail'
+  unfolded: boolean
+}): React.JSX.Element {
+  const [open, setOpen] = useState(unfolded && f.status !== 'D')
   const dir = f.path.split('/').slice(0, -1).join('/')
   const name = f.path.split('/').pop()
   // The line of the first change, read on demand.
@@ -292,22 +325,29 @@ function FileDiffPane({ cwd, f, source }: { cwd: string; f: ChangedFile; source:
     void openAtLine(`${cwd}/${f.path}`, firstLine)
   }
   return (
-    <>
-      <div className="group/file flex h-8 shrink-0 items-center gap-2 border-b bg-muted px-4">
-        <span className="w-3 shrink-0 font-mono text-note text-muted-foreground" title={STATUS_LABEL[f.status]}>
-          {f.status === '?' ? 'U' : f.status}
-        </span>
-        <span className={cn('min-w-0 flex-1 truncate font-mono text-note', f.status === 'D' && 'text-muted-foreground line-through')}>
-          {dir && <span className="text-muted-foreground">{dir}/</span>}
-          {name}
-        </span>
-        <DiffStat additions={f.additions} deletions={f.deletions} />
+    <div data-file={`${source}:${f.path}`} className="scroll-mt-8 border-b last:border-b-0">
+      <div className="group/file flex h-8 items-center pr-2 hover:bg-accent/50">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          title={f.path}
+          className="flex h-8 min-w-0 flex-1 items-center gap-2 pl-4 pr-2 text-left outline-none focus-visible:bg-accent"
+        >
+          <ChevronRight className={cn('size-3.5 shrink-0 text-trait transition-transform', open && 'rotate-90')} aria-hidden />
+          <span className="w-3 shrink-0 font-mono text-note text-muted-foreground" title={STATUS_LABEL[f.status]}>
+            {f.status === '?' ? 'U' : f.status}
+          </span>
+          <span className={cn('min-w-0 flex-1 truncate font-mono text-note', f.status === 'D' && 'text-muted-foreground line-through')}>
+            {dir && <span className="text-muted-foreground">{dir}/</span>}
+            {name}
+          </span>
+          <DiffStat additions={f.additions} deletions={f.deletions} />
+        </button>
         {f.status !== 'D' && <EditorButton line={null} onClick={() => void openAtFirstChange()} group="file" />}
       </div>
-      <ScrollArea className="min-h-0 flex-1">
-        <DiffBlock key={`${source}:${f.path}`} cwd={cwd} path={f.path} source={source} refreshKey={`${f.additions}:${f.deletions}`} />
-      </ScrollArea>
-    </>
+      {open && <DiffBlock cwd={cwd} path={f.path} source={source} refreshKey={`${f.additions}:${f.deletions}`} />}
+    </div>
   )
 }
 

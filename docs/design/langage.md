@@ -331,10 +331,12 @@ choix retenu) ; dessous, deux colonnes :
   dépliés d'office, une chaîne de dossiers à un seul enfant sur une ligne (`core/di`), un fichier =
   une ligne de 32 px, nom en mono, `+N −M` en vert et rouge de diff, lettre de statut mono (A, M, D,
   U) ; le fichier affiché sur `accent` ;
-- **à gauche, le diff du fichier choisi** (le premier au départ), sous un en-tête de 32 px sur
-  `muted` (statut, chemin avec le dossier en gris, `+N −M`) : le diff unifié, lu à la demande,
-  numéros ancien / nouveau, signe, ligne en mono 12 px, en-tête de bloc `@@` sur `muted`. Au-delà
-  de 1 500 lignes, il se coupe et le dit ;
+- **au centre, tous les fichiers changés l'un sous l'autre**, comme « Files changed » de GitHub,
+  dans les mêmes sections : un fichier = une ligne de 32 px (chevron, statut, chemin avec le
+  dossier en gris, `+N −M`), son diff unifié déplié dessous, lu à la demande : numéros ancien /
+  nouveau, signe, ligne en mono 12 px, en-tête de bloc `@@` sur `muted`. Un fichier supprimé, ou
+  tous au-delà de 30 fichiers, part replié. Au-delà de 1 500 lignes, un diff se coupe et le dit.
+  Un clic dans l'arbre amène son fichier en haut de la liste ;
 - chaque fichier et chaque en-tête de bloc ont un bouton-icône « Ouvrir dans <éditeur> », visible
   au survol ou au clavier : le bloc s'ouvre à la ligne de son premier changement, le fichier à son
   premier bloc, dans l'éditeur par défaut. Pas de commentaires.
