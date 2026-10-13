@@ -2443,6 +2443,7 @@ function FigmaLinkField({
 
 /** The Démo tab's icon: where the demo stands, without the word (it is in the header). */
 const DEMO_TAB_STATES: Record<Exclude<NonNullable<BoardStatus['demo']>['state'], 'none' | 'upcoming'>, StateName> = {
+  toTest: 'waitingOnYou',
   queued: 'pending',
   running: 'active',
   idle: 'waitingOnYou',

@@ -110,3 +110,14 @@ export function boardStateWithoutDemo(f: SessionFacts): BoardState {
   // Open in the database, terminal dead: a paused session, one click resumes it.
   return 'waitingOnYou'
 }
+
+/**
+ * A ticket carried by the jarvis:ticket skill: the session says where it is with
+ * ticket_state, and the board reads it. A question waits on you first.
+ */
+export function lifeBoardState(life: string, question: boolean): BoardState {
+  if (question) return 'waitingOnYou'
+  if (life === 'to_test' || life === 'ready') return 'toReview'
+  if (life === 'waiting') return 'waitingOnYou'
+  return 'inProgress'
+}

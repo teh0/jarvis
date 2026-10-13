@@ -6,6 +6,7 @@ import {
   demoQueue,
   demoOutcome,
   feedbackMessage,
+  testResultMessage,
   ordinal,
   nextDemo,
   demoProgress,
@@ -298,5 +299,17 @@ describe('todoOf', () => {
     expect(todoOf('["Appliquer la migration", " "]')).toEqual(['Appliquer la migration'])
     expect(todoOf('pas du json')).toEqual([])
     expect(todoOf(undefined)).toEqual([])
+  })
+})
+
+describe('testResultMessage: the person tested by hand', () => {
+  it('lists every step, works or not with what they saw, under "Test"', () => {
+    const m = testResultMessage(2, [
+      step({ n: 1, action: 'ouvrir la liste', expected: '1 petit-déjeuner', status: 'ok' }),
+      step({ id: 2, n: 2, action: 'choisir 4 repas', expected: 'pas de ligne à 0', status: 'failed', note: 'une ligne à 0 en bas' }),
+    ])
+    expect(m.split('\n')[0]).toBe('Test (attempt 2): the person tested by hand.')
+    expect(m).toContain('1. ouvrir la liste → 1 petit-déjeuner — works')
+    expect(m).toContain("2. choisir 4 repas → pas de ligne à 0 — doesn't work: une ligne à 0 en bas")
   })
 })

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseChain } from '../shared/chain.js'
-import { demoMessage, stepMessage, ticketRole } from './route.js'
+import { demoMessage, stepMessage, ticketRole, ticketSkillRole } from './route.js'
 
 const chain = parseChain(readFileSync(join(import.meta.dirname, '../../../../chain.yaml'), 'utf8'))
 
@@ -40,5 +40,16 @@ describe('the ticket session (decision 021)', () => {
     expect(m).toContain('BRIEF DE DÉMO')
     expect(m.indexOf("c'est appliqué")).toBeLessThan(m.indexOf('Étape : Démo'))
     expect(m).toContain("tu n'as pas de verdict à rendre")
+  })
+})
+
+describe('ticketSkillRole: the session carries the ticket with jarvis:ticket', () => {
+  it('points to the skill and its tools, and asks for no verdict', () => {
+    const r = ticketSkillRole({ number: 7, hasFoundation: true, sheetGuardrails: '' })
+    expect(r).toContain('n°7')
+    expect(r).toContain('jarvis:ticket')
+    for (const tool of ['ticket_state', 'demo_plan', 'secret_set', 'ask']) expect(r).toContain(tool)
+    expect(r).not.toMatch(/^\s+verdict\s/m)
+    expect(r).not.toContain('verdict tool')
   })
 })

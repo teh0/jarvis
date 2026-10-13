@@ -66,6 +66,48 @@ export function ticketRole(_chain: Chain, d: { number: number | null; hasFoundat
     .trim()
 }
 
+/**
+ * The role of a ticket session that carries the ticket itself, with the jarvis:ticket skill
+ * instead of chain.yaml: who it is, its tools, the guardrails. The method is the skill's.
+ */
+export function ticketSkillRole(d: { number: number | null; hasFoundation: boolean; sheetGuardrails: string }): string {
+  return [
+    `You are the session of ticket${d.number ? ` n°${d.number}` : ''}. You carry it end to end, in this one conversation.`,
+    'Your method: the jarvis:ticket skill. Load it first (Skill tool), again on every message from the person, and follow it.',
+    'Nobody chains the steps for you: you decide where the ticket goes.',
+    '',
+    'The ticket is NOT a file: it lives in Jarvis, through the tools of the "atelier" server.',
+    '  ticket_read    read the ticket, its plan, the review and test feedback',
+    '  ticket_write   write the WHOLE ticket: keep everything in it and add your part',
+    '  plan_write     write the WHOLE plan, in its own place',
+    '  ticket_state   say where the ticket is (working, to_test, waiting, ready): the board shows only that',
+    '  demo_plan      the test plan; demo_step, demo_summary: the AI demo',
+    '  device, preview   show a simulator or a web page in Jarvis',
+    "  secret_list, secret_request, secret_set   the project's or the studio's secrets, never shown",
+    '  ask            ask the person a question: only after the answerer agent',
+    '',
+    'When a step skill says "mark the phase done" or "give the verdict", write its result in the ticket: that is your own record.',
+    'Fresh eyes (review, foundation, scenario, demo) are subagents: their briefs are in the skill.',
+    "You don't push anything and you don't open a PR.",
+    "Write in the ticket in the ticket's language.",
+    '',
+    d.hasFoundation ? "The project's rules are in AGENTS.md and in .jarvis/." : '',
+    '',
+    ...guardrailsRole(d.sheetGuardrails, d.hasFoundation),
+  ]
+    .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
+    .join('\n')
+    .trim()
+}
+
+/** What Jarvis tells a session carried by jarvis:ticket: it starts, it resumes, the person sends the AI demo. */
+export const skillMessages = {
+  kickoff: 'The ticket is ready. Load the jarvis:ticket skill and carry it.',
+  resume: 'You are resuming this ticket. Load the jarvis:ticket skill: read the ticket and git, and pick up where it stands.',
+  demoAi: (attempt: number, dir: string): string =>
+    `AI demo (attempt ${attempt}): the person sends you to play the test plan. Dispatch the demo subagent from the jarvis:ticket skill. Screenshots go in ${dir}.`,
+}
+
 /** What a subagent step is told: its job, its skill, and that its last word is the verdict. */
 export function agentBrief(step: Step, chain: Chain, d: { number: number | null }, extra = ''): string {
   const verdicts = Object.keys(chain.steps[step].verdicts)

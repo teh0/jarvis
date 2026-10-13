@@ -478,6 +478,40 @@ const TOOLS = [
     },
   },
   {
+    name: 'ticket_state',
+    description:
+      "Say where the ticket you carry stands (jarvis:ticket skill). Jarvis shows it as is on the board: nothing else computes it. working: you are at it; to_test: the hand-off is written, the person tests (give the parts to launch); waiting: you can't go on without the person (say the exact gesture); ready: everything worked, the person can open the PR. Call it on every change, and always before you stop.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        state: { type: 'string', enum: ['working', 'to_test', 'waiting', 'ready'] },
+        note: { type: 'string', description: "one sentence for the person, in the ticket's language: where you are, or what you need from them" },
+        parts: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'for to_test: the parts of .jarvis/jarvis.yaml the ticket touches, to launch for testing (app, bo…)',
+        },
+      },
+      required: ['state', 'note'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'secret_set',
+    description:
+      "Store a value YOU created: the login or password of a test account you just opened. It goes encrypted into the store; the next sessions get it as $NAME. Never a real person's account, never a production token: for those, secret_request. project: this project only; studio: every project (also linked to this one).",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'UPPER_CASE_WITH_UNDERSCORES, e.g. TEST_EMAIL' },
+        value: { type: 'string' },
+        scope: { type: 'string', enum: ['project', 'studio'] },
+      },
+      required: ['name', 'value', 'scope'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'ticket_read',
     description:
       "Lire le ticket : son type (bug ou feature) en première ligne, son corps tel qu'il a été validé, ce qui a été découvert en route, et le CHEMIN SUR LE DISQUE de ses pièces jointes — que tu ouvres avec Read, parce qu'une capture fait partie de la demande. À faire avant toute autre chose.",
@@ -1259,7 +1293,13 @@ const TOOLS_BY_PHASE = {
     'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set', 'creation_sheet_propose',
   ],
 }
-const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? TOOLS_BY_PHASE.workflow)
+/** A ticket the session carries with jarvis:ticket: it declares its state, no verdict (Jarvis chains nothing). */
+const SKILL_DRIVEN = PHASE === 'ticket' && db.prepare('select driver from ticket where id = ?').get(TICKET)?.driver === 'skill'
+const ALLOWED = new Set(
+  SKILL_DRIVEN
+    ? [...TOOLS_BY_PHASE.ticket.filter((n) => n !== 'verdict'), 'ticket_state', 'secret_set']
+    : (TOOLS_BY_PHASE[PHASE] ?? TOOLS_BY_PHASE.workflow),
+)
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: SESSION_TOOLS }))
@@ -1635,10 +1675,58 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       )
     }
 
+    case 'ticket_state': {
+      const state = String(a.state ?? '')
+      if (!['working', 'to_test', 'waiting', 'ready'].includes(state))
+        return textResult('Refused: state is working, to_test, waiting or ready.', true)
+      const note = String(a.note ?? '').trim()
+      if (!note) return textResult('Refused: one sentence for the person.', true)
+      const parts = (Array.isArray(a.parts) ? a.parts : []).map((x) => String(x).trim()).filter(Boolean)
+      if (state === 'to_test') {
+        // The person tests the latest plan: an attempt to test, with its steps.
+        const latest = db.prepare('select id, state, attempt from demo where ticket = ? order by id desc limit 1').get(TICKET)
+        const steps = latest ? db.prepare('select n, action, expected from demo_step where demo = ? order by n').all(latest.id) : []
+        if (steps.length === 0) return textResult('Refused: no test plan. A fresh subagent writes it first (demo_plan).', true)
+        if (latest.state !== 'toTest') {
+          const id = db
+            .prepare("insert into demo (ticket, attempt, state, priority, queued_at, planned_at, origin) values (?, ?, 'toTest', 0, ?, ?, 'fix')")
+            .run(TICKET, latest.attempt + 1, now(), now()).lastInsertRowid
+          const ins = db.prepare("insert into demo_step (demo, n, action, expected, status) values (?, ?, ?, ?, 'todo')")
+          for (const e of steps) ins.run(id, e.n, e.action, e.expected)
+        }
+      }
+      db.prepare('update ticket set life_state = ?, life_note = ?, life_parts = ?, life_at = ? where id = ?').run(
+        state,
+        note,
+        parts.join(','),
+        now(),
+        TICKET,
+      )
+      return textResult(
+        state === 'to_test' || state === 'ready'
+          ? "Noted. Stop now: the person chooses, and their gesture will reach you as a message."
+          : 'Noted.',
+      )
+    }
+
+    case 'secret_set': {
+      const project = PROJECT || db.prepare('select project from ticket where id = ?').get(TICKET)?.project || ''
+      if (!project) return textResult('No project for this session.', true)
+      const name = String(a.name ?? '').trim()
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refused: a name in UPPER_CASE_WITH_UNDERSCORES (TEST_EMAIL).', true)
+      const value = String(a.value ?? '')
+      if (!value) return textResult('Refused: the value is empty.', true)
+      const scope = a.scope === 'studio' ? 'studio' : 'project'
+      db.prepare('insert into secret_pending (scope, project, name, value, at) values (?, ?, ?, ?, ?)').run(scope, project, name, value, now())
+      return textResult(
+        `${name} goes into the ${scope === 'studio' ? "studio's store, linked to this project" : "project's store"}. The next sessions get it as $${name}. Don't write the value anywhere else.`,
+      )
+    }
+
     case 'demo_plan': {
       /* In the ticket session, a demo replayed from the conversation (the
          person answered what it saw) opens the next attempt itself. */
-      if (!runningDemo() && PHASE === 'ticket') {
+      if (!runningDemo() && PHASE === 'ticket' && !SKILL_DRIVEN) {
         const last = db.prepare('select attempt, state from demo where ticket = ? order by id desc limit 1').get(TICKET)
         if (last && !['queued', 'running'].includes(last.state))
           db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, started_at, session, origin) values (?, ?, 'running', 0, ?, ?, ?, 'session')").run(
@@ -1649,7 +1737,19 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             SESSION,
           )
       }
-      const d = runningDemo()
+      // A ticket carried by jarvis:ticket: the scenario is written alone, before any demo. It goes
+      // into the attempt waiting to be tested, or opens one.
+      if (SKILL_DRIVEN && !runningDemo()) {
+        const last = db.prepare('select id, state, attempt from demo where ticket = ? order by id desc limit 1').get(TICKET)
+        if (!last || last.state !== 'toTest')
+          db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, origin) values (?, ?, 'toTest', 0, ?, ?)").run(
+            TICKET,
+            (last?.attempt ?? 0) + 1,
+            now(),
+            last ? 'fix' : 'code',
+          )
+      }
+      const d = runningDemo() ?? (SKILL_DRIVEN ? db.prepare("select * from demo where ticket = ? and state = 'toTest' order by id desc limit 1").get(TICKET) : null)
       if (!d) return textResult("Aucune démo en cours pour ce ticket : Jarvis ne t'a pas lancée pour ça.", true)
       const steps = Array.isArray(a.steps) ? a.steps : []
       if (steps.length < 3 || steps.length > 6) return textResult('Refusé : un plan de vérification tient en 3 à 6 étapes.', true)
@@ -1672,6 +1772,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         db.exec('rollback')
         return textResult(`Le plan n'a pas pu être écrit : ${String(e?.message ?? e)}`, true)
       }
+      if (d.state === 'toTest')
+        return textResult(`Test plan written, ${cleanSteps.length} steps. Stop here: you don't start the app and you report no step.`)
       return textResult(
         `Plan écrit, ${cleanSteps.length} étapes. Mets l'appareil dans Jarvis (device) ou la page (preview) AVANT de lancer l'app, puis déroule et rapporte chaque étape avec demo_step.`,
       )
@@ -1711,6 +1813,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const allOk =
         remaining.length === 0 &&
         db.prepare("select count(*) as n from demo_step where demo = ? and status != 'ok'").get(d.id).n === 0
+      if (SKILL_DRIVEN && remaining.length === 0) {
+        // Nobody chains a ticket the session carries: the attempt closes on its outcome here.
+        const statuses = db.prepare('select status from demo_step where demo = ?').all(d.id).map((r) => r.status)
+        const outcome = statuses.includes('blocked') ? 'blocked' : statuses.includes('failed') ? 'failed' : 'passed'
+        db.prepare('update demo set state = ?, ended_at = ? where id = ?').run(outcome, now(), d.id)
+      }
       return textResult(
         remaining.length === 0
           ? allOk

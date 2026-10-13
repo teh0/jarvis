@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardStateOf } from './board.js'
+import { boardStateOf, lifeBoardState } from './board.js'
 
 const alive = { hasSession: true, ended: false, alive: true, busy: false, subagents: 0, started: true, question: false, workDone: false }
 
@@ -92,5 +92,16 @@ describe('boardStateOf, with the demo (decision 015)', () => {
   })
   it('a ticket without a demo reads as before', () => {
     expect(boardStateOf({ ...finished, demo: { state: 'none' } })).toBe('toReview')
+  })
+})
+
+describe('lifeBoardState: a ticket carried by jarvis:ticket says where it is', () => {
+  it('the declared state gives the column; a question waits on you first', () => {
+    expect(lifeBoardState('', false)).toBe('inProgress')
+    expect(lifeBoardState('working', false)).toBe('inProgress')
+    expect(lifeBoardState('to_test', false)).toBe('toReview')
+    expect(lifeBoardState('ready', false)).toBe('toReview')
+    expect(lifeBoardState('waiting', false)).toBe('waitingOnYou')
+    expect(lifeBoardState('to_test', true)).toBe('waitingOnYou')
   })
 })

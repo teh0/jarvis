@@ -19,13 +19,14 @@ import {
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
   setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
   setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision,
+  setDriver, setLife, takePendingSecrets,
 } from './db.js'
 import { planOf } from '../shared/creationPlan.js'
 import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO, TICKET, isRouteStep, type RouteStep } from '../shared/entities.js'
 import { nextAfter, planProgress, codeDone } from '../shared/chain.js'
-import { chainOf, ticketRole, stepMessage, demoMessage, runCommands } from './route.js'
+import { chainOf, ticketRole, ticketSkillRole, skillMessages, stepMessage, demoMessage, runCommands } from './route.js'
 import { foundationOf, commandsOf } from './foundation.js'
 import { projectSessionRole, projectSessionKickoff } from './discussion.js'
 import { setupState, skip as skipPiece } from './setupView.js'
@@ -38,7 +39,7 @@ import {
   isProjectSessionKey,
   type ProjectSessionKind,
 } from '../shared/discussion.js'
-import { boardStateOf, withDemo, type BoardStatus } from '../shared/board.js'
+import { boardStateOf, withDemo, lifeBoardState, type BoardStatus } from '../shared/board.js'
 import * as demos from './demo.js'
 import * as releases from './release.js'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName } from '../shared/release.js'
@@ -48,6 +49,7 @@ import {
   demoFacts,
   demoOutcome,
   feedbackMessage,
+  testResultMessage,
   nextDemo,
   demoProgress,
   queueRank,
@@ -440,10 +442,37 @@ const endSession = (key: string): void => {
  * ticket without a workflow session is to do, whatever its phase: the cleanup
  * prepares it, nobody is working on it.
  */
+/**
+ * A ticket carried by the jarvis:ticket skill: the board shows what the session declared with
+ * ticket_state, and the test plan's progress once it's to test or the AI demo runs.
+ */
+const skillBoardStatus = (t: TicketRow, aliveKeys: Set<string>): BoardStatus => {
+  const s = sessionFor(t.id, TICKET)
+  const alive = aliveKeys.has(termKey(t.id, TICKET))
+  const question = pendingAsksOf(t.id).length > 0
+  const subagents = s && alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
+  const latest = demos.demosOf(t.id).at(-1) ?? null
+  const demo = latest
+    ? demoFacts({ latest, steps: demos.demoStepsOf(latest.id), queueRank: null, shouldQueue: false, idle: false, previousSentBack: false })
+    : null
+  const plan = planProgress(t.plan?.trim() ? t.plan : (t.body ?? ''))
+  const showDemo = demo && (demo.state === 'toTest' || demo.state === 'running') && t.life_state !== 'working'
+  const progress = showDemo
+    ? demoProgress(demo)
+    : plan
+      ? { stage: 'code' as const, done: plan.done, total: plan.total, label: tr('progress.codeOf', { done: plan.done, total: plan.total }) }
+      : null
+  return { state: s ? lifeBoardState(t.life_state ?? '', question) : 'todo', progress, subagents, demo }
+}
+
+/** New tickets are carried by the jarvis:ticket skill (decision 023), not chain.yaml: a setting, off by default. */
+const skillDriverOn = (): boolean => setting('ticketDriver', process.env['ATELIER_TICKET_DRIVER'] ?? '') === 'skill'
+
 const ticketBoardStatus = (
   t: TicketRow,
   aliveKeys: Set<string>,
 ): BoardStatus => {
+  if (t.driver === 'skill') return skillBoardStatus(t, aliveKeys)
   const route = routeStateOf(t.id)
   if (route) return routeBoardStatus(t, route, aliveKeys)
   const s = sessionFor(t.id, WORKFLOW)
@@ -1099,6 +1128,15 @@ app.whenReady().then(() => {
       const kickoff = stepExtras.get(termKey(id, TICKET)) ?? null
       stepExtras.delete(termKey(id, TICKET))
       mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
+      if (t?.driver === 'skill')
+        return {
+          role: ticketSkillRole({ number: t.number ?? null, hasFoundation: foundation !== null, sheetGuardrails: sheetOf(id)?.guardrails ?? '' }),
+          kickoff,
+          canWrite: true,
+          plugins: [plugin],
+          tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
+          model: chain.steps.plan.model,
+        }
       return {
         role: ticketRole(chain, {
           number: t?.number ?? null,
@@ -1557,6 +1595,10 @@ app.whenReady().then(() => {
   ipcMain.handle('ticket:start', async (e, id: string, requested?: string) => {
     const t = localTicket(id)
     if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
+    // Carried by the jarvis:ticket skill (decision 023): the session starts, or resumes, and the
+    // skill says where it is. A ticket already on the route or an old workflow keeps it.
+    if (t.driver === 'skill' || (skillDriverOn() && !routeStateOf(id) && !sessionFor(id, WORKFLOW) && !sessionFor(id, TICKET)))
+      return startSkillTicket(id)
     // The route (decision 017): its first step, or the step it stopped at.
     // Only a ticket already started on an old workflow keeps it.
     const chain = routeChain()
@@ -1967,6 +2009,23 @@ app.whenReady().then(() => {
     })
   }
 
+  /**
+   * Start or resume a ticket the session carries with jarvis:ticket (decision 023): its worktree,
+   * then one message; the skill does the rest. A live session is left alone.
+   */
+  const startSkillTicket = async (id: string): Promise<{ ok: boolean; reason: string }> => {
+    const w = await ensureWorktree(id)
+    if (!w.ok || !w.path) return { ok: false, reason: w.reason ?? tr('main.worktreeNotCreated') }
+    const first = localTicket(id)?.driver !== 'skill'
+    if (first) {
+      setDriver(id, 'skill')
+      setLife(id, 'working', tr('main.skill.started'))
+    }
+    if (!terminal.alive().includes(termKey(id, TICKET)))
+      await tellTicketSession(id, first ? skillMessages.kickoff : skillMessages.resume)
+    return { ok: true, reason: '' }
+  }
+
   /** Hand a step to the ticket session: a « started » row, then the message that says what to do. */
   const launchStep = async (id: string, step: RouteStep, extra = ''): Promise<void> => {
     const t = localTicket(id)
@@ -2045,13 +2104,18 @@ app.whenReady().then(() => {
     const aliveKeys = new Set(terminal.alive())
     for (const t of localTickets()) {
       if (verifying.has(t.id)) continue
+      // The session carries it (jarvis:ticket): nothing to chain.
+      if (t.driver === 'skill') continue
       // A ticket created by a discussion has no folder yet: its sessions need one.
       if (!existsSync(draft.folderOf(t.id))) draft.create(t.id)
       const r = routeStateOf(t.id)
       if (!r) {
         // « … et lance-le » from a discussion: the route starts on its own.
         const request = verdictsOf(t.id).find((v) => v.step === 'start' && !v.handled)
-        if (request) {
+        if (request && skillDriverOn()) {
+          markVerdictHandled(request.id)
+          await startSkillTicket(t.id)
+        } else if (request) {
           markVerdictHandled(request.id)
           const w = await ensureWorktree(t.id)
           if (w.ok) await launchStep(t.id, chain.start)
@@ -2374,6 +2438,7 @@ app.whenReady().then(() => {
   const advanceQueue = async (): Promise<void> => {
     const aliveKeys = new Set(terminal.alive())
     for (const t of localTickets()) {
+      if (t.driver === 'skill') continue
       const s = sessionFor(t.id, WORKFLOW) ?? routeSessionOf(t.id)
       if (!s) continue
       const latest = demos.demosOf(t.id).at(-1) ?? null
@@ -2398,7 +2463,8 @@ app.whenReady().then(() => {
         if (demoSession?.phase !== TICKET) endSession(key)
         demos.closeDemo(runningDemo.id, i)
         const previous = demos.demosOf(runningDemo.ticket).filter((x) => x.id < runningDemo.id).at(-1)
-        if (nextAfterDemo(i, (previous?.feedback ?? '') !== '') === 'backToCode')
+        // A ticket the session carries: its session reads the outcome and decides.
+        if (localTicket(runningDemo.ticket)?.driver !== 'skill' && nextAfterDemo(i, (previous?.feedback ?? '') !== '') === 'backToCode')
           await sendBackToCode({ ...runningDemo, state: i })
         return
       }
@@ -2980,12 +3046,18 @@ app.whenReady().then(() => {
       .finally(() => {
         queueBusy = false
       })
+    // A value a session created (secret_set): encrypted now, its plain copy already deleted.
+    for (const x of takePendingSecrets()) {
+      secrets.setSecret(electronCipher, x.scope, x.project, x.name, x.value)
+      if (x.scope === 'studio') secrets.linkStudioSecret(x.project, x.name, true)
+    }
   }, 1500)
 
   /** A ticket's demo, all attempts, and its rank in the queue. */
   ipcMain.handle('demo:read', (_e, ticket: string) => {
     const l = demos.demosOf(ticket)
     return {
+      skill: localTicket(ticket)?.driver === 'skill',
       queueRank: queueRank(demos.activeDemos(), ticket),
       attempts: l
         .map((d) => {
@@ -3006,6 +3078,47 @@ app.whenReady().then(() => {
     if (!reply) return { ok: false, reason: '' }
     if (!localTicket(ticket)?.worktree) return { ok: false, reason: tr('main.noWorktreeYet') }
     return demos.enqueueReply(ticket, reply) ? { ok: true, reason: '' } : { ok: false, reason: tr('main.demo.alreadyRunning') }
+  })
+
+  /** The test plan waiting for the person, on a ticket the session carries. */
+  const toTestOf = (ticket: string): DemoRow | null => {
+    const latest = demos.demosOf(ticket).at(-1)
+    return latest?.state === 'toTest' ? latest : null
+  }
+
+  /** « Lancer la démo IA »: the plan goes to a fresh demo subagent of the ticket session. */
+  ipcMain.handle('ticket:demoAi', async (_e, ticket: string) => {
+    const t = localTicket(ticket)
+    const d = toTestOf(ticket)
+    if (t?.driver !== 'skill' || !d) return { ok: false, reason: tr('main.demo.notToTest') }
+    if (demos.activeDemos().some((x) => x.state === 'running')) return { ok: false, reason: tr('main.demo.anotherRunning') }
+    demos.resetSteps(d.id)
+    demos.startDemo(d.id, sessionFor(ticket, TICKET)?.id ?? '')
+    setLife(ticket, 'working', tr('main.skill.demoRunning'))
+    const dir = join(draft.folderOf(ticket), 'demo')
+    mkdirSync(dir, { recursive: true })
+    await tellTicketSession(ticket, skillMessages.demoAi(d.attempt, dir))
+    return { ok: true, reason: '' }
+  })
+
+  /** The person ticks a step by hand: works, or doesn't with what they saw. */
+  ipcMain.handle('demo:mark', (_e, ticket: string, stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => {
+    const d = toTestOf(ticket)
+    if (!d || !demos.demoStepsOf(d.id).some((e) => e.id === stepId)) return { ok: false, reason: tr('main.demo.notToTest') }
+    demos.markStep(stepId, status, String(note ?? ''))
+    return { ok: true, reason: '' }
+  })
+
+  /** « Envoyer le résultat »: every step ticked, the attempt closes and the session reads it. */
+  ipcMain.handle('ticket:testResult', async (_e, ticket: string) => {
+    const d = toTestOf(ticket)
+    if (!d) return { ok: false, reason: tr('main.demo.notToTest') }
+    const steps = demos.demoStepsOf(d.id)
+    if (steps.some((e) => e.status === 'todo')) return { ok: false, reason: tr('main.demo.stepsLeft') }
+    demos.closeDemo(d.id, demoOutcome(steps) ?? 'failed')
+    setLife(ticket, 'working', tr('main.skill.readingTest'))
+    await tellTicketSession(ticket, testResultMessage(d.attempt, steps))
+    return { ok: true, reason: '' }
   })
 
   /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */

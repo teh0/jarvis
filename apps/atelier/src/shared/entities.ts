@@ -30,6 +30,9 @@ export type SurveyRow = {
  * A ticket, from the day it is captured to its pull request. It is born in the
  * atelier and only reaches GitHub at the end, as a record.
  */
+/** Where a ticket carried by jarvis:ticket says it is. */
+export type LifeState = 'working' | 'to_test' | 'waiting' | 'ready'
+
 export type TicketRow = {
   id: string
   /** the project's path on disk */
@@ -51,6 +54,14 @@ export type TicketRow = {
   pr_state?: string
   /** the PR's CI, read back with it: green, red, running, or empty */
   pr_ci?: PrCi
+  /** 'skill': the session carries the ticket with jarvis:ticket, not chain.yaml */
+  driver?: '' | 'skill'
+  /** what that session last declared with ticket_state: working, to_test, waiting, ready */
+  life_state?: '' | LifeState
+  life_note?: string
+  /** the parts to launch to test it, comma-separated, from .jarvis/jarvis.yaml */
+  life_parts?: string
+  life_at?: string | null
   branch: string
   /** the isolated worktree, empty until it exists */
   worktree: string

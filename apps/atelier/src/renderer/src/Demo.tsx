@@ -15,6 +15,7 @@ type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][nu
 
 /** An attempt's state, in the closed vocabulary of the design language: one icon, one word. */
 const ATTEMPT_STATE: Record<DemoState, { state: StateName; label: string }> = {
+  toTest: { state: 'waitingOnYou', label: tr('demo.attemptState.toTest') },
   queued: { state: 'pending', label: tr('demo.attemptState.queued') },
   running: { state: 'active', label: tr('demo.attemptState.running') },
   passed: { state: 'done', label: tr('demo.attemptState.passed') },

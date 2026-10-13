@@ -208,6 +208,18 @@ export function enqueueReply(ticket: string, reply: string): boolean {
   return true
 }
 
+/** The person checked a step by hand: it works, it doesn't (and what they saw), or back to do. */
+export function markStep(stepId: number, status: 'ok' | 'failed' | 'todo', note = ''): void {
+  open(dbPath())
+    .prepare('update demo_step set status = ?, note = ?, ended_at = ? where id = ?')
+    .run(status, status === 'failed' ? note.trim() : '', status === 'todo' ? null : new Date().toISOString(), stepId)
+}
+
+/** Every step back to do: the AI demo plays the plan from the start. */
+export function resetSteps(demoId: number): void {
+  open(dbPath()).prepare("update demo_step set status = 'todo', note = '', ended_at = null where demo = ?").run(demoId)
+}
+
 /** The demo starts: its session is born. */
 export function startDemo(id: number, session = ''): void {
   open(dbPath())

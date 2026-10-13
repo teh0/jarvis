@@ -220,9 +220,11 @@ export function hasPlainSecret(text: string): boolean {
  * - `failed`: at least one step shows something other than expected;
  * - `blocked`: a step could not be verified (incomplete sheet, device
  *   unavailable), or the session stopped before the end;
- * - `cancelled`: the ticket is gone, or the demo was replaced.
+ * - `cancelled`: the ticket is gone, or the demo was replaced;
+ * - `toTest`: a ticket carried by jarvis:ticket — its test plan waits for the
+ *   person, who tests by hand or sends the AI.
  */
-export type DemoState = 'queued' | 'running' | 'passed' | 'failed' | 'blocked' | 'cancelled'
+export type DemoState = 'toTest' | 'queued' | 'running' | 'passed' | 'failed' | 'blocked' | 'cancelled'
 
 export type DemoStepStatus = 'todo' | 'ok' | 'failed' | 'blocked'
 
@@ -372,6 +374,7 @@ export function shouldQueue(d: {
  */
 export type TicketDemoState =
   | 'none'
+  | 'toTest'
   | 'upcoming'
   | 'queued'
   | 'running'
@@ -422,6 +425,8 @@ export function demoFacts(d: {
   const x = d.latest
   if (!x || x.state === 'cancelled') return { ...base, state: 'none' }
   switch (x.state) {
+    case 'toTest':
+      return { ...base, state: 'toTest' }
     case 'queued':
       return { ...base, state: 'queued' }
     case 'running':
@@ -446,6 +451,8 @@ export function demoFacts(d: {
 export function demoProgress(f: DemoFacts): Progress | null {
   const p = (label: string): Progress => ({ stage: 'demo', done: f.done, total: f.total, label })
   switch (f.state) {
+    case 'toTest':
+      return p(t('demo.progress.toTest', { done: f.done, total: f.total }))
     case 'upcoming':
       return p(t('demo.progress.queued'))
     case 'queued':
@@ -512,4 +519,19 @@ export function todoOf(raw: string | undefined): string[] {
   } catch {
     return []
   }
+}
+
+/**
+ * What the person's hand test sends the ticket session (the jarvis:ticket skill):
+ * every step, working or not, with what they saw. The session sorts it.
+ */
+export function testResultMessage(attempt: number, steps: Pick<DemoStepRow, 'n' | 'action' | 'expected' | 'status' | 'note'>[]): string {
+  return [
+    `Test (attempt ${attempt}): the person tested by hand.`,
+    '',
+    ...steps.map(
+      (e) =>
+        `${e.n}. ${e.action} → ${e.expected} — ${e.status === 'ok' ? 'works' : `doesn't work: ${e.note || '(no note)'}`}`,
+    ),
+  ].join('\n')
 }

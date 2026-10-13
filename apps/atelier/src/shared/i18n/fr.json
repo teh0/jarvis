@@ -572,7 +572,6 @@
       "ticketType": "Type de ticket",
       "writesRepo": "écrit dans le dépôt",
       "chars": "{{length}} signes",
-      "kickoff": "Consigne de départ (argument)",
       "noKickoff": "Pas de consigne de départ.",
       "role": "Rôle (prompt système)",
       "tools": "Outils autorisés"
@@ -900,6 +899,7 @@
   },
   "demo": {
     "attemptState": {
+      "toTest": "À tester",
       "queued": "En file",
       "running": "En cours",
       "passed": "Passée",
@@ -960,6 +960,7 @@
     "ordinal": "{{n}}e",
     "progress": {
       "demo": "démo",
+      "toTest": "à tester {{done}}/{{total}}",
       "queued": "démo · en file",
       "queuedRank": "démo · en file, {{rank}}",
       "steps": "démo {{done}}/{{total}}",
@@ -1205,9 +1206,17 @@
     "noWorktree": "Le ticket n'a pas de dossier de travail.",
     "noWorktreeYet": "Le ticket n'a pas encore de dossier de travail.",
     "noBranch": "Le dossier de travail n’est sur aucune branche.",
+    "skill": {
+      "started": "La session démarre.",
+      "demoRunning": "La démo IA déroule le scénario.",
+      "readingTest": "La session lit ton test."
+    },
     "demo": {
       "ticketGone": "Le ticket a disparu.",
       "notStarted": "La session de démo n'a pas démarré : {{error}}",
+      "notToTest": "Ce ticket n'est pas à tester.",
+      "anotherRunning": "Une autre démo tourne déjà : une seule à la fois.",
+      "stepsLeft": "Il reste des étapes à cocher.",
       "stoppedEarly": "La session de démo s'est arrêtée avant d'avoir rapporté toutes ses étapes.",
       "replyKickoff": "La personne répond à ce que tu as constaté à la tentative {{attempt}} :\n\n{{reply}}\n\nC'est une nouvelle tentative. Si sa réponse est une question, réponds-lui d'abord ici. Sinon, tiens-en compte : réécris le plan avec demo_plan s'il le faut, rejoue les étapes avec demo_step, et termine par demo_summary si une étape n'est pas ok.",
       "alreadyRunning": "La démo de ce ticket tourne déjà."
@@ -1509,7 +1518,6 @@
       "created": "Projet créé",
       "failedDetail": "Une étape a échoué : la création s’est arrêtée là. Ce qui a été fait reste sur le disque, listé ci-dessous.",
       "createdDetail": "Le projet est sur le disque et dans Jarvis, avec un premier ticket par partie.",
-      "resume": "Reprendre à l’étape en échec",
       "review": "Revoir la liste",
       "close": "Fermer",
       "code": "code {{code}}",

@@ -907,6 +907,31 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'demo', 'origin', "text not null default ''")
     },
   },
+  {
+    name: 'ticket: carried by the jarvis:ticket skill, and the state it declares',
+    run: (d) => {
+      // A ticket the session carries itself (the jarvis:ticket skill) instead of
+      // chain.yaml: `driver` says so, `life_*` is what it last declared with
+      // ticket_state — the board reads it instead of computing it.
+      addColumn(d, 'ticket', 'driver', "text not null default ''")
+      addColumn(d, 'ticket', 'life_state', "text not null default ''")
+      addColumn(d, 'ticket', 'life_note', "text not null default ''")
+      addColumn(d, 'ticket', 'life_parts', "text not null default ''")
+      addColumn(d, 'ticket', 'life_at', 'text')
+      // A value the session created (a test account's password): the MCP server
+      // can't encrypt, Jarvis takes it from here within the second and deletes it.
+      d.exec(`
+        create table if not exists secret_pending (
+          id      integer primary key autoincrement,
+          scope   text not null,
+          project text not null,
+          name    text not null,
+          value   text not null,
+          at      text not null
+        );
+      `)
+    },
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -1749,6 +1774,30 @@ export function setTicketPR(id: string, prNumber: number, url: string, state: st
   open(dbPath())
     .prepare('update ticket set pr = ?, pr_url = ?, pr_state = ?, updated_at = ? where id = ?')
     .run(prNumber, url, state, new Date().toISOString(), id)
+}
+
+/** The ticket is carried by the jarvis:ticket skill from now on. */
+export function setDriver(id: string, driver: '' | 'skill'): void {
+  open(dbPath()).prepare('update ticket set driver = ? where id = ?').run(driver, id)
+}
+
+/** What the board shows for a ticket the session carries, until the session says otherwise. */
+export function setLife(id: string, state: string, note: string): void {
+  open(dbPath()).prepare('update ticket set life_state = ?, life_note = ?, life_at = ? where id = ?').run(state, note, new Date().toISOString(), id)
+}
+
+/** The values the sessions created, waiting to be encrypted; each one is read once and deleted. */
+export function takePendingSecrets(): { scope: 'project' | 'studio'; project: string; name: string; value: string }[] {
+  const d = open(dbPath())
+  const l = d.prepare('select id, scope, project, name, value from secret_pending order by id').all() as {
+    id: number
+    scope: 'project' | 'studio'
+    project: string
+    name: string
+    value: string
+  }[]
+  for (const r of l) d.prepare('delete from secret_pending where id = ?').run(r.id)
+  return l
 }
 
 /** A PR's state read from GitHub — open, merged, closed — and its CI's. */
