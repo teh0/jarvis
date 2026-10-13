@@ -90,6 +90,8 @@ const AFTER_STOP: Record<SessionPhase, string> = {
 
 import QuestionDialog from './QuestionDialog'
 import PrDialog from './DialoguePR'
+import PreparationDialog from './PreparationDialog'
+import { mustWait, type Preparation } from '../../shared/preparation'
 import Browser from './Browser'
 import Document from './Document'
 import ReadableView, { useSessionThread } from './ReadableView'
@@ -213,6 +215,23 @@ export default function TicketCapture({
   // Launching prepares the worktree before opening the session: the terminal
   // mounts only afterwards, or it would open a second session.
   const [launching, setLaunching] = useState(false)
+  // What the launch waits for (worktree, env files, installs), polled while it waits. The dialog
+  // shows only if the preparation isn't over: a ticket prepared ahead starts at once.
+  const [preparation, setPreparation] = useState<Preparation | null>(null)
+  const [preparationHidden, setPreparationHidden] = useState(false)
+  useEffect(() => {
+    if (!id || !launching) return
+    let alive = true
+    const poll = (): void => {
+      void window.atelier.preparation(id).then((p) => alive && setPreparation(p))
+    }
+    poll()
+    const timer = setInterval(poll, 400)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [id, launching])
   /** The title as stored: the one typed at creation. */
   const [storedTitle, setStoredTitle] = useState('')
   // Its number in the project: with the prefix, « BAS-12 ».
@@ -624,6 +643,8 @@ export default function TicketCapture({
   const startTicket = (): void => {
     if (!id || launching) return
     setFailure(null)
+    setPreparation(null)
+    setPreparationHidden(false)
     setLaunching(true)
     setStowed((l) => l.filter((x) => x !== TICKET))
     setSessionTab(TICKET)
@@ -2080,6 +2101,11 @@ export default function TicketCapture({
       )}
 
       {/* Stopping cuts work that may be in progress: we say what, beforehand. */}
+      <PreparationDialog
+        preparation={preparation}
+        open={launching && mustWait(preparation) && !preparationHidden}
+        onHide={() => setPreparationHidden(true)}
+      />
       <AlertDialog open={stopRequest !== null} onOpenChange={(o) => !o && setStopRequest(null)}>
         <AlertDialogContent onKeyDown={submitOnCmdEnter(stopSession)}>
           <AlertDialogHeader>

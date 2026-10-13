@@ -71,6 +71,16 @@
       "preparing": "Préparation…",
       "button": "Lancer"
     },
+    "preparation": {
+      "title": "Préparation du ticket",
+      "detail": "La session démarre dès que le dossier de travail est prêt.",
+      "worktree": "Dossier de travail",
+      "worktreeCommand": "git fetch · git worktree add",
+      "env": "Fichiers d’environnement",
+      "install": "Dépendances · {{part}}",
+      "root": "racine",
+      "failed": "Une installation a échoué : la session démarre quand même, l’échec est noté."
+    },
     "header": {
       "closeKeepsSession": "Fermer — la session continue  (Esc)",
       "closeEsc": "Fermer  (Esc)",
@@ -1099,6 +1109,7 @@
     "noBranch": "Le dossier de travail n’est sur aucune branche.",
     "skill": {
       "started": "La session démarre.",
+      "preparing": "Préparation du dossier de travail…",
       "demoRunning": "La démo IA déroule le scénario.",
       "readingTest": "La session lit ton test."
     },

@@ -40,6 +40,13 @@ import {
   type ProjectSessionKind,
 } from '../shared/discussion.js'
 import { lifeBoardState, type BoardStatus } from '../shared/board.js'
+import {
+  newPreparation,
+  withInstalls,
+  setStep,
+  finishPreparation,
+  type Preparation,
+} from '../shared/preparation.js'
 import * as demos from './demo.js'
 import * as releases from './release.js'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName } from '../shared/release.js'
@@ -276,6 +283,14 @@ const endSession = (key: string): void => {
 }
 
 /**
+ * Each ticket's worktree preparation, in memory: its steps for the screen (`ticket:preparation`),
+ * and the tickets whose « Démarrer » was clicked and whose session isn't open yet — the board
+ * shows them at work from the click, not a minute later.
+ */
+const preparations = new Map<string, Preparation>()
+const startingTickets = new Set<string>()
+
+/**
  * A ticket's board state and progress (decision 023): the jarvis:ticket session carries it.
  * Without a ticket session, the ticket is to do: the cleanup prepares it, nobody works on it.
  * The board shows what the session declared with ticket_state, and the test plan's progress
@@ -283,7 +298,7 @@ const endSession = (key: string): void => {
  */
 const ticketBoardStatus = (t: TicketRow, aliveKeys: Set<string>): BoardStatus => {
   const s = sessionFor(t.id, TICKET)
-  if (!s) return { state: 'todo', progress: null, subagents: 0, demo: null }
+  if (!s) return { state: startingTickets.has(t.id) ? 'inProgress' : 'todo', progress: null, subagents: 0, demo: null }
   const alive = aliveKeys.has(termKey(t.id, TICKET))
   const question = pendingAsksOf(t.id).length > 0
   const subagents = alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
@@ -663,13 +678,37 @@ app.whenReady().then(() => {
    * Done here and not in the screen: it's a disk operation, it must survive the
    * window closing and be reportable if it fails.
    */
-  /** A ticket's isolated folder. Idempotent: returns the existing one. */
-  const ensureWorktree = async (
-    id: string,
-  ): Promise<{ ok: boolean; path?: string; branch?: string; reason?: string; graft?: unknown }> => {
+  type WorktreeResult = { ok: boolean; path?: string; branch?: string; reason?: string; graft?: unknown }
+
+  /**
+   * The preparation running for each ticket. Started ahead (the cleanup is over) or by
+   * « Démarrer »: whoever comes second waits for the same one, never a second git worktree add
+   * or npm ci in the same folder.
+   */
+  const preparing = new Map<string, Promise<WorktreeResult>>()
+
+  /** A ticket's isolated folder. Idempotent: returns the existing one, or the one being prepared. */
+  const ensureWorktree = (id: string): Promise<WorktreeResult> => {
+    const running = preparing.get(id)
+    if (running) return running
+    const t = localTicket(id)
+    if (!t) return Promise.resolve({ ok: false, reason: tr('main.ticketNotFound') })
+    if (t.worktree) return Promise.resolve({ ok: true, path: t.worktree, branch: t.branch })
+    const p = prepareWorktree(id).finally(() => preparing.delete(id))
+    preparing.set(id, p)
+    return p
+  }
+
+  /** The worktree, the env files, the installs — each step reported in `preparations`. */
+  const prepareWorktree = async (id: string): Promise<WorktreeResult> => {
     const t = localTicket(id)
     if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
-    if (t.worktree) return { ok: true, path: t.worktree, branch: t.branch }
+    let prep = newPreparation()
+    const move = (i: number, state: Parameters<typeof setStep>[2]): void => {
+      prep = setStep(prep, i, state)
+      preparations.set(id, prep)
+    }
+    preparations.set(id, prep)
 
     /* Until the cleanup has written the real title, the name is OPENLY
        provisional. It already was in practice — it reused the first line of
@@ -679,9 +718,12 @@ app.whenReady().then(() => {
     const branch = t.title.trim() === '' ? `ticket/${t.id}` : repo.branchName(t.type, t.title, t.id)
     const path = join(worktreesRoot(), folderSlug(t.slug), t.id)
     try {
+      move(0, 'running')
       await repo.worktree(t.project, path, branch)
+      move(0, 'done')
       // What git doesn't provide: environment variables and dependencies.
       // Without them, the agent inherits a folder that doesn't compile.
+      move(1, 'running')
       const graft = await repo.graft(
         t.project,
         path,
@@ -690,6 +732,7 @@ app.whenReady().then(() => {
           .map((x) => x.trim())
           .filter(Boolean),
       )
+      move(1, graft.errors.length > 0 ? 'failed' : 'done')
       setTicketWorktree(id, path, branch)
       // Claude Code asks « do you trust this folder? » for a new folder, and a
       // step runs with nobody to answer. The project was added on purpose: its
@@ -697,19 +740,40 @@ app.whenReady().then(() => {
       trustFolder(path)
       // The project's own `install` (jarvis.yaml), so no step starts on missing
       // dependencies. A failure doesn't block: it's recorded, the plan sees it.
+      // One command at a time, so the screen can say which one runs.
       const { foundation } = foundationOf(path)
       const install = foundation ? commandsOf(foundation, 'install') : []
       if (install.length > 0) {
-        const r = await runCommands(path, install, undefined, projectSecrets(localTicket(id)?.project ?? ''))
-        recordVerdict({ ticket: id, step: 'install', verdict: r.ok ? 'passed' : 'failed', note: r.log })
+        prep = withInstalls(prep, install)
+        preparations.set(id, prep)
+        const env = projectSecrets(localTicket(id)?.project ?? '')
+        const logs: string[] = []
+        let ok = true
+        for (const [k, c] of install.entries()) {
+          move(2 + k, 'running')
+          const r = await runCommands(path, [c], undefined, env)
+          move(2 + k, r.ok ? 'done' : 'failed')
+          ok &&= r.ok
+          logs.push(r.log)
+        }
+        recordVerdict({ ticket: id, step: 'install', verdict: ok ? 'passed' : 'failed', note: logs.join('\n\n') })
         // `install` may rewrite a lockfile: never let it reach a commit (guardrail).
         await repo.restoreTracked(path).catch(() => undefined)
       }
       return { ok: true, path, branch, graft }
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e) }
+    } finally {
+      preparations.set(id, finishPreparation(prep))
     }
   }
+
+  /** A ticket's preparation, for the screen that waits on it; null if none ran since Jarvis started. */
+  ipcMain.handle('ticket:preparation', (_e, id: string) => preparations.get(id) ?? null)
+
+  /** Tickets whose worktree was prepared ahead once already: a failure isn't retried every tick. */
+  const preparedAhead = new Set<string>()
+
   ipcMain.handle('repo:tree', (_e, cwd: string, sub: string) => repo.tree(cwd, sub))
 
   // ── A repo's MCP servers ──────────────────────────────────────────────────
@@ -870,7 +934,8 @@ app.whenReady().then(() => {
       // THE WORKTREE IS BORN for the ticket session, not for the cleanup: making a
       // copy of the repo when the ticket is created made every quickly jotted
       // idea pay for a folder it would never open.
-      if (phase !== CLEANUP && !localTicket(id)?.worktree) await ensureWorktree(id)
+      // A worktree prepared ahead may still be installing: ensureWorktree waits for it.
+      if (phase !== CLEANUP) await ensureWorktree(id)
 
       // Who may write in the repo: the ticket session only, and only because it runs
       // in the ticket's worktree.
@@ -1101,6 +1166,13 @@ app.whenReady().then(() => {
       }
       const id = termTicket(key)
       if ((localTicket(id)?.phase ?? 'raw') === 'raw') continue
+      // Cleaned up: its worktree is prepared NOW, in the background, so « Démarrer » finds it
+      // ready instead of a minute of git fetch and npm ci. After the cleanup, not before: the
+      // branch takes the real title.
+      if (!preparedAhead.has(id)) {
+        preparedAhead.add(id)
+        void ensureWorktree(id)
+      }
       const s = sessionFor(id, CLEANUP)
       if (s && busySessionsOf(id).has(s.id)) continue
       closeWhenReady.delete(key)
@@ -1509,16 +1581,28 @@ app.whenReady().then(() => {
    * then one message; the skill does the rest. A live session is left alone.
    */
   const startSkillTicket = async (id: string): Promise<{ ok: boolean; reason: string }> => {
-    const w = await ensureWorktree(id)
-    if (!w.ok || !w.path) return { ok: false, reason: w.reason ?? tr('main.worktreeNotCreated') }
     const first = localTicket(id)?.driver !== 'skill'
-    if (first) {
-      setDriver(id, 'skill')
-      setLife(id, 'working', tr('main.skill.started'))
+    // The board and the header react at the click, even if the worktree takes a minute.
+    const before = localTicket(id)
+    const waits = preparing.has(id) || !before?.worktree
+    if (first && waits) setLife(id, 'working', tr('main.skill.preparing'))
+    startingTickets.add(id)
+    try {
+      const w = await ensureWorktree(id)
+      if (!w.ok || !w.path) {
+        if (first && waits) setLife(id, before?.life_state ?? '', before?.life_note ?? '')
+        return { ok: false, reason: w.reason ?? tr('main.worktreeNotCreated') }
+      }
+      if (first) {
+        setDriver(id, 'skill')
+        setLife(id, 'working', tr('main.skill.started'))
+      }
+      if (!terminal.alive().includes(termKey(id, TICKET)))
+        await tellTicketSession(id, first ? skillMessages.kickoff : skillMessages.resume)
+      return { ok: true, reason: '' }
+    } finally {
+      startingTickets.delete(id)
     }
-    if (!terminal.alive().includes(termKey(id, TICKET)))
-      await tellTicketSession(id, first ? skillMessages.kickoff : skillMessages.resume)
-    return { ok: true, reason: '' }
   }
 
   /**

@@ -6,6 +6,7 @@ import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { BoardStatus } from '../shared/board.js'
+import type { Preparation } from '../shared/preparation.js'
 import type { ThreadEvent } from '../shared/thread.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { ReleaseRow } from '../shared/release.js'
@@ -157,6 +158,8 @@ const atelier = {
   startCleanup: (id: string): Promise<void> => ipcRenderer.invoke('cleanup:start', id),
   /** Launch the ticket: its jarvis:ticket session starts, or resumes. */
   startTicket: (id: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:start', id),
+  /** The ticket's worktree preparation, step by step; null if none ran since Jarvis started. */
+  preparation: (id: string): Promise<Preparation | null> => ipcRenderer.invoke('ticket:preparation', id),
   /** The ticket's demo: its attempts, most recent first. */
   demo: (ticket: string): Promise<{ skill: boolean; attempts: DemoAttempt[] }> =>
     ipcRenderer.invoke('demo:read', ticket),
