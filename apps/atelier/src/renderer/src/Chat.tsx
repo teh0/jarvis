@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, Plus } from 'lucide-react'
+import { Check, ChevronDown, Columns2, Plus, Square } from 'lucide-react'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -11,6 +11,7 @@ import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import Changes from './Changes'
 import { cn } from 'cn'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import QuestionDialog from './QuestionDialog'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
@@ -76,6 +77,35 @@ export default function Chat({
   // The discussion writes in the project's own folder: what's waiting there (commits not pushed,
   // changes not committed) is counted on the Modifs tab, so it shows without opening it.
   const [tab, setTab] = useState<ChatTab>('session')
+  // Split, the session stays on the left and the other tab shows on the right (⌘\ or the button,
+  // as on a ticket); the choice is kept.
+  const [split, setSplit] = useState(() => {
+    try {
+      return localStorage.getItem('jarvis.chat.split') === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggleSplit = (): void =>
+    setSplit((x) => {
+      try {
+        localStorage.setItem('jarvis.chat.split', x ? '0' : '1')
+      } catch {
+        /* not kept */
+      }
+      if (!x) setTab('changes')
+      return !x
+    })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault()
+        toggleSplit()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const [waiting, setWaiting] = useState(0)
   const cwd = d?.cwd ?? ''
   useEffect(() => {
@@ -106,6 +136,55 @@ export default function Chat({
     void window.atelier.replyAsk(folder, a.qid, text)
     setAsks((x) => x.filter((y) => y.qid !== a.qid))
   }
+
+  // The tabs, drawn like a ticket's (Dock.tsx): the active one takes the content's background. Split,
+  // the session has the left half and the bar moves over the right one.
+  const tabBar = (
+    <nav className="flex h-9 shrink-0 items-stretch gap-0.5 bg-surface-panneau shadow-[inset_0_-1px_0_var(--border)]">
+      {(
+        [
+          ['session', t('ticketCapture.session')],
+          ['changes', t('layout.documents.changes')],
+        ] as const
+      )
+        .filter(([id]) => !split || id !== 'session')
+        .map(([id, name], k) => (
+          <div
+            key={id}
+            className={cn(
+              'flex shrink-0 items-center px-0.5 pb-px',
+              tab === id &&
+                (k === 0
+                  ? 'bg-surface-travail shadow-[inset_-1px_0_0_var(--border)]'
+                  : 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => setTab(id)}
+              aria-current={tab === id}
+              className={cn(
+                'flex h-7 items-center gap-1.5 rounded px-2 text-ui leading-none transition-colors hover:bg-accent',
+                tab === id ? 'font-medium text-foreground' : 'text-muted-foreground',
+              )}
+            >
+              {name}
+              {id === 'changes' && waiting > 0 && <span className="font-mono text-note text-muted-foreground">{waiting}</span>}
+            </button>
+          </div>
+        ))}
+      {/* Splitting is visible: one click, without knowing ⌘\ (Dock.tsx). */}
+      <button
+        type="button"
+        onClick={toggleSplit}
+        title={`${split ? t('dock.mergeTabs') : t('dock.splitRight')}  ⌘\\`}
+        aria-label={split ? t('dock.mergeTabs') : t('dock.splitRight')}
+        className="ml-0.5 mb-px flex size-7 shrink-0 items-center justify-center self-center rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+      >
+        {split ? <Square className="size-3.5" /> : <Columns2 className="size-3.5" />}
+      </button>
+    </nav>
+  )
 
   if (!project)
     return <div className="grid h-full place-items-center p-8 text-center text-ui text-muted-foreground">{t('chat.noProject')}</div>
@@ -157,52 +236,31 @@ export default function Chat({
           <span className="text-muted-foreground">{failure}</span>
         </div>
       )}
-      {/* The tabs, drawn like a ticket's (Dock.tsx): the active one takes the content's background. */}
-      <nav className="flex h-9 shrink-0 items-stretch gap-0.5 bg-surface-panneau shadow-[inset_0_-1px_0_var(--border)]">
-        {(
-          [
-            ['session', t('ticketCapture.session')],
-            ['changes', t('layout.documents.changes')],
-          ] as const
-        ).map(([id, name], k) => (
-          <div
-            key={id}
-            className={cn(
-              'flex shrink-0 items-center px-0.5 pb-px',
-              tab === id &&
-                (k === 0
-                  ? 'bg-surface-travail shadow-[inset_-1px_0_0_var(--border)]'
-                  : 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
-            )}
-          >
-            <button
-              type="button"
-              onClick={() => setTab(id)}
-              aria-current={tab === id}
-              className={cn(
-                'flex h-7 items-center gap-1.5 rounded px-2 text-ui leading-none transition-colors hover:bg-accent',
-                tab === id ? 'font-medium text-foreground' : 'text-muted-foreground',
-              )}
-            >
-              {name}
-              {id === 'changes' && waiting > 0 && <span className="font-mono text-note text-muted-foreground">{waiting}</span>}
-            </button>
-          </div>
-        ))}
-      </nav>
-      {/* The terminal stays mounted behind the other tabs: switching never cuts the session. */}
-      <div className={cn('min-h-0 flex-1 bg-surface-panneau', tab !== 'session' && 'hidden')}>
-        {d?.alive ? (
-          <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project.name} type="feature" active session={d.session} />
-        ) : (
-          <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
+      {!split && tabBar}
+      <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
+        {/* The terminal stays mounted whatever is in front: switching never cuts the session. */}
+        <ResizablePanel
+          id="session"
+          defaultSize={split ? '50' : '100'}
+          minSize="20"
+          className={cn('min-h-0 min-w-0 overflow-hidden bg-surface-panneau', !split && tab !== 'session' && 'hidden')}
+        >
+          {d?.alive ? (
+            <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project.name} type="feature" active session={d.session} />
+          ) : (
+            <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
+          )}
+        </ResizablePanel>
+        {(split || tab === 'changes') && (
+          <>
+            {split && <ResizableHandle />}
+            <ResizablePanel id="other" defaultSize={split ? '50' : '100'} minSize="20" className="flex min-h-0 min-w-0 flex-col">
+              {split && tabBar}
+              {cwd && <Changes cwd={cwd} />}
+            </ResizablePanel>
+          </>
         )}
-      </div>
-      {tab === 'changes' && cwd && (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <Changes cwd={cwd} />
-        </div>
-      )}
+      </ResizablePanelGroup>
 
       {openAsk &&
         (() => {
