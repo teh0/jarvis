@@ -152,6 +152,24 @@ export default function SetupView({
           )}
         </span>
         <span className="flex-1" />
+        {/* The moment's actions on the line that never scrolls: a long draft no longer hides them. */}
+        {piece && s && (
+          <>
+            {piece.optional && (
+              <Button variant="ghost" size="sm" className="h-7 text-ui text-muted-foreground" disabled={!!sent} onClick={pass}>
+                {t('setupView.pass')}
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" className="h-7 text-ui" disabled={status !== 'draft'} onClick={() => setFixing((f) => !f)}>
+              {t('setupView.fix')}
+            </Button>
+            <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={status !== 'draft' || !!sent} onClick={validate}>
+              {sent ? t('setupView.committing') : current === SETUP_PIECES.length - 1 ? t('setupView.validateLast') : t('setupView.validate')}
+              <kbd className="rounded border border-black/20 px-1 font-mono text-micro">⌘↵</kbd>
+            </Button>
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden />
+          </>
+        )}
         {s?.alive ? (
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.stopProjectSession(project.path, 'setup')}>
             <Square className="size-3" />
@@ -169,8 +187,8 @@ export default function SetupView({
         <div className="relative flex min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-auto px-8 pt-6 pb-44">
             <div className="mx-auto max-w-[760px]">
-              {/* The seven pieces: the progression of a ticket, wide. */}
-              <div className="mb-8 grid grid-cols-9 gap-1.5">
+              {/* The pieces: the progression of a ticket, wide. */}
+              <div className="mb-8 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${SETUP_PIECES.length}, minmax(0, 1fr))` }}>
                 {SETUP_PIECES.map((p, i) => {
                   const st = s?.statuses[i] ?? 'todo'
                   return (
@@ -212,33 +230,8 @@ export default function SetupView({
                     <span className="font-mono text-note text-muted-foreground">{piece.file}</span>
                   </div>
 
-                  {piece.id === 'parts' ? (
-                    <Parts s={s} />
-                  ) : s.text.trim() ? (
-                    <div className="rounded-md border bg-card px-5 py-3.5">
-                      <Blocks text={s.text} reset={piece.id} />
-                    </div>
-                  ) : (
-                    <Writing activity={s.activity ?? []} />
-                  )}
-
-                  <div className="mt-5 flex items-center gap-2 border-t pt-4">
-                    <span className="flex-1" />
-                    {piece.optional && (
-                      <Button variant="ghost" size="sm" className="h-7 text-ui text-muted-foreground" disabled={!!sent} onClick={pass}>
-                        {t('setupView.pass')}
-                      </Button>
-                    )}
-                    <Button variant="ghost" size="sm" className="h-7 text-ui" disabled={status !== 'draft'} onClick={() => setFixing((f) => !f)}>
-                      {t('setupView.fix')}
-                    </Button>
-                    <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={status !== 'draft' || !!sent} onClick={validate}>
-                      {sent ? t('setupView.committing') : current === SETUP_PIECES.length - 1 ? t('setupView.validateLast') : t('setupView.validate')}
-                      <kbd className="rounded border border-black/20 px-1 font-mono text-micro">⌘↵</kbd>
-                    </Button>
-                  </div>
                   {fixing && (
-                    <div className="mt-3 flex gap-2">
+                    <div className="mb-3.5 flex gap-2">
                       <input
                         autoFocus
                         value={fixText}
@@ -252,6 +245,16 @@ export default function SetupView({
                       </Button>
                     </div>
                   )}
+                  {piece.id === 'parts' ? (
+                    <Parts s={s} />
+                  ) : s.text.trim() ? (
+                    <div className="rounded-md border bg-card px-5 py-3.5">
+                      <Blocks text={s.text} reset={piece.id} />
+                    </div>
+                  ) : (
+                    <Writing activity={s.activity ?? []} />
+                  )}
+
                 </section>
               ) : s && revision && s.alive ? (
                 <section className="mep-enter">
