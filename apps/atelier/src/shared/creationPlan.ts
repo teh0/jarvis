@@ -325,9 +325,7 @@ export function proofsOf(
     if (!k) continue
     let proof = ''
     if (k.kind === 'project') {
-      if (k.field === 'name' || k.field === 'location') proof = ctx.root
-      else if (k.field === 'org' || k.field === 'visibility') proof = ctx.repoUrl
-      else proof = t('creation.proof.workflow')
+      proof = k.field === 'name' || k.field === 'location' ? ctx.root : ctx.repoUrl
     } else if (k.kind === 'part' || k.kind === 'stack') proof = ctx.steps[`part:${k.part}`] ?? ''
     else if (k.kind === 'architecture') proof = ctx.tickets[k.part] ? t('creation.proof.ticket', { title: ctx.tickets[k.part] }) : ''
     else if (k.kind === 'choice' || k.kind === 'manifest') proof = inRepo('AGENTS.md')

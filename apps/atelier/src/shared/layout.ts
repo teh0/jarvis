@@ -17,20 +17,19 @@ import { t } from './i18n/index.js'
  */
 export type View = string
 
-/** The ticket's documents, in toolbar and ⌥1…⌥6 order. */
-export const DOCUMENTS = ['ticket', 'plan', 'journal', 'changes', 'files', 'demo'] as const
+/** The ticket's documents, in toolbar and ⌥1…⌥5 order. */
+export const DOCUMENTS = ['ticket', 'plan', 'changes', 'files', 'demo'] as const
 export type Document = (typeof DOCUMENTS)[number]
 
 export const DOCUMENT_NAMES: Record<Document, string> = {
   ticket: t('layout.documents.ticket'),
   plan: t('layout.documents.plan'),
-  journal: t('layout.documents.journal'),
   changes: t('layout.documents.changes'),
   files: t('layout.documents.files'),
   demo: t('layout.documents.demo'),
 }
 
-/** ⌥1 for the ticket, ⌥6 for the demo. */
+/** ⌥1 for the ticket, ⌥5 for the demo. */
 export const documentShortcut = (d: Document): string => `⌥${DOCUMENTS.indexOf(d) + 1}`
 
 export type Pane = { tabs: View[]; active: View }
@@ -287,8 +286,8 @@ export function toggleSplit(d: Layout): Layout {
 export const resizePanes = (d: Layout, size: number): Layout => normalizeLayout({ ...d, size })
 
 /**
- * A view appears on its own — a preview the session just set, the journal or
- * the demo when they start: it opens once, without coming to the front. Once
+ * A view appears on its own — a preview the session just set, or the demo
+ * when it starts: it opens once, without coming to the front. Once
  * closed, it doesn't come back by itself.
  */
 export function autoOpen(d: Layout, v: View, toFront = false): Layout {
@@ -321,13 +320,17 @@ const OLD_VIEW_NAMES: Record<string, View> = {
 }
 const currentViewName = (v: string): View =>
   OLD_VIEW_NAMES[v] ?? (v.startsWith('vue:') ? `view:${v.slice(4)}` : v)
+/** Views that no longer exist: the old workflows' journal. */
+const GONE_VIEWS = new Set(['journal'])
 
 export function readLayout(raw: string | null | undefined): Layout {
   if (!raw) return initialLayout()
   try {
     const o = JSON.parse(raw) as Partial<Layout>
     const stringList = (l: unknown): View[] =>
-      Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string' && x !== '').map(currentViewName) : []
+      Array.isArray(l)
+        ? l.filter((x): x is string => typeof x === 'string' && x !== '' && !GONE_VIEWS.has(x)).map(currentViewName)
+        : []
     const panes = Array.isArray(o.panes)
       ? o.panes.map((g) => ({
           tabs: stringList(g?.tabs),

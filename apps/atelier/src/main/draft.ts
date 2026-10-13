@@ -160,8 +160,8 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
     // already covers Write and NotebookEdit. The other two did nothing, and it
     // said so on every launch.
     //
-    // The cleanup doesn't touch the repo: it writes a ticket. The workflow has
-    // nothing else to do — and it works in a worktree that belongs to this
+    // The cleanup doesn't touch the repo: it writes a ticket. The ticket session
+    // has nothing else to do — and it works in a worktree that belongs to this
     // ticket alone, so what it breaks only breaks there.
     JSON.stringify({
       permissions: { deny: [...(writes ? [] : ['Edit(./**)']), ...SECRET_DENY] },
@@ -201,21 +201,6 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
             ? [{ matcher: 'compact', hooks: [{ type: 'command', command: `cat "${afterCompactFile(id)}"`, timeout: 5 }] }]
             : []),
         ],
-        // The workflow writes its documents; the atelier must catch them before
-        // it deletes them. This hook fires on every write by a tool, subagents
-        // included (checked on 2026-10-10, Claude Code 2.1.287: the payload then
-        // carries `agent_id`). Writes made through Bash escape it: the polling
-        // catch-up picks them up.
-        ...(writes
-          ? {
-              PostToolUse: [
-                {
-                  matcher: 'Write|Edit|MultiEdit|NotebookEdit',
-                  hooks: [{ type: 'command', command: `"${writeHookFile(id)}"`, timeout: 5 }],
-                },
-              ],
-            }
-          : {}),
       },
     }),
     'utf8',
@@ -516,6 +501,7 @@ export function sweepAsks(): void {
       continue
     }
     for (const n of names) {
+      // `ecrit-`: the write markers an older Jarvis dropped, which nothing reads anymore.
       if (!n.startsWith('ask-') && !n.startsWith('busy-') && !n.startsWith('ecrit-')) continue
       // Before deleting a question, we note it existed: the session that resumes
       // doesn't know it was waiting for an answer, and would sit at the prompt
@@ -558,7 +544,7 @@ function recordResumeNote(ticket: string, askFile: string): void {
 
 /**
  * Set a resume note by hand: the session will get it when it resumes.
- * That's how a demo failure gets back to a workflow whose terminal is dead
+ * That's how a test result gets back to a ticket session whose terminal is dead
  * (decision 015).
  */
 export function setResumeNote(id: string, session: string, text: string): void {
@@ -606,45 +592,6 @@ export function attachImage(id: string, name: string, data: Uint8Array): string 
   // folder goes through "Application Support", whose space would split an
   // image's Markdown syntax in two.
   return `atelier://image/${id}/${encodeURIComponent(basename(path))}`
-}
-
-/**
- * The "the workflow just wrote" marker: an `ecrit-…` file dropped in the
- * ticket's folder, which the atelier sees go by (it watches that folder) and
- * which triggers the capture. Same meeting point as questions: a file, no
- * protocol. The workflow itself knows nothing about it.
- */
-export function writeHookFile(id: string): string {
-  const path = join(folderOf(id), 'hook-ecrit.sh')
-  writeFileSync(
-    path,
-    [
-      '#!/usr/bin/env bash',
-      "# Écrit par Jarvis. Prévient qu'un document vient d'être écrit.",
-      'd="$(cd "$(dirname "$0")" && pwd)"',
-      // The hook's payload arrives on stdin; we read it so as not to block
-      // Claude Code, but the capture rereads the files itself.
-      'cat > /dev/null',
-      ': > "$d/ecrit-$(date +%s)-$$"',
-      'exit 0',
-      '',
-    ].join('\n'),
-    'utf8',
-  )
-  chmodSync(path, 0o755)
-  return path
-}
-
-/** Removes the write markers; returns true if there were any. */
-export function takeWrites(id: string): boolean {
-  let names: string[]
-  try {
-    names = readdirSync(folderOf(id)).filter((n) => n.startsWith('ecrit-'))
-  } catch {
-    return false
-  }
-  for (const n of names) rmSync(join(folderOf(id), n), { force: true })
-  return names.length > 0
 }
 
 /** The marker survives a killed session: we remove it when the session dies. */

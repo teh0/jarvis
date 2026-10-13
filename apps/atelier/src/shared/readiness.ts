@@ -13,7 +13,7 @@ import { importedPartOf } from './import.js'
 export type ReadyState = 'done' | 'todo' | 'optional'
 
 export type ReadyLine = {
-  /** project, github, parts, manifest, sheet.<part>, workflow, mcp or mcp.<name>, figma */
+  /** project, github, parts, manifest, sheet.<part>, mcp or mcp.<name>, figma */
   id: string
   label: string
   state: ReadyState
@@ -83,9 +83,6 @@ export function readyLines(decisions: Decision[], facts: ReadyFacts): ReadyLine[
     else out.push(line(`sheet.${p}`, label, 'todo', t('ready.sheetNone')))
   }
 
-  const workflow = at('project.workflow')?.value
-  out.push(workflow ? line('workflow', t('ready.workflow'), 'done', workflow) : line('workflow', t('ready.workflow'), 'todo', t('ready.workflowNone')))
-
   const servers = decisions.flatMap((x) => serverOf(x) ?? [])
   if (servers.length === 0) out.push(line('mcp', t('ready.mcp'), 'optional', t('ready.mcpNone')))
   for (const s of servers) {
@@ -129,11 +126,11 @@ export function aiDone(lines: ReadyLine[]): boolean {
 }
 
 /** One thing left to you, and the node of the screen where you do it. */
-export type LeftItem = { id: 'github' | 'sheet' | 'workflow' | 'tokens'; label: string; target: string }
+export type LeftItem = { id: 'github' | 'sheet' | 'tokens'; label: string; target: string }
 
 /**
- * What only you can do, grouped in a few short lines: the sheet to accept, the
- * workflow to choose, the tokens to set, the repo to push. Never the project
+ * What only you can do, grouped in a few short lines: the sheet to accept,
+ * the tokens to set, the repo to push. Never the project
  * itself: adding or creating it is the button, not a line.
  */
 export function leftToYou(lines: ReadyLine[]): LeftItem[] {
@@ -141,7 +138,6 @@ export function leftToYou(lines: ReadyLine[]): LeftItem[] {
   const out: LeftItem[] = []
   const toAccept = lines.filter((l) => l.id.startsWith('sheet.') && l.state === 'todo' && l.detail === t('ready.sheetToAccept'))
   if (toAccept.length > 0) out.push({ id: 'sheet', label: t('ready.left.sheet', { count: toAccept.length }), target: 'sheet' })
-  if (todo('workflow')) out.push({ id: 'workflow', label: t('ready.left.workflow'), target: 'root' })
   const vars = lines.flatMap((l) => (l.id.startsWith('mcp.') && l.state === 'todo' ? (l.vars ?? []) : []))
   if (vars.length > 0) out.push({ id: 'tokens', label: t('ready.left.tokens', { vars: vars.join(', ') }), target: 'mcp' })
   if (todo('github') && lines.find((l) => l.id === 'github')?.detail === t('ready.githubNone'))

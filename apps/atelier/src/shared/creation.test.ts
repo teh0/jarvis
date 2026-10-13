@@ -38,7 +38,6 @@ const FITCOACH: Decision[] = [
   d('project.location', '~/Sites/clients/fitcoach'),
   d('project.org', 'Acme'),
   d('project.visibility', 'private'),
-  d('project.workflow', 'superpowers'),
   d('part.landing', 'apps/landing', { label: 'Landing' }),
   d('part.mobile', 'apps/mobile', { label: 'App mobile' }),
   d('part.api', 'services/api', { label: 'API' }),

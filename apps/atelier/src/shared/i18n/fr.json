@@ -15,13 +15,11 @@
     "resetLayout": "Réinitialiser la disposition",
     "sessionNames": {
       "cleanup": "Mise au propre",
-      "workflow": "Workflow",
       "ticket": "Session"
     },
     "afterStop": {
-      "workflow": "Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.",
       "cleanup": "Ce qui est déjà écrit dans le ticket reste.",
-      "ticket": "Le parcours s’arrête ici et le ticket t’attend. Sa conversation reste : « Lancer » ou « Reprendre la conversation » la rouvre."
+      "ticket": "Le parcours s’arrête ici et le ticket t’attend. Sa conversation reste : « Lancer » ou « Repartir de sa conversation » la rouvre."
     },
     "stop": {
       "button": "Arrêter",
@@ -42,9 +40,9 @@
       "commits_other": "{{count}} commits",
       "since": "depuis {{base}}",
       "diff": "lignes changées depuis {{base}}, commitées ou non",
-      "duration": "durée de la session du workflow",
+      "duration": "durée de la session du ticket",
       "tokens": "{{tokens}} jetons",
-      "tokensMain": "consommés par la session du workflow : {{tokens}} pour la session",
+      "tokensMain": "consommés par la session du ticket : {{tokens}} pour la session",
       "tokensSubagents_one": "{{tokens}} pour {{count}} sous-agent",
       "tokensSubagents_other": "{{tokens}} pour {{count}} sous-agents",
       "tokensCache": "{{tokens}} relus du cache en plus",
@@ -69,10 +67,9 @@
       "see": "Voir la démo"
     },
     "launch": {
-      "title": "Lancer le workflow {{name}} sur ce ticket",
+      "title": "Lancer la session du ticket",
       "preparing": "Préparation…",
-      "button": "Lancer",
-      "others": "Lancer un autre workflow"
+      "button": "Lancer"
     },
     "header": {
       "closeKeepsSession": "Fermer — la session continue  (Esc)",
@@ -89,17 +86,13 @@
       "error": "Erreur"
     },
     "notice": {
-      "workflowDone": "Session close : le code est fini. La démo prend la suite.",
-      "resumeConversation": "Reprendre la conversation",
       "stopped": "La session s’est arrêtée.",
       "restart": "Repartir de sa conversation"
     },
     "reading": {
       "noPlan": "Pas encore de plan : il s'écrit après l'entretien.",
-      "noJournal": "Pas encore de journal : il commence avec le code.",
-      "journalCopy": "copie gardée par Jarvis, l'original a été effacé",
-      "planAfterCleanup": "Le plan viendra du workflow, une fois le ticket mis au propre.",
-      "planLaunch": "Le plan viendra du workflow : lance {{name}}.",
+      "planAfterCleanup": "Le plan viendra de la session du ticket, une fois le ticket mis au propre.",
+      "planLaunch": "Le plan viendra de la session du ticket : lance-la.",
       "cleaningUp": "Mise au propre…",
       "cleanupIdle": "La mise au propre est ouverte mais au repos. Sa session dira ce qu’elle attend.",
       "cleanupStart": "Lance la mise au propre : c’est elle qui rédigera le ticket, ici même.",
@@ -110,7 +103,7 @@
       "browser": "Navigateur",
       "simulator": "Simulateur",
       "page": "Page",
-      "noDevice": "Aucun appareil à l’écran. La démo ou le workflow le démarre avec l’outil device.",
+      "noDevice": "Aucun appareil à l’écran. La session du ticket le démarre avec l’outil device.",
       "pageGone": "Cette page n’est plus ouverte par la session."
     },
     "menu": {
@@ -122,9 +115,8 @@
       "reopen": "Rouvrir l'onglet fermé"
     },
     "palette": {
-      "launch": "Lancer {{name}}",
-      "launchOther": "Lancer {{name}} à la place",
-      "stopWorkflow": "Arrêter le workflow…",
+      "launch": "Lancer la session du ticket",
+      "stop": "Arrêter la session…",
       "ship": "Valider et ouvrir la PR…",
       "openPr": "Ouvrir la PR #{{number}} sur GitHub",
       "answer_one": "Répondre à la question",
@@ -139,7 +131,6 @@
     "openDocument": {
       "ticket": "Ouvrir le ticket",
       "plan": "Ouvrir le plan",
-      "journal": "Ouvrir le journal",
       "changes": "Ouvrir les modifs",
       "files": "Ouvrir les fichiers",
       "demo": "Ouvrir la démo"
@@ -573,16 +564,6 @@
     },
     "committed": " · commité"
   },
-  "workflowsStep": {
-    "workflows": "Workflows",
-    "none": "Aucune fiche de workflow dans Jarvis.",
-    "byDefault": "Par défaut",
-    "makeDefault": "Mettre par défaut",
-    "lastOne": "Un projet garde au moins un workflow.",
-    "skills": "Skills du dépôt",
-    "noSkills": "Aucune skill dans le dépôt.",
-    "failed": "Le choix des workflows n’a pas pu être enregistré : {{reason}}"
-  },
   "mcpStep": {
     "found": "Trouvés dans le projet",
     "noneFound": "Aucun serveur dans le .mcp.json du projet.",
@@ -708,7 +689,6 @@
     "remove": "Retirer de Jarvis",
     "tabs": {
       "scopes": "Sous-projets",
-      "workflows": "Workflows",
       "mcp": "MCP",
       "sheet": "Fiche",
       "figma": "Figma"
@@ -1156,18 +1136,12 @@
     "name": "Livraison du {{date}}"
   },
   "progress": {
-    "done": "fini",
-    "inProgress": "en cours",
-    "interview": "entretien",
-    "plan": "plan",
-    "code": "code {{done}}",
     "codeOf": "code {{done}}/{{total}}"
   },
   "layout": {
     "documents": {
       "ticket": "Ticket",
       "plan": "Plan",
-      "journal": "Journal",
       "changes": "Modifs",
       "files": "Fichiers",
       "demo": "Démo"
@@ -1194,7 +1168,6 @@
   "main": {
     "ticketNotFound": "Ticket introuvable.",
     "unknownProject": "Projet inconnu.",
-    "noWorkflowSheet": "Aucune fiche de workflow lisible dans workflows/.",
     "setup": {
       "validated": "Validé : {{file}}. Commite-la seule, puis passe à la pièce suivante.",
       "committed": "Validé : {{file}}, et déjà commité par Jarvis. Ne le recommite pas ; passe à la pièce suivante.",
@@ -1225,8 +1198,7 @@
     "sessions": {
       "demo": "Démo",
       "ticket": "Session du ticket",
-      "cleanup": "Mise au propre",
-      "workflow": "Workflow « {{name}} »"
+      "cleanup": "Mise au propre"
     },
     "author": {
       "you": "Toi",
@@ -1292,7 +1264,6 @@
       "create": "Création",
       "folder": "Le dossier",
       "found": "Ce qu’on a trouvé",
-      "workflows": "Les workflows",
       "mcp": "Les serveurs MCP",
       "sheets": "Les fiches",
       "figma": "Figma",
@@ -1407,7 +1378,6 @@
       "location": "Emplacement",
       "org": "Organisation",
       "visibility": "Visibilité",
-      "workflow": "Workflow",
       "stack": "Stack",
       "architecture": "Architecture",
       "mcp": "Serveur",
@@ -1503,7 +1473,7 @@
       "commit": "Le premier commit",
       "github": "Le dépôt {{repo}}",
       "declare": "Le projet dans Jarvis",
-      "declareCommand": "Jarvis ← le projet, son workflow, ses fichiers Figma, ses sous-projets",
+      "declareCommand": "Jarvis ← le projet, ses fichiers Figma, ses sous-projets",
       "tickets": "Les premiers tickets",
       "ticketsCommand_one": "Jarvis ← {{count}} ticket, un par partie",
       "ticketsCommand_other": "Jarvis ← {{count}} tickets, un par partie"
@@ -1540,7 +1510,6 @@
     },
     "proof": {
       "commit": "commit {{commit}}",
-      "workflow": "workflow du projet dans Jarvis",
       "ticket": "ticket « {{title}} »",
       "figma": "rattaché au projet dans Jarvis",
       "declared": "projet déclaré : {{slug}}",
@@ -1582,8 +1551,6 @@
     "sheetToAccept": "Par toi : proposée, à accepter ou corriger.",
     "sheetInJarvis": "Dans la fiche du projet.",
     "sheetNone": "Pas encore proposée.",
-    "workflow": "Workflow",
-    "workflowNone": "Pas encore choisi.",
     "mcp": "Serveurs MCP",
     "mcpNone": "Aucun serveur proposé.",
     "server": "MCP · {{name}}",
@@ -1595,7 +1562,6 @@
     "left": {
       "sheet_one": "accepter {{count}} partie de la fiche",
       "sheet_other": "accepter les {{count}} parties de la fiche",
-      "workflow": "choisir le workflow",
       "tokens": "poser {{vars}}",
       "github": "pousser le dépôt sur GitHub",
       "title_one": "Il te reste {{count}} chose",
@@ -1607,9 +1573,7 @@
     "seed": {
       "name": "Le nom du dossier.",
       "org": "Le remote GitHub : {{slug}}.",
-      "mcp": "Déjà dans le .mcp.json du dépôt.",
-      "workflow": "Déjà choisi pour ce projet dans Jarvis.",
-      "workflowDefault": "Le workflow par défaut de Jarvis."
+      "mcp": "Déjà dans le .mcp.json du dépôt."
     },
     "sheet": {
       "corrected": "Corrigée par toi à la mise en place.",
@@ -1648,7 +1612,7 @@
     "add": {
       "open": "Ajouter le projet…",
       "title": "Ajouter le projet",
-      "detail": "Le projet entre dans Jarvis avec ses sous-projets, son workflow et ses fichiers Figma. La fiche y est déjà, telle que tu l’as acceptée.",
+      "detail": "Le projet entre dans Jarvis avec ses sous-projets et ses fichiers Figma. La fiche y est déjà, telle que tu l’as acceptée.",
       "ready": "Tout est prêt pour un premier ticket.",
       "remaining": "Prêt pour un premier ticket : {{done}}/{{total}}. Reste : {{items}}.",
       "reading": "Lecture du dépôt…",
@@ -1687,7 +1651,7 @@
       "choices": "Les choix structurants",
       "mcp": "Les outils des agents",
       "figma": "Les maquettes",
-      "root": "Nom et workflow",
+      "root": "Nom",
       "product": "Le produit",
       "tech": "La technique",
       "structure": "La structure"

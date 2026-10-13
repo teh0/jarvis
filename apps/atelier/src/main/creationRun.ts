@@ -23,7 +23,6 @@ import {
   putTicket,
   setScopeChoices,
   setSetupStep,
-  setWorkflowChoice,
   writeBody,
 } from './db.js'
 import { detectedScopes, slugOf } from './projects.js'
@@ -193,9 +192,9 @@ export async function execute(steps: PlanStep[], root: string, from: number, dep
 
 /**
  * Jarvis's side of a created project, like an import: declared, its
- * sub-projects (the parts, as the detection sees them now), its workflow, its
- * Figma files; its set-up resumes at the sheet. Then the decisions pass
- * « créées », each with its proof.
+ * sub-projects (the parts, as the detection sees them now), its Figma files;
+ * its set-up resumes at the sheet. Then the decisions pass « créées », each
+ * with its proof.
  */
 export function declareCreated(
   creationId: number,
@@ -203,7 +202,6 @@ export function declareCreated(
   decisions: Decision[],
   steps: PlanStep[],
   outputs: Record<string, StepOutcome>,
-  workflowNames: string[],
 ): string {
   const value = (key: string): string => decisions.find((x) => x.key === key)?.value.trim() ?? ''
   const slug = slugOf(root)
@@ -215,8 +213,6 @@ export function declareCreated(
     ...detected.map((s) => ({ path: s.path, kept: parts.includes(s.path), kind: s.kind, added: false })),
     ...parts.filter((p) => !detected.some((s) => s.path === p)).map((p) => ({ path: p, kept: true, kind: 'app' as const, added: true })),
   ])
-  const workflow = value('project.workflow')
-  if (workflow && workflowNames.includes(workflow)) setWorkflowChoice(root, { enabled: [workflow], byDefault: workflow })
   const figma: string[] = []
   for (const f of decisions.filter((x) => parseKey(x.key)?.kind === 'figma' && x.key !== 'figma.none' && isFigmaLink(x.value))) {
     addFigmaFile(root, f.label, f.value, figmaAccountOfData(f.data))

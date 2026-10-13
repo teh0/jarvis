@@ -29,7 +29,7 @@ const CREATION_TOOLS = [
   'outils du serveur « atelier ». Chaque appel s’affiche aussitôt à droite de la conversation.',
   '',
   '  creation_read          relire le projet tel qu’il est écrit, avec l’état de chaque décision',
-  '  creation_project_set   le nom, l’emplacement, l’organisation et la visibilité du dépôt, le workflow',
+  '  creation_project_set   le nom, l’emplacement, l’organisation et la visibilité du dépôt',
   '  creation_part_set      une partie : libellé, dossier, pourquoi ; sa stack et son architecture',
   '  creation_part_remove   retirer une partie',
   '  creation_choice_set    un choix structurant',
@@ -83,7 +83,7 @@ const IMPORT_TOOLS = [
   '',
   '  creation_read          ce que Jarvis a détecté (dossier, sous-projets gardés ou écartés,',
   '                         .mcp.json, fiche actuelle) et ce qui est écrit, avec l’état de chaque décision',
-  '  creation_project_set   le nom du projet dans Jarvis, le workflow par défaut (pas l’emplacement)',
+  '  creation_project_set   le nom du projet dans Jarvis (pas l’emplacement)',
   '  creation_part_set      un sous-projet DÉTECTÉ : son libellé, son rôle (why), le garder ou',
   '                         l’écarter (kept), sa stack et son architecture telles qu’elles sont',
   '  creation_choice_set    un choix structurant, lu dans le code, avec son pourquoi',
@@ -103,22 +103,6 @@ const IMPORT_TOOLS = [
  * The import session's system prompt: it runs IN the project's folder, reads
  * it first, asks only what the code doesn't say, and writes nothing in it.
  */
-/**
- * The workflows Jarvis has, told to the creation and import sessions: without
- * them the AI can't propose a default one. superpowers comes first when there.
- */
-export function workflowsNote(names: string[]): string {
-  if (names.length === 0) return ''
-  const ordered = [...names].sort((a, b) => (a === 'superpowers' ? -1 : b === 'superpowers' ? 1 : a.localeCompare(b)))
-  return [
-    '═══ LES WORKFLOWS DE JARVIS ═══',
-    '',
-    `Ceux que Jarvis a : ${ordered.join(', ')}. Écris le workflow par défaut avec`,
-    `creation_project_set (field « workflow ») : ${ordered[0]}, sauf si l’utilisateur en veut un autre.`,
-    'Ne demande pas : propose, il corrige à l’écran.',
-  ].join('\n')
-}
-
 export function importRole(): string {
   return [
     'Tu mets en place dans Jarvis un projet qui existe déjà, avec l’utilisateur. Ton dossier de',

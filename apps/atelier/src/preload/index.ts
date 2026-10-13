@@ -7,12 +7,10 @@ import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { BoardStatus } from '../shared/board.js'
-import type { Progress } from '../shared/progress.js'
 import type { ThreadEvent } from '../shared/thread.js'
 import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry, SheetText } from '../shared/demo.js'
 import type { ReleaseRow } from '../shared/release.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
-import type { RepoSkill, WorkflowChoice, WorkflowSummary } from '../shared/workflows.js'
 import type { CreationMode, CreationRow, Decision } from '../shared/creation.js'
 import type { ConversationLine } from '../shared/conversation.js'
 import type { CreationStepRow, CreationTodoRow } from '../shared/creationPlan.js'
@@ -50,7 +48,7 @@ export type TicketContent = {
   phase: TicketPhase
   /** the type in the database: the cleanup may have corrected it */
   type: TicketType
-  /** the board column and the workflow's progress; null if the ticket is missing */
+  /** the board column and the ticket's progress; null if the ticket is missing */
   boardState: BoardStatus | null
   /** the pages a session put on screen, as tabs */
   previews: { id: number; url: string; title: string; phase: string }[]
@@ -59,14 +57,6 @@ export type TicketContent = {
   plan: string
   /** what the old phases added to the ticket along the way */
   amendments: { phase: string; text: string; at: string }[]
-  /** what the workflow wrote in the worktree; null before it's launched */
-  workflow: {
-    name: string
-    progress: Progress
-    /** `path` is relative to the worktree; `isCopy`: the original is gone, we read the database */
-    plan: { path: string; text: string; isCopy: boolean } | null
-    journal: { path: string; text: string; isCopy: boolean } | null
-  } | null
   /** the PR, once open: the ticket is delivered */
   pr: { number: number; url: string; state: 'OPEN' | 'MERGED' | 'CLOSED' | '' } | null
 }
@@ -89,18 +79,6 @@ export type PrPreview =
 export type PrResult =
   | { ok: true; url: string; number: number; state: 'OPEN' | 'MERGED' | 'CLOSED'; existed: boolean; lesson: boolean }
   | { ok: false; error: string; lesson: boolean }
-
-/** A version of a workflow document, kept in the database. */
-export type DocumentVersion = {
-  id: number
-  ticket: string
-  /** relative to the ticket's worktree */
-  path: string
-  type: 'plan' | 'journal' | 'other'
-  content: string
-  hash: string
-  written_at: string
-}
 
 /** The only surface the renderer sees of the system. Nothing else gets through. */
 const atelier = {
@@ -145,9 +123,6 @@ const atelier = {
   /** Pushes the branch and opens the PR; the lesson, if given, goes into CLAUDE.md first. */
   openPr: (id: string, d: { title: string; body: string; lesson: string | null }): Promise<PrResult> =>
     ipcRenderer.invoke('pr:open', id, d),
-  /** All versions of a document kept by the atelier, oldest to newest. */
-  versions: (ticket: string, path: string): Promise<DocumentVersion[]> =>
-    ipcRenderer.invoke('documents:versions', ticket, path),
   /** Forget a session to open a fresh one, with today's role. */
   forgetSession: (ticket: string, phase: SessionPhase): Promise<void> =>
     ipcRenderer.invoke('session:forget', ticket, phase),
@@ -173,7 +148,7 @@ const atelier = {
   /** Write the ticket by hand. Its title is reread from its first line. */
   writeTicket: (id: string, body: string): Promise<void> =>
     ipcRenderer.invoke('ticket:write', id, body),
-  /** What the cleanup and the workflow receive before they start. */
+  /** What the cleanup and the ticket session receive before they start. */
   promptsPreview: (
     type: TicketType,
   ): Promise<{ name: string; role: string; kickoff: string; tools: string; canWrite: boolean }[]> =>
@@ -196,9 +171,8 @@ const atelier = {
     ipcRenderer.invoke('session:usage', session),
   /** Start a ticket's cleanup, without mounting a terminal. */
   startCleanup: (id: string): Promise<void> => ipcRenderer.invoke('cleanup:start', id),
-  /** Launch the ticket's workflow: one session, chaining its sheet's skills. */
-  startWorkflow: (id: string, workflow?: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('ticket:start', id, workflow),
+  /** Launch the ticket: its jarvis:ticket session starts, or resumes. */
+  startTicket: (id: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:start', id),
   /** The ticket's demo: its attempts, most recent first. */
   demo: (ticket: string): Promise<{ skill: boolean; attempts: DemoAttempt[] }> =>
     ipcRenderer.invoke('demo:read', ticket),
@@ -389,17 +363,6 @@ const atelier = {
   /** The page a ticket's Figma tab shows, for the agent (figma_current). */
   figmaLooking: (ticket: string, url: string, account: number | null): Promise<void> =>
     ipcRenderer.invoke('figma:looking', ticket, url, account),
-  /** The repo's workflow sheets, by name. */
-  workflowSheetNames: (): Promise<string[]> => ipcRenderer.invoke('workflowSheets:names'),
-  /** « Les workflows » of a project: the sheets, what was chosen, the repo's skills. */
-  projectWorkflows: (
-    project: string,
-  ): Promise<{ sheets: WorkflowSummary[]; choice: WorkflowChoice | null; skills: RepoSkill[] }> =>
-    ipcRenderer.invoke('workflows:project', project),
-  setProjectWorkflows: (project: string, choice: WorkflowChoice): Promise<void> =>
-    ipcRenderer.invoke('workflows:set', project, choice),
-  /** The workflows a ticket of the project can launch, the default first. */
-  launchableWorkflows: (project: string): Promise<string[]> => ipcRenderer.invoke('workflows:launchable', project),
   /** Each ticket's column and progress, by id. */
   board: (): Promise<Record<string, BoardStatus>> => ipcRenderer.invoke('tickets:board'),
   /** Put away a preview. It comes back if a session reopens it. */
@@ -551,7 +514,7 @@ const atelier = {
   /** The tickets with a session waiting for an answer. */
   waitingTickets: (): Promise<string[]> => ipcRenderer.invoke('tickets:waiting'),
 
-  /** The latest session of this kind (cleanup or workflow), if any. */
+  /** The latest session of this kind (cleanup or ticket), if any. */
   sessionForPhase: (
     ticket: string,
     phase: string,

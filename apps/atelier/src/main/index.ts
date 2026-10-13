@@ -8,13 +8,13 @@ import { catalogueForSessions, type McpContext, type McpServer } from '../shared
 import { t as tr } from '../shared/i18n/index.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
-  setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices, workflowChoice, setWorkflowChoice,
+  setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, amendments, writeBody,
   setRequest, takeRequest,
   previews, openPreview, closePreview,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
-  openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
+  openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketType,
   recordVerdict, recordDiscussion, discussionsAll, markVerdictHandled, pendingScreenRequests,
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
   setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
@@ -24,7 +24,7 @@ import {
 import { planOf } from '../shared/creationPlan.js'
 import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
-import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, TICKET } from '../shared/entities.js'
+import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
 import { planProgress } from '../shared/progress.js'
 import { ticketSkillRole, TICKET_SESSION_MODEL, skillMessages, runCommands } from './route.js'
 import { foundationOf, commandsOf } from './foundation.js'
@@ -39,7 +39,7 @@ import {
   isProjectSessionKey,
   type ProjectSessionKind,
 } from '../shared/discussion.js'
-import { boardStateOf, lifeBoardState, type BoardStatus } from '../shared/board.js'
+import { lifeBoardState, type BoardStatus } from '../shared/board.js'
 import * as demos from './demo.js'
 import * as releases from './release.js'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName } from '../shared/release.js'
@@ -54,12 +54,6 @@ import {
   type ProjectSheet,
   type DemoFacts,
 } from '../shared/demo.js'
-import { workflowSheets, workflowRole, workflowKickoff, documentsOf, summaryOf, type WorkflowSheet } from './workflowSheet.js'
-import { repoSkills } from './repoSkills.js'
-import { ticketWorkflow, type WorkflowChoice } from '../shared/workflows.js'
-import { readWorkflow, type WorkflowDocs } from './journal.js'
-import { captureDocuments } from './capture.js'
-import { versions, latestVersion } from './documents.js'
 import { openPr, readPr } from './pr.js'
 import {
   prBody,
@@ -67,11 +61,11 @@ import {
   extractLesson,
   extractRulings,
   extractTests,
+  handoffOf,
   prTitle,
   type PrState,
 } from '../shared/pr.js'
 import { shortId } from '../shared/format.js'
-import { importOldCopies } from './legacyCopies.js'
 import * as thread from './thread.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
@@ -161,7 +155,7 @@ import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
 import { discussionTitle } from '../shared/discussionTitle.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
-import { creationRole, importRole, workflowsNote, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
+import { creationRole, importRole, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
 import {
   applyEdit, tokenVarsOf, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY, parseKey,
   type CreationMode, type CreationRow,
@@ -202,28 +196,6 @@ const projectOf = (path: string, slug: string): Project | null => {
   return { ...p, scopes, monorepo: isMonorepo(scopes), setup: setupOf(path) }
 }
 
-/**
- * A ticket's workflow sheet: the one launched on it, otherwise the one asked
- * for at launch if its project checked it, otherwise its project's default
- * (« Les workflows »; a project without a choice: the repo's first). Sheets
- * live at the root of the atelier repo, next to the plugin, and so does their
- * frozen copy (`source`).
- */
-const workflowSheetOf = (
-  t: (Pick<TicketRow, 'workflow'> & Partial<Pick<TicketRow, 'project'>>) | null,
-  requested?: string,
-): WorkflowSheet | null => {
-  const root = pluginDir()
-  if (!root) return null
-  const sheets = workflowSheets(root)
-  const name = ticketWorkflow(
-    sheets.map((f) => f.name),
-    t?.project ? workflowChoice(t.project) : null,
-    { launched: t?.workflow || undefined, requested },
-  )
-  return sheets.find((f) => f.name === name) ?? null
-}
-
 /** A project's secrets, for a session's or a command's environment (never shown, never written in the repo). */
 const projectSecrets = (project: string): Record<string, string> => {
   try {
@@ -246,48 +218,8 @@ const savedConversation = (folderId: string): string => {
 const secretMask = (project: string): string[] =>
   project ? maskable([...Object.values(projectSecrets(project)), ...secrets.envFileValues(project)]) : []
 
-/** What a ticket's workflow wrote, and the progress read from it. */
-const workflowReadingOf = (t: TicketRow): (WorkflowDocs & { name: string }) | null => {
-  if (!t.workflow) return null
-  const f = workflowSheetOf(t)
-  if (!f) return null
-  const s = sessionFor(t.id, WORKFLOW)
-  return {
-    name: f.name,
-    ...readWorkflow({
-      ticket: t.id,
-      worktree: t.worktree,
-      tabs: f.tabs,
-      keep: f.keep,
-      progress: f.progress,
-      finished: s?.ended_at != null,
-    }),
-  }
-}
-
-/**
- * What a ticket's thread knows about it: its worktree, and what its sheet
- * brings (markers, documents). All optional: without a sheet, the thread comes
- * from Claude Code and is complete.
- */
-const threadSettingsOf = (t: TicketRow): thread.ThreadSettings => {
-  const f = t.workflow ? workflowSheetOf(t) : null
-  return { root: t.worktree, markers: f?.markers ?? [], documents: f ? documentsOf(f) : [] }
-}
-
-/**
- * Stores in the database what a ticket's workflow wrote (see `capture.ts`).
- * An error here must never break the caller: the next capture will catch up.
- */
-const captureWorkflowOf = (id: string): void => {
-  try {
-    const t = localTicket(id)
-    const f = t?.workflow ? workflowSheetOf(t) : null
-    if (t?.worktree && f) captureDocuments(id, t.worktree, f)
-  } catch (e) {
-    console.log('[atelier] capture de', id, ':', e instanceof Error ? e.message : String(e))
-  }
-}
+/** What a ticket's thread knows about it: its worktree. The thread comes from Claude Code and is complete. */
+const threadSettingsOf = (t: TicketRow): thread.ThreadSettings => ({ root: t.worktree })
 
 /**
  * Where a terminal's bytes go. A session opened from the screen talks to it;
@@ -306,30 +238,6 @@ const toScreen =
 const toAllWindows: Sender = (channel, ...args) => {
   for (const w of BrowserWindow.getAllWindows())
     if (!w.webContents.isDestroyed()) w.webContents.send(channel, ...args)
-}
-
-/**
- * While a workflow session runs, the atelier watches the ticket's folder: the
- * write hook drops its markers there, and the end of a turn (`Stop`) removes
- * its own. Each pass triggers the capture — it only rereads what changed. This
- * runs in the main process, whether the ticket's screen is open or not.
- */
-const captures = new Map<string, { close: () => void }>()
-
-const watchCapture = (id: string): void => {
-  if (captures.has(id)) return
-  const w = draft.watch(id, () => {
-    draft.takeWrites(id)
-    captureWorkflowOf(id)
-  })
-  if (w) captures.set(id, w)
-}
-
-const finishCapture = (id: string): void => {
-  captureWorkflowOf(id)
-  draft.takeWrites(id)
-  captures.get(id)?.close()
-  captures.delete(id)
 }
 
 /**
@@ -368,26 +276,22 @@ const endSession = (key: string): void => {
       draft.clearBusy(ticket, s.id)
       draft.clearAsks(ticket, s.id)
     }
-    // The workflow's last word: what it wrote before being stopped.
-    if (termPhase(key) === WORKFLOW) finishCapture(ticket)
   }
   terminal.close(key)
 }
 
 /**
- * A ticket's board state and progress, read from facts (decision 010). A
- * ticket without a workflow session is to do, whatever its phase: the cleanup
- * prepares it, nobody is working on it.
+ * A ticket's board state and progress (decision 023): the jarvis:ticket session carries it.
+ * Without a ticket session, the ticket is to do: the cleanup prepares it, nobody works on it.
+ * The board shows what the session declared with ticket_state, and the test plan's progress
+ * once it's to test or the AI demo runs.
  */
-/**
- * A ticket carried by the jarvis:ticket skill: the board shows what the session declared with
- * ticket_state, and the test plan's progress once it's to test or the AI demo runs.
- */
-const skillBoardStatus = (t: TicketRow, aliveKeys: Set<string>): BoardStatus => {
+const ticketBoardStatus = (t: TicketRow, aliveKeys: Set<string>): BoardStatus => {
   const s = sessionFor(t.id, TICKET)
+  if (!s) return { state: 'todo', progress: null, subagents: 0, demo: null }
   const alive = aliveKeys.has(termKey(t.id, TICKET))
   const question = pendingAsksOf(t.id).length > 0
-  const subagents = s && alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
+  const subagents = alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
   const demo = demoFactsOf(t.id)
   const plan = planProgress(t.plan?.trim() ? t.plan : (t.body ?? ''))
   const showDemo = demo && (demo.state === 'toTest' || demo.state === 'running') && t.life_state !== 'working'
@@ -396,41 +300,7 @@ const skillBoardStatus = (t: TicketRow, aliveKeys: Set<string>): BoardStatus => 
     : plan
       ? { stage: 'code' as const, done: plan.done, total: plan.total, label: tr('progress.codeOf', { done: plan.done, total: plan.total }) }
       : null
-  return { state: s ? lifeBoardState(t.life_state ?? '', question) : 'todo', progress, subagents, demo }
-}
-
-const ticketBoardStatus = (
-  t: TicketRow,
-  aliveKeys: Set<string>,
-): BoardStatus => {
-  if (t.driver === 'skill' || sessionFor(t.id, TICKET)) return skillBoardStatus(t, aliveKeys)
-  const s = sessionFor(t.id, WORKFLOW)
-  if (!s) return { state: 'todo', progress: null, subagents: 0, demo: null }
-  const alive = aliveKeys.has(termKey(t.id, WORKFLOW))
-  const busy = alive && busySessionsOf(t.id).has(s.id)
-  const reading = workflowReadingOf(t)
-  const progress = reading?.progress ?? null
-  const question = pendingAsksOf(t.id).length > 0
-  // Read from a live session only: a dead session's subagents died with it.
-  // Reading resumes where it left off.
-  const subagents = alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
-  const facts = {
-    hasSession: true,
-    ended: s.ended_at !== null,
-    alive,
-    busy,
-    subagents,
-    // Only asked of a live, idle session. The transcript covers sessions born
-    // before the "seen" marker.
-    started:
-      !alive || busy || draft.hasResponded(t.id, s.id) || transcript.transcriptExists(s.id),
-    question,
-    workDone:
-      progress?.stage === 'code' && progress.total > 0 && progress.done >= progress.total,
-  }
-  const demo = demoFactsOf(t.id)
-  const state = boardStateOf({ ...facts, demo })
-  return { state, progress: (demo && demoProgress(demo)) ?? progress, subagents, demo }
+  return { state: lifeBoardState(t.life_state ?? '', question), progress, subagents, demo }
 }
 
 /** What a ticket's latest demo tells its board state (decision 015); null without a demo. */
@@ -600,8 +470,6 @@ app.whenReady().then(() => {
   // Older tickets kept their content in Markdown files. We bring it back once,
   // at launch: the schema migration couldn't, it runs before the drafts folder
   // is known. A ticket whose body is already in the database is left alone.
-  // What the atelier kept as copies on disk goes into the database, once.
-  importOldCopies(draft.folderOf(''), (id) => workflowSheetOf(localTicket(id)))
 
   for (const t of localTickets()) {
     if (t.body.trim() !== '') continue
@@ -722,7 +590,7 @@ app.whenReady().then(() => {
   })
 
   /**
-   * A ticket's content, its board state, and what its workflow wrote.
+   * A ticket's content and its board state.
    *
    * It comes from the DATABASE: the agent writes it through the MCP server, not
    * by dropping files. The screen rereads it regularly — a database write
@@ -750,9 +618,6 @@ app.whenReady().then(() => {
       // The amendments noted back when the atelier had phases, rendered under
       // the ticket. Nothing writes them anymore; older ones stay readable.
       amendments: ticketAmendments.map((a) => ({ phase: a.phase, text: a.text, at: a.written_at })),
-      // What the workflow wrote in the worktree: its plan, its journal (or the
-      // copy we keep of it), and where it stands.
-      workflow: t ? workflowReadingOf(t) : null,
       // The PR, once open: the ticket is delivered. Its state is reread from
       // GitHub in the background, at most once a minute.
       pr: prOf(t),
@@ -934,8 +799,8 @@ app.whenReady().then(() => {
    * terminal, hooks, questions, resume — is the same machinery.
    *
    * The cleanup reads the request and writes the ticket through the MCP
-   * server; the workflow goes from brainstorming to code in the same thread,
-   * so it writes and runs commands.
+   * server; the ticket session goes from the interview to code in the same
+   * thread, so it writes and runs commands.
    */
   /** A ticket's project sheet: each session receives its parts of it. Null if it has none. */
   const sheetOf = (id: string): ProjectSheet | null => {
@@ -973,19 +838,6 @@ app.whenReady().then(() => {
         model: TICKET_SESSION_MODEL,
       }
     }
-    if (phase === WORKFLOW) {
-      const f = workflowSheetOf(localTicket(id))
-      if (!f || !plugin) throw new Error(tr('main.noWorkflowSheet'))
-      return {
-        role: workflowRole(f, sheetOf(id)),
-        // The pending request is appended further down, as for the cleanup.
-        // The type from the database, not the screen's: the cleanup may have corrected it.
-        kickoff: workflowKickoff(f, localTicket(id)?.type ?? d.type),
-        canWrite: true,
-        plugins: [plugin, join(plugin, f.source)],
-        tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
-      }
-    }
     return {
       role: cleanupRole(localTicket(id)?.type ?? d.type, sheetOf(id)),
       kickoff: CLEANUP_KICKOFF,
@@ -1008,7 +860,7 @@ app.whenReady().then(() => {
   /**
    * Open a session. Named rather than anonymous because the atelier also calls
    * it itself: a new ticket's cleanup starts without anyone clicking, and the
-   * workflow starts from the button that launches it.
+   * ticket session starts from the button that launches it.
    */
   const openTerminal = async (
       send: Sender,
@@ -1061,7 +913,7 @@ app.whenReady().then(() => {
 
       // THIS session, and no other. No fallback on the ticket's `session`
       // column: it holds the LAST session, so resuming it would continue the
-      // cleanup instead of the workflow — with its original role, since a
+      // cleanup instead of the ticket session — with its original role, since a
       // recorded role doesn't change.
       // Already running: we don't respawn, and above all we don't retype the
       // kickoff. `terminal.open` kills the existing process before creating
@@ -1077,12 +929,12 @@ app.whenReady().then(() => {
         }
       }
 
-      // THE WORKTREE IS BORN for the workflow, not for the cleanup: making a
+      // THE WORKTREE IS BORN for the ticket session, not for the cleanup: making a
       // copy of the repo when the ticket is created made every quickly jotted
       // idea pay for a folder it would never open.
       if (phase !== CLEANUP && !localTicket(id)?.worktree) await ensureWorktree(id)
 
-      // Who may write in the repo: the workflow only, and only because it runs
+      // Who may write in the repo: the ticket session only, and only because it runs
       // in the ticket's worktree.
       const canWriteRepo = profile.canWrite
 
@@ -1145,7 +997,7 @@ app.whenReady().then(() => {
             // applies to subagents.
             // AskUserQuestion: questions go through this tool, and a hook
             // diverts them to the interface before they reach the terminal.
-            // The workflow needs Bash: it runs the tests and commits. The
+            // The ticket session needs Bash: it runs the tests and commits. The
             // cleanup doesn't get it — it has nothing to run, and the shell is
             // the only tool that bypasses the write deny rule.
             '--allowedTools',
@@ -1175,7 +1027,6 @@ app.whenReady().then(() => {
             '--setting-sources', 'project',
             // Our skills, loaded explicitly: the project's settings don't see
             // them, and we don't reopen the whole machine for them.
-            // And the workflow, if there is one: its frozen copy is a plugin.
             ...profile.plugins.flatMap((p) => ['--plugin-dir', p]),
             // No permission prompt interrupts the exchange; the settings' deny
             // rule still protects the repo.
@@ -1192,7 +1043,7 @@ app.whenReady().then(() => {
           cols: d.cols,
           rows: d.rows,
           // A card question must BLOCK the session until answered: see
-          // SESSION_ENV. Applies to the cleanup, the workflow and the demo.
+          // SESSION_ENV. Applies to the cleanup and the ticket session.
           // The Figma tokens go here, and only here: decrypted for this
           // process's environment, read by Framelink through `${VAR}`.
           // The project's secrets: its own, and the studio's linked to it.
@@ -1207,9 +1058,6 @@ app.whenReady().then(() => {
           // suggests work in progress, and that's what made it look like the
           // atelier saw nothing.
           closeSession(session)
-          // What the workflow wrote last, Bash included, goes into the database
-          // before nothing watches it anymore.
-          if (phase === WORKFLOW) finishCapture(id)
           // The activity marker and pending questions would outlive a session
           // killed mid-work. A question whose agent died is waiting for no one.
           draft.clearBusy(id, session)
@@ -1217,7 +1065,6 @@ app.whenReady().then(() => {
           send('term:onExit', key, code)
         },
       )
-      if (phase === WORKFLOW) watchCapture(id)
       // The kickoff used to be handed back to the SCREEN, which typed it once
       // its terminal was attached. Written here, it went out before the TUI had
       // finished negotiating with the terminal — and landed under the input box
@@ -1349,40 +1196,12 @@ app.whenReady().then(() => {
   })
 
   /**
-   * Launch a ticket: its jarvis:ticket session (decision 023), or an old
-   * workflow already started on it (decision 011).
-   *
-   * Before resuming a workflow, we record the sheet on the ticket, make sure
-   * the worktree exists, and exclude the workflow's documents from git —
-   * locally, for the whole repo: the client's repo only receives code
-   * (decision 013).
+   * Launch a ticket: its jarvis:ticket session (decision 023) starts, or resumes, and the
+   * skill says where it is.
    */
-  ipcMain.handle('ticket:start', async (e, id: string, requested?: string) => {
-    const t = localTicket(id)
-    if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
-    // Carried by the jarvis:ticket skill (decision 023): the session starts, or resumes, and the
-    // skill says where it is. Only a ticket already started on an old workflow keeps it.
-    if (!sessionFor(id, WORKFLOW)) return startSkillTicket(id)
-    const f = workflowSheetOf(t, requested)
-    if (!f) return { ok: false, reason: tr('main.noWorkflowSheet') }
-    setTicketWorkflow(id, f.name)
-    const w = await ensureWorktree(id)
-    if (!w.ok || !w.path)
-      return { ok: false, reason: w.reason ?? tr('main.worktreeNotCreated') }
-    try {
-      await repo.excludeLocally(w.path, f.exclude)
-    } catch (err) {
-      // Not blocking: the kickoff also forbids committing them.
-      console.log('[atelier] exclusion locale impossible :', String(err))
-    }
-    await openTerminal(toScreen(e), termKey(id, WORKFLOW), {
-      cwd: w.path,
-      slug: t.slug,
-      type: t.type,
-      cols: 120,
-      rows: 32,
-    })
-    return { ok: true, reason: '' }
+  ipcMain.handle('ticket:start', async (_e, id: string) => {
+    if (!localTicket(id)) return { ok: false, reason: tr('main.ticketNotFound') }
+    return startSkillTicket(id)
   })
 
   // ── A project's own sessions: the discussion and the setup ──────────────
@@ -2070,7 +1889,7 @@ app.whenReady().then(() => {
   /**
    * The creation session's conversation, read from its transcript where we
    * left it. The screen gets it whole on every poll: it's a conversation, not
-   * a workflow's thousands of events.
+   * a ticket session's thousands of events.
    */
   const creationConversations = new Map<string, { path: string | null; offset: number; state: ConversationState }>()
   const conversationOf = (session: string): ConversationState => {
@@ -2174,7 +1993,7 @@ app.whenReady().then(() => {
         command: 'claude',
         args: [
           ...(resuming ? ['--resume', session] : ['--session-id', session]),
-          '--append-system-prompt', [importing ? importRole() : creationRole(), workflowsNote(plugin ? workflowSheets(plugin).map((f) => f.name) : []), figma.note].filter(Boolean).join('\n\n'),
+          '--append-system-prompt', [importing ? importRole() : creationRole(), figma.note].filter(Boolean).join('\n\n'),
           '--allowedTools', CREATION_ALLOWED_TOOLS,
           // It creates nothing: no writing, no shell, removed from its context.
           '--disallowedTools', CREATION_DENIED_TOOLS,
@@ -2287,13 +2106,11 @@ app.whenReady().then(() => {
     const previous: Record<string, StepOutcome> = {}
     for (const x of run.steps.slice(0, from))
       if (x.state === 'done' || x.state === 'skipped') previous[x.id] = { state: x.state, code: x.code, output: x.output }
-    const r = pluginDir()
-    const workflowNames = r ? workflowSheets(r).map((f) => f.name) : []
     setCreationState(id, 'creating')
     void execute(steps, c.project, from, {
       run: spawnRunner,
       decisions: () => creationDecisions(id),
-      declare: (outputs) => declareCreated(id, c.project, creationDecisions(id), steps, outputs, workflowNames),
+      declare: (outputs) => declareCreated(id, c.project, creationDecisions(id), steps, outputs),
       tickets: () => createFirstTickets(id, c.project, creationDecisions(id)),
       report: (i, x) => {
         const now = new Date().toISOString()
@@ -2364,7 +2181,7 @@ app.whenReady().then(() => {
   /**
    * The folder chosen: the draft starts from what it and the detection say
    * (shared/import.ts, seedImport), and the session starts reading it. A
-   * project already in Jarvis keeps its sub-project choices and workflow.
+   * project already in Jarvis keeps its sub-project choices.
    */
   ipcMain.handle('creation:importFolder', (_e, path: string) => {
     const c = openCreation('import')
@@ -2378,12 +2195,6 @@ app.whenReady().then(() => {
       rows: foundOf(folder),
       servers: mcp.read(folder).servers,
     })
-    // Never left empty: the project's own choice, or Jarvis's default (superpowers); you change it on screen.
-    const chosen = workflowChoice(folder)?.byDefault
-    const names = pluginDir() ? workflowSheets(pluginDir()!).map((f) => f.name) : []
-    const workflow = chosen ?? (names.includes('superpowers') ? 'superpowers' : names[0])
-    if (workflow)
-      seeds.push({ key: 'project.workflow', label: '', value: workflow, why: tr(chosen ? 'import.seed.workflow' : 'import.seed.workflowDefault'), state: 'proposed', by: 'ai', data: '' })
     setCreationProject(c.id, folder)
     seedDecisions(c.id, seeds)
     try {
@@ -2447,11 +2258,9 @@ app.whenReady().then(() => {
   /** « Ajouter le projet »: the project enters Jarvis; the repo is written only if you ticked it. */
   ipcMain.handle('creation:addProject', (_e, writeInRepo: boolean) => {
     const c = openCreation('import')
-    const root = pluginDir()
     try {
       const r = addImportedProject(c.id, {
         slug: slugOf(c.project),
-        workflows: root ? workflowSheets(root).map((f) => f.name) : [],
         writeInRepo: writeInRepo === true,
       })
       if (r.ok) {
@@ -2546,8 +2355,9 @@ app.whenReady().then(() => {
 
   /**
    * A preview of a ticket's PR: title, body, branch, base and lesson, built
-   * from what the atelier already has — the request, the workflow's last word
-   * (or the spec), the journal, the demo, `git log`. Nothing is sent.
+   * from what the atelier already has — the request, the hand-off the ticket
+   * session wrote at the end of the ticket, its choices, the demo, `git log`.
+   * Nothing is sent.
    */
   ipcMain.handle('pr:preview', async (_e, id: string) => {
     const t = localTicket(id)
@@ -2561,13 +2371,10 @@ app.whenReady().then(() => {
     const commits = (diff?.commits ?? []).map((c) => ({ short: c.short, subject: c.subject }))
     const convention = detectConvention(await repo.baseSubjects(cwd))
 
-    const workflowSession = sessionFor(t.id, WORKFLOW)
+    // The hand-off and the `Choice:` lines live in the ticket: its body, then its plan.
     const mask = secretMask(t.project)
-    const summary = workflowSession ? redact(transcript.lastMessage(workflowSession.id) ?? '', mask) || null : null
-    const f = workflowSheetOf(t)
-    const specPattern = f?.keep.find((g) => /spec/i.test(g))
-    const spec = specPattern ? (latestVersion(t.id, specPattern)?.content ?? null) : null
-    const journal = workflowReadingOf(t)?.journal?.text ?? ''
+    const written = redact([t.body, t.plan ?? ''].join('\n\n'), mask)
+    const summary = handoffOf(written)
     const passedDemo = demos.demosOf(t.id).filter((d) => d.state === 'passed').at(-1)
     const steps = passedDemo
       ? demos.demoStepsOf(passedDemo.id).map((e) => ({ n: e.n, action: e.action, expected: e.expected, note: e.note }))
@@ -2585,10 +2392,9 @@ app.whenReady().then(() => {
         ident,
         request: t.body,
         summary,
-        spec,
-        tests: extractTests([summary ?? '', journal]),
+        tests: extractTests([summary ?? '']),
         steps,
-        rulings: extractRulings(journal),
+        rulings: extractRulings(written),
         commits,
       }),
       branch: currentBranch,
@@ -2725,31 +2531,9 @@ app.whenReady().then(() => {
     setFigmaView(ticket, { link: url, fileKey: key, nodeId: nodeIdOf(url), account })
   })
 
-  /** The repo's workflow sheets, by name. */
-  ipcMain.handle('workflowSheets:names', () => {
-    const r = pluginDir()
-    return r ? workflowSheets(r).map((f) => f.name) : []
-  })
-
-  /**
-   * « Les workflows » of a project: the atelier's sheets, what was chosen
-   * (null: nothing yet, every sheet), and the skills its repo already carries.
-   */
-  ipcMain.handle('workflows:project', (_e, project: string) => {
-    const r = pluginDir()
-    return {
-      sheets: r ? workflowSheets(r).map(summaryOf) : [],
-      choice: workflowChoice(project),
-      skills: repoSkills(project),
-    }
-  })
-  ipcMain.handle('workflows:set', (_e, project: string, choice: WorkflowChoice) => setWorkflowChoice(project, choice))
-  /** What « Lancer » offers on a ticket of the project: nothing to choose, jarvis:ticket carries it (decision 023). */
-  ipcMain.handle('workflows:launchable', () => [])
-
   /**
    * The board: each ticket's board state and progress. Read from facts on
-   * every call — the database, live terminals, hook markers, workflow files —
+   * every call — the database, live terminals, hook markers —
    * and never stored.
    */
   ipcMain.handle('tickets:board', () => {
@@ -2778,7 +2562,6 @@ app.whenReady().then(() => {
       tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
       canWrite: true,
     }
-    const f = workflowSheetOf(null)
     return [
       {
         name: tr('main.sessions.cleanup'),
@@ -2787,36 +2570,24 @@ app.whenReady().then(() => {
         tools: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',
         canWrite: false,
       },
-      ...(f
-        ? [
-            {
-              name: tr('main.sessions.workflow', { name: f.name }),
-              role: workflowRole(f, PLACEHOLDER_SHEET),
-              kickoff: workflowKickoff(f, type),
-              tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
-              canWrite: true,
-            },
-          ]
-        : []),
       ticketSession,
     ]
   })
 
   /**
-   * The thread of a ticket's session (the workflow, or the cleanup): who is
-   * working, and on what. It comes from its transcript and its subagents' —
-   * from Claude Code, not the workflow — read from where we left off. `from` is
-   * the number of events already received. The sheet's `stages` title the
-   * readable view's chapters.
+   * The thread of a ticket's session (the ticket session, or the cleanup): who
+   * is working, and on what. It comes from its transcript and its subagents' —
+   * from Claude Code — read from where we left off. `from` is the number of
+   * events already received. The `stages` title the readable view's chapters.
    */
-  ipcMain.handle('thread:read', (_e, ticket: string, from = 0, phase: SessionPhase = WORKFLOW) => {
+  ipcMain.handle('thread:read', (_e, ticket: string, from = 0, phase: SessionPhase = TICKET) => {
     const t = localTicket(ticket)
     const s = t ? sessionFor(ticket, phase) : null
     // A ticket carried by jarvis:ticket: its step skills and its named subagents title the phases.
     const stages =
       t?.driver === 'skill'
         ? { plan: 'Plan', implement: 'Code', review: 'Relecture', 'foundation-update': 'Fondation', demo: 'Démo' }
-        : ((t?.workflow ? workflowSheetOf(t)?.stages : null) ?? {})
+        : {}
     // Its fresh-eyes subagents, by the description the skill gives them.
     const subagentStages =
       t?.driver === 'skill' ? { Relecture: 'Relecture', Fondation: 'Fondation', Scénario: 'Démo', Démo: 'Démo' } : {}
@@ -2882,11 +2653,6 @@ app.whenReady().then(() => {
     writeBody(id, body, l.startsWith('# ') ? l.slice(2).trim() : (localTicket(id)?.title ?? ''))
   })
 
-  /** All versions of a kept document, oldest to newest. */
-  ipcMain.handle('documents:versions', (_e, ticket: string, path: string) =>
-    versions(ticket, path),
-  )
-
   ipcMain.handle('ticket:type', (_e, id: string, type: TicketType) => {
     if (type === 'bug' || type === 'feature') setTicketType(id, type)
   })
@@ -2937,11 +2703,7 @@ app.on('before-quit', () => {
     const ticket = termTicket(key)
     const s = sessionFor(ticket, termPhase(key))
     if (!s) continue
-    // A workflow's session stays OPEN: quitting the atelier doesn't end it.
-    // Closed, it would turn "to review" on the next launch; open on a dead
-    // terminal, it's a paused session, waiting on you.
-    if (termPhase(key) !== WORKFLOW) closeSession(s.id)
-    else finishCapture(ticket)
+    closeSession(s.id)
     // This session's questions die with it: their hook is a child process, it
     // goes too. Leaving them would mean answering into the void.
     draft.clearAsks(ticket, s.id, true)

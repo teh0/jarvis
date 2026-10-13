@@ -9,7 +9,6 @@ import type {
 } from '../shared/entities.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
-import type { WorkflowChoice } from '../shared/workflows.js'
 import { viewAsSentence, withAddress } from '../shared/demo.js'
 import type { CreationMode, CreationRow, Decision } from '../shared/creation.js'
 import type { CreationStepRow, CreationTodoRow, PlanStep, Todo } from '../shared/creationPlan.js'
@@ -1051,6 +1050,7 @@ export function forgetProject(path: string): void {
   d.prepare('delete from project where path = ?').run(path)
   d.prepare('delete from project_setup where project = ?').run(path)
   d.prepare('delete from project_scope where project = ?').run(path)
+  // Rows an older Jarvis wrote (« Les workflows »): nothing reads them, they go with the project.
   d.prepare('delete from project_workflow where project = ?').run(path)
 }
 
@@ -1095,29 +1095,6 @@ export function setScopeChoices(project: string, choices: ScopeChoice[]): void {
     d.prepare('delete from project_scope where project = ?').run(project)
     const row = d.prepare('insert or replace into project_scope (project, path, kept, kind, added) values (?, ?, ?, ?, ?)')
     for (const c of choices) row.run(project, c.path, c.kept ? 1 : 0, c.kind, c.added ? 1 : 0)
-    d.exec('commit')
-  } catch (e) {
-    d.exec('rollback')
-    throw e
-  }
-}
-
-/** The workflows checked on a project, and its default; null if none was chosen. */
-export function workflowChoice(project: string): WorkflowChoice | null {
-  const rows = open(dbPath())
-    .prepare('select name, by_default from project_workflow where project = ? order by rowid')
-    .all(project) as { name: string; by_default: number }[]
-  if (rows.length === 0) return null
-  return { enabled: rows.map((r) => r.name), byDefault: rows.find((r) => r.by_default)?.name ?? rows[0].name }
-}
-
-export function setWorkflowChoice(project: string, choice: WorkflowChoice): void {
-  const d = open(dbPath())
-  d.exec('begin')
-  try {
-    d.prepare('delete from project_workflow where project = ?').run(project)
-    const row = d.prepare('insert or replace into project_workflow (project, name, by_default) values (?, ?, ?)')
-    for (const n of choice.enabled) row.run(project, n, n === choice.byDefault ? 1 : 0)
     d.exec('commit')
   } catch (e) {
     d.exec('rollback')
@@ -1498,13 +1475,6 @@ export function setTicketType(id: string, type: 'bug' | 'feature'): void {
   open(dbPath())
     .prepare('update ticket set type = ?, updated_at = ? where id = ?')
     .run(type, new Date().toISOString(), id)
-}
-
-/** The workflow launched on a ticket: its sheet's name. */
-export function setTicketWorkflow(id: string, workflow: string): void {
-  open(dbPath())
-    .prepare('update ticket set workflow = ?, updated_at = ? where id = ?')
-    .run(workflow, new Date().toISOString(), id)
 }
 
 export function setTicketSession(id: string, session: string): void {

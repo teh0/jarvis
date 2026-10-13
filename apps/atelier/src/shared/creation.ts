@@ -12,7 +12,7 @@ import { PART_LABELS, SHEET_PARTS, hasPlainSecret, isSheetPart, type SheetPart }
  * A decision is a row: a key, a value, its why, its state. The key says what
  * it is:
  *
- *   project.name | project.location | project.org | project.visibility | project.workflow
+ *   project.name | project.location | project.org | project.visibility
  *   part.<id>                    a part; its value is its folder, its label its name
  *   part.<id>.stack              the part's stack (a catalogue name: Flutter, Next.js…)
  *   part.<id>.architecture       a recognized architecture in a sentence, or « À concevoir »
@@ -92,7 +92,7 @@ export type CreationRow = {
   updated_at: string
 }
 
-export const PROJECT_FIELDS = ['name', 'location', 'org', 'visibility', 'workflow'] as const
+export const PROJECT_FIELDS = ['name', 'location', 'org', 'visibility'] as const
 export type ProjectField = (typeof PROJECT_FIELDS)[number]
 export const MANIFEST_PARTS = ['product', 'tech', 'structure', 'choices'] as const
 export type ManifestPart = (typeof MANIFEST_PARTS)[number]
@@ -133,7 +133,7 @@ export function parseKey(key: string): ParsedKey | null {
 export function isMono(key: string): boolean {
   const k = parseKey(key)
   if (!k) return false
-  if (k.kind === 'project') return k.field !== 'visibility' && k.field !== 'workflow'
+  if (k.kind === 'project') return k.field !== 'visibility'
   if (k.kind === 'figma') return k.id !== 'none'
   return k.kind === 'part' || k.kind === 'mcp'
 }
@@ -263,7 +263,6 @@ function fieldInWords(dec: Decision): string {
         location: 'emplacement',
         org: 'organisation du dépôt',
         visibility: 'visibilité du dépôt',
-        workflow: 'workflow',
       }[k.field]
     case 'part':
       return `dossier de ${part(k.part)}`

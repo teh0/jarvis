@@ -87,8 +87,6 @@ export type TicketRow = {
    * ~/.claude/projects/<dir>/<id>.jsonl.
    */
   session: string
-  /** the name of the workflow sheet launched on the ticket, null before launch */
-  workflow: string | null
   /** its number within the project, set at creation: with the project prefix, "BAS-12" */
   number: number | null
   /**
@@ -102,9 +100,9 @@ export type TicketRow = {
 
 /**
  * How far a ticket's PREPARATION has got. The flow has only two steps: the
- * cleanup (`raw`), then the sheet's workflow, which decides its own stages
- * (decision 011). `ready` says the cleanup is done and the workflow can start;
- * what the workflow does next is read from its progress, not here.
+ * cleanup (`raw`), then the ticket session (decision 023). `ready` says the
+ * cleanup is done and the ticket session can start; where it stands next is
+ * what it declares with ticket_state, not here.
  *
  * The atelier's old phases (plan, implement, review, deploy) were brought back
  * to `ready` by a migration. An unknown value reads as `ready`: only `raw`
@@ -129,8 +127,8 @@ export type SettingRow = { key: string; value: string }
  *
  * A role is recorded at first launch (`systemPrompt.snapshot`): the cleanup
  * session stays a ticket writer forever. If it shared its key with the
- * workflow, opening the workflow would reattach to the cleanup terminal still
- * alive.
+ * ticket session, opening the ticket session would reattach to the cleanup
+ * terminal still alive.
  */
 export const termKey = (ticket: string, phase: SessionPhase): string => `${ticket}:${phase}`
 
@@ -145,14 +143,6 @@ export const termPhase = (key: string): SessionPhase =>
 export const CLEANUP = 'cleanup' as const
 
 /**
- * The session of a WORKFLOW plugged in by its sheet (decision 011): one per
- * ticket, running every stage of the workflow in turn. It sits next to the
- * cleanup, under the key "ticket:workflow", and shares all its machinery —
- * terminal, hooks, questions, resume.
- */
-export const WORKFLOW = 'workflow' as const
-
-/**
  * The TICKET session (decision 023): one Claude Code session carries the whole
  * ticket with the jarvis:ticket skill, under the key "ticket:ticket"; the steps
  * that need fresh eyes (review, foundation, scenario, demo) it gives to
@@ -161,11 +151,11 @@ export const WORKFLOW = 'workflow' as const
 export const TICKET = 'ticket' as const
 
 /**
- * A ticket's sessions: its cleanup, then its ticket session (or an old
- * workflow). The `session.phase` column holds one of them; sessions from the
- * old phases stay in the database, as history.
+ * A ticket's sessions: its cleanup, then its ticket session. The
+ * `session.phase` column holds one of them; sessions from the old phases and
+ * workflows stay in the database, as history.
  */
-export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof TICKET
+export type SessionPhase = typeof CLEANUP | typeof TICKET
 
 /**
  * A FREE terminal: a plain shell in the ticket's worktree.

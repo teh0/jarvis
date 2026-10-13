@@ -160,13 +160,6 @@ describe('each session receives its parts of the sheet', () => {
   }
   const text = (s: Parameters<typeof sheetRole>[0]): string => sheetRole(s, sheet).join('\n')
 
-  it('the workflow: Vérifier and the guardrails', () => {
-    const c = text('workflow')
-    expect(c).toContain('Vérifier :\nflutter test')
-    expect(c).not.toContain('flutter run')
-    expect(c).not.toContain('Tag app-v')
-    expect(c).toContain('Aucun paiement réel.')
-  })
   it('the cleanup: the guardrails only', () => {
     const c = text('cleanup')
     expect(c).not.toContain('FICHE DU PROJET')

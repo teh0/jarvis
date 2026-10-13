@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Decision } from '../shared/creation.js'
 import { planOf } from '../shared/creationPlan.js'
 import { createFirstTickets, declareCreated, execute, type Runner, type RunDeps, type StepOutcome } from './creationRun.js'
-import { creationDecisions, declaredProjects, figmaFiles, localTickets, open, openCreation, dbPath, scopeChoices, setupOf, workflowChoice } from './db.js'
+import { creationDecisions, declaredProjects, figmaFiles, localTickets, open, openCreation, dbPath, scopeChoices, setupOf } from './db.js'
 
 /**
  * The run, in a temporary folder, with the commands SIMULATED: no flutter, no
@@ -21,7 +21,6 @@ const decisionsFor = (location: string): Decision[] => [
   d('project.name', 'fitcoach'),
   d('project.location', location),
   d('project.org', 'Acme'),
-  d('project.workflow', 'superpowers'),
   d('part.landing', 'apps/landing', { label: 'Landing', position: 1 }),
   d('part.mobile', 'apps/mobile', { label: 'App mobile', position: 2 }),
   d('part.landing.stack', 'Next.js', { position: 3 }),
@@ -85,7 +84,7 @@ function depsFor(id: number, root: string, run: Runner, steps: ReturnType<typeof
   return {
     run,
     decisions: () => creationDecisions(id),
-    declare: (outputs: Record<string, StepOutcome>) => declareCreated(id, root, creationDecisions(id), steps, outputs, ['superpowers']),
+    declare: (outputs: Record<string, StepOutcome>) => declareCreated(id, root, creationDecisions(id), steps, outputs),
     tickets: () => createFirstTickets(id, root, creationDecisions(id)),
     report: (i, r) => reports.push([i, r.state]),
   }
@@ -119,10 +118,9 @@ describe('creating the project', () => {
     expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n')
     expect(JSON.parse(readFileSync(join(root, '.mcp.json'), 'utf8'))).toEqual({ mcpServers: { stripe: { type: 'http', url: 'https://mcp.stripe.com' } } })
 
-    // In Jarvis, like an import: the project, its parts, its workflow, its Figma file; the sheet is left.
+    // In Jarvis, like an import: the project, its parts, its Figma file; the sheet is left.
     expect(declaredProjects().filter((p) => p.path === root)).toEqual([expect.objectContaining({ name: 'fitcoach' })])
     expect(scopeChoices(root).filter((c) => c.kept).map((c) => c.path).sort()).toEqual(['apps/landing', 'apps/mobile'])
-    expect(workflowChoice(root)).toEqual({ enabled: ['superpowers'], byDefault: 'superpowers' })
     expect(figmaFiles(root).map((f) => f.name)).toEqual(['Fitcoach App'])
     expect(setupOf(root)).toEqual({ step: 'sheets', finished: false })
     // A first ticket per part.

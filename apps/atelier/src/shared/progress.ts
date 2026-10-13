@@ -1,20 +1,9 @@
 /**
- * A ticket's progress, read from its workflow's documents. The atelier READS
- * it, it doesn't define it: the sheet says where to count, with two patterns
- * (see docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md).
- *
- * - `total` is looked up in the plan, outside code blocks: an example plan
- *   inside the plan doesn't count;
- * - `done` is looked up in the journal.
- *
- * Each number is the count of DISTINCT values of group 1: a task marked done
- * twice counts once. Without patterns, the card only says "entretien",
- * "en cours" or "fini".
- *
- * `demo` doesn't come from the workflow: the atelier sets it when the ticket
- * has a test plan to test, or its AI demo runs (`shared/demo.ts`).
+ * A ticket's progress, as its card shows it: the plan's tasks done out of the
+ * total while the ticket session codes (`planProgress`, read from the ticket's
+ * text), or the test plan's steps once it's to test or its AI demo runs
+ * (`shared/demo.ts`).
  */
-import { t } from './i18n/index.js'
 
 export type ProgressStage = 'interview' | 'plan' | 'code' | 'inProgress' | 'done' | 'demo'
 
@@ -26,9 +15,6 @@ export type Progress = {
   label: string
 }
 
-/** The sheet's two patterns, as regular expressions (sources). */
-export type ProgressPatterns = { total: string; done: string }
-
 /** The text outside code blocks. */
 export const stripCodeBlocks = (md: string): string => md.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
 
@@ -37,27 +23,6 @@ export function countDistinct(text: string, pattern: string): number {
   const n = new Set<string>()
   for (const m of text.matchAll(new RegExp(pattern, 'gm'))) if (m[1] !== undefined) n.add(m[1])
   return n.size
-}
-
-export function progressOf(d: {
-  plan: string | null
-  journal: string | null
-  ended: boolean
-  patterns?: ProgressPatterns | null
-}): Progress {
-  if (!d.patterns) {
-    if (d.ended) return { stage: 'done', done: 0, total: 0, label: t('progress.done') }
-    if (d.plan !== null || d.journal !== null)
-      return { stage: 'inProgress', done: 0, total: 0, label: t('progress.inProgress') }
-    return { stage: 'interview', done: 0, total: 0, label: t('progress.interview') }
-  }
-  const total = d.plan ? countDistinct(stripCodeBlocks(d.plan), d.patterns.total) : 0
-  const done = d.journal ? countDistinct(d.journal, d.patterns.done) : 0
-  if (d.ended) return { stage: 'done', done, total, label: t('progress.done') }
-  if (d.journal !== null)
-    return { stage: 'code', done, total, label: total > 0 ? t('progress.codeOf', { done, total }) : t('progress.code', { done }) }
-  if (d.plan !== null) return { stage: 'plan', done, total, label: t('progress.plan') }
-  return { stage: 'interview', done, total, label: t('progress.interview') }
 }
 
 /**

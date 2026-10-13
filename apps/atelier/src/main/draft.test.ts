@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -7,13 +7,11 @@ import {
   busySessions,
   create,
   ATELIER_SERVER_TIMEOUT_MS,
-  writeHookFile,
   SESSION_ENV,
   folderOf,
   init,
   mcpConfig,
   pendingAsks,
-  takeWrites,
   settingsFile,
 } from './draft.js'
 
@@ -44,18 +42,16 @@ describe('the « busy » marker', () => {
   })
 })
 
-describe('the « the workflow just wrote » hook', () => {
+describe('the session settings', () => {
   beforeEach(() => {
     init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
     create('t2')
   })
 
-  it('is only set for the session that writes, on write tools', () => {
+  it('no session gets a write hook anymore', () => {
     const settings = (writes: boolean) => JSON.parse(readFileSync(settingsFile('t2', writes), 'utf8'))
     expect(settings(false).hooks.PostToolUse).toBeUndefined()
-    const [rule] = settings(true).hooks.PostToolUse
-    expect(rule.matcher).toBe('Write|Edit|MultiEdit|NotebookEdit')
-    expect(rule.hooks[0].command).toMatch(/hook-ecrit\.sh"$/)
+    expect(settings(true).hooks.PostToolUse).toBeUndefined()
   })
 
   it('the ticket session, after a compaction, is told where its memory is (decision 023)', () => {
@@ -65,13 +61,6 @@ describe('the « the workflow just wrote » hook', () => {
     const printed = execFileSync('sh', ['-c', rule.hooks[0].command], { encoding: 'utf8' })
     expect(printed).toContain('ticket_read')
     expect(printed).toContain('never redo it')
-  })
-
-  it('reads its payload, sets a marker, and the capture takes it', () => {
-    execFileSync(writeHookFile('t2'), { input: '{"tool_name":"Write","agent_id":"a"}' })
-    expect(readdirSync(folderOf('t2')).some((n) => n.startsWith('ecrit-'))).toBe(true)
-    expect(takeWrites('t2')).toBe(true)
-    expect(takeWrites('t2')).toBe(false)
   })
 })
 
@@ -89,7 +78,7 @@ describe('a question blocks the session until its answer', () => {
 
   it('gives our server more than the hour `ask` waits', () => {
     const repo = mkdtempSync(join(tmpdir(), 'atelier-repo-'))
-    for (const phase of ['brut', 'workflow', 'demo']) {
+    for (const phase of ['cleanup', 'ticket', 'discussion']) {
       const config = JSON.parse(
         readFileSync(mcpConfig('t3', repo, { phase, server: 's.mjs', dbPath: '', session: 's' }), 'utf8'),
       )

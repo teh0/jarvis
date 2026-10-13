@@ -36,9 +36,9 @@ describe('the initial layout', () => {
     const d = initialLayout()
     expect(d.panes).toEqual([{ tabs: ['ticket', 'plan', 'changes', 'files'], active: 'ticket' }])
   })
-  it('gives ⌥1 to the ticket and ⌥6 to the demo', () => {
+  it('gives ⌥1 to the ticket and ⌥5 to the demo', () => {
     expect(documentShortcut('ticket')).toBe('⌥1')
-    expect(documentShortcut('demo')).toBe('⌥6')
+    expect(documentShortcut('demo')).toBe('⌥5')
   })
 })
 
@@ -48,8 +48,8 @@ describe('open', () => {
     expect(d.panes[0]).toEqual({ tabs: ['ticket', 'plan'], active: 'plan' })
   })
   it('puts a closed view right after the active tab, in front', () => {
-    const d = openView(single(['ticket', 'plan', 'changes'], 'plan'), 'journal')
-    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'plan', 'journal', 'changes'], active: 'journal' })
+    const d = openView(single(['ticket', 'plan', 'changes'], 'plan'), 'files')
+    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'plan', 'files', 'changes'], active: 'files' })
   })
   it('goes into the focused pane', () => {
     const d = splitView(single(['ticket', 'plan']), 'plan', 'right')
@@ -287,5 +287,10 @@ describe('a layout saved by an older version', () => {
     const d = readLayout(raw)
     expect(d.panes[0]).toEqual({ tabs: ['ticket', 'changes', 'files', 'view:3', 'browser'], active: 'changes' })
     expect(d.closed).toEqual(['simulator'])
+  })
+  it('drops the old workflows’ journal', () => {
+    const d = readLayout(JSON.stringify({ panes: [{ tabs: ['ticket', 'journal', 'plan'], active: 'plan' }], known: ['journal'] }))
+    expect(d.panes[0].tabs).toEqual(['ticket', 'plan'])
+    expect(d.known).toEqual([])
   })
 })

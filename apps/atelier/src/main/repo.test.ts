@@ -1,34 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { addExcludes, branchDiff, fileDiff, excludeLocally, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
-
-describe('addExcludes', () => {
-  it('adds what is missing, only once', () => {
-    const once = addExcludes('# git\n*.log', ['docs/superpowers/', '.superpowers/'])
-    expect(once).toMatch(/^# git\n\*\.log\n# Ajouté par Jarvis.*\ndocs\/superpowers\/\n\.superpowers\/\n$/)
-    expect(addExcludes(once, ['docs/superpowers/', '.superpowers/'])).toBe(once)
-  })
-})
-
-describe('excludeLocally', () => {
-  it('writes to the common git folder, even from a worktree', () => {
-    const d = mkdtempSync(join(tmpdir(), 'depot-'))
-    const g = (...a: string[]): string => execFileSync('git', a, { cwd: d, encoding: 'utf8' })
-    g('init', '-q')
-    g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x')
-    const wt = join(d, '..', `${d.split('/').pop()}-wt`)
-    g('worktree', 'add', '-q', '-b', 'b', wt)
-    return excludeLocally(wt, ['.superpowers/']).then(async () => {
-      await excludeLocally(wt, ['.superpowers/'])
-      const t = readFileSync(join(d, '.git', 'info', 'exclude'), 'utf8')
-      expect(t.split('\n').filter((l) => l === '.superpowers/')).toHaveLength(1)
-    })
-  })
-})
+import { branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
 
 describe('releaseWorktree', () => {
   it('lays down a detached copy on the main branch, even when the repo is already on it', async () => {

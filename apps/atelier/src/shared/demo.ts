@@ -156,15 +156,13 @@ export function guardrailsRole(fromProject: string, hasFoundation = false): stri
 }
 
 /** The sessions that receive part of the sheet in their system prompt. */
-export type SheetSession = 'workflow' | 'cleanup' | 'demo' | 'release'
+export type SheetSession = 'cleanup' | 'demo' | 'release'
 
 /**
- * Which parts each session receives (ticket 13): the one that codes needs to
- * verify, the demo to launch, see, sign in and verify, the release to ship.
- * Everyone gets the guardrails.
+ * Which parts each session receives (ticket 13): the demo to launch, see,
+ * sign in and verify, the release to ship. Everyone gets the guardrails.
  */
 export const SESSION_PARTS: Record<SheetSession, readonly SheetPart[]> = {
-  workflow: ['verify', 'guardrails'],
   cleanup: ['guardrails'],
   demo: ['launch', 'view', 'sign_in', 'verify', 'guardrails'],
   release: ['release_process', 'guardrails'],

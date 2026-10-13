@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import * as mcp from './mcp.js'
-import { addFigmaFile, figmaAccountOfData, closeCreation, creation, creationDecisions, declareProject, setScopeChoices, setWorkflowChoice, workflowChoice } from './db.js'
+import { addFigmaFile, figmaAccountOfData, closeCreation, creation, creationDecisions, declareProject, setScopeChoices } from './db.js'
 import { parseKey, type Decision } from '../shared/creation.js'
 import { choicesFromParts, manifestFile, manifestMarkdown, serversToWrite } from '../shared/import.js'
 import { isFigmaLink } from '../shared/figma.js'
@@ -50,14 +50,13 @@ export function writeRepo(repo: string, writes: RepoWrite[]): void {
 
 /**
  * « Ajouter le projet »: the project enters Jarvis with its sub-projects (kept
- * or set aside, as « Ce qu'on a trouvé » stores them), its default workflow
- * and its Figma files; the manifest and `.mcp.json` go into the repo only if
+ * or set aside, as « Ce qu'on a trouvé » stores them) and its Figma files; the manifest and `.mcp.json` go into the repo only if
  * you said so. The sheet is already in Jarvis, part by part as you accepted
  * it. The draft is closed: what wasn't written in the repo stays in it.
  */
 export function addImportedProject(
   id: number,
-  input: { slug: string; workflows: string[]; writeInRepo: boolean },
+  input: { slug: string; writeInRepo: boolean },
 ): { ok: true; written: string[] } | { ok: false; reason: string } {
   // Read again: a draft already added is not added twice.
   const c = creation(id)
@@ -66,12 +65,6 @@ export function addImportedProject(
   const path = c.project
   declareProject(path, input.slug, decisions.find((x) => x.key === 'project.name')?.value || basename(path))
   setScopeChoices(path, choicesFromParts(decisions))
-
-  const workflow = decisions.find((x) => x.key === 'project.workflow')?.value ?? ''
-  if (input.workflows.includes(workflow)) {
-    const before = workflowChoice(path)
-    setWorkflowChoice(path, { enabled: [...new Set([...(before?.enabled ?? input.workflows), workflow])], byDefault: workflow })
-  }
 
   // A Figma folder isn't a file of the project: it stays in the draft.
   for (const f of decisions)

@@ -19,7 +19,6 @@ const d = (key: string, value: string, more: Partial<Decision> = {}): Decision =
 
 const DRAFT: Decision[] = [
   d('project.name', 'fitcoach', { state: 'kept' }),
-  d('project.workflow', 'superpowers', { state: 'kept' }),
   d('part.landing', 'apps/landing', { position: 1 }),
   d('part.landing.stack', 'Next.js'),
   d('part.mobile', 'apps/mobile', { position: 2 }),

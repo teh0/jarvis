@@ -7,6 +7,7 @@ import {
   extractLesson,
   extractRulings,
   extractTests,
+  handoffOf,
   prUrlFromOutput,
   cleanSummary,
   prNumberFromUrl,
@@ -68,6 +69,18 @@ describe('extract', () => {
     const j = 'Task 1: complete\nRuling: on garde le cache\n- **Ruling:** pas de migration\nRuling: on garde le cache'
     expect(extractRulings(j)).toEqual(['on garde le cache', 'pas de migration'])
   })
+  it('the choices made without the person, Choice or Ruling', () => {
+    expect(extractRulings('- Choice: pas de cache — trop tôt — une ligne\nRuling: on garde le cache')).toEqual([
+      'pas de cache — trop tôt — une ligne',
+      'on garde le cache',
+    ])
+  })
+  it('the hand-off: the section under its heading, down to the next one of its level', () => {
+    const plan = '# Plan\n\n- [x] a\n\n## To test\n\nLe panier garde ses articles.\n### Lancer\napp\n\n## Notes\nailleurs'
+    expect(handoffOf(plan)).toBe('Le panier garde ses articles.\n### Lancer\napp')
+    expect(handoffOf('# Plan\n\n## À tester\n')).toBeNull()
+    expect(handoffOf('# Plan\n- [ ] a')).toBeNull()
+  })
   it('the last lesson, or nothing', () => {
     expect(extractLesson('Fini.\nLeçon: filtrer les quantités à 0\nLecon : la vraie')).toBe('la vraie')
     expect(extractLesson('Fini, rien de durable.')).toBeNull()
@@ -99,7 +112,6 @@ describe('prBody', () => {
       ident: 'BAS-1',
       request: 'Le panier se vide.',
       summary: 'La cause : le cache.\nLeçon: x',
-      spec: '# Spec\nignorée',
       tests: ['42 tests passent'],
       steps: [{ n: 1, action: 'Ouvrir le panier', expected: '2 articles', note: '2 articles' }],
       rulings: ['pas de migration'],
@@ -117,17 +129,17 @@ describe('prBody', () => {
       ].join('\n\n'),
     )
   })
-  it('takes the spec without its title when there is no summary, and skips what is empty', () => {
+  it('skips what is empty', () => {
     const c = prBody({
-      ident: 'BAS-2', request: '', summary: null, spec: '# Spec\n\nOn filtre.', tests: [], steps: [], rulings: [], commits: [],
+      ident: 'BAS-2', request: '', summary: null, tests: [], steps: [], rulings: [], commits: [],
     })
     expect(c).toBe(
-      "## Cause et correctif\n\nOn filtre.\n\n## Preuve\n\n- Captures dans Jarvis, BAS-2.\n\n## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._\n\n---\nJarvis : BAS-2\n",
+      "## Preuve\n\n- Captures dans Jarvis, BAS-2.\n\n## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._\n\n---\nJarvis : BAS-2\n",
     )
   })
   it('moves the summary’s "Rétrocompatibilité" line into its section, and drops it from the summary', () => {
     const c = prBody({
-      ident: 'BAS-3', request: '', summary: 'Colonne renommée.\nRétrocompatibilité : l’ancienne colonne reste jusqu’à la 1.4.', spec: null,
+      ident: 'BAS-3', request: '', summary: 'Colonne renommée.\nRétrocompatibilité : l’ancienne colonne reste jusqu’à la 1.4.',
       tests: [], steps: [], rulings: [], commits: [],
     })
     expect(c).toContain('## Cause et correctif\n\nColonne renommée.\n\n## Preuve')

@@ -329,7 +329,7 @@ function whatIsMissing(body) {
  *
  * The ticket cites them as "atelier://image/…", an address the interface can
  * display and no agent can open. Without this list, a screenshot became
- * invisible after the cleanup: the cleanup read it, the workflow no longer
+ * invisible after the cleanup: the cleanup read it, the ticket session no longer
  * could — even though it needs it most.
  *
  * The folder is one of those the session is allowed to read.
@@ -557,12 +557,6 @@ const TOOLS = [
     },
   },
   {
-    name: 'workflow_read',
-    description:
-      "Lire ce que le workflow a écrit pour ce ticket, tel que Jarvis l'a gardé : la spec, le plan, le journal (avec ses décisions « Ruling: ») et les rapports de tâches, dernière version de chacun. C'est ce qui dit ce qui a été fait, et ce qui a été décidé sans l'utilisateur.",
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-  },
-  {
     name: 'project_sheet_read',
     description:
       "Lire la fiche du projet, en parties de texte libre : Lancer (launch), Voir (view), Entrer (sign_in), Vérifier (verify), Garde-fous (guardrails, ce qu'aucun agent ne fait), Livraison (release_process, comment il part en prod), et si elle a été essayée. Avec « part », une seule partie. Dit aussi quand elle manque.",
@@ -733,7 +727,7 @@ const TOOLS = [
   {
     name: 'phase_done',
     description:
-      "Dire que le ticket est au propre : il devient prêt pour le workflow, et ta session est finie. N'appelle cet outil qu'une fois le ticket écrit avec ticket_write — il refuse un ticket vide, en disant pourquoi.",
+      "Dire que le ticket est au propre : il devient prêt pour la session du ticket, et ta session est finie. N'appelle cet outil qu'une fois le ticket écrit avec ticket_write — il refuse un ticket vide, en disant pourquoi.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   // ── Creating a project (ticket 15): each decision written, with its why ──
@@ -746,11 +740,11 @@ const TOOLS = [
   {
     name: 'creation_project_set',
     description:
-      "Écrire une décision sur le projet lui-même, avec son pourquoi en une phrase. « name » : court, en minuscules, avec des tirets (fitcoach) ; le dossier et le dépôt le prennent. « location » : le dossier où il sera créé, chemin absolu ou en ~/. « org » : l'organisation GitHub du dépôt (mon-org par défaut, celle du client si l'utilisateur le dit). « visibility » : private (par défaut) ou public. « workflow » : le workflow proposé par défaut.",
+      "Écrire une décision sur le projet lui-même, avec son pourquoi en une phrase. « name » : court, en minuscules, avec des tirets (fitcoach) ; le dossier et le dépôt le prennent. « location » : le dossier où il sera créé, chemin absolu ou en ~/. « org » : l'organisation GitHub du dépôt (mon-org par défaut, celle du client si l'utilisateur le dit). « visibility » : private (par défaut) ou public.",
     inputSchema: {
       type: 'object',
       properties: {
-        field: { type: 'string', enum: ['name', 'location', 'org', 'visibility', 'workflow'] },
+        field: { type: 'string', enum: ['name', 'location', 'org', 'visibility'] },
         value: { type: 'string' },
         why: { type: 'string', description: "pourquoi, en une phrase : c'est ce que l'utilisateur lit à l'écran" },
         confirmed: {
@@ -926,7 +920,6 @@ const PROJECT_FIELD_WORDS = {
   location: "l'emplacement",
   org: "l'organisation du dépôt",
   visibility: 'la visibilité du dépôt',
-  workflow: 'le workflow',
 }
 const MANIFEST_WORDS = { product: 'Produit', tech: 'Technique', structure: 'Structure', choices: 'Choix structurants' }
 
@@ -1228,12 +1221,11 @@ const server = new Server(
 )
 
 /* Each session sees the tools of its job, and only those.
-   `phase_done` belongs to the cleanup only: the workflow doesn't end that way,
+   `phase_done` belongs to the cleanup only: the ticket session doesn't end that way,
    and showing it would invite it to use it. The demo reads the ticket without
    being able to write it, and only it has the project sheet and its reports. */
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
-  workflow: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current'],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
   // A free discussion: it asks, and creates tickets when told to.
   discussion: ['ask', 'ticket_create', 'setup_open', 'secret_request', 'secret_list'],
@@ -1243,8 +1235,7 @@ const TOOLS_BY_PHASE = {
   // subagents need, and it declares its state (Jarvis chains nothing).
   ticket: [
     'ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'device', 'figma_current',
-    'secret_request', 'secret_list', 'secret_set', 'workflow_read',
-    'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step', 'demo_summary',
+    'secret_request', 'secret_list', 'secret_set', 'demo_plan', 'demo_step', 'demo_summary',
     'ticket_state',
   ],
   release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish', 'secret_request', 'secret_list'],
@@ -1254,7 +1245,8 @@ const TOOLS_BY_PHASE = {
     'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set', 'creation_sheet_propose',
   ],
 }
-const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? TOOLS_BY_PHASE.workflow)
+// A session of no known phase gets no tool: nothing it could do would be expected.
+const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? [])
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: SESSION_TOOLS }))
@@ -1265,7 +1257,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     return textResult(`Outil réservé à une autre session que la tienne : ${name}.`, true)
   switch (name) {
     case 'ticket_read': {
-      /* The type first: the workflow's instructions depend on it (a bug is
+      /* The type first: the session's instructions depend on it (a bug is
          decided alone, a feature keeps the interview). */
       const type = readTicket()?.type ?? 'feature'
       return textResult(
@@ -1285,7 +1277,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const missing = whatIsMissing(body)
       if (missing) return textResult(`Refusé : ${missing}`, true)
       /* The type is judged from the request, and the cleanup reads it first:
-         a bug created as a "feature" changed the workflow's instructions (a bug
+         a bug created as a "feature" changed the session's instructions (a bug
          is decided alone, a feature keeps the interview). */
       const type = a.type === 'bug' || a.type === 'feature' ? a.type : null
       if (a.type !== undefined && type === null)
@@ -1419,32 +1411,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       db.prepare('update ticket set updated_at = ? where id = ?').run(now(), TICKET)
       return textResult(
         `L'appareil est à l'écran, en onglet « ${title} ». Identifiant : ${announced.device ?? 'inconnu'}. C'est lui que tu passes à axe ou adb.`,
-      )
-    }
-
-    case 'workflow_read': {
-      /* The latest version of each kept document: the atelier stores them in
-         the database as work goes on, and the worktree may no longer have them
-         (superpowers deletes its journal). */
-      const docs = db
-        .prepare(
-          `select d.path, d.type, d.content, d.written_at from document d
-           where d.ticket = ? and d.id = (
-             select id from document x where x.ticket = d.ticket and x.path = d.path
-             order by x.written_at desc, x.id desc limit 1)
-           order by case d.type when 'other' then 0 when 'plan' then 1 else 2 end, d.path`,
-        )
-        .all(TICKET)
-      if (docs.length === 0)
-        return textResult(`Le workflow n'a rien écrit que Jarvis ait gardé. Lis \`git log\` de la branche.${designs()}`)
-      const MAX = 20000
-      return textResult(
-        docs
-          .map((d) => {
-            const c = d.content.length > MAX ? `${d.content.slice(0, MAX)}\n\n[… coupé, ${d.content.length} caractères]` : d.content
-            return `═══ ${d.path} (${d.type}, ${d.written_at.slice(0, 16).replace('T', ' ')}) ═══\n\n${c}`
-          })
-          .join('\n\n') + designs(),
       )
     }
 
@@ -1878,7 +1844,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'phase_done': {
       if (PHASE !== 'cleanup') return textResult('Outil réservé à la mise au propre.', true)
-      /* Only the cleanup ends here: the workflow has no phase in the atelier.
+      /* Only the cleanup ends here: the ticket session declares its state with ticket_state.
          An empty ticket isn't cleaned up, and we say so: a silent refusal let
          the agent believe it was done. */
       const t = readTicket()
@@ -1898,7 +1864,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'creation_project_set': {
       if (!creationIsOpen()) return refused(CLOSED)
       const field = String(a.field ?? '')
-      if (!(field in PROJECT_FIELD_WORDS)) return refused('« field » vaut name, location, org, visibility ou workflow.')
+      if (!(field in PROJECT_FIELD_WORDS)) return refused('« field » vaut name, location, org ou visibility.')
       if (field === 'location' && importedProject() !== null)
         return refused("l'emplacement d'un projet importé est son dossier, choisi par l'utilisateur : il ne change pas.")
       const value = String(a.value ?? '').trim()

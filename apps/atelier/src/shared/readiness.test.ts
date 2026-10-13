@@ -37,7 +37,6 @@ describe('« Prêt pour un premier ticket »', () => {
       'sheet.verify',
       'sheet.guardrails',
       'sheet.release_process',
-      'workflow',
       'mcp',
       'figma',
     ])
@@ -50,7 +49,6 @@ describe('« Prêt pour un premier ticket »', () => {
     expect(stateOf(lines, 'parts')).toBe('done')
     expect(stateOf(lines, 'manifest')).toBe('todo')
     expect(stateOf(lines, 'sheet.launch')).toBe('todo')
-    expect(stateOf(lines, 'workflow')).toBe('todo')
     // Nothing proposed is no server to set up: optional, like Figma not asked yet.
     expect(stateOf(lines, 'mcp')).toBe('optional')
     expect(stateOf(lines, 'figma')).toBe('optional')
@@ -65,7 +63,6 @@ describe('« Prêt pour un premier ticket »', () => {
       part('apps-mobile', 'apps/mobile/'),
       ...['product', 'tech', 'structure', 'choices'].map((m) => d(`manifest.${m}`, 'texte')),
       ...['launch', 'view', 'sign_in', 'verify', 'guardrails', 'release_process'].map((p) => d(`sheet.${p}`, 'texte', { state: 'kept' })),
-      d('project.workflow', 'superpowers'),
       d('mcp.supabase', 'supabase', { data: JSON.stringify({ vars: ['SUPABASE_ACCESS_TOKEN'], config: null, source: '' }) }),
       d('figma.none', 'aucune'),
     ]
@@ -124,25 +121,24 @@ describe('what is left to you, once the AI has written its part', () => {
     expect(aiDone(readyLines([part('apps-mobile', 'apps/mobile/'), ...sheetAll('proposed')], IMPORT))).toBe(false)
   })
 
-  it('groups what is yours: the sheet to accept, the workflow, the tokens; never the project itself', () => {
+  it('groups what is yours: the sheet to accept, the tokens; never the project itself', () => {
     const server = d('mcp.stripe', 'stripe', { data: JSON.stringify({ vars: ['STRIPE_SECRET_KEY'], config: { type: 'http', url: 'https://x' }, source: '' }) })
     const left = leftToYou(readyLines([...written, ...sheetAll('proposed'), server], IMPORT))
     expect(left.map((l) => [l.id, l.target])).toEqual([
       ['sheet', 'sheet'],
-      ['workflow', 'root'],
       ['tokens', 'mcp'],
     ])
     expect(left[0].label).toContain('6')
-    expect(left[2].label).toContain('STRIPE_SECRET_KEY')
+    expect(left[1].label).toContain('STRIPE_SECRET_KEY')
   })
 
   it('is empty when everything is accepted and chosen', () => {
-    const lines = readyLines([...written, ...sheetAll('kept'), d('project.workflow', 'superpowers')], IMPORT)
+    const lines = readyLines([...written, ...sheetAll('kept')], IMPORT)
     expect(leftToYou(lines)).toEqual([])
   })
 
   it('asks to push a repo without a GitHub remote', () => {
-    const lines = readyLines([...written, ...sheetAll('kept'), d('project.workflow', 'superpowers')], { ...IMPORT, github: null })
+    const lines = readyLines([...written, ...sheetAll('kept')], { ...IMPORT, github: null })
     expect(leftToYou(lines).map((l) => l.id)).toEqual(['github'])
   })
 })

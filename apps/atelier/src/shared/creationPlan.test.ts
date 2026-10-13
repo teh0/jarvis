@@ -36,7 +36,6 @@ const FITCOACH: Decision[] = [
   d('project.location', '~/Sites/clients/fitcoach'),
   d('project.org', 'Acme'),
   d('project.visibility', 'private'),
-  d('project.workflow', 'superpowers'),
   d('part.landing', 'apps/landing', { label: 'Landing', position: 1 }),
   d('part.mobile', 'apps/mobile', { label: 'App mobile', position: 2 }),
   d('part.api', 'services/api', { label: 'API', position: 3 }),
@@ -72,7 +71,7 @@ describe('the steps that create the project', () => {
       'git add -A',
       'git commit -m Squelette',
       'gh repo create Acme/fitcoach --private --source=. --remote=origin --push',
-      'Jarvis ← le projet, son workflow, ses fichiers Figma, ses sous-projets',
+      'Jarvis ← le projet, ses fichiers Figma, ses sous-projets',
       'Jarvis ← 3 tickets, un par partie',
     ])
     // A step that runs is a program and its arguments, never a shell line.

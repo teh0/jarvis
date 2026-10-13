@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { readdirSync, existsSync, mkdirSync, statSync, readFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 import type { Commit, BranchDiff, ChangedFile } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 
@@ -302,40 +302,6 @@ export async function defaultBranch(cwd: string): Promise<string> {
     }
   }
   return 'main'
-}
-
-/**
- * The text of an `info/exclude` file with these patterns added. Those already
- * there aren't repeated: it's called on every launch.
- */
-export function addExcludes(text: string, patterns: string[]): string {
-  const existing = new Set(text.split('\n').map((l) => l.trim()))
-  const missing = patterns.filter((m) => !existing.has(m))
-  if (missing.length === 0) return text
-  const base = text === '' || text.endsWith('\n') ? text : `${text}\n`
-  return `${base}# Ajouté par Jarvis : les documents du workflow restent hors du dépôt.\n${missing.join('\n')}\n`
-}
-
-/**
- * Exclude paths from git LOCALLY, for all of the repo's worktrees.
- *
- * Through `info/exclude` and not `.gitignore`: that one is a tracked file, and
- * the client's repo only receives code (decision 013). The file lives in the
- * COMMON git folder — a worktree's own is read by nobody.
- */
-export async function excludeLocally(cwd: string, patterns: string[]): Promise<void> {
-  const commonDir = resolve(cwd, (await git(cwd, ['rev-parse', '--git-common-dir'])).trim())
-  const excludeFile = join(commonDir, 'info', 'exclude')
-  let text = ''
-  try {
-    text = readFileSync(excludeFile, 'utf8')
-  } catch {
-    /* no file yet: git doesn't always create one */
-  }
-  const updated = addExcludes(text, patterns)
-  if (updated === text) return
-  mkdirSync(dirname(excludeFile), { recursive: true })
-  writeFileSync(excludeFile, updated, 'utf8')
 }
 
 /** A readable branch name, taken from the ticket's title. */

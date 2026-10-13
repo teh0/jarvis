@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { creationRole, importRole, workflowsNote, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
+import { creationRole, importRole, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
 
 // The method is read from the plugin, which only Electron can locate.
 vi.mock('./plugin.js', () => ({ method: (name: string) => ['', '═══ TA MÉTHODE ═══', '', `methods/${name}.md`] }))
@@ -46,11 +46,3 @@ describe('the creation role', () => {
   })
 })
 
-describe('the workflows told to a creation session', () => {
-  it('names them, superpowers first and as the default', () => {
-    const note = workflowsNote(['matt', 'superpowers'])
-    expect(note).toContain('superpowers, matt')
-    expect(note).toContain(': superpowers, sauf')
-    expect(workflowsNote([])).toBe('')
-  })
-})

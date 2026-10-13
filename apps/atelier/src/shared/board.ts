@@ -2,9 +2,8 @@
  * A ticket's board state: what YOU have to do on it. See
  * docs/decisions/010-deux-etats-par-ticket.md.
  *
- * It is never stored. It is read from facts — does the workflow session exist,
- * is it alive, is it answering, is it waiting for an answer — because a column
- * that depends on someone remembering to change a label always ends up lying.
+ * It is never stored. It is read from facts — does the ticket session exist,
+ * what did it declare with ticket_state, is a question waiting for an answer.
  */
 import type { Progress } from './progress.js'
 import { t } from './i18n/index.js'
@@ -12,19 +11,19 @@ import type { DemoFacts } from './demo.js'
 
 export type BoardState = 'todo' | 'inProgress' | 'waitingOnYou' | 'toReview'
 
-/** What the board shows of a ticket: its column, and how far its workflow has got. */
+/** What the board shows of a ticket: its column, and how far its work has got. */
 export type BoardStatus = {
   state: BoardState
   progress: Progress | null
-  /** the subagents working for the workflow's live session */
+  /** the subagents working for the ticket's live session */
   subagents: number
   /** what the ticket's demo says; null for a ticket without a demo (decision 015) */
   demo: DemoFacts | null
 }
 
 /**
- * The board's four columns. They never change, whatever the workflow: adding a
- * stage to a workflow doesn't add a column.
+ * The board's four columns. They never change, whatever the ticket goes
+ * through: a new step doesn't add a column.
  *
  * The tint is a state token (docs/design/langage.md): it follows the theme,
  * and amber keeps its single role across the whole atelier — what is waiting
@@ -36,71 +35,6 @@ export const BOARD_COLUMNS: { id: BoardState; title: string; tint: string }[] = 
   { id: 'waitingOnYou', title: t('design.state.waitingOnYou'), tint: 'var(--etat-attention)' },
   { id: 'toReview', title: t('design.state.toReview'), tint: 'var(--etat-succes)' },
 ]
-
-/** The facts the state is derived from, gathered by the main process. */
-export type SessionFacts = {
-  /** does the ticket have a workflow session, open or closed? */
-  hasSession: boolean
-  /** is its session closed (`ended_at`)? */
-  ended: boolean
-  /** is its pseudo-terminal running? */
-  alive: boolean
-  /** is it answering right now (UserPromptSubmit / Stop hooks)? */
-  busy: boolean
-  /**
-   * how many subagents are still working for it? Read from its transcript: a
-   * subagent launched in the background leaves the session idle while it
-   * works, and without this fact the ticket said "waiting on you".
-   */
-  subagents: number
-  /** has it answered at least once? Otherwise it is starting */
-  started: boolean
-  /** is a question waiting for an answer? */
-  question: boolean
-  /** are all the plan's tasks done, according to the journal? */
-  workDone: boolean
-  /** The ticket's demo (decision 015). Without it, finished code is enough for "to review". */
-  demo?: Pick<DemoFacts, 'state'> | null
-}
-
-export function boardStateOf(f: SessionFacts): BoardState {
-  if (!f.hasSession) return 'todo'
-  return withDemo(boardStateWithoutDemo(f), f.question, f.demo ?? null)
-}
-
-/**
- * The state once the demo has its say, from the state the work alone gives.
- * An AI demo playing: the AI is at work. Failed or blocked: it's on you.
- * Passed: to review.
- */
-export function withDemo(baseState: BoardState, question: boolean, d: Pick<DemoFacts, 'state'> | null): BoardState {
-  // Before anything else: a session asking a question is still "mid-turn" for
-  // Claude Code, but it is waiting on you.
-  if (question) return 'waitingOnYou'
-  const demo = d?.state ?? 'none'
-  if (demo === 'running') return 'inProgress'
-  if (demo === 'failed' || demo === 'blocked') return 'waitingOnYou'
-  if (baseState === 'inProgress') return 'inProgress'
-  if (demo === 'passed') return 'toReview'
-  return baseState
-}
-
-/** The state as it read before demos: the workflow session alone. */
-export function boardStateWithoutDemo(f: SessionFacts): BoardState {
-  if (!f.hasSession) return 'todo'
-  if (f.question) return 'waitingOnYou'
-  if (f.ended) return 'toReview'
-  // An interactive session never exits on its own: when the workflow has
-  // finished all its tasks and hands back, it is the demo that waits on you,
-  // not a question.
-  const working = f.busy || f.subagents > 0
-  if (f.workDone && !working) return 'toReview'
-  // Alive and idle, but a subagent is working for it: it is waiting for its
-  // report, not for you.
-  if (f.alive) return working || !f.started ? 'inProgress' : 'waitingOnYou'
-  // Open in the database, terminal dead: a paused session, one click resumes it.
-  return 'waitingOnYou'
-}
 
 /**
  * A ticket carried by the jarvis:ticket skill: the session says where it is with

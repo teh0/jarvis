@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   STEP_NAMES, localTickets, migrate, takeRequest, putTicket, setRequest,
   declareProject, forgetProject, setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices,
-  workflowChoice, setWorkflowChoice,
   openCreation, setCreationSession, creationDecisions, keepDecision, abandonCreation, open, dbPath,
   saveCreationRun, setCreationStep, creationRun, setCreationTodo, setCreationState, recoverInterruptedCreations,
   setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision, closeCreation,
@@ -239,10 +238,10 @@ describe("a project's set-up", () => {
     declareProject('/new', 'o/new', 'new')
     setSetupStep('/new', 'found')
     expect(setupOf('/new')).toEqual({ step: 'found', finished: false })
-    setSetupStep('/new', 'workflows')
-    expect(setupOf('/new')).toEqual({ step: 'workflows', finished: false })
+    setSetupStep('/new', 'mcp')
+    expect(setupOf('/new')).toEqual({ step: 'mcp', finished: false })
     finishSetup('/new')
-    expect(setupOf('/new')).toEqual({ step: 'workflows', finished: true })
+    expect(setupOf('/new')).toEqual({ step: 'mcp', finished: true })
   })
 
   it('stores the choices on sub-projects, replaced as a whole', () => {
@@ -263,28 +262,6 @@ describe("a project's set-up", () => {
     forgetProject('/gone')
     expect(setupOf('/gone')).toBeNull()
     expect(scopeChoices('/gone')).toEqual([])
-  })
-})
-
-describe("a project's workflows", () => {
-  it('has no choice until one is made: the project keeps every sheet', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    expect(workflowChoice('/none')).toBeNull()
-  })
-
-  it('stores the checked sheets and the default, replaced as a whole', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    setWorkflowChoice('/w', { enabled: ['superpowers', 'tdd'], byDefault: 'superpowers' })
-    setWorkflowChoice('/w', { enabled: ['mattpocock', 'tdd'], byDefault: 'tdd' })
-    expect(workflowChoice('/w')).toEqual({ enabled: ['mattpocock', 'tdd'], byDefault: 'tdd' })
-  })
-
-  it('is forgotten with its project', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    declareProject('/wgone', 'o/wgone', 'wgone')
-    setWorkflowChoice('/wgone', { enabled: ['tdd'], byDefault: 'tdd' })
-    forgetProject('/wgone')
-    expect(workflowChoice('/wgone')).toBeNull()
   })
 })
 
