@@ -306,6 +306,10 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
     return last ? ps.filter((p) => p.end === last.end) : []
   })()
   const isCurrent = (p: Passage): boolean => current.includes(p)
+  // The ticket still stands in the phase it waits in (to test, waiting on you): that passage stays
+  // open on its line instead of closing back onto Jarvis — its subagent is done, the phase is not.
+  const parked = (p: Passage): boolean => !p.inProgress && isCurrent(p) && (state === 'to_test' || state === 'waiting')
+  const open = (p: Passage): boolean => p.inProgress || parked(p)
   const where =
     current.length > 0
       ? `${current.map((p) => (p.round > 1 ? `${p.label} ⟳${p.round}` : p.label)).join(' · ')}${state ? ` · ${t(`quest.state.${state}` as 'quest.state.working')}` : ''}`
@@ -416,7 +420,7 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
                     <path d={`M ${x1} ${MAIN_Y} C ${x1 + CURVE} ${MAIN_Y}, ${x1} ${y}, ${x1 + CURVE} ${y}`} fill="none" stroke={color} strokeWidth={3} />
                     <line
                       x1={x1 + CURVE}
-                      x2={p.inProgress ? x2 : x2 - CURVE}
+                      x2={open(p) ? x2 : x2 - CURVE}
                       y1={y}
                       y2={y}
                       stroke={color}
@@ -424,8 +428,8 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
                       strokeLinecap="round"
                     />
                     {/* The current passage ends on a dot: pulsing at work, still while it waits. */}
-                    {isCurrent(p) && <circle cx={p.inProgress ? x2 : x2 - CURVE} cy={y} r={6} fill={color} />}
-                    {p.inProgress ? null : (
+                    {isCurrent(p) && <circle cx={open(p) ? x2 : x2 - CURVE} cy={y} r={6} fill={color} />}
+                    {open(p) ? null : (
                       <path d={`M ${x2 - CURVE} ${y} C ${x2} ${y}, ${x2 - CURVE} ${MAIN_Y}, ${x2} ${MAIN_Y}`} fill="none" stroke={color} strokeWidth={3} />
                     )}
                     {p.round > 1 && (
