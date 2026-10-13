@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastText, spellsIn, sumUsage, windowSizeOf } from './transcript.js'
+import { fillPoints, lastText, spellsIn, sumUsage, windowSizeOf } from './transcript.js'
 
 const line = (id: string, u: Record<string, number>): string =>
   JSON.stringify({ type: 'assistant', message: { id, usage: u } })
@@ -63,5 +63,18 @@ describe('windowSizeOf: the context window a session has', () => {
     expect(windowSizeOf(50_000, ['claude-sonnet-4-5[1m]'])).toBe(1_000_000)
     expect(windowSizeOf(250_000, ['claude-sonnet-4-5'])).toBe(1_000_000)
     expect(windowSizeOf(50_000, ['claude-haiku-4-5-20251001'])).toBe(200_000)
+  })
+})
+
+describe('fillPoints: the main session\'s window over time', () => {
+  const turn = (at: string, n: number, sidechain = false): string =>
+    JSON.stringify({ type: 'assistant', timestamp: at, isSidechain: sidechain, message: { usage: { input_tokens: 1, cache_read_input_tokens: n - 1 } } })
+  it('one point per change, subagents and repeated lines left out', () => {
+    const raw = [turn('t1', 100), turn('t1', 100), turn('t2', 900, true), turn('t3', 150), 'pas du json', turn('t4', 80)].join('\n')
+    expect(fillPoints(raw)).toEqual([
+      { at: 't1', filled: 100 },
+      { at: 't3', filled: 150 },
+      { at: 't4', filled: 80 },
+    ])
   })
 })

@@ -91,6 +91,53 @@ export function transcriptPath(session: string): string | null {
  */
 export const transcriptExists = (session: string): boolean => transcriptPath(session) !== null
 
+/** What a main-session turn held in its window: everything it read, cached or not. */
+const turnTokens = (d: Record<string, unknown>): number | null => {
+  const m = d.message as { usage?: Record<string, number> } | undefined
+  if (d.type !== 'assistant' || !m?.usage) return null
+  const u = m.usage
+  return (
+    (u.input_tokens ?? 0) +
+    (u.cache_read_input_tokens ?? 0) +
+    (u.cache_creation_input_tokens ?? 0)
+  )
+}
+
+/**
+ * How the main session's window filled, turn by turn, in a raw transcript: each time the fill
+ * changes, when and how much. Subagents' turns (`isSidechain`) measure their own window and are
+ * skipped, as in `contextUsage`.
+ */
+export function fillPoints(raw: string, into: { at: string; filled: number }[] = []): { at: string; filled: number }[] {
+  for (const line of raw.split('\n')) {
+    if (!line.includes('"usage"')) continue
+    let d: Record<string, unknown>
+    try {
+      d = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (d.isSidechain === true) continue
+    const n = turnTokens(d)
+    if (n === null || n === into.at(-1)?.filled) continue
+    into.push({ at: String(d.timestamp ?? ''), filled: n })
+  }
+  return into
+}
+
+/** A session's window over time, across its compactions: what the gauge splits by phase. */
+export function contextTimeline(session: string): { at: string; filled: number }[] {
+  const out: { at: string; filled: number }[] = []
+  for (const p of sessionChain(session)) {
+    try {
+      fillPoints(readFileSync(p, 'utf8'), out)
+    } catch {
+      /* file gone */
+    }
+  }
+  return out
+}
+
 /**
  * What fills a session's window, in three parts.
  *
@@ -119,17 +166,6 @@ export function contextUsage(session: string): {
 } | null {
   const files = sessionChain(session)
   if (files.length === 0) return null
-
-  const turnTokens = (d: Record<string, unknown>): number | null => {
-    const m = d.message as { usage?: Record<string, number> } | undefined
-    if (d.type !== 'assistant' || !m?.usage) return null
-    const u = m.usage
-    return (
-      (u.input_tokens ?? 0) +
-      (u.cache_read_input_tokens ?? 0) +
-      (u.cache_creation_input_tokens ?? 0)
-    )
-  }
 
   let baseline = 0
   let filled = 0

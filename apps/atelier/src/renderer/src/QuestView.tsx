@@ -35,7 +35,7 @@ import { t } from '../../shared/i18n'
 import type { ThreadEvent } from '../../shared/thread'
 import type { Chapter } from '../../shared/readable'
 import { buildGraph, type GraphRow, type LaneColor } from '../../shared/graph'
-import { phaseColor } from '../../shared/phases'
+import { fillByPhase, phaseColor, type FillShare } from '../../shared/phases'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -97,13 +97,13 @@ export function QuestTop({
 }
 
 /** The bottom: the spells, then the tokens left. */
-export function QuestBottom({ top }: { top: Top | null }): React.JSX.Element {
+export function QuestBottom({ top, chapters }: { top: Top | null; chapters: Chapter[] }): React.JSX.Element {
   return (
     <div className="shrink-0">
       <section className="border-t bg-surface-cadre px-4 py-2">
         <SpellGrid used={top?.used ?? {}} skills={top?.skills ?? []} />
       </section>
-      <Tokens top={top} />
+      <Tokens top={top} chapters={chapters} />
     </div>
   )
 }
@@ -133,7 +133,7 @@ const modelName = (id: string): string => {
 }
 
 /** The bottom of the HUD: the tokens left in the context window, then what the session spent. */
-function Tokens({ top }: { top: Top | null }): React.JSX.Element | null {
+function Tokens({ top, chapters }: { top: Top | null; chapters: Chapter[] }): React.JSX.Element | null {
   const c = useContextWindow(top?.session ?? '')
   const usage = useSessionUsage(top?.session ?? '')
   if (!c || c.windowSize <= 0) return null
@@ -141,7 +141,12 @@ function Tokens({ top }: { top: Top | null }): React.JSX.Element | null {
   const left = Math.max(0, 1 - used / c.windowSize)
   return (
     <section className="flex flex-col gap-1 border-t bg-surface-cadre px-4 pt-1.5 pb-2.5">
-      <LifeGauge left={left} free={formatTokens(Math.max(0, c.windowSize - used))} size={formatTokens(c.windowSize)} />
+      <LifeGauge
+        left={left}
+        free={formatTokens(Math.max(0, c.windowSize - used))}
+        size={formatTokens(c.windowSize)}
+        shares={fillByPhase(top?.fill ?? [], chapters)}
+      />
       <span className="self-end font-mono text-micro tabular-nums text-muted-foreground">
         {[modelName(c.model), usage ? t('quest.spent', { total: formatTokens(usage.total) }) : '', c.cost > 0 ? dollars(c.cost) : '']
           .filter(Boolean)
@@ -153,24 +158,55 @@ function Tokens({ top }: { top: Top | null }): React.JSX.Element | null {
 
 /**
  * The life gauge (PV): what's left of the context window, draining as the session reads and writes.
- * Amber in its last quarter: compaction is near, the session will forget the detail.
+ * Amber in its last quarter: compaction is near, the session will forget the detail. The part
+ * already spent says who filled it: the baseline in grey, then each phase in its colour, the most
+ * recent next to what's left; a hover gives the phase, its tokens and its share.
  */
-function LifeGauge({ left, free, size }: { left: number; free: string; size: string }): React.JSX.Element {
+function LifeGauge({ left, free, size, shares }: { left: number; free: string; size: string; shares: FillShare[] }): React.JSX.Element {
   const low = left < 0.25
+  const title = t('quest.heartTitle', { left: free, size })
+  const total = shares.reduce((n, s) => n + s.tokens, 0)
   return (
-    <div className="flex items-center gap-2" title={t('quest.heartTitle', { left: free, size })}>
-      <span className={cn('font-mono text-note font-semibold', low ? 'text-etat-attention-texte' : 'text-foreground')}>{t('quest.gauge')}</span>
+    <div className="flex items-center gap-2">
+      <span title={title} className={cn('font-mono text-note font-semibold', low ? 'text-etat-attention-texte' : 'text-foreground')}>
+        {t('quest.gauge')}
+      </span>
       <div className="relative h-4 flex-1 overflow-hidden rounded-sm border bg-muted-foreground/10">
         <div
+          title={title}
           className={cn('h-full transition-[width] duration-700', low ? 'bg-etat-attention' : 'bg-foreground/55')}
           style={{ width: `${left * 100}%` }}
         />
+        {total > 0 && (
+          <div className="absolute inset-y-0 right-0 flex flex-row-reverse" style={{ left: `${left * 100}%` }}>
+            {shares.map((s) => (
+              <Tooltip key={s.step}>
+                <TooltipTrigger asChild>
+                  <span
+                    className={cn('h-full border-l border-background/40', s.step === 'baseline' && 'bg-trait/45')}
+                    style={{ flexGrow: s.tokens, flexBasis: 0, ...(s.step === 'baseline' ? {} : { backgroundColor: phaseColor(s.step) }) }}
+                  />
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  <p className="font-mono">
+                    {t('quest.share', {
+                      phase: s.step === 'baseline' ? t('sessionUsage.baseline') : (PHASES.find((p) => p.step === s.step)?.label ?? s.step),
+                      tokens: formatTokens(s.tokens),
+                      percent: Math.round((s.tokens / total) * 100),
+                    })}
+                  </p>
+                  {s.step === 'baseline' && <p className="mt-0.5 opacity-80">{t('sessionUsage.baselineHint')}</p>}
+                </TooltipContent>
+              </Tooltip>
+            ))}
+          </div>
+        )}
         {/* Quarter ticks, like a game's life bar. */}
         {[25, 50, 75].map((x) => (
-          <span key={x} className="absolute inset-y-0 w-px bg-background/40" style={{ left: `${x}%` }} aria-hidden />
+          <span key={x} className="pointer-events-none absolute inset-y-0 w-px bg-background/40" style={{ left: `${x}%` }} aria-hidden />
         ))}
       </div>
-      <span className={cn('shrink-0 font-mono text-note tabular-nums', low ? 'text-etat-attention-texte' : 'text-muted-foreground')}>
+      <span title={title} className={cn('shrink-0 font-mono text-note tabular-nums', low ? 'text-etat-attention-texte' : 'text-muted-foreground')}>
         {free} / {size}
       </span>
     </div>

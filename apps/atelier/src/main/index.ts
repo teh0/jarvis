@@ -2425,6 +2425,8 @@ app.whenReady().then(() => {
       life: t?.driver === 'skill' ? { state: t.life_state ?? '', note: t.life_note ?? '', at: t.life_at ?? null } : null,
       used: s ? transcript.spells(s.id) : {},
       skills: skillsOfPlugin(),
+      /** the main session's window over time, which the tokens gauge splits by phase */
+      fill: s ? transcript.contextTimeline(s.id) : [],
     }
   })
 

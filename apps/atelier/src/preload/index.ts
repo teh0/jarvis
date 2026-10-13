@@ -168,6 +168,7 @@ const atelier = {
     life: { state: string; note: string; at: string | null } | null
     used: Record<string, { count: number; last: string }>
     skills: { name: string; description: string }[]
+    fill: { at: string; filled: number }[]
   }> => ipcRenderer.invoke('ticket:spells', ticket),
   /** A ticket carried by jarvis:ticket: the person sends the AI to play the test plan. */
   ticketDemoAi: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:demoAi', ticket),

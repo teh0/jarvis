@@ -2032,7 +2032,7 @@ export default function TicketCapture({
                         </div>
                       )}
                   </div>
-                  {ticketTab && hasSession(TICKET) && <QuestBottom top={questTop} />}
+                  {ticketTab && hasSession(TICKET) && <QuestBottom top={questTop} chapters={ticketThread.chapters} />}
                 </div>
               </ResizablePanel>
             </>

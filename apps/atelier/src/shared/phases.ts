@@ -41,3 +41,44 @@ export function phaseAt(chapters: Chapter[], at: string): string {
   const c = chapterAt(chapters, at)
   return c ? phaseOf(chapters, c) : PHASES[0].label
 }
+
+/** The main session's context fill at one moment: what its window held after that turn. */
+export type FillPoint = { at: string; filled: number }
+
+/** What fills the window now, by origin: the baseline, then each phase that added to it. */
+export type FillShare = { step: PhaseStep | 'baseline'; tokens: number }
+
+/**
+ * Who filled the window: the first turn's fill is the baseline (what was loaded before talking —
+ * no phase did it); each later increase goes to the phase whose chapter covers that turn.
+ *
+ * A compaction makes the fill DROP: the session restarts from a summary of everything. The summary
+ * keeps a bit of each part, so every share (baseline included) shrinks in proportion, and the new
+ * total is the lower fill. Not exact — nobody knows what the summary kept — but it keeps the sum
+ * true and never invents a phase's weight.
+ *
+ * Returned in the phases' order, baseline first, without empty shares; they add up to the last fill.
+ */
+export function fillByPhase(points: FillPoint[], chapters: Chapter[]): FillShare[] {
+  const shares = new Map<FillShare['step'], number>()
+  let total = 0
+  for (const [i, p] of points.entries()) {
+    if (i === 0) {
+      shares.set('baseline', p.filled)
+      total = p.filled
+      continue
+    }
+    const delta = p.filled - total
+    if (delta >= 0) {
+      const step = stepOf(phaseAt(chapters, p.at))
+      shares.set(step, (shares.get(step) ?? 0) + delta)
+    } else if (total > 0) {
+      const k = p.filled / total
+      for (const [s, n] of shares) shares.set(s, n * k)
+    }
+    total = p.filled
+  }
+  return (['baseline', ...PHASES.map((p) => p.step)] as FillShare['step'][])
+    .map((step) => ({ step, tokens: Math.round(shares.get(step) ?? 0) }))
+    .filter((s) => s.tokens > 0)
+}
