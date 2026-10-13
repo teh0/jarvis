@@ -297,11 +297,11 @@ function Slot({ Icon, name, detail, use }: { Icon: LucideIcon; name: string; det
 // ── The phases' line ───────────────────────────────────────────────────────
 
 /** The session's line, and the gap between two phase lines. */
-const MAIN_Y = 9
-const ROW_GAP = 17
-const PAD = 14
+const MAIN_Y = 14
+const ROW_GAP = 24
+const PAD = 18
 /** How far a passage's curve runs to leave Jarvis's line and to come back to it. */
-const CURVE = 8
+const CURVE = 12
 
 /**
  * The phases as lines under the session's: Jarvis is the thick line on top, the centre of everything;
@@ -345,12 +345,12 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
       </nav>
     )
   const yOf = (row: number): number => MAIN_Y + ROW_GAP * (row + 1)
-  const height = yOf(lanes.rows.length - 1) + 9
+  const height = yOf(lanes.rows.length - 1) + 12
   const width = lanes.width + 2 * PAD + CURVE + 8
   return (
     <nav className="flex border-b py-1.5" aria-label={t('quest.map')}>
       {/* The lines' names, fixed while the time scrolls. */}
-      <div className="relative w-24 shrink-0 border-r" style={{ height }}>
+      <div className="relative w-28 shrink-0 border-r" style={{ height }}>
         <span className="absolute left-4 flex -translate-y-1/2 items-center gap-1 text-note font-semibold" style={{ top: MAIN_Y }}>
           Jarvis
           <button
@@ -365,10 +365,10 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
         {lanes.rows.map((step, i) => (
           <span
             key={step}
-            className="absolute left-4 flex -translate-y-1/2 items-center gap-1.5 text-micro text-muted-foreground"
+            className="absolute left-4 flex -translate-y-1/2 items-center gap-1.5 text-note text-muted-foreground"
             style={{ top: yOf(i) }}
           >
-            <span className="size-1.5 rounded-full" style={{ backgroundColor: phaseColor(step) }} />
+            <span className="size-2 rounded-full" style={{ backgroundColor: phaseColor(step) }} />
             {PHASES.find((p) => p.step === step)?.label}
           </span>
         ))}
@@ -376,8 +376,8 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
       <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto">
         <svg width={width} height={height} className="block" aria-hidden>
           {/* Jarvis's line, up to now: it grows with the session. */}
-          <line x1={PAD - 6} x2={PAD + lanes.now} y1={MAIN_Y} y2={MAIN_Y} strokeWidth={5} strokeLinecap="round" className="stroke-foreground/55" />
-          {running && !flat && <circle cx={PAD + lanes.now} cy={MAIN_Y} r={4.5} className="animate-pulse fill-foreground/70" />}
+          <line x1={PAD - 6} x2={PAD + lanes.now} y1={MAIN_Y} y2={MAIN_Y} strokeWidth={7} strokeLinecap="round" className="stroke-foreground/55" />
+          {running && !flat && <circle cx={PAD + lanes.now} cy={MAIN_Y} r={6} className="animate-pulse fill-foreground/70" />}
           {lanes.segments.map((seg) => {
             const p = ps.find((x) => x.key === seg.key)!
             const y = yOf(seg.row)
@@ -390,15 +390,15 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
                   <g className={cn('cursor-default', p.inProgress && 'animate-pulse')}>
                     {/* A wide, invisible band: the hover target. */}
                     <rect x={x1} y={MAIN_Y} width={Math.max(x2 - x1, CURVE * 2)} height={y - MAIN_Y + 6} fill="transparent" />
-                    <path d={`M ${x1} ${MAIN_Y} C ${x1 + CURVE} ${MAIN_Y}, ${x1} ${y}, ${x1 + CURVE} ${y}`} fill="none" stroke={color} strokeWidth={2} />
-                    <line x1={x1 + CURVE} x2={p.inProgress ? x2 : x2 - CURVE} y1={y} y2={y} stroke={color} strokeWidth={3.5} strokeLinecap="round" />
+                    <path d={`M ${x1} ${MAIN_Y} C ${x1 + CURVE} ${MAIN_Y}, ${x1} ${y}, ${x1 + CURVE} ${y}`} fill="none" stroke={color} strokeWidth={3} />
+                    <line x1={x1 + CURVE} x2={p.inProgress ? x2 : x2 - CURVE} y1={y} y2={y} stroke={color} strokeWidth={5} strokeLinecap="round" />
                     {p.inProgress ? (
-                      <circle cx={x2} cy={y} r={3.5} fill={color} />
+                      <circle cx={x2} cy={y} r={5} fill={color} />
                     ) : (
-                      <path d={`M ${x2 - CURVE} ${y} C ${x2} ${y}, ${x2 - CURVE} ${MAIN_Y}, ${x2} ${MAIN_Y}`} fill="none" stroke={color} strokeWidth={2} />
+                      <path d={`M ${x2 - CURVE} ${y} C ${x2} ${y}, ${x2 - CURVE} ${MAIN_Y}, ${x2} ${MAIN_Y}`} fill="none" stroke={color} strokeWidth={3} />
                     )}
                     {p.round > 1 && (
-                      <text x={x1 + CURVE + 2} y={y - 4} className="fill-muted-foreground font-mono text-[9px]">
+                      <text x={x1 + CURVE + 2} y={y - 6} className="fill-muted-foreground font-mono text-[11px]">
                         ⟳{p.round}
                       </text>
                     )}

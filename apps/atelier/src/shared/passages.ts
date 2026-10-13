@@ -110,11 +110,11 @@ export type Segment = { key: string; row: number; x1: number; x2: number }
 export type Lanes = { rows: PhaseStep[]; segments: Segment[]; width: number; now: number }
 
 /** In time, a minute is always this wide: the line grows slowly, steadily, as the session works. */
-export const PX_PER_MIN = 12
-const MIN_SEGMENT = 16
+export const PX_PER_MIN = 20
+const MIN_SEGMENT = 32
 /** Flattened, every passage takes this width, side by side when sent together. */
-const FLAT_WIDTH = 56
-const FLAT_GAP = 10
+const FLAT_WIDTH = 80
+const FLAT_GAP = 14
 
 /**
  * One line per phase met (in the phases' order). In time (the default), positions follow the clock
