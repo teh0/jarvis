@@ -122,10 +122,14 @@ a `Choice:` line (`<what> — <why> — <what it costs if wrong>`), and go on.
 
 ## Test accounts and secrets
 
-Check `secret_list` first. A test account the app lets you create (sign-up, a seed, an admin
-command on a test database): create it, then store what's needed with `secret_set`, project scope,
-and use it as `$NAME`. A token or a password you can't create: `secret_request`, and wait. Never
-write a value in a file, the ticket or a commit; never use a real person's account.
+Check `secret_list` first. No test account yet: **ask the person for one** with `secret_request`,
+one value per call (`TEST_EMAIL`, then `TEST_PASSWORD`). They fill a card in Jarvis; you use it as
+`$NAME`, never see it, never write it anywhere. Only on a test database may you create the account
+yourself (sign-up, a seed), then store it with `secret_set`. Never a real person's account: an id
+the foundation or the person calls theirs is not a test account.
+
+A demo blocked on signing in is not a `waiting` to hand back: get the account with
+`secret_request`, then send the demo again.
 
 ## Fresh subagents: how to send them
 
