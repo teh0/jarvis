@@ -10,14 +10,13 @@ import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import Changes from './Changes'
-import { RepoTree } from './RepoPanel'
 import { cn } from 'cn'
 import QuestionDialog from './QuestionDialog'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
 /** The discussion's tabs: its terminal, and what it changed in the project's folder, as on a ticket. */
-type ChatTab = 'session' | 'changes' | 'files'
+type ChatTab = 'session' | 'changes'
 
 /** What the page shows: a project's current discussion, a past one, or a fresh one. `n` makes a repeat count. */
 export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number }
@@ -164,7 +163,6 @@ export default function Chat({
           [
             ['session', t('ticketCapture.session')],
             ['changes', t('layout.documents.changes')],
-            ['files', t('layout.documents.files')],
           ] as const
         ).map(([id, name], k) => (
           <div
@@ -203,11 +201,6 @@ export default function Chat({
       {tab === 'changes' && cwd && (
         <div className="flex min-h-0 flex-1 flex-col">
           <Changes cwd={cwd} />
-        </div>
-      )}
-      {tab === 'files' && cwd && (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <RepoTree cwd={cwd} />
         </div>
       )}
 

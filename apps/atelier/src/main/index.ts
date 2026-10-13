@@ -778,7 +778,6 @@ app.whenReady().then(() => {
   /** Tickets whose worktree was prepared ahead once already: a failure isn't retried every tick. */
   const preparedAhead = new Set<string>()
 
-  ipcMain.handle('repo:tree', (_e, cwd: string, sub: string) => repo.tree(cwd, sub))
 
   // ── A repo's MCP servers ──────────────────────────────────────────────────
   ipcMain.handle('mcp:read', (_e, repo: string) => mcp.read(repo))

@@ -145,7 +145,6 @@
       "ticket": "Ouvrir le ticket",
       "plan": "Ouvrir le plan",
       "changes": "Ouvrir les modifs",
-      "files": "Ouvrir les fichiers",
       "demo": "Ouvrir la démo"
     },
     "sessionBar": {
@@ -1031,7 +1030,6 @@
       "ticket": "Ticket",
       "plan": "Plan",
       "changes": "Modifs",
-      "files": "Fichiers",
       "demo": "Démo"
     }
   },

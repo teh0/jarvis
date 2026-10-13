@@ -34,11 +34,11 @@ const single = (tabs: string[], active = tabs[0]): Layout => ({
 describe('the initial layout', () => {
   it('opens the ticket in front, then what gets looked up', () => {
     const d = initialLayout()
-    expect(d.panes).toEqual([{ tabs: ['ticket', 'plan', 'changes', 'files'], active: 'ticket' }])
+    expect(d.panes).toEqual([{ tabs: ['ticket', 'plan', 'changes'], active: 'ticket' }])
   })
-  it('gives ⌥1 to the ticket and ⌥5 to the demo', () => {
+  it('gives ⌥1 to the ticket and ⌥4 to the demo', () => {
     expect(documentShortcut('ticket')).toBe('⌥1')
-    expect(documentShortcut('demo')).toBe('⌥5')
+    expect(documentShortcut('demo')).toBe('⌥4')
   })
 })
 
@@ -200,6 +200,8 @@ describe('save and read back', () => {
   })
   it('returns the initial layout for anything unreadable', () => {
     expect(readLayout('{pas du json')).toEqual(initialLayout())
+    // The Fichiers tab is gone: a layout saved with it reopens without it.
+    expect(readLayout(JSON.stringify({ panes: [{ tabs: ['ticket', 'files'], active: 'files' }] })).panes).toEqual([{ tabs: ['ticket'], active: 'ticket' }])
     expect(readLayout(null)).toEqual(initialLayout())
     expect(readLayout('{"groupes":[]}')).toEqual(initialLayout())
   })

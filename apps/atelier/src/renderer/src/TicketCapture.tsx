@@ -4,7 +4,6 @@ import {
   CirclePlay,
   CornerDownRight,
   FileText,
-  FolderTree,
   Frame,
   GitCompareArrows,
   ListChecks,
@@ -96,7 +95,6 @@ import Document from './Document'
 import PlanView from './PlanView'
 import { useSessionThread } from './useSessionThread'
 import { QuestBottom, QuestTop, useTop } from './QuestView'
-import { RepoTree } from './RepoPanel'
 import Changes from './Changes'
 import Demo from './Demo'
 import FigmaView from './FigmaView'
@@ -1309,8 +1307,8 @@ export default function TicketCapture({
         setDisp(toggleSplit)
         return
       }
-      // ⌥1…⌥5: the documents. Not in a field, where ⌥ types a character.
-      if (e.altKey && !meta && /^Digit[1-5]$/.test(e.code) && !editable(e.target)) {
+      // ⌥1…⌥4: the documents. Not in a field, where ⌥ types a character.
+      if (e.altKey && !meta && /^Digit[1-4]$/.test(e.code) && !editable(e.target)) {
         e.preventDefault()
         show(DOCUMENTS[Number(e.code.slice(5)) - 1])
         return
@@ -1446,7 +1444,6 @@ export default function TicketCapture({
   const viewContent = (v: View): React.ReactNode => {
     if (v === 'ticket' || v === 'plan') return readingPane(v)
     if (v === 'changes') return <Changes cwd={workDir} />
-    if (v === 'files') return <RepoTree cwd={workDir} />
     if (v === 'demo')
       return id ? <Demo ticket={id} beforeTest={questTop?.life?.state === 'to_test' ? questTop.life.note : ''} /> : null
     if (v === 'figma') return <FigmaView choices={designs} ticket={id ?? ''} accounts={figmaAccounts} />
@@ -2110,7 +2107,6 @@ const DOCUMENT_ICONS: Record<TicketDocument, LucideIcon> = {
   ticket: FileText,
   plan: ListChecks,
   changes: GitCompareArrows,
-  files: FolderTree,
   demo: CirclePlay,
 }
 
@@ -2119,7 +2115,6 @@ const OPEN_DOCUMENT_LABELS: Record<TicketDocument, string> = {
   ticket: t('ticketCapture.openDocument.ticket'),
   plan: t('ticketCapture.openDocument.plan'),
   changes: t('ticketCapture.openDocument.changes'),
-  files: t('ticketCapture.openDocument.files'),
   demo: t('ticketCapture.openDocument.demo'),
 }
 

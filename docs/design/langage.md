@@ -320,15 +320,20 @@ filet, blocs de code à 12 / 18. Largeur de lecture `.mesure` : 72 ch, alignée 
 80 caractères au plus [29]). Un document n'a jamais de titre d'affiche.
 
 **Diff** — `Changes.tsx`, sur le modèle de « Files changed » d'une PR GitHub [11][22] et de la
-recommandation 13 de la recherche. Les totaux sont dans l'en-tête du ticket ; l'onglet n'a que des
-sections à en-tête collant de 32 px sur `muted` (« Commits 1 … depuis main », « Fichiers
-modifiés 2 », « Non commité 1 » seulement s'il y en a) :
+recommandation 13 de la recherche ; le même onglet Modifs sur un ticket et dans une discussion. Les
+totaux sont dans l'en-tête du ticket. En haut, la section des commits (en-tête collant de 32 px sur
+`muted`, « Commits 1 … depuis main ») ; dessous, deux colonnes :
 - un commit = une ligne de 32 px : icône, hash court copiable (hash complet copié), message,
   temps relatif ;
-- un fichier = une ligne de 32 px : chevron, lettre de statut mono (A, M, D, U), chemin mono avec
-  le dossier en gris, `+N −M` en vert et rouge de diff ; il se déplie vers son diff unifié, lu à
-  la demande : numéros ancien / nouveau, signe, ligne en mono 12 px, en-tête de bloc `@@` sur
-  `muted`. Au-delà de 1 500 lignes, le diff se coupe et le dit ;
+- **à droite, l'arbre des fichiers changés** (288 px, `surface-panneau`, filet à gauche), en
+  sections « Fichiers modifiés 2 » et « Non commité 1 » (seulement s'il y en a) : les dossiers
+  dépliés d'office, une chaîne de dossiers à un seul enfant sur une ligne (`core/di`), un fichier =
+  une ligne de 32 px, nom en mono, `+N −M` en vert et rouge de diff, lettre de statut mono (A, M, D,
+  U) ; le fichier affiché sur `accent` ;
+- **à gauche, le diff du fichier choisi** (le premier au départ), sous un en-tête de 32 px sur
+  `muted` (statut, chemin avec le dossier en gris, `+N −M`) : le diff unifié, lu à la demande,
+  numéros ancien / nouveau, signe, ligne en mono 12 px, en-tête de bloc `@@` sur `muted`. Au-delà
+  de 1 500 lignes, il se coupe et le dit ;
 - chaque fichier et chaque en-tête de bloc ont un bouton-icône « Ouvrir dans <éditeur> », visible
   au survol ou au clavier : le bloc s'ouvre à la ligne de son premier changement, le fichier à son
   premier bloc, dans l'éditeur par défaut. Pas de commentaires.

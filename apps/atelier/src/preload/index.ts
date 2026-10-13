@@ -418,8 +418,6 @@ const atelier = {
     from: 'branche' | 'travail',
   ): Promise<{ text: string; truncated: boolean }> =>
     ipcRenderer.invoke('repo:fileDiff', cwd, path, from),
-  repoTree: (cwd: string, sub: string): Promise<{ name: string; dir: boolean }[]> =>
-    ipcRenderer.invoke('repo:tree', cwd, sub),
 
   /** Where worktrees go: what's configured, and what applies. */
   worktreesRoot: (): Promise<{ value: string; effective: string }> =>

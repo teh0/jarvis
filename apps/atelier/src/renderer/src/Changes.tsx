@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, GitCommitHorizontal, SquareArrowOutUpRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, Folder, GitCommitHorizontal, SquareArrowOutUpRight } from 'lucide-react'
 import { cn } from 'cn'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Copyable, RelativeTime } from '@/components/design/misc'
@@ -20,6 +20,7 @@ import { t } from '../../shared/i18n'
 export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
   const [d, setD] = useState<BranchDiff | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const [picked, setPicked] = useState('')
 
   useEffect(() => {
     if (!cwd) return
@@ -43,46 +44,57 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
   if (!d) return <Notice>{t('changes.noRepo')}</Notice>
 
   const empty = d.commits.length === 0 && d.files.length === 0 && d.uncommitted.length === 0
+  if (empty) return <Notice>{t('changes.nothingChanged', { base: d.base })}</Notice>
+
+  // The file on screen: the one picked in the tree, else the first one.
+  const all = [
+    ...d.files.map((f) => ({ f, source: 'branche' as const })),
+    ...d.uncommitted.map((f) => ({ f, source: 'travail' as const })),
+  ]
+  const shown = all.find((x) => `${x.source}:${x.f.path}` === picked) ?? all[0]
 
   return (
-    <ScrollArea className="min-h-0 w-full flex-1">
-      {empty && <Notice>{t('changes.nothingChanged', { base: d.base })}</Notice>}
-
+    <div className="flex min-h-0 w-full flex-1 flex-col">
       {d.commits.length > 0 && (
-        <Section title={t('changes.commits')} n={d.commits.length} note={t('changes.since', { base: d.base })}>
-          {d.commits.map((c) => (
-            <div key={c.hash} className="flex h-8 items-center gap-2.5 px-4 hover:bg-accent/50">
-              <GitCommitHorizontal className="size-3.5 shrink-0 text-trait" aria-hidden />
-              <Copyable text={c.hash} title={t('changes.copyHash')} className="-mx-1 shrink-0">
-                {c.short}
-              </Copyable>
-              <span className="min-w-0 flex-1 truncate text-ui">{c.subject}</span>
-              <RelativeTime date={c.date} />
-            </div>
-          ))}
-        </Section>
+        <div className="max-h-[35%] shrink-0 overflow-y-auto border-b">
+          <Section title={t('changes.commits')} n={d.commits.length} note={t('changes.since', { base: d.base })}>
+            {d.commits.map((c) => (
+              <div key={c.hash} className="flex h-8 items-center gap-2.5 px-4 hover:bg-accent/50">
+                <GitCommitHorizontal className="size-3.5 shrink-0 text-trait" aria-hidden />
+                <Copyable text={c.hash} title={t('changes.copyHash')} className="-mx-1 shrink-0">
+                  {c.short}
+                </Copyable>
+                <span className="min-w-0 flex-1 truncate text-ui">{c.subject}</span>
+                <RelativeTime date={c.date} />
+              </div>
+            ))}
+          </Section>
+        </div>
       )}
 
-      {d.files.length > 0 && (
-        <Section
-          title={t('changes.changedFiles')}
-          n={d.files.length}
-          note={d.commits.length === 0 ? t('changes.since', { base: d.base }) : undefined}
-        >
-          {d.files.map((f) => (
-            <FileRow key={f.path} cwd={cwd} f={f} source="branche" />
-          ))}
-        </Section>
-      )}
-
-      {d.uncommitted.length > 0 && (
-        <Section title={t('changes.uncommitted')} n={d.uncommitted.length}>
-          {d.uncommitted.map((f) => (
-            <FileRow key={f.path} cwd={cwd} f={f} source="travail" />
-          ))}
-        </Section>
-      )}
-    </ScrollArea>
+      {/* The chosen file's diff, large, on the left; the changed files as a tree, on the right. */}
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {shown && <FileDiffPane cwd={cwd} f={shown.f} source={shown.source} />}
+        </div>
+        <ScrollArea className="w-72 shrink-0 border-l bg-surface-panneau">
+          {d.files.length > 0 && (
+            <Section
+              title={t('changes.changedFiles')}
+              n={d.files.length}
+              note={d.commits.length === 0 ? t('changes.since', { base: d.base }) : undefined}
+            >
+              <ChangedTree files={d.files} source="branche" picked={shown && `${shown.source}:${shown.f.path}`} onPick={setPicked} />
+            </Section>
+          )}
+          {d.uncommitted.length > 0 && (
+            <Section title={t('changes.uncommitted')} n={d.uncommitted.length}>
+              <ChangedTree files={d.uncommitted} source="travail" picked={shown && `${shown.source}:${shown.f.path}`} onPick={setPicked} />
+            </Section>
+          )}
+        </ScrollArea>
+      </div>
+    </div>
   )
 }
 
@@ -132,61 +144,127 @@ const STATUS_LABEL: Record<ChangedFile['status'], string> = {
   '?': t('changes.status.untracked'),
 }
 
-function FileRow({
-  cwd,
-  f,
+/** A folder of the changed files' tree; a chain of folders holding one folder only reads as one row. */
+type Node = { name: string; dirs: Node[]; files: ChangedFile[] }
+
+function treeOf(files: ChangedFile[]): Node {
+  const root: Node = { name: '', dirs: [], files: [] }
+  for (const f of files) {
+    let n = root
+    for (const part of f.path.split('/').slice(0, -1)) {
+      let next = n.dirs.find((x) => x.name === part)
+      if (!next) n.dirs.push((next = { name: part, dirs: [], files: [] }))
+      n = next
+    }
+    n.files.push(f)
+  }
+  const fold = (n: Node): Node => {
+    let x = { ...n, dirs: n.dirs.map(fold) }
+    while (x.name && x.files.length === 0 && x.dirs.length === 1)
+      x = { ...x.dirs[0], name: `${x.name}/${x.dirs[0].name}` }
+    return x
+  }
+  return fold(root)
+}
+
+/** The changed files by folder, like the Fichiers tab's tree: a row per file, its status and `+N −M`. */
+function ChangedTree({
+  files,
   source,
+  picked,
+  onPick,
 }: {
-  cwd: string
-  f: ChangedFile
+  files: ChangedFile[]
   source: 'branche' | 'travail'
+  picked: string | undefined
+  onPick: (key: string) => void
 }): React.JSX.Element {
-  const [expanded, setExpanded] = useState(false)
+  const [closed, setClosed] = useState<string[]>([])
+  const folder = (n: Node, at: string, depth: number): React.ReactNode => (
+    <>
+      {n.dirs.map((x) => {
+        const path = at ? `${at}/${x.name}` : x.name
+        const open = !closed.includes(path)
+        return (
+          <div key={path} className="flex flex-col">
+            <button
+              type="button"
+              onClick={() => setClosed((l) => (open ? [...l, path] : l.filter((y) => y !== path)))}
+              aria-expanded={open}
+              style={{ paddingLeft: 8 + depth * 12 }}
+              className="flex h-8 items-center gap-1.5 pr-3 text-left hover:bg-accent/50"
+            >
+              {open ? (
+                <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+              ) : (
+                <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
+              )}
+              <Folder className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 truncate font-mono text-note text-muted-foreground">{x.name}</span>
+            </button>
+            {open && folder(x, path, depth + 1)}
+          </div>
+        )
+      })}
+      {n.files.map((f) => {
+        const key = `${source}:${f.path}`
+        return (
+          <button
+            key={f.path}
+            type="button"
+            onClick={() => onPick(key)}
+            aria-current={picked === key}
+            title={`${f.path} · ${STATUS_LABEL[f.status]}`}
+            style={{ paddingLeft: 8 + depth * 12 + 18 }}
+            className={cn('flex h-8 items-center gap-2 pr-3 text-left hover:bg-accent/50', picked === key && 'bg-accent')}
+          >
+            <span
+              className={cn(
+                'min-w-0 flex-1 truncate font-mono text-note',
+                f.status === 'D' && 'text-muted-foreground line-through',
+              )}
+            >
+              {f.path.split('/').pop()}
+            </span>
+            <DiffStat additions={f.additions} deletions={f.deletions} />
+            <span className="w-3 shrink-0 font-mono text-note text-muted-foreground" aria-label={STATUS_LABEL[f.status]}>
+              {f.status === '?' ? 'U' : f.status}
+            </span>
+          </button>
+        )
+      })}
+    </>
+  )
+  return <div className="flex flex-col py-1">{folder(treeOf(files), '', 0)}</div>
+}
+
+/** The chosen file: its path and `+N −M` in a 32 px header, then its diff as before. */
+function FileDiffPane({ cwd, f, source }: { cwd: string; f: ChangedFile; source: 'branche' | 'travail' }): React.JSX.Element {
   const dir = f.path.split('/').slice(0, -1).join('/')
   const name = f.path.split('/').pop()
-  // The line of the first change, read on demand: a collapsed file doesn't
-  // have its diff yet.
+  // The line of the first change, read on demand.
   const openAtFirstChange = async (): Promise<void> => {
     const r = await window.atelier.repoFileDiff(cwd, f.path, source)
     const firstLine = parseDiff(r.text).find((l) => l.target !== undefined)?.target ?? 1
     void openAtLine(`${cwd}/${f.path}`, firstLine)
   }
   return (
-    <div className="border-b last:border-b-0">
-      <div className="group/fichier flex h-8 items-center pr-2 hover:bg-accent/50">
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          title={f.path}
-          className="flex h-8 min-w-0 flex-1 items-center gap-2 pl-4 pr-2 text-left outline-none focus-visible:bg-accent"
-        >
-          <ChevronRight
-            className={cn('size-3.5 shrink-0 text-trait transition-transform', expanded && 'rotate-90')}
-            aria-hidden
-          />
-          <span
-            className="w-3 shrink-0 font-mono text-note text-muted-foreground"
-            title={STATUS_LABEL[f.status]}
-            aria-label={STATUS_LABEL[f.status]}
-          >
-            {f.status === '?' ? 'U' : f.status}
-          </span>
-          <span
-            className={cn(
-              'min-w-0 flex-1 truncate font-mono text-note',
-              f.status === 'D' && 'text-muted-foreground line-through',
-            )}
-          >
-            {dir && <span className="text-muted-foreground">{dir}/</span>}
-            {name}
-          </span>
-          <DiffStat additions={f.additions} deletions={f.deletions} />
-        </button>
+    <>
+      <div className="group/file flex h-8 shrink-0 items-center gap-2 border-b bg-muted px-4">
+        <span className="w-3 shrink-0 font-mono text-note text-muted-foreground" title={STATUS_LABEL[f.status]}>
+          {f.status === '?' ? 'U' : f.status}
+        </span>
+        <span className={cn('min-w-0 flex-1 truncate font-mono text-note', f.status === 'D' && 'text-muted-foreground line-through')}>
+          {dir && <span className="text-muted-foreground">{dir}/</span>}
+          {name}
+        </span>
+        <DiffStat additions={f.additions} deletions={f.deletions} />
         {f.status !== 'D' && <EditorButton line={null} onClick={() => void openAtFirstChange()} group="file" />}
       </div>
-      {expanded && <DiffBlock cwd={cwd} path={f.path} source={source} refreshKey={`${f.additions}:${f.deletions}`} />}
-    </div>
+      <ScrollArea className="min-h-0 flex-1">
+        <DiffBlock key={`${source}:${f.path}`} cwd={cwd} path={f.path} source={source} refreshKey={`${f.additions}:${f.deletions}`} />
+      </ScrollArea>
+    </>
   )
 }
 

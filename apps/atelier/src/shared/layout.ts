@@ -17,19 +17,18 @@ import { t } from './i18n/index.js'
  */
 export type View = string
 
-/** The ticket's documents, in toolbar and ⌥1…⌥5 order. */
-export const DOCUMENTS = ['ticket', 'plan', 'changes', 'files', 'demo'] as const
+/** The ticket's documents, in toolbar and ⌥1…⌥4 order. */
+export const DOCUMENTS = ['ticket', 'plan', 'changes', 'demo'] as const
 export type Document = (typeof DOCUMENTS)[number]
 
 export const DOCUMENT_NAMES: Record<Document, string> = {
   ticket: t('layout.documents.ticket'),
   plan: t('layout.documents.plan'),
   changes: t('layout.documents.changes'),
-  files: t('layout.documents.files'),
   demo: t('layout.documents.demo'),
 }
 
-/** ⌥1 for the ticket, ⌥5 for the demo. */
+/** ⌥1 for the ticket, ⌥4 for the demo. */
 export const documentShortcut = (d: Document): string => `⌥${DOCUMENTS.indexOf(d) + 1}`
 
 export type Pane = { tabs: View[]; active: View }
@@ -48,7 +47,7 @@ export type Layout = {
 }
 
 /** What opens the first time: the ticket in front, then what gets looked up. */
-export const DEFAULT_OPEN_VIEWS: View[] = ['ticket', 'plan', 'changes', 'files']
+export const DEFAULT_OPEN_VIEWS: View[] = ['ticket', 'plan', 'changes']
 
 /** Enough to reopen everything closed in one sitting, no more. */
 const CLOSED_STACK_MAX = 20
@@ -310,8 +309,8 @@ export function pruneViews(d: Layout, exists: (v: View) => boolean): Layout {
   })
 }
 
-/** Views that no longer exist: the old workflows' journal. */
-const GONE_VIEWS = new Set(['journal'])
+/** Views that no longer exist: the old workflows' journal, the repo's files (the Modifs tab has the changed ones). */
+const GONE_VIEWS = new Set(['journal', 'files'])
 
 /** Read back a saved layout; anything unreadable returns the initial layout. */
 export function readLayout(raw: string | null | undefined): Layout {
