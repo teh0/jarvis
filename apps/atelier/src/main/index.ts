@@ -109,15 +109,16 @@ function figmaForSession(
 const projectDesigns = (project: string, ticketLink = ''): { name: string; link: string; account: number | null }[] =>
   project ? figmaChoices(ticketLink, figmaFiles(project), figmaAccounts()) : []
 
+// Installed (Jarvis.app), the sessions need the terminal's PATH: claude, git, gh, pnpm.
+if (app.isPackaged) adoptLoginPath()
+
 // The tool is called Jarvis, its data folder keeps its old name: see
 // dataFolder.ts. Both BEFORE anything touches `userData` (lock, base, drafts).
 app.setName(APP_NAME)
-// In development only, a separate data folder (`ATELIER_DATA`): a second Jarvis
-// with its own base, lock and drafts, to try a change without touching the one in use.
-app.setPath(
-  'userData',
-  !app.isPackaged && process.env.ATELIER_DATA ? process.env.ATELIER_DATA : dataFolder(app.getPath('appData')),
-)
+// A separate data folder (`ATELIER_DATA`): a second Jarvis with its own base,
+// lock and drafts, to try a change — or a freshly built Jarvis.app — without
+// touching the one in use.
+app.setPath('userData', process.env.ATELIER_DATA ? process.env.ATELIER_DATA : dataFolder(app.getPath('appData')))
 
 /** The repo as a single path segment: "Les-Ignobles/basta" → "basta". */
 const folderSlug = (slug: string): string =>
@@ -165,6 +166,8 @@ import { addImportedProject, repoWrites } from './importProject.js'
 import { isSheetPart, setStudioGuardrails } from '../shared/demo.js'
 import { ingestConversation, newConversation, type ConversationState } from '../shared/conversation.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
+import { adoptLoginPath } from './shellPath.js'
+import * as update from './update.js'
 
 /**
  * « Ce qu'on a trouvé »: what the detection sees now, corrected by the choices
@@ -613,9 +616,9 @@ function createWindow(): void {
 // means two screens contradicting each other about a ticket's state, and a
 // terminal alive in one that you look for in the other. A second launch hands
 // over to the one already running.
-// In development only: a debugging port, so scripts/capture can screenshot the
-// atelier and click in it while we iterate on the screen.
-if (!app.isPackaged && process.env.ATELIER_CDP)
+// A debugging port, only when asked (`ATELIER_CDP`): scripts/capture screenshots
+// the atelier and clicks in it — the dev one, or a Jarvis.app being checked.
+if (process.env.ATELIER_CDP)
   app.commandLine.appendSwitch('remote-debugging-port', process.env.ATELIER_CDP)
 
 if (!app.requestSingleInstanceLock()) {
@@ -2110,6 +2113,82 @@ app.whenReady().then(() => {
       toAllWindows('setup:open', r.note)
     }
   }, 1000)
+
+  // ── Updating Jarvis.app (« version locale ») ────────────────────────────
+
+  const updateState: update.UpdateState = {
+    phase: 'idle',
+    current: { version: app.getVersion(), tag: '', commit: '', origin: '', builtFrom: '', builtAt: '' },
+    latest: null,
+    checkedAt: null,
+    log: [],
+    error: '',
+    built: null,
+    dev: !app.isPackaged,
+  }
+  const publishUpdate = (): void => toAllWindows('update:state', updateState)
+  void update.buildInfo().then((b) => {
+    updateState.current = b
+    publishUpdate()
+  })
+  const checkUpdate = async (): Promise<update.UpdateState> => {
+    if (updateState.phase === 'building') return updateState
+    updateState.phase = 'checking'
+    updateState.error = ''
+    publishUpdate()
+    try {
+      const b = await update.buildInfo()
+      updateState.current = b
+      updateState.latest = b.origin ? await update.latestVersion(b.origin) : null
+      updateState.checkedAt = new Date().toISOString()
+      updateState.phase = updateState.built ? 'ready' : 'idle'
+    } catch (e) {
+      updateState.phase = 'failed'
+      updateState.error = e instanceof Error ? e.message : String(e)
+    }
+    publishUpdate()
+    return updateState
+  }
+  // Installed, it looks at startup, then every six hours; from the repo, on demand.
+  if (app.isPackaged) {
+    setTimeout(() => void checkUpdate(), 10_000)
+    setInterval(() => void checkUpdate(), 6 * 3600_000)
+  }
+  ipcMain.handle('update:state', () => updateState)
+  ipcMain.handle('update:check', () => checkUpdate())
+  /** Build the newest version in Jarvis's own clone; the screen follows its log. */
+  ipcMain.handle('update:build', () => {
+    const version = updateState.latest
+    if (!version || updateState.phase === 'building') return updateState
+    updateState.phase = 'building'
+    updateState.log = []
+    updateState.error = ''
+    updateState.built = null
+    publishUpdate()
+    let last = 0
+    void update
+      .buildVersion(version, updateState.current.origin, (line) => {
+        updateState.log = [...updateState.log.slice(-199), line]
+        if (Date.now() - last > 500) {
+          last = Date.now()
+          publishUpdate()
+        }
+      })
+      .then((built) => {
+        updateState.built = built
+        updateState.phase = 'ready'
+      })
+      .catch((e) => {
+        updateState.phase = 'failed'
+        updateState.error = e instanceof Error ? e.message : String(e)
+      })
+      .finally(publishUpdate)
+    return updateState
+  })
+  /** Swap the app in Applications and reopen it. */
+  ipcMain.handle('update:install', () => {
+    if (updateState.built) update.install(updateState.built)
+  })
 
   // ── Secrets (« Les secrets d'un projet ») ───────────────────────────────
 

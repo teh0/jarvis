@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { UpdateState } from '../shared/update.js'
 import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode } from '../shared/types.js'
 import type { FoundRow, ScopeChoice, SetupStep } from '../shared/setup.js'
 import type { TicketType } from '../shared/templates.js'
@@ -223,6 +224,16 @@ const atelier = {
   /** Why a ticket waits on the person after a step, if it does. */
   routeWaiting: (id: string): Promise<{ step: string; verdict: string; note: string } | null> => ipcRenderer.invoke('route:waiting', id),
   /** The person's answer to a waiting step, written in the ticket. */
+  /** Updating Jarvis.app: where it stands, and the three gestures. */
+  updateState: (): Promise<UpdateState> => ipcRenderer.invoke('update:state'),
+  checkUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('update:check'),
+  buildUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('update:build'),
+  installUpdate: (): Promise<void> => ipcRenderer.invoke('update:install'),
+  onUpdateState: (f: (s: UpdateState) => void): (() => void) => {
+    const h = (_e: unknown, s: UpdateState): void => f(s)
+    ipcRenderer.on('update:state', h)
+    return () => ipcRenderer.removeListener('update:state', h)
+  },
   /** A ticket's verdicts: what each step handed back, and Jarvis's checks (its « started » rows included). */
   routeVerdicts: (id: string): Promise<{ id: number; step: string; verdict: string; at: string; note: string }[]> =>
     ipcRenderer.invoke('route:verdicts', id),

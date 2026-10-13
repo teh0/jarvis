@@ -13,7 +13,8 @@ import SetupTunnel from './setup/SetupTunnel'
 import Creation from './Creation'
 import SetupView from './SetupView'
 import SecretRequests from './SecretRequests'
-import Settings from './Settings'
+import Settings, { useUpdateState } from './Settings'
+import { newer } from '../../shared/update'
 import Tickets from './Tickets'
 import Chat, { type DiscussionTarget } from './Chat'
 import Discussions from './Discussions'
@@ -26,6 +27,13 @@ import type { TicketPhase } from '../../shared/entities'
 import { t } from '../../shared/i18n'
 
 export default function App(): React.JSX.Element {
+  // A newer Jarvis.app to install: said beside Réglages, where the update lives.
+  const updateState = useUpdateState()
+  const updateHint =
+    updateState?.phase === 'ready' || (updateState?.latest && !updateState.dev && newer(updateState.latest, updateState.current.version))
+      ? t('settings.jarvis.sidebar', { version: `v${updateState.latest}` })
+      : undefined
+
   // The first page is the discussion (« Lancer une discussion »): which one, and the one on screen.
   const [page, setPage] = useState<Page>('chat')
   const [discussion, setDiscussion] = useState<DiscussionTarget | null>(() => {
@@ -276,6 +284,7 @@ export default function App(): React.JSX.Element {
             style={{ '--sidebar-width': '15rem' } as React.CSSProperties}
           >
             <AppSidebar
+              update={updateHint}
               page={page}
               go={(p) => {
                 // An open ticket sits ON TOP of the page: going back to it

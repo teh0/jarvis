@@ -37,8 +37,11 @@ export default function AppSidebar({
   badges,
   onSettings,
   ticketOpen,
+  update,
   children,
 }: {
+  /** a newer Jarvis to install (« v1.1.0 disponible »), beside Réglages */
+  update?: string
   /** under the pages: the discussions' history */
   children?: React.ReactNode
   page: Page
@@ -90,6 +93,7 @@ export default function AppSidebar({
             <SidebarMenuButton onClick={onSettings} tooltip={t('appSidebar.settings')} className={MENU_BUTTON_CLASS}>
               <Settings />
               <span>{t('appSidebar.settings')}</span>
+              {update && <span className="ml-auto truncate text-note text-muted-foreground">{update}</span>}
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

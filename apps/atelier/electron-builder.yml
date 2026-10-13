@@ -1,0 +1,40 @@
+# Jarvis.app, built on this Mac (« version locale ») : non signée par Apple, signée
+# ad hoc — macOS fait confiance à ce que la machine a fabriqué elle-même.
+appId: com.lesignobles.jarvis
+productName: Jarvis
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - "!out/mcp/**"
+  - "!out/build-info.json"
+  - package.json
+# Le terminal natif ne se charge pas depuis l'archive asar.
+asarUnpack:
+  - "**/node_modules/node-pty/**"
+extraResources:
+  # Le serveur MCP, en un seul fichier (scripts/build-mcp) : plugin.ts le cherche là.
+  - from: out/mcp
+    to: mcp
+  # Ce que la mise à jour lit : d'où vient cette version, et le dépôt d'où en tirer une autre.
+  - from: out/build-info.json
+    to: build-info.json
+  # Le plugin : les skills, la chaîne, les méthodes, les workflows (plugin.ts le cherche là).
+  # Un dossier qui commence par un point est ignoré sans ce filtre.
+  - { from: ../../.claude-plugin, to: plugin/.claude-plugin, filter: ['**/*'] }
+  - { from: ../../skills, to: plugin/skills }
+  - { from: ../../agents, to: plugin/agents }
+  - { from: ../../methods, to: plugin/methods }
+  - { from: ../../workflows, to: plugin/workflows }
+  - { from: ../../vendor, to: plugin/vendor }
+  - { from: ../../chain.yaml, to: plugin/chain.yaml }
+  - { from: ../../guardrails.md, to: plugin/guardrails.md }
+  - { from: ../../architecture.md, to: plugin/architecture.md }
+mac:
+  target: dir
+  category: public.app-category.developer-tools
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+npmRebuild: true
