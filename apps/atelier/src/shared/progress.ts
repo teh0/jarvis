@@ -5,6 +5,8 @@
  * (`shared/demo.ts`).
  */
 
+import { parsePlan } from './planTasks.js'
+
 export type ProgressStage = 'interview' | 'plan' | 'code' | 'inProgress' | 'done' | 'demo'
 
 export type Progress = {
@@ -26,30 +28,12 @@ export function countDistinct(text: string, pattern: string): number {
 }
 
 /**
- * A ticket's progress through its plan: the tasks (`### <word> N: …` headings)
- * and those whose boxes are all ticked. Read from the ticket's text, where
- * `implement` ticks them as it goes.
+ * A ticket's progress through its plan: its tasks (`shared/planTasks.ts`) and
+ * those whose boxes are all ticked. Read from the plan, where `implement` ticks
+ * them as it goes.
  */
 export function planProgress(body: string): { done: number; total: number } | null {
-  const lines = body.split('\n')
-  const tasks: { boxes: number; ticked: number }[] = []
-  let fence = false
-  for (const l of lines) {
-    if (/^\s*```/.test(l)) fence = !fence
-    if (fence) continue
-    if (/^#{2,4}\s+\S+\s+\d+\s*:/.test(l)) tasks.push({ boxes: 0, ticked: 0 })
-    else if (/^#{1,3}\s/.test(l) && tasks.length > 0 && !/^#{2,4}\s+\S+\s+\d+\s*:/.test(l)) {
-      // a heading that isn't a task ends the plan's tasks
-      tasks.push({ boxes: -1, ticked: 0 })
-    }
-    const box = /^\s*[-*]\s+\[([ xX])\]/.exec(l)
-    const cur = tasks.at(-1)
-    if (box && cur && cur.boxes >= 0) {
-      cur.boxes++
-      if (box[1] !== ' ') cur.ticked++
-    }
-  }
-  const real = tasks.filter((t) => t.boxes >= 0)
-  if (real.length === 0) return null
-  return { total: real.length, done: real.filter((t) => t.boxes > 0 && t.ticked === t.boxes).length }
+  const { tasks } = parsePlan(body)
+  if (tasks.length === 0) return null
+  return { total: tasks.length, done: tasks.filter((t) => t.state === 'done').length }
 }
