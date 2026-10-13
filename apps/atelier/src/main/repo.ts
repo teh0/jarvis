@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readdirSync, existsSync, mkdirSync, statSync, readFileSync } from 'node:fs'
+import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, lstatSync, rmSync, symlinkSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import type { Commit, BranchDiff, ChangedFile } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
@@ -483,7 +483,8 @@ export async function removeWorktree(
  * original repo.
  */
 /**
- * What a worktree takes along, and it's VERY LITTLE: the environment variables.
+ * What a worktree takes along, and it's VERY LITTLE: the environment variables, as links
+ * (`linkEnvs`).
  *
  * It used to take the installed dependencies too — node_modules, Pods,
  * .dart_tool — and even build outputs. Measured on basta: 24,102 files for
@@ -499,6 +500,54 @@ const DEPENDENCIES = new Set<string>()
 
 export type GraftResult = { files: number; dirs: number; errors: string[] }
 
+/** The repo's own `.env` files, ignored by git, at any depth: what `linkEnvs` points to. */
+async function envFilesOf(cwd: string): Promise<string[]> {
+  const list = await git(cwd, ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory'])
+  return list
+    .split('\n')
+    .map((x) => x.trim())
+    .filter((rel) => rel && !rel.endsWith('/') && (rel.split('/').pop() ?? '').startsWith('.env'))
+}
+
+/**
+ * A worktree's `.env` files are LINKS to the repo's, not copies: environment variables describe
+ * the real world (a key, the backend's address), not a branch — one changed anywhere is changed
+ * for every ticket. Run at each session's start, it also links a `.env` added to the repo since,
+ * and turns an older ticket's copy into a link when it's still identical; one that differs was
+ * edited on purpose, and stays (`kept`).
+ */
+export async function linkEnvs(cwd: string, wt: string): Promise<{ linked: number; kept: string[]; errors: string[] }> {
+  const out = { linked: 0, kept: [] as string[], errors: [] as string[] }
+  let files: string[] = []
+  try {
+    files = await envFilesOf(cwd)
+  } catch (e) {
+    out.errors.push(e instanceof Error ? e.message : String(e))
+    return out
+  }
+  for (const rel of files) {
+    const from = join(cwd, rel)
+    const to = join(wt, rel)
+    try {
+      const there = lstatSync(to, { throwIfNoEntry: false })
+      if (there?.isSymbolicLink()) continue
+      if (there) {
+        if (!there.isFile() || !readFileSync(to).equals(readFileSync(from))) {
+          out.kept.push(rel)
+          continue
+        }
+        rmSync(to)
+      }
+      mkdirSync(dirname(to), { recursive: true })
+      symlinkSync(from, to)
+      out.linked += 1
+    } catch (e) {
+      out.errors.push(`${rel} : ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+  return out
+}
+
 export async function graft(cwd: string, wt: string, extras: string[] = []): Promise<GraftResult> {
   const result: GraftResult = { files: 0, dirs: 0, errors: [] }
   let list = ''
@@ -509,8 +558,11 @@ export async function graft(cwd: string, wt: string, extras: string[] = []): Pro
     return result
   }
 
-  const shouldCarry = (base: string): boolean =>
-    base.startsWith('.env') || extras.includes(base) || DEPENDENCIES.has(base)
+  // The `.env` files are linked, not copied (`linkEnvs`).
+  const env = await linkEnvs(cwd, wt)
+  result.files += env.linked
+  result.errors.push(...env.errors)
+  const shouldCarry = (base: string): boolean => !base.startsWith('.env') && (extras.includes(base) || DEPENDENCIES.has(base))
 
   for (const raw of list.split('\n')) {
     const rel = raw.trim().replace(/\/$/, '')

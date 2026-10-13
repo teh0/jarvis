@@ -693,7 +693,11 @@ app.whenReady().then(() => {
     if (running) return running
     const t = localTicket(id)
     if (!t) return Promise.resolve({ ok: false, reason: tr('main.ticketNotFound') })
-    if (t.worktree) return Promise.resolve({ ok: true, path: t.worktree, branch: t.branch })
+    if (t.worktree) {
+      // An existing worktree: its `.env` links brought up to date (a new one in the repo, an old copy).
+      void repo.linkEnvs(t.project, t.worktree).catch(() => undefined)
+      return Promise.resolve({ ok: true, path: t.worktree, branch: t.branch })
+    }
     const p = prepareWorktree(id).finally(() => preparing.delete(id))
     preparing.set(id, p)
     return p

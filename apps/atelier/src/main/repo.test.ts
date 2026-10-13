@@ -110,3 +110,35 @@ describe('commitFile', () => {
     expect(await fileProgress(d, '.jarvis/guardrails.md')).toEqual({ committed: false, dirty: true })
   })
 })
+
+describe('linkEnvs', () => {
+  it('links every .env of the repo, at any depth; an identical copy becomes a link, an edited one stays', async () => {
+    const { execFileSync } = await import('node:child_process')
+    const { mkdtempSync, writeFileSync, mkdirSync, lstatSync, readFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { linkEnvs } = await import('./repo')
+    const d = mkdtempSync(join(tmpdir(), 'repo-env-'))
+    const g = (...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d }).toString()
+    g('init', '-q', '-b', 'main')
+    writeFileSync(join(d, '.gitignore'), '.env*\n')
+    g('add', '.'); g('commit', '-qm', 'init')
+    mkdirSync(join(d, 'apps', 'api'), { recursive: true })
+    mkdirSync(join(d, 'apps', 'web'), { recursive: true })
+    writeFileSync(join(d, 'apps', 'api', '.env'), 'A=1')
+    writeFileSync(join(d, 'apps', 'web', '.env.local'), 'B=1')
+    writeFileSync(join(d, '.env'), 'C=1')
+    const wt = mkdtempSync(join(tmpdir(), 'repo-env-wt-'))
+    mkdirSync(join(wt, 'apps', 'web'), { recursive: true })
+    writeFileSync(join(wt, 'apps', 'web', '.env.local'), 'B=1') // an older ticket's copy, unchanged
+    writeFileSync(join(wt, '.env'), 'C=2') // edited in the worktree
+    const r = await linkEnvs(d, wt)
+    expect(r).toEqual({ linked: 2, kept: ['.env'], errors: [] })
+    expect(lstatSync(join(wt, 'apps', 'api', '.env')).isSymbolicLink()).toBe(true)
+    expect(lstatSync(join(wt, 'apps', 'web', '.env.local')).isSymbolicLink()).toBe(true)
+    // One changed in the repo is changed in the worktree.
+    writeFileSync(join(d, 'apps', 'api', '.env'), 'A=2')
+    expect(readFileSync(join(wt, 'apps', 'api', '.env'), 'utf8')).toBe('A=2')
+    expect(await linkEnvs(d, wt)).toEqual({ linked: 0, kept: ['.env'], errors: [] })
+  })
+})
