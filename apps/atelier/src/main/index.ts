@@ -3448,7 +3448,6 @@ app.whenReady().then(() => {
     const s = sessionFor(ticket, TICKET)
     return {
       session: s?.id ?? '',
-      commits: t?.worktree ? await repo.commitsAhead(t.worktree).catch(() => 0) : 0,
       life: t?.driver === 'skill' ? { state: t.life_state ?? '', note: t.life_note ?? '', at: t.life_at ?? null } : null,
       used: s ? transcript.spells(s.id) : {},
       skills: skillsOfPlugin(),

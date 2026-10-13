@@ -1010,6 +1010,8 @@
     "pickRepo": "Choisis un dépôt, puis démarre la session."
   },
   "quest": {
+    "gauge": "Tokens",
+    "progress": "Phases",
     "heartTitle": "Contexte de la session : {{left}} libres sur {{size}}. Vide, elle se résume et oublie le détail.",
     "working_one": "{{count}} sous-agent au travail",
     "working_other": "{{count}} sous-agents au travail",

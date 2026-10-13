@@ -25,7 +25,6 @@ import {
   Smartphone,
   Sparkles,
   SquareTerminal,
-  Star,
   Ticket,
   Users,
   type LucideIcon,
@@ -83,14 +82,11 @@ export function QuestView({
     () => chapters.flatMap((c) => c.highlights.flatMap((h) => (h.kind === 'card' ? [{ card: h.card, phase: phaseOf(chapters, c) }] : []))),
     [chapters],
   )
-  // The branch's commits, read from git: a subagent's commit doesn't always show in its transcript.
-  const commits = top?.commits ?? 0
-  const working = cards.filter((x) => x.card.endedAt === null).length
   const done = PHASES.filter((p) => chapters.some((c) => phaseOf(chapters, c) === p.label && !c.inProgress)).length
 
   return (
     <div className="flex flex-col">
-      <Character top={top} working={working} commits={commits} done={done} />
+      <Character top={top} done={done} />
       <QuestMap chapters={chapters} now={now} selected={phase} onSelect={(p) => setPhase((x) => (x === p ? null : p))} />
       <Party cards={cards.filter((x) => !phase || x.phase === phase).map((x) => x.card)} />
       <QuestLog
@@ -108,7 +104,7 @@ export function QuestView({
 
 const LIFE: Record<string, StateName> = { working: 'active', to_test: 'done', waiting: 'waitingOnYou', ready: 'done' }
 
-function Character({ top, working, commits, done }: { top: Top | null; working: number; commits: number; done: number }): React.JSX.Element {
+function Character({ top, done }: { top: Top | null; done: number }): React.JSX.Element {
   const c = useContextWindow(top?.session ?? '')
   const usage = useSessionUsage(top?.session ?? '')
   const used = c ? c.baseline + c.conversation : 0
@@ -125,18 +121,14 @@ function Character({ top, working, commits, done }: { top: Top | null; working: 
           {top.life.at && <RelativeTime date={top.life.at} />}
         </div>
       )}
-      <div className="flex items-start gap-4">
-        <div className="flex shrink-0 items-center gap-2">
-          <Heart left={left} label={c ? formatTokens(Math.max(0, c.windowSize - used)) : '—'} title={c ? t('quest.heartTitle', { left: formatTokens(Math.max(0, c.windowSize - used)), size: formatTokens(c.windowSize) }) : ''} />
-          <div className="flex flex-col gap-1.5">
-            <Point Icon={Star} n={working} active={working > 0} title={t('quest.working', { count: working })} />
-            <Point Icon={Diamond} n={commits} title={t('quest.commits', { count: commits })} />
-          </div>
-        </div>
+      {c && left !== null && (
+        <LifeGauge left={left} free={formatTokens(Math.max(0, c.windowSize - used))} size={formatTokens(c.windowSize)} />
+      )}
+      <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <SpellGrid used={top?.used ?? {}} skills={top?.skills ?? []} />
           <div className="flex items-center gap-2" title={t('quest.xpTitle', { done, total: PHASES.length })}>
-            <span className="font-mono text-micro text-muted-foreground">XP</span>
+            <span className="font-mono text-micro text-muted-foreground">{t('quest.progress')}</span>
             <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted-foreground/15">
               <div className="h-full rounded-full bg-muted-foreground/60 transition-[width] duration-700" style={{ width: `${(done / PHASES.length) * 100}%` }} />
             </div>
@@ -152,51 +144,29 @@ function Character({ top, working, commits, done }: { top: Top | null; working: 
   )
 }
 
-/** Lucide's heart, filled like a flask from the bottom: what's left of the context window. */
-const HEART = 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'
-
-function Heart({ left, label, title }: { left: number | null; label: string; title: string }): React.JSX.Element {
-  const ratio = left ?? 0
-  const low = left !== null && left < 0.25
-  // The heart's drawn part spans y 3 → 21 in its 24-unit box.
-  const top = 21 - ratio * 18
+/**
+ * The life gauge (PV): what's left of the context window, draining as the session reads and writes.
+ * Amber in its last quarter: compaction is near, the session will forget the detail.
+ */
+function LifeGauge({ left, free, size }: { left: number; free: string; size: string }): React.JSX.Element {
+  const low = left < 0.25
   return (
-    <div className="relative size-[72px] shrink-0" title={title}>
-      <svg viewBox="0 0 24 24" className="size-full" aria-hidden>
-        <defs>
-          <clipPath id="quest-heart">
-            <path d={HEART} />
-          </clipPath>
-        </defs>
-        <path d={HEART} className="fill-muted-foreground/10" />
-        <rect
-          x="0"
-          y={top}
-          width="24"
-          height={24 - top}
-          clipPath="url(#quest-heart)"
-          className={cn('transition-[y,height] duration-700', low ? 'fill-etat-attention' : 'fill-foreground/55')}
+    <div className="flex items-center gap-2" title={t('quest.heartTitle', { left: free, size })}>
+      <span className={cn('font-mono text-note font-semibold', low ? 'text-etat-attention-texte' : 'text-foreground')}>{t('quest.gauge')}</span>
+      <div className="relative h-4 flex-1 overflow-hidden rounded-sm border bg-muted-foreground/10">
+        <div
+          className={cn('h-full transition-[width] duration-700', low ? 'bg-etat-attention' : 'bg-foreground/55')}
+          style={{ width: `${left * 100}%` }}
         />
-        <path d={HEART} fill="none" strokeWidth="1.25" className={cn(low ? 'stroke-etat-attention' : 'stroke-foreground/70')} />
-      </svg>
-      <span
-        className={cn(
-          'absolute inset-x-0 top-[38%] text-center font-mono text-note font-semibold tabular-nums',
-          ratio > 0.45 ? 'text-background' : 'text-foreground',
-        )}
-      >
-        {label}
+        {/* Quarter ticks, like a game's life bar. */}
+        {[25, 50, 75].map((x) => (
+          <span key={x} className="absolute inset-y-0 w-px bg-background/40" style={{ left: `${x}%` }} aria-hidden />
+        ))}
+      </div>
+      <span className={cn('shrink-0 font-mono text-note tabular-nums', low ? 'text-etat-attention-texte' : 'text-muted-foreground')}>
+        {free} / {size}
       </span>
     </div>
-  )
-}
-
-function Point({ Icon, n, active = false, title }: { Icon: LucideIcon; n: number; active?: boolean; title: string }): React.JSX.Element {
-  return (
-    <span className="relative flex size-7 items-center justify-center" title={title} aria-label={title}>
-      <Icon className={cn('size-7', active ? 'fill-etat-actif/25 text-etat-actif' : 'fill-muted-foreground/15 text-muted-foreground')} strokeWidth={1.25} />
-      <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] font-semibold tabular-nums">{n}</span>
-    </span>
   )
 }
 
