@@ -83,10 +83,11 @@ export function QuestView({
     [chapters],
   )
 
-  // Laid out like a game screen: the log fills it, the HUD is docked at the bottom — the phases,
-  // the spells, then the tokens left.
+  // Laid out like a game screen: the phases on top, the log fills the rest, the HUD is docked at
+  // the bottom — the spells, then the tokens left.
   return (
     <div className="flex h-full flex-col">
+      <QuestMap chapters={chapters} now={now} selected={phase} onSelect={(p) => setPhase((x) => (x === p ? null : p))} />
       <Status top={top} />
       <QuestLog
         events={events}
@@ -96,7 +97,6 @@ export function QuestView({
         onEverything={() => setEverything((x) => !x)}
       />
       <Party cards={cards.filter((x) => !phase || x.phase === phase).map((x) => x.card)} />
-      <QuestMap chapters={chapters} now={now} selected={phase} onSelect={(p) => setPhase((x) => (x === p ? null : p))} />
       <section className="border-t bg-surface-cadre px-4 py-2">
         <SpellGrid used={top?.used ?? {}} skills={top?.skills ?? []} />
       </section>
@@ -286,7 +286,7 @@ function QuestMap({
   onSelect: (label: string) => void
 }): React.JSX.Element {
   return (
-    <nav className="grid grid-cols-5 gap-1 border-t px-2 py-2" aria-label={t('quest.map')}>
+    <nav className="grid grid-cols-5 gap-1 border-b px-2 py-2" aria-label={t('quest.map')}>
       {PHASES.map((p) => {
         const own = chapters.filter((c) => phaseOf(chapters, c) === p.label)
         const state: StateName = own.some((c) => c.inProgress) ? 'active' : own.length > 0 ? 'done' : 'pending'
