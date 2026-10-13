@@ -319,10 +319,11 @@ sur un filet en dessous — un titre à la taille du corps ne se distinguait pas
 filet, blocs de code à 12 / 18. Largeur de lecture `.mesure` : 72 ch, alignée à gauche (Primer :
 80 caractères au plus [29]). Un document n'a jamais de titre d'affiche.
 
-**Discussion** — `Chat.tsx`. Sous l'en-tête, deux onglets au dessin de ceux du ticket : Session (le
-terminal, jamais démonté) et Modifs (ce qui attend dans le dossier du projet, compté sur l'onglet).
-Le bouton scinder (⌘\) met la session à gauche et Modifs à droite, un séparateur qu'on tire entre
-les deux ; la barre d'onglets passe au-dessus de la moitié droite. Le choix est retenu.
+**Discussion** — `Chat.tsx`. Sous l'en-tête, les onglets et les moitiés **du ticket**, même logique
+(`shared/layout.ts`) et même écran (`TabPane` de `Dock.tsx`) : deux vues, Session (le terminal, jamais
+démonté) et Modifs (ce qui attend dans le dossier du projet, compté sur l'onglet). On scinde comme sur
+un ticket : le bouton de la barre, ⌘\, le menu d'un onglet ou en le glissant sur un bord ; chaque
+moitié a sa barre. La disposition est retenue.
 
 **Diff** — `Changes.tsx`, sur le modèle de « Files changed » d'une PR GitHub [11][22] et de la
 recommandation 13 de la recherche ; le même onglet Modifs sur un ticket et dans une discussion. Les
