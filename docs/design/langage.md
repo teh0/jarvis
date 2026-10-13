@@ -322,7 +322,7 @@ filet, blocs de code à 12 / 18. Largeur de lecture `.mesure` : 72 ch, alignée 
 **Délégation sur le graphe des phases** — `QuestView.tsx`. Un sous-agent qu'un passage envoie
 travailler pour une autre phase (la relecture qui fait corriger le code, le code qui fait relire une
 tâche) se dessine sur la ligne de cette phase : un trait fin à sa couleur, de son lancement à sa fin,
-à l'intérieur du passage, relié au passage par un trait vertical avec un rond à chaque bout. Le
+à l'intérieur du passage, relié au passage à son lancement et, une fois fini, à sa fin, par un trait vertical avec un rond à chaque bout. Le
 passage reste la phase au travail. Sa phase se lit dans le skill qu'il charge, sinon dans sa
 description. Au survol : ce qu'il faisait, sa durée, ses jetons.
 

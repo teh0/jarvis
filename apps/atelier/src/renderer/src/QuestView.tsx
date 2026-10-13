@@ -397,8 +397,8 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
           {/* Jarvis's line, across like the phases': the passages leave it and come back to it. */}
           <line x1={0} x2="100%" y1={MAIN_Y} y2={MAIN_Y} strokeWidth={1.5} className="stroke-foreground/35" />
           {/* A subagent a passage sent to work for another phase (the review's implementer): a thin
-              line on that phase's line while it works, linked to the passage by a stroke with a dot
-              at each end. The passage stays the phase at work. */}
+              line on that phase's line while it works, linked to the passage at its launch and, once
+              done, at its end, by a stroke with a dot at each end. The passage stays the phase at work. */}
           {lanes.delegations.map((dl) => {
             const own = phaseColor(lanes.rows[dl.row])
             const x1 = PAD + dl.x1
@@ -414,6 +414,14 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
                     <line x1={x1} x2={x2} y1={yTo} y2={yTo} stroke={own} strokeWidth={2.5} strokeLinecap="round" />
                     <circle cx={x1} cy={yFrom} r={3} fill={phaseColor(dl.fromStep)} />
                     <circle cx={x1} cy={yTo} r={3} fill={own} />
+                    {/* Done, it comes back to the passage that sent it: the same link at its end. */}
+                    {!dl.inProgress && (
+                      <>
+                        <line x1={x2} x2={x2} y1={yTo} y2={yFrom} stroke={own} strokeWidth={1.5} strokeOpacity={0.7} />
+                        <circle cx={x2} cy={yTo} r={3} fill={own} />
+                        <circle cx={x2} cy={yFrom} r={3} fill={phaseColor(dl.fromStep)} />
+                      </>
+                    )}
                   </g>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="max-w-80">
