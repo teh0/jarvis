@@ -58,12 +58,12 @@ ou `−`, sur un fond discret (12 % en sombre, un voile pâle en clair).
 **Les phases, seconde exception.** Une session de ticket passe par cinq phases ; chacune a sa
 couleur (`--phase-plan`, `--phase-implement`, `--phase-review`, `--phase-foundation`,
 `--phase-demo`) : violet, sarcelle, mauve, terre, olive. Elles ne disent pas un état : elles disent
-« ce morceau-là appartient à telle phase ». Elles ne servent qu'à deux endroits : le **graphe du
-journal** (chaque passage dans une phase est une branche qui quitte le tronc de la session puis y
-revient, comme `git log --graph`) et la **jauge des tokens** (ce que chaque phase a mis dans le
-contexte). Toujours avec le nom de la phase à côté (« Plan s'ouvre ») ou au survol. Elles sont
+« ce morceau-là appartient à telle phase ». Elles ne servent qu'à deux endroits : la **ligne des
+phases** (chaque passage dans une phase est une arche qui quitte la ligne de la session puis y
+revient) et la **jauge des tokens** (ce que chaque phase a mis dans le contexte). Toujours avec le
+nom de la phase à côté (« Code ⟳2 ») ou au survol. Elles sont
 sourdes (chroma ≤ 0,09) et loin des cinq tons d'état : pas de bleu (actif), pas d'ambre (t'attend),
-pas de vert franc (succès), pas de rouge (échec). Le tronc reste gris (`--trait`).
+pas de vert franc (succès), pas de rouge (échec). La ligne de la session reste grise (`--trait`).
 
 **Jamais la couleur seule** [12][15][24][32] : un état s'affiche avec son icône **et** son mot.
 L'icône seule n'est permise que dans une ligne dense dont le mot est déjà lu juste au-dessus
@@ -226,13 +226,6 @@ mono pour chemins, branches et hashs. Le bouton du panneau droit de la barre du 
 chiffres) ni les onglets de session (nom du workflow) ; il garde les sessions et leur accès, les
 sous-agents, la base, le dossier de travail, l'identifiant de session.
 
-**Ligne d'étape repliable** — la vue lisible d'une session, sur le modèle des étapes de GitHub
-Actions [9] : une ligne de 32 px par étape — chevron, `IconeEtat`, nom en clair, nom technique en
-mono gris, durée à droite. L'étape active ou qui t'attend est ouverte d'office, les autres
-repliées ; un choix à la main l'emporte. Dedans, les sous-agents en lignes compactes (rôle, nom
-mono, modèle, résumé : fichiers, tests, commit en mono ; jetons et durée à droite), dépliables vers
-leurs actions ; questions, décisions, documents et commits en lignes sobres avec une icône Lucide.
-
 **Copiable** — `<Copiable texte />` : un identifiant mono qu'un clic copie ; l'icône de copie
 n'apparaît qu'au survol, « Copié » remplace le texte une seconde.
 
@@ -249,23 +242,26 @@ ne passe jamais à la ligne : il se tronque (180 à 220 px au plus), l'info-bull
 entier, et la rangée défile sans barre visible quand elle déborde. Le pouce d'une barre de
 défilement reste dans le contenu, en retrait de 4 px du filet. À droite de la barre des
 sessions, quand la place manque (requête de conteneur) : la jauge passe en « 49 % », puis
-Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais de chevauchement.
+Arrêter devient une icône avec info-bulle ; jamais de chevauchement. Un onglet de session ne
+montre que son terminal : c'est par lui qu'on parle à la session (Theo, 2026-10-13 : plus de vue
+« Lisible »).
 
 **Session du ticket** (décision 021) — un ticket du parcours a une seule session, et un seul
 onglet de session, « Session », à la place de Plan, Code, Relecture, Fondation et Démo. Ouvrir le
-ticket rouvre sa session (`--resume`) : on lui parle sans clic (Theo, 2026-10-12). Sa vue lisible :
-- **la frise des phases**, collante en haut, qui est aussi la navigation : cinq cases (Plan, Code,
-  Relecture, Fondation, Démo), chacune avec un filet de 2 px en tête (plein : faite ; un bloc qui
-  le parcourt : au travail ; pâle : à venir), son `IconeEtat`, son nom, puis sa durée mono et son
-  verdict en mot gris (« prêt », « fait », « acceptée », « inchangée », « 6/6 vérifiées ») ; `×2`
-  quand elle a tourné deux fois. Un clic montre son détail dessous ; d'office, la phase au travail.
-- **le détail de la phase**, sans en-tête de plus (la frise le dit) : ses sous-agents, questions,
-  documents et décisions ; « Passage 1, 2 » quand elle a tourné plusieurs fois.
-- **le travail en direct, sur sa propre ligne** : un sous-agent au travail montre sous sa ligne ses
-  trois derniers gestes, en mono 12 px (« lit cart.js », « npm test », « écrit le plan »), le plus
-  récent à l'encre, les plus vieux qui s'effacent ; une ligne neuve arrive avec `apparait`. La
-  session qui travaille seule fait de même au pied de la phase. Rien n'est dit deux fois : pas de
-  carte à part, pas de ligne d'étape sous la frise (Theo, 2026-10-13 : « bcp d'info en double »).
+ticket rouvre sa session (`--resume`) : on lui parle sans clic (Theo, 2026-10-12). Autour de son
+terminal :
+- **la ligne des phases**, en haut, toujours là (`shared/passages.ts`, testé) : une ligne grise, la
+  session ; chaque passage dans une phase est une arche à sa couleur qui la quitte et y revient,
+  de gauche à droite dans l'ordre du temps. Un retour dans une phase se numérote (« Code ⟳2 ») :
+  les allers-retours se lisent d'un coup d'œil. La largeur suit la racine carrée du temps passé,
+  avec un minimum : une relecture de deux minutes reste lisible à côté de quarante minutes de code.
+  Le passage au travail porte l'`IconeEtat` active ; les autres, leur durée en mono. Deux
+  sous-agents envoyés ensemble (Fondation et Scénario) partagent une place : une arche au-dessus,
+  une en dessous. Au survol : la phase, sa durée et ses heures, ses sous-agents (nom, modèle,
+  première ligne de leur résultat, jetons). À l'étroit, les noms se tronquent, les durées
+  partent, le ⟳N reste, et les plus anciennes arches sortent par la gauche.
+- **la phrase de la session** dessous, en gris : ce qu'elle dit d'elle-même.
+- **en bas**, les sorts et la jauge des tokens, coloriée par phase.
 - **dans le panneau de propriétés**, sous « Session », ses cinq phases en lignes, filet à gauche :
   le nom, puis l'`Etat` en rappel avec son mot (« prêt », « au travail », « 5/5 vérifiées »).
   C'est l'aperçu qui reste quand la session est masquée (Theo, 2026-10-13).
