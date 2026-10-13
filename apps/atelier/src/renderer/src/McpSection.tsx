@@ -117,8 +117,20 @@ export default function McpSection({
     void save({ ...servers, [name]: r.server }).then(() => askMissing(r.vars, true))
   }
 
-  const add = (c: Catalogue): void =>
-    void save({ ...servers, [c.id]: structuredClone(c.template) }).then(() => askMissing(c.vars))
+  // What the repo already says and isn't a secret (the Supabase project's ref) goes straight into
+  // the file: only the tokens are left to paste.
+  const add = async (c: Catalogue): Promise<void> => {
+    let text = JSON.stringify(c.template)
+    const left: string[] = []
+    for (const v of c.vars) {
+      const kind = c.fields?.[v]?.detect
+      const found = kind && typeof window.atelier.detectMcp === 'function' ? await window.atelier.detectMcp(repo, kind) : ''
+      if (found) text = text.split(`\${${v}}`).join(found)
+      else left.push(v)
+    }
+    await save({ ...servers, [c.id]: JSON.parse(text) as McpServer })
+    askMissing(left)
+  }
 
   const drop = (name: string): void => void save(Object.fromEntries(Object.entries(servers).filter(([k]) => k !== name)))
 
@@ -146,7 +158,7 @@ export default function McpSection({
             <DropdownMenuLabel className="text-note text-muted-foreground">{t('mcpSection.knownServices')}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {addable.map((c) => (
-              <DropdownMenuItem key={c.id} onSelect={() => add(c)} className="items-start gap-2.5 text-ui">
+              <DropdownMenuItem key={c.id} onSelect={() => void add(c)} className="items-start gap-2.5 text-ui">
                 <ServiceMark icon={c.icon} tint={c.tint} size={14} />
                 <span className="flex flex-col gap-0.5">
                   <span>{c.name}</span>
@@ -242,7 +254,7 @@ export default function McpSection({
           <McpProposals
             proposals={proposals}
             checked={(id) => id in servers}
-            onToggle={(p, on) => (on ? add(p.entry) : drop(p.entry.id))}
+            onToggle={(p, on) => (on ? void add(p.entry) : drop(p.entry.id))}
             project={repo}
             tick={tick}
           />
