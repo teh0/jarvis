@@ -317,3 +317,53 @@ export function lastMessage(session: string): string | null {
   }
   return last
 }
+
+/** A spell: what a session or its subagents call — a skill, a Jarvis tool, a command, a subagent. */
+export type Spell = { count: number; last: string }
+
+/**
+ * What a transcript cast, by name: `skill:plan` for a skill, the bare name for a Jarvis tool
+ * (`ticket_state`, not `mcp__atelier__ticket_state`), the tool's own name otherwise.
+ */
+export function spellsIn(raw: string, into: Map<string, Spell> = new Map()): Map<string, Spell> {
+  for (const line of raw.split('\n')) {
+    if (!line.includes('"tool_use"')) continue
+    let d: Record<string, unknown>
+    try {
+      d = JSON.parse(line) as Record<string, unknown>
+    } catch {
+      continue
+    }
+    const content = (d.message as { content?: unknown } | undefined)?.content
+    if (d.type !== 'assistant' || !Array.isArray(content)) continue
+    const at = String(d.timestamp ?? '')
+    for (const c of content as Record<string, unknown>[]) {
+      if (c?.type !== 'tool_use') continue
+      const raw = String(c.name ?? '')
+      const input = (c.input ?? {}) as Record<string, unknown>
+      const name = raw === 'Skill' ? `skill:${String(input.skill ?? '').split(':').pop()}` : raw.startsWith('mcp__') ? (raw.split('__').pop() ?? raw) : raw
+      const x = into.get(name)
+      into.set(name, { count: (x?.count ?? 0) + 1, last: x && x.last > at ? x.last : at })
+    }
+  }
+  return into
+}
+
+/** Everything a session cast, its subagents included, across its compactions. */
+export function spells(session: string): Record<string, Spell> {
+  const out = new Map<string, Spell>()
+  for (const p of sessionChain(session)) {
+    try {
+      spellsIn(readFileSync(p, 'utf8'), out)
+    } catch {
+      /* gone */
+    }
+    const dir = join(p.replace(/\.jsonl$/, ''), 'subagents')
+    try {
+      for (const f of readdirSync(dir)) if (f.endsWith('.jsonl')) spellsIn(readFileSync(join(dir, f), 'utf8'), out)
+    } catch {
+      /* no subagents */
+    }
+  }
+  return Object.fromEntries(out)
+}

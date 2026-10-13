@@ -23,6 +23,7 @@ import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
 import { LiveFeed, PhaseStrip, PHASES, phaseOf, useNow, type RouteVerdict } from './AgentsAtWork'
+import { SessionHud } from './SessionHud'
 
 /**
  * A session's readable view: the same session as its terminal, in plain words,
@@ -493,6 +494,7 @@ export default function ReadableView({
     >
       {isTicket && (
         <div className="sticky top-0 z-10">
+          <SessionHud ticket={ticket} />
           <PhaseStrip
             chapters={chapters}
             verdicts={verdicts}

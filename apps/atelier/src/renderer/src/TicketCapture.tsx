@@ -1343,8 +1343,9 @@ export default function TicketCapture({
             </Property>
           )
         })}
-        {/* The ticket session's phases: the overview stays when the session is hidden. */}
-        {hasTicketSession && (
+        {/* The ticket session's phases: the overview stays when the session is hidden. A ticket
+            carried by jarvis:ticket has no route verdicts: its phases live in its readable view. */}
+        {hasTicketSession && routeVerdicts.some((v) => ['plan', 'implement', 'review', 'foundation'].includes(v.step)) && (
           <div className="ml-2 border-l pl-1.5">
             {phaseStatesOf(routeVerdicts, demoFacts).map((x) => (
               <Property key={x.label} name={x.label}>
@@ -2066,7 +2067,8 @@ export default function TicketCapture({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5 pl-2">
-                      {!isShell && <ContextGauge c={tabContext} />}
+                      {/* The ticket session's readable view carries it as its life bar: one place for the number. */}
+                      {!isShell && !(mode === 'readable' && sessionTab === 'ticket') && <ContextGauge c={tabContext} />}
 
                       {/* Lisible or Terminal: the same session, plain or raw.
                           Toggling does not touch the terminal, which stays

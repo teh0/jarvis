@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastText, sumUsage } from './transcript.js'
+import { lastText, spellsIn, sumUsage } from './transcript.js'
 
 const line = (id: string, u: Record<string, number>): string =>
   JSON.stringify({ type: 'assistant', message: { id, usage: u } })
@@ -32,5 +32,27 @@ describe('lastText', () => {
     ].join('\n')
     expect(lastText(raw)).toBe('Fait.\n\nLeçon: x')
     expect(lastText('')).toBeNull()
+  })
+})
+
+describe('spellsIn: what a session cast, read from its transcript', () => {
+  const use = (at: string, name: string, input: Record<string, unknown> = {}): string =>
+    JSON.stringify({ type: 'assistant', timestamp: at, message: { content: [{ type: 'tool_use', id: at, name, input }] } })
+  it('counts skills, Jarvis tools, commands and subagents by name, with the last use', () => {
+    const raw = [
+      use('2026-10-13T10:00:00Z', 'Skill', { skill: 'jarvis:ticket' }),
+      use('2026-10-13T10:00:01Z', 'mcp__atelier__ticket_state', { state: 'working' }),
+      use('2026-10-13T10:00:02Z', 'Bash', { command: 'flutter test' }),
+      use('2026-10-13T10:00:03Z', 'Bash', { command: 'git log' }),
+      use('2026-10-13T10:00:04Z', 'Agent', { description: 'Relecture' }),
+      use('2026-10-13T10:00:05Z', 'mcp__atelier__ticket_state', { state: 'to_test' }),
+      '{"type":"user"}',
+      'not json',
+    ].join('\n')
+    const s = spellsIn(raw)
+    expect(s.get('skill:ticket')).toEqual({ count: 1, last: '2026-10-13T10:00:00Z' })
+    expect(s.get('ticket_state')).toEqual({ count: 2, last: '2026-10-13T10:00:05Z' })
+    expect(s.get('Bash')?.count).toBe(2)
+    expect(s.get('Agent')?.count).toBe(1)
   })
 })

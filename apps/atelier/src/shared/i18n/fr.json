@@ -1009,6 +1009,46 @@
     "ended": "— session terminée —",
     "pickRepo": "Choisis un dépôt, puis démarre la session."
   },
+  "sessionHud": {
+    "left": "{{free}} libres / {{size}}",
+    "lifeTitle": "Contexte de la session : {{percent}} % utilisé. Vers 100 %, elle se résume et oublie le détail.",
+    "spent": "{{total}} consommés",
+    "spells": "Les sorts de la session",
+    "cast_one": "lancé {{count}} fois",
+    "cast_other": "lancé {{count}} fois",
+    "neverCast": "jamais lancé",
+    "life": {
+      "working": "En cours",
+      "to_test": "À tester",
+      "waiting": "T’attend",
+      "ready": "Prêt"
+    },
+    "spell": {
+      "plan": "Plan",
+      "implement": "Code",
+      "tdd": "Test d’abord",
+      "debug": "Diagnostic",
+      "review": "Relecture",
+      "foundation-update": "Fondation",
+      "demo": "Démo",
+      "simulator": "Simulateur",
+      "domain-modeling": "Vocabulaire du métier",
+      "codebase-design": "Conception du code",
+      "Agent": "Sous-agents",
+      "Bash": "Commandes",
+      "Read": "Lire un fichier",
+      "Edit": "Écrire un fichier",
+      "Grep": "Chercher dans le code",
+      "ticket_state": "Dire où en est le ticket",
+      "ticket_write": "Lire et écrire le ticket",
+      "demo_plan": "Écrire le scénario",
+      "demo_step": "Rapporter une étape de démo",
+      "ask": "Te poser une question",
+      "secret_request": "Secrets du projet",
+      "device": "Ouvrir un simulateur",
+      "preview": "Ouvrir une page web"
+    }
+  },
   "sessionUsage": {
     "baseline": "Socle",
     "baselineHint": "rôle, outils, mémoire : chargé à chaque tour",

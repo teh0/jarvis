@@ -3421,6 +3421,39 @@ app.whenReady().then(() => {
     return { ...redactDeep(thread.readThread(s.id, from, threadSettingsOf(t)), secretMask(t.project)), stages, subagentStages }
   })
 
+  /** Jarvis's skills and what each is for, read once from the plugin: the spell bar's catalogue. */
+  let skillCatalogue: { name: string; description: string }[] | null = null
+  const skillsOfPlugin = (): { name: string; description: string }[] => {
+    if (skillCatalogue) return skillCatalogue
+    const dir = join(pluginDir() ?? '', 'skills')
+    try {
+      skillCatalogue = readdirSync(dir)
+        .filter((n) => existsSync(join(dir, n, 'SKILL.md')))
+        .map((name) => {
+          const head = readFileSync(join(dir, name, 'SKILL.md'), 'utf8').split('\n---')[0]
+          return { name, description: /^description:\s*(.+)$/m.exec(head)?.[1]?.trim() ?? '' }
+        })
+    } catch {
+      skillCatalogue = []
+    }
+    return skillCatalogue
+  }
+
+  /**
+   * The top of a ticket session's readable view: what the session says of itself (ticket_state),
+   * what it cast (skills, Jarvis tools, commands, subagents) and the skills it could cast.
+   */
+  ipcMain.handle('ticket:spells', (_e, ticket: string) => {
+    const t = localTicket(ticket)
+    const s = sessionFor(ticket, TICKET)
+    return {
+      session: s?.id ?? '',
+      life: t?.driver === 'skill' ? { state: t.life_state ?? '', note: t.life_note ?? '', at: t.life_at ?? null } : null,
+      used: s ? transcript.spells(s.id) : {},
+      skills: skillsOfPlugin(),
+    }
+  })
+
   /** What fills a session's window: the baseline, the conversation, the free space. */
   ipcMain.handle('session:context', (_e, session: string) =>
     session ? transcript.contextUsage(session) : null,

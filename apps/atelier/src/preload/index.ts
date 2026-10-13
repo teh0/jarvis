@@ -202,6 +202,15 @@ const atelier = {
   /** The ticket's demo: its attempts, most recent first, and its rank in the queue. */
   demo: (ticket: string): Promise<{ skill: boolean; queueRank: number | null; attempts: DemoAttempt[] }> =>
     ipcRenderer.invoke('demo:read', ticket),
+  /** The top of a ticket session's readable view: its declared state, its spells, the skills it has. */
+  ticketSpells: (
+    ticket: string,
+  ): Promise<{
+    session: string
+    life: { state: string; note: string; at: string | null } | null
+    used: Record<string, { count: number; last: string }>
+    skills: { name: string; description: string }[]
+  }> => ipcRenderer.invoke('ticket:spells', ticket),
   /** A ticket carried by jarvis:ticket: the person sends the AI to play the test plan. */
   ticketDemoAi: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:demoAi', ticket),
   /** The person ticks a step by hand: works, doesn't (with what they saw), or back to do. */
