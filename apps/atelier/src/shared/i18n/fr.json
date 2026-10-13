@@ -90,7 +90,6 @@
       "restart": "Repartir de sa conversation"
     },
     "reading": {
-      "noPlan": "Pas encore de plan : il s'écrit après l'entretien.",
       "planAfterCleanup": "Le plan viendra de la session du ticket, une fois le ticket mis au propre.",
       "planLaunch": "Le plan viendra de la session du ticket : lance-la.",
       "cleaningUp": "Mise au propre…",
@@ -230,26 +229,18 @@
   "discussion": {
     "button": "Discuter",
     "buttonHint": "Une conversation avec l’IA sur le projet. Dis « transforme ça en ticket (et lance-le) » quand c’est mûr.",
-    "title": "Discussion",
     "stop": "Arrêter",
-    "running": "En cours",
-    "closed": "La discussion est fermée.",
-    "restart": "Nouvelle discussion",
     "waitingBanner": "La discussion t’attend",
-    "answer": "Répondre",
-    "facts": "Lecture seule : elle lit le code, n’écrit rien dans le dépôt, et crée les tickets que tu lui demandes."
+    "answer": "Répondre"
   },
   "setupSession": {
-    "title": "Mise en place",
-    "restart": "Relancer la mise en place",
-    "facts": "Elle écrit la fondation (.jarvis/, AGENTS.md) avec toi, pièce par pièce, sur la branche jarvis/setup ; rien ne part sans ton oui."
+    "title": "Mise en place"
   },
   "setupView": {
     "reading": "Je lis le dépôt avant de te poser la moindre question…",
     "state": { "work": "Jarvis travaille", "ask": "T’attend", "idle": "À toi", "done": "Fini" },
     "resume": "Reprendre",
     "optional": "facultative",
-    "writing": "Jarvis l’écrit",
     "revising": "Jarvis relit la fondation contre le code d’aujourd’hui",
     "verb": { "read": "Lit", "search": "Cherche", "run": "Lance", "write": "Écrit", "agent": "Délègue", "skill": "Suit le skill", "ask": "Te pose une question",
       "ticket": "Crée le ticket",
@@ -359,30 +350,9 @@
     "store": "Ranger"
   },
   "projectDocs": {
-    "glossaryTab": "Glossaire",
     "decisionsTab": "Décisions",
     "noDecisions": "Aucune décision écrite pour l’instant. Elles naissent dans docs/adr/ quand un choix difficile à défaire est fait.",
     "noGlossary": "Pas encore de glossaire : il s’écrit au fil des tickets (.jarvis/glossary.md), au premier mot du métier qui manque au plan."
-  },
-  "foundation": {
-    "tab": "Fondation",
-    "titleNone": "Pas encore de fondation",
-    "titleStarted": "La mise en place est commencée",
-    "titleOf": "La fondation de {{name}}",
-    "none": "Elle dit à Jarvis quoi lancer, quoi vérifier et ce qu’aucun agent ne touche. L’IA l’écrit avec toi, pièce par pièce, en quelques minutes.",
-    "started": "{{done}} pièces sur {{total}} validées. Tu reprends là où tu t’étais arrêté ; rien n’est encore fusionné.",
-    "continue": "Reprendre la mise en place",
-    "hint": "Sur une branche à part, jarvis/setup : rien ne part sans ton oui.",
-    "fromSetup": "Lue sur la branche jarvis/setup : elle s’appliquera aux tickets une fois sa PR fusionnée.",
-    "fromRepo": "Lue dans le dépôt : chaque ticket la suit.",
-    "broken": "jarvis.yaml n’est pas lisible : {{error}}",
-    "start": "Commencer la mise en place",
-    "resume": "Compléter ou réécrire avec l’IA",
-    "parts": "Les sous-projets",
-    "texts": "Les textes",
-    "missing": "pas encore écrit",
-    "see": "Où voir",
-    "commands": "Commandes"
   },
   "releaseView": {
     "done": "Faite",
@@ -736,12 +706,7 @@
     }
   },
   "agentsAtWork": {
-    "session": "La session",
-    "starting": "démarre…",
     "toCome": "à venir",
-    "passage": "Passage {{n}}",
-    "commits_one": "{{count}} commit",
-    "commits_other": "{{count}} commits",
     "demoPlan": "écrit son plan de vérification",
     "demoStep": "étape {{n}} : {{text}}"
   },
@@ -755,12 +720,8 @@
     "files_other": "{{count}} fichiers",
     "steps_one": "{{count}} étape",
     "steps_other": "{{count}} étapes",
-    "tasks_one": "{{count}} tâche",
-    "tasks_other": "{{count}} tâches",
     "actions_one": "{{count}} action",
     "actions_other": "{{count}} actions",
-    "decisions_one": "{{count}} décision prise seul",
-    "decisions_other": "{{count}} décisions prises seul",
     "testsPassed": "tests passés",
     "testsRun": "tests lancés",
     "tokensUsed": "jetons consommés",
@@ -771,9 +732,6 @@
     "verificationPlan": "Plan de vérification",
     "step": "Étape {{n}} · {{state}}",
     "commit": "commit",
-    "documentLabel": "document",
-    "document": "Document",
-    "decision": "décision",
     "stepState": {
       "ok": "vérifiée",
       "failed": "échec",
@@ -888,13 +846,7 @@
   },
   "quest": {
     "gauge": "Tokens",
-    "progress": "Phases",
     "heartTitle": "Contexte de la session : {{left}} libres sur {{size}}. Vide, elle se résume et oublie le détail.",
-    "working_one": "{{count}} sous-agent au travail",
-    "working_other": "{{count}} sous-agents au travail",
-    "commits_one": "{{count}} commit",
-    "commits_other": "{{count}} commits",
-    "xpTitle": "Avancement du ticket : {{done}} phases sur {{total}}",
     "spent": "{{total}} consommés",
     "map": "La carte du ticket",
     "party": "L’équipe",
@@ -916,9 +868,6 @@
     }
   },
   "sessionHud": {
-    "left": "{{free}} libres / {{size}}",
-    "lifeTitle": "Contexte de la session : {{percent}} % utilisé. Vers 100 %, elle se résume et oublie le détail.",
-    "spent": "{{total}} consommés",
     "spells": "Les sorts de la session",
     "cast_one": "lancé {{count}} fois",
     "cast_other": "lancé {{count}} fois",
@@ -1219,7 +1168,6 @@
     "restartDetail": "La session s’arrête et ce brouillon est abandonné. Rien n’a été créé sur le disque.",
     "restartConfirm": "Recommencer",
     "showTerminal": "Terminal",
-    "showConversation": "Conversation",
     "state": {
       "notStarted": "Décris le projet",
       "working": "L’IA travaille",
@@ -1231,7 +1179,6 @@
     "tokens": "{{tokens}} jetons",
     "input": {
       "first": "Décris le projet : pour qui, pour faire quoi, ce qui doit exister au lancement…",
-      "next": "Écris à l’IA…",
       "question": "Réponds à la question, ou écris autre chose…",
       "send": "Envoyer",
       "failed": "Message non envoyé : {{reason}}"
@@ -1240,8 +1187,7 @@
       "empty": "Décris le projet en quelques phrases, comme tu veux. Jarvis pose ses questions, puis remplit les étapes suivantes.",
       "corrected": "Corrigé à droite :",
       "thinking": "L’IA réfléchit…",
-      "refused": "refusé",
-      "noTerminal": "La session n’est pas lancée : écris ton premier message."
+      "refused": "refusé"
     },
     "question": {
       "recommended": "recommandé",
@@ -1251,36 +1197,19 @@
       "skipped": "{{answer}} (recommandé, question passée)"
     },
     "panel": {
-      "title": "Le projet",
       "create": "Créer le projet…"
     },
     "tree": {
       "unnamed": "nouveau projet",
-      "noParts": "Pas encore de parties",
       "manifest": "le manifeste",
       "noDesign": "pas de maquette"
     },
     "detail": {
-      "hint": "Clique une valeur pour la modifier.",
-      "choose": "Choisis un dossier dans l’arborescence.",
-      "empty": "Pas encore de décision",
       "byYou": "Corrigé par toi.",
       "acceptCorrected": "Accepter ma version",
-      "edit": "Modifier",
-      "save": "Enregistrer",
-      "root": "Le projet",
-      "agents": "Le manifeste",
-      "mcp": "Les serveurs MCP",
-      "figma": "Figma",
-      "figmaHint": "Rattachés au projet dans Jarvis à sa création.",
-      "usage": "Usage",
-      "config": "Configuration",
-      "noConfig": "à préciser",
-      "source": "Source"
+      "edit": "Modifier"
     },
     "decision": {
-      "proposed": "Proposée",
-      "kept": "Retenue",
       "created": "Créée"
     },
     "field": {
@@ -1351,19 +1280,11 @@
       "figmaRemoved": "Figma {{name}} retiré",
       "noDesign": "Figma → pas de maquette pour l’instant"
     },
-    "token": {
-      "set": "Posée",
-      "toSet": "À poser"
-    },
     "ready": {
-      "title": "Prêt pour un premier ticket",
       "figmaLinked_one": "{{count}} fichier Figma rattaché",
       "figmaLinked_other": "{{count}} fichiers Figma rattachés",
       "figmaNone": "Pas de maquette pour l’instant",
-      "figmaUnasked": "Figma : pas encore demandé (facultatif)",
-      "tokensToSet": "Jetons à poser : {{vars}}",
-      "tokensSet": "Jetons posés : {{vars}}",
-      "noTokens": "Aucun jeton à poser"
+      "figmaUnasked": "Figma : pas encore demandé (facultatif)"
     },
     "plan": {
       "folder": "Le dossier du projet",
@@ -1389,14 +1310,9 @@
       "running": "Création en cours",
       "failed": "Création arrêtée",
       "created": "Projet créé",
-      "failedDetail": "Une étape a échoué : la création s’est arrêtée là. Ce qui a été fait reste sur le disque, listé ci-dessous.",
-      "createdDetail": "Le projet est sur le disque et dans Jarvis, avec un premier ticket par partie.",
       "resume": "Reprendre à l’étape en échec",
-      "review": "Revoir la liste",
-      "close": "Fermer",
       "code": "code {{code}}",
       "skipped": "sautée",
-      "todo": "À faire",
       "noOutput": "Pas de sortie.",
       "interrupted": "Interrompue : Jarvis a été fermé pendant l’étape.",
       "notEmpty": "Le dossier {{path}} existe déjà et n’est pas vide : Jarvis ne crée pas un projet par-dessus."
@@ -1433,14 +1349,6 @@
     }
   },
   "ready": {
-    "title": "Prêt pour un premier ticket",
-    "count": "{{done}}/{{total}}",
-    "hint": "Ce qu’il faut pour qu’un premier ticket parte et aille au bout sans toi.",
-    "state": {
-      "done": "Fait",
-      "todo": "À faire",
-      "optional": "Facultatif"
-    },
     "project": "Projet dans Jarvis",
     "projectDone": "Déclaré.",
     "projectCreate": "Par toi : « Créer le projet… » le crée.",
@@ -1464,18 +1372,10 @@
     "soon": "Bientôt : ce que coûtent les agents, projet par projet."
   },
   "review": {
-    "crumb": {
-      "create": "Nouveau projet"
-    },
     "group": {
-      "parts": "Les sous-projets",
-      "project": "Ce qu’ils savent du projet",
-      "tools": "Ce qu’ils peuvent utiliser",
-      "settings": "Réglages"
+      "parts": "Les sous-projets"
     },
     "block": {
-      "parts": "Les sous-projets",
-      "manifest": "Ce qu’est le projet",
       "choices": "Les choix structurants",
       "mcp": "Les outils des agents",
       "figma": "Les maquettes",
@@ -1487,27 +1387,16 @@
     "field": {
       "folder": "Dossier"
     },
-    "inJarvis": "dans Jarvis",
     "seen": "Validé",
-    "markSeen": "Valider : Jarvis garde ce qu’il a écrit",
-    "seenHint": "Relu. Si Jarvis le réécrit, il redevient à relire.",
     "talk": "En parler à Jarvis",
-    "corrected": "Corrigé",
-    "seenCount": "{{seen}} / {{total}} relus",
     "steps": "{{done}} / {{total}} étapes",
     "about": "À propos de « {{title}} » : {{text}}",
     "aboutChip": "À propos de « {{title}} »",
-    "showWork": "Voir son travail",
-    "showConversation": "Revenir à la conversation",
-    "empty": {
-      "create": "Décris le projet à Jarvis, à droite : sa proposition s’écrit ici, bloc par bloc."
-    },
     "state": {
       "creating": "Crée le projet",
       "created": "Créé"
     },
     "close": "Fermer",
-    "validate": "Valider",
     "validated": "Validé",
     "validateNext": "Valider et continuer"
   },
@@ -1515,7 +1404,6 @@
     "jarvis": "Jarvis",
     "next": "Suivant : {{step}}",
     "describe": {
-      "title": "Décrire",
       "empty": "Décris le projet à Jarvis, en bas : ce qu’il propose arrive ici, point par point."
     },
     "project": {
@@ -1528,15 +1416,10 @@
       "titleCreate": "Créer",
       "review": "Relire",
       "run": "La création",
-      "summaryCreate": "Ce que Jarvis va créer",
-      "left": "à relire"
+      "summaryCreate": "Ce que Jarvis va créer"
     },
     "closeKeeps": "Revenir aux projets : Jarvis garde le brouillon (Esc)",
-    "hideJarvis": "Masquer Jarvis",
-    "asks": "Jarvis te pose une question",
     "answer": "Répondre",
-    "skip": "Passer",
-    "points": "Les points",
     "actions": "Plus d’actions",
     "structure": "Structure",
     "seeConversation": "Voir la conversation",
