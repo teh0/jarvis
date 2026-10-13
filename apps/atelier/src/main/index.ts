@@ -1824,10 +1824,23 @@ app.whenReady().then(() => {
     return s && existsSync(s.cwd) ? redactDeep(await setupState(s, projectSecrets(project)), secretMask(project)) : null
   })
   /** The person's three gestures, said to the session in words it acts on (the `setup` skill waits for them). */
-  ipcMain.handle('setupView:validate', (_e, project: string, piece: string) => {
+  ipcMain.handle('setupView:validate', async (_e, project: string, piece: string) => {
     const s = setupSessionOf(project)
     const p = PIECES.find((x) => x.id === piece)
-    if (s?.alive && p) terminal.send(s.key, tr('main.setup.validated', { file: p.file }))
+    if (!s?.alive || !p) return
+    // A one-file piece, Jarvis commits it on the click: the screen moves on at once, instead of
+    // waiting for the session to think its way to a 0.2 s commit. The tidy-up and AGENTS.md are
+    // work (removals, links), so the session still does them.
+    if (p.id === 'parts' || p.id === 'product') {
+      try {
+        await repo.commitFile(s.cwd, p.file, `docs(jarvis): ${p.id === 'parts' ? 'jarvis.yaml' : p.id}`)
+        terminal.send(s.key, tr('main.setup.committed', { file: p.file }))
+        return
+      } catch {
+        /* the session commits it, as before */
+      }
+    }
+    terminal.send(s.key, tr('main.setup.validated', { file: p.file }))
   })
   ipcMain.handle('setupView:fix', (_e, project: string, piece: string, text: string) => {
     const s = setupSessionOf(project)

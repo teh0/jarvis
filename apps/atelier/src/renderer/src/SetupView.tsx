@@ -123,7 +123,7 @@ export default function SetupView({
   }
 
   // « Jarvis travaille » only while the session answers (its own hooks say so); otherwise it's yours.
-  const mode: 'work' | 'ask' | 'idle' = question ? 'ask' : !s?.alive || !s.busy ? 'idle' : status === 'draft' && !sent ? 'idle' : 'work'
+  const mode: 'work' | 'ask' | 'idle' = question ? 'ask' : sent ? 'work' : !s?.alive || !s.busy ? 'idle' : status === 'draft' ? 'idle' : 'work'
   // Working: what Jarvis is doing right now. Otherwise, what it last said (often the why of a question).
   const doing = s?.activity?.at(-1)
   const said = (s?.last ?? '').split('\n').find((l) => l.trim())
@@ -247,7 +247,7 @@ export default function SetupView({
                   )}
                   {piece.id === 'parts' ? (
                     <Parts s={s} />
-                  ) : s.text.trim() ? (
+                  ) : s.text.trim() && !sent ? (
                     <div className="rounded-md border bg-card px-5 py-3.5">
                       <Blocks text={s.text} reset={piece.id} />
                     </div>

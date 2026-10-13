@@ -95,6 +95,8 @@ The session tells you so. Then the screen is the conversation; keep the terminal
   No open question, no paragraph of context: one line of context at most.
 - **Then wait for the person's gesture**, which arrives as a message:
   - `Validé : <file>` → commit that file alone, go to the next piece;
+  - `Validé : <file>, et déjà commité par Jarvis` → it's committed: don't commit again, go straight
+    to the next piece;
   - `Correction sur <file> : …` → rewrite the file, don't commit, wait again;
   - `Passe <file>` → don't write it, go to the next piece.
 - **Jarvis proves `install`, `verify` and `run` itself** as soon as `jarvis.yaml` is written, and

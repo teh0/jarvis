@@ -1185,6 +1185,7 @@
     "noChain": "Pas de chain.yaml lisible à la racine du plugin : le parcours ne peut pas démarrer.",
     "setup": {
       "validated": "Validé : {{file}}. Commite-la seule, puis passe à la pièce suivante.",
+      "committed": "Validé : {{file}}, et déjà commité par Jarvis. Ne le recommite pas ; passe à la pièce suivante.",
       "fix": "Correction sur {{file}} : {{text}}. Réécris la pièce dans son fichier, sans la commiter, puis attends que je valide.",
       "skipped": "Passe {{file}} : on la fera plus tard. Ne l'écris pas ; passe à la pièce suivante.",
       "revision": "Lance le skill jarvis:setup en révision : la fondation existe déjà. Relis chaque pièce contre le code d'aujourd'hui, dans l'ordre. Une pièce qui tient : dis-le en une ligne et passe. Une pièce qui a changé : réécris son fichier sans le commiter et attends que je valide."

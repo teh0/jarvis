@@ -606,6 +606,12 @@ export async function fileProgress(cwd: string, file: string): Promise<{ committ
   return { committed: log.trim() !== '', dirty: status.trim() !== '' }
 }
 
+/** Commits one file alone, whatever else is staged or drafted beside it. */
+export async function commitFile(cwd: string, file: string, message: string): Promise<void> {
+  await git(cwd, ['add', '--', file])
+  await git(cwd, ['commit', '-q', '-m', message, '--', file])
+}
+
 /** How many commits the current branch has on top of its base. */
 export async function commitsAhead(cwd: string): Promise<number> {
   const base = await baseRef(cwd)
