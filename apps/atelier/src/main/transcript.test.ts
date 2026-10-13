@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastText, spellsIn, sumUsage } from './transcript.js'
+import { lastText, spellsIn, sumUsage, windowSizeOf } from './transcript.js'
 
 const line = (id: string, u: Record<string, number>): string =>
   JSON.stringify({ type: 'assistant', message: { id, usage: u } })
@@ -54,5 +54,14 @@ describe('spellsIn: what a session cast, read from its transcript', () => {
     expect(s.get('ticket_state')).toEqual({ count: 2, last: '2026-10-13T10:00:05Z' })
     expect(s.get('Bash')?.count).toBe(2)
     expect(s.get('Agent')?.count).toBe(1)
+  })
+})
+
+describe('windowSizeOf: the context window a session has', () => {
+  it('1 M for a model that has it natively, a "[1m]" name, or a turn past 200 k; 200 k otherwise', () => {
+    expect(windowSizeOf(144_000, ['claude-opus-5-5'])).toBe(1_000_000)
+    expect(windowSizeOf(50_000, ['claude-sonnet-4-5[1m]'])).toBe(1_000_000)
+    expect(windowSizeOf(250_000, ['claude-sonnet-4-5'])).toBe(1_000_000)
+    expect(windowSizeOf(50_000, ['claude-haiku-4-5-20251001'])).toBe(200_000)
   })
 })

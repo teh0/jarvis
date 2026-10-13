@@ -62,8 +62,11 @@ function continuedIn(p: string): string | null {
  * only a safety net: a turn over 200,000 tokens alone proves the window is
  * larger.
  */
-const windowSizeOf = (largest: number, models: Iterable<string>): number => {
-  for (const m of models) if (m.includes('[1m]')) return 1_000_000
+/** Models whose window is 1 M natively, without the "[1m]" suffix in their name. */
+const NATIVE_1M = /^claude-(opus|fable)-5/
+
+export const windowSizeOf = (largest: number, models: Iterable<string>): number => {
+  for (const m of models) if (m.includes('[1m]') || NATIVE_1M.test(m)) return 1_000_000
   return largest > 200_000 ? 1_000_000 : 200_000
 }
 
@@ -160,12 +163,15 @@ export function contextUsage(session: string): {
         lastCost = Number(d.totalCostUSD ?? 0)
         continue
       }
+      // A subagent's turn, when it lands in this file, measures ITS window, not the session's.
+      if (d.isSidechain === true) continue
       const n = turnTokens(d)
       if (n === null) continue
       if (i === 0 && baseline === 0) baseline = n
       filled = n
       if (n > largest) largest = n
       model = String((d.message as { model?: string } | undefined)?.model ?? model)
+      if (model) fullModelNames.add(model)
     }
     cost += lastCost
   }

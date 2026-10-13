@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   BookOpen,
   Boxes,
@@ -19,7 +19,6 @@ import {
   MessageCircleQuestion,
   MessageSquareReply,
   Play,
-  Scale,
   Search,
   Smartphone,
   Sparkles,
@@ -32,7 +31,7 @@ import { cn } from 'cn'
 import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import type { ThreadEvent } from '../../shared/thread'
-import type { Chapter, SubagentCard } from '../../shared/readable'
+import type { Chapter } from '../../shared/readable'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -77,10 +76,6 @@ export function QuestView({
   const top = useTop(ticket)
   const [phase, setPhase] = useState<string | null>(null)
   const [everything, setEverything] = useState(false)
-  const cards = useMemo(
-    () => chapters.flatMap((c) => c.highlights.flatMap((h) => (h.kind === 'card' ? [{ card: h.card, phase: phaseOf(chapters, c) }] : []))),
-    [chapters],
-  )
 
   // Laid out like a game screen: the phases on top, the log fills the rest, the HUD is docked at
   // the bottom — the spells, then the tokens left.
@@ -95,7 +90,6 @@ export function QuestView({
         everything={everything}
         onEverything={() => setEverything((x) => !x)}
       />
-      <Party cards={cards.filter((x) => !phase || x.phase === phase).map((x) => x.card)} />
       <section className="border-t bg-surface-cadre px-4 py-2">
         <SpellGrid used={top?.used ?? {}} skills={top?.skills ?? []} />
       </section>
@@ -122,6 +116,12 @@ function Status({ top }: { top: Top | null }): React.JSX.Element | null {
   )
 }
 
+/** "claude-opus-5-5" → "Opus 5.5": the model that runs the session, as people say it. */
+const modelName = (id: string): string => {
+  const m = /claude-([a-z]+)-(\d+)-(\d+)/.exec(id)
+  return m ? `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}.${m[3]}` : id
+}
+
 /** The bottom of the HUD: the tokens left in the context window, then what the session spent. */
 function Tokens({ top }: { top: Top | null }): React.JSX.Element | null {
   const c = useContextWindow(top?.session ?? '')
@@ -133,8 +133,9 @@ function Tokens({ top }: { top: Top | null }): React.JSX.Element | null {
     <section className="flex flex-col gap-1 border-t bg-surface-cadre px-4 pt-1.5 pb-2.5">
       <LifeGauge left={left} free={formatTokens(Math.max(0, c.windowSize - used))} size={formatTokens(c.windowSize)} />
       <span className="self-end font-mono text-micro tabular-nums text-muted-foreground">
-        {usage ? t('quest.spent', { total: formatTokens(usage.total) }) : ''}
-        {c.cost > 0 ? ` · ${dollars(c.cost)}` : ''}
+        {[modelName(c.model), usage ? t('quest.spent', { total: formatTokens(usage.total) }) : '', c.cost > 0 ? dollars(c.cost) : '']
+          .filter(Boolean)
+          .join(' · ')}
       </span>
     </section>
   )
@@ -311,56 +312,6 @@ function QuestMap({
         )
       })}
     </nav>
-  )
-}
-
-// ── The party ───────────────────────────────────────────────────────────────
-
-const ROLE_ICONS: Record<string, LucideIcon> = { Relecture: Eye, Fondation: Landmark, Scénario: ListChecks, Démo: Play }
-
-function Party({ cards }: { cards: SubagentCard[] }): React.JSX.Element | null {
-  if (cards.length === 0) return null
-  return (
-    <section className="border-t px-4 py-2">
-      <h3 className="mb-1.5 text-note font-medium text-muted-foreground">{t('quest.party')}</h3>
-      <div className="flex gap-2 overflow-x-auto pb-1 [&>*]:w-[200px] [&>*]:shrink-0">
-        {cards.map((c) => (
-          <Member key={c.name} c={c} />
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function Member({ c }: { c: SubagentCard }): React.JSX.Element {
-  const Icon = ROLE_ICONS[c.description.trim()] ?? (c.role === 'implementation' ? Hammer : c.role === 'review' ? Scale : Users)
-  const state: StateName = c.endedAt === null ? 'active' : c.status ? 'error' : 'done'
-  return (
-    <div className={cn('flex min-w-0 flex-col gap-1.5 rounded-md border bg-card px-3 py-2', state === 'active' && 'border-etat-actif/50')}>
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-surface-cadre">
-          <Icon className="size-4" strokeWidth={1.5} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-ui font-medium" title={c.description}>
-            {c.description || c.name}
-          </span>
-          <span className="block truncate font-mono text-micro text-muted-foreground">
-            {c.name}
-            {c.model ? ` · ${c.model}` : ''}
-          </span>
-        </span>
-        <StateIcon state={state} muted={state === 'done'} />
-      </div>
-      <p className="line-clamp-2 min-h-[2lh] text-note text-muted-foreground" title={c.result || c.status}>
-        {c.endedAt === null ? t('quest.atWork') : c.status || c.result || t('quest.finished')}
-      </p>
-      <span className="font-mono text-micro tabular-nums text-muted-foreground">
-        {[c.duration !== null ? formatDuration(c.duration) : null, c.tokens !== null ? t('quest.tokens', { n: formatTokens(c.tokens) }) : null]
-          .filter(Boolean)
-          .join(' · ')}
-      </span>
-    </div>
   )
 }
 
