@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Decision } from '../shared/creation.js'
 import { planOf } from '../shared/creationPlan.js'
 import { createFirstTickets, declareCreated, execute, type Runner, type RunDeps, type StepOutcome } from './creationRun.js'
-import { creationDecisions, declaredProjects, figmaFiles, localTickets, open, openCreation, dbPath, scopeChoices, setupOf } from './db.js'
+import { creationDecisions, declaredProjects, figmaFiles, localTickets, open, openCreation, dbPath, scopeChoices } from './db.js'
 
 /**
  * The run, in a temporary folder, with the commands SIMULATED: no flutter, no
@@ -118,11 +118,10 @@ describe('creating the project', () => {
     expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n')
     expect(JSON.parse(readFileSync(join(root, '.mcp.json'), 'utf8'))).toEqual({ mcpServers: { stripe: { type: 'http', url: 'https://mcp.stripe.com' } } })
 
-    // In Jarvis, like an import: the project, its parts, its Figma file; the sheet is left.
+    // In Jarvis: the project, its parts, its Figma file.
     expect(declaredProjects().filter((p) => p.path === root)).toEqual([expect.objectContaining({ name: 'fitcoach' })])
     expect(scopeChoices(root).filter((c) => c.kept).map((c) => c.path).sort()).toEqual(['apps/landing', 'apps/mobile'])
     expect(figmaFiles(root).map((f) => f.name)).toEqual(['Fitcoach App'])
-    expect(setupOf(root)).toEqual({ step: 'sheets', finished: false })
     // A first ticket per part.
     expect(localTickets().filter((x) => x.project === root).map((x) => x.title).sort()).toEqual([
       'Concevoir l’architecture de apps/mobile',

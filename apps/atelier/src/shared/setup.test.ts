@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choicesOf, foundRows, keptScopes, isLocked, stepsOf, isSetupStep, needsSetup, subProjectsRole } from './setup'
+import { foundRows, keptScopes, subProjectsRole } from './setup'
 import type { Scope, ScopeKind } from './types'
 
 const scope = (path: string, stack = 'Flutter', kind: ScopeKind = 'app'): Scope => ({
@@ -7,36 +7,6 @@ const scope = (path: string, stack = 'Flutter', kind: ScopeKind = 'app'): Scope 
   stacks: [{ stack, evidence: 'pubspec.yaml', skill: 'dev-flutter', skillInstalled: true }],
   kind,
   kindEvidence: kind === 'app' ? null : 'packages/',
-})
-
-describe('the tunnel steps', () => {
-  it('has seven steps after the start, the folder step depending on the mode', () => {
-    expect(stepsOf('import')).toEqual(['start', 'folder', 'found', 'mcp', 'sheets', 'figma', 'ready'])
-    expect(stepsOf('create')).toEqual(['start', 'create', 'found', 'mcp', 'sheets', 'figma', 'ready'])
-  })
-
-  it('recognizes a stored step, and nothing else', () => {
-    expect(isSetupStep('found')).toBe(true)
-    expect(isSetupStep('nope')).toBe(false)
-  })
-
-  it('locks the steps before the project once the project exists', () => {
-    expect(isLocked('start', true)).toBe(true)
-    expect(isLocked('folder', true)).toBe(true)
-    expect(isLocked('found', true)).toBe(false)
-    expect(isLocked('folder', false)).toBe(false)
-  })
-})
-
-describe('a project that needs its set-up finished', () => {
-  it('is one whose set-up started and did not finish', () => {
-    expect(needsSetup({ step: 'found', finished: false })).toBe(true)
-    expect(needsSetup({ step: 'ready', finished: true })).toBe(false)
-  })
-
-  it('is never a project imported before the tunnel, which has no set-up', () => {
-    expect(needsSetup(null)).toBe(false)
-  })
 })
 
 describe('what was found', () => {
@@ -89,14 +59,6 @@ describe('what was found', () => {
       [scope('tools/api/', '—')],
     )
     expect(keptScopes(rows)).toEqual([{ ...scope('apps/mobile/'), kind: 'library' }, scope('tools/api/', '—')])
-  })
-
-  it('turns the rows back into choices, to be stored', () => {
-    const rows = foundRows([scope('apps/mobile/')], [{ path: 'x/', kept: true, kind: 'library', added: true }], [scope('x/')])
-    expect(choicesOf(rows)).toEqual([
-      { path: 'apps/mobile/', kept: true, kind: 'app', added: false },
-      { path: 'x/', kept: true, kind: 'library', added: true },
-    ])
   })
 })
 

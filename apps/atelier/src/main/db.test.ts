@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import {
   STEP_NAMES, localTickets, migrate, takeRequest, putTicket, setRequest,
-  declareProject, forgetProject, setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices,
+  declareProject, forgetProject, scopeChoices, setScopeChoices,
   openCreation, setCreationSession, creationDecisions, keepDecision, abandonCreation, open, dbPath,
   saveCreationRun, setCreationStep, creationRun, setCreationTodo, setCreationState, recoverInterruptedCreations,
 } from './db.js'
@@ -225,24 +225,7 @@ describe('the step renamed workflows', () => {
   })
 })
 
-describe("a project's set-up", () => {
-  it('has none for a project imported before the tunnel', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    declareProject('/old', 'o/old', 'old')
-    expect(setupOf('/old')).toBeNull()
-  })
-
-  it('remembers the step reached, then that it is finished', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    declareProject('/new', 'o/new', 'new')
-    setSetupStep('/new', 'found')
-    expect(setupOf('/new')).toEqual({ step: 'found', finished: false })
-    setSetupStep('/new', 'mcp')
-    expect(setupOf('/new')).toEqual({ step: 'mcp', finished: false })
-    finishSetup('/new')
-    expect(setupOf('/new')).toEqual({ step: 'mcp', finished: true })
-  })
-
+describe("a project's sub-projects", () => {
   it('stores the choices on sub-projects, replaced as a whole', () => {
     process.env['ATELIER_BASE'] = ':memory:'
     setScopeChoices('/p', [
@@ -256,10 +239,8 @@ describe("a project's set-up", () => {
   it('is forgotten with its project', () => {
     process.env['ATELIER_BASE'] = ':memory:'
     declareProject('/gone', 'o/gone', 'gone')
-    setSetupStep('/gone', 'found')
     setScopeChoices('/gone', [{ path: 'a/', kept: true, kind: 'app', added: false }])
     forgetProject('/gone')
-    expect(setupOf('/gone')).toBeNull()
     expect(scopeChoices('/gone')).toEqual([])
   })
 })

@@ -35,13 +35,10 @@ import { t } from '../../shared/i18n'
  */
 export default function NewTicketDialog({
   projects,
-  initialProject,
   onClose,
   onCreate,
 }: {
   projects: Project[]
-  /** the project to start on (« Créer le premier ticket » at the end of the set-up) */
-  initialProject?: string
   onClose: () => void
   onCreate: (d: {
     id: string
@@ -50,9 +47,7 @@ export default function NewTicketDialog({
   }) => void
 }): React.JSX.Element {
   const [type, setType] = useState<TicketType>('feature')
-  const [project, setProject] = useState<Project | null>(
-    projects.find((p) => p.path === initialProject) ?? projects[0] ?? null,
-  )
+  const [project, setProject] = useState<Project | null>(projects[0] ?? null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   // The request stays ONE text, as before: the title on the first line, the

@@ -2,7 +2,6 @@
  * The contract between the main process and the renderer.
  * Everything that crosses the bridge goes through here, and nothing else.
  */
-import type { SetupState } from './setup.js'
 
 export type Server = {
   name: string
@@ -72,8 +71,6 @@ export type Project = {
   git: GitState
   scopes: Scope[]
   monorepo: boolean
-  /** where the set-up tunnel stands; null for a project imported before it */
-  setup: SetupState | null
 }
 
 /** The state of the `gh` tool on the machine. */
@@ -108,14 +105,6 @@ export type RepoLink = {
 /** An editor installed on the machine. `opensAtLine`: it can open at a given line. */
 export type Editor = { id: string; name: string; path: string; opensAtLine: boolean }
 
-/** A repo found on the machine, offered when adding a project. */
-export type Candidate = {
-  name: string
-  path: string
-  slug: string
-  branch: string
-}
-
 /** A folder of a project, for the tree of « Ce qu'on a trouvé »: `path` ends with '/'. */
 export type FolderNode = { path: string; name: string; children: FolderNode[] }
 
@@ -123,7 +112,7 @@ export type FolderNode = { path: string; name: string; children: FolderNode[] }
 export type PickedFolder = {
   path: string
   name: string
-  /** has a .git: otherwise the tunnel offers to initialize one */
+  /** has a .git: otherwise « Ajouter un projet » initializes one */
   isRepo: boolean
   /** already a project of the atelier */
   declared: boolean

@@ -19,8 +19,8 @@ export function useEnvHas(names: string[]): Record<string, boolean> {
 }
 
 /**
- * The servers proposed for a project's stack, as checkboxes: the tunnel's
- * step and the project's MCP tab show the same rows. A checked server is in
+ * The servers proposed for a project's stack, as checkboxes, in the
+ * project's MCP tab. A checked server is in
  * the `.mcp.json` (or about to be); its token goes in an environment variable
  * whose NAME is given here — never a value.
  */

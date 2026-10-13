@@ -565,11 +565,7 @@
     "committed": " · commité"
   },
   "mcpStep": {
-    "found": "Trouvés dans le projet",
-    "noneFound": "Aucun serveur dans le .mcp.json du projet.",
-    "toVariable": "Passer en variable",
-    "proposed": "Proposés pour ta stack",
-    "failed": "Le .mcp.json n’a pas pu être écrit : {{reason}}"
+    "toVariable": "Passer en variable"
   },
   "mcpProposals": {
     "none": "Rien à proposer pour cette stack.",
@@ -1247,55 +1243,12 @@
     "personal": "personnel"
   },
   "setup": {
-    "importing": "Importer un projet",
-    "creating": "Nouveau projet",
-    "untitled": "Mise en place",
-    "quit": "Quitter",
-    "back": "Retour",
-    "continue": "Continuer",
-    "firstTicket": "Créer le premier ticket",
-    "quitKeeps": "Quitter garde ce qui est fait : la mise en place se reprend depuis le projet.",
-    "soon": "Bientôt.",
-    "toFinish": "Mise en place à finir",
-    "resume": "Reprendre",
-    "failed": "La mise en place n’a pas pu enregistrer : {{reason}}",
-    "steps": {
-      "start": "Départ",
-      "create": "Création",
-      "folder": "Le dossier",
-      "found": "Ce qu’on a trouvé",
-      "mcp": "Les serveurs MCP",
-      "sheets": "Les fiches",
-      "figma": "Figma",
-      "ready": "C’est prêt"
-    },
-    "start": {
-      "importTitle": "Importer un dossier",
-      "importDetail": "Un dépôt git déjà sur ce Mac.",
-      "createTitle": "Créer un projet",
-      "createDetail": "Un dossier, un squelette par stack, un dépôt GitHub privé."
-    },
-    "folder": {
-      "search": "Chercher parmi {{total}} dépôts",
-      "readingDisk": "Lecture du disque…",
-      "noMatch": "Aucun dépôt ne correspond.",
-      "pickInFinder": "Choisir dans le Finder…",
-      "notGit": "Ce dossier n’est pas un dépôt git.",
-      "initGit": "Initialiser un dépôt git ici",
-      "declared": "Ce dossier est déjà un projet de Jarvis."
-    },
     "found": {
-      "title": "Sous-projets {{count}}",
-      "reading": "Lecture du dépôt…",
-      "none": "Aucun sous-projet trouvé.",
-      "role": "Rôle",
       "app": "App",
       "library": "Librairie",
       "addedByHand": "ajouté à la main",
-      "outside": "Ce dossier n’est pas dans le projet.",
       "tool": "Outil",
-      "example": "Exemple",
-      "treeHint": "Coche un dossier pour en faire un sous-projet."
+      "example": "Exemple"
     }
   },
   "creation": {

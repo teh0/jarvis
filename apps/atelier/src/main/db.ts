@@ -8,7 +8,7 @@ import type {
   TicketInput,
 } from '../shared/entities.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
-import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
+import type { ScopeChoice } from '../shared/setup.js'
 import { viewAsSentence, withAddress } from '../shared/demo.js'
 import type { CreationRow, Decision } from '../shared/creation.js'
 import type { CreationStepRow, CreationTodoRow, PlanStep, Todo } from '../shared/creationPlan.js'
@@ -1052,32 +1052,6 @@ export function forgetProject(path: string): void {
   d.prepare('delete from project_scope where project = ?').run(path)
   // Rows an older Jarvis wrote (« Les workflows »): nothing reads them, they go with the project.
   d.prepare('delete from project_workflow where project = ?').run(path)
-}
-
-/** Where a project's set-up stands; null for a project imported before the tunnel. */
-export function setupOf(project: string): SetupState | null {
-  const r = open(dbPath())
-    .prepare('select step, finished_at from project_setup where project = ?')
-    .get(project) as { step: string; finished_at: string | null } | undefined
-  if (!r) return null
-  return { step: isSetupStep(r.step) ? r.step : 'found', finished: r.finished_at !== null }
-}
-
-/** The step the tunnel reached: « Reprendre » reopens there. */
-export function setSetupStep(project: string, step: SetupStep): void {
-  open(dbPath())
-    .prepare(
-      `insert into project_setup (project, step, updated_at) values (?, ?, ?)
-       on conflict(project) do update set step = excluded.step, updated_at = excluded.updated_at`,
-    )
-    .run(project, step, new Date().toISOString())
-}
-
-export function finishSetup(project: string): void {
-  const now = new Date().toISOString()
-  open(dbPath())
-    .prepare('update project_setup set finished_at = coalesce(finished_at, ?), updated_at = ? where project = ?')
-    .run(now, now, project)
 }
 
 /** What was decided at « Ce qu'on a trouvé ». */

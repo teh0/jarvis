@@ -1,7 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Candidate, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode } from '../shared/types.js'
-import type { FoundRow, ScopeChoice, SetupStep } from '../shared/setup.js'
+import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
@@ -84,23 +83,12 @@ export type PrResult =
 const atelier = {
   survey: (): Promise<Survey> => ipcRenderer.invoke('inventory:survey'),
   projects: (): Promise<Project[]> => ipcRenderer.invoke('projects:list'),
-  candidates: (): Promise<Candidate[]> => ipcRenderer.invoke('projects:candidates'),
-  /** creates the project from its folder, its set-up opened at « Ce qu'on a trouvé » */
+  /** declares the project from its folder; its setup session opens next */
   addProject: (path: string): Promise<Project | null> => ipcRenderer.invoke('projects:add', path),
   setup: {
     /** the native folder picker; null when cancelled */
     pickFolder: (): Promise<PickedFolder | null> => ipcRenderer.invoke('setup:pickFolder'),
     initGit: (path: string): Promise<PickedFolder> => ipcRenderer.invoke('setup:initGit', path),
-    found: (project: string): Promise<FoundRow[]> => ipcRenderer.invoke('setup:found', project),
-    tree: (project: string): Promise<FolderNode[]> => ipcRenderer.invoke('setup:tree', project),
-    addPath: (project: string, path: string): Promise<FoundRow[]> => ipcRenderer.invoke('setup:addPath', project, path),
-    setChoices: (project: string, choices: ScopeChoice[]): Promise<void> =>
-      ipcRenderer.invoke('setup:setChoices', project, choices),
-    /** « Ajouter un dossier… »: the picker, opened in the project */
-    addFolder: (project: string): Promise<{ ok: true; rows: FoundRow[] } | { ok: false; reason: string }> =>
-      ipcRenderer.invoke('setup:addFolder', project),
-    step: (project: string, step: SetupStep): Promise<void> => ipcRenderer.invoke('setup:step', project, step),
-    finish: (project: string): Promise<void> => ipcRenderer.invoke('setup:finish', project),
   },
   remove: (path: string): Promise<void> => ipcRenderer.invoke('projects:remove', path),
   roots: (): Promise<string[]> => ipcRenderer.invoke('settings:roots'),
@@ -532,9 +520,6 @@ const atelier = {
     ipcRenderer.invoke('mcp:preview', servers),
   writeMcp: (repo: string, servers: Record<string, McpServer>): Promise<string> =>
     ipcRenderer.invoke('mcp:write', repo, servers),
-  /** Put one server in the repo's `.mcp.json`, or take it out with null. */
-  putMcp: (repo: string, name: string, server: McpServer | null): Promise<string> =>
-    ipcRenderer.invoke('mcp:put', repo, name, server),
   /** What the servers proposed for a project are made from. */
   mcpContext: (repo: string): Promise<McpContext> => ipcRenderer.invoke('mcp:context', repo),
   /** Whether each variable is set in the atelier's environment — never its value. */

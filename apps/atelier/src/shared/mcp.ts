@@ -17,8 +17,8 @@ export type McpFile = { mcpServers: Record<string, McpServer> }
 export type SecretKind = 'none' | 'variable' | 'inline' | 'argv'
 
 /**
- * The catalogue. It provides a logo, a starting point, and what the set-up
- * tunnel proposes for a stack. A server missing from here can still be added,
+ * The catalogue. It provides a logo, a starting point, and what a project's
+ * MCP tab proposes for a stack. A server missing from here can still be added,
  * it just won't have a brand.
  *
  * Every template that carries `stacks` or `dependencies` is copied from the
@@ -255,7 +255,7 @@ export type McpContext = {
   committed: boolean | null
 }
 
-/** A server the tunnel proposes, and the stack or the package that made it. */
+/** A server proposed for a project, and the stack or the package that made it. */
 export type Proposal = { entry: Catalogue; because: string }
 
 /**

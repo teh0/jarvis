@@ -22,7 +22,6 @@ import {
   markDecisionsCreated,
   putTicket,
   setScopeChoices,
-  setSetupStep,
   writeBody,
 } from './db.js'
 import { detectedScopes, slugOf } from './projects.js'
@@ -191,10 +190,10 @@ export async function execute(steps: PlanStep[], root: string, from: number, dep
 }
 
 /**
- * Jarvis's side of a created project, like an import: declared, its
- * sub-projects (the parts, as the detection sees them now), its Figma files;
- * its set-up resumes at the sheet. Then the decisions pass « créées », each
- * with its proof.
+ * Jarvis's side of a created project: declared, its sub-projects (the parts,
+ * as the detection sees them now), its Figma files. Its foundation is written
+ * next by its setup session, from the project's page. Then the decisions pass
+ * « créées », each with its proof.
  */
 export function declareCreated(
   creationId: number,
@@ -218,7 +217,6 @@ export function declareCreated(
     addFigmaFile(root, f.label, f.value, figmaAccountOfData(f.data))
     figma.push(f.key)
   }
-  setSetupStep(root, 'sheets')
 
   const byId = Object.fromEntries(steps.map((s) => [s.id, s]))
   const stepProofs: Record<string, string> = {}

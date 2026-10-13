@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 // Skills are looked up under ~/.claude: irrelevant here, and slow.
 vi.mock('./skills.js', () => ({ skillInstalled: () => false }))
 
-import { addedScope, findRepos, folderTree, initRepo, pickedFolder, read, scopePath, scopes } from './projects.js'
+import { addedScope, findRepos, folderTree, initRepo, pickedFolder, read, scopes } from './projects.js'
 import { checkedByDefault } from '../shared/stacks.js'
 
 /** Lays down a test tree: each key is a file path, each value its content. */
@@ -316,12 +316,6 @@ describe('checkedByDefault', () => {
 const folder = (): string => mkdtempSync(join(tmpdir(), 'atelier-projects-'))
 
 describe('a folder added by hand', () => {
-  it('is a path inside the project, never outside nor the project itself', () => {
-    expect(scopePath('/p', '/p/apps/admin')).toBe('apps/admin/')
-    expect(scopePath('/p', '/p')).toBeNull()
-    expect(scopePath('/p', '/other')).toBeNull()
-  })
-
   it('takes the detected stack, or says it was added by hand', () => {
     const repo = folder()
     mkdirSync(join(repo, 'app', 'lib'), { recursive: true })
@@ -345,7 +339,7 @@ describe('a folder picked in the Finder', () => {
     const dir = folder()
     initRepo(dir)
     expect(read(dir)).toBeNull()
-    expect(read(dir, 'mon-projet')).toMatchObject({ slug: 'mon-projet', setup: null })
+    expect(read(dir, 'mon-projet')).toMatchObject({ slug: 'mon-projet' })
   })
 })
 
