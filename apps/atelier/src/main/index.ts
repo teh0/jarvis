@@ -26,7 +26,7 @@ import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutc
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO, TICKET, isRouteStep, type RouteStep } from '../shared/entities.js'
 import { nextAfter, planProgress, codeDone } from '../shared/chain.js'
-import { chainOf, ticketRole, ticketSkillRole, skillMessages, stepMessage, demoMessage, runCommands } from './route.js'
+import { chainOf, ticketRole, ticketSkillRole, TICKET_SESSION_MODEL, skillMessages, stepMessage, demoMessage, runCommands } from './route.js'
 import { foundationOf, commandsOf } from './foundation.js'
 import { projectSessionRole, projectSessionKickoff } from './discussion.js'
 import { setupState, skip as skipPiece } from './setupView.js'
@@ -465,14 +465,11 @@ const skillBoardStatus = (t: TicketRow, aliveKeys: Set<string>): BoardStatus => 
   return { state: s ? lifeBoardState(t.life_state ?? '', question) : 'todo', progress, subagents, demo }
 }
 
-/** New tickets are carried by the jarvis:ticket skill (decision 023), not chain.yaml: a setting, off by default. */
-const skillDriverOn = (): boolean => setting('ticketDriver', process.env['ATELIER_TICKET_DRIVER'] ?? '') === 'skill'
-
 const ticketBoardStatus = (
   t: TicketRow,
   aliveKeys: Set<string>,
 ): BoardStatus => {
-  if (t.driver === 'skill') return skillBoardStatus(t, aliveKeys)
+  if (t.driver === 'skill' || sessionFor(t.id, TICKET)) return skillBoardStatus(t, aliveKeys)
   const route = routeStateOf(t.id)
   if (route) return routeBoardStatus(t, route, aliveKeys)
   const s = sessionFor(t.id, WORKFLOW)
@@ -1119,36 +1116,20 @@ app.whenReady().then(() => {
   } => {
     const plugin = pluginDir()
     if (phase === TICKET) {
-      // The ticket session (decision 021): the whole route in one conversation.
-      // Its first message is the step or the demo that opened it.
-      const chain = routeChain()
-      if (!chain || !plugin) throw new Error(tr('main.noChain'))
+      // The ticket session (decision 023): the jarvis:ticket skill carries the ticket.
+      // Its first message is the one that opened it (start, resume, AI demo).
       const t = localTicket(id)
       const { foundation } = foundationOf(t?.worktree || t?.project || '')
       const kickoff = stepExtras.get(termKey(id, TICKET)) ?? null
       stepExtras.delete(termKey(id, TICKET))
       mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
-      if (t?.driver === 'skill')
-        return {
-          role: ticketSkillRole({ number: t.number ?? null, hasFoundation: foundation !== null, sheetGuardrails: sheetOf(id)?.guardrails ?? '' }),
-          kickoff,
-          canWrite: true,
-          plugins: [plugin],
-          tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
-          model: chain.steps.plan.model,
-        }
       return {
-        role: ticketRole(chain, {
-          number: t?.number ?? null,
-          hasFoundation: foundation !== null,
-          sheetGuardrails: sheetOf(id)?.guardrails ?? '',
-        }),
+        role: ticketSkillRole({ number: t?.number ?? null, hasFoundation: foundation !== null, sheetGuardrails: sheetOf(id)?.guardrails ?? '' }),
         kickoff,
         canWrite: true,
-        plugins: [plugin],
+        plugins: plugin ? [plugin] : [],
         tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
-        model: chain.steps.plan.model,
-        steps: Object.fromEntries(Object.entries(chain.steps).map(([k, v]) => [k, Object.keys(v.verdicts)])),
+        model: TICKET_SESSION_MODEL,
       }
     }
     if (isRouteStep(phase)) {
@@ -1596,9 +1577,8 @@ app.whenReady().then(() => {
     const t = localTicket(id)
     if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
     // Carried by the jarvis:ticket skill (decision 023): the session starts, or resumes, and the
-    // skill says where it is. A ticket already on the route or an old workflow keeps it.
-    if (t.driver === 'skill' || (skillDriverOn() && !routeStateOf(id) && !sessionFor(id, WORKFLOW) && !sessionFor(id, TICKET)))
-      return startSkillTicket(id)
+    // skill says where it is. Only a ticket already started on an old workflow keeps it.
+    if (!sessionFor(id, WORKFLOW)) return startSkillTicket(id)
     // The route (decision 017): its first step, or the step it stopped at.
     // Only a ticket already started on an old workflow keeps it.
     const chain = routeChain()
@@ -2111,15 +2091,6 @@ app.whenReady().then(() => {
       const r = routeStateOf(t.id)
       if (!r) {
         // « … et lance-le » from a discussion: the route starts on its own.
-        const request = verdictsOf(t.id).find((v) => v.step === 'start' && !v.handled)
-        if (request && skillDriverOn()) {
-          markVerdictHandled(request.id)
-          await startSkillTicket(t.id)
-        } else if (request) {
-          markVerdictHandled(request.id)
-          const w = await ensureWorktree(t.id)
-          if (w.ok) await launchStep(t.id, chain.start)
-        }
         continue
       }
       const { session: s, step, key, own } = r
@@ -2191,8 +2162,23 @@ app.whenReady().then(() => {
       })
   }, 1500)
 
-  // A discussion asked to open its project's setup screen: tell the windows.
+  /**
+   * « … et lance-le » from a discussion (`ticket_create start:true`): the ticket starts on its
+   * own, carried by its session. The request is marked handled first: a later pass never starts
+   * it twice. A ticket created by a discussion has no folder yet: its session needs one.
+   */
+  const startRequested = async (): Promise<void> => {
+    for (const r of pendingScreenRequests('start')) {
+      markVerdictHandled(r.id)
+      if (!localTicket(r.ticket)) continue
+      if (!existsSync(draft.folderOf(r.ticket))) draft.create(r.ticket)
+      await startSkillTicket(r.ticket)
+    }
+  }
+
+  // A discussion asked to start a ticket, or to open its project's setup screen.
   setInterval(() => {
+    startRequested().catch((e) => console.log('[atelier] démarrage demandé :', e instanceof Error ? e.message : String(e)))
     for (const r of pendingScreenRequests('open-setup')) {
       markVerdictHandled(r.id)
       toAllWindows('setup:open', r.note)

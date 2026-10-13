@@ -1488,12 +1488,12 @@ export function verdictsOf(ticket: string): VerdictRow[] {
     .all(ticket) as VerdictRow[]
 }
 
-/** Requests a session left for the screen (a discussion asking to open the setup), not yet acted on. */
+/** Requests a session left for Jarvis (a discussion asking to start a ticket, or to open the setup), not yet acted on. */
 export function pendingScreenRequests(step: string): VerdictRow[] {
   return open(dbPath()).prepare('select * from verdict where step = ? and handled = 0 order by id').all(step) as VerdictRow[]
 }
 
-/** The route acted on this verdict: it won't launch anything twice. */
+/** Jarvis acted on this row: it won't act on it twice. */
 export function markVerdictHandled(id: number): void {
   open(dbPath()).prepare('update verdict set handled = 1 where id = ?').run(id)
 }

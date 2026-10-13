@@ -66,6 +66,9 @@ export function ticketRole(_chain: Chain, d: { number: number | null; hasFoundat
     .trim()
 }
 
+/** The ticket session's model: it plans and codes itself, its subagents name their own. */
+export const TICKET_SESSION_MODEL = 'opus'
+
 /**
  * The role of a ticket session that carries the ticket itself, with the jarvis:ticket skill
  * instead of chain.yaml: who it is, its tools, the guardrails. The method is the skill's.
