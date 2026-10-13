@@ -3443,11 +3443,12 @@ app.whenReady().then(() => {
    * The top of a ticket session's readable view: what the session says of itself (ticket_state),
    * what it cast (skills, Jarvis tools, commands, subagents) and the skills it could cast.
    */
-  ipcMain.handle('ticket:spells', (_e, ticket: string) => {
+  ipcMain.handle('ticket:spells', async (_e, ticket: string) => {
     const t = localTicket(ticket)
     const s = sessionFor(ticket, TICKET)
     return {
       session: s?.id ?? '',
+      commits: t?.worktree ? await repo.commitsAhead(t.worktree).catch(() => 0) : 0,
       life: t?.driver === 'skill' ? { state: t.life_state ?? '', note: t.life_note ?? '', at: t.life_at ?? null } : null,
       used: s ? transcript.spells(s.id) : {},
       skills: skillsOfPlugin(),

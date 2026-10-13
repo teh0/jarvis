@@ -22,8 +22,8 @@ import { structureChapters, type SubagentCard, type Chapter, type Highlight, typ
 import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
-import { LiveFeed, PhaseStrip, PHASES, phaseOf, useNow, type RouteVerdict } from './AgentsAtWork'
-import { SessionHud } from './SessionHud'
+import { LiveFeed, useNow } from './AgentsAtWork'
+import { QuestView } from './QuestView'
 
 /**
  * A session's readable view: the same session as its terminal, in plain words,
@@ -460,28 +460,15 @@ export default function ReadableView({
     [events, labels, subagentStages, phase, working],
   )
 
-  // The ticket session (decision 021): its phases' strip, and its agents at work.
+  // The ticket session (decision 021): read like a game screen (QuestView).
   const isTicket = phase === 'ticket'
-  const [verdicts, setVerdicts] = useState<RouteVerdict[]>([])
-  useEffect(() => {
-    if (!isTicket || typeof window.atelier.routeVerdicts !== 'function') return
-    const read = (): void =>
-      void window.atelier.routeVerdicts(ticket).then((l) => setVerdicts(l.filter((v) => v.verdict !== 'started')))
-    read()
-    const timer = setInterval(read, 3000)
-    return () => clearInterval(timer)
-  }, [ticket, isTicket])
   const now = useNow(chapters.some((c) => c.inProgress))
-  // The phase shown below the strip: the one chosen, otherwise the one at work, otherwise the last.
-  const [chosenPhase, setChosenPhase] = useState<string | null>(null)
-  const livePhase = chapters.length > 0 ? phaseOf(chapters, chapters.at(-1)!) : PHASES[0].label
-  const shownPhase = chosenPhase ?? livePhase
-  const phaseChapters = chapters.filter((c) => phaseOf(chapters, c) === shownPhase)
 
   useLayoutEffect(() => {
     const z = scroller.current
-    if (z && stuckToBottom.current) z.scrollTop = z.scrollHeight
-  }, [events.length, working])
+    // The ticket's quest log has its newest line on top: nothing to follow at the bottom.
+    if (z && stuckToBottom.current && !isTicket) z.scrollTop = z.scrollHeight
+  }, [events.length, working, isTicket])
 
   return (
     <div
@@ -492,35 +479,7 @@ export default function ReadableView({
       }}
       className="h-full overflow-y-auto bg-surface-panneau"
     >
-      {isTicket && (
-        <div className="sticky top-0 z-10">
-          <SessionHud ticket={ticket} />
-          <PhaseStrip
-            chapters={chapters}
-            verdicts={verdicts}
-            now={now}
-            selected={shownPhase}
-            onSelect={(l) => setChosenPhase(l === livePhase ? null : l)}
-          />
-        </div>
-      )}
-      {isTicket && (
-        <div className="py-1">
-          {phaseChapters.length === 0 && <p className="px-4 py-3 text-ui text-muted-foreground">{t('readableView.empty')}</p>}
-          {phaseChapters.map((c, i) => (
-            <div key={c.key}>
-              {/* A phase run again (a review's send-back, a red check): each passage, apart. */}
-              {phaseChapters.length > 1 && (
-                <div className="flex h-7 items-center gap-2 px-4 text-note text-muted-foreground">
-                  <span>{t('agentsAtWork.passage', { n: i + 1 })}</span>
-                  {c.skill && <span className="font-mono">{c.skill}</span>}
-                </div>
-              )}
-              <StageBody c={c} isLast={c === chapters.at(-1)} working={working} className="px-1" />
-            </div>
-          ))}
-        </div>
-      )}
+      {isTicket && <QuestView ticket={ticket} chapters={chapters} events={events} now={now} />}
       {isTicket ? null : chapters.length === 0 ? (
         <p className="px-4 py-3 text-ui text-muted-foreground">
           {t('readableView.empty')}

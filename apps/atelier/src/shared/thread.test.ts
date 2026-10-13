@@ -219,3 +219,19 @@ describe('what counts as a test', () => {
     expect(run('cd app && npx vitest run src')).toBe(1)
   })
 })
+
+describe("a subagent's answer", () => {
+  it('its first line comes back with its end: the verdict a card shows', () => {
+    const launch = JSON.stringify({
+      type: 'assistant',
+      message: { role: 'assistant', content: [{ type: 'tool_use', id: 'call-r', name: 'Agent', input: { description: 'Relecture', subagent_type: 'general-purpose' } }] },
+    })
+    const done = JSON.stringify({
+      type: 'user',
+      toolUseResult: { totalDurationMs: 55000, totalTokens: 31000 },
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call-r', content: [{ type: 'text', text: '\naccepted\n\nEvery Done when holds.' }] }] },
+    })
+    const end = readEvents([launch, done]).find((e) => e.kind === 'finished')
+    expect(end?.result).toBe('accepted')
+  })
+})

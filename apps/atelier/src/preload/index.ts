@@ -207,6 +207,8 @@ const atelier = {
     ticket: string,
   ): Promise<{
     session: string
+    /** the ticket branch's commits, whoever made them */
+    commits: number
     life: { state: string; note: string; at: string | null } | null
     used: Record<string, { count: number; last: string }>
     skills: { name: string; description: string }[]

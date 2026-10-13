@@ -1009,6 +1009,33 @@
     "ended": "— session terminée —",
     "pickRepo": "Choisis un dépôt, puis démarre la session."
   },
+  "quest": {
+    "heartTitle": "Contexte de la session : {{left}} libres sur {{size}}. Vide, elle se résume et oublie le détail.",
+    "working_one": "{{count}} sous-agent au travail",
+    "working_other": "{{count}} sous-agents au travail",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits",
+    "xpTitle": "Avancement du ticket : {{done}} phases sur {{total}}",
+    "spent": "{{total}} consommés",
+    "map": "La carte du ticket",
+    "party": "L’équipe",
+    "atWork": "au travail…",
+    "finished": "fini",
+    "tokens": "{{n}} jetons",
+    "log": {
+      "title": "Journal",
+      "everything": "Tout",
+      "empty": "Rien encore.",
+      "question": "Question : {{text}}",
+      "answer": "Réponse : {{text}}",
+      "step": "Étape {{n}} : {{text}}",
+      "plan_one": "Scénario écrit : {{count}} étape",
+      "plan_other": "Scénario écrit : {{count}} étapes",
+      "launched": "{{who}} part ({{model}})",
+      "finished": "{{who}} revient : {{result}}",
+      "skill": "Charge {{skill}}"
+    }
+  },
   "sessionHud": {
     "left": "{{free}} libres / {{size}}",
     "lifeTitle": "Contexte de la session : {{percent}} % utilisé. Vers 100 %, elle se résume et oublie le détail.",

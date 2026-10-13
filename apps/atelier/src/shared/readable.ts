@@ -30,6 +30,8 @@ export type SubagentCard = {
   endedAt: string | null
   /** its outcome when it didn't finish normally ("arrêté avec la session") */
   status: string
+  /** the first line of its answer: a review's verdict, a demo's outcome */
+  result: string
   duration: number | null
   tokens: number | null
   /** the files it wrote, without duplicates */
@@ -177,6 +179,7 @@ export function structureChapters(
         startedAt: e.at,
         endedAt: null,
         status: '',
+        result: '',
         duration: null,
         tokens: null,
         files: [],
@@ -197,6 +200,7 @@ export function structureChapters(
       const elapsed = Date.parse(e.at) - Date.parse(card.startedAt)
       card.duration = e.duration ?? (Number.isFinite(elapsed) ? Math.max(0, elapsed) : null)
       card.tokens = e.tokens ?? null
+      card.result = e.result ?? ''
       continue
     }
     // Decisions surface, wherever they come from.

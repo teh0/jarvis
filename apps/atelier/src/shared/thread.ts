@@ -84,6 +84,8 @@ export type ThreadEvent = {
   hash?: string
   /** a test command: no visible failure in its output */
   ok?: boolean
+  /** a finished subagent: the first line of its answer (a review's verdict, a demo's outcome) */
+  result?: string
   /** a demo step: its number (0 for the plan); its outcome is in `status` */
   n?: number
   /** the verification plan: its number of steps */
@@ -176,7 +178,7 @@ function textOf(content: unknown): string {
 const tag = (text: string, name: string): string | null =>
   new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(text)?.[1]?.trim() ?? null
 
-type Notification = { callId: string; status: string; duration: number | null; tokens: number | null }
+type Notification = { callId: string; status: string; duration: number | null; tokens: number | null; result: string }
 
 /** The task-end notifications a text carries. */
 export function notifications(text: string): Notification[] {
@@ -191,6 +193,7 @@ export function notifications(text: string): Notification[] {
       status: tag(m[1], 'status') ?? '',
       duration: n('duration_ms'),
       tokens: n('subagent_tokens') ?? n('total_tokens'),
+      result: firstLine((tag(m[1], 'result') ?? '').trim()),
     }
   })
 }
@@ -289,6 +292,7 @@ function finish(
   status: string,
   duration: number | null = null,
   tokens: number | null = null,
+  result = '',
 ): ThreadEvent[] {
   const l = state.launched.get(callId)
   if (!l || l.finished) return []
@@ -304,6 +308,7 @@ function finish(
       duration,
       tokens,
       ...(status ? { status } : {}),
+      ...(result ? { result } : {}),
     },
   ]
 }
@@ -499,14 +504,14 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
 
   if (d.type === 'queue-operation' && d.operation === 'enqueue')
     for (const n of notifications(String(d.content ?? '')))
-      out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens))
+      out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens, truncate(n.result, 140)))
 
   if (d.type === 'user') {
     // A step Jarvis handed the ticket session: the readable view opens a stage on it.
     const stage = agent === 'main' ? /^Étape : ([^,\n]+)/m.exec(textOf(message?.content))?.[1]?.trim() : undefined
     if (stage) out.push({ at, agent, kind: 'stage', text: stage })
     for (const n of notifications(textOf(message?.content)))
-      out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens))
+      out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens, truncate(n.result, 140)))
     if (Array.isArray(message?.content))
       for (const c of message.content as JsonLine[]) {
         if (c?.type !== 'tool_result') continue
@@ -520,7 +525,8 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
           } else {
             const duration = typeof r.totalDurationMs === 'number' ? r.totalDurationMs : null
             const tokens = typeof r.totalTokens === 'number' ? r.totalTokens : null
-            out.push(...finish(state, callId, at, c.is_error ? t('thread.inError') : '', duration, tokens))
+            const answer = firstLine(textOf(c.content).trim())
+            out.push(...finish(state, callId, at, c.is_error ? t('thread.inError') : '', duration, tokens, truncate(answer, 140)))
           }
           continue
         }
