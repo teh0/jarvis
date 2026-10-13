@@ -110,6 +110,8 @@ export function structureChapters(
     stageLabels?: Record<string, string>
     /** a subagent launched under one of these descriptions opens that phase (a ticket carried by jarvis:ticket) */
     subagentStages?: Record<string, string>
+    /** skills that drive the others (jarvis:ticket): they open no chapter, and what they do first goes to the next one */
+    orchestrators?: string[]
     busy?: boolean
   } = {},
 ): Chapter[] {
@@ -151,8 +153,16 @@ export function structureChapters(
       openChapter(e.at, null, e.text)
       continue
     }
+    if (e.kind === 'skill' && e.agent === 'main' && o.orchestrators?.includes(e.text)) continue
     if (e.kind === 'skill' && e.agent === 'main') {
       const c = chapters.at(-1)
+      // An orchestrator's opening work, gathered under « Préparation »: the first real skill takes it over.
+      if (o.orchestrators?.length && c && chapters.length === 1 && c.skill === null && c.label === t('readable.preparation')) {
+        c.skill = e.text
+        c.label = stageLabel(e.text, o.stageLabels)
+        c.key = `0:${e.text}`
+        continue
+      }
       if (c && c.skill === null && c.key.endsWith(`:${c.label}`) && c.label !== t('readable.preparation')) c.skill = e.text
       else openChapter(e.at, e.text)
       continue

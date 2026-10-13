@@ -449,8 +449,14 @@ export default function ReadableView({
     [phase, stageLabels],
   )
   const chapters = useMemo(
-    () => structureChapters(events, { stageLabels: labels, subagentStages, busy: working }),
-    [events, labels, subagentStages, working],
+    () =>
+      structureChapters(events, {
+        stageLabels: labels,
+        subagentStages,
+        orchestrators: phase === 'ticket' ? ['jarvis:ticket'] : [],
+        busy: working,
+      }),
+    [events, labels, subagentStages, phase, working],
   )
 
   // The ticket session (decision 021): its phases' strip, and its agents at work.

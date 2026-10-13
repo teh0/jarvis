@@ -142,6 +142,20 @@ describe('structureChapters, edge cases', () => {
     expect(cards(c[5]).map((x) => x.name)).toEqual(['scenario·1'])
   })
 
+  it('the orchestrator skill opens no phase: what it does before the plan belongs to the plan', () => {
+    const c = structureChapters(
+      [
+        ev('01', 'main', 'skill', 'jarvis:ticket'),
+        ev('02', 'main', 'bash', 'git log'),
+        ev('03', 'main', 'skill', 'jarvis:plan'),
+        ev('04', 'main', 'bash', 'flutter test'),
+      ],
+      { stageLabels: { plan: 'Plan' }, orchestrators: ['jarvis:ticket'] },
+    )
+    expect(c.map((x) => x.label)).toEqual(['Plan'])
+    expect(c[0].actions.map((a) => a.text)).toEqual(['git log', 'flutter test'])
+  })
+
   it('a failing test leaves the summary neutral', () => {
     const c = structureChapters([
       ev('01', 'a·1', 'launched', 'lancé'),
