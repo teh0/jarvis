@@ -101,7 +101,7 @@ export default function Settings({
       <main className="min-h-0 flex-1 overflow-y-auto">
         {/* Two widths. A page of simple settings keeps a reading width,
             aligned left against the menu; a data page (a project: scopes, MCP
-            servers, sheet, Figma) takes the full width, like a table. */}
+            servers, Figma) takes the full width, like a table. */}
         <div className={cn('w-full px-8 py-6', !FULL_WIDTH_SECTIONS.includes(section) && 'max-w-[720px]')}>
           {section === 'mcp' &&
             (survey ? <McpInventory inv={survey} /> : <p className="text-ui text-muted-foreground">{t('app.loadingMcp')}</p>)}

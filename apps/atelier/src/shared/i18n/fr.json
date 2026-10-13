@@ -686,7 +686,6 @@
     "tabs": {
       "scopes": "Sous-projets",
       "mcp": "MCP",
-      "sheet": "Fiche",
       "figma": "Figma"
     },
     "noScopes": "Aucun sous-projet reconnu.",
@@ -695,24 +694,6 @@
       "tool": "outil",
       "example": "exemple"
     }
-  },
-  "projectSheet": {
-    "state": "État",
-    "triedByDemo": "Essayée par une démo",
-    "firstDemo": "La première démo du projet la remplit avec toi, et l’essaie avant de l’enregistrer.",
-    "tried": "Essayée",
-    "neverTried": "Jamais essayée",
-    "toWrite": "À écrire",
-    "address": "Adresse",
-    "signInHelp": "{{help}}. Aucun secret : dis où le trouver.",
-    "plainSecret": "Un secret est écrit en clair. Écris où le trouver (.env.local, trousseau), pas le secret.",
-    "modified": "Modifiée",
-    "history": "Historique",
-    "emptied": "(vidé)",
-    "revertTo": "Revenir à : {{value}}",
-    "revertToEmpty": "Revenir au champ vide",
-    "revert": "Revenir avant",
-    "unsaved": "modifiée, pas encore enregistrée"
   },
   "projectFigmaFiles": {
     "restart": "Redémarre Jarvis pour lier des fichiers Figma.",
@@ -862,24 +843,10 @@
     "screenshotAlt": "Capture de l'étape {{n}}",
     "attempt": "Tentative {{n}}",
     "finishedAt": "finie {{date}}",
-    "planning": "La session lit le ticket et la fiche du projet, puis écrit son plan de vérification.",
+    "planning": "La session lit le ticket et la fondation du projet, puis écrit son plan de vérification.",
     "expected": "Attendu",
     "seen": "Vu",
     "enlarge": "Agrandir la capture",
-    "sheet": {
-      "launch": "Lancer",
-      "launchHelp": "La commande, l’appareil, l’environnement, l’adresse locale",
-      "view": "Voir",
-      "viewHelp": "Où l’on voit le résultat : « l’app sur le simulateur iOS, le back-office dans le navigateur »",
-      "signIn": "Connexion",
-      "signInHelp": "Le compte de test, et où trouver son secret",
-      "verify": "Vérifier",
-      "verifyHelp": "Ce qui prouve que rien n’est cassé",
-      "guardrails": "Garde-fous",
-      "guardrailsHelp": "Ce qu’aucun agent ne fait, même celui qui livre. Rien qui puisse causer des soucis en prod. Si un seul agent a le droit, écris-le (« seule la livraison change la version »).",
-      "releaseProcess": "Livraison",
-      "releaseProcessHelp": "Comment ce projet part en prod, partie par partie : ce que l’agent fait seul, ce qu’il te demande, quand c’est fini, le numéro de version et sa règle, le ton des notes de store."
-    },
     "progress": {
       "demo": "démo",
       "toTest": "à tester {{done}}/{{total}}",
@@ -1192,16 +1159,8 @@
       "atelierStopped": "Jarvis s'est arrêté pendant la livraison : vérifie ce qui est parti."
     },
     "sessions": {
-      "demo": "Démo",
       "ticket": "Session du ticket",
       "cleanup": "Mise au propre"
-    },
-    "author": {
-      "you": "Toi",
-      "release": "Livraison",
-      "session": "Session",
-      "of": "{{source}} de {{ident}}",
-      "setup": "Mise en place"
     }
   },
   "github": {
@@ -1299,15 +1258,14 @@
       "unnamed": "nouveau projet",
       "noParts": "Pas encore de parties",
       "manifest": "le manifeste",
-      "noDesign": "pas de maquette",
-      "sheet": "Fiche",
-      "sheetAccepted": "{{accepted}}/{{total}} acceptées"
+      "noDesign": "pas de maquette"
     },
     "detail": {
       "hint": "Clique une valeur pour la modifier.",
       "choose": "Choisis un dossier dans l’arborescence.",
       "empty": "Pas encore de décision",
       "byYou": "Corrigé par toi.",
+      "acceptCorrected": "Accepter ma version",
       "edit": "Modifier",
       "save": "Enregistrer",
       "root": "Le projet",
@@ -1353,8 +1311,7 @@
       "visibility": "« private » ou « public ».",
       "unknown": "Cette décision n’existe plus.",
       "unchanged": "La valeur n’a pas changé.",
-      "figma": "Un lien vers un fichier ou un dossier Figma.",
-      "secret": "Pas de secret en clair : dis où le trouver (une variable, le trousseau)."
+      "figma": "Un lien vers un fichier ou un dossier Figma."
     },
     "commands": {
       "name": "<nom>",
@@ -1392,8 +1349,7 @@
       "fetch": "Page lue : {{url}}",
       "figma": "Figma → {{name}}",
       "figmaRemoved": "Figma {{name}} retiré",
-      "noDesign": "Figma → pas de maquette pour l’instant",
-      "sheet": "Fiche → {{part}}"
+      "noDesign": "Figma → pas de maquette pour l’instant"
     },
     "token": {
       "set": "Posée",
@@ -1453,7 +1409,7 @@
       "token": "Poser le jeton {{name}}",
       "github": "Créer le dépôt GitHub et pousser",
       "figmaFolder": "Rattacher les fichiers du dossier Figma {{name}}",
-      "sheet": "Compléter la fiche du projet : lancer, voir, vérifier"
+      "setup": "Faire la mise en place depuis la page du projet : lancer, voir, vérifier"
     },
     "manifest": {
       "folded": "Consignes posées par le squelette de `{{folder}}` ; leurs chemins partent de ce dossier.",
@@ -1495,11 +1451,6 @@
     "manifest": "Manifeste",
     "manifestDone": "Ses quatre parties sont écrites.",
     "manifestMissing": "La session l’écrit ; manque : {{parts}}.",
-    "sheet": "Fiche · {{part}}",
-    "sheetAccepted": "Acceptée.",
-    "sheetToAccept": "Par toi : proposée, à accepter ou corriger.",
-    "sheetInJarvis": "Dans la fiche du projet.",
-    "sheetNone": "Pas encore proposée.",
     "mcp": "Serveurs MCP",
     "mcpNone": "Aucun serveur proposé.",
     "server": "MCP · {{name}}",
@@ -1509,18 +1460,6 @@
     "figma": "Figma",
     "figmaUnasked": "Pas encore demandé."
   },
-  "import": {
-    "sheet": {
-      "proposed": "Proposée",
-      "accepted": "Acceptée",
-      "current": "Dans la fiche",
-      "proposal": "Proposée",
-      "none": "Pas encore proposée.",
-      "accept": "Accepter",
-      "correct": "Corriger",
-      "acceptCorrected": "Accepter ma version"
-    }
-  },
   "budget": {
     "soon": "Bientôt : ce que coûtent les agents, projet par projet."
   },
@@ -1529,7 +1468,6 @@
       "create": "Nouveau projet"
     },
     "group": {
-      "sheet": "La fiche · ce que les agents suivent",
       "parts": "Les sous-projets",
       "project": "Ce qu’ils savent du projet",
       "tools": "Ce qu’ils peuvent utiliser",
@@ -1582,9 +1520,6 @@
     },
     "project": {
       "title": "Le projet"
-    },
-    "sheet": {
-      "title": "La fiche"
     },
     "tools": {
       "title": "Les outils"

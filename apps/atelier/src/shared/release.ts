@@ -3,8 +3,8 @@ import type { PrCi } from './pr.js'
 
 /**
  * The release (decisions in .scratch/livraison): a batch of one project's
- * tickets, shipped to prod together by a session that follows the sheet's
- * Release field. This file holds what can be decided without a database or a screen.
+ * tickets, shipped to prod together by a session that follows the project's
+ * `.jarvis/release.md`. This file holds what can be decided without a database or a screen.
  */
 
 /** A release's lifecycle. "Waiting on you" is read from pending asks, not here. */

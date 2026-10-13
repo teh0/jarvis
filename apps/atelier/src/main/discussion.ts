@@ -18,7 +18,7 @@ export function projectSessionRole(kind: ProjectSessionKind, projectName: string
       "pièce validée. Tu ne pousses et n'ouvres la PR que si la personne dit oui. Jarvis lira la",
       'fondation une fois la PR fusionnée.',
       '',
-      ...guardrailsRole('', false).slice(0, 3),
+      ...guardrailsRole().slice(0, 3),
     ].join('\n')
   return [
     `Tu discutes librement avec la personne du projet « ${projectName} », hors de tout ticket.`,
@@ -35,7 +35,7 @@ export function projectSessionRole(kind: ProjectSessionKind, projectName: string
     'serveur « atelier » : il arrive sur le board de Jarvis, déjà accepté ; avec start, son',
     'parcours démarre. Jamais ailleurs : pas de gh issue, pas de fichier.',
     '',
-    ...guardrailsRole('', false).slice(0, 3),
+    ...guardrailsRole().slice(0, 3),
   ].join('\n')
 }
 

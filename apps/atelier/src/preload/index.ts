@@ -7,7 +7,7 @@ import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { BoardStatus } from '../shared/board.js'
 import type { ThreadEvent } from '../shared/thread.js'
-import type { DemoRow, DemoStepRow, ProjectSheet, SheetHistoryEntry, SheetText } from '../shared/demo.js'
+import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { ReleaseRow } from '../shared/release.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
 import type { CreationRow, Decision } from '../shared/creation.js'
@@ -30,8 +30,6 @@ export type CreationStatus = {
   declared: boolean
   /** its GitHub repo, `owner/repo`; null without one */
   github: string | null
-  /** the sheet it already has in Jarvis */
-  sheet: ProjectSheet | null
 }
 
 /** A demo attempt, with its steps and each one's duration. */
@@ -180,17 +178,6 @@ const atelier = {
     ipcRenderer.invoke('demo:mark', ticket, stepId, status, note),
   /** Every step ticked: the result goes to the ticket session. */
   ticketTestResult: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:testResult', ticket),
-  /** A project's sheet, null until someone writes it. */
-  projectSheet: (project: string): Promise<ProjectSheet | null> => ipcRenderer.invoke('projectSheet:read', project),
-  writeProjectSheet: (
-    project: string,
-    f: SheetText,
-  ): Promise<ProjectSheet> => ipcRenderer.invoke('projectSheet:write', project, f),
-  /** A sheet's accepted changes, most recent first, with who proposed them. */
-  sheetHistory: (project: string): Promise<(SheetHistoryEntry & { author: string })[]> =>
-    ipcRenderer.invoke('projectSheet:history', project),
-  /** Revert a part to its value before a change; one more row in the history. */
-  revertChange: (id: number): Promise<void> => ipcRenderer.invoke('projectSheet:revert', id),
   /** A project's own session — the free discussion or the setup: open it (or get the running one), read it, stop it. */
   startProjectSession: (
     project: string,

@@ -1,4 +1,3 @@
-import { SHEET_PARTS } from './demo.js'
 import { MANIFEST_PARTS, parseKey, type Decision, type TreeNode } from './creation.js'
 import type { CreationStepRow } from './creationPlan.js'
 import type { FolderNode } from './types.js'
@@ -12,10 +11,10 @@ import type { FolderNode } from './types.js'
  * GitHub.
  */
 
-export type ReviewGroup = 'sheet' | 'parts' | 'project' | 'tools' | 'settings'
+export type ReviewGroup = 'parts' | 'project' | 'tools' | 'settings'
 
 export type ReviewBlock = {
-  /** sheet.<part>, part:<id>, parts, manifest.<part>, choices, mcp, figma, root */
+  /** part:<id>, parts, manifest.<part>, choices, mcp, figma, root */
   id: string
   group: ReviewGroup
   /** the tree's nodes it stands for: a click on one of them comes here */
@@ -32,8 +31,6 @@ export function reviewBlocks(tree: TreeNode[], decisions: Decision[]): ReviewBlo
     if (b.decisions.length > 0) blocks.push(b)
   }
   const of = (prefix: string): Decision[] => decisions.filter((d) => d.key.startsWith(prefix)).sort((a, b) => a.position - b.position)
-
-  for (const p of SHEET_PARTS) push({ id: `sheet.${p}`, group: 'sheet', nodes: ['sheet', `sheet.${p}`], decisions: of(`sheet.${p}`) })
 
   const parts = tree.filter((n) => n.id.startsWith('part:') && n.decisions.length > 0)
   if (parts.length <= PARTS_ONE_BY_ONE) for (const n of parts) push({ id: n.id, group: 'parts', nodes: [n.id], decisions: n.decisions })
@@ -82,7 +79,7 @@ export type LiveState = 'todo' | 'running' | 'done' | 'failed' | 'skipped'
 export function liveStateOf(node: TreeNode, steps: CreationStepRow[]): LiveState | null {
   const at = (id: string): LiveState | null => steps.find((x) => x.id === id)?.state ?? null
   // What lives in Jarvis exists once the project is declared there.
-  if (node.inJarvis || node.id === 'sheet' || node.id.startsWith('sheet.')) return at('declare')
+  if (node.inJarvis) return at('declare')
   if (node.id === 'root') return at('folder')
   if (node.id.startsWith('part:')) {
     const folder = node.decisions[0]?.value ?? ''
@@ -121,17 +118,16 @@ export function withDisk(tree: TreeNode[], folders: FolderNode[]): TreeNode[] {
 /**
  * The review one point at a time (Theo, 2026-10-12: « point par point ça passe
  * mieux »): a point is one thing to read and validate — the project's name,
- * its sub-projects, what it is, its choices, each part of the sheet,
- * the servers, the designs —, then the end (Ajouter or Créer). Grouped as the
+ * its sub-projects, what it is, its choices, the servers, the designs —, then the end (Ajouter or Créer). Grouped as the
  * agents need them; the sub-projects of a project being created make one
  * point, not one each.
  */
-export type PointGroup = 'project' | 'sheet' | 'tools'
+export type PointGroup = 'project' | 'tools'
 
 export type ReviewPoint = { id: string; group: PointGroup; blocks: ReviewBlock[] }
 
-const POINT_GROUP: Record<ReviewGroup, PointGroup> = { settings: 'project', parts: 'project', project: 'project', sheet: 'sheet', tools: 'tools' }
-const GROUP_ORDER: PointGroup[] = ['project', 'sheet', 'tools']
+const POINT_GROUP: Record<ReviewGroup, PointGroup> = { settings: 'project', parts: 'project', project: 'project', tools: 'tools' }
+const GROUP_ORDER: PointGroup[] = ['project', 'tools']
 
 export function pointsOf(blocks: ReviewBlock[]): ReviewPoint[] {
   const points: ReviewPoint[] = []

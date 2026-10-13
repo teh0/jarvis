@@ -9,10 +9,9 @@ import { CREATION_FOLDER_ID, CREATION_TERMINAL_KEY, readinessOf, tokenVarsOf, tr
 import { aiDone, readyLines } from '../../shared/readiness'
 import { nextPoint, pointDone, pointsOf, reviewBlocks, withDisk, type PointGroup, type ReviewBlock, type ReviewPoint } from '../../shared/review'
 import type { FolderNode } from '../../shared/types'
-import { SHEET_FIELDS, type ProjectSheet } from '../../shared/demo'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DecisionRow, PartRows, ReviewProgress, RunBlock, StructureTree } from './CreationReview'
-import { SheetPartRow } from './CreationReady'
+import { TextDecisionRow } from './CreationReady'
 import { RowGroup, SettingsSection } from '@/components/design/settings'
 import type { ConversationLine } from '../../shared/conversation'
 import { planOf } from '../../shared/creationPlan'
@@ -47,13 +46,11 @@ function reviewOf(s: CreationStatus, folders: FolderNode[]) {
 
 const GROUP_TITLES: Record<PointGroup, MessageKey> = {
   project: 'steps.project.title',
-  sheet: 'steps.sheet.title',
   tools: 'steps.tools.title',
 }
 
 /** A point's name, in the list and above it. */
 function pointTitle(id: string): string {
-  if (id.startsWith('sheet.')) return SHEET_FIELDS.find((f) => `sheet.${f.id}` === id)?.name ?? id
   const keys: Record<string, MessageKey> = {
     root: 'review.block.root',
     parts: 'review.group.parts',
@@ -68,10 +65,10 @@ function pointTitle(id: string): string {
 }
 
 /**
- * « Mise en place »: creating a project with the AI (ticket 15), point by point (Theo, 2026-10-12): one thing on screen at
- * a time — the name, the sub-projects, what the project is, its
- * choices, each part of the sheet, the servers, the designs — then Ajouter or
- * Créer. On the left the points, as the settings' navigation, each with its
+ * « Mise en place »: creating a project with the AI (ticket 15), point by point
+ * (Theo, 2026-10-12): one thing on screen at a time — the name, the
+ * sub-projects, what the project is, its choices, the servers, the designs —
+ * then Créer. On the left the points, as the settings' navigation, each with its
  * state; in the middle the point, « Valider » moving on to the next one left;
  * on the right Jarvis, always there. Everything is read from the draft and the
  * session's transcript, every second and a half, like the rest of Jarvis.
@@ -183,7 +180,7 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
   const { base, tree, blocks, points } = reviewOf(s, folders)
   const current = point ?? 'describe'
   const shown = points.find((p) => p.id === current) ?? null
-  const ready = readyLines(decisions, { declared: s.declared, github: s.github, sheet: s.sheet, env })
+  const ready = readyLines(decisions, { declared: s.declared, github: s.github, env })
   const running = run !== null && creation.state !== 'open'
   const failedRun = run !== null && creation.state === 'open' && run.steps.some((x) => x.state === 'failed')
   const created = creation.state === 'created'
@@ -334,7 +331,7 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
       ) : (
         <SettingsSection title={t('steps.finish.summaryCreate')}>
           <RowGroup>
-            {(['project', 'sheet', 'tools'] as PointGroup[])
+            {(['project', 'tools'] as PointGroup[])
               .map((g) => ({ g, mine: points.filter((p) => p.group === g) }))
               .filter((x) => x.mine.length > 0)
               .map(({ g, mine }) => {
@@ -359,19 +356,12 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
         </SettingsSection>
       )
     if (!shown) return <p className="pt-2 text-ui text-muted-foreground">{t('steps.describe.empty')}</p>
-    // A point that is one text (a part of the sheet, of the manifest): the text itself, a click corrects it.
-    const lone = shown.id.startsWith('sheet.') || shown.id.startsWith('manifest.')
+    // A point that is one text (a part of the manifest): the text itself, a click corrects it.
+    const lone = shown.id.startsWith('manifest.')
     const text = lone ? (shown.blocks[0]?.decisions[0] ?? null) : null
     const body = lone ? (
       <div>
-        <SheetPartRow
-          key={shown.id}
-          bare
-          name=""
-          current={shown.id.startsWith('sheet.') ? ((s.sheet as ProjectSheet | null)?.[shown.id.slice('sheet.'.length) as keyof ProjectSheet]?.trim() ?? '') : ''}
-          proposal={text}
-          lit={false}
-        />
+        <TextDecisionRow key={shown.id} proposal={text} />
         {text?.why && <p className="mt-4 font-mono text-note text-muted-foreground">{text.why}</p>}
       </div>
     ) : shown.id === 'parts' ? (
@@ -544,7 +534,7 @@ export default function Creation({ onClose }: { onClose: () => void }): React.JS
                     current={current}
                     onGo={setPoint}
                     columns={[
-                      ...(['project', 'sheet', 'tools'] as PointGroup[])
+                      ...(['project', 'tools'] as PointGroup[])
                         .map((g) => ({
                           id: g,
                           name: t(GROUP_TITLES[g]),

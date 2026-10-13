@@ -140,7 +140,7 @@ import {
   type Document as TicketDocument,
   type View,
 } from '../../shared/layout'
-import { figmaChoices, isDevice, isFigmaLink, nameFromLink, isMobileProject, isWebProject, addressIn } from '../../shared/figma'
+import { figmaChoices, isDevice, isFigmaLink, nameFromLink, isMobileProject, isWebProject } from '../../shared/figma'
 import { registerTicket, type TicketContext } from './lib/ticketActions'
 import { ContextGauge, dollars, useSessionUsage, useContextWindow } from './SessionUsage'
 
@@ -266,16 +266,16 @@ export default function TicketCapture({
     return () => ro.disconnect()
   }, [workArea])
   // The ticket's Figma screen and the project's Figma files decide the tools
-  // at the bottom of the bar. The sheet only gives the Browser its first
-  // address, the one written in « Lancer ».
+  // at the bottom of the bar. The foundation gives the Browser its first
+  // address: the `url` of the part seen in the browser (jarvis.yaml).
   const [figmaLink, setFigmaLink] = useState('')
   const [browserAddress, setBrowserAddress] = useState('')
   const projectFigmaFiles = useFigmaFiles(onResume.project)
   const figmaAccounts = useFigmaAccounts()
   useEffect(() => {
     void window.atelier
-      .projectSheet(onResume.project)
-      .then((f) => setBrowserAddress(f ? addressIn(f.launch) : ''))
+      .foundation(onResume.project)
+      .then((r) => setBrowserAddress(r.foundation?.parts.find((p) => p.see === 'browser' && p.url)?.url ?? ''))
       .catch(() => setBrowserAddress(''))
   }, [onResume.project])
   // Bumped when the agent writes — and only the agent. That is what tells

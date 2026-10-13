@@ -50,7 +50,7 @@ export function StructureTree({
   flash: Set<string>
   onSelect: (block: string) => void
 }): React.JSX.Element {
-  const shown = tree.filter((n) => !n.inJarvis && n.id !== 'sheet' && n.id !== 'root')
+  const shown = tree.filter((n) => !n.inJarvis && n.id !== 'root')
 
   const row = (n: TreeNode, depth: number): React.JSX.Element => {
     const block = blockOfNode(blocks, n.id)
@@ -77,10 +77,10 @@ export function StructureTree({
             <StackLogo stack={n.stack} size={14} />
           ) : (
             <span className="flex size-3.5 shrink-0 items-center justify-center text-trait">
-              {n.inJarvis || n.id === 'sheet' ? <PenTool className="size-3.5" /> : n.file ? <FileText className="size-3.5" /> : <Folder className="size-3.5" />}
+              {n.inJarvis ? <PenTool className="size-3.5" /> : n.file ? <FileText className="size-3.5" /> : <Folder className="size-3.5" />}
             </span>
           )}
-          <span className={cn('min-w-0 truncate', !n.inJarvis && n.id !== 'sheet' && 'font-mono')}>{n.name || t('creation.tree.unnamed')}</span>
+          <span className={cn('min-w-0 truncate', !n.inJarvis && 'font-mono')}>{n.name || t('creation.tree.unnamed')}</span>
           {n.stack && <span className="min-w-0 shrink truncate text-note text-muted-foreground">{n.stack}</span>}
         </button>
         <span className="ml-auto flex shrink-0 items-center gap-1 font-mono text-note text-muted-foreground">

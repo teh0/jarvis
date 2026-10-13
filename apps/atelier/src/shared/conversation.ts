@@ -1,5 +1,4 @@
 import { t } from './i18n/index.js'
-import { SHEET_FIELDS, isSheetPart } from './demo.js'
 import { CREATION_KICKOFF, MANIFEST_PARTS, PROJECT_FIELDS, parseCorrection, type ManifestPart, type ProjectField } from './creation.js'
 
 /**
@@ -98,11 +97,6 @@ function activityOf(name: string, e: JsonLine, at: string): ConversationLine | n
       const part = s(e.part) as ManifestPart
       if (!(MANIFEST_PARTS as readonly string[]).includes(part)) return null
       return { kind: 'activity', at, text: t('creation.activity.manifest', { part: t(`creation.field.${part}`) }), key: `manifest.${part}` }
-    }
-    case 'creation_sheet_propose': {
-      const part = s(e.part)
-      if (!isSheetPart(part)) return null
-      return { kind: 'activity', at, text: t('creation.activity.sheet', { part: SHEET_FIELDS.find((f) => f.id === part)?.name ?? part }), key: `sheet.${part}` }
     }
     default:
       return null

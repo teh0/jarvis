@@ -49,9 +49,7 @@ import {
   demoOutcome,
   testResultMessage,
   demoProgress,
-  PLACEHOLDER_SHEET,
   type DemoRow,
-  type ProjectSheet,
   type DemoFacts,
 } from '../shared/demo.js'
 import { openPr, readPr } from './pr.js'
@@ -759,10 +757,10 @@ app.whenReady().then(() => {
    * server; the ticket session goes from the interview to code in the same
    * thread, so it writes and runs commands.
    */
-  /** A ticket's project sheet: each session receives its parts of it. Null if it has none. */
-  const sheetOf = (id: string): ProjectSheet | null => {
-    const project = localTicket(id)?.project
-    return project ? demos.projectSheet(project) : null
+  /** Whether a ticket's project has its foundation (`.jarvis/`), read in its worktree first. */
+  const hasFoundationOf = (id: string): boolean => {
+    const t = localTicket(id)
+    return foundationOf(t?.worktree || t?.project || '').foundation !== null
   }
 
   const sessionProfileOf = (
@@ -782,12 +780,11 @@ app.whenReady().then(() => {
       // The ticket session (decision 023): the jarvis:ticket skill carries the ticket.
       // Its first message is the one that opened it (start, resume, AI demo).
       const t = localTicket(id)
-      const { foundation } = foundationOf(t?.worktree || t?.project || '')
       const kickoff = stepExtras.get(termKey(id, TICKET)) ?? null
       stepExtras.delete(termKey(id, TICKET))
       mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
       return {
-        role: ticketSkillRole({ number: t?.number ?? null, hasFoundation: foundation !== null, sheetGuardrails: sheetOf(id)?.guardrails ?? '' }),
+        role: ticketSkillRole({ number: t?.number ?? null, hasFoundation: hasFoundationOf(id) }),
         kickoff,
         canWrite: true,
         plugins: plugin ? [plugin] : [],
@@ -796,7 +793,7 @@ app.whenReady().then(() => {
       }
     }
     return {
-      role: cleanupRole(localTicket(id)?.type ?? d.type, sheetOf(id)),
+      role: cleanupRole(localTicket(id)?.type ?? d.type, hasFoundationOf(id)),
       kickoff: CLEANUP_KICKOFF,
       canWrite: false,
       plugins: plugin ? [plugin] : [],
@@ -1713,7 +1710,7 @@ app.whenReady().then(() => {
   /**
    * Start a release: a database row, a detached folder on the up-to-date main
    * branch, and a FRESH session that follows the release method and the
-   * sheet's Release field. One at a time per project; the project's folder is
+   * project's `.jarvis/release.md`. One at a time per project; the project's folder is
    * never touched.
    */
   const startRelease = async (
@@ -1744,7 +1741,7 @@ app.whenReady().then(() => {
           command: 'claude',
           args: [
             '--session-id', session,
-            '--append-system-prompt', [releases.releaseRole(demos.projectSheet(project), existsSync(join(folder, '.jarvis', 'jarvis.yaml'))), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
+            '--append-system-prompt', [releases.releaseRole(existsSync(join(folder, '.jarvis', 'jarvis.yaml'))), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
             // Bash: merge, tag, follow a deployment. No Agent: the release
             // follows a process, it doesn't explore.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
@@ -1897,7 +1894,6 @@ app.whenReady().then(() => {
       // What « Prêt pour un premier ticket » reads beyond the draft (ticket 17).
       declared: c.project !== '' && declaredProjects().some((x) => x.path === c.project),
       github: c.project ? cachedSlug(c.project) : null,
-      sheet: c.project ? demos.projectSheet(c.project) : null,
     }
   }
 
@@ -2301,28 +2297,6 @@ app.whenReady().then(() => {
     })
   }
 
-  // ── A project's sheet (decision 012) ────────────────────────────────────
-  ipcMain.handle('projectSheet:read', (_e, project: string) => demos.projectSheet(project))
-  ipcMain.handle('projectSheet:write', (_e, project: string, f) => demos.writeProjectSheet(project, f))
-  // Who proposed each change, phrased as it reads: "Toi", "Démo de BAS-44".
-  ipcMain.handle('projectSheet:history', (_e, project: string) =>
-    demos.sheetHistory(project).map((m) => {
-      const t = m.ticket ? localTicket(m.ticket) : null
-      const ident = t ? displayIdOf(t) : ''
-      const source =
-        m.source === 'demo'
-          ? tr('main.sessions.demo')
-          : m.source === 'release'
-            ? tr('main.author.release')
-            : m.source === 'setup'
-              ? tr('main.author.setup')
-              : tr('main.author.session')
-      const author =
-        m.source === 'main' ? tr('main.author.you') : ident ? tr('main.author.of', { source, ident }) : source
-      return { ...m, author }
-    }),
-  )
-  ipcMain.handle('projectSheet:revert', (_e, id: number) => demos.revertChange(id))
   ipcMain.handle('project:icon', (_e, project: string) => projectIcons.projectIcon(project))
   ipcMain.handle('project:setIcon', (_e, project: string, bytes: Uint8Array, type: string) => {
     try {
@@ -2405,7 +2379,7 @@ app.whenReady().then(() => {
   ipcMain.handle('prompts:preview', (_e, type: TicketType) => {
     const ticketSession = {
       name: tr('main.sessions.ticket'),
-      role: ticketSkillRole({ number: null, hasFoundation: true, sheetGuardrails: '' }),
+      role: ticketSkillRole({ number: null, hasFoundation: true }),
       kickoff: skillMessages.kickoff,
       tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
       canWrite: true,
@@ -2413,7 +2387,7 @@ app.whenReady().then(() => {
     return [
       {
         name: tr('main.sessions.cleanup'),
-        role: cleanupRole(type, PLACEHOLDER_SHEET),
+        role: cleanupRole(type, true),
         kickoff: CLEANUP_KICKOFF,
         tools: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',
         canWrite: false,

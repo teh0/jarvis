@@ -36,8 +36,6 @@ const CREATION_TOOLS = [
   '  creation_mcp_set       un serveur MCP qui sert ce projet : son usage, ses jetons (noms de variables)',
   '  creation_figma_set     un fichier ou dossier Figma rattaché, avec son compte, ou « pas de maquette pour l’instant »',
   '  creation_manifest_set  une partie du manifeste : Produit, Technique, Structure, Choix structurants',
-  '  creation_sheet_propose une partie de la fiche (Lancer, Voir, Entrer, Vérifier, Garde-fous, Livraison) ;',
-  '                         l’utilisateur l’accepte ou la corrige à l’écran',
   '  ask                    poser une ou plusieurs questions ; elles s’affichent en cartes',
   '',
   'Une décision « retenue » a été corrigée ou confirmée par l’utilisateur à l’écran : l’outil',

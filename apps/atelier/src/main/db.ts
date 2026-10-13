@@ -9,7 +9,6 @@ import type {
 } from '../shared/entities.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 import type { ScopeChoice } from '../shared/setup.js'
-import { viewAsSentence, withAddress } from '../shared/demo.js'
 import type { CreationRow, Decision } from '../shared/creation.js'
 import type { CreationStepRow, CreationTodoRow, PlanStep, Todo } from '../shared/creationPlan.js'
 
@@ -935,6 +934,54 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
 
 /** Each step's name, in order: a test replays a step by its name. */
 export const STEP_NAMES = STEPS.map((s) => s.name)
+
+// ── For the old project sheet's migrations ──────────────────────────────────
+
+/**
+ * The old fixed values of « Voir », as the sentence that replaces them. Stored
+ * text read by the agents: in French.
+ */
+const VIEWER_WORDS: Record<string, string> = {
+  'ios-simulator': 'simulateur iOS',
+  'android-emulator': 'émulateur Android',
+  browser: 'navigateur',
+  terminal: 'terminal',
+  none: 'aucun',
+}
+
+/**
+ * « Voir » as a sentence: the old stored list (`["ios-simulator","browser"]`),
+ * an old single value or an array becomes « Simulateur iOS et navigateur ».
+ * Anything else is already free text, and is kept as written.
+ */
+export function viewAsSentence(raw: unknown): string {
+  let items: unknown[] | null = null
+  if (Array.isArray(raw)) items = raw
+  else if (typeof raw === 'string') {
+    const s = raw.trim()
+    if (s.startsWith('[')) {
+      try {
+        const parsed: unknown = JSON.parse(s)
+        if (Array.isArray(parsed)) items = parsed
+      } catch {
+        /* not a list: free text */
+      }
+    } else if (s && s.split(',').every((x) => x.trim() in VIEWER_WORDS)) items = s.split(',')
+    if (items === null) return s
+  } else return ''
+  const words = [...new Set(items.map((x) => String(x).trim()))].map((x) => VIEWER_WORDS[x] ?? x).filter(Boolean)
+  if (words.length === 0) return ''
+  const sentence = words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} et ${words.at(-1)}`
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1)
+}
+
+/** « Lancer » with the old « Adresse » field in it, unless it already says it. */
+export function withAddress(launch: string, url: string): string {
+  const u = url.trim()
+  const l = launch.trim()
+  if (!u || l.includes(u)) return l
+  return l ? `${l}\n\nAdresse : ${u}` : `Adresse : ${u}`
+}
 
 const tableNames = (d: DatabaseSync): string[] =>
   (d.prepare("select name from sqlite_master where type='table'").all() as { name: string }[]).map(

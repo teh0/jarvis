@@ -1,6 +1,5 @@
 import { t } from './i18n/index.js'
 import { MANIFEST_PARTS, parseKey, serverOf, type Decision } from './creation.js'
-import { SHEET_FIELDS, SHEET_PARTS, type SheetText } from './demo.js'
 
 /**
  * « Prêt pour un premier ticket » (.scratch/onboarding/issues/16): the init
@@ -12,7 +11,7 @@ import { SHEET_FIELDS, SHEET_PARTS, type SheetText } from './demo.js'
 export type ReadyState = 'done' | 'todo' | 'optional'
 
 export type ReadyLine = {
-  /** project, github, parts, manifest, sheet.<part>, mcp or mcp.<name>, figma */
+  /** project, github, parts, manifest, mcp or mcp.<name>, figma */
   id: string
   label: string
   state: ReadyState
@@ -28,8 +27,6 @@ export type ReadyFacts = {
   declared: boolean
   /** its GitHub repo, `owner/repo`; null when it has none (yet) */
   github: string | null
-  /** the sheet the project already has in Jarvis; null when none */
-  sheet: Partial<SheetText> | null
   /** whether each token variable is set: presence only, never the value */
   env: Record<string, boolean>
 }
@@ -68,16 +65,6 @@ export function readyLines(decisions: Decision[], facts: ReadyFacts): ReadyLine[
       : line('manifest', t('ready.manifest'), 'todo', t('ready.manifestMissing', { parts: missing.map((m) => t(`creation.field.${m}`)).join(', ') })),
   )
 
-  for (const p of SHEET_PARTS) {
-    const label = t('ready.sheet', { part: SHEET_FIELDS.find((f) => f.id === p)?.name ?? p })
-    const proposal = at(`sheet.${p}`)
-    const inSheet = !!facts.sheet?.[p]?.trim()
-    if (proposal?.state === 'kept') out.push(line(`sheet.${p}`, label, 'done', t('ready.sheetAccepted')))
-    else if (proposal) out.push(line(`sheet.${p}`, label, 'todo', t('ready.sheetToAccept')))
-    else if (inSheet) out.push(line(`sheet.${p}`, label, 'done', t('ready.sheetInJarvis')))
-    else out.push(line(`sheet.${p}`, label, 'todo', t('ready.sheetNone')))
-  }
-
   const servers = decisions.flatMap((x) => serverOf(x) ?? [])
   if (servers.length === 0) out.push(line('mcp', t('ready.mcp'), 'optional', t('ready.mcpNone')))
   for (const s of servers) {
@@ -103,13 +90,10 @@ export function readyLines(decisions: Decision[], facts: ReadyFacts): ReadyLine[
 
 /**
  * The AI's part is written: the sub-projects, the four parts of the manifest,
- * a proposal for each part of the sheet. What remains is yours — the screen
+ * What remains is yours — the screen
  * says it's finished (langage.md: « Fini », Linear's `complete`).
  */
 export function aiDone(lines: ReadyLine[]): boolean {
   const at = (id: string): ReadyLine | undefined => lines.find((l) => l.id === id)
-  const sheetProposed = lines
-    .filter((l) => l.id.startsWith('sheet.'))
-    .every((l) => l.state === 'done' || l.detail === t('ready.sheetToAccept'))
-  return at('parts')?.state === 'done' && at('manifest')?.state === 'done' && sheetProposed
+  return at('parts')?.state === 'done' && at('manifest')?.state === 'done'
 }

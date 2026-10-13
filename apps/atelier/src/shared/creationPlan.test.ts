@@ -114,7 +114,7 @@ describe('the steps that create the project', () => {
     expect(cmds.some((c) => c.startsWith('firebase'))).toBe(false)
     // No JS part: no workspace, no install.
     expect(cmds).not.toContain('npx --yes pnpm@10 install')
-    expect(plan.todos.map((x) => x.id)).toEqual(['firebase:backend', 'flutterfire:backend', 'supabase:db', 'github', 'sheet'])
+    expect(plan.todos.map((x) => x.id)).toEqual(['firebase:backend', 'flutterfire:backend', 'supabase:db', 'github', 'setup'])
   })
 
   it('name an app identifier Flutter accepts', () => {
@@ -129,7 +129,7 @@ describe('the steps that create the project', () => {
 
   it('ask for the tokens that are not set, and for the servers without a configuration', () => {
     const plan = planOf(FITCOACH, { github: true, env: {} })
-    expect(plan.todos.map((x) => x.id)).toEqual(['mcp:figma', 'token:STRIPE_SECRET_KEY', 'sheet'])
+    expect(plan.todos.map((x) => x.id)).toEqual(['mcp:figma', 'token:STRIPE_SECRET_KEY', 'setup'])
     expect(planOf(FITCOACH, { github: true, env: { STRIPE_SECRET_KEY: true } }).todos.map((x) => x.id)).not.toContain('token:STRIPE_SECRET_KEY')
   })
 

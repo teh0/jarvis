@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import {
-  STEP_NAMES, localTickets, migrate, takeRequest, putTicket, setRequest,
+  STEP_NAMES, localTickets, migrate, viewAsSentence, withAddress, takeRequest, putTicket, setRequest,
   declareProject, forgetProject, scopeChoices, setScopeChoices,
   openCreation, setCreationSession, creationDecisions, keepDecision, abandonCreation, open, dbPath,
   saveCreationRun, setCreationStep, creationRun, setCreationTodo, setCreationState, recoverInterruptedCreations,
@@ -356,5 +356,35 @@ describe('Figma accounts (ticket 18)', () => {
     ])
     expect(d.prepare('select * from figma_account').all()).toEqual([])
     expect(d.prepare('select * from figma_view').all()).toEqual([])
+  })
+})
+
+describe('« Voir » as a sentence (the old fixed value, taken over)', () => {
+  it('turns the stored list, or an old single value, into a French sentence', () => {
+    expect(viewAsSentence('["ios-simulator","browser"]')).toBe('Simulateur iOS et navigateur')
+    expect(viewAsSentence('ios-simulator')).toBe('Simulateur iOS')
+    expect(viewAsSentence('["ios-simulator","android-emulator","browser"]')).toBe(
+      'Simulateur iOS, émulateur Android et navigateur',
+    )
+    expect(viewAsSentence(['browser'])).toBe('Navigateur')
+    expect(viewAsSentence('["none"]')).toBe('Aucun')
+    expect(viewAsSentence('[]')).toBe('')
+    expect(viewAsSentence('')).toBe('')
+  })
+  it('keeps free text as written: nothing is lost', () => {
+    expect(viewAsSentence("l'app sur le simulateur iOS, le back-office dans le navigateur")).toBe(
+      "l'app sur le simulateur iOS, le back-office dans le navigateur",
+    )
+  })
+})
+
+describe('the address joins « Lancer »', () => {
+  it('is added after the launch text, unless already there', () => {
+    expect(withAddress('pnpm dev', 'http://localhost:5173')).toBe('pnpm dev\n\nAdresse : http://localhost:5173')
+    expect(withAddress('', 'http://localhost:5173')).toBe('Adresse : http://localhost:5173')
+    expect(withAddress('pnpm dev, puis http://localhost:5173', 'http://localhost:5173')).toBe(
+      'pnpm dev, puis http://localhost:5173',
+    )
+    expect(withAddress('flutter run', '  ')).toBe('flutter run')
   })
 })

@@ -27,8 +27,6 @@ const DRAFT: Decision[] = [
   d('manifest.choices', '- Stripe : paiement sur la landing.'),
   d('choice.payments', 'Stripe'),
   d('mcp.figma', 'figma'),
-  d('sheet.verify', 'pnpm test'),
-  d('sheet.launch', 'pnpm dev'),
 ]
 
 const step = (id: string, state: CreationStepRow['state']): CreationStepRow =>
@@ -38,7 +36,7 @@ describe('the review', () => {
   const blocks = reviewBlocks(treeOf(DRAFT), DRAFT)
 
   it('cuts the draft into blocks, in the order the agents need them, the empty ones left out', () => {
-    expect(blocks.map((b) => b.id)).toEqual(['sheet.launch', 'sheet.verify', 'part:landing', 'part:mobile', 'manifest.product', 'choices', 'mcp', 'root'])
+    expect(blocks.map((b) => b.id)).toEqual(['part:landing', 'part:mobile', 'manifest.product', 'choices', 'mcp', 'root'])
     expect(blocks.find((b) => b.id === 'part:mobile')?.decisions.map((x) => x.key)).toEqual(['part.mobile', 'part.mobile.stack'])
   })
 
@@ -52,14 +50,13 @@ describe('the review', () => {
   it('counts a block seen once nothing in it is only proposed', () => {
     expect(isSeen(blocks.find((b) => b.id === 'root')!)).toBe(true)
     expect(isSeen(blocks.find((b) => b.id === 'manifest.product')!)).toBe(false)
-    expect(reviewCount(blocks)).toEqual({ seen: 1, total: 8 })
+    expect(reviewCount(blocks)).toEqual({ seen: 1, total: 6 })
   })
 
   it('leads a node of the tree to its block, and says it seen when all its blocks are', () => {
     expect(blockOfNode(blocks, 'agents')).toBe('manifest.product')
     expect(blockOfNode(blocks, 'group:apps')).toBeNull()
     expect(nodeSeen(blocks, 'root')).toBe(true)
-    expect(nodeSeen(blocks, 'sheet')).toBe(false)
     expect(nodeSeen(blocks, 'group:apps')).toBe(false)
   })
 })
@@ -74,7 +71,6 @@ describe('the tree while Jarvis creates the project', () => {
     expect(liveStateOf(at('group:apps'), steps)).toBe('done')
     expect(liveStateOf(at('part:mobile'), steps)).toBe('running')
     expect(liveStateOf(at('agents'), steps)).toBe('todo')
-    expect(liveStateOf(at('sheet'), steps)).toBe('todo')
     expect(liveStateOf(at('mcp'), steps)).toBeNull()
     expect(liveStateOf({ ...at('root'), inJarvis: true }, steps)).toBe('todo')
   })
@@ -108,8 +104,6 @@ describe('point by point', () => {
       ['parts', 'project', 2],
       ['manifest.product', 'project', 1],
       ['choices', 'project', 1],
-      ['sheet.launch', 'sheet', 1],
-      ['sheet.verify', 'sheet', 1],
       ['mcp', 'tools', 1],
     ])
   })

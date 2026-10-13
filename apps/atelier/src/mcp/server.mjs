@@ -79,7 +79,6 @@ function renderTicket() {
   return `${body || ''}\n\n## Découvert en route\n\n${addedLines}\n`
 }
 
-/** The ticket's project: its path on disk, which names its sheet. */
 /** A release session carries "release-<n>" in place of a ticket. */
 const RELEASE_ID = PHASE === 'release' ? Number(TICKET.replace(/^release-/, '')) || 0 : 0
 
@@ -96,22 +95,6 @@ const displayIdOf = (t) => {
   const raw = words.length === 0 ? 'TCK' : words.length >= 3 ? words.slice(0, 3).map((m) => m[0]).join('') : words.join('')
   return `${raw.slice(0, 3).toUpperCase()}-${t.number}`
 }
-
-/** Same rule as shared/demo.ts (hasPlainSecret): the sheet says WHERE, never what. */
-const containsSecret = (t) => {
-  const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
-  for (const m of t.matchAll(re)) if (!/^[A-Z0-9_]+$/.test(m[1])) return true
-  return false
-}
-
-/** A sheet change goes into its history, in this session's name. */
-const recordSheetChange = (project, field, before, after, reason) =>
-  db
-    .prepare(
-      `insert into sheet_history (project, field, value_before, value_after, source, ticket, reason, at)
-       values (?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(project, field, before, after, PHASE, TICKET, reason, now())
 
 /**
  * The design to follow: the ticket's Figma screen, then the project's Figma
@@ -172,66 +155,6 @@ function framelinkOf(account) {
   const accounts = figmaAccountsList()
   const a = accounts.find((x) => x.id === account) ?? accounts[0]
   return a && a.mcp ? `figma-${a.slug}` : ''
-}
-
-/**
- * The sheet's parts, all free text (ticket 13). Same list and names as
- * shared/demo.ts (SHEET_PARTS, PART_LABELS).
- */
-const SHEET_PARTS = ['launch', 'view', 'sign_in', 'verify', 'guardrails', 'release_process']
-const PART_LABELS = {
-  launch: 'Lancer',
-  view: 'Voir',
-  sign_in: 'Entrer',
-  verify: 'Vérifier',
-  guardrails: 'Garde-fous',
-  release_process: 'Livraison',
-}
-
-/**
- * « Voir » as a sentence, for an old call that still sends the fixed values.
- * Same rule as shared/demo.ts (viewAsSentence): a list or a known value
- * becomes « Simulateur iOS et navigateur », free text is kept as written.
- */
-const VIEWER_WORDS = {
-  'ios-simulator': 'simulateur iOS',
-  'android-emulator': 'émulateur Android',
-  browser: 'navigateur',
-  terminal: 'terminal',
-  none: 'aucun',
-}
-const viewAsSentence = (raw) => {
-  let items = null
-  if (Array.isArray(raw)) items = raw
-  else if (typeof raw === 'string') {
-    const s = raw.trim()
-    if (s.startsWith('[')) {
-      try {
-        const parsed = JSON.parse(s)
-        if (Array.isArray(parsed)) items = parsed
-      } catch {
-        /* not a list: free text */
-      }
-    } else if (s && s.split(',').every((x) => x.trim() in VIEWER_WORDS)) items = s.split(',')
-    if (items === null) return s
-  } else return ''
-  const words = [...new Set(items.map((x) => String(x).trim()))].map((x) => VIEWER_WORDS[x] ?? x).filter(Boolean)
-  if (words.length === 0) return ''
-  const sentence = words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} et ${words.at(-1)}`
-  return sentence.charAt(0).toUpperCase() + sentence.slice(1)
-}
-
-/** « Lancer » with an old call's « url » in it. Same rule as shared/demo.ts (withAddress). */
-const withAddress = (launch, url) => {
-  const u = url.trim()
-  const l = launch.trim()
-  if (!u || l.includes(u)) return l
-  return l ? `${l}\n\nAdresse : ${u}` : `Adresse : ${u}`
-}
-
-const projectSheet = () => {
-  const p = ticketProject()
-  return p ? (db.prepare('select * from project_sheet where project = ?').get(p) ?? null) : null
 }
 
 /** The demo THIS session is running: the one carrying its id, otherwise the ticket's running one. */
@@ -557,93 +480,15 @@ const TOOLS = [
     },
   },
   {
-    name: 'project_sheet_read',
-    description:
-      "Lire la fiche du projet, en parties de texte libre : Lancer (launch), Voir (view), Entrer (sign_in), Vérifier (verify), Garde-fous (guardrails, ce qu'aucun agent ne fait), Livraison (release_process, comment il part en prod), et si elle a été essayée. Avec « part », une seule partie. Dit aussi quand elle manque.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        part: {
-          type: 'string',
-          enum: SHEET_PARTS,
-          description: 'facultatif : la seule partie à lire ; sans, la fiche entière',
-        },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'project_sheet_write',
-    description:
-      "Enregistrer la fiche du projet, ENTIÈRE, une fois ESSAYÉE : tu as lancé l'app comme elle le dit, tu y es entré, tu as pris une capture. Aucun secret : elle dit où le trouver (« .env.local, TEST_PASSWORD »), un secret écrit en clair est refusé. Chaque partie est un texte libre, un paragraphe par sous-projet s'il y en a plusieurs ; laisse vide ce qui ne s'applique pas.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        launch: {
-          type: 'string',
-          description: "Lancer : comment lancer l'app — commande, appareil, environnement, et l'adresse locale à ouvrir s'il y en a une",
-        },
-        view: {
-          anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
-          description:
-            "Voir : où l'on voit le résultat, en texte (« l'app sur le simulateur iOS, le back-office dans le navigateur »). Tu ouvres toi-même le simulateur (device) ou la page (preview)",
-        },
-        url: { type: 'string', description: "ancien champ : une adresse donnée ici rejoint « Lancer »" },
-        sign_in: { type: 'string', description: 'Entrer : comment y entrer — le compte de test, et où trouver son secret' },
-        verify: { type: 'string', description: "Vérifier : comment vérifier que rien n'est cassé — les commandes de tests" },
-        guardrails: {
-          type: 'string',
-          description:
-            'Garde-fous : ce qu’aucun agent ne fait, même celui qui livre — rien qui puisse causer des soucis en prod ; ce qu’un seul agent a le droit de faire, écrit avec son nom (« la version : seule la livraison la change »)',
-        },
-        release_process: {
-          type: 'string',
-          description:
-            'Livraison, facultatif : comment ce projet part en prod. Absent, ce qui est écrit est gardé tel quel.',
-        },
-        trial: {
-          type: 'string',
-          description: "ce que tu as essayé et vu avant d'enregistrer : « lancée sur iPhone 16, connectée avec le compte de test, capture de l'accueil »",
-        },
-      },
-      required: ['launch', 'trial'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'project_sheet_propose',
-    description:
-      "Proposer de réécrire UNE partie de la fiche du projet, qui existe déjà. Tu ne la modifies jamais toi-même : une carte s'affiche chez l'utilisateur avec l'avant, l'après, ton pourquoi et ta preuve, et tu ATTENDS sa réponse — Accepter, Refuser, ou son propre texte. Propose quand ce que dit la fiche n'a pas marché et que tu as trouvé ce qui marche, ou qu'un piège daté (« au 2026-10-10 : … ») n'existe plus. Aucun secret : la fiche dit où le trouver.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        field: {
-          type: 'string',
-          enum: SHEET_PARTS,
-          description:
-            'la partie à réécrire : launch (Lancer), view (Voir), sign_in (Entrer), verify (Vérifier), guardrails (Garde-fous), release_process (Livraison)',
-        },
-        value: {
-          type: 'string',
-          description: 'le texte ENTIER de la partie après modification, en texte libre',
-        },
-        reason: { type: 'string', description: "ce qui n'a pas marché, ou ce qui a changé, en une ou deux phrases" },
-        evidence: { type: 'string', description: "facultatif : ce que tu as essayé et vu avec la nouvelle valeur" },
-      },
-      required: ['field', 'value', 'reason'],
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'release_read',
     description:
-      "Lire TA livraison : le projet, les tickets cochés et leur PR (ouverte ou déjà fusionnée, l'état de la CI ; la ligne Rétrocompatibilité est dans le corps de chaque PR, que tu lis avec `gh pr view`), puis la fiche du projet — sa partie Livraison, qui dit comment ce projet part en prod, et ses garde-fous.",
+      "Lire TA livraison : le projet, les tickets cochés et leur PR (ouverte ou déjà fusionnée, l'état de la CI ; la ligne Rétrocompatibilité est dans le corps de chaque PR, que tu lis avec `gh pr view`), puis la fondation du projet — .jarvis/release.md, qui dit comment ce projet part en prod, et .jarvis/guardrails.md.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'release_finish',
     description:
-      "Déclarer la livraison finie : `done` quand la partie Livraison dit que c'est fini (chez une app : souvent sur TestFlight et la piste interne), `failed` quand tu ne peux pas aller au bout. Dans « summary », ce qui est parti et ce qui reste à faire à la main. Une fois, à la fin.",
+      "Déclarer la livraison finie : `done` quand .jarvis/release.md dit que c'est fini (chez une app : souvent sur TestFlight et la piste interne), `failed` quand tu ne peux pas aller au bout. Dans « summary », ce qui est parti et ce qui reste à faire à la main. Une fois, à la fin.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -689,7 +534,7 @@ const TOOLS = [
   {
     name: 'demo_step',
     description:
-      "Rapporter une étape du plan, dès qu'elle est faite. `ok` : l'attendu est à l'écran. `failed` : autre chose est à l'écran — la note dit quoi et comment le reproduire. `blocked` : impossible de vérifier (l'app ne se lance pas, la fiche ne dit pas comment entrer, l'appareil ne démarre pas) — la note dit pourquoi. Une capture par étape : le chemin d'un PNG.",
+      "Rapporter une étape du plan, dès qu'elle est faite. `ok` : l'attendu est à l'écran. `failed` : autre chose est à l'écran — la note dit quoi et comment le reproduire. `blocked` : impossible de vérifier (l'app ne se lance pas, la fondation ne dit pas comment entrer, l'appareil ne démarre pas) — la note dit pourquoi. Une capture par étape : le chemin d'un PNG.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -862,21 +707,6 @@ const TOOLS = [
         remove: { type: 'boolean' },
         confirmed: { type: 'boolean', description: "seulement pour changer un lien RETENU, après accord par ask" },
       },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'creation_sheet_propose',
-    description:
-      "Proposer UNE partie de la FICHE du projet, celle qui dit aux agents comment travailler dessus : « launch » (Lancer : la commande, l'appareil, l'environnement, l'adresse locale), « view » (Voir : où l'on voit le résultat), « sign_in » (Entrer : le compte de test, et où trouver son secret), « verify » (Vérifier : les commandes de tests), « guardrails » (Garde-fous : ce qu'aucun agent ne fait), « release_process » (Livraison : comment il part en prod). Texte libre, un paragraphe par sous-projet s'il y en a plusieurs ; tiré du dépôt (README, package.json, CI, scripts). Elle s'affiche à l'écran : l'utilisateur l'accepte ou la corrige, rien n'entre dans la fiche sans son accord. Si le projet a déjà une fiche (creation_read la montre), ne propose que ce qui change, le texte ENTIER de la partie. Aucun secret : la fiche dit où le trouver.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        part: { type: 'string', enum: SHEET_PARTS },
-        text: { type: 'string', description: 'le texte entier de la partie' },
-        why: { type: 'string', description: "d'où tu le tiens, ou ce qui change, en une phrase : c'est ce que l'utilisateur lit à côté" },
-      },
-      required: ['part', 'text', 'why'],
       additionalProperties: false,
     },
   },
@@ -1119,10 +949,6 @@ function renderCreation() {
       }),
     ),
     ...section('LE MANIFESTE', of(/^manifest\./).map((r) => line(r, MANIFEST_WORDS[r.key.slice(9)] ?? r.key))),
-    ...section(
-      'LA FICHE PROPOSÉE',
-      of(/^sheet\./).map((r) => `- ${PART_LABELS[r.key.slice(6)] ?? r.key} : ${r.value.replace(/\n/g, ' ↵ ')} — ${r.state === 'kept' ? 'acceptée' : 'à accepter par l’utilisateur'}`),
-    ),
   ].join('\n')
 }
 
@@ -1134,10 +960,9 @@ const server = new Server(
 /* Each session sees the tools of its job, and only those.
    `phase_done` belongs to the cleanup only: the ticket session doesn't end that way,
    and showing it would invite it to use it. The demo reads the ticket without
-   being able to write it, and only it has the project sheet and its reports. */
+   being able to write it. */
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
-  // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
   // A free discussion: it asks, and creates tickets when told to.
   discussion: ['ask', 'ticket_create', 'setup_open', 'secret_request', 'secret_list'],
   // The setup: it asks; the foundation is written as files in its worktree.
@@ -1149,11 +974,12 @@ const TOOLS_BY_PHASE = {
     'secret_request', 'secret_list', 'secret_set', 'demo_plan', 'demo_step', 'demo_summary',
     'ticket_state',
   ],
-  release: ['ask', 'project_sheet_read', 'project_sheet_propose', 'release_read', 'release_finish', 'secret_request', 'secret_list'],
+  // The release touches no ticket: it reads its batch and the foundation, asks, finishes.
+  release: ['ask', 'release_read', 'release_finish', 'secret_request', 'secret_list'],
   // Creating a project: it asks and writes decisions, and touches nothing else.
   creation: [
     'ask', 'creation_read', 'creation_project_set', 'creation_part_set', 'creation_part_remove',
-    'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set', 'creation_sheet_propose',
+    'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set',
   ],
 }
 // A session of no known phase gets no tool: nothing it could do would be expected.
@@ -1325,72 +1151,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       )
     }
 
-    case 'project_sheet_read': {
-      const part = a.part === undefined ? null : String(a.part)
-      if (part !== null && !SHEET_PARTS.includes(part))
-        return textResult(`Refusé : « part » vaut ${SHEET_PARTS.join(', ')}.`, true)
-      const f = projectSheet()
-      if (!f || SHEET_PARTS.every((p) => !String(f[p] ?? '').trim()))
-        return textResult(
-          "Ce projet n'a pas encore de fiche. Construis-la avant la démo : lis le dépôt, pose à l'utilisateur ce que le code ne dit pas (par `ask`, une carte par tour), ESSAIE-la — lance l'app, entre, prends une capture —, puis enregistre-la avec project_sheet_write.",
-        )
-      const line = (p) => `${PART_LABELS[p]} : ${String(f[p] ?? '').trim() || '(non dit)'}`
-      if (part !== null) return textResult(line(part))
-      return textResult(
-        [
-          ...SHEET_PARTS.map(line),
-          '',
-          f.tried_at
-            ? `Essayée le ${f.tried_at.slice(0, 16).replace('T', ' ')} : ${f.trial || '(sans détail)'}`
-            : "Jamais essayée par une démo : si elle te fait défaut, propose la correction avec project_sheet_propose après l'avoir essayée.",
-        ].join('\n'),
-      )
-    }
-
-    case 'project_sheet_write': {
-      // An old call still works: « view » as fixed values (a list, or one
-      // value) becomes a sentence, an « url » joins « Lancer ».
-      const view = viewAsSentence(a.view ?? '')
-      const launch = withAddress(String(a.launch ?? ''), String(a.url ?? ''))
-      const [signIn, verify, guardrails, trial, release] = ['sign_in', 'verify', 'guardrails', 'trial', 'release_process'].map(
-        (k) => String(a[k] ?? '').trim(),
-      )
-      const fieldValues = [launch, view, signIn, verify, guardrails, trial, release]
-      if (!trial)
-        return textResult("Refusé : essaie la fiche avant de l'enregistrer — lance l'app, entre, prends une capture — et dis-le dans « trial ».", true)
-      // Same rule as shared/demo.ts (hasPlainSecret): the sheet says WHERE, never what.
-      const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
-      for (const t of fieldValues)
-        for (const m of t.matchAll(re))
-          if (!/^[A-Z0-9_]+$/.test(m[1]))
-            return textResult(
-              "Refusé : un secret est écrit en clair. La fiche dit où le trouver (« dans .env.local, TEST_PASSWORD », « dans le trousseau, entrée basta-test »), jamais le secret lui-même.",
-              true,
-            )
-      const project = ticketProject()
-      if (!project) return textResult("Ce ticket n'a pas de projet.", true)
-      // An existing sheet isn't rewritten in one go: every change goes through the user.
-      const existing = db.prepare('select view, launch from project_sheet where project = ?').get(project)
-      if (existing && (String(existing.view ?? '').trim() || String(existing.launch ?? '').trim()))
-        return textResult(
-          "Refusé : ce projet a déjà une fiche. Propose chaque changement avec project_sheet_propose : l'utilisateur l'accepte ou non.",
-          true,
-        )
-      db.prepare(
-        `insert into project_sheet (project, view, launch, sign_in, verify, guardrails, trial, tried_at, updated_at)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-         on conflict(project) do update set view = excluded.view, launch = excluded.launch,
-           sign_in = excluded.sign_in, verify = excluded.verify, guardrails = excluded.guardrails,
-           trial = excluded.trial, tried_at = excluded.tried_at, updated_at = excluded.updated_at`,
-      ).run(project, view, launch, signIn, verify, guardrails, trial, now(), now())
-      if (a.release_process !== undefined)
-        db.prepare('update project_sheet set release_process = ? where project = ?').run(release, project)
-      const newValues = { launch, view, sign_in: signIn, verify, guardrails, release_process: release }
-      for (const [field, value] of Object.entries(newValues))
-        if (value) recordSheetChange(project, field, '', value, `Fiche construite et essayée : ${trial}`)
-      return textResult("Fiche enregistrée. Elle servira aux démos suivantes de ce projet. Reprends la démo.")
-    }
-
     case 'release_read': {
       const l = db.prepare('select * from releases where id = ?').get(RELEASE_ID)
       if (!l) return textResult("Cette livraison n'existe pas.", true)
@@ -1405,8 +1165,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           : t.pr_state === 'MERGED'
             ? `${t.pr_url} (déjà fusionnée dans main)`
             : `${t.pr_url} (ouverte${t.pr_ci ? `, CI ${t.pr_ci === 'running' ? 'en cours' : t.pr_ci === 'green' ? 'verte' : t.pr_ci === 'red' ? 'rouge' : t.pr_ci}` : ''})`
-      const f = db.prepare('select * from project_sheet where project = ?').get(l.project)
-      // The foundation, when the project has one, says how it ships and what must hold.
+      // The foundation says how it ships and what must hold.
       const own = (name) => {
         try {
           return readFileSync(join(l.worktree || '', '.jarvis', name), 'utf8').trim()
@@ -1414,8 +1173,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           return ''
         }
       }
-      const howToShip = own('release.md') || f?.release_process
-      const guardrails = own('guardrails.md') || f?.guardrails
+      const howToShip = own('release.md')
+      const guardrails = own('guardrails.md')
       return textResult(
         [
           `Livraison ${l.id} du projet ${l.project}, lancée le ${l.created_at.slice(0, 16).replace('T', ' ')}.`,
@@ -1442,68 +1201,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         state === 'done'
           ? "Livraison faite. Jarvis range ses tickets et son dossier ; tu peux t'arrêter."
           : "Livraison notée en échec. L'utilisateur décidera de la suite ; tu peux t'arrêter.",
-      )
-    }
-
-    case 'project_sheet_propose': {
-      const field = String(a.field ?? '')
-      const value = String(a.value ?? '').trim()
-      const reason = String(a.reason ?? '').trim()
-      if (!SHEET_PARTS.includes(field)) return textResult(`Refusé : « field » est une partie : ${SHEET_PARTS.join(', ')}.`, true)
-      if (!reason) return textResult('Refusé : dis pourquoi tu proposes ce changement.', true)
-      if (containsSecret(value))
-        return textResult("Refusé : un secret est écrit en clair. La fiche dit où le trouver, jamais le secret lui-même.", true)
-      if (!FOLDER) return textResult("Jarvis n'a pas indiqué où déposer la carte.", true)
-      const project = ticketProject()
-      const f = project ? db.prepare('select * from project_sheet where project = ?').get(project) : null
-      if (!f) return textResult("Ce projet n'a pas encore de fiche : construis-la d'abord avec project_sheet_write.", true)
-      const before = String(f[field] ?? '')
-      if (before === value) return textResult('Rien à proposer : la partie dit déjà exactement ça.')
-      const codeBlock = (t) => (t ? '```\n' + t + '\n```' : '_(vide)_')
-      const proof = String(a.evidence ?? '').trim()
-      const author = PHASE === 'demo' ? 'La démo' : PHASE === 'release' ? 'La livraison' : 'La session'
-      const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
-      mkdirSync(FOLDER, { recursive: true })
-      writeFileSync(
-        join(FOLDER, `ask-${qid}.json`),
-        JSON.stringify({
-          session_id: SESSION,
-          tool_name: 'ask',
-          tool_input: {
-            questions: [
-              {
-                header: 'Fiche projet',
-                question: `${author} propose de modifier « ${PART_LABELS[field]} » : on l'accepte ?`,
-                context: [
-                  `**Avant**\n\n${codeBlock(before)}`,
-                  `**Après**\n\n${codeBlock(value)}`,
-                  `**Pourquoi** : ${reason}`,
-                  ...(proof ? [`**Essayé** : ${proof}`] : []),
-                  "Pour modifier le texte, écris ta version à la place d'un choix.",
-                ].join('\n\n'),
-                options: [
-                  { label: 'Accepter', description: 'La fiche prend la nouvelle valeur ; l’ancienne reste dans l’historique.' },
-                  { label: 'Refuser', description: 'La fiche ne change pas.' },
-                ],
-              },
-            ],
-          },
-        }),
-        'utf8',
-      )
-      const raw = await waitForAnswer(qid)
-      if (raw === null)
-        return textResult("Personne n'a répondu dans l'heure : la fiche ne change pas. Continue avec ce qui marche, et dis-le dans ton rapport.")
-      const answer = (raw.split(/Réponse :/).at(-1) ?? '').trim()
-      if (/^refuser$/i.test(answer)) return textResult("Proposition refusée : la fiche ne change pas. Continue sans, et dis-le dans ton rapport.")
-      const finalValue = /^accepter$/i.test(answer) ? value : answer
-      if (!finalValue || containsSecret(finalValue)) return textResult('La réponse ne peut pas aller dans la fiche : elle ne change pas.')
-      db.prepare(`update project_sheet set ${field} = ?, updated_at = ? where project = ?`).run(finalValue, now(), project)
-      recordSheetChange(project, field, before, finalValue, reason)
-      return textResult(
-        finalValue === value
-          ? `Proposition acceptée : « ${PART_LABELS[field]} » est à jour dans la fiche.`
-          : `Proposition modifiée par l'utilisateur : « ${PART_LABELS[field]} » vaut maintenant :\n${finalValue}`,
       )
     }
 
@@ -1926,22 +1623,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // A design attached: « no design » no longer holds.
       if (decisionAt('figma.none')) writes.push({ key: 'figma.none', remove: true })
       return writeDecisions(writes, a.confirmed === true, `Écrit : Figma → ${name}.`)
-    }
-
-    case 'creation_sheet_propose': {
-      if (!creationIsOpen()) return refused(CLOSED)
-      const part = String(a.part ?? '')
-      if (!SHEET_PARTS.includes(part)) return refused(`« part » est une partie de la fiche : ${SHEET_PARTS.join(', ')}.`)
-      const text = String(a.text ?? '').trim()
-      const why = String(a.why ?? '').trim()
-      if (!text) return refused('le texte de la partie est vide.')
-      if (!why) return refused(WHY_MISSING)
-      if (containsSecret(text))
-        return refused("un secret est écrit en clair. La fiche dit où le trouver (« dans .env.local, TEST_PASSWORD »), jamais le secret lui-même.")
-      // Nothing enters the sheet here: the user accepts or corrects it on screen.
-      // A new text for an accepted part is a new proposal, to accept again.
-      applyWrites([{ key: `sheet.${part}`, value: text, why, reopen: true }], true)
-      return textResult(`Proposé : fiche, partie ${PART_LABELS[part]}. L'utilisateur l'accepte ou la corrige à l'écran ; rien n'entre dans la fiche sans son accord.`)
     }
 
     case 'creation_manifest_set': {

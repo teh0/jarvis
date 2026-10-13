@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  figmaChoices, isDevice, isFigmaLink, embedUrl, nameFromLink, isMobileProject, isWebProject, addressIn, targetsFrame,
+  figmaChoices, isDevice, isFigmaLink, embedUrl, nameFromLink, isMobileProject, isWebProject, targetsFrame,
   accountSlug, partitionOf, serverNameOf, tokenVarOf, accountOfLink, guessAccount, daysLeft, fileKeyOf, nodeIdOf,
   viewUrl, isLoginUrl, isFigmaPage, chromeUserAgent, isGoogleSignIn,
 } from './figma'
@@ -68,11 +68,6 @@ describe('the browser', () => {
   it('an app and its back-office: both the simulator and the browser', () => {
     expect(isMobileProject(['Flutter', 'Vite'], [])).toBe(true)
     expect(isWebProject(['Flutter', 'Vite'], [])).toBe(true)
-  })
-  it('opens on the first address « Lancer » gives', () => {
-    expect(addressIn('pnpm dev\n\nAdresse : http://localhost:5173.')).toBe('http://localhost:5173')
-    expect(addressIn('Back-office : pnpm dev (https://admin.localhost:3000), app : flutter run')).toBe('https://admin.localhost:3000')
-    expect(addressIn('flutter run')).toBe('')
   })
 })
 

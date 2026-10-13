@@ -56,7 +56,7 @@ describe('the MCP server, for a creation session', () => {
     expect(names).toEqual(
       [
         'ask', 'creation_read', 'creation_project_set', 'creation_part_set', 'creation_part_remove',
-        'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set', 'creation_sheet_propose',
+        'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set',
       ].sort(),
     )
     expect((await callTool('ticket_write', { body: '# x' })).isError).toBe(true)

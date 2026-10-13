@@ -214,7 +214,8 @@ export function planOf(decisions: Decision[], opts: { github: boolean; home?: st
   step({ id: 'declare', kind: 'declare', label: t('creation.plan.declare'), command: t('creation.plan.declareCommand') })
   if (parts.length > 0)
     step({ id: 'tickets', kind: 'tickets', label: t('creation.plan.tickets'), command: t('creation.plan.ticketsCommand', { count: parts.length }) })
-  todos.push({ id: 'sheet', label: t('creation.todo.sheet'), command: '' })
+  // Its foundation (.jarvis/) is written next, by its setup session.
+  todos.push({ id: 'setup', label: t('creation.todo.setup'), command: '' })
 
   return { root, steps, todos, missing }
 }

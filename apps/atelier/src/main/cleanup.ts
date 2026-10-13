@@ -1,5 +1,5 @@
 import type { TicketType } from '../shared/templates.js'
-import { sheetRole, type SheetText } from '../shared/demo.js'
+import { guardrailsRole } from '../shared/demo.js'
 import { method } from './plugin.js'
 
 /**
@@ -28,8 +28,8 @@ const CLEANUP_TOOLS = [
   '  phase_done     dire que le ticket est au propre',
 ]
 
-/** The cleanup's system prompt; of the project sheet, it receives the guardrails only. */
-export function cleanupRole(type: TicketType, sheet: Partial<SheetText> | null): string {
+/** The cleanup's system prompt; of the project, it receives the guardrails only. */
+export function cleanupRole(type: TicketType, hasFoundation = false): string {
   return [
     `Tu mets au propre une demande brute. Le ticket a été créé en « ${type} » ; si la`,
     'demande dit autre chose, pose le bon type avec le paramètre `type` de ticket_write',
@@ -73,7 +73,7 @@ export function cleanupRole(type: TicketType, sheet: Partial<SheetText> | null):
     "« Je ne sais pas » est une réponse acceptable : écris « non établi » plutôt que",
     "d'inventer pour pouvoir finir.",
     '',
-    ...sheetRole('cleanup', sheet),
+    ...guardrailsRole(hasFoundation),
     ...method('cleanup'),
   ].join('\n')
 }

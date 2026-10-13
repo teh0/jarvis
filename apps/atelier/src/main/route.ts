@@ -15,7 +15,7 @@ export const TICKET_SESSION_MODEL = 'opus'
  * The role of a ticket session that carries the ticket itself, with the jarvis:ticket skill:
  * who it is, its tools, the guardrails. The method is the skill's.
  */
-export function ticketSkillRole(d: { number: number | null; hasFoundation: boolean; sheetGuardrails: string }): string {
+export function ticketSkillRole(d: { number: number | null; hasFoundation: boolean }): string {
   return [
     `You are the session of ticket${d.number ? ` n°${d.number}` : ''}. You carry it end to end, in this one conversation.`,
     'Your method: the jarvis:ticket skill. Load it first (Skill tool), again on every message from the person, and follow it.',
@@ -37,7 +37,7 @@ export function ticketSkillRole(d: { number: number | null; hasFoundation: boole
     '',
     d.hasFoundation ? "The project's rules are in AGENTS.md and in .jarvis/." : '',
     '',
-    ...guardrailsRole(d.sheetGuardrails, d.hasFoundation),
+    ...guardrailsRole(d.hasFoundation),
   ]
     .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
     .join('\n')

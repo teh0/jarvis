@@ -1,6 +1,6 @@
 /**
- * A ticket's demo, and the project sheet it reads. See
- * docs/decisions/015-la-fin-dun-ticket.md and 012-une-fiche-par-projet.md.
+ * A ticket's demo, and the guardrails every session reads. See
+ * docs/decisions/015-la-fin-dun-ticket.md.
  *
  * Everything decided here is decided on database rows, without launching
  * anything: a demo's outcome, what the ticket says about it. The main process gathers the facts and acts; these
@@ -9,117 +9,9 @@
 import { t } from './i18n/index.js'
 import type { Progress } from './progress.js'
 
-// ── The project sheet ───────────────────────────────────────────────────────
-
 /**
- * The sheet's parts, all free text (.scratch/onboarding/issues/12, revised
- * 2026-10-11): no fixed value left, not even « Voir » — the agent opens the
- * simulator or the page itself. The parts stay named so that each session
- * receives the ones it needs, and an agent can read or propose just one.
- * In the order the screen and the AI read them.
- */
-export const SHEET_PARTS = ['launch', 'view', 'sign_in', 'verify', 'guardrails', 'release_process'] as const
-export type SheetPart = (typeof SHEET_PARTS)[number]
-
-export const isSheetPart = (x: unknown): x is SheetPart => (SHEET_PARTS as readonly unknown[]).includes(x)
-
-/** The parts' names as the agents read them: in French, like everything sent to them. */
-export const PART_LABELS: Record<SheetPart, string> = {
-  launch: 'Lancer',
-  view: 'Voir',
-  sign_in: 'Entrer',
-  verify: 'Vérifier',
-  guardrails: 'Garde-fous',
-  release_process: 'Livraison',
-}
-
-/** The parts' names and help, for the screen. */
-export const SHEET_FIELDS: { id: SheetPart; name: string; help: string }[] = [
-  { id: 'launch', name: t('demo.sheet.launch'), help: t('demo.sheet.launchHelp') },
-  { id: 'view', name: t('demo.sheet.view'), help: t('demo.sheet.viewHelp') },
-  { id: 'sign_in', name: t('demo.sheet.signIn'), help: t('demo.sheet.signInHelp') },
-  { id: 'verify', name: t('demo.sheet.verify'), help: t('demo.sheet.verifyHelp') },
-  { id: 'guardrails', name: t('demo.sheet.guardrails'), help: t('demo.sheet.guardrailsHelp') },
-  { id: 'release_process', name: t('demo.sheet.releaseProcess'), help: t('demo.sheet.releaseProcessHelp') },
-]
-
-/** The parts' text: what the screen edits and the sessions receive. */
-export type SheetText = Record<SheetPart, string>
-
-export type ProjectSheet = SheetText & {
-  /** the project's path on disk */
-  project: string
-  /** what was tried before saving, and when; null if never tried */
-  trial: string
-  tried_at: string | null
-  updated_at: string
-}
-
-/** An accepted change to one part of the sheet. */
-export type SheetHistoryEntry = {
-  id: number
-  project: string
-  /** a part; `url` in rows written before the address joined « Lancer » */
-  field: string
-  value_before: string
-  value_after: string
-  /** who proposed it: `main` (Theo, in settings), `demo`, `release`… */
-  source: string
-  /** the ticket of the session that proposed it, empty when by hand */
-  ticket: string
-  reason: string
-  at: string
-}
-
-/**
- * The old fixed values of « Voir », as the sentence that replaces them. Stored
- * text read by the agents: in French.
- */
-const VIEWER_WORDS: Record<string, string> = {
-  'ios-simulator': 'simulateur iOS',
-  'android-emulator': 'émulateur Android',
-  browser: 'navigateur',
-  terminal: 'terminal',
-  none: 'aucun',
-}
-
-/**
- * « Voir » as a sentence: the old stored list (`["ios-simulator","browser"]`),
- * an old single value or an array becomes « Simulateur iOS et navigateur ».
- * Anything else is already free text, and is kept as written.
- */
-export function viewAsSentence(raw: unknown): string {
-  let items: unknown[] | null = null
-  if (Array.isArray(raw)) items = raw
-  else if (typeof raw === 'string') {
-    const s = raw.trim()
-    if (s.startsWith('[')) {
-      try {
-        const parsed: unknown = JSON.parse(s)
-        if (Array.isArray(parsed)) items = parsed
-      } catch {
-        /* not a list: free text */
-      }
-    } else if (s && s.split(',').every((x) => x.trim() in VIEWER_WORDS)) items = s.split(',')
-    if (items === null) return s
-  } else return ''
-  const words = [...new Set(items.map((x) => String(x).trim()))].map((x) => VIEWER_WORDS[x] ?? x).filter(Boolean)
-  if (words.length === 0) return ''
-  const sentence = words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} et ${words.at(-1)}`
-  return sentence.charAt(0).toUpperCase() + sentence.slice(1)
-}
-
-/** « Lancer » with the old « Adresse » field in it, unless it already says it. */
-export function withAddress(launch: string, url: string): string {
-  const u = url.trim()
-  const l = launch.trim()
-  if (!u || l.includes(u)) return l
-  return l ? `${l}\n\nAdresse : ${u}` : `Adresse : ${u}`
-}
-
-/**
- * The atelier's rule, the same for every project: a sheet's guardrails add to
- * it, they don't replace it.
+ * The atelier's rule, the same for every project: a project's guardrails add
+ * to it, they don't replace it.
  */
 export const ATELIER_RULE =
   "Ne casse jamais le produit de ceux qui l'utilisent déjà : une app restée à une ancienne version, des données déjà en base, une API qu'un client appelle encore. Rien qui puisse causer des soucis en prod."
@@ -137,9 +29,9 @@ export function setStudioGuardrails(text: string, architecture = ''): void {
 
 /**
  * The guardrails a session receives: the studio's, then the project's — its
- * foundation's (`.jarvis/guardrails.md`, read from the repo) or its old sheet's.
+ * foundation's (`.jarvis/guardrails.md`, read from the repo).
  */
-export function guardrailsRole(fromProject: string, hasFoundation = false): string[] {
+export function guardrailsRole(hasFoundation = false): string[] {
   return [
     '═══ GARDE-FOUS ═══',
     '',
@@ -149,62 +41,8 @@ export function guardrailsRole(fromProject: string, hasFoundation = false): stri
     '',
     hasFoundation
       ? 'Pour ce projet : .jarvis/guardrails.md s’il existe, à lire avant tout. Il s’ajoute aux garde-fous ci-dessus. Il s’écrit au fil des tickets : ce que tu découvres qui pourrait toucher la prod ou les utilisateurs, dis-le dans ton compte rendu, l’étape Fondation l’y ajoutera.'
-      : fromProject.trim()
-        ? `Pour ce projet (fiche projet) : ${fromProject.trim()}`
-        : "Ce projet n'a pas encore écrit de garde-fous : dans le doute, demande avant de toucher à ce qui part en prod.",
+      : "Ce projet n'a pas encore écrit de garde-fous : dans le doute, demande avant de toucher à ce qui part en prod.",
   ]
-}
-
-/** The sessions that receive part of the sheet in their system prompt. */
-export type SheetSession = 'cleanup' | 'demo' | 'release'
-
-/**
- * Which parts each session receives (ticket 13): the demo to launch, see,
- * sign in and verify, the release to ship. Everyone gets the guardrails.
- */
-export const SESSION_PARTS: Record<SheetSession, readonly SheetPart[]> = {
-  cleanup: ['guardrails'],
-  demo: ['launch', 'view', 'sign_in', 'verify', 'guardrails'],
-  release: ['release_process', 'guardrails'],
-}
-
-/**
- * A session's parts of the sheet, for its system prompt: its parts as the
- * project wrote them, then the guardrails, last, with the atelier's rule.
- */
-export function sheetRole(session: SheetSession, sheet: Partial<SheetText> | null): string[] {
-  const parts = SESSION_PARTS[session].filter((p) => p !== 'guardrails')
-  const lines: string[] = []
-  if (parts.length > 0) {
-    lines.push('═══ LA FICHE DU PROJET ═══', '')
-    if (!sheet) lines.push("Ce projet n'a pas encore de fiche.", '')
-    else {
-      lines.push("Ce que la fiche du projet dit pour ton travail, écrit avec l'utilisateur, en texte libre :", '')
-      for (const p of parts) lines.push(`${PART_LABELS[p]} :`, sheet[p]?.trim() || '(non dit)', '')
-    }
-  }
-  return [...lines, ...guardrailsRole(sheet?.guardrails ?? '')]
-}
-
-/**
- * A placeholder sheet, for showing a session's prompt without a project: each
- * part says where its text will come from.
- */
-export const PLACEHOLDER_SHEET: SheetText = Object.fromEntries(
-  SHEET_PARTS.map((p) => [p, `<la partie « ${PART_LABELS[p]} » de la fiche du projet>`]),
-) as SheetText
-
-/**
- * A secret written in plain text in a sheet field. The sheet says WHERE to find
- * it ("le mot de passe est dans .env.local, TEST_PASSWORD"), never the secret
- * itself. The detection is deliberately crude: it catches "mot de passe : abcd1234",
- * not a sentence that talks about a password.
- */
-export function hasPlainSecret(text: string): boolean {
-  const re = /\b(?:mot de passe|password|passwd|pwd|token|jeton|secret|api[_ -]?key|clé d'api)\b\s*(?:est|is|=|:)\s*["'`]?([^\s"'`]{6,})/gi
-  // A variable name (TEST_PASSWORD) says where to find it: that's not a secret.
-  for (const m of text.matchAll(re)) if (!/^[A-Z0-9_]+$/.test(m[1])) return true
-  return false
 }
 
 // ── The demo ────────────────────────────────────────────────────────────────
@@ -216,7 +54,7 @@ export function hasPlainSecret(text: string): boolean {
  * - `running`: the AI demo plays it;
  * - `passed`: all its steps are verified;
  * - `failed`: at least one step shows something other than expected;
- * - `blocked`: a step could not be verified (incomplete sheet, device
+ * - `blocked`: a step could not be verified (app that won't launch, device
  *   unavailable), or the session stopped before the end;
  * - `cancelled`: the ticket is gone, or the demo was replaced.
  */

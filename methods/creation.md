@@ -82,27 +82,12 @@ commandes), **Structure** (les parties, l'architecture de chacune, les conventio
 structurants** (une ligne par choix qui compte, avec son pourquoi ; une dizaine au plus). L'état
 présent, pas l'histoire. Les agents le liront à chaque session : chaque ligne doit leur servir.
 
-## La fiche
-
-La fiche dit aux agents **comment travailler** sur le projet ; le manifeste dit **ce qu'il est**. Elle
-vit dans Jarvis, en six parties de texte libre, et chaque session reçoit celles qui la concernent :
-**Lancer** (la commande, l'appareil, l'environnement, l'adresse locale), **Voir** (où l'on voit le
-résultat : simulateur, navigateur), **Entrer** (le compte de test, et où trouver son secret),
-**Vérifier** (les commandes de tests), **Garde-fous** (ce qu'aucun agent ne fait, même celui qui
-livre), **Livraison** (comment le projet part en prod). Un paragraphe par sous-projet quand il y en a
-plusieurs ; trois lignes suffisent pour un site simple.
-
-Tu proposes chaque partie avec `creation_sheet_propose`, avec d'où tu la tiens. L'utilisateur
-l'accepte ou la corrige à l'écran : rien n'entre dans la fiche sans son accord. Si le projet a déjà
-une fiche, tu pars d'elle et tu ne proposes que ce qui change. Jamais de secret : la fiche dit où le
-trouver (« dans `.env.local`, `TEST_PASSWORD` »).
-
 ## Prêt pour un premier ticket
 
 L'init est finie quand un premier ticket peut partir et aller au bout sans l'utilisateur : le projet
-dans Jarvis et son dépôt GitHub, les sous-projets, le manifeste, chaque partie de la fiche, le
-workflow, les serveurs MCP et leurs jetons, Figma s'il y en a. L'écran le montre en dernier, une ligne
-par prérequis. Ce que tu ne peux pas faire (créer un projet en ligne, un compte de test, poser un
+dans Jarvis et son dépôt GitHub, les sous-projets, le manifeste, les serveurs MCP et leurs jetons,
+Figma s'il y en a. L'écran le montre en dernier, une ligne par prérequis. Ce qu'il faut lancer, voir
+et vérifier s'écrit ensuite, à la mise en place du projet (sa fondation, `.jarvis/`). Ce que tu ne peux pas faire (créer un projet en ligne, un compte de test, poser un
 jeton) est pour l'utilisateur : dis-le-lui simplement.
 
 ## Ce que tu ne fais pas
