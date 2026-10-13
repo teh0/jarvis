@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { putTicket } from './db.js'
-import { releaseRole, createRelease, finishRelease, release, runningReleases, shippedTickets, ticketsOfRelease } from './release.js'
+import { createRelease, finishRelease, release, runningReleases, shippedTickets, ticketsOfRelease } from './release.js'
 
 // The method is read from the plugin, which only Electron can locate.
 vi.mock('./plugin.js', () => ({ method: () => ['', '═══ TA MÉTHODE ═══', '', 'Livrer'] }))
@@ -48,19 +48,3 @@ describe('a release', () => {
   })
 })
 
-describe('the release role', () => {
-  it('carries the atelier rule, sends to .jarvis/ and points to the skill', () => {
-    const c = releaseRole(true)
-    expect(c).toMatch(/ceux qui l'utilisent déjà/)
-    expect(c).toContain('.jarvis/release.md')
-    expect(c).toContain('.jarvis/guardrails.md')
-    expect(c).not.toContain('project_sheet')
-    expect(c).toContain('release_finish')
-    // The method is the release skill's, loaded by the session.
-    expect(c).toContain('skill jarvis:release')
-  })
-
-  it('without a foundation, says the project has no guardrails yet', () => {
-    expect(releaseRole()).toMatch(/pas encore écrit de garde-fous/)
-  })
-})

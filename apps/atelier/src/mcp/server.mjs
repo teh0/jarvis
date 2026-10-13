@@ -956,26 +956,22 @@ const server = new Server(
   { capabilities: { tools: {} } },
 )
 
-/* Each session sees the tools of its job, and only those.
-   `phase_done` belongs to the cleanup only: the ticket session doesn't end that way,
-   and showing it would invite it to use it. The demo reads the ticket without
-   being able to write it. */
+/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release and the
+   setup get the same tools; the skill it follows makes the job. What it is attached to — a
+   ticket, a release, or nothing — only decides which of them have something to work on.
+   Two sessions keep their own: the cleanup, a few seconds of formatting in the background, and
+   the project creation, which writes decisions and nothing else. */
+const JARVIS_TOOLS = [
+  'ask', 'board_read', 'ticket_create', 'setup_open', 'secret_request', 'secret_list', 'secret_set',
+  'ticket_read', 'ticket_write', 'plan_write', 'ticket_state', 'preview', 'device', 'figma_current',
+  'demo_plan', 'demo_step', 'demo_summary', 'release_read', 'release_finish',
+]
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
-  // A free discussion: it asks, and creates tickets when told to.
-  discussion: ['ask', 'board_read', 'ticket_create', 'setup_open', 'secret_request', 'secret_list'],
-  // The setup: it asks; the foundation is written as files in its worktree.
-  setup: ['ask', 'secret_request', 'secret_list'],
-  // The ticket session, carried by jarvis:ticket (decision 023): every tool its steps and
-  // subagents need, and it declares its state (Jarvis chains nothing).
-  ticket: [
-    'ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'device', 'figma_current',
-    'secret_request', 'secret_list', 'secret_set', 'demo_plan', 'demo_step', 'demo_summary',
-    'ticket_state', 'ticket_create', 'board_read',
-  ],
-  // The release touches no ticket: it reads its batch and the foundation, asks, finishes.
-  release: ['ask', 'release_read', 'release_finish', 'secret_request', 'secret_list'],
-  // Creating a project: it asks and writes decisions, and touches nothing else.
+  discussion: JARVIS_TOOLS,
+  setup: JARVIS_TOOLS,
+  ticket: JARVIS_TOOLS,
+  release: JARVIS_TOOLS,
   creation: [
     'ask', 'creation_read', 'creation_project_set', 'creation_part_set', 'creation_part_remove',
     'creation_choice_set', 'creation_mcp_set', 'creation_figma_set', 'creation_manifest_set',
@@ -985,12 +981,24 @@ const TOOLS_BY_PHASE = {
 const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? [])
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
+/** The tools that work on THE ticket or THE release this session is attached to. */
+const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'ticket_state', 'preview', 'device', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
+const RELEASE_BOUND = ['release_read', 'release_finish']
+const ATTACHED_TICKET = PHASE === 'ticket' || PHASE === 'cleanup'
+
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: SESSION_TOOLS }))
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: a = {} } = request.params
   if (TOOLS.some((o) => o.name === name) && !ALLOWED.has(name))
     return textResult(`Outil réservé à une autre session que la tienne : ${name}.`, true)
+  if (TICKET_BOUND.includes(name) && !ATTACHED_TICKET)
+    return textResult(
+      `${name} works on the ticket this session carries, and this session carries none. To read another ticket: board_read. To work on one: it has its own session in Jarvis.`,
+      true,
+    )
+  if (RELEASE_BOUND.includes(name) && !RELEASE_ID)
+    return textResult(`${name} works on the release this session ships, and this session ships none.`, true)
   switch (name) {
     case 'ticket_read': {
       /* The type first: the session's instructions depend on it (a bug is
@@ -1396,9 +1404,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'setup_open': {
-      if (!PROJECT) return textResult('Outil réservé à la discussion libre.', true)
+      const home = PROJECT || ticketProject()
+      if (!home) return textResult('No project for this session.', true)
       db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
-        TICKET, SESSION, 'open-setup', 'requested', PROJECT, now(),
+        TICKET, SESSION, 'open-setup', 'requested', home, now(),
       )
       return textResult("L'écran de mise en place s'ouvre dans Jarvis. Dis-le à la personne en une phrase, et n'écris rien toi-même.")
     }
@@ -1430,9 +1439,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'ticket_create': {
-      // A discussion knows its project; a ticket's session creates in its ticket's project.
-      const home = PROJECT || (PHASE === 'ticket' ? String(db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '') : '')
-      if (!home) return textResult('Outil réservé à une discussion ou à la session d’un ticket.', true)
+      // In the session's project: a discussion's, a ticket's, a release's.
+      const home = PROJECT || ticketProject()
+      if (!home) return textResult('No project for this session.', true)
       const body = String(a.body ?? '').trim()
       const title = titleOf(body)
       if (!title) return textResult('Refusé : le corps doit commencer par « # titre ».', true)
@@ -1465,7 +1474,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       ).run(id, home, project.slug, type, title, at, at, home, fullBody)
       if (a.start === true)
         db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
-          id, SESSION, 'start', 'requested', PHASE === 'ticket' ? `depuis le ticket ${TICKET}` : 'depuis la discussion', at,
+          id, SESSION, 'start', 'requested', PHASE === 'ticket' ? `depuis le ticket ${TICKET}` : `depuis la session ${PHASE}`, at,
         )
       const row = db.prepare('select * from ticket where id = ?').get(id)
       // The link opens the ticket's page in Jarvis, from the terminal: a click on it.

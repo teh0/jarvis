@@ -26,9 +26,9 @@ import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutc
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
 import { planProgress } from '../shared/progress.js'
-import { ticketSkillRole, TICKET_SESSION_MODEL, skillMessages, runCommands } from './route.js'
+import { skillMessages, runCommands } from './route.js'
+import { jarvisRole, jarvisKickoff, JARVIS_TOOLS, JARVIS_MODEL, type JarvisJob } from './jarvis.js'
 import { foundationOf, commandsOf } from './foundation.js'
-import { projectSessionRole, projectSessionKickoff } from './discussion.js'
 import { setupState, skip as skipPiece } from './setupView.js'
 import * as secrets from './secrets.js'
 import { PIECES } from '../shared/setupPieces.js'
@@ -811,6 +811,86 @@ app.whenReady().then(() => {
    * server; the ticket session goes from the interview to code in the same
    * thread, so it writes and runs commands.
    */
+  /**
+   * Launch Jarvis in a terminal (main/jarvis.ts): the one way a discussion, a ticket, a release
+   * and the setup start, with the same rights and tools. What differs is passed in: where it
+   * works, what it is attached to, and what it's told first.
+   */
+  const launchJarvis = (
+    key: string,
+    d: {
+      job: JarvisJob
+      /** its own folder: drafts, questions, MCP file */
+      folderId: string
+      cwd: string
+      project: string
+      projectName: string
+      session: string
+      resuming: boolean
+      /** its first message; '' waits for the person */
+      prompt: string
+      /** a ticket's own design link */
+      figmaLink?: string
+      cols?: number
+      rows?: number
+      onData: (text: string) => void
+      onExit: (code: number) => void
+    },
+  ): void => {
+    // Its designs: Framelink for their accounts, and which server reads which file.
+    const figma = figmaForSession(projectDesigns(d.project, d.figmaLink ?? ''))
+    const hasFoundation = foundationOf(d.cwd).foundation !== null
+    const role = [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation }), subProjectsRole(scopesOf(d.project)), figma.note]
+      .filter(Boolean)
+      .join('\n\n')
+    const plugin = pluginDir()
+    if (d.job.kind === 'ticket') mkdirSync(join(draft.folderOf(d.folderId), 'demo'), { recursive: true })
+    terminal.open(
+      key,
+      {
+        cwd: d.cwd,
+        command: 'claude',
+        args: [
+          // The id is imposed, not guessed: it opens `claude --resume` and names the transcript on disk.
+          ...(d.resuming ? ['--resume', d.session] : ['--session-id', d.session]),
+          // The role goes through the system prompt: it takes effect without showing as a message.
+          '--append-system-prompt', role,
+          // The same rights for every job. AskUserQuestion: a hook diverts it to the screen.
+          '--allowedTools', JARVIS_TOOLS,
+          '--add-dir', draft.folderOf(d.folderId),
+          '--settings', draft.settingsFile(d.folderId, true, d.job.kind),
+          '--model', JARVIS_MODEL,
+          // The source of trust is the repo, not the machine: a project gets the servers it
+          // declares, and ours. Measured on 2026-10-07: the system prompt drops from 31,131 to
+          // 16,542 tokens, a turn from $0.22 to $0.04.
+          '--mcp-config',
+          draft.mcpConfig(
+            d.folderId,
+            d.cwd,
+            { phase: d.job.kind, session: d.session, server: mcpServerPath(), dbPath: process.env['ATELIER_BASE'] ?? '', project: d.project },
+            figma.servers,
+          ),
+          '--strict-mcp-config',
+          '--setting-sources', 'project',
+          // Our skills, loaded explicitly: the project's settings don't see them.
+          ...(plugin ? ['--plugin-dir', plugin] : []),
+          '--dangerously-skip-permissions',
+          /* The first message as an argument, LAST: `--allowedTools` is variadic and would
+             swallow an argument after it. Claude Code receives it before drawing anything. */
+          ...(d.prompt ? [draft.openingMessage(d.folderId, d.prompt)] : []),
+        ],
+        cols: d.cols ?? 120,
+        rows: d.rows ?? 32,
+        // A card question must BLOCK the session until answered (SESSION_ENV). The Figma tokens
+        // and the project's secrets go to this process's environment, and only there.
+        env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(d.project) },
+        mask: secretMask(d.project),
+      },
+      d.onData,
+      d.onExit,
+    )
+  }
+
   /** Whether a ticket's project has its foundation (`.jarvis/`), read in its worktree first. */
   const hasFoundationOf = (id: string): boolean => {
     const t = localTicket(id)
@@ -831,20 +911,11 @@ app.whenReady().then(() => {
   } => {
     const plugin = pluginDir()
     if (phase === TICKET) {
-      // The ticket session (decision 023): the jarvis:ticket skill carries the ticket.
-      // Its first message is the one that opened it (start, resume, AI demo).
-      const t = localTicket(id)
+      // The ticket session is Jarvis (launchJarvis): only its first message is decided here, the
+      // one that opened it (start, resume, AI demo).
       const kickoff = stepExtras.get(termKey(id, TICKET)) ?? null
       stepExtras.delete(termKey(id, TICKET))
-      mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
-      return {
-        role: ticketSkillRole({ number: t?.number ?? null, hasFoundation: hasFoundationOf(id) }),
-        kickoff,
-        canWrite: true,
-        plugins: plugin ? [plugin] : [],
-        tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
-        model: TICKET_SESSION_MODEL,
-      }
+      return { role: '', kickoff, canWrite: true, plugins: [], tools: JARVIS_TOOLS }
     }
     return {
       role: cleanupRole(localTicket(id)?.type ?? d.type, hasFoundationOf(id)),
@@ -943,10 +1014,6 @@ app.whenReady().then(() => {
       // A worktree prepared ahead may still be installing: ensureWorktree waits for it.
       if (phase !== CLEANUP) await ensureWorktree(id)
 
-      // Who may write in the repo: the ticket session only, and only because it runs
-      // in the ticket's worktree.
-      const canWriteRepo = profile.canWrite
-
       const own = d.fresh ? null : sessionFor(id, phase)
       const known = own?.id ?? null
       const session = known ?? randomUUID()
@@ -987,93 +1054,74 @@ app.whenReady().then(() => {
       const initialPrompt =
         pendingRequest && kickoff ? `${kickoff}\n\n${pendingRequest}` : pendingRequest || kickoff || ''
 
-      // A session works in the ticket's worktree as soon as it exists: that's
-      // the whole point of the worktree, that the agent sees ONLY this ticket.
-      // Until there is one — the cleanup — it starts from the repo as is.
-      terminal.open(
-        key,
-        {
+      // What happens when it stops — killed, finished, or ctrl-C'd in the terminal.
+      const onExit = (code: number): void => {
+        draft.clearSecretsFile(id)
+        // The session stopped — killed, finished, or ctrl-C'd in the
+        // terminal. The database must know: a row left open on a dead process
+        // suggests work in progress, and that's what made it look like the
+        // atelier saw nothing.
+        closeSession(session)
+        // The activity marker and pending questions would outlive a session
+        // killed mid-work. A question whose agent died is waiting for no one.
+        draft.clearBusy(id, session)
+        draft.clearAsks(id, session)
+        send('term:onExit', key, code)
+      }
+      const onData = (text: string): void => send('term:onData', key, text)
+
+      // The ticket session is Jarvis like any other (main/jarvis.ts): only its folder, its
+      // ticket and its first message are its own.
+      if (phase === TICKET) {
+        const t = localTicket(id)
+        launchJarvis(key, {
+          job: { kind: 'ticket', number: t?.number ?? null },
+          folderId: id,
           cwd: ticketCwd,
-          command: 'claude',
-          args: [
-            // The id is imposed, not guessed: it opens `claude --resume` and
-            // names the transcript on disk.
-            ...(resuming ? ['--resume', session] : ['--session-id', session]),
-            '--append-system-prompt', role,
-            // Agent: a broad search goes to a subagent, so the session's window
-            // doesn't fill with what it read in vain. It must survive a whole
-            // interview. The repo stays protected: the settings' deny rule
-            // applies to subagents.
-            // AskUserQuestion: questions go through this tool, and a hook
-            // diverts them to the interface before they reach the terminal.
-            // The ticket session needs Bash: it runs the tests and commits. The
-            // cleanup doesn't get it — it has nothing to run, and the shell is
-            // the only tool that bypasses the write deny rule.
-            '--allowedTools',
-            profile.tools,
-            '--add-dir', draft.folderOf(id),
-            '--settings', draft.settingsFile(id, canWriteRepo, phase === TICKET ? phase : ''),
-            ...(profile.model ? ['--model', profile.model] : []),
-            // The source of trust is the repo, not the machine. "Only use MCP
-            // servers from --mcp-config, ignoring all other MCP
-            // configurations": a project gets what it declares, and nothing
-            // else. Measured on 2026-10-07: with the project's settings alone,
-            // the system prompt drops from 31,131 to 16,542 tokens, and a turn
-            // from $0.22 to $0.04.
-            '--mcp-config',
-            draft.mcpConfig(
-              id,
-              ticketCwd,
-              {
-                phase,
-                session,
-                server: mcpServerPath(),
-                dbPath: process.env['ATELIER_BASE'] ?? '',
-              },
-              figma.servers,
-            ),
-            '--strict-mcp-config',
-            '--setting-sources', 'project',
-            // Our skills, loaded explicitly: the project's settings don't see
-            // them, and we don't reopen the whole machine for them.
-            ...profile.plugins.flatMap((p) => ['--plugin-dir', p]),
-            // No permission prompt interrupts the exchange; the settings' deny
-            // rule still protects the repo.
-            '--dangerously-skip-permissions',
-            /* THE KICKOFF AS AN ARGUMENT, not typed into the input box.
-               We used to type it: we had to guess WHEN the TUI was ready, and it
-               was a gamble — too early the text falls into the void, too late
-               you stare at a dead screen. As an argument, Claude Code receives
-               it before displaying anything, and the session starts on it.
-               It goes LAST: `--allowedTools` is variadic and would swallow an
-               argument that followed it. Checked on the real command line. */
-            ...(initialPrompt ? [draft.openingMessage(id, initialPrompt)] : []),
-          ],
+          project: t?.project ?? '',
+          projectName: declaredProjects().find((x) => x.path === t?.project)?.name ?? '',
+          session,
+          resuming,
+          prompt: initialPrompt,
+          figmaLink: t?.figma ?? '',
           cols: d.cols,
           rows: d.rows,
-          // A card question must BLOCK the session until answered: see
-          // SESSION_ENV. Applies to the cleanup and the ticket session.
-          // The Figma tokens go here, and only here: decrypted for this
-          // process's environment, read by Framelink through `${VAR}`.
-          // The project's secrets: its own, and the studio's linked to it.
-          env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(localTicket(id)?.project ?? '') },
-          mask: secretMask(localTicket(id)?.project ?? ''),
-        },
-        (text) => send('term:onData', key, text),
-        (code) => {
-          draft.clearSecretsFile(id)
-          // The session stopped — killed, finished, or ctrl-C'd in the
-          // terminal. The database must know: a row left open on a dead process
-          // suggests work in progress, and that's what made it look like the
-          // atelier saw nothing.
-          closeSession(session)
-          // The activity marker and pending questions would outlive a session
-          // killed mid-work. A question whose agent died is waiting for no one.
-          draft.clearBusy(id, session)
-          draft.clearAsks(id, session)
-          send('term:onExit', key, code)
-        },
-      )
+          onData,
+          onExit,
+        })
+      } else {
+        // The cleanup: a few seconds of formatting, before the worktree exists. It reads the
+        // request and writes the ticket through the atelier, and doesn't touch the repo.
+        terminal.open(
+          key,
+          {
+            cwd: ticketCwd,
+            command: 'claude',
+            args: [
+              ...(resuming ? ['--resume', session] : ['--session-id', session]),
+              '--append-system-prompt', role,
+              // No Bash: the shell is the only tool that bypasses the write deny rule.
+              '--allowedTools', profile.tools,
+              '--add-dir', draft.folderOf(id),
+              '--settings', draft.settingsFile(id, false),
+              '--mcp-config',
+              draft.mcpConfig(id, ticketCwd, { phase, session, server: mcpServerPath(), dbPath: process.env['ATELIER_BASE'] ?? '' }, figma.servers),
+              '--strict-mcp-config',
+              '--setting-sources', 'project',
+              ...profile.plugins.flatMap((p) => ['--plugin-dir', p]),
+              '--dangerously-skip-permissions',
+              // Last: `--allowedTools` is variadic.
+              ...(initialPrompt ? [draft.openingMessage(id, initialPrompt)] : []),
+            ],
+            cols: d.cols,
+            rows: d.rows,
+            env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(localTicket(id)?.project ?? '') },
+            mask: secretMask(localTicket(id)?.project ?? ''),
+          },
+          onData,
+          onExit,
+        )
+      }
       // The kickoff used to be handed back to the SCREEN, which typed it once
       // its terminal was attached. Written here, it went out before the TUI had
       // finished negotiating with the terminal — and landed under the input box
@@ -1289,58 +1337,26 @@ app.whenReady().then(() => {
       // A resumed one may predate the history: recorded too (once).
       recordDiscussion(session, project)
     }
-    const plugin = pluginDir()
-    const figma = figmaForSession(projectDesigns(project))
     const kickoff =
-      kind === 'setup' && revisions.delete(project) ? tr('main.setup.revision') : message.trim() || projectSessionKickoff(kind)
+      kind === 'setup' && revisions.delete(project) ? tr('main.setup.revision') : message.trim() || jarvisKickoff({ kind }, p.name)
     try {
-      terminal.open(
-        key,
-        {
-          cwd,
-          command: 'claude',
-          args: [
-            ...(resuming ? ['--resume', session] : ['--session-id', session]),
-            '--append-system-prompt',
-            [projectSessionRole(kind, p.name), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
-            // Both write: the setup its pieces, in its own worktree; the discussion, in the
-            // project's folder, whatever the person asks (decided with Theo, 2026-10-13).
-            '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
-            '--add-dir', draft.folderOf(folderId),
-            '--settings', draft.settingsFile(folderId, true, kind),
-            '--mcp-config',
-            draft.mcpConfig(
-              folderId,
-              cwd,
-              {
-                phase: kind,
-                session,
-                server: mcpServerPath(),
-                dbPath: process.env['ATELIER_BASE'] ?? '',
-                project,
-              },
-              figma.servers,
-            ),
-            '--strict-mcp-config',
-            '--setting-sources', 'project',
-            ...(plugin ? ['--plugin-dir', plugin] : []),
-            '--dangerously-skip-permissions',
-            // Last: `--allowedTools` is variadic (see openTerminal).
-            ...(kickoff ? [kickoff] : []),
-          ],
-          cols: 120,
-          rows: 32,
-          env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(project) },
-          mask: secretMask(project),
-        },
-        (text) => toAllWindows('term:onData', key, text),
-        (code) => {
+      launchJarvis(key, {
+        job: { kind },
+        folderId,
+        cwd,
+        project,
+        projectName: p.name,
+        session,
+        resuming,
+        prompt: kickoff,
+        onData: (text) => toAllWindows('term:onData', key, text),
+        onExit: (code) => {
           projectSessions.delete(key)
           draft.clearAsks(folderId, session)
           draft.clearSecretsFile(folderId)
           toAllWindows('term:onExit', key, code)
         },
-      )
+      })
       return { ok: true, reason: '', key }
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
@@ -1809,54 +1825,24 @@ app.whenReady().then(() => {
     const project = p.path
     const releaseFolderId = RELEASE_FOLDER_ID(id)
     const key = RELEASE_TERMINAL_KEY(id)
-    const plugin = pluginDir()
-    const figma = figmaForSession(projectDesigns(project))
-    terminal.open(
-      key,
-      {
-        cwd: folder,
-        command: 'claude',
-        args: [
-          ...(resume ? ['--resume', session] : ['--session-id', session]),
-          '--append-system-prompt', [releases.releaseRole(existsSync(join(folder, '.jarvis', 'jarvis.yaml'))), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
-          // Bash: merge, tag, follow a deployment. No Agent: the release
-          // follows a process, it doesn't explore.
-          '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
-          '--add-dir', draft.folderOf(releaseFolderId),
-          '--settings', draft.settingsFile(releaseFolderId, true, 'release'),
-          // The repo's servers (the MCP tab: Codemagic…) and the atelier.
-          '--mcp-config',
-          draft.mcpConfig(
-            releaseFolderId,
-            folder,
-            {
-              phase: 'release',
-              session,
-              server: mcpServerPath(),
-              dbPath: process.env['ATELIER_BASE'] ?? '',
-            },
-            figma.servers,
-          ),
-          '--strict-mcp-config',
-          '--setting-sources', 'project',
-          ...(plugin ? ['--plugin-dir', plugin] : []),
-          '--dangerously-skip-permissions',
-          // Last: `--allowedTools` is variadic (see openTerminal). A resumed one waits for the person.
-          ...(resume ? [] : [releases.releaseKickoff(id, p.name)]),
-        ],
-        cols: 120,
-        rows: 32,
-        env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(project) },
-        mask: secretMask(project),
-      },
-      (text) => toAllWindows('term:onData', key, text),
-      (code) => {
+    launchJarvis(key, {
+      job: { kind: 'release', id },
+      folderId: releaseFolderId,
+      cwd: folder,
+      project,
+      projectName: p.name,
+      session,
+      resuming: resume,
+      // A resumed one waits for the person.
+      prompt: resume ? '' : jarvisKickoff({ kind: 'release', id }, p.name),
+      onData: (text) => toAllWindows('term:onData', key, text),
+      onExit: (code) => {
         resumedReleases.delete(id)
         draft.clearSecretsFile(releaseFolderId)
         closeOutRelease(id, tr('main.release.sessionEnded'))
         toAllWindows('term:onExit', key, code)
       },
-    )
+    })
   }
 
   const startRelease = async (
@@ -2513,9 +2499,9 @@ app.whenReady().then(() => {
   ipcMain.handle('prompts:preview', (_e, type: TicketType) => {
     const ticketSession = {
       name: tr('main.sessions.ticket'),
-      role: ticketSkillRole({ number: null, hasFoundation: true }),
+      role: jarvisRole({ projectName: '…', job: { kind: 'ticket', number: null }, hasFoundation: true }),
       kickoff: skillMessages.kickoff,
-      tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
+      tools: JARVIS_TOOLS.split(',').join(', '),
       canWrite: true,
     }
     return [

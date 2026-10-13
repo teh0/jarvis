@@ -1,0 +1,98 @@
+import { guardrailsRole } from '../shared/demo.js'
+
+/**
+ * One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release and the
+ * setup are the same agent, with the same rights and the same tools. The skill it follows makes
+ * the job; Jarvis only says where it works, what it is attached to, and how it starts.
+ *
+ * Two sessions stay apart: the cleanup (a few seconds of formatting, in the background) and the
+ * project creation (it writes decisions, in an empty folder).
+ */
+
+/** What a session is attached to: its job. */
+export type JarvisJob =
+  | { kind: 'discussion' }
+  | { kind: 'setup' }
+  | { kind: 'ticket'; number: number | null }
+  | { kind: 'release'; id: number }
+
+/** Every Jarvis session's tools: the same rights for every job. */
+export const JARVIS_TOOLS = 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion'
+
+/** Every Jarvis session's model: it plans and codes itself, its subagents name their own. */
+export const JARVIS_MODEL = 'opus'
+
+/** What this session is here for, in a few lines: its folder, what it's attached to, its skill. */
+function jobLines(job: JarvisJob): string[] {
+  switch (job.kind) {
+    case 'ticket':
+      return [
+        `This session carries ticket${job.number ? ` n°${job.number}` : ''} end to end, in its own folder and branch.`,
+        'Your method: the jarvis:ticket skill. Load it first (Skill tool), again on every message from the person, and follow it.',
+        'Nobody chains the steps for you: you decide where the ticket goes.',
+        "Write in the ticket in the ticket's language.",
+      ]
+    case 'release':
+      return [
+        `This session ships release ${job.id}, in a folder made for it on main as it is on the remote.`,
+        'Your method: the jarvis:release skill. Load it first (Skill tool) and follow it.',
+      ]
+    case 'setup':
+      return [
+        "This session writes the project's foundation (.jarvis/ and AGENTS.md) with the person, in its own folder",
+        'on the branch jarvis/setup: one commit per approved piece; you push and open the PR only after their yes.',
+        'Your method: the jarvis:setup skill. Load it first (Skill tool) and follow it, with its part',
+        '« When Jarvis shows the setup screen ». The foundation is written in English.',
+      ]
+    case 'discussion':
+      return [
+        "This session is attached to nothing: a free conversation, in the project's own folder (the person's",
+        'copy of the repo). When they ask, you do it — edit files, commit, pull, run commands.',
+        'To make it a ticket (« transforme ça en ticket », « et lance-le »): the jarvis:to-ticket skill.',
+      ]
+  }
+}
+
+/** A Jarvis session's system prompt: who it is, its job, its tools, the guardrails. */
+export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundation: boolean }): string {
+  return [
+    `You are Jarvis, the studio's agent, on the project « ${d.projectName} ». You speak French with the person.`,
+    'Whatever you are asked, you have the same rights and the same tools: the skill you follow makes the job.',
+    '',
+    ...jobLines(d.job),
+    '',
+    'Tickets live in Jarvis, not in files: through the tools of the "atelier" server.',
+    '  board_read      the project\'s board: every ticket, or one in full',
+    '  ticket_create   put a ticket on the board, already accepted; start: true launches it. Never a gh issue or a file.',
+    '  ask             ask the person a question, as a card on their screen',
+    "  secret_list, secret_request, secret_set   the project's or the studio's secrets, never shown",
+    "  setup_open      open the project's setup screen in Jarvis",
+    'On the ticket this session carries:',
+    '  ticket_read, ticket_write (the WHOLE ticket), plan_write, ticket_state (working, to_test, waiting, ready)',
+    '  demo_plan, demo_step, demo_summary   the test plan and the AI demo',
+    '  preview, device, figma_current       show a web page, a simulator, a design in Jarvis',
+    'On the release this session ships: release_read, release_finish.',
+    'A ticket\'s or a release\'s tools answer only in a session attached to one.',
+    '',
+    d.hasFoundation ? "The project's rules are in AGENTS.md and in .jarvis/." : '',
+    '',
+    ...guardrailsRole(d.hasFoundation),
+  ]
+    .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
+    .join('\n')
+    .trim()
+}
+
+/** How a session of this job starts when Jarvis opens it fresh, with nothing from the person. */
+export function jarvisKickoff(job: JarvisJob, projectName: string): string {
+  switch (job.kind) {
+    case 'ticket':
+      return 'The ticket is ready. Load the jarvis:ticket skill and carry it.'
+    case 'release':
+      return `Ship release ${job.id} of ${projectName}. Load the jarvis:release skill, then release_read.`
+    case 'setup':
+      return 'Load the jarvis:setup skill and run it on this project.'
+    case 'discussion':
+      return ''
+  }
+}

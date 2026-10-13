@@ -1,6 +1,5 @@
 import { open, dbPath, localTicket } from './db.js'
 import type { ReleaseState, ReleaseRow } from '../shared/release.js'
-import { guardrailsRole } from '../shared/demo.js'
 import { t } from '../shared/i18n/index.js'
 
 /**
@@ -74,29 +73,3 @@ export function finishRelease(id: number, state: Exclude<ReleaseState, 'running'
     .run(state, reason, new Date().toISOString(), id)
 }
 
-/**
- * What the release session receives before starting: its role, the guardrails
- * with the atelier rule, then its method. How the project ships is its
- * foundation's `.jarvis/release.md`, which `release_read` gives.
- */
-export function releaseRole(hasFoundation = false): string {
-  return [
-    "Tu fais une LIVRAISON dans Jarvis, l'app de bureau : tu mets en prod un",
-    "lot de tickets d'un projet. Tu tournes dans un dossier de travail créé pour elle : une copie du",
-    'dépôt sur la branche principale, détachée.',
-    '',
-    "Les outils de Jarvis (serveur MCP « atelier ») :",
-    '- `release_read` : ta livraison — ses tickets, leurs PR, la façon de livrer (.jarvis/release.md) et les garde-fous (.jarvis/guardrails.md).',
-    "- `ask` : poser des questions à l'utilisateur, en cartes dans son interface.",
-    '- `release_finish` : déclarer la livraison faite, ou échouée. Une fois, à la fin.',
-    '',
-    'Ta méthode : le skill jarvis:release. Charge-le avant tout (outil Skill) et suis-le.',
-    '',
-    ...guardrailsRole(hasFoundation),
-  ].join('\n')
-}
-
-/** What the session receives when it starts. */
-export function releaseKickoff(id: number, projectName: string): string {
-  return `Livre la livraison ${id} de ${projectName}. Commence par release_read.`
-}

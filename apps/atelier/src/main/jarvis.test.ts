@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import { jarvisKickoff, jarvisRole } from './jarvis.js'
+
+describe('one Jarvis for every job', () => {
+  it('gives every job the same tools, and its own skill', () => {
+    const jobs = [
+      { job: { kind: 'ticket', number: 7 } as const, skill: 'jarvis:ticket' },
+      { job: { kind: 'release', id: 2 } as const, skill: 'jarvis:release' },
+      { job: { kind: 'setup' } as const, skill: 'jarvis:setup' },
+      { job: { kind: 'discussion' } as const, skill: 'jarvis:to-ticket' },
+    ]
+    for (const { job, skill } of jobs) {
+      const r = jarvisRole({ projectName: 'Basta', job, hasFoundation: true })
+      expect(r).toContain('You are Jarvis')
+      expect(r).toContain('Basta')
+      expect(r).toContain(skill)
+      for (const tool of ['board_read', 'ticket_create', 'ticket_state', 'release_read', 'secret_set', 'ask']) expect(r).toContain(tool)
+      expect(r).toContain('.jarvis/guardrails.md')
+    }
+    expect(jarvisRole({ projectName: 'Basta', job: { kind: 'ticket', number: 7 }, hasFoundation: true })).toContain('n°7')
+  })
+
+  it('without a foundation, says the project has no guardrails yet', () => {
+    expect(jarvisRole({ projectName: 'Basta', job: { kind: 'discussion' }, hasFoundation: false })).toMatch(/pas encore écrit de garde-fous/)
+  })
+
+  it('starts each job on its skill; a discussion waits for the person', () => {
+    expect(jarvisKickoff({ kind: 'release', id: 3 }, 'Basta')).toContain('jarvis:release')
+    expect(jarvisKickoff({ kind: 'setup' }, 'Basta')).toContain('jarvis:setup')
+    expect(jarvisKickoff({ kind: 'discussion' }, 'Basta')).toBe('')
+  })
+})

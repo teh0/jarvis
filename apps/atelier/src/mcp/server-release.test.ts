@@ -52,9 +52,16 @@ afterAll(async () => {
 })
 
 describe('the MCP server, for a release session', () => {
-  it('shows only the release tools', async () => {
+  it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'release_finish', 'release_read', 'secret_list', 'secret_request'])
+    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'plan_write', 'preview', 'release_finish', 'release_read', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_create', 'ticket_read', 'ticket_state', 'ticket_write'])
+  })
+
+  it('reads the board of its project, and creates a ticket there', async () => {
+    expect((await callTool('board_read')).text).toContain('Le minuteur ne repart plus')
+    const r = await callTool('ticket_create', { body: '# Un souci vu pendant la livraison', type: 'bug' })
+    expect(r.isError).toBe(false)
+    expect(db.prepare("select project from ticket where title = 'Un souci vu pendant la livraison'").get()).toEqual({ project: '/projets/basta' })
   })
 
   it('reads the release: its tickets, their PRs, and the foundation', async () => {

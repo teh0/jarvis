@@ -40,9 +40,16 @@ afterAll(async () => {
 })
 
 describe('ticket_create, from a discussion', () => {
-  it('offers ask, ticket_create, setup_open and the secret tools', async () => {
+  it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'board_read', 'secret_list', 'secret_request', 'setup_open', 'ticket_create'])
+    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'plan_write', 'preview', 'release_finish', 'release_read', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_create', 'ticket_read', 'ticket_state', 'ticket_write'])
+  })
+
+  it("refuses a ticket's tool, attached to no ticket, and says where to look", async () => {
+    const r = await callTool('ticket_write', { body: '# x' })
+    expect(r.isError).toBe(true)
+    expect(r.text).toContain('board_read')
+    expect((await callTool('release_read')).isError).toBe(true)
   })
 
   it('secret_request waits for the person, and never returns the value', async () => {
