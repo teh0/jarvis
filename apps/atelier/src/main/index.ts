@@ -1812,6 +1812,10 @@ app.whenReady().then(() => {
     try {
       const folder = join(worktreesRoot(), folderSlug(p.slug), releaseFolderId)
       await repo.releaseWorktree(project, folder)
+      // Its `.env` files, linked like a ticket's: a deploy reads them, and Firebase sends the
+      // Functions' .env as their production config — deployed without it, production loses it.
+      const env = await repo.linkEnvs(project, folder)
+      if (env.errors.length > 0) throw new Error(env.errors.join('\n'))
       // A fresh folder: Claude Code would stop on "do you trust this folder?".
       trustFolder(folder)
       draft.create(releaseFolderId)
