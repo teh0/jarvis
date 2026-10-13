@@ -334,10 +334,32 @@ surfaces de travail : pleine largeur. Les colonnes du tableau ont une largeur fi
 fenêtre trop étroite fait défiler le tableau horizontalement, à l'intérieur.
 
 **Discussion** — `Chat.tsx`. Sous l'en-tête, les onglets et les moitiés **du ticket**, même logique
-(`shared/layout.ts`) et même écran (`TabPane` de `Dock.tsx`) : deux vues, Session (le terminal, jamais
-démonté) et Modifs (ce qui attend dans le dossier du projet, compté sur l'onglet). On scinde comme sur
+(`shared/layout.ts`) et même écran (`TabPane` de `Dock.tsx`) : deux vues, Session (le chat, ou le
+terminal si on l'y a envoyée ; jamais démontée) et Modifs (ce qui attend dans le dossier du projet, compté sur l'onglet). On scinde comme sur
 un ticket : le bouton de la barre, ⌘\, le menu d'un onglet ou en le glissant sur un bord ; chaque
 moitié a sa barre. La disposition est retenue.
+
+**Chat** — `ChatThread.tsx`, façon Claude Desktop (décision 024). Le même Claude Code que le
+terminal, piloté par l'Agent SDK (`main/chat.ts`) : même rôle, mêmes outils, même conversation sur
+le disque. Une colonne de 760 px centrée :
+- **Toi** : un cadre `bg-card` à droite. **Jarvis** : son texte en Markdown, sans cadre, qui s'écrit
+  au fil de l'eau ; « Copier » au survol. Un lien web s'ouvre dans le navigateur de Jarvis, à côté
+  (⌘ clic : le navigateur système) ; un lien `jarvis://ticket/…` ouvre le ticket.
+- **Ce qu'il fait** : les appels d'outils à la suite tiennent sur **une ligne grise** — l'outil seul
+  (« Lu `calc.js` », « Commande `Lancer les tests` ») ou leur somme (« 3 fichiers lus · 2
+  commandes ») — qui s'ouvre sur chacun, puis sur sa sortie ; une modification se lit en diff
+  (couleurs du diff). Celui qui tourne prend l'`IconeEtat` active ; un échec, la croix.
+  Le chargement d'outils (ToolSearch) ne se montre pas.
+- **Un sous-agent** : une carte (sa description, son type, la première ligne de son compte rendu),
+  qui s'ouvre sur ce qu'il a fait et son compte rendu entier.
+- **Une question** : la carte de question de la création (`QuestionCard.tsx`) dans le fil, au
+  moment où elle est posée ; répondue, un cadre avec la question et `↳` ta réponse.
+- **Ses tâches** (TaskCreate, TaskUpdate) : une carte « Tâches 2/5 » qui se met à jour.
+- **La réflexion** : une ligne « Réflexion » repliée.
+- **La boîte** en bas, `surface-elevee` arrondie : ↵ envoie, ⇧↵ va à la ligne, une image se colle
+  ou se glisse ; pendant qu'il travaille, ce qu'on écrit le rejoint en route, et le rond devient
+  « Arrêter » (Esc). À gauche, « Ouvrir dans le terminal » : la même conversation y continue ;
+  l'en-tête porte alors « Revenir au chat ».
 
 **Lien dans un terminal** — `Terminal.tsx`. Un clic sur une adresse web (lien de Claude Code ou
 texte brut) ouvre une petite carte au pointeur, façon Orca : l'adresse en mono (copiable), puis

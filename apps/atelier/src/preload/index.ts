@@ -8,6 +8,7 @@ import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { BoardStatus } from '../shared/board.js'
 import type { Preparation } from '../shared/preparation.js'
 import type { ThreadEvent } from '../shared/thread.js'
+import type { ChatRecord } from '../shared/chat.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { ReleaseRow } from '../shared/release.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
@@ -213,8 +214,23 @@ const atelier = {
   projectSession: (
     project: string,
     kind: 'discussion' | 'setup',
-  ): Promise<{ key: string; folder: string; session: string; alive: boolean; cwd: string } | null> =>
+  ): Promise<{ key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' } | null> =>
     ipcRenderer.invoke('projectSession:read', project, kind),
+  /** Jarvis in the chat (main/chat.ts): its conversation so far, a message, stop, and each record live. */
+  chat: {
+    read: (key: string, project: string): Promise<{ records: ChatRecord[]; busy: boolean }> => ipcRenderer.invoke('chat:read', key, project),
+    send: (key: string, text: string, images: { mediaType: string; data: string }[] = []): Promise<boolean> =>
+      ipcRenderer.invoke('chat:send', key, text, images),
+    stop: (key: string): Promise<void> => ipcRenderer.invoke('chat:stop', key),
+    onRecord: (f: (key: string, r: ChatRecord) => void): (() => void) => {
+      const h = (_e: unknown, key: string, r: ChatRecord): void => f(key, r)
+      ipcRenderer.on('chat:record', h)
+      return () => ipcRenderer.off('chat:record', h)
+    },
+  },
+  /** Move a discussion between the chat and the terminal: the same conversation goes on. */
+  discussionMode: (project: string, mode: 'chat' | 'terminal'): Promise<{ ok: boolean; reason: string; key: string }> =>
+    ipcRenderer.invoke('discussion:mode', project, mode),
   stopProjectSession: (project: string, kind: 'discussion' | 'setup'): Promise<void> =>
     ipcRenderer.invoke('projectSession:stop', project, kind),
   /** The setup screen: what it shows, and the person's gestures (said to the session). */

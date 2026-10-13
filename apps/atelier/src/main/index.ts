@@ -28,6 +28,7 @@ import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../sha
 import { planProgress } from '../shared/progress.js'
 import { skillMessages, runCommands } from './route.js'
 import { jarvisRole, jarvisKickoff, JARVIS_TOOLS, JARVIS_MODEL, type JarvisJob } from './jarvis.js'
+import * as chat from './chat.js'
 import { foundationOf, commandsOf } from './foundation.js'
 import { setupState, skip as skipPiece } from './setupView.js'
 import * as secrets from './secrets.js'
@@ -811,69 +812,86 @@ app.whenReady().then(() => {
    * server; the ticket session goes from the interview to code in the same
    * thread, so it writes and runs commands.
    */
+  /** What a Jarvis session is given, whether it runs in a terminal or in the chat. */
+  type JarvisLaunch = {
+    job: JarvisJob
+    /** its own folder: drafts, questions, MCP file */
+    folderId: string
+    cwd: string
+    project: string
+    projectName: string
+    session: string
+    resuming: boolean
+    /** its first message; '' waits for the person */
+    prompt: string
+    /** a ticket's own design link */
+    figmaLink?: string
+  }
+
   /**
-   * Launch Jarvis in a terminal (main/jarvis.ts): the one way a discussion, a ticket, a release
-   * and the setup start, with the same rights and tools. What differs is passed in: where it
-   * works, what it is attached to, and what it's told first.
+   * Jarvis, prepared (main/jarvis.ts): the one way a discussion, a ticket, a release and the setup
+   * are set up, with the same rights and tools. What differs is passed in: where it works, what it
+   * is attached to, and what it's told first.
    */
-  const launchJarvis = (
-    key: string,
-    d: {
-      job: JarvisJob
-      /** its own folder: drafts, questions, MCP file */
-      folderId: string
-      cwd: string
-      project: string
-      projectName: string
-      session: string
-      resuming: boolean
-      /** its first message; '' waits for the person */
-      prompt: string
-      /** a ticket's own design link */
-      figmaLink?: string
-      cols?: number
-      rows?: number
-      onData: (text: string) => void
-      onExit: (code: number) => void
-    },
-  ): void => {
+  const jarvisSpec = (d: JarvisLaunch): chat.ChatSpec => {
     // Its designs: Framelink for their accounts, and which server reads which file.
     const figma = figmaForSession(projectDesigns(d.project, d.figmaLink ?? ''))
     const hasFoundation = foundationOf(d.cwd).foundation !== null
-    const role = [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation }), subProjectsRole(scopesOf(d.project)), figma.note]
-      .filter(Boolean)
-      .join('\n\n')
-    const plugin = pluginDir()
     if (d.job.kind === 'ticket') mkdirSync(join(draft.folderOf(d.folderId), 'demo'), { recursive: true })
+    return {
+      cwd: d.cwd,
+      session: d.session,
+      resuming: d.resuming,
+      role: [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation }), subProjectsRole(scopesOf(d.project)), figma.note]
+        .filter(Boolean)
+        .join('\n\n'),
+      // The same rights for every job. AskUserQuestion: a hook diverts it to the screen.
+      tools: JARVIS_TOOLS.split(','),
+      model: JARVIS_MODEL,
+      settingsPath: draft.settingsFile(d.folderId, true, d.job.kind),
+      // The source of trust is the repo, not the machine: a project gets the servers it
+      // declares, and ours. Measured on 2026-10-07: the system prompt drops from 31,131 to
+      // 16,542 tokens, a turn from $0.22 to $0.04.
+      mcpConfigPath: draft.mcpConfig(
+        d.folderId,
+        d.cwd,
+        { phase: d.job.kind, session: d.session, server: mcpServerPath(), dbPath: process.env['ATELIER_BASE'] ?? '', project: d.project },
+        figma.servers,
+      ),
+      // Our skills, loaded explicitly: the project's settings don't see them.
+      plugin: pluginDir(),
+      addDirs: [draft.folderOf(d.folderId)],
+      // A card question must BLOCK the session until answered (SESSION_ENV). The Figma tokens
+      // and the project's secrets go to this process's environment, and only there.
+      env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(d.project) },
+      mask: secretMask(d.project),
+    }
+  }
+
+  /** Launch Jarvis in a terminal. */
+  const launchJarvis = (
+    key: string,
+    d: JarvisLaunch & { cols?: number; rows?: number; onData: (text: string) => void; onExit: (code: number) => void },
+  ): void => {
+    const s = jarvisSpec(d)
     terminal.open(
       key,
       {
-        cwd: d.cwd,
+        cwd: s.cwd,
         command: 'claude',
         args: [
           // The id is imposed, not guessed: it opens `claude --resume` and names the transcript on disk.
-          ...(d.resuming ? ['--resume', d.session] : ['--session-id', d.session]),
+          ...(s.resuming ? ['--resume', s.session] : ['--session-id', s.session]),
           // The role goes through the system prompt: it takes effect without showing as a message.
-          '--append-system-prompt', role,
-          // The same rights for every job. AskUserQuestion: a hook diverts it to the screen.
-          '--allowedTools', JARVIS_TOOLS,
-          '--add-dir', draft.folderOf(d.folderId),
-          '--settings', draft.settingsFile(d.folderId, true, d.job.kind),
-          '--model', JARVIS_MODEL,
-          // The source of trust is the repo, not the machine: a project gets the servers it
-          // declares, and ours. Measured on 2026-10-07: the system prompt drops from 31,131 to
-          // 16,542 tokens, a turn from $0.22 to $0.04.
-          '--mcp-config',
-          draft.mcpConfig(
-            d.folderId,
-            d.cwd,
-            { phase: d.job.kind, session: d.session, server: mcpServerPath(), dbPath: process.env['ATELIER_BASE'] ?? '', project: d.project },
-            figma.servers,
-          ),
+          '--append-system-prompt', s.role,
+          '--allowedTools', s.tools.join(','),
+          ...s.addDirs.flatMap((x) => ['--add-dir', x]),
+          '--settings', s.settingsPath,
+          '--model', s.model,
+          '--mcp-config', s.mcpConfigPath,
           '--strict-mcp-config',
           '--setting-sources', 'project',
-          // Our skills, loaded explicitly: the project's settings don't see them.
-          ...(plugin ? ['--plugin-dir', plugin] : []),
+          ...(s.plugin ? ['--plugin-dir', s.plugin] : []),
           '--dangerously-skip-permissions',
           /* The first message as an argument, LAST: `--allowedTools` is variadic and would
              swallow an argument after it. Claude Code receives it before drawing anything. */
@@ -881,15 +899,37 @@ app.whenReady().then(() => {
         ],
         cols: d.cols ?? 120,
         rows: d.rows ?? 32,
-        // A card question must BLOCK the session until answered (SESSION_ENV). The Figma tokens
-        // and the project's secrets go to this process's environment, and only there.
-        env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(d.project) },
-        mask: secretMask(d.project),
+        env: s.env,
+        mask: s.mask,
       },
       d.onData,
       d.onExit,
     )
   }
+
+  /**
+   * Launch Jarvis in the chat (main/chat.ts): the same session, its messages streamed to the
+   * screen. Its first message, if any, goes at once.
+   */
+  const chatJarvis = (key: string, d: JarvisLaunch & { onExit: () => void }): void => {
+    chat.open(key, jarvisSpec(d), (r) => toAllWindows('chat:record', key, r), d.onExit)
+    if (d.prompt) chat.send(key, d.prompt)
+  }
+
+  /** A project session runs, in its terminal or its chat. */
+  const projectSessionAlive = (key: string): boolean => terminal.alive().includes(key) || chat.isOpen(key)
+  /** Stop a project session, wherever it runs; its conversation stays on disk. */
+  const closeProjectSession = (key: string): void => {
+    terminal.close(key)
+    chat.close(key)
+  }
+  /** Say something to a running project session, wherever it runs. */
+  const tellProjectSession = (key: string, text: string): void => {
+    if (chat.isOpen(key)) chat.send(key, text)
+    else terminal.send(key, text)
+  }
+  /** Discussions the person moved to the terminal: they stay there until they come back to the chat. */
+  const inTerminal = new Set<string>()
 
   /** Whether a ticket's project has its foundation (`.jarvis/`), read in its worktree first. */
   const hasFoundationOf = (id: string): boolean => {
@@ -1290,8 +1330,8 @@ app.whenReady().then(() => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
     const key = PROJECT_SESSION_KEY(kind, p.slug)
-    if (terminal.alive().includes(key)) {
-      if (message.trim()) terminal.send(key, message)
+    if (projectSessionAlive(key)) {
+      if (message.trim()) tellProjectSession(key, message)
       return { ok: true, reason: '', key }
     }
     // A second call while the first is still preparing (the screen mounts twice
@@ -1339,24 +1379,25 @@ app.whenReady().then(() => {
     }
     const kickoff =
       kind === 'setup' && revisions.delete(project) ? tr('main.setup.revision') : message.trim() || jarvisKickoff({ kind }, p.name)
+    const ended = (): void => {
+      // A terminal ends after a short while: by then another session may hold the key.
+      if (projectSessions.get(key) === session) projectSessions.delete(key)
+      draft.clearAsks(folderId, session)
+      draft.clearSecretsFile(folderId)
+    }
+    const launch = { job: { kind }, folderId, cwd, project, projectName: p.name, session, resuming, prompt: kickoff }
     try {
-      launchJarvis(key, {
-        job: { kind },
-        folderId,
-        cwd,
-        project,
-        projectName: p.name,
-        session,
-        resuming,
-        prompt: kickoff,
-        onData: (text) => toAllWindows('term:onData', key, text),
-        onExit: (code) => {
-          projectSessions.delete(key)
-          draft.clearAsks(folderId, session)
-          draft.clearSecretsFile(folderId)
-          toAllWindows('term:onExit', key, code)
-        },
-      })
+      // A discussion is a chat, unless the person moved it to the terminal; the setup keeps its terminal.
+      if (kind === 'discussion' && !inTerminal.has(key)) chatJarvis(key, { ...launch, onExit: ended })
+      else
+        launchJarvis(key, {
+          ...launch,
+          onData: (text) => toAllWindows('term:onData', key, text),
+          onExit: (code) => {
+            ended()
+            toAllWindows('term:onExit', key, code)
+          },
+        })
       return { ok: true, reason: '', key }
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
@@ -1371,7 +1412,7 @@ app.whenReady().then(() => {
   ipcMain.handle('discussion:new', (_e, project: string) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return
-    terminal.close(PROJECT_SESSION_KEY('discussion', p.slug))
+    closeProjectSession(PROJECT_SESSION_KEY('discussion', p.slug))
     rmSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), { force: true })
   })
 
@@ -1381,7 +1422,7 @@ app.whenReady().then(() => {
    * it is the one running. One that nobody spoke in is left out.
    */
   ipcMain.handle('discussion:list', () => {
-    const live = new Set(terminal.alive())
+    const live = new Set([...terminal.alive(), ...chat.keys()])
     const out: { session: string; project: string; title: string; updated_at: string; alive: boolean }[] = []
     for (const r of discussionsAll()) {
       const p = declaredProjects().find((x) => x.path === r.project)
@@ -1412,7 +1453,7 @@ app.whenReady().then(() => {
     if (p) {
       const key = PROJECT_SESSION_KEY('discussion', p.slug)
       if (projectSessions.get(key) === session) {
-        terminal.close(key)
+        closeProjectSession(key)
         rmSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), { force: true })
       }
     }
@@ -1424,8 +1465,8 @@ app.whenReady().then(() => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
     const key = PROJECT_SESSION_KEY('discussion', p.slug)
-    if (projectSessions.get(key) === session && terminal.alive().includes(key)) return { ok: true, reason: '', key }
-    terminal.close(key)
+    if (projectSessions.get(key) === session && projectSessionAlive(key)) return { ok: true, reason: '', key }
+    closeProjectSession(key)
     writeFileSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), session)
     return startProjectSession(project, 'discussion')
   })
@@ -1445,9 +1486,33 @@ app.whenReady().then(() => {
       key,
       folder: PROJECT_SESSION_FOLDER_ID(kind, p.slug),
       session: projectSessions.get(key) ?? '',
-      alive: terminal.alive().includes(key),
+      alive: projectSessionAlive(key),
       cwd: kind === 'setup' ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : project,
+      /** where it runs: the chat, or the terminal */
+      mode: chat.isOpen(key) ? ('chat' as const) : ('terminal' as const),
     }
+  })
+
+  // ── The chat (main/chat.ts) ──────────────────────────────────────────────
+
+  /** A chat's conversation so far, from its transcript, and whether a turn runs. */
+  ipcMain.handle('chat:read', (_e, key: string, project: string) => {
+    const session = chat.sessionOf(key)
+    return { records: session ? chat.history(session, secretMask(project)) : [], busy: chat.isBusy(key) }
+  })
+  ipcMain.handle('chat:send', (_e, key: string, text: string, images: { mediaType: string; data: string }[] = []) =>
+    chat.send(key, String(text ?? ''), images),
+  )
+  ipcMain.handle('chat:stop', (_e, key: string) => chat.interrupt(key))
+  /** Move a discussion between the chat and the terminal: the same conversation goes on. */
+  ipcMain.handle('discussion:mode', (_e, project: string, mode: 'chat' | 'terminal') => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
+    const key = PROJECT_SESSION_KEY('discussion', p.slug)
+    if (mode === 'terminal') inTerminal.add(key)
+    else inTerminal.delete(key)
+    closeProjectSession(key)
+    return startProjectSession(project, 'discussion')
   })
 
   /**
@@ -1508,7 +1573,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle('projectSession:stop', (_e, project: string, kind: ProjectSessionKind) => {
     const p = declaredProjects().find((x) => x.path === project)
-    if (p) terminal.close(PROJECT_SESSION_KEY(kind, p.slug))
+    if (p) closeProjectSession(PROJECT_SESSION_KEY(kind, p.slug))
   })
 
   /**
@@ -2683,6 +2748,8 @@ app.on('before-quit', () => {
     draft.clearBusy(ticket, s.id)
   }
   terminal.closeAll()
+  // The chats' Claude Code processes go with Jarvis; their conversations stay on disk.
+  for (const key of chat.keys()) chat.close(key)
 })
 
 app.on('window-all-closed', () => {

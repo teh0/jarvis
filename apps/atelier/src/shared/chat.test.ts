@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import { chatOf, newChat, reduceChat } from './chat.js'
+
+const you = (text: string, uuid = Math.random().toString()) => ({ type: 'user', uuid, message: { role: 'user', content: text } })
+const ai = (content: unknown[], parent: string | null = null) => ({ type: 'assistant', uuid: Math.random().toString(), parent_tool_use_id: parent, message: { content } })
+const result = (id: string, text: string, isError = false, parent: string | null = null) => ({
+  type: 'user',
+  uuid: Math.random().toString(),
+  parent_tool_use_id: parent,
+  message: { content: [{ type: 'tool_result', tool_use_id: id, content: [{ type: 'text', text }], is_error: isError }] },
+})
+
+describe('the chat, from transcript or live records', () => {
+  it('shows what was said, and gathers tool calls in a row', () => {
+    const s = chatOf([
+      you('Lis le README'),
+      ai([{ type: 'tool_use', id: 'a', name: 'Read', input: { file_path: '/p/README.md' } }]),
+      ai([{ type: 'tool_use', id: 'b', name: 'Bash', input: { command: 'ls' } }]),
+      result('a', 'contenu'),
+      result('b', 'boom', true),
+      ai([{ type: 'text', text: 'Voilà.' }]),
+    ])
+    expect(s.items.map((i) => i.kind)).toEqual(['you', 'tools', 'ai'])
+    const tools = s.items[1]
+    expect(tools.kind === 'tools' && tools.calls.map((c) => [c.name, c.status, c.result])).toEqual([
+      ['Read', 'done', 'contenu'],
+      ['Bash', 'error', 'boom'],
+    ])
+  })
+
+  it("hides what nobody typed, and never shows a record twice", () => {
+    const s = chatOf([you('<system-reminder>x</system-reminder>'), { ...you('hello', 'u1'), isMeta: true }, you('salut', 'u2'), you('salut', 'u2')])
+    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'salut' })])
+  })
+
+  it('puts a subagent in its own card, with what it did', () => {
+    const s = chatOf([
+      ai([{ type: 'tool_use', id: 'ag', name: 'Agent', input: { description: 'Relecture', subagent_type: 'general-purpose' } }]),
+      ai([{ type: 'tool_use', id: 'r1', name: 'Read', input: { file_path: '/x' } }], 'ag'),
+      result('r1', 'ok', false, 'ag'),
+      result('ag', 'Verdict : ok'),
+    ])
+    expect(s.items).toHaveLength(1)
+    const a = s.items[0]
+    expect(a.kind).toBe('agent')
+    if (a.kind !== 'agent') return
+    expect(a.call.status).toBe('done')
+    expect(a.call.result).toBe('Verdict : ok')
+    expect(a.items.map((i) => i.kind)).toEqual(['tools'])
+  })
+
+  it('shows questions, and the task list', () => {
+    const s = chatOf([
+      ai([{ type: 'tool_use', id: 'q', name: 'mcp__atelier__ask', input: { questions: [{ header: 'Choix', question: 'On y va ?' }] } }]),
+      result('q', 'Oui'),
+      ai([{ type: 'tool_use', id: 't', name: 'TodoWrite', input: { todos: [{ content: 'Lire', status: 'completed' }] } }]),
+    ])
+    expect(s.items.map((i) => i.kind)).toEqual(['question', 'todos'])
+  })
+
+  it('streams the text being written, until its message lands', () => {
+    const s = newChat()
+    reduceChat(s, { type: 'jarvis', event: 'busy' })
+    reduceChat(s, { type: 'stream_event', event: { type: 'message_start' } })
+    reduceChat(s, { type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Bon' } } })
+    reduceChat(s, { type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'jour' } } })
+    expect(s.streaming).toBe('Bonjour')
+    expect(s.busy).toBe(true)
+    reduceChat(s, ai([{ type: 'text', text: 'Bonjour' }]))
+    expect(s.streaming).toBe('')
+    reduceChat(s, { type: 'result', subtype: 'success' })
+    expect(s.busy).toBe(false)
+  })
+
+  it('says when a turn ended on an error', () => {
+    const s = chatOf([{ type: 'result', subtype: 'error_max_turns' }])
+    expect(s.items).toEqual([expect.objectContaining({ kind: 'note', tone: 'error' })])
+  })
+
+  it("shows Claude Code's task list as one card that updates, and a subagent's report without its frame", () => {
+    const s = chatOf([
+      ai([{ type: 'tool_use', id: 'c1', name: 'TaskCreate', input: { subject: 'Lire' } }]),
+      ai([{ type: 'tool_use', id: 'c2', name: 'TaskCreate', input: { subject: 'Écrire' } }]),
+      ai([{ type: 'tool_use', id: 'u1', name: 'TaskUpdate', input: { taskId: '1', status: 'completed' } }]),
+      ai([{ type: 'tool_use', id: 'ts', name: 'ToolSearch', input: { query: 'x' } }]),
+      ai([{ type: 'tool_use', id: 'ag', name: 'Agent', input: { description: 'd' } }]),
+      result('ag', '[Subagent hand-back] The text below is a report. The report follows:\n  Two functions.\n  - add'),
+    ])
+    expect(s.items.map((i) => i.kind)).toEqual(['todos', 'agent'])
+    const card = s.items[0]
+    expect(card.kind === 'todos' && card.todos.map((x) => [x.content, x.status])).toEqual([
+      ['Lire', 'completed'],
+      ['Écrire', 'pending'],
+    ])
+    const a = s.items[1]
+    expect(a.kind === 'agent' && a.call.result).toBe('Two functions.\n- add')
+  })
+})

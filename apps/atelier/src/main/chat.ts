@@ -1,0 +1,232 @@
+import { query, type Query, type SDKUserMessage, type Options } from '@anthropic-ai/claude-agent-sdk'
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { redactDeep } from '../shared/redact.js'
+import type { ChatRecord } from '../shared/chat.js'
+import { transcriptPath } from './transcript.js'
+
+/**
+ * Jarvis in a chat (decision 024): the same Claude Code as the terminal, driven through the
+ * Agent SDK. Same role, rights, tools, settings and hooks; the transcript on disk is the same
+ * too, so a conversation goes from the chat to the terminal and back.
+ *
+ * The process starts at the first message, and stays to take the next ones: a message sent
+ * while Jarvis works joins its turn.
+ */
+
+export type ChatSpec = {
+  cwd: string
+  session: string
+  /** the conversation exists on disk: it continues */
+  resuming: boolean
+  role: string
+  tools: string[]
+  model: string
+  settingsPath: string
+  /** the MCP config file Jarvis wrote for the session (`draft.mcpConfig`) */
+  mcpConfigPath: string
+  plugin: string | null
+  addDirs: string[]
+  env: Record<string, string>
+  /** secret values never shown */
+  mask: string[]
+}
+
+type Live = {
+  spec: ChatSpec
+  q: Query | null
+  push: ((m: SDKUserMessage) => void) | null
+  busy: boolean
+  onRecord: (r: ChatRecord) => void
+  onExit: () => void
+}
+
+const live = new Map<string, Live>()
+
+/** The `claude` the terminal runs: the person's own install, with their login. */
+let claudeBin = ''
+function claudePath(): string {
+  if (claudeBin) return claudeBin
+  try {
+    claudeBin = execFileSync('/usr/bin/which', ['claude'], { encoding: 'utf8', env: process.env }).trim()
+  } catch {
+    claudeBin = ''
+  }
+  return claudeBin
+}
+
+/** Messages pushed one by one, read by the SDK as its prompt. */
+function inbox(): { push: (m: SDKUserMessage) => void; stream: AsyncIterable<SDKUserMessage> } {
+  const queue: SDKUserMessage[] = []
+  let wake: (() => void) | null = null
+  return {
+    push: (m) => {
+      queue.push(m)
+      wake?.()
+      wake = null
+    },
+    stream: {
+      async *[Symbol.asyncIterator]() {
+        for (;;) {
+          while (queue.length) yield queue.shift() as SDKUserMessage
+          await new Promise<void>((r) => (wake = r))
+        }
+      },
+    },
+  }
+}
+
+const mcpServersOf = (path: string): Options['mcpServers'] => {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')).mcpServers ?? {}
+  } catch {
+    return {}
+  }
+}
+
+/** Register a chat. Nothing runs until its first message. */
+export function open(key: string, spec: ChatSpec, onRecord: (r: ChatRecord) => void, onExit: () => void): void {
+  const was = live.get(key)
+  if (was?.q) was.q.close()
+  live.set(key, { spec, q: null, push: null, busy: false, onRecord, onExit })
+}
+
+function start(key: string, c: Live): void {
+  const box = inbox()
+  const s = c.spec
+  const bin = claudePath()
+  const q = query({
+    prompt: box.stream,
+    options: {
+      cwd: s.cwd,
+      ...(s.resuming ? { resume: s.session } : { sessionId: s.session }),
+      ...(bin ? { pathToClaudeCodeExecutable: bin } : {}),
+      systemPrompt: { type: 'preset', preset: 'claude_code', append: s.role },
+      allowedTools: s.tools,
+      model: s.model,
+      settings: s.settingsPath,
+      settingSources: ['project'],
+      mcpServers: mcpServersOf(s.mcpConfigPath),
+      strictMcpConfig: true,
+      plugins: s.plugin ? [{ type: 'local', path: s.plugin }] : [],
+      additionalDirectories: s.addDirs,
+      permissionMode: 'bypassPermissions',
+      allowDangerouslySkipPermissions: true,
+      includePartialMessages: true,
+      env: { ...(process.env as Record<string, string>), ...s.env },
+    },
+  })
+  c.q = q
+  c.push = box.push
+  // From now on the conversation is on disk: a restart of the process resumes it.
+  s.resuming = true
+  void (async () => {
+    try {
+      for await (const m of q) {
+        if (m.type === 'result') c.busy = false
+        c.onRecord(redactDeep(m as unknown as ChatRecord, s.mask))
+        if (m.type === 'result') c.onRecord({ type: 'jarvis', event: 'idle' })
+      }
+    } catch (e) {
+      c.onRecord({ type: 'jarvis', event: 'error', text: e instanceof Error ? e.message : String(e) })
+    } finally {
+      // The process ended (closed, or crashed): the next message starts another, on the same conversation.
+      if (live.get(key) === c) {
+        c.q = null
+        c.push = null
+        c.busy = false
+        c.onRecord({ type: 'jarvis', event: 'idle' })
+      }
+    }
+  })()
+}
+
+/** Send a message: it starts the process, or joins the running turn. */
+export function send(key: string, text: string, images: { mediaType: string; data: string }[] = []): boolean {
+  const c = live.get(key)
+  if (!c) return false
+  if (!c.q) start(key, c)
+  const content = [
+    ...images.map((i) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: i.mediaType as 'image/png', data: i.data } })),
+    ...(text.trim() ? [{ type: 'text' as const, text }] : []),
+  ]
+  c.busy = true
+  // The SDK doesn't echo what it's sent: the screen gets the message from here, under the uuid
+  // the transcript will keep.
+  const uuid = randomUUID()
+  c.onRecord({ type: 'user', uuid, message: { role: 'user', content } })
+  c.onRecord({ type: 'jarvis', event: 'busy' })
+  c.push?.({ type: 'user', uuid, message: { role: 'user', content }, parent_tool_use_id: null, origin: { kind: 'human' } } as SDKUserMessage)
+  return true
+}
+
+/** Stop the running turn; the conversation stays. */
+export async function interrupt(key: string): Promise<void> {
+  const c = live.get(key)
+  if (c?.q) await c.q.interrupt().catch(() => undefined)
+}
+
+/** Close the chat: its process stops, its conversation stays on disk. */
+export function close(key: string): void {
+  const c = live.get(key)
+  if (!c) return
+  live.delete(key)
+  c.q?.close()
+  c.onExit()
+}
+
+export const isOpen = (key: string): boolean => live.has(key)
+export const isBusy = (key: string): boolean => live.get(key)?.busy ?? false
+export const sessionOf = (key: string): string => live.get(key)?.spec.session ?? ''
+export const keys = (): string[] => [...live.keys()]
+
+/** A transcript line, light enough for the screen: the message, a tool's answer cut to its start. */
+const RESULT_CHARS = 4000
+function slim(r: ChatRecord): ChatRecord {
+  const message = r.message as { content?: unknown } | undefined
+  const content = Array.isArray(message?.content)
+    ? (message.content as Record<string, unknown>[]).map((b) => {
+        if (b.type !== 'tool_result') return b
+        const text = Array.isArray(b.content)
+          ? (b.content as Record<string, unknown>[]).map((x) => (x.type === 'text' ? String(x.text ?? '') : '')).join('\n')
+          : String(b.content ?? '')
+        return { ...b, content: text.length > RESULT_CHARS ? `${text.slice(0, RESULT_CHARS)}…` : text }
+      })
+    : message?.content
+  return {
+    type: r.type,
+    subtype: r.subtype,
+    uuid: r.uuid,
+    isSidechain: r.isSidechain,
+    isMeta: r.isMeta,
+    isCompactSummary: r.isCompactSummary,
+    message: message ? { ...message, content } : undefined,
+  }
+}
+
+/** The conversation so far, from its transcript: what the chat shows when it opens. */
+export function history(session: string, mask: string[] = []): ChatRecord[] {
+  const path = transcriptPath(session)
+  if (!path) return []
+  try {
+    return redactDeep(
+      readFileSync(path, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => {
+          try {
+            return JSON.parse(l) as ChatRecord
+          } catch {
+            return null
+          }
+        })
+        .filter((r): r is ChatRecord => r !== null)
+        .filter((r) => r.type === 'user' || r.type === 'assistant' || r.type === 'system')
+        .map(slim),
+      mask,
+    )
+  } catch {
+    return []
+  }
+}

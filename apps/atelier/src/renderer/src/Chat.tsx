@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeftRight, Check, ChevronDown, Columns2, GitCompare, Globe, Plus, Square, SquareTerminal, X } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronDown, Columns2, GitCompare, Globe, MessageSquare, Plus, Square, SquareTerminal, X } from 'lucide-react'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -9,6 +9,7 @@ import { ProjectIcon } from '@/components/design/projectIcon'
 import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
+import ChatThread from './ChatThread'
 import Changes from './Changes'
 import Browser from './Browser'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -29,7 +30,7 @@ import {
 } from '../../shared/layout'
 import QuestionDialog from './QuestionDialog'
 
-type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
+type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
 
 /**
  * The discussion's views, in tabs and halves with the ticket's logic (shared/layout.ts, Dock.tsx): its
@@ -180,7 +181,7 @@ export default function Chat({
 
   const viewDef = (v: View): ViewDef =>
     v === 'session'
-      ? { id: v, name: t('ticketCapture.session'), Icon: SquareTerminal, category: 'document', keepMounted: true }
+      ? { id: v, name: t('ticketCapture.session'), Icon: d?.mode === 'terminal' ? SquareTerminal : MessageSquare, category: 'document', keepMounted: true }
       : v === 'browser'
         ? { id: v, name: t('ticketCapture.tools.browser'), Icon: Globe, category: 'tool', keepMounted: true }
         : {
@@ -232,7 +233,18 @@ export default function Chat({
       content={(v) =>
         v === 'session' ? (
           <div className="min-h-0 flex-1 bg-surface-panneau">
-            {d?.alive ? (
+            {d?.alive && d.mode === 'chat' ? (
+              <ChatThread
+                key={`${d.key}:${d.session}`}
+                chatKey={d.key}
+                project={project?.path ?? ''}
+                cwd={d.cwd}
+                folder={d.folder}
+                ask={pendingAsk ?? null}
+                onOpenInside={openInside}
+                onToTerminal={() => project && void window.atelier.discussionMode(project.path, 'terminal')}
+              />
+            ) : d?.alive ? (
               <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project?.name ?? ''} type="feature" active session={d.session} onOpenInside={openInside} />
             ) : (
               <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
@@ -275,12 +287,18 @@ export default function Chat({
         <span className="text-trait">/</span>
         <span className="min-w-0 truncate text-page font-medium">{title || t('chat.untitled')}</span>
         <span className="flex-1" />
+        {d?.alive && d.mode === 'terminal' && (
+          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.discussionMode(project.path, 'chat')}>
+            <MessageSquare className="size-3.5" />
+            {t('chatView.toChat')}
+          </Button>
+        )}
         <Button variant="outline" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => onNew(project.path)}>
           <Plus className="size-3.5" />
           {t('discussions.new')}
         </Button>
       </div>
-      {pendingAsk && (
+      {pendingAsk && d?.mode === 'terminal' && (
         <Banner
           title={t('discussion.waitingBanner')}
           detail={pendingAsk.questions[0]?.question}

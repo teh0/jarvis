@@ -1,0 +1,650 @@
+import { useEffect, useRef, useState } from 'react'
+import Markdown, { type Components } from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { cn } from 'cn'
+import {
+  ArrowUp,
+  Bot,
+  Brain,
+  Check,
+  ChevronRight,
+  Copy,
+  CornerDownRight,
+  FileText,
+  Globe,
+  ListChecks,
+  Pencil,
+  Search,
+  Sparkles,
+  Square,
+  SquareTerminal,
+  Wrench,
+  X,
+} from 'lucide-react'
+import type { Ask } from '../../shared/entities'
+import { chatOf, reduceChat, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
+import { formatDuration } from '../../shared/format'
+import { t, type MessageKey } from '../../shared/i18n'
+import { Button } from '@/components/ui/button'
+import { StateIcon } from '@/components/design/state'
+import QuestionCard from './QuestionCard'
+
+/**
+ * Jarvis in a chat (decision 024), the way Claude Desktop shows a conversation: what you said,
+ * what it says as it writes, what it did gathered in one line you open, its subagents as cards,
+ * its questions as cards in the thread, its task list. The same session as the terminal, read
+ * from its transcript, then live.
+ */
+export default function ChatThread({
+  chatKey,
+  project,
+  cwd,
+  folder,
+  ask,
+  onOpenInside,
+  onToTerminal,
+}: {
+  chatKey: string
+  project: string
+  /** its working folder: paths are shown relative to it */
+  cwd: string
+  /** its drafts' folder: where its questions are answered */
+  folder: string
+  /** the question that waits for the person */
+  ask: Ask | null
+  /** a web link: in Jarvis's browser, beside the conversation */
+  onOpenInside: (url: string) => void
+  onToTerminal: () => void
+}): React.JSX.Element {
+  const state = useRef<ChatState>(chatOf([]))
+  const [, setTick] = useState(0)
+  const frame = useRef(0)
+  // One render per frame at most: the text streams in many small pieces.
+  const redraw = (): void => {
+    if (frame.current) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0
+      setTick((n) => n + 1)
+    })
+  }
+  const [busySince, setBusySince] = useState<number | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    state.current = chatOf([])
+    const early: unknown[] = []
+    let loaded = false
+    const off = window.atelier.chat.onRecord((key, r) => {
+      if (key !== chatKey) return
+      if (!loaded) return void early.push(r)
+      reduceChat(state.current, r)
+      redraw()
+    })
+    void window.atelier.chat.read(chatKey, project).then(({ records, busy }) => {
+      if (!alive) return
+      const s = chatOf(records)
+      for (const r of early) reduceChat(s, r as Record<string, unknown>)
+      if (busy) s.busy = true
+      state.current = s
+      loaded = true
+      redraw()
+    })
+    return () => {
+      alive = false
+      off()
+    }
+  }, [chatKey, project])
+
+  const s = state.current
+  useEffect(() => setBusySince(s.busy ? (busySince ?? Date.now()) : null), [s.busy])
+
+  // Stuck to the bottom until you scroll up to read.
+  const scroller = useRef<HTMLDivElement>(null)
+  const stuck = useRef(true)
+  useEffect(() => {
+    const z = scroller.current
+    if (z && stuck.current) z.scrollTop = z.scrollHeight
+  })
+
+  const send = (text: string, images: Pasted[]): void => {
+    stuck.current = true
+    void window.atelier.chat.send(chatKey, text, images.map((i) => ({ mediaType: i.mediaType, data: i.data })))
+  }
+
+  const links: Components = {
+    a: ({ href, children }) => (
+      <a
+        href={href}
+        onClick={(e) => {
+          e.preventDefault()
+          if (!href) return
+          if (href.startsWith('jarvis://ticket/')) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: href.slice(16) }))
+          else if (/^https?:/.test(href)) e.metaKey ? void window.open(href) : onOpenInside(href)
+        }}
+        title={href}
+      >
+        {children}
+      </a>
+    ),
+  }
+  const ctx: Ctx = { cwd, links }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-surface-travail">
+      <div
+        ref={scroller}
+        onScroll={(e) => {
+          const z = e.currentTarget
+          stuck.current = z.scrollHeight - z.scrollTop - z.clientHeight < 32
+        }}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
+        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-6 pt-6 pb-4">
+          {s.items.length === 0 && !s.streaming && !ask && <p className="py-10 text-center text-ui text-muted-foreground">{t('chatView.empty')}</p>}
+          {s.items.map((item) => (
+            <Item key={item.id} item={item} ctx={ctx} />
+          ))}
+          {s.streaming && <Prose text={s.streaming} links={links} />}
+          {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
+          {s.busy && !ask && <Working since={busySince} />}
+        </div>
+      </div>
+      <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} />
+    </div>
+  )
+}
+
+type Ctx = { cwd: string; links: Components }
+
+// ── What the thread shows ──────────────────────────────────────────────────
+
+function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | null {
+  switch (item.kind) {
+    case 'you':
+      return (
+        <div className="ml-16 self-end whitespace-pre-wrap rounded-lg border bg-card px-3.5 py-2.5 text-lecture">
+          {item.images > 0 && <div className="mb-1 text-note text-muted-foreground">{t('chatView.images', { count: item.images })}</div>}
+          {item.text}
+        </div>
+      )
+    case 'ai':
+      return <Said text={item.text} links={ctx.links} />
+    case 'thinking':
+      return <Thinking text={item.text} />
+    case 'tools':
+      return <Tools calls={item.calls} ctx={ctx} />
+    case 'agent':
+      return <Agent item={item} ctx={ctx} />
+    case 'question':
+      return <Asked item={item} />
+    case 'todos':
+      return <Todos item={item} />
+    case 'note':
+      return (
+        <div className={cn('flex items-center gap-2 text-note', item.tone === 'error' ? 'text-danger' : 'text-muted-foreground')}>
+          {item.tone === 'error' && <StateIcon state="error" size={12} />}
+          {item.text === 'interrupted' ? t('chatView.interrupted') : item.text === 'compacted' ? t('chatView.compacted') : item.text}
+        </div>
+      )
+  }
+}
+
+function Prose({ text, links }: { text: string; links: Components }): React.JSX.Element {
+  return (
+    <div className="prose prose-sm max-w-none text-lecture text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-lecture prose-h3:text-lecture prose-p:my-2 prose-li:my-0.5 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
+      <Markdown remarkPlugins={[remarkGfm]} components={links}>
+        {text}
+      </Markdown>
+    </div>
+  )
+}
+
+/** What Jarvis said: its text, and « Copier » on hover. */
+function Said({ text, links }: { text: string; links: Components }): React.JSX.Element {
+  const [copied, setCopied] = useState(false)
+  return (
+    <div className="group/said relative">
+      <Prose text={text} links={links} />
+      <button
+        type="button"
+        title={t('chatView.copy')}
+        onClick={() => {
+          void navigator.clipboard.writeText(text)
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1200)
+        }}
+        className="absolute -bottom-5 left-0 flex h-5 items-center gap-1 rounded px-1 text-micro text-muted-foreground opacity-0 transition-opacity group-hover/said:opacity-100 hover:text-foreground"
+      >
+        {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+        {copied ? t('chatView.copied') : t('chatView.copy')}
+      </button>
+    </div>
+  )
+}
+
+/** A line you open: its icon, its words, a chevron. */
+function Fold({
+  icon,
+  label,
+  detail,
+  open,
+  onToggle,
+  state,
+}: {
+  icon: React.ReactNode
+  label: React.ReactNode
+  detail?: React.ReactNode
+  open: boolean
+  onToggle: () => void
+  state?: 'active' | 'error' | null
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="group/fold flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-ui text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+    >
+      {state === 'active' ? <StateIcon state="active" muted size={13} /> : state === 'error' ? <StateIcon state="error" size={13} /> : icon}
+      <span className="shrink-0">{label}</span>
+      {detail && <span className="min-w-0 flex-1 truncate font-mono text-note">{detail}</span>}
+      {!detail && <span className="flex-1" />}
+      <ChevronRight className={cn('size-3.5 shrink-0 opacity-0 transition-transform group-hover/fold:opacity-100', open && 'rotate-90 opacity-100')} />
+    </button>
+  )
+}
+
+function Thinking({ text }: { text: string }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <Fold icon={<Brain className="size-3.5 shrink-0" />} label={t('chatView.thinking')} open={open} onToggle={() => setOpen(!open)} />
+      {open && <div className="ml-[22px] whitespace-pre-wrap border-l pl-3 text-ui text-muted-foreground italic">{text}</div>}
+    </div>
+  )
+}
+
+// ── Tool calls ─────────────────────────────────────────────────────────────
+
+type Category = 'read' | 'edit' | 'bash' | 'search' | 'web' | 'jarvis' | 'other'
+
+const shortName = (name: string): string => name.split('__').pop() ?? name
+const isJarvis = (name: string): boolean => name.startsWith('mcp__atelier__')
+
+function categoryOf(name: string): Category {
+  if (name === 'Read') return 'read'
+  if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(name)) return 'edit'
+  if (['Bash', 'BashOutput', 'KillShell'].includes(name)) return 'bash'
+  if (['Grep', 'Glob', 'WebSearch', 'ToolSearch'].includes(name)) return 'search'
+  if (name === 'WebFetch') return 'web'
+  if (isJarvis(name)) return 'jarvis'
+  return 'other'
+}
+
+const ICONS: Record<Category, typeof FileText> = { read: FileText, edit: Pencil, bash: SquareTerminal, search: Search, web: Globe, jarvis: Sparkles, other: Wrench }
+
+/** A call's verb, in French when we know it. */
+function verbOf(name: string): string {
+  const key = `chatView.tool.${isJarvis(name) ? shortName(name) : name}` as MessageKey
+  const v = t(key)
+  if (v !== key) return v
+  // Another server's tool: « server · tool ».
+  const parts = name.split('__')
+  return parts.length >= 3 ? `${parts[1]} · ${parts.slice(2).join('__')}` : name
+}
+
+/** What a call worked on, in a few characters. */
+function targetOf(c: ToolCall, cwd: string): string {
+  const i = c.input
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const rel = (p: string): string => (cwd && p.startsWith(`${cwd}/`) ? p.slice(cwd.length + 1) : p)
+  switch (c.name) {
+    case 'Read':
+    case 'Write':
+    case 'Edit':
+    case 'MultiEdit':
+      return rel(s(i.file_path))
+    case 'NotebookEdit':
+      return rel(s(i.notebook_path))
+    case 'Bash':
+      return s(i.description) || s(i.command)
+    case 'Grep':
+    case 'Glob':
+      return s(i.pattern)
+    case 'WebFetch':
+      return s(i.url)
+    case 'WebSearch':
+    case 'ToolSearch':
+      return s(i.query)
+    case 'Skill':
+      return s(i.skill) || s(i.command)
+  }
+  if (isJarvis(c.name)) return s(i.ticket) || s(i.name) || s(i.title) || s(i.state) || s(i.url) || s(i.what)
+  const first = Object.values(i).find((v) => typeof v === 'string')
+  return typeof first === 'string' ? first : ''
+}
+
+/** Tool calls in a row: one line that sums them up (« 3 fichiers lus · 2 commandes »), opened on each. */
+function Tools({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const running = calls.find((c) => c.status === 'running')
+  const failed = calls.some((c) => c.status === 'error')
+  const counts = new Map<Category, number>()
+  for (const c of calls) counts.set(categoryOf(c.name), (counts.get(categoryOf(c.name)) ?? 0) + 1)
+  const summary = [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n })).join(' · ')
+  const only = calls.length === 1 ? calls[0] : null
+  const lead = only ?? running
+  const Icon = ICONS[categoryOf((lead ?? calls[0]).name)]
+  return (
+    <div className="-my-1.5">
+      <Fold
+        icon={<Icon className="size-3.5 shrink-0" />}
+        label={lead ? verbOf(lead.name) : summary}
+        detail={lead ? targetOf(lead, ctx.cwd) : undefined}
+        state={running ? 'active' : failed && !open ? 'error' : null}
+        open={open}
+        onToggle={() => setOpen(!open)}
+      />
+      {open && (
+        <div className="ml-[13px] flex flex-col border-l pl-2">
+          {only ? <Output call={only} /> : calls.map((c) => <CallLine key={c.id} call={c} cwd={ctx.cwd} />)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CallLine({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const Icon = ICONS[categoryOf(call.name)]
+  return (
+    <div>
+      <Fold
+        icon={<Icon className="size-3.5 shrink-0" />}
+        label={verbOf(call.name)}
+        detail={targetOf(call, cwd)}
+        state={call.status === 'running' ? 'active' : call.status === 'error' ? 'error' : null}
+        open={open}
+        onToggle={() => setOpen(!open)}
+      />
+      {open && (
+        <div className="ml-[13px] border-l pl-2">
+          <Output call={call} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** What a call did: a command and its output, an edit as a diff, else its answer. */
+function Output({ call }: { call: ToolCall }): React.JSX.Element {
+  const i = call.input
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const block = 'max-h-[260px] overflow-auto whitespace-pre-wrap break-all rounded-md border bg-muted/50 px-2.5 py-2 font-mono text-note'
+  if (call.name === 'Edit' || call.name === 'MultiEdit') {
+    const edits = call.name === 'Edit' ? [i] : Array.isArray(i.edits) ? (i.edits as Record<string, unknown>[]) : []
+    return (
+      <div className="my-1 flex flex-col gap-1.5">
+        {edits.map((e, k) => (
+          <div key={k} className={cn(block, 'whitespace-pre')}>
+            {editLines(s(e.old_string), s(e.new_string)).map((l, n) => (
+              <div
+                key={n}
+                className={l.sign === '-' ? 'bg-diff-retrait-fond text-diff-retrait-texte' : l.sign === '+' ? 'bg-diff-ajout-fond text-diff-ajout-texte' : 'text-muted-foreground'}
+              >
+                {l.sign} {l.text}
+              </div>
+            ))}
+          </div>
+        ))}
+        {call.status === 'error' && <div className={cn(block, 'text-danger')}>{call.result}</div>}
+      </div>
+    )
+  }
+  return (
+    <div className="my-1 flex flex-col gap-1.5">
+      {call.name === 'Bash' && <div className={block}>$ {s(i.command)}</div>}
+      {call.name === 'Write' && <div className={block}>{s(i.content).slice(0, 4000)}</div>}
+      {call.name !== 'Write' && (
+        <div className={cn(block, call.status === 'error' && 'text-danger')}>
+          {call.status === 'running' ? '…' : call.result.trim() || t('chatView.noOutput')}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** An edit as diff lines: what both sides share at the start and the end stays plain. */
+function editLines(before: string, after: string): { sign: ' ' | '-' | '+'; text: string }[] {
+  const a = before.split('\n')
+  const b = after.split('\n')
+  let head = 0
+  while (head < a.length && head < b.length && a[head] === b[head]) head++
+  let tail = 0
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++
+  return [
+    ...a.slice(0, head).map((text) => ({ sign: ' ' as const, text })),
+    ...a.slice(head, a.length - tail).map((text) => ({ sign: '-' as const, text })),
+    ...b.slice(head, b.length - tail).map((text) => ({ sign: '+' as const, text })),
+    ...a.slice(a.length - tail).map((text) => ({ sign: ' ' as const, text })),
+  ]
+}
+
+// ── Subagents, questions, tasks ────────────────────────────────────────────
+
+function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const c = item.call
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const first = c.result.split('\n').find((l) => l.trim()) ?? ''
+  return (
+    <div className="rounded-lg border bg-card">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left">
+        {c.status === 'running' ? <StateIcon state="active" size={14} /> : c.status === 'error' ? <StateIcon state="error" size={14} /> : <Bot className="size-3.5 shrink-0 text-muted-foreground" />}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-ui font-medium">{s(c.input.description) || 'Agent'}</span>
+          <span className="block truncate text-note text-muted-foreground">
+            {[s(c.input.subagent_type), c.status !== 'running' ? first : ''].filter(Boolean).join(' · ')}
+          </span>
+        </span>
+        <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
+      </button>
+      {open && (
+        <div className="flex flex-col gap-3 border-t px-3 py-3">
+          {item.items.map((x) => (
+            <Item key={x.id} item={x} ctx={ctx} />
+          ))}
+          {c.result && (
+            <div>
+              <div className="mb-1 text-note text-muted-foreground">{t('chatView.agentResult')}</div>
+              <Prose text={c.result} links={ctx.links} />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** A question asked earlier, and the answer it got. The one that waits is a card at the bottom. */
+function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): React.JSX.Element | null {
+  if (item.call.status === 'running') return null
+  return (
+    <div className="rounded-lg border px-3 py-2.5">
+      {item.questions.map((q, k) => (
+        <div key={k} className={cn(k > 0 && 'mt-2')}>
+          {q.header && <div className="text-note text-muted-foreground">{q.header}</div>}
+          <div className="text-ui">{q.question}</div>
+        </div>
+      ))}
+      {item.call.result && (
+        <div className="mt-2 flex items-start gap-1.5 text-note text-muted-foreground">
+          <CornerDownRight className="mt-0.5 size-3 shrink-0" />
+          <span className="whitespace-pre-wrap">{answerOf(item.call.result)}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The person's answer, without the question repeated in front of it. */
+const answerOf = (result: string): string => {
+  const said = [...result.matchAll(/R[ée]ponse\s*:\s*(.+)/g)].map((m) => m[1].trim())
+  return said.length ? said.join(' · ') : result.trim()
+}
+
+function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.JSX.Element {
+  const done = item.todos.filter((x) => x.status === 'completed').length
+  return (
+    <div className="rounded-lg border px-3 py-2">
+      <div className="mb-1 flex items-center gap-2 text-note text-muted-foreground">
+        <ListChecks className="size-3.5" />
+        {t('chatView.todos')}
+        <span className="font-mono">
+          {done}/{item.todos.length}
+        </span>
+      </div>
+      {item.todos.map((x, k) => (
+        <div key={k} className="flex items-start gap-2 py-0.5 text-ui">
+          <span className="mt-[3px]">
+            <StateIcon state={x.status === 'completed' ? 'done' : x.status === 'in_progress' ? 'inProgress' : 'todo'} size={12} muted={x.status !== 'in_progress'} />
+          </span>
+          <span className={cn(x.status === 'completed' && 'text-muted-foreground line-through')}>
+            {x.status === 'in_progress' && x.activeForm ? x.activeForm : x.content}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Jarvis works: since when. */
+function Working({ since }: { since: number | null }): React.JSX.Element {
+  const [, setNow] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => setNow((n) => n + 1), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <div className="flex items-center gap-2 text-note text-muted-foreground">
+      <StateIcon state="active" muted size={12} />
+      {t('chatView.working')}
+      {since && <span className="font-mono">{formatDuration(Date.now() - since)}</span>}
+    </div>
+  )
+}
+
+// ── The message box ────────────────────────────────────────────────────────
+
+type Pasted = { mediaType: string; data: string; url: string }
+
+function Composer({
+  busy,
+  onSend,
+  onStop,
+  onToTerminal,
+}: {
+  busy: boolean
+  onSend: (text: string, images: Pasted[]) => void
+  onStop: () => void
+  onToTerminal: () => void
+}): React.JSX.Element {
+  const [text, setText] = useState('')
+  const [images, setImages] = useState<Pasted[]>([])
+  const box = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => box.current?.focus(), [])
+  // The box grows with what you write, up to a third of the screen.
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 240)}px`
+  }, [text])
+
+  const ready = text.trim() !== '' || images.length > 0
+  const go = (): void => {
+    if (!ready) return
+    onSend(text.trim(), images)
+    setText('')
+    setImages([])
+  }
+  const addFiles = (files: Iterable<File>): void => {
+    for (const f of files) {
+      if (!/^image\/(png|jpeg|gif|webp)$/.test(f.type)) continue
+      const reader = new FileReader()
+      reader.onload = () => {
+        const url = String(reader.result)
+        setImages((x) => [...x, { mediaType: f.type, data: url.split(',')[1] ?? '', url }])
+      }
+      reader.readAsDataURL(f)
+    }
+  }
+
+  return (
+    <div className="shrink-0 px-6 pb-4">
+      <div
+        className="mx-auto w-full max-w-[760px] rounded-xl border bg-surface-elevee shadow-sm focus-within:border-foreground/30"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          addFiles(e.dataTransfer.files)
+        }}
+      >
+        {images.length > 0 && (
+          <div className="flex flex-wrap gap-2 px-3 pt-3">
+            {images.map((img, k) => (
+              <div key={k} className="relative">
+                <img src={img.url} alt="" className="size-14 rounded-md border object-cover" />
+                <button
+                  type="button"
+                  title={t('chatView.removeImage')}
+                  onClick={() => setImages((x) => x.filter((_, n) => n !== k))}
+                  className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full border bg-background text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-2.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <textarea
+          ref={box}
+          rows={1}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            const files = [...e.clipboardData.files]
+            if (files.some((f) => f.type.startsWith('image/'))) {
+              e.preventDefault()
+              addFiles(files)
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              go()
+            }
+            if (e.key === 'Escape' && busy) onStop()
+          }}
+          placeholder={busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
+          className="block max-h-[240px] w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-lecture outline-none placeholder:text-muted-foreground"
+        />
+        <div className="flex items-center gap-1 px-2 pb-2">
+          <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note text-muted-foreground" onClick={onToTerminal}>
+            <SquareTerminal className="size-3.5" />
+            {t('chatView.toTerminal')}
+          </Button>
+          <span className="flex-1" />
+          {busy && !ready ? (
+            <Button size="icon" variant="outline" className="size-7 rounded-full" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
+              <Square className="size-3 fill-current" />
+            </Button>
+          ) : (
+            <Button size="icon" className="size-7 rounded-full" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
+              <ArrowUp className="size-3.5" />
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

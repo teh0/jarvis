@@ -1,0 +1,253 @@
+/**
+ * A Jarvis conversation as the chat shows it (decision 024): what you said, what Jarvis said,
+ * what it did — tool calls gathered in one line, a subagent as its own card, its questions, its
+ * task list. One reducer for both sources: the Claude Code transcript read back from the disk,
+ * and the messages the Agent SDK streams live. They are the same records.
+ *
+ * Anything not recognized is ignored: an incomplete view beats an empty one.
+ */
+
+type Json = Record<string, unknown>
+
+/** A record: a transcript line, an Agent SDK message, or Jarvis's own (`type: 'jarvis'`). */
+export type ChatRecord = Json
+
+export type ToolCall = {
+  id: string
+  name: string
+  input: Json
+  status: 'running' | 'done' | 'error'
+  /** what the tool answered, as text */
+  result: string
+}
+
+export type Todo = { content: string; status: 'pending' | 'in_progress' | 'completed'; activeForm?: string }
+
+export type ChatItem =
+  | { kind: 'you'; id: string; text: string; images: number }
+  | { kind: 'ai'; id: string; text: string }
+  | { kind: 'thinking'; id: string; text: string }
+  /** tool calls in a row, between two things said */
+  | { kind: 'tools'; id: string; calls: ToolCall[] }
+  /** a subagent: its call, and what it did (live only: the transcript keeps it apart) */
+  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[] }
+  | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string }[] }
+  | { kind: 'todos'; id: string; todos: Todo[] }
+  | { kind: 'note'; id: string; text: string; tone: 'info' | 'error' }
+
+export type ChatState = {
+  items: ChatItem[]
+  /** every call by id, to land its result */
+  calls: Map<string, ToolCall>
+  /** the subagents by the id of the call that launched them */
+  agents: Map<string, Extract<ChatItem, { kind: 'agent' }>>
+  /** the text Jarvis is writing right now, before its message lands */
+  streaming: string
+  /** a turn is running */
+  busy: boolean
+  /** records already read, by uuid: a message never shows twice */
+  seen: Set<string>
+  /** Claude Code's task list (TaskCreate, TaskUpdate), shown as one card that updates */
+  tasks: (Todo & { id: string })[]
+  taskCard: Extract<ChatItem, { kind: 'todos' }> | null
+}
+
+export const newChat = (): ChatState => ({
+  items: [],
+  calls: new Map(),
+  agents: new Map(),
+  streaming: '',
+  busy: false,
+  seen: new Set(),
+  tasks: [],
+  taskCard: null,
+})
+
+/** A subagent's report, without the frame Claude Code puts around it. */
+export function reportOf(result: string): string {
+  const m = /^\[Subagent hand-back\][\s\S]*?The report follows:\n/.exec(result)
+  if (!m) return result
+  return result
+    .slice(m[0].length)
+    .split('\n')
+    .map((l) => l.replace(/^ {2}/, ''))
+    .join('\n')
+    .trim()
+}
+
+/** Tools that only set Jarvis up: nothing to show. */
+const QUIET = ['ToolSearch', 'TaskList', 'TaskGet']
+
+/** Text Claude Code writes as the user without anyone typing it. */
+const NOT_SAID = /^\s*(<command-|<local-command|<task-notification>|<system-reminder>|<bash-|Caveat:|\[Request interrupted)/
+
+const AGENT_TOOLS = ['Agent', 'Task']
+const isAsk = (name: string): boolean => name === 'AskUserQuestion' || /__ask$/.test(name)
+
+const textOf = (content: unknown): string => {
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  return content
+    .map((c) => (c && typeof c === 'object' && (c as Json).type === 'text' ? String((c as Json).text ?? '') : ''))
+    .filter(Boolean)
+    .join('\n')
+}
+
+let counter = 0
+const nextId = (): string => `i${++counter}`
+
+/** Where an item goes: the conversation, or the subagent that wrote it. */
+function target(s: ChatState, parent: unknown): ChatItem[] {
+  if (typeof parent === 'string' && parent) return s.agents.get(parent)?.items ?? s.items
+  return s.items
+}
+
+function addCall(s: ChatState, into: ChatItem[], block: Json): void {
+  const call: ToolCall = {
+    id: String(block.id ?? nextId()),
+    name: String(block.name ?? ''),
+    input: (block.input as Json) ?? {},
+    status: 'running',
+    result: '',
+  }
+  s.calls.set(call.id, call)
+  if (AGENT_TOOLS.includes(call.name)) {
+    const item = { kind: 'agent' as const, id: call.id, call, items: [] }
+    s.agents.set(call.id, item)
+    into.push(item)
+    return
+  }
+  if (isAsk(call.name)) {
+    const qs = Array.isArray(call.input.questions) ? (call.input.questions as Json[]) : []
+    into.push({
+      kind: 'question',
+      id: call.id,
+      call,
+      questions: qs.map((q) => ({ header: String(q.header ?? ''), question: String(q.question ?? '') })),
+    })
+    return
+  }
+  if (QUIET.includes(call.name)) {
+    call.status = 'done'
+    return
+  }
+  // Claude Code's task list: one card, updated as tasks are added and done.
+  if (call.name === 'TaskCreate' || call.name === 'TaskUpdate') {
+    call.status = 'done'
+    if (call.name === 'TaskCreate')
+      s.tasks.push({
+        id: String(s.tasks.length + 1),
+        content: String(call.input.subject ?? ''),
+        status: 'pending',
+        activeForm: String(call.input.activeForm ?? ''),
+      })
+    else {
+      const t = s.tasks.find((x) => x.id === String(call.input.taskId ?? ''))
+      const status = call.input.status
+      if (t && (status === 'pending' || status === 'in_progress' || status === 'completed')) t.status = status
+      if (t && status === 'deleted') s.tasks.splice(s.tasks.indexOf(t), 1)
+    }
+    if (!s.taskCard) {
+      s.taskCard = { kind: 'todos', id: call.id, todos: s.tasks }
+      into.push(s.taskCard)
+    }
+    return
+  }
+  if (call.name === 'TodoWrite') {
+    const todos = Array.isArray(call.input.todos) ? (call.input.todos as Todo[]) : []
+    call.status = 'done'
+    into.push({ kind: 'todos', id: call.id, todos })
+    return
+  }
+  const last = into.at(-1)
+  if (last?.kind === 'tools') last.calls.push(call)
+  else into.push({ kind: 'tools', id: nextId(), calls: [call] })
+}
+
+/** One record into the conversation. Mutates and returns `s`. */
+export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
+  const uuid = typeof r.uuid === 'string' ? r.uuid : ''
+  if (uuid && r.type !== 'stream_event') {
+    if (s.seen.has(uuid)) return s
+    s.seen.add(uuid)
+  }
+  // The transcript keeps subagents' lines apart, and the summary of a compaction is not said.
+  if (r.isSidechain === true || r.isMeta === true || r.isCompactSummary === true || r.isSynthetic === true) return s
+
+  switch (r.type) {
+    case 'jarvis': {
+      if (r.event === 'busy') s.busy = true
+      if (r.event === 'idle') {
+        s.busy = false
+        s.streaming = ''
+      }
+      if (r.event === 'error') s.items.push({ kind: 'note', id: nextId(), text: String(r.text ?? ''), tone: 'error' })
+      if (r.event === 'note') s.items.push({ kind: 'note', id: nextId(), text: String(r.text ?? ''), tone: 'info' })
+      return s
+    }
+    case 'stream_event': {
+      if (r.parent_tool_use_id) return s
+      const e = (r.event as Json) ?? {}
+      if (e.type === 'message_start') s.streaming = ''
+      const d = e.delta as Json | undefined
+      if (e.type === 'content_block_delta' && d?.type === 'text_delta') s.streaming += String(d.text ?? '')
+      return s
+    }
+    case 'assistant': {
+      const into = target(s, r.parent_tool_use_id)
+      const content = ((r.message as Json)?.content ?? []) as Json[]
+      if (!Array.isArray(content)) return s
+      for (const b of content) {
+        if (b.type === 'text' && String(b.text ?? '').trim()) {
+          into.push({ kind: 'ai', id: nextId(), text: String(b.text) })
+          if (into === s.items) s.streaming = ''
+        } else if (b.type === 'thinking' && String(b.thinking ?? '').trim())
+          into.push({ kind: 'thinking', id: nextId(), text: String(b.thinking) })
+        else if (b.type === 'tool_use') addCall(s, into, b)
+      }
+      return s
+    }
+    case 'user': {
+      const message = (r.message as Json) ?? {}
+      const content = message.content
+      // Tool results land on their calls.
+      if (Array.isArray(content))
+        for (const b of content as Json[]) {
+          if (b.type !== 'tool_result') continue
+          const call = s.calls.get(String(b.tool_use_id ?? ''))
+          if (!call) continue
+          call.result = AGENT_TOOLS.includes(call.name) ? reportOf(textOf(b.content)) : textOf(b.content)
+          call.status = b.is_error === true ? 'error' : 'done'
+        }
+      const said = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content)
+      const images = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'image').length : 0
+      if (r.parent_tool_use_id) return s
+      if ((said.trim() && !NOT_SAID.test(said)) || images > 0) s.items.push({ kind: 'you', id: nextId(), text: said.trim(), images })
+      if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(), text: 'interrupted', tone: 'info' })
+      return s
+    }
+    case 'system': {
+      if (r.subtype === 'compact_boundary') s.items.push({ kind: 'note', id: nextId(), text: 'compacted', tone: 'info' })
+      return s
+    }
+    case 'result': {
+      s.busy = false
+      s.streaming = ''
+      // A turn that ended without its answer: what stopped it.
+      if (r.subtype !== 'success' && r.subtype !== undefined)
+        s.items.push({ kind: 'note', id: nextId(), text: String((r.errors as string[] | undefined)?.join(' ') || r.subtype), tone: 'error' })
+      // Calls left running belong to a turn that is over.
+      for (const c of s.calls.values()) if (c.status === 'running' && !AGENT_TOOLS.includes(c.name) && !isAsk(c.name)) c.status = 'done'
+      return s
+    }
+    default:
+      return s
+  }
+}
+
+/** A whole conversation from its records. */
+export function chatOf(records: ChatRecord[]): ChatState {
+  const s = newChat()
+  for (const r of records) reduceChat(s, r)
+  return s
+}
