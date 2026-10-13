@@ -21,7 +21,6 @@ import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
 import { LiveFeed, useNow } from './AgentsAtWork'
-import { QuestView } from './QuestView'
 
 /**
  * A session's readable view: the same session as its terminal, in plain words,
@@ -356,28 +355,22 @@ const TICKET_STAGE_LABELS: Record<string, string> = {
   demo: 'Démo',
 }
 
-export default function ReadableView({
-  ticket,
-  phase,
-  working,
-}: {
-  ticket: string
-  phase: SessionPhase
-  /** the main session is mid-turn */
-  working: boolean
-}): React.JSX.Element {
+/**
+ * A session's thread, read from its transcript every second and a half, laid out in chapters. Shared
+ * by the readable view and a ticket's screen (its phases on top, its log in the middle).
+ */
+export function useSessionThread(
+  ticket: string,
+  phase: SessionPhase,
+  working: boolean,
+  enabled = true,
+): { events: ThreadEvent[]; chapters: Chapter[]; now: number } {
   const [events, setEvents] = useState<ThreadEvent[]>([])
   const [stageLabels, setStageLabels] = useState<Record<string, string>>({})
   const [subagentStages, setSubagentStages] = useState<Record<string, string>>({})
-  // What was opened or closed by hand wins over the rule (the active one
-  // open, the others collapsed), for as long as the screen stays open.
-  const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({})
-  const scroller = useRef<HTMLDivElement>(null)
-  // Stuck to the bottom until you scroll up to read: we follow the session
-  // without yanking away someone reading further up.
-  const stuckToBottom = useRef(true)
 
   useEffect(() => {
+    if (!enabled || !ticket) return
     let alive = true
     let generation = ''
     let received = 0
@@ -409,7 +402,7 @@ export default function ReadableView({
       alive = false
       clearInterval(t)
     }
-  }, [ticket, phase])
+  }, [ticket, phase, enabled])
 
   // A ticket session's step skills name its phases, even when Jarvis gives no labels (the
   // route's stages already carry their own; a ticket carried by jarvis:ticket has none).
@@ -428,15 +421,33 @@ export default function ReadableView({
     [events, labels, subagentStages, phase, working],
   )
 
-  // The ticket session (decision 021): read like a game screen (QuestView).
-  const isTicket = phase === 'ticket'
   const now = useNow(chapters.some((c) => c.inProgress))
+  return { events, chapters, now }
+}
+
+export default function ReadableView({
+  ticket,
+  phase,
+  working,
+}: {
+  ticket: string
+  phase: SessionPhase
+  /** the main session is mid-turn */
+  working: boolean
+}): React.JSX.Element {
+  // What was opened or closed by hand wins over the rule (the active one
+  // open, the others collapsed), for as long as the screen stays open.
+  const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({})
+  const scroller = useRef<HTMLDivElement>(null)
+  // Stuck to the bottom until you scroll up to read: we follow the session
+  // without yanking away someone reading further up.
+  const stuckToBottom = useRef(true)
+  const { events, chapters } = useSessionThread(ticket, phase, working)
 
   useLayoutEffect(() => {
     const z = scroller.current
-    // The ticket's quest log has its newest line on top: nothing to follow at the bottom.
-    if (z && stuckToBottom.current && !isTicket) z.scrollTop = z.scrollHeight
-  }, [events.length, working, isTicket])
+    if (z && stuckToBottom.current) z.scrollTop = z.scrollHeight
+  }, [events.length, working])
 
   return (
     <div
@@ -447,8 +458,7 @@ export default function ReadableView({
       }}
       className="h-full overflow-y-auto bg-surface-panneau"
     >
-      {isTicket && <QuestView ticket={ticket} chapters={chapters} events={events} now={now} />}
-      {isTicket ? null : chapters.length === 0 ? (
+      {chapters.length === 0 ? (
         <p className="px-4 py-3 text-ui text-muted-foreground">
           {t('readableView.empty')}
         </p>

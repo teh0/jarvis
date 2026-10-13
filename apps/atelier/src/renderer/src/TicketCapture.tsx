@@ -92,7 +92,8 @@ import QuestionDialog from './QuestionDialog'
 import PrDialog from './DialoguePR'
 import Browser from './Browser'
 import Document from './Document'
-import ReadableView from './ReadableView'
+import ReadableView, { useSessionThread } from './ReadableView'
+import { QuestBottom, QuestLog, QuestTop, useTop } from './QuestView'
 import { RepoTree } from './RepoPanel'
 import Changes from './Changes'
 import Demo from './Demo'
@@ -656,7 +657,14 @@ export default function TicketCapture({
   // it reopens its conversation at its prompt, and the kickoff is only set
   // for a new session. One more button for that protected against nothing.
   const isShell = typeof sessionTab === 'string' && sessionTab.startsWith('shell')
-  const mode = isShell ? 'terminal' : (modes[sessionTab as SessionPhase] ?? 'readable')
+  // The terminal by default: it is how one talks to the session (Theo). « Lisible » shows its log
+  // instead; the phases, the spells and the tokens stay around either way.
+  const mode = isShell ? 'terminal' : (modes[sessionTab as SessionPhase] ?? 'terminal')
+  const ticketTab = sessionTab === TICKET && !!id
+  const ticketThread = useSessionThread(id ?? '', TICKET, isBusy(TICKET), ticketTab)
+  const questTop = useTop(id ?? '', ticketTab)
+  const [questPhase, setQuestPhase] = useState<string | null>(null)
+  const [questAll, setQuestAll] = useState(false)
   const terminalShown =
     isShell ||
     (sessionTab === TICKET
@@ -1828,7 +1836,7 @@ export default function TicketCapture({
 
                     <div className="flex shrink-0 items-center gap-1.5 pl-2">
                       {/* The ticket session's readable view carries it as its life bar: one place for the number. */}
-                      {!isShell && !(mode === 'readable' && sessionTab === 'ticket') && <ContextGauge c={tabContext} />}
+                      {!isShell && sessionTab !== TICKET && <ContextGauge c={tabContext} />}
 
                       {/* Lisible or Terminal: the same session, plain or raw.
                           Toggling does not touch the terminal, which stays
@@ -1947,6 +1955,15 @@ export default function TicketCapture({
                     </div>
                   )}
 
+                  {ticketTab && hasSession(TICKET) && (
+                    <QuestTop
+                      top={questTop}
+                      chapters={ticketThread.chapters}
+                      now={ticketThread.now}
+                      phase={questPhase}
+                      onPhase={(p) => setQuestPhase((x) => (x === p ? null : p))}
+                    />
+                  )}
                   {/* One OR the other, full width: we toggle, we don't crop. */}
                   <div className="relative min-h-0 min-w-0 flex-1">
                     {id && !terminalShown && !stopNotice && (
@@ -1996,15 +2013,26 @@ export default function TicketCapture({
                       !isShell &&
                       mode === 'readable' &&
                       (terminalShown || hasSession(sessionTab as SessionPhase)) && (
-                        <div className="absolute inset-0 z-10">
-                          <ReadableView
-                            ticket={id}
-                            phase={sessionTab as SessionPhase}
-                            working={isBusy(sessionTab as SessionPhase)}
-                          />
+                        <div className="absolute inset-0 z-10 flex flex-col bg-surface-panneau">
+                          {ticketTab ? (
+                            <QuestLog
+                              events={ticketThread.events}
+                              chapters={ticketThread.chapters}
+                              phase={questPhase}
+                              everything={questAll}
+                              onEverything={() => setQuestAll((x) => !x)}
+                            />
+                          ) : (
+                            <ReadableView
+                              ticket={id}
+                              phase={sessionTab as SessionPhase}
+                              working={isBusy(sessionTab as SessionPhase)}
+                            />
+                          )}
                         </div>
                       )}
                   </div>
+                  {ticketTab && hasSession(TICKET) && <QuestBottom top={questTop} />}
                 </div>
               </ResizablePanel>
             </>

@@ -45,11 +45,13 @@ import { dollars, useContextWindow, useSessionUsage } from './SessionUsage'
  * part answers a question a dev asks; the raw commands are one click away.
  */
 
-type Top = Awaited<ReturnType<Window['atelier']['ticketSpells']>>
+export type Top = Awaited<ReturnType<Window['atelier']['ticketSpells']>>
 
-function useTop(ticket: string): Top | null {
+/** A ticket session's declared state, spells and skills, re-read every two seconds. */
+export function useTop(ticket: string, enabled = true): Top | null {
   const [top, setTop] = useState<Top | null>(null)
   useEffect(() => {
+    if (!enabled || !ticket) return
     let alive = true
     const read = (): void => void window.atelier.ticketSpells(ticket).then((r) => alive && setTop(r))
     read()
@@ -58,38 +60,42 @@ function useTop(ticket: string): Top | null {
       alive = false
       clearInterval(timer)
     }
-  }, [ticket])
+  }, [ticket, enabled])
   return top
 }
 
-export function QuestView({
-  ticket,
-  chapters,
-  events,
-  now,
-}: {
-  ticket: string
-  chapters: Chapter[]
-  events: ThreadEvent[]
-  now: number
-}): React.JSX.Element {
-  const top = useTop(ticket)
-  const [phase, setPhase] = useState<string | null>(null)
-  const [everything, setEverything] = useState(false)
+/*
+ * A ticket session's screen, around its terminal (Theo: the terminal is how one talks to the
+ * session, it stays in the middle): on top the phases and what the session says of itself; in the
+ * middle the terminal, or the log in « Lisible »; docked at the bottom the spells and the tokens.
+ */
 
-  // Laid out like a game screen: the phases on top, the log fills the rest, the HUD is docked at
-  // the bottom — the spells, then the tokens left.
+/** The top: the phases (a click filters the log) and the session's own sentence. */
+export function QuestTop({
+  top,
+  chapters,
+  now,
+  phase,
+  onPhase,
+}: {
+  top: Top | null
+  chapters: Chapter[]
+  now: number
+  phase: string | null
+  onPhase: (label: string) => void
+}): React.JSX.Element {
   return (
-    <div className="flex h-full flex-col">
-      <QuestMap chapters={chapters} now={now} selected={phase} onSelect={(p) => setPhase((x) => (x === p ? null : p))} />
+    <div className="shrink-0">
+      <QuestMap chapters={chapters} now={now} selected={phase} onSelect={onPhase} />
       <Status top={top} />
-      <QuestLog
-        events={events}
-        chapters={chapters}
-        phase={phase}
-        everything={everything}
-        onEverything={() => setEverything((x) => !x)}
-      />
+    </div>
+  )
+}
+
+/** The bottom: the spells, then the tokens left. */
+export function QuestBottom({ top }: { top: Top | null }): React.JSX.Element {
+  return (
+    <div className="shrink-0">
       <section className="border-t bg-surface-cadre px-4 py-2">
         <SpellGrid used={top?.used ?? {}} skills={top?.skills ?? []} />
       </section>
@@ -334,7 +340,7 @@ const LOG_ICONS: Partial<Record<ThreadEvent['kind'], LucideIcon>> = {
   activity: FileText,
 }
 
-function QuestLog({
+export function QuestLog({
   events,
   chapters,
   phase,
