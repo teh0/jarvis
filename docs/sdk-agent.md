@@ -159,7 +159,7 @@ est un miroir de transcription marqué `@alpha`, pas un bus d'état.
 
 Relevé le 2026-10-07 en dépaquetant `@anthropic-ai/claude-agent-sdk@0.3.292`. Le détail, les
 citations et les montages chiffrés sont dans la réponse de recherche de
-[l'issue 3](https://github.com/Les-Ignobles/jarvis/issues/3) — qui liste aussi
+[l'issue 3](https://github.com/teh0/jarvis/issues/3) — qui liste aussi
 ce que cette page ne couvre pas encore : `deleteSession`, `forkSession`, `getSubagentMessages`,
 `listSubagents`, les 33 événements de hook, et les quatre champs de coût du hook `SessionStart`.
 

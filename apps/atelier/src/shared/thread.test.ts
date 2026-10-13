@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ingestLine, commitOf, readEvents, linkSubagent, newThreadState, redirections, activeSubagents, testOk, type ThreadEvent } from './thread.js'
+import { ingestLine, commitOf, readEvents, linkSubagent, newThreadState, activeSubagents, testOk, type ThreadEvent } from './thread.js'
 
 /** A real superpowers session (Claude Code 2.1.287), trimmed and anonymized. */
 const session = readFileSync(join(import.meta.dirname, '__fixtures__', 'session.jsonl'), 'utf8')
@@ -69,14 +69,12 @@ describe('readEvents', () => {
   const meta = JSON.parse(
     readFileSync(join(import.meta.dirname, '__fixtures__', 'agent-implementer.meta.json'), 'utf8'),
   ) as { toolUseId: string }
-  const RULING = [{ pattern: '^Ruling:', label: 'décision' }]
-
   /** The real ticket's full thread: the session, then the implementing subagent. */
-  function thread(markers = RULING): ThreadEvent[] {
-    const e = newThreadState('/Users/moi/.ignobles/worktrees/appli/tmv2mwp98')
-    const out = readEvents(session, markers, e)
+  function thread(): ThreadEvent[] {
+    const e = newThreadState('/Users/moi/.acme/worktrees/appli/tmv2mwp98')
+    const out = readEvents(session, e)
     linkSubagent(e, 'a8586ee19847a7bbb', meta.toolUseId)
-    return [...out, ...readEvents(subagentLines, markers, e)].sort((a, b) => a.at.localeCompare(b.at))
+    return [...out, ...readEvents(subagentLines, e)].sort((a, b) => a.at.localeCompare(b.at))
   }
   const show = (l: ThreadEvent[]): string[] => l.map((x) => `${x.agent} ${x.kind} ${x.text}`)
 
@@ -115,25 +113,11 @@ describe('readEvents', () => {
     expect(t.every((x) => x.agent === 'main' && !x.text.includes('\n'))).toBe(true)
   })
 
-  it('workflow sheet markers: each Ruling once, even if reread or rewritten', () => {
-    const r = thread().filter((x) => x.kind === 'marker')
-    expect(r).toHaveLength(3)
-    expect(r.every((x) => x.label === 'décision' && x.text.startsWith('Ruling:'))).toBe(true)
-    expect(r[1].text).toMatch(/^Ruling: on borne la demande \(recipeCountFor\)/)
-  })
-
-  it('without markers, the thread is still complete', () => {
-    const l = thread([])
-    expect(l.some((x) => x.kind === 'marker')).toBe(false)
-    expect(l.filter((x) => x.kind === 'launched')).toHaveLength(2)
-    expect(l.filter((x) => x.kind === 'commit')).toHaveLength(1)
-  })
-
   it('a subagent with a specific type keeps its type, numbered', () => {
     const e = newThreadState()
     const launch = (id: string, agentType: string): string =>
       JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Agent', input: { subagent_type: agentType, description: 'x' } }] } })
-    expect(readEvents([launch('a', 'code-reviewer'), launch('b', 'code-reviewer')], [], e).map((x) => x.agent)).toEqual([
+    expect(readEvents([launch('a', 'code-reviewer'), launch('b', 'code-reviewer')], e).map((x) => x.agent)).toEqual([
       'code-reviewer·1',
       'code-reviewer·2',
     ])
@@ -165,45 +149,14 @@ describe('readEvents', () => {
     expect(testOk('ok', true)).toBe(false)
   })
 
-  it('workflow sheet documents, written by Write or by redirection, with their tasks', () => {
-    const e = newThreadState('/w')
-    e.documents = [{ pattern: 'docs/plans/*.md', label: 'Plan', countPattern: '^###\\s+Task\\s+(\\d+):' }]
-    const plan = '# Plan\n### Task 1: a\n### Task 2: b\n```\n### Task 9: exemple\n```\n'
-    const writeCall = JSON.stringify({
-      type: 'assistant',
-      message: { content: [{ type: 'tool_use', id: 'w', name: 'Write', input: { file_path: '/w/docs/plans/p.md', content: plan } }] },
-    })
-    const bash = JSON.stringify({
-      type: 'assistant',
-      message: { content: [{ type: 'tool_use', id: 'b', name: 'Bash', input: { command: `cat > ../docs/plans/q.md <<'EOF'\n${plan}EOF` } }] },
-    })
-    const d = readEvents([writeCall, bash], [], e).filter((x) => x.kind === 'document')
-    expect(d.map((x) => [x.label, x.path, x.taskCount])).toEqual([
-      ['Plan', 'docs/plans/p.md', 2],
-      ['Plan', 'docs/plans/q.md', 2],
-    ])
-    expect(redirections('echo x 2>&1 > "$W/a.md"; cat > out.txt; ls >> /dev/null')).toEqual(['out.txt'])
+  it('a word in passing is no failure: only the runner verdict or the exit code', () => {
+    expect(testOk('Analyzing app...\n  info • Avoid print • lib/x.dart\nNo errors in 3 files\n00:02 +12: All tests passed!', false)).toBe(true)
+    expect(testOk('handles the error case\n00:01 +4: All tests passed!', false)).toBe(true)
+    expect(testOk('00:03 +3 -1: Some tests failed.', false)).toBe(false)
+    expect(testOk(' Tests  2 failed | 10 passed (12)', false)).toBe(false)
   })
-})
 
-describe('tool names from before and after the English rename', () => {
-  const call = (name: string, input: object): string =>
-    JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: `id-${name}`, name, input }] } })
-  it('reads a question, a plan and a step under either name', () => {
-    const kinds = (lines: string[]) => readEvents(lines).map((e) => [e.kind, e.text])
-    const before = kinds([
-      call('mcp__atelier__demander', { questions: [{ header: 'Spec' }] }),
-      call('mcp__atelier__demo_plan', { etapes: [{}, {}, {}] }),
-      call('mcp__atelier__demo_etape', { n: 1, statut: 'ok', note: 'vu' }),
-    ])
-    const after = kinds([
-      call('mcp__atelier__ask', { questions: [{ header: 'Spec' }] }),
-      call('mcp__atelier__demo_plan', { steps: [{}, {}, {}] }),
-      call('mcp__atelier__demo_step', { n: 1, status: 'ok', note: 'vu' }),
-    ])
-    expect(after).toEqual(before)
-    expect(after.map(([k]) => k)).toEqual(['question', 'verification', 'verification'])
-  })
+
 })
 
 describe('what counts as a test', () => {
@@ -211,11 +164,27 @@ describe('what counts as a test', () => {
     const s = newThreadState()
     const use = JSON.stringify({ type: 'assistant', timestamp: 't', message: { content: [{ type: 'tool_use', id: 'b1', name: 'Bash', input: { command } }] } })
     const result = JSON.stringify({ type: 'user', timestamp: 't', message: { content: [{ type: 'tool_result', tool_use_id: 'b1', content: 'ok' }] }, toolUseResult: { stdout: 'ok', stderr: '' } })
-    return readEvents([use, result], [], s).filter((e) => e.kind === 'test').length
+    return readEvents([use, result], s).filter((e) => e.kind === 'test').length
   }
   it('a test runner, not a command that names a test file', () => {
     expect(run('cat cart.js cart.test.js')).toBe(0)
     expect(run('npm test')).toBe(1)
     expect(run('cd app && npx vitest run src')).toBe(1)
+  })
+})
+
+describe("a subagent's answer", () => {
+  it('its first line comes back with its end: the verdict a card shows', () => {
+    const launch = JSON.stringify({
+      type: 'assistant',
+      message: { role: 'assistant', content: [{ type: 'tool_use', id: 'call-r', name: 'Agent', input: { description: 'Relecture', subagent_type: 'general-purpose' } }] },
+    })
+    const done = JSON.stringify({
+      type: 'user',
+      toolUseResult: { totalDurationMs: 55000, totalTokens: 31000 },
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'call-r', content: [{ type: 'text', text: '\naccepted\n\nEvery Done when holds.' }] }] },
+    })
+    const end = readEvents([launch, done]).find((e) => e.kind === 'finished')
+    expect(end?.result).toBe('accepted')
   })
 })

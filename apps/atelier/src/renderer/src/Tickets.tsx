@@ -68,12 +68,12 @@ export default function Tickets({
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[] | null>(null)
   // Live keys are "ticket:session". A ticket is running if its cleanup
-  // responds, or if its column says its workflow is working.
+  // responds, or if its column says its ticket session is working.
   const [running, setRunning] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
   // Tickets whose agent awaits an answer: what's waiting on you comes before
   // the rest, even during cleanup.
   const [waiting, setWaiting] = useState<Set<string>>(new Set())
-  // Each ticket's column and its workflow's progress, computed by the main
+  // Each ticket's column and its progress, computed by the main
   // process from facts (decision 010). A ticket missing from the table — not
   // read yet — is todo.
   const [boardStates, setBoardStates] = useState<Record<string, BoardStatus>>({})
@@ -81,12 +81,8 @@ export default function Tickets({
   // at the prompt. The spinner only spins for the former — otherwise it spins
   // for an agent doing nothing, and you think work is in progress.
   const busy = useMemo(() => new Set(running.filter((e) => e.busy).map((e) => e.id)), [running])
-  // A demo waiting its turn isn't working: the progress says "en file".
   const works = (t: TicketRow): boolean =>
-    busy.has(termKey(t.id, CLEANUP)) ||
-    (boardStates[t.id]?.state === 'inProgress' &&
-      boardStates[t.id]?.demo?.state !== 'queued' &&
-      boardStates[t.id]?.demo?.state !== 'upcoming')
+    busy.has(termKey(t.id, CLEANUP)) || boardStates[t.id]?.state === 'inProgress'
   const [filter, setFilter] = useState('Tous')
   // Running releases, and tickets already shipped (they leave "À livrer").
   const [releases, setReleases] = useState<{
@@ -653,7 +649,7 @@ type TicketLine = {
   /** "BAS-12", empty for a ticket the database hasn't numbered yet */
   ident: string
   project: string
-  /** how far the workflow has got, null without a workflow */
+  /** how far the ticket's work has got, null before it starts */
   progress: Progress | null
   /** the project column only means something if there are several */
   multipleProjects: boolean

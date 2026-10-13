@@ -73,6 +73,15 @@
   --diff-retrait-fond: #fcecec;
   --diff-retrait-texte: #c11f2a;
 
+  /* Les cinq phases d'un ticket : la seconde exception (langage.md). Elles ne
+     servent qu'au graphe du journal et à la jauge des tokens, toujours avec le
+     nom de la phase à côté ou au survol. Sourdes (chroma ≤ 0,09), et loin des
+     tons d'état : ni bleu, ni ambre, ni vert franc, ni rouge. */
+  --phase-plan: oklch(0.58 0.09 295);        /* violet */
+  --phase-implement: oklch(0.58 0.075 190);  /* sarcelle */
+  --phase-review: oklch(0.58 0.09 345);      /* mauve */
+  --phase-demo: oklch(0.62 0.075 105);       /* olive */
+
   /* Anciens noms, branchés sur les tons d'état : les écrans de la vague 2
      continuent de marcher en attendant d'être repris. */
   --succes: var(--etat-succes);
@@ -142,6 +151,11 @@
   --diff-ajout-texte: #56d364;
   --diff-retrait-fond: rgb(248 81 73 / 0.12);
   --diff-retrait-texte: #ff7b72;
+
+  --phase-plan: oklch(0.72 0.09 295);
+  --phase-implement: oklch(0.72 0.075 190);
+  --phase-review: oklch(0.72 0.09 345);
+  --phase-demo: oklch(0.74 0.075 105);
 
   --succes-fond: #12261a;
 
@@ -230,6 +244,10 @@
   --color-diff-ajout-texte: var(--diff-ajout-texte);
   --color-diff-retrait-fond: var(--diff-retrait-fond);
   --color-diff-retrait-texte: var(--diff-retrait-texte);
+  --color-phase-plan: var(--phase-plan);
+  --color-phase-implement: var(--phase-implement);
+  --color-phase-review: var(--phase-review);
+  --color-phase-demo: var(--phase-demo);
 
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "Google Sans Code", ui-monospace, monospace;
@@ -334,18 +352,19 @@
 
 /* ───────────────────────────────────────────────────────────────────────────
    Un document — ticket, plan, journal — en typographie de documentation dense,
-   comme le Markdown de GitHub ou une issue Linear : des titres à 15 / 14 / 13 px
-   semi-gras qui structurent sans crier, un corps à 14 px, du mono propre pour
+   comme le Markdown de GitHub ou une issue Linear : des titres à 18 / 16 / 14 px
+   semi-gras, une section ouverte par un filet, qui se lisent à part du corps sans crier, un corps à 14 px, du mono propre pour
    le code. Voir docs/design/langage.md, « Document ».
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
   .doc { font-size: var(--text-lecture); line-height: var(--text-lecture--line-height); color: var(--foreground); overflow-wrap: anywhere; }
   .doc > :first-child, .doc .ProseMirror > :first-child { margin-top: 0; }
   .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--foreground); }
-  .doc h1 { font-size: 15px; line-height: 22px; margin: 24px 0 8px; }
-  .doc h2 { font-size: 14px; line-height: 20px; margin: 20px 0 6px; }
-  .doc h3, .doc h4 { font-size: 13px; line-height: 20px; margin: 16px 0 4px; }
-  .doc h4 { color: var(--muted-foreground); }
+  .doc h1 { font-size: 18px; line-height: 26px; margin: 28px 0 10px; }
+  /* A section opens on a hairline, as on GitHub: the title reads apart from the body without shouting. */
+  .doc h2 { font-size: 16px; line-height: 24px; margin: 28px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .doc h3 { font-size: 14px; line-height: 20px; margin: 20px 0 4px; }
+  .doc h4 { font-size: 13px; line-height: 20px; margin: 16px 0 4px; color: var(--muted-foreground); }
   .doc p { margin: 8px 0; }
   .doc ul, .doc ol { margin: 8px 0; padding-left: 20px; }
   .doc ul { list-style: disc; }
@@ -485,37 +504,6 @@
   .ecrit-maintenant,
   .volet-ecrit { animation: none; }
   .curseur-agent::after { animation: none; }
-}
-
-/* Une lueur traverse le nom du workflow, une fois : à l'apparition du bouton,
-   puis au survol. Jamais en boucle — rien ne bouge au repos (langage.md). */
-@keyframes lueur {
-  from { background-position: 100% 0; }
-  to   { background-position: 0% 0; }
-}
-/* Les mêmes images sous un autre nom : c'est ce qui la relance au survol. */
-@keyframes lueur-survol {
-  from { background-position: 100% 0; }
-  to   { background-position: 0% 0; }
-}
-.lueur {
-  background-image: linear-gradient(
-    100deg,
-    color-mix(in oklab, currentColor 55%, transparent) 0% 38%,
-    currentColor 47%,
-    color-mix(in oklab, currentColor 55%, transparent) 56% 100%
-  );
-  background-size: 300% 100%;
-  background-position: 0% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: lueur 1.1s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both;
-}
-button:hover .lueur { animation: lueur-survol 1.1s cubic-bezier(0.4, 0, 0.2, 1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .lueur,
-  button:hover .lueur { animation: none; }
 }
 
 /* La feuille d'un ticket monte depuis le bas, et y redescend. Le mouvement dit

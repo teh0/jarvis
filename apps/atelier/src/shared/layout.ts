@@ -17,20 +17,18 @@ import { t } from './i18n/index.js'
  */
 export type View = string
 
-/** The ticket's documents, in toolbar and ⌥1…⌥6 order. */
-export const DOCUMENTS = ['ticket', 'plan', 'journal', 'changes', 'files', 'demo'] as const
+/** The ticket's documents, in toolbar and ⌥1…⌥4 order. */
+export const DOCUMENTS = ['ticket', 'plan', 'changes', 'demo'] as const
 export type Document = (typeof DOCUMENTS)[number]
 
 export const DOCUMENT_NAMES: Record<Document, string> = {
   ticket: t('layout.documents.ticket'),
   plan: t('layout.documents.plan'),
-  journal: t('layout.documents.journal'),
   changes: t('layout.documents.changes'),
-  files: t('layout.documents.files'),
   demo: t('layout.documents.demo'),
 }
 
-/** ⌥1 for the ticket, ⌥6 for the demo. */
+/** ⌥1 for the ticket, ⌥4 for the demo. */
 export const documentShortcut = (d: Document): string => `⌥${DOCUMENTS.indexOf(d) + 1}`
 
 export type Pane = { tabs: View[]; active: View }
@@ -49,7 +47,7 @@ export type Layout = {
 }
 
 /** What opens the first time: the ticket in front, then what gets looked up. */
-export const DEFAULT_OPEN_VIEWS: View[] = ['ticket', 'plan', 'changes', 'files']
+export const DEFAULT_OPEN_VIEWS: View[] = ['ticket', 'plan', 'changes']
 
 /** Enough to reopen everything closed in one sitting, no more. */
 const CLOSED_STACK_MAX = 20
@@ -287,8 +285,8 @@ export function toggleSplit(d: Layout): Layout {
 export const resizePanes = (d: Layout, size: number): Layout => normalizeLayout({ ...d, size })
 
 /**
- * A view appears on its own — a preview the session just set, the journal or
- * the demo when they start: it opens once, without coming to the front. Once
+ * A view appears on its own — a preview the session just set, or the demo
+ * when it starts: it opens once, without coming to the front. Once
  * closed, it doesn't come back by itself.
  */
 export function autoOpen(d: Layout, v: View, toFront = false): Layout {
@@ -311,27 +309,22 @@ export function pruneViews(d: Layout, exists: (v: View) => boolean): Layout {
   })
 }
 
-/** Read back a saved layout; anything unreadable returns the initial layout. */
-/** Views saved by older versions under their French names. */
-const OLD_VIEW_NAMES: Record<string, View> = {
-  modifs: 'changes',
-  fichiers: 'files',
-  navigateur: 'browser',
-  simulateur: 'simulator',
-}
-const currentViewName = (v: string): View =>
-  OLD_VIEW_NAMES[v] ?? (v.startsWith('vue:') ? `view:${v.slice(4)}` : v)
+/** Views that no longer exist: the old workflows' journal, the repo's files (the Modifs tab has the changed ones). */
+const GONE_VIEWS = new Set(['journal', 'files'])
 
+/** Read back a saved layout; anything unreadable returns the initial layout. */
 export function readLayout(raw: string | null | undefined): Layout {
   if (!raw) return initialLayout()
   try {
     const o = JSON.parse(raw) as Partial<Layout>
     const stringList = (l: unknown): View[] =>
-      Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string' && x !== '').map(currentViewName) : []
+      Array.isArray(l)
+        ? l.filter((x): x is string => typeof x === 'string' && x !== '' && !GONE_VIEWS.has(x))
+        : []
     const panes = Array.isArray(o.panes)
       ? o.panes.map((g) => ({
           tabs: stringList(g?.tabs),
-          active: typeof g?.active === 'string' ? currentViewName(g.active) : '',
+          active: typeof g?.active === 'string' ? g.active : '',
         }))
       : []
     if (panes.every((g) => g.tabs.length === 0)) return initialLayout()

@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Camera, ChevronRight, Circle, MessageSquareReply, Play, RotateCcw } from 'lucide-react'
+import { Camera, Check, ChevronRight, Circle, Play, Send, X } from 'lucide-react'
 import { cn } from 'cn'
 import { formatDuration } from '../../shared/format'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import StepAnswerDialog from './StepAnswerDialog'
-import { ordinal, todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
+import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
 
 /** An attempt's state, in the closed vocabulary of the design language: one icon, one word. */
 const ATTEMPT_STATE: Record<DemoState, { state: StateName; label: string }> = {
-  queued: { state: 'pending', label: tr('demo.attemptState.queued') },
+  toTest: { state: 'waitingOnYou', label: tr('demo.attemptState.toTest') },
   running: { state: 'active', label: tr('demo.attemptState.running') },
   passed: { state: 'done', label: tr('demo.attemptState.passed') },
   failed: { state: 'error', label: tr('demo.attemptState.failed') },
@@ -42,17 +42,16 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
  */
 export default function Demo({
   ticket,
-  canLaunch,
+  beforeTest = '',
 }: {
   ticket: string
-  /** the ticket has a worktree and its demo isn't running */
-  canLaunch: boolean
+  /** what the session said when it declared the ticket to test: what to know or do first */
+  beforeTest?: string
 }): React.JSX.Element {
-  const [d, setD] = useState<{ queueRank: number | null; attempts: DemoAttempt[] } | null>(null)
+  const [d, setD] = useState<{ skill: boolean; attempts: DemoAttempt[] } | null>(null)
   const [expanded, setExpanded] = useState<Record<number, boolean>>({})
   const [zoomed, setZoomed] = useState<DemoAttempt['steps'][number] | null>(null)
   const [refusal, setRefusal] = useState('')
-  const [replying, setReplying] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -67,72 +66,53 @@ export default function Demo({
     }
   }, [ticket])
 
-  const launch = (): void => {
-    setRefusal('')
-    void window.atelier.startDemo(ticket).then((r) => {
-      if (!r.ok) setRefusal(r.reason)
-      void window.atelier.demo(ticket).then(setD)
-    })
-  }
-
   if (!d) return <p className="px-4 py-3 text-ui text-muted-foreground">{tr('demo.reading')}</p>
 
   const [current, ...previous] = d.attempts
-  // What the demo saw, to answer: a finished attempt that didn't pass.
-  const answerable = canLaunch && (current?.state === 'blocked' || current?.state === 'failed')
-  const launchButton =
-    canLaunch && current?.state !== 'running' ? (
-      <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-note" onClick={launch}>
-        {current && current.state !== 'queued' ? <RotateCcw className="size-3" /> : <Play className="size-3" />}
-        {current && current.state !== 'queued' ? tr('demo.relaunch') : tr('demo.launchNow')}
+  // A ticket carried by jarvis:ticket: its session reads the outcome; the person tests or sends the AI.
+  const testing = d.skill && current?.state === 'toTest'
+  const refresh = (): void => void window.atelier.demo(ticket).then(setD)
+  const after = (r: { ok: boolean; reason: string }): void => {
+    setRefusal(r.ok ? '' : r.reason)
+    refresh()
+  }
+  const left = current ? current.steps.filter((x) => x.status === 'todo').length : 0
+  const testButtons = testing ? (
+    <span className="flex items-center gap-1.5">
+      <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-note" onClick={() => void window.atelier.ticketDemoAi(ticket).then(after)}>
+        <Play className="size-3" />
+        {tr('demo.toTest.aiDemo')}
       </Button>
-    ) : null
-
+      <Button
+        size="sm"
+        className="h-6 shrink-0 px-2 text-note"
+        disabled={left > 0}
+        title={left > 0 ? tr('demo.toTest.left', { left }) : undefined}
+        onClick={() => void window.atelier.ticketTestResult(ticket).then(after)}
+      >
+        <Send className="size-3" />
+        {tr('demo.toTest.send')}
+      </Button>
+    </span>
+  ) : null
   return (
     <ScrollArea className="min-h-0 w-full flex-1">
-      {!current && (
-        // When narrow (split screen), the row wraps the button below rather than
-        // breaking the text word by word beside it.
-        <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 text-ui text-muted-foreground">
-          <span className="min-w-[14rem] flex-1">
-            {tr('demo.none')}
-          </span>
-          {launchButton}
-        </div>
-      )}
+      {!current && <p className="px-4 py-3 text-ui text-muted-foreground">{tr('demo.none')}</p>}
       {refusal && <p className="px-4 py-2 text-note text-etat-danger-texte">{refusal}</p>}
 
       {current && (
         <Attempt
           t={current}
-          queueRank={current.state === 'queued' ? d.queueRank : null}
-          action={launchButton}
+          action={testButtons}
           zoom={setZoomed}
-          onReply={answerable ? () => setReplying(true) : undefined}
+          mark={testing ? (stepId, status, note) => void window.atelier.demoMark(ticket, stepId, status, note).then(after) : undefined}
+          beforeTest={testing ? beforeTest : ''}
         />
       )}
-      {replying && current && (
-        <StepAnswerDialog
-          step="demo"
-          note={[current.summary, ...todoOf(current.todo).map((l) => `- ${l}`)].filter(Boolean).join('\n\n')}
-          title={tr('demo.replyTitle')}
-          hint={tr('demo.replyHint')}
-          placeholder={tr('demo.replyPlaceholder')}
-          onClose={() => setReplying(false)}
-          onSend={async (text) => {
-            const r = await window.atelier.demoReply(ticket, text)
-            if (!r.ok) setRefusal(r.reason)
-            setReplying(false)
-            void window.atelier.demo(ticket).then(setD)
-          }}
-        />
-      )}
-
       {previous.map((t) => (
         <Attempt
           key={t.id}
           t={t}
-          queueRank={null}
           collapsed={!expanded[t.id]}
           toggle={() => setExpanded((o) => ({ ...o, [t.id]: !o[t.id] }))}
           zoom={setZoomed}
@@ -165,17 +145,18 @@ export default function Demo({
 /** An attempt: a 32 px sticky header, then its steps (unless collapsed). */
 function Attempt({
   t,
-  queueRank,
   action,
   collapsed,
   toggle,
   zoom,
-  onReply,
+  mark,
+  beforeTest = '',
 }: {
+  /** the session's sentence for the person about to test, shown above the steps */
+  beforeTest?: string
   t: DemoAttempt
-  /** answer what it saw: the next attempt resumes its conversation */
-  onReply?: () => void
-  queueRank: number | null
+  /** the plan to test by hand: the person ticks each step */
+  mark?: (stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => void
   action?: React.ReactNode
   /** earlier attempts are collapsed; the current one never is */
   collapsed?: boolean
@@ -183,7 +164,6 @@ function Attempt({
   zoom: (e: DemoAttempt['steps'][number]) => void
 }): React.JSX.Element {
   const e = ATTEMPT_STATE[t.state]
-  const label = t.state === 'queued' && queueRank ? tr('demo.queuedRank', { rank: ordinal(queueRank) }) : e.label
   const doneCount = t.steps.filter((x) => x.status !== 'todo').length
   const total =
     t.started_at && t.ended_at ? Date.parse(t.ended_at) - Date.parse(t.started_at) : null
@@ -199,7 +179,7 @@ function Attempt({
       <span className="whitespace-nowrap">{tr('demo.attempt', { n: t.attempt })}</span>
       {/* Why there is a second one: after a fix, your answer, a request in the session. */}
       {t.origin && <span className="truncate font-normal text-muted-foreground">{tr(`demo.origin.${t.origin}`)}</span>}
-      <StateLabel state={e.state} label={label} muted />
+      <StateLabel state={e.state} label={e.label} muted />
       {t.steps.length > 0 && (
         <span className="font-mono font-normal tabular-nums text-muted-foreground">
           {doneCount}/{t.steps.length}
@@ -244,13 +224,7 @@ function Attempt({
               <span className="text-muted-foreground">{t.reason}</span>
             </div>
           )}
-          {t.reply && (
-            <div className="mesure flex flex-col gap-1 border-b px-4 py-3">
-              <span className="text-note text-muted-foreground">{tr('demo.yourReply')}</span>
-              <p className="whitespace-pre-wrap text-ui">{t.reply}</p>
-            </div>
-          )}
-          {(t.summary || todo.length > 0 || onReply) && (
+          {(t.summary || todo.length > 0) && (
             /* What the person reads first: why, in a sentence, and what they have
                to do. The steps below are the evidence, opened on demand. */
             <div className="mesure flex flex-col gap-3 border-b px-4 py-3.5">
@@ -273,17 +247,9 @@ function Attempt({
                   </ul>
                 </div>
               )}
-              {onReply && (
-                <div>
-                  <Button size="sm" variant="outline" className="h-7 gap-1.5 text-ui" onClick={onReply}>
-                    <MessageSquareReply className="size-3.5" />
-                    {tr('demo.reply')}
-                  </Button>
-                </div>
-              )}
             </div>
           )}
-          {t.steps.length > 0 && (t.summary || todo.length > 0 || onReply) && (
+          {t.steps.length > 0 && (t.summary || todo.length > 0) && (
             <div className="flex h-8 items-center px-4 text-note text-muted-foreground">{tr('demo.scenario')}</div>
           )}
           {t.state === 'running' && t.steps.length === 0 && (
@@ -291,12 +257,14 @@ function Attempt({
               {tr('demo.planning')}
             </p>
           )}
-          {t.state === 'queued' && (
-            <p className="px-4 py-2 text-ui text-muted-foreground">
-              {tr('demo.queuedNote')}
-            </p>
+          {mark && beforeTest && (
+            <div className="mesure mx-4 mt-3 rounded-md border bg-card px-3 py-2.5">
+              <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.before')}</p>
+              <p className="text-lecture">{beforeTest}</p>
+            </div>
           )}
-          {t.steps.map((x) => (
+          {mark && <HandTest steps={t.steps} mark={mark} />}
+          {!mark && t.steps.map((x) => (
             <StepRow
               key={x.id}
               x={x}
@@ -385,6 +353,124 @@ function StepRow({
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+type Mark = (stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => void
+
+/**
+ * The test plan, followed by hand: one step at a time, large — the gesture, then what must show —,
+ * answered in one click. « Ça marche » folds it and opens the next; « Ça ne marche pas » asks what
+ * was seen. The other steps stay one line each; a click reopens one to change the answer.
+ */
+function HandTest({ steps, mark }: { steps: DemoStep[]; mark: Mark }): React.JSX.Element {
+  const firstTodo = steps.find((x) => x.status === 'todo')?.id ?? null
+  const [openId, setOpenId] = useState<number | null>(firstTodo)
+  // A step just answered « ça marche »: the next one to do opens.
+  const answer = (x: DemoStep, status: 'ok' | 'failed', note: string): void => {
+    mark(x.id, x.status === status && status === 'ok' ? 'todo' : status, note)
+    if (status === 'ok') setOpenId(steps.find((y) => y.id !== x.id && y.status === 'todo')?.id ?? null)
+  }
+  const done = steps.filter((x) => x.status !== 'todo').length
+  const current = steps.findIndex((x) => x.id === (openId ?? firstTodo))
+  return (
+    <div className="flex flex-col">
+      <div className="flex items-center gap-3 border-b px-4 py-2">
+        <span className="text-ui font-medium">
+          {done === steps.length ? tr('demo.toTest.allDone') : tr('demo.toTest.stepOf', { n: current + 1, total: steps.length })}
+        </span>
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted-foreground/15">
+          <div className="h-full rounded-full bg-foreground/60 transition-[width] duration-500" style={{ width: `${(done / steps.length) * 100}%` }} />
+        </div>
+        <span className="font-mono text-note tabular-nums text-muted-foreground">
+          {done}/{steps.length}
+        </span>
+      </div>
+      {steps.map((x) =>
+        x.id === openId ? (
+          <OpenStep key={x.id} x={x} onAnswer={(status, note) => answer(x, status, note)} onFold={() => setOpenId(null)} />
+        ) : (
+          <button
+            key={x.id}
+            onClick={() => setOpenId(x.id)}
+            className="grid h-9 w-full grid-cols-[14px_18px_minmax(0,1fr)] items-center gap-x-2.5 border-b px-4 text-left hover:bg-accent/50"
+          >
+            <StateIcon state={DEMO_STEP_STATE[x.status].state} muted={x.status === 'ok'} />
+            <span className="font-mono text-note tabular-nums text-muted-foreground">{x.n}</span>
+            <span className={cn('truncate text-ui', x.status === 'ok' && 'text-muted-foreground')} title={x.action}>
+              {x.action}
+            </span>
+          </button>
+        ),
+      )}
+    </div>
+  )
+}
+
+/** The step being tested: what to do, what must show, and the two answers. */
+function OpenStep({
+  x,
+  onAnswer,
+  onFold,
+}: {
+  x: DemoStep
+  onAnswer: (status: 'ok' | 'failed', note: string) => void
+  onFold: () => void
+}): React.JSX.Element {
+  const [failing, setFailing] = useState(x.status === 'failed')
+  const [note, setNote] = useState(x.note)
+  return (
+    <div className="border-b bg-accent/20 px-4 py-4">
+      <button onClick={onFold} className="mb-3 flex items-center gap-2 text-note text-muted-foreground hover:text-foreground">
+        <span className="font-mono tabular-nums">{tr('demo.toTest.step', { n: x.n })}</span>
+        <ChevronRight className="size-3 rotate-90" />
+      </button>
+      <div className="mesure flex flex-col gap-3">
+        <div>
+          <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.do')}</p>
+          <p className="text-lecture">{x.action}</p>
+        </div>
+        <div className="rounded-md border bg-card px-3 py-2.5">
+          <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.see')}</p>
+          <p className="text-lecture">{x.expected}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant={x.status === 'ok' ? 'default' : 'outline'}
+            className="h-9 gap-2"
+            onClick={() => {
+              setFailing(false)
+              onAnswer('ok', '')
+            }}
+          >
+            <Check className="size-4" />
+            {tr('demo.toTest.works')}
+          </Button>
+          <Button
+            variant={failing ? 'default' : 'outline'}
+            className="h-9 gap-2"
+            onClick={() => {
+              setFailing(true)
+              onAnswer('failed', note)
+            }}
+          >
+            <X className="size-4" />
+            {tr('demo.toTest.broken')}
+          </Button>
+        </div>
+        {failing && (
+          <Textarea
+            autoFocus={!x.note}
+            rows={2}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            onBlur={() => note !== x.note && onAnswer('failed', note)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && onAnswer('failed', note)}
+            placeholder={tr('demo.toTest.notePlaceholder')}
+          />
+        )}
+      </div>
     </div>
   )
 }

@@ -6,8 +6,7 @@
  * Claude Code writes one event per line (JSONL). We don't depend on it: we
  * READ it, and anything we don't recognize is ignored. Nothing here knows a
  * workflow — Claude Code launches the subagents, whatever workflow asks it
- * to (decisions 010 and 011). The workflow sheet can only ENRICH the thread,
- * with optional markers.
+ * to (decisions 010 and 011).
  *
  * Read on Claude Code 2.1.287 (real transcripts, 2026-10-10):
  * - a subagent starts through an `Agent` tool call (formerly `Task`);
@@ -24,18 +23,6 @@
  */
 
 import { t } from './i18n/index.js'
-import { countDistinct, stripCodeBlocks } from './progress.js'
-
-/** A marker from the workflow sheet: a line matching `pattern` becomes an event. */
-export type Marker = { pattern: string; label: string }
-
-/**
- * A workflow document, per the workflow sheet (the plan, the spec…): a written
- * path matching `pattern` (one `*` per segment) becomes a `document` event.
- * `countPattern`, optional, counts its tasks in what is written (group 1,
- * distinct values, outside code blocks).
- */
-export type WorkflowDocument = { pattern: string; label: string; countPattern?: string }
 
 export type EventKind =
   | 'skill'
@@ -46,17 +33,12 @@ export type EventKind =
   | 'commit'
   | 'question'
   | 'text'
-  | 'marker'
   /** the answer to a question, when the transcript carries it */
   | 'answer'
   /** the result of a test command (`ok`: no visible failure) */
   | 'test'
-  /** a workflow sheet document written (spec, plan…) */
-  | 'document'
   /** the demo: its verification plan (`n` = 0, `stepCount`), then each reported step */
   | 'verification'
-  /** Jarvis handed the ticket session a step (« Étape : Relecture… », decision 021): `text` is its name */
-  | 'stage'
   /** what an agent is doing right now, in words (« lit cart.js », « écrit le plan »): the live view only */
   | 'activity'
 
@@ -68,7 +50,7 @@ export type ThreadEvent = {
   agent: string
   kind: EventKind
   text: string
-  /** the marker's or document's label */
+  /** an activity that writes (`write`): the live view's icon says so */
   label?: string
   /** the tool call: the one that launches a subagent, or asks a question */
   callId?: string
@@ -84,13 +66,12 @@ export type ThreadEvent = {
   hash?: string
   /** a test command: no visible failure in its output */
   ok?: boolean
+  /** a finished subagent: the first line of its answer (a review's verdict, a demo's outcome) */
+  result?: string
   /** a demo step: its number (0 for the plan); its outcome is in `status` */
   n?: number
   /** the verification plan: its number of steps */
   stepCount?: number
-  /** a document: its path, and its tasks when the workflow sheet can count them */
-  path?: string
-  taskCount?: number
 }
 
 /** A launched subagent, keyed by the id of the call that launched it. */
@@ -113,16 +94,12 @@ export type ThreadState = {
   counts: Map<string, number>
   /** running Bash commands, by call, to read their output */
   bash: Map<string, string>
-  /** markers already shown: a rewritten line doesn't come back */
-  seen: Set<string>
   /** the root of written paths (the worktree) */
   root: string
   /** the session this one continues in after a compaction (`continued-in`) */
   continuedIn: string | null
   /** questions asked, by call, to recognize their answer */
   questions: Set<string>
-  /** the workflow sheet's documents to recognize in what gets written */
-  documents: WorkflowDocument[]
 }
 
 export const newThreadState = (root = ''): ThreadState => ({
@@ -130,11 +107,9 @@ export const newThreadState = (root = ''): ThreadState => ({
   names: new Map(),
   counts: new Map(),
   bash: new Map(),
-  seen: new Set(),
   root,
   continuedIn: null,
   questions: new Set(),
-  documents: [],
 })
 
 /** The tools a session launches a subagent with. */
@@ -176,7 +151,7 @@ function textOf(content: unknown): string {
 const tag = (text: string, name: string): string | null =>
   new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(text)?.[1]?.trim() ?? null
 
-type Notification = { callId: string; status: string; duration: number | null; tokens: number | null }
+type Notification = { callId: string; status: string; duration: number | null; tokens: number | null; result: string }
 
 /** The task-end notifications a text carries. */
 export function notifications(text: string): Notification[] {
@@ -191,6 +166,7 @@ export function notifications(text: string): Notification[] {
       status: tag(m[1], 'status') ?? '',
       duration: n('duration_ms'),
       tokens: n('subagent_tokens') ?? n('total_tokens'),
+      result: firstLine((tag(m[1], 'result') ?? '').trim()),
     }
   })
 }
@@ -259,28 +235,6 @@ export function commitOf(command: string, output: string): { hash: string; subje
   return bare ? { hash: bare[1].slice(0, 8), subject: '' } : null
 }
 
-/** The markers lines carry, each one only once. */
-function findMarkers(state: ThreadState, text: string, markers: Marker[], ev: Omit<ThreadEvent, 'kind' | 'text'>): ThreadEvent[] {
-  if (markers.length === 0 || !text) return []
-  const out: ThreadEvent[] = []
-  const patterns = markers.flatMap((r) => {
-    try {
-      return [{ re: new RegExp(r.pattern), label: r.label }]
-    } catch {
-      return []
-    }
-  })
-  for (const rawLine of text.split('\n')) {
-    const line = rawLine.trim()
-    if (!line || state.seen.has(line)) continue
-    const r = patterns.find((m) => m.re.test(line))
-    if (!r) continue
-    state.seen.add(line)
-    out.push({ ...ev, kind: 'marker', text: truncate(line, 200), label: r.label })
-  }
-  return out
-}
-
 /** A subagent's end, only once. Empty `status`: finished normally. */
 function finish(
   state: ThreadState,
@@ -289,6 +243,7 @@ function finish(
   status: string,
   duration: number | null = null,
   tokens: number | null = null,
+  result = '',
 ): ThreadEvent[] {
   const l = state.launched.get(callId)
   if (!l || l.finished) return []
@@ -304,54 +259,19 @@ function finish(
       duration,
       tokens,
       ...(status ? { status } : {}),
+      ...(result ? { result } : {}),
     },
   ]
 }
 
-/** A workflow sheet pattern (`docs/specs/*.md`) as a regex, anchored on the end of the path. */
-function pathPattern(pattern: string): RegExp {
-  const body = pattern
-    .replace(/^\.\//, '')
-    .split('/')
-    .map((seg) => seg.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*'))
-    .join('/')
-  return new RegExp(`(^|/)${body}$`)
-}
-
-/** The workflow sheet document a written path is, if any. */
-function documentOf(state: ThreadState, path: string, written: string, ev: Omit<ThreadEvent, 'kind' | 'text'>): ThreadEvent[] {
-  const clean = path.replace(/^(\.\.?\/)+/, '')
-  const d = state.documents.find((x) => pathPattern(x.pattern).test(clean))
-  if (!d) return []
-  let taskCount: number | undefined
-  if (d.countPattern && written)
-    try {
-      taskCount = countDistinct(stripCodeBlocks(written), d.countPattern) || undefined
-    } catch {
-      /* a bad pattern only costs the count */
-    }
-  return [{ ...ev, kind: 'document', text: clean, label: d.label, path: clean, ...(taskCount ? { taskCount } : {}) }]
-}
-
-/**
- * The files a command writes by redirection (`cat > docs/plan.md <<EOF`).
- * A path going through a variable or to `/dev` can't be read: ignored.
- */
-export function redirections(command: string): string[] {
-  const out: string[] = []
-  for (const m of command.matchAll(/(?:^|[\s;&|(])(?:\d?>>?|&>)\s*(['"]?)([^\s'";&|<>()]+)\1/g)) {
-    const c = m[2]
-    if (c.includes('$') || c.startsWith('/dev/') || c.startsWith('&')) continue
-    out.push(c)
-  }
-  return out
-}
-
 /** A test output with no visible failure. A "0 failed" isn't one. */
 export function testOk(output: string, isError: boolean): boolean {
+  // A non-zero exit, as Claude Code reports it, is the surest sign.
   if (isError) return false
+  // Then only the runners' own verdicts: a word like « error » in a test name or an analyzer's
+  // info line said nothing, and drew a red cross on a command that had passed.
   const t = output.replace(/\b0\s+(failed|failures?|errors?|failing)\b/gi, '')
-  return !/\bfail(s|ed|ing|ures?)?\b|\berrors?\b|✗|✘|\s-[1-9]\d*:/i.test(t)
+  return !/\bsome tests failed\b|\b[1-9]\d*\s+(failed|failing|failures?)\b|\bFAILED\b|\btests? failed\b|✗|✘|\s-[1-9]\d*:/i.test(t)
 }
 
 /** The answer a question's result carries: its "Réponse : …" lines, or AskUserQuestion's answers. */
@@ -369,7 +289,7 @@ function answerOf(r: unknown, content: unknown): string {
  * carries. An unreadable line is ignored: an incomplete view beats an empty
  * screen.
  */
-export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = []): ThreadEvent[] {
+export function ingestLine(state: ThreadState, raw: string): ThreadEvent[] {
   if (raw.trim() === '') return []
   let d: JsonLine
   try {
@@ -408,12 +328,10 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
     for (const c of message.content as JsonLine[]) {
       if (c?.type === 'text') {
         const t = String(c.text ?? '')
-        const r = findMarkers(state, t, markers, { at, agent })
-        out.push(...r)
         // Main session texts only: the subagents' texts are their report,
         // which already arrives with the subagent's end.
         const l = firstLine(t)
-        if (!isSubagent && l && r.length === 0) out.push({ at, agent, kind: 'text', text: truncate(l, 140) })
+        if (!isSubagent && l) out.push({ at, agent, kind: 'text', text: truncate(l, 140) })
         continue
       }
       if (c?.type !== 'tool_use') continue
@@ -454,40 +372,22 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
         // A leading `cd <dir> &&` (or `;`) says nothing about what the command does.
         const display = firstLine(command).replace(/^cd\s+("[^"]*"|[^\s;&]+)\s*(&&|;)\s*/, '')
         out.push({ at, agent, kind: 'bash', text: truncate(display, 100) })
-        out.push(...findMarkers(state, command, markers, { at, agent }))
-        // A document written by redirection: `cat > docs/…/plan.md <<'EOF'`.
-        for (const c of redirections(command)) out.push(...documentOf(state, relativePath(c, roots), command, { at, agent }))
       } else if (WRITE_TOOLS.has(name)) {
         const path = String(e.file_path ?? e.notebook_path ?? '')
-        const written = [
-          e.content,
-          e.new_string,
-          e.new_source,
-          ...(Array.isArray(e.edits) ? (e.edits as JsonLine[]).map((x) => x?.new_string) : []),
-        ]
-          .filter((x) => typeof x === 'string')
-          .join('\n')
-        if (path) {
-          out.push({ at, agent, kind: 'wrote', text: relativePath(path, roots) })
-          // The task count only holds for a file written in full.
-          out.push(...documentOf(state, relativePath(path, roots), name === 'Write' ? written : '', { at, agent }))
-        }
-        out.push(...findMarkers(state, written, markers, { at, agent }))
+        if (path) out.push({ at, agent, kind: 'wrote', text: relativePath(path, roots) })
       } else if (name.endsWith('__demo_plan')) {
-        // Transcripts from before the English rename carry the French names.
-        const steps = e.steps ?? e.etapes
-        const n = Array.isArray(steps) ? steps.length : 0
+        const n = Array.isArray(e.steps) ? e.steps.length : 0
         out.push({ at, agent, kind: 'verification', text: t('thread.verificationPlan'), n: 0, stepCount: n })
-      } else if (name.endsWith('__demo_step') || name.endsWith('__demo_etape')) {
+      } else if (name.endsWith('__demo_step')) {
         out.push({
           at,
           agent,
           kind: 'verification',
           text: truncate(firstLine(String(e.note ?? '')), 140),
           n: Number(e.n) || 0,
-          status: String(e.status ?? e.statut ?? ''),
+          status: String(e.status ?? ''),
         })
-      } else if (name === 'AskUserQuestion' || name.endsWith('__ask') || name.endsWith('__demander')) {
+      } else if (name === 'AskUserQuestion' || name.endsWith('__ask')) {
         const qs = Array.isArray(e.questions) ? (e.questions as JsonLine[]) : []
         const titles = qs.map((q) => String(q?.header || q?.question || '').trim()).filter(Boolean)
         if (callId) state.questions.add(callId)
@@ -499,14 +399,11 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
 
   if (d.type === 'queue-operation' && d.operation === 'enqueue')
     for (const n of notifications(String(d.content ?? '')))
-      out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens))
+      out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens, truncate(n.result, 140)))
 
   if (d.type === 'user') {
-    // A step Jarvis handed the ticket session: the readable view opens a stage on it.
-    const stage = agent === 'main' ? /^Étape : ([^,\n]+)/m.exec(textOf(message?.content))?.[1]?.trim() : undefined
-    if (stage) out.push({ at, agent, kind: 'stage', text: stage })
     for (const n of notifications(textOf(message?.content)))
-      out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens))
+      out.push(...finish(state, n.callId, at, n.status !== 'completed' ? n.status : '', n.duration, n.tokens, truncate(n.result, 140)))
     if (Array.isArray(message?.content))
       for (const c of message.content as JsonLine[]) {
         if (c?.type !== 'tool_result') continue
@@ -520,7 +417,8 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
           } else {
             const duration = typeof r.totalDurationMs === 'number' ? r.totalDurationMs : null
             const tokens = typeof r.totalTokens === 'number' ? r.totalTokens : null
-            out.push(...finish(state, callId, at, c.is_error ? t('thread.inError') : '', duration, tokens))
+            const answer = firstLine(textOf(c.content).trim())
+            out.push(...finish(state, callId, at, c.is_error ? t('thread.inError') : '', duration, tokens, truncate(answer, 140)))
           }
           continue
         }
@@ -548,8 +446,8 @@ export function ingestLine(state: ThreadState, raw: string, markers: Marker[] = 
 }
 
 /** The events of transcript lines, in order. */
-export function readEvents(lines: string[], markers: Marker[] = [], state: ThreadState = newThreadState()): ThreadEvent[] {
-  return lines.flatMap((l) => ingestLine(state, l, markers))
+export function readEvents(lines: string[], state: ThreadState = newThreadState()): ThreadEvent[] {
+  return lines.flatMap((l) => ingestLine(state, l))
 }
 
 /** The number of subagents still working. */

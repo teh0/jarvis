@@ -42,7 +42,7 @@ afterAll(async () => {
 describe('ticket_create, from a discussion', () => {
   it('offers ask, ticket_create, setup_open and the secret tools', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'secret_list', 'secret_request', 'setup_open', 'ticket_create'])
+    expect(names).toEqual(['ask', 'board_read', 'secret_list', 'secret_request', 'setup_open', 'ticket_create'])
   })
 
   it('secret_request waits for the person, and never returns the value', async () => {
@@ -80,5 +80,16 @@ describe('ticket_create, from a discussion', () => {
     ])
     const start = db.prepare("select step, verdict from verdict where step = 'start'").all()
     expect(start).toEqual([{ step: 'start', verdict: 'requested' }])
+  })
+
+  it('reads the board without touching the database: the list, then one ticket whole', async () => {
+    const list = await callTool('board_read')
+    expect(list.text.split('\n')).toEqual([
+      expect.stringMatching(/^\w+-2 · feature · à faire — Add a filter$/),
+      expect.stringMatching(/^\w+-1 · bug · à faire — Pod install fails$/),
+    ])
+    const one = await callTool('board_read', { ticket: '1' })
+    expect(one.text).toContain('The symptom.')
+    expect((await callTool('board_read', { ticket: 'BAS-99' })).isError).toBe(true)
   })
 })

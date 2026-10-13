@@ -49,16 +49,16 @@ cochées du plan et les lignes `Choice:`, dans le ticket.
 
 ## Le parcours
 
-**Parcours** — la suite d'étapes qui résout un ticket : `cleanup` → `plan` → `implement` →
-`review` → `foundation` → démo, une session neuve par étape, qui ne reçoit que le ticket. Jarvis le
-fait tourner d'après une table écrite une fois (`chain.yaml`) : il lit le verdict d'une étape et
-lance la suivante ; il lance lui-même les vérifications du projet entre le code et la relecture.
-« Lancer » le démarre, ou le reprend quand il t'attend
-([017](docs/decisions/017-le-parcours-une-session-par-etape.md), [019](docs/decisions/019-les-skills-sont-les-etapes.md)).
+**Parcours** — le chemin habituel d'un ticket : plan → code → relecture → fondation et scénario
+de test → à tester. Une seule session le porte, avec le skill `jarvis:ticket` : elle décide de la
+suite, confie les regards neufs à des sous-agents, et dit où elle en est (`ticket_state`) ; Jarvis
+affiche ce qu'elle déclare et n'enchaîne rien. « Lancer » démarre la session, ou la reprend
+([021](docs/decisions/021-une-session-par-ticket.md), [`skills/ticket`](skills/ticket/SKILL.md)).
 _À éviter_ : workflow (la notion a disparu avec 017), flux, pipeline.
 
-**Verdict** — ce qu'une étape rend en finissant, et que Jarvis lit pour choisir la suite : « prêt
-pour l'IA », « il manque une info », « Accepté », « À corriger », « À trancher »…
+**Verdict** — la conclusion d'une étape, écrite dans le ticket : « prêt pour l'IA », « il manque
+une info », « Accepté », « À corriger », « À trancher »… La session du ticket la lit pour choisir
+la suite.
 
 **Discussion libre** — un terminal Claude ouvert sur un projet (« Discuter » sur le board), hors de tout parcours.
 Elle lit le code et le board, propose des tickets, commente ; elle n'écrit pas dans le dépôt.
@@ -156,10 +156,10 @@ l'IA travaille sans gêner les autres tickets.
 ## La fin d'un ticket
 
 **Démo** — l'IA rejoue le parcours utilisateur sur le simulateur, le navigateur ou le terminal, et te laisse
-les preuves. Une session neuve, qui n'a pas vu le code s'écrire, la fait à chaque **tentative** ;
-elle ne touche jamais au code. Passée, le ticket est à vérifier ; ratée, elle retourne au code une
-fois ; bloquée ou ratée deux fois, le ticket t'attend
-([015](docs/decisions/015-la-fin-dun-ticket.md)).
+les preuves. Quand le ticket est à tester, tu suis son scénario à la main ou tu lances la **démo
+IA** : un sous-agent neuf de la session du ticket, qui n'a pas vu le code s'écrire, le joue à
+chaque **tentative** ; il ne touche jamais au code. Le résultat revient à la session, qui décide
+de la suite ([015](docs/decisions/015-la-fin-dun-ticket.md)).
 _À éviter_ : recette, QA, relecture (la relecture lit un diff, la démo regarde l'app).
 
 **Plan de vérification** — les 3 à 6 étapes d'une démo, tirées du ticket : un geste du client et
@@ -167,10 +167,9 @@ ce qu'il doit voir (« choisir 4 repas et 1 petit-déjeuner → la liste affiche
 ligne à 0 »). Chaque étape finit **vérifiée**, en **échec** ou **bloquée**, avec sa capture.
 _À éviter_ : scénario de test, cas de test.
 
-**File des démos** — l'ordre dans lequel les démos passent : une seule à la fois, parce que deux
-démos se battraient pour le simulateur ou le port du serveur. Un ticket dont le code est fini y
-entre seul ; « Lancer la démo maintenant » le fait passer devant, sans couper celle qui tourne.
-Elle vit en base et survit à un redémarrage.
+**File des démos** — n'existe plus : aucune démo ne se lance seule. Une seule démo IA tourne à la
+fois, parce que deux se battraient pour le simulateur ou le port du serveur ; une autre est
+refusée tant qu'elle tourne.
 _À éviter_ : queue, pipeline.
 
 **Preuve** — ce qui montre qu'un ticket est réglé : un test qui échouait et qui passe, une capture

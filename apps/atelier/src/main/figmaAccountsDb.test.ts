@@ -10,8 +10,8 @@ describe('Figma accounts in the base', () => {
     process.env['ATELIER_BASE'] = ':memory:'
     addFigmaFile('/basta', '', 'https://www.figma.com/design/AAA/Basta')
     expect(figmaFiles('/basta')[0].account).toBeNull()
-    const [studio] = addFigmaAccount('Les Ignobles')
-    expect(studio).toMatchObject({ name: 'Les Ignobles', slug: 'les-ignobles', token: null })
+    const [studio] = addFigmaAccount('Acme')
+    expect(studio).toMatchObject({ name: 'Acme', slug: 'acme', token: null })
     expect(figmaFiles('/basta')[0].account).toBe(studio.id)
 
     addFigmaFile('/basta', 'Autre', 'https://www.figma.com/design/BBB/Autre')
@@ -27,7 +27,7 @@ describe('Figma accounts in the base', () => {
     expect(figmaFiles('/basta').map((f) => f.account)).toEqual([studio.id, null, null])
     expect(() => addFigmaAccount('  ')).toThrow()
     // Same name, another slug: the slug never changes nor collides.
-    expect(addFigmaAccount('Les Ignobles').at(-1)?.slug).toBe('les-ignobles-2')
+    expect(addFigmaAccount('Acme').at(-1)?.slug).toBe('acme-2')
   })
 
   it('never return the token, only who it belongs to and until when', () => {

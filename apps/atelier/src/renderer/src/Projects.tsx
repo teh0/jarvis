@@ -8,13 +8,11 @@ import { Button } from '@/components/ui/button'
 import { StateLabel } from '@/components/design/state'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { ProjectIcon } from '@/components/design/projectIcon'
-import { needsSetup } from '../../shared/setup'
 
 export default function Projects({
   projects,
   openAdd,
   openCreate,
-  resumeSetup,
   remove,
   repoLinks,
   gh,
@@ -23,7 +21,6 @@ export default function Projects({
   openAdd: () => void
   /** create a project from scratch with the AI */
   openCreate: () => void
-  resumeSetup: (p: Project) => void
   remove: (path: string) => void
   repoLinks: Map<string, RepoLink>
   gh: GhState | null
@@ -99,14 +96,6 @@ export default function Projects({
                   {l?.openIssues ? ` · ${t('projects.issues', { count: l.openIssues })}` : ''}
                 </span>
               </button>
-              {needsSetup(p.setup) && (
-                <span className="flex shrink-0 items-center gap-2">
-                  <StateLabel state="todo" label={t('setup.toFinish')} />
-                  <Button size="sm" variant="outline" className="h-7 text-ui" onClick={() => resumeSetup(p)}>
-                    {t('setup.resume')}
-                  </Button>
-                </span>
-              )}
               <ChevronRight className="size-3.5 shrink-0 text-trait" />
             </div>
           )

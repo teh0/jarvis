@@ -5,10 +5,8 @@ import {
   linkSubagent,
   newThreadState,
   activeSubagents as activeSubagentsIn,
-  type WorkflowDocument,
   type ThreadState,
   type ThreadEvent,
-  type Marker,
 } from '../shared/thread.js'
 import { transcriptPath } from './transcript.js'
 
@@ -63,7 +61,6 @@ type Tracking = {
   offsets: Map<string, number>
   /** the subagents already linked to the call that launched them */
   linked: Set<string>
-  markers: Marker[]
   /** the whole thread read so far, in reading order */
   events: ThreadEvent[]
 }
@@ -95,13 +92,13 @@ function subagentsOf(path: string): { agentId: string; p: string; meta: string }
 function advance(s: Tracking, p: string): boolean {
   const r = newLines(p, s.offsets.get(p) ?? 0)
   if (r.restarted) return false
-  for (const l of r.lines) s.events.push(...ingestLine(s.state, l, s.markers))
+  for (const l of r.lines) s.events.push(...ingestLine(s.state, l))
   s.offsets.set(p, r.offset)
   return true
 }
 
-/** What the sheet brings to the thread: where the folder is, which markers, which documents. */
-export type ThreadSettings = { root?: string; markers?: Marker[]; documents?: WorkflowDocument[] }
+/** What the thread needs from the ticket: where its folder is. */
+export type ThreadSettings = { root?: string }
 
 /**
  * A session's tracking, updated with what was written since the last read:
@@ -117,14 +114,11 @@ export function track(session: string, d: ThreadSettings = {}): Tracking {
       paths: new Map(),
       offsets: new Map(),
       linked: new Set(),
-      markers: d.markers ?? [],
       events: [],
     }
     trackings.set(session, s)
   }
   if (d.root) s.state.root = d.root
-  if (d.markers) s.markers = d.markers
-  if (d.documents) s.state.documents = d.documents
   for (let i = 0; i < s.sessions.length && i < 50; i++) {
     const id = s.sessions[i]
     let p = s.paths.get(id)

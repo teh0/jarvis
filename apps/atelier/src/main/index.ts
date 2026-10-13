@@ -4,28 +4,29 @@ import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync
 import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
-import { catalogueForSessions, type McpContext, type McpServer } from '../shared/mcp.js'
+import { catalogueForSessions, type McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
-  setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices, workflowChoice, setWorkflowChoice,
+  scopeChoices,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
-  setTicketWorktree, localTicket, amendments, writeBody,
+  setTicketWorktree, localTicket, writeBody,
   setRequest, takeRequest,
-  previews, openPreview, closePreview,
+  previews,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
-  openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketWorkflow, setTicketType,
-  recordVerdict, recordStarted, recordDiscussion, discussionsAll, verdictsOf, markVerdictHandled, pendingScreenRequests,
+  openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketType,
+  recordVerdict, recordDiscussion, discussionsAll, markVerdictHandled, pendingScreenRequests,
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
   setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
-  setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision,
+  acceptDecision,
+  setDriver, setLife, takePendingSecrets,
 } from './db.js'
 import { planOf } from '../shared/creationPlan.js'
 import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
-import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO, TICKET, isRouteStep, type RouteStep } from '../shared/entities.js'
-import { nextAfter, planProgress, codeDone } from '../shared/chain.js'
-import { chainOf, ticketRole, stepMessage, demoMessage, runCommands } from './route.js'
+import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
+import { planProgress } from '../shared/progress.js'
+import { ticketSkillRole, TICKET_SESSION_MODEL, skillMessages, runCommands } from './route.js'
 import { foundationOf, commandsOf } from './foundation.js'
 import { projectSessionRole, projectSessionKickoff } from './discussion.js'
 import { setupState, skip as skipPiece } from './setupView.js'
@@ -38,31 +39,26 @@ import {
   isProjectSessionKey,
   type ProjectSessionKind,
 } from '../shared/discussion.js'
-import { boardStateOf, withDemo, type BoardStatus } from '../shared/board.js'
+import { lifeBoardState, type BoardStatus } from '../shared/board.js'
+import {
+  newPreparation,
+  withInstalls,
+  setStep,
+  finishPreparation,
+  type Preparation,
+} from '../shared/preparation.js'
 import * as demos from './demo.js'
 import * as releases from './release.js'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName } from '../shared/release.js'
 import {
-  shouldQueue,
   stepDurations,
   demoFacts,
   demoOutcome,
-  feedbackMessage,
-  nextDemo,
+  testResultMessage,
   demoProgress,
-  queueRank,
-  nextAfterDemo,
-  PLACEHOLDER_SHEET,
   type DemoRow,
-  type ProjectSheet,
   type DemoFacts,
 } from '../shared/demo.js'
-import { workflowSheets, workflowRole, workflowKickoff, documentsOf, summaryOf, type WorkflowSheet } from './workflowSheet.js'
-import { repoSkills } from './repoSkills.js'
-import { launchable, ticketWorkflow, type WorkflowChoice } from '../shared/workflows.js'
-import { readWorkflow, type WorkflowDocs } from './journal.js'
-import { captureDocuments } from './capture.js'
-import { versions, latestVersion } from './documents.js'
 import { openPr, readPr } from './pr.js'
 import {
   prBody,
@@ -70,15 +66,15 @@ import {
   extractLesson,
   extractRulings,
   extractTests,
+  handoffOf,
   prTitle,
   type PrState,
 } from '../shared/pr.js'
 import { shortId } from '../shared/format.js'
-import { importOldCopies } from './legacyCopies.js'
 import * as thread from './thread.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
-import { APP_NAME, adoptLegacyData, dataFolder, worktreesFolder } from './dataFolder.js'
+import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
 import {
   figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView, figmaAccountOfData,
 } from './db.js'
@@ -123,12 +119,12 @@ app.setPath(
   process.env.ATELIER_DATA
     ? process.env.ATELIER_DATA
     : app.isPackaged
-      ? // Jarvis.app: ~/.jarvis/data, where an older one's data moves on first launch.
-        adoptLegacyData(app.getPath('appData'), dataFolder(homedir()))
+      ? // Jarvis.app: ~/.jarvis/data.
+        dataFolder(homedir())
       : dataFolder(homedir(), true),
 )
 
-/** The repo as a single path segment: "Les-Ignobles/basta" → "basta". */
+/** The repo as a single path segment: "acme/shop" → "shop". */
 const folderSlug = (slug: string): string =>
   (slug.split('/').pop() || slug).replace(/[^A-Za-z0-9._-]+/g, '-')
 
@@ -146,10 +142,10 @@ const worktreesRoot = (): string => {
   return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
 }
 import {
-  read, candidates, DEFAULT_ROOT, detectedScopes, addedScope, scopePath, slugOf, pickedFolder, initRepo, isMonorepo, folderTree,
+  read, DEFAULT_ROOT, detectedScopes, addedScope, slugOf, pickedFolder, initRepo, isMonorepo, folderTree,
   githubSlug,
 } from './projects.js'
-import { foundRows, keptScopes, choicesOf, subProjectsRole, type FoundRow, type ScopeChoice, type SetupStep } from '../shared/setup.js'
+import { foundRows, keptScopes, subProjectsRole, type FoundRow } from '../shared/setup.js'
 import type { Project, Scope } from '../shared/types.js'
 import * as projectIcons from './projectIcon.js'
 import { installedSkills } from './skills.js'
@@ -164,22 +160,20 @@ import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
 import { discussionTitle } from '../shared/discussionTitle.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
-import { creationRole, importRole, workflowsNote, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
+import { creationRole, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
 import {
-  applyEdit, tokenVarsOf, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY, parseKey,
-  type CreationMode, type CreationRow,
+  applyEdit, tokenVarsOf, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY,
+  type CreationRow,
 } from '../shared/creation.js'
-import { IMPORT_KICKOFF, addedMessage, importedPartOf, keptMessage, partIdOf, partSeeds, seedImport } from '../shared/import.js'
-import { addImportedProject, repoWrites } from './importProject.js'
-import { isSheetPart, setStudioGuardrails } from '../shared/demo.js'
+import { setStudioGuardrails } from '../shared/demo.js'
 import { ingestConversation, newConversation, type ConversationState } from '../shared/conversation.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
 import * as update from './update.js'
 
 /**
- * « Ce qu'on a trouvé »: what the detection sees now, corrected by the choices
- * made in the tunnel, plus the folders added by hand.
+ * A project's sub-projects: what the detection sees now, corrected by the
+ * choices stored for it, plus the folders added by hand.
  */
 const foundOf = (project: string): FoundRow[] => {
   const choices = scopeChoices(project)
@@ -187,93 +181,21 @@ const foundOf = (project: string): FoundRow[] => {
   return foundRows(detectedScopes(project), choices, added)
 }
 
-/**
- * A declared project, read on disk, with its set-up. The choices made in the
- * tunnel drive its sub-projects; a project without choices keeps what the
- * detection sees.
- */
 /** A declared project's sub-projects, the ones kept at « Ce qu'on a trouvé ». */
 const scopesOf = (path: string): Scope[] => {
   const d = declaredProjects().find((x) => x.path === path)
   return (d && projectOf(d.path, d.slug)?.scopes) || []
 }
 
+/**
+ * A declared project, read on disk. The choices stored for it drive its
+ * sub-projects; a project without choices keeps what the detection sees.
+ */
 const projectOf = (path: string, slug: string): Project | null => {
   const p = read(path, slug)
   if (!p) return null
   const scopes = scopeChoices(path).length > 0 ? keptScopes(foundOf(path)) : p.scopes
-  return { ...p, scopes, monorepo: isMonorepo(scopes), setup: setupOf(path) }
-}
-
-/**
- * A ticket's workflow sheet: the one launched on it, otherwise the one asked
- * for at launch if its project checked it, otherwise its project's default
- * (« Les workflows »; a project without a choice: the repo's first). Sheets
- * live at the root of the atelier repo, next to the plugin, and so does their
- * frozen copy (`source`).
- */
-const workflowSheetOf = (
-  t: (Pick<TicketRow, 'workflow'> & Partial<Pick<TicketRow, 'project'>>) | null,
-  requested?: string,
-): WorkflowSheet | null => {
-  const root = pluginDir()
-  if (!root) return null
-  const sheets = workflowSheets(root)
-  const name = ticketWorkflow(
-    sheets.map((f) => f.name),
-    t?.project ? workflowChoice(t.project) : null,
-    { launched: t?.workflow || undefined, requested },
-  )
-  return sheets.find((f) => f.name === name) ?? null
-}
-
-/**
- * The route's chain (chain.yaml), reread each time: an edit takes effect at
- * the next step. Null without a plugin, or if the file is broken (said once
- * in the log, rather than crashing the loop).
- */
-const routeChain = (): ReturnType<typeof chainOf> => {
-  try {
-    return chainOf(pluginDir())
-  } catch (e) {
-    console.log('[atelier] chain.yaml :', e instanceof Error ? e.message : String(e))
-    return null
-  }
-}
-
-/** A ticket's latest route session (plan, implement or review): the one the board follows. */
-const routeSessionOf = (id: string): ReturnType<typeof sessionsOf>[number] | null =>
-  sessionsOf(id).filter((s) => isRouteStep(s.phase) || s.phase === TICKET).at(-1) ?? null
-
-/** A ticket's verdicts without the « started » rows: what the steps handed back, and Jarvis's checks. */
-const realVerdictsOf = (id: string): ReturnType<typeof verdictsOf> => verdictsOf(id).filter((v) => v.verdict !== 'started')
-
-/**
- * Where a ticket's route stands: its session, the step in progress, the
- * terminal to talk to, and that step's verdict if it gave one. In a ticket
- * session (decision 021), the step is the last one Jarvis handed it; on the
- * old per-step sessions, it's the session's own phase.
- */
-type RouteState = {
-  session: ReturnType<typeof sessionsOf>[number]
-  step: RouteStep
-  key: string
-  own: ReturnType<typeof verdictsOf>[number] | null
-  /** the « started » row, in a ticket session */
-  handedId: number
-}
-const routeStateOf = (id: string): RouteState | null => {
-  const s = routeSessionOf(id)
-  if (!s) return null
-  const verdicts = verdictsOf(id)
-  if (s.phase === TICKET) {
-    const h = verdicts.filter((v) => v.verdict === 'started').at(-1)
-    if (!h || !isRouteStep(h.step)) return null
-    const own = verdicts.filter((v) => v.step === h.step && v.id > h.id && v.verdict !== 'started').at(-1) ?? null
-    return { session: s, step: h.step, key: termKey(id, TICKET), own, handedId: h.id }
-  }
-  const step = s.phase as RouteStep
-  return { session: s, step, key: termKey(id, step), own: verdicts.find((v) => v.session === s.id && v.step === step) ?? null, handedId: 0 }
+  return { ...p, scopes, monorepo: isMonorepo(scopes) }
 }
 
 /** A project's secrets, for a session's or a command's environment (never shown, never written in the repo). */
@@ -298,62 +220,13 @@ const savedConversation = (folderId: string): string => {
 const secretMask = (project: string): string[] =>
   project ? maskable([...Object.values(projectSecrets(project)), ...secrets.envFileValues(project)]) : []
 
-/** When this atelier started: a step stopped before it was cut by the restart, not by a crash. */
-const STARTED_AT = new Date().toISOString()
-
-/** The workflows a ticket of the project can launch, the default first. */
-const launchableOf = (project: string): string[] => {
-  const root = pluginDir()
-  return root ? launchable(workflowSheets(root).map((f) => f.name), workflowChoice(project)) : []
-}
-
-/** What a ticket's workflow wrote, and the progress read from it. */
-const workflowReadingOf = (t: TicketRow): (WorkflowDocs & { name: string }) | null => {
-  if (!t.workflow) return null
-  const f = workflowSheetOf(t)
-  if (!f) return null
-  const s = sessionFor(t.id, WORKFLOW)
-  return {
-    name: f.name,
-    ...readWorkflow({
-      ticket: t.id,
-      worktree: t.worktree,
-      tabs: f.tabs,
-      keep: f.keep,
-      progress: f.progress,
-      finished: s?.ended_at != null,
-    }),
-  }
-}
-
-/**
- * What a ticket's thread knows about it: its worktree, and what its sheet
- * brings (markers, documents). All optional: without a sheet, the thread comes
- * from Claude Code and is complete.
- */
-const threadSettingsOf = (t: TicketRow): thread.ThreadSettings => {
-  const f = t.workflow ? workflowSheetOf(t) : null
-  return { root: t.worktree, markers: f?.markers ?? [], documents: f ? documentsOf(f) : [] }
-}
-
-/**
- * Stores in the database what a ticket's workflow wrote (see `capture.ts`).
- * An error here must never break the caller: the next capture will catch up.
- */
-const captureWorkflowOf = (id: string): void => {
-  try {
-    const t = localTicket(id)
-    const f = t?.workflow ? workflowSheetOf(t) : null
-    if (t?.worktree && f) captureDocuments(id, t.worktree, f)
-  } catch (e) {
-    console.log('[atelier] capture de', id, ':', e instanceof Error ? e.message : String(e))
-  }
-}
+/** What a ticket's thread knows about it: its worktree. The thread comes from Claude Code and is complete. */
+const threadSettingsOf = (t: TicketRow): thread.ThreadSettings => ({ root: t.worktree })
 
 /**
  * Where a terminal's bytes go. A session opened from the screen talks to it;
- * a session the atelier opens on its own — the demo, started from the queue —
- * talks to every window, and a ticket's screen reattaches when it opens
+ * a session the atelier opens on its own — the ticket session, started from a
+ * discussion or told about the person's test — talks to every window, and a ticket's screen reattaches when it opens
  * (`term:attach`).
  */
 type Sender = (channel: string, ...args: unknown[]) => void
@@ -367,30 +240,6 @@ const toScreen =
 const toAllWindows: Sender = (channel, ...args) => {
   for (const w of BrowserWindow.getAllWindows())
     if (!w.webContents.isDestroyed()) w.webContents.send(channel, ...args)
-}
-
-/**
- * While a workflow session runs, the atelier watches the ticket's folder: the
- * write hook drops its markers there, and the end of a turn (`Stop`) removes
- * its own. Each pass triggers the capture — it only rereads what changed. This
- * runs in the main process, whether the ticket's screen is open or not.
- */
-const captures = new Map<string, { close: () => void }>()
-
-const watchCapture = (id: string): void => {
-  if (captures.has(id)) return
-  const w = draft.watch(id, () => {
-    draft.takeWrites(id)
-    captureWorkflowOf(id)
-  })
-  if (w) captures.set(id, w)
-}
-
-const finishCapture = (id: string): void => {
-  captureWorkflowOf(id)
-  draft.takeWrites(id)
-  captures.get(id)?.close()
-  captures.delete(id)
 }
 
 /**
@@ -429,145 +278,45 @@ const endSession = (key: string): void => {
       draft.clearBusy(ticket, s.id)
       draft.clearAsks(ticket, s.id)
     }
-    // The workflow's last word: what it wrote before being stopped.
-    if (termPhase(key) === WORKFLOW) finishCapture(ticket)
   }
   terminal.close(key)
 }
 
 /**
- * A ticket's board state and progress, read from facts (decision 010). A
- * ticket without a workflow session is to do, whatever its phase: the cleanup
- * prepares it, nobody is working on it.
+ * Each ticket's worktree preparation, in memory: its steps for the screen (`ticket:preparation`),
+ * and the tickets whose « Démarrer » was clicked and whose session isn't open yet — the board
+ * shows them at work from the click, not a minute later.
  */
-const ticketBoardStatus = (
-  t: TicketRow,
-  aliveKeys: Set<string>,
-): BoardStatus => {
-  const route = routeStateOf(t.id)
-  if (route) return routeBoardStatus(t, route, aliveKeys)
-  const s = sessionFor(t.id, WORKFLOW)
-  if (!s) return { state: 'todo', progress: null, subagents: 0, demo: null }
-  const alive = aliveKeys.has(termKey(t.id, WORKFLOW))
-  const busy = alive && busySessionsOf(t.id).has(s.id)
-  const reading = workflowReadingOf(t)
-  const progress = reading?.progress ?? null
-  const question = pendingAsksOf(t.id).length > 0
-  // Read from a live session only: a dead session's subagents died with it.
-  // Reading resumes where it left off.
-  const subagents = alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
-  const facts = {
-    hasSession: true,
-    ended: s.ended_at !== null,
-    alive,
-    busy,
-    subagents,
-    // Only asked of a live, idle session. The transcript covers sessions born
-    // before the "seen" marker.
-    started:
-      !alive || busy || draft.hasResponded(t.id, s.id) || transcript.transcriptExists(s.id),
-    question,
-    workDone:
-      progress?.stage === 'code' && progress.total > 0 && progress.done >= progress.total,
-  }
-  // Has the workflow finished? Same condition as "to review" before the demo,
-  // minus the question: a question from the demo says nothing about the workflow.
-  const workflowDone =
-    boardStateOf({ ...facts, question: false }) === 'toReview' &&
-    (s.ended_at === null || reading?.journal != null)
-  const demo = demoFactsOf(t, s, workflowDone, aliveKeys)
-  const state = boardStateOf({ ...facts, demo })
-  return { state, progress: demoProgress(demo) ?? progress, subagents, demo }
-}
+const preparations = new Map<string, Preparation>()
+const startingTickets = new Set<string>()
 
 /**
- * A route ticket's board state: read from its latest step's verdict. A verdict
- * leading to `wait` waits on you; to the demo, the code is done and the demo
- * decides; to another step, the AI is still at work (the loop launches it).
- * Without a verdict, the step is working — the loop relaunches it if it died.
+ * A ticket's board state and progress (decision 023): the jarvis:ticket session carries it.
+ * Without a ticket session, the ticket is to do: the cleanup prepares it, nobody works on it.
+ * The board shows what the session declared with ticket_state, and the test plan's progress
+ * once it's to test or the AI demo runs.
  */
-const routeBoardStatus = (
-  t: TicketRow,
-  r: RouteState,
-  aliveKeys: Set<string>,
-): BoardStatus => {
-  const { session: s, step, own } = r
-  const alive = aliveKeys.has(r.key)
-  const verdicts = realVerdictsOf(t.id)
-  const chain = routeChain()
-  const next = own && chain ? nextAfter(chain, step, own.verdict, verdicts.filter((v) => isRouteStep(v.step))) : null
+const ticketBoardStatus = (t: TicketRow, aliveKeys: Set<string>): BoardStatus => {
+  const s = sessionFor(t.id, TICKET)
+  if (!s) return { state: startingTickets.has(t.id) ? 'inProgress' : 'todo', progress: null, subagents: 0, demo: null }
+  const alive = aliveKeys.has(termKey(t.id, TICKET))
   const question = pendingAsksOf(t.id).length > 0
   const subagents = alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
-  // Done for the demo only if accepted AFTER the last demo began: a review
-  // accepted before a failed demo says nothing about the fix that follows.
-  const done = codeDone(next, own?.at ?? '', demos.demosOf(t.id).at(-1) ?? null)
-  // `verify` red twice after this step: the output is in the journal, it's on you.
-  const last = verdicts.at(-1)
-  const redCheck = own !== null && last?.step === 'verify' && last.verdict === 'failed' && last.id > own.id
-  const base = question || redCheck
-    ? 'waitingOnYou'
-    : own === null
-      ? 'inProgress'
-      : next === 'wait'
-        ? 'waitingOnYou'
-        : done
-          ? 'toReview'
-          : 'inProgress'
-  const first = sessionsOf(t.id).find((x) => isRouteStep(x.phase) || x.phase === TICKET) ?? s
-  const demo = demoFactsOf(t, first, done && !question, aliveKeys)
-  // The plan in its own place; older tickets have it in their body.
+  const demo = demoFactsOf(t.id)
   const plan = planProgress(t.plan?.trim() ? t.plan : (t.body ?? ''))
-  const progress =
-    step === 'plan' && own === null
-      ? { stage: 'plan' as const, done: 0, total: 0, label: tr('progress.plan') }
-      : plan
-        ? {
-            stage: 'code' as const,
-            done: plan.done,
-            total: plan.total,
-            label: step === 'review' ? tr('progress.review') : tr('progress.codeOf', { done: plan.done, total: plan.total }),
-          }
-        : null
-  return { state: withDemo(base, question, demo), progress: demoProgress(demo) ?? progress, subagents, demo }
+  const showDemo = demo && (demo.state === 'toTest' || demo.state === 'running') && t.life_state !== 'working'
+  const progress = showDemo
+    ? demoProgress(demo)
+    : plan
+      ? { stage: 'code' as const, done: plan.done, total: plan.total, label: tr('progress.codeOf', { done: plan.done, total: plan.total }) }
+      : null
+  return { state: lifeBoardState(t.life_state ?? '', question), progress, subagents, demo }
 }
 
-/**
- * What a ticket's demo tells its board state (decision 015). A ticket gets
- * its automatic demo if its workflow was born after the demo feature, or if it
- * already had one; older ones start it by hand.
- */
-/**
- * The session running a demo: its own demo session, or the ticket session
- * whose subagent runs it (decision 021).
- */
-const demoSessionOf = (d: DemoRow): ReturnType<typeof sessionsOf>[number] | null =>
-  (d.session ? sessionsOf(d.ticket).find((x) => x.id === d.session) : undefined) ?? sessionFor(d.ticket, DEMO)
-
-const demoFactsOf = (
-  t: TicketRow,
-  s: { id: string; started_at: string },
-  workflowDone: boolean,
-  aliveKeys: Set<string>,
-): DemoFacts => {
-  const allDemos = demos.demosOf(t.id)
-  const latest = allDemos.at(-1) ?? null
-  const eligible = latest !== null || s.started_at >= setting('demo_since', '9999')
-  const demoSession = latest?.state === 'running' ? demoSessionOf(latest) : null
-  const idle =
-    demoSession !== null &&
-    aliveKeys.has(termKey(t.id, demoSession.phase as SessionPhase)) &&
-    !busySessionsOf(t.id).has(demoSession.id) &&
-    // The ticket session hands its demo to a subagent and may wait on it idle.
-    thread.activeSubagents(demoSession.id, threadSettingsOf(t)) === 0 &&
-    draft.hasResponded(t.id, demoSession.id)
-  return demoFacts({
-    latest,
-    steps: latest ? demos.demoStepsOf(latest.id) : [],
-    queueRank: queueRank(demos.activeDemos(), t.id),
-    shouldQueue: shouldQueue({ eligible, workflowDone, latest }) !== null,
-    idle,
-    previousSentBack: (allDemos.at(-2)?.feedback ?? '') !== '',
-  })
+/** What a ticket's latest demo tells its board state (decision 015); null without a demo. */
+const demoFactsOf = (ticket: string): DemoFacts | null => {
+  const latest = demos.demosOf(ticket).at(-1) ?? null
+  return latest ? demoFacts({ latest, steps: demos.demoStepsOf(latest.id) }) : null
 }
 import type { TicketType } from '../shared/templates.js'
 
@@ -702,7 +451,7 @@ app.whenReady().then(() => {
     }
   })
 
-  electronApp.setAppUserModelId('studio.lesignobles.atelier')
+  electronApp.setAppUserModelId('jarvis')
   app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
 
   // The database lives in the app's data folder, not in the repo.
@@ -728,18 +477,6 @@ app.whenReady().then(() => {
   // them showed questions nobody was listening to.
   draft.sweepAsks()
 
-  // Older tickets kept their content in Markdown files. We bring it back once,
-  // at launch: the schema migration couldn't, it runs before the drafts folder
-  // is known. A ticket whose body is already in the database is left alone.
-  // What the atelier kept as copies on disk goes into the database, once.
-  importOldCopies(draft.folderOf(''), (id) => workflowSheetOf(localTicket(id)))
-
-  for (const t of localTickets()) {
-    if (t.body.trim() !== '') continue
-    const body = draft.read(t.id)
-    if (body.trim() !== '') writeBody(t.id, body, t.title)
-  }
-
   // The survey is read on demand: the truth is on disk, the database only
   // keeps its history.
   // What the user declared, reread from disk on every call.
@@ -749,22 +486,14 @@ app.whenReady().then(() => {
       .filter((p) => p !== null),
   )
 
-  // The pool: the repos that can be found, minus those already declared.
-  ipcMain.handle('projects:candidates', () => {
-    const taken = new Set(declaredProjects().map((d) => d.path))
-    return candidates(roots()).filter((c) => !taken.has(c.path))
-  })
-
-  // The tunnel creates the project as soon as its folder is chosen
-  // (.scratch/onboarding/issues/06): it opens at « Ce qu'on a trouvé ».
+  // « Ajouter un projet » declares the folder; its setup session opens next.
   ipcMain.handle('projects:add', (_e, path: string) => {
     const slug = slugOf(path)
     declareProject(path, slug, basename(path))
-    setSetupStep(path, 'found')
     return projectOf(path, slug)
   })
 
-  // ── The set-up tunnel ───────────────────────────────────────────────────
+  // ── The folder of a project to add ──────────────────────────────────────
   ipcMain.handle('setup:pickFolder', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender)
     const options = { properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[] }
@@ -777,37 +506,6 @@ app.whenReady().then(() => {
     initRepo(path)
     return pickedFolder(path, declaredProjects().some((d) => d.path === path))
   })
-  ipcMain.handle('setup:found', (_e, project: string) => foundOf(project))
-  ipcMain.handle('setup:setChoices', (_e, project: string, choices: ScopeChoice[]) =>
-    setScopeChoices(project, choices),
-  )
-  ipcMain.handle('setup:tree', (_e, project: string) => folderTree(project))
-  // A folder checked in the tree becomes a sub-project, read on disk like one
-  // the detection found.
-  ipcMain.handle('setup:addPath', (_e, project: string, path: string) => {
-    const rows = foundOf(project)
-    if (!rows.some((x) => x.path === path)) {
-      const s = addedScope(project, path)
-      setScopeChoices(project, [...choicesOf(rows), { path, kept: true, kind: s.kind, added: true }])
-    }
-    return foundOf(project)
-  })
-  ipcMain.handle('setup:addFolder', async (e, project: string) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    const options = { defaultPath: project, properties: ['openDirectory'] as 'openDirectory'[] }
-    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
-    if (r.canceled || !r.filePaths[0]) return { ok: true, rows: foundOf(project) }
-    const path = scopePath(project, r.filePaths[0])
-    if (!path) return { ok: false, reason: tr('setup.found.outside') }
-    const rows = foundOf(project)
-    if (!rows.some((x) => x.path === path)) {
-      const s = addedScope(project, path)
-      setScopeChoices(project, [...choicesOf(rows), { path, kept: true, kind: s.kind, added: true }])
-    }
-    return { ok: true, rows: foundOf(project) }
-  })
-  ipcMain.handle('setup:step', (_e, project: string, step: SetupStep) => setSetupStep(project, step))
-  ipcMain.handle('setup:finish', (_e, project: string) => finishSetup(project))
 
   ipcMain.handle('projects:remove', (_e, path: string) => {
     forgetProject(path)
@@ -853,7 +551,7 @@ app.whenReady().then(() => {
   })
 
   /**
-   * A ticket's content, its board state, and what its workflow wrote.
+   * A ticket's content and its board state.
    *
    * It comes from the DATABASE: the agent writes it through the MCP server, not
    * by dropping files. The screen rereads it regularly — a database write
@@ -861,7 +559,6 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('ticket:content', (_e, id: string) => {
     const t = localTicket(id)
-    const ticketAmendments = amendments(id)
     return {
       // Cleaned up or not. It comes from the database and NOT from the screen:
       // the MCP server sets it when the cleanup calls phase_done.
@@ -876,14 +573,8 @@ app.whenReady().then(() => {
       // the ticket: a tab appears with nothing else to wire up.
       previews: previews(id),
       body: t?.body ?? '',
-      // The plan the route's plan step wrote, apart from the request (its own tab).
+      // The plan the ticket session wrote, apart from the request (its own tab).
       plan: t?.plan ?? '',
-      // The amendments noted back when the atelier had phases, rendered under
-      // the ticket. Nothing writes them anymore; older ones stay readable.
-      amendments: ticketAmendments.map((a) => ({ phase: a.phase, text: a.text, at: a.written_at })),
-      // What the workflow wrote in the worktree: its plan, its journal (or the
-      // copy we keep of it), and where it stands.
-      workflow: t ? workflowReadingOf(t) : null,
       // The PR, once open: the ticket is delivered. Its state is reread from
       // GitHub in the background, at most once a minute.
       pr: prOf(t),
@@ -911,8 +602,8 @@ app.whenReady().then(() => {
   ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
   ipcMain.handle(
     'ticket:touch',
-    async (_e, id: string, title: string, done: number, total: number) => {
-      touchTicket(id, title, done, total)
+    async (_e, id: string, title: string) => {
+      touchTicket(id, title)
       /* The branch takes the REAL title as soon as it exists.
          The worktree is born with the ticket, so before the cleanup has written
          anything: its branch carried the first line of the raw request —
@@ -975,7 +666,6 @@ app.whenReady().then(() => {
   )
 
   // ── A repo's state, to check what the agent claims ───────────────────────
-  ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
   ipcMain.handle('repo:branch', (_e, cwd: string) => repo.branchStats(cwd))
   ipcMain.handle('repo:branchDiff', (_e, cwd: string) => repo.branchDiff(cwd))
   ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branche' | 'travail') =>
@@ -988,13 +678,41 @@ app.whenReady().then(() => {
    * Done here and not in the screen: it's a disk operation, it must survive the
    * window closing and be reportable if it fails.
    */
-  /** A ticket's isolated folder. Idempotent: returns the existing one. */
-  const ensureWorktree = async (
-    id: string,
-  ): Promise<{ ok: boolean; path?: string; branch?: string; reason?: string; graft?: unknown }> => {
+  type WorktreeResult = { ok: boolean; path?: string; branch?: string; reason?: string; graft?: unknown }
+
+  /**
+   * The preparation running for each ticket. Started ahead (the cleanup is over) or by
+   * « Démarrer »: whoever comes second waits for the same one, never a second git worktree add
+   * or npm ci in the same folder.
+   */
+  const preparing = new Map<string, Promise<WorktreeResult>>()
+
+  /** A ticket's isolated folder. Idempotent: returns the existing one, or the one being prepared. */
+  const ensureWorktree = (id: string): Promise<WorktreeResult> => {
+    const running = preparing.get(id)
+    if (running) return running
+    const t = localTicket(id)
+    if (!t) return Promise.resolve({ ok: false, reason: tr('main.ticketNotFound') })
+    if (t.worktree) {
+      // An existing worktree: its `.env` links brought up to date (a new one in the repo, an old copy).
+      void repo.linkEnvs(t.project, t.worktree).catch(() => undefined)
+      return Promise.resolve({ ok: true, path: t.worktree, branch: t.branch })
+    }
+    const p = prepareWorktree(id).finally(() => preparing.delete(id))
+    preparing.set(id, p)
+    return p
+  }
+
+  /** The worktree, the env files, the installs — each step reported in `preparations`. */
+  const prepareWorktree = async (id: string): Promise<WorktreeResult> => {
     const t = localTicket(id)
     if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
-    if (t.worktree) return { ok: true, path: t.worktree, branch: t.branch }
+    let prep = newPreparation()
+    const move = (i: number, state: Parameters<typeof setStep>[2]): void => {
+      prep = setStep(prep, i, state)
+      preparations.set(id, prep)
+    }
+    preparations.set(id, prep)
 
     /* Until the cleanup has written the real title, the name is OPENLY
        provisional. It already was in practice — it reused the first line of
@@ -1004,9 +722,12 @@ app.whenReady().then(() => {
     const branch = t.title.trim() === '' ? `ticket/${t.id}` : repo.branchName(t.type, t.title, t.id)
     const path = join(worktreesRoot(), folderSlug(t.slug), t.id)
     try {
+      move(0, 'running')
       await repo.worktree(t.project, path, branch)
+      move(0, 'done')
       // What git doesn't provide: environment variables and dependencies.
       // Without them, the agent inherits a folder that doesn't compile.
+      move(1, 'running')
       const graft = await repo.graft(
         t.project,
         path,
@@ -1015,6 +736,7 @@ app.whenReady().then(() => {
           .map((x) => x.trim())
           .filter(Boolean),
       )
+      move(1, graft.errors.length > 0 ? 'failed' : 'done')
       setTicketWorktree(id, path, branch)
       // Claude Code asks « do you trust this folder? » for a new folder, and a
       // step runs with nobody to answer. The project was added on purpose: its
@@ -1022,27 +744,45 @@ app.whenReady().then(() => {
       trustFolder(path)
       // The project's own `install` (jarvis.yaml), so no step starts on missing
       // dependencies. A failure doesn't block: it's recorded, the plan sees it.
+      // One command at a time, so the screen can say which one runs.
       const { foundation } = foundationOf(path)
       const install = foundation ? commandsOf(foundation, 'install') : []
       if (install.length > 0) {
-        const r = await runCommands(path, install, undefined, projectSecrets(localTicket(id)?.project ?? ''))
-        recordVerdict({ ticket: id, step: 'install', verdict: r.ok ? 'passed' : 'failed', note: r.log })
+        prep = withInstalls(prep, install)
+        preparations.set(id, prep)
+        const env = projectSecrets(localTicket(id)?.project ?? '')
+        const logs: string[] = []
+        let ok = true
+        for (const [k, c] of install.entries()) {
+          move(2 + k, 'running')
+          const r = await runCommands(path, [c], undefined, env)
+          move(2 + k, r.ok ? 'done' : 'failed')
+          ok &&= r.ok
+          logs.push(r.log)
+        }
+        recordVerdict({ ticket: id, step: 'install', verdict: ok ? 'passed' : 'failed', note: logs.join('\n\n') })
         // `install` may rewrite a lockfile: never let it reach a commit (guardrail).
         await repo.restoreTracked(path).catch(() => undefined)
       }
       return { ok: true, path, branch, graft }
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e) }
+    } finally {
+      preparations.set(id, finishPreparation(prep))
     }
   }
-  ipcMain.handle('ticket:worktree', (_e, id: string) => ensureWorktree(id))
-  ipcMain.handle('repo:tree', (_e, cwd: string, sub: string) => repo.tree(cwd, sub))
+
+  /** A ticket's preparation, for the screen that waits on it; null if none ran since Jarvis started. */
+  ipcMain.handle('ticket:preparation', (_e, id: string) => preparations.get(id) ?? null)
+
+  /** Tickets whose worktree was prepared ahead once already: a failure isn't retried every tick. */
+  const preparedAhead = new Set<string>()
+
 
   // ── A repo's MCP servers ──────────────────────────────────────────────────
   ipcMain.handle('mcp:read', (_e, repo: string) => mcp.read(repo))
   ipcMain.handle('mcp:preview', (_e, servers) => mcp.preview(servers))
   ipcMain.handle('mcp:write', (_e, repo: string, servers) => mcp.write(repo, servers))
-  ipcMain.handle('mcp:put', (_e, repo: string, name: string, server: McpServer | null) => mcp.put(repo, name, server))
   ipcMain.handle('mcp:context', (_e, repo: string): McpContext => {
     const d = declaredProjects().find((x) => x.path === repo)
     const p = d ? projectOf(d.path, d.slug) : null
@@ -1065,13 +805,13 @@ app.whenReady().then(() => {
    * terminal, hooks, questions, resume — is the same machinery.
    *
    * The cleanup reads the request and writes the ticket through the MCP
-   * server; the workflow goes from brainstorming to code in the same thread,
-   * so it writes and runs commands.
+   * server; the ticket session goes from the interview to code in the same
+   * thread, so it writes and runs commands.
    */
-  /** A ticket's project sheet: each session receives its parts of it. Null if it has none. */
-  const sheetOf = (id: string): ProjectSheet | null => {
-    const project = localTicket(id)?.project
-    return project ? demos.projectSheet(project) : null
+  /** Whether a ticket's project has its foundation (`.jarvis/`), read in its worktree first. */
+  const hasFoundationOf = (id: string): boolean => {
+    const t = localTicket(id)
+    return foundationOf(t?.worktree || t?.project || '').foundation !== null
   }
 
   const sessionProfileOf = (
@@ -1085,84 +825,26 @@ app.whenReady().then(() => {
     plugins: string[]
     tools: string
     model?: string
-    verdicts?: string[]
-    steps?: Record<string, string[]>
   } => {
     const plugin = pluginDir()
     if (phase === TICKET) {
-      // The ticket session (decision 021): the whole route in one conversation.
-      // Its first message is the step or the demo that opened it.
-      const chain = routeChain()
-      if (!chain || !plugin) throw new Error(tr('main.noChain'))
+      // The ticket session (decision 023): the jarvis:ticket skill carries the ticket.
+      // Its first message is the one that opened it (start, resume, AI demo).
       const t = localTicket(id)
-      const { foundation } = foundationOf(t?.worktree || t?.project || '')
       const kickoff = stepExtras.get(termKey(id, TICKET)) ?? null
       stepExtras.delete(termKey(id, TICKET))
       mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
       return {
-        role: ticketRole(chain, {
-          number: t?.number ?? null,
-          hasFoundation: foundation !== null,
-          sheetGuardrails: sheetOf(id)?.guardrails ?? '',
-        }),
+        role: ticketSkillRole({ number: t?.number ?? null, hasFoundation: hasFoundationOf(id) }),
         kickoff,
         canWrite: true,
-        plugins: [plugin],
-        tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
-        model: chain.steps.plan.model,
-        steps: Object.fromEntries(Object.entries(chain.steps).map(([k, v]) => [k, Object.keys(v.verdicts)])),
-      }
-    }
-    if (isRouteStep(phase)) {
-      // An old per-step session (decision 017), only ever resumed now: its
-      // role was recorded at its first launch, and new steps go to the ticket
-      // session.
-      const chain = routeChain()
-      if (!chain || !plugin) throw new Error(tr('main.noChain'))
-      const t = localTicket(id)
-      const { foundation } = foundationOf(t?.worktree || t?.project || '')
-      return {
-        role: ticketRole(chain, { number: t?.number ?? null, hasFoundation: foundation !== null, sheetGuardrails: sheetOf(id)?.guardrails ?? '' }),
-        kickoff: null,
-        canWrite: phase !== 'review',
-        plugins: [plugin],
-        tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
-        model: chain.steps[phase].model,
-        verdicts: Object.keys(chain.steps[phase].verdicts),
-      }
-    }
-    if (phase === DEMO) {
-      // A fresh session that didn't see the code being written. It launches,
-      // looks, reports: Bash to drive the device and take its screenshots, but
-      // neither Write nor Edit, and the deny rule guards the repo.
-      const runningDemo = demos.activeDemos().find((x) => x.ticket === id && x.state === 'running')
-      mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
-      return {
-        role: demos.demoRole(sheetOf(id), foundationOf(localTicket(id)?.worktree || '').foundation !== null),
-        kickoff: demos.demoKickoff({
-          attempt: runningDemo?.attempt ?? 1,
-          screenshotDir: join(draft.folderOf(id), 'demo'),
-        }),
-        canWrite: false,
         plugins: plugin ? [plugin] : [],
-        tools: 'Read,Grep,Glob,Bash,Skill,AskUserQuestion',
-      }
-    }
-    if (phase === WORKFLOW) {
-      const f = workflowSheetOf(localTicket(id))
-      if (!f || !plugin) throw new Error(tr('main.noWorkflowSheet'))
-      return {
-        role: workflowRole(f, sheetOf(id)),
-        // The pending request is appended further down, as for the cleanup.
-        // The type from the database, not the screen's: the cleanup may have corrected it.
-        kickoff: workflowKickoff(f, localTicket(id)?.type ?? d.type),
-        canWrite: true,
-        plugins: [plugin, join(plugin, f.source)],
         tools: 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
+        model: TICKET_SESSION_MODEL,
       }
     }
     return {
-      role: cleanupRole(localTicket(id)?.type ?? d.type, sheetOf(id)),
+      role: cleanupRole(localTicket(id)?.type ?? d.type, hasFoundationOf(id)),
       kickoff: CLEANUP_KICKOFF,
       canWrite: false,
       plugins: plugin ? [plugin] : [],
@@ -1177,13 +859,13 @@ app.whenReady().then(() => {
    */
   const closeWhenReady = new Set<string>()
 
-  /** What a step is told on top of its kickoff, set by whoever launches it (a review's send-back, a demo, a red check). */
+  /** What the ticket session is told first when it's born, set by whoever opens it (start, AI demo, test result). */
   const stepExtras = new Map<string, string>()
 
   /**
    * Open a session. Named rather than anonymous because the atelier also calls
    * it itself: a new ticket's cleanup starts without anyone clicking, and the
-   * workflow starts from the button that launches it.
+   * ticket session starts from the button that launches it.
    */
   const openTerminal = async (
       send: Sender,
@@ -1197,7 +879,7 @@ app.whenReady().then(() => {
         session?: string
         /** the request typed by the human, sent as is at startup */
         request?: string
-        /** a FRESH session, even if one of this kind already exists (the demo, on every attempt) */
+        /** a FRESH session, even if one of this kind already exists (a ticket session lost before its first word) */
         fresh?: boolean
       },
     ): Promise<{ session: string; kickoff: string; worktree: string; branch: string }> => {
@@ -1236,7 +918,7 @@ app.whenReady().then(() => {
 
       // THIS session, and no other. No fallback on the ticket's `session`
       // column: it holds the LAST session, so resuming it would continue the
-      // cleanup instead of the workflow — with its original role, since a
+      // cleanup instead of the ticket session — with its original role, since a
       // recorded role doesn't change.
       // Already running: we don't respawn, and above all we don't retype the
       // kickoff. `terminal.open` kills the existing process before creating
@@ -1252,12 +934,13 @@ app.whenReady().then(() => {
         }
       }
 
-      // THE WORKTREE IS BORN for the workflow, not for the cleanup: making a
+      // THE WORKTREE IS BORN for the ticket session, not for the cleanup: making a
       // copy of the repo when the ticket is created made every quickly jotted
       // idea pay for a folder it would never open.
-      if (phase !== CLEANUP && !localTicket(id)?.worktree) await ensureWorktree(id)
+      // A worktree prepared ahead may still be installing: ensureWorktree waits for it.
+      if (phase !== CLEANUP) await ensureWorktree(id)
 
-      // Who may write in the repo: the workflow only, and only because it runs
+      // Who may write in the repo: the ticket session only, and only because it runs
       // in the ticket's worktree.
       const canWriteRepo = profile.canWrite
 
@@ -1271,8 +954,7 @@ app.whenReady().then(() => {
       // session takes the worktree if it's there.
       const ticketCwd = own?.cwd || localTicket(id)?.worktree || d.cwd
 
-      // The ticket's column keeps its work session, not its demo session.
-      if (phase !== DEMO) setTicketSession(id, session)
+      setTicketSession(id, session)
       openSession(session, id, phase, ticketCwd)
       if (phase === CLEANUP && localTicket(id)?.phase === 'raw') closeWhenReady.add(key)
 
@@ -1291,7 +973,7 @@ app.whenReady().then(() => {
       // in the prompt, not sent.
       // A request saved "for later" goes with the first session, and only that
       // one: takeRequest consumes it.
-      const pendingRequest = resuming || phase === DEMO ? '' : takeRequest(id)
+      const pendingRequest = resuming ? '' : takeRequest(id)
       const kickoff = resuming
         ? draft.takeResumeNote(id, session)
         : profile.kickoff
@@ -1321,13 +1003,13 @@ app.whenReady().then(() => {
             // applies to subagents.
             // AskUserQuestion: questions go through this tool, and a hook
             // diverts them to the interface before they reach the terminal.
-            // The workflow needs Bash: it runs the tests and commits. The
+            // The ticket session needs Bash: it runs the tests and commits. The
             // cleanup doesn't get it — it has nothing to run, and the shell is
             // the only tool that bypasses the write deny rule.
             '--allowedTools',
             profile.tools,
             '--add-dir', draft.folderOf(id),
-            '--settings', draft.settingsFile(id, canWriteRepo, phase === DEMO || phase === TICKET || isRouteStep(phase) ? phase : ''),
+            '--settings', draft.settingsFile(id, canWriteRepo, phase === TICKET ? phase : ''),
             ...(profile.model ? ['--model', profile.model] : []),
             // The source of trust is the repo, not the machine. "Only use MCP
             // servers from --mcp-config, ignoring all other MCP
@@ -1344,8 +1026,6 @@ app.whenReady().then(() => {
                 session,
                 server: mcpServerPath(),
                 dbPath: process.env['ATELIER_BASE'] ?? '',
-                verdicts: profile.verdicts,
-                steps: profile.steps,
               },
               figma.servers,
             ),
@@ -1353,7 +1033,6 @@ app.whenReady().then(() => {
             '--setting-sources', 'project',
             // Our skills, loaded explicitly: the project's settings don't see
             // them, and we don't reopen the whole machine for them.
-            // And the workflow, if there is one: its frozen copy is a plugin.
             ...profile.plugins.flatMap((p) => ['--plugin-dir', p]),
             // No permission prompt interrupts the exchange; the settings' deny
             // rule still protects the repo.
@@ -1365,12 +1044,12 @@ app.whenReady().then(() => {
                it before displaying anything, and the session starts on it.
                It goes LAST: `--allowedTools` is variadic and would swallow an
                argument that followed it. Checked on the real command line. */
-            ...(initialPrompt ? [initialPrompt] : []),
+            ...(initialPrompt ? [draft.openingMessage(id, initialPrompt)] : []),
           ],
           cols: d.cols,
           rows: d.rows,
           // A card question must BLOCK the session until answered: see
-          // SESSION_ENV. Applies to the cleanup, the workflow and the demo.
+          // SESSION_ENV. Applies to the cleanup and the ticket session.
           // The Figma tokens go here, and only here: decrypted for this
           // process's environment, read by Framelink through `${VAR}`.
           // The project's secrets: its own, and the studio's linked to it.
@@ -1385,9 +1064,6 @@ app.whenReady().then(() => {
           // suggests work in progress, and that's what made it look like the
           // atelier saw nothing.
           closeSession(session)
-          // What the workflow wrote last, Bash included, goes into the database
-          // before nothing watches it anymore.
-          if (phase === WORKFLOW) finishCapture(id)
           // The activity marker and pending questions would outlive a session
           // killed mid-work. A question whose agent died is waiting for no one.
           draft.clearBusy(id, session)
@@ -1395,7 +1071,6 @@ app.whenReady().then(() => {
           send('term:onExit', key, code)
         },
       )
-      if (phase === WORKFLOW) watchCapture(id)
       // The kickoff used to be handed back to the SCREEN, which typed it once
       // its terminal was attached. Written here, it went out before the TUI had
       // finished negotiating with the terminal — and landed under the input box
@@ -1425,17 +1100,6 @@ app.whenReady().then(() => {
     // Nor a creation: your first message starts it. The screen only reattaches.
     const creationId = creationIdFromKey(key)
     if (creationId !== null) return { session: creation(creationId)?.session ?? '', kickoff: '', worktree: '', branch: '' }
-    // The demo is never opened from the screen: the queue starts it, one at a
-    // time. A tab mounted on a finished demo rereads it, it doesn't restart it.
-    if (termPhase(key) === DEMO && !terminal.alive().includes(key)) {
-      const t = localTicket(termTicket(key))
-      return {
-        session: sessionFor(termTicket(key), DEMO)?.id ?? '',
-        kickoff: '',
-        worktree: t?.worktree ?? '',
-        branch: t?.branch ?? '',
-      }
-    }
     return openTerminal(toScreen(e), key, d)
   })
 
@@ -1473,20 +1137,10 @@ app.whenReady().then(() => {
   })
 
   ipcMain.on('term:write', (_e, id: string, text: string) => terminal.write(id, text))
-  ipcMain.on('term:send', (_e, id: string, text: string) => terminal.send(id, text))
-  ipcMain.on('term:interrupt', (_e, id: string) => terminal.interrupt(id))
   ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
     terminal.resize(id, c, l),
   )
   ipcMain.handle('term:close', (_e, key: string) => {
-    // A route step stopped by hand: the route waits for you, it doesn't relaunch it.
-    const phase = termPhase(key)
-    if (!isShell(key) && (isRouteStep(phase) || phase === TICKET)) {
-      const ticket = termTicket(key)
-      const r = routeStateOf(ticket)
-      if (r && r.key === key && !r.own)
-        recordVerdict({ ticket, session: r.session.id, step: r.step, verdict: 'paused', note: tr('main.route.pausedByYou') })
-    }
     endSession(key)
   })
   // The tickets with a session waiting for an answer. A question blocks an
@@ -1515,6 +1169,13 @@ app.whenReady().then(() => {
       }
       const id = termTicket(key)
       if ((localTicket(id)?.phase ?? 'raw') === 'raw') continue
+      // Cleaned up: its worktree is prepared NOW, in the background, so « Démarrer » finds it
+      // ready instead of a minute of git fetch and npm ci. After the cleanup, not before: the
+      // branch takes the real title.
+      if (!preparedAhead.has(id)) {
+        preparedAhead.add(id)
+        void ensureWorktree(id)
+      }
       const s = sessionFor(id, CLEANUP)
       if (s && busySessionsOf(id).has(s.id)) continue
       closeWhenReady.delete(key)
@@ -1546,58 +1207,12 @@ app.whenReady().then(() => {
   })
 
   /**
-   * Launch a ticket's workflow: ONE session, in its worktree, chaining the
-   * sheet's skills (decision 011).
-   *
-   * Before opening the session, we record the sheet on the ticket, make sure
-   * the worktree exists, and exclude the workflow's documents from git —
-   * locally, for the whole repo: the client's repo only receives code
-   * (decision 013).
+   * Launch a ticket: its jarvis:ticket session (decision 023) starts, or resumes, and the
+   * skill says where it is.
    */
-  ipcMain.handle('ticket:start', async (e, id: string, requested?: string) => {
-    const t = localTicket(id)
-    if (!t) return { ok: false, reason: tr('main.ticketNotFound') }
-    // The route (decision 017): its first step, or the step it stopped at.
-    // Only a ticket already started on an old workflow keeps it.
-    const chain = routeChain()
-    if (chain && !sessionFor(id, WORKFLOW)) {
-      const w = await ensureWorktree(id)
-      if (!w.ok || !w.path) return { ok: false, reason: w.reason ?? tr('main.worktreeNotCreated') }
-      const st = routeStateOf(id)
-      if (!st) {
-        await launchStep(id, chain.start)
-        return { ok: true, reason: '' }
-      }
-      // Waiting, or stopped by hand: the step is handed again, and told why it's back.
-      if (st.own) {
-        markVerdictHandled(st.own.id)
-        await launchStep(id, st.step, tr('main.route.resumed', { verdict: st.own.verdict, note: st.own.note }))
-        return { ok: true, reason: '' }
-      }
-      // Working: open its terminal if it died, it picks up where it was.
-      if (!terminal.alive().includes(st.key)) await launchStep(id, st.step, tr('main.route.relaunched'))
-      return { ok: true, reason: '' }
-    }
-    const f = workflowSheetOf(t, requested)
-    if (!f) return { ok: false, reason: tr('main.noWorkflowSheet') }
-    setTicketWorkflow(id, f.name)
-    const w = await ensureWorktree(id)
-    if (!w.ok || !w.path)
-      return { ok: false, reason: w.reason ?? tr('main.worktreeNotCreated') }
-    try {
-      await repo.excludeLocally(w.path, f.exclude)
-    } catch (err) {
-      // Not blocking: the kickoff also forbids committing them.
-      console.log('[atelier] exclusion locale impossible :', String(err))
-    }
-    await openTerminal(toScreen(e), termKey(id, WORKFLOW), {
-      cwd: w.path,
-      slug: t.slug,
-      type: t.type,
-      cols: 120,
-      rows: 32,
-    })
-    return { ok: true, reason: '' }
+  ipcMain.handle('ticket:start', async (_e, id: string) => {
+    if (!localTicket(id)) return { ok: false, reason: tr('main.ticketNotFound') }
+    return startSkillTicket(id)
   })
 
   // ── A project's own sessions: the discussion and the setup ──────────────
@@ -1607,7 +1222,7 @@ app.whenReady().then(() => {
 
   /**
    * Open a project's discussion or setup, or hand back the one already
-   * running. The discussion reads the repo and creates tickets when told; the
+   * running. The discussion works in the project folder with full rights, and creates tickets when told; the
    * setup writes the foundation with you, in its own worktree on `jarvis/setup`.
    */
   /** A setup asked as a revision: the foundation exists, the AI rereads each piece against today's code. */
@@ -1685,14 +1300,11 @@ app.whenReady().then(() => {
             ...(resuming ? ['--resume', session] : ['--session-id', session]),
             '--append-system-prompt',
             [projectSessionRole(kind, p.name), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
-            // The discussion reads; the deny rule keeps the repo untouched. The
-            // setup writes its pieces, in its own worktree.
-            '--allowedTools',
-            kind === 'setup'
-              ? 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion'
-              : 'Read,Grep,Glob,Bash,Agent,Skill,AskUserQuestion',
+            // Both write: the setup its pieces, in its own worktree; the discussion, in the
+            // project's folder, whatever the person asks (decided with Theo, 2026-10-13).
+            '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
             '--add-dir', draft.folderOf(folderId),
-            '--settings', draft.settingsFile(folderId, kind === 'setup', kind),
+            '--settings', draft.settingsFile(folderId, true, kind),
             '--mcp-config',
             draft.mcpConfig(
               folderId,
@@ -1824,10 +1436,23 @@ app.whenReady().then(() => {
     return s && existsSync(s.cwd) ? redactDeep(await setupState(s, projectSecrets(project)), secretMask(project)) : null
   })
   /** The person's three gestures, said to the session in words it acts on (the `setup` skill waits for them). */
-  ipcMain.handle('setupView:validate', (_e, project: string, piece: string) => {
+  ipcMain.handle('setupView:validate', async (_e, project: string, piece: string) => {
     const s = setupSessionOf(project)
     const p = PIECES.find((x) => x.id === piece)
-    if (s?.alive && p) terminal.send(s.key, tr('main.setup.validated', { file: p.file }))
+    if (!s?.alive || !p) return
+    // A one-file piece, Jarvis commits it on the click: the screen moves on at once, instead of
+    // waiting for the session to think its way to a 0.2 s commit. The tidy-up and AGENTS.md are
+    // work (removals, links), so the session still does them.
+    if (p.id === 'parts' || p.id === 'product') {
+      try {
+        await repo.commitFile(s.cwd, p.file, `docs(jarvis): ${p.id === 'parts' ? 'jarvis.yaml' : p.id}`)
+        terminal.send(s.key, tr('main.setup.committed', { file: p.file }))
+        return
+      } catch {
+        /* the session commits it, as before */
+      }
+    }
+    terminal.send(s.key, tr('main.setup.validated', { file: p.file }))
   })
   ipcMain.handle('setupView:fix', (_e, project: string, piece: string, text: string) => {
     const s = setupSessionOf(project)
@@ -1903,7 +1528,7 @@ app.whenReady().then(() => {
     return { source: null, foundation: null, error: '', texts: [], agents: existsSync(join(project, 'AGENTS.md')) }
   })
 
-  // ── The route (decision 017, chain.yaml) ────────────────────────────────
+  // ── The ticket session (decision 023) ───────────────────────────────────
 
   /**
    * A session folder's `secrets.env`: the ONE secret it just asked for, for a
@@ -1927,21 +1552,18 @@ app.whenReady().then(() => {
    * Say something to a ticket's session (decision 021), from the main
    * process, screen open or not: typed into it if it's alive; otherwise it
    * resumes (`--resume`) with the message as its first word, or is born on it.
-   * `before` runs once the message is sure to go out (a step's « started »).
    */
-  const tellTicketSession = async (id: string, message: string, before: () => void = () => {}): Promise<void> => {
+  const tellTicketSession = async (id: string, message: string): Promise<void> => {
     const t = localTicket(id)
     if (!t) return
     const key = termKey(id, TICKET)
     if (terminal.alive().includes(key)) {
-      before()
       terminal.send(key, message)
       return
     }
     const s = sessionFor(id, TICKET)
     if (s && transcript.transcriptExists(s.id)) draft.setResumeNote(id, s.id, message)
     else stepExtras.set(key, message)
-    before()
     await openTerminal(toAllWindows, key, {
       cwd: t.worktree || t.project,
       slug: t.slug,
@@ -1954,168 +1576,52 @@ app.whenReady().then(() => {
     })
   }
 
-  /** Hand a step to the ticket session: a « started » row, then the message that says what to do. */
-  const launchStep = async (id: string, step: RouteStep, extra = ''): Promise<void> => {
-    const t = localTicket(id)
-    const chain = routeChain()
-    if (!t || !chain) return
+  /**
+   * Start or resume a ticket the session carries with jarvis:ticket (decision 023): its worktree,
+   * then one message; the skill does the rest. A live session is left alone.
+   */
+  const startSkillTicket = async (id: string): Promise<{ ok: boolean; reason: string }> => {
+    const first = localTicket(id)?.driver !== 'skill'
+    // The board and the header react at the click, even if the worktree takes a minute.
+    const before = localTicket(id)
+    const waits = preparing.has(id) || !before?.worktree
+    if (first && waits) setLife(id, 'working', tr('main.skill.preparing'))
+    startingTickets.add(id)
     try {
-      await tellTicketSession(id, stepMessage(step, chain, { number: t.number }, extra), () =>
-        recordStarted(id, step, sessionFor(id, TICKET)?.id ?? ''),
-      )
-    } catch (e) {
-      const s = sessionFor(id, TICKET)
-      if (s && s.ended_at === null) closeSession(s.id)
-      recordVerdict({
-        ticket: id,
-        session: s?.id ?? '',
-        step,
-        verdict: 'crashed',
-        note: tr('main.route.notStarted', { error: e instanceof Error ? e.message : String(e) }),
-      })
+      const w = await ensureWorktree(id)
+      if (!w.ok || !w.path) {
+        if (first && waits) setLife(id, before?.life_state ?? '', before?.life_note ?? '')
+        return { ok: false, reason: w.reason ?? tr('main.worktreeNotCreated') }
+      }
+      if (first) {
+        setDriver(id, 'skill')
+        setLife(id, 'working', tr('main.skill.started'))
+      }
+      if (!terminal.alive().includes(termKey(id, TICKET)))
+        await tellTicketSession(id, first ? skillMessages.kickoff : skillMessages.resume)
+      return { ok: true, reason: '' }
+    } finally {
+      startingTickets.delete(id)
     }
   }
-
-  /** What a step is told when an earlier verdict sends it back. */
-  const sentBackBy = (step: string, verdict: string, note: string): string =>
-    step === 'review' && verdict === 'to_fix'
-      ? tr('main.route.reviewToFix', { note })
-      : ''
-
-  /** Tickets whose `verify` is running: the loop leaves them alone meanwhile. */
-  const verifying = new Set<string>()
 
   /**
-   * Between `implement` and `review`, Jarvis runs the project's `verify`
-   * itself (jarvis.yaml): a proof that doesn't depend on what the AI says. Red,
-   * the code goes back to `implement` once with the output; red again, it waits.
+   * « … et lance-le » from a discussion (`ticket_create start:true`): the ticket starts on its
+   * own, carried by its session. The request is marked handled first: a later pass never starts
+   * it twice. A ticket created by a discussion has no folder yet: its session needs one.
    */
-  const verifyThenReview = (id: string): void => {
-    const t = localTicket(id)
-    const { foundation } = foundationOf(t?.worktree || '')
-    const checks = foundation ? commandsOf(foundation, 'verify') : []
-    if (!t?.worktree || checks.length === 0) {
-      void launchStep(id, 'review')
-      return
-    }
-    verifying.add(id)
-    void runCommands(t.worktree, checks, undefined, projectSecrets(t.project))
-      .then(async (r) => {
-        recordVerdict({ ticket: id, step: 'verify', verdict: r.ok ? 'passed' : 'failed', note: r.log })
-        const v = verdictsOf(id)
-        const lastPlan = v.filter((x) => x.step === 'plan').at(-1)?.id ?? 0
-        const reds = v.filter((x) => x.step === 'verify' && x.verdict === 'failed' && x.id > lastPlan).length
-        if (r.ok) await launchStep(id, 'review')
-        else if (reds <= 1) await launchStep(id, 'implement', tr('main.route.verifyRed', { log: r.log }))
-        // Red twice: the board shows it waiting, with the output in the journal.
-      })
-      .finally(() => verifying.delete(id))
-  }
-
-  /** Steps already reminded to hand back their verdict: « session:handed row ». */
-  const reminded = new Set<string>()
-  let routeBusy = false
-
-  /**
-   * The route, reread every second and a half, screen open or not:
-   *  1. a step that handed back its verdict is read once the session's turn is
-   *     over, and what follows is handed to the same session (chain.yaml); the
-   *     session stays open — the person may talk to it;
-   *  2. a step idle without a verdict is reminded once;
-   *  3. a session that died without a verdict is resumed on its step
-   *     (`retries`) — the ticket, the ticked boxes and the commits say where it
-   *     was. One cut by an atelier restart is resumed without counting.
-   */
-  const advanceRoute = async (): Promise<void> => {
-    const chain = routeChain()
-    if (!chain) return
-    const aliveKeys = new Set(terminal.alive())
-    for (const t of localTickets()) {
-      if (verifying.has(t.id)) continue
-      // A ticket created by a discussion has no folder yet: its sessions need one.
-      if (!existsSync(draft.folderOf(t.id))) draft.create(t.id)
-      const r = routeStateOf(t.id)
-      if (!r) {
-        // « … et lance-le » from a discussion: the route starts on its own.
-        const request = verdictsOf(t.id).find((v) => v.step === 'start' && !v.handled)
-        if (request) {
-          markVerdictHandled(request.id)
-          const w = await ensureWorktree(t.id)
-          if (w.ok) await launchStep(t.id, chain.start)
-        }
-        continue
-      }
-      const { session: s, step, key, own } = r
-      const verdicts = realVerdictsOf(t.id)
-      const history = verdicts.filter((v) => isRouteStep(v.step))
-      const alive = aliveKeys.has(key)
-      const busy = busySessionsOf(t.id).has(s.id)
-      if (own) {
-        if (own.handled) {
-          // Handled, but what follows never started (Jarvis stopped in
-          // between, or the chain changed): catch up, once it's clearly stuck.
-          // Not after a red `verify`: that one waits, or already relaunched.
-          const next = nextAfter(chain, step, own.verdict, history)
-          const stuck =
-            !busy &&
-            verdicts.at(-1)?.id === own.id &&
-            Date.now() - Date.parse(own.at) > 30_000 &&
-            next !== 'wait' &&
-            next !== 'demo'
-          if (stuck && next === 'review' && step === 'implement') verifyThenReview(t.id)
-          else if (stuck) await launchStep(t.id, next as RouteStep)
-          continue
-        }
-        if (alive && busy) continue
-        // An old per-step session ends with its verdict; the ticket session stays.
-        if (alive && key !== termKey(t.id, TICKET)) endSession(key)
-        markVerdictHandled(own.id)
-        const next = nextAfter(chain, step, own.verdict, history)
-        if (next === 'review' && step === 'implement') verifyThenReview(t.id)
-        else if (next !== 'wait' && next !== 'demo') await launchStep(t.id, next, sentBackBy(step, own.verdict, own.note))
-        // 'demo': the queue takes over; 'wait': the board shows it.
-        continue
-      }
-      if (alive) {
-        const idle =
-          !busy &&
-          draft.hasResponded(t.id, s.id) &&
-          pendingAsksOf(t.id).length === 0 &&
-          thread.activeSubagents(s.id, threadSettingsOf(t)) === 0
-        const mark = `${s.id}:${r.handedId}`
-        if (idle && !reminded.has(mark)) {
-          reminded.add(mark)
-          terminal.send(key, tr('main.route.remind'))
-        }
-        continue
-      }
-      // Dead without a verdict. Give a just-launched one time to be born.
-      if (Date.now() - Date.parse(s.started_at) < 15_000) continue
-      const since = verdicts.at(-1)?.at ?? ''
-      if (s.ended_at === null) closeSession(s.id)
-      // How many times this step was handed since its last verdict, in this run of the atelier.
-      const crashes =
-        key === termKey(t.id, TICKET)
-          ? verdictsOf(t.id).filter((v) => v.verdict === 'started' && v.step === step && v.at > since && v.at > STARTED_AT).length
-          : sessionsOf(t.id).filter(
-              (x) => x.phase === step && x.started_at > since && x.started_at > STARTED_AT && !verdicts.some((v) => v.session === x.id),
-            ).length
-      if (crashes <= chain.retries) await launchStep(t.id, step, tr('main.route.relaunched'))
-      else recordVerdict({ ticket: t.id, session: s.id, step, verdict: 'crashed', note: tr('main.route.crashedTwice') })
+  const startRequested = async (): Promise<void> => {
+    for (const r of pendingScreenRequests('start')) {
+      markVerdictHandled(r.id)
+      if (!localTicket(r.ticket)) continue
+      if (!existsSync(draft.folderOf(r.ticket))) draft.create(r.ticket)
+      await startSkillTicket(r.ticket)
     }
   }
-  setInterval(() => {
-    if (routeBusy) return
-    routeBusy = true
-    advanceRoute()
-      .catch((e) => console.log('[atelier] parcours :', e instanceof Error ? e.message : String(e)))
-      .finally(() => {
-        routeBusy = false
-      })
-  }, 1500)
 
-  // A discussion asked to open its project's setup screen: tell the windows.
+  // A discussion asked to start a ticket, or to open its project's setup screen.
   setInterval(() => {
+    startRequested().catch((e) => console.log('[atelier] démarrage demandé :', e instanceof Error ? e.message : String(e)))
     for (const r of pendingScreenRequests('open-setup')) {
       markVerdictHandled(r.id)
       toAllWindows('setup:open', r.note)
@@ -2237,173 +1743,18 @@ app.whenReady().then(() => {
     return out
   })
 
-  /**
-   * Why a ticket waits on the person after a step (« T'attend »): the step,
-   * its verdict and its note — the questions of a plan missing information,
-   * a review that needs a ruling. Null when it doesn't wait on a step.
-   */
-  ipcMain.handle('route:waiting', (_e, id: string) => {
-    const chain = routeChain()
-    const st = routeStateOf(id)
-    if (!chain || !st?.own) return null
-    // Being worked on again (the person is talking to it): not waiting.
-    if (terminal.alive().includes(st.key) && busySessionsOf(id).has(st.session.id)) return null
-    const { own, step } = st
-    const facts = realVerdictsOf(id).filter((v) => v.id < own.id && isRouteStep(v.step)).map((v) => ({ step: v.step, verdict: v.verdict }))
-    if (own.verdict !== 'crashed' && nextAfter(chain, step, own.verdict, facts) !== 'wait') return null
-    return { step, verdict: own.verdict, note: own.note }
-  })
-
-  /** The person's answer to a waiting step: written in the ticket, under its own heading, for the step to read when it resumes. */
-  ipcMain.handle('route:answer', (_e, id: string, text: string) => {
-    const t = localTicket(id)
-    if (!t || !text.trim()) return { ok: false }
-    const at = new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
-    writeBody(id, `${(t.body ?? '').trimEnd()}\n\n## ${tr('main.route.answerHeading', { at })}\n\n${text.trim()}\n`, t.title ?? '')
-    return { ok: true }
-  })
-
-  /** A ticket's verdicts, for its journal: what each step handed back, and Jarvis's own checks. */
-  ipcMain.handle('route:verdicts', (_e, ticket: string) => verdictsOf(ticket))
-
   // ── The demo (decision 015) ─────────────────────────────────────────────
 
   /**
-   * Start a demo from the queue: a FRESH session, in the ticket's worktree.
-   * Whatever prevents it from starting blocks it, saying so: a demo that fails
-   * to start without a written reason, nobody restarts.
+   * The AI demo whose ticket session died before it reported every step: it
+   * says so, rather than run forever. An atelier restart lands here too: the
+   * session died with the previous one.
    */
-  const startDemo = async (d: DemoRow): Promise<void> => {
-    const t = localTicket(d.ticket)
-    if (!t) return demos.closeDemo(d.id, 'cancelled', tr('main.demo.ticketGone'))
-    if (!t.worktree) return demos.closeDemo(d.id, 'blocked', tr('main.noWorktree'))
-    demos.startDemo(d.id)
-    // A route ticket (decision 021): its own session runs the demo, through a
-    // fresh subagent given the demo's brief — and your answer to the previous
-    // attempt, if this one comes from it.
-    if (routeChain() && !sessionFor(d.ticket, WORKFLOW)) {
-      try {
-        mkdirSync(join(draft.folderOf(d.ticket), 'demo'), { recursive: true })
-        const brief = [
-          demos.demoRole(sheetOf(d.ticket), foundationOf(t.worktree).foundation !== null),
-          demos.demoKickoff({ attempt: d.attempt, screenshotDir: join(draft.folderOf(d.ticket), 'demo') }),
-        ].join('\n\n')
-        await tellTicketSession(d.ticket, demoMessage(brief, d.reply))
-        demos.setDemoSession(d.id, sessionFor(d.ticket, TICKET)?.id ?? '')
-      } catch (e) {
-        demos.closeDemo(d.id, 'blocked', tr('main.demo.notStarted', { error: e instanceof Error ? e.message : String(e) }))
-      }
-      return
-    }
-    // Your answer to the previous attempt: the same conversation resumes with
-    // it, so the demo keeps what it saw and tried. Otherwise, a fresh session.
-    const previous = d.reply ? sessionFor(d.ticket, DEMO) : null
-    if (previous) draft.setResumeNote(d.ticket, previous.id, tr('main.demo.replyKickoff', { attempt: d.attempt - 1, reply: d.reply }))
-    try {
-      const r = await openTerminal(toAllWindows, termKey(d.ticket, DEMO), {
-        cwd: t.worktree,
-        slug: t.slug,
-        type: t.type,
-        cols: 120,
-        rows: 32,
-        fresh: !previous,
-      })
-      demos.setDemoSession(d.id, r.session)
-    } catch (e) {
-      demos.closeDemo(d.id, 'blocked', tr('main.demo.notStarted', { error: e instanceof Error ? e.message : String(e) }))
-    }
-  }
-
-  /**
-   * Send a failed demo back to the workflow, once. Its session resumes with a
-   * message giving the step, the expected result, what was seen and the
-   * screenshot. The workflow fixes it; when it's done, the demo is queued again.
-   */
-  const sendBackToCode = async (d: DemoRow): Promise<void> => {
-    const t = localTicket(d.ticket)
-    if (t && routeSessionOf(d.ticket)) {
-      // The route: a fresh `implement`, told what the demo saw.
-      demos.setFeedback(d.id, 'sent')
-      await launchStep(d.ticket, 'implement', feedbackMessage(d.attempt, demos.demoStepsOf(d.id)))
-      return
-    }
-    const s = sessionFor(d.ticket, WORKFLOW)
-    if (!t || !s) return
-    const message = feedbackMessage(d.attempt, demos.demoStepsOf(d.id))
-    const key = termKey(d.ticket, WORKFLOW)
-    demos.setFeedback(d.id, 'sent')
-    if (terminal.alive().includes(key)) {
-      terminal.send(key, message)
-      return
-    }
-    // Dead terminal: the session resumes, and the message waits for it as a
-    // restart kickoff.
-    draft.setResumeNote(d.ticket, s.id, message)
-    try {
-      await openTerminal(toAllWindows, key, { cwd: t.worktree, slug: t.slug, type: t.type, cols: 120, rows: 32 })
-    } catch (e) {
-      console.log('[atelier] retour au code impossible :', e instanceof Error ? e.message : String(e))
-    }
-  }
-
-  /** The queue pass in progress: one at a time, the queue moves in steps. */
-  let queueBusy = false
-
-  /**
-   * The demo queue, reread every second and a half in the main process,
-   * screen open or not:
-   *  1. a workflow that resumed after being sent back to code is noted;
-   *  2. a ticket whose code is done enters the queue;
-   *  3. the running demo is closed when all its steps are reported (and its
-   *     turn finished), or blocked if its session died first;
-   *  4. otherwise, the next one starts.
-   */
-  const advanceQueue = async (): Promise<void> => {
-    const aliveKeys = new Set(terminal.alive())
-    for (const t of localTickets()) {
-      const s = sessionFor(t.id, WORKFLOW) ?? routeSessionOf(t.id)
-      if (!s) continue
-      const latest = demos.demosOf(t.id).at(-1) ?? null
-      if (latest?.state === 'failed' && latest.feedback === 'sent' && busySessionsOf(t.id).has(s.id))
-        demos.setFeedback(latest.id, 'resumed')
-      const g = ticketBoardStatus(t, aliveKeys)
-      if (g.demo?.state !== 'upcoming') continue
-      const n = shouldQueue({ eligible: true, workflowDone: true, latest: demos.demosOf(t.id).at(-1) ?? null })
-      if (n !== null) demos.enqueueDemo(t.id, n, 0, n > 1 ? 'fix' : 'code')
-    }
-
-    const runningDemo = demos.activeDemos().find((d) => d.state === 'running')
-    if (runningDemo) {
-      const demoSession = demoSessionOf(runningDemo)
-      const key = termKey(runningDemo.ticket, (demoSession?.phase as SessionPhase | undefined) ?? DEMO)
-      const steps = demos.demoStepsOf(runningDemo.id)
-      const i = demoOutcome(steps)
-      if (i) {
-        // It reported everything; let it finish its turn before closing it.
-        if (aliveKeys.has(key) && demoSession && busySessionsOf(runningDemo.ticket).has(demoSession.id)) return
-        // A demo session ends with its demo; the ticket session stays, for the person.
-        if (demoSession?.phase !== TICKET) endSession(key)
-        demos.closeDemo(runningDemo.id, i)
-        const previous = demos.demosOf(runningDemo.ticket).filter((x) => x.id < runningDemo.id).at(-1)
-        if (nextAfterDemo(i, (previous?.feedback ?? '') !== '') === 'backToCode')
-          await sendBackToCode({ ...runningDemo, state: i })
-        return
-      }
-      // Died before the end: say so, rather than wait forever.
-      const elapsed = Date.now() - Date.parse(runningDemo.started_at ?? '')
-      if (!aliveKeys.has(key) && elapsed > 15_000) {
-        if (demoSession) closeSession(demoSession.id)
-        demos.closeDemo(
-          runningDemo.id,
-          'blocked',
-          tr('main.demo.stoppedEarly'),
-        )
-      }
-      return
-    }
-
-    const p = nextDemo(demos.activeDemos())
-    if (p) await startDemo(p)
+  const closeDeadDemo = (): void => {
+    const d = demos.runningDemo()
+    if (!d || terminal.alive().includes(termKey(d.ticket, TICKET))) return
+    if (Date.now() - Date.parse(d.started_at ?? '') < 15_000) return
+    demos.closeDemo(d.id, 'blocked', tr('main.demo.stoppedEarly'))
   }
 
   // ── The release (decisions in .scratch/livraison) ───────────────────────
@@ -2425,7 +1776,7 @@ app.whenReady().then(() => {
   /**
    * Start a release: a database row, a detached folder on the up-to-date main
    * branch, and a FRESH session that follows the release method and the
-   * sheet's Release field. One at a time per project; the project's folder is
+   * project's `.jarvis/release.md`. One at a time per project; the project's folder is
    * never touched.
    */
   const startRelease = async (
@@ -2456,7 +1807,7 @@ app.whenReady().then(() => {
           command: 'claude',
           args: [
             '--session-id', session,
-            '--append-system-prompt', [releases.releaseRole(demos.projectSheet(project), existsSync(join(folder, '.jarvis', 'jarvis.yaml'))), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
+            '--append-system-prompt', [releases.releaseRole(existsSync(join(folder, '.jarvis', 'jarvis.yaml'))), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
             // Bash: merge, tag, follow a deployment. No Agent: the release
             // follows a process, it doesn't explore.
             '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
@@ -2558,7 +1909,7 @@ app.whenReady().then(() => {
   /**
    * The creation session's conversation, read from its transcript where we
    * left it. The screen gets it whole on every poll: it's a conversation, not
-   * a workflow's thousands of events.
+   * a ticket session's thousands of events.
    */
   const creationConversations = new Map<string, { path: string | null; offset: number; state: ConversationState }>()
   const conversationOf = (session: string): ConversationState => {
@@ -2588,9 +1939,6 @@ app.whenReady().then(() => {
     return slug
   }
 
-  /** The departure a call is for: an import says so, everything else is a creation. */
-  const modeOf = (m: unknown): CreationMode => (m === 'import' ? 'import' : 'create')
-
   /** Everything the creation screen shows, read from the facts. */
   const creationStatus = (c: CreationRow) => {
     const key = CREATION_TERMINAL_KEY(c.id)
@@ -2612,7 +1960,6 @@ app.whenReady().then(() => {
       // What « Prêt pour un premier ticket » reads beyond the draft (ticket 17).
       declared: c.project !== '' && declaredProjects().some((x) => x.path === c.project),
       github: c.project ? cachedSlug(c.project) : null,
-      sheet: c.project ? demos.projectSheet(c.project) : null,
     }
   }
 
@@ -2629,12 +1976,11 @@ app.whenReady().then(() => {
     mkdirSync(draft.folderOf(folderId), { recursive: true })
     // The MCP server reads the catalogue there: it can't import it.
     writeFileSync(join(draft.folderOf(folderId), 'mcp-catalogue.json'), JSON.stringify(catalogueForSessions()), 'utf8')
-    // An import runs IN the project's folder, read-only; a creation in an empty one of Jarvis's.
-    const importing = c.mode === 'import'
-    const cwd = importing ? c.project : c.folder || join(app.getPath('userData'), 'creations', folderId)
-    if (!importing) mkdirSync(cwd, { recursive: true })
+    // It runs in an empty folder of Jarvis's.
+    const cwd = c.folder || join(app.getPath('userData'), 'creations', folderId)
+    mkdirSync(cwd, { recursive: true })
     // A new folder of Jarvis's: without this, Claude Code waits on « Do you trust this folder? ».
-    if (!importing && cwd.startsWith(join(app.getPath('userData'), 'creations'))) trustFolder(cwd)
+    if (cwd.startsWith(join(app.getPath('userData'), 'creations'))) trustFolder(cwd)
     // A session killed before its first turn has nothing to resume.
     const resuming = c.session !== '' && transcript.transcriptExists(c.session)
     const session = resuming ? c.session : randomUUID()
@@ -2642,9 +1988,7 @@ app.whenReady().then(() => {
     const note = resuming ? draft.takeResumeNote(folderId, session) : null
     const prompt = resuming
       ? [note, message].filter(Boolean).join('\n\n')
-      : importing
-        ? message
-        : `${CREATION_KICKOFF}\n\n${message}`
+      : `${CREATION_KICKOFF}\n\n${message}`
     const plugin = pluginDir()
     // Figma first (methods/creation.md): every account with an MCP access is
     // there from the start, so the design is read as soon as its link is
@@ -2653,7 +1997,7 @@ app.whenReady().then(() => {
     const drafted = creationDecisions(c.id)
       .filter((x) => x.key.startsWith('figma.') && isFigmaLink(x.value))
       .map((x) => ({ name: x.label || x.value, link: x.value, account: figmaAccountOfData(x.data) ?? accountOfLink(null, accounts) }))
-    const already = projectDesigns(importing ? c.project : '').filter((f) => !drafted.some((d) => d.link === f.link))
+    const already = projectDesigns('').filter((f) => !drafted.some((d) => d.link === f.link))
     const figma = figmaForSession([...drafted, ...already], true)
     terminal.open(
       key,
@@ -2662,7 +2006,7 @@ app.whenReady().then(() => {
         command: 'claude',
         args: [
           ...(resuming ? ['--resume', session] : ['--session-id', session]),
-          '--append-system-prompt', [importing ? importRole() : creationRole(), workflowsNote(plugin ? workflowSheets(plugin).map((f) => f.name) : []), figma.note].filter(Boolean).join('\n\n'),
+          '--append-system-prompt', [creationRole(), figma.note].filter(Boolean).join('\n\n'),
           '--allowedTools', CREATION_ALLOWED_TOOLS,
           // It creates nothing: no writing, no shell, removed from its context.
           '--disallowedTools', CREATION_DENIED_TOOLS,
@@ -2700,14 +2044,13 @@ app.whenReady().then(() => {
   }
 
   /** The open draft and its session, as the screen shows them; opening the screen makes the draft. */
-  ipcMain.handle('creation:read', (_e, mode?: CreationMode) => creationStatus(openCreation(modeOf(mode))))
+  ipcMain.handle('creation:read', () => creationStatus(openCreation()))
 
   /** Your message: to the running session, or starting (resuming) it. */
-  ipcMain.handle('creation:send', (_e, text: string, mode?: CreationMode) => {
+  ipcMain.handle('creation:send', (_e, text: string) => {
     const message = String(text ?? '').trim()
     if (!message) return { ok: false, reason: '' }
-    const c = openCreation(modeOf(mode))
-    if (c.mode === 'import' && !c.project) return { ok: false, reason: tr('import.folder.first') }
+    const c = openCreation()
     const key = CREATION_TERMINAL_KEY(c.id)
     try {
       if (terminal.alive().includes(key)) terminal.send(key, message)
@@ -2722,17 +2065,11 @@ app.whenReady().then(() => {
    * A value corrected on the right: kept, by you, and the session hears of it
    * as a message — now if it runs, otherwise when it resumes.
    */
-  ipcMain.handle('creation:edit', (_e, key: string, value: string, mode?: CreationMode) => {
-    const c = openCreation(modeOf(mode))
+  ipcMain.handle('creation:edit', (_e, key: string, value: string) => {
+    const c = openCreation()
     const r = applyEdit(creationDecisions(c.id), key, value)
     if (!r.ok) return r
-    // An imported project's folders don't move: it is described as it is.
-    if (c.mode === 'import' && parseKey(key)?.kind === 'part') return { ok: false, reason: 'unknown' }
-    if (c.mode === 'import' && key === 'project.location') return { ok: false, reason: 'unknown' }
     keepDecision(c.id, key, r.decision.value)
-    // A part of the sheet you corrected is accepted: it enters the real sheet.
-    const k = parseKey(key)
-    if (c.mode === 'import' && k?.kind === 'sheet') demos.writeSheetPart(c.project, k.part, r.decision.value, tr('import.sheet.corrected'))
     const termKey = CREATION_TERMINAL_KEY(c.id)
     const folderId = CREATION_FOLDER_ID(c.id)
     if (terminal.alive().includes(termKey)) terminal.send(termKey, r.message)
@@ -2741,11 +2078,11 @@ app.whenReady().then(() => {
   })
 
   /** Interrupt the session's turn, as Esc does in its terminal. */
-  ipcMain.handle('creation:stop', (_e, mode?: CreationMode) => terminal.interrupt(CREATION_TERMINAL_KEY(openCreation(modeOf(mode)).id)))
+  ipcMain.handle('creation:stop', () => terminal.interrupt(CREATION_TERMINAL_KEY(openCreation().id)))
 
   /** Start over: the session stops, the draft is abandoned; nothing was created. */
-  ipcMain.handle('creation:restart', (_e, mode?: CreationMode) => {
-    const c = openCreation(modeOf(mode))
+  ipcMain.handle('creation:restart', () => {
+    const c = openCreation()
     const key = CREATION_TERMINAL_KEY(c.id)
     terminal.close(key)
     if (c.session) {
@@ -2775,13 +2112,11 @@ app.whenReady().then(() => {
     const previous: Record<string, StepOutcome> = {}
     for (const x of run.steps.slice(0, from))
       if (x.state === 'done' || x.state === 'skipped') previous[x.id] = { state: x.state, code: x.code, output: x.output }
-    const r = pluginDir()
-    const workflowNames = r ? workflowSheets(r).map((f) => f.name) : []
     setCreationState(id, 'creating')
     void execute(steps, c.project, from, {
       run: spawnRunner,
       decisions: () => creationDecisions(id),
-      declare: (outputs) => declareCreated(id, c.project, creationDecisions(id), steps, outputs, workflowNames),
+      declare: (outputs) => declareCreated(id, c.project, creationDecisions(id), steps, outputs),
       tickets: () => createFirstTickets(id, c.project, creationDecisions(id)),
       report: (i, x) => {
         const now = new Date().toISOString()
@@ -2839,141 +2174,33 @@ app.whenReady().then(() => {
     toAllWindows('term:onExit', key, 0)
   })
 
-  // ── Importing a project with the AI (.scratch/onboarding-tickets/issues/17) ─
-
-  /** The session hears of a change made on screen: now if it runs, otherwise when it resumes. */
-  const tellSession = (c: CreationRow, message: string): void => {
-    const key = CREATION_TERMINAL_KEY(c.id)
-    const folderId = CREATION_FOLDER_ID(c.id)
-    if (terminal.alive().includes(key)) terminal.send(key, message)
-    else if (c.session) draft.setResumeNote(folderId, c.session, [draft.takeResumeNote(folderId, c.session), message].filter(Boolean).join('\n\n'))
-  }
-
-  /**
-   * The folder chosen: the draft starts from what it and the detection say
-   * (shared/import.ts, seedImport), and the session starts reading it. A
-   * project already in Jarvis keeps its sub-project choices and workflow.
-   */
-  ipcMain.handle('creation:importFolder', (_e, path: string) => {
-    const c = openCreation('import')
-    if (c.session) return { ok: false, reason: tr('import.folder.started') }
-    const folder = String(path ?? '')
-    if (!pickedFolder(folder, false).isRepo) return { ok: false, reason: tr('setup.folder.notGit') }
-    const seeds = seedImport({
-      path: folder,
-      name: basename(folder),
-      slug: githubSlug(folder),
-      rows: foundOf(folder),
-      servers: mcp.read(folder).servers,
-    })
-    // Never left empty: the project's own choice, or Jarvis's default (superpowers); you change it on screen.
-    const chosen = workflowChoice(folder)?.byDefault
-    const names = pluginDir() ? workflowSheets(pluginDir()!).map((f) => f.name) : []
-    const workflow = chosen ?? (names.includes('superpowers') ? 'superpowers' : names[0])
-    if (workflow)
-      seeds.push({ key: 'project.workflow', label: '', value: workflow, why: tr(chosen ? 'import.seed.workflow' : 'import.seed.workflowDefault'), state: 'proposed', by: 'ai', data: '' })
-    setCreationProject(c.id, folder)
-    seedDecisions(c.id, seeds)
-    try {
-      startCreationSession({ ...c, project: folder }, IMPORT_KICKOFF(folder))
-      return { ok: true, reason: '' }
-    } catch (e) {
-      return { ok: false, reason: e instanceof Error ? e.message : String(e) }
-    }
-  })
-
-  /** The imported project's folders, as « Ce qu'on a trouvé » walks them. */
-  ipcMain.handle('creation:folders', (_e, mode?: CreationMode) => {
-    const c = openCreation(modeOf(mode))
-    // A project being created: its folders once Jarvis starts making them.
-    if (c.mode === 'create' && c.state !== 'creating' && c.state !== 'created') return []
+  /** The project's folders once Jarvis starts making them. */
+  ipcMain.handle('creation:folders', () => {
+    const c = openCreation()
+    if (c.state !== 'creating' && c.state !== 'created') return []
     return c.project ? folderTree(c.project) : []
   })
 
-  /** A sub-project checked or unchecked in the tree: your decision, and the session hears it. */
-  ipcMain.handle('creation:keepPart', (_e, key: string, kept: boolean) => {
-    const c = openCreation('import')
-    const dec = creationDecisions(c.id).find((x) => x.key === key)
-    const part = dec ? importedPartOf(dec) : null
-    if (!dec || !part || part.kept === kept) return
-    setDecisionData(c.id, key, JSON.stringify({ ...part, kept }))
-    tellSession(c, keptMessage(dec, kept))
+  /** A proposal accepted as it is. */
+  ipcMain.handle('creation:accept', (_e, key: string) => {
+    const c = openCreation()
+    if (creationDecisions(c.id).some((x) => x.key === key)) acceptDecision(c.id, key)
   })
 
-  /** A folder the detection missed, checked in the tree: it becomes a sub-project, yours. */
-  ipcMain.handle('creation:addFolder', (_e, path: string) => {
-    const c = openCreation('import')
-    if (!c.project) return
-    const decisions = creationDecisions(c.id)
-    if (decisions.some((x) => importedPartOf(x)?.scope === path)) return
-    const scope = addedScope(c.project, path)
-    const taken = new Set(decisions.flatMap((x) => (parseKey(x.key)?.kind === 'part' ? [x.key.slice('part.'.length)] : [])))
-    const seeds = partSeeds({ ...scope, kept: true, added: true }, partIdOf(path, taken), basename(c.project))
-    addDecisions(c.id, seeds.map((x) => ({ ...x, state: 'kept', by: 'you' })))
-    tellSession(c, addedMessage(path, scope.stacks.map((h) => h.stack).filter((x) => x !== '—').join(' + ')))
-  })
-
-  /**
-   * A proposal accepted as it is. A part of the sheet enters the project's
-   * real sheet, with its history under « setup ».
-   */
-  ipcMain.handle('creation:accept', (_e, key: string, mode?: CreationMode) => {
-    const c = openCreation(modeOf(mode))
-    const dec = creationDecisions(c.id).find((x) => x.key === key)
-    if (!dec) return
-    acceptDecision(c.id, key)
-    const part = key.slice('sheet.'.length)
-    if (c.mode === 'import' && key.startsWith('sheet.') && isSheetPart(part)) demos.writeSheetPart(c.project, part, dec.value, dec.why)
-  })
-
-  /** What « Ajouter le projet » would write in the repo, with the exact content. */
-  ipcMain.handle('creation:repoWrites', () => {
-    const c = openCreation('import')
-    return c.project ? repoWrites(c.project, creationDecisions(c.id)) : []
-  })
-
-  /** « Ajouter le projet »: the project enters Jarvis; the repo is written only if you ticked it. */
-  ipcMain.handle('creation:addProject', (_e, writeInRepo: boolean) => {
-    const c = openCreation('import')
-    const root = pluginDir()
-    try {
-      const r = addImportedProject(c.id, {
-        slug: slugOf(c.project),
-        workflows: root ? workflowSheets(root).map((f) => f.name) : [],
-        writeInRepo: writeInRepo === true,
-      })
-      if (r.ok) {
-        // Its work is done: the session stops, the project is in Jarvis.
-        terminal.close(CREATION_TERMINAL_KEY(c.id))
-        if (c.session) {
-          draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
-          draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
-        }
-      }
-      return r.ok ? { ok: true, reason: '', project: c.project } : { ok: false, reason: r.reason, project: '' }
-    } catch (e) {
-      return { ok: false, reason: e instanceof Error ? e.message : String(e), project: '' }
-    }
-  })
-
-  // A demo "running" at startup lost its session with the previous atelier:
-  // it goes back to the head of the queue.
-  demos.requeueInterrupted()
   setInterval(() => {
-    if (queueBusy) return
-    queueBusy = true
-    advanceQueue()
-      .catch((e) => console.log('[atelier] file des démos :', e instanceof Error ? e.message : String(e)))
-      .finally(() => {
-        queueBusy = false
-      })
+    closeDeadDemo()
+    // A value a session created (secret_set): encrypted now, its plain copy already deleted.
+    for (const x of takePendingSecrets()) {
+      secrets.setSecret(electronCipher, x.scope, x.project, x.name, x.value)
+      if (x.scope === 'studio') secrets.linkStudioSecret(x.project, x.name, true)
+    }
   }, 1500)
 
-  /** A ticket's demo, all attempts, and its rank in the queue. */
+  /** A ticket's demo, all attempts. */
   ipcMain.handle('demo:read', (_e, ticket: string) => {
     const l = demos.demosOf(ticket)
     return {
-      queueRank: queueRank(demos.activeDemos(), ticket),
+      skill: localTicket(ticket)?.driver === 'skill',
       attempts: l
         .map((d) => {
           const steps = demos.demoStepsOf(d.id)
@@ -2987,21 +2214,45 @@ app.whenReady().then(() => {
     }
   })
 
-  /** Your answer to what the demo saw: the next attempt resumes its conversation with it. */
-  ipcMain.handle('demo:reply', (_e, ticket: string, text: string) => {
-    const reply = String(text ?? '').trim()
-    if (!reply) return { ok: false, reason: '' }
-    if (!localTicket(ticket)?.worktree) return { ok: false, reason: tr('main.noWorktreeYet') }
-    return demos.enqueueReply(ticket, reply) ? { ok: true, reason: '' } : { ok: false, reason: tr('main.demo.alreadyRunning') }
+  /** The test plan waiting for the person, on a ticket the session carries. */
+  const toTestOf = (ticket: string): DemoRow | null => {
+    const latest = demos.demosOf(ticket).at(-1)
+    return latest?.state === 'toTest' ? latest : null
+  }
+
+  /** « Lancer la démo IA »: the plan goes to a fresh demo subagent of the ticket session. */
+  ipcMain.handle('ticket:demoAi', async (_e, ticket: string) => {
+    const t = localTicket(ticket)
+    const d = toTestOf(ticket)
+    if (t?.driver !== 'skill' || !d) return { ok: false, reason: tr('main.demo.notToTest') }
+    if (demos.runningDemo()) return { ok: false, reason: tr('main.demo.anotherRunning') }
+    demos.resetSteps(d.id)
+    demos.startDemo(d.id, sessionFor(ticket, TICKET)?.id ?? '')
+    setLife(ticket, 'working', tr('main.skill.demoRunning'))
+    const dir = join(draft.folderOf(ticket), 'demo')
+    mkdirSync(dir, { recursive: true })
+    await tellTicketSession(ticket, skillMessages.demoAi(d.attempt, dir))
+    return { ok: true, reason: '' }
   })
 
-  /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */
-  ipcMain.handle('demo:start', (_e, ticket: string) => {
-    const t = localTicket(ticket)
-    if (!t?.worktree) return { ok: false, reason: tr('main.noWorktreeYet') }
-    return demos.jumpQueue(ticket)
-      ? { ok: true, reason: '' }
-      : { ok: false, reason: tr('main.demo.alreadyRunning') }
+  /** The person ticks a step by hand: works, or doesn't with what they saw. */
+  ipcMain.handle('demo:mark', (_e, ticket: string, stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => {
+    const d = toTestOf(ticket)
+    if (!d || !demos.demoStepsOf(d.id).some((e) => e.id === stepId)) return { ok: false, reason: tr('main.demo.notToTest') }
+    demos.markStep(stepId, status, String(note ?? ''))
+    return { ok: true, reason: '' }
+  })
+
+  /** « Envoyer le résultat »: every step ticked, the attempt closes and the session reads it. */
+  ipcMain.handle('ticket:testResult', async (_e, ticket: string) => {
+    const d = toTestOf(ticket)
+    if (!d) return { ok: false, reason: tr('main.demo.notToTest') }
+    const steps = demos.demoStepsOf(d.id)
+    if (steps.some((e) => e.status === 'todo')) return { ok: false, reason: tr('main.demo.stepsLeft') }
+    demos.closeDemo(d.id, demoOutcome(steps) ?? 'failed')
+    setLife(ticket, 'working', tr('main.skill.readingTest'))
+    await tellTicketSession(ticket, testResultMessage(d.attempt, steps))
+    return { ok: true, reason: '' }
   })
 
   // ── The PR (decision 015) ───────────────────────────────────────────────
@@ -3014,8 +2265,9 @@ app.whenReady().then(() => {
 
   /**
    * A preview of a ticket's PR: title, body, branch, base and lesson, built
-   * from what the atelier already has — the request, the workflow's last word
-   * (or the spec), the journal, the demo, `git log`. Nothing is sent.
+   * from what the atelier already has — the request, the hand-off the ticket
+   * session wrote at the end of the ticket, its choices, the demo, `git log`.
+   * Nothing is sent.
    */
   ipcMain.handle('pr:preview', async (_e, id: string) => {
     const t = localTicket(id)
@@ -3029,15 +2281,10 @@ app.whenReady().then(() => {
     const commits = (diff?.commits ?? []).map((c) => ({ short: c.short, subject: c.subject }))
     const convention = detectConvention(await repo.baseSubjects(cwd))
 
-    const workflowSession = sessionFor(t.id, WORKFLOW)
+    // The hand-off and the `Choice:` lines live in the ticket: its body, then its plan.
     const mask = secretMask(t.project)
-    const summary = workflowSession ? redact(transcript.lastMessage(workflowSession.id) ?? '', mask) || null : null
-    const demoSession = sessionFor(t.id, DEMO)
-    const demoSummary = demoSession ? redact(transcript.lastMessage(demoSession.id) ?? '', mask) || null : null
-    const f = workflowSheetOf(t)
-    const specPattern = f?.keep.find((g) => /spec/i.test(g))
-    const spec = specPattern ? (latestVersion(t.id, specPattern)?.content ?? null) : null
-    const journal = workflowReadingOf(t)?.journal?.text ?? ''
+    const written = redact([t.body, t.plan ?? ''].join('\n\n'), mask)
+    const summary = handoffOf(written)
     const passedDemo = demos.demosOf(t.id).filter((d) => d.state === 'passed').at(-1)
     const steps = passedDemo
       ? demos.demoStepsOf(passedDemo.id).map((e) => ({ n: e.n, action: e.action, expected: e.expected, note: e.note }))
@@ -3055,10 +2302,9 @@ app.whenReady().then(() => {
         ident,
         request: t.body,
         summary,
-        spec,
-        tests: extractTests([summary ?? '', journal]),
+        tests: extractTests([summary ?? '']),
         steps,
-        rulings: extractRulings(journal),
+        rulings: extractRulings(written),
         commits,
       }),
       branch: currentBranch,
@@ -3066,7 +2312,7 @@ app.whenReady().then(() => {
       commits: commits.length,
       // What's lying around uncommitted won't go into the PR: say so.
       uncommitted: (repoState?.changes ?? []).length,
-      lesson: extractLesson(summary ?? '') ?? extractLesson(demoSummary ?? ''),
+      lesson: extractLesson(summary ?? ''),
       ident,
     }
   })
@@ -3117,28 +2363,6 @@ app.whenReady().then(() => {
     })
   }
 
-  // ── A project's sheet (decision 012) ────────────────────────────────────
-  ipcMain.handle('projectSheet:read', (_e, project: string) => demos.projectSheet(project))
-  ipcMain.handle('projectSheet:write', (_e, project: string, f) => demos.writeProjectSheet(project, f))
-  // Who proposed each change, phrased as it reads: "Toi", "Démo de BAS-44".
-  ipcMain.handle('projectSheet:history', (_e, project: string) =>
-    demos.sheetHistory(project).map((m) => {
-      const t = m.ticket ? localTicket(m.ticket) : null
-      const ident = t ? displayIdOf(t) : ''
-      const source =
-        m.source === 'demo'
-          ? tr('main.sessions.demo')
-          : m.source === 'release'
-            ? tr('main.author.release')
-            : m.source === 'setup'
-              ? tr('main.author.setup')
-              : tr('main.author.session')
-      const author =
-        m.source === 'main' ? tr('main.author.you') : ident ? tr('main.author.of', { source, ident }) : source
-      return { ...m, author }
-    }),
-  )
-  ipcMain.handle('projectSheet:revert', (_e, id: number) => demos.revertChange(id))
   ipcMain.handle('project:icon', (_e, project: string) => projectIcons.projectIcon(project))
   ipcMain.handle('project:setIcon', (_e, project: string, bytes: Uint8Array, type: string) => {
     try {
@@ -3195,32 +2419,9 @@ app.whenReady().then(() => {
     setFigmaView(ticket, { link: url, fileKey: key, nodeId: nodeIdOf(url), account })
   })
 
-  /** The repo's workflow sheets, by name. */
-  ipcMain.handle('workflowSheets:names', () => {
-    const r = pluginDir()
-    return r ? workflowSheets(r).map((f) => f.name) : []
-  })
-
-  /**
-   * « Les workflows » of a project: the atelier's sheets, what was chosen
-   * (null: nothing yet, every sheet), and the skills its repo already carries.
-   */
-  ipcMain.handle('workflows:project', (_e, project: string) => {
-    const r = pluginDir()
-    return {
-      sheets: r ? workflowSheets(r).map(summaryOf) : [],
-      choice: workflowChoice(project),
-      skills: repoSkills(project),
-    }
-  })
-  ipcMain.handle('workflows:set', (_e, project: string, choice: WorkflowChoice) => setWorkflowChoice(project, choice))
-  /** What « Lancer » offers on a ticket of the project, the default first. */
-  // With the route (chain.yaml), there is no workflow to choose: « Lancer » starts the route.
-  ipcMain.handle('workflows:launchable', (_e, project: string) => (routeChain() ? [] : launchableOf(project)))
-
   /**
    * The board: each ticket's board state and progress. Read from facts on
-   * every call — the database, live terminals, hook markers, workflow files —
+   * every call — the database, live terminals, hook markers —
    * and never stored.
    */
   ipcMain.handle('tickets:board', () => {
@@ -3230,10 +2431,6 @@ app.whenReady().then(() => {
     return Object.fromEntries(allTickets.map((t) => [t.id, ticketBoardStatus(t, aliveKeys)]))
   })
 
-  ipcMain.handle('preview:close', (_e, previewId: number) => closePreview(previewId))
-  ipcMain.handle('preview:open', (_e, id: string, url: string, title: string) =>
-    openPreview({ ticket: id, url, title, phase: '' }),
-  )
   /**
    * What a ticket's two sessions receive BEFORE they start.
    *
@@ -3242,50 +2439,79 @@ app.whenReady().then(() => {
    * a day guessing what the sessions really read.
    */
   ipcMain.handle('prompts:preview', (_e, type: TicketType) => {
-    const demo = {
-      name: tr('main.sessions.demo'),
-      role: demos.demoRole(PLACEHOLDER_SHEET),
-      kickoff: demos.demoKickoff({ attempt: 1, screenshotDir: '<dossier du ticket>/demo' }),
-      tools: 'Read, Grep, Glob, Bash, Skill, AskUserQuestion',
-      canWrite: false,
+    const ticketSession = {
+      name: tr('main.sessions.ticket'),
+      role: ticketSkillRole({ number: null, hasFoundation: true }),
+      kickoff: skillMessages.kickoff,
+      tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
+      canWrite: true,
     }
-    const f = workflowSheetOf(null)
     return [
       {
         name: tr('main.sessions.cleanup'),
-        role: cleanupRole(type, PLACEHOLDER_SHEET),
+        role: cleanupRole(type, true),
         kickoff: CLEANUP_KICKOFF,
         tools: 'Read, Grep, Glob, Write, Edit, Agent, Skill, AskUserQuestion',
         canWrite: false,
       },
-      ...(f
-        ? [
-            {
-              name: tr('main.sessions.workflow', { name: f.name }),
-              role: workflowRole(f, PLACEHOLDER_SHEET),
-              kickoff: workflowKickoff(f, type),
-              tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
-              canWrite: true,
-            },
-          ]
-        : []),
-      demo,
+      ticketSession,
     ]
   })
 
   /**
-   * The thread of a ticket's session (the workflow, or the cleanup): who is
-   * working, and on what. It comes from its transcript and its subagents' —
-   * from Claude Code, not the workflow — read from where we left off. `from` is
-   * the number of events already received. The sheet's `stages` title the
-   * readable view's chapters.
+   * The thread of a ticket's session (the ticket session, or the cleanup): who
+   * is working, and on what. It comes from its transcript and its subagents' —
+   * from Claude Code — read from where we left off. `from` is the number of
+   * events already received. The `stages` title the readable view's chapters.
    */
-  ipcMain.handle('thread:read', (_e, ticket: string, from = 0, phase: SessionPhase = WORKFLOW) => {
+  ipcMain.handle('thread:read', (_e, ticket: string, from = 0, phase: SessionPhase = TICKET) => {
     const t = localTicket(ticket)
     const s = t ? sessionFor(ticket, phase) : null
-    const stages = (t?.workflow ? workflowSheetOf(t)?.stages : null) ?? {}
-    if (!t || !s) return { generation: '', total: 0, events: [], stages }
-    return { ...redactDeep(thread.readThread(s.id, from, threadSettingsOf(t)), secretMask(t.project)), stages }
+    // A ticket carried by jarvis:ticket: its step skills and its named subagents title the phases.
+    const stages =
+      t?.driver === 'skill'
+        ? { plan: 'Plan', implement: 'Code', review: 'Relecture', 'foundation-update': 'Relecture', demo: 'Démo' }
+        : {}
+    // Its fresh-eyes subagents, by the description the skill gives them.
+    const subagentStages =
+      t?.driver === 'skill' ? { Relecture: 'Relecture', Fondation: 'Relecture', Scénario: 'Démo', Démo: 'Démo' } : {}
+    if (!t || !s) return { generation: '', total: 0, events: [], stages, subagentStages }
+    return { ...redactDeep(thread.readThread(s.id, from, threadSettingsOf(t)), secretMask(t.project)), stages, subagentStages }
+  })
+
+  /** Jarvis's skills and what each is for, read once from the plugin: the spell bar's catalogue. */
+  let skillCatalogue: { name: string; description: string }[] | null = null
+  const skillsOfPlugin = (): { name: string; description: string }[] => {
+    if (skillCatalogue) return skillCatalogue
+    const dir = join(pluginDir() ?? '', 'skills')
+    try {
+      skillCatalogue = readdirSync(dir)
+        .filter((n) => existsSync(join(dir, n, 'SKILL.md')))
+        .map((name) => {
+          const head = readFileSync(join(dir, name, 'SKILL.md'), 'utf8').split('\n---')[0]
+          return { name, description: /^description:\s*(.+)$/m.exec(head)?.[1]?.trim() ?? '' }
+        })
+    } catch {
+      skillCatalogue = []
+    }
+    return skillCatalogue
+  }
+
+  /**
+   * The top of a ticket session's readable view: what the session says of itself (ticket_state),
+   * what it cast (skills, Jarvis tools, commands, subagents) and the skills it could cast.
+   */
+  ipcMain.handle('ticket:spells', async (_e, ticket: string) => {
+    const t = localTicket(ticket)
+    const s = sessionFor(ticket, TICKET)
+    return {
+      session: s?.id ?? '',
+      life: t?.driver === 'skill' ? { state: t.life_state ?? '', note: t.life_note ?? '', at: t.life_at ?? null } : null,
+      used: s ? transcript.spells(s.id) : {},
+      skills: skillsOfPlugin(),
+      /** the main session's window over time, which the tokens gauge splits by phase */
+      fill: s ? transcript.contextTimeline(s.id) : [],
+    }
   })
 
   /** What fills a session's window: the baseline, the conversation, the free space. */
@@ -3312,11 +2538,6 @@ app.whenReady().then(() => {
     const l = body.split('\n')[0] ?? ''
     writeBody(id, body, l.startsWith('# ') ? l.slice(2).trim() : (localTicket(id)?.title ?? ''))
   })
-
-  /** All versions of a kept document, oldest to newest. */
-  ipcMain.handle('documents:versions', (_e, ticket: string, path: string) =>
-    versions(ticket, path),
-  )
 
   ipcMain.handle('ticket:type', (_e, id: string, type: TicketType) => {
     if (type === 'bug' || type === 'feature') setTicketType(id, type)
@@ -3368,11 +2589,7 @@ app.on('before-quit', () => {
     const ticket = termTicket(key)
     const s = sessionFor(ticket, termPhase(key))
     if (!s) continue
-    // A workflow's session stays OPEN: quitting the atelier doesn't end it.
-    // Closed, it would turn "to review" on the next launch; open on a dead
-    // terminal, it's a paused session, waiting on you.
-    if (termPhase(key) !== WORKFLOW) closeSession(s.id)
-    else finishCapture(ticket)
+    closeSession(s.id)
     // This session's questions die with it: their hook is a child process, it
     // goes too. Leaving them would mean answering into the void.
     draft.clearAsks(ticket, s.id, true)

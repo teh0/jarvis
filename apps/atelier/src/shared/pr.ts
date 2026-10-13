@@ -1,7 +1,7 @@
 /**
  * A ticket's PR: its title and body, built from what the atelier already
  * knows (decisions 013 and 015). No AI session: everything is read from the
- * database, the journal, the workflow's last word and `git log`.
+ * database — the ticket, the hand-off its session wrote, the demo — and `git log`.
  *
  * Pure functions. The main process gathers the facts, and pushes; these
  * functions write the text, and they can be tested on their own.
@@ -85,13 +85,39 @@ export function prTitle(d: {
   return t
 }
 
-// ── What we extract from the workflow's texts ───────────────────────────────
+// ── What we extract from the ticket session's texts ─────────────────────────
 
-/** Decisions made without you: the journal's `Ruling:` lines, without duplicates. */
-export function extractRulings(journal: string): string[] {
+/**
+ * The hand-off a jarvis:ticket session writes at the end of its ticket (skills/ticket/SKILL.md):
+ * what's under the last heading that names it — « To test », « À tester », « Hand-off » — down to
+ * the next heading of the same level or above. Null when there is none, or it's empty.
+ */
+export function handoffOf(text: string): string | null {
+  const lines = text.split('\n')
+  let start = -1
+  let level = 0
+  lines.forEach((l, i) => {
+    const m = /^(#{1,6})\s+(.+)$/.exec(l)
+    if (m && /\bto test\b|à tester|\bhand-?off\b/i.test(m[2])) {
+      start = i
+      level = m[1].length
+    }
+  })
+  if (start < 0) return null
   const out: string[] = []
-  for (const l of journal.split('\n')) {
-    const m = /^\s*(?:[-*]\s+)?(?:\*\*)?Ruling(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.+)$/.exec(l)
+  for (const l of lines.slice(start + 1)) {
+    const m = /^(#{1,6})\s/.exec(l)
+    if (m && m[1].length <= level) break
+    out.push(l)
+  }
+  return out.join('\n').trim() || null
+}
+
+/** Decisions made without you: the `Choice:` lines (formerly `Ruling:`), without duplicates. */
+export function extractRulings(text: string): string[] {
+  const out: string[] = []
+  for (const l of text.split('\n')) {
+    const m = /^\s*(?:[-*]\s+)?(?:\*\*)?(?:Choice|Choix|Ruling)(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.+)$/.exec(l)
     const r = m?.[1].trim()
     if (r && !out.includes(r)) out.push(r)
   }
@@ -122,20 +148,6 @@ export function extractBackwardCompat(text: string): string | null {
   return r
 }
 
-/** What we write when the agent said nothing: a prompt, which the dialog rejects. */
-const BACKWARD_COMPAT_PLACEHOLDER =
-  '_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._'
-
-/**
- * The text of a PR body's "Rétrocompatibilité" section, empty if missing or
- * holding only the prompt. The dialog won't open a PR without it.
- */
-export function backwardCompatOf(body: string): string {
-  const m = /^##\s*R[ée]trocompatibilit[ée]\s*$([\s\S]*?)(?=^##\s|^---\s*$|(?![\s\S]))/im.exec(body)
-  const t = (m?.[1] ?? '').trim()
-  return t.startsWith('_À écrire') ? '' : t
-}
-
 /**
  * The final summary, stripped of what the body says elsewhere: the lesson (it
  * has its checkbox), and the rulings list (it has its section).
@@ -153,7 +165,7 @@ export function cleanSummary(text: string): string {
       if (l.trim() === '' || /^\s*([-*]|\d+\.)\s/.test(l)) continue
       inRulings = false
     }
-    if (/^\s*(?:[-*]\s+)?(?:\*\*)?(Le[çc]on|Ruling|R[ée]trocompatibilit[ée])(?:\*\*)?\s*:/i.test(l)) continue
+    if (/^\s*(?:[-*]\s+)?(?:\*\*)?(Le[çc]on|Ruling|Choice|Choix|R[ée]trocompatibilit[ée])(?:\*\*)?\s*:/i.test(l)) continue
     out.push(l)
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
@@ -214,10 +226,8 @@ export type PrData = {
   ident: string
   /** the ticket body in the database: the cleaned-up request */
   request: string
-  /** the workflow session's final summary, if any */
+  /** the hand-off the ticket session wrote, if any */
   summary: string | null
-  /** the spec in the database, when there is no summary */
-  spec: string | null
   tests: string[]
   /** the passed demo's steps, all verified */
   steps: ProofStep[]
@@ -242,7 +252,7 @@ export function prBody(d: PrData): string {
   const request = summarizeRequest(d.request)
   if (request) s.push(`## Signalement\n\n${request}`)
 
-  const cause = d.summary ? cleanSummary(d.summary) : d.spec ? d.spec.replace(/^#\s.*\n+/, '').trim() : ''
+  const cause = d.summary ? cleanSummary(d.summary) : ''
   if (cause) s.push(`## Cause et correctif\n\n${truncateLines(cause, 30)}`)
 
   const proof: string[] = []
@@ -255,8 +265,10 @@ export function prBody(d: PrData): string {
   proof.push(`- Captures dans Jarvis, ${d.ident}.`)
   s.push(`## Preuve\n\n${proof.join('\n')}`)
 
-  // Always there: a PR says what it would break for those who already have the product.
-  s.push(`## Rétrocompatibilité\n\n${extractBackwardCompat(d.summary ?? '') ?? BACKWARD_COMPAT_PLACEHOLDER}`)
+  // Nothing breaking is the studio's guardrail, so the default: the section only says what the
+  // session flagged.
+  const backwardCompat = extractBackwardCompat(d.summary ?? '')
+  if (backwardCompat) s.push(`## Rétrocompatibilité\n\n${backwardCompat}`)
 
   if (d.rulings.length > 0)
     s.push(`## Décisions prises sans validation\n\n${d.rulings.map((r) => `- ${r}`).join('\n')}`)

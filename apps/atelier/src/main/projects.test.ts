@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 // Skills are looked up under ~/.claude: irrelevant here, and slow.
 vi.mock('./skills.js', () => ({ skillInstalled: () => false }))
 
-import { addedScope, findRepos, folderTree, initRepo, pickedFolder, read, scopePath, scopes } from './projects.js'
+import { addedScope, findRepos, folderTree, initRepo, pickedFolder, read, scopes } from './projects.js'
 import { checkedByDefault } from '../shared/stacks.js'
 
 /** Lays down a test tree: each key is a file path, each value its content. */
@@ -27,20 +27,20 @@ function tree(files: Record<string, string | object>): string {
 const repo = (path: string): Record<string, string> => ({ [`${path}/.git/HEAD`]: 'ref: refs/heads/main\n' })
 
 describe('findRepos', () => {
-  it('finds repos four levels under the root, like ~/Sites/les-ignobles/clients/<client>/<repo>', () => {
+  it('finds repos four levels under the root, like ~/Sites/acme/clients/<client>/<repo>', () => {
     const root = tree({
-      ...repo('les-ignobles/clients/basta/basta'),
-      ...repo('les-ignobles/clients/pol/pol'),
-      ...repo('les-ignobles/clients/fitness-camp/fitnesscamp-app'),
-      ...repo('les-ignobles/clients/lp/lp-website'),
-      ...repo('les-ignobles/internal/appwin-v2'),
+      ...repo('acme/clients/basta/basta'),
+      ...repo('acme/clients/pol/pol'),
+      ...repo('acme/clients/fitness-camp/fitnesscamp-app'),
+      ...repo('acme/clients/lp/lp-website'),
+      ...repo('acme/internal/appwin-v2'),
     })
     expect(findRepos(root).map((r) => r.slice(root.length + 1)).sort()).toEqual([
-      'les-ignobles/clients/basta/basta',
-      'les-ignobles/clients/fitness-camp/fitnesscamp-app',
-      'les-ignobles/clients/lp/lp-website',
-      'les-ignobles/clients/pol/pol',
-      'les-ignobles/internal/appwin-v2',
+      'acme/clients/basta/basta',
+      'acme/clients/fitness-camp/fitnesscamp-app',
+      'acme/clients/lp/lp-website',
+      'acme/clients/pol/pol',
+      'acme/internal/appwin-v2',
     ])
   })
 
@@ -316,12 +316,6 @@ describe('checkedByDefault', () => {
 const folder = (): string => mkdtempSync(join(tmpdir(), 'atelier-projects-'))
 
 describe('a folder added by hand', () => {
-  it('is a path inside the project, never outside nor the project itself', () => {
-    expect(scopePath('/p', '/p/apps/admin')).toBe('apps/admin/')
-    expect(scopePath('/p', '/p')).toBeNull()
-    expect(scopePath('/p', '/other')).toBeNull()
-  })
-
   it('takes the detected stack, or says it was added by hand', () => {
     const repo = folder()
     mkdirSync(join(repo, 'app', 'lib'), { recursive: true })
@@ -345,7 +339,7 @@ describe('a folder picked in the Finder', () => {
     const dir = folder()
     initRepo(dir)
     expect(read(dir)).toBeNull()
-    expect(read(dir, 'mon-projet')).toMatchObject({ slug: 'mon-projet', setup: null })
+    expect(read(dir, 'mon-projet')).toMatchObject({ slug: 'mon-projet' })
   })
 })
 

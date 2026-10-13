@@ -13,9 +13,9 @@ describe('a project transcripts', () => {
       writeFileSync(join(d, `${session}.jsonl`), '{}\n')
     }
     mk('/Users/t/Sites/basta', 'a')
-    mk('/Users/t/.ignobles/worktrees/basta/jarvis-setup', 'b')
+    mk('/Users/t/.acme/worktrees/basta/jarvis-setup', 'b')
     mk('/Users/t/Sites/other', 'c')
-    const files = transcriptsUnder(['/Users/t/Sites/basta', '/Users/t/.ignobles/worktrees/basta'], base)
+    const files = transcriptsUnder(['/Users/t/Sites/basta', '/Users/t/.acme/worktrees/basta'], base)
     expect(files.map((f) => f.split('/').pop()).sort()).toEqual(['a.jsonl', 'b.jsonl'])
   })
 

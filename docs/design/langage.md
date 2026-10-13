@@ -55,6 +55,16 @@ Un message d'échec qui demande une décision (une PR refusée, un lancement en 
 retirée », comme sur GitHub et Zed [22]. Ils ne servent qu'au diff, toujours doublés du signe `+`
 ou `−`, sur un fond discret (12 % en sombre, un voile pâle en clair).
 
+**Les phases, seconde exception.** Une session de ticket passe par quatre phases ; chacune a sa
+couleur (`--phase-plan`, `--phase-implement`, `--phase-review`, `--phase-demo`) : violet, sarcelle,
+mauve, olive. La fondation n'en est pas une : c'est une vérification qui suit la relecture. Elles ne disent pas un état : elles disent
+« ce morceau-là appartient à telle phase ». Elles ne servent qu'à deux endroits : la **ligne des
+phases** (chaque passage dans une phase est une arche qui quitte la ligne de la session puis y
+revient) et la **jauge des tokens** (ce que chaque phase a mis dans le contexte). Toujours avec le
+nom de la phase à côté (« Code ⟳2 ») ou au survol. Elles sont
+sourdes (chroma ≤ 0,09) et loin des cinq tons d'état : pas de bleu (actif), pas d'ambre (t'attend),
+pas de vert franc (succès), pas de rouge (échec). La ligne de la session reste grise (`--trait`).
+
 **Jamais la couleur seule** [12][15][24][32] : un état s'affiche avec son icône **et** son mot.
 L'icône seule n'est permise que dans une ligne dense dont le mot est déjà lu juste au-dessus
 (l'en-tête de son groupe) ; elle garde alors son mot en info-bulle et pour les lecteurs d'écran.
@@ -216,13 +226,6 @@ mono pour chemins, branches et hashs. Le bouton du panneau droit de la barre du 
 chiffres) ni les onglets de session (nom du workflow) ; il garde les sessions et leur accès, les
 sous-agents, la base, le dossier de travail, l'identifiant de session.
 
-**Ligne d'étape repliable** — la vue lisible d'une session, sur le modèle des étapes de GitHub
-Actions [9] : une ligne de 32 px par étape — chevron, `IconeEtat`, nom en clair, nom technique en
-mono gris, durée à droite. L'étape active ou qui t'attend est ouverte d'office, les autres
-repliées ; un choix à la main l'emporte. Dedans, les sous-agents en lignes compactes (rôle, nom
-mono, modèle, résumé : fichiers, tests, commit en mono ; jetons et durée à droite), dépliables vers
-leurs actions ; questions, décisions, documents et commits en lignes sobres avec une icône Lucide.
-
 **Copiable** — `<Copiable texte />` : un identifiant mono qu'un clic copie ; l'icône de copie
 n'apparaît qu'au survol, « Copié » remplace le texte une seconde.
 
@@ -239,23 +242,26 @@ ne passe jamais à la ligne : il se tronque (180 à 220 px au plus), l'info-bull
 entier, et la rangée défile sans barre visible quand elle déborde. Le pouce d'une barre de
 défilement reste dans le contenu, en retrait de 4 px du filet. À droite de la barre des
 sessions, quand la place manque (requête de conteneur) : la jauge passe en « 49 % », puis
-Lisible / Terminal et Arrêter deviennent des icônes avec info-bulle ; jamais de chevauchement.
+Arrêter devient une icône avec info-bulle ; jamais de chevauchement. Un onglet de session ne
+montre que son terminal : c'est par lui qu'on parle à la session (Theo, 2026-10-13 : plus de vue
+« Lisible »).
 
 **Session du ticket** (décision 021) — un ticket du parcours a une seule session, et un seul
 onglet de session, « Session », à la place de Plan, Code, Relecture, Fondation et Démo. Ouvrir le
-ticket rouvre sa session (`--resume`) : on lui parle sans clic (Theo, 2026-10-12). Sa vue lisible :
-- **la frise des phases**, collante en haut, qui est aussi la navigation : cinq cases (Plan, Code,
-  Relecture, Fondation, Démo), chacune avec un filet de 2 px en tête (plein : faite ; un bloc qui
-  le parcourt : au travail ; pâle : à venir), son `IconeEtat`, son nom, puis sa durée mono et son
-  verdict en mot gris (« prêt », « fait », « acceptée », « inchangée », « 6/6 vérifiées ») ; `×2`
-  quand elle a tourné deux fois. Un clic montre son détail dessous ; d'office, la phase au travail.
-- **le détail de la phase**, sans en-tête de plus (la frise le dit) : ses sous-agents, questions,
-  documents et décisions ; « Passage 1, 2 » quand elle a tourné plusieurs fois.
-- **le travail en direct, sur sa propre ligne** : un sous-agent au travail montre sous sa ligne ses
-  trois derniers gestes, en mono 12 px (« lit cart.js », « npm test », « écrit le plan »), le plus
-  récent à l'encre, les plus vieux qui s'effacent ; une ligne neuve arrive avec `apparait`. La
-  session qui travaille seule fait de même au pied de la phase. Rien n'est dit deux fois : pas de
-  carte à part, pas de ligne d'étape sous la frise (Theo, 2026-10-13 : « bcp d'info en double »).
+ticket rouvre sa session (`--resume`) : on lui parle sans clic (Theo, 2026-10-12). Autour de son
+terminal :
+- **la ligne des phases**, en haut, toujours là (`shared/passages.ts`, testé) : une ligne grise, la
+  session ; chaque passage dans une phase est une arche à sa couleur qui la quitte et y revient,
+  de gauche à droite dans l'ordre du temps. Un retour dans une phase se numérote (« Code ⟳2 ») :
+  les allers-retours se lisent d'un coup d'œil. La largeur suit la racine carrée du temps passé,
+  avec un minimum : une relecture de deux minutes reste lisible à côté de quarante minutes de code.
+  Le passage au travail porte l'`IconeEtat` active ; les autres, leur durée en mono. Deux
+  sous-agents envoyés ensemble (Fondation et Scénario) partagent une place : une arche au-dessus,
+  une en dessous. Au survol : la phase, sa durée et ses heures, ses sous-agents (nom, modèle,
+  première ligne de leur résultat, jetons). À l'étroit, les noms se tronquent, les durées
+  partent, le ⟳N reste, et les plus anciennes arches sortent par la gauche.
+- **la phrase de la session** dessous, en gris : ce qu'elle dit d'elle-même.
+- **en bas**, les sorts et la jauge des tokens, coloriée par phase.
 - **dans le panneau de propriétés**, sous « Session », ses cinq phases en lignes, filet à gauche :
   le nom, puis l'`Etat` en rappel avec son mot (« prêt », « au travail », « 5/5 vérifiées »).
   C'est l'aperçu qui reste quand la session est masquée (Theo, 2026-10-13).
@@ -307,21 +313,42 @@ dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
 
 **Document** — classe `.doc` (`index.css`), posée par `Document.tsx` sur le ticket, le plan et le
 journal. Typographie de documentation dense, comme le Markdown de GitHub et une issue Linear :
-h1 / h2 / h3 à 15 / 14 / 13 px semi-gras (marges 24 / 20 / 16 px au-dessus), corps `text-lecture`
+h1 / h2 / h3 à 18 / 16 / 14 px semi-gras (marges 28 / 28 / 20 px au-dessus), un h2 ouvre sa section
+sur un filet en dessous — un titre à la taille du corps ne se distinguait pas —, corps `text-lecture`
 14 / 22, paragraphes espacés de 8 px, listes serrées (2 px), code en mono 12 px sur `muted` avec un
 filet, blocs de code à 12 / 18. Largeur de lecture `.mesure` : 72 ch, alignée à gauche (Primer :
 80 caractères au plus [29]). Un document n'a jamais de titre d'affiche.
 
+**Discussion** — `Chat.tsx`. Sous l'en-tête, les onglets et les moitiés **du ticket**, même logique
+(`shared/layout.ts`) et même écran (`TabPane` de `Dock.tsx`) : deux vues, Session (le terminal, jamais
+démonté) et Modifs (ce qui attend dans le dossier du projet, compté sur l'onglet). On scinde comme sur
+un ticket : le bouton de la barre, ⌘\, le menu d'un onglet ou en le glissant sur un bord ; chaque
+moitié a sa barre. La disposition est retenue.
+
+**Lien dans un terminal** — `Terminal.tsx`. Un clic sur une adresse web (lien de Claude Code ou
+texte brut) ouvre une petite carte au pointeur, façon Orca : l'adresse en mono (copiable), puis
+« Navigateur système » (⌘ clic) et « Navigateur de Jarvis » (⇧⌘ clic) là où l'écran en a un — sur un
+ticket, son onglet Navigateur ; dans une discussion, un onglet Navigateur ouvert à côté de la
+session. Échap ou un clic ailleurs la ferme.
+
 **Diff** — `Changes.tsx`, sur le modèle de « Files changed » d'une PR GitHub [11][22] et de la
-recommandation 13 de la recherche. Les totaux sont dans l'en-tête du ticket ; l'onglet n'a que des
-sections à en-tête collant de 32 px sur `muted` (« Commits 1 … depuis main », « Fichiers
-modifiés 2 », « Non commité 1 » seulement s'il y en a) :
+recommandation 13 de la recherche ; le même onglet Modifs sur un ticket et dans une discussion. Les
+totaux sont dans l'en-tête du ticket. En haut, la section des commits (en-tête collant de 32 px sur
+`muted`, « Commits 1 … depuis main »), repliée au départ, qui s'ouvre d'un clic sur son en-tête (chevron,
+choix retenu) ; dessous, deux colonnes :
 - un commit = une ligne de 32 px : icône, hash court copiable (hash complet copié), message,
   temps relatif ;
-- un fichier = une ligne de 32 px : chevron, lettre de statut mono (A, M, D, U), chemin mono avec
-  le dossier en gris, `+N −M` en vert et rouge de diff ; il se déplie vers son diff unifié, lu à
-  la demande : numéros ancien / nouveau, signe, ligne en mono 12 px, en-tête de bloc `@@` sur
-  `muted`. Au-delà de 1 500 lignes, le diff se coupe et le dit ;
+- **à droite, l'arbre des fichiers changés** (288 px, `surface-panneau`, filet à gauche), en
+  sections « Fichiers modifiés 2 » et « Non commité 1 » (seulement s'il y en a) : les dossiers
+  dépliés d'office, une chaîne de dossiers à un seul enfant sur une ligne (`core/di`), un fichier =
+  une ligne de 32 px, nom en mono, `+N −M` en vert et rouge de diff, lettre de statut mono (A, M, D,
+  U) ; le fichier affiché sur `accent` ;
+- **au centre, tous les fichiers changés l'un sous l'autre**, comme « Files changed » de GitHub,
+  dans les mêmes sections : un fichier = une ligne de 32 px (chevron, statut, chemin avec le
+  dossier en gris, `+N −M`), son diff unifié déplié dessous, lu à la demande : numéros ancien /
+  nouveau, signe, ligne en mono 12 px, en-tête de bloc `@@` sur `muted`. Un fichier supprimé, ou
+  tous au-delà de 30 fichiers, part replié. Au-delà de 1 500 lignes, un diff se coupe et le dit.
+  Un clic dans l'arbre amène son fichier en haut de la liste ;
 - chaque fichier et chaque en-tête de bloc ont un bouton-icône « Ouvrir dans <éditeur> », visible
   au survol ou au clavier : le bloc s'ouvre à la ligne de son premier changement, le fichier à son
   premier bloc, dans l'éditeur par défaut. Pas de commentaires.
@@ -370,6 +397,16 @@ durée mono. Un clic l'ouvre sur « Geste », « Attendu » et « Vu » en 13 px
 échec), la capture à côté en 224 px, qui s'agrandit dans un dialogue. Une étape en échec est
 ouverte d'office ; un choix à la main l'emporte. La progression dit « Démo · en file, 2e » ou
 « Démo 3/5 », au dernier segment.
+
+**Plan** — `PlanView.tsx`, l'onglet Plan d'un ticket, lu par `shared/planTasks.ts`. Un plan qui a
+des tâches se lit comme le scénario d'une démo : en tête « Tâches · 2/4 », une barre de 4 px, et
+à droite `Segments` « Tâches / Texte » (« Texte » : le plan tel qu'écrit, en `Document`). Dessous,
+« Le brief » repliable (ouvert tant qu'aucune case n'est cochée), en `.doc`. Puis un `Cadre`, une
+ligne de 32 px par tâche — chevron, `IconeEtat` en gris (en attente, à moitié, fini), « Tâche 2 ·
+titre », `1/5` mono à droite. Une tâche finie est repliée, celle en cours ouverte (avant la
+première case, toutes) : ses fichiers en mono 12 px, puis ses étapes, une case en lecture seule à
+l'encre, le nom en gras, le détail en Markdown (un bloc de code reste du code). Un plan sans tâche
+reste un document.
 
 **Mise en place** (Nouveau projet, Ajouter un projet) — `Creation.tsx`, `CreationReview.tsx`
 (Theo, 2026-10-12 : « point par point ça passe mieux »). Une page d'objet faite des motifs

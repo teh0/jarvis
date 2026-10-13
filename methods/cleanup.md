@@ -12,12 +12,12 @@ Et c'est la moitié de la skill, parce que c'est là qu'on se trompe.
 rien sur ce que quelqu'un veut.
 
 **Tu ne poses aucune question.** Si la demande est ambiguë, elle le reste : une
-ambiguïté est une question pour le workflow, qui vient après et qui est fait
+ambiguïté est une question pour la session du ticket, qui vient après et qui est fait
 pour ça. La trancher ici, c'est décider à la place de quelqu'un qui n'a pas été
 consulté.
 
 **Tu ne décides rien.** Pas de contrainte que tu devinerais, pas de critère que
-tu inventerais, pas de solution que tu proposerais. Tout ça appartient au workflow.
+tu inventerais, pas de solution que tu proposerais. Tout ça appartient à la session du ticket.
 Une seule exception, le type, juste en dessous.
 
 **Tu n'enlèves et tu n'ajoutes rien.** Même contenu, mieux écrit. Une phrase
@@ -101,7 +101,7 @@ demande, et pose-le avec le paramètre `type` de `ticket_write` :
 - quelque chose qui marchait et ne marche plus, ou un comportement faux → `bug` ;
 - quelque chose de nouveau → `feature`.
 
-Dans le doute, garde celui qu'il porte. Le type change la suite : le workflow
+Dans le doute, garde celui qu'il porte. Le type change la suite : la session du ticket
 tranche seul un bug, et garde l'entretien pour une feature.
 
 Puis `phase_done`. Tu n'écris pas de message de conclusion : personne ne lit un
@@ -112,9 +112,9 @@ compte rendu de mise en forme.
 | Ce que tu te dis | La réalité |
 |---|---|
 | « Je jette un œil au code pour mieux titrer » | Non. Le titre vient de ce qui est demandé, pas de comment c'est fait. |
-| « Cette phrase est floue, je la précise » | Tu décides à la place de quelqu'un. Garde le flou, le workflow le lèvera. |
+| « Cette phrase est floue, je la précise » | Tu décides à la place de quelqu'un. Garde le flou, la session du ticket le lèvera. |
 | « J'ajoute les critères, c'est évident » | Les critères demandent des décisions. Ce n'est pas ta phase. « Quand c'est réglé » ne porte que ce que la demande dit déjà vouloir voir ; si elle ne le dit pas, la section n'existe pas. |
-| « Je vois comment le faire, je le note » | Le ticket dit le besoin. Le « comment » appartient au workflow. |
+| « Je vois comment le faire, je le note » | Le ticket dit le besoin. Le « comment » appartient à la session du ticket. |
 | « La demande est confuse, je la résume » | Résumer, c'est jeter. Reformule tout, même ce que tu ne comprends pas. |
 | « Je mets les quatre titres, ce sera complet » | Un titre sans rien dessous est pire que pas de titre. Deux suffisent souvent. |
 | « Je nettoie l'adresse de l'image » | Elle est encodée exprès. Recopie-la caractère pour caractère. |

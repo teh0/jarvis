@@ -7,11 +7,11 @@ import {
   extractLesson,
   extractRulings,
   extractTests,
+  handoffOf,
   prUrlFromOutput,
   cleanSummary,
   prNumberFromUrl,
   summarizeRequest,
-  backwardCompatOf,
   ciOf,
   prTitle,
 } from './pr'
@@ -68,6 +68,18 @@ describe('extract', () => {
     const j = 'Task 1: complete\nRuling: on garde le cache\n- **Ruling:** pas de migration\nRuling: on garde le cache'
     expect(extractRulings(j)).toEqual(['on garde le cache', 'pas de migration'])
   })
+  it('the choices made without the person, Choice or Ruling', () => {
+    expect(extractRulings('- Choice: pas de cache — trop tôt — une ligne\nRuling: on garde le cache')).toEqual([
+      'pas de cache — trop tôt — une ligne',
+      'on garde le cache',
+    ])
+  })
+  it('the hand-off: the section under its heading, down to the next one of its level', () => {
+    const plan = '# Plan\n\n- [x] a\n\n## To test\n\nLe panier garde ses articles.\n### Lancer\napp\n\n## Notes\nailleurs'
+    expect(handoffOf(plan)).toBe('Le panier garde ses articles.\n### Lancer\napp')
+    expect(handoffOf('# Plan\n\n## À tester\n')).toBeNull()
+    expect(handoffOf('# Plan\n- [ ] a')).toBeNull()
+  })
   it('the last lesson, or nothing', () => {
     expect(extractLesson('Fini.\nLeçon: filtrer les quantités à 0\nLecon : la vraie')).toBe('la vraie')
     expect(extractLesson('Fini, rien de durable.')).toBeNull()
@@ -99,7 +111,6 @@ describe('prBody', () => {
       ident: 'BAS-1',
       request: 'Le panier se vide.',
       summary: 'La cause : le cache.\nLeçon: x',
-      spec: '# Spec\nignorée',
       tests: ['42 tests passent'],
       steps: [{ n: 1, action: 'Ouvrir le panier', expected: '2 articles', note: '2 articles' }],
       rulings: ['pas de migration'],
@@ -110,28 +121,27 @@ describe('prBody', () => {
         '## Signalement\n\nLe panier se vide.',
         '## Cause et correctif\n\nLa cause : le cache.',
         "## Preuve\n\n- 42 tests passent\n- ✓ 1. Ouvrir le panier\n  - Attendu : 2 articles\n  - Vu : 2 articles\n- Captures dans Jarvis, BAS-1.",
-        '## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._',
         '## Décisions prises sans validation\n\n- pas de migration',
         '## Commits\n\n- `abc1234` fix(app): le cache',
         '---\nJarvis : BAS-1\n',
       ].join('\n\n'),
     )
   })
-  it('takes the spec without its title when there is no summary, and skips what is empty', () => {
+  it('skips what is empty — the backward compatibility too: nothing breaking is the guardrail, the default', () => {
     const c = prBody({
-      ident: 'BAS-2', request: '', summary: null, spec: '# Spec\n\nOn filtre.', tests: [], steps: [], rulings: [], commits: [],
+      ident: 'BAS-2', request: '', summary: null, tests: [], steps: [], rulings: [], commits: [],
     })
     expect(c).toBe(
-      "## Cause et correctif\n\nOn filtre.\n\n## Preuve\n\n- Captures dans Jarvis, BAS-2.\n\n## Rétrocompatibilité\n\n_À écrire : « rien ne casse », ou ce qui casserait pour une version déjà installée et comment c’est évité._\n\n---\nJarvis : BAS-2\n",
+      "## Preuve\n\n- Captures dans Jarvis, BAS-2.\n\n---\nJarvis : BAS-2\n",
     )
   })
   it('moves the summary’s "Rétrocompatibilité" line into its section, and drops it from the summary', () => {
     const c = prBody({
-      ident: 'BAS-3', request: '', summary: 'Colonne renommée.\nRétrocompatibilité : l’ancienne colonne reste jusqu’à la 1.4.', spec: null,
+      ident: 'BAS-3', request: '', summary: 'Colonne renommée.\nRétrocompatibilité : l’ancienne colonne reste jusqu’à la 1.4.',
       tests: [], steps: [], rulings: [], commits: [],
     })
     expect(c).toContain('## Cause et correctif\n\nColonne renommée.\n\n## Preuve')
-    expect(backwardCompatOf(c)).toBe('l’ancienne colonne reste jusqu’à la 1.4.')
+    expect(c).toContain('## Rétrocompatibilité\n\nl’ancienne colonne reste jusqu’à la 1.4.')
   })
 })
 
@@ -145,15 +155,6 @@ describe('ciOf', () => {
     expect(ciOf([{ __typename: 'StatusContext', state: 'ERROR' }])).toBe('red')
     expect(ciOf([])).toBe('')
     expect(ciOf(undefined)).toBe('')
-  })
-})
-
-describe('backwardCompatOf', () => {
-  it('returns the section text, empty if missing or only the prompt', () => {
-    expect(backwardCompatOf('## Preuve\n\nx\n\n## Rétrocompatibilité\n\nRien ne casse.\n\n## Commits\n\n- a')).toBe('Rien ne casse.')
-    expect(backwardCompatOf('## Preuve\n\nx')).toBe('')
-    expect(backwardCompatOf('## Rétrocompatibilité\n\n_À écrire : …_\n\n---')).toBe('')
-    expect(backwardCompatOf('## Retrocompatibilite\n\nRien.')).toBe('Rien.')
   })
 })
 

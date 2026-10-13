@@ -1,6 +1,6 @@
 # Jarvis.app, built on this Mac (« version locale ») : non signée par Apple, signée
 # ad hoc — macOS fait confiance à ce que la machine a fabriqué elle-même.
-appId: com.lesignobles.jarvis
+appId: com.teh0.jarvis
 productName: Jarvis
 directories:
   output: dist
@@ -20,15 +20,12 @@ extraResources:
   # Ce que la mise à jour lit : d'où vient cette version, et le dépôt d'où en tirer une autre.
   - from: out/build-info.json
     to: build-info.json
-  # Le plugin : les skills, la chaîne, les méthodes, les workflows (plugin.ts le cherche là).
+  # Le plugin : les skills, les agents, les méthodes (plugin.ts le cherche là).
   # Un dossier qui commence par un point est ignoré sans ce filtre.
   - { from: ../../.claude-plugin, to: plugin/.claude-plugin, filter: ['**/*'] }
   - { from: ../../skills, to: plugin/skills }
   - { from: ../../agents, to: plugin/agents }
   - { from: ../../methods, to: plugin/methods }
-  - { from: ../../workflows, to: plugin/workflows }
-  - { from: ../../vendor, to: plugin/vendor }
-  - { from: ../../chain.yaml, to: plugin/chain.yaml }
   - { from: ../../guardrails.md, to: plugin/guardrails.md }
   - { from: ../../architecture.md, to: plugin/architecture.md }
 mac:

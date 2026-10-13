@@ -9,7 +9,7 @@ import { secretKind } from '../shared/mcp.js'
 export type { Server, ProjectServers, Inventory }
 
 /**
- * The same reading as a project's MCP tab and the tunnel: what « Passer en
+ * The same reading as a project's MCP tab: what « Passer en
  * variable » fixes, the survey no longer counts.
  */
 const classifySecret = (conf: unknown): Server['secret'] => secretKind(conf)
@@ -102,4 +102,4 @@ export function survey(roots: string[]): Inventory {
   return { projects: list, surveyedAt: new Date().toISOString() }
 }
 
-export const defaultRoots = (): string[] => [join(homedir(), 'Sites', 'les-ignobles')]
+export const defaultRoots = (): string[] => [join(homedir(), 'Sites')]

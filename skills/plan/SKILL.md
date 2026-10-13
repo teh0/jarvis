@@ -104,6 +104,10 @@ own. A bug fix is usually one. Each task, in the ticket's language:
 - [ ] **Committed**: `<message, in the project's style>`
 ````
 
+Keep both forms as shown, whatever the language: the heading `### <Task> N: <title>`, and one
+`- [ ] **<Step>**: …` line per box with its detail indented under it. The app reads the tasks from
+them and shows the boxes ticking.
+
 What each step carries, and no more:
 
 - **Red**: the test code, whole: names, setup, assertions, exact values. It's the one place the
@@ -128,8 +132,8 @@ Read it once with the ticket beside it, and fix what you find in place:
 
 ## Handing back
 
-When the session gives you tools to write the ticket and the plan, use them — the plan with the
-plan's tool, the request untouched — then mark the phase done. Otherwise your final message is: the brief, the verdict, the tasks. No account of your
+Inside a ticket session, write the result in the ticket: the plan with `plan_write`, the brief
+and the verdict with `ticket_write`, the request untouched. Otherwise your final message is: the brief, the verdict, the tasks. No account of your
 search beyond "Where it happens".
 
 ## What you'll tell yourself to dodge the work

@@ -3,10 +3,10 @@
   "version": "0.3.0",
   "description": "Les skills de Jarvis : cleanup, plan, implement, review, setup…",
   "author": {
-    "name": "Les Ignobles",
-    "url": "https://github.com/Les-Ignobles"
+    "name": "Theo",
+    "url": "https://github.com/teh0"
   },
-  "repository": "https://github.com/Les-Ignobles/jarvis",
+  "repository": "https://github.com/teh0/jarvis",
   "license": "MIT",
   "keywords": [
     "jarvis",
@@ -14,6 +14,7 @@
     "workflow"
   ],
   "skills": [
+    "./skills/ticket",
     "./skills/cleanup",
     "./skills/plan",
     "./skills/implement",

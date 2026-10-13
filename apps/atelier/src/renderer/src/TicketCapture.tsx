@@ -2,15 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   X,
   CirclePlay,
-  ChevronDown,
   CornerDownRight,
   FileText,
-  FolderTree,
   Frame,
   GitCompareArrows,
   ListChecks,
   PenLine,
-  ScrollText,
   Smartphone,
   Check,
   Clipboard,
@@ -38,7 +35,6 @@ import {
   type LucideIcon,
   GitCommitHorizontal,
   Clock,
-  AlignLeft,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -55,21 +51,15 @@ import {
   TEMPLATES,
   split,
   join,
-  criteria,
   type TicketType,
 } from '../../shared/templates'
 import {
-  DEMO,
   TICKET,
   CLEANUP,
   shellKey,
   termKey,
-  WORKFLOW,
-  ROUTE_STEPS,
-  isRouteStep,
   type Ask,
   type SessionPhase,
-  type RouteStep,
   type TicketPhase,
 } from '../../shared/entities'
 import type { BoardStatus } from '../../shared/board'
@@ -85,52 +75,26 @@ import { OpenWithItems } from '@/components/design/openWith'
 import { submitOnCmdEnter } from '@/components/design/dialog'
 import { t } from '../../shared/i18n'
 
-/** What the workflow wrote, as `ticket:content` returns it. */
-type WorkflowRead = Awaited<ReturnType<Window['atelier']['ticketContent']>>['workflow']
-
-/**
- * The ticket as it reads: what was validated, then what was discovered along
- * the way back in the old phases — with the phase that found it.
- */
-function withAmendments(base: string, amendments: { phase: string; text: string; at: string }[]): string {
-  if (amendments.length === 0) return base
-  const lines = amendments
-    .map((a) => `- **${a.phase}**, ${a.at.slice(0, 16).replace('T', ' ')} — ${a.text}`)
-    .join('\n')
-  return `${base}\n\n## Découvert en route\n\n${lines}\n`
-}
-
 /** A ticket's two sessions, on screen: their name. */
 const SESSION_NAMES: Record<SessionPhase, string> = {
   cleanup: t('ticketCapture.sessionNames.cleanup'),
-  workflow: t('ticketCapture.sessionNames.workflow'),
-  plan: t('ticketCapture.sessionNames.plan'),
-  implement: t('ticketCapture.sessionNames.implement'),
-  review: t('ticketCapture.sessionNames.review'),
-  foundation: t('ticketCapture.sessionNames.foundation'),
-  demo: t('ticketCapture.sessionNames.demo'),
   ticket: t('ticketCapture.sessionNames.ticket'),
 }
 /** What remains after a session stops, said before cutting it. */
 const AFTER_STOP: Record<SessionPhase, string> = {
-  workflow: t('ticketCapture.afterStop.workflow'),
-  demo: t('ticketCapture.afterStop.demo'),
   cleanup: t('ticketCapture.afterStop.cleanup'),
-  plan: t('ticketCapture.afterStop.plan'),
-  implement: t('ticketCapture.afterStop.implement'),
-  review: t('ticketCapture.afterStop.review'),
-  foundation: t('ticketCapture.afterStop.foundation'),
   ticket: t('ticketCapture.afterStop.ticket'),
 }
 
 import QuestionDialog from './QuestionDialog'
-import StepAnswerDialog from './StepAnswerDialog'
 import PrDialog from './DialoguePR'
+import PreparationDialog from './PreparationDialog'
+import { mustWait, type Preparation } from '../../shared/preparation'
 import Browser from './Browser'
 import Document from './Document'
-import ReadableView from './ReadableView'
-import { phaseStatesOf } from './AgentsAtWork'
-import { RepoTree } from './RepoPanel'
+import PlanView from './PlanView'
+import { useSessionThread } from './useSessionThread'
+import { QuestBottom, QuestTop, useTop } from './QuestView'
 import Changes from './Changes'
 import Demo from './Demo'
 import FigmaView from './FigmaView'
@@ -164,7 +128,7 @@ import {
   type Document as TicketDocument,
   type View,
 } from '../../shared/layout'
-import { figmaChoices, isDevice, isFigmaLink, nameFromLink, isMobileProject, isWebProject, addressIn } from '../../shared/figma'
+import { figmaChoices, isDevice, isFigmaLink, nameFromLink, isMobileProject, isWebProject } from '../../shared/figma'
 import { registerTicket, type TicketContext } from './lib/ticketActions'
 import { ContextGauge, dollars, useSessionUsage, useContextWindow } from './SessionUsage'
 
@@ -236,10 +200,6 @@ export default function TicketCapture({
   const [previews, setPreviews] = useState<
     { id: number; url: string; title: string; phase: string }[]
   >([])
-  // What the workflow wrote in the worktree — its plan, its journal, its
-  // progress —, reread by the same poll as the ticket. Null until a workflow
-  // has been launched on this ticket.
-  const [wf, setWf] = useState<WorkflowRead>(null)
   // The plan the route's plan step wrote, apart from the request: the Plan tab.
   const [routePlan, setRoutePlan] = useState('')
   // True from the first read: before that, a missing preview proves nothing.
@@ -250,31 +210,26 @@ export default function TicketCapture({
   // The PR, once open: the ticket is shipped (decision 015).
   const [pr, setPr] = useState<Awaited<ReturnType<Window['atelier']['ticketContent']>>['pr']>(null)
   const [prDialogOpen, setPrDialogOpen] = useState(false)
-  // A step that stopped to wait on you (« T'attend »): what it said, and the answer dialog.
-  const [stepWaiting, setStepWaiting] = useState<{ step: string; verdict: string; note: string } | null>(null)
-  const [answeringStep, setAnsweringStep] = useState(false)
-  useEffect(() => {
-    if (!id || typeof window.atelier.routeWaiting !== 'function') return
-    const read = (): void => void window.atelier.routeWaiting(id).then(setStepWaiting)
-    read()
-    const timer = setInterval(read, 3000)
-    return () => clearInterval(timer)
-  }, [id])
-  // The workflows the project checked (« Les workflows »), its default first:
-  // the button launches the default, its menu offers the others.
-  const [workflowNames, setWorkflowNames] = useState<string[]>([])
-  const workflowName = workflowNames[0] ?? ''
-  const projectPath = project?.path ?? ''
-  useEffect(() => {
-    if (!projectPath) return
-    void window.atelier.launchableWorkflows(projectPath).then(setWorkflowNames)
-  }, [projectPath])
   // Launching prepares the worktree before opening the session: the terminal
   // mounts only afterwards, or it would open a second session.
   const [launching, setLaunching] = useState(false)
-  // Show the workflow terminal even if its session is closed: we clicked to
-  // resume it.
-  const [showWorkflow, setShowWorkflow] = useState(false)
+  // What the launch waits for (worktree, env files, installs), polled while it waits. The dialog
+  // shows only if the preparation isn't over: a ticket prepared ahead starts at once.
+  const [preparation, setPreparation] = useState<Preparation | null>(null)
+  const [preparationHidden, setPreparationHidden] = useState(false)
+  useEffect(() => {
+    if (!id || !launching) return
+    let alive = true
+    const poll = (): void => {
+      void window.atelier.preparation(id).then((p) => alive && setPreparation(p))
+    }
+    poll()
+    const timer = setInterval(poll, 400)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [id, launching])
   /** The title as stored: the one typed at creation. */
   const [storedTitle, setStoredTitle] = useState('')
   // Its number in the project: with the prefix, « BAS-12 ».
@@ -316,16 +271,16 @@ export default function TicketCapture({
     return () => ro.disconnect()
   }, [workArea])
   // The ticket's Figma screen and the project's Figma files decide the tools
-  // at the bottom of the bar. The sheet only gives the Browser its first
-  // address, the one written in « Lancer ».
+  // at the bottom of the bar. The foundation gives the Browser its first
+  // address: the `url` of the part seen in the browser (jarvis.yaml).
   const [figmaLink, setFigmaLink] = useState('')
   const [browserAddress, setBrowserAddress] = useState('')
   const projectFigmaFiles = useFigmaFiles(onResume.project)
   const figmaAccounts = useFigmaAccounts()
   useEffect(() => {
     void window.atelier
-      .projectSheet(onResume.project)
-      .then((f) => setBrowserAddress(f ? addressIn(f.launch) : ''))
+      .foundation(onResume.project)
+      .then((r) => setBrowserAddress(r.foundation?.parts.find((p) => p.see === 'browser' && p.url)?.url ?? ''))
       .catch(() => setBrowserAddress(''))
   }, [onResume.project])
   // Bumped when the agent writes — and only the agent. That is what tells
@@ -342,14 +297,14 @@ export default function TicketCapture({
     flashTimer.current = setTimeout(() => setWriting(false), 1600)
   }
   // The cleanup session's id. Not the ticket's: that column keeps the LATEST
-  // session, which may be the workflow's.
+  // session, which may be the ticket session's.
   const [session, setSession] = useState('')
   // Has the cleanup started (or is it to resume)? Mounts its terminal.
   const [started, setStarted] = useState(false)
   // The sheet slides down before disappearing. Without that it vanishes at
   // once, and you no longer know where it came from or where it went.
   const [closing, setClosing] = useState(false)
-  // The ticket's sessions: its cleanup, then its workflow. Each has its
+  // The ticket's sessions: its cleanup, then its ticket session. Each has its
   // terminal, its role and its transcript.
   const [sessions, setSessions] = useState<
     { id: string; phase: SessionPhase; started_at: string; ended_at: string | null }[]
@@ -367,16 +322,9 @@ export default function TicketCapture({
     [rawAsks, sessions],
   )
   const [sessionTab, setSessionTab] = useState<SessionPhase | string>(CLEANUP)
-  // Each atelier session shows in plain words (« Lisible ») or raw
-  // (« Terminal »): the same session, two readings. Readable by default, and
-  // the choice holds per session while the screen is open. A shell only has
-  // its terminal.
-  const [modes, setModes] = useState<Partial<Record<SessionPhase, 'readable' | 'terminal'>>>({})
   // The free terminals open on this ticket: shells in its worktree, for
   // everything done by hand.
   const [shells, setShells] = useState<number[]>([])
-  // Two readings of the same session: what is displayed, and what was said. The
-  // second is summarised, the first hides nothing. The choice is remembered.
   /**
    * Where the session sits: below the ticket, beside it, or depending on room.
    *
@@ -407,6 +355,17 @@ export default function TicketCapture({
   const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
   // The question open right now: its turn and its index.
   const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
+  // A question that arrives opens by itself, once: the session is waiting on you, no need to look
+  // for the button. Closed with « Plus tard », it stays closed until the next question.
+  const shownAsks = useRef(new Set<string>())
+  useEffect(() => {
+    if (openAsk) return
+    const fresh = asks.find((a) => !shownAsks.current.has(a.qid))
+    if (!fresh) return
+    shownAsks.current.add(fresh.qid)
+    const i = fresh.questions.findIndex((_, k) => !(answers[fresh.qid] ?? {})[k])
+    setOpenAsk({ qid: fresh.qid, i: Math.max(0, i) })
+  }, [asks, openAsk, answers])
   // The session shows and hides. Visible by default: it is the one working.
   // But when reading a plan you don't need it, and it took half the screen
   // even when nothing was running.
@@ -461,21 +420,10 @@ export default function TicketCapture({
         // nothing seems to happen.
         if (t.request.trim() !== '') setStarted(true)
       })
-      // A ticket whose workflow was launched opens on ITS session: that is the
-      // one working, from interview to code.
-      const existingWorkflow = await window.atelier.sessionForPhase(ticketId, WORKFLOW)
-      if (!alive) return
-      if (existingWorkflow) setSessionTab(WORKFLOW)
-      // A route ticket opens on its latest step: the one working, or the last to have.
+      // A ticket carried by its session opens on it: that is the one working.
       const steps = await window.atelier.ticketSessions(ticketId)
       if (!alive) return
-      const step = steps.filter((x) => isRouteStep(x.phase) || x.phase === TICKET).at(-1)
-      if (step) setSessionTab(step.phase as SessionPhase)
-      // A running demo comes to the front: it is the one working.
-      const demo = await window.atelier.sessionForPhase(ticketId, DEMO)
-      if (!alive) return
-      // Only an old demo session: in a ticket session, the demo is one of its subagents.
-      if (demo && demo.ended_at === null && !steps.some((x) => x.phase === TICKET)) setSessionTab(DEMO)
+      if (steps.some((x) => x.phase === TICKET)) setSessionTab(TICKET)
 
       // The cleanup. We show it even if it no longer runs, so the panel tells
       // the truth.
@@ -529,7 +477,6 @@ export default function TicketCapture({
         if (!alive) return
         setPreviews(c.previews)
         setPreviewsLoaded(true)
-        setWf(c.workflow)
         setRoutePlan(c.plan ?? '')
         setBoardState(c.boardState)
         setPr(c.pr ?? null)
@@ -538,7 +485,7 @@ export default function TicketCapture({
         // follows.
         setPhase(c.phase)
         setType(c.type)
-        const rendered = withAmendments(c.body, c.amendments)
+        const rendered = c.body
         if (rendered !== ours.current && !editingRef.current) {
           ours.current = rendered
           setFile(rendered)
@@ -612,15 +559,14 @@ export default function TicketCapture({
     }
   }, [id, started])
 
-  const counted = criteria(file)
   useEffect(() => {
     if (!id) return
     // NEVER an empty title: until the agent has written the ticket, its body is
     // empty, and storing that emptiness erased the provisional title taken from
     // the request. A ticket without a title on the board is an unrecognisable card.
     if (title.trim() === '') return
-    void window.atelier.touchTicket(id, title, counted.done, counted.total)
-  }, [id, title, counted.done, counted.total])
+    void window.atelier.touchTicket(id, title)
+  }, [id, title])
 
   // The cleanup tab: as soon as it has a session, or while the ticket is raw.
   const phaseTabs: SessionPhase[] =
@@ -647,11 +593,11 @@ export default function TicketCapture({
 
   /**
    * The tracking section a question is filed under. A question whose session
-   * is not (yet) known goes under the workflow if it is launched — it is the
-   * one asking questions —, otherwise under the cleanup.
+   * is not (yet) known goes under the ticket session if it is launched — it is
+   * the one asking questions —, otherwise under the cleanup.
    */
   const filedUnder = (a: Ask): SessionPhase =>
-    waitingPhase(a) ?? (hasSession(WORKFLOW) ? WORKFLOW : CLEANUP)
+    waitingPhase(a) ?? (hasSession(TICKET) ? TICKET : CLEANUP)
 
   /** The current tab's session id, to read its context window. */
   const tabSessionId =
@@ -667,61 +613,39 @@ export default function TicketCapture({
   /** Has this session existed before? Then it can be reopened. */
   const hasSession = (p: SessionPhase): boolean => sessions.some((x) => x.phase === p)
 
-  /** The workflow session: does it exist, and is it closed? */
-  const hasWorkflow = hasSession(WORKFLOW) || isAlive(WORKFLOW) || showWorkflow
-  const workflowClosed =
-    !isAlive(WORKFLOW) && (sessions.find((x) => x.phase === WORKFLOW)?.ended_at ?? null) !== null
-
-  /** The route (decision 017): its steps that have had a session, and the latest one. */
-  const routeSteps = ROUTE_STEPS.filter((p) => hasSession(p))
-  /** The ticket session (decision 021): the whole route in one conversation. */
+  /** The ticket session (decision 023): the jarvis:ticket skill carries the ticket in it. */
   const hasTicketSession = hasSession(TICKET)
-  // Its verdicts, « started » rows included: the side panel's phases.
-  const [routeVerdicts, setRouteVerdicts] = useState<{ id: number; step: string; verdict: string; at: string }[]>([])
-  useEffect(() => {
-    if (!id || !hasTicketSession || typeof window.atelier.routeVerdicts !== 'function') return
-    const read = (): void => void window.atelier.routeVerdicts(id).then(setRouteVerdicts)
-    read()
-    const timer = setInterval(read, 3000)
-    return () => clearInterval(timer)
-  }, [id, hasTicketSession])
-  const currentStep = (sessions.filter((x) => isRouteStep(x.phase)).at(-1)?.phase ?? null) as RouteStep | null
-  const stepAlive = (currentStep !== null && isAlive(currentStep)) || isAlive(TICKET)
-  /** Has the work started, by the route or by an old workflow? */
-  const hasWork = hasWorkflow || routeSteps.length > 0 || hasTicketSession
+  const stepAlive = isAlive(TICKET)
+  /** Has the work started? */
+  const hasWork = hasTicketSession
 
-
-  // The session tabs: the cleanup, then the workflow once launched.
+  // The session tabs: the cleanup, then the ticket session once launched.
   const sessionTabs: SessionPhase[] = [
     ...phaseTabs,
-    ...(hasWorkflow && !stowed.includes(WORKFLOW) ? [WORKFLOW] : []),
-    // The route's steps, one tab each, once they have had a session.
-    ...routeSteps.filter((p) => !stowed.includes(p)),
     ...(hasTicketSession && !stowed.includes(TICKET) ? [TICKET] : []),
-    // The demo, once it has had a session: the queue opens it.
-    ...(hasSession(DEMO) && !stowed.includes(DEMO) ? [DEMO] : []),
   ]
   const hasTabs = sessionTabs.length > 0 || shells.length > 0
 
   /**
-   * Launch the workflow: the main process prepares the worktree and opens the
-   * session; the terminal mounts AFTERWARDS and reattaches to it. Mounted
-   * before, it would have opened a second one.
+   * Launch the ticket session: the main process prepares the worktree and
+   * opens the session; the terminal mounts AFTERWARDS and reattaches to it.
+   * Mounted before, it would have opened a second one.
    */
-  const startWorkflow = (workflow?: string): void => {
+  const startTicket = (): void => {
     if (!id || launching) return
     setFailure(null)
+    setPreparation(null)
+    setPreparationHidden(false)
     setLaunching(true)
-    setStowed((l) => l.filter((x) => x !== WORKFLOW && x !== TICKET && !isRouteStep(x)))
-    setSessionTab(hasSession(WORKFLOW) ? WORKFLOW : TICKET)
+    setStowed((l) => l.filter((x) => x !== TICKET))
+    setSessionTab(TICKET)
     setSessionVisible(true)
-    void window.atelier.startWorkflow(id, workflow).then(async (r) => {
+    void window.atelier.startTicket(id).then(async (r) => {
       setLaunching(false)
       if (!r.ok) {
         setFailure(r.reason)
         return
       }
-      setShowWorkflow(true)
       const t = await window.atelier.ticket(id)
       if (t?.worktree) setWorktree({ path: t.worktree, branch: t.branch })
     })
@@ -732,8 +656,9 @@ export default function TicketCapture({
    *
    * Not for the cleanup: it runs alone, in a few seconds, and you watch the
    * ticket fill up, not its console. Its terminal icon, in the tracking panel,
-   * reopens it for whoever wants to watch. The workflow shows as soon as it is
-   * launched: its terminal is where it works, and where it hands back control.
+   * reopens it for whoever wants to watch. The ticket session shows as soon as
+   * it is launched: its terminal is where it works, and where it hands back
+   * control.
    */
   const sessionBlockShown =
     sessionVisible &&
@@ -744,23 +669,17 @@ export default function TicketCapture({
   // it reopens its conversation at its prompt, and the kickoff is only set
   // for a new session. One more button for that protected against nothing.
   const isShell = typeof sessionTab === 'string' && sessionTab.startsWith('shell')
-  const mode = isShell ? 'terminal' : (modes[sessionTab as SessionPhase] ?? 'readable')
+  const ticketTab = sessionTab === TICKET && !!id
+  const ticketThread = useSessionThread(id ?? '', TICKET, isBusy(TICKET), ticketTab)
+  // Read whatever the tab: its « waiting » sentence goes in the header's banner.
+  const questTop = useTop(id ?? '', !!id)
   const terminalShown =
     isShell ||
-    // The workflow does not reopen on its own once closed: mounting its terminal
-    // would resume it, and a ticket « à vérifier » would restart without being
-    // asked. We show it alive, open, or when we clicked to resume.
     (sessionTab === TICKET
       ? // The ticket session reopens on its own when the ticket is on screen
         // (Theo, 2026-10-12): mounting its terminal resumes its conversation,
         // and you talk to it without a click.
         isAlive(TICKET) || hasTicketSession
-      : sessionTab === DEMO || isRouteStep(sessionTab)
-      ? // A demo, a route step, never reopen from the screen: only while alive.
-        // A finished step is read in its readable view; « Lancer » resumes the route.
-        isAlive(sessionTab as SessionPhase)
-      : sessionTab === WORKFLOW
-      ? !launching && (isAlive(WORKFLOW) || showWorkflow || (hasSession(WORKFLOW) && !workflowClosed))
       : (sessionTab === CLEANUP && started) ||
         isAlive(sessionTab as SessionPhase) ||
         hasSession(sessionTab as SessionPhase))
@@ -822,49 +741,42 @@ export default function TicketCapture({
     if (closing) return
     if (!id) return exit(onClose)
     if (isEmpty) void window.atelier.deleteTicket(id)
-    else void window.atelier.touchTicket(id, title, counted.done, counted.total)
+    else void window.atelier.touchTicket(id, title)
     exit(onClose)
   }
 
 
   /**
-   * Stop the confirmed session. A stopped workflow moves the ticket to
-   * « à vérifier »; the demo and the cleanup keep what they did.
+   * Stop the confirmed session. The ticket session and the cleanup keep what
+   * they did.
    */
   const stopSession = (): void => {
     const p = stopRequest
     setStopRequest(null)
     if (!p || !id) return
-    if (p === WORKFLOW) setShowWorkflow(false)
     void window.atelier.closeTerminal(keyOf(p))
   }
-  // The workflow starts once the ticket is cleaned up, and only once.
-  // The route resumes from « Lancer » once it waits on you (a question in the
-  // ticket, a stop, two failed rounds): never while a step works.
-  const canLaunch =
-    phase !== 'raw' &&
-    !hasWorkflow &&
-    !stepAlive &&
-    (routeSteps.length === 0 || boardState?.state === 'waitingOnYou')
+  // The ticket session starts once the ticket is cleaned up; « Lancer » resumes
+  // it when its terminal is closed, never while it runs.
+  const canLaunch = phase !== 'raw' && !stepAlive
   // Stopping means cutting: the button only exists while the session runs, and
   // it asks for confirmation, saying what will be cut. « Terminer » suggested a
   // clean finish; it closed the session mid-work.
-  // In the header and the palette: the workflow. In the session bar: the tab's
+  // In the header and the palette: the ticket session. In the session bar: the tab's
   // session, WHATEVER ITS STATE — busy, idle, or waiting on you with a
   // question. A waiting session is still running.
-  const canStop = isAlive(WORKFLOW) || stepAlive
-  /** What « Arrêter » cuts from the header: the workflow, or the route's working step. */
-  const workPhase: SessionPhase = stepAlive && currentStep ? currentStep : WORKFLOW
+  const canStop = stepAlive
+  /** What « Arrêter » cuts from the header: the ticket session. */
+  const workPhase: SessionPhase = TICKET
   /** The session whose stop is being confirmed, or null. */
   const [stopRequest, setStopRequest] = useState<SessionPhase | null>(null)
-  const workflowLabel = wf?.name || workflowName || SESSION_NAMES[WORKFLOW]
-  const sessionName = (p: SessionPhase): string => (p === WORKFLOW ? workflowLabel : SESSION_NAMES[p])
+  const sessionName = (p: SessionPhase): string => SESSION_NAMES[p]
 
   /** What stopping will cut, spelled out, from the real state. */
   const stopTarget = stopRequest ?? workPhase
   const stopConsequences: string[] = [
     ...(isBusy(stopTarget) ? [t('ticketCapture.stop.busy')] : []),
-    ...(stopTarget === WORKFLOW && (boardState?.subagents ?? 0) > 0
+    ...(stopTarget === TICKET && (boardState?.subagents ?? 0) > 0
       ? [t('ticketCapture.stop.subagents', { count: boardState!.subagents })]
       : []),
     ...(asks.some((a) => waitingPhase(a) === stopTarget)
@@ -891,12 +803,11 @@ export default function TicketCapture({
    */
   const sessionState = (p: SessionPhase): StateName => {
     if (asks.some((a) => filedUnder(a) === p)) return 'waitingOnYou'
-    if (isBusy(p) || ((p === WORKFLOW || p === TICKET || isRouteStep(p)) && isAlive(p) && (boardState?.subagents ?? 0) > 0)) return 'active'
+    if (isBusy(p) || (p === TICKET && isAlive(p) && (boardState?.subagents ?? 0) > 0)) return 'active'
     if (isAlive(p)) return 'pending'
     if (p === CLEANUP) return phase !== 'raw' ? 'done' : hasSession(p) ? 'stopped' : 'pending'
     if (!hasSession(p)) return 'pending'
-    if (p === DEMO || p === TICKET || isRouteStep(p)) return 'done'
-    return workflowClosed ? 'done' : 'stopped'
+    return 'done'
   }
   const SESSION_LABELS: Partial<Record<StateName, string>> = {
     pending: t('ticketCapture.sessionStates.idle'),
@@ -904,9 +815,9 @@ export default function TicketCapture({
   }
 
   // ── The header's figures, like a PR page ──────────────────────────────────
-  const workflowSession = sessions.filter((x) => x.phase === WORKFLOW || x.phase === TICKET || isRouteStep(x.phase)).at(-1)
-  const workflowContext = useContextWindow(workflowSession?.id ?? '')
-  const usage = useSessionUsage(workflowSession?.id ?? '')
+  const workSession = sessions.filter((x) => x.phase === TICKET).at(-1)
+  const workContext = useContextWindow(workSession?.id ?? '')
+  const usage = useSessionUsage(workSession?.id ?? '')
   /** What the model read or wrote for the first time, excluding cache rereads. */
   const freshTokens = (u: { input: number; cache: number; output: number }): number => u.input + u.cache + u.output
   const tabContext = useContextWindow(isShellTab(sessionTab) ? '' : tabSessionId)
@@ -924,17 +835,17 @@ export default function TicketCapture({
       clearInterval(t)
     }
   }, [worktree?.path])
-  // The work duration: the workflow session's, from its opening to its closing
+  // The work duration: the ticket session's, from its opening to its closing
   // (or to now if it is still alive).
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    if (!workflowSession || workflowSession.ended_at) return
+    if (!workSession || workSession.ended_at) return
     const t = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(t)
-  }, [workflowSession?.id, workflowSession?.ended_at])
-  const workDuration = workflowSession
-    ? Date.parse(workflowSession.ended_at ?? '') - Date.parse(workflowSession.started_at) ||
-      now - Date.parse(workflowSession.started_at)
+  }, [workSession?.id, workSession?.ended_at])
+  const workDuration = workSession
+    ? Date.parse(workSession.ended_at ?? '') - Date.parse(workSession.started_at) ||
+      now - Date.parse(workSession.started_at)
     : null
 
   const stats: { key: string; content: React.ReactNode; title: string }[] = [
@@ -1005,8 +916,8 @@ export default function TicketCapture({
           },
         ]
       : []),
-    ...(workflowContext && workflowContext.cost > 0
-      ? [{ key: 'cout', content: dollars(workflowContext.cost), title: t('ticketCapture.stats.cost') }]
+    ...(workContext && workContext.cost > 0
+      ? [{ key: 'cout', content: dollars(workContext.cost), title: t('ticketCapture.stats.cost') }]
       : []),
   ]
 
@@ -1015,8 +926,8 @@ export default function TicketCapture({
   const hasDemo = !!demoFacts && demoFacts.state !== 'none'
 
   // ── The views that appear on their own ────────────────────────────────────
-  // A preview a session puts up, the journal when coding starts, the demo when
-  // it gets queued: each opens once, without coming to the front.
+  // A preview a session puts up, the demo once
+  // it has a test plan: each opens once, without coming to the front.
   // Once closed, it does not come back alone — the toolbar and « + » reopen it.
   const previewIds = previews.map((a) => a.id).join(',')
   useEffect(() => {
@@ -1025,32 +936,36 @@ export default function TicketCapture({
     setDisp((d0) => {
       let d = pruneViews(d0, (v) => !v.startsWith('view:') || existing.has(v))
       for (const v of existing) d = autoOpen(d, v)
-      if (wf?.journal) d = autoOpen(d, 'journal')
       if (hasDemo) d = autoOpen(d, 'demo')
       return JSON.stringify(d) === JSON.stringify(d0) ? d0 : d
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewsLoaded, previewIds, !!wf?.journal, hasDemo])
+  }, [previewsLoaded, previewIds, hasDemo])
 
   /** Go back to the initial layout, without bringing back what was closed. */
   const resetLayout = (): void => setDisp((d) => ({ ...initialLayout(), known: d.known }))
   /** Does a view still exist? A preview may have been deleted. */
   const viewExists = (v: View): boolean => !v.startsWith('view:') || previews.some((a) => `view:${a.id}` === v)
-  const demoRunning = demoFacts?.state === 'running' || demoFacts?.state === 'idle'
-  // It can be launched by hand once the ticket has its worktree; it then jumps
-  // the queue, without cutting the one running.
-  const canLaunchDemo = !!worktree && !demoRunning
-  const startDemo = (): void => {
-    if (!id) return
-    show('demo')
-    void window.atelier.startDemo(id).then((r) => !r.ok && setFailure(r.reason))
-  }
 
   // ── The PR (decision 015) ─────────────────────────────────────────────────
   // To review, demo passed — or a ticket from before the demo, which has none —,
-  // and no PR yet: that is the ticket's main action.
+  // and no PR yet: that is the ticket's main action. The session may also declare the ticket ready
+  // untested (you asked for a PR on hold): the PR is still your click, and its dialog says so.
+  const readyUntested = questTop?.life?.state === 'ready' && hasDemo && demoFacts?.state !== 'passed'
   const canShip =
-    !!id && !!worktree && !pr && boardState?.state === 'toReview' && (demoFacts?.state === 'passed' || !hasDemo)
+    !!id &&
+    !!worktree &&
+    !pr &&
+    boardState?.state === 'toReview' &&
+    (demoFacts?.state === 'passed' || !hasDemo || readyUntested)
+  // Ready to ship: the PR's preview opens by itself, once per ticket — the button in the header
+  // was easy to miss once every step was ticked.
+  const shippableShown = useRef(new Set<string>())
+  useEffect(() => {
+    if (!canShip || !id || shippableShown.current.has(id)) return
+    shippableShown.current.add(id)
+    setPrDialogOpen(true)
+  }, [canShip, id])
   const prButton = (
     <Button size="sm" className="h-7" onClick={() => setPrDialogOpen(true)} title={t('ticketCapture.pr.buttonTitle')}>
       <GitPullRequest className="size-3.5" />
@@ -1092,13 +1007,31 @@ export default function TicketCapture({
         )
       }
     />
-  ) : demoFacts?.state === 'waitingOnYou' ? (
-    /* The demo blocked, or failed twice: the ticket waits on you, and we say
-       on which step — without having to open the tab to find out. */
+  ) : questTop?.life?.state === 'waiting' && questTop.life.note ? (
+    /* The session waits on a gesture only you can make (deploy, plug a phone, apply a migration):
+       its own sentence, where one acts, whatever the tab. */
     <Banner
-      title={
-        demoFacts.step?.status === 'failed' ? t('ticketCapture.demo.failedTwice') : t('ticketCapture.demo.blocked')
+      title={t('ticketCapture.waitingOnYou')}
+      detail={questTop.life.note}
+      action={
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7"
+          onClick={() => {
+            setSessionTab(TICKET)
+            setSessionVisible(true)
+          }}
+        >
+          {t('ticketCapture.openSession')}
+        </Button>
       }
+    />
+  ) : demoFacts?.state === 'blocked' ? (
+    /* The demo blocked: we say on which step — without having to open the tab
+       to find out. */
+    <Banner
+      title={t('ticketCapture.demo.blocked')}
       detail={
         demoFacts.summary
           ? demoFacts.summary
@@ -1112,70 +1045,21 @@ export default function TicketCapture({
         </Button>
       }
     />
-  ) : stepWaiting ? (
-    /* A step stopped on a question only you can settle: what it asks, and the answer. */
-    <Banner
-      title={t('stepAnswer.banner', { step: t(`stepAnswer.step.${stepWaiting.step as 'plan'}`) })}
-      detail={stepWaiting.note.split('\n')[0]}
-      action={
-        <Button size="sm" className="h-7" onClick={() => setAnsweringStep(true)}>
-          {t('stepAnswer.answer')}
-        </Button>
-      }
-    />
-  ) : demoFacts?.state === 'idle' ? (
-    <Banner
-      title={t('ticketCapture.demo.stoppedTitle')}
-      detail={t('ticketCapture.demo.stoppedDetail')}
-      action={
-        <Button size="sm" variant="outline" className="h-7" onClick={() => toggleTerminal(hasTicketSession ? TICKET : DEMO)}>
-          {t('ticketCapture.demo.seeSession')}
-        </Button>
-      }
-    />
   ) : null
 
   // ── The current actions, on the right of the header ───────────────────────
   const canCleanup = phase === 'raw' && !hasSession(CLEANUP) && !isAlive(CLEANUP)
-  const otherWorkflows = workflowNames.slice(1)
   const launchButton = (
-    <div className="flex items-center">
-      <Button
-        size="sm"
-        className={cn('h-7', otherWorkflows.length > 0 && !launching && 'rounded-r-none')}
-        onClick={() => startWorkflow()}
-        disabled={launching || !project}
-        title={t('ticketCapture.launch.title', { name: workflowName })}
-      >
-        <Play className="size-3 fill-current" />
-        {launching ? t('ticketCapture.launch.preparing') : t('ticketCapture.launch.button')}
-        {!launching && workflowName && <span className="lueur font-normal">{workflowName}</span>}
-      </Button>
-      {/* The other workflows the project checked: the default stays one click. */}
-      {otherWorkflows.length > 0 && !launching && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="sm"
-              className="h-7 rounded-l-none border-l border-l-background/20 px-1.5"
-              disabled={!project}
-              aria-label={t('ticketCapture.launch.others')}
-              title={t('ticketCapture.launch.others')}
-            >
-              <ChevronDown className="size-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            {otherWorkflows.map((n) => (
-              <DropdownMenuItem key={n} onSelect={() => startWorkflow(n)}>
-                <Play className="size-3" />
-                {t('ticketCapture.palette.launch', { name: n })}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-    </div>
+    <Button
+      size="sm"
+      className="h-7"
+      onClick={() => startTicket()}
+      disabled={launching || !project}
+      title={t('ticketCapture.launch.title')}
+    >
+      <Play className="size-3 fill-current" />
+      {launching ? t('ticketCapture.launch.preparing') : t('ticketCapture.launch.button')}
+    </Button>
   )
   const stopButton = (p: SessionPhase): React.ReactNode => (
     <Button
@@ -1301,21 +1185,16 @@ export default function TicketCapture({
   /**
    * The properties panel, on the right (the top bar's button collapses it).
    * What the header does not say, and nothing it does say: the sessions and
-   * their access, the subagents, the base, the worktree. The workflow stage is
-   * in the header (the progress), its name in the session tab, the repo in the
+   * their access, the subagents, the base, the worktree. The ticket's stage is
+   * in the header (the progress), the session's name in its tab, the repo in the
    * project's tooltip. Linear style: grey label, value, mono for the machine.
    */
 
   const propertiesPanel = rightPanel ? (
     <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-surface-panneau">
       <PropertyGroup title={t('ticketCapture.properties.sessions')}>
-        {([
-          CLEANUP,
-          ...(hasTicketSession ? [TICKET] : routeSteps.length > 0 ? routeSteps : [WORKFLOW]),
-          ...(hasSession(DEMO) ? [DEMO] : []),
-        ] as SessionPhase[]).map((p) => {
-          const openable =
-            p === WORKFLOW ? hasWorkflow : p === DEMO || p === TICKET || isRouteStep(p) ? true : phase === 'raw' || hasSession(p)
+        {([CLEANUP, TICKET] as SessionPhase[]).map((p) => {
+          const openable = p === TICKET ? hasTicketSession : phase === 'raw' || hasSession(p)
           const shown = sessionBlockShown && sessionTab === p
           const e = sessionState(p)
           return (
@@ -1343,16 +1222,6 @@ export default function TicketCapture({
             </Property>
           )
         })}
-        {/* The ticket session's phases: the overview stays when the session is hidden. */}
-        {hasTicketSession && (
-          <div className="ml-2 border-l pl-1.5">
-            {phaseStatesOf(routeVerdicts, demoFacts).map((x) => (
-              <Property key={x.label} name={x.label}>
-                <StateLabel state={x.state} label={x.word} muted />
-              </Property>
-            ))}
-          </div>
-        )}
         {boardState && boardState.subagents > 0 && (
           <Property name={t('ticketCapture.properties.subagents')} mono>
             {boardState.subagents}
@@ -1438,8 +1307,8 @@ export default function TicketCapture({
         setDisp(toggleSplit)
         return
       }
-      // ⌥1…⌥6: the documents. Not in a field, where ⌥ types a character.
-      if (e.altKey && !meta && /^Digit[1-6]$/.test(e.code) && !editable(e.target)) {
+      // ⌥1…⌥4: the documents. Not in a field, where ⌥ types a character.
+      if (e.altKey && !meta && /^Digit[1-4]$/.test(e.code) && !editable(e.target)) {
         e.preventDefault()
         show(DOCUMENTS[Number(e.code.slice(5)) - 1])
         return
@@ -1461,23 +1330,6 @@ export default function TicketCapture({
   const stopNotice = (() => {
     if (!id || isShell) return null
     const p = sessionTab as SessionPhase
-    if (p === WORKFLOW && launching) return null
-    // A finished demo is not resumed: the next one is a new session.
-    if (p === DEMO) return null
-    if (p === WORKFLOW && workflowClosed && !showWorkflow)
-      return {
-        state: 'done' as StateName,
-        text: t('ticketCapture.notice.workflowDone'),
-        buttonLabel: t('ticketCapture.notice.resumeConversation'),
-        run: () => {
-          // The dead terminal is still in memory: remove it, so the remount
-          // resumes the session.
-          void window.atelier.closeTerminal(keyOf(WORKFLOW)).then(() => {
-            setShowWorkflow(true)
-            setRestartCount((n) => n + 1)
-          })
-        },
-      }
     if (terminalShown && !isAlive(p))
       return {
         state: 'stopped' as StateName,
@@ -1491,57 +1343,18 @@ export default function TicketCapture({
     return null
   })()
 
-  /** The ticket, the plan or the journal, at reading width. */
-  const readingPane = (tab: 'ticket' | 'plan' | 'journal'): React.ReactNode => (
+  /** The ticket or the plan, at reading width. */
+  const readingPane = (tab: 'ticket' | 'plan'): React.ReactNode => (
     <ScrollArea className="min-h-0 w-full flex-1">
       {/* The reading width, not the window's. */}
       <div className="mesure min-w-0 px-6 py-5">
-        {wf && (tab === 'plan' || tab === 'journal') ? (
-          /* The WORKFLOW's documents, read-only: the atelier reads
-             them, it does not rewrite them (decision 011). */
-          (() => {
-            const doc = tab === 'plan' ? wf.plan : wf.journal
-            if (!doc)
-              return (
-                <p className="text-ui text-muted-foreground">
-                  {tab === 'plan'
-                    ? t('ticketCapture.reading.noPlan')
-                    : t('ticketCapture.reading.noJournal')}
-                </p>
-              )
-            return (
-              <>
-                <p className="mb-4 flex items-center gap-2 text-note text-muted-foreground">
-                  <Copyable text={doc.path} className="-mx-1">
-                    {doc.path.replace(/^\/Users\/[^/]+/, '~')}
-                  </Copyable>
-                  {wf.journal?.isCopy && tab === 'journal' && (
-                    <span>{t('ticketCapture.reading.journalCopy')}</span>
-                  )}
-                </p>
-                <Document
-                  key={tab}
-                  /* A journal is one line per event, with no blank
-                     line: in Markdown, they would merge into one
-                     paragraph. */
-                  text={
-                    tab === 'journal'
-                      ? doc.text.replace(/\n(?=[^\n])/g, '\n\n')
-                      : doc.text
-                  }
-                  readOnly
-                  onChange={() => {}}
-                />
-              </>
-            )
-          })()
-        ) : tab === 'plan' && routePlan.trim() ? (
-          <Document key="plan" text={routePlan} readOnly onChange={() => {}} />
-        ) : tab === 'plan' || tab === 'journal' ? (
+        {tab === 'plan' && routePlan.trim() ? (
+          <PlanView key={id} text={routePlan} document={<Document key="plan" text={routePlan} readOnly onChange={() => {}} />} />
+        ) : tab === 'plan' ? (
           <p className="text-ui text-muted-foreground">
             {phase === 'raw'
               ? t('ticketCapture.reading.planAfterCleanup')
-              : t('ticketCapture.reading.planLaunch', { name: workflowLabel })}
+              : t('ticketCapture.reading.planLaunch')}
           </p>
         ) : body.trim() === '' ? (
           isBusy(CLEANUP) ? (
@@ -1586,7 +1399,7 @@ export default function TicketCapture({
     if ((DOCUMENTS as readonly string[]).includes(v)) {
       const d = v as TicketDocument
       const dimmed =
-        d === 'plan' ? !wf?.plan && !routePlan.trim() : d === 'journal' ? !wf?.journal : d === 'demo' ? !hasDemo : false
+        d === 'plan' ? !routePlan.trim() : d === 'demo' ? !hasDemo : false
       return {
         id: v,
         name: DOCUMENT_NAMES[d],
@@ -1594,9 +1407,22 @@ export default function TicketCapture({
         shortcut: documentShortcut(d),
         category: 'document',
         dimmed,
+        // Where one acts: a plan to test, or a blocked demo, is said in colour and in words on the tab
+        // itself — it's where the ticket gets unblocked. Otherwise a grey reminder.
         badge:
-          d === 'demo' && demoFacts && demoFacts.state !== 'none' && demoFacts.state !== 'upcoming' ? (
-            <StateLabel state={DEMO_TAB_STATES[demoFacts.state]} showWord={false} muted />
+          d === 'demo' && demoFacts && demoFacts.state !== 'none' ? (
+            demoFacts.state === 'toTest' || demoFacts.state === 'blocked' ? (
+              <StateLabel
+                state={DEMO_TAB_STATES[demoFacts.state]}
+                label={
+                  demoFacts.state === 'toTest'
+                    ? t('ticketCapture.demo.toTestTab', { done: demoFacts.done, total: demoFacts.total })
+                    : t('ticketCapture.demo.blockedTab')
+                }
+              />
+            ) : (
+              <StateLabel state={DEMO_TAB_STATES[demoFacts.state]} showWord={false} muted />
+            )
           ) : undefined,
       }
     }
@@ -1616,10 +1442,10 @@ export default function TicketCapture({
 
   /** What a view shows. */
   const viewContent = (v: View): React.ReactNode => {
-    if (v === 'ticket' || v === 'plan' || v === 'journal') return readingPane(v)
+    if (v === 'ticket' || v === 'plan') return readingPane(v)
     if (v === 'changes') return <Changes cwd={workDir} />
-    if (v === 'files') return <RepoTree cwd={workDir} />
-    if (v === 'demo') return id ? <Demo ticket={id} canLaunch={canLaunchDemo} /> : null
+    if (v === 'demo')
+      return id ? <Demo ticket={id} beforeTest={questTop?.life?.state === 'to_test' ? questTop.life.note : ''} /> : null
     if (v === 'figma') return <FigmaView choices={designs} ticket={id ?? ''} accounts={figmaAccounts} />
     if (v === 'browser') return <Browser url={browserAddress} ticket={id ?? ''} />
     if (v === 'simulator')
@@ -1806,26 +1632,17 @@ export default function TicketCapture({
         : []),
       ...(canLaunch
         ? [
-            { id: 'lancer', name: t('ticketCapture.palette.launch', { name: workflowName }), icon: 'launch' as const, run: () => startWorkflow() },
-            ...otherWorkflows.map((n) => ({
-              id: `lancer-${n}`,
-              name: t('ticketCapture.palette.launchOther', { name: n }),
-              icon: 'launch' as const,
-              run: () => startWorkflow(n),
-            })),
+            { id: 'lancer', name: t('ticketCapture.palette.launch'), icon: 'launch' as const, run: () => startTicket() },
           ]
         : []),
       ...(canStop
-        ? [{ id: 'arreter', name: t('ticketCapture.palette.stopWorkflow'), icon: 'stop' as const, run: () => setStopRequest(workPhase) }]
+        ? [{ id: 'arreter', name: t('ticketCapture.palette.stop'), icon: 'stop' as const, run: () => setStopRequest(workPhase) }]
         : []),
       ...(canShip
         ? [{ id: 'pr', name: t('ticketCapture.palette.ship'), icon: 'pr' as const, run: () => setPrDialogOpen(true) }]
         : []),
       ...(pr
         ? [{ id: 'voir-pr', name: t('ticketCapture.palette.openPr', { number: pr.number }), icon: 'pr' as const, run: () => window.open(pr.url) }]
-        : []),
-      ...(canLaunchDemo && hasWork
-        ? [{ id: 'demo', name: t('ticketCapture.palette.launchDemo'), icon: 'launch' as const, run: startDemo }]
         : []),
       ...(turn
         ? [
@@ -1996,11 +1813,10 @@ export default function TicketCapture({
                 <div className="flex h-full flex-col overflow-hidden bg-surface-panneau">
                   {/* The session tab bar: one tab per session, its state with
                       the design language's component; then the gauge,
-                      Lisible / Terminal, Arrêter and the menu. A tab never
-                      wraps: it truncates, and the row scrolls if it
-                      overflows. On the right, when room runs out (container
-                      queries on the bar), the gauge switches to a percentage,
-                      then the labels to icons. */}
+                      Arrêter and the menu. A tab never wraps: it truncates,
+                      and the row scrolls if it overflows. On the right, when
+                      room runs out (container queries on the bar), the gauge
+                      switches to a percentage, then the labels to icons. */}
                   <div className="@container flex h-9 shrink-0 items-stretch bg-surface-cadre pr-1.5 shadow-[inset_0_-1px_0_var(--border)]">
                     <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
                     {sessionTabs.map((p) => {
@@ -2010,9 +1826,8 @@ export default function TicketCapture({
                           key={p}
                           isActive={sessionTab === p}
                           onSelect={() => setSessionTab(p)}
-                          name={p === WORKFLOW ? workflowLabel : SESSION_NAMES[p]}
+                          name={SESSION_NAMES[p]}
                           icon={<StateLabel state={e} showWord={false} label={SESSION_LABELS[e]} muted />}
-                          mono={p === WORKFLOW}
                           dimmed={!hasSession(p)}
                           closeTitle={t('ticketCapture.sessionBar.removeTab')}
                           onClose={() => {
@@ -2066,40 +1881,8 @@ export default function TicketCapture({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5 pl-2">
-                      {!isShell && <ContextGauge c={tabContext} />}
-
-                      {/* Lisible or Terminal: the same session, plain or raw.
-                          Toggling does not touch the terminal, which stays
-                          mounted underneath. A shell only has its terminal. */}
-                      {!isShell && (
-                        <div className="flex h-7 items-center rounded-md border p-0.5 text-note">
-                          {(
-                            [
-                              { id: 'readable', name: t('ticketCapture.sessionBar.readable'), Icon: AlignLeft },
-                              { id: 'terminal', name: t('ticketCapture.sessionBar.terminalMode'), Icon: TerminalIcon },
-                            ] as const
-                          ).map((x) => (
-                            <button
-                              key={x.id}
-                              title={x.name}
-                              aria-label={x.name}
-                              onClick={() =>
-                                setModes((s) => ({ ...s, [sessionTab as SessionPhase]: x.id }))
-                              }
-                              aria-pressed={mode === x.id}
-                              className={cn(
-                                'flex h-full items-center whitespace-nowrap rounded px-2 transition-colors @max-[640px]:px-1.5',
-                                mode === x.id
-                                  ? 'bg-accent font-medium text-foreground'
-                                  : 'text-muted-foreground hover:text-foreground',
-                              )}
-                            >
-                              <x.Icon className="hidden size-3.5 @max-[640px]:block" />
-                              <span className="@max-[640px]:hidden">{x.name}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                      {/* The ticket session carries it as its life bar, at the bottom: one place for the number. */}
+                      {!isShell && sessionTab !== TICKET && <ContextGauge c={tabContext} />}
 
                       {!isShell &&
                         isAlive(sessionTab as SessionPhase) &&
@@ -2153,7 +1936,7 @@ export default function TicketCapture({
                           {/* A resumed session replays the role it had at
                               start: starting over is the ONLY way to make it
                               hear a corrected role. */}
-                          {!isShell && sessionTab !== DEMO && (
+                          {!isShell && (
                             <DropdownMenuItem
                               onSelect={() => {
                                 const p = sessionTab as SessionPhase
@@ -2185,21 +1968,18 @@ export default function TicketCapture({
                     </div>
                   )}
 
-                  {/* One OR the other, full width: we toggle, we don't crop. */}
+                  {ticketTab && hasSession(TICKET) && (
+                    <QuestTop chapters={ticketThread.chapters} now={ticketThread.now} state={questTop?.life?.state ?? ''} />
+                  )}
+                  {/* The terminal, full width: how one talks to the session. */}
                   <div className="relative min-h-0 min-w-0 flex-1">
                     {id && !terminalShown && !stopNotice && (
                       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                        {sessionTab === DEMO ? (
-                          <p className="text-ui text-muted-foreground">
-                            {t('ticketCapture.empty.demoClosed')}
-                          </p>
-                        ) : sessionTab === WORKFLOW || isRouteStep(sessionTab) ? (
+                        {sessionTab === TICKET ? (
                           <p className="text-ui text-muted-foreground">
                             {launching
                               ? t('ticketCapture.empty.preparingWorktree')
-                              : isRouteStep(sessionTab) && hasSession(sessionTab)
-                                ? t('ticketCapture.empty.stepDone')
-                                : t('ticketCapture.empty.noSession')}
+                              : t('ticketCapture.empty.noSession')}
                           </p>
                         ) : (
                           <>
@@ -2217,9 +1997,6 @@ export default function TicketCapture({
                         )}
                       </div>
                     )}
-                    {/* The readable view COVERS the terminal, which stays
-                        mounted underneath: unmounting it would detach the
-                        pseudo-terminal on every toggle. */}
                     {id && terminalShown && (
                       <div className="h-full">
                         <Terminal
@@ -2233,22 +2010,15 @@ export default function TicketCapture({
                           active={!!project}
                           session={sessionTab === CLEANUP ? session || undefined : undefined}
                           onSession={rememberSession}
+                          onOpenInside={(u) => {
+                            setBrowserAddress(u)
+                            show('browser')
+                          }}
                         />
                       </div>
                     )}
-                    {id &&
-                      !isShell &&
-                      mode === 'readable' &&
-                      (terminalShown || hasSession(sessionTab as SessionPhase)) && (
-                        <div className="absolute inset-0 z-10">
-                          <ReadableView
-                            ticket={id}
-                            phase={sessionTab as SessionPhase}
-                            working={isBusy(sessionTab as SessionPhase)}
-                          />
-                        </div>
-                      )}
                   </div>
+                  {ticketTab && hasSession(TICKET) && <QuestBottom top={questTop} chapters={ticketThread.chapters} />}
                 </div>
               </ResizablePanel>
             </>
@@ -2283,26 +2053,11 @@ export default function TicketCapture({
           )
         })()}
 
-      {id && answeringStep && stepWaiting && (
-        <StepAnswerDialog
-          step={stepWaiting.step}
-          note={stepWaiting.note}
-          onClose={() => setAnsweringStep(false)}
-          onSend={async (text) => {
-            const r = await window.atelier.routeAnswer(id, text)
-            if (!r.ok) return
-            setAnsweringStep(false)
-            setStepWaiting(null)
-            // The step starts again, told the person may have answered in the ticket.
-            startWorkflow()
-          }}
-        />
-      )}
-
       {id && (
         <PrDialog
           ticket={id}
           open={prDialogOpen}
+          untested={readyUntested && demoFacts ? { done: demoFacts.done, total: demoFacts.total } : null}
           onClose={() => setPrDialogOpen(false)}
           onOpened={(r) => {
             setPrDialogOpen(false)
@@ -2312,6 +2067,11 @@ export default function TicketCapture({
       )}
 
       {/* Stopping cuts work that may be in progress: we say what, beforehand. */}
+      <PreparationDialog
+        preparation={preparation}
+        open={launching && mustWait(preparation) && !preparationHidden}
+        onHide={() => setPreparationHidden(true)}
+      />
       <AlertDialog open={stopRequest !== null} onOpenChange={(o) => !o && setStopRequest(null)}>
         <AlertDialogContent onKeyDown={submitOnCmdEnter(stopSession)}>
           <AlertDialogHeader>
@@ -2350,9 +2110,7 @@ const isShellTab = (o: string): boolean => o.startsWith('shell')
 const DOCUMENT_ICONS: Record<TicketDocument, LucideIcon> = {
   ticket: FileText,
   plan: ListChecks,
-  journal: ScrollText,
   changes: GitCompareArrows,
-  files: FolderTree,
   demo: CirclePlay,
 }
 
@@ -2360,9 +2118,7 @@ const DOCUMENT_ICONS: Record<TicketDocument, LucideIcon> = {
 const OPEN_DOCUMENT_LABELS: Record<TicketDocument, string> = {
   ticket: t('ticketCapture.openDocument.ticket'),
   plan: t('ticketCapture.openDocument.plan'),
-  journal: t('ticketCapture.openDocument.journal'),
   changes: t('ticketCapture.openDocument.changes'),
-  files: t('ticketCapture.openDocument.files'),
   demo: t('ticketCapture.openDocument.demo'),
 }
 
@@ -2442,13 +2198,12 @@ function FigmaLinkField({
 }
 
 /** The Démo tab's icon: where the demo stands, without the word (it is in the header). */
-const DEMO_TAB_STATES: Record<Exclude<NonNullable<BoardStatus['demo']>['state'], 'none' | 'upcoming'>, StateName> = {
-  queued: 'pending',
+const DEMO_TAB_STATES: Record<Exclude<NonNullable<BoardStatus['demo']>['state'], 'none'>, StateName> = {
+  toTest: 'waitingOnYou',
   running: 'active',
-  idle: 'waitingOnYou',
-  backToCode: 'error',
   passed: 'done',
-  waitingOnYou: 'waitingOnYou',
+  failed: 'error',
+  blocked: 'waitingOnYou',
 }
 
 /**

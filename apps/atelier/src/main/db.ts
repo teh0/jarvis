@@ -8,10 +8,8 @@ import type {
   TicketInput,
 } from '../shared/entities.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
-import { isSetupStep, type ScopeChoice, type SetupState, type SetupStep } from '../shared/setup.js'
-import type { WorkflowChoice } from '../shared/workflows.js'
-import { viewAsSentence, withAddress } from '../shared/demo.js'
-import type { CreationMode, CreationRow, Decision } from '../shared/creation.js'
+import type { ScopeChoice } from '../shared/setup.js'
+import type { CreationRow, Decision } from '../shared/creation.js'
 import type { CreationStepRow, CreationTodoRow, PlanStep, Todo } from '../shared/creationPlan.js'
 
 /**
@@ -907,10 +905,83 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'demo', 'origin', "text not null default ''")
     },
   },
+  {
+    name: 'ticket: carried by the jarvis:ticket skill, and the state it declares',
+    run: (d) => {
+      // A ticket the session carries itself (the jarvis:ticket skill) instead of
+      // chain.yaml: `driver` says so, `life_*` is what it last declared with
+      // ticket_state — the board reads it instead of computing it.
+      addColumn(d, 'ticket', 'driver', "text not null default ''")
+      addColumn(d, 'ticket', 'life_state', "text not null default ''")
+      addColumn(d, 'ticket', 'life_note', "text not null default ''")
+      addColumn(d, 'ticket', 'life_parts', "text not null default ''")
+      addColumn(d, 'ticket', 'life_at', 'text')
+      // A value the session created (a test account's password): the MCP server
+      // can't encrypt, Jarvis takes it from here within the second and deletes it.
+      d.exec(`
+        create table if not exists secret_pending (
+          id      integer primary key autoincrement,
+          scope   text not null,
+          project text not null,
+          name    text not null,
+          value   text not null,
+          at      text not null
+        );
+      `)
+    },
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
 export const STEP_NAMES = STEPS.map((s) => s.name)
+
+// ── For the old project sheet's migrations ──────────────────────────────────
+
+/**
+ * The old fixed values of « Voir », as the sentence that replaces them. Stored
+ * text read by the agents: in French.
+ */
+const VIEWER_WORDS: Record<string, string> = {
+  'ios-simulator': 'simulateur iOS',
+  'android-emulator': 'émulateur Android',
+  browser: 'navigateur',
+  terminal: 'terminal',
+  none: 'aucun',
+}
+
+/**
+ * « Voir » as a sentence: the old stored list (`["ios-simulator","browser"]`),
+ * an old single value or an array becomes « Simulateur iOS et navigateur ».
+ * Anything else is already free text, and is kept as written.
+ */
+export function viewAsSentence(raw: unknown): string {
+  let items: unknown[] | null = null
+  if (Array.isArray(raw)) items = raw
+  else if (typeof raw === 'string') {
+    const s = raw.trim()
+    if (s.startsWith('[')) {
+      try {
+        const parsed: unknown = JSON.parse(s)
+        if (Array.isArray(parsed)) items = parsed
+      } catch {
+        /* not a list: free text */
+      }
+    } else if (s && s.split(',').every((x) => x.trim() in VIEWER_WORDS)) items = s.split(',')
+    if (items === null) return s
+  } else return ''
+  const words = [...new Set(items.map((x) => String(x).trim()))].map((x) => VIEWER_WORDS[x] ?? x).filter(Boolean)
+  if (words.length === 0) return ''
+  const sentence = words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} et ${words.at(-1)}`
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1)
+}
+
+/** « Lancer » with the old « Adresse » field in it, unless it already says it. */
+export function withAddress(launch: string, url: string): string {
+  const u = url.trim()
+  const l = launch.trim()
+  if (!u || l.includes(u)) return l
+  return l ? `${l}\n\nAdresse : ${u}` : `Adresse : ${u}`
+}
 
 const tableNames = (d: DatabaseSync): string[] =>
   (d.prepare("select name from sqlite_master where type='table'").all() as { name: string }[]).map(
@@ -1026,33 +1097,8 @@ export function forgetProject(path: string): void {
   d.prepare('delete from project where path = ?').run(path)
   d.prepare('delete from project_setup where project = ?').run(path)
   d.prepare('delete from project_scope where project = ?').run(path)
+  // Rows an older Jarvis wrote (« Les workflows »): nothing reads them, they go with the project.
   d.prepare('delete from project_workflow where project = ?').run(path)
-}
-
-/** Where a project's set-up stands; null for a project imported before the tunnel. */
-export function setupOf(project: string): SetupState | null {
-  const r = open(dbPath())
-    .prepare('select step, finished_at from project_setup where project = ?')
-    .get(project) as { step: string; finished_at: string | null } | undefined
-  if (!r) return null
-  return { step: isSetupStep(r.step) ? r.step : 'found', finished: r.finished_at !== null }
-}
-
-/** The step the tunnel reached: « Reprendre » reopens there. */
-export function setSetupStep(project: string, step: SetupStep): void {
-  open(dbPath())
-    .prepare(
-      `insert into project_setup (project, step, updated_at) values (?, ?, ?)
-       on conflict(project) do update set step = excluded.step, updated_at = excluded.updated_at`,
-    )
-    .run(project, step, new Date().toISOString())
-}
-
-export function finishSetup(project: string): void {
-  const now = new Date().toISOString()
-  open(dbPath())
-    .prepare('update project_setup set finished_at = coalesce(finished_at, ?), updated_at = ? where project = ?')
-    .run(now, now, project)
 }
 
 /** What was decided at « Ce qu'on a trouvé ». */
@@ -1077,47 +1123,23 @@ export function setScopeChoices(project: string, choices: ScopeChoice[]): void {
   }
 }
 
-/** The workflows checked on a project, and its default; null if none was chosen. */
-export function workflowChoice(project: string): WorkflowChoice | null {
-  const rows = open(dbPath())
-    .prepare('select name, by_default from project_workflow where project = ? order by rowid')
-    .all(project) as { name: string; by_default: number }[]
-  if (rows.length === 0) return null
-  return { enabled: rows.map((r) => r.name), byDefault: rows.find((r) => r.by_default)?.name ?? rows[0].name }
-}
-
-export function setWorkflowChoice(project: string, choice: WorkflowChoice): void {
-  const d = open(dbPath())
-  d.exec('begin')
-  try {
-    d.prepare('delete from project_workflow where project = ?').run(project)
-    const row = d.prepare('insert or replace into project_workflow (project, name, by_default) values (?, ?, ?)')
-    for (const n of choice.enabled) row.run(project, n, n === choice.byDefault ? 1 : 0)
-    d.exec('commit')
-  } catch (e) {
-    d.exec('rollback')
-    throw e
-  }
-}
-
 // ── Creating a project with the AI (ticket 15) ───────────────────────────
 
 /**
- * The open draft of a departure — creating or importing —, made if there is
- * none: one at a time for each, found again when you come back.
+ * The open creation draft, made if there is none: one at a time, found again
+ * when you come back.
  */
-export function openCreation(mode: CreationMode = 'create'): CreationRow {
+export function openCreation(): CreationRow {
   const d = open(dbPath())
-  // A creation being run, or created and not yet closed, stays on screen; an import, while open.
-  const states = mode === 'create' ? "('open', 'creating', 'created')" : "('open')"
-  const found = d.prepare(`select * from creation where state in ${states} and mode = ? order by id desc limit 1`).get(mode) as
-    | CreationRow
-    | undefined
+  // A creation being run, or created and not yet closed, stays on screen.
+  const found = d
+    .prepare("select * from creation where state in ('open', 'creating', 'created') and mode = 'create' order by id desc limit 1")
+    .get() as CreationRow | undefined
   if (found) return found
   const now = new Date().toISOString()
   const { lastInsertRowid } = d
-    .prepare("insert into creation (state, mode, session, folder, created_at, updated_at) values ('open', ?, '', '', ?, ?)")
-    .run(mode, now, now)
+    .prepare("insert into creation (state, mode, session, folder, created_at, updated_at) values ('open', 'create', '', '', ?, ?)")
+    .run(now, now)
   return d.prepare('select * from creation where id = ?').get(lastInsertRowid) as CreationRow
 }
 
@@ -1135,62 +1157,6 @@ export function abandonCreation(id: number): void {
   open(dbPath())
     .prepare("update creation set state = 'abandoned', updated_at = ? where id = ? and state = 'open'")
     .run(new Date().toISOString(), id)
-}
-
-/** The folder of the project being imported. */
-export function setCreationProject(id: number, project: string): void {
-  open(dbPath()).prepare('update creation set project = ?, updated_at = ? where id = ?').run(project, new Date().toISOString(), id)
-}
-
-/** The project is in Jarvis (or created): the draft is closed, its decisions stay. */
-export function closeCreation(id: number): void {
-  open(dbPath())
-    .prepare("update creation set state = 'created', updated_at = ? where id = ? and state = 'open'")
-    .run(new Date().toISOString(), id)
-}
-
-/**
- * What Jarvis writes when the folder is chosen (shared/import.ts, seedImport):
- * the draft starts again from these decisions, in this order.
- */
-export function seedDecisions(id: number, seeds: Pick<Decision, 'key' | 'label' | 'value' | 'why' | 'state' | 'by' | 'data'>[]): void {
-  const now = new Date().toISOString()
-  const d = open(dbPath())
-  d.exec('begin')
-  try {
-    d.prepare('delete from creation_decision where creation = ?').run(id)
-    const insert = d.prepare(
-      `insert into creation_decision (creation, key, label, value, why, state, by, position, data, updated_at)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    seeds.forEach((x, i) => insert.run(id, x.key, x.label, x.value, x.why, x.state, x.by, i + 1, x.data, now))
-    d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
-    d.exec('commit')
-  } catch (e) {
-    d.exec('rollback')
-    throw e
-  }
-}
-
-/** Decisions added after the seed (a folder you checked), after the others. */
-export function addDecisions(id: number, seeds: Pick<Decision, 'key' | 'label' | 'value' | 'why' | 'state' | 'by' | 'data'>[]): void {
-  const now = new Date().toISOString()
-  const d = open(dbPath())
-  let position = (d.prepare('select coalesce(max(position), 0) as p from creation_decision where creation = ?').get(id) as { p: number }).p
-  const insert = d.prepare(
-    `insert or replace into creation_decision (creation, key, label, value, why, state, by, position, data, updated_at)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-  for (const x of seeds) insert.run(id, x.key, x.label, x.value, x.why, x.state, x.by, ++position, x.data, now)
-  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
-}
-
-/** What a decision carries beyond its value, changed by you (a sub-project kept or set aside): kept, by you. */
-export function setDecisionData(id: number, key: string, data: string): void {
-  const now = new Date().toISOString()
-  const d = open(dbPath())
-  d.prepare("update creation_decision set data = ?, state = 'kept', by = 'you', updated_at = ? where creation = ? and key = ?").run(data, now, id, key)
-  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
 }
 
 /** A proposal you accepted as it is: kept, still the AI's, its why intact. */
@@ -1323,49 +1289,30 @@ export function putTicket(t: TicketInput): void {
     .prepare(
       // The number is set on insert, never on update: a ticket keeps its own
       // for life.
-      `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total,
-                           valid, created_at, updated_at, number)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+      `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number)
+       values (?, ?, ?, ?, ?, ?, ?, ?,
                (select coalesce(max(number), 0) + 1 from ticket where project = ?))
        on conflict(id) do update set project=excluded.project, slug=excluded.slug,
          type=excluded.type, title=excluded.title, phase=excluded.phase,
-         criteria_done=excluded.criteria_done, criteria_total=excluded.criteria_total,
          updated_at=excluded.updated_at`,
     )
-    .run(
-      t.id, t.project, t.slug, t.type, t.title, t.phase,
-      t.criteria_done ?? 0, t.criteria_total ?? 0, t.valid === false ? 0 : 1,
-      now, now, t.project,
-    )
+    .run(t.id, t.project, t.slug, t.type, t.title, t.phase, now, now, t.project)
 }
 
 /**
- * Update what is read from the draft — title and criteria — WITHOUT touching
- * the phase. An agent's write must never move back a ticket that was already
- * promoted.
+ * Update the title read from the draft WITHOUT touching the phase. An agent's
+ * write must never move back a ticket that was already promoted.
  */
-export function touchTicket(
-  id: string,
-  title: string,
-  done: number,
-  total: number,
-): void {
+export function touchTicket(id: string, title: string): void {
   /* AN EMPTY TITLE IS NOT A TITLE. The screen takes the title from the ticket
      body; until cleanup has written, that body is empty — and closing the view
      then stored that emptiness over the title just typed. The rule lives here
      rather than at each call site: there are three, and the next one would
      forget. */
-  const sql =
-    title.trim() === ''
-      ? 'update ticket set criteria_done = ?, criteria_total = ?, updated_at = ? where id = ?'
-      : 'update ticket set title = ?, criteria_done = ?, criteria_total = ?, updated_at = ? where id = ?'
-  const args: unknown[] =
-    title.trim() === ''
-      ? [done, total, new Date().toISOString(), id]
-      : [title, done, total, new Date().toISOString(), id]
+  if (title.trim() === '') return
   open(dbPath())
-    .prepare(sql)
-    .run(...(args as never[]))
+    .prepare('update ticket set title = ?, updated_at = ? where id = ?')
+    .run(title, new Date().toISOString(), id)
 }
 
 export type SessionRow = {
@@ -1424,22 +1371,11 @@ export type VerdictRow = {
   handled: number
 }
 
-/** Record a verdict: a step's (through the MCP tool) or one of Jarvis's own checks. */
+/** Record a verdict row: a session's request (start a ticket, open the setup) or one of Jarvis's own checks. */
 export function recordVerdict(v: { ticket: string; session?: string; step: string; verdict: string; note?: string }): void {
   open(dbPath())
     .prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)')
     .run(v.ticket, v.session ?? '', v.step, v.verdict, v.note ?? '', new Date().toISOString())
-}
-
-/**
- * Jarvis handed a step to a ticket session (decision 021): a « started » row,
- * already handled. The step in progress is the last one; its verdict is the
- * first real one after it.
- */
-export function recordStarted(ticket: string, step: string, session = ''): void {
-  open(dbPath())
-    .prepare('insert into verdict (ticket, session, step, verdict, note, at, handled) values (?, ?, ?, ?, ?, ?, 1)')
-    .run(ticket, session, step, 'started', '', new Date().toISOString())
 }
 
 /** A discussion started fresh: it joins the history (its title is read from its transcript). */
@@ -1463,12 +1399,12 @@ export function verdictsOf(ticket: string): VerdictRow[] {
     .all(ticket) as VerdictRow[]
 }
 
-/** Requests a session left for the screen (a discussion asking to open the setup), not yet acted on. */
+/** Requests a session left for Jarvis (a discussion asking to start a ticket, or to open the setup), not yet acted on. */
 export function pendingScreenRequests(step: string): VerdictRow[] {
   return open(dbPath()).prepare('select * from verdict where step = ? and handled = 0 order by id').all(step) as VerdictRow[]
 }
 
-/** The route acted on this verdict: it won't launch anything twice. */
+/** Jarvis acted on this row: it won't act on it twice. */
 export function markVerdictHandled(id: number): void {
   open(dbPath()).prepare('update verdict set handled = 1 where id = ?').run(id)
 }
@@ -1484,13 +1420,6 @@ export function setTicketType(id: string, type: 'bug' | 'feature'): void {
   open(dbPath())
     .prepare('update ticket set type = ?, updated_at = ? where id = ?')
     .run(type, new Date().toISOString(), id)
-}
-
-/** The workflow launched on a ticket: its sheet's name. */
-export function setTicketWorkflow(id: string, workflow: string): void {
-  open(dbPath())
-    .prepare('update ticket set workflow = ?, updated_at = ? where id = ?')
-    .run(workflow, new Date().toISOString(), id)
 }
 
 export function setTicketSession(id: string, session: string): void {
@@ -1558,34 +1487,6 @@ export function previews(ticket: string): Preview[] {
   return open(dbPath())
     .prepare('select id, url, title, phase from preview where ticket = ? order by id')
     .all(ticket) as Preview[]
-}
-
-/** Open a preview. The same URL twice makes a single tab. */
-export function openPreview(d: {
-  ticket: string
-  url: string
-  title: string
-  phase: string
-}): void {
-  const db = open(dbPath())
-  const existing = db
-    .prepare('select id from preview where ticket = ? and url = ?')
-    .get(d.ticket, d.url) as { id: number } | undefined
-  if (existing) {
-    db.prepare('update preview set title = ?, opened_at = ? where id = ?').run(
-      d.title,
-      new Date().toISOString(),
-      existing.id,
-    )
-    return
-  }
-  db.prepare(
-    'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
-  ).run(d.ticket, d.url, d.title, d.phase, new Date().toISOString())
-}
-
-export function closePreview(id: number): void {
-  open(dbPath()).prepare('delete from preview where id = ?').run(id)
 }
 
 // ── Figma: a project's files, a ticket's screen ─────────────────────────────
@@ -1751,6 +1652,30 @@ export function setTicketPR(id: string, prNumber: number, url: string, state: st
     .run(prNumber, url, state, new Date().toISOString(), id)
 }
 
+/** The ticket is carried by the jarvis:ticket skill from now on. */
+export function setDriver(id: string, driver: '' | 'skill'): void {
+  open(dbPath()).prepare('update ticket set driver = ? where id = ?').run(driver, id)
+}
+
+/** What the board shows for a ticket the session carries, until the session says otherwise. */
+export function setLife(id: string, state: string, note: string): void {
+  open(dbPath()).prepare('update ticket set life_state = ?, life_note = ?, life_at = ? where id = ?').run(state, note, new Date().toISOString(), id)
+}
+
+/** The values the sessions created, waiting to be encrypted; each one is read once and deleted. */
+export function takePendingSecrets(): { scope: 'project' | 'studio'; project: string; name: string; value: string }[] {
+  const d = open(dbPath())
+  const l = d.prepare('select id, scope, project, name, value from secret_pending order by id').all() as {
+    id: number
+    scope: 'project' | 'studio'
+    project: string
+    name: string
+    value: string
+  }[]
+  for (const r of l) d.prepare('delete from secret_pending where id = ?').run(r.id)
+  return l
+}
+
 /** A PR's state read from GitHub — open, merged, closed — and its CI's. */
 export function setPRState(id: string, state: string, ci: string): void {
   open(dbPath()).prepare('update ticket set pr_state = ?, pr_ci = ? where id = ?').run(state, ci, id)
@@ -1768,30 +1693,12 @@ export function setTicketFigma(id: string, link: string): void {
 // ── A ticket's content ──────────────────────────────────────────────────────
 //
 // The ticket lives in the database, not in a file. The agent reaches it through
-// the atelier's MCP server, which makes its shape ENFORCEABLE. Amendments are
-// what the old phases added along the way: nothing writes them anymore, the
-// earlier ones stay readable under the ticket.
-
-export type Amendment = {
-  id: number
-  ticket: string
-  target: string
-  phase: string
-  session: string
-  text: string
-  written_at: string
-}
+// the atelier's MCP server, which makes its shape ENFORCEABLE. The `amendment`
+// table, where the old phases added to the ticket, is no longer read.
 
 /** Write the ticket body: by cleanup, or by the human by hand. */
 export function writeBody(id: string, body: string, title: string): void {
   open(dbPath())
     .prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?')
     .run(body, title, new Date().toISOString(), id)
-}
-
-/** The amendments added to the ticket along the way, oldest first. */
-export function amendments(ticket: string): Amendment[] {
-  return open(dbPath())
-    .prepare("select * from amendment where ticket = ? and target = 'ticket' order by id")
-    .all(ticket) as Amendment[]
 }

@@ -1,10 +1,10 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { join, basename, relative, isAbsolute } from 'node:path'
+import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { skillInstalled } from './skills.js'
 import { skillOf, type Stack } from '../shared/stacks.js'
-import type { Scope, ScopeKind, Project, GitState, Candidate, PickedFolder, FolderNode } from '../shared/types.js'
+import type { Scope, ScopeKind, Project, GitState, PickedFolder, FolderNode } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 
 /** Runs a read-only command. Returns null rather than throwing. */
@@ -279,8 +279,8 @@ export function githubSlug(repo: string): string | null {
   return m ? m[1] : null
 }
 
-/** How deep the repo search goes: ~/Sites/les-ignobles/clients/<client>/<repo> is four levels. */
-export const REPO_DEPTH = 5
+/** How deep the repo search goes: ~/Sites/<studio>/clients/<client>/<repo> is five levels. */
+export const REPO_DEPTH = 6
 
 /**
  * The git repos under a root. A repo can hold another repo (its own `.git`,
@@ -312,8 +312,8 @@ export const isMonorepo = (p: Scope[]): boolean => p.length > 1 || (p.length ===
 /**
  * Reads a repo on disk. Everything is fresh: nothing comes from the database.
  * `declaredSlug` stands in for a repo without a GitHub remote yet (a folder
- * just initialized in the tunnel): without either, it is not a project.
- * The set-up and the sub-project choices are the database's: the caller adds them.
+ * just initialized when added): without either, it is not a project.
+ * The sub-project choices are the database's: the caller applies them.
  */
 export function read(path: string, declaredSlug = ''): Project | null {
   const slug = githubSlug(path) ?? declaredSlug
@@ -326,7 +326,6 @@ export function read(path: string, declaredSlug = ''): Project | null {
     git: gitState(path),
     scopes: p,
     monorepo: isMonorepo(p),
-    setup: null,
   }
 }
 
@@ -376,13 +375,6 @@ export function folderTree(repo: string, depth = 4, relative = ''): FolderNode[]
     })
 }
 
-/** A sub-folder of `repo` as a scope path (`apps/admin/`), or null when it is not inside. */
-export function scopePath(repo: string, folder: string): string | null {
-  const rel = relative(repo, folder)
-  if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) return null
-  return `${rel}/`
-}
-
 /** The slug a folder takes as a project: its GitHub repo, otherwise its name. */
 export const slugOf = (path: string): string => githubSlug(path) ?? basename(path)
 
@@ -394,26 +386,6 @@ export function pickedFolder(path: string, declared: boolean): PickedFolder {
 /** « Initialiser un dépôt git ici ». The only write of this module. */
 export function initRepo(path: string): void {
   execFileSync('git', ['-C', path, 'init'], { stdio: 'ignore', timeout: 10000 })
-}
-
-/**
- * The repos findable on the machine. This is NOT what the app shows: it's the
- * pool we pick from when adding a project.
- */
-export function candidates(roots: string[]): Candidate[] {
-  const found: Candidate[] = []
-  for (const root of roots)
-    for (const repo of findRepos(root)) {
-      const slug = githubSlug(repo)
-      if (!slug) continue // no GitHub remote, no tickets: out of scope
-      found.push({
-        name: basename(repo),
-        path: repo,
-        slug,
-        branch: git(repo, 'rev-parse', '--abbrev-ref', 'HEAD') ?? '—',
-      })
-    }
-  return found.sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export const DEFAULT_ROOT = join(homedir(), 'Sites')

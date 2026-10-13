@@ -35,13 +35,10 @@ import { t } from '../../shared/i18n'
  */
 export default function NewTicketDialog({
   projects,
-  initialProject,
   onClose,
   onCreate,
 }: {
   projects: Project[]
-  /** the project to start on (« Créer le premier ticket » at the end of the set-up) */
-  initialProject?: string
   onClose: () => void
   onCreate: (d: {
     id: string
@@ -50,9 +47,7 @@ export default function NewTicketDialog({
   }) => void
 }): React.JSX.Element {
   const [type, setType] = useState<TicketType>('feature')
-  const [project, setProject] = useState<Project | null>(
-    projects.find((p) => p.path === initialProject) ?? projects[0] ?? null,
-  )
+  const [project, setProject] = useState<Project | null>(projects[0] ?? null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   // The request stays ONE text, as before: the title on the first line, the
@@ -129,7 +124,7 @@ export default function NewTicketDialog({
       // the title on the board until the agent writes one. A card without a
       // title can't be recognized on the board.
       const provisionalTitle = request.trim().split('\n')[0].slice(0, 90) || 'Capture à mettre au propre'
-      await window.atelier.touchTicket(id, provisionalTitle, 0, 0)
+      await window.atelier.touchTicket(id, provisionalTitle)
       // We WAIT for the worktree and the session to exist before opening the
       // ticket. Without this both started at once: the screen reopened the
       // terminal the background task had just created, and the kickoff was

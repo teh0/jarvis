@@ -1,0 +1,60 @@
+---
+name: ticket
+description: Carry one ticket from its plan to "to test", then through the person's feedback until it's ready for its PR — in this one session, with every tool and skill you have, and fresh subagents for every judgement on your own work. Use in a ticket's session, as soon as Jarvis says the ticket is ready, and again on every message the person sends about it.
+---
+
+# Carry a ticket
+
+A ticket comes in, a proven result comes out, and the person is called once, late, with
+everything ready to test. You are the ticket's lead: you decide what to do next, with whatever
+helps. Nothing in Jarvis chains the steps for you.
+
+## What doesn't bend
+
+- **Where you are is in the ticket and git, not in your memory.** Every time you start or get a
+  message: `ticket_read`, `git log`, `git status`, then go on from what's written there. A result
+  already written isn't redone unless the person's feedback asks for it.
+- **Fresh eyes judge your work.** Review, foundation update, test scenario and demo are each done by
+  a fresh subagent that didn't write the code; you send them with the briefs beside this file and
+  check their claims against the ticket and git. You never fix what they find yourself: it goes
+  back through the code, test first.
+- **Say where the ticket is** with `ticket_state`, on every change and always before you stop.
+- **Nothing leaves the branch**: no push, no merge, no PR. Production only the way the project's
+  foundation says, and after the person's yes. `.jarvis/guardrails.md` and the studio's guardrails
+  hold.
+
+## The usual path
+
+Plan (`jarvis:plan`) → code (`jarvis:implement`) → review → foundation update and test scenario,
+sent together → **to test**. It's a direction, not a cage: go back when something shows the plan or
+the code was wrong, skip what doesn't apply, and say why in the ticket.
+
+**To test** means: the change is testable the way the project allows (what `.jarvis/release.md`
+asks before a test), the hand-off is written at the end of the ticket — what changed, the proof so
+far, every `Choice:` made without the person, what can't be undone, the parts to launch — and
+`ticket_state` is `to_test`. Then you stop: the person tests by hand or sends the AI demo, and
+their gesture comes back to you as a message. All good: `ready`.
+
+## When something blocks
+
+It's yours to unblock. A subagent's block comes back to you, not to the person. Use what you have:
+
+| You have | For |
+|---|---|
+| skills: `plan`, `implement`, `review`, `demo`, `debug`, `tdd`, `simulator`, `domain-modeling`, `codebase-design`, `foundation-update` | each kind of work, loaded when it helps |
+| `ask`, after the `answerer` agent | a question only the person can answer, as a card |
+| `secret_list`, `secret_request`, `secret_set` | an account or a token: find it, ask the person for it, store one you created |
+| `device`, `preview` | a simulator or a web page, shown in Jarvis |
+| `demo_plan`, `demo_step`, `demo_summary` | the test plan and the AI demo's report |
+| Bash, the repo, `.jarvis/` | everything else |
+
+Hand it to the person (`waiting`, with the exact gesture) only when it takes something they alone
+can do outside Jarvis. Everything else you decide, write as `Choice: <what> — <why> — <cost if
+wrong>`, and go on. Two failed rounds on the same point, from review or from the person: stop
+coding, say what you tried, and propose a new plan or ask.
+
+## Fresh subagents
+
+Pointers, not copies: the ticket number, the commit range, a file path. Name the model (Opus for
+review, Sonnet otherwise) and the description: `Relecture`, `Fondation`, `Scénario` or `Démo` —
+Jarvis shows the phase by it. Wait for them in the same turn.

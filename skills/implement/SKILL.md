@@ -36,7 +36,8 @@ they point to). Run `git status`: the plan may have left a red test in the worki
 task 1's starting point.
 
 **The checklist is your memory.** It lives in the plan: when the session gives a tool to write the
-plan, you tick it there, never in the ticket. Each task in the plan has its steps as checkboxes. If a task has
+plan (`plan_write`), you tick a box in place (`- [ ]` → `- [x]`, nothing else changed) and write the
+whole plan back with it, never in the ticket. Each task in the plan has its steps as checkboxes. If a task has
 none, write them under it before starting, the same for every task:
 
 ```
@@ -107,8 +108,8 @@ you write yours.
 
 ## Handing back
 
-When the session gives you tools to write to the ticket and mark the phase done, use them.
-Your account goes in the ticket, not the plan. Otherwise, add to the ticket after the plan, in the ticket's language, and end with the same as
+Inside a ticket session, write the result in the ticket with `ticket_write`: your account goes
+in the ticket, not the plan. Otherwise, add to the ticket after the plan, in the ticket's language, and end with the same as
 your final message:
 
 - **Outcome**: done, or stopped (and the one-line reason).

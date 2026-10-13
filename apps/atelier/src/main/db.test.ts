@@ -1,12 +1,10 @@
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import {
-  STEP_NAMES, localTickets, migrate, takeRequest, putTicket, setRequest,
-  declareProject, forgetProject, setupOf, setSetupStep, finishSetup, scopeChoices, setScopeChoices,
-  workflowChoice, setWorkflowChoice,
+  STEP_NAMES, localTickets, migrate, viewAsSentence, withAddress, takeRequest, putTicket, setRequest,
+  declareProject, forgetProject, scopeChoices, setScopeChoices,
   openCreation, setCreationSession, creationDecisions, keepDecision, abandonCreation, open, dbPath,
   saveCreationRun, setCreationStep, creationRun, setCreationTodo, setCreationState, recoverInterruptedCreations,
-  setCreationProject, seedDecisions, addDecisions, setDecisionData, acceptDecision, closeCreation,
 } from './db.js'
 
 /**
@@ -187,7 +185,7 @@ describe('the set-up migration', () => {
   it('adds the set-up tables to an existing base, projects kept and without a set-up', () => {
     const d = new DatabaseSync(':memory:')
     migrate(d, STEP_NAMES.indexOf('project set-up: step reached, choices on sub-projects'))
-    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Les-Ignobles/basta', 'basta', '')").run()
+    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Acme/basta', 'basta', '')").run()
 
     migrate(d)
 
@@ -227,24 +225,7 @@ describe('the step renamed workflows', () => {
   })
 })
 
-describe("a project's set-up", () => {
-  it('has none for a project imported before the tunnel', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    declareProject('/old', 'o/old', 'old')
-    expect(setupOf('/old')).toBeNull()
-  })
-
-  it('remembers the step reached, then that it is finished', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    declareProject('/new', 'o/new', 'new')
-    setSetupStep('/new', 'found')
-    expect(setupOf('/new')).toEqual({ step: 'found', finished: false })
-    setSetupStep('/new', 'workflows')
-    expect(setupOf('/new')).toEqual({ step: 'workflows', finished: false })
-    finishSetup('/new')
-    expect(setupOf('/new')).toEqual({ step: 'workflows', finished: true })
-  })
-
+describe("a project's sub-projects", () => {
   it('stores the choices on sub-projects, replaced as a whole', () => {
     process.env['ATELIER_BASE'] = ':memory:'
     setScopeChoices('/p', [
@@ -258,33 +239,9 @@ describe("a project's set-up", () => {
   it('is forgotten with its project', () => {
     process.env['ATELIER_BASE'] = ':memory:'
     declareProject('/gone', 'o/gone', 'gone')
-    setSetupStep('/gone', 'found')
     setScopeChoices('/gone', [{ path: 'a/', kept: true, kind: 'app', added: false }])
     forgetProject('/gone')
-    expect(setupOf('/gone')).toBeNull()
     expect(scopeChoices('/gone')).toEqual([])
-  })
-})
-
-describe("a project's workflows", () => {
-  it('has no choice until one is made: the project keeps every sheet', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    expect(workflowChoice('/none')).toBeNull()
-  })
-
-  it('stores the checked sheets and the default, replaced as a whole', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    setWorkflowChoice('/w', { enabled: ['superpowers', 'tdd'], byDefault: 'superpowers' })
-    setWorkflowChoice('/w', { enabled: ['mattpocock', 'tdd'], byDefault: 'tdd' })
-    expect(workflowChoice('/w')).toEqual({ enabled: ['mattpocock', 'tdd'], byDefault: 'tdd' })
-  })
-
-  it('is forgotten with its project', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    declareProject('/wgone', 'o/wgone', 'wgone')
-    setWorkflowChoice('/wgone', { enabled: ['tdd'], byDefault: 'tdd' })
-    forgetProject('/wgone')
-    expect(workflowChoice('/wgone')).toBeNull()
   })
 })
 
@@ -292,7 +249,7 @@ describe('the project creation draft', () => {
   it('adds its tables to an existing base, empty', () => {
     const d = new DatabaseSync(':memory:')
     migrate(d, STEP_NAMES.indexOf('project creation draft: decisions and their state'))
-    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Les-Ignobles/basta', 'basta', '')").run()
+    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Acme/basta', 'basta', '')").run()
 
     migrate(d)
 
@@ -384,54 +341,6 @@ describe('the import draft (ticket 17)', () => {
     expect(d.prepare('select mode, project from creation').all()).toEqual([{ mode: 'create', project: '' }])
   })
 
-  it('keeps one open draft per departure', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const create = openCreation()
-    const imported = openCreation('import')
-    expect(imported).toMatchObject({ mode: 'import', project: '', state: 'open' })
-    expect(imported.id).not.toBe(create.id)
-    expect(openCreation('import').id).toBe(imported.id)
-    expect(openCreation().id).toBe(create.id)
-  })
-
-  it('seeds the draft from the folder, again from scratch when the folder changes', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const c = openCreation('import')
-    setCreationProject(c.id, '/tmp/pol')
-    seedDecisions(c.id, [
-      { key: 'project.name', label: '', value: 'pol', why: 'le dossier', state: 'proposed', by: 'ai', data: '' },
-      { key: 'part.apps-mobile', label: 'mobile', value: 'apps/mobile', why: 'pubspec.yaml', state: 'proposed', by: 'ai', data: '{"scope":"apps/mobile/"}' },
-    ])
-    expect(openCreation('import').project).toBe('/tmp/pol')
-    expect(creationDecisions(c.id).map((x) => [x.key, x.position])).toEqual([['project.name', 1], ['part.apps-mobile', 2]])
-    seedDecisions(c.id, [{ key: 'project.name', label: '', value: 'site', why: '', state: 'proposed', by: 'ai', data: '' }])
-    expect(creationDecisions(c.id).map((x) => x.value)).toEqual(['site'])
-    // A folder you check comes after.
-    addDecisions(c.id, [{ key: 'part.tools', label: 'tools', value: 'tools', why: '', state: 'kept', by: 'you', data: '' }])
-    expect(creationDecisions(c.id).map((x) => [x.key, x.position])).toEqual([['project.name', 1], ['part.tools', 2]])
-  })
-
-  it('sets a sub-project aside as your decision, and accepts a proposal as it is', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const c = openCreation('import')
-    seedDecisions(c.id, [
-      { key: 'part.tools', label: 'tools', value: 'tools', why: 'sous tools/', state: 'proposed', by: 'ai', data: '{"scope":"tools/","kept":true}' },
-      { key: 'sheet.launch', label: '', value: 'pnpm dev', why: 'le README', state: 'proposed', by: 'ai', data: '' },
-    ])
-    setDecisionData(c.id, 'part.tools', '{"scope":"tools/","kept":false}')
-    expect(creationDecisions(c.id)[0]).toMatchObject({ state: 'kept', by: 'you', data: '{"scope":"tools/","kept":false}', why: 'sous tools/' })
-    acceptDecision(c.id, 'sheet.launch')
-    expect(creationDecisions(c.id)[1]).toMatchObject({ state: 'kept', by: 'ai', value: 'pnpm dev', why: 'le README' })
-  })
-
-  it('is closed once the project is added: its decisions stay, the next import starts empty', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const c = openCreation('import')
-    seedDecisions(c.id, [{ key: 'manifest.product', label: '', value: 'Une app.', why: '', state: 'proposed', by: 'ai', data: '' }])
-    closeCreation(c.id)
-    expect(creationDecisions(c.id)).toHaveLength(1)
-    expect(openCreation('import').id).not.toBe(c.id)
-  })
 })
 
 describe('Figma accounts (ticket 18)', () => {
@@ -447,5 +356,35 @@ describe('Figma accounts (ticket 18)', () => {
     ])
     expect(d.prepare('select * from figma_account').all()).toEqual([])
     expect(d.prepare('select * from figma_view').all()).toEqual([])
+  })
+})
+
+describe('« Voir » as a sentence (the old fixed value, taken over)', () => {
+  it('turns the stored list, or an old single value, into a French sentence', () => {
+    expect(viewAsSentence('["ios-simulator","browser"]')).toBe('Simulateur iOS et navigateur')
+    expect(viewAsSentence('ios-simulator')).toBe('Simulateur iOS')
+    expect(viewAsSentence('["ios-simulator","android-emulator","browser"]')).toBe(
+      'Simulateur iOS, émulateur Android et navigateur',
+    )
+    expect(viewAsSentence(['browser'])).toBe('Navigateur')
+    expect(viewAsSentence('["none"]')).toBe('Aucun')
+    expect(viewAsSentence('[]')).toBe('')
+    expect(viewAsSentence('')).toBe('')
+  })
+  it('keeps free text as written: nothing is lost', () => {
+    expect(viewAsSentence("l'app sur le simulateur iOS, le back-office dans le navigateur")).toBe(
+      "l'app sur le simulateur iOS, le back-office dans le navigateur",
+    )
+  })
+})
+
+describe('the address joins « Lancer »', () => {
+  it('is added after the launch text, unless already there', () => {
+    expect(withAddress('pnpm dev', 'http://localhost:5173')).toBe('pnpm dev\n\nAdresse : http://localhost:5173')
+    expect(withAddress('', 'http://localhost:5173')).toBe('Adresse : http://localhost:5173')
+    expect(withAddress('pnpm dev, puis http://localhost:5173', 'http://localhost:5173')).toBe(
+      'pnpm dev, puis http://localhost:5173',
+    )
+    expect(withAddress('flutter run', '  ')).toBe('flutter run')
   })
 })

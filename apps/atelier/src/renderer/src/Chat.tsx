@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, Plus } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronDown, Columns2, GitCompare, Globe, Plus, Square, SquareTerminal, X } from 'lucide-react'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -9,9 +9,46 @@ import { ProjectIcon } from '@/components/design/projectIcon'
 import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
+import Changes from './Changes'
+import Browser from './Browser'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { TabPane, type MenuEntry, type ViewDef } from './Dock'
+import {
+  activatePane,
+  closable,
+  closeView,
+  moveToOtherPane,
+  openView,
+  placeView,
+  readLayout,
+  resizePanes,
+  splitView,
+  toggleSplit,
+  type Layout,
+  type View,
+} from '../../shared/layout'
 import QuestionDialog from './QuestionDialog'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
+
+/**
+ * The discussion's views, in tabs and halves with the ticket's logic (shared/layout.ts, Dock.tsx): its
+ * terminal, what it changed in the project's folder, and Jarvis's browser for the links it gives.
+ */
+const CHAT_VIEWS = ['session', 'changes', 'browser'] as const
+const chatLayout = (): Layout => ({ panes: [{ tabs: ['session', 'changes'], active: 'session' }], focus: 0, size: 50, closed: [], known: [] })
+const LAYOUT_KEY = 'jarvis.chat.layout'
+/** The saved layout, if it only holds the discussion's views. */
+function savedChatLayout(): Layout {
+  try {
+    const raw = localStorage.getItem(LAYOUT_KEY)
+    const d = raw ? readLayout(raw) : null
+    if (d && d.panes.every((g) => g.tabs.every((v) => (CHAT_VIEWS as readonly string[]).includes(v)))) return d
+  } catch {
+    /* private window: the default */
+  }
+  return chatLayout()
+}
 
 /** What the page shows: a project's current discussion, a past one, or a fresh one. `n` makes a repeat count. */
 export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number }
@@ -68,6 +105,52 @@ export default function Chat({
     return () => clearInterval(timer)
   }, [d?.session])
 
+  // The discussion writes in the project's own folder: what's waiting there (commits not pushed,
+  // changes not committed) is counted on the Modifs tab, so it shows without opening it.
+  const [disp, setDispRaw] = useState<Layout>(savedChatLayout)
+  const setDisp = (f: (d: Layout) => Layout): void =>
+    setDispRaw((d) => {
+      const n = f(d)
+      try {
+        localStorage.setItem(LAYOUT_KEY, JSON.stringify(n))
+      } catch {
+        /* not kept */
+      }
+      return n
+    })
+  const [dragging, setDragging] = useState(false)
+  // A link opened in Jarvis's browser: beside the session, so the conversation stays in sight.
+  const [browserUrl, setBrowserUrl] = useState('')
+  const openInside = (u: string): void => {
+    setBrowserUrl(u)
+    setDisp((x) => {
+      const opened = openView(x, 'browser')
+      return opened.panes.length === 1 ? splitView(opened, 'browser', 'right') : opened
+    })
+  }
+  // ⌘\ splits or merges, as on a ticket.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault()
+        setDisp(toggleSplit)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const [waiting, setWaiting] = useState(0)
+  const cwd = d?.cwd ?? ''
+  useEffect(() => {
+    setWaiting(0)
+    if (!cwd) return
+    const read = (): void =>
+      void window.atelier.repoBranchDiff(cwd).then((r) => setWaiting(r ? r.commits.length + r.uncommitted.length : 0))
+    read()
+    const timer = setInterval(read, 5000)
+    return () => clearInterval(timer)
+  }, [cwd])
+
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
   const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
@@ -86,6 +169,75 @@ export default function Chat({
     void window.atelier.replyAsk(folder, a.qid, text)
     setAsks((x) => x.filter((y) => y.qid !== a.qid))
   }
+
+  const viewDef = (v: View): ViewDef =>
+    v === 'session'
+      ? { id: v, name: t('ticketCapture.session'), Icon: SquareTerminal, category: 'document', keepMounted: true }
+      : v === 'browser'
+        ? { id: v, name: t('ticketCapture.tools.browser'), Icon: Globe, category: 'tool', keepMounted: true }
+        : {
+          id: v,
+          name: t('layout.documents.changes'),
+          Icon: GitCompare,
+          category: 'document',
+          badge: waiting > 0 ? <span className="font-mono text-note text-muted-foreground">{waiting}</span> : undefined,
+        }
+  const openSet = new Set(disp.panes.flatMap((g) => g.tabs))
+  // A tab's menu: the ticket's, for two views (close, move to the other half or merge, split).
+  const viewMenu = (v: View): MenuEntry[][] => [
+    [{ key: 'fermer', name: t('ticketCapture.close'), Icon: X, shortcut: '⌘W', disabled: !closable(disp, v), run: () => setDisp((d) => closeView(d, v)) }],
+    disp.panes.length === 2
+      ? [
+          { key: 'deplacer', name: t('ticketCapture.menu.moveToOther'), Icon: ArrowLeftRight, run: () => setDisp((d) => moveToOtherPane(d, v)) },
+          { key: 'fusionner', name: t('ticketCapture.menu.merge'), Icon: Square, shortcut: '⌘\\', run: () => setDisp(toggleSplit) },
+        ]
+      : [
+          {
+            key: 'scinder',
+            name: t('ticketCapture.splitRight'),
+            Icon: Columns2,
+            shortcut: '⌘\\',
+            disabled: splitView(disp, v, 'right') === disp,
+            run: () => setDisp((d) => splitView(d, v, 'right')),
+          },
+        ],
+  ]
+  const tabPane = (i: number): React.ReactNode => (
+    <TabPane
+      pane={disp.panes[i]}
+      focus={disp.focus === i}
+      isSplit={disp.panes.length === 2}
+      defs={viewDef}
+      allViews={CHAT_VIEWS.map(viewDef)}
+      openViews={openSet}
+      closable={(v) => closable(disp, v)}
+      dragging={dragging}
+      setDragging={setDragging}
+      activate={(v) => setDisp((d) => activatePane(d, i, v))}
+      open={(v) => setDisp((d) => openView(d, v, i))}
+      close={(v) => setDisp((d) => closeView(d, v))}
+      place={(v, k) => setDisp((d) => placeView(d, v, i, k))}
+      split={(v, side) => setDisp((d) => splitView(d, v, side))}
+      toggleSplit={() => setDisp(toggleSplit)}
+      reset={() => setDisp(() => chatLayout())}
+      menu={viewMenu}
+      content={(v) =>
+        v === 'session' ? (
+          <div className="min-h-0 flex-1 bg-surface-panneau">
+            {d?.alive ? (
+              <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project?.name ?? ''} type="feature" active session={d.session} onOpenInside={openInside} />
+            ) : (
+              <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
+            )}
+          </div>
+        ) : v === 'browser' ? (
+          <Browser url={browserUrl} ticket={`discussion-${project?.slug ?? ''}`} />
+        ) : (
+          cwd && <Changes cwd={cwd} />
+        )
+      }
+    />
+  )
 
   if (!project)
     return <div className="grid h-full place-items-center p-8 text-center text-ui text-muted-foreground">{t('chat.noProject')}</div>
@@ -137,13 +289,31 @@ export default function Chat({
           <span className="text-muted-foreground">{failure}</span>
         </div>
       )}
-      <div className="min-h-0 flex-1 bg-surface-panneau">
-        {d?.alive ? (
-          <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project.name} type="feature" active session={d.session} />
-        ) : (
-          <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
+      <ResizablePanelGroup
+        orientation="horizontal"
+        className="min-h-0 flex-1"
+        onLayoutChanged={(l, meta) => {
+          if (meta.isUserInteraction && typeof l.gauche === 'number' && disp.panes.length === 2)
+            setDisp((x) => resizePanes(x, l.gauche))
+        }}
+      >
+        <ResizablePanel
+          id="gauche"
+          defaultSize={disp.panes.length === 2 ? String(disp.size) : '100'}
+          minSize="20"
+          className="min-h-0 min-w-0 overflow-hidden"
+        >
+          {tabPane(0)}
+        </ResizablePanel>
+        {disp.panes.length === 2 && (
+          <>
+            <ResizableHandle />
+            <ResizablePanel id="droite" defaultSize={String(100 - disp.size)} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
+              {tabPane(1)}
+            </ResizablePanel>
+          </>
         )}
-      </div>
+      </ResizablePanelGroup>
 
       {openAsk &&
         (() => {

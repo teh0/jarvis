@@ -1,5 +1,7 @@
 # 015 · La fin d'un ticket : la démo, puis la PR
 
+> **En partie remplacée** par [023](023-la-session-porte-le-ticket.md) : plus de démo automatique ni de file ; la personne teste ou lance la démo IA. La PR tient.
+
 **Adoptée.** 2026-10-10. Complète [010](010-deux-etats-par-ticket.md), [012](012-une-fiche-par-projet.md)
 et [013](013-ce-qui-reste-dans-latelier.md).
 

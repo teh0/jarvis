@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -7,13 +7,12 @@ import {
   busySessions,
   create,
   ATELIER_SERVER_TIMEOUT_MS,
-  writeHookFile,
   SESSION_ENV,
   folderOf,
   init,
   mcpConfig,
+  openingMessage,
   pendingAsks,
-  takeWrites,
   settingsFile,
 } from './draft.js'
 
@@ -44,34 +43,31 @@ describe('the « busy » marker', () => {
   })
 })
 
-describe('the « the workflow just wrote » hook', () => {
+describe('the session settings', () => {
   beforeEach(() => {
     init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
     create('t2')
   })
 
-  it('is only set for the session that writes, on write tools', () => {
+  it('no commit or PR of a session names Claude', () => {
     const settings = (writes: boolean) => JSON.parse(readFileSync(settingsFile('t2', writes), 'utf8'))
-    expect(settings(false).hooks.PostToolUse).toBeUndefined()
-    const [rule] = settings(true).hooks.PostToolUse
-    expect(rule.matcher).toBe('Write|Edit|MultiEdit|NotebookEdit')
-    expect(rule.hooks[0].command).toMatch(/hook-ecrit\.sh"$/)
+    expect(settings(false).attribution).toEqual({ commit: '', pr: '' })
+    expect(settings(true).attribution).toEqual({ commit: '', pr: '' })
   })
 
-  it('the ticket session, after a compaction, is told where its memory is (decision 021)', () => {
+  it('no session gets a write hook anymore', () => {
+    const settings = (writes: boolean) => JSON.parse(readFileSync(settingsFile('t2', writes), 'utf8'))
+    expect(settings(false).hooks.PostToolUse).toBeUndefined()
+    expect(settings(true).hooks.PostToolUse).toBeUndefined()
+  })
+
+  it('the ticket session, after a compaction, is told where its memory is (decision 023)', () => {
     const start = (suffix: string) => JSON.parse(readFileSync(settingsFile('t2', true, suffix), 'utf8')).hooks.SessionStart
-    expect(start('demo').some((r: { matcher?: string }) => r.matcher === 'compact')).toBe(false)
+    expect(start('').some((r: { matcher?: string }) => r.matcher === 'compact')).toBe(false)
     const rule = start('ticket').find((r: { matcher?: string }) => r.matcher === 'compact')
     const printed = execFileSync('sh', ['-c', rule.hooks[0].command], { encoding: 'utf8' })
     expect(printed).toContain('ticket_read')
-    expect(printed).toContain('ne la refais jamais')
-  })
-
-  it('reads its payload, sets a marker, and the capture takes it', () => {
-    execFileSync(writeHookFile('t2'), { input: '{"tool_name":"Write","agent_id":"a"}' })
-    expect(readdirSync(folderOf('t2')).some((n) => n.startsWith('ecrit-'))).toBe(true)
-    expect(takeWrites('t2')).toBe(true)
-    expect(takeWrites('t2')).toBe(false)
+    expect(printed).toContain('never redo it')
   })
 })
 
@@ -89,7 +85,7 @@ describe('a question blocks the session until its answer', () => {
 
   it('gives our server more than the hour `ask` waits', () => {
     const repo = mkdtempSync(join(tmpdir(), 'atelier-repo-'))
-    for (const phase of ['brut', 'workflow', 'demo']) {
+    for (const phase of ['cleanup', 'ticket', 'discussion']) {
       const config = JSON.parse(
         readFileSync(mcpConfig('t3', repo, { phase, server: 's.mjs', dbPath: '', session: 's' }), 'utf8'),
       )
@@ -117,5 +113,23 @@ describe('the questions of a closed session', () => {
     expect(pendingAsks('t4', new Set(['tuee'])).map((a) => a.qid)).toEqual(['b'])
     expect(existsSync(join(folderOf('t4'), 'ask-a.json'))).toBe(false)
     expect(existsSync(join(folderOf('t4'), 'ask-b.json'))).toBe(true)
+  })
+})
+
+describe('openingMessage: what a session is told at launch, on its command line', () => {
+  beforeEach(() => {
+    init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
+    create('t9')
+  })
+  it('one line goes as it is', () => {
+    expect(openingMessage('t9', 'The ticket is ready.')).toBe('The ticket is ready.')
+  })
+  it('several lines go into a file the session reads whole: Claude Code keeps only the first line', () => {
+    const text = 'Voici ma demande, mets-la au propre :\n\nAjouter une section « recettes similaires ».'
+    const line = openingMessage('t9', text)
+    expect(line).not.toContain('\n')
+    const path = join(folderOf('t9'), 'opening.md')
+    expect(line).toContain(path)
+    expect(readFileSync(path, 'utf8')).toBe(text)
   })
 })

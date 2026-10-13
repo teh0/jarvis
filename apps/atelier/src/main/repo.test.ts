@@ -1,34 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { addExcludes, branchDiff, fileDiff, excludeLocally, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
-
-describe('addExcludes', () => {
-  it('adds what is missing, only once', () => {
-    const once = addExcludes('# git\n*.log', ['docs/superpowers/', '.superpowers/'])
-    expect(once).toMatch(/^# git\n\*\.log\n# Ajouté par Jarvis.*\ndocs\/superpowers\/\n\.superpowers\/\n$/)
-    expect(addExcludes(once, ['docs/superpowers/', '.superpowers/'])).toBe(once)
-  })
-})
-
-describe('excludeLocally', () => {
-  it('writes to the common git folder, even from a worktree', () => {
-    const d = mkdtempSync(join(tmpdir(), 'depot-'))
-    const g = (...a: string[]): string => execFileSync('git', a, { cwd: d, encoding: 'utf8' })
-    g('init', '-q')
-    g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x')
-    const wt = join(d, '..', `${d.split('/').pop()}-wt`)
-    g('worktree', 'add', '-q', '-b', 'b', wt)
-    return excludeLocally(wt, ['.superpowers/']).then(async () => {
-      await excludeLocally(wt, ['.superpowers/'])
-      const t = readFileSync(join(d, '.git', 'info', 'exclude'), 'utf8')
-      expect(t.split('\n').filter((l) => l === '.superpowers/')).toHaveLength(1)
-    })
-  })
-})
+import { branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
 
 describe('releaseWorktree', () => {
   it('lays down a detached copy on the main branch, even when the repo is already on it', async () => {
@@ -108,5 +84,61 @@ describe('fileProgress and commitsAhead, on a branch without a remote', () => {
     expect(await commitsAhead(d)).toBe(1)
     expect(await fileProgress(d, '.jarvis/jarvis.yaml')).toEqual({ committed: true, dirty: false })
     expect(await fileProgress(d, '.jarvis/guardrails.md')).toEqual({ committed: false, dirty: true })
+  })
+})
+
+describe('commitFile', () => {
+  it('commits that file alone, and leaves the other drafts as they are', async () => {
+    const { execFileSync } = await import('node:child_process')
+    const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { commitFile, fileProgress } = await import('./repo')
+    const d = mkdtempSync(join(tmpdir(), 'repo-commit-'))
+    const g = (...a: string[]): string => execFileSync('git', a, { cwd: d }).toString()
+    g('init', '-q', '-b', 'main')
+    g('config', 'user.name', 't'); g('config', 'user.email', 't@t')
+    writeFileSync(join(d, 'a'), '1')
+    g('add', '.'); g('commit', '-qm', 'init')
+    g('checkout', '-qb', 'jarvis/setup')
+    mkdirSync(join(d, '.jarvis'))
+    writeFileSync(join(d, '.jarvis', 'product.md'), '# p')
+    writeFileSync(join(d, '.jarvis', 'guardrails.md'), '# g')
+    await commitFile(d, '.jarvis/product.md', 'docs(jarvis): product')
+    expect(g('log', '-1', '--format=%s').trim()).toBe('docs(jarvis): product')
+    expect(g('show', '--name-only', '--format=', 'HEAD').trim()).toBe('.jarvis/product.md')
+    expect(await fileProgress(d, '.jarvis/guardrails.md')).toEqual({ committed: false, dirty: true })
+  })
+})
+
+describe('linkEnvs', () => {
+  it('links every .env of the repo, at any depth; an identical copy becomes a link, an edited one stays', async () => {
+    const { execFileSync } = await import('node:child_process')
+    const { mkdtempSync, writeFileSync, mkdirSync, lstatSync, readFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { linkEnvs } = await import('./repo')
+    const d = mkdtempSync(join(tmpdir(), 'repo-env-'))
+    const g = (...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d }).toString()
+    g('init', '-q', '-b', 'main')
+    writeFileSync(join(d, '.gitignore'), '.env*\n')
+    g('add', '.'); g('commit', '-qm', 'init')
+    mkdirSync(join(d, 'apps', 'api'), { recursive: true })
+    mkdirSync(join(d, 'apps', 'web'), { recursive: true })
+    writeFileSync(join(d, 'apps', 'api', '.env'), 'A=1')
+    writeFileSync(join(d, 'apps', 'web', '.env.local'), 'B=1')
+    writeFileSync(join(d, '.env'), 'C=1')
+    const wt = mkdtempSync(join(tmpdir(), 'repo-env-wt-'))
+    mkdirSync(join(wt, 'apps', 'web'), { recursive: true })
+    writeFileSync(join(wt, 'apps', 'web', '.env.local'), 'B=1') // an older ticket's copy, unchanged
+    writeFileSync(join(wt, '.env'), 'C=2') // edited in the worktree
+    const r = await linkEnvs(d, wt)
+    expect(r).toEqual({ linked: 2, kept: ['.env'], errors: [] })
+    expect(lstatSync(join(wt, 'apps', 'api', '.env')).isSymbolicLink()).toBe(true)
+    expect(lstatSync(join(wt, 'apps', 'web', '.env.local')).isSymbolicLink()).toBe(true)
+    // One changed in the repo is changed in the worktree.
+    writeFileSync(join(d, 'apps', 'api', '.env'), 'A=2')
+    expect(readFileSync(join(wt, 'apps', 'api', '.env'), 'utf8')).toBe('A=2')
+    expect(await linkEnvs(d, wt)).toEqual({ linked: 0, kept: ['.env'], errors: [] })
   })
 })

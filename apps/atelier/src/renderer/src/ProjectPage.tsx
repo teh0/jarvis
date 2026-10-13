@@ -20,10 +20,9 @@ import ProjectPiece from './ProjectPiece'
 import ProjectSecrets from './ProjectSecrets'
 import SetupView from './SetupView'
 import { Banner } from '@/components/design/banner'
-import { PIECES, type SetupState } from '../../shared/setupPieces'
+import { PIECES, SETUP_PIECES, type SetupState } from '../../shared/setupPieces'
 import { Sparkles } from 'lucide-react'
 import { ProjectDecisions, ProjectGlossary } from './ProjectDocs'
-import ProjectSheet from './ProjectSheet'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
 import { Button } from '@/components/ui/button'
@@ -64,7 +63,7 @@ export default function ProjectPage({
 
   const moved = project.git.dirty + project.git.ahead + project.git.behind
 
-  type Tab = 'scopes' | 'guardrails' | 'product' | 'glossary' | 'architecture' | 'signin' | 'release' | 'decisions' | 'secrets' | 'mcp' | 'sheet' | 'figma'
+  type Tab = 'scopes' | 'guardrails' | 'product' | 'glossary' | 'architecture' | 'signin' | 'release' | 'decisions' | 'secrets' | 'mcp' | 'figma'
   const [tab, setTab] = useState<Tab>('scopes')
   // The foundation's pieces are the tabs; a banner says when there's none yet, or a setup under way.
   const [f, setF] = useState<Awaited<ReturnType<typeof window.atelier.foundation>> | null>(null)
@@ -219,7 +218,7 @@ export default function ProjectPage({
         <div className="mt-4 overflow-hidden rounded-md border">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
-            detail={underway ? t('projectBanner.underwayDetail', { done, total: PIECES.length }) : t('projectBanner.noneDetail')}
+            detail={underway ? t('projectBanner.underwayDetail', { done, total: SETUP_PIECES.length }) : t('projectBanner.noneDetail')}
             action={
               <Button size="sm" className="h-7 gap-1.5" onClick={() => setSetupOpen({ revision: false })}>
                 <Sparkles className="size-3.5" />
@@ -240,7 +239,6 @@ export default function ProjectPage({
             ['decisions', t('projectDocs.decisionsTab'), decisions],
             ['secrets', t('projectSecrets.tab'), null],
             ['mcp', t('projectPage.tabs.mcp'), servers],
-            ...(f?.source ? [] : [['sheet', t('projectPage.tabs.sheet'), null] as const]),
             ['figma', t('projectPage.tabs.figma'), figmas],
           ] as const
         ).map(([id, label, n]) => (
@@ -317,7 +315,6 @@ export default function ProjectPage({
 
       {tab === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
 
-      {tab === 'sheet' && <ProjectSheet project={project.path} />}
 
       {tab === 'figma' && <ProjectFigmaFiles project={project.path} onCount={setFigmas} />}
     </div>

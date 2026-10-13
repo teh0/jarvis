@@ -2,52 +2,10 @@ import type { Scope, ScopeKind } from './types.js'
 import { checkedByDefault } from './stacks.js'
 
 /**
- * A project's set-up: the tunnel « Ajouter un projet… » walks through
- * (.scratch/onboarding/map.md). The project exists from the moment its folder
- * is chosen; until the tunnel is finished, its row in Settings › Projects says
- * so and offers to resume where it was left.
+ * A project's sub-projects: what the detection finds, corrected by the choices
+ * stored for it (the parts of a project created with Jarvis, or the choices
+ * an older Jarvis made in its set-up tunnel).
  */
-
-export type SetupMode = 'import' | 'create'
-
-export const SETUP_STEPS = [
-  'start',
-  'create',
-  'folder',
-  'found',
-  'workflows',
-  'mcp',
-  'sheets',
-  'figma',
-  'ready',
-] as const
-
-export type SetupStep = (typeof SETUP_STEPS)[number]
-
-/** The steps of a tunnel, in order: creating a project replaces the folder step. */
-export const stepsOf = (mode: SetupMode): SetupStep[] => [
-  'start',
-  mode === 'create' ? 'create' : 'folder',
-  'found',
-  'workflows',
-  'mcp',
-  'sheets',
-  'figma',
-  'ready',
-]
-
-export const isSetupStep = (s: string): s is SetupStep => (SETUP_STEPS as readonly string[]).includes(s)
-
-/** The steps that chose the project: once it exists, going back to them would make another. */
-const BEFORE_PROJECT: SetupStep[] = ['start', 'create', 'folder']
-export const isLocked = (step: SetupStep, projectExists: boolean): boolean =>
-  projectExists && BEFORE_PROJECT.includes(step)
-
-/** Where a project's set-up stands. A project imported before the tunnel has none. */
-export type SetupState = { step: SetupStep; finished: boolean }
-
-/** « Mise en place à finir »: started in the tunnel, not finished. Never an older project. */
-export const needsSetup = (s: SetupState | null): boolean => s !== null && !s.finished
 
 /** What Theo decided about a sub-project at « Ce qu'on a trouvé ». */
 export type ScopeChoice = {
@@ -85,10 +43,6 @@ export function foundRows(detected: Scope[], choices: ScopeChoice[], added: Scop
 /** The project's scopes: the kept rows, with their role. */
 export const keptScopes = (rows: FoundRow[]): Scope[] =>
   rows.filter((r) => r.kept).map(({ kept: _kept, added: _added, ...s }) => s)
-
-/** The rows as choices, to be stored. */
-export const choicesOf = (rows: FoundRow[]): ScopeChoice[] =>
-  rows.map((r) => ({ path: r.path, kept: r.kept, kind: r.kind, added: r.added }))
 
 /**
  * The project's sub-projects, as a session reads them: where each part lives

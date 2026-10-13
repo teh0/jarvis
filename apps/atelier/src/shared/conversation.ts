@@ -1,6 +1,4 @@
 import { t } from './i18n/index.js'
-import { SHEET_FIELDS, isSheetPart } from './demo.js'
-import { IMPORT_KICKOFF_START } from './import.js'
 import { CREATION_KICKOFF, MANIFEST_PARTS, PROJECT_FIELDS, parseCorrection, type ManifestPart, type ProjectField } from './creation.js'
 
 /**
@@ -8,7 +6,7 @@ import { CREATION_KICKOFF, MANIFEST_PARTS, PROJECT_FIELDS, parseCorrection, type
  * AI said, one activity line per decision it wrote, its questions and your
  * answers. Read from the Claude Code transcript, like the readable view of a
  * ticket (`thread.ts`), but kept whole: here the conversation IS the screen,
- * not a summary of a workflow.
+ * not a summary of a ticket session.
  *
  * Anything not recognized is ignored: an incomplete view beats an empty one.
  */
@@ -75,8 +73,6 @@ function activityOf(name: string, e: JsonLine, at: string): ConversationLine | n
     }
     case 'creation_part_set': {
       const id = s(e.id)
-      // An imported sub-project set aside (ticket 17).
-      if (e.kept === false) return { kind: 'activity', at, text: t('creation.activity.partSetAside', { part: s(e.label) || id }), key: `part.${id}` }
       const value = [s(e.folder), nested(e.stack), nested(e.architecture)].filter(Boolean).join(' · ')
       return { kind: 'activity', at, text: t('creation.activity.part', { part: s(e.label) || id, value: truncate(value, 100) }), key: `part.${id}` }
     }
@@ -101,11 +97,6 @@ function activityOf(name: string, e: JsonLine, at: string): ConversationLine | n
       const part = s(e.part) as ManifestPart
       if (!(MANIFEST_PARTS as readonly string[]).includes(part)) return null
       return { kind: 'activity', at, text: t('creation.activity.manifest', { part: t(`creation.field.${part}`) }), key: `manifest.${part}` }
-    }
-    case 'creation_sheet_propose': {
-      const part = s(e.part)
-      if (!isSheetPart(part)) return null
-      return { kind: 'activity', at, text: t('creation.activity.sheet', { part: SHEET_FIELDS.find((f) => f.id === part)?.name ?? part }), key: `sheet.${part}` }
     }
     default:
       return null
@@ -213,9 +204,7 @@ export function ingestConversation(state: ConversationState, raw: string): Conve
       if (text && !NOT_SAID.test(text)) {
         const correction = parseCorrection(text)
         if (correction) out.push({ kind: 'correction', at, text: correction })
-        // Jarvis's message that starts an import is not yours: the screen already shows the folder.
-        else if (!text.startsWith(IMPORT_KICKOFF_START))
-          out.push({ kind: 'you', at, text: text.startsWith(CREATION_KICKOFF) ? text.slice(CREATION_KICKOFF.length).trim() : text })
+        else out.push({ kind: 'you', at, text: text.startsWith(CREATION_KICKOFF) ? text.slice(CREATION_KICKOFF.length).trim() : text })
       }
     }
   }

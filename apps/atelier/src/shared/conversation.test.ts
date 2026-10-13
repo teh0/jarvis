@@ -61,8 +61,6 @@ describe('the conversation of a creation session', () => {
         toolUse('c6', 'mcp__atelier__creation_manifest_set', { part: 'product', text: '…' }),
         toolUse('c7', 'mcp__atelier__creation_read', {}),
         toolUse('c8', 'mcp__atelier__creation_figma_set', { link: 'https://www.figma.com/design/abc/App', name: 'App', why: 'x' }),
-        toolUse('c9', 'mcp__atelier__creation_sheet_propose', { part: 'launch', text: 'pnpm dev', why: 'x' }),
-        toolUse('c10', 'mcp__atelier__creation_part_set', { id: 'tools', kept: false, why: 'x' }),
       ]),
     ])
     expect(c.lines.map((l) => (l.kind === 'activity' ? [l.text, l.key] : l.kind))).toEqual([
@@ -73,8 +71,6 @@ describe('the conversation of a creation session', () => {
       ['MCP figma retiré', undefined],
       ['Manifeste → Produit', 'manifest.product'],
       ['Figma → App', undefined],
-      ['Fiche → Lancer', 'sheet.launch'],
-      ['tools écarté', 'part.tools'],
     ])
   })
 

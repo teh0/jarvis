@@ -1,5 +1,7 @@
 # 019 · Les skills sont les étapes, Jarvis est le chef d'orchestre et l'écran
 
+> **En partie remplacée** par [023](023-la-session-porte-le-ticket.md) : les skills restent les étapes, mais c'est la session, plus Jarvis, qui les enchaîne.
+
 **Adoptée à l'essai.** 2026-10-12. Précise [017](017-le-parcours-une-session-par-etape.md) et le
 met en œuvre (branche `feat/parcours`). La pratique dira si elle tient.
 

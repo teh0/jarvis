@@ -90,6 +90,16 @@ export default function Browser({
     else void webviewRef.current?.loadURL(normalized)
   }
 
+  // An address sent from outside after opening (a link clicked in a terminal): the browser goes
+  // there. The first one is already its start page.
+  const firstUrl = useRef(url)
+  useEffect(() => {
+    if (!url || url === firstUrl.current) return
+    firstUrl.current = ''
+    navigate(url)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url])
+
   const buttonClass =
     'flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 hover:bg-accent hover:text-foreground disabled:opacity-25 disabled:hover:bg-transparent'
 

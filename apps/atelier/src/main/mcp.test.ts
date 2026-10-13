@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { dependenciesOf, put, read, write } from './mcp'
+import { dependenciesOf, read, write } from './mcp'
 
 let repo: string
 beforeEach(() => {
@@ -27,27 +27,6 @@ describe("a repo's .mcp.json", () => {
     writeFileSync(join(repo, '.mcp.json'), '{ broken')
     expect(() => write(repo, { b: { command: 'b' } })).toThrow()
     expect(readFileSync(join(repo, '.mcp.json'), 'utf8')).toBe('{ broken')
-  })
-})
-
-describe('one server put in the file', () => {
-  it('creates the file with it', () => {
-    put(repo, 'firebase', { command: 'npx', args: ['-y', 'firebase-tools@latest', 'mcp'] })
-    expect(file()).toEqual({ mcpServers: { firebase: { command: 'npx', args: ['-y', 'firebase-tools@latest', 'mcp'] } } })
-  })
-
-  it('adds, replaces and removes it, leaving the others as they are on disk', () => {
-    writeFileSync(join(repo, '.mcp.json'), JSON.stringify({ mcpServers: { kept: { command: 'k' } } }))
-    put(repo, 'x', { command: 'x' })
-    put(repo, 'x', { command: 'y' })
-    expect(file()).toEqual({ mcpServers: { kept: { command: 'k' }, x: { command: 'y' } } })
-    put(repo, 'x', null)
-    expect(file()).toEqual({ mcpServers: { kept: { command: 'k' } } })
-  })
-
-  it('writes nothing to remove a server that is not there', () => {
-    put(repo, 'x', null)
-    expect(existsSync(join(repo, '.mcp.json'))).toBe(false)
   })
 })
 

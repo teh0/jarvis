@@ -21,6 +21,7 @@ import { SETUP_PIECES, type Activity, type Check as CheckRow, type SetupState } 
 import { t } from '../../shared/i18n'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import Terminal from './Terminal'
 
 /**
@@ -49,6 +50,7 @@ export default function SetupView({
   const [fixing, setFixing] = useState(false)
   const [fixText, setFixText] = useState('')
   const [conversation, setConversation] = useState(false)
+  const [freeAnswer, setFreeAnswer] = useState('')
   // The piece just validated or passed: its button waits for the disk to follow.
   const [sent, setSent] = useState<string | null>(null)
 
@@ -121,7 +123,7 @@ export default function SetupView({
   }
 
   // « Jarvis travaille » only while the session answers (its own hooks say so); otherwise it's yours.
-  const mode: 'work' | 'ask' | 'idle' = question ? 'ask' : !s?.alive || !s.busy ? 'idle' : status === 'draft' && !sent ? 'idle' : 'work'
+  const mode: 'work' | 'ask' | 'idle' = question ? 'ask' : sent ? 'work' : !s?.alive || !s.busy ? 'idle' : status === 'draft' ? 'idle' : 'work'
   // Working: what Jarvis is doing right now. Otherwise, what it last said (often the why of a question).
   const doing = s?.activity?.at(-1)
   const said = (s?.last ?? '').split('\n').find((l) => l.trim())
@@ -165,63 +167,46 @@ export default function SetupView({
 
       <div className="flex min-h-0 flex-1">
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-auto px-8 pt-6 pb-44">
+          <div className="min-h-0 flex-1 overflow-auto px-8 pb-44">
             <div className="mx-auto max-w-[760px]">
-              {/* The seven pieces: the progression of a ticket, wide. */}
-              <div className="mb-8 grid grid-cols-9 gap-1.5">
-                {SETUP_PIECES.map((p, i) => {
-                  const st = s?.statuses[i] ?? 'todo'
-                  return (
-                    <div
-                      key={p.id}
-                      className={cn(
-                        'flex min-w-0 flex-col gap-1.5',
-                        st === 'done' && 'mep-done',
-                        st === 'skip' && 'mep-skip',
-                        i === current && 'mep-on',
-                        i === current && mode === 'work' && 'mep-writing',
-                      )}
-                    >
-                      <span className={cn('truncate text-note', i === current ? 'font-medium text-foreground' : 'text-muted-foreground')}>
-                        {p.name}
-                        {p.optional && <span className="text-trait"> ·</span>}
-                      </span>
-                      <div className="mep-bar" />
+              {/* The progression, then the piece and its actions: held at the top while a long
+                  draft scrolls under them (a sticky stepper, actions on the title's line). */}
+              <div className="sticky top-0 z-10 -mx-2 mb-4 bg-surface-travail px-2 pt-6 pb-3">
+                <div className="mb-5 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${SETUP_PIECES.length}, minmax(0, 1fr))` }}>
+                  {SETUP_PIECES.map((p, i) => {
+                    const st = s?.statuses[i] ?? 'todo'
+                    return (
+                      <div
+                        key={p.id}
+                        className={cn(
+                          'flex min-w-0 flex-col gap-1.5',
+                          st === 'done' && 'mep-done',
+                          st === 'skip' && 'mep-skip',
+                          i === current && 'mep-on',
+                          i === current && mode === 'work' && 'mep-writing',
+                        )}
+                      >
+                        <span className={cn('truncate text-note', i === current ? 'font-medium text-foreground' : 'text-muted-foreground')}>
+                          {p.name}
+                          {p.optional && <span className="text-trait"> ·</span>}
+                        </span>
+                        <div className="mep-bar" />
+                      </div>
+                    )
+                  })}
+                </div>
+                {piece && s && (
+                  <div className="flex items-end gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 font-mono text-note text-muted-foreground">
+                        {current + 1}/{SETUP_PIECES.length}
+                        {piece.optional ? ` · ${t('setupView.optional')}` : ''}
+                      </div>
+                      <div className="flex items-baseline gap-2">
+                        <h2 className="text-[15px] font-semibold">{piece.title}</h2>
+                        <span className="truncate font-mono text-note text-muted-foreground">{piece.file}</span>
+                      </div>
                     </div>
-                  )
-                })}
-              </div>
-
-              {failure && (
-                <p className="mb-4 flex items-center gap-2 text-ui text-etat-danger-texte">
-                  <AlertTriangle className="size-4" />
-                  {failure}
-                </p>
-              )}
-
-              {piece && s ? (
-                <section key={piece.id} className="mep-enter">
-                  <div className="mb-1 font-mono text-note text-muted-foreground">
-                    {current + 1}/{SETUP_PIECES.length}
-                    {piece.optional ? ` · ${t('setupView.optional')}` : ''}
-                  </div>
-                  <div className="mb-3.5 flex items-baseline gap-2">
-                    <h2 className="text-[15px] font-semibold">{piece.title}</h2>
-                    <span className="font-mono text-note text-muted-foreground">{piece.file}</span>
-                  </div>
-
-                  {piece.id === 'parts' ? (
-                    <Parts s={s} />
-                  ) : s.text.trim() ? (
-                    <div className="rounded-md border bg-card px-5 py-3.5">
-                      <Blocks text={s.text} reset={piece.id} />
-                    </div>
-                  ) : (
-                    <Writing activity={s.activity ?? []} />
-                  )}
-
-                  <div className="mt-5 flex items-center gap-2 border-t pt-4">
-                    <span className="flex-1" />
                     {piece.optional && (
                       <Button variant="ghost" size="sm" className="h-7 text-ui text-muted-foreground" disabled={!!sent} onClick={pass}>
                         {t('setupView.pass')}
@@ -235,8 +220,20 @@ export default function SetupView({
                       <kbd className="rounded border border-black/20 px-1 font-mono text-micro">⌘↵</kbd>
                     </Button>
                   </div>
+                )}
+              </div>
+
+              {failure && (
+                <p className="mb-4 flex items-center gap-2 text-ui text-etat-danger-texte">
+                  <AlertTriangle className="size-4" />
+                  {failure}
+                </p>
+              )}
+
+              {piece && s ? (
+                <section key={piece.id} className="mep-enter">
                   {fixing && (
-                    <div className="mt-3 flex gap-2">
+                    <div className="mb-3.5 flex gap-2">
                       <input
                         autoFocus
                         value={fixText}
@@ -250,6 +247,16 @@ export default function SetupView({
                       </Button>
                     </div>
                   )}
+                  {piece.id === 'parts' ? (
+                    <Parts s={s} />
+                  ) : s.text.trim() && !sent ? (
+                    <div className="rounded-md border bg-card px-5 py-3.5">
+                      <Blocks text={s.text} reset={piece.id} />
+                    </div>
+                  ) : (
+                    <Writing activity={s.activity ?? []} />
+                  )}
+
                 </section>
               ) : s && revision && s.alive ? (
                 <section className="mep-enter">
@@ -302,6 +309,19 @@ export default function SetupView({
                       </button>
                     ))}
                   </div>
+                  {/* The right answer isn't necessarily in the list it came up with. */}
+                  <Input
+                    value={freeAnswer}
+                    onChange={(e) => setFreeAnswer(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' || !freeAnswer.trim()) return
+                      e.preventDefault()
+                      answer(freeAnswer.trim())
+                      setFreeAnswer('')
+                    }}
+                    placeholder={t('setupView.freeAnswer')}
+                    className="mt-1.5 h-8"
+                  />
                 </div>
               )}
               <div className="flex items-center gap-2 px-3 py-2.5 text-ui">

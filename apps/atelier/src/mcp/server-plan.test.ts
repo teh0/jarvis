@@ -7,7 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { migrate } from '../main/db.js'
 
-/** The MCP server as the plan step sees it: the plan goes in its own place, apart from the request. */
+/** The MCP server as the ticket session sees it when it plans: the plan goes in its own place, apart from the request. */
 const folder = mkdtempSync(join(tmpdir(), 'mcp-plan-'))
 const dbPath = join(folder, 'atelier.db')
 const client = new Client({ name: 'test', version: '1' })
@@ -31,8 +31,7 @@ beforeAll(async () => {
       command: process.execPath,
       args: [
         join(import.meta.dirname, 'server.mjs'),
-        '--ticket', 't1', '--phase', 'plan', '--db', dbPath, '--folder', folder, '--session', 's1',
-        '--verdicts', 'ready,missing_info',
+        '--ticket', 't1', '--phase', 'ticket', '--db', dbPath, '--folder', folder, '--session', 's1',
       ],
       stderr: 'ignore',
     }),

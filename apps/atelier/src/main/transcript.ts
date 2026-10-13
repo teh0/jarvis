@@ -62,8 +62,11 @@ function continuedIn(p: string): string | null {
  * only a safety net: a turn over 200,000 tokens alone proves the window is
  * larger.
  */
-const windowSizeOf = (largest: number, models: Iterable<string>): number => {
-  for (const m of models) if (m.includes('[1m]')) return 1_000_000
+/** Models whose window is 1 M natively, without the "[1m]" suffix in their name. */
+const NATIVE_1M = /^claude-(opus|fable)-5/
+
+export const windowSizeOf = (largest: number, models: Iterable<string>): number => {
+  for (const m of models) if (m.includes('[1m]') || NATIVE_1M.test(m)) return 1_000_000
   return largest > 200_000 ? 1_000_000 : 200_000
 }
 
@@ -87,6 +90,53 @@ export function transcriptPath(session: string): string | null {
  * a session killed before its first turn — would make the resume fail.
  */
 export const transcriptExists = (session: string): boolean => transcriptPath(session) !== null
+
+/** What a main-session turn held in its window: everything it read, cached or not. */
+const turnTokens = (d: Record<string, unknown>): number | null => {
+  const m = d.message as { usage?: Record<string, number> } | undefined
+  if (d.type !== 'assistant' || !m?.usage) return null
+  const u = m.usage
+  return (
+    (u.input_tokens ?? 0) +
+    (u.cache_read_input_tokens ?? 0) +
+    (u.cache_creation_input_tokens ?? 0)
+  )
+}
+
+/**
+ * How the main session's window filled, turn by turn, in a raw transcript: each time the fill
+ * changes, when and how much. Subagents' turns (`isSidechain`) measure their own window and are
+ * skipped, as in `contextUsage`.
+ */
+export function fillPoints(raw: string, into: { at: string; filled: number }[] = []): { at: string; filled: number }[] {
+  for (const line of raw.split('\n')) {
+    if (!line.includes('"usage"')) continue
+    let d: Record<string, unknown>
+    try {
+      d = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (d.isSidechain === true) continue
+    const n = turnTokens(d)
+    if (n === null || n === into.at(-1)?.filled) continue
+    into.push({ at: String(d.timestamp ?? ''), filled: n })
+  }
+  return into
+}
+
+/** A session's window over time, across its compactions: what the gauge splits by phase. */
+export function contextTimeline(session: string): { at: string; filled: number }[] {
+  const out: { at: string; filled: number }[] = []
+  for (const p of sessionChain(session)) {
+    try {
+      fillPoints(readFileSync(p, 'utf8'), out)
+    } catch {
+      /* file gone */
+    }
+  }
+  return out
+}
 
 /**
  * What fills a session's window, in three parts.
@@ -116,17 +166,6 @@ export function contextUsage(session: string): {
 } | null {
   const files = sessionChain(session)
   if (files.length === 0) return null
-
-  const turnTokens = (d: Record<string, unknown>): number | null => {
-    const m = d.message as { usage?: Record<string, number> } | undefined
-    if (d.type !== 'assistant' || !m?.usage) return null
-    const u = m.usage
-    return (
-      (u.input_tokens ?? 0) +
-      (u.cache_read_input_tokens ?? 0) +
-      (u.cache_creation_input_tokens ?? 0)
-    )
-  }
 
   let baseline = 0
   let filled = 0
@@ -160,12 +199,15 @@ export function contextUsage(session: string): {
         lastCost = Number(d.totalCostUSD ?? 0)
         continue
       }
+      // A subagent's turn, when it lands in this file, measures ITS window, not the session's.
+      if (d.isSidechain === true) continue
       const n = turnTokens(d)
       if (n === null) continue
       if (i === 0 && baseline === 0) baseline = n
       filled = n
       if (n > largest) largest = n
       model = String((d.message as { model?: string } | undefined)?.model ?? model)
+      if (model) fullModelNames.add(model)
     }
     cost += lastCost
   }
@@ -316,4 +358,54 @@ export function lastMessage(session: string): string | null {
     }
   }
   return last
+}
+
+/** A spell: what a session or its subagents call — a skill, a Jarvis tool, a command, a subagent. */
+export type Spell = { count: number; last: string }
+
+/**
+ * What a transcript cast, by name: `skill:plan` for a skill, the bare name for a Jarvis tool
+ * (`ticket_state`, not `mcp__atelier__ticket_state`), the tool's own name otherwise.
+ */
+export function spellsIn(raw: string, into: Map<string, Spell> = new Map()): Map<string, Spell> {
+  for (const line of raw.split('\n')) {
+    if (!line.includes('"tool_use"')) continue
+    let d: Record<string, unknown>
+    try {
+      d = JSON.parse(line) as Record<string, unknown>
+    } catch {
+      continue
+    }
+    const content = (d.message as { content?: unknown } | undefined)?.content
+    if (d.type !== 'assistant' || !Array.isArray(content)) continue
+    const at = String(d.timestamp ?? '')
+    for (const c of content as Record<string, unknown>[]) {
+      if (c?.type !== 'tool_use') continue
+      const raw = String(c.name ?? '')
+      const input = (c.input ?? {}) as Record<string, unknown>
+      const name = raw === 'Skill' ? `skill:${String(input.skill ?? '').split(':').pop()}` : raw.startsWith('mcp__') ? (raw.split('__').pop() ?? raw) : raw
+      const x = into.get(name)
+      into.set(name, { count: (x?.count ?? 0) + 1, last: x && x.last > at ? x.last : at })
+    }
+  }
+  return into
+}
+
+/** Everything a session cast, its subagents included, across its compactions. */
+export function spells(session: string): Record<string, Spell> {
+  const out = new Map<string, Spell>()
+  for (const p of sessionChain(session)) {
+    try {
+      spellsIn(readFileSync(p, 'utf8'), out)
+    } catch {
+      /* gone */
+    }
+    const dir = join(p.replace(/\.jsonl$/, ''), 'subagents')
+    try {
+      for (const f of readdirSync(dir)) if (f.endsWith('.jsonl')) spellsIn(readFileSync(join(dir, f), 'utf8'), out)
+    } catch {
+      /* no subagents */
+    }
+  }
+  return Object.fromEntries(out)
 }

@@ -15,23 +15,11 @@
     "resetLayout": "Réinitialiser la disposition",
     "sessionNames": {
       "cleanup": "Mise au propre",
-      "workflow": "Workflow",
-      "plan": "Plan",
-      "implement": "Code",
-      "review": "Relecture",
-      "foundation": "Fondation",
-      "demo": "Démo",
       "ticket": "Session"
     },
     "afterStop": {
-      "workflow": "Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.",
-      "demo": "Les étapes déjà jouées restent dans l’onglet Démo.",
       "cleanup": "Ce qui est déjà écrit dans le ticket reste.",
-      "plan": "Le parcours s’arrête ici et le ticket t’attend. Ce que le plan a écrit reste ; « Lancer » le reprend.",
-      "implement": "Le parcours s’arrête ici et le ticket t’attend. Les commits et les cases cochées restent ; « Lancer » le reprend.",
-      "review": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance la relecture.",
-      "foundation": "Le parcours s’arrête ici et le ticket t’attend. « Lancer » relance l’étape fondation.",
-      "ticket": "Le parcours s’arrête ici et le ticket t’attend. Sa conversation reste : « Lancer » ou « Reprendre la conversation » la rouvre."
+      "ticket": "Le parcours s’arrête ici et le ticket t’attend. Sa conversation reste : « Lancer » ou « Repartir de sa conversation » la rouvre."
     },
     "stop": {
       "button": "Arrêter",
@@ -52,9 +40,9 @@
       "commits_other": "{{count}} commits",
       "since": "depuis {{base}}",
       "diff": "lignes changées depuis {{base}}, commitées ou non",
-      "duration": "durée de la session du workflow",
+      "duration": "durée de la session du ticket",
       "tokens": "{{tokens}} jetons",
-      "tokensMain": "consommés par la session du workflow : {{tokens}} pour la session",
+      "tokensMain": "consommés par la session du ticket : {{tokens}} pour la session",
       "tokensSubagents_one": "{{tokens}} pour {{count}} sous-agent",
       "tokensSubagents_other": "{{tokens}} pour {{count}} sous-agents",
       "tokensCache": "{{tokens}} relus du cache en plus",
@@ -73,20 +61,29 @@
       "send": "Envoyer les réponses",
       "answer": "Répondre"
     },
+    "waitingOnYou": "La session t’attend",
+    "openSession": "Voir la session",
     "demo": {
-      "failedTwice": "La démo a échoué deux fois",
       "blocked": "La démo est bloquée",
       "step": "Étape {{n}} — {{text}}",
       "see": "Voir la démo",
-      "stoppedTitle": "La démo s’est arrêtée en route",
-      "stoppedDetail": "Sa session a rendu la main sans rapporter toutes ses étapes.",
-      "seeSession": "Voir la session"
+      "toTestTab": "À tester {{done}}/{{total}}",
+      "blockedTab": "Bloquée"
     },
     "launch": {
-      "title": "Lancer le workflow {{name}} sur ce ticket",
+      "title": "Lancer la session du ticket",
       "preparing": "Préparation…",
-      "button": "Lancer",
-      "others": "Lancer un autre workflow"
+      "button": "Lancer"
+    },
+    "preparation": {
+      "title": "Préparation du ticket",
+      "detail": "La session démarre dès que le dossier de travail est prêt.",
+      "worktree": "Dossier de travail",
+      "worktreeCommand": "git fetch · git worktree add",
+      "env": "Fichiers d’environnement",
+      "install": "Dépendances · {{part}}",
+      "root": "racine",
+      "failed": "Une installation a échoué : la session démarre quand même, l’échec est noté."
     },
     "header": {
       "closeKeepsSession": "Fermer — la session continue  (Esc)",
@@ -103,17 +100,12 @@
       "error": "Erreur"
     },
     "notice": {
-      "workflowDone": "Session close : le code est fini. La démo prend la suite.",
-      "resumeConversation": "Reprendre la conversation",
       "stopped": "La session s’est arrêtée.",
       "restart": "Repartir de sa conversation"
     },
     "reading": {
-      "noPlan": "Pas encore de plan : il s'écrit après l'entretien.",
-      "noJournal": "Pas encore de journal : il commence avec le code.",
-      "journalCopy": "copie gardée par Jarvis, l'original a été effacé",
-      "planAfterCleanup": "Le plan viendra du workflow, une fois le ticket mis au propre.",
-      "planLaunch": "Le plan viendra du workflow : lance {{name}}.",
+      "planAfterCleanup": "Le plan viendra de la session du ticket, une fois le ticket mis au propre.",
+      "planLaunch": "Le plan viendra de la session du ticket : lance-la.",
       "cleaningUp": "Mise au propre…",
       "cleanupIdle": "La mise au propre est ouverte mais au repos. Sa session dira ce qu’elle attend.",
       "cleanupStart": "Lance la mise au propre : c’est elle qui rédigera le ticket, ici même.",
@@ -124,7 +116,7 @@
       "browser": "Navigateur",
       "simulator": "Simulateur",
       "page": "Page",
-      "noDevice": "Aucun appareil à l’écran. La démo ou le workflow le démarre avec l’outil device.",
+      "noDevice": "Aucun appareil à l’écran. La session du ticket le démarre avec l’outil device.",
       "pageGone": "Cette page n’est plus ouverte par la session."
     },
     "menu": {
@@ -136,12 +128,10 @@
       "reopen": "Rouvrir l'onglet fermé"
     },
     "palette": {
-      "launch": "Lancer {{name}}",
-      "launchOther": "Lancer {{name}} à la place",
-      "stopWorkflow": "Arrêter le workflow…",
+      "launch": "Lancer la session du ticket",
+      "stop": "Arrêter la session…",
       "ship": "Valider et ouvrir la PR…",
       "openPr": "Ouvrir la PR #{{number}} sur GitHub",
-      "launchDemo": "Lancer la démo maintenant",
       "answer_one": "Répondre à la question",
       "answer_other": "Répondre aux {{count}} questions",
       "openFigma": "Ouvrir Figma",
@@ -154,9 +144,7 @@
     "openDocument": {
       "ticket": "Ouvrir le ticket",
       "plan": "Ouvrir le plan",
-      "journal": "Ouvrir le journal",
       "changes": "Ouvrir les modifs",
-      "files": "Ouvrir les fichiers",
       "demo": "Ouvrir la démo"
     },
     "sessionBar": {
@@ -165,8 +153,6 @@
       "closeTerminal": "Fermer ce terminal",
       "newTerminalTitle": "Ouvrir un terminal dans le dossier du ticket",
       "newTerminal": "Nouveau terminal",
-      "readable": "Lisible",
-      "terminalMode": "Terminal",
       "viewMenu": "Vue et disposition",
       "layout": "Disposition",
       "auto": "Selon la place",
@@ -177,10 +163,8 @@
       "startOver": "Recommencer à neuf"
     },
     "empty": {
-      "demoClosed": "La session de démo est close. Ses étapes sont dans l’onglet Démo.",
       "preparingWorktree": "Préparation du dossier de travail…",
       "noSession": "Pas de session ouverte.",
-      "stepDone": "Cette étape est finie : sa vue lisible garde ce qu’elle a fait. « Lancer » reprend le parcours quand il t’attend.",
       "noCleanup": "Pas encore de mise au propre pour ce ticket.",
       "chooseRepo": "Choisis un dépôt pour ouvrir une session."
     },
@@ -256,26 +240,18 @@
   "discussion": {
     "button": "Discuter",
     "buttonHint": "Une conversation avec l’IA sur le projet. Dis « transforme ça en ticket (et lance-le) » quand c’est mûr.",
-    "title": "Discussion",
     "stop": "Arrêter",
-    "running": "En cours",
-    "closed": "La discussion est fermée.",
-    "restart": "Nouvelle discussion",
     "waitingBanner": "La discussion t’attend",
-    "answer": "Répondre",
-    "facts": "Lecture seule : elle lit le code, n’écrit rien dans le dépôt, et crée les tickets que tu lui demandes."
+    "answer": "Répondre"
   },
   "setupSession": {
-    "title": "Mise en place",
-    "restart": "Relancer la mise en place",
-    "facts": "Elle écrit la fondation (.jarvis/, AGENTS.md) avec toi, pièce par pièce, sur la branche jarvis/setup ; rien ne part sans ton oui."
+    "title": "Mise en place"
   },
   "setupView": {
     "reading": "Je lis le dépôt avant de te poser la moindre question…",
     "state": { "work": "Jarvis travaille", "ask": "T’attend", "idle": "À toi", "done": "Fini" },
     "resume": "Reprendre",
     "optional": "facultative",
-    "writing": "Jarvis l’écrit",
     "revising": "Jarvis relit la fondation contre le code d’aujourd’hui",
     "verb": { "read": "Lit", "search": "Cherche", "run": "Lance", "write": "Écrit", "agent": "Délègue", "skill": "Suit le skill", "ask": "Te pose une question",
       "ticket": "Crée le ticket",
@@ -289,6 +265,7 @@
     "validateLast": "Valider et finir",
     "committing": "Commit…",
     "conversation": "Conversation",
+    "freeAnswer": "…ou réponds dans tes mots, puis Entrée.",
     "fold": "Replier",
     "proving": "Jarvis lance chaque commande pour de vrai…",
     "red": "Rouge sur le code d’aujourd’hui : {{list}}. Gardé tel quel ; ce sera un premier ticket.",
@@ -345,21 +322,6 @@
     "switchProject": "Changer de projet",
     "untitled": "Nouvelle discussion"
   },
-  "stepAnswer": {
-    "banner": "{{step}} t’attend",
-    "answer": "Répondre",
-    "title": "{{step}} attend ta réponse",
-    "hint": "Ta réponse va dans le ticket, sous son propre titre ; l’étape repart de là.",
-    "placeholder": "Ta réponse, comme tu la dirais : les choix, les cas, ce qui compte.",
-    "send": "Répondre et relancer",
-    "noNote": "L’étape n’a rien précisé : regarde sa session.",
-    "step": {
-      "plan": "La mise au point",
-      "implement": "Le code",
-      "review": "La relecture",
-      "foundation": "La fondation"
-    }
-  },
   "discussions": {
     "title": "Discussions",
     "filter": "Filtrer par projet",
@@ -399,30 +361,9 @@
     "store": "Ranger"
   },
   "projectDocs": {
-    "glossaryTab": "Glossaire",
     "decisionsTab": "Décisions",
     "noDecisions": "Aucune décision écrite pour l’instant. Elles naissent dans docs/adr/ quand un choix difficile à défaire est fait.",
     "noGlossary": "Pas encore de glossaire : il s’écrit au fil des tickets (.jarvis/glossary.md), au premier mot du métier qui manque au plan."
-  },
-  "foundation": {
-    "tab": "Fondation",
-    "titleNone": "Pas encore de fondation",
-    "titleStarted": "La mise en place est commencée",
-    "titleOf": "La fondation de {{name}}",
-    "none": "Elle dit à Jarvis quoi lancer, quoi vérifier et ce qu’aucun agent ne touche. L’IA l’écrit avec toi, pièce par pièce, en quelques minutes.",
-    "started": "{{done}} pièces sur {{total}} validées. Tu reprends là où tu t’étais arrêté ; rien n’est encore fusionné.",
-    "continue": "Reprendre la mise en place",
-    "hint": "Sur une branche à part, jarvis/setup : rien ne part sans ton oui.",
-    "fromSetup": "Lue sur la branche jarvis/setup : elle s’appliquera aux tickets une fois sa PR fusionnée.",
-    "fromRepo": "Lue dans le dépôt : chaque ticket la suit.",
-    "broken": "jarvis.yaml n’est pas lisible : {{error}}",
-    "start": "Commencer la mise en place",
-    "resume": "Compléter ou réécrire avec l’IA",
-    "parts": "Les sous-projets",
-    "texts": "Les textes",
-    "missing": "pas encore écrit",
-    "see": "Où voir",
-    "commands": "Commandes"
   },
   "releaseView": {
     "done": "Faite",
@@ -472,13 +413,13 @@
     "keep": "Retenir cette réponse"
   },
   "dialoguePR": {
+    "untested": "Pas encore testé : le scénario en est à {{done}}/{{total}}. La PR part sans test.",
     "title": "Valider et ouvrir la PR",
     "receives": "reçoit",
     "commits_one": "{{count}} commit",
     "commits_other": "{{count}} commits",
     "readingTicket": "Lecture du ticket…",
     "body": "Corps",
-    "missingBackwardCompat": "La section « Rétrocompatibilité » est vide : écris « rien ne casse », ou ce qui casserait pour une version déjà installée.",
     "uncommitted_one": "{{count}} fichier non commité dans le dossier de travail : ils ne partent pas.",
     "uncommitted_other": "{{count}} fichiers non commités dans le dossier de travail : ils ne partent pas.",
     "lesson": "Leçon pour le projet",
@@ -604,22 +545,8 @@
     },
     "committed": " · commité"
   },
-  "workflowsStep": {
-    "workflows": "Workflows",
-    "none": "Aucune fiche de workflow dans Jarvis.",
-    "byDefault": "Par défaut",
-    "makeDefault": "Mettre par défaut",
-    "lastOne": "Un projet garde au moins un workflow.",
-    "skills": "Skills du dépôt",
-    "noSkills": "Aucune skill dans le dépôt.",
-    "failed": "Le choix des workflows n’a pas pu être enregistré : {{reason}}"
-  },
   "mcpStep": {
-    "found": "Trouvés dans le projet",
-    "noneFound": "Aucun serveur dans le .mcp.json du projet.",
-    "toVariable": "Passer en variable",
-    "proposed": "Proposés pour ta stack",
-    "failed": "Le .mcp.json n’a pas pu être écrit : {{reason}}"
+    "toVariable": "Passer en variable"
   },
   "mcpProposals": {
     "none": "Rien à proposer pour cette stack.",
@@ -658,7 +585,7 @@
   "figmaAccounts": {
     "restart": "Redémarre Jarvis pour ajouter des comptes Figma.",
     "none": "Aucun compte Figma : les onglets Figma gardent la connexion commune.",
-    "namePlaceholder": "Nom du compte : Les Ignobles, Basta…",
+    "namePlaceholder": "Nom du compte : le studio, Basta…",
     "nameLabel": "Nom du nouveau compte Figma",
     "remove": "Retirer le compte",
     "confirmRemove": "Retirer {{name}} ?",
@@ -739,9 +666,7 @@
     "remove": "Retirer de Jarvis",
     "tabs": {
       "scopes": "Sous-projets",
-      "workflows": "Workflows",
       "mcp": "MCP",
-      "sheet": "Fiche",
       "figma": "Figma"
     },
     "noScopes": "Aucun sous-projet reconnu.",
@@ -750,24 +675,6 @@
       "tool": "outil",
       "example": "exemple"
     }
-  },
-  "projectSheet": {
-    "state": "État",
-    "triedByDemo": "Essayée par une démo",
-    "firstDemo": "La première démo du projet la remplit avec toi, et l’essaie avant de l’enregistrer.",
-    "tried": "Essayée",
-    "neverTried": "Jamais essayée",
-    "toWrite": "À écrire",
-    "address": "Adresse",
-    "signInHelp": "{{help}}. Aucun secret : dis où le trouver.",
-    "plainSecret": "Un secret est écrit en clair. Écris où le trouver (.env.local, trousseau), pas le secret.",
-    "modified": "Modifiée",
-    "history": "Historique",
-    "emptied": "(vidé)",
-    "revertTo": "Revenir à : {{value}}",
-    "revertToEmpty": "Revenir au champ vide",
-    "revert": "Revenir avant",
-    "unsaved": "modifiée, pas encore enregistrée"
   },
   "projectFigmaFiles": {
     "restart": "Redémarre Jarvis pour lier des fichiers Figma.",
@@ -809,72 +716,6 @@
       "previews": "Pages ouvertes par une session"
     }
   },
-  "agentsAtWork": {
-    "session": "La session",
-    "starting": "démarre…",
-    "toCome": "à venir",
-    "queued": "en file",
-    "atWork": "au travail",
-    "passage": "Passage {{n}}",
-    "rounds_one": "{{count}} passage",
-    "rounds_other": "{{count}} passages",
-    "commits_one": "{{count}} commit",
-    "commits_other": "{{count}} commits",
-    "demoPlan": "écrit son plan de vérification",
-    "demoStep": "étape {{n}} : {{text}}",
-    "demoScore": "{{ok}}/{{total}} vérifiées",
-    "verdict": {
-      "ready": "prêt",
-      "missing_info": "il manque une info",
-      "not_for_ai": "pas pour l’IA",
-      "already_done": "déjà fait",
-      "done": "fait",
-      "stopped": "arrêté",
-      "accepted": "acceptée",
-      "to_fix": "à corriger",
-      "to_rule": "à trancher",
-      "updated": "mise à jour",
-      "unchanged": "inchangée",
-      "paused": "en pause",
-      "crashed": "plantée"
-    }
-  },
-  "readableView": {
-    "role": {
-      "implementation": "Implémentation",
-      "review": "Relecture",
-      "other": "Sous-agent"
-    },
-    "files_one": "{{count}} fichier",
-    "files_other": "{{count}} fichiers",
-    "steps_one": "{{count}} étape",
-    "steps_other": "{{count}} étapes",
-    "tasks_one": "{{count}} tâche",
-    "tasks_other": "{{count}} tâches",
-    "actions_one": "{{count}} action",
-    "actions_other": "{{count}} actions",
-    "decisions_one": "{{count}} décision prise seul",
-    "decisions_other": "{{count}} décisions prises seul",
-    "testsPassed": "tests passés",
-    "testsRun": "tests lancés",
-    "tokensUsed": "jetons consommés",
-    "tokens": "{{tokens}} jetons",
-    "question": "question",
-    "noAnswer": "sans réponse",
-    "verificationPlanLabel": "plan de vérification",
-    "verificationPlan": "Plan de vérification",
-    "step": "Étape {{n}} · {{state}}",
-    "commit": "commit",
-    "documentLabel": "document",
-    "document": "Document",
-    "decision": "décision",
-    "stepState": {
-      "ok": "vérifiée",
-      "failed": "échec",
-      "blocked": "bloquée"
-    },
-    "empty": "Rien pour l’instant : cette vue se remplit quand la session travaille."
-  },
   "changes": {
     "reading": "Lecture du dépôt…",
     "noRepo": "Pas de dépôt git dans ce dossier.",
@@ -897,9 +738,17 @@
     "noTextDiff": "Pas de diff texte.",
     "truncated": "Diff coupé à 1 500 lignes."
   },
+  "planView": {
+    "tasks": "Tâches",
+    "view": "Affichage du plan",
+    "asText": "Texte",
+    "brief": "Le brief",
+    "task": "Tâche {{n}}",
+    "state": { "todo": "À faire", "inProgress": "En cours", "done": "Faite" }
+  },
   "demo": {
     "attemptState": {
-      "queued": "En file",
+      "toTest": "À tester",
       "running": "En cours",
       "passed": "Passée",
       "failed": "Échec",
@@ -911,8 +760,20 @@
       "ok": "Vérifiée"
     },
     "reading": "Lecture de la démo…",
-    "launchNow": "Lancer la démo maintenant",
-    "relaunch": "Relancer la démo",
+    "toTest": {
+      "aiDemo": "Lancer la démo IA",
+      "send": "Envoyer le résultat",
+      "works": "Ça marche",
+      "broken": "Ça ne marche pas",
+      "notePlaceholder": "Ce que tu as vu à la place (⌘↵ pour garder)",
+      "before": "Avant de tester — la session",
+      "stepOf": "Étape {{n}} sur {{total}}",
+      "allDone": "Toutes les étapes sont cochées",
+      "step": "Étape {{n}}",
+      "do": "Fais",
+      "see": "Tu dois voir",
+      "left": "{{left}} à cocher"
+    },
     "origin": {
       "code": "après le code",
       "fix": "après la correction",
@@ -920,47 +781,23 @@
       "reply": "après ta réponse",
       "session": "demandée dans la session"
     },
-    "reply": "Répondre à la démo",
-    "replyTitle": "Répondre à la démo",
-    "replyHint": "Ta réponse rouvre sa conversation : elle en tient compte et rejoue. Tu pourras continuer à lui parler dans sa session.",
-    "replyPlaceholder": "Ex. : utilise la base de staging, ses accès sont dans les secrets du projet.",
-    "yourReply": "Ta réponse",
     "why": "Pourquoi",
     "yourMove": "À faire de ton côté",
     "scenario": "Le scénario",
     "gesture": "Geste",
     "hasScreenshot": "Capture",
-    "none": "Pas encore de démo. Elle se lance seule quand le workflow a fini le code.",
+    "none": "Pas encore de démo. La session écrit le scénario de test avant de te passer le ticket.",
     "step": "Étape {{n}} · {{action}}",
     "screenshotAlt": "Capture de l'étape {{n}}",
-    "queuedRank": "En file, {{rank}}",
     "attempt": "Tentative {{n}}",
     "finishedAt": "finie {{date}}",
-    "planning": "La session lit le ticket et la fiche du projet, puis écrit son plan de vérification.",
-    "queuedNote": "Une seule démo tourne à la fois : celle-ci partira dès que la précédente aura fini.",
+    "planning": "La session lit le ticket et la fondation du projet, puis écrit son plan de vérification.",
     "expected": "Attendu",
     "seen": "Vu",
     "enlarge": "Agrandir la capture",
-    "sheet": {
-      "launch": "Lancer",
-      "launchHelp": "La commande, l’appareil, l’environnement, l’adresse locale",
-      "view": "Voir",
-      "viewHelp": "Où l’on voit le résultat : « l’app sur le simulateur iOS, le back-office dans le navigateur »",
-      "signIn": "Connexion",
-      "signInHelp": "Le compte de test, et où trouver son secret",
-      "verify": "Vérifier",
-      "verifyHelp": "Ce qui prouve que rien n’est cassé",
-      "guardrails": "Garde-fous",
-      "guardrailsHelp": "Ce qu’aucun agent ne fait, même celui qui livre. Rien qui puisse causer des soucis en prod. Si un seul agent a le droit, écris-le (« seule la livraison change la version »).",
-      "releaseProcess": "Livraison",
-      "releaseProcessHelp": "Comment ce projet part en prod, partie par partie : ce que l’agent fait seul, ce qu’il te demande, quand c’est fini, le numéro de version et sa règle, le ton des notes de store."
-    },
-    "ordinalFirst": "1re",
-    "ordinal": "{{n}}e",
     "progress": {
       "demo": "démo",
-      "queued": "démo · en file",
-      "queuedRank": "démo · en file, {{rank}}",
+      "toTest": "à tester {{done}}/{{total}}",
       "steps": "démo {{done}}/{{total}}",
       "stepBlocked": "démo · étape {{n}} bloquée",
       "stepFailed": "démo · étape {{n}} ratée",
@@ -995,7 +832,58 @@
   },
   "terminal": {
     "ended": "— session terminée —",
-    "pickRepo": "Choisis un dépôt, puis démarre la session."
+    "pickRepo": "Choisis un dépôt, puis démarre la session.",
+    "link": {
+      "title": "Ouvrir le lien",
+      "copy": "Copier le lien",
+      "system": "Navigateur système",
+      "inside": "Navigateur de Jarvis"
+    }
+  },
+  "quest": {
+    "gauge": "Tokens",
+    "timeOn": "Remettre le temps : chaque phase aussi longue que sa durée",
+    "timeOff": "Aplatir le temps : une vue d'ensemble des allers-retours",
+    "fillTitle": "Contexte de la session : {{used}} utilisés sur {{size}}. Plein, elle se résume et oublie le détail.",
+    "spent": "{{total}} consommés",
+    "share": "{{phase}} · {{tokens}} · {{percent}} % du rempli",
+    "map": "La carte du ticket",
+    "atWork": "au travail…",
+    "noPhase": "Pas encore de phase : elles s’alignent ici quand la session avance.",
+    "passage": {
+      "tokens": "{{n}} jetons"
+    }
+  },
+  "sessionHud": {
+    "spells": "Les sorts de la session",
+    "cast_one": "lancé {{count}} fois",
+    "cast_other": "lancé {{count}} fois",
+    "neverCast": "jamais lancé",
+    "spell": {
+      "plan": "Plan",
+      "implement": "Code",
+      "tdd": "Test d’abord",
+      "debug": "Diagnostic",
+      "review": "Relecture",
+      "foundation-update": "Fondation",
+      "demo": "Démo",
+      "simulator": "Simulateur",
+      "domain-modeling": "Vocabulaire du métier",
+      "codebase-design": "Conception du code",
+      "Agent": "Sous-agents",
+      "Bash": "Commandes",
+      "Read": "Lire un fichier",
+      "Edit": "Écrire un fichier",
+      "Grep": "Chercher dans le code",
+      "ticket_state": "Dire où en est le ticket",
+      "ticket_write": "Lire et écrire le ticket",
+      "demo_plan": "Écrire le scénario",
+      "demo_step": "Rapporter une étape de démo",
+      "ask": "Te poser une question",
+      "secret_request": "Secrets du projet",
+      "device": "Ouvrir un simulateur",
+      "preview": "Ouvrir une page web"
+    }
   },
   "sessionUsage": {
     "baseline": "Socle",
@@ -1141,21 +1029,13 @@
     "name": "Livraison du {{date}}"
   },
   "progress": {
-    "done": "fini",
-    "inProgress": "en cours",
-    "interview": "entretien",
-    "plan": "plan",
-    "code": "code {{done}}",
-    "codeOf": "code {{done}}/{{total}}",
-    "review": "relecture"
+    "codeOf": "code {{done}}/{{total}}"
   },
   "layout": {
     "documents": {
       "ticket": "Ticket",
       "plan": "Plan",
-      "journal": "Journal",
       "changes": "Modifs",
-      "files": "Fichiers",
       "demo": "Démo"
     }
   },
@@ -1180,35 +1060,27 @@
   "main": {
     "ticketNotFound": "Ticket introuvable.",
     "unknownProject": "Projet inconnu.",
-    "noWorkflowSheet": "Aucune fiche de workflow lisible dans workflows/.",
-    "noChain": "Pas de chain.yaml lisible à la racine du plugin : le parcours ne peut pas démarrer.",
     "setup": {
       "validated": "Validé : {{file}}. Commite-la seule, puis passe à la pièce suivante.",
+      "committed": "Validé : {{file}}, et déjà commité par Jarvis. Ne le recommite pas ; passe à la pièce suivante.",
       "fix": "Correction sur {{file}} : {{text}}. Réécris la pièce dans son fichier, sans la commiter, puis attends que je valide.",
       "skipped": "Passe {{file}} : on la fera plus tard. Ne l'écris pas ; passe à la pièce suivante.",
       "revision": "Lance le skill jarvis:setup en révision : la fondation existe déjà. Relis chaque pièce contre le code d'aujourd'hui, dans l'ordre. Une pièce qui tient : dis-le en une ligne et passe. Une pièce qui a changé : réécris son fichier sans le commiter et attends que je valide."
     },
-    "route": {
-      "resumed": "Tu reprends cette étape après une attente. Le dernier verdict était « {{verdict}} » ({{note}}). Relis le ticket : la personne a pu y répondre ou le compléter.",
-      "pausedByYou": "arrêtée par toi",
-      "notStarted": "l’étape n’a pas pu démarrer : {{error}}",
-      "reviewToFix": "La relecture a rendu « À corriger » ({{note}}). Sa liste de points, dans sa section du ticket, est ta prochaine tâche : ajoute-la au plan en cases, puis construis-la.",
-      "verifyRed": "Jarvis a lancé les commandes de vérification du projet après ton étape, et elles sont rouges. Corrige avant toute autre chose :\n\n{{log}}",
-      "remind": "Tu n’as pas rendu de verdict. Rends-le maintenant avec l’outil verdict du serveur atelier, même si ton travail s’est arrêté : dis pourquoi dans la note.",
-      "relaunched": "Une session précédente de cette étape s’est arrêtée avant son verdict. Reprends depuis le ticket : les cases cochées et les commits disent où elle en était.",
-      "crashedTwice": "l’étape s’est arrêtée deux fois sans verdict",
-    "answerHeading": "Réponse de la personne ({{at}})"
-    },
     "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
     "noWorktree": "Le ticket n'a pas de dossier de travail.",
-    "noWorktreeYet": "Le ticket n'a pas encore de dossier de travail.",
     "noBranch": "Le dossier de travail n’est sur aucune branche.",
+    "skill": {
+      "started": "La session démarre.",
+      "preparing": "Préparation du dossier de travail…",
+      "demoRunning": "La démo IA déroule le scénario.",
+      "readingTest": "La session lit ton test."
+    },
     "demo": {
-      "ticketGone": "Le ticket a disparu.",
-      "notStarted": "La session de démo n'a pas démarré : {{error}}",
-      "stoppedEarly": "La session de démo s'est arrêtée avant d'avoir rapporté toutes ses étapes.",
-      "replyKickoff": "La personne répond à ce que tu as constaté à la tentative {{attempt}} :\n\n{{reply}}\n\nC'est une nouvelle tentative. Si sa réponse est une question, réponds-lui d'abord ici. Sinon, tiens-en compte : réécris le plan avec demo_plan s'il le faut, rejoue les étapes avec demo_step, et termine par demo_summary si une étape n'est pas ok.",
-      "alreadyRunning": "La démo de ce ticket tourne déjà."
+      "notToTest": "Ce ticket n'est pas à tester.",
+      "anotherRunning": "Une autre démo tourne déjà : une seule à la fois.",
+      "stepsLeft": "Il reste des étapes à cocher.",
+      "stoppedEarly": "La session du ticket s'est arrêtée avant que la démo IA ait rapporté toutes ses étapes."
     },
     "release": {
       "sessionEnded": "La session s’est arrêtée avant la fin.",
@@ -1217,16 +1089,8 @@
       "atelierStopped": "Jarvis s'est arrêté pendant la livraison : vérifie ce qui est parti."
     },
     "sessions": {
-      "demo": "Démo",
-      "cleanup": "Mise au propre",
-      "workflow": "Workflow « {{name}} »"
-    },
-    "author": {
-      "you": "Toi",
-      "release": "Livraison",
-      "session": "Session",
-      "of": "{{source}} de {{ident}}",
-      "setup": "Mise en place"
+      "ticket": "Session du ticket",
+      "cleanup": "Mise au propre"
     }
   },
   "github": {
@@ -1268,69 +1132,23 @@
     "personal": "personnel"
   },
   "setup": {
-    "importing": "Importer un projet",
-    "creating": "Nouveau projet",
-    "untitled": "Mise en place",
-    "quit": "Quitter",
-    "back": "Retour",
-    "continue": "Continuer",
-    "firstTicket": "Créer le premier ticket",
-    "quitKeeps": "Quitter garde ce qui est fait : la mise en place se reprend depuis le projet.",
-    "soon": "Bientôt.",
-    "toFinish": "Mise en place à finir",
-    "resume": "Reprendre",
-    "failed": "La mise en place n’a pas pu enregistrer : {{reason}}",
-    "steps": {
-      "start": "Départ",
-      "create": "Création",
-      "folder": "Le dossier",
-      "found": "Ce qu’on a trouvé",
-      "workflows": "Les workflows",
-      "mcp": "Les serveurs MCP",
-      "sheets": "Les fiches",
-      "figma": "Figma",
-      "ready": "C’est prêt"
-    },
-    "start": {
-      "importTitle": "Importer un dossier",
-      "importDetail": "Un dépôt git déjà sur ce Mac.",
-      "createTitle": "Créer un projet",
-      "createDetail": "Un dossier, un squelette par stack, un dépôt GitHub privé."
-    },
-    "folder": {
-      "search": "Chercher parmi {{total}} dépôts",
-      "readingDisk": "Lecture du disque…",
-      "noMatch": "Aucun dépôt ne correspond.",
-      "pickInFinder": "Choisir dans le Finder…",
-      "notGit": "Ce dossier n’est pas un dépôt git.",
-      "initGit": "Initialiser un dépôt git ici",
-      "declared": "Ce dossier est déjà un projet de Jarvis."
-    },
     "found": {
-      "title": "Sous-projets {{count}}",
-      "reading": "Lecture du dépôt…",
-      "none": "Aucun sous-projet trouvé.",
-      "role": "Rôle",
       "app": "App",
       "library": "Librairie",
       "addedByHand": "ajouté à la main",
-      "outside": "Ce dossier n’est pas dans le projet.",
       "tool": "Outil",
-      "example": "Exemple",
-      "treeHint": "Coche un dossier pour en faire un sous-projet."
+      "example": "Exemple"
     }
   },
   "creation": {
     "title": "Nouveau projet",
     "open": "Nouveau projet…",
-    "quit": "Quitter",
     "stop": "Arrêter",
     "restart": "Recommencer…",
     "restartTitle": "Recommencer le projet",
     "restartDetail": "La session s’arrête et ce brouillon est abandonné. Rien n’a été créé sur le disque.",
     "restartConfirm": "Recommencer",
     "showTerminal": "Terminal",
-    "showConversation": "Conversation",
     "state": {
       "notStarted": "Décris le projet",
       "working": "L’IA travaille",
@@ -1342,7 +1160,6 @@
     "tokens": "{{tokens}} jetons",
     "input": {
       "first": "Décris le projet : pour qui, pour faire quoi, ce qui doit exister au lancement…",
-      "next": "Écris à l’IA…",
       "question": "Réponds à la question, ou écris autre chose…",
       "send": "Envoyer",
       "failed": "Message non envoyé : {{reason}}"
@@ -1351,8 +1168,7 @@
       "empty": "Décris le projet en quelques phrases, comme tu veux. Jarvis pose ses questions, puis remplit les étapes suivantes.",
       "corrected": "Corrigé à droite :",
       "thinking": "L’IA réfléchit…",
-      "refused": "refusé",
-      "noTerminal": "La session n’est pas lancée : écris ton premier message."
+      "refused": "refusé"
     },
     "question": {
       "recommended": "recommandé",
@@ -1362,37 +1178,19 @@
       "skipped": "{{answer}} (recommandé, question passée)"
     },
     "panel": {
-      "title": "Le projet",
       "create": "Créer le projet…"
     },
     "tree": {
       "unnamed": "nouveau projet",
-      "noParts": "Pas encore de parties",
       "manifest": "le manifeste",
-      "noDesign": "pas de maquette",
-      "sheet": "Fiche",
-      "sheetAccepted": "{{accepted}}/{{total}} acceptées"
+      "noDesign": "pas de maquette"
     },
     "detail": {
-      "hint": "Clique une valeur pour la modifier.",
-      "choose": "Choisis un dossier dans l’arborescence.",
-      "empty": "Pas encore de décision",
       "byYou": "Corrigé par toi.",
-      "edit": "Modifier",
-      "save": "Enregistrer",
-      "root": "Le projet",
-      "agents": "Le manifeste",
-      "mcp": "Les serveurs MCP",
-      "figma": "Figma",
-      "figmaHint": "Rattachés au projet dans Jarvis à sa création.",
-      "usage": "Usage",
-      "config": "Configuration",
-      "noConfig": "à préciser",
-      "source": "Source"
+      "acceptCorrected": "Accepter ma version",
+      "edit": "Modifier"
     },
     "decision": {
-      "proposed": "Proposée",
-      "kept": "Retenue",
       "created": "Créée"
     },
     "field": {
@@ -1400,7 +1198,6 @@
       "location": "Emplacement",
       "org": "Organisation",
       "visibility": "Visibilité",
-      "workflow": "Workflow",
       "stack": "Stack",
       "architecture": "Architecture",
       "mcp": "Serveur",
@@ -1424,8 +1221,7 @@
       "visibility": "« private » ou « public ».",
       "unknown": "Cette décision n’existe plus.",
       "unchanged": "La valeur n’a pas changé.",
-      "figma": "Un lien vers un fichier ou un dossier Figma.",
-      "secret": "Pas de secret en clair : dis où le trouver (une variable, le trousseau)."
+      "figma": "Un lien vers un fichier ou un dossier Figma."
     },
     "commands": {
       "name": "<nom>",
@@ -1463,23 +1259,13 @@
       "fetch": "Page lue : {{url}}",
       "figma": "Figma → {{name}}",
       "figmaRemoved": "Figma {{name}} retiré",
-      "noDesign": "Figma → pas de maquette pour l’instant",
-      "sheet": "Fiche → {{part}}",
-      "partSetAside": "{{part}} écarté"
-    },
-    "token": {
-      "set": "Posée",
-      "toSet": "À poser"
+      "noDesign": "Figma → pas de maquette pour l’instant"
     },
     "ready": {
-      "title": "Prêt pour un premier ticket",
       "figmaLinked_one": "{{count}} fichier Figma rattaché",
       "figmaLinked_other": "{{count}} fichiers Figma rattachés",
       "figmaNone": "Pas de maquette pour l’instant",
-      "figmaUnasked": "Figma : pas encore demandé (facultatif)",
-      "tokensToSet": "Jetons à poser : {{vars}}",
-      "tokensSet": "Jetons posés : {{vars}}",
-      "noTokens": "Aucun jeton à poser"
+      "figmaUnasked": "Figma : pas encore demandé (facultatif)"
     },
     "plan": {
       "folder": "Le dossier du projet",
@@ -1496,7 +1282,7 @@
       "commit": "Le premier commit",
       "github": "Le dépôt {{repo}}",
       "declare": "Le projet dans Jarvis",
-      "declareCommand": "Jarvis ← le projet, son workflow, ses fichiers Figma, ses sous-projets",
+      "declareCommand": "Jarvis ← le projet, ses fichiers Figma, ses sous-projets",
       "tickets": "Les premiers tickets",
       "ticketsCommand_one": "Jarvis ← {{count}} ticket, un par partie",
       "ticketsCommand_other": "Jarvis ← {{count}} tickets, un par partie"
@@ -1505,14 +1291,9 @@
       "running": "Création en cours",
       "failed": "Création arrêtée",
       "created": "Projet créé",
-      "failedDetail": "Une étape a échoué : la création s’est arrêtée là. Ce qui a été fait reste sur le disque, listé ci-dessous.",
-      "createdDetail": "Le projet est sur le disque et dans Jarvis, avec un premier ticket par partie.",
       "resume": "Reprendre à l’étape en échec",
-      "review": "Revoir la liste",
-      "close": "Fermer",
       "code": "code {{code}}",
       "skipped": "sautée",
-      "todo": "À faire",
       "noOutput": "Pas de sortie.",
       "interrupted": "Interrompue : Jarvis a été fermé pendant l’étape.",
       "notEmpty": "Le dossier {{path}} existe déjà et n’est pas vide : Jarvis ne crée pas un projet par-dessus."
@@ -1525,7 +1306,7 @@
       "token": "Poser le jeton {{name}}",
       "github": "Créer le dépôt GitHub et pousser",
       "figmaFolder": "Rattacher les fichiers du dossier Figma {{name}}",
-      "sheet": "Compléter la fiche du projet : lancer, voir, vérifier"
+      "setup": "Faire la mise en place depuis la page du projet : lancer, voir, vérifier"
     },
     "manifest": {
       "folded": "Consignes posées par le squelette de `{{folder}}` ; leurs chemins partent de ce dossier.",
@@ -1533,7 +1314,6 @@
     },
     "proof": {
       "commit": "commit {{commit}}",
-      "workflow": "workflow du projet dans Jarvis",
       "ticket": "ticket « {{title}} »",
       "figma": "rattaché au projet dans Jarvis",
       "declared": "projet déclaré : {{slug}}",
@@ -1550,33 +1330,16 @@
     }
   },
   "ready": {
-    "title": "Prêt pour un premier ticket",
-    "count": "{{done}}/{{total}}",
-    "hint": "Ce qu’il faut pour qu’un premier ticket parte et aille au bout sans toi.",
-    "state": {
-      "done": "Fait",
-      "todo": "À faire",
-      "optional": "Facultatif"
-    },
     "project": "Projet dans Jarvis",
     "projectDone": "Déclaré.",
-    "projectImport": "Par toi : « Ajouter le projet » le déclare.",
     "projectCreate": "Par toi : « Créer le projet… » le crée.",
     "github": "Dépôt GitHub",
-    "githubNone": "Par toi : pas de remote GitHub. Crée le dépôt et pousse-le.",
     "githubCreate": "Créé avec le projet : {{repo}}",
     "parts": "Sous-projets",
     "partsNone": "Aucun sous-projet gardé.",
     "manifest": "Manifeste",
     "manifestDone": "Ses quatre parties sont écrites.",
     "manifestMissing": "La session l’écrit ; manque : {{parts}}.",
-    "sheet": "Fiche · {{part}}",
-    "sheetAccepted": "Acceptée.",
-    "sheetToAccept": "Par toi : proposée, à accepter ou corriger.",
-    "sheetInJarvis": "Dans la fiche du projet.",
-    "sheetNone": "Pas encore proposée.",
-    "workflow": "Workflow",
-    "workflowNone": "Pas encore choisi.",
     "mcp": "Serveurs MCP",
     "mcpNone": "Aucun serveur proposé.",
     "server": "MCP · {{name}}",
@@ -1584,103 +1347,20 @@
     "tokensSet": "Jeton posé.",
     "noToken": "Sans jeton.",
     "figma": "Figma",
-    "figmaUnasked": "Pas encore demandé.",
-    "left": {
-      "sheet_one": "accepter {{count}} partie de la fiche",
-      "sheet_other": "accepter les {{count}} parties de la fiche",
-      "workflow": "choisir le workflow",
-      "tokens": "poser {{vars}}",
-      "github": "pousser le dépôt sur GitHub",
-      "title_one": "Il te reste {{count}} chose",
-      "title_other": "Il te reste {{count}} choses",
-      "none": "Tout est prêt"
-    }
-  },
-  "import": {
-    "seed": {
-      "name": "Le nom du dossier.",
-      "org": "Le remote GitHub : {{slug}}.",
-      "mcp": "Déjà dans le .mcp.json du dépôt.",
-      "workflow": "Déjà choisi pour ce projet dans Jarvis.",
-      "workflowDefault": "Le workflow par défaut de Jarvis."
-    },
-    "sheet": {
-      "corrected": "Corrigée par toi à la mise en place.",
-      "title": "La fiche",
-      "hintImport": "Comment les agents travaillent sur le projet. Chaque partie proposée entre dans la fiche quand tu l’acceptes ou la corriges ; l’ancienne reste dans l’historique.",
-      "hintCreate": "Comment les agents travailleront sur le projet. Accepte ou corrige chaque partie proposée.",
-      "proposed": "Proposée",
-      "accepted": "Acceptée",
-      "current": "Dans la fiche",
-      "proposal": "Proposée",
-      "none": "Pas encore proposée.",
-      "accept": "Accepter",
-      "correct": "Corriger",
-      "acceptCorrected": "Accepter ma version"
-    },
-    "folder": {
-      "first": "Choisis d’abord le dossier du projet.",
-      "started": "La session a déjà commencé sur un dossier : recommence pour en choisir un autre.",
-      "step": "Le dossier",
-      "hint": "Choisis le dépôt du projet. L’IA le lit d’abord, puis te demande ce que le code ne dit pas. Rien n’est écrit dans le dépôt sans ton accord.",
-      "declared": "Déjà dans Jarvis : la mise en place le complète, rien de ce qui existe n’est perdu.",
-      "read": "Lire le projet"
-    },
-    "title": "Ajouter un projet",
-    "conversation": {
-      "empty": "L’IA lit le dépôt : sa structure, le README, les paquets, la CI. Elle te demandera ensuite ce que le code ne dit pas."
-    },
-    "tree": {
-      "hint": "Coché : un sous-projet. Coche un dossier que la détection a manqué."
-    },
-    "detail": {
-      "noManifest": "Pas encore de manifeste : l’IA l’écrit depuis le code.",
-      "noMcp": "Aucun serveur MCP pour l’instant.",
-      "noFigma": "L’IA te demandera s’il y a des maquettes."
-    },
-    "add": {
-      "open": "Ajouter le projet…",
-      "title": "Ajouter le projet",
-      "detail": "Le projet entre dans Jarvis avec ses sous-projets, son workflow et ses fichiers Figma. La fiche y est déjà, telle que tu l’as acceptée.",
-      "ready": "Tout est prêt pour un premier ticket.",
-      "remaining": "Prêt pour un premier ticket : {{done}}/{{total}}. Reste : {{items}}.",
-      "reading": "Lecture du dépôt…",
-      "nothingToWrite": "Rien à écrire dans le dépôt.",
-      "writeInRepo": "Écrire dans le dépôt",
-      "willWrite": "Ces fichiers seront écrits tels quels, sans commit.",
-      "wontWrite": "Rien n’est écrit dans le dépôt : le manifeste reste dans Jarvis.",
-      "changed": "existe : complété",
-      "created": "nouveau",
-      "confirm": "Ajouter le projet",
-      "failed": "Le projet n’a pas été ajouté : {{reason}}"
-    }
+    "figmaUnasked": "Pas encore demandé."
   },
   "budget": {
     "soon": "Bientôt : ce que coûtent les agents, projet par projet."
   },
   "review": {
-    "crumb": {
-      "import": "Importer",
-      "create": "Nouveau projet"
-    },
-    "tree": {
-      "allFolders": "Afficher tous les dossiers",
-      "lessFolders": "N’afficher que les sous-projets"
-    },
     "group": {
-      "sheet": "La fiche · ce que les agents suivent",
-      "parts": "Les sous-projets",
-      "project": "Ce qu’ils savent du projet",
-      "tools": "Ce qu’ils peuvent utiliser",
-      "settings": "Réglages"
+      "parts": "Les sous-projets"
     },
     "block": {
-      "parts": "Les sous-projets",
-      "manifest": "Ce qu’est le projet",
       "choices": "Les choix structurants",
       "mcp": "Les outils des agents",
       "figma": "Les maquettes",
-      "root": "Nom et workflow",
+      "root": "Nom",
       "product": "Le produit",
       "tech": "La technique",
       "structure": "La structure"
@@ -1688,28 +1368,16 @@
     "field": {
       "folder": "Dossier"
     },
-    "inJarvis": "dans Jarvis",
     "seen": "Validé",
-    "markSeen": "Valider : Jarvis garde ce qu’il a écrit",
-    "seenHint": "Relu. Si Jarvis le réécrit, il redevient à relire.",
     "talk": "En parler à Jarvis",
-    "corrected": "Corrigé",
-    "seenCount": "{{seen}} / {{total}} relus",
     "steps": "{{done}} / {{total}} étapes",
     "about": "À propos de « {{title}} » : {{text}}",
     "aboutChip": "À propos de « {{title}} »",
-    "showWork": "Voir son travail",
-    "showConversation": "Revenir à la conversation",
-    "empty": {
-      "import": "Jarvis lit le dépôt : ce qu’il comprend s’écrit ici, bloc par bloc.",
-      "create": "Décris le projet à Jarvis, à droite : sa proposition s’écrit ici, bloc par bloc."
-    },
     "state": {
       "creating": "Crée le projet",
       "created": "Créé"
     },
     "close": "Fermer",
-    "validate": "Valider",
     "validated": "Validé",
     "validateNext": "Valider et continuer"
   },
@@ -1717,37 +1385,24 @@
     "jarvis": "Jarvis",
     "next": "Suivant : {{step}}",
     "describe": {
-      "title": "Décrire",
       "empty": "Décris le projet à Jarvis, en bas : ce qu’il propose arrive ici, point par point."
     },
     "project": {
       "title": "Le projet"
     },
-    "sheet": {
-      "title": "La fiche"
-    },
     "tools": {
       "title": "Les outils"
     },
     "finish": {
-      "titleImport": "Ajouter",
       "titleCreate": "Créer",
       "review": "Relire",
       "run": "La création",
-      "summaryImport": "Ce qui entre dans Jarvis",
-      "summaryCreate": "Ce que Jarvis va créer",
-      "left": "à relire"
+      "summaryCreate": "Ce que Jarvis va créer"
     },
     "closeKeeps": "Revenir aux projets : Jarvis garde le brouillon (Esc)",
-    "hideJarvis": "Masquer Jarvis",
-    "asks": "Jarvis te pose une question",
     "answer": "Répondre",
-    "skip": "Passer",
-    "points": "Les points",
-    "reading": "Jarvis lit encore le projet.",
     "actions": "Plus d’actions",
     "structure": "Structure",
-    "partsHint": "Coche ou décoche-les dans la structure, à droite. Il en manque un ?",
     "seeConversation": "Voir la conversation",
     "fold": "Replier",
     "writeJarvis": "Écris à Jarvis…"

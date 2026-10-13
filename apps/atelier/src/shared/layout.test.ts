@@ -34,11 +34,11 @@ const single = (tabs: string[], active = tabs[0]): Layout => ({
 describe('the initial layout', () => {
   it('opens the ticket in front, then what gets looked up', () => {
     const d = initialLayout()
-    expect(d.panes).toEqual([{ tabs: ['ticket', 'plan', 'changes', 'files'], active: 'ticket' }])
+    expect(d.panes).toEqual([{ tabs: ['ticket', 'plan', 'changes'], active: 'ticket' }])
   })
-  it('gives ⌥1 to the ticket and ⌥6 to the demo', () => {
+  it('gives ⌥1 to the ticket and ⌥4 to the demo', () => {
     expect(documentShortcut('ticket')).toBe('⌥1')
-    expect(documentShortcut('demo')).toBe('⌥6')
+    expect(documentShortcut('demo')).toBe('⌥4')
   })
 })
 
@@ -48,8 +48,8 @@ describe('open', () => {
     expect(d.panes[0]).toEqual({ tabs: ['ticket', 'plan'], active: 'plan' })
   })
   it('puts a closed view right after the active tab, in front', () => {
-    const d = openView(single(['ticket', 'plan', 'changes'], 'plan'), 'journal')
-    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'plan', 'journal', 'changes'], active: 'journal' })
+    const d = openView(single(['ticket', 'plan', 'changes'], 'plan'), 'files')
+    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'plan', 'files', 'changes'], active: 'files' })
   })
   it('goes into the focused pane', () => {
     const d = splitView(single(['ticket', 'plan']), 'plan', 'right')
@@ -200,6 +200,8 @@ describe('save and read back', () => {
   })
   it('returns the initial layout for anything unreadable', () => {
     expect(readLayout('{pas du json')).toEqual(initialLayout())
+    // The Fichiers tab is gone: a layout saved with it reopens without it.
+    expect(readLayout(JSON.stringify({ panes: [{ tabs: ['ticket', 'files'], active: 'files' }] })).panes).toEqual([{ tabs: ['ticket'], active: 'ticket' }])
     expect(readLayout(null)).toEqual(initialLayout())
     expect(readLayout('{"groupes":[]}')).toEqual(initialLayout())
   })
@@ -282,10 +284,9 @@ describe('the right-click menu', () => {
 })
 
 describe('a layout saved by an older version', () => {
-  it('reads the French view names as the current ones', () => {
-    const raw = JSON.stringify({ panes: [{ tabs: ['ticket', 'modifs', 'fichiers', 'vue:3', 'navigateur'], active: 'modifs' }], closed: ['simulateur'] })
-    const d = readLayout(raw)
-    expect(d.panes[0]).toEqual({ tabs: ['ticket', 'changes', 'files', 'view:3', 'browser'], active: 'changes' })
-    expect(d.closed).toEqual(['simulator'])
+  it('drops the old workflows’ journal', () => {
+    const d = readLayout(JSON.stringify({ panes: [{ tabs: ['ticket', 'journal', 'plan'], active: 'plan' }], known: ['journal'] }))
+    expect(d.panes[0].tabs).toEqual(['ticket', 'plan'])
+    expect(d.known).toEqual([])
   })
 })

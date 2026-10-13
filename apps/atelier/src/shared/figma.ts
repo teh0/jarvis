@@ -135,7 +135,7 @@ export function isGoogleSignIn(url: string): boolean {
 export function chromeUserAgent(ua: string): string {
   return ua
     .replace(/\s+Electron\/\S+/g, '')
-    .replace(/\s+(?:jarvis|ignobles-atelier|atelier)\/\S+/gi, '')
+    .replace(/\s+(?:jarvis(?:-app)?|atelier)\/\S+/gi, '')
     .replace(/\s{2,}/g, ' ')
     .trim()
 }
@@ -232,8 +232,7 @@ export function isDevice(a: Preview): boolean {
 
 /**
  * Does the Simulator make sense for this project? Yes for a mobile stack, and
- * as soon as a device is on screen. The sheet has no say: « Voir » is free
- * text since ticket 13, and the agent opens the device itself.
+ * as soon as a device is on screen. The agent opens the device itself.
  */
 export function isMobileProject(stacks: string[], previews: Preview[]): boolean {
   return stacks.some((s) => /flutter|react native|expo|swift|kotlin|android|ios/i.test(s)) || previews.some(isDevice)
@@ -245,14 +244,4 @@ export function isWebProject(stacks: string[], previews: Preview[]): boolean {
     stacks.some((s) => /next|vite|react|vue|svelte|astro|remix|nuxt|angular/i.test(s)) ||
     previews.some((a) => !isDevice(a))
   )
-}
-
-/**
- * The first web address written in a text — « Lancer », where the local
- * address lives since the « Adresse » field joined it. The Browser opens on
- * it; empty when there is none.
- */
-export function addressIn(text: string): string {
-  const m = /https?:\/\/[^\s)<>"'`]+/i.exec(text)
-  return m ? m[0].replace(/[.,;:!?]+$/, '') : ''
 }

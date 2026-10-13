@@ -139,7 +139,8 @@ export function planOf(decisions: Decision[], opts: { github: boolean; home?: st
       ])
     else if (p.stack === 'Flutter')
       run(`part:${p.id}`, label, [
-        'flutter', 'create', '--org', 'com.lesignobles', '--project-name', p.id.replace(/-/g, '_'),
+        // The app's bundle id starts with the GitHub organisation chosen for its repo.
+        'flutter', 'create', '--org', `com.${org.toLowerCase().replace(/[^a-z0-9]/g, '') || 'example'}`, '--project-name', p.id.replace(/-/g, '_'),
         '--platforms', 'ios,android', '--empty', '--no-pub', p.folder,
       ])
     else if (p.stack === 'NestJS')
@@ -213,7 +214,8 @@ export function planOf(decisions: Decision[], opts: { github: boolean; home?: st
   step({ id: 'declare', kind: 'declare', label: t('creation.plan.declare'), command: t('creation.plan.declareCommand') })
   if (parts.length > 0)
     step({ id: 'tickets', kind: 'tickets', label: t('creation.plan.tickets'), command: t('creation.plan.ticketsCommand', { count: parts.length }) })
-  todos.push({ id: 'sheet', label: t('creation.todo.sheet'), command: '' })
+  // Its foundation (.jarvis/) is written next, by its setup session.
+  todos.push({ id: 'setup', label: t('creation.todo.setup'), command: '' })
 
   return { root, steps, todos, missing }
 }
@@ -324,9 +326,7 @@ export function proofsOf(
     if (!k) continue
     let proof = ''
     if (k.kind === 'project') {
-      if (k.field === 'name' || k.field === 'location') proof = ctx.root
-      else if (k.field === 'org' || k.field === 'visibility') proof = ctx.repoUrl
-      else proof = t('creation.proof.workflow')
+      proof = k.field === 'name' || k.field === 'location' ? ctx.root : ctx.repoUrl
     } else if (k.kind === 'part' || k.kind === 'stack') proof = ctx.steps[`part:${k.part}`] ?? ''
     else if (k.kind === 'architecture') proof = ctx.tickets[k.part] ? t('creation.proof.ticket', { title: ctx.tickets[k.part] }) : ''
     else if (k.kind === 'choice' || k.kind === 'manifest') proof = inRepo('AGENTS.md')

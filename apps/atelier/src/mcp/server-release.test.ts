@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -10,6 +10,8 @@ import { migrate } from '../main/db.js'
 /** The MCP server as a release session sees it. */
 const folder = mkdtempSync(join(tmpdir(), 'mcp-livraison-'))
 const dbPath = join(folder, 'atelier.db')
+// The release's worktree, with the project's foundation in it.
+const worktree = mkdtempSync(join(tmpdir(), 'mcp-livraison-wt-'))
 const client = new Client({ name: 'test', version: '1' })
 let db: DatabaseSync
 
@@ -28,11 +30,11 @@ beforeAll(async () => {
   ticket.run('t1', 'bug', 'Le minuteur ne repart plus', 215, 'https://github.com/o/basta/pull/215', 'OPEN', 'verte', 44)
   ticket.run('t2', 'bug', 'Texte de la page Abonnement', 207, 'https://github.com/o/basta/pull/207', 'MERGED', '', 39)
   db.prepare("insert into project (path, slug, name, added_at) values ('/projets/basta', 'o/basta', 'basta', '')").run()
-  db.prepare("insert into releases (id, project, state, created_at) values (1, '/projets/basta', 'running', '2026-10-11T00:00:00Z')").run()
+  db.prepare("insert into releases (id, project, state, created_at, worktree) values (1, '/projets/basta', 'running', '2026-10-11T00:00:00Z', ?)").run(worktree)
   db.prepare("insert into release_tickets (release_id, ticket) values (1, 't1'), (1, 't2')").run()
-  db.prepare(
-    "insert into project_sheet (project, view, launch, guardrails, release_process, updated_at) values ('/projets/basta', 'Simulateur iOS', 'flutter run', 'Aucun paiement réel.', 'Tag app-v<version>, Codemagic.', '')",
-  ).run()
+  mkdirSync(join(worktree, '.jarvis'))
+  writeFileSync(join(worktree, '.jarvis', 'release.md'), 'Tag app-v<version>, Codemagic.\n')
+  writeFileSync(join(worktree, '.jarvis', 'guardrails.md'), 'Aucun paiement réel.\n')
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
@@ -52,10 +54,10 @@ afterAll(async () => {
 describe('the MCP server, for a release session', () => {
   it('shows only the release tools', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'project_sheet_propose', 'project_sheet_read', 'release_finish', 'release_read', 'secret_list', 'secret_request'])
+    expect(names).toEqual(['ask', 'release_finish', 'release_read', 'secret_list', 'secret_request'])
   })
 
-  it('reads the release: its tickets, their PRs, and the project sheet', async () => {
+  it('reads the release: its tickets, their PRs, and the foundation', async () => {
     const t = (await callTool('release_read')).text
     expect(t).toContain('BAS-44')
     expect(t).toContain('Le minuteur ne repart plus')
@@ -63,15 +65,6 @@ describe('the MCP server, for a release session', () => {
     expect(t).toContain('https://github.com/o/basta/pull/207 (déjà fusionnée dans main)')
     expect(t).toContain('Livraison : Tag app-v<version>, Codemagic.')
     expect(t).toContain('Garde-fous : Aucun paiement réel.')
-  })
-
-  it('reads the release’s project sheet', async () => {
-    expect((await callTool('project_sheet_read')).text).toContain('Lancer : flutter run')
-  })
-
-  it('reads one part of the sheet: Livraison alone', async () => {
-    const t = (await callTool('project_sheet_read', { part: 'release_process' })).text
-    expect(t).toBe('Livraison : Tag app-v<version>, Codemagic.')
   })
 
   it('finishes the release, only once', async () => {
