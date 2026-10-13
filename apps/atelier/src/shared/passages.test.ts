@@ -156,3 +156,37 @@ describe('swimlanes: live time, or flattened', () => {
     expect(l.segments[1].x1).toBeGreaterThan(l.segments[0].x2 - 1)
   })
 })
+
+describe('swimlanes: a subagent working for another phase', () => {
+  const card = (name: string, skill: string, start: number, end: number | null) => ({
+    name, agentType: '', model: '', description: `${name} desc`, startedAt: at(start), endedAt: end === null ? null : at(end),
+    status: '', result: '', duration: null, tokens: null, skill,
+  })
+  const review: Passage = {
+    key: 'r', step: 'review', label: 'Relecture', round: 1, start: ms(10), end: ms(20), duration: ms(20) - ms(10), inProgress: true,
+    cards: [card('relecture', 'jarvis:review', 10, 12), card('fix', 'jarvis:implement', 14, 18)], tokens: null,
+  }
+  it('sits on its phase line, inside the passage, linked to it; the passage stays the phase at work', () => {
+    const l = swimlanes([review], { now: ms(20) })
+    expect(l.rows).toEqual(['implement', 'review'])
+    expect(l.delegations).toHaveLength(1)
+    const [d] = l.delegations
+    const seg = l.segments[0]
+    expect(d.card.name).toBe('fix')
+    expect(d.row).toBe(l.rows.indexOf('implement'))
+    expect(d.from).toBe(seg.row)
+    expect(d.x1).toBeGreaterThan(seg.x1)
+    expect(d.x2).toBeLessThan(seg.x2)
+    expect(d.inProgress).toBe(false)
+  })
+})
+
+describe('stepOfSubagent', () => {
+  it('reads the skill first, else the description, the review before the code', async () => {
+    const { stepOfSubagent } = await import('./phases.js')
+    expect(stepOfSubagent({ skill: 'jarvis:debug', description: 'Cause du saut' })).toBe('implement')
+    expect(stepOfSubagent({ skill: '', description: 'Correction tour 2' })).toBe('implement')
+    expect(stepOfSubagent({ skill: '', description: 'Relecture tâche 1' })).toBe('review')
+    expect(stepOfSubagent({ skill: '', description: 'Questions ouvertes du ticket' })).toBe('')
+  })
+})

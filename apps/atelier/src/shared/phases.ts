@@ -15,6 +15,38 @@ export const PHASES = [
 
 export type PhaseStep = (typeof PHASES)[number]['step']
 
+/**
+ * The phase a skill works for, whoever loads it: a subagent sent by the review to fix the code
+ * loads `jarvis:implement`, so its work is Code's. '' for a skill of no phase.
+ */
+const SKILL_STEP: Record<string, PhaseStep> = {
+  plan: 'plan',
+  implement: 'implement',
+  tdd: 'implement',
+  debug: 'implement',
+  review: 'review',
+  'foundation-update': 'review',
+  demo: 'demo',
+  simulator: 'demo',
+}
+export const stepOfSkill = (skill: string): PhaseStep | '' => SKILL_STEP[skill.replace(/^[\w-]+:/, '')] ?? ''
+
+/**
+ * The phase a subagent works for: the skill it loaded, else the words of its description — an
+ * implementer is often sent with a brief and no skill (« Correction tour 2 », « Implémentation
+ * tâche 1 »). The review's words come first: « Relecture tâche 1 » is a review. '' when nothing says.
+ */
+export function stepOfSubagent(card: { skill: string; description: string }): PhaseStep | '' {
+  const bySkill = stepOfSkill(card.skill)
+  if (bySkill) return bySkill
+  const d = card.description.toLowerCase()
+  if (/relecture|review|fondation|foundation/.test(d)) return 'review'
+  if (/sc[ée]nario|d[ée]mo/.test(d)) return 'demo'
+  if (/correct|impl[ée]ment|fix|code|tâche|task/.test(d)) return 'implement'
+  if (/\bplan\b/.test(d)) return 'plan'
+  return ''
+}
+
 /** A phase's colour, as CSS: the token of its step. */
 export const phaseColor = (step: PhaseStep): string => `var(--phase-${step})`
 

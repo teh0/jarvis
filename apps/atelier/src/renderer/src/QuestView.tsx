@@ -396,6 +396,36 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
           ))}
           {/* Jarvis's line, across like the phases': the passages leave it and come back to it. */}
           <line x1={0} x2="100%" y1={MAIN_Y} y2={MAIN_Y} strokeWidth={1.5} className="stroke-foreground/35" />
+          {/* A subagent a passage sent to work for another phase (the review's implementer): a thin
+              line on that phase's line while it works, linked to the passage by a stroke with a dot
+              at each end. The passage stays the phase at work. */}
+          {lanes.delegations.map((dl) => {
+            const own = phaseColor(lanes.rows[dl.row])
+            const x1 = PAD + dl.x1
+            const x2 = PAD + dl.x2
+            const yFrom = yOf(dl.from)
+            const yTo = yOf(dl.row)
+            return (
+              <Tooltip key={dl.key}>
+                <TooltipTrigger asChild>
+                  <g className={cn('cursor-default', dl.inProgress && 'animate-pulse')}>
+                    <rect x={x1 - 4} y={Math.min(yFrom, yTo) - 4} width={Math.max(x2 - x1, 8) + 8} height={Math.abs(yTo - yFrom) + 8} fill="transparent" />
+                    <line x1={x1} x2={x1} y1={yFrom} y2={yTo} stroke={own} strokeWidth={1.5} strokeOpacity={0.7} />
+                    <line x1={x1} x2={x2} y1={yTo} y2={yTo} stroke={own} strokeWidth={2.5} strokeLinecap="round" />
+                    <circle cx={x1} cy={yFrom} r={3} fill={phaseColor(dl.fromStep)} />
+                    <circle cx={x1} cy={yTo} r={3} fill={own} />
+                  </g>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="max-w-80">
+                  <p className="font-medium">{dl.card.description || dl.card.name}</p>
+                  <p className="mt-0.5 font-mono opacity-80">
+                    {dl.card.endedAt ? formatDuration(Date.parse(dl.card.endedAt) - Date.parse(dl.card.startedAt)) : t('quest.atWork')}
+                    {dl.card.tokens != null && ` · ${t('quest.passage.tokens', { n: formatTokens(dl.card.tokens) })}`}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            )
+          })}
           {lanes.segments.map((seg) => {
             const p = ps.find((x) => x.key === seg.key)!
             const y = yOf(seg.row)

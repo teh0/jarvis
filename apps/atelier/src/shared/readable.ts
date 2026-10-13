@@ -27,6 +27,8 @@ export type SubagentCard = {
   result: string
   duration: number | null
   tokens: number | null
+  /** the first skill it loaded (`jarvis:implement`…): what kind of work it does; '' if none */
+  skill: string
 }
 
 export type Chapter = {
@@ -121,6 +123,7 @@ export function structureChapters(
         result: '',
         duration: null,
         tokens: null,
+        skill: '',
       }
       cards.set(e.agent, card)
       const stage = o.subagentStages?.[(e.description ?? '').trim()]
@@ -129,6 +132,8 @@ export function structureChapters(
       continue
     }
     const card = e.agent === 'main' ? undefined : cards.get(e.agent)
+    // The first skill a subagent loads says what work it does (an implementer sent by the review).
+    if (e.kind === 'skill' && card && !card.skill) card.skill = e.text
     if (e.kind === 'finished' && card) {
       card.endedAt = e.at
       card.status = e.status ?? ''

@@ -1,5 +1,5 @@
 import type { Chapter, SubagentCard } from './readable.js'
-import { PHASES, phaseOf, stepOf, type PhaseStep } from './phases.js'
+import { PHASES, phaseOf, stepOf, stepOfSubagent, type PhaseStep } from './phases.js'
 
 /**
  * A ticket session's phases, as a line: the session is the grey line, each passage through a phase
@@ -71,7 +71,23 @@ const tokensOf = (cards: SubagentCard[]): number | null =>
 /** A passage on its phase's line: where it starts and ends, in pixels from the left. */
 export type Segment = { key: string; row: number; x1: number; x2: number }
 /** `now`: where the session stands, in pixels — Jarvis's line runs up to it. */
-export type Lanes = { rows: PhaseStep[]; segments: Segment[]; width: number; now: number }
+/**
+ * A subagent a passage sent to work for another phase (the review's implementer, fixing the code):
+ * on that phase's line (`row`), from its launch to its end inside the passage, linked to the
+ * passage's line (`from`). The passage stays the phase at work.
+ */
+export type Delegation = {
+  key: string
+  card: SubagentCard
+  /** the passage's line and phase */
+  from: number
+  fromStep: PhaseStep
+  row: number
+  x1: number
+  x2: number
+  inProgress: boolean
+}
+export type Lanes = { rows: PhaseStep[]; segments: Segment[]; delegations: Delegation[]; width: number; now: number }
 
 /** In time, a minute is always this wide: the line grows slowly, steadily, as the session works. */
 export const PX_PER_MIN = 20
@@ -91,33 +107,48 @@ const FLAT_GAP = 14
  * width — a macro view of the back-and-forths.
  */
 export function swimlanes(ps: Passage[], o: { now?: number; flat?: boolean } = {}): Lanes {
-  const rows = PHASES.map((x) => x.step).filter((step) => ps.some((p) => p.step === step))
-  if (ps.length === 0) return { rows, segments: [], width: 0, now: 0 }
+  // The subagents working for another phase than their passage's: their phase gets its line too.
+  const delegated = ps.flatMap((p) =>
+    p.cards.map((card) => ({ p, card, step: stepOfSubagent(card) })).filter((x) => x.step !== '' && x.step !== x.p.step),
+  )
+  const rows = PHASES.map((x) => x.step).filter((step) => ps.some((p) => p.step === step) || delegated.some((x) => x.step === step))
+  if (ps.length === 0) return { rows, segments: [], delegations: [], width: 0, now: 0 }
   const row = (p: Passage): number => rows.indexOf(p.step)
   const byStart = [...ps].sort((a, b) => a.start - b.start || a.end - b.end)
-  if (o.flat) {
-    const segments = byStart.map((p, i) => {
-      const x1 = i * (FLAT_WIDTH + FLAT_GAP)
-      return { key: p.key, row: row(p), x1, x2: x1 + FLAT_WIDTH }
+  const laid = ((): { segments: Segment[]; width: number; now: number } => {
+    if (o.flat) {
+      const placed = byStart.map((p, i) => {
+        const x1 = i * (FLAT_WIDTH + FLAT_GAP)
+        return { key: p.key, row: row(p), x1, x2: x1 + FLAT_WIDTH }
+      })
+      const width = ps.length * (FLAT_WIDTH + FLAT_GAP)
+      return { segments: ps.map((p) => placed.find((x) => x.key === p.key)!), width, now: width }
+    }
+    const t0 = byStart[0].start
+    const end = Math.max(o.now ?? 0, ...ps.map((p) => p.end))
+    const px = (t: number): number => Math.round(((t - t0) / 60_000) * PX_PER_MIN)
+    // How far the passages placed so far have pushed the clock right, and where the last one ended.
+    let shift = 0
+    let cursor = 0
+    const placed = byStart.map((p) => {
+      const x1 = Math.max(px(p.start) + shift, cursor)
+      const x2 = Math.max(px(p.end) + x1 - px(p.start), x1 + MIN_SEGMENT)
+      shift = x2 - px(p.end)
+      cursor = x2
+      return { key: p.key, row: row(p), x1, x2 }
     })
-    const width = ps.length * (FLAT_WIDTH + FLAT_GAP)
-    return { rows, segments: ps.map((p) => segments.find((x) => x.key === p.key)!), width, now: width }
-  }
-  const t0 = byStart[0].start
-  const end = Math.max(o.now ?? 0, ...ps.map((p) => p.end))
-  const px = (t: number): number => Math.round(((t - t0) / 60_000) * PX_PER_MIN)
-  // How far the passages placed so far have pushed the clock right, and where the last one ended.
-  let shift = 0
-  let cursor = 0
-  const placed = byStart.map((p) => {
-    const x1 = Math.max(px(p.start) + shift, cursor)
-    const x2 = Math.max(px(p.end) + x1 - px(p.start), x1 + MIN_SEGMENT)
-    shift = x2 - px(p.end)
-    cursor = x2
-    return { key: p.key, row: row(p), x1, x2 }
+    const segments = ps.map((p) => placed.find((x) => x.key === p.key)!)
+    const now = px(end) + shift
+    return { segments, width: Math.max(now, ...segments.map((x) => x.x2)), now }
+  })()
+  // A delegation sits inside its passage, in proportion to the passage's time.
+  const delegations = delegated.map(({ p, card, step }) => {
+    const seg = laid.segments.find((x) => x.key === p.key)!
+    const span = Math.max(1, p.end - p.start)
+    const at = (t: number): number => seg.x1 + Math.min(1, Math.max(0, (t - p.start) / span)) * (seg.x2 - seg.x1)
+    const x1 = at(Date.parse(card.startedAt))
+    const x2 = Math.max(at(card.endedAt ? Date.parse(card.endedAt) : p.end), x1 + 6)
+    return { key: `${p.key}:${card.name}`, card, from: seg.row, fromStep: p.step, row: rows.indexOf(step as PhaseStep), x1, x2, inProgress: card.endedAt === null }
   })
-  const segments = ps.map((p) => placed.find((x) => x.key === p.key)!)
-  const xOf = (t: number): number => px(t) + shift
-  const now = xOf(end)
-  return { rows, segments, width: Math.max(now, ...segments.map((x) => x.x2)), now }
+  return { rows, ...laid, delegations }
 }

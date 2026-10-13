@@ -319,6 +319,13 @@ sur un filet en dessous — un titre à la taille du corps ne se distinguait pas
 filet, blocs de code à 12 / 18. Largeur de lecture `.mesure` : 72 ch, alignée à gauche (Primer :
 80 caractères au plus [29]). Un document n'a jamais de titre d'affiche.
 
+**Délégation sur le graphe des phases** — `QuestView.tsx`. Un sous-agent qu'un passage envoie
+travailler pour une autre phase (la relecture qui fait corriger le code, le code qui fait relire une
+tâche) se dessine sur la ligne de cette phase : un trait fin à sa couleur, de son lancement à sa fin,
+à l'intérieur du passage, relié au passage par un trait vertical avec un rond à chaque bout. Le
+passage reste la phase au travail. Sa phase se lit dans le skill qu'il charge, sinon dans sa
+description. Au survol : ce qu'il faisait, sa durée, ses jetons.
+
 **Discussion** — `Chat.tsx`. Sous l'en-tête, les onglets et les moitiés **du ticket**, même logique
 (`shared/layout.ts`) et même écran (`TabPane` de `Dock.tsx`) : deux vues, Session (le terminal, jamais
 démonté) et Modifs (ce qui attend dans le dossier du projet, compté sur l'onglet). On scinde comme sur
