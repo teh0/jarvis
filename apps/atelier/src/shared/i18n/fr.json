@@ -771,6 +771,14 @@
     "noTextDiff": "Pas de diff texte.",
     "truncated": "Diff coupé à 1 500 lignes."
   },
+  "planView": {
+    "tasks": "Tâches",
+    "view": "Affichage du plan",
+    "asText": "Texte",
+    "brief": "Le brief",
+    "task": "Tâche {{n}}",
+    "state": { "todo": "À faire", "inProgress": "En cours", "done": "Faite" }
+  },
   "demo": {
     "attemptState": {
       "toTest": "À tester",

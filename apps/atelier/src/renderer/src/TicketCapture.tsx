@@ -94,6 +94,7 @@ import PreparationDialog from './PreparationDialog'
 import { mustWait, type Preparation } from '../../shared/preparation'
 import Browser from './Browser'
 import Document from './Document'
+import PlanView from './PlanView'
 import ReadableView, { useSessionThread } from './ReadableView'
 import { QuestBottom, QuestLog, QuestTop, useTop } from './QuestView'
 import { RepoTree } from './RepoPanel'
@@ -1336,7 +1337,7 @@ export default function TicketCapture({
       {/* The reading width, not the window's. */}
       <div className="mesure min-w-0 px-6 py-5">
         {tab === 'plan' && routePlan.trim() ? (
-          <Document key="plan" text={routePlan} readOnly onChange={() => {}} />
+          <PlanView key={id} text={routePlan} document={<Document key="plan" text={routePlan} readOnly onChange={() => {}} />} />
         ) : tab === 'plan' ? (
           <p className="text-ui text-muted-foreground">
             {phase === 'raw'
