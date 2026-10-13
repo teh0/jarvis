@@ -10,10 +10,10 @@ import type { ThreadEvent } from './thread.js'
  * 3. **Detail**: commands, reads, files, collapsed under its chapter or
  *    under its card.
  *
- * What matters surfaces without expanding: questions, decisions, commits,
- * workflow documents. Nothing here knows a workflow: Claude Code knows skills
- * and subagents for all of them. The workflow sheet only brings labels
- * (`stageLabels`) and markers, both optional (decisions 011 and 014).
+ * What matters surfaces without expanding: questions, commits, the demo's
+ * steps. Nothing here knows a workflow: Claude Code knows skills and
+ * subagents for all of them. The ticket session only brings labels
+ * (`stageLabels`, `subagentStages`), both optional.
  */
 
 export type Role = 'implementation' | 'review' | 'other'
@@ -51,7 +51,6 @@ export type Highlight =
   | { kind: 'card'; at: string; card: SubagentCard }
   | { kind: 'question'; at: string; text: string; answer: string | null }
   | { kind: 'commit'; at: string; hash: string; text: string }
-  | { kind: 'document'; at: string; label: string; path: string; taskCount: number | null }
   /** the demo: the plan (`n` = 0, `stepCount`), then each reported step with its outcome */
   | { kind: 'verification'; at: string; n: number; status: string; text: string; stepCount: number }
 
@@ -66,8 +65,6 @@ export type Chapter = {
   endedAt: string
   inProgress: boolean
   highlights: Highlight[]
-  /** the workflow sheet's markers ("Ruling: …") */
-  decisions: ThreadEvent[]
   /** the main session's detail: commands, reads, files, texts */
   actions: ThreadEvent[]
   /** the main session's last sentence in this chapter */
@@ -78,7 +75,7 @@ export type Chapter = {
 
 /** What the live view keeps of an agent's last moves. */
 const RECENT = 4
-const LIVE_KINDS = new Set(['activity', 'bash', 'wrote', 'commit', 'test', 'verification', 'document'])
+const LIVE_KINDS = new Set(['activity', 'bash', 'wrote', 'commit', 'test', 'verification'])
 const keepRecent = (l: ThreadEvent[], e: ThreadEvent): void => {
   if (!LIVE_KINDS.has(e.kind)) return
   // A test is the command just run, read again: it takes its place, not a second line.
@@ -96,7 +93,7 @@ export function role(agentType: string, description: string): Role {
   return 'other'
 }
 
-/** "superpowers:writing-plans" → "Plan" per the workflow sheet's table, else "writing-plans". */
+/** "jarvis:plan" → "Plan" per the stage table, else "plan". */
 export function stageLabel(skill: string, stageLabels: Record<string, string> = {}): string {
   const short = skill.split(':').pop() ?? skill
   return stageLabels[short] ?? stageLabels[skill] ?? short
@@ -136,7 +133,6 @@ export function structureChapters(
       endedAt: at,
       inProgress: false,
       highlights: [],
-      decisions: [],
       actions: [],
       lastText: null,
       recent: [],
@@ -149,12 +145,6 @@ export function structureChapters(
   for (const e of thread) {
     const card = e.agent === 'main' ? undefined : cards.get(e.agent)
 
-    // A step handed by Jarvis (decision 021) opens its stage; the skill it
-    // loads then names the stage rather than opening another.
-    if (e.kind === 'stage' && e.agent === 'main') {
-      openChapter(e.at, null, e.text)
-      continue
-    }
     if (e.kind === 'skill' && e.agent === 'main' && o.orchestrators?.includes(e.text)) continue
     if (e.kind === 'skill' && e.agent === 'main') {
       const c = chapters.at(-1)
@@ -165,6 +155,7 @@ export function structureChapters(
         c.key = `0:${e.text}`
         continue
       }
+      // A phase a named subagent opened: the skill loaded next joins it rather than opening another.
       if (c && c.skill === null && c.key.endsWith(`:${c.label}`) && c.label !== t('readable.preparation')) c.skill = e.text
       else openChapter(e.at, e.text)
       continue
@@ -203,11 +194,6 @@ export function structureChapters(
       card.result = e.result ?? ''
       continue
     }
-    // Decisions surface, wherever they come from.
-    if (e.kind === 'marker') {
-      currentChapter(e.at).decisions.push(e)
-      continue
-    }
     if (e.kind === 'answer') {
       const q = e.callId ? questions.get(e.callId) : undefined
       if (q) q.answer = e.text
@@ -225,10 +211,9 @@ export function structureChapters(
       if (e.kind === 'activity') continue
       // What a subagent does stays under its card, summarized.
       if (e.kind === 'test') card.tests = e.ok ? 'ok' : 'neutre'
-      else if (e.kind === 'wrote' || e.kind === 'document') {
-        const f = e.path ?? e.text
-        if (!card.files.includes(f)) card.files.push(f)
-        if (e.kind === 'wrote') card.actions.push(e)
+      else if (e.kind === 'wrote') {
+        if (!card.files.includes(e.text)) card.files.push(e.text)
+        card.actions.push(e)
       } else {
         if (e.kind === 'commit' && e.hash) card.commits.push(e.hash)
         card.actions.push(e)
@@ -255,11 +240,6 @@ export function structureChapters(
         text: e.text,
         stepCount: e.stepCount ?? 0,
       })
-    } else if (e.kind === 'document') {
-      // A document rewritten in the same chapter: its latest version only.
-      const path = e.path ?? e.text
-      ch.highlights = ch.highlights.filter((f) => !(f.kind === 'document' && f.path === path))
-      ch.highlights.push({ kind: 'document', at: e.at, label: e.label ?? '', path, taskCount: e.taskCount ?? null })
     } else if (e.kind !== 'test') {
       ch.actions.push(e)
       if (e.kind === 'text' && e.agent === 'main') ch.lastText = e.text
@@ -272,7 +252,6 @@ export function structureChapters(
     const times = [
       c.startedAt,
       ...c.actions.map((a) => a.at),
-      ...c.decisions.map((a) => a.at),
       ...c.highlights.flatMap((f) => (f.kind === 'card' ? [f.at, f.card.endedAt ?? f.at] : [f.at])),
     ].filter(Boolean)
     const lastAt = times.reduce((a, b) => (b > a ? b : a), c.startedAt)

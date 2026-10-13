@@ -11,17 +11,13 @@ const meta = JSON.parse(readFileSync(join(import.meta.dirname, '__fixtures__', '
 }
 
 const STAGE_LABELS = { brainstorming: 'Entretien', 'writing-plans': 'Plan', 'subagent-driven-development': 'Code' }
-const PLAN = { pattern: 'docs/superpowers/plans/*.md', label: 'Plan', countPattern: '^#{2,4}\\s+Task\\s+(\\d+)\\s*:' }
-const SPEC = { pattern: 'docs/superpowers/specs/*.md', label: 'Spec' }
 
 /** The real ticket's thread (fixture), as the main process serves it. */
-function thread(documents = [PLAN, SPEC]): ThreadEvent[] {
+function thread(): ThreadEvent[] {
   const e = newThreadState('/Users/moi/.acme/worktrees/appli/tmv2mwp98')
-  e.documents = documents
-  const markers = [{ pattern: '^Ruling:', label: 'décision' }]
-  const out = readEvents(readFixture('session.jsonl'), markers, e)
+  const out = readEvents(readFixture('session.jsonl'), e)
   linkSubagent(e, 'a8586ee19847a7bbb', meta.toolUseId)
-  return [...out, ...readEvents(readFixture('agent-implementer.jsonl'), markers, e)]
+  return [...out, ...readEvents(readFixture('agent-implementer.jsonl'), e)]
 }
 const cards = (c: Chapter): SubagentCard[] => c.highlights.flatMap((f) => (f.kind === 'card' ? [f.card] : []))
 
@@ -72,12 +68,9 @@ describe('structureChapters, on the real session', () => {
     expect(impl.actions.every((a) => a.agent === 'implement·1')).toBe(true)
   })
 
-  it('surface without expanding: the question and its answer, documents, decisions', () => {
-    expect(chapters[0].highlights.map((f) => f.kind)).toEqual(['document', 'question'])
-    expect(chapters[0].highlights[0]).toMatchObject({ label: 'Spec' })
-    expect(chapters[0].highlights[1]).toMatchObject({ text: 'Spec', answer: 'Oui, go' })
-    expect(chapters[1].highlights).toMatchObject([{ kind: 'document', label: 'Plan' }])
-    expect(chapters[2].decisions).toHaveLength(3)
+  it('surface without expanding: the question and its answer', () => {
+    expect(chapters[0].highlights).toMatchObject([{ kind: 'question', text: 'Spec', answer: 'Oui, go' }])
+    expect(chapters[1].highlights).toEqual([])
   })
 
   it('the rest of the main session is collapsed in its chapter', () => {
@@ -87,11 +80,6 @@ describe('structureChapters, on the real session', () => {
     expect(chapters[0].lastText).toMatch(/^Je tiens la cause/)
   })
 
-  it('without documents in the workflow sheet, nothing else is missing', () => {
-    const c = structureChapters(thread([]))
-    expect(c.flatMap((x) => x.highlights).some((f) => f.kind === 'document')).toBe(false)
-    expect(c.flatMap(cards)).toHaveLength(2)
-  })
 })
 
 describe('structureChapters, edge cases', () => {
@@ -188,24 +176,6 @@ describe('structureChapters, on a demo session', () => {
       { kind: 'verification', at: '2026-10-10T10:00:00Z', n: 0, status: '', text: 'Plan de vérification', stepCount: 3 },
       { kind: 'verification', at: '2026-10-10T10:01:00Z', n: 1, status: 'ok', text: 'la liste est juste', stepCount: 0 },
       { kind: 'verification', at: '2026-10-10T10:02:00Z', n: 2, status: 'failed', text: 'une ligne à 0', stepCount: 0 },
-    ])
-  })
-})
-
-describe('structureChapters, in a ticket session (decision 021)', () => {
-  const line = (o: object): string => JSON.stringify(o)
-  const at = (s: number): string => new Date(Date.UTC(2026, 9, 12, 20, 0, s)).toISOString()
-  const lines = [
-    line({ type: 'user', timestamp: at(0), message: { role: 'user', content: 'Étape : Plan, par toi. Lis le ticket…' } }),
-    line({ type: 'assistant', timestamp: at(1), message: { content: [{ type: 'tool_use', id: 'k1', name: 'Skill', input: { skill: 'jarvis:plan' } }] } }),
-    line({ type: 'user', timestamp: at(30), message: { role: 'user', content: [{ type: 'text', text: 'Étape : Relecture, par un sous-agent neuf.\nLance l’outil Agent…' }] } }),
-  ]
-  const chapters = structureChapters(readEvents(lines))
-
-  it('opens a stage on each step Jarvis hands it, named by the step, the skill beside it', () => {
-    expect(chapters.map((c) => [c.label, c.skill])).toEqual([
-      ['Plan', 'jarvis:plan'],
-      ['Relecture', null],
     ])
   })
 })

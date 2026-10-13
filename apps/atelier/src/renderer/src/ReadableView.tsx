@@ -3,14 +3,12 @@ import {
   ChevronRight,
   ChevronsRight,
   CornerDownRight,
-  FileText,
   FlaskConical,
   GitCommitHorizontal,
   ListChecks,
   MessageCircleQuestion,
   Pencil,
   Play,
-  Signpost,
   Square,
   SquareTerminal,
   type LucideIcon,
@@ -45,10 +43,8 @@ const EVENT_ICONS: Partial<Record<EventKind, LucideIcon>> = {
   wrote: Pencil,
   commit: GitCommitHorizontal,
   question: MessageCircleQuestion,
-  marker: Signpost,
   answer: CornerDownRight,
   test: FlaskConical,
-  document: FileText,
   verification: ListChecks,
 }
 
@@ -270,21 +266,10 @@ function FactItem({ f }: { f: Highlight }): React.JSX.Element {
       </FactLine>
     )
   }
-  if (f.kind === 'commit')
-    return (
-      <FactLine icon={<GitCommitHorizontal className="size-3.5 text-trait" aria-label={t('readableView.commit')} />}>
-        <span className="font-mono text-note">{f.hash}</span>
-        <span className="text-muted-foreground"> {f.text.slice(f.hash.length).trim()}</span>
-      </FactLine>
-    )
-  const fileName = f.path.split('/').pop() ?? f.path
   return (
-    <FactLine icon={<FileText className="size-3.5 text-trait" aria-label={t('readableView.documentLabel')} />} title={f.path}>
-      <span>{f.label || t('readableView.document')}</span>
-      <span className="text-muted-foreground">
-        {' · '}
-        {f.taskCount ? t('readableView.tasks', { count: f.taskCount }) : <span className="font-mono text-note">{fileName}</span>}
-      </span>
+    <FactLine icon={<GitCommitHorizontal className="size-3.5 text-trait" aria-label={t('readableView.commit')} />}>
+      <span className="font-mono text-note">{f.hash}</span>
+      <span className="text-muted-foreground"> {f.text.slice(f.hash.length).trim()}</span>
     </FactLine>
   )
 }
@@ -292,24 +277,8 @@ function FactItem({ f }: { f: Highlight }): React.JSX.Element {
 /** A demo step's outcome, in the states' vocabulary. */
 const DEMO_STEP_STATES: Record<string, { state: StateName; label: string }> = {
   ok: { state: 'done', label: t('readableView.stepState.ok') },
-  echec: { state: 'error', label: t('readableView.stepState.failed') },
-  bloque: { state: 'waitingOnYou', label: t('readableView.stepState.blocked') },
-}
-
-/** Decisions made alone: shown up to two, grouped beyond that. */
-function Decisions({ decisions }: { decisions: ThreadEvent[] }): React.JSX.Element | null {
-  if (decisions.length === 0) return null
-  const rows = decisions.map((d, i) => (
-    <FactLine key={i} icon={<Signpost className="size-3.5 text-trait" aria-label={t('readableView.decision')} />} title={d.label || undefined}>
-      {d.text}
-    </FactLine>
-  ))
-  if (decisions.length <= 2) return <>{rows}</>
-  return (
-    <Collapsible label={t('readableView.decisions', { count: decisions.length })}>
-      <div className="-ml-[30px]">{rows}</div>
-    </Collapsible>
-  )
+  failed: { state: 'error', label: t('readableView.stepState.failed') },
+  blocked: { state: 'waitingOnYou', label: t('readableView.stepState.blocked') },
 }
 
 /** A stage's state: working, waiting on you (unanswered question), or done. */
@@ -336,7 +305,7 @@ function StageRow({
   const state = stageState(c)
   const d = elapsed(c.startedAt, c.inProgress ? null : c.endedAt)
   const empty =
-    c.highlights.length === 0 && c.decisions.length === 0 && c.actions.length === 0 && !c.lastText
+    c.highlights.length === 0 && c.actions.length === 0 && !c.lastText
   return (
     <section className="border-b border-border/60 last:border-b-0">
       <button
@@ -359,7 +328,7 @@ function StageRow({
   )
 }
 
-/** What a stage holds: its subagents, questions, documents, decisions, and the session's own moves. */
+/** What a stage holds: its subagents, questions, commits, demo steps, and the session's own moves. */
 function StageBody({ c, isLast, working, className }: { c: Chapter; isLast: boolean; working: boolean; className?: string }): React.JSX.Element {
   const agentAtWork = c.highlights.some((f) => f.kind === 'card' && f.card.endedAt === null)
   return (
@@ -367,7 +336,6 @@ function StageBody({ c, isLast, working, className }: { c: Chapter; isLast: bool
       {c.highlights.map((f, i) => (
         <FactItem key={i} f={f} />
       ))}
-      <Decisions decisions={c.decisions} />
       {/* The session working itself: its last moves, live. */}
       {isLast && working && !agentAtWork && c.recent.length > 0 && <LiveFeed events={c.recent} className="px-2 py-1.5 pl-[30px]" />}
       {c.actions.length > 0 && (

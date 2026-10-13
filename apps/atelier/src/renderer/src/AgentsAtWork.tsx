@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import {
   Eye,
   FilePen,
-  FileText,
   FlaskConical,
   GitCommitHorizontal,
   PlayCircle,
@@ -33,7 +32,6 @@ const FEED_ICONS: Partial<Record<ThreadEvent['kind'], LucideIcon>> = {
   activity: Eye,
   bash: SquareTerminal,
   wrote: FilePen,
-  document: FileText,
   commit: GitCommitHorizontal,
   test: FlaskConical,
   verification: PlayCircle,

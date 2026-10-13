@@ -4,7 +4,6 @@ import {
   Boxes,
   Bug,
   CheckSquare,
-  Diamond,
   Eye,
   FilePen,
   FileText,
@@ -368,12 +367,11 @@ function Member({ c }: { c: SubagentCard }): React.JSX.Element {
 // ── The quest log ───────────────────────────────────────────────────────────
 
 /** What a dev reads; the rest (commands, reads, writes, texts) shows with « Tout ». */
-const LOG_KINDS = new Set(['commit', 'test', 'marker', 'question', 'answer', 'verification', 'finished', 'launched', 'skill'])
+const LOG_KINDS = new Set(['commit', 'test', 'question', 'answer', 'verification', 'finished', 'launched', 'skill'])
 
 const LOG_ICONS: Partial<Record<ThreadEvent['kind'], LucideIcon>> = {
   commit: GitCommitHorizontal,
   test: FlaskConical,
-  marker: Diamond,
   question: MessageCircleQuestion,
   answer: MessageSquareReply,
   verification: ListChecks,
@@ -416,8 +414,6 @@ function QuestLog({
     switch (e.kind) {
       case 'test':
         return { text: e.text, state: e.ok ? 'done' : 'error' }
-      case 'marker':
-        return { text: `${e.label ?? ''} ${e.text}`.trim() }
       case 'question':
         return { text: t('quest.log.question', { text: e.text }), state: 'waitingOnYou' }
       case 'answer':
