@@ -49,6 +49,12 @@ describe('the session settings', () => {
     create('t2')
   })
 
+  it('no commit or PR of a session names Claude', () => {
+    const settings = (writes: boolean) => JSON.parse(readFileSync(settingsFile('t2', writes), 'utf8'))
+    expect(settings(false).attribution).toEqual({ commit: '', pr: '' })
+    expect(settings(true).attribution).toEqual({ commit: '', pr: '' })
+  })
+
   it('no session gets a write hook anymore', () => {
     const settings = (writes: boolean) => JSON.parse(readFileSync(settingsFile('t2', writes), 'utf8'))
     expect(settings(false).hooks.PostToolUse).toBeUndefined()

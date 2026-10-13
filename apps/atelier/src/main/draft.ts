@@ -165,6 +165,9 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
     // ticket alone, so what it breaks only breaks there.
     JSON.stringify({
       permissions: { deny: [...(writes ? [] : ['Edit(./**)']), ...SECRET_DENY] },
+      // The client's repo never names the tool: no « Co-Authored-By: Claude », no « Generated with
+      // Claude Code », in a commit or a PR (Theo, 2026-10-13).
+      attribution: { commit: '', pr: '' },
       // The `AskUserQuestion` call is diverted to the UI. The timeout is long
       // because it waits for a human; past it, the hook hands back control and
       // the question shows in the terminal.
