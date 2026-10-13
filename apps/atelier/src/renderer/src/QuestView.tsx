@@ -286,12 +286,12 @@ function Slot({ Icon, name, detail, use }: { Icon: LucideIcon; name: string; det
 const MAIN_Y = 14
 const ROW_GAP = 24
 const PAD = 18
-/** How far a passage's curve runs to leave Jarvis's line and to come back to it. */
-const CURVE = 12
+/** The most a passage's curve runs to leave Jarvis's line and to come back to it. */
+const CURVE = 22
 
 /**
- * The phases as lines under the session's: Jarvis is the thick line on top, the centre of everything;
- * each phase has its line below, and each passage through a phase leaves Jarvis's line, runs on its
+ * The phases as lines under the session's: Jarvis is the thin line on top, unnamed — the phases are
+ * what the eye should find; each phase has its line below, and each passage through a phase leaves Jarvis's line, runs on its
  * phase's line, and comes back — so back-and-forths (Code, Relecture, Code again) read as passages
  * weaving between the lines, and passages sent together run side by side. Time goes left to right
  * (`swimlanes`); it scrolls inside, held on the latest.
@@ -356,17 +356,15 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
     <nav className="flex border-b py-1.5" aria-label={t('quest.map')}>
       {/* The lines' names, fixed while the time scrolls. */}
       <div className="relative w-28 shrink-0 border-r" style={{ height }}>
-        <span className="absolute left-4 flex -translate-y-1/2 items-center gap-1 text-note font-semibold" style={{ top: MAIN_Y }}>
-          Jarvis
-          <button
-            onClick={toggleFlat}
-            aria-pressed={!flat}
-            title={flat ? t('quest.timeOn') : t('quest.timeOff')}
-            className={cn('rounded p-0.5 hover:bg-accent', flat ? 'text-trait' : 'text-muted-foreground')}
-          >
-            <Clock className="size-3" />
-          </button>
-        </span>
+        <button
+          onClick={toggleFlat}
+          aria-pressed={!flat}
+          title={flat ? t('quest.timeOn') : t('quest.timeOff')}
+          className={cn('absolute left-3.5 -translate-y-1/2 rounded p-0.5 hover:bg-accent', flat ? 'text-trait' : 'text-muted-foreground')}
+          style={{ top: MAIN_Y }}
+        >
+          <Clock className="size-3" />
+        </button>
         {lanes.rows.map((step, i) => (
           <span
             key={step}
@@ -397,8 +395,8 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
             />
           ))}
           {/* Jarvis's line, up to now: it grows with the session. */}
-          <line x1={PAD - 6} x2={PAD + lanes.now} y1={MAIN_Y} y2={MAIN_Y} strokeWidth={7} strokeLinecap="round" className="stroke-foreground/55" />
-          {running && !flat && <circle cx={PAD + lanes.now} cy={MAIN_Y} r={6} className="animate-pulse fill-foreground/70" />}
+          <line x1={PAD - 6} x2={PAD + lanes.now} y1={MAIN_Y} y2={MAIN_Y} strokeWidth={2} strokeLinecap="round" className="stroke-foreground/35" />
+          {running && !flat && <circle cx={PAD + lanes.now} cy={MAIN_Y} r={3.5} className="animate-pulse fill-foreground/60" />}
           {/* Where the ticket stands, at the end of Jarvis's line. */}
           {where && (
             <text x={PAD + lanes.now + 14} y={MAIN_Y + 4} className="fill-foreground text-note font-medium">
@@ -411,32 +409,40 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
             const x1 = PAD + seg.x1
             const x2 = PAD + seg.x2
             const color = phaseColor(p.step)
+            // The curve widens with the drop, so a deep line is reached as gently as a near one, and
+            // never takes more than half the passage.
+            const c = Math.min(Math.max((y - MAIN_Y) * 0.45, 10), CURVE, (x2 - x1) / 2)
+            const end = open(p) ? x2 : x2 - c
+            // One stroke, one width: down from Jarvis's line, along the phase's, and back up.
+            const d =
+              `M ${x1} ${MAIN_Y} C ${x1 + c / 2} ${MAIN_Y}, ${x1 + c / 2} ${y}, ${x1 + c} ${y} L ${end} ${y}` +
+              (open(p) ? '' : ` C ${x2 - c / 2} ${y}, ${x2 - c / 2} ${MAIN_Y}, ${x2} ${MAIN_Y}`)
             return (
               <Tooltip key={seg.key}>
                 <TooltipTrigger asChild>
                   <g className={cn('cursor-default', p.inProgress && 'animate-pulse')}>
                     {/* A wide, invisible band: the hover target. */}
-                    <rect x={x1} y={MAIN_Y} width={Math.max(x2 - x1, CURVE * 2)} height={y - MAIN_Y + 6} fill="transparent" />
-                    <path d={`M ${x1} ${MAIN_Y} C ${x1 + CURVE} ${MAIN_Y}, ${x1} ${y}, ${x1 + CURVE} ${y}`} fill="none" stroke={color} strokeWidth={3} />
-                    <line
-                      x1={x1 + CURVE}
-                      x2={open(p) ? x2 : x2 - CURVE}
-                      y1={y}
-                      y2={y}
+                    <rect x={x1} y={MAIN_Y} width={Math.max(x2 - x1, 2 * c)} height={y - MAIN_Y + 6} fill="transparent" />
+                    <path
+                      d={d}
+                      fill="none"
                       stroke={color}
-                      strokeWidth={isCurrent(p) ? 7 : 5}
+                      strokeWidth={isCurrent(p) ? 3.5 : 2.5}
                       strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
                     {/* The current passage ends on a dot: pulsing at work, still while it waits. */}
-                    {isCurrent(p) && <circle cx={open(p) ? x2 : x2 - CURVE} cy={y} r={6} fill={color} />}
-                    {open(p) ? null : (
-                      <path d={`M ${x2 - CURVE} ${y} C ${x2} ${y}, ${x2 - CURVE} ${MAIN_Y}, ${x2} ${MAIN_Y}`} fill="none" stroke={color} strokeWidth={3} />
-                    )}
-                    {p.round > 1 && (
-                      <text x={x1 + CURVE + 2} y={y - 6} className="fill-muted-foreground font-mono text-[11px]">
-                        ⟳{p.round}
-                      </text>
-                    )}
+                    {isCurrent(p) && <circle cx={end} cy={y} r={4.5} fill={color} />}
+                    {/* How long the passage took, on it: what the line is read for. */}
+                    {(() => {
+                      const label = `${p.round > 1 ? `⟳${p.round} · ` : ''}${shortDuration(p.duration)}`
+                      // Only when it fits on the passage: a mono 11px character is about 7px.
+                      return label.length * 7 <= x2 - x1 - 2 * c ? (
+                        <text x={x1 + c + 2} y={y - 6} className="fill-muted-foreground font-mono text-[11px]">
+                          {label}
+                        </text>
+                      ) : null
+                    })()}
                   </g>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="max-w-80">
@@ -451,9 +457,17 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
   )
 }
 
+/** A passage's time, short enough to sit on it: « 45 s », « 6 min », « 1 h 05 ». */
+const shortDuration = (ms: number): string => {
+  const min = Math.round(ms / 60_000)
+  if (ms < 60_000) return `${Math.max(1, Math.round(ms / 1000))} s`
+  if (min < 60) return `${min} min`
+  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`
+}
+
 const clock = (ms: number): string => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-/** What a passage says on hover: its name, its time, its subagents and what they spent. */
+/** What a passage says on hover: its name, its time and what it spent. */
 function PassageTip({ p, now }: { p: Passage; now: number }): React.JSX.Element {
   const name = p.round > 1 ? `${p.label} ⟳${p.round}` : p.label
   return (
@@ -465,24 +479,7 @@ function PassageTip({ p, now }: { p: Passage; now: number }): React.JSX.Element 
         <p className="mt-0.5 font-mono opacity-80">
           {formatDuration(p.duration)} · {clock(p.start)} → {p.inProgress ? clock(now) : clock(p.end)}
         </p>
-        {p.cards.length > 0 && (
-          <ul className="mt-1.5 flex flex-col gap-1">
-            {p.cards.map((c) => {
-              const outcome = c.status || c.result.split('\n')[0]
-              return (
-                <li key={c.name}>
-                  <p>
-                    <span className="font-mono">{c.description || c.name}</span>
-                    {c.model && <span className="opacity-70"> · {c.model}</span>}
-                    {c.tokens != null && <span className="opacity-70"> · {t('quest.tokens', { n: formatTokens(c.tokens) })}</span>}
-                  </p>
-                  <p className="opacity-80">{c.endedAt ? outcome || t('quest.finished') : t('quest.atWork')}</p>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        {p.tokens != null && p.cards.length > 1 && (
+        {p.tokens != null && (
           <p className="mt-1.5 font-mono opacity-80">{t('quest.passage.tokens', { n: formatTokens(p.tokens) })}</p>
         )}
     </>
