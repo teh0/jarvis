@@ -73,7 +73,7 @@ function pointTitle(id: string): string {
 /**
  * « Mise en place »: creating a project with the AI (ticket 15) or importing
  * one (ticket 17), point by point (Theo, 2026-10-12): one thing on screen at
- * a time — the name and workflow, the sub-projects, what the project is, its
+ * a time — the name, the sub-projects, what the project is, its
  * choices, each part of the sheet, the servers, the designs — then Ajouter or
  * Créer. On the left the points, as the settings' navigation, each with its
  * state; in the middle the point, « Valider » moving on to the next one left;

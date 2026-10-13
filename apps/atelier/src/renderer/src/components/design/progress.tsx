@@ -3,7 +3,7 @@ import type { ProgressStage, Progress as P } from '../../../../shared/progress'
 import { t } from '../../../../shared/i18n'
 
 /**
- * Where a ticket's workflow stands: four segments (interview, plan, code, done)
+ * Where a ticket's work stands: four segments (interview, plan, code, done)
  * and the stage name in plain words. Neutral gray, no state color: this is the
  * agent's work, not what YOU have to do — that's the board `State`. See
  * docs/design/langage.md, « Progression ».

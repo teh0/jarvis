@@ -61,8 +61,8 @@ export function mcpServerPath(): string {
  *   methods/   what a session ALWAYS gets. Declared nowhere: the agent must
  *              not be able to invoke them, since it already has them.
  *
- * Only one is left, `normalisation`, the cleanup's: what follows belongs to the
- * sheet's workflow.
+ * Two are read: the cleanup's and the creation's. The ticket session follows
+ * the jarvis:ticket skill instead.
  */
 export function method(name: string): string[] {
   const root = pluginDir()

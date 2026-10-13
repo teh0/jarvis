@@ -68,12 +68,12 @@ export default function Tickets({
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[] | null>(null)
   // Live keys are "ticket:session". A ticket is running if its cleanup
-  // responds, or if its column says its workflow is working.
+  // responds, or if its column says its ticket session is working.
   const [running, setRunning] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
   // Tickets whose agent awaits an answer: what's waiting on you comes before
   // the rest, even during cleanup.
   const [waiting, setWaiting] = useState<Set<string>>(new Set())
-  // Each ticket's column and its workflow's progress, computed by the main
+  // Each ticket's column and its progress, computed by the main
   // process from facts (decision 010). A ticket missing from the table — not
   // read yet — is todo.
   const [boardStates, setBoardStates] = useState<Record<string, BoardStatus>>({})
@@ -649,7 +649,7 @@ type TicketLine = {
   /** "BAS-12", empty for a ticket the database hasn't numbered yet */
   ident: string
   project: string
-  /** how far the workflow has got, null without a workflow */
+  /** how far the ticket's work has got, null before it starts */
   progress: Progress | null
   /** the project column only means something if there are several */
   multipleProjects: boolean

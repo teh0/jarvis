@@ -120,8 +120,8 @@ export function withDisk(tree: TreeNode[], folders: FolderNode[]): TreeNode[] {
 
 /**
  * The review one point at a time (Theo, 2026-10-12: « point par point ça passe
- * mieux »): a point is one thing to read and validate — the project's name and
- * workflow, its sub-projects, what it is, its choices, each part of the sheet,
+ * mieux »): a point is one thing to read and validate — the project's name,
+ * its sub-projects, what it is, its choices, each part of the sheet,
  * the servers, the designs —, then the end (Ajouter or Créer). Grouped as the
  * agents need them; the sub-projects of a project being created make one
  * point, not one each.

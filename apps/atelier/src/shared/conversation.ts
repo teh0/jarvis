@@ -8,7 +8,7 @@ import { CREATION_KICKOFF, MANIFEST_PARTS, PROJECT_FIELDS, parseCorrection, type
  * AI said, one activity line per decision it wrote, its questions and your
  * answers. Read from the Claude Code transcript, like the readable view of a
  * ticket (`thread.ts`), but kept whole: here the conversation IS the screen,
- * not a summary of a workflow.
+ * not a summary of a ticket session.
  *
  * Anything not recognized is ignored: an incomplete view beats an empty one.
  */

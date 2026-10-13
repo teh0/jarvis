@@ -94,8 +94,8 @@ export function partSeeds(r: FoundRow, id: string, projectName: string): Seed[] 
  * The draft of an imported project, before the session reads anything: the
  * project's name and folder, its GitHub organization, the sub-projects the
  * detection found (checked as « Ce qu'on a trouvé » would), and the servers
- * already in its `.mcp.json`. Nothing is invented: the manifest, the sheet,
- * the workflow are the session's.
+ * already in its `.mcp.json`. Nothing is invented: the manifest and the sheet
+ * are the session's.
  */
 export function seedImport(input: {
   path: string

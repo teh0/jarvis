@@ -268,7 +268,7 @@ export type DemoStepRow = {
   note: string
   /** when the step was reported */
   ended_at: string | null
-  /** the path the screenshot was read from, to pass it back to the workflow */
+  /** the path the screenshot was read from, to pass it back to the ticket session */
   screenshot_path: string
   /** is a screenshot stored in the database? */
   screenshot: boolean

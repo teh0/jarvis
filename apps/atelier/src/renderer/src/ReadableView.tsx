@@ -32,8 +32,8 @@ import { QuestView } from './QuestView'
  * the one working or waiting on you is open by default, the others collapsed.
  * Inside, the subagents as compact rows, expandable down to their actions.
  *
- * It comes from Claude Code transcripts, not from the workflow: it works with
- * any of them. The workflow sheet only brings labels and markers.
+ * It comes from Claude Code transcripts: the stage labels come from the ticket
+ * session's skills and its named subagents.
  */
 
 /** Each event kind's icon, in the detail. No emoji: the Lucide set. */
