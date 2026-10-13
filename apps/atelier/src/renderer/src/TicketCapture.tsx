@@ -1965,7 +1965,7 @@ export default function TicketCapture({
                   )}
 
                   {ticketTab && hasSession(TICKET) && (
-                    <QuestTop top={questTop} chapters={ticketThread.chapters} now={ticketThread.now} />
+                    <QuestTop chapters={ticketThread.chapters} now={ticketThread.now} />
                   )}
                   {/* The terminal, full width: how one talks to the session. */}
                   <div className="relative min-h-0 min-w-0 flex-1">

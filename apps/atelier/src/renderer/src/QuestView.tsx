@@ -32,7 +32,6 @@ import { t } from '../../shared/i18n'
 import type { Chapter } from '../../shared/readable'
 import { fillByPhase, phaseColor, PHASES, type FillShare } from '../../shared/phases'
 import { passages, swimlanes, type Passage } from '../../shared/passages'
-import { StateLabel, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { dollars, useContextWindow, useSessionUsage } from './SessionUsage'
@@ -69,11 +68,12 @@ export function useTop(ticket: string, enabled = true): Top | null {
  */
 
 /** The top: the phases on the session's line, then the session's own sentence. */
-export function QuestTop({ top, chapters, now }: { top: Top | null; chapters: Chapter[]; now: number }): React.JSX.Element {
+export function QuestTop({ chapters, now }: { chapters: Chapter[]; now: number }): React.JSX.Element {
+  // No status line under it: the header and the Démo tab say the state, the banner says what waits
+  // on you, and the terminal right below holds the session's own words.
   return (
     <div className="shrink-0">
       <PhaseLine chapters={chapters} now={now} />
-      <Status top={top} />
     </div>
   )
 }
@@ -92,21 +92,7 @@ export function QuestBottom({ top, chapters }: { top: Top | null; chapters: Chap
 
 // ── The character ───────────────────────────────────────────────────────────
 
-const LIFE: Record<string, StateName> = { working: 'active', to_test: 'done', waiting: 'waitingOnYou', ready: 'done' }
 
-/** What the session says of itself, in grey: the ticket's header and banner say it in colour. */
-function Status({ top }: { top: Top | null }): React.JSX.Element | null {
-  if (!top?.life?.note) return null
-  return (
-    <div className="flex min-w-0 items-center gap-2 border-b px-4 py-2 text-ui">
-      <StateLabel state={LIFE[top.life.state] ?? 'pending'} label={t(`sessionHud.life.${top.life.state || 'working'}` as 'sessionHud.life.working')} muted />
-      <span className="min-w-0 flex-1 truncate text-muted-foreground" title={top.life.note}>
-        {top.life.note}
-      </span>
-      {top.life.at && <RelativeTime date={top.life.at} />}
-    </div>
-  )
-}
 
 /** "claude-opus-5-5" → "Opus 5.5": the model that runs the session, as people say it. */
 const modelName = (id: string): string => {
