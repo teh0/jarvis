@@ -108,6 +108,8 @@ export default function Terminal({
       cursorBlink: true,
       allowProposedApi: true,
       scrollback: 10000,
+      // When the program captures the mouse, ⌥-drag still selects (then copied, below).
+      macOptionClickForcesSelection: true,
       theme: palette(),
       // A link Claude Code writes as a hyperlink (OSC 8): Jarvis's own open
       // in Jarvis, the others in the browser.
@@ -133,6 +135,14 @@ export default function Terminal({
 
     // Everything typed goes to the pseudo-terminal, uninterpreted.
     t.onData((d) => window.atelier.writeTerminal(id, d))
+
+    // A selection is copied as soon as the mouse lets go, as in iTerm: no ⌘C to think of.
+    const copySelection = (): void => {
+      const text = t.getSelection()
+      if (text) void navigator.clipboard.writeText(text)
+    }
+    const hostEl = host.current
+    hostEl.addEventListener('mouseup', copySelection)
 
     const detach = window.atelier.onTerminal(
       (which, text) => which === id && t.write(text),
@@ -179,6 +189,7 @@ export default function Terminal({
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
     return () => {
+      hostEl.removeEventListener('mouseup', copySelection)
       onResize.disconnect()
       observer.disconnect()
       detach()
