@@ -58,25 +58,14 @@ const readTicket = () =>
     )
     .get(TICKET) ?? null
 
-/** What was added to the ticket along the way, back when the atelier had phases. */
-const amendments = () =>
-  db
-    .prepare("select phase, text, written_at from amendment where ticket = ? and target = 'ticket' order by id")
-    .all(TICKET)
-
-/** The ticket as it reads: its body, then what was added along the way. */
+/** The ticket as it reads: its request, then its plan. */
 function renderTicket() {
   const t = readTicket()
   if (!t) return "Ce ticket n'existe pas."
   /* The plan lives apart from the request (its own tab), but whoever reads the
      ticket reads both: the request first, then the plan. */
   const body = t.plan?.trim() ? `${t.body || ''}\n\n# Plan\n\n${t.plan.trim()}\n` : t.body
-  const added = amendments()
-  if (added.length === 0) return body || ''
-  const addedLines = added
-    .map((a) => `- **${a.phase}**, ${a.written_at.slice(0, 16).replace('T', ' ')} — ${a.text}`)
-    .join('\n')
-  return `${body || ''}\n\n## Découvert en route\n\n${addedLines}\n`
+  return body || ''
 }
 
 /** A release session carries "release-<n>" in place of a ticket. */
@@ -406,7 +395,7 @@ const TOOLS = [
   {
     name: 'ticket_read',
     description:
-      "Lire le ticket : son type (bug ou feature) en première ligne, son corps tel qu'il a été validé, ce qui a été découvert en route, et le CHEMIN SUR LE DISQUE de ses pièces jointes — que tu ouvres avec Read, parce qu'une capture fait partie de la demande. À faire avant toute autre chose.",
+      "Lire le ticket : son type (bug ou feature) en première ligne, son corps tel qu'il a été validé, son plan, et le CHEMIN SUR LE DISQUE de ses pièces jointes — que tu ouvres avec Read, parce qu'une capture fait partie de la demande. À faire avant toute autre chose.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -1433,8 +1422,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const fullBody = shown.length ? `${body}\n\n${shown.join('\n')}` : body
       db.prepare(
-        `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total, valid, created_at, updated_at, number, body)
-         values (?, ?, ?, ?, ?, 'ready', 0, 0, 1, ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?)`,
+        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body)
+         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?)`,
       ).run(id, PROJECT, project.slug, type, title, at, at, PROJECT, fullBody)
       if (a.start === true)
         db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(

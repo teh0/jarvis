@@ -52,8 +52,6 @@ export type TicketContent = {
   body: string
   /** the plan the route's plan step wrote, apart from the request; empty before */
   plan: string
-  /** what the old phases added to the ticket along the way */
-  amendments: { phase: string; text: string; at: string }[]
   /** the PR, once open: the ticket is delivered */
   pr: { number: number; url: string; state: 'OPEN' | 'MERGED' | 'CLOSED' | '' } | null
 }
@@ -347,8 +345,7 @@ const atelier = {
   canResumeSession: (session: string): Promise<boolean> =>
     ipcRenderer.invoke('session:canResume', session),
   putTicket: (t: TicketInput): Promise<void> => ipcRenderer.invoke('ticket:put', t),
-  touchTicket: (id: string, title: string, done: number, total: number): Promise<void> =>
-    ipcRenderer.invoke('ticket:touch', id, title, done, total),
+  touchTicket: (id: string, title: string): Promise<void> => ipcRenderer.invoke('ticket:touch', id, title),
   localTickets: (): Promise<TicketRow[]> => ipcRenderer.invoke('ticket:list'),
   /** What the ticket's worktree holds that isn't committed. */
   ticketDirtyState: (

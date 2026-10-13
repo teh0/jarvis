@@ -36,8 +36,6 @@ export type TicketRow = {
    * facts (`shared/board.ts`).
    */
   phase: TicketPhase
-  /** the issue number, once it exists — not before the PR */
-  issue: number | null
   /** the PR number, once the atelier has opened it; the ticket is then delivered */
   pr: number | null
   /** its GitHub link, and the last state read back (OPEN, MERGED, CLOSED); missing from an old database */
@@ -62,16 +60,6 @@ export type TicketRow = {
   plan?: string
   /** the original request, waiting for a session to pick it up */
   request: string
-  /**
-   * Left over from a detour: the drafting box once kept the ticket off the
-   * board until it was validated. It now only phrases the request, so every
-   * ticket created is real from the start. The column stays — a shipped
-   * migration is never edited — and is 1 everywhere.
-   */
-  valid: number
-  /** the draft's checkboxes: checked out of total */
-  criteria_done: number
-  criteria_total: number
   /**
    * The Claude session id, set by the atelier before launch. It opens
    * `claude --resume <id>` and names the transcript under
@@ -102,14 +90,7 @@ export type TicketRow = {
 export type TicketPhase = 'raw' | 'ready'
 
 /** What you pass to save a ticket: the database fills in the rest. */
-export type TicketInput = Pick<
-  TicketRow,
-  'id' | 'project' | 'slug' | 'type' | 'title' | 'phase'
-> &
-  Partial<Pick<TicketRow, 'criteria_done' | 'criteria_total'>> & {
-    /** false for a ticket still being drafted in its box */
-    valid?: boolean
-  }
+export type TicketInput = Pick<TicketRow, 'id' | 'project' | 'slug' | 'type' | 'title' | 'phase'>
 
 /**
  * A terminal's key is "ticket:session", never the ticket alone.

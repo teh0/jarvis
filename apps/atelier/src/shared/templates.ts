@@ -65,9 +65,3 @@ export function split(text: string): { title: string; body: string } {
 
 export const join = (title: string, body: string): string =>
   `# ${title}\n\n${body.replace(/^\s*\n/, '')}`
-
-/** A draft's checkboxes: checked out of total. */
-export function criteria(file: string): { done: number; total: number } {
-  const all = [...file.matchAll(/^[ \t]*[-*][ \t]+\[([ xX])\]/gm)]
-  return { done: all.filter((m) => m[1] !== ' ').length, total: all.length }
-}

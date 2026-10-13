@@ -61,7 +61,7 @@ export function mcpServerPath(): string {
  *   methods/   what a session ALWAYS gets. Declared nowhere: the agent must
  *              not be able to invoke them, since it already has them.
  *
- * Two are read: the cleanup's and the creation's. The ticket session follows
+ * There are two, the cleanup's and the creation's. The ticket session follows
  * the jarvis:ticket skill instead.
  */
 export function method(name: string): string[] {

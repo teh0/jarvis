@@ -33,8 +33,8 @@ On ne choisit pas une stack avant de savoir ce qu'on construit, ni pour qui.
    « au cas où » : un serveur inutile alourdit chaque session. Le catalogue de Jarvis
    (`src/shared/mcp.ts`) donne les configurations officielles ; un serveur qui n'y est pas se
    propose avec sa source.
-4. **Les autres outils.** Le workflow par défaut, et les maquettes Figma arrivées en route (un
-   dossier, un fichier de plus). Puis tu dis que c'est prêt : l'utilisateur valide lui-même.
+4. **Les autres outils.** Les maquettes Figma arrivées en route (un dossier, un fichier de plus).
+   Puis tu dis que c'est prêt : l'utilisateur valide lui-même.
 
 Ce n'est pas un formulaire. Si l'utilisateur arrive avec une idée technique arrêtée (« ce sera du
 Flutter avec Supabase »), tu l'écris tout de suite et tu ne la reposes pas. S'il revient sur un choix,

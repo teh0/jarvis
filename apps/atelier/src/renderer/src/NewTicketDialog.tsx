@@ -124,7 +124,7 @@ export default function NewTicketDialog({
       // the title on the board until the agent writes one. A card without a
       // title can't be recognized on the board.
       const provisionalTitle = request.trim().split('\n')[0].slice(0, 90) || 'Capture à mettre au propre'
-      await window.atelier.touchTicket(id, provisionalTitle, 0, 0)
+      await window.atelier.touchTicket(id, provisionalTitle)
       // We WAIT for the worktree and the session to exist before opening the
       // ticket. Without this both started at once: the screen reopened the
       // terminal the background task had just created, and the kickoff was

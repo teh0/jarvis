@@ -10,7 +10,7 @@ import {
   record, declaredProjects, declareProject, forgetProject, setting, setSetting,
   scopeChoices,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
-  setTicketWorktree, localTicket, amendments, writeBody,
+  setTicketWorktree, localTicket, writeBody,
   setRequest, takeRequest,
   previews,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
@@ -462,16 +462,6 @@ app.whenReady().then(() => {
   // them showed questions nobody was listening to.
   draft.sweepAsks()
 
-  // Older tickets kept their content in Markdown files. We bring it back once,
-  // at launch: the schema migration couldn't, it runs before the drafts folder
-  // is known. A ticket whose body is already in the database is left alone.
-
-  for (const t of localTickets()) {
-    if (t.body.trim() !== '') continue
-    const body = draft.read(t.id)
-    if (body.trim() !== '') writeBody(t.id, body, t.title)
-  }
-
   // The survey is read on demand: the truth is on disk, the database only
   // keeps its history.
   // What the user declared, reread from disk on every call.
@@ -554,7 +544,6 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('ticket:content', (_e, id: string) => {
     const t = localTicket(id)
-    const ticketAmendments = amendments(id)
     return {
       // Cleaned up or not. It comes from the database and NOT from the screen:
       // the MCP server sets it when the cleanup calls phase_done.
@@ -571,9 +560,6 @@ app.whenReady().then(() => {
       body: t?.body ?? '',
       // The plan the ticket session wrote, apart from the request (its own tab).
       plan: t?.plan ?? '',
-      // The amendments noted back when the atelier had phases, rendered under
-      // the ticket. Nothing writes them anymore; older ones stay readable.
-      amendments: ticketAmendments.map((a) => ({ phase: a.phase, text: a.text, at: a.written_at })),
       // The PR, once open: the ticket is delivered. Its state is reread from
       // GitHub in the background, at most once a minute.
       pr: prOf(t),
@@ -601,8 +587,8 @@ app.whenReady().then(() => {
   ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
   ipcMain.handle(
     'ticket:touch',
-    async (_e, id: string, title: string, done: number, total: number) => {
-      touchTicket(id, title, done, total)
+    async (_e, id: string, title: string) => {
+      touchTicket(id, title)
       /* The branch takes the REAL title as soon as it exists.
          The worktree is born with the ticket, so before the cleanup has written
          anything: its branch carried the first line of the raw request —

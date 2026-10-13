@@ -1289,49 +1289,30 @@ export function putTicket(t: TicketInput): void {
     .prepare(
       // The number is set on insert, never on update: a ticket keeps its own
       // for life.
-      `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total,
-                           valid, created_at, updated_at, number)
-       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+      `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number)
+       values (?, ?, ?, ?, ?, ?, ?, ?,
                (select coalesce(max(number), 0) + 1 from ticket where project = ?))
        on conflict(id) do update set project=excluded.project, slug=excluded.slug,
          type=excluded.type, title=excluded.title, phase=excluded.phase,
-         criteria_done=excluded.criteria_done, criteria_total=excluded.criteria_total,
          updated_at=excluded.updated_at`,
     )
-    .run(
-      t.id, t.project, t.slug, t.type, t.title, t.phase,
-      t.criteria_done ?? 0, t.criteria_total ?? 0, t.valid === false ? 0 : 1,
-      now, now, t.project,
-    )
+    .run(t.id, t.project, t.slug, t.type, t.title, t.phase, now, now, t.project)
 }
 
 /**
- * Update what is read from the draft — title and criteria — WITHOUT touching
- * the phase. An agent's write must never move back a ticket that was already
- * promoted.
+ * Update the title read from the draft WITHOUT touching the phase. An agent's
+ * write must never move back a ticket that was already promoted.
  */
-export function touchTicket(
-  id: string,
-  title: string,
-  done: number,
-  total: number,
-): void {
+export function touchTicket(id: string, title: string): void {
   /* AN EMPTY TITLE IS NOT A TITLE. The screen takes the title from the ticket
      body; until cleanup has written, that body is empty — and closing the view
      then stored that emptiness over the title just typed. The rule lives here
      rather than at each call site: there are three, and the next one would
      forget. */
-  const sql =
-    title.trim() === ''
-      ? 'update ticket set criteria_done = ?, criteria_total = ?, updated_at = ? where id = ?'
-      : 'update ticket set title = ?, criteria_done = ?, criteria_total = ?, updated_at = ? where id = ?'
-  const args: unknown[] =
-    title.trim() === ''
-      ? [done, total, new Date().toISOString(), id]
-      : [title, done, total, new Date().toISOString(), id]
+  if (title.trim() === '') return
   open(dbPath())
-    .prepare(sql)
-    .run(...(args as never[]))
+    .prepare('update ticket set title = ?, updated_at = ? where id = ?')
+    .run(title, new Date().toISOString(), id)
 }
 
 export type SessionRow = {
@@ -1712,30 +1693,12 @@ export function setTicketFigma(id: string, link: string): void {
 // ── A ticket's content ──────────────────────────────────────────────────────
 //
 // The ticket lives in the database, not in a file. The agent reaches it through
-// the atelier's MCP server, which makes its shape ENFORCEABLE. Amendments are
-// what the old phases added along the way: nothing writes them anymore, the
-// earlier ones stay readable under the ticket.
-
-export type Amendment = {
-  id: number
-  ticket: string
-  target: string
-  phase: string
-  session: string
-  text: string
-  written_at: string
-}
+// the atelier's MCP server, which makes its shape ENFORCEABLE. The `amendment`
+// table, where the old phases added to the ticket, is no longer read.
 
 /** Write the ticket body: by cleanup, or by the human by hand. */
 export function writeBody(id: string, body: string, title: string): void {
   open(dbPath())
     .prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?')
     .run(body, title, new Date().toISOString(), id)
-}
-
-/** The amendments added to the ticket along the way, oldest first. */
-export function amendments(ticket: string): Amendment[] {
-  return open(dbPath())
-    .prepare("select * from amendment where ticket = ? and target = 'ticket' order by id")
-    .all(ticket) as Amendment[]
 }

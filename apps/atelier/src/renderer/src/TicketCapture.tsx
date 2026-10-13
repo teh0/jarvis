@@ -53,7 +53,6 @@ import {
   TEMPLATES,
   split,
   join,
-  criteria,
   type TicketType,
 } from '../../shared/templates'
 import {
@@ -77,18 +76,6 @@ import { TypeIcon } from '@/components/design/type'
 import { OpenWithItems } from '@/components/design/openWith'
 import { submitOnCmdEnter } from '@/components/design/dialog'
 import { t } from '../../shared/i18n'
-
-/**
- * The ticket as it reads: what was validated, then what was discovered along
- * the way back in the old phases — with the phase that found it.
- */
-function withAmendments(base: string, amendments: { phase: string; text: string; at: string }[]): string {
-  if (amendments.length === 0) return base
-  const lines = amendments
-    .map((a) => `- **${a.phase}**, ${a.at.slice(0, 16).replace('T', ' ')} — ${a.text}`)
-    .join('\n')
-  return `${base}\n\n## Découvert en route\n\n${lines}\n`
-}
 
 /** A ticket's two sessions, on screen: their name. */
 const SESSION_NAMES: Record<SessionPhase, string> = {
@@ -476,7 +463,7 @@ export default function TicketCapture({
         // follows.
         setPhase(c.phase)
         setType(c.type)
-        const rendered = withAmendments(c.body, c.amendments)
+        const rendered = c.body
         if (rendered !== ours.current && !editingRef.current) {
           ours.current = rendered
           setFile(rendered)
@@ -550,15 +537,14 @@ export default function TicketCapture({
     }
   }, [id, started])
 
-  const counted = criteria(file)
   useEffect(() => {
     if (!id) return
     // NEVER an empty title: until the agent has written the ticket, its body is
     // empty, and storing that emptiness erased the provisional title taken from
     // the request. A ticket without a title on the board is an unrecognisable card.
     if (title.trim() === '') return
-    void window.atelier.touchTicket(id, title, counted.done, counted.total)
-  }, [id, title, counted.done, counted.total])
+    void window.atelier.touchTicket(id, title)
+  }, [id, title])
 
   // The cleanup tab: as soon as it has a session, or while the ticket is raw.
   const phaseTabs: SessionPhase[] =
@@ -728,7 +714,7 @@ export default function TicketCapture({
     if (closing) return
     if (!id) return exit(onClose)
     if (isEmpty) void window.atelier.deleteTicket(id)
-    else void window.atelier.touchTicket(id, title, counted.done, counted.total)
+    else void window.atelier.touchTicket(id, title)
     exit(onClose)
   }
 
