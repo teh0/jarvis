@@ -832,6 +832,8 @@
   },
   "quest": {
     "gauge": "Tokens",
+    "timeOn": "Remettre le temps : chaque phase aussi longue que sa durée",
+    "timeOff": "Aplatir le temps : une vue d'ensemble des allers-retours",
     "fillTitle": "Contexte de la session : {{used}} utilisés sur {{size}}. Plein, elle se résume et oublie le détail.",
     "spent": "{{total}} consommés",
     "share": "{{phase}} · {{tokens}} · {{percent}} % du rempli",

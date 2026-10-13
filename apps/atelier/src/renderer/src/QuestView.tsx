@@ -4,6 +4,7 @@ import {
   Boxes,
   Bug,
   CheckSquare,
+  Clock,
   Eye,
   FilePen,
   FileText,
@@ -311,12 +312,32 @@ const CURVE = 8
  */
 function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): React.JSX.Element {
   const ps = passages(chapters, now)
-  const lanes = swimlanes(ps)
+  // In time (the line grows with the clock) or flattened (every passage the same width): the
+  // person's choice, kept for the next tickets.
+  const [flat, setFlat] = useState(() => {
+    try {
+      return localStorage.getItem('jarvis.phases.flat') === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggleFlat = (): void =>
+    setFlat((x) => {
+      try {
+        localStorage.setItem('jarvis.phases.flat', x ? '0' : '1')
+      } catch {
+        /* not kept */
+      }
+      return !x
+    })
+  const lanes = swimlanes(ps, { now, flat })
+  const running = ps.some((p) => p.inProgress)
   const scroller = useRef<HTMLDivElement>(null)
+  // Held on the latest: the view follows the session as its line grows.
   useLayoutEffect(() => {
     const z = scroller.current
     if (z) z.scrollLeft = z.scrollWidth
-  }, [lanes.width])
+  }, [lanes.width, flat])
   if (ps.length === 0)
     return (
       <nav className="border-b px-4 py-2.5" aria-label={t('quest.map')}>
@@ -325,13 +346,21 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
     )
   const yOf = (row: number): number => MAIN_Y + ROW_GAP * (row + 1)
   const height = yOf(lanes.rows.length - 1) + 9
-  const width = lanes.width + 2 * PAD + CURVE
+  const width = lanes.width + 2 * PAD + CURVE + 8
   return (
     <nav className="flex border-b py-1.5" aria-label={t('quest.map')}>
       {/* The lines' names, fixed while the time scrolls. */}
       <div className="relative w-24 shrink-0 border-r" style={{ height }}>
-        <span className="absolute left-4 -translate-y-1/2 text-note font-semibold" style={{ top: MAIN_Y }}>
+        <span className="absolute left-4 flex -translate-y-1/2 items-center gap-1 text-note font-semibold" style={{ top: MAIN_Y }}>
           Jarvis
+          <button
+            onClick={toggleFlat}
+            aria-pressed={!flat}
+            title={flat ? t('quest.timeOn') : t('quest.timeOff')}
+            className={cn('rounded p-0.5 hover:bg-accent', flat ? 'text-trait' : 'text-muted-foreground')}
+          >
+            <Clock className="size-3" />
+          </button>
         </span>
         {lanes.rows.map((step, i) => (
           <span
@@ -346,7 +375,9 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
       </div>
       <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto">
         <svg width={width} height={height} className="block" aria-hidden>
-          <line x1={0} x2={width} y1={MAIN_Y} y2={MAIN_Y} strokeWidth={5} strokeLinecap="round" className="stroke-foreground/55" />
+          {/* Jarvis's line, up to now: it grows with the session. */}
+          <line x1={PAD - 6} x2={PAD + lanes.now} y1={MAIN_Y} y2={MAIN_Y} strokeWidth={5} strokeLinecap="round" className="stroke-foreground/55" />
+          {running && !flat && <circle cx={PAD + lanes.now} cy={MAIN_Y} r={4.5} className="animate-pulse fill-foreground/70" />}
           {lanes.segments.map((seg) => {
             const p = ps.find((x) => x.key === seg.key)!
             const y = yOf(seg.row)

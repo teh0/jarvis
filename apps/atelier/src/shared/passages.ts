@@ -106,31 +106,50 @@ export const phaseTrack = (chapters: Chapter[], now: number): Track => layoutTra
 
 /** A passage on its phase's line: where it starts and ends, in pixels from the left. */
 export type Segment = { key: string; row: number; x1: number; x2: number }
-export type Lanes = { rows: PhaseStep[]; segments: Segment[]; width: number }
+/** `now`: where the session stands, in pixels — Jarvis's line runs up to it. */
+export type Lanes = { rows: PhaseStep[]; segments: Segment[]; width: number; now: number }
 
-/** Pixels for a span of time: the square root keeps a 2-minute review readable next to 40 minutes of code. */
-const PX_PER_SQRT_MIN = 28
-const MIN_GAP = 4
+/** In time, a minute is always this wide: the line grows slowly, steadily, as the session works. */
+export const PX_PER_MIN = 12
 const MIN_SEGMENT = 16
+/** Flattened, every passage takes this width, side by side when sent together. */
+const FLAT_WIDTH = 56
+const FLAT_GAP = 10
 
 /**
- * One line per phase met (in the phases' order), time from left to right. Each instant where a
- * passage starts or ends gets a position; a span between two instants is as wide as the square root
- * of its minutes, so long phases don't crush short ones. Drawn under the session's own line: each
- * passage leaves it at its start and comes back at its end.
+ * One line per phase met (in the phases' order). In time (the default), positions follow the clock
+ * linearly from the first passage, up to `now`: the in-progress passage and Jarvis's line keep
+ * growing, and a switch to another phase shows as the moment the next line starts. Flattened, time
+ * is dropped: each passage gets the same width, in the order they started, passages sent together
+ * sharing a place — a macro view of the back-and-forths.
  */
-export function swimlanes(ps: Passage[]): Lanes {
+export function swimlanes(ps: Passage[], o: { now?: number; flat?: boolean } = {}): Lanes {
   const rows = PHASES.map((x) => x.step).filter((step) => ps.some((p) => p.step === step))
-  const times = [...new Set(ps.flatMap((p) => [p.start, p.end]))].sort((a, b) => a - b)
-  const xOf = new Map<number, number>()
-  let x = 0
-  times.forEach((t, i) => {
-    if (i > 0) x += Math.max(MIN_GAP, PX_PER_SQRT_MIN * Math.sqrt((t - times[i - 1]) / 60_000))
-    xOf.set(t, Math.round(x))
-  })
+  if (ps.length === 0) return { rows, segments: [], width: 0, now: 0 }
+  const row = (p: Passage): number => rows.indexOf(p.step)
+  if (o.flat) {
+    const byStart = [...ps].sort((a, b) => a.start - b.start)
+    const segments: Segment[] = []
+    let slot = -1
+    let slotStart = -Infinity
+    for (const p of byStart) {
+      if (p.start - slotStart > TOGETHER_MS) {
+        slot += 1
+        slotStart = p.start
+      }
+      const x1 = slot * (FLAT_WIDTH + FLAT_GAP)
+      segments.push({ key: p.key, row: row(p), x1, x2: x1 + FLAT_WIDTH })
+    }
+    const width = (slot + 1) * (FLAT_WIDTH + FLAT_GAP)
+    return { rows, segments: ps.map((p) => segments.find((x) => x.key === p.key)!), width, now: width }
+  }
+  const t0 = Math.min(...ps.map((p) => p.start))
+  const end = Math.max(o.now ?? 0, ...ps.map((p) => p.end))
+  const xOf = (t: number): number => Math.round(((t - t0) / 60_000) * PX_PER_MIN)
   const segments = ps.map((p) => {
-    const x1 = xOf.get(p.start) ?? 0
-    return { key: p.key, row: rows.indexOf(p.step), x1, x2: Math.max(xOf.get(p.end) ?? x1, x1 + MIN_SEGMENT) }
+    const x1 = xOf(p.start)
+    return { key: p.key, row: row(p), x1, x2: Math.max(xOf(p.end), x1 + MIN_SEGMENT) }
   })
-  return { rows, segments, width: Math.max(0, ...segments.map((s) => s.x2)) }
+  const now = xOf(end)
+  return { rows, segments, width: Math.max(now, ...segments.map((x) => x.x2)), now }
 }

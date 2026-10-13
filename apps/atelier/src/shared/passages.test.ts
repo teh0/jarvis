@@ -174,3 +174,26 @@ describe('swimlanes: one line per phase, time from left to right', () => {
   })
 
 })
+
+describe('swimlanes: live time, or flattened', () => {
+  const p = (key: string, step: Passage['step'], start: number, end: number, inProgress = false): Passage => ({
+    key, step, label: key, round: 1, start: ms(start), end: ms(end), duration: ms(end) - ms(start), inProgress, cards: [], tokens: null,
+  })
+  const run = [p('plan', 'plan', 0, 6), p('code', 'implement', 6, 26), p('review', 'review', 26, 27, true)]
+
+  it('in time, a minute is always the same width: the line grows as the session works', () => {
+    const l = swimlanes(run, { now: ms(27) })
+    const seg = (k: string) => l.segments.find((x) => x.key === k)!
+    expect(seg('code').x2 - seg('code').x1).toBeCloseTo((seg('plan').x2 - seg('plan').x1) * (20 / 6), 0)
+    const later = swimlanes(run, { now: ms(30) })
+    expect(later.width).toBeGreaterThan(l.width)
+    expect(later.now).toBeGreaterThan(l.now)
+  })
+
+  it('flattened, every passage takes the same width, in order', () => {
+    const l = swimlanes(run, { now: ms(27), flat: true })
+    const w = l.segments.map((x) => x.x2 - x.x1)
+    expect(new Set(w).size).toBe(1)
+    expect(l.segments[1].x1).toBeGreaterThan(l.segments[0].x2 - 1)
+  })
+})
