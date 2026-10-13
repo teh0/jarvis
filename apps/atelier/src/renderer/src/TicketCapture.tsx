@@ -1441,7 +1441,8 @@ export default function TicketCapture({
     if (v === 'ticket' || v === 'plan') return readingPane(v)
     if (v === 'changes') return <Changes cwd={workDir} />
     if (v === 'files') return <RepoTree cwd={workDir} />
-    if (v === 'demo') return id ? <Demo ticket={id} /> : null
+    if (v === 'demo')
+      return id ? <Demo ticket={id} beforeTest={questTop?.life?.state === 'to_test' ? questTop.life.note : ''} /> : null
     if (v === 'figma') return <FigmaView choices={designs} ticket={id ?? ''} accounts={figmaAccounts} />
     if (v === 'browser') return <Browser url={browserAddress} ticket={id ?? ''} />
     if (v === 'simulator')

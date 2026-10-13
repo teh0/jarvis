@@ -40,7 +40,14 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
  * During the demo, the device stays in its tab alongside: you watch it
  * happen, and you can touch it.
  */
-export default function Demo({ ticket }: { ticket: string }): React.JSX.Element {
+export default function Demo({
+  ticket,
+  beforeTest = '',
+}: {
+  ticket: string
+  /** what the session said when it declared the ticket to test: what to know or do first */
+  beforeTest?: string
+}): React.JSX.Element {
   const [d, setD] = useState<{ skill: boolean; attempts: DemoAttempt[] } | null>(null)
   const [expanded, setExpanded] = useState<Record<number, boolean>>({})
   const [zoomed, setZoomed] = useState<DemoAttempt['steps'][number] | null>(null)
@@ -99,6 +106,7 @@ export default function Demo({ ticket }: { ticket: string }): React.JSX.Element 
           action={testButtons}
           zoom={setZoomed}
           mark={testing ? (stepId, status, note) => void window.atelier.demoMark(ticket, stepId, status, note).then(after) : undefined}
+          beforeTest={testing ? beforeTest : ''}
         />
       )}
       {previous.map((t) => (
@@ -142,7 +150,10 @@ function Attempt({
   toggle,
   zoom,
   mark,
+  beforeTest = '',
 }: {
+  /** the session's sentence for the person about to test, shown above the steps */
+  beforeTest?: string
   t: DemoAttempt
   /** the plan to test by hand: the person ticks each step */
   mark?: (stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => void
@@ -245,6 +256,12 @@ function Attempt({
             <p className="px-4 py-2 text-ui text-muted-foreground">
               {tr('demo.planning')}
             </p>
+          )}
+          {mark && beforeTest && (
+            <div className="mesure mx-4 mt-3 rounded-md border bg-card px-3 py-2.5">
+              <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.before')}</p>
+              <p className="text-lecture">{beforeTest}</p>
+            </div>
           )}
           {mark && <HandTest steps={t.steps} mark={mark} />}
           {!mark && t.steps.map((x) => (
