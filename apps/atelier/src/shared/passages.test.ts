@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ThreadEvent } from './thread.js'
 import { structureChapters } from './readable.js'
-import { layoutTrack, passages, phaseTrack, weightOf } from './passages.js'
+import { layoutTrack, passages, phaseTrack, swimlanes, weightOf, type Passage } from './passages.js'
 
 const at = (m: number, s = 0): string => `2026-10-13T10:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.000Z`
 const ms = (m: number, s = 0): number => Date.parse(at(m, s))
@@ -130,4 +130,47 @@ describe('weightOf', () => {
     expect(weightOf(4 * 60_000)).toBe(2)
     expect(weightOf(16 * 60_000)).toBe(4)
   })
+})
+
+describe('swimlanes: one line per phase, time from left to right', () => {
+  const p = (key: string, step: Passage['step'], start: number, end: number, inProgress = false): Passage => ({
+    key,
+    step,
+    label: key,
+    round: 1,
+    start: ms(start),
+    end: ms(end),
+    duration: ms(end) - ms(start),
+    inProgress,
+    cards: [],
+    tokens: null,
+  })
+  const run = [
+    p('plan', 'plan', 0, 6),
+    p('code', 'implement', 6, 26),
+    p('review', 'review', 26, 30),
+    p('code2', 'implement', 30, 34),
+    p('review2', 'review', 34, 35),
+    p('foundation', 'foundation', 35, 36),
+    p('demo', 'demo', 35, 37, true),
+  ]
+
+  it('keeps only the phases met, in their order, and places each passage on its own line', () => {
+    const l = swimlanes(run)
+    expect(l.rows).toEqual(['plan', 'implement', 'review', 'foundation', 'demo'])
+    const row = (k: string): number => l.segments.find((x) => x.key === k)!.row
+    expect(row('code')).toBe(row('code2'))
+    expect(row('foundation')).not.toBe(row('demo'))
+  })
+
+  it('time goes left to right, every passage readable, sent-together passages side by side in time', () => {
+    const l = swimlanes(run)
+    const seg = (k: string) => l.segments.find((x) => x.key === k)!
+    for (const x of l.segments) expect(x.x2 - x.x1).toBeGreaterThanOrEqual(16)
+    expect(seg('plan').x1).toBeLessThan(seg('code').x1)
+    expect(seg('code2').x1).toBeGreaterThan(seg('review').x1)
+    expect(seg('foundation').x1).toBe(seg('demo').x1)
+    expect(l.width).toBeGreaterThanOrEqual(Math.max(...l.segments.map((x) => x.x2)))
+  })
+
 })

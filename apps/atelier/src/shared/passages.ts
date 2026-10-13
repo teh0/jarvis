@@ -1,5 +1,5 @@
 import type { Chapter, SubagentCard } from './readable.js'
-import { phaseOf, stepOf, type PhaseStep } from './phases.js'
+import { PHASES, phaseOf, stepOf, type PhaseStep } from './phases.js'
 
 /**
  * A ticket session's phases, as a line: the session is the grey line, each passage through a phase
@@ -103,3 +103,34 @@ export function layoutTrack(ps: Passage[]): Track {
 
 /** The line of a session's phases, from its chapters. */
 export const phaseTrack = (chapters: Chapter[], now: number): Track => layoutTrack(passages(chapters, now))
+
+/** A passage on its phase's line: where it starts and ends, in pixels from the left. */
+export type Segment = { key: string; row: number; x1: number; x2: number }
+export type Lanes = { rows: PhaseStep[]; segments: Segment[]; width: number }
+
+/** Pixels for a span of time: the square root keeps a 2-minute review readable next to 40 minutes of code. */
+const PX_PER_SQRT_MIN = 28
+const MIN_GAP = 4
+const MIN_SEGMENT = 16
+
+/**
+ * One line per phase met (in the phases' order), time from left to right. Each instant where a
+ * passage starts or ends gets a position; a span between two instants is as wide as the square root
+ * of its minutes, so long phases don't crush short ones. Drawn under the session's own line: each
+ * passage leaves it at its start and comes back at its end.
+ */
+export function swimlanes(ps: Passage[]): Lanes {
+  const rows = PHASES.map((x) => x.step).filter((step) => ps.some((p) => p.step === step))
+  const times = [...new Set(ps.flatMap((p) => [p.start, p.end]))].sort((a, b) => a - b)
+  const xOf = new Map<number, number>()
+  let x = 0
+  times.forEach((t, i) => {
+    if (i > 0) x += Math.max(MIN_GAP, PX_PER_SQRT_MIN * Math.sqrt((t - times[i - 1]) / 60_000))
+    xOf.set(t, Math.round(x))
+  })
+  const segments = ps.map((p) => {
+    const x1 = xOf.get(p.start) ?? 0
+    return { key: p.key, row: rows.indexOf(p.step), x1, x2: Math.max(xOf.get(p.end) ?? x1, x1 + MIN_SEGMENT) }
+  })
+  return { rows, segments, width: Math.max(0, ...segments.map((s) => s.x2)) }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BookOpen,
   Boxes,
@@ -30,8 +30,8 @@ import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import type { Chapter } from '../../shared/readable'
 import { fillByPhase, phaseColor, PHASES, type FillShare } from '../../shared/phases'
-import { phaseTrack, type Passage } from '../../shared/passages'
-import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
+import { passages, swimlanes, type Passage } from '../../shared/passages'
+import { StateLabel, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { dollars, useContextWindow, useSessionUsage } from './SessionUsage'
@@ -295,70 +295,103 @@ function Slot({ Icon, name, detail, use }: { Icon: LucideIcon; name: string; det
 
 // ── The phases' line ───────────────────────────────────────────────────────
 
-/** An arch's height: one above the line, and one below when subagents were sent together. */
-const ARCH = 24
+/** The session's line, and the gap between two phase lines. */
+const MAIN_Y = 9
+const ROW_GAP = 17
+const PAD = 14
+/** How far a passage's curve runs to leave Jarvis's line and to come back to it. */
+const CURVE = 8
 
 /**
- * The session's phases on its line: the line is the session (grey), each passage through a phase an
- * arch in its colour that leaves it and comes back, left to right in time order — « Code ⟳2 » when
- * the session comes back to a phase. The width follows the time spent (`passages.ts`); narrow, the
- * names truncate, the durations go, the number stays, and the oldest arches slip off the left.
+ * The phases as lines under the session's: Jarvis is the thick line on top, the centre of everything;
+ * each phase has its line below, and each passage through a phase leaves Jarvis's line, runs on its
+ * phase's line, and comes back — so back-and-forths (Code, Relecture, Code again) read as passages
+ * weaving between the lines, and passages sent together run side by side. Time goes left to right
+ * (`swimlanes`); it scrolls inside, held on the latest.
  */
 function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): React.JSX.Element {
-  const { slots, stacked } = phaseTrack(chapters, now)
-  return (
-    <nav className="border-b px-4 py-2.5" aria-label={t('quest.map')}>
-      {slots.length === 0 ? (
+  const ps = passages(chapters, now)
+  const lanes = swimlanes(ps)
+  const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const z = scroller.current
+    if (z) z.scrollLeft = z.scrollWidth
+  }, [lanes.width])
+  if (ps.length === 0)
+    return (
+      <nav className="border-b px-4 py-2.5" aria-label={t('quest.map')}>
         <p className="flex h-6 items-center text-note text-muted-foreground">{t('quest.noPhase')}</p>
-      ) : (
-        <ol className="relative flex justify-end gap-1 overflow-hidden px-2" style={{ height: stacked ? 2 * ARCH : ARCH + 1 }}>
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 h-[1.5px] bg-trait" style={{ top: ARCH - 0.75 }} />
-          {slots.map((s) => (
-            <li key={s.above.key} className="relative min-w-11 basis-0" style={{ flexGrow: s.weight }}>
-              <Arch p={s.above} now={now} />
-              {s.below && <Arch p={s.below} now={now} below />}
-            </li>
-          ))}
-        </ol>
-      )}
+      </nav>
+    )
+  const yOf = (row: number): number => MAIN_Y + ROW_GAP * (row + 1)
+  const height = yOf(lanes.rows.length - 1) + 9
+  const width = lanes.width + 2 * PAD + CURVE
+  return (
+    <nav className="flex border-b py-1.5" aria-label={t('quest.map')}>
+      {/* The lines' names, fixed while the time scrolls. */}
+      <div className="relative w-24 shrink-0 border-r" style={{ height }}>
+        <span className="absolute left-4 -translate-y-1/2 text-note font-semibold" style={{ top: MAIN_Y }}>
+          Jarvis
+        </span>
+        {lanes.rows.map((step, i) => (
+          <span
+            key={step}
+            className="absolute left-4 flex -translate-y-1/2 items-center gap-1.5 text-micro text-muted-foreground"
+            style={{ top: yOf(i) }}
+          >
+            <span className="size-1.5 rounded-full" style={{ backgroundColor: phaseColor(step) }} />
+            {PHASES.find((p) => p.step === step)?.label}
+          </span>
+        ))}
+      </div>
+      <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto">
+        <svg width={width} height={height} className="block" aria-hidden>
+          <line x1={0} x2={width} y1={MAIN_Y} y2={MAIN_Y} strokeWidth={5} strokeLinecap="round" className="stroke-foreground/55" />
+          {lanes.segments.map((seg) => {
+            const p = ps.find((x) => x.key === seg.key)!
+            const y = yOf(seg.row)
+            const x1 = PAD + seg.x1
+            const x2 = PAD + seg.x2
+            const color = phaseColor(p.step)
+            return (
+              <Tooltip key={seg.key}>
+                <TooltipTrigger asChild>
+                  <g className={cn('cursor-default', p.inProgress && 'animate-pulse')}>
+                    {/* A wide, invisible band: the hover target. */}
+                    <rect x={x1} y={MAIN_Y} width={Math.max(x2 - x1, CURVE * 2)} height={y - MAIN_Y + 6} fill="transparent" />
+                    <path d={`M ${x1} ${MAIN_Y} C ${x1 + CURVE} ${MAIN_Y}, ${x1} ${y}, ${x1 + CURVE} ${y}`} fill="none" stroke={color} strokeWidth={2} />
+                    <line x1={x1 + CURVE} x2={p.inProgress ? x2 : x2 - CURVE} y1={y} y2={y} stroke={color} strokeWidth={3.5} strokeLinecap="round" />
+                    {p.inProgress ? (
+                      <circle cx={x2} cy={y} r={3.5} fill={color} />
+                    ) : (
+                      <path d={`M ${x2 - CURVE} ${y} C ${x2} ${y}, ${x2 - CURVE} ${MAIN_Y}, ${x2} ${MAIN_Y}`} fill="none" stroke={color} strokeWidth={2} />
+                    )}
+                    {p.round > 1 && (
+                      <text x={x1 + CURVE + 2} y={y - 4} className="fill-muted-foreground font-mono text-[9px]">
+                        ⟳{p.round}
+                      </text>
+                    )}
+                  </g>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="max-w-80">
+                  <PassageTip p={p} now={now} />
+                </TooltipContent>
+              </Tooltip>
+            )
+          })}
+        </svg>
+      </div>
     </nav>
   )
 }
 
 const clock = (ms: number): string => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-/** One passage: its arch, its name, its number, its duration; the rest on hover. */
-function Arch({ p, now, below = false }: { p: Passage; now: number; below?: boolean }): React.JSX.Element {
-  const color = phaseColor(p.step)
+/** What a passage says on hover: its name, its time, its subagents and what they spent. */
+function PassageTip({ p, now }: { p: Passage; now: number }): React.JSX.Element {
   const name = p.round > 1 ? `${p.label} ⟳${p.round}` : p.label
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <div
-          tabIndex={0}
-          aria-label={t('quest.passage.label', { name, duration: formatDuration(p.duration) })}
-          className={cn(
-            '@container absolute inset-x-0 flex items-center gap-1 border-[1.5px] px-2 text-note outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-            below ? 'rounded-b-[10px] border-t-0' : 'rounded-t-[10px] border-b-0',
-          )}
-          style={{
-            top: below ? ARCH : 0,
-            height: ARCH,
-            borderColor: color,
-            backgroundColor: `color-mix(in oklch, ${color} 9%, transparent)`,
-          }}
-        >
-          {p.inProgress && <StateIcon state="active" size={12} className="shrink-0" />}
-          <span className="min-w-0 truncate font-medium">{p.label}</span>
-          {p.round > 1 && <span className="shrink-0 font-mono text-micro text-muted-foreground">⟳{p.round}</span>}
-          {!p.inProgress && (
-            <span className="ml-auto shrink-0 font-mono text-micro tabular-nums text-muted-foreground @max-[7.5rem]:hidden">
-              {formatDuration(p.duration)}
-            </span>
-          )}
-        </div>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" className="max-w-80">
+    <>
         <p className="font-medium">
           {name}
           {p.inProgress && <span className="font-normal opacity-80"> · {t('quest.atWork')}</span>}
@@ -386,7 +419,6 @@ function Arch({ p, now, below = false }: { p: Passage; now: number; below?: bool
         {p.tokens != null && p.cards.length > 1 && (
           <p className="mt-1.5 font-mono opacity-80">{t('quest.passage.tokens', { n: formatTokens(p.tokens) })}</p>
         )}
-      </TooltipContent>
-    </Tooltip>
+    </>
   )
 }
