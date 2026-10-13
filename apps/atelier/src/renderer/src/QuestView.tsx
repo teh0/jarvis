@@ -358,6 +358,32 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
     const c = open(p) ? gentle : Math.min(gentle, (x2 - x1) / 2)
     return [x1 + c, open(p) ? Math.max(x2, x1 + c) : x2 - c]
   }
+  /**
+   * The height of a passage's stroke at `x`: its phase's line on the flat stretch, and on its
+   * curves (down from Jarvis's line, back up to it) the point of the curve at that x.
+   */
+  const yOnPassage = (seg: { row: number; x1: number; x2: number }, p: Passage, x: number): number => {
+    const y = yOf(seg.row)
+    const [flat, end] = flatOf(seg, p)
+    const c = flat - (PAD + seg.x1)
+    // A curve from (a, from) to (a + c, to), horizontal at both ends, as the passage draws it.
+    const onCurve = (a: number, from: number, to: number): number => {
+      let lo = 0
+      let hi = 1
+      for (let i = 0; i < 24; i++) {
+        const t = (lo + hi) / 2
+        const xt = a + (c / 2) * (3 * (1 - t) * (1 - t) * t + 3 * (1 - t) * t * t) + c * t * t * t
+        if (xt < x) lo = t
+        else hi = t
+      }
+      const t = (lo + hi) / 2
+      const k = 3 * (1 - t) * t * t + t * t * t
+      return from + (to - from) * k
+    }
+    if (x < flat) return onCurve(PAD + seg.x1, MAIN_Y, y)
+    if (!open(p) && x > end) return onCurve(end, y, MAIN_Y)
+    return y
+  }
   const height = yOf(lanes.rows.length - 1) + 12
   const width = lanes.width + 2 * PAD + CURVE + 8
   return (
@@ -414,20 +440,21 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
               done, at its end, by a stroke with a dot at each end. The passage stays the phase at work. */}
           {lanes.delegations.map((dl) => {
             const own = phaseColor(lanes.rows[dl.row])
-            // Held on the passage's flat stretch, between its curves: launched in a curve, the link
-            // would hang off the line.
             const seg = lanes.segments.find((g) => g.key === dl.passage)
             const sent = ps.find((x) => x.key === dl.passage)
-            const [lo, hi] = seg && sent ? flatOf(seg, sent) : [PAD + dl.x1, PAD + dl.x2]
-            const x1 = Math.min(Math.max(PAD + dl.x1, lo), hi)
-            const x2 = Math.max(Math.min(PAD + dl.x2, hi), x1 + 4)
-            const yFrom = yOf(dl.from)
+            const x1 = PAD + dl.x1
+            const x2 = PAD + dl.x2
+            // Each end of the link sits on the passage's stroke where it is at that moment — on its
+            // curve when the subagent left or came back while the passage was going down or up.
+            const onPassage = (x: number): number => (seg && sent ? yOnPassage(seg, sent, x) : yOf(dl.from))
+            const yFrom = onPassage(x1)
+            const yBack = onPassage(x2)
             const yTo = yOf(dl.row)
             return (
               <Tooltip key={dl.key}>
                 <TooltipTrigger asChild>
                   <g className={cn('cursor-default', dl.inProgress && 'animate-pulse')}>
-                    <rect x={x1 - 4} y={Math.min(yFrom, yTo) - 4} width={Math.max(x2 - x1, 8) + 8} height={Math.abs(yTo - yFrom) + 8} fill="transparent" />
+                    <rect x={x1 - 4} y={Math.min(yFrom, yBack, yTo) - 4} width={Math.max(x2 - x1, 8) + 8} height={Math.max(yFrom, yBack, yTo) - Math.min(yFrom, yBack, yTo) + 8} fill="transparent" />
                     <line x1={x1} x2={x1} y1={yFrom} y2={yTo} stroke={own} strokeWidth={1.5} strokeOpacity={0.7} />
                     <line x1={x1} x2={x2} y1={yTo} y2={yTo} stroke={own} strokeWidth={2.5} strokeLinecap="round" />
                     <circle cx={x1} cy={yFrom} r={3} fill={phaseColor(dl.fromStep)} />
@@ -435,9 +462,9 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
                     {/* Done, it comes back to the passage that sent it: the same link at its end. */}
                     {!dl.inProgress && (
                       <>
-                        <line x1={x2} x2={x2} y1={yTo} y2={yFrom} stroke={own} strokeWidth={1.5} strokeOpacity={0.7} />
+                        <line x1={x2} x2={x2} y1={yTo} y2={yBack} stroke={own} strokeWidth={1.5} strokeOpacity={0.7} />
                         <circle cx={x2} cy={yTo} r={3} fill={own} />
-                        <circle cx={x2} cy={yFrom} r={3} fill={phaseColor(dl.fromStep)} />
+                        <circle cx={x2} cy={yBack} r={3} fill={phaseColor(dl.fromStep)} />
                       </>
                     )}
                   </g>
