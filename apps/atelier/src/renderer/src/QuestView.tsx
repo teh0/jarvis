@@ -378,7 +378,8 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
           </span>
         ))}
       </div>
-      <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto">
+      {/* Scrolls without a bar: held on the latest, the trackpad goes back in time. */}
+      <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <svg width={width} height={height} className="block min-w-full" aria-hidden>
           {/* Each phase's line drawn faintly across, like guitar strings: the passages play on them. */}
           {lanes.rows.map((step, i) => (
