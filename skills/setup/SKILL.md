@@ -47,9 +47,12 @@ The rest is written **hands in the code**, by the step that first needs it, from
 rather than guessed on day one: `guardrails.md` and `architecture.md` by the foundation step after
 a ticket, `glossary.md` by the plan (with `domain-modeling`), `sign-in.md` by the first demo that
 signs in, `release.md` by the first release. Until then, the studio's guardrails hold every
-session. Don't guess any of them here. One exception: rules **the team already wrote** (a
-`CLAUDE.md`, the old factory) are lived experience, not guesses — carry them as they are into
-`.jarvis/guardrails.md`, each with its source, and add none of your own.
+session. Don't guess any of them here. One exception: what **the team already wrote** for an AI
+(`CLAUDE.md` and `AGENTS.md`, root and sub-folders, the old factory) is lived experience, not
+guesses. Every fact still true goes into its piece — rules into `guardrails.md`, how it ships into
+`release.md`, organisation and conventions into `architecture.md`, words into `glossary.md`,
+commands into `jarvis.yaml` — rechecked against the code, its source named, nothing of yours added.
+Then the old file goes with the tidy-up: one fact, one place.
 
 ## 1. Look first, ask second
 
@@ -120,15 +123,14 @@ first ticket is to make it green.
 
 ## 4. `AGENTS.md`, last
 
-Short: the two or three rules every session must hold, then "the rest is in `.jarvis/`". If one
-exists, keep what the user wrote, move what belongs to a piece there (with their approval), and
-add the pointer. `CLAUDE.md` becomes a symlink to `AGENTS.md`, at the root and next to every
-sub-folder `AGENTS.md`. If a `CLAUDE.md` holds content, it moves into `AGENTS.md` first.
+Short: the two or three rules every session must hold, then "the rest is in `.jarvis/`". It is the
+only one: the existing `AGENTS.md` and `CLAUDE.md` files, root and sub-folders, are emptied into the
+pieces (above) and removed with the tidy-up. `CLAUDE.md` at the root becomes a symlink to it.
 
 **The tidy-up piece (`cleanup.md`): fitting the mould.** Draft the list of what doesn't fit, one line
 each with the action and why: another workflow's files (below), leftovers of tools
-(`.playwright-mcp/`, `.swarm/`, debug logs tracked by git), `CLAUDE.md` files to turn into
-`AGENTS.md` with their link, and what you
+(`.playwright-mcp/`, `.swarm/`, debug logs tracked by git), the team's `AGENTS.md` and `CLAUDE.md`
+files once carried into the pieces (each with where its facts went), and what you
 **keep on purpose** though it looked like a candidate (the project's own scripts and commands). Code
 re-filing by domain isn't done here: list it as proposed tickets. `cleanup.md` is **a draft for the
 person to validate, never committed**: on `Validé`, do it all, delete `cleanup.md`, and commit the
@@ -176,4 +178,4 @@ command. Nothing else.
 | "The commands look right" | Run them. A command never run is a guess. |
 | "`install` changed the lockfile, it's fine" | It's the bug that breaks everyone else. Revert it. |
 | "They said OK to the plan, I'll write all pieces" | Approval covers the draft you showed. Show each one. |
-| "I'll tidy their CLAUDE.md while I'm there" | Move content only with their yes. |
+| "Their AGENTS.md is theirs, I'll leave it" | Two places drift apart. Carry what's true into the pieces; it goes on their `Validé`. |
