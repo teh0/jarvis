@@ -47,7 +47,18 @@ export type Catalogue = {
   dependencies?: string[]
   /** how to recognize it under another name: a piece of its URL or command line */
   signatures?: string[]
+  /**
+   * Each variable as the person meets it: a name in words, the page where it's made, and whether
+   * Jarvis can read it in the repo itself. Without one, the variable's own name shows.
+   */
+  fields?: Record<string, Field>
 }
+
+/** One value a server needs, told the way its service calls it. */
+export type Field = { label: string; link?: string; detect?: 'supabase-ref' }
+
+/** How a variable is shown, from whichever catalogue entry declares it. */
+export const fieldOf = (name: string): Field | undefined => CATALOGUE.find((c) => c.fields?.[name])?.fields?.[name]
 
 /** The stacks that have screens: a Figma design is worth reading for them. */
 const WITH_SCREENS: Stack[] = ['Flutter', 'Next.js', 'Nuxt', 'Expo', 'React Native', 'iOS', 'Android']
@@ -66,6 +77,10 @@ export const CATALOGUE: Catalogue[] = [
       headers: { Authorization: 'Bearer ${SUPABASE_ACCESS_TOKEN}' },
     },
     vars: ['SUPABASE_PROJECT_REF', 'SUPABASE_ACCESS_TOKEN'],
+    fields: {
+      SUPABASE_PROJECT_REF: { label: t('mcp.fields.supabaseRef'), detect: 'supabase-ref' },
+      SUPABASE_ACCESS_TOKEN: { label: t('mcp.fields.supabaseToken'), link: 'https://supabase.com/dashboard/account/tokens' },
+    },
     note: t('mcp.notes.supabase'),
     docs: 'https://supabase.com/docs/guides/getting-started/mcp',
     stacks: ['Supabase'],
@@ -115,6 +130,9 @@ export const CATALOGUE: Catalogue[] = [
       headers: { Authorization: 'Bearer ${POSTHOG_PERSONAL_API_KEY}' },
     },
     vars: ['POSTHOG_PERSONAL_API_KEY'],
+    fields: {
+      POSTHOG_PERSONAL_API_KEY: { label: t('mcp.fields.posthogKey'), link: 'https://app.posthog.com/settings/user-api-keys' },
+    },
     note: t('mcp.notes.posthog'),
     docs: 'https://posthog.com/docs/model-context-protocol/faq',
     dependencies: ['posthog-js', 'posthog-node', 'posthog-react-native', 'posthog_flutter'],
@@ -174,6 +192,9 @@ export const CATALOGUE: Catalogue[] = [
       env: { STRIPE_SECRET_KEY: '${STRIPE_SECRET_KEY}' },
     },
     vars: ['STRIPE_SECRET_KEY'],
+    fields: {
+      STRIPE_SECRET_KEY: { label: t('mcp.fields.stripeKey'), link: 'https://dashboard.stripe.com/apikeys' },
+    },
   },
   {
     id: 'context7',

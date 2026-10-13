@@ -62,3 +62,20 @@ describe("a project's dependencies", () => {
     expect(dependenciesOf(repo, ['.', 'missing/'])).toEqual([])
   })
 })
+
+describe('detect', () => {
+  it("reads the Supabase project's ref in the repo, the most used one", async () => {
+    const { execFileSync } = await import('node:child_process')
+    const { mkdtempSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { detect } = await import('./mcp')
+    const d = mkdtempSync(join(tmpdir(), 'mcp-detect-'))
+    execFileSync('git', ['init', '-q'], { cwd: d })
+    writeFileSync(join(d, 'a.dart'), "const url = 'https://abcdefghijklmnopqrst.supabase.co';\nconst b = 'https://abcdefghijklmnopqrst.supabase.co/rest';")
+    writeFileSync(join(d, 'b.ts'), "const other = 'https://zzzzzzzzzzzzzzzzzzzz.supabase.co'")
+    execFileSync('git', ['add', '.'], { cwd: d })
+    expect(detect(d, 'supabase-ref')).toBe('abcdefghijklmnopqrst')
+    expect(detect(mkdtempSync(join(tmpdir(), 'mcp-none-')), 'supabase-ref')).toBe('')
+  })
+})

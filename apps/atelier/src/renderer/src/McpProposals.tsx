@@ -8,13 +8,16 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { StateLabel } from '@/components/design/state'
 import { RowGroup, EmptyRow } from '@/components/design/settings'
 
-/** Whether each variable is set for the sessions, read once the names are known. Never a value. */
-export function useEnvHas(names: string[]): Record<string, boolean> {
+/**
+ * Whether each variable reaches the project's sessions (its secrets, or the machine's environment),
+ * read once the names are known and again when `tick` moves. Never a value.
+ */
+export function useEnvHas(names: string[], project: string, tick = 0): Record<string, boolean> {
   const [has, setHas] = useState<Record<string, boolean>>({})
   const key = [...new Set(names)].sort().join(',')
   useEffect(() => {
-    if (key) void window.atelier.envHas(key.split(',')).then(setHas)
-  }, [key])
+    if (key) void window.atelier.envHas(key.split(','), project).then(setHas)
+  }, [key, project, tick])
   return has
 }
 
@@ -28,12 +31,16 @@ export default function McpProposals({
   proposals,
   checked,
   onToggle,
+  project,
+  tick,
 }: {
   proposals: Proposal[]
   checked: (id: string) => boolean
   onToggle: (p: Proposal, on: boolean) => void
+  project: string
+  tick: number
 }): React.JSX.Element {
-  const env = useEnvHas(proposals.flatMap((p) => p.entry.vars))
+  const env = useEnvHas(proposals.flatMap((p) => p.entry.vars), project, tick)
   return (
     <RowGroup>
       {proposals.length === 0 && <EmptyRow>{t('mcpProposals.none')}</EmptyRow>}
@@ -81,19 +88,5 @@ export default function McpProposals({
         )
       })}
     </RowGroup>
-  )
-}
-
-/**
- * Where to put the value once a secret became a variable: the variable's
- * name, the shell profile, and — if the file is in git — that the old token
- * stays in the history. The value is never shown.
- */
-export function VariableHint({ vars, committed }: { vars: string[]; committed: boolean | null }): React.JSX.Element {
-  return (
-    <span className="block text-note text-muted-foreground">
-      {t('mcpProposals.moved', { names: vars.join(', '), first: vars[0] })}
-      {committed && <> {t('mcpProposals.inHistory')}</>}
-    </span>
   )
 }

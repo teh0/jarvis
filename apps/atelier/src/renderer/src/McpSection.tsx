@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FileJson, Plus, Trash2 } from 'lucide-react'
+import { FileJson, KeyRound, Plus, SquareArrowOutUpRight, Trash2 } from 'lucide-react'
 import ServiceMark from './ServiceMark'
-import McpProposals, { VariableHint } from './McpProposals'
+import McpProposals, { useEnvHas } from './McpProposals'
 import {
   CATALOGUE,
   catalogueOf,
+  fieldOf,
   proposalsFor,
   secretKind,
   toVariables,
@@ -27,6 +28,7 @@ import {
 import { StateLabel } from '@/components/design/state'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { openAtLine } from './lib/editors'
+import { cn } from 'cn'
 
 /**
  * A repo's MCP servers, as settings rows: name, command or URL in mono,
@@ -35,6 +37,10 @@ import { openAtLine } from './lib/editors'
  *
  * The atelier has no format of its own — it writes the same `.mcp.json` as
  * `claude mcp add --scope project`, readable and editable by hand.
+ *
+ * One gesture per service: adding it writes the file at once and asks for its token, which goes
+ * into the project's secrets under the name the file reads (`${VAR}`) — the sessions get it from
+ * there. No variable to name, no shell profile, no restart.
  */
 export default function McpSection({
   repo,
@@ -50,7 +56,12 @@ export default function McpSection({
   // What the file holds on disk: the proposals leave out what is already there.
   const [onDisk, setOnDisk] = useState<Record<string, McpServer>>({})
   const [context, setContext] = useState<McpContext | null>(null)
-  const [moved, setMoved] = useState<Record<string, string[]>>({})
+  // The tokens to paste (the variables a server reads that reach no session yet), and a tick to
+  // read their state again once one is saved.
+  const [asking, setAsking] = useState<string[] | null>(null)
+  // A token moved out of a committed file: the old one stays in git's history.
+  const [leaked, setLeaked] = useState(false)
+  const [tick, setTick] = useState(0)
 
   useEffect(() => {
     const reload = (): void => {
@@ -75,32 +86,43 @@ export default function McpSection({
   }, [servers, loaded])
 
   const vars = useMemo(() => [...new Set(Object.values(servers).flatMap(varsOf))].sort(), [servers])
+  const env = useEnvHas(vars, repo, tick)
   const risky = Object.entries(servers).filter(([, s]) => ['inline', 'argv'].includes(secretKind(s)))
   const changed = loaded && preview !== initial
   const addable = CATALOGUE.filter((c) => !(c.id in servers))
 
   const proposals = useMemo(() => (context ? proposalsFor(context, onDisk) : []), [context, onDisk])
 
+  const mcpFile = `${repo}/.mcp.json`
+  const fileExists = initial !== ''
+  // Every change is written at once: the file is the truth, and git shows what moved.
+  const save = (next: Record<string, McpServer>): Promise<void> =>
+    window.atelier.writeMcp(repo, next).then((t) => {
+      setServers(next)
+      setInitial(t)
+      setOnDisk(next)
+      onCount?.(Object.keys(next).length)
+    })
+  // The variables of these servers that no session gets yet: asked for right away.
+  const askMissing = (names: string[], fromPlain = false): void => {
+    setLeaked(fromPlain && !!context?.committed)
+    void window.atelier.envHas(names, repo).then((has) => {
+      const missing = names.filter((n) => !has[n])
+      if (missing.length > 0) setAsking(missing)
+    })
+  }
+
   const toVariable = (name: string, s: McpServer): void => {
     const r = toVariables(name, s)
-    setServers((l) => ({ ...l, [name]: r.server }))
-    setMoved((m) => ({ ...m, [name]: r.vars }))
+    void save({ ...servers, [name]: r.server }).then(() => askMissing(r.vars, true))
   }
 
   const add = (c: Catalogue): void =>
-    setServers((l) => ({ ...l, [c.id]: structuredClone(c.template) }))
+    void save({ ...servers, [c.id]: structuredClone(c.template) }).then(() => askMissing(c.vars))
 
-  const drop = (name: string): void =>
-    setServers((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== name)))
+  const drop = (name: string): void => void save(Object.fromEntries(Object.entries(servers).filter(([k]) => k !== name)))
 
-  const mcpFile = `${repo}/.mcp.json`
-  const fileExists = initial !== ''
-  const writeFile = (): void =>
-    void window.atelier.writeMcp(repo, servers).then((t) => {
-      setInitial(t)
-      setOnDisk(servers)
-      onCount?.(Object.keys(servers).length)
-    })
+  const writeFile = (): void => void save(servers)
 
   return (
     <div className="flex flex-col gap-3">
@@ -158,21 +180,27 @@ export default function McpSection({
                 </span>
               }
               description={
-                moved[name] ? (
-                  <VariableHint vars={moved[name]} committed={context?.committed ?? null} />
-                ) : (
-                  <span className="block truncate font-mono" title={v.length ? t('mcpSection.variables', { names: v.join(', ') }) : undefined}>
-                    {'url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`}
-                  </span>
-                )
+                <span className="block truncate font-mono" title={v.length ? t('mcpSection.variables', { names: v.join(', ') }) : undefined}>
+                  {'url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`}
+                </span>
               }
             >
+              {/* Its tokens: ready, or one click to paste them. */}
+              {v.length > 0 &&
+                (v.every((x) => env[x]) ? (
+                  <StateLabel state="done" label={t('mcpSection.tokenReady')} muted />
+                ) : (
+                  <Button variant="outline" size="sm" className="h-6 gap-1.5 text-note" onClick={() => setAsking(v.filter((x) => !env[x]))}>
+                    <KeyRound className="size-3" />
+                    {t('mcpSection.pasteToken')}
+                  </Button>
+                ))}
               {['inline', 'argv'].includes(secretKind(s)) && (
                 <Button variant="outline" size="sm" className="h-6 text-note" onClick={() => toVariable(name, s)}>
                   {t('mcpStep.toVariable')}
                 </Button>
               )}
-              <SecretRisk k={secretKind(s)} />
+              {['inline', 'argv'].includes(secretKind(s)) && <SecretRisk k={secretKind(s)} />}
               <Button
                 variant="ghost"
                 size="icon"
@@ -186,20 +214,6 @@ export default function McpSection({
             </SettingsRow>
           )
         })}
-        {vars.length > 0 && (
-          <SettingsRow
-            label={t('mcpSection.expectedVars')}
-            description={t('mcpSection.expectedVarsHelp')}
-          >
-            <span className="flex max-w-[280px] flex-wrap justify-end gap-1">
-              {vars.map((v) => (
-                <code key={v} className="rounded-[4px] border bg-muted px-1 font-mono text-note">
-                  {v}
-                </code>
-              ))}
-            </span>
-          </SettingsRow>
-        )}
         <SettingsRow
           label={
             <span className="flex items-center gap-2">
@@ -229,9 +243,109 @@ export default function McpSection({
             proposals={proposals}
             checked={(id) => id in servers}
             onToggle={(p, on) => (on ? add(p.entry) : drop(p.entry.id))}
+            project={repo}
+            tick={tick}
           />
         </SettingsSection>
       )}
+
+      {asking && (
+        <TokenDialog
+          project={repo}
+          names={asking}
+          leaked={leaked}
+          onDone={() => {
+            setAsking(null)
+            setTick((x) => x + 1)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+/**
+ * The tokens a server reads, pasted once: each goes into the project's secrets under the name the
+ * file reads, and never comes back to the screen (as in ProjectSecrets).
+ */
+function TokenDialog({
+  project,
+  names,
+  leaked,
+  onDone,
+}: {
+  project: string
+  names: string[]
+  leaked: boolean
+  onDone: () => void
+}): React.JSX.Element {
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [error, setError] = useState('')
+  // What can be read in the repo (the Supabase project's ref) comes already filled in.
+  useEffect(() => {
+    for (const n of names) {
+      const kind = fieldOf(n)?.detect
+      if (kind)
+        void window.atelier.detectMcp(project, kind).then((v) => v && setValues((x) => (x[n] ? x : { ...x, [n]: v })))
+    }
+  }, [names, project])
+  const save = (): void => {
+    const filled = names.filter((n) => (values[n] ?? '').trim() !== '')
+    void Promise.all(filled.map((n) => window.atelier.secrets.set('project', project, n, values[n].trim()))).then((r) => {
+      if (r.some((x) => !x.ok)) return setError(t('mcpSection.tokenFailed'))
+      onDone()
+    })
+  }
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40" onClick={onDone}>
+      <div className="w-[440px] rounded-lg border bg-surface-elevee p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <p className="mb-1 text-ui font-medium">{t('mcpSection.tokenTitle')}</p>
+        <p className="mb-3 text-note text-muted-foreground">{t('mcpSection.tokenHelp')}</p>
+        {leaked && <p className="mb-3 text-note text-etat-danger-texte">{t('mcpProposals.inHistory')}</p>}
+        {names.map((n, i) => {
+          const f = fieldOf(n)
+          return (
+          <label key={n} className="mb-2 flex flex-col gap-1">
+            <span className="flex items-center gap-2 text-note">
+              <span className="min-w-0 flex-1 truncate" title={n}>
+                {f?.label ?? <span className="font-mono text-muted-foreground">{n}</span>}
+              </span>
+              {f?.link && (
+                <button
+                  type="button"
+                  onClick={() => window.open(f.link)}
+                  className="flex shrink-0 items-center gap-1 text-muted-foreground hover:text-foreground"
+                >
+                  {t('mcpSection.createIt')}
+                  <SquareArrowOutUpRight className="size-3" />
+                </button>
+              )}
+            </span>
+            <input
+              autoFocus={i === 0}
+              type={f?.detect ? 'text' : 'password'}
+              value={values[n] ?? ''}
+              onChange={(e) => setValues((v) => ({ ...v, [n]: e.target.value }))}
+              onKeyDown={(e) => e.key === 'Enter' && save()}
+              className={cn(
+                'h-8 w-full rounded-md border bg-surface-panneau px-2.5 text-ui outline-none focus:border-foreground/40',
+                f?.detect && 'font-mono',
+              )}
+            />
+          </label>
+          )
+        })}
+        {error && <p className="mt-1 text-note text-etat-danger-texte">{error}</p>}
+        <p className="mt-1 text-note text-muted-foreground">{t('projectSecrets.never')}</p>
+        <div className="mt-3 flex justify-end gap-2">
+          <Button size="sm" variant="ghost" className="h-7" onClick={onDone}>
+            {t('mcpSection.later')}
+          </Button>
+          <Button size="sm" className="h-7" onClick={save}>
+            {t('projectSecrets.save')}
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

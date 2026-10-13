@@ -560,7 +560,6 @@
     "toSet": "À poser",
     "docs": "Documentation officielle",
     "docsOf": "Documentation de {{name}}",
-    "moved": "Le fichier lit maintenant {{names}}. Mets la valeur dans ton environnement (« export {{first}}=… » dans ~/.zshrc), puis relance Jarvis.",
     "inHistory": "Le fichier est commité : l’ancien jeton reste dans l’historique git, régénère-le."
   },
   "mcpSection": {
@@ -573,8 +572,13 @@
     "variables": "Variables : {{names}}",
     "remove": "Retirer de ce dépôt",
     "removeNamed": "Retirer {{name}} de ce dépôt",
-    "expectedVars": "Variables attendues",
-    "expectedVarsHelp": "Les sessions les lisent dans leur environnement.",
+    "tokenReady": "Prêt",
+    "pasteToken": "Coller le jeton",
+    "tokenTitle": "Ce que le serveur lit",
+    "tokenHelp": "Rangé dans les secrets du projet, sous le nom que le fichier lit : chaque session le reçoit.",
+    "tokenFailed": "Le secret n'a pas pu être enregistré.",
+    "later": "Plus tard",
+    "createIt": "Le créer",
     "unwritten": "Des changements ne sont pas encore écrits.",
     "editFile": "Modifier le fichier",
     "writeFile": "Écrire le fichier",
@@ -1049,6 +1053,12 @@
     "bugHint": "Ce qui ne marche pas, en une phrase"
   },
   "mcp": {
+    "fields": {
+      "supabaseRef": "Référence du projet Supabase",
+      "supabaseToken": "Jeton d'accès personnel Supabase",
+      "posthogKey": "Clé personnelle PostHog (préréglage « MCP Server »)",
+      "stripeKey": "Clé secrète Stripe (une clé restreinte suffit)"
+    },
     "notes": {
       "supabase": "Le project_ref identifie la base : il diffère d'un projet à l'autre.",
       "figma": "Le serveur officiel : connexion à ton compte Figma au premier usage (/mcp dans une session).",

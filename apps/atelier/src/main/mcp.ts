@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import type { McpFile, McpServer } from '../shared/mcp.js'
 
@@ -52,6 +53,25 @@ export function textWith(repo: string, servers: Record<string, McpServer>): stri
     }
   }
   return JSON.stringify({ ...rest, mcpServers: servers }, null, 2) + '\n'
+}
+
+/**
+ * A value a server needs, read in the repo when it can be: the Supabase project's ref, from the
+ * `https://<ref>.supabase.co` addresses its code and config use (the most frequent one). '' if none.
+ */
+export function detect(repo: string, kind: 'supabase-ref'): string {
+  if (kind !== 'supabase-ref') return ''
+  try {
+    const out = execFileSync('git', ['grep', '-h', '-o', '-E', '[a-z]{20}\\.supabase\\.co'], { cwd: repo, encoding: 'utf8' })
+    const count = new Map<string, number>()
+    for (const l of out.split('\n').filter(Boolean)) {
+      const ref = l.split('.')[0]
+      count.set(ref, (count.get(ref) ?? 0) + 1)
+    }
+    return [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
+  } catch {
+    return ''
+  }
 }
 
 /** The packages a sub-project depends on: package.json, then pubspec.yaml. */

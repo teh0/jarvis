@@ -479,7 +479,8 @@ const atelier = {
   /** What the servers proposed for a project are made from. */
   mcpContext: (repo: string): Promise<McpContext> => ipcRenderer.invoke('mcp:context', repo),
   /** Whether each variable is set in the atelier's environment — never its value. */
-  envHas: (names: string[]): Promise<Record<string, boolean>> => ipcRenderer.invoke('mcp:envHas', names),
+  detectMcp: (repo: string, kind: 'supabase-ref'): Promise<string> => ipcRenderer.invoke('mcp:detect', repo, kind),
+  envHas: (names: string[], project = ''): Promise<Record<string, boolean>> => ipcRenderer.invoke('mcp:envHas', names, project),
 
   editors: (): Promise<Editor[]> => ipcRenderer.invoke('open:editors'),
   revealInFinder: (path: string): void => ipcRenderer.send('open:revealInFinder', path),

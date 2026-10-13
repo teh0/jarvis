@@ -793,10 +793,13 @@ app.whenReady().then(() => {
       committed: trackedByGit(repo, '.mcp.json'),
     }
   })
-  // Whether a variable is set for the sessions — never its value.
-  ipcMain.handle('mcp:envHas', (_e, names: string[]) =>
-    Object.fromEntries(names.map((n) => [n, !!process.env[n]])),
-  )
+  ipcMain.handle('mcp:detect', (_e, repo: string, kind: 'supabase-ref') => mcp.detect(repo, kind))
+  // Whether a variable reaches the project's sessions — its secrets, or the machine's environment.
+  // Never its value.
+  ipcMain.handle('mcp:envHas', (_e, names: string[], project = '') => {
+    const own = projectSecrets(project)
+    return Object.fromEntries(names.map((n) => [n, !!own[n] || !!process.env[n]]))
+  })
 
   // ── The real terminal, with the full TUI ─────────────────────────────────
   /**
