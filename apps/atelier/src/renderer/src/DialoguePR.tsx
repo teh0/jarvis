@@ -25,11 +25,14 @@ type PrResult = Awaited<ReturnType<Window['atelier']['openPr']>>
 export default function PrDialog({
   ticket,
   open,
+  untested = null,
   onClose,
   onOpened,
 }: {
   ticket: string
   open: boolean
+  /** the scenario's progress, when the PR goes out before it was tested */
+  untested?: { done: number; total: number } | null
   onClose: () => void
   /** called once the PR is open (or found) */
   onOpened: (r: Extract<PrResult, { ok: true }>) => void
@@ -114,6 +117,12 @@ export default function PrDialog({
                 className="h-[300px] resize-none font-mono text-note leading-[18px]"
               />
             </label>
+            {untested && (
+              <p className="flex items-center gap-2 text-note text-muted-foreground">
+                <StateIcon state="waitingOnYou" muted />
+                {t('dialoguePR.untested', untested)}
+              </p>
+            )}
             {missingBackwardCompat && (
               <p className="flex items-center gap-2 text-note text-muted-foreground">
                 <StateIcon state="waitingOnYou" muted />

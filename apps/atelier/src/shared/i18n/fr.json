@@ -414,6 +414,7 @@
     "keep": "Retenir cette réponse"
   },
   "dialoguePR": {
+    "untested": "Pas encore testé : le scénario en est à {{done}}/{{total}}. La PR part sans test.",
     "title": "Valider et ouvrir la PR",
     "receives": "reçoit",
     "commits_one": "{{count}} commit",

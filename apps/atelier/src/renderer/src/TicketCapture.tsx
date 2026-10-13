@@ -951,9 +951,15 @@ export default function TicketCapture({
 
   // ── The PR (decision 015) ─────────────────────────────────────────────────
   // To review, demo passed — or a ticket from before the demo, which has none —,
-  // and no PR yet: that is the ticket's main action.
+  // and no PR yet: that is the ticket's main action. The session may also declare the ticket ready
+  // untested (you asked for a PR on hold): the PR is still your click, and its dialog says so.
+  const readyUntested = questTop?.life?.state === 'ready' && hasDemo && demoFacts?.state !== 'passed'
   const canShip =
-    !!id && !!worktree && !pr && boardState?.state === 'toReview' && (demoFacts?.state === 'passed' || !hasDemo)
+    !!id &&
+    !!worktree &&
+    !pr &&
+    boardState?.state === 'toReview' &&
+    (demoFacts?.state === 'passed' || !hasDemo || readyUntested)
   // Ready to ship: the PR's preview opens by itself, once per ticket — the button in the header
   // was easy to miss once every step was ticked.
   const shippableShown = useRef(new Set<string>())
@@ -2050,6 +2056,7 @@ export default function TicketCapture({
         <PrDialog
           ticket={id}
           open={prDialogOpen}
+          untested={readyUntested && demoFacts ? { done: demoFacts.done, total: demoFacts.total } : null}
           onClose={() => setPrDialogOpen(false)}
           onOpened={(r) => {
             setPrDialogOpen(false)
