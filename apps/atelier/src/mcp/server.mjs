@@ -449,6 +449,12 @@ const TOOLS = [
         body: { type: 'string', description: 'le ticket entier, en Markdown, titre « # … » en première ligne' },
         type: { type: 'string', enum: ['feature', 'bug'] },
         start: { type: 'boolean', description: 'lancer le parcours tout de suite' },
+        images: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            "Absolute paths of the images the person gave in this discussion (a screenshot of the bug, a mock-up): they become the ticket's attachments, which every later session opens. Pass them whenever the person shared one about this ticket.",
+        },
       },
       required: ['body', 'type'],
       additionalProperties: false,
@@ -1898,10 +1904,28 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!project) return textResult(`Projet inconnu de Jarvis : ${PROJECT}.`, true)
       const id = Math.random().toString(36).slice(2, 11).padEnd(9, '0')
       const at = now()
+      // The images the person gave: copied into the ticket's folder, like a drop in the new-ticket
+      // dialog, and shown at the end of its body.
+      const images = (Array.isArray(a.images) ? a.images : []).map(String)
+      const shown = []
+      const refused = []
+      for (const src of images) {
+        const ok = /\.(png|jpe?g|gif|webp)$/i.test(src) && existsSync(src)
+        if (!ok) {
+          refused.push(src)
+          continue
+        }
+        const dir = join(dirname(FOLDER), id, 'images')
+        mkdirSync(dir, { recursive: true })
+        const name = `${Date.now().toString(36)}-${(src.split('/').pop() ?? 'image.png').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+/, '') || 'image.png'}`
+        writeFileSync(join(dir, name), readFileSync(src))
+        shown.push(`![](atelier://image/${id}/${encodeURIComponent(name)})`)
+      }
+      const fullBody = shown.length ? `${body}\n\n${shown.join('\n')}` : body
       db.prepare(
         `insert into ticket (id, project, slug, type, title, phase, criteria_done, criteria_total, valid, created_at, updated_at, number, body)
          values (?, ?, ?, ?, ?, 'ready', 0, 0, 1, ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?)`,
-      ).run(id, PROJECT, project.slug, type, title, at, at, PROJECT, body)
+      ).run(id, PROJECT, project.slug, type, title, at, at, PROJECT, fullBody)
       if (a.start === true)
         db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
           id, SESSION, 'start', 'requested', 'depuis la discussion', at,
@@ -1910,7 +1934,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // The link opens the ticket's page in Jarvis, from the terminal: a click on it.
       return textResult(
         `Ticket ${displayIdOf(row)} créé sur le board${a.start === true ? ', et son parcours démarre' : ', en À faire'} : « ${title} ».\n` +
-          `Donne-le à la personne en lien Markdown, seul sur sa ligne (un clic ouvre le ticket dans Jarvis) : [${displayIdOf(row)} · ${title}](jarvis://ticket/${id})`,
+          `Donne-le à la personne en lien Markdown, seul sur sa ligne (un clic ouvre le ticket dans Jarvis) : [${displayIdOf(row)} · ${title}](jarvis://ticket/${id})` +
+          (shown.length ? `\n${shown.length} image(s) attached.` : '') +
+          (refused.length ? `\nNot attached (not an image, or not found): ${refused.join(', ')}` : ''),
       )
     }
 
