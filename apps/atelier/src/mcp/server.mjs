@@ -340,7 +340,7 @@ const TOOLS = [
   {
     name: 'ticket_create',
     description:
-      "Créer un ticket sur le board de Jarvis, depuis la discussion : déjà accepté (la personne l'a demandé). Le corps commence par « # titre ». start: true lance son parcours tout de suite (« et lance-le »). Une fois par ticket ; plusieurs sujets, plusieurs appels.",
+      "Créer un ticket sur le board de Jarvis, quand la personne le demande — depuis une discussion, ou depuis la session d'un ticket pour un autre sujet du même projet : déjà accepté. Le corps commence par « # titre ». start: true lance son parcours tout de suite (« et lance-le »). Une fois par ticket ; plusieurs sujets, plusieurs appels.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -961,7 +961,7 @@ const TOOLS_BY_PHASE = {
   ticket: [
     'ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'device', 'figma_current',
     'secret_request', 'secret_list', 'secret_set', 'demo_plan', 'demo_step', 'demo_summary',
-    'ticket_state',
+    'ticket_state', 'ticket_create',
   ],
   // The release touches no ticket: it reads its batch and the foundation, asks, finishes.
   release: ['ask', 'release_read', 'release_finish', 'secret_request', 'secret_list'],
@@ -1394,13 +1394,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'ticket_create': {
-      if (!PROJECT) return textResult('Outil réservé à la discussion libre.', true)
+      // A discussion knows its project; a ticket's session creates in its ticket's project.
+      const home = PROJECT || (PHASE === 'ticket' ? String(db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '') : '')
+      if (!home) return textResult('Outil réservé à une discussion ou à la session d’un ticket.', true)
       const body = String(a.body ?? '').trim()
       const title = titleOf(body)
       if (!title) return textResult('Refusé : le corps doit commencer par « # titre ».', true)
       const type = a.type === 'bug' ? 'bug' : 'feature'
-      const project = db.prepare('select slug from project where path = ?').get(PROJECT)
-      if (!project) return textResult(`Projet inconnu de Jarvis : ${PROJECT}.`, true)
+      const project = db.prepare('select slug from project where path = ?').get(home)
+      if (!project) return textResult(`Projet inconnu de Jarvis : ${home}.`, true)
       const id = Math.random().toString(36).slice(2, 11).padEnd(9, '0')
       const at = now()
       // The images the person gave: copied into the ticket's folder, like a drop in the new-ticket
@@ -1424,10 +1426,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       db.prepare(
         `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body)
          values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?)`,
-      ).run(id, PROJECT, project.slug, type, title, at, at, PROJECT, fullBody)
+      ).run(id, home, project.slug, type, title, at, at, home, fullBody)
       if (a.start === true)
         db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
-          id, SESSION, 'start', 'requested', 'depuis la discussion', at,
+          id, SESSION, 'start', 'requested', PHASE === 'ticket' ? `depuis le ticket ${TICKET}` : 'depuis la discussion', at,
         )
       const row = db.prepare('select * from ticket where id = ?').get(id)
       // The link opens the ticket's page in Jarvis, from the terminal: a click on it.

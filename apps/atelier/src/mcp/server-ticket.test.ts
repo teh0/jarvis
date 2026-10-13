@@ -20,6 +20,7 @@ const callTool = async (name: string, args: Record<string, unknown> = {}) => {
 beforeAll(async () => {
   db = new DatabaseSync(dbPath)
   migrate(db)
+  db.prepare("insert into project (path, slug, name, added_at) values ('/p', 'p', 'P', '')").run()
   db.prepare(
     `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, body)
      values ('t1', '/p', 'p', 'feature', 'x', 'ready', '', '', '# x')`,
@@ -56,5 +57,15 @@ describe('the ticket session', () => {
     ])
     expect((await callTool('ticket_state', { state: 'to_test', note: 'À tester.' })).isError).toBe(false)
     expect(db.prepare("select life_state from ticket where id = 't1'").get()).toEqual({ life_state: 'to_test' })
+  })
+
+  it('creates another ticket in its own project, when the person asks', async () => {
+    const r = await callTool('ticket_create', { body: '# Deploy rule in the foundation', type: 'feature' })
+    expect(r.text).toContain('créé')
+    expect(db.prepare("select project, slug, phase from ticket where title = 'Deploy rule in the foundation'").get()).toEqual({
+      project: '/p',
+      slug: 'p',
+      phase: 'ready',
+    })
   })
 })
