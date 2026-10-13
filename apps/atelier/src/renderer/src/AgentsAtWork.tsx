@@ -10,7 +10,6 @@ import {
 } from 'lucide-react'
 import { cn } from 'cn'
 import type { ThreadEvent } from '../../shared/thread'
-import type { Chapter } from '../../shared/readable'
 import { t } from '../../shared/i18n'
 
 /**
@@ -20,13 +19,7 @@ import { t } from '../../shared/i18n'
  * (langage.md).
  */
 
-export const PHASES = [
-  { step: 'plan', label: 'Plan' },
-  { step: 'implement', label: 'Code' },
-  { step: 'review', label: 'Relecture' },
-  { step: 'foundation', label: 'Fondation' },
-  { step: 'demo', label: 'Démo' },
-] as const
+export { PHASES, phaseOf } from '../../shared/phases'
 
 const FEED_ICONS: Partial<Record<ThreadEvent['kind'], LucideIcon>> = {
   activity: Eye,
@@ -60,15 +53,6 @@ const feedText = (e: ThreadEvent): string =>
       : t('agentsAtWork.demoPlan')
     : shortPaths(e.text)
 
-/**
- * Which phase a chapter belongs to: its own label when it's one of the route's,
- * otherwise the phase before it (a skill loaded mid-step, the preparation).
- */
-export function phaseOf(chapters: Chapter[], c: Chapter): string {
-  const labels: readonly string[] = PHASES.map((p) => p.label)
-  for (let i = chapters.indexOf(c); i >= 0; i--) if (labels.includes(chapters[i].label)) return chapters[i].label
-  return PHASES[0].label
-}
 
 export function LiveFeed({ events, className }: { events: ThreadEvent[]; className?: string }): React.JSX.Element | null {
   const feed = events.slice(-3)

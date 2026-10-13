@@ -9,7 +9,9 @@ import {
   FileText,
   Flag,
   FlaskConical,
+  GitBranch,
   GitCommitHorizontal,
+  GitMerge,
   Globe,
   Hammer,
   KeyRound,
@@ -32,6 +34,8 @@ import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import type { ThreadEvent } from '../../shared/thread'
 import type { Chapter } from '../../shared/readable'
+import { buildGraph, type GraphRow, type LaneColor } from '../../shared/graph'
+import { phaseColor } from '../../shared/phases'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -354,19 +358,11 @@ export function QuestLog({
   onEverything: () => void
 }): React.JSX.Element {
   const descriptions = new Map(events.filter((e) => e.kind === 'launched').map((e) => [e.agent, e.description ?? e.agent]))
-  const phaseAt = (at: string): string => {
-    const c = [...chapters].reverse().find((x) => x.startedAt <= at)
-    return c ? phaseOf(chapters, c) : PHASES[0].label
-  }
-  const rows = events
+  const shown = events
     .filter((e) => (everything ? e.kind !== 'text' || e.agent === 'main' : LOG_KINDS.has(e.kind)))
     .filter((e) => e.kind !== 'skill' || e.text !== 'jarvis:ticket')
-    .filter((e) => !phase || phaseAt(e.at) === phase)
-    // Subagents are read after the session: back in time order, newest on top.
-    .map((e, i) => ({ e, i }))
-    .sort((a, b) => b.e.at.localeCompare(a.e.at) || b.i - a.i)
-    .map((x) => x.e)
-    .slice(0, 300)
+  // Newest on top, each chapter and subagent a branch of the session's graph.
+  const { rows, lanes } = buildGraph(shown, chapters, { phase, limit: 300 })
   const line = (e: ThreadEvent): { text: string; state?: StateName } => {
     switch (e.kind) {
       case 'test':
@@ -405,16 +401,41 @@ export function QuestLog({
       </div>
       {rows.length === 0 && <p className="py-2 text-ui text-muted-foreground">{t('quest.log.empty')}</p>}
       <ol className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {rows.map((e, i) => {
+        {rows.map((r, i) => {
+          const item = r.item
+          // The time, the graph, the icon, the line: the cells carry the padding, so the graph's
+          // cell runs the row's full height and its lanes meet the next row's.
+          const cells = 'grid items-start gap-x-2 text-ui'
+          const columns = { gridTemplateColumns: `40px ${lanes * LANE}px 16px minmax(0,1fr)` }
+          const time = (
+            <span className="pt-[5px] pb-1 font-mono text-micro tabular-nums text-muted-foreground">
+              {new Date(item.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )
+          if (item.kind !== 'event') {
+            const Icon = item.kind === 'open' ? GitBranch : GitMerge
+            return (
+              <li key={`${item.kind}-${item.chapter.key}`} className={cells} style={columns}>
+                {time}
+                <GraphCell row={r} />
+                <span className="flex pt-1.5 pb-1">
+                  <Icon className="size-3.5 text-trait" />
+                </span>
+                <span className="min-w-0 py-1 text-muted-foreground">
+                  {t(item.kind === 'open' ? 'quest.log.opens' : 'quest.log.closes', { phase: item.title })}
+                </span>
+              </li>
+            )
+          }
+          const e = item.event
           const Icon = LOG_ICONS[e.kind] ?? FileText
           const l = line(e)
           return (
-            <li key={`${e.at}-${i}`} className="grid grid-cols-[40px_16px_minmax(0,1fr)] items-start gap-x-2 py-1 text-ui">
-              <span className="pt-px font-mono text-micro tabular-nums text-muted-foreground">
-                {new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-              </span>
-              <span className="flex pt-0.5">{l.state ? <StateIcon state={l.state} muted={l.state === 'done'} /> : <Icon className="size-3.5 text-trait" />}</span>
-              <span className={cn('min-w-0 break-words', ['bash', 'wrote', 'activity'].includes(e.kind) && 'font-mono text-note text-muted-foreground')}>
+            <li key={`${e.at}-${i}`} className={cells} style={columns}>
+              {time}
+              <GraphCell row={r} />
+              <span className="flex pt-1.5 pb-1">{l.state ? <StateIcon state={l.state} muted={l.state === 'done'} /> : <Icon className="size-3.5 text-trait" />}</span>
+              <span className={cn('min-w-0 break-words py-1', ['bash', 'wrote', 'activity'].includes(e.kind) && 'font-mono text-note text-muted-foreground')}>
                 {e.agent !== 'main' && !['launched', 'finished'].includes(e.kind) && (
                   <span className="mr-1.5 font-mono text-micro text-muted-foreground">{descriptions.get(e.agent) || e.agent}</span>
                 )}
@@ -425,5 +446,45 @@ export function QuestLog({
         })}
       </ol>
     </section>
+  )
+}
+
+// ── The session's graph ─────────────────────────────────────────────────────
+
+/** A lane's width, and the dot's height in its row: the middle of the row's first line. */
+const LANE = 10
+const DOT_Y = 14
+const laneX = (lane: number): number => LANE / 2 + lane * LANE
+const stroke = (c: LaneColor): string => (c === 'main' ? 'var(--trait)' : phaseColor(c))
+const phaseName = (c: LaneColor): string => (c === 'main' ? t('quest.log.title') : (PHASES.find((p) => p.step === c)?.label ?? ''))
+
+/**
+ * One row of the graph, stretched to the row's height: the lanes that cross it, the dot, and the
+ * curve where a branch leaves its parent (just below the dot) or comes back to it (at the top).
+ */
+function GraphCell({ row }: { row: GraphRow }): React.JSX.Element {
+  const x = laneX(row.lane)
+  const synthetic = row.item.kind !== 'event'
+  const curve = (x1: number, y1: number, x2: number, y2: number): string => `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`
+  return (
+    <span className="relative self-stretch" aria-hidden>
+      <svg className="absolute inset-0 h-full w-full overflow-visible" fill="none" strokeWidth={1.5}>
+        <title>{phaseName(row.color)}</title>
+        {row.through.map((l) => (
+          <line key={l.lane} x1={laneX(l.lane)} x2={laneX(l.lane)} y1="0" y2="100%" stroke={stroke(l.color)} />
+        ))}
+        {row.up && <line x1={x} x2={x} y1="0" y2={DOT_Y} stroke={stroke(row.color)} />}
+        {row.down && <line x1={x} x2={x} y1={DOT_Y} y2="100%" stroke={stroke(row.color)} />}
+        {row.fork && <path d={curve(laneX(row.fork.from), DOT_Y + 12, x, DOT_Y)} stroke={stroke(row.color)} />}
+        {row.merge && <path d={curve(x, DOT_Y, laneX(row.merge.to), 0)} stroke={stroke(row.color)} />}
+        <circle
+          cx={x}
+          cy={DOT_Y}
+          r={synthetic ? 3.5 : 3}
+          fill={synthetic ? 'var(--surface-panneau)' : stroke(row.color)}
+          stroke={stroke(row.color)}
+        />
+      </svg>
+    </span>
   )
 }

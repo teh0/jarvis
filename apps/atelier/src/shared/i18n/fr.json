@@ -868,7 +868,9 @@
       "plan_other": "Scénario écrit : {{count}} étapes",
       "launched": "{{who}} part ({{model}})",
       "finished": "{{who}} revient : {{result}}",
-      "skill": "Charge {{skill}}"
+      "skill": "Charge {{skill}}",
+      "opens": "{{phase}} s’ouvre",
+      "closes": "{{phase}} rend la main"
     }
   },
   "sessionHud": {
