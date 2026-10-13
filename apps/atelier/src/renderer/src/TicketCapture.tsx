@@ -936,6 +936,14 @@ export default function TicketCapture({
   // and no PR yet: that is the ticket's main action.
   const canShip =
     !!id && !!worktree && !pr && boardState?.state === 'toReview' && (demoFacts?.state === 'passed' || !hasDemo)
+  // Ready to ship: the PR's preview opens by itself, once per ticket — the button in the header
+  // was easy to miss once every step was ticked.
+  const shippableShown = useRef(new Set<string>())
+  useEffect(() => {
+    if (!canShip || !id || shippableShown.current.has(id)) return
+    shippableShown.current.add(id)
+    setPrDialogOpen(true)
+  }, [canShip, id])
   const prButton = (
     <Button size="sm" className="h-7" onClick={() => setPrDialogOpen(true)} title={t('ticketCapture.pr.buttonTitle')}>
       <GitPullRequest className="size-3.5" />
