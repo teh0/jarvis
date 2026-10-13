@@ -832,7 +832,7 @@
   },
   "quest": {
     "gauge": "Tokens",
-    "heartTitle": "Contexte de la session : {{left}} libres sur {{size}}. Vide, elle se résume et oublie le détail.",
+    "fillTitle": "Contexte de la session : {{used}} utilisés sur {{size}}. Plein, elle se résume et oublie le détail.",
     "spent": "{{total}} consommés",
     "share": "{{phase}} · {{tokens}} · {{percent}} % du rempli",
     "map": "La carte du ticket",

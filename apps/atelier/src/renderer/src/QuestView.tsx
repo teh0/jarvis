@@ -119,12 +119,11 @@ function Tokens({ top, chapters }: { top: Top | null; chapters: Chapter[] }): Re
   const usage = useSessionUsage(top?.session ?? '')
   if (!c || c.windowSize <= 0) return null
   const used = c.baseline + c.conversation
-  const left = Math.max(0, 1 - used / c.windowSize)
   return (
     <section className="flex flex-col gap-1 border-t bg-surface-cadre px-4 pt-1.5 pb-2.5">
-      <LifeGauge
-        left={left}
-        free={formatTokens(Math.max(0, c.windowSize - used))}
+      <FillGauge
+        filled={Math.min(1, used / c.windowSize)}
+        used={formatTokens(used)}
         size={formatTokens(c.windowSize)}
         shares={fillByPhase(top?.fill ?? [], chapters)}
       />
@@ -138,33 +137,28 @@ function Tokens({ top, chapters }: { top: Top | null; chapters: Chapter[] }): Re
 }
 
 /**
- * The life gauge (PV): what's left of the context window, draining as the session reads and writes.
- * Amber in its last quarter: compaction is near, the session will forget the detail. The part
- * already spent says who filled it: the baseline in grey, then each phase in its colour, the most
- * recent next to what's left; a hover gives the phase, its tokens and its share.
+ * The context gauge: empty at the start, it fills from the left as the session reads and writes,
+ * each phase in its colour after the grey baseline (what was loaded before talking); a hover gives
+ * the phase, its tokens and its share. The number turns amber past three quarters: compaction is
+ * near, the session will forget the detail.
  */
-function LifeGauge({ left, free, size, shares }: { left: number; free: string; size: string; shares: FillShare[] }): React.JSX.Element {
-  const low = left < 0.25
-  const title = t('quest.heartTitle', { left: free, size })
+function FillGauge({ filled, used, size, shares }: { filled: number; used: string; size: string; shares: FillShare[] }): React.JSX.Element {
+  const near = filled > 0.75
+  const title = t('quest.fillTitle', { used, size })
   const total = shares.reduce((n, s) => n + s.tokens, 0)
   return (
     <div className="flex items-center gap-2">
-      <span title={title} className={cn('font-mono text-note font-semibold', low ? 'text-etat-attention-texte' : 'text-foreground')}>
+      <span title={title} className={cn('font-mono text-note font-semibold', near ? 'text-etat-attention-texte' : 'text-foreground')}>
         {t('quest.gauge')}
       </span>
       <div className="relative h-4 flex-1 overflow-hidden rounded-sm border bg-muted-foreground/10">
-        <div
-          title={title}
-          className={cn('h-full transition-[width] duration-700', low ? 'bg-etat-attention' : 'bg-foreground/55')}
-          style={{ width: `${left * 100}%` }}
-        />
-        {total > 0 && (
-          <div className="absolute inset-y-0 right-0 flex flex-row-reverse" style={{ left: `${left * 100}%` }}>
-            {shares.map((s) => (
+        <div className="absolute inset-y-0 left-0 flex transition-[width] duration-700" style={{ width: `${filled * 100}%` }}>
+          {total > 0 ? (
+            shares.map((s) => (
               <Tooltip key={s.step}>
                 <TooltipTrigger asChild>
                   <span
-                    className={cn('h-full border-l border-background/40', s.step === 'baseline' && 'bg-trait/45')}
+                    className={cn('h-full border-r border-background/40 last:border-r-0', s.step === 'baseline' && 'bg-trait/45')}
                     style={{ flexGrow: s.tokens, flexBasis: 0, ...(s.step === 'baseline' ? {} : { backgroundColor: phaseColor(s.step) }) }}
                   />
                 </TooltipTrigger>
@@ -179,16 +173,18 @@ function LifeGauge({ left, free, size, shares }: { left: number; free: string; s
                   {s.step === 'baseline' && <p className="mt-0.5 opacity-80">{t('sessionUsage.baselineHint')}</p>}
                 </TooltipContent>
               </Tooltip>
-            ))}
-          </div>
-        )}
-        {/* Quarter ticks, like a game's life bar. */}
+            ))
+          ) : (
+            <span title={title} className="h-full w-full bg-foreground/55" />
+          )}
+        </div>
+        {/* Quarter ticks. */}
         {[25, 50, 75].map((x) => (
           <span key={x} className="pointer-events-none absolute inset-y-0 w-px bg-background/40" style={{ left: `${x}%` }} aria-hidden />
         ))}
       </div>
-      <span title={title} className={cn('shrink-0 font-mono text-note tabular-nums', low ? 'text-etat-attention-texte' : 'text-muted-foreground')}>
-        {free} / {size}
+      <span title={title} className={cn('shrink-0 font-mono text-note tabular-nums', near ? 'text-etat-attention-texte' : 'text-muted-foreground')}>
+        {used} / {size}
       </span>
     </div>
   )
