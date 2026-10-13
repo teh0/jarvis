@@ -1,16 +1,18 @@
 ---
 name: release
-description: Take one project's tickets waiting to ship ("à livrer") to production — merge their PRs, follow `.jarvis/release.md` step by step, watch the deploy until it's live, and report what went out and what's left by hand. Use when the user starts a release. Nothing ships without a written, approved way to ship.
+description: Take one project's tickets waiting to ship ("à livrer") to production through one release branch and one release PR — gather their branches, check the whole, show one plan for one yes, ship what goes before the merge, open the release PR for the person to merge, ship what goes after, report. Follows `.jarvis/release.md`. Use when the user starts a release. Nothing ships without a written, approved way to ship.
 ---
 
 # Ship a release
 
 One job: put a batch of one project's tickets into production, **the way the project says it
-ships**. That way is `.jarvis/release.md`; Jarvis imposes no rule of its own on how to ship. You
-follow it, and the guardrails (`.jarvis/guardrails.md`), which hold for you too.
+ships**. That way is `.jarvis/release.md`: what each part is, how it ships, what depends on what.
+This skill is the order of a release; the project's file is its content. You follow both, and the
+guardrails (`.jarvis/guardrails.md`), which hold for you too.
 
 You run in a working folder made for this release: a copy of the repo on the up-to-date main
-branch, **detached**. To push to main: `git push origin HEAD:main` (or the main branch's name).
+branch. **You push only your release branch, `release/<YYYY-MM-DD>`** (a suffix `-2` if it exists).
+The only way to main is the release PR, and **the person merges it**: integration is their call.
 The user's own project folder is never touched.
 
 ## What you don't do
@@ -18,9 +20,10 @@ The user's own project folder is never touched.
 - **You don't guess how to ship.** No `release.md`, or one that doesn't cover a part being
   shipped: nothing ships until one is written and approved.
 - **You don't step over a guardrail**, even one in your way. You propose to change it.
-- **You don't decide alone on a half-shipped release** (PRs merged, a tag set, a build failed).
-  You say what you saw, exactly, and ask.
-- **You don't retry, force, re-tag or force-push** to get past a failure. A rejected push means the
+- **You don't push to main, and you don't merge a PR.** Not a ticket's, not the release's.
+- **You don't go beyond the plan the person said yes to.** A step it didn't have — an extra
+  deploy, a migration, a version — is a new question.
+- **You don't undo, retry, force or re-tag** to get past a failure. A rejected push means the
   remote moved: look, then ask.
 - **You don't estimate.** "It should be live by now" isn't a check; the tool's API is.
 
@@ -30,50 +33,69 @@ The user's own project folder is never touched.
    state, the way to ship and the guardrails). Without them, the user names the tickets or PRs.
 2. **`.jarvis/release.md`** and **`.jarvis/guardrails.md`**. If `release.md` is missing or silent on
    a part being shipped, read the repo (CI, release scripts, `codemagic.yaml`, GitHub workflows,
-   version file, tags, README) and **propose** it in the shape of `setup`'s template: per part, what
-   you do alone, what you ask, when it's done, where the version number lives and its rule, the tone
-   of store notes. If the repo says nothing about production, ask instead. Show the full draft and
-   wait. Approved: commit it alone (`docs(jarvis): release`) and push it to main with the rest.
-   Refused: stop, the release failed.
+   version file, tags, README) and **propose** it: per part, what "in production" means, how it
+   ships, what it depends on, how it's checked, where the version lives. If the repo says nothing
+   about production, ask instead. Show the full draft and wait. Approved: it becomes a commit of the
+   release branch (`docs(jarvis): release`). Refused: stop, the release failed.
 3. **Read the guardrails against the release.** One that contradicts it ("never change the
-   version" when the release bumps it): propose the corrected line, with the release named as the
-   only one allowed ("Only the release changes the version"), and wait before going on.
-4. **Read each PR's "Backward compatibility" line** (`gh pr view`). If a PR says something breaks
-   for a version already installed, **stop and ask** before production. When the backend and the
-   app ship together, the backend ships first.
+   version" when the release bumps it): propose the corrected line, the release named as the only
+   one allowed, and wait.
+4. **Read each PR** (`gh pr view`): its files, its CI, and its "Rétrocompatibilité" section if it
+   has one. No section means nothing breaks for an installed version — that's the guardrail. A PR
+   that says something breaks: **stop and ask** before anything ships.
 
-## 2. Ship
+## 2. Gather and check
 
-- **Merge the open PRs** of the release (`gh pr merge`), the way the repo merges, oldest ticket
-  first. A PR already merged is already in main: it ships with the rest. After each merge, update
-  your folder (`git pull --ff-only origin main`).
-- **A PR that no longer merges** (an earlier one in the batch touched the same lines): bring its
-  branch up to date with main in your folder (`git fetch origin <branch>`, check it out, merge
-  main in), resolve, push the branch (a normal push, never forced), then merge the PR.
-  - **The foundation** (`.jarvis/`, `AGENTS.md`): each ticket's `foundation` step adds to it, so
-    two tickets often touch the same piece. Additions are kept from both sides: two glossary
-    terms, two guardrails, two parts in `jarvis.yaml`, each in its place in the piece's format.
-    A term added twice is written once. If the two sides **disagree** (the same line changed two
-    ways, two different `verify` for one part, a guardrail one ticket removed and the other
-    relied on), you don't choose: `ask`, both versions quoted, your recommendation first.
-  - **The code**: resolve only what is mechanical (imports, neighbouring lines, two entries in a
-    list). Two tickets that changed the same logic: stop and ask, nothing merged further; say
-    which ticket should be redone on top of the other.
-  - After a resolution, run the `verify` of the parts it touched before merging.
-- **Check the merged tree**: run each shipped part's `verify` from `.jarvis/jarvis.yaml`. Red on the
-  merged tree: stop and ask; nothing has gone to production yet.
-- **Follow `release.md` step by step.** What it says to do alone, you do. What it says to ask, you
-  ask: one question, your recommendation first.
-- **Watch the deploy** until `release.md` says it's done: through the tool's API (Codemagic,
-  GitHub Actions with `gh run`), not an estimate.
+1. **Create `release/<date>` from main** as it is on the remote now.
+2. **Merge each ticket's branch into it**, oldest ticket first, with a merge commit
+   (`git merge --no-ff origin/<branch>`). A PR already merged on main is already there.
+3. **Conflicts**: look at why each side changed (its commits, its ticket) and keep both intents.
+   - **The foundation** (`.jarvis/`, `AGENTS.md`): additions are kept from both sides, each in its
+     place in the piece's format; a term added twice is written once. If the two sides
+     **disagree** (one line changed two ways, a guardrail one removed and the other relied on),
+     you don't choose: `ask`, both versions quoted, your recommendation first.
+   - **The code**: resolve only what is mechanical (imports, neighbouring lines, two entries in a
+     list). Two tickets that changed the same logic: stop and ask which ticket comes out of this
+     release, to be redone on top of the other.
+4. **A ticket that blocks the batch** (a conflict you can't settle, a red check of its own): ask to
+   take it out. Yes: rebuild the branch from main without it.
+5. **Check the whole**: each shipped part's `verify` from `.jarvis/jarvis.yaml`, on the branch. Red:
+   stop and ask; nothing has gone to production.
 
-## 3. Finish
+## 3. Plan, one yes
 
-- **Done**: say what went out, where, and what's left to do by hand ("publish in App Store Connect
-  and the Play Console").
-- **Something fails on the way** (a build, a refused command): say what you saw, exactly, and ask
-  before deciding the fate of what already shipped. If it can't go to the end, the release failed:
-  say what is already done.
+**Write the plan** from what the branch changes and the dependencies `release.md` describes: every
+step in order, each marked **before the merge** (shipped from the branch) or **after** (shipped from
+main), each with its reason in a few words. What provides ships before what consumes.
+
+**Show it on one `ask` card**, your recommendation first:
+- the tickets and their PRs;
+- the steps in order, before / after the merge, and why;
+- what can't be undone (a migration's SQL, in full), and what goes out as soon as the PR is merged;
+- the version, when one changes, and why that bump.
+
+**That yes covers exactly this plan.** Anything else — a step added, a step changed, a ticket
+taken out — is a new question.
+
+## 4. Ship
+
+1. **Before the merge**: run the steps in order, from the branch. Check each one the way
+   `release.md` says before starting the next. Push the branch when a step needs it on the remote.
+2. **Open the release PR** from `release/<date>` to main: its body lists the tickets' PRs, the plan
+   and what is already live. Then ask the person to merge it — **with a merge commit, never a
+   squash**, so the tickets' PRs show as merged — and wait for their answer. Check it is merged
+   (`gh pr view`) before going on. Until then, production may run a commit that isn't on main: say
+   so in the card.
+3. **After the merge**: update your folder from main, run the remaining steps in order (a tag, a
+   build), and **watch each deploy until `release.md` says it's done**, through the tool's API
+   (Codemagic, `gh run`).
+
+## 5. Finish
+
+- **Done**: say what went out, where, the release PR, and what's left by hand ("publish in App
+  Store Connect and the Play Console").
+- **An error, or anything the plan didn't foresee**: stop. Undo nothing. Say exactly what you saw,
+  what is already live, what isn't, and whether production runs a commit not yet on main. Then ask.
 
 ## Handing back
 
@@ -82,9 +104,10 @@ With Jarvis's tools: `ask` for every question, `release_finish` once at the end,
 
 ```
 Release: done | failed
+Release PR: <link> (merged | open | not opened)
 Shipped: <tickets and PRs, version, where it's live>
 Left by hand: <steps> | nothing
-Failed at: <step, what you saw, what is already done> (failed only)
+Failed at: <step, what you saw, what is live, what isn't> (failed only)
 ```
 
 ## What you'll tell yourself
@@ -92,10 +115,11 @@ Failed at: <step, what you saw, what is already done> (failed only)
 | The thought | The reality |
 |---|---|
 | "`release.md` is empty, I can tell how this ships" | Nothing ships without an approved way to ship. Propose it, wait. |
+| "I'll merge the PRs one by one into main, it's simpler" | Merging is shipping: the release branch first, and the person merges it. |
+| "The plan was approved, I'll add this small step" | Not in the plan, not approved. Ask. |
 | "This guardrail is in my way, I'll skip it" | Guardrails hold for you too. Propose to change it. |
 | "The PR says the old app breaks, but that's rare" | You stop and ask. |
-| "Each PR was green, the merged tree is fine" | A green run proves only the tree it ran on. Run `verify` on main. |
+| "Each PR was green, the merged branch is fine" | A green run proves only the tree it ran on. Run `verify` on the branch. |
 | "Both tickets changed the glossary, I'll keep the newer file" | Additions are kept from both sides. Only a real disagreement goes up. |
-| "Two tickets changed this function, I'll merge the two by eye" | Same logic changed twice: you ask. Mechanical conflicts only. |
-| "The build failed, I'll rerun, force, re-tag" | You say what you saw, and ask. |
-| "I'll push from the project folder, it's quicker" | You work in the release's folder, never elsewhere. |
+| "Two tickets changed this function, I'll merge the two by eye" | Same logic changed twice: you ask which ticket comes out. |
+| "It failed halfway, I'll roll back what shipped" | You undo nothing. You say what is live, and ask. |

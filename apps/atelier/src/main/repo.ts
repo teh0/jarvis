@@ -360,8 +360,9 @@ export async function worktree(cwd: string, path: string, branch: string): Promi
 /**
  * A release's worktree: a copy of the repo on the UP-TO-DATE main branch,
  * DETACHED. The project's folder is often already on main, and git refuses the
- * same branch in two worktrees; so the release pushes with
- * `git push origin HEAD:main`. No branch to clean up afterwards.
+ * same branch in two worktrees. The release session makes its own branch here,
+ * `release/<date>`, and reaches main only through the release PR the person
+ * merges (skills/release).
  */
 export async function releaseWorktree(cwd: string, path: string): Promise<string> {
   const base = await defaultBranch(cwd)
