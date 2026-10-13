@@ -267,6 +267,11 @@ const atelier = {
   /** A release, for its view; null if it doesn't exist. */
   release: (id: number): Promise<(ReleaseRow & { name: string; tickets: string[]; alive: boolean }) | null> =>
     ipcRenderer.invoke('release:read', id),
+  /** A project's releases, the latest first. */
+  releases: (project: string): Promise<(ReleaseRow & { name: string; tickets: string[]; alive: boolean })[]> =>
+    ipcRenderer.invoke('release:list', project),
+  /** Come back to a release: its session resumed with its whole conversation. */
+  resumeRelease: (id: number): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('release:resume', id),
   /** Stop a running release: marked failed, its session cut. */
   stopRelease: (id: number): Promise<void> => ipcRenderer.invoke('release:stop', id),
 

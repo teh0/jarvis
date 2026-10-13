@@ -384,7 +384,11 @@
     "opened": "Ouverte",
     "session": "Session",
     "closed": "close",
-    "sessionClosed": "La session est close."
+    "sessionClosed": "La session est close.",
+    "resume": "Reprendre la session",
+    "history": "Livraisons",
+    "noHistory": "Aucune livraison pour ce projet.",
+    "historyHint": "Une livraison finie se rouvre : sa vue, et sa session reprise avec tout ce qu'elle a dit et fait."
   },
   "newTicketDialog": {
     "description": "Titre, description, captures, projet et type. ⌘↵ pour créer.",
@@ -1099,6 +1103,7 @@
       "sessionEnded": "La session s’est arrêtée avant la fin.",
       "notStarted": "La livraison n'a pas démarré : {{error}}",
       "stoppedByYou": "Arrêtée par toi.",
+      "cantResume": "Cette livraison n'a pas de session à reprendre.",
       "atelierStopped": "Jarvis s'est arrêté pendant la livraison : vérifie ce qui est parti."
     },
     "sessions": {

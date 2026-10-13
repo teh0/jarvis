@@ -1798,6 +1798,67 @@ app.whenReady().then(() => {
    * project's `.jarvis/release.md`. One at a time per project; the project's folder is
    * never touched.
    */
+  /** Releases the person came back to: their session stays open until they close it. */
+  const resumedReleases = new Set<number>()
+
+  /**
+   * A release's session in its terminal: started, or resumed with its whole conversation (the
+   * person comes back to a release, a build that failed after it finished).
+   */
+  const openReleaseSession = (id: number, p: { name: string; path: string }, folder: string, session: string, resume: boolean): void => {
+    const project = p.path
+    const releaseFolderId = RELEASE_FOLDER_ID(id)
+    const key = RELEASE_TERMINAL_KEY(id)
+    const plugin = pluginDir()
+    const figma = figmaForSession(projectDesigns(project))
+    terminal.open(
+      key,
+      {
+        cwd: folder,
+        command: 'claude',
+        args: [
+          ...(resume ? ['--resume', session] : ['--session-id', session]),
+          '--append-system-prompt', [releases.releaseRole(existsSync(join(folder, '.jarvis', 'jarvis.yaml'))), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
+          // Bash: merge, tag, follow a deployment. No Agent: the release
+          // follows a process, it doesn't explore.
+          '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
+          '--add-dir', draft.folderOf(releaseFolderId),
+          '--settings', draft.settingsFile(releaseFolderId, true, 'release'),
+          // The repo's servers (the MCP tab: Codemagic…) and the atelier.
+          '--mcp-config',
+          draft.mcpConfig(
+            releaseFolderId,
+            folder,
+            {
+              phase: 'release',
+              session,
+              server: mcpServerPath(),
+              dbPath: process.env['ATELIER_BASE'] ?? '',
+            },
+            figma.servers,
+          ),
+          '--strict-mcp-config',
+          '--setting-sources', 'project',
+          ...(plugin ? ['--plugin-dir', plugin] : []),
+          '--dangerously-skip-permissions',
+          // Last: `--allowedTools` is variadic (see openTerminal). A resumed one waits for the person.
+          ...(resume ? [] : [releases.releaseKickoff(id, p.name)]),
+        ],
+        cols: 120,
+        rows: 32,
+        env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(project) },
+        mask: secretMask(project),
+      },
+      (text) => toAllWindows('term:onData', key, text),
+      (code) => {
+        resumedReleases.delete(id)
+        draft.clearSecretsFile(releaseFolderId)
+        closeOutRelease(id, tr('main.release.sessionEnded'))
+        toAllWindows('term:onExit', key, code)
+      },
+    )
+  }
+
   const startRelease = async (
     project: string,
     tickets: string[],
@@ -1808,7 +1869,6 @@ app.whenReady().then(() => {
     if (!c.ok) return c
     const id = c.id
     const releaseFolderId = RELEASE_FOLDER_ID(id)
-    const key = RELEASE_TERMINAL_KEY(id)
     try {
       const folder = join(worktreesRoot(), folderSlug(p.slug), releaseFolderId)
       await repo.releaseWorktree(project, folder)
@@ -1821,53 +1881,7 @@ app.whenReady().then(() => {
       draft.create(releaseFolderId)
       const session = randomUUID()
       releases.setReleaseSession(id, session, folder)
-      const plugin = pluginDir()
-      const figma = figmaForSession(projectDesigns(project))
-      terminal.open(
-        key,
-        {
-          cwd: folder,
-          command: 'claude',
-          args: [
-            '--session-id', session,
-            '--append-system-prompt', [releases.releaseRole(existsSync(join(folder, '.jarvis', 'jarvis.yaml'))), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
-            // Bash: merge, tag, follow a deployment. No Agent: the release
-            // follows a process, it doesn't explore.
-            '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Skill,AskUserQuestion',
-            '--add-dir', draft.folderOf(releaseFolderId),
-            '--settings', draft.settingsFile(releaseFolderId, true, 'release'),
-            // The repo's servers (the MCP tab: Codemagic…) and the atelier.
-            '--mcp-config',
-            draft.mcpConfig(
-              releaseFolderId,
-              folder,
-              {
-                phase: 'release',
-                session,
-                server: mcpServerPath(),
-                dbPath: process.env['ATELIER_BASE'] ?? '',
-              },
-              figma.servers,
-            ),
-            '--strict-mcp-config',
-            '--setting-sources', 'project',
-            ...(plugin ? ['--plugin-dir', plugin] : []),
-            '--dangerously-skip-permissions',
-            // Last: `--allowedTools` is variadic (see openTerminal).
-            releases.releaseKickoff(id, p.name),
-          ],
-          cols: 120,
-          rows: 32,
-          env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(project) },
-          mask: secretMask(project),
-        },
-        (text) => toAllWindows('term:onData', key, text),
-        (code) => {
-          draft.clearSecretsFile(releaseFolderId)
-          closeOutRelease(id, tr('main.release.sessionEnded'))
-          toAllWindows('term:onExit', key, code)
-        },
-      )
+      openReleaseSession(id, p, folder, session, false)
       return { ok: true, reason: '', id }
     } catch (e) {
       const reason = tr('main.release.notStarted', { error: e instanceof Error ? e.message : String(e) })
@@ -1877,6 +1891,41 @@ app.whenReady().then(() => {
   }
 
   ipcMain.handle('release:start', (_e, project: string, tickets: string[]) => startRelease(project, tickets))
+
+  /** A project's releases, the latest first, for its history. */
+  ipcMain.handle('release:list', (_e, project: string) =>
+    releases.releasesOf(project).map((l) => ({
+      ...l,
+      name: releaseName(l.created_at),
+      tickets: releases.ticketsOfRelease(l.id),
+      alive: terminal.alive().includes(RELEASE_TERMINAL_KEY(l.id)),
+    })),
+  )
+
+  /**
+   * Come back to a release: its folder made again at the same place (the conversation is filed
+   * under it), its .env linked, and its session resumed with everything it said and did.
+   */
+  ipcMain.handle('release:resume', async (_e, id: number) => {
+    const l = releases.release(id)
+    if (!l || !l.session) return { ok: false, reason: tr('main.release.cantResume') }
+    if (terminal.alive().includes(RELEASE_TERMINAL_KEY(id))) return { ok: true, reason: '' }
+    const p = declaredProjects().find((x) => x.path === l.project)
+    if (!p) return { ok: false, reason: tr('main.unknownProject') }
+    try {
+      const folder = l.worktree || join(worktreesRoot(), folderSlug(p.slug), RELEASE_FOLDER_ID(id))
+      if (!existsSync(folder)) await repo.releaseWorktree(l.project, folder)
+      const env = await repo.linkEnvs(l.project, folder)
+      if (env.errors.length > 0) throw new Error(env.errors.join('\n'))
+      trustFolder(folder)
+      draft.create(RELEASE_FOLDER_ID(id))
+      resumedReleases.add(id)
+      openReleaseSession(id, p, folder, l.session, true)
+      return { ok: true, reason: '' }
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message : String(e) }
+    }
+  })
 
   /** Stop a release: it's marked failed, its session cut, its folder removed. */
   ipcMain.handle('release:stop', (_e, id: number) => {
@@ -1919,7 +1968,7 @@ app.whenReady().then(() => {
       const id = releaseIdFromKey(key)
       if (id === null) continue
       const l = releases.release(id)
-      if (!l || l.state === 'running') continue
+      if (!l || l.state === 'running' || resumedReleases.has(id)) continue
       if (draft.busySessions(RELEASE_FOLDER_ID(id)).length > 0) continue
       terminal.close(key)
       closeOutRelease(id, '')

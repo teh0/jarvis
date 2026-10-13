@@ -33,6 +33,11 @@ export function release(id: number): ReleaseRow | null {
   return (db().prepare('select * from releases where id = ?').get(id) ?? null) as ReleaseRow | null
 }
 
+/** A project's releases, the latest first: its history. */
+export function releasesOf(project: string): ReleaseRow[] {
+  return db().prepare('select * from releases where project = ? order by id desc').all(project) as ReleaseRow[]
+}
+
 export function runningReleases(): ReleaseRow[] {
   return db().prepare("select * from releases where state = 'running' order by id").all() as ReleaseRow[]
 }

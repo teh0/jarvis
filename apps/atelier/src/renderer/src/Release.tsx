@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Clock, GitMerge, Square, X } from 'lucide-react'
+import { Clock, GitMerge, RotateCcw, Square, X } from 'lucide-react'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, type ReleaseRow } from '../../shared/release'
@@ -11,6 +11,8 @@ import { Ident, RelativeTime } from '@/components/design/misc'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Banner } from '@/components/design/banner'
 import { Button } from '@/components/ui/button'
+import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
+import { ChevronRight } from 'lucide-react'
 import Terminal from './Terminal'
 import QuestionDialog from './QuestionDialog'
 
@@ -38,6 +40,17 @@ export default function Release({
   const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
   const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
   const draftFolder = RELEASE_FOLDER_ID(id)
+  // Coming back to a finished release: its session resumed, with all it said and did.
+  const [resuming, setResuming] = useState(false)
+  const [resumeError, setResumeError] = useState('')
+  const resume = (): void => {
+    setResuming(true)
+    setResumeError('')
+    void window.atelier.resumeRelease(id).then((r) => {
+      setResuming(false)
+      if (!r.ok) setResumeError(r.reason)
+    })
+  }
 
   // The release is re-read like the list: a database write doesn't stir a
   // folder watcher.
@@ -199,7 +212,16 @@ export default function Release({
             {l.alive ? (
               <Terminal id={RELEASE_TERMINAL_KEY(id)} cwd={l.worktree} slug={projectName} type="feature" active session={l.session} />
             ) : (
-              <p className="p-3 text-ui text-muted-foreground">{t('releaseView.sessionClosed')}</p>
+              <div className="flex flex-col items-start gap-2 p-3">
+                <p className="text-ui text-muted-foreground">{t('releaseView.sessionClosed')}</p>
+                {l.session && (
+                  <Button variant="outline" size="sm" className="h-7 gap-1.5 text-ui" disabled={resuming} onClick={resume}>
+                    <RotateCcw className="size-3.5" />
+                    {t('releaseView.resume')}
+                  </Button>
+                )}
+                {resumeError && <p className="text-note text-etat-danger-texte">{resumeError}</p>}
+              </div>
             )}
           </div>
         </div>
@@ -232,5 +254,57 @@ export default function Release({
           )
         })()}
     </div>
+  )
+}
+
+/**
+ * A project's releases, the latest first, in its « Livrer » tab: the place to come back to one
+ * after it finished (a build that failed later). A row opens the release's view, where its session
+ * resumes.
+ */
+export function ReleaseHistory({ project }: { project: Project }): React.JSX.Element {
+  const [list, setList] = useState<ReleaseView[] | null>(null)
+  const [tickets, setTickets] = useState<TicketRow[]>([])
+  const [open, setOpen] = useState<number | null>(null)
+  useEffect(() => {
+    if (typeof window.atelier.releases !== 'function') return setList([])
+    const read = (): void => void window.atelier.releases(project.path).then(setList)
+    read()
+    void window.atelier.localTickets().then(setTickets)
+    const timer = setInterval(read, 3000)
+    return () => clearInterval(timer)
+  }, [project.path])
+  const identsOf = (l: ReleaseView): string =>
+    l.tickets
+      .map((id) => tickets.find((x) => x.id === id))
+      .filter((x): x is TicketRow => !!x && x.number != null)
+      .map((x) => shortId(project.name, x.number))
+      .join(' · ')
+  return (
+    <SettingsSection title={t('releaseView.history')} className="mt-8">
+      <p className="mb-2 text-note text-muted-foreground">{t('releaseView.historyHint')}</p>
+      <RowGroup>
+        {list !== null && list.length === 0 && <EmptyRow>{t('releaseView.noHistory')}</EmptyRow>}
+        {(list ?? []).map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            onClick={() => setOpen(l.id)}
+            className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent/50"
+          >
+            <StateLabel
+              state={l.alive ? 'active' : l.state === 'done' ? 'done' : l.state === 'failed' ? 'error' : 'active'}
+              label={l.state === 'done' ? t('releaseView.done') : l.state === 'failed' ? t('releaseView.failed') : t('releaseView.running')}
+            />
+            <span className="shrink-0 text-ui">{l.name}</span>
+            <span className="shrink-0 font-mono text-note text-muted-foreground">{identsOf(l)}</span>
+            <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{l.reason.split('\n')[0]}</span>
+            {l.ended_at && <RelativeTime date={l.ended_at} />}
+            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          </button>
+        ))}
+      </RowGroup>
+      {open !== null && <Release id={open} projects={[project]} tickets={tickets} onClose={() => setOpen(null)} />}
+    </SettingsSection>
   )
 }
