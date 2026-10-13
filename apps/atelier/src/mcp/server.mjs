@@ -76,6 +76,20 @@ const ticketProject = () =>
     ? (db.prepare('select project from releases where id = ?').get(RELEASE_ID)?.project ?? '')
     : (db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '')
 
+/** A ticket of the session's project, from « BAS-2 » or « 2 »; null if the board has none. */
+const projectTicket = (ref) => {
+  const home = PROJECT || ticketProject()
+  const n = Number(/(\d+)\s*$/.exec(String(ref ?? '').trim())?.[1] ?? NaN)
+  if (!home || !Number.isFinite(n)) return null
+  return db.prepare('select * from ticket where project = ? and number = ?').get(home, n) ?? null
+}
+
+/** A request for the screen: Jarvis's main process reads it within a second (verdict table). */
+const screenRequest = (step, note) =>
+  db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
+    TICKET, SESSION, step, 'requested', note, now(),
+  )
+
 /** "BAS-12": same derivation as shared/format.ts (shortId). */
 const displayIdOf = (t) => {
   if (!t.number) return t.id
@@ -369,6 +383,65 @@ const TOOLS = [
     },
   },
   {
+    name: 'ticket_start',
+    description:
+      "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks. A ticket already running is left as it is.",
+    inputSchema: {
+      type: 'object',
+      properties: { ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
+      required: ['ticket'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'ticket_pr',
+    description:
+      "Link a pull request to a ticket: the board shows it, follows its state and CI, and the release ships it. For a PR opened outside Jarvis's button (by hand, with gh). Without `ticket`: the ticket this session carries.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: 'the PR link, https://github.com/<owner>/<repo>/pull/<n>' },
+        ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' },
+      },
+      required: ['url'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'project_list',
+    description: "Jarvis's projects: name, folder, and how many tickets each has on its board. To answer about another project, or to name the right one.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'screen_open',
+    description:
+      "Put something in front of the person, in Jarvis: a ticket's page, the board, the releases, or a web page in Jarvis's browser (beside your conversation). Use it when you point them at something, rather than telling them where to click.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        what: { type: 'string', enum: ['ticket', 'board', 'releases', 'url'] },
+        ticket: { type: 'string', description: "for 'ticket': a ticket id like BAS-2, or its number" },
+        url: { type: 'string', description: "for 'url': an http:// or https:// address" },
+      },
+      required: ['what'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'notify',
+    description:
+      "Send the person a notification on their Mac — for when they are elsewhere: long work finished, something that needs them. One short title, one sentence. Not for every step.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'a few words' },
+        body: { type: 'string', description: 'one sentence' },
+      },
+      required: ['title', 'body'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'ticket_state',
     description:
       "Say where the ticket you carry stands (jarvis:ticket skill). Jarvis shows it as is on the board: nothing else computes it. working: you are at it; to_test: the hand-off is written, the person tests (give the parts to launch); waiting: you can't go on without the person (say the exact gesture); ready: everything worked, the person can open the PR. Call it on every change, and always before you stop.",
@@ -421,6 +494,10 @@ const TOOLS = [
           enum: ['bug', 'feature'],
           description:
             "facultatif : le type du ticket, s'il n'est pas celui qu'il porte. « bug » : quelque chose qui marchait et ne marche plus, ou un comportement faux. « feature » : quelque chose de nouveau.",
+        },
+        ticket: {
+          type: 'string',
+          description: "another ticket of the project (BAS-2, or its number), when the person asks to change it; read it first with board_read. Without it: the ticket this session carries.",
         },
       },
       required: ['body'],
@@ -962,7 +1039,8 @@ const server = new Server(
    Two sessions keep their own: the cleanup, a few seconds of formatting in the background, and
    the project creation, which writes decisions and nothing else. */
 const JARVIS_TOOLS = [
-  'ask', 'board_read', 'ticket_create', 'setup_open', 'secret_request', 'secret_list', 'secret_set',
+  'ask', 'board_read', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
+  'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'ticket_write', 'plan_write', 'ticket_state', 'preview', 'device', 'figma_current',
   'demo_plan', 'demo_step', 'demo_summary', 'release_read', 'release_finish',
 ]
@@ -982,7 +1060,7 @@ const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? [])
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
 /** The tools that work on THE ticket or THE release this session is attached to. */
-const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'ticket_state', 'preview', 'device', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
+const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'ticket_state', 'device', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
 const RELEASE_BOUND = ['release_read', 'release_finish']
 const ATTACHED_TICKET = PHASE === 'ticket' || PHASE === 'cleanup'
 
@@ -992,7 +1070,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: a = {} } = request.params
   if (TOOLS.some((o) => o.name === name) && !ALLOWED.has(name))
     return textResult(`Outil réservé à une autre session que la tienne : ${name}.`, true)
-  if (TICKET_BOUND.includes(name) && !ATTACHED_TICKET)
+  if (TICKET_BOUND.includes(name) && !ATTACHED_TICKET && !(name === 'ticket_write' && a.ticket))
     return textResult(
       `${name} works on the ticket this session carries, and this session carries none. To read another ticket: board_read. To work on one: it has its own session in Jarvis.`,
       true,
@@ -1010,6 +1088,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'ticket_write': {
+      // Another ticket of the project, when the person asks; else the one this session carries.
+      const other = a.ticket ? projectTicket(a.ticket) : null
+      if (a.ticket && !other) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
+      const target = other?.id ?? TICKET
       /* The plan comes back with ticket_read, under « # Plan »: a step that
          rewrites the whole ticket from it must not copy it into the request. */
       const body = String(a.body ?? '').split(/^# Plan[ \t]*$/m)[0].trimEnd()
@@ -1030,11 +1112,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         body,
         titleOf(body),
         now(),
-        TICKET,
+        target,
       )
-      const previousType = readTicket()?.type
+      const previousType = other?.type ?? readTicket()?.type
       if (type && type !== previousType)
-        db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, now(), TICKET)
+        db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, now(), target)
       return textResult(type && type !== previousType ? `Ticket écrit, type changé : ${previousType} → ${type}.` : 'Ticket écrit.')
     }
 
@@ -1069,6 +1151,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return textResult("Refusé : seules les adresses http:// et https:// s'affichent.", true)
       }
       const title = String(a.title ?? '').trim()
+      // A session attached to no ticket: the page opens in Jarvis's browser, beside its conversation.
+      if (!ATTACHED_TICKET) {
+        screenRequest('open-screen', JSON.stringify({ what: 'url', url, project: PROJECT || ticketProject(), session: SESSION }))
+        return textResult(`It's on screen, in Jarvis's browser beside the conversation.`)
+      }
       const existing = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, url)
       if (existing) {
         db.prepare('update preview set title = ?, opened_at = ? where id = ?').run(
@@ -1401,6 +1488,66 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         await new Promise((res) => setTimeout(res, 1000))
       }
       return textResult(`Pas de réponse pour ${name} : fais sans, ou redemande plus tard.`, true)
+    }
+
+    case 'ticket_start': {
+      const t = projectTicket(a.ticket)
+      if (!t) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
+      if (t.id === TICKET) return textResult('That is the ticket this session carries.', true)
+      db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
+        t.id, SESSION, 'start', 'requested', `depuis la session ${PHASE}`, now(),
+      )
+      return textResult(`${displayIdOf(t)} starts: its session opens in Jarvis. Give the person its link, alone on its line: [${displayIdOf(t)} · ${t.title}](jarvis://ticket/${t.id})`)
+    }
+
+    case 'ticket_pr': {
+      const url = String(a.url ?? '').trim()
+      const m = /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/(\d+)/.exec(url)
+      if (!m) return textResult('Refused: a GitHub PR link, https://github.com/<owner>/<repo>/pull/<n>.', true)
+      const t = a.ticket ? projectTicket(a.ticket) : ATTACHED_TICKET ? db.prepare('select * from ticket where id = ?').get(TICKET) : null
+      if (!t) return textResult(a.ticket ? `No ticket ${a.ticket} on this project's board.` : 'Name the ticket: this session carries none.', true)
+      db.prepare("update ticket set pr = ?, pr_url = ?, pr_state = 'OPEN', updated_at = ? where id = ?").run(Number(m[1]), url, now(), t.id)
+      return textResult(`PR #${m[1]} is linked to ${displayIdOf(t)}: the board follows its state.`)
+    }
+
+    case 'project_list': {
+      const rows = db
+        .prepare('select p.name, p.path, (select count(*) from ticket t where t.project = p.path) as tickets from project p order by p.name')
+        .all()
+      if (rows.length === 0) return textResult('Jarvis has no project.')
+      const home = PROJECT || ticketProject()
+      return textResult(rows.map((r) => `${r.name} — ${r.path} — ${r.tickets} ticket(s)${r.path === home ? ' (this session)' : ''}`).join('\n'))
+    }
+
+    case 'screen_open': {
+      const what = String(a.what ?? '')
+      const home = PROJECT || ticketProject()
+      if (what === 'ticket') {
+        const t = projectTicket(a.ticket)
+        if (!t) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
+        screenRequest('open-screen', JSON.stringify({ what, ticket: t.id }))
+        return textResult(`${displayIdOf(t)} is on screen.`)
+      }
+      if (what === 'url') {
+        const url = String(a.url ?? '').trim()
+        if (!/^https?:\/\//i.test(url)) return textResult('Refused: only http:// and https:// addresses open.', true)
+        if (ATTACHED_TICKET) return textResult('In a ticket session, preview shows a page beside the ticket: use it.', true)
+        screenRequest('open-screen', JSON.stringify({ what, url, project: home, session: SESSION }))
+        return textResult("It's on screen, in Jarvis's browser.")
+      }
+      if (what === 'board' || what === 'releases') {
+        screenRequest('open-screen', JSON.stringify({ what, project: home }))
+        return textResult(`The ${what === 'board' ? 'board' : 'releases page'} is on screen.`)
+      }
+      return textResult("Refused: what is 'ticket', 'board', 'releases' or 'url'.", true)
+    }
+
+    case 'notify': {
+      const title = String(a.title ?? '').trim()
+      const body = String(a.body ?? '').trim()
+      if (!title) return textResult('Refused: a title.', true)
+      screenRequest('notify', JSON.stringify({ title, body, project: PROJECT || ticketProject(), ticket: ATTACHED_TICKET ? TICKET : '' }))
+      return textResult('Sent.')
     }
 
     case 'setup_open': {

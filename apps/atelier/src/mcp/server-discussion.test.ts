@@ -42,7 +42,7 @@ afterAll(async () => {
 describe('ticket_create, from a discussion', () => {
   it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'plan_write', 'preview', 'release_finish', 'release_read', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_create', 'ticket_read', 'ticket_state', 'ticket_write'])
+    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'notify', 'plan_write', 'preview', 'project_list', 'release_finish', 'release_read', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
   })
 
   it("refuses a ticket's tool, attached to no ticket, and says where to look", async () => {
@@ -98,5 +98,52 @@ describe('ticket_create, from a discussion', () => {
     const one = await callTool('board_read', { ticket: '1' })
     expect(one.text).toContain('The symptom.')
     expect((await callTool('board_read', { ticket: 'BAS-99' })).isError).toBe(true)
+  })
+})
+
+describe('acting on its environment, from a discussion', () => {
+  it('lists Jarvis\'s projects, its own marked', async () => {
+    const r = await callTool('project_list')
+    expect(r.text).toMatch(/^Basta — \/p\/basta — 2 ticket\(s\) \(this session\)$/)
+  })
+
+  it('rewrites another ticket of the board, its shape checked', async () => {
+    expect((await callTool('ticket_write', { ticket: 'BAS-9', body: '# x' })).isError).toBe(true)
+    const body = '# Pod install fails on CI\n\n## Le symptôme\n\nIt fails.\n\n## Quand c’est réglé\n\nIt passes.'
+    const r = await callTool('ticket_write', { ticket: '1', body })
+    expect(r.isError).toBe(false)
+    expect(db.prepare('select title from ticket where number = 1').get()).toEqual({ title: 'Pod install fails on CI' })
+  })
+
+  it('starts a ticket waiting on the board', async () => {
+    expect((await callTool('ticket_start', { ticket: 'BAS-9' })).isError).toBe(true)
+    const r = await callTool('ticket_start', { ticket: '1' })
+    expect(r.text).toMatch(/jarvis:\/\/ticket\//)
+    const id = (db.prepare('select id from ticket where number = 1').get() as { id: string }).id
+    expect(db.prepare("select ticket from verdict where step = 'start' and ticket = ?").all(id)).toHaveLength(1)
+  })
+
+  it('links a PR opened by hand to a ticket', async () => {
+    expect((await callTool('ticket_pr', { url: 'https://example.com/x' })).isError).toBe(true)
+    expect((await callTool('ticket_pr', { url: 'https://github.com/o/basta/pull/42' })).isError).toBe(true)
+    expect((await callTool('ticket_pr', { ticket: '2', url: 'https://github.com/o/basta/pull/42' })).isError).toBe(false)
+    expect(db.prepare('select pr, pr_url, pr_state from ticket where number = 2').get()).toEqual({
+      pr: 42,
+      pr_url: 'https://github.com/o/basta/pull/42',
+      pr_state: 'OPEN',
+    })
+  })
+
+  it('puts a ticket, the board or a page on screen, and notifies', async () => {
+    expect((await callTool('screen_open', { what: 'ticket', ticket: '2' })).isError).toBe(false)
+    expect((await callTool('screen_open', { what: 'url', url: 'file:///etc/passwd' })).isError).toBe(true)
+    expect((await callTool('screen_open', { what: 'url', url: 'http://localhost:3000' })).isError).toBe(false)
+    expect((await callTool('preview', { url: 'http://localhost:4000' })).isError).toBe(false)
+    expect((await callTool('screen_open', { what: 'board' })).isError).toBe(false)
+    const notes = (db.prepare("select note from verdict where step = 'open-screen' order by id").all() as { note: string }[]).map((r) => JSON.parse(r.note))
+    expect(notes.map((n) => n.what)).toEqual(['ticket', 'url', 'url', 'board'])
+    expect(notes[1]).toMatchObject({ url: 'http://localhost:3000', session: 's1', project: '/p/basta' })
+    expect((await callTool('notify', { title: 'Fini', body: 'La relecture est faite.' })).isError).toBe(false)
+    expect(db.prepare("select count(*) as n from verdict where step = 'notify'").get()).toEqual({ n: 1 })
   })
 })

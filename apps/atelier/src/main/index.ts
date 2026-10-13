@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, dialog, ipcMain, protocol } from 'electron'
+import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
 import { join, extname, basename } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { trustFolder } from './trust.js'
@@ -1660,6 +1660,35 @@ app.whenReady().then(() => {
     for (const r of pendingScreenRequests('open-setup')) {
       markVerdictHandled(r.id)
       toAllWindows('setup:open', r.note)
+    }
+    // A session puts something in front of the person (screen_open, preview outside a ticket).
+    for (const r of pendingScreenRequests('open-screen')) {
+      markVerdictHandled(r.id)
+      try {
+        toAllWindows('screen:open', JSON.parse(r.note))
+      } catch {
+        /* a malformed request opens nothing */
+      }
+    }
+    // A session tells the person, wherever they are (notify): a click brings Jarvis back on it.
+    for (const r of pendingScreenRequests('notify')) {
+      markVerdictHandled(r.id)
+      try {
+        const n = JSON.parse(r.note) as { title: string; body: string; ticket: string; project: string }
+        if (!Notification.isSupported()) continue
+        const note = new Notification({ title: n.title, body: n.body })
+        note.on('click', () => {
+          const w = BrowserWindow.getAllWindows()[0]
+          if (w) {
+            if (w.isMinimized()) w.restore()
+            w.focus()
+          }
+          if (n.ticket) toAllWindows('screen:open', { what: 'ticket', ticket: n.ticket })
+        })
+        note.show()
+      } catch {
+        /* a malformed request tells nothing */
+      }
     }
   }, 1000)
 

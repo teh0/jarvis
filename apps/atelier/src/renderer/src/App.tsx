@@ -93,6 +93,20 @@ export default function App(): React.JSX.Element {
     window.addEventListener('jarvis:open-ticket', open)
     return () => window.removeEventListener('jarvis:open-ticket', open)
   }, [])
+  // A session puts something in front of the person (screen_open): a ticket, the board, the
+  // releases. A web page opens in the discussion's own browser (Chat.tsx).
+  useEffect(
+    () =>
+      window.atelier.onScreenOpen((r) => {
+        if (r.what === 'ticket' && r.ticket) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: r.ticket }))
+        if (r.what === 'board' || r.what === 'releases') {
+          setSettingsOpen(false)
+          setCapture(null)
+          setPage(r.what === 'board' ? 'tickets' : 'releases')
+        }
+      }),
+    [],
+  )
   const importProject = async (): Promise<void> => {
     const f = await window.atelier.setup.pickFolder()
     if (!f) return

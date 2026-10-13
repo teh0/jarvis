@@ -151,3 +151,13 @@ export type Usage = {
   output: number
 }
 
+
+/** What a session puts in front of the person (screen_open, notify, preview outside a ticket). */
+export type ScreenRequest = {
+  what: 'ticket' | 'board' | 'releases' | 'url'
+  ticket?: string
+  url?: string
+  project?: string
+  /** the Claude session that asked: a page opens beside its own conversation */
+  session?: string
+}

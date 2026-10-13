@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode } from '../shared/types.js'
+import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode, ScreenRequest } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
@@ -345,6 +345,12 @@ const atelier = {
     const h = (_e: unknown, project: string): void => f(project)
     ipcRenderer.on('setup:open', h)
     return () => ipcRenderer.off('setup:open', h)
+  },
+  /** A session puts something in front of the person: a ticket, the board, the releases, a web page. */
+  onScreenOpen: (f: (r: ScreenRequest) => void): (() => void) => {
+    const h = (_e: unknown, r: ScreenRequest): void => f(r)
+    ipcRenderer.on('screen:open', h)
+    return () => ipcRenderer.off('screen:open', h)
   },
   onDraftChange: (
     f: (id: string, d: Draft) => void,

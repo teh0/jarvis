@@ -128,6 +128,14 @@ export default function Chat({
       return opened.panes.length === 1 ? splitView(opened, 'browser', 'right') : opened
     })
   }
+  // A page the discussion shows (screen_open, preview): in its browser, beside it.
+  useEffect(
+    () =>
+      window.atelier.onScreenOpen((r) => {
+        if (r.what === 'url' && r.url && (!r.session || r.session === d?.session)) openInside(r.url)
+      }),
+    [d?.session],
+  )
   // ⌘\ splits or merges, as on a ticket.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
