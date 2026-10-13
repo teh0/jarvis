@@ -322,8 +322,8 @@ filet, blocs de code à 12 / 18. Largeur de lecture `.mesure` : 72 ch, alignée 
 **Diff** — `Changes.tsx`, sur le modèle de « Files changed » d'une PR GitHub [11][22] et de la
 recommandation 13 de la recherche ; le même onglet Modifs sur un ticket et dans une discussion. Les
 totaux sont dans l'en-tête du ticket. En haut, la section des commits (en-tête collant de 32 px sur
-`muted`, « Commits 1 … depuis main »), qui se replie d'un clic sur son en-tête (chevron, choix
-retenu) ; dessous, deux colonnes :
+`muted`, « Commits 1 … depuis main »), repliée au départ, qui s'ouvre d'un clic sur son en-tête (chevron,
+choix retenu) ; dessous, deux colonnes :
 - un commit = une ligne de 32 px : icône, hash court copiable (hash complet copié), message,
   temps relatif ;
 - **à droite, l'arbre des fichiers changés** (288 px, `surface-panneau`, filet à gauche), en

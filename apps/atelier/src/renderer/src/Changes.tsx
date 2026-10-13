@@ -21,12 +21,12 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
   const [d, setD] = useState<BranchDiff | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [picked, setPicked] = useState('')
-  // The commits fold away to leave the diff the room; the choice is kept for the next screens.
+  // The commits start folded, leaving the diff the room; opened, they stay open for the next screens.
   const [commitsOpen, setCommitsOpen] = useState(() => {
     try {
-      return localStorage.getItem('jarvis.changes.commits') !== 'closed'
+      return localStorage.getItem('jarvis.changes.commits') === 'open'
     } catch {
-      return true
+      return false
     }
   })
   const toggleCommits = (): void =>
