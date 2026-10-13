@@ -169,7 +169,8 @@ describe('swimlanes: one line per phase, time from left to right', () => {
     for (const x of l.segments) expect(x.x2 - x.x1).toBeGreaterThanOrEqual(16)
     expect(seg('plan').x1).toBeLessThan(seg('code').x1)
     expect(seg('code2').x1).toBeGreaterThan(seg('review').x1)
-    expect(seg('foundation').x1).toBe(seg('demo').x1)
+    // sent together: side by side, not one inside the other
+    expect(seg('demo').x1 - seg('foundation').x1).toBe(14)
     expect(l.width).toBeGreaterThanOrEqual(Math.max(...l.segments.map((x) => x.x2)))
   })
 

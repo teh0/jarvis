@@ -374,7 +374,20 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
         ))}
       </div>
       <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto">
-        <svg width={width} height={height} className="block" aria-hidden>
+        <svg width={width} height={height} className="block min-w-full" aria-hidden>
+          {/* Each phase's line drawn faintly across, like guitar strings: the passages play on them. */}
+          {lanes.rows.map((step, i) => (
+            <line
+              key={step}
+              x1={0}
+              x2="100%"
+              y1={yOf(i)}
+              y2={yOf(i)}
+              stroke={phaseColor(step)}
+              strokeOpacity={0.22}
+              strokeWidth={1}
+            />
+          ))}
           {/* Jarvis's line, up to now: it grows with the session. */}
           <line x1={PAD - 6} x2={PAD + lanes.now} y1={MAIN_Y} y2={MAIN_Y} strokeWidth={7} strokeLinecap="round" className="stroke-foreground/55" />
           {running && !flat && <circle cx={PAD + lanes.now} cy={MAIN_Y} r={6} className="animate-pulse fill-foreground/70" />}

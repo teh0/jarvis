@@ -123,7 +123,23 @@ const FLAT_GAP = 14
  * is dropped: each passage gets the same width, in the order they started, passages sent together
  * sharing a place — a macro view of the back-and-forths.
  */
+/** Passages sent together start side by side, this far apart, rather than nested in each other. */
+const SIDE_BY_SIDE = 14
+
 export function swimlanes(ps: Passage[], o: { now?: number; flat?: boolean } = {}): Lanes {
+  const lanes = rawLanes(ps, o)
+  // Two passages leaving Jarvis at the same place would draw one inside the other: the later ones
+  // in the group shift right, so they read as parallel branches.
+  const seen = new Map<number, number>()
+  const segments = lanes.segments.map((x) => {
+    const n = seen.get(x.x1) ?? 0
+    seen.set(x.x1, n + 1)
+    return n === 0 ? x : { ...x, x1: x.x1 + n * SIDE_BY_SIDE, x2: x.x2 + n * SIDE_BY_SIDE }
+  })
+  return { ...lanes, segments, width: Math.max(lanes.width, ...segments.map((x) => x.x2)) }
+}
+
+function rawLanes(ps: Passage[], o: { now?: number; flat?: boolean }): Lanes {
   const rows = PHASES.map((x) => x.step).filter((step) => ps.some((p) => p.step === step))
   if (ps.length === 0) return { rows, segments: [], width: 0, now: 0 }
   const row = (p: Passage): number => rows.indexOf(p.step)
