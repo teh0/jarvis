@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import AppSidebar, { type Page } from './AppSidebar'
 import { Releases } from './Release'
+import { PageContainer } from '@/components/design/page'
 import { ThemeToggle } from '@/components/theme'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -316,19 +317,17 @@ export default function App(): React.JSX.Element {
 
           {/* A project is a work object, not a setting: it has its page in the rail. */}
           {page === 'releases' && (
-            <div className="w-full px-8 py-6">
-              <div className="mx-auto max-w-[960px]">
-                <Releases projects={projects ?? []} />
-              </div>
-            </div>
+            <PageContainer>
+              <Releases projects={projects ?? []} />
+            </PageContainer>
           )}
           {page === 'budget' && (
-            <div className="w-full px-8 py-6">
+            <PageContainer>
               <Budget />
-            </div>
+            </PageContainer>
           )}
           {page === 'projects' && (
-            <div className="w-full px-8 py-6">
+            <PageContainer>
               <Projects
                 projects={projects ?? []}
                 openAdd={() => void importProject()}
@@ -340,7 +339,7 @@ export default function App(): React.JSX.Element {
                   window.atelier.remove(path)
                 }}
               />
-            </div>
+            </PageContainer>
           )}
 
           {page === 'chat' && (

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
 import { cn } from 'cn'
+import { PageContainer } from '@/components/design/page'
 import { StateLabel } from '@/components/design/state'
 import { TypeIcon } from '@/components/design/type'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
@@ -44,7 +45,7 @@ const SECTIONS: { id: SectionId; title: string; group: string }[] = [
   { id: 'editors', title: t('settings.sections.editors'), group: t('settings.groups.machine') },
 ]
 
-/** Data pages: they take the full width. */
+/** Data pages: the wide page container. */
 const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp']
 
 export default function Settings({
@@ -99,10 +100,8 @@ export default function Settings({
       </nav>
 
       <main className="min-h-0 flex-1 overflow-y-auto">
-        {/* Two widths. A page of simple settings keeps a reading width,
-            aligned left against the menu; a data page (a project: scopes, MCP
-            servers, Figma) takes the full width, like a table. */}
-        <div className={cn('w-full px-8 py-6', !FULL_WIDTH_SECTIONS.includes(section) && 'max-w-[720px]')}>
+        {/* The page container every page shares; a data page (the MCP inventory) gets the wide one. */}
+        <PageContainer wide={FULL_WIDTH_SECTIONS.includes(section)}>
           {section === 'mcp' &&
             (survey ? <McpInventory inv={survey} /> : <p className="text-ui text-muted-foreground">{t('app.loadingMcp')}</p>)}
           {section === 'appearance' && <AppearanceSection />}
@@ -126,7 +125,7 @@ export default function Settings({
           )}
           {section === 'editors' && <EditorsSection />}
           {section === 'jarvis' && <JarvisSection />}
-        </div>
+        </PageContainer>
       </main>
     </div>
   )

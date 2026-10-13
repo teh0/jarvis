@@ -326,6 +326,12 @@ tâche) se dessine sur la ligne de cette phase : un trait fin à sa couleur, de 
 passage reste la phase au travail. Sa phase se lit dans le skill qu'il charge, sinon dans sa
 description. Au survol : ce qu'il faisait, sa durée, ses jetons.
 
+**Conteneur de page** — `PageContainer` (`components/design/page.tsx`), le même pour toutes les
+pages hors surfaces de travail (Livraisons, Projets, Budget, Réglages) : les marges de la page, puis
+le contenu centré à 960 px ; `wide` (1 280 px, centré aussi) pour un tableau de données qui a besoin
+de place (l'inventaire MCP). Le tableau des tickets, la discussion et l'écran d'un ticket sont des
+surfaces de travail : pleine largeur.
+
 **Discussion** — `Chat.tsx`. Sous l'en-tête, les onglets et les moitiés **du ticket**, même logique
 (`shared/layout.ts`) et même écran (`TabPane` de `Dock.tsx`) : deux vues, Session (le terminal, jamais
 démonté) et Modifs (ce qui attend dans le dossier du projet, compté sur l'onglet). On scinde comme sur
