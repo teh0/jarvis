@@ -55,6 +55,16 @@ Un message d'échec qui demande une décision (une PR refusée, un lancement en 
 retirée », comme sur GitHub et Zed [22]. Ils ne servent qu'au diff, toujours doublés du signe `+`
 ou `−`, sur un fond discret (12 % en sombre, un voile pâle en clair).
 
+**Les phases, seconde exception.** Une session de ticket passe par cinq phases ; chacune a sa
+couleur (`--phase-plan`, `--phase-implement`, `--phase-review`, `--phase-foundation`,
+`--phase-demo`) : violet, sarcelle, mauve, terre, olive. Elles ne disent pas un état : elles disent
+« ce morceau-là appartient à telle phase ». Elles ne servent qu'à deux endroits : le **graphe du
+journal** (chaque passage dans une phase est une branche qui quitte le tronc de la session puis y
+revient, comme `git log --graph`) et la **jauge des tokens** (ce que chaque phase a mis dans le
+contexte). Toujours avec le nom de la phase à côté (« Plan s'ouvre ») ou au survol. Elles sont
+sourdes (chroma ≤ 0,09) et loin des cinq tons d'état : pas de bleu (actif), pas d'ambre (t'attend),
+pas de vert franc (succès), pas de rouge (échec). Le tronc reste gris (`--trait`).
+
 **Jamais la couleur seule** [12][15][24][32] : un état s'affiche avec son icône **et** son mot.
 L'icône seule n'est permise que dans une ligne dense dont le mot est déjà lu juste au-dessus
 (l'en-tête de son groupe) ; elle garde alors son mot en info-bulle et pour les lecteurs d'écran.

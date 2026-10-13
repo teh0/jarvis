@@ -73,6 +73,16 @@
   --diff-retrait-fond: #fcecec;
   --diff-retrait-texte: #c11f2a;
 
+  /* Les cinq phases d'un ticket : la seconde exception (langage.md). Elles ne
+     servent qu'au graphe du journal et à la jauge des tokens, toujours avec le
+     nom de la phase à côté ou au survol. Sourdes (chroma ≤ 0,09), et loin des
+     tons d'état : ni bleu, ni ambre, ni vert franc, ni rouge. */
+  --phase-plan: oklch(0.58 0.09 295);        /* violet */
+  --phase-implement: oklch(0.58 0.075 190);  /* sarcelle */
+  --phase-review: oklch(0.58 0.09 345);      /* mauve */
+  --phase-foundation: oklch(0.56 0.05 55);   /* terre */
+  --phase-demo: oklch(0.62 0.075 105);       /* olive */
+
   /* Anciens noms, branchés sur les tons d'état : les écrans de la vague 2
      continuent de marcher en attendant d'être repris. */
   --succes: var(--etat-succes);
@@ -142,6 +152,12 @@
   --diff-ajout-texte: #56d364;
   --diff-retrait-fond: rgb(248 81 73 / 0.12);
   --diff-retrait-texte: #ff7b72;
+
+  --phase-plan: oklch(0.72 0.09 295);
+  --phase-implement: oklch(0.72 0.075 190);
+  --phase-review: oklch(0.72 0.09 345);
+  --phase-foundation: oklch(0.7 0.05 55);
+  --phase-demo: oklch(0.74 0.075 105);
 
   --succes-fond: #12261a;
 
@@ -230,6 +246,11 @@
   --color-diff-ajout-texte: var(--diff-ajout-texte);
   --color-diff-retrait-fond: var(--diff-retrait-fond);
   --color-diff-retrait-texte: var(--diff-retrait-texte);
+  --color-phase-plan: var(--phase-plan);
+  --color-phase-implement: var(--phase-implement);
+  --color-phase-review: var(--phase-review);
+  --color-phase-foundation: var(--phase-foundation);
+  --color-phase-demo: var(--phase-demo);
 
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "Google Sans Code", ui-monospace, monospace;
