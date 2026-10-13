@@ -9,9 +9,15 @@ import { ProjectIcon } from '@/components/design/projectIcon'
 import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
+import Changes from './Changes'
+import { RepoTree } from './RepoPanel'
+import { cn } from 'cn'
 import QuestionDialog from './QuestionDialog'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
+
+/** The discussion's tabs: its terminal, and what it changed in the project's folder, as on a ticket. */
+type ChatTab = 'session' | 'changes' | 'files'
 
 /** What the page shows: a project's current discussion, a past one, or a fresh one. `n` makes a repeat count. */
 export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number }
@@ -67,6 +73,21 @@ export default function Chat({
     const timer = setInterval(read, 5000)
     return () => clearInterval(timer)
   }, [d?.session])
+
+  // The discussion writes in the project's own folder: what's waiting there (commits not pushed,
+  // changes not committed) is counted on the Modifs tab, so it shows without opening it.
+  const [tab, setTab] = useState<ChatTab>('session')
+  const [waiting, setWaiting] = useState(0)
+  const cwd = d?.cwd ?? ''
+  useEffect(() => {
+    setWaiting(0)
+    if (!cwd) return
+    const read = (): void =>
+      void window.atelier.repoBranchDiff(cwd).then((r) => setWaiting(r ? r.commits.length + r.uncommitted.length : 0))
+    read()
+    const timer = setInterval(read, 5000)
+    return () => clearInterval(timer)
+  }, [cwd])
 
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -137,13 +158,58 @@ export default function Chat({
           <span className="text-muted-foreground">{failure}</span>
         </div>
       )}
-      <div className="min-h-0 flex-1 bg-surface-panneau">
+      {/* The tabs, drawn like a ticket's (Dock.tsx): the active one takes the content's background. */}
+      <nav className="flex h-9 shrink-0 items-stretch gap-0.5 bg-surface-panneau shadow-[inset_0_-1px_0_var(--border)]">
+        {(
+          [
+            ['session', t('ticketCapture.session')],
+            ['changes', t('layout.documents.changes')],
+            ['files', t('layout.documents.files')],
+          ] as const
+        ).map(([id, name], k) => (
+          <div
+            key={id}
+            className={cn(
+              'flex shrink-0 items-center px-0.5 pb-px',
+              tab === id &&
+                (k === 0
+                  ? 'bg-surface-travail shadow-[inset_-1px_0_0_var(--border)]'
+                  : 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => setTab(id)}
+              aria-current={tab === id}
+              className={cn(
+                'flex h-7 items-center gap-1.5 rounded px-2 text-ui leading-none transition-colors hover:bg-accent',
+                tab === id ? 'font-medium text-foreground' : 'text-muted-foreground',
+              )}
+            >
+              {name}
+              {id === 'changes' && waiting > 0 && <span className="font-mono text-note text-muted-foreground">{waiting}</span>}
+            </button>
+          </div>
+        ))}
+      </nav>
+      {/* The terminal stays mounted behind the other tabs: switching never cuts the session. */}
+      <div className={cn('min-h-0 flex-1 bg-surface-panneau', tab !== 'session' && 'hidden')}>
         {d?.alive ? (
           <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project.name} type="feature" active session={d.session} />
         ) : (
           <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
         )}
       </div>
+      {tab === 'changes' && cwd && (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <Changes cwd={cwd} />
+        </div>
+      )}
+      {tab === 'files' && cwd && (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <RepoTree cwd={cwd} />
+        </div>
+      )}
 
       {openAsk &&
         (() => {
