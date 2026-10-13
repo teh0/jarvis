@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest'
+import type { ThreadEvent } from './thread.js'
+import { structureChapters } from './readable.js'
+import { layoutTrack, passages, phaseTrack, weightOf } from './passages.js'
+
+const at = (m: number, s = 0): string => `2026-10-13T10:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.000Z`
+const ms = (m: number, s = 0): number => Date.parse(at(m, s))
+const skill = (m: number, name: string): ThreadEvent => ({ at: at(m), agent: 'main', kind: 'skill', text: `jarvis:${name}` })
+const bash = (m: number): ThreadEvent => ({ at: at(m), agent: 'main', kind: 'bash', text: 'npm test' })
+const launched = (m: number, agent: string, description: string, s = 0): ThreadEvent => ({
+  at: at(m, s),
+  agent,
+  kind: 'launched',
+  text: 'lancé',
+  description,
+  model: 'sonnet',
+})
+const finished = (m: number, agent: string, result: string, tokens: number): ThreadEvent => ({
+  at: at(m),
+  agent,
+  kind: 'finished',
+  text: 'fini',
+  result,
+  tokens,
+})
+
+const STAGES = { plan: 'Plan', implement: 'Code', review: 'Relecture', tdd: 'tdd' }
+const SUBAGENTS = { Relecture: 'Relecture', Fondation: 'Fondation', Scénario: 'Démo' }
+const chaptersOf = (events: ThreadEvent[], busy = false) =>
+  structureChapters(events, { stageLabels: STAGES, subagentStages: SUBAGENTS, orchestrators: ['jarvis:ticket'], busy })
+
+describe('passages', () => {
+  it('one per passage through a phase, numbered when the session comes back to it', () => {
+    const c = chaptersOf([skill(0, 'ticket'), skill(1, 'plan'), skill(5, 'implement'), skill(20, 'review'), skill(25, 'implement'), bash(30)])
+    const p = passages(c, ms(59))
+    expect(p.map((x) => [x.label, x.round])).toEqual([
+      ['Plan', 1],
+      ['Code', 1],
+      ['Relecture', 1],
+      ['Code', 2],
+    ])
+    expect(p.map((x) => x.duration / 60_000)).toEqual([4, 15, 5, 5])
+    expect(p.every((x) => !x.inProgress)).toBe(true)
+  })
+
+  it('a skill loaded mid-step stays in its passage', () => {
+    const c = chaptersOf([skill(1, 'plan'), skill(5, 'implement'), skill(8, 'tdd'), bash(12)])
+    expect(passages(c, ms(59)).map((x) => [x.label, x.duration / 60_000])).toEqual([
+      ['Plan', 4],
+      ['Code', 7],
+    ])
+  })
+
+  it('the passage at work runs until now', () => {
+    const c = chaptersOf([skill(1, 'plan'), skill(5, 'implement')], true)
+    const last = passages(c, ms(9)).at(-1)
+    expect(last).toMatchObject({ label: 'Code', inProgress: true, duration: 4 * 60_000 })
+  })
+
+  it('keeps its subagents and what they spent', () => {
+    const c = chaptersOf([
+      skill(1, 'implement'),
+      launched(2, 'implement·1', 'Implement task 1'),
+      finished(6, 'implement·1', 'Fait.', 40_000),
+      launched(6, 'implement·2', 'Implement task 2'),
+      finished(9, 'implement·2', 'Fait.', 2_000),
+    ])
+    const [code] = passages(c, ms(59))
+    expect(code.cards.map((x) => x.name)).toEqual(['implement·1', 'implement·2'])
+    expect(code.tokens).toBe(42_000)
+    expect(passages(chaptersOf([skill(1, 'plan')]), ms(2))[0].tokens).toBeNull()
+  })
+
+  it('a subagent still at work keeps its passage open past the next one', () => {
+    const c = chaptersOf([skill(1, 'implement'), launched(40, 'foundation·1', 'Fondation'), launched(40, 'scenario·1', 'Scénario', 20)])
+    const p = passages(c, ms(50))
+    expect(p.map((x) => [x.label, x.inProgress])).toEqual([
+      ['Code', false],
+      ['Fondation', true],
+      ['Démo', true],
+    ])
+    expect(p[1].end).toBe(ms(50))
+  })
+})
+
+describe('layoutTrack', () => {
+  it('one slot per passage, in time order', () => {
+    const c = chaptersOf([skill(1, 'plan'), skill(5, 'implement'), skill(20, 'review'), skill(25, 'implement'), bash(30)])
+    const t = phaseTrack(c, ms(59))
+    expect(t.stacked).toBe(false)
+    expect(t.slots.map((s) => `${s.above.label}${s.above.round > 1 ? ` ⟳${s.above.round}` : ''}`)).toEqual([
+      'Plan',
+      'Code',
+      'Relecture',
+      'Code ⟳2',
+    ])
+  })
+
+  it('subagents sent together share a slot, one above the line and one below', () => {
+    const c = chaptersOf([
+      skill(1, 'implement'),
+      launched(40, 'foundation·1', 'Fondation'),
+      launched(40, 'scenario·1', 'Scénario', 20),
+      finished(44, 'foundation·1', 'Fondation à jour.', 1_000),
+      finished(52, 'scenario·1', 'Démo : 6/6 vérifiées.', 1_000),
+    ])
+    const t = phaseTrack(c, ms(59))
+    expect(t.stacked).toBe(true)
+    expect(t.slots.map((s) => [s.above.label, s.below?.label])).toEqual([
+      ['Code', undefined],
+      ['Fondation', 'Démo'],
+    ])
+    // The slot is as wide as the longer of the two (12 min, the demo).
+    expect(t.slots[1].weight).toBe(weightOf(12 * 60_000 - 20_000))
+  })
+
+  it('back to back is not together: the first must still run when the second starts', () => {
+    const c = chaptersOf([skill(1, 'plan'), skill(1, 'implement')])
+    expect(phaseTrack(c, ms(59)).slots).toHaveLength(2)
+  })
+
+  it('no chapter, no slot', () => {
+    expect(layoutTrack([])).toEqual({ slots: [], stacked: false })
+  })
+})
+
+describe('weightOf', () => {
+  it('grows with the root of the minutes, from half a minute up', () => {
+    expect(weightOf(0)).toBe(weightOf(30_000))
+    expect(weightOf(4 * 60_000)).toBe(2)
+    expect(weightOf(16 * 60_000)).toBe(4)
+  })
+})
