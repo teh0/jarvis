@@ -317,7 +317,9 @@ export default function App(): React.JSX.Element {
           {/* A project is a work object, not a setting: it has its page in the rail. */}
           {page === 'releases' && (
             <div className="w-full px-8 py-6">
-              <Releases projects={projects ?? []} />
+              <div className="mx-auto max-w-[960px]">
+                <Releases projects={projects ?? []} />
+              </div>
             </div>
           )}
           {page === 'budget' && (
