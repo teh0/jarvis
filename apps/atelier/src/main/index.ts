@@ -1223,7 +1223,7 @@ app.whenReady().then(() => {
 
   /**
    * Open a project's discussion or setup, or hand back the one already
-   * running. The discussion reads the repo and creates tickets when told; the
+   * running. The discussion works in the project folder with full rights, and creates tickets when told; the
    * setup writes the foundation with you, in its own worktree on `jarvis/setup`.
    */
   /** A setup asked as a revision: the foundation exists, the AI rereads each piece against today's code. */
@@ -1301,14 +1301,11 @@ app.whenReady().then(() => {
             ...(resuming ? ['--resume', session] : ['--session-id', session]),
             '--append-system-prompt',
             [projectSessionRole(kind, p.name), subProjectsRole(scopesOf(project)), figma.note].filter(Boolean).join('\n\n'),
-            // The discussion reads; the deny rule keeps the repo untouched. The
-            // setup writes its pieces, in its own worktree.
-            '--allowedTools',
-            kind === 'setup'
-              ? 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion'
-              : 'Read,Grep,Glob,Bash,Agent,Skill,AskUserQuestion',
+            // Both write: the setup its pieces, in its own worktree; the discussion, in the
+            // project's folder, whatever the person asks (decided with Theo, 2026-10-13).
+            '--allowedTools', 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion',
             '--add-dir', draft.folderOf(folderId),
-            '--settings', draft.settingsFile(folderId, kind === 'setup', kind),
+            '--settings', draft.settingsFile(folderId, true, kind),
             '--mcp-config',
             draft.mcpConfig(
               folderId,
