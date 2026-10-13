@@ -11,8 +11,8 @@
  * twice counts once. Without patterns, the card only says "entretien",
  * "en cours" or "fini".
  *
- * `demo` doesn't come from the workflow: the atelier sets it when the code is
- * done and the ticket's demo is queued or running (`shared/demo.ts`).
+ * `demo` doesn't come from the workflow: the atelier sets it when the ticket
+ * has a test plan to test, or its AI demo runs (`shared/demo.ts`).
  */
 import { t } from './i18n/index.js'
 

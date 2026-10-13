@@ -16,12 +16,10 @@
     "sessionNames": {
       "cleanup": "Mise au propre",
       "workflow": "Workflow",
-      "demo": "Démo",
       "ticket": "Session"
     },
     "afterStop": {
       "workflow": "Le ticket passe « à vérifier ». Les commits et le dossier de travail restent.",
-      "demo": "Les étapes déjà jouées restent dans l’onglet Démo.",
       "cleanup": "Ce qui est déjà écrit dans le ticket reste.",
       "ticket": "Le parcours s’arrête ici et le ticket t’attend. Sa conversation reste : « Lancer » ou « Reprendre la conversation » la rouvre."
     },
@@ -66,13 +64,9 @@
       "answer": "Répondre"
     },
     "demo": {
-      "failedTwice": "La démo a échoué deux fois",
       "blocked": "La démo est bloquée",
       "step": "Étape {{n}} — {{text}}",
-      "see": "Voir la démo",
-      "stoppedTitle": "La démo s’est arrêtée en route",
-      "stoppedDetail": "Sa session a rendu la main sans rapporter toutes ses étapes.",
-      "seeSession": "Voir la session"
+      "see": "Voir la démo"
     },
     "launch": {
       "title": "Lancer le workflow {{name}} sur ce ticket",
@@ -133,7 +127,6 @@
       "stopWorkflow": "Arrêter le workflow…",
       "ship": "Valider et ouvrir la PR…",
       "openPr": "Ouvrir la PR #{{number}} sur GitHub",
-      "launchDemo": "Lancer la démo maintenant",
       "answer_one": "Répondre à la question",
       "answer_other": "Répondre aux {{count}} questions",
       "openFigma": "Ouvrir Figma",
@@ -169,7 +162,6 @@
       "startOver": "Recommencer à neuf"
     },
     "empty": {
-      "demoClosed": "La session de démo est close. Ses étapes sont dans l’onglet Démo.",
       "preparingWorktree": "Préparation du dossier de travail…",
       "noSession": "Pas de session ouverte.",
       "noCleanup": "Pas encore de mise au propre pour ce ticket.",
@@ -336,21 +328,6 @@
     "starting": "La discussion démarre…",
     "switchProject": "Changer de projet",
     "untitled": "Nouvelle discussion"
-  },
-  "stepAnswer": {
-    "banner": "{{step}} t’attend",
-    "answer": "Répondre",
-    "title": "{{step}} attend ta réponse",
-    "hint": "Ta réponse va dans le ticket, sous son propre titre ; l’étape repart de là.",
-    "placeholder": "Ta réponse, comme tu la dirais : les choix, les cas, ce qui compte.",
-    "send": "Répondre et relancer",
-    "noNote": "L’étape n’a rien précisé : regarde sa session.",
-    "step": {
-      "plan": "La mise au point",
-      "implement": "Le code",
-      "review": "La relecture",
-      "foundation": "La fondation"
-    }
   },
   "discussions": {
     "title": "Discussions",
@@ -872,7 +849,6 @@
   "demo": {
     "attemptState": {
       "toTest": "À tester",
-      "queued": "En file",
       "running": "En cours",
       "passed": "Passée",
       "failed": "Échec",
@@ -884,7 +860,6 @@
       "ok": "Vérifiée"
     },
     "reading": "Lecture de la démo…",
-    "launchNow": "Lancer la démo maintenant",
     "toTest": {
       "intro": "Suis chaque étape sur l'appareil, et dis si ça marche.",
       "aiDemo": "Lancer la démo IA",
@@ -894,7 +869,6 @@
       "notePlaceholder": "Ce que tu as vu, puis Entrée",
       "left": "{{left}} à cocher"
     },
-    "relaunch": "Relancer la démo",
     "origin": {
       "code": "après le code",
       "fix": "après la correction",
@@ -902,24 +876,17 @@
       "reply": "après ta réponse",
       "session": "demandée dans la session"
     },
-    "reply": "Répondre à la démo",
-    "replyTitle": "Répondre à la démo",
-    "replyHint": "Ta réponse rouvre sa conversation : elle en tient compte et rejoue. Tu pourras continuer à lui parler dans sa session.",
-    "replyPlaceholder": "Ex. : utilise la base de staging, ses accès sont dans les secrets du projet.",
-    "yourReply": "Ta réponse",
     "why": "Pourquoi",
     "yourMove": "À faire de ton côté",
     "scenario": "Le scénario",
     "gesture": "Geste",
     "hasScreenshot": "Capture",
-    "none": "Pas encore de démo. Elle se lance seule quand le workflow a fini le code.",
+    "none": "Pas encore de démo. La session écrit le scénario de test avant de te passer le ticket.",
     "step": "Étape {{n}} · {{action}}",
     "screenshotAlt": "Capture de l'étape {{n}}",
-    "queuedRank": "En file, {{rank}}",
     "attempt": "Tentative {{n}}",
     "finishedAt": "finie {{date}}",
     "planning": "La session lit le ticket et la fiche du projet, puis écrit son plan de vérification.",
-    "queuedNote": "Une seule démo tourne à la fois : celle-ci partira dès que la précédente aura fini.",
     "expected": "Attendu",
     "seen": "Vu",
     "enlarge": "Agrandir la capture",
@@ -937,13 +904,9 @@
       "releaseProcess": "Livraison",
       "releaseProcessHelp": "Comment ce projet part en prod, partie par partie : ce que l’agent fait seul, ce qu’il te demande, quand c’est fini, le numéro de version et sa règle, le ton des notes de store."
     },
-    "ordinalFirst": "1re",
-    "ordinal": "{{n}}e",
     "progress": {
       "demo": "démo",
       "toTest": "à tester {{done}}/{{total}}",
-      "queued": "démo · en file",
-      "queuedRank": "démo · en file, {{rank}}",
       "steps": "démo {{done}}/{{total}}",
       "stepBlocked": "démo · étape {{n}} bloquée",
       "stepFailed": "démo · étape {{n}} ratée",
@@ -1241,7 +1204,6 @@
     },
     "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
     "noWorktree": "Le ticket n'a pas de dossier de travail.",
-    "noWorktreeYet": "Le ticket n'a pas encore de dossier de travail.",
     "noBranch": "Le dossier de travail n’est sur aucune branche.",
     "skill": {
       "started": "La session démarre.",
@@ -1249,14 +1211,10 @@
       "readingTest": "La session lit ton test."
     },
     "demo": {
-      "ticketGone": "Le ticket a disparu.",
-      "notStarted": "La session de démo n'a pas démarré : {{error}}",
       "notToTest": "Ce ticket n'est pas à tester.",
       "anotherRunning": "Une autre démo tourne déjà : une seule à la fois.",
       "stepsLeft": "Il reste des étapes à cocher.",
-      "stoppedEarly": "La session de démo s'est arrêtée avant d'avoir rapporté toutes ses étapes.",
-      "replyKickoff": "La personne répond à ce que tu as constaté à la tentative {{attempt}} :\n\n{{reply}}\n\nC'est une nouvelle tentative. Si sa réponse est une question, réponds-lui d'abord ici. Sinon, tiens-en compte : réécris le plan avec demo_plan s'il le faut, rejoue les étapes avec demo_step, et termine par demo_summary si une étape n'est pas ok.",
-      "alreadyRunning": "La démo de ce ticket tourne déjà."
+      "stoppedEarly": "La session du ticket s'est arrêtée avant que la démo IA ait rapporté toutes ses étapes."
     },
     "release": {
       "sessionEnded": "La session s’est arrêtée avant la fin.",
@@ -1266,6 +1224,7 @@
     },
     "sessions": {
       "demo": "Démo",
+      "ticket": "Session du ticket",
       "cleanup": "Mise au propre",
       "workflow": "Workflow « {{name}} »"
     },

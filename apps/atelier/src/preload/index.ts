@@ -199,8 +199,8 @@ const atelier = {
   /** Launch the ticket's workflow: one session, chaining its sheet's skills. */
   startWorkflow: (id: string, workflow?: string): Promise<{ ok: boolean; reason: string }> =>
     ipcRenderer.invoke('ticket:start', id, workflow),
-  /** The ticket's demo: its attempts, most recent first, and its rank in the queue. */
-  demo: (ticket: string): Promise<{ skill: boolean; queueRank: number | null; attempts: DemoAttempt[] }> =>
+  /** The ticket's demo: its attempts, most recent first. */
+  demo: (ticket: string): Promise<{ skill: boolean; attempts: DemoAttempt[] }> =>
     ipcRenderer.invoke('demo:read', ticket),
   /** The top of a ticket session's readable view: its declared state, its spells, the skills it has. */
   ticketSpells: (
@@ -218,11 +218,6 @@ const atelier = {
     ipcRenderer.invoke('demo:mark', ticket, stepId, status, note),
   /** Every step ticked: the result goes to the ticket session. */
   ticketTestResult: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:testResult', ticket),
-  /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */
-  demoReply: (ticket: string, text: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('demo:reply', ticket, text),
-  startDemo: (ticket: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('demo:start', ticket),
   /** A project's sheet, null until someone writes it. */
   projectSheet: (project: string): Promise<ProjectSheet | null> => ipcRenderer.invoke('projectSheet:read', project),
   writeProjectSheet: (

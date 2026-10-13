@@ -4,23 +4,12 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { open, dbPath } from './db.js'
 import {
-  closeDemo,
-  demoRole,
   sheetHistory,
   revertChange,
-  startDemo,
-  activeDemos,
-  demosOf,
   writeProjectSheet,
   writeSheetPart,
-  demoStepsOf,
   projectSheet,
-  enqueueDemo,
-  jumpQueue,
-  enqueueReply,
-  requeueInterrupted,
 } from './demo.js'
-import { nextDemo } from '../shared/demo.js'
 
 // The method is read from the plugin, which only Electron can locate.
 vi.mock('./plugin.js', () => ({ method: () => [] }))
@@ -92,78 +81,5 @@ describe('the sheet history', () => {
     ).run()
     revertChange((d.prepare("select id from sheet_history where field = 'url'").get() as { id: number }).id)
     expect(sheetHistory('/u')[0].field).toBe('url')
-  })
-})
-
-describe('the demo role', () => {
-  it('carries the atelier rule: do not break those who already have the product', () => {
-    expect(demoRole(null)).toMatch(/ceux qui l'utilisent déjà/)
-  })
-  it('carries its parts of the sheet: Lancer, Voir, Entrer, Vérifier, the guardrails', () => {
-    const c = demoRole({
-      launch: 'flutter run',
-      view: 'Simulateur iOS',
-      sign_in: 'compte test',
-      verify: 'flutter test',
-      guardrails: 'Aucun paiement réel.',
-      release_process: 'Tag',
-    })
-    for (const x of ['Lancer :\nflutter run', 'Voir :\nSimulateur iOS', 'Entrer :\ncompte test', 'Vérifier :\nflutter test', 'Aucun paiement réel.'])
-      expect(c).toContain(x)
-    expect(c).not.toContain('Livraison :')
-  })
-})
-
-describe('the demo queue, in the database', () => {
-  it('survives a restart: the interrupted demo goes back to the front, from scratch', () => {
-    const a = enqueueDemo('ta', 1)
-    enqueueDemo('tb', 1)
-    startDemo(a, 's-a')
-    open(dbPath())
-      .prepare("insert into demo_step (demo, n, action, expected, status) values (?, 1, 'x', 'y', 'ok')")
-      .run(a)
-    expect(nextDemo(activeDemos())).toBeNull()
-
-    // The atelier restarts.
-    expect(requeueInterrupted()).toBe(1)
-    const l = activeDemos()
-    expect(l.find((d) => d.id === a)).toMatchObject({ state: 'queued', session: '', started_at: null })
-    expect(demoStepsOf(a)).toEqual([])
-    expect(nextDemo(l)?.ticket).toBe('ta')
-  })
-
-  it('"Lancer la démo maintenant" jumps ahead, without cutting off the running one', () => {
-    for (const d of activeDemos()) closeDemo(d.id, 'cancelled')
-    const x = enqueueDemo('tx', 1)
-    enqueueDemo('ty', 1)
-    startDemo(x)
-    expect(jumpQueue('tx')).toBe(false)
-    enqueueDemo('tz', 1)
-    expect(jumpQueue('tz')).toBe(true)
-    closeDemo(x, 'passed')
-    expect(nextDemo(activeDemos())?.ticket).toBe('tz')
-  })
-
-  it('an answer to a blocked demo queues the next attempt first, carrying the answer', () => {
-    for (const d of activeDemos()) closeDemo(d.id, 'cancelled')
-    enqueueDemo('tq', 1)
-    const b = enqueueDemo('tr', 1)
-    startDemo(b)
-    closeDemo(b, 'blocked')
-    expect(enqueueReply('tr', 'utilise la base de staging')).toBe(true)
-    expect(demosOf('tr').at(-1)).toMatchObject({ attempt: 2, state: 'queued', reply: 'utilise la base de staging', origin: 'reply' })
-    expect(nextDemo(activeDemos())?.ticket).toBe('tr')
-    // Not twice: the answered attempt is already waiting.
-    expect(enqueueReply('tr', 'encore')).toBe(false)
-  })
-
-  it('a ticket with no queued demo gets one, at the next attempt', () => {
-    const d = enqueueDemo('tw', 1)
-    closeDemo(d, 'blocked', 'fiche incomplète')
-    expect(jumpQueue('tw')).toBe(true)
-    expect(demosOf('tw').map((x) => [x.attempt, x.state])).toEqual([
-      [1, 'blocked'],
-      [2, 'queued'],
-    ])
   })
 })

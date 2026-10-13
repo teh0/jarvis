@@ -24,7 +24,7 @@ import {
 import { planOf } from '../shared/creationPlan.js'
 import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
-import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, DEMO, TICKET } from '../shared/entities.js'
+import { termTicket, termPhase, termKey, isShell, CLEANUP, WORKFLOW, TICKET } from '../shared/entities.js'
 import { planProgress } from '../shared/progress.js'
 import { ticketSkillRole, TICKET_SESSION_MODEL, skillMessages, runCommands } from './route.js'
 import { foundationOf, commandsOf } from './foundation.js'
@@ -44,16 +44,11 @@ import * as demos from './demo.js'
 import * as releases from './release.js'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName } from '../shared/release.js'
 import {
-  shouldQueue,
   stepDurations,
   demoFacts,
   demoOutcome,
-  feedbackMessage,
   testResultMessage,
-  nextDemo,
   demoProgress,
-  queueRank,
-  nextAfterDemo,
   PLACEHOLDER_SHEET,
   type DemoRow,
   type ProjectSheet,
@@ -296,8 +291,8 @@ const captureWorkflowOf = (id: string): void => {
 
 /**
  * Where a terminal's bytes go. A session opened from the screen talks to it;
- * a session the atelier opens on its own — the demo, started from the queue —
- * talks to every window, and a ticket's screen reattaches when it opens
+ * a session the atelier opens on its own — the ticket session, started from a
+ * discussion or told about the person's test — talks to every window, and a ticket's screen reattaches when it opens
  * (`term:attach`).
  */
 type Sender = (channel: string, ...args: unknown[]) => void
@@ -393,10 +388,7 @@ const skillBoardStatus = (t: TicketRow, aliveKeys: Set<string>): BoardStatus => 
   const alive = aliveKeys.has(termKey(t.id, TICKET))
   const question = pendingAsksOf(t.id).length > 0
   const subagents = s && alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
-  const latest = demos.demosOf(t.id).at(-1) ?? null
-  const demo = latest
-    ? demoFacts({ latest, steps: demos.demoStepsOf(latest.id), queueRank: null, shouldQueue: false, idle: false, previousSentBack: false })
-    : null
+  const demo = demoFactsOf(t.id)
   const plan = planProgress(t.plan?.trim() ? t.plan : (t.body ?? ''))
   const showDemo = demo && (demo.state === 'toTest' || demo.state === 'running') && t.life_state !== 'working'
   const progress = showDemo
@@ -436,53 +428,15 @@ const ticketBoardStatus = (
     workDone:
       progress?.stage === 'code' && progress.total > 0 && progress.done >= progress.total,
   }
-  // Has the workflow finished? Same condition as "to review" before the demo,
-  // minus the question: a question from the demo says nothing about the workflow.
-  const workflowDone =
-    boardStateOf({ ...facts, question: false }) === 'toReview' &&
-    (s.ended_at === null || reading?.journal != null)
-  const demo = demoFactsOf(t, s, workflowDone, aliveKeys)
+  const demo = demoFactsOf(t.id)
   const state = boardStateOf({ ...facts, demo })
-  return { state, progress: demoProgress(demo) ?? progress, subagents, demo }
+  return { state, progress: (demo && demoProgress(demo)) ?? progress, subagents, demo }
 }
 
-/**
- * What a ticket's demo tells its board state (decision 015). A ticket gets
- * its automatic demo if its workflow was born after the demo feature, or if it
- * already had one; older ones start it by hand.
- */
-/**
- * The session running a demo: its own demo session, or the ticket session
- * whose subagent runs it (decision 021).
- */
-const demoSessionOf = (d: DemoRow): ReturnType<typeof sessionsOf>[number] | null =>
-  (d.session ? sessionsOf(d.ticket).find((x) => x.id === d.session) : undefined) ?? sessionFor(d.ticket, DEMO)
-
-const demoFactsOf = (
-  t: TicketRow,
-  s: { id: string; started_at: string },
-  workflowDone: boolean,
-  aliveKeys: Set<string>,
-): DemoFacts => {
-  const allDemos = demos.demosOf(t.id)
-  const latest = allDemos.at(-1) ?? null
-  const eligible = latest !== null || s.started_at >= setting('demo_since', '9999')
-  const demoSession = latest?.state === 'running' ? demoSessionOf(latest) : null
-  const idle =
-    demoSession !== null &&
-    aliveKeys.has(termKey(t.id, demoSession.phase as SessionPhase)) &&
-    !busySessionsOf(t.id).has(demoSession.id) &&
-    // The ticket session hands its demo to a subagent and may wait on it idle.
-    thread.activeSubagents(demoSession.id, threadSettingsOf(t)) === 0 &&
-    draft.hasResponded(t.id, demoSession.id)
-  return demoFacts({
-    latest,
-    steps: latest ? demos.demoStepsOf(latest.id) : [],
-    queueRank: queueRank(demos.activeDemos(), t.id),
-    shouldQueue: shouldQueue({ eligible, workflowDone, latest }) !== null,
-    idle,
-    previousSentBack: (allDemos.at(-2)?.feedback ?? '') !== '',
-  })
+/** What a ticket's latest demo tells its board state (decision 015); null without a demo. */
+const demoFactsOf = (ticket: string): DemoFacts | null => {
+  const latest = demos.demosOf(ticket).at(-1) ?? null
+  return latest ? demoFacts({ latest, steps: demos.demoStepsOf(latest.id) }) : null
 }
 import type { TicketType } from '../shared/templates.js'
 
@@ -1019,23 +973,6 @@ app.whenReady().then(() => {
         model: TICKET_SESSION_MODEL,
       }
     }
-    if (phase === DEMO) {
-      // A fresh session that didn't see the code being written. It launches,
-      // looks, reports: Bash to drive the device and take its screenshots, but
-      // neither Write nor Edit, and the deny rule guards the repo.
-      const runningDemo = demos.activeDemos().find((x) => x.ticket === id && x.state === 'running')
-      mkdirSync(join(draft.folderOf(id), 'demo'), { recursive: true })
-      return {
-        role: demos.demoRole(sheetOf(id), foundationOf(localTicket(id)?.worktree || '').foundation !== null),
-        kickoff: demos.demoKickoff({
-          attempt: runningDemo?.attempt ?? 1,
-          screenshotDir: join(draft.folderOf(id), 'demo'),
-        }),
-        canWrite: false,
-        plugins: plugin ? [plugin] : [],
-        tools: 'Read,Grep,Glob,Bash,Skill,AskUserQuestion',
-      }
-    }
     if (phase === WORKFLOW) {
       const f = workflowSheetOf(localTicket(id))
       if (!f || !plugin) throw new Error(tr('main.noWorkflowSheet'))
@@ -1085,7 +1022,7 @@ app.whenReady().then(() => {
         session?: string
         /** the request typed by the human, sent as is at startup */
         request?: string
-        /** a FRESH session, even if one of this kind already exists (the demo, on every attempt) */
+        /** a FRESH session, even if one of this kind already exists (a ticket session lost before its first word) */
         fresh?: boolean
       },
     ): Promise<{ session: string; kickoff: string; worktree: string; branch: string }> => {
@@ -1159,8 +1096,7 @@ app.whenReady().then(() => {
       // session takes the worktree if it's there.
       const ticketCwd = own?.cwd || localTicket(id)?.worktree || d.cwd
 
-      // The ticket's column keeps its work session, not its demo session.
-      if (phase !== DEMO) setTicketSession(id, session)
+      setTicketSession(id, session)
       openSession(session, id, phase, ticketCwd)
       if (phase === CLEANUP && localTicket(id)?.phase === 'raw') closeWhenReady.add(key)
 
@@ -1179,7 +1115,7 @@ app.whenReady().then(() => {
       // in the prompt, not sent.
       // A request saved "for later" goes with the first session, and only that
       // one: takeRequest consumes it.
-      const pendingRequest = resuming || phase === DEMO ? '' : takeRequest(id)
+      const pendingRequest = resuming ? '' : takeRequest(id)
       const kickoff = resuming
         ? draft.takeResumeNote(id, session)
         : profile.kickoff
@@ -1215,7 +1151,7 @@ app.whenReady().then(() => {
             '--allowedTools',
             profile.tools,
             '--add-dir', draft.folderOf(id),
-            '--settings', draft.settingsFile(id, canWriteRepo, phase === DEMO || phase === TICKET ? phase : ''),
+            '--settings', draft.settingsFile(id, canWriteRepo, phase === TICKET ? phase : ''),
             ...(profile.model ? ['--model', profile.model] : []),
             // The source of trust is the repo, not the machine. "Only use MCP
             // servers from --mcp-config, ignoring all other MCP
@@ -1311,17 +1247,6 @@ app.whenReady().then(() => {
     // Nor a creation: your first message starts it. The screen only reattaches.
     const creationId = creationIdFromKey(key)
     if (creationId !== null) return { session: creation(creationId)?.session ?? '', kickoff: '', worktree: '', branch: '' }
-    // The demo is never opened from the screen: the queue starts it, one at a
-    // time. A tab mounted on a finished demo rereads it, it doesn't restart it.
-    if (termPhase(key) === DEMO && !terminal.alive().includes(key)) {
-      const t = localTicket(termTicket(key))
-      return {
-        session: sessionFor(termTicket(key), DEMO)?.id ?? '',
-        kickoff: '',
-        worktree: t?.worktree ?? '',
-        branch: t?.branch ?? '',
-      }
-    }
     return openTerminal(toScreen(e), key, d)
   })
 
@@ -1982,120 +1907,15 @@ app.whenReady().then(() => {
   // ── The demo (decision 015) ─────────────────────────────────────────────
 
   /**
-   * Start a demo from the queue: a FRESH session, in the ticket's worktree.
-   * Whatever prevents it from starting blocks it, saying so: a demo that fails
-   * to start without a written reason, nobody restarts.
+   * The AI demo whose ticket session died before it reported every step: it
+   * says so, rather than run forever. An atelier restart lands here too: the
+   * session died with the previous one.
    */
-  const startDemo = async (d: DemoRow): Promise<void> => {
-    const t = localTicket(d.ticket)
-    if (!t) return demos.closeDemo(d.id, 'cancelled', tr('main.demo.ticketGone'))
-    if (!t.worktree) return demos.closeDemo(d.id, 'blocked', tr('main.noWorktree'))
-    demos.startDemo(d.id)
-    // Your answer to the previous attempt: the same conversation resumes with
-    // it, so the demo keeps what it saw and tried. Otherwise, a fresh session.
-    const previous = d.reply ? sessionFor(d.ticket, DEMO) : null
-    if (previous) draft.setResumeNote(d.ticket, previous.id, tr('main.demo.replyKickoff', { attempt: d.attempt - 1, reply: d.reply }))
-    try {
-      const r = await openTerminal(toAllWindows, termKey(d.ticket, DEMO), {
-        cwd: t.worktree,
-        slug: t.slug,
-        type: t.type,
-        cols: 120,
-        rows: 32,
-        fresh: !previous,
-      })
-      demos.setDemoSession(d.id, r.session)
-    } catch (e) {
-      demos.closeDemo(d.id, 'blocked', tr('main.demo.notStarted', { error: e instanceof Error ? e.message : String(e) }))
-    }
-  }
-
-  /**
-   * Send a failed demo back to the workflow, once. Its session resumes with a
-   * message giving the step, the expected result, what was seen and the
-   * screenshot. The workflow fixes it; when it's done, the demo is queued again.
-   */
-  const sendBackToCode = async (d: DemoRow): Promise<void> => {
-    const t = localTicket(d.ticket)
-    const s = sessionFor(d.ticket, WORKFLOW)
-    if (!t || !s) return
-    const message = feedbackMessage(d.attempt, demos.demoStepsOf(d.id))
-    const key = termKey(d.ticket, WORKFLOW)
-    demos.setFeedback(d.id, 'sent')
-    if (terminal.alive().includes(key)) {
-      terminal.send(key, message)
-      return
-    }
-    // Dead terminal: the session resumes, and the message waits for it as a
-    // restart kickoff.
-    draft.setResumeNote(d.ticket, s.id, message)
-    try {
-      await openTerminal(toAllWindows, key, { cwd: t.worktree, slug: t.slug, type: t.type, cols: 120, rows: 32 })
-    } catch (e) {
-      console.log('[atelier] retour au code impossible :', e instanceof Error ? e.message : String(e))
-    }
-  }
-
-  /** The queue pass in progress: one at a time, the queue moves in steps. */
-  let queueBusy = false
-
-  /**
-   * The demo queue, reread every second and a half in the main process,
-   * screen open or not:
-   *  1. a workflow that resumed after being sent back to code is noted;
-   *  2. a ticket whose code is done enters the queue;
-   *  3. the running demo is closed when all its steps are reported (and its
-   *     turn finished), or blocked if its session died first;
-   *  4. otherwise, the next one starts.
-   */
-  const advanceQueue = async (): Promise<void> => {
-    const aliveKeys = new Set(terminal.alive())
-    for (const t of localTickets()) {
-      if (t.driver === 'skill') continue
-      const s = sessionFor(t.id, WORKFLOW)
-      if (!s) continue
-      const latest = demos.demosOf(t.id).at(-1) ?? null
-      if (latest?.state === 'failed' && latest.feedback === 'sent' && busySessionsOf(t.id).has(s.id))
-        demos.setFeedback(latest.id, 'resumed')
-      const g = ticketBoardStatus(t, aliveKeys)
-      if (g.demo?.state !== 'upcoming') continue
-      const n = shouldQueue({ eligible: true, workflowDone: true, latest: demos.demosOf(t.id).at(-1) ?? null })
-      if (n !== null) demos.enqueueDemo(t.id, n, 0, n > 1 ? 'fix' : 'code')
-    }
-
-    const runningDemo = demos.activeDemos().find((d) => d.state === 'running')
-    if (runningDemo) {
-      const demoSession = demoSessionOf(runningDemo)
-      const key = termKey(runningDemo.ticket, (demoSession?.phase as SessionPhase | undefined) ?? DEMO)
-      const steps = demos.demoStepsOf(runningDemo.id)
-      const i = demoOutcome(steps)
-      if (i) {
-        // It reported everything; let it finish its turn before closing it.
-        if (aliveKeys.has(key) && demoSession && busySessionsOf(runningDemo.ticket).has(demoSession.id)) return
-        // A demo session ends with its demo; the ticket session stays, for the person.
-        if (demoSession?.phase !== TICKET) endSession(key)
-        demos.closeDemo(runningDemo.id, i)
-        const previous = demos.demosOf(runningDemo.ticket).filter((x) => x.id < runningDemo.id).at(-1)
-        // A ticket the session carries: its session reads the outcome and decides.
-        if (localTicket(runningDemo.ticket)?.driver !== 'skill' && nextAfterDemo(i, (previous?.feedback ?? '') !== '') === 'backToCode')
-          await sendBackToCode({ ...runningDemo, state: i })
-        return
-      }
-      // Died before the end: say so, rather than wait forever.
-      const elapsed = Date.now() - Date.parse(runningDemo.started_at ?? '')
-      if (!aliveKeys.has(key) && elapsed > 15_000) {
-        if (demoSession) closeSession(demoSession.id)
-        demos.closeDemo(
-          runningDemo.id,
-          'blocked',
-          tr('main.demo.stoppedEarly'),
-        )
-      }
-      return
-    }
-
-    const p = nextDemo(demos.activeDemos())
-    if (p) await startDemo(p)
+  const closeDeadDemo = (): void => {
+    const d = demos.runningDemo()
+    if (!d || terminal.alive().includes(termKey(d.ticket, TICKET))) return
+    if (Date.now() - Date.parse(d.started_at ?? '') < 15_000) return
+    demos.closeDemo(d.id, 'blocked', tr('main.demo.stoppedEarly'))
   }
 
   // ── The release (decisions in .scratch/livraison) ───────────────────────
@@ -2648,17 +2468,8 @@ app.whenReady().then(() => {
     }
   })
 
-  // A demo "running" at startup lost its session with the previous atelier:
-  // it goes back to the head of the queue.
-  demos.requeueInterrupted()
   setInterval(() => {
-    if (queueBusy) return
-    queueBusy = true
-    advanceQueue()
-      .catch((e) => console.log('[atelier] file des démos :', e instanceof Error ? e.message : String(e)))
-      .finally(() => {
-        queueBusy = false
-      })
+    closeDeadDemo()
     // A value a session created (secret_set): encrypted now, its plain copy already deleted.
     for (const x of takePendingSecrets()) {
       secrets.setSecret(electronCipher, x.scope, x.project, x.name, x.value)
@@ -2666,12 +2477,11 @@ app.whenReady().then(() => {
     }
   }, 1500)
 
-  /** A ticket's demo, all attempts, and its rank in the queue. */
+  /** A ticket's demo, all attempts. */
   ipcMain.handle('demo:read', (_e, ticket: string) => {
     const l = demos.demosOf(ticket)
     return {
       skill: localTicket(ticket)?.driver === 'skill',
-      queueRank: queueRank(demos.activeDemos(), ticket),
       attempts: l
         .map((d) => {
           const steps = demos.demoStepsOf(d.id)
@@ -2685,14 +2495,6 @@ app.whenReady().then(() => {
     }
   })
 
-  /** Your answer to what the demo saw: the next attempt resumes its conversation with it. */
-  ipcMain.handle('demo:reply', (_e, ticket: string, text: string) => {
-    const reply = String(text ?? '').trim()
-    if (!reply) return { ok: false, reason: '' }
-    if (!localTicket(ticket)?.worktree) return { ok: false, reason: tr('main.noWorktreeYet') }
-    return demos.enqueueReply(ticket, reply) ? { ok: true, reason: '' } : { ok: false, reason: tr('main.demo.alreadyRunning') }
-  })
-
   /** The test plan waiting for the person, on a ticket the session carries. */
   const toTestOf = (ticket: string): DemoRow | null => {
     const latest = demos.demosOf(ticket).at(-1)
@@ -2704,7 +2506,7 @@ app.whenReady().then(() => {
     const t = localTicket(ticket)
     const d = toTestOf(ticket)
     if (t?.driver !== 'skill' || !d) return { ok: false, reason: tr('main.demo.notToTest') }
-    if (demos.activeDemos().some((x) => x.state === 'running')) return { ok: false, reason: tr('main.demo.anotherRunning') }
+    if (demos.runningDemo()) return { ok: false, reason: tr('main.demo.anotherRunning') }
     demos.resetSteps(d.id)
     demos.startDemo(d.id, sessionFor(ticket, TICKET)?.id ?? '')
     setLife(ticket, 'working', tr('main.skill.demoRunning'))
@@ -2732,15 +2534,6 @@ app.whenReady().then(() => {
     setLife(ticket, 'working', tr('main.skill.readingTest'))
     await tellTicketSession(ticket, testResultMessage(d.attempt, steps))
     return { ok: true, reason: '' }
-  })
-
-  /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */
-  ipcMain.handle('demo:start', (_e, ticket: string) => {
-    const t = localTicket(ticket)
-    if (!t?.worktree) return { ok: false, reason: tr('main.noWorktreeYet') }
-    return demos.jumpQueue(ticket)
-      ? { ok: true, reason: '' }
-      : { ok: false, reason: tr('main.demo.alreadyRunning') }
   })
 
   // ── The PR (decision 015) ───────────────────────────────────────────────
@@ -2771,8 +2564,6 @@ app.whenReady().then(() => {
     const workflowSession = sessionFor(t.id, WORKFLOW)
     const mask = secretMask(t.project)
     const summary = workflowSession ? redact(transcript.lastMessage(workflowSession.id) ?? '', mask) || null : null
-    const demoSession = sessionFor(t.id, DEMO)
-    const demoSummary = demoSession ? redact(transcript.lastMessage(demoSession.id) ?? '', mask) || null : null
     const f = workflowSheetOf(t)
     const specPattern = f?.keep.find((g) => /spec/i.test(g))
     const spec = specPattern ? (latestVersion(t.id, specPattern)?.content ?? null) : null
@@ -2805,7 +2596,7 @@ app.whenReady().then(() => {
       commits: commits.length,
       // What's lying around uncommitted won't go into the PR: say so.
       uncommitted: (repoState?.changes ?? []).length,
-      lesson: extractLesson(summary ?? '') ?? extractLesson(demoSummary ?? ''),
+      lesson: extractLesson(summary ?? ''),
       ident,
     }
   })
@@ -2980,12 +2771,12 @@ app.whenReady().then(() => {
    * a day guessing what the sessions really read.
    */
   ipcMain.handle('prompts:preview', (_e, type: TicketType) => {
-    const demo = {
-      name: tr('main.sessions.demo'),
-      role: demos.demoRole(PLACEHOLDER_SHEET),
-      kickoff: demos.demoKickoff({ attempt: 1, screenshotDir: '<dossier du ticket>/demo' }),
-      tools: 'Read, Grep, Glob, Bash, Skill, AskUserQuestion',
-      canWrite: false,
+    const ticketSession = {
+      name: tr('main.sessions.ticket'),
+      role: ticketSkillRole({ number: null, hasFoundation: true, sheetGuardrails: '' }),
+      kickoff: skillMessages.kickoff,
+      tools: 'Read, Grep, Glob, Write, Edit, Bash, Agent, Skill, AskUserQuestion',
+      canWrite: true,
     }
     const f = workflowSheetOf(null)
     return [
@@ -3007,7 +2798,7 @@ app.whenReady().then(() => {
             },
           ]
         : []),
-      demo,
+      ticketSession,
     ]
   })
 

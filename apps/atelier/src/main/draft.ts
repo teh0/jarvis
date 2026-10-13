@@ -140,20 +140,19 @@ export function clearSecretsFile(id: string): void {
 
 /** What the ticket session reads right after a compaction: where its memory is. */
 export const AFTER_COMPACT = [
-  'Ta conversation vient d’être résumée. Avant de continuer :',
-  '- l’étape en cours est celle du dernier message « Étape : » de Jarvis ;',
-  '- relis le ticket (ticket_read) : la demande, puis le plan et ses cases cochées, sont ta mémoire ;',
-  '- `git log` dit ce qui est commité. Une tâche cochée ou commitée est faite : ne la refais jamais.',
-  'Fais confiance au ticket et à git plutôt qu’au résumé.',
+  'Your conversation was just summarized. Before going on:',
+  '- load the jarvis:ticket skill again;',
+  '- read the ticket (ticket_read): the request, then the plan and its ticked boxes, are your memory;',
+  '- `git log` says what is committed. A ticked or committed task is done: never redo it.',
+  'Trust the ticket and git over the summary.',
 ].join('\n')
 
 const afterCompactFile = (id: string): string => join(folderOf(id), 'after-compact.md')
 
 export function settingsFile(id: string, writes = false, suffix = ''): string {
   if (suffix === 'ticket') writeFileSync(afterCompactFile(id), `${AFTER_COMPACT}\n`, 'utf8')
-  // One file per session when needed: the demo runs while the workflow is
-  // still alive, and rewriting ITS settings would take away its right to write
-  // just as we send it a failure to fix.
+  // One file per session when needed: the ticket session keeps its own, with
+  // its after-compaction note.
   const path = join(folderOf(id), `settingsFile${suffix ? `-${suffix}` : ''}.json`)
   writeFileSync(
     path,
@@ -275,8 +274,8 @@ export function mcpConfig(
       },
     },
   }
-  // The demo has its own: the workflow, still alive, keeps its tools.
-  const file = d.phase === 'demo' || d.phase === 'ticket' ? `mcp-${d.phase}.json` : 'mcp.json'
+  // The ticket session has its own: the cleanup's never overwrites it.
+  const file = d.phase === 'ticket' ? `mcp-${d.phase}.json` : 'mcp.json'
   const path = join(folderOf(id), file)
   mkdirSync(folderOf(id), { recursive: true })
   writeFileSync(path, JSON.stringify(merged, null, 2), 'utf8')

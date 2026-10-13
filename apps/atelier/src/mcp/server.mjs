@@ -1234,11 +1234,6 @@ const server = new Server(
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
   workflow: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'figma_current'],
-  demo: [
-    'ask', 'ticket_read', 'preview', 'device', 'workflow_read', 'figma_current',
-    'project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'demo_plan', 'demo_step', 'demo_summary',
-    'secret_request', 'secret_list',
-  ],
   // The release touches no ticket: it reads its batch and the sheet, proposes, asks, finishes.
   // A free discussion: it asks, and creates tickets when told to.
   discussion: ['ask', 'ticket_create', 'setup_open', 'secret_request', 'secret_list'],

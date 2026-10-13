@@ -3,8 +3,7 @@
  * docs/decisions/015-la-fin-dun-ticket.md and 012-une-fiche-par-projet.md.
  *
  * Everything decided here is decided on database rows, without launching
- * anything: the queue, a demo's outcome, what comes next, what the ticket
- * says about it. The main process gathers the facts and acts; these
+ * anything: a demo's outcome, what the ticket says about it. The main process gathers the facts and acts; these
  * functions decide, and they can be tested on their own.
  */
 import { t } from './i18n/index.js'
@@ -214,17 +213,16 @@ export function hasPlainSecret(text: string): boolean {
 
 /**
  * A demo's lifecycle:
- * - `queued`: it waits its turn;
- * - `running`: its session is running;
+ * - `toTest`: its test plan waits for the person, who tests by hand or sends
+ *   the AI;
+ * - `running`: the AI demo plays it;
  * - `passed`: all its steps are verified;
  * - `failed`: at least one step shows something other than expected;
  * - `blocked`: a step could not be verified (incomplete sheet, device
  *   unavailable), or the session stopped before the end;
- * - `cancelled`: the ticket is gone, or the demo was replaced;
- * - `toTest`: a ticket carried by jarvis:ticket — its test plan waits for the
- *   person, who tests by hand or sends the AI.
+ * - `cancelled`: the ticket is gone, or the demo was replaced.
  */
-export type DemoState = 'toTest' | 'queued' | 'running' | 'passed' | 'failed' | 'blocked' | 'cancelled'
+export type DemoState = 'toTest' | 'running' | 'passed' | 'failed' | 'blocked' | 'cancelled'
 
 export type DemoStepStatus = 'todo' | 'ok' | 'failed' | 'blocked'
 
@@ -234,15 +232,16 @@ export type DemoOrigin = 'code' | 'fix' | 'hand' | 'reply' | 'session'
 export type DemoRow = {
   id: number
   ticket: string
-  /** 1, 2…: the same demo replayed after a send-back to code, or relaunched by hand */
+  /** 1, 2…: a new attempt for each test plan to test, after a fix */
   attempt: number
   state: DemoState
-  /** higher goes first: "Lancer la démo maintenant" */
+  /** unused since the demo queue went; the column stays */
   priority: number
+  /** when the attempt was opened */
   queued_at: string
   started_at: string | null
   ended_at: string | null
-  /** the demo session that ran it */
+  /** the ticket session whose subagent ran the AI demo */
   session: string
   /** why it is blocked, when no step says so */
   reason: string
@@ -250,11 +249,11 @@ export type DemoRow = {
   summary: string
   /** what the person has to do for the next attempt to get through, as a JSON list of lines */
   todo: string
-  /** the person's answer to the previous attempt, which opened this one in the same conversation */
+  /** unused since the demo queue went (the person's answer that reopened a demo); the column stays */
   reply: string
   /** why this attempt: after the code, after a fix, relaunched by hand, after your answer, asked in the session; empty before it was kept */
   origin: DemoOrigin | ''
-  /** the send-back to code: sent to the workflow, then picked up by it */
+  /** unused since the demo queue went (the send-back to code); the column stays */
   feedback: '' | 'sent' | 'resumed'
   /** when the verification plan was written */
   planned_at: string | null
@@ -281,35 +280,6 @@ export type DemoStepRow = {
 export const MIN_DEMO_STEPS = 3
 export const MAX_DEMO_STEPS = 6
 
-/** The demos waiting their turn, in the order they will run. */
-export function demoQueue(demos: DemoRow[]): DemoRow[] {
-  return demos
-    .filter((d) => d.state === 'queued')
-    .sort((a, b) => b.priority - a.priority || a.queued_at.localeCompare(b.queued_at) || a.id - b.id)
-}
-
-/**
- * The demo to start now, if any. Only one runs at a time: two demos would
- * fight over the simulator, or over the web server's port.
- */
-export function nextDemo(demos: DemoRow[]): DemoRow | null {
-  if (demos.some((d) => d.state === 'running')) return null
-  return demoQueue(demos)[0] ?? null
-}
-
-/**
- * A ticket's rank in the queue, counting the running demo: "2e" means
- * "next". Null if it isn't waiting.
- */
-export function queueRank(demos: DemoRow[], ticket: string): number | null {
-  const i = demoQueue(demos).findIndex((d) => d.ticket === ticket)
-  if (i === -1) return null
-  return i + 1 + (demos.some((d) => d.state === 'running') ? 1 : 0)
-}
-
-/** "1re", "2e", "3e". */
-export const ordinal = (n: number): string => (n === 1 ? t('demo.ordinalFirst') : t('demo.ordinal', { n }))
-
 /**
  * A demo's outcome, once ALL its steps are reported. Null before that, or
  * without a plan. A blocked step wins over a failure: a demo that couldn't
@@ -323,70 +293,16 @@ export function demoOutcome(steps: Pick<DemoStepRow, 'status'>[]): 'passed' | 'f
 }
 
 /**
- * What follows a finished demo:
- * - passed → the ticket is to review;
- * - failed → back to code, ONCE: if the previous demo already sent it back
- *   to code, it's waiting on you;
- * - blocked → you, directly.
+ * What a ticket's board and screen need to know about its latest demo:
+ * - `none`: no demo yet, or the last one was cancelled;
+ * - `toTest`: its test plan waits for the person;
+ * - `running`: the AI demo plays it;
+ * - `passed`, `failed`, `blocked`: how the last attempt ended.
  */
-export function nextAfterDemo(
-  i: 'passed' | 'failed' | 'blocked',
-  alreadySentBack: boolean,
-): 'toReview' | 'backToCode' | 'waitingOnYou' {
-  if (i === 'passed') return 'toReview'
-  if (i === 'failed' && !alreadySentBack) return 'backToCode'
-  return 'waitingOnYou'
-}
-
-/**
- * Should a demo be queued for this ticket, and which one?
- *
- * - `eligible`: the ticket gets an automatic demo (its workflow was born
- *   after the demo existed, or it already had one);
- * - `workflowDone`: the workflow finished its work — the same condition as
- *   "to review" before the demo;
- * - `latest`: the ticket's latest demo.
- *
- * A first demo starts when the code is done; the next one, when the
- * workflow has PICKED UP a send-back to code and finished again. Returns the
- * attempt to queue, or null.
- */
-export function shouldQueue(d: {
-  eligible: boolean
-  workflowDone: boolean
-  latest: Pick<DemoRow, 'state' | 'feedback' | 'attempt'> | null
-}): number | null {
-  if (!d.eligible || !d.workflowDone) return null
-  if (!d.latest) return 1
-  if (d.latest.state === 'failed' && d.latest.feedback === 'resumed') return d.latest.attempt + 1
-  return null
-}
-
-/**
- * What a ticket's board state needs to know about its demo:
- * - `aucune`: no demo, and none coming (an older ticket);
- * - `a_venir`: the code is done, the demo gets queued on the next pass;
- * - `en_file`, `en_cours`: it is waiting or running;
- * - `au_repos`: its session is running but handed back without reporting everything;
- * - `retour_code`: the failure went back to the workflow, which is fixing it;
- * - `passee`: the proof is there;
- * - `t_attend`: blocked, or failed a second time.
- */
-export type TicketDemoState =
-  | 'none'
-  | 'toTest'
-  | 'upcoming'
-  | 'queued'
-  | 'running'
-  | 'idle'
-  | 'backToCode'
-  | 'passed'
-  | 'waitingOnYou'
+export type TicketDemoState = 'none' | 'toTest' | 'running' | 'passed' | 'failed' | 'blocked'
 
 export type DemoFacts = {
   state: TicketDemoState
-  /** the rank in the queue, counting the running demo */
-  queueRank: number | null
   /** reported steps, out of the plan */
   done: number
   total: number
@@ -398,70 +314,37 @@ export type DemoFacts = {
   summary: string
 }
 
-/**
- * A ticket's demo facts, drawn from its database rows.
- *
- * `previousSentBack`: did the demo before the latest one send back to code?
- * A failure that follows a send-back doesn't go back again.
- */
-export function demoFacts(d: {
-  latest: DemoRow | null
-  steps: DemoStepRow[]
-  queueRank: number | null
-  shouldQueue: boolean
-  /** the demo session is alive, has already answered, and no longer answers */
-  idle: boolean
-  previousSentBack: boolean
-}): DemoFacts {
+/** A ticket's demo facts, drawn from its latest demo's rows. */
+export function demoFacts(d: { latest: DemoRow | null; steps: DemoStepRow[] }): DemoFacts {
   const done = d.steps.filter((e) => e.status !== 'todo').length
   const total = d.steps.length
-  const base = { queueRank: d.queueRank, done, total, step: null, reason: '', summary: d.latest?.summary ?? '' }
+  const base = { done, total, step: null, reason: '', summary: d.latest?.summary ?? '' }
   const failedStep =
     d.steps.find((e) => e.status === 'blocked') ?? d.steps.find((e) => e.status === 'failed') ?? null
   const step = failedStep
     ? { n: failedStep.n, action: failedStep.action, expected: failedStep.expected, note: failedStep.note, status: failedStep.status }
     : null
-  if (d.shouldQueue) return { ...base, state: 'upcoming' }
   const x = d.latest
   if (!x || x.state === 'cancelled') return { ...base, state: 'none' }
-  switch (x.state) {
-    case 'toTest':
-      return { ...base, state: 'toTest' }
-    case 'queued':
-      return { ...base, state: 'queued' }
-    case 'running':
-      return { ...base, state: d.idle ? 'idle' : 'running' }
-    case 'passed':
-      return { ...base, state: 'passed' }
-    case 'blocked':
-      return { ...base, state: 'waitingOnYou', step, reason: x.reason }
-    case 'failed':
-      // Sent back to code: the workflow fixes it, the demo will restart on its own.
-      if (x.feedback !== '') return { ...base, state: 'backToCode', step }
-      return { ...base, state: nextAfterDemo('failed', d.previousSentBack) === 'backToCode' ? 'backToCode' : 'waitingOnYou', step }
-  }
-  return { ...base, state: 'none' }
+  if (x.state === 'blocked') return { ...base, state: 'blocked', step, reason: x.reason }
+  if (x.state === 'failed') return { ...base, state: 'failed', step }
+  return { ...base, state: x.state }
 }
 
 /**
- * The progress the card shows during the demo: "démo · en file, 2e",
- * "démo 3/5". Null when the demo has nothing to add to the workflow
- * (no demo, or sent back to code: then the workflow is what's moving).
+ * The progress the card shows for the demo: "à tester 1/5", "démo 3/5".
+ * Null without a demo.
  */
 export function demoProgress(f: DemoFacts): Progress | null {
   const p = (label: string): Progress => ({ stage: 'demo', done: f.done, total: f.total, label })
   switch (f.state) {
     case 'toTest':
       return p(t('demo.progress.toTest', { done: f.done, total: f.total }))
-    case 'upcoming':
-      return p(t('demo.progress.queued'))
-    case 'queued':
-      return p(f.queueRank ? t('demo.progress.queuedRank', { rank: ordinal(f.queueRank) }) : t('demo.progress.queued'))
     case 'running':
-    case 'idle':
     case 'passed':
       return p(f.total > 0 ? t('demo.progress.steps', { done: f.done, total: f.total }) : t('demo.progress.demo'))
-    case 'waitingOnYou':
+    case 'failed':
+    case 'blocked':
       return p(
         f.step
           ? t(f.step.status === 'blocked' ? 'demo.progress.stepBlocked' : 'demo.progress.stepFailed', { n: f.step.n })
@@ -485,30 +368,6 @@ export function stepDurations(plannedAt: string | null, steps: Pick<DemoStepRow,
     since = end
     return d
   })
-}
-
-/**
- * The message that sends a failure back to the workflow. It gives the step, the
- * expected result, what was seen, and where the screenshot is — the workflow
- * session can read it, the ticket's folder is open to it.
- */
-export function feedbackMessage(attempt: number, steps: DemoStepRow[]): string {
-  const failedSteps = steps.filter((e) => e.status === 'failed')
-  return [
-    `La démo du ticket a échoué (tentative ${attempt}). Une session neuve a rejoué le parcours`,
-    "et n'a pas vu ce qui était attendu. Corrige, vérifie par les tests, committe, puis arrête-toi",
-    "comme la première fois : Jarvis rejouera la démo tout seul.",
-    '',
-    ...failedSteps.flatMap((e) => [
-      `Étape ${e.n} — ${e.action}`,
-      `Attendu : ${e.expected}`,
-      `Constaté : ${e.note || '(pas de note)'}`,
-      ...(e.screenshot_path ? [`Capture : ${e.screenshot_path}`] : []),
-      '',
-    ]),
-  ]
-    .join('\n')
-    .trim()
 }
 
 /** What the person has to do, read from the demo's `todo` column; a broken value reads as nothing. */

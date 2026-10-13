@@ -63,26 +63,16 @@ describe('boardStateOf', () => {
 
 describe('boardStateOf, with the demo (decision 015)', () => {
   const finished = { ...alive, workDone: true }
-  it('finished code is no longer enough: an upcoming demo keeps the ticket in progress', () => {
-    expect(boardStateOf({ ...finished, demo: { state: 'upcoming' } })).toBe('inProgress')
+  it('an AI demo playing: in progress, even if the workflow has handed back', () => {
+    expect(boardStateOf({ ...finished, demo: { state: 'running' } })).toBe('inProgress')
   })
-  it('demo queued or running: in progress, even if the workflow has handed back', () => {
-    expect(boardStateOf({ ...finished, demo: { state: 'queued' } })).toBe('inProgress')
-    expect(boardStateOf({ ...alive, demo: { state: 'running' } })).toBe('inProgress')
-  })
-  it('"to review" only once the demo has passed', () => {
+  it('"to review" once the demo has passed', () => {
     expect(boardStateOf({ ...finished, demo: { state: 'passed' } })).toBe('toReview')
     expect(boardStateOf({ ...alive, alive: false, ended: true, demo: { state: 'passed' } })).toBe('toReview')
   })
-  it('demo blocked, or failed twice: it waits on you', () => {
-    expect(boardStateOf({ ...finished, demo: { state: 'waitingOnYou' } })).toBe('waitingOnYou')
-  })
-  it('demo session idle without reporting everything: it waits on you', () => {
-    expect(boardStateOf({ ...finished, demo: { state: 'idle' } })).toBe('waitingOnYou')
-  })
-  it('back to code: in progress, whether or not the workflow has resumed', () => {
-    expect(boardStateOf({ ...finished, demo: { state: 'backToCode' } })).toBe('inProgress')
-    expect(boardStateOf({ ...alive, busy: true, demo: { state: 'backToCode' } })).toBe('inProgress')
+  it('demo failed or blocked: it waits on you', () => {
+    expect(boardStateOf({ ...finished, demo: { state: 'failed' } })).toBe('waitingOnYou')
+    expect(boardStateOf({ ...finished, demo: { state: 'blocked' } })).toBe('waitingOnYou')
   })
   it('a question from the demo comes before everything', () => {
     expect(boardStateOf({ ...finished, question: true, demo: { state: 'running' } })).toBe('waitingOnYou')

@@ -8,8 +8,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { migrate } from '../main/db.js'
 
 /**
- * The MCP server as a demo session sees it: launched the way Claude Code
- * launches it, on a test database, and called tool by tool.
+ * The MCP server as the ticket session's AI demo sees it: launched the way
+ * Claude Code launches it, on a test database, and called tool by tool.
  */
 const folder = mkdtempSync(join(tmpdir(), 'mcp-demo-'))
 const dbPath = join(folder, 'atelier.db')
@@ -41,7 +41,7 @@ beforeAll(async () => {
       command: process.execPath,
       args: [
         join(import.meta.dirname, 'server.mjs'),
-        '--ticket', 't1', '--phase', 'demo', '--db', dbPath, '--folder', folder, '--session', 's1',
+        '--ticket', 't1', '--phase', 'ticket', '--db', dbPath, '--folder', folder, '--session', 's1',
       ],
       stderr: 'ignore',
     }),
@@ -52,17 +52,10 @@ afterAll(async () => {
   await client.close()
 })
 
-describe('the MCP server, for a demo session', () => {
-  it('shows only the demo tools', async () => {
-    const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(
-      [
-        'preview', 'device', 'ask', 'demo_step', 'demo_plan', 'demo_summary', 'figma_current',
-        'project_sheet_write', 'project_sheet_read', 'project_sheet_propose', 'ticket_read', 'workflow_read',
-        'secret_request', 'secret_list',
-      ].sort(),
-    )
-    expect((await callTool('ticket_write', { body: '# x' })).isError).toBe(true)
+describe('the MCP server, for the AI demo of a ticket session', () => {
+  it('has the demo tools', async () => {
+    const names = (await client.listTools()).tools.map((t) => t.name)
+    for (const n of ['demo_plan', 'demo_step', 'demo_summary', 'device', 'preview', 'project_sheet_read']) expect(names).toContain(n)
   })
 
   it('without a sheet, says to build one', async () => {
@@ -150,7 +143,7 @@ describe('the MCP server, for a demo session', () => {
       field: 'launch',
       value_before: 'flutter run -d "iPhone 16"\n\nAdresse : http://localhost:5173',
       value_after: 'flutter run --flavor prod',
-      source: 'demo',
+      source: 'ticket',
     })
   })
 
@@ -172,7 +165,7 @@ describe('the MCP server, for a demo session', () => {
     await answerCard('Accepter')
     expect((await pendingCall).text).toContain('acceptée')
     expect(db.prepare("select view from project_sheet where project = '/projets/basta'").get()).toEqual({ view: value })
-    expect(sheetHistory().at(-1)).toEqual({ field: 'view', value_before: 'Simulateur iOS', value_after: value, source: 'demo' })
+    expect(sheetHistory().at(-1)).toEqual({ field: 'view', value_before: 'Simulateur iOS', value_after: value, source: 'ticket' })
     expect((await callTool('project_sheet_read', { part: 'view' })).text).toBe(`Voir : ${value}`)
   })
 

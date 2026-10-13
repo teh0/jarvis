@@ -59,11 +59,7 @@ export type SessionFacts = {
   question: boolean
   /** are all the plan's tasks done, according to the journal? */
   workDone: boolean
-  /**
-   * The ticket's demo (decision 015). Without it, the state reads as before
-   * demos: finished code is enough for "to review". It is also what tells
-   * whether the workflow has finished, to queue the demo.
-   */
+  /** The ticket's demo (decision 015). Without it, finished code is enough for "to review". */
   demo?: Pick<DemoFacts, 'state'> | null
 }
 
@@ -74,23 +70,18 @@ export function boardStateOf(f: SessionFacts): BoardState {
 
 /**
  * The state once the demo has its say, from the state the work alone gives.
- * Shared by the old workflow session and the route (decision 017).
+ * An AI demo playing: the AI is at work. Failed or blocked: it's on you.
+ * Passed: to review.
  */
 export function withDemo(baseState: BoardState, question: boolean, d: Pick<DemoFacts, 'state'> | null): BoardState {
   // Before anything else: a session asking a question is still "mid-turn" for
-  // Claude Code, but it is waiting on you. The demo asks questions too (the
-  // project sheet, the first time it needs it).
+  // Claude Code, but it is waiting on you.
   if (question) return 'waitingOnYou'
-  const demo = d?.state ?? 'aucune'
-  // A demo that is queued or running: the AI is still working, even if the
-  // workflow itself has handed back. Blocked or failed twice: it's on you.
-  if (demo === 'queued' || demo === 'running') return 'inProgress'
-  if (demo === 'waitingOnYou' || demo === 'idle') return 'waitingOnYou'
+  const demo = d?.state ?? 'none'
+  if (demo === 'running') return 'inProgress'
+  if (demo === 'failed' || demo === 'blocked') return 'waitingOnYou'
   if (baseState === 'inProgress') return 'inProgress'
-  // "To review" only once the demo has passed: finished code is no longer
-  // proof, it is what triggers the demo.
   if (demo === 'passed') return 'toReview'
-  if (demo === 'upcoming' || demo === 'backToCode') return 'inProgress'
   return baseState
 }
 

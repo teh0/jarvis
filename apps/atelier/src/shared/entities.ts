@@ -153,14 +153,6 @@ export const CLEANUP = 'cleanup' as const
 export const WORKFLOW = 'workflow' as const
 
 /**
- * The DEMO session (decision 015): a fresh session on every attempt, one that
- * did not watch the code being written, under the key "ticket:demo". The demo
- * queue opens it, never the screen: two demos at once would fight over the
- * simulator.
- */
-export const DEMO = 'demo' as const
-
-/**
  * The TICKET session (decision 023): one Claude Code session carries the whole
  * ticket with the jarvis:ticket skill, under the key "ticket:ticket"; the steps
  * that need fresh eyes (review, foundation, scenario, demo) it gives to
@@ -169,11 +161,11 @@ export const DEMO = 'demo' as const
 export const TICKET = 'ticket' as const
 
 /**
- * A ticket's sessions: its cleanup, its workflow, then its demo. The
- * `session.phase` column holds one of them; sessions from the old phases stay
- * in the database, as history.
+ * A ticket's sessions: its cleanup, then its ticket session (or an old
+ * workflow). The `session.phase` column holds one of them; sessions from the
+ * old phases stay in the database, as history.
  */
-export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof DEMO | typeof TICKET
+export type SessionPhase = typeof CLEANUP | typeof WORKFLOW | typeof TICKET
 
 /**
  * A FREE terminal: a plain shell in the ticket's worktree.
