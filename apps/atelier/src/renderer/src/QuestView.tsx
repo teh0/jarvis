@@ -88,7 +88,6 @@ export function QuestView({
     <div className="flex flex-col">
       <Character top={top} done={done} />
       <QuestMap chapters={chapters} now={now} selected={phase} onSelect={(p) => setPhase((x) => (x === p ? null : p))} />
-      <Party cards={cards.filter((x) => !phase || x.phase === phase).map((x) => x.card)} />
       <QuestLog
         events={events}
         chapters={chapters}
@@ -96,6 +95,7 @@ export function QuestView({
         everything={everything}
         onEverything={() => setEverything((x) => !x)}
       />
+      <Party cards={cards.filter((x) => !phase || x.phase === phase).map((x) => x.card)} />
     </div>
   )
 }
@@ -326,7 +326,7 @@ const ROLE_ICONS: Record<string, LucideIcon> = { Relecture: Eye, Fondation: Land
 function Party({ cards }: { cards: SubagentCard[] }): React.JSX.Element | null {
   if (cards.length === 0) return null
   return (
-    <section className="border-b px-4 py-3">
+    <section className="px-4 py-3">
       <h3 className="mb-2 text-note font-medium text-muted-foreground">{t('quest.party')}</h3>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-2">
         {cards.map((c) => (
@@ -441,7 +441,7 @@ function QuestLog({
     }
   }
   return (
-    <section className="px-4 py-3">
+    <section className="border-b px-4 py-3">
       <div className="mb-1.5 flex items-center gap-2">
         <h3 className="flex-1 text-note font-medium text-muted-foreground">
           {t('quest.log.title')}
@@ -452,7 +452,7 @@ function QuestLog({
         </button>
       </div>
       {rows.length === 0 && <p className="py-2 text-ui text-muted-foreground">{t('quest.log.empty')}</p>}
-      <ol className="flex flex-col">
+      <ol className="flex max-h-[45vh] flex-col overflow-y-auto">
         {rows.map((e, i) => {
           const Icon = LOG_ICONS[e.kind] ?? FileText
           const l = line(e)
