@@ -66,7 +66,9 @@
     "demo": {
       "blocked": "La démo est bloquée",
       "step": "Étape {{n}} — {{text}}",
-      "see": "Voir la démo"
+      "see": "Voir la démo",
+      "toTestTab": "À tester {{done}}/{{total}}",
+      "blockedTab": "Bloquée"
     },
     "launch": {
       "title": "Lancer la session du ticket",

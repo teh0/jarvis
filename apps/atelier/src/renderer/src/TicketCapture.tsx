@@ -1403,9 +1403,22 @@ export default function TicketCapture({
         shortcut: documentShortcut(d),
         category: 'document',
         dimmed,
+        // Where one acts: a plan to test, or a blocked demo, is said in colour and in words on the tab
+        // itself — it's where the ticket gets unblocked. Otherwise a grey reminder.
         badge:
           d === 'demo' && demoFacts && demoFacts.state !== 'none' ? (
-            <StateLabel state={DEMO_TAB_STATES[demoFacts.state]} showWord={false} muted />
+            demoFacts.state === 'toTest' || demoFacts.state === 'blocked' ? (
+              <StateLabel
+                state={DEMO_TAB_STATES[demoFacts.state]}
+                label={
+                  demoFacts.state === 'toTest'
+                    ? t('ticketCapture.demo.toTestTab', { done: demoFacts.done, total: demoFacts.total })
+                    : t('ticketCapture.demo.blockedTab')
+                }
+              />
+            ) : (
+              <StateLabel state={DEMO_TAB_STATES[demoFacts.state]} showWord={false} muted />
+            )
           ) : undefined,
       }
     }
