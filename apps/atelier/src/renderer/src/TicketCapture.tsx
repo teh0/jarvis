@@ -344,6 +344,17 @@ export default function TicketCapture({
   const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
   // The question open right now: its turn and its index.
   const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
+  // A question that arrives opens by itself, once: the session is waiting on you, no need to look
+  // for the button. Closed with « Plus tard », it stays closed until the next question.
+  const shownAsks = useRef(new Set<string>())
+  useEffect(() => {
+    if (openAsk) return
+    const fresh = asks.find((a) => !shownAsks.current.has(a.qid))
+    if (!fresh) return
+    shownAsks.current.add(fresh.qid)
+    const i = fresh.questions.findIndex((_, k) => !(answers[fresh.qid] ?? {})[k])
+    setOpenAsk({ qid: fresh.qid, i: Math.max(0, i) })
+  }, [asks, openAsk, answers])
   // The session shows and hides. Visible by default: it is the one working.
   // But when reading a plan you don't need it, and it took half the screen
   // even when nothing was running.
