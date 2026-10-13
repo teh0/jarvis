@@ -82,12 +82,12 @@ export function QuestView({
     () => chapters.flatMap((c) => c.highlights.flatMap((h) => (h.kind === 'card' ? [{ card: h.card, phase: phaseOf(chapters, c) }] : []))),
     [chapters],
   )
-  const done = PHASES.filter((p) => chapters.some((c) => phaseOf(chapters, c) === p.label && !c.inProgress)).length
 
+  // Laid out like a game screen: the log fills it, the HUD is docked at the bottom — the phases,
+  // the spells, then the tokens left.
   return (
-    <div className="flex flex-col">
-      <Character top={top} done={done} />
-      <QuestMap chapters={chapters} now={now} selected={phase} onSelect={(p) => setPhase((x) => (x === p ? null : p))} />
+    <div className="flex h-full flex-col">
+      <Status top={top} />
       <QuestLog
         events={events}
         chapters={chapters}
@@ -96,6 +96,11 @@ export function QuestView({
         onEverything={() => setEverything((x) => !x)}
       />
       <Party cards={cards.filter((x) => !phase || x.phase === phase).map((x) => x.card)} />
+      <QuestMap chapters={chapters} now={now} selected={phase} onSelect={(p) => setPhase((x) => (x === p ? null : p))} />
+      <section className="border-t bg-surface-cadre px-4 py-2">
+        <SpellGrid used={top?.used ?? {}} skills={top?.skills ?? []} />
+      </section>
+      <Tokens top={top} />
     </div>
   )
 }
@@ -104,42 +109,34 @@ export function QuestView({
 
 const LIFE: Record<string, StateName> = { working: 'active', to_test: 'done', waiting: 'waitingOnYou', ready: 'done' }
 
-function Character({ top, done }: { top: Top | null; done: number }): React.JSX.Element {
+/** What the session says of itself, in grey: the ticket's header and banner say it in colour. */
+function Status({ top }: { top: Top | null }): React.JSX.Element | null {
+  if (!top?.life?.note) return null
+  return (
+    <div className="flex min-w-0 items-center gap-2 border-b px-4 py-2 text-ui">
+      <StateLabel state={LIFE[top.life.state] ?? 'pending'} label={t(`sessionHud.life.${top.life.state || 'working'}` as 'sessionHud.life.working')} muted />
+      <span className="min-w-0 flex-1 truncate text-muted-foreground" title={top.life.note}>
+        {top.life.note}
+      </span>
+      {top.life.at && <RelativeTime date={top.life.at} />}
+    </div>
+  )
+}
+
+/** The bottom of the HUD: the tokens left in the context window, then what the session spent. */
+function Tokens({ top }: { top: Top | null }): React.JSX.Element | null {
   const c = useContextWindow(top?.session ?? '')
   const usage = useSessionUsage(top?.session ?? '')
-  const used = c ? c.baseline + c.conversation : 0
-  const left = c && c.windowSize > 0 ? Math.max(0, 1 - used / c.windowSize) : null
+  if (!c || c.windowSize <= 0) return null
+  const used = c.baseline + c.conversation
+  const left = Math.max(0, 1 - used / c.windowSize)
   return (
-    <section className="flex flex-col gap-3 border-b bg-surface-cadre px-4 py-3">
-      {top?.life?.note && (
-        <div className="flex min-w-0 items-center gap-2 text-ui">
-          {/* A reminder in grey: the ticket's header and banner already say it in colour. */}
-          <StateLabel state={LIFE[top.life.state] ?? 'pending'} label={t(`sessionHud.life.${top.life.state || 'working'}` as 'sessionHud.life.working')} muted />
-          <span className="min-w-0 flex-1 truncate text-muted-foreground" title={top.life.note}>
-            {top.life.note}
-          </span>
-          {top.life.at && <RelativeTime date={top.life.at} />}
-        </div>
-      )}
-      {c && left !== null && (
-        <LifeGauge left={left} free={formatTokens(Math.max(0, c.windowSize - used))} size={formatTokens(c.windowSize)} />
-      )}
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <SpellGrid used={top?.used ?? {}} skills={top?.skills ?? []} />
-          <div className="flex items-center gap-2" title={t('quest.xpTitle', { done, total: PHASES.length })}>
-            <span className="font-mono text-micro text-muted-foreground">{t('quest.progress')}</span>
-            <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted-foreground/15">
-              <div className="h-full rounded-full bg-muted-foreground/60 transition-[width] duration-700" style={{ width: `${(done / PHASES.length) * 100}%` }} />
-            </div>
-            <span className="font-mono text-micro tabular-nums text-muted-foreground">
-              {done}/{PHASES.length}
-              {usage ? ` · ${t('quest.spent', { total: formatTokens(usage.total) })}` : ''}
-              {c && c.cost > 0 ? ` · ${dollars(c.cost)}` : ''}
-            </span>
-          </div>
-        </div>
-      </div>
+    <section className="flex flex-col gap-1 border-t bg-surface-cadre px-4 pt-1.5 pb-2.5">
+      <LifeGauge left={left} free={formatTokens(Math.max(0, c.windowSize - used))} size={formatTokens(c.windowSize)} />
+      <span className="self-end font-mono text-micro tabular-nums text-muted-foreground">
+        {usage ? t('quest.spent', { total: formatTokens(usage.total) }) : ''}
+        {c.cost > 0 ? ` · ${dollars(c.cost)}` : ''}
+      </span>
     </section>
   )
 }
@@ -290,7 +287,7 @@ function QuestMap({
   onSelect: (label: string) => void
 }): React.JSX.Element {
   return (
-    <nav className="grid grid-cols-5 gap-1 border-b px-2 py-2" aria-label={t('quest.map')}>
+    <nav className="grid grid-cols-5 gap-1 border-t px-2 py-2" aria-label={t('quest.map')}>
       {PHASES.map((p) => {
         const own = chapters.filter((c) => phaseOf(chapters, c) === p.label)
         const state: StateName = own.some((c) => c.inProgress) ? 'active' : own.length > 0 ? 'done' : 'pending'
@@ -326,9 +323,9 @@ const ROLE_ICONS: Record<string, LucideIcon> = { Relecture: Eye, Fondation: Land
 function Party({ cards }: { cards: SubagentCard[] }): React.JSX.Element | null {
   if (cards.length === 0) return null
   return (
-    <section className="px-4 py-3">
-      <h3 className="mb-2 text-note font-medium text-muted-foreground">{t('quest.party')}</h3>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-2">
+    <section className="border-t px-4 py-2">
+      <h3 className="mb-1.5 text-note font-medium text-muted-foreground">{t('quest.party')}</h3>
+      <div className="flex gap-2 overflow-x-auto pb-1 [&>*]:w-[200px] [&>*]:shrink-0">
         {cards.map((c) => (
           <Member key={c.name} c={c} />
         ))}
@@ -444,7 +441,7 @@ function QuestLog({
     }
   }
   return (
-    <section className="border-b px-4 py-3">
+    <section className="flex min-h-0 flex-1 flex-col px-4 py-2">
       <div className="mb-1.5 flex items-center gap-2">
         <h3 className="flex-1 text-note font-medium text-muted-foreground">
           {t('quest.log.title')}
@@ -455,7 +452,7 @@ function QuestLog({
         </button>
       </div>
       {rows.length === 0 && <p className="py-2 text-ui text-muted-foreground">{t('quest.log.empty')}</p>}
-      <ol className="flex max-h-[45vh] flex-col overflow-y-auto">
+      <ol className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {rows.map((e, i) => {
           const Icon = LOG_ICONS[e.kind] ?? FileText
           const l = line(e)
