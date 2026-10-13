@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Camera, ChevronRight, Circle, MessageSquareReply, Play, RotateCcw } from 'lucide-react'
+import { Camera, Check, ChevronRight, Circle, MessageSquareReply, Play, RotateCcw, Send, X } from 'lucide-react'
 import { cn } from 'cn'
 import { formatDuration } from '../../shared/format'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import StepAnswerDialog from './StepAnswerDialog'
@@ -49,7 +50,7 @@ export default function Demo({
   /** the ticket has a worktree and its demo isn't running */
   canLaunch: boolean
 }): React.JSX.Element {
-  const [d, setD] = useState<{ queueRank: number | null; attempts: DemoAttempt[] } | null>(null)
+  const [d, setD] = useState<{ skill: boolean; queueRank: number | null; attempts: DemoAttempt[] } | null>(null)
   const [expanded, setExpanded] = useState<Record<number, boolean>>({})
   const [zoomed, setZoomed] = useState<DemoAttempt['steps'][number] | null>(null)
   const [refusal, setRefusal] = useState('')
@@ -79,10 +80,36 @@ export default function Demo({
   if (!d) return <p className="px-4 py-3 text-ui text-muted-foreground">{tr('demo.reading')}</p>
 
   const [current, ...previous] = d.attempts
+  // A ticket carried by jarvis:ticket: its session reads the outcome; the person tests or sends the AI.
+  const testing = d.skill && current?.state === 'toTest'
   // What the demo saw, to answer: a finished attempt that didn't pass.
-  const answerable = canLaunch && (current?.state === 'blocked' || current?.state === 'failed')
+  const answerable = !d.skill && canLaunch && (current?.state === 'blocked' || current?.state === 'failed')
+  const refresh = (): void => void window.atelier.demo(ticket).then(setD)
+  const after = (r: { ok: boolean; reason: string }): void => {
+    setRefusal(r.ok ? '' : r.reason)
+    refresh()
+  }
+  const left = current ? current.steps.filter((x) => x.status === 'todo').length : 0
+  const testButtons = testing ? (
+    <span className="flex items-center gap-1.5">
+      <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-note" onClick={() => void window.atelier.ticketDemoAi(ticket).then(after)}>
+        <Play className="size-3" />
+        {tr('demo.toTest.aiDemo')}
+      </Button>
+      <Button
+        size="sm"
+        className="h-6 shrink-0 px-2 text-note"
+        disabled={left > 0}
+        title={left > 0 ? tr('demo.toTest.left', { left }) : undefined}
+        onClick={() => void window.atelier.ticketTestResult(ticket).then(after)}
+      >
+        <Send className="size-3" />
+        {tr('demo.toTest.send')}
+      </Button>
+    </span>
+  ) : null
   const launchButton =
-    canLaunch && current?.state !== 'running' ? (
+    !d.skill && canLaunch && current?.state !== 'running' ? (
       <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-note" onClick={launch}>
         {current && current.state !== 'queued' ? <RotateCcw className="size-3" /> : <Play className="size-3" />}
         {current && current.state !== 'queued' ? tr('demo.relaunch') : tr('demo.launchNow')}
@@ -107,9 +134,10 @@ export default function Demo({
         <Attempt
           t={current}
           queueRank={current.state === 'queued' ? d.queueRank : null}
-          action={launchButton}
+          action={testButtons ?? launchButton}
           zoom={setZoomed}
           onReply={answerable ? () => setReplying(true) : undefined}
+          mark={testing ? (stepId, status, note) => void window.atelier.demoMark(ticket, stepId, status, note).then(after) : undefined}
         />
       )}
       {replying && current && (
@@ -172,8 +200,11 @@ function Attempt({
   toggle,
   zoom,
   onReply,
+  mark,
 }: {
   t: DemoAttempt
+  /** the plan to test by hand: the person ticks each step */
+  mark?: (stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => void
   /** answer what it saw: the next attempt resumes its conversation */
   onReply?: () => void
   queueRank: number | null
@@ -297,6 +328,7 @@ function Attempt({
               {tr('demo.queuedNote')}
             </p>
           )}
+          {mark && <p className="border-b px-4 py-2 text-ui text-muted-foreground">{tr('demo.toTest.intro')}</p>}
           {t.steps.map((x) => (
             <StepRow
               key={x.id}
@@ -305,6 +337,7 @@ function Attempt({
               open={openSteps[x.id] ?? x.status === 'failed'}
               toggle={() => setOpenSteps((o) => ({ ...o, [x.id]: !(o[x.id] ?? x.status === 'failed') }))}
               zoom={zoom}
+              mark={mark}
             />
           ))}
         </div>
@@ -327,13 +360,17 @@ function StepRow({
   open,
   toggle,
   zoom,
+  mark,
 }: {
   x: DemoStep
   running: boolean
   open: boolean
   toggle: () => void
   zoom: (e: DemoStep) => void
+  mark?: (stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => void
 }): React.JSX.Element {
+  const [note, setNote] = useState(x.note)
+  if (mark) return <CheckRow x={x} note={note} setNote={setNote} mark={mark} />
   const s = running ? { state: 'active' as StateName, label: tr('demo.attemptState.running') } : DEMO_STEP_STATE[x.status]
   const shot = `atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`
   return (
@@ -385,6 +422,68 @@ function StepRow({
             </button>
           )}
         </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * A step of the plan to test by hand: the gesture and what to see, then « ça marche » or « ça ne
+ * marche pas ». Not working opens the note: what the person saw, sent with the result.
+ */
+function CheckRow({
+  x,
+  note,
+  setNote,
+  mark,
+}: {
+  x: DemoStep
+  note: string
+  setNote: (s: string) => void
+  mark: (stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => void
+}): React.JSX.Element {
+  const choose = (status: 'ok' | 'failed'): void => mark(x.id, x.status === status ? 'todo' : status, note)
+  return (
+    <div className={cn('border-b px-4 py-2.5 last:border-b-0', x.status === 'failed' && 'bg-accent/30')}>
+      <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-start gap-x-2.5">
+        <span className="pt-px font-mono text-note tabular-nums text-muted-foreground">{x.n}</span>
+        <div className="mesure min-w-0 text-ui">
+          <p>{x.action}</p>
+          <p className="mt-0.5 text-muted-foreground">→ {x.expected}</p>
+        </div>
+        <span className="flex items-center gap-1">
+          <Button
+            size="icon"
+            variant={x.status === 'ok' ? 'default' : 'outline'}
+            className="size-7"
+            aria-label={tr('demo.toTest.works')}
+            title={tr('demo.toTest.works')}
+            onClick={() => choose('ok')}
+          >
+            <Check className="size-3.5" />
+          </Button>
+          <Button
+            size="icon"
+            variant={x.status === 'failed' ? 'default' : 'outline'}
+            className="size-7"
+            aria-label={tr('demo.toTest.broken')}
+            title={tr('demo.toTest.broken')}
+            onClick={() => choose('failed')}
+          >
+            <X className="size-3.5" />
+          </Button>
+        </span>
+      </div>
+      {x.status === 'failed' && (
+        <Input
+          autoFocus={!x.note}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && mark(x.id, 'failed', note)}
+          onBlur={() => note !== x.note && mark(x.id, 'failed', note)}
+          placeholder={tr('demo.toTest.notePlaceholder')}
+          className="mt-2 ml-[28px] h-8 w-[calc(100%-28px)]"
+        />
       )}
     </div>
   )

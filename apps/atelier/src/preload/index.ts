@@ -195,8 +195,15 @@ const atelier = {
   startWorkflow: (id: string, workflow?: string): Promise<{ ok: boolean; reason: string }> =>
     ipcRenderer.invoke('ticket:start', id, workflow),
   /** The ticket's demo: its attempts, most recent first, and its rank in the queue. */
-  demo: (ticket: string): Promise<{ queueRank: number | null; attempts: DemoAttempt[] }> =>
+  demo: (ticket: string): Promise<{ skill: boolean; queueRank: number | null; attempts: DemoAttempt[] }> =>
     ipcRenderer.invoke('demo:read', ticket),
+  /** A ticket carried by jarvis:ticket: the person sends the AI to play the test plan. */
+  ticketDemoAi: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:demoAi', ticket),
+  /** The person ticks a step by hand: works, doesn't (with what they saw), or back to do. */
+  demoMark: (ticket: string, stepId: number, status: 'ok' | 'failed' | 'todo', note: string): Promise<{ ok: boolean; reason: string }> =>
+    ipcRenderer.invoke('demo:mark', ticket, stepId, status, note),
+  /** Every step ticked: the result goes to the ticket session. */
+  ticketTestResult: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:testResult', ticket),
   /** "Lancer la démo maintenant": it jumps the queue; the one running isn't cut off. */
   demoReply: (ticket: string, text: string): Promise<{ ok: boolean; reason: string }> =>
     ipcRenderer.invoke('demo:reply', ticket, text),
