@@ -126,8 +126,8 @@ add the pointer. `CLAUDE.md` becomes a symlink to `AGENTS.md`, at the root and n
 sub-folder `AGENTS.md`. If a `CLAUDE.md` holds content, it moves into `AGENTS.md` first.
 
 **The tidy-up piece (`cleanup.md`): fitting the mould.** Draft the list of what doesn't fit, one line
-each with the action and why: another workflow's files (below), leftovers of tools (`.igw/`,
-`.playwright-mcp/`, `.swarm/`, debug logs tracked by git), `CLAUDE.md` files to turn into
+each with the action and why: another workflow's files (below), leftovers of tools
+(`.playwright-mcp/`, `.swarm/`, debug logs tracked by git), `CLAUDE.md` files to turn into
 `AGENTS.md` with their link, and what you
 **keep on purpose** though it looked like a candidate (the project's own scripts and commands). Code
 re-filing by domain isn't done here: list it as proposed tickets. `cleanup.md` is **a draft for the
