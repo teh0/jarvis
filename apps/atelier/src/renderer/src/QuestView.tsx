@@ -219,20 +219,19 @@ function SpellGrid({ used, skills }: { used: Top['used']; skills: Top['skills'] 
     ([id]) => id.startsWith('skill:') && id !== 'skill:ticket' && !SKILL_SPELLS.some((s) => `skill:${s.id}` === id),
   )
   return (
-    <div className="flex flex-col gap-1" aria-label={t('sessionHud.spells')}>
-      <div className="grid grid-cols-[repeat(auto-fill,40px)] gap-1">
-        {SKILL_SPELLS.map((s) => (
-          <Slot key={s.id} Icon={s.Icon} name={t(`sessionHud.spell.${s.id}` as 'sessionHud.spell.plan')} detail={description(s.id)} use={merged[`skill:${s.id}`]} />
-        ))}
-        {extra.map(([id, use]) => (
-          <Slot key={id} Icon={Sparkles} name={id.slice(6)} detail="" use={use} />
-        ))}
-      </div>
-      <div className="grid grid-cols-[repeat(auto-fill,40px)] gap-1">
-        {TOOL_SPELLS.map((s) => (
-          <Slot key={s.id} Icon={s.Icon} name={t(`sessionHud.spell.${s.id}` as 'sessionHud.spell.plan')} detail="" use={merged[s.id]} />
-        ))}
-      </div>
+    // One wrapping row: a wide screen lines them all up, a narrow one wraps them; a hairline
+    // between the skills and the tools.
+    <div className="flex flex-wrap items-center gap-1" aria-label={t('sessionHud.spells')}>
+      {SKILL_SPELLS.map((s) => (
+        <Slot key={s.id} Icon={s.Icon} name={t(`sessionHud.spell.${s.id}` as 'sessionHud.spell.plan')} detail={description(s.id)} use={merged[`skill:${s.id}`]} />
+      ))}
+      {extra.map(([id, use]) => (
+        <Slot key={id} Icon={Sparkles} name={id.slice(6)} detail="" use={use} />
+      ))}
+      <span className="mx-1 h-6 w-px bg-border" aria-hidden />
+      {TOOL_SPELLS.map((s) => (
+        <Slot key={s.id} Icon={s.Icon} name={t(`sessionHud.spell.${s.id}` as 'sessionHud.spell.plan')} detail="" use={merged[s.id]} />
+      ))}
     </div>
   )
 }
