@@ -139,12 +139,10 @@ history is the record). Never delete what's untracked and unknown: ask.
 session follows whichever it read last. If the repo carries another one (Matt Pocock's "Agent
 skills" block and `docs/agents/`, Superpowers, Spec-Kit's `.specify/`, Ruflo or claude-flow, another
 workflow's skills, agents or hooks in `.claude/`), the setup **removes it**: not carried into
-`AGENTS.md`, its files listed in the tidy-up piece, and removed with it. The studio's own earlier
-versions count too: **`.ignobles/`** (the "factory": `qa.md`, `memory.md`, `env.tpl`) and `.igw/`.
-What they wrote still true goes into the pieces (commands into `jarvis.yaml`, rules into
-`.jarvis/guardrails.md` as above, a test account by name into `.jarvis/sign-in.md`), each fact
-rechecked; then they go with the tidy-up. Say where a fact came from: « d'après
-`.ignobles/qa.md`, l'ancienne factory du studio ». Keep what still holds whatever the workflow (the glossary,
+`AGENTS.md`, its files listed in the tidy-up piece, and removed with it. What it wrote still true
+goes into the pieces (commands into `jarvis.yaml`, rules into `.jarvis/guardrails.md` as above, a
+test account by name into `.jarvis/sign-in.md`), each fact rechecked and its source named; then it
+goes with the tidy-up. Keep what still holds whatever the workflow (the glossary,
 the ADRs, the project's own scripts). If the person wants to keep the other workflow, stop: the
 project isn't for Jarvis.
 
