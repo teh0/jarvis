@@ -5,7 +5,7 @@ import { formatDuration } from '../../shared/format'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
@@ -246,8 +246,8 @@ function Attempt({
               {tr('demo.planning')}
             </p>
           )}
-          {mark && <p className="border-b px-4 py-2 text-ui text-muted-foreground">{tr('demo.toTest.intro')}</p>}
-          {t.steps.map((x) => (
+          {mark && <HandTest steps={t.steps} mark={mark} />}
+          {!mark && t.steps.map((x) => (
             <StepRow
               key={x.id}
               x={x}
@@ -255,7 +255,6 @@ function Attempt({
               open={openSteps[x.id] ?? x.status === 'failed'}
               toggle={() => setOpenSteps((o) => ({ ...o, [x.id]: !(o[x.id] ?? x.status === 'failed') }))}
               zoom={zoom}
-              mark={mark}
             />
           ))}
         </div>
@@ -278,17 +277,13 @@ function StepRow({
   open,
   toggle,
   zoom,
-  mark,
 }: {
   x: DemoStep
   running: boolean
   open: boolean
   toggle: () => void
   zoom: (e: DemoStep) => void
-  mark?: (stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => void
 }): React.JSX.Element {
-  const [note, setNote] = useState(x.note)
-  if (mark) return <CheckRow x={x} note={note} setNote={setNote} mark={mark} />
   const s = running ? { state: 'active' as StateName, label: tr('demo.attemptState.running') } : DEMO_STEP_STATE[x.status]
   const shot = `atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`
   return (
@@ -345,64 +340,120 @@ function StepRow({
   )
 }
 
+type Mark = (stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => void
+
 /**
- * A step of the plan to test by hand: the gesture and what to see, then « ça marche » or « ça ne
- * marche pas ». Not working opens the note: what the person saw, sent with the result.
+ * The test plan, followed by hand: one step at a time, large — the gesture, then what must show —,
+ * answered in one click. « Ça marche » folds it and opens the next; « Ça ne marche pas » asks what
+ * was seen. The other steps stay one line each; a click reopens one to change the answer.
  */
-function CheckRow({
-  x,
-  note,
-  setNote,
-  mark,
-}: {
-  x: DemoStep
-  note: string
-  setNote: (s: string) => void
-  mark: (stepId: number, status: 'ok' | 'failed' | 'todo', note: string) => void
-}): React.JSX.Element {
-  const choose = (status: 'ok' | 'failed'): void => mark(x.id, x.status === status ? 'todo' : status, note)
+function HandTest({ steps, mark }: { steps: DemoStep[]; mark: Mark }): React.JSX.Element {
+  const firstTodo = steps.find((x) => x.status === 'todo')?.id ?? null
+  const [openId, setOpenId] = useState<number | null>(firstTodo)
+  // A step just answered « ça marche »: the next one to do opens.
+  const answer = (x: DemoStep, status: 'ok' | 'failed', note: string): void => {
+    mark(x.id, x.status === status && status === 'ok' ? 'todo' : status, note)
+    if (status === 'ok') setOpenId(steps.find((y) => y.id !== x.id && y.status === 'todo')?.id ?? null)
+  }
+  const done = steps.filter((x) => x.status !== 'todo').length
+  const current = steps.findIndex((x) => x.id === (openId ?? firstTodo))
   return (
-    <div className={cn('border-b px-4 py-2.5 last:border-b-0', x.status === 'failed' && 'bg-accent/30')}>
-      <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-start gap-x-2.5">
-        <span className="pt-px font-mono text-note tabular-nums text-muted-foreground">{x.n}</span>
-        <div className="mesure min-w-0 text-ui">
-          <p>{x.action}</p>
-          <p className="mt-0.5 text-muted-foreground">→ {x.expected}</p>
+    <div className="flex flex-col">
+      <div className="flex items-center gap-3 border-b px-4 py-2">
+        <span className="text-ui font-medium">
+          {done === steps.length ? tr('demo.toTest.allDone') : tr('demo.toTest.stepOf', { n: current + 1, total: steps.length })}
+        </span>
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted-foreground/15">
+          <div className="h-full rounded-full bg-foreground/60 transition-[width] duration-500" style={{ width: `${(done / steps.length) * 100}%` }} />
         </div>
-        <span className="flex items-center gap-1">
-          <Button
-            size="icon"
-            variant={x.status === 'ok' ? 'default' : 'outline'}
-            className="size-7"
-            aria-label={tr('demo.toTest.works')}
-            title={tr('demo.toTest.works')}
-            onClick={() => choose('ok')}
-          >
-            <Check className="size-3.5" />
-          </Button>
-          <Button
-            size="icon"
-            variant={x.status === 'failed' ? 'default' : 'outline'}
-            className="size-7"
-            aria-label={tr('demo.toTest.broken')}
-            title={tr('demo.toTest.broken')}
-            onClick={() => choose('failed')}
-          >
-            <X className="size-3.5" />
-          </Button>
+        <span className="font-mono text-note tabular-nums text-muted-foreground">
+          {done}/{steps.length}
         </span>
       </div>
-      {x.status === 'failed' && (
-        <Input
-          autoFocus={!x.note}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && mark(x.id, 'failed', note)}
-          onBlur={() => note !== x.note && mark(x.id, 'failed', note)}
-          placeholder={tr('demo.toTest.notePlaceholder')}
-          className="mt-2 ml-[28px] h-8 w-[calc(100%-28px)]"
-        />
+      {steps.map((x) =>
+        x.id === openId ? (
+          <OpenStep key={x.id} x={x} onAnswer={(status, note) => answer(x, status, note)} onFold={() => setOpenId(null)} />
+        ) : (
+          <button
+            key={x.id}
+            onClick={() => setOpenId(x.id)}
+            className="grid h-9 w-full grid-cols-[14px_18px_minmax(0,1fr)] items-center gap-x-2.5 border-b px-4 text-left hover:bg-accent/50"
+          >
+            <StateIcon state={DEMO_STEP_STATE[x.status].state} muted={x.status === 'ok'} />
+            <span className="font-mono text-note tabular-nums text-muted-foreground">{x.n}</span>
+            <span className={cn('truncate text-ui', x.status === 'ok' && 'text-muted-foreground')} title={x.action}>
+              {x.action}
+            </span>
+          </button>
+        ),
       )}
+    </div>
+  )
+}
+
+/** The step being tested: what to do, what must show, and the two answers. */
+function OpenStep({
+  x,
+  onAnswer,
+  onFold,
+}: {
+  x: DemoStep
+  onAnswer: (status: 'ok' | 'failed', note: string) => void
+  onFold: () => void
+}): React.JSX.Element {
+  const [failing, setFailing] = useState(x.status === 'failed')
+  const [note, setNote] = useState(x.note)
+  return (
+    <div className="border-b bg-accent/20 px-4 py-4">
+      <button onClick={onFold} className="mb-3 flex items-center gap-2 text-note text-muted-foreground hover:text-foreground">
+        <span className="font-mono tabular-nums">{tr('demo.toTest.step', { n: x.n })}</span>
+        <ChevronRight className="size-3 rotate-90" />
+      </button>
+      <div className="mesure flex flex-col gap-3">
+        <div>
+          <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.do')}</p>
+          <p className="text-lecture">{x.action}</p>
+        </div>
+        <div className="rounded-md border bg-card px-3 py-2.5">
+          <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.see')}</p>
+          <p className="text-lecture">{x.expected}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant={x.status === 'ok' ? 'default' : 'outline'}
+            className="h-9 gap-2"
+            onClick={() => {
+              setFailing(false)
+              onAnswer('ok', '')
+            }}
+          >
+            <Check className="size-4" />
+            {tr('demo.toTest.works')}
+          </Button>
+          <Button
+            variant={failing ? 'default' : 'outline'}
+            className="h-9 gap-2"
+            onClick={() => {
+              setFailing(true)
+              onAnswer('failed', note)
+            }}
+          >
+            <X className="size-4" />
+            {tr('demo.toTest.broken')}
+          </Button>
+        </div>
+        {failing && (
+          <Textarea
+            autoFocus={!x.note}
+            rows={2}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            onBlur={() => note !== x.note && onAnswer('failed', note)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && onAnswer('failed', note)}
+            placeholder={tr('demo.toTest.notePlaceholder')}
+          />
+        )}
+      </div>
     </div>
   )
 }

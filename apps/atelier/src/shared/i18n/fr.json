@@ -776,12 +776,16 @@
     },
     "reading": "Lecture de la démo…",
     "toTest": {
-      "intro": "Suis chaque étape sur l'appareil, et dis si ça marche.",
       "aiDemo": "Lancer la démo IA",
       "send": "Envoyer le résultat",
       "works": "Ça marche",
       "broken": "Ça ne marche pas",
-      "notePlaceholder": "Ce que tu as vu, puis Entrée",
+      "notePlaceholder": "Ce que tu as vu à la place (⌘↵ pour garder)",
+      "stepOf": "Étape {{n}} sur {{total}}",
+      "allDone": "Toutes les étapes sont cochées",
+      "step": "Étape {{n}}",
+      "do": "Fais",
+      "see": "Tu dois voir",
       "left": "{{left}} à cocher"
     },
     "origin": {
