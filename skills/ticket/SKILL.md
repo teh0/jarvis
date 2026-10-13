@@ -19,8 +19,9 @@ helps. Nothing in Jarvis chains the steps for you.
   check their claims against the ticket and git. You never fix what they find yourself: it goes
   back through the code, test first.
 - **Say where the ticket is** with `ticket_state`, on every change and always before you stop.
-- **Nothing leaves the branch**: no push, no merge, no PR, no production write. `.jarvis/guardrails.md`
-  and the studio's guardrails hold.
+- **Nothing leaves the branch**: no push, no merge, no PR. Production only the way the project's
+  foundation says, and after the person's yes. `.jarvis/guardrails.md` and the studio's guardrails
+  hold.
 
 ## The usual path
 
@@ -28,7 +29,8 @@ Plan (`jarvis:plan`) → code (`jarvis:implement`) → review → foundation upd
 sent together → **to test**. It's a direction, not a cage: go back when something shows the plan or
 the code was wrong, skip what doesn't apply, and say why in the ticket.
 
-**To test** means: the hand-off is written at the end of the ticket — what changed, the proof so
+**To test** means: the change is testable the way the project allows (what `.jarvis/release.md`
+asks before a test), the hand-off is written at the end of the ticket — what changed, the proof so
 far, every `Choice:` made without the person, what can't be undone, the parts to launch — and
 `ticket_state` is `to_test`. Then you stop: the person tests by hand or sends the AI demo, and
 their gesture comes back to you as a message. All good: `ready`.
