@@ -338,6 +338,16 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
+    name: 'board_read',
+    description:
+      "Read the project's Jarvis board — never through its database. Without `ticket`: every ticket of the project, newest first, one line each (id, type, state, PR, title). With `ticket` (\"BAS-2\" or 2): that ticket whole — its request, its plan, and what its session last declared.",
+    inputSchema: {
+      type: 'object',
+      properties: { ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'ticket_create',
     description:
       "Créer un ticket sur le board de Jarvis, quand la personne le demande — depuis une discussion, ou depuis la session d'un ticket pour un autre sujet du même projet : déjà accepté. Le corps commence par « # titre ». start: true lance son parcours tout de suite (« et lance-le »). Une fois par ticket ; plusieurs sujets, plusieurs appels.",
@@ -953,7 +963,7 @@ const server = new Server(
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
   // A free discussion: it asks, and creates tickets when told to.
-  discussion: ['ask', 'ticket_create', 'setup_open', 'secret_request', 'secret_list'],
+  discussion: ['ask', 'board_read', 'ticket_create', 'setup_open', 'secret_request', 'secret_list'],
   // The setup: it asks; the foundation is written as files in its worktree.
   setup: ['ask', 'secret_request', 'secret_list'],
   // The ticket session, carried by jarvis:ticket (decision 023): every tool its steps and
@@ -961,7 +971,7 @@ const TOOLS_BY_PHASE = {
   ticket: [
     'ask', 'ticket_read', 'ticket_write', 'plan_write', 'preview', 'device', 'figma_current',
     'secret_request', 'secret_list', 'secret_set', 'demo_plan', 'demo_step', 'demo_summary',
-    'ticket_state', 'ticket_create',
+    'ticket_state', 'ticket_create', 'board_read',
   ],
   // The release touches no ticket: it reads its batch and the foundation, asks, finishes.
   release: ['ask', 'release_read', 'release_finish', 'secret_request', 'secret_list'],
@@ -1391,6 +1401,32 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         TICKET, SESSION, 'open-setup', 'requested', PROJECT, now(),
       )
       return textResult("L'écran de mise en place s'ouvre dans Jarvis. Dis-le à la personne en une phrase, et n'écris rien toi-même.")
+    }
+
+    case 'board_read': {
+      const home = PROJECT || String(db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '')
+      if (!home) return textResult('No project for this session.', true)
+      const LIFE = { working: 'en cours', to_test: 'à tester', waiting: 't’attend', ready: 'prêt pour la PR' }
+      const stateOf = (t) =>
+        t.pr_state === 'MERGED' ? 'dans main' : LIFE[t.life_state] ?? (t.phase === 'raw' ? 'à mettre au propre' : 'à faire')
+      const wanted = String(a.ticket ?? '').trim()
+      if (!wanted) {
+        const rows = db
+          .prepare('select * from ticket where project = ? order by coalesce(number, 0) desc, updated_at desc')
+          .all(home)
+        if (rows.length === 0) return textResult('The board has no ticket for this project.')
+        return textResult(
+          rows
+            .map((t) => `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${t.pr_state ? ` · PR ${t.pr_state.toLowerCase()}` : ''} — ${t.title || '(sans titre)'}`)
+            .join('\n'),
+        )
+      }
+      const n = Number(/(\d+)\s*$/.exec(wanted)?.[1] ?? NaN)
+      const t = db.prepare('select * from ticket where project = ? and number = ?').get(home, n)
+      if (!t) return textResult(`No ticket ${wanted} on this project's board.`, true)
+      const plan = t.plan?.trim() ? `\n\n# Plan\n\n${t.plan.trim()}` : ''
+      const life = t.life_note ? `\n\n# Last declared by its session (${stateOf(t)})\n\n${t.life_note}` : ''
+      return textResult(`${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${t.pr_url ? ` · PR ${t.pr_url}` : ''}\n\n${t.body || '(empty)'}${plan}${life}`)
     }
 
     case 'ticket_create': {
