@@ -12,7 +12,7 @@ import {
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, amendments, writeBody,
   setRequest, takeRequest,
-  previews, openPreview, closePreview,
+  previews,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketType,
   recordVerdict, recordDiscussion, discussionsAll, markVerdictHandled, pendingScreenRequests,
@@ -665,7 +665,6 @@ app.whenReady().then(() => {
   )
 
   // ── A repo's state, to check what the agent claims ───────────────────────
-  ipcMain.handle('repo:state', (_e, cwd: string) => repo.state(cwd))
   ipcMain.handle('repo:branch', (_e, cwd: string) => repo.branchStats(cwd))
   ipcMain.handle('repo:branchDiff', (_e, cwd: string) => repo.branchDiff(cwd))
   ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branche' | 'travail') =>
@@ -725,7 +724,6 @@ app.whenReady().then(() => {
       return { ok: false, reason: e instanceof Error ? e.message : String(e) }
     }
   }
-  ipcMain.handle('ticket:worktree', (_e, id: string) => ensureWorktree(id))
   ipcMain.handle('repo:tree', (_e, cwd: string, sub: string) => repo.tree(cwd, sub))
 
   // ── A repo's MCP servers ──────────────────────────────────────────────────
@@ -1085,8 +1083,6 @@ app.whenReady().then(() => {
   })
 
   ipcMain.on('term:write', (_e, id: string, text: string) => terminal.write(id, text))
-  ipcMain.on('term:send', (_e, id: string, text: string) => terminal.send(id, text))
-  ipcMain.on('term:interrupt', (_e, id: string) => terminal.interrupt(id))
   ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
     terminal.resize(id, c, l),
   )
@@ -2365,10 +2361,6 @@ app.whenReady().then(() => {
     return Object.fromEntries(allTickets.map((t) => [t.id, ticketBoardStatus(t, aliveKeys)]))
   })
 
-  ipcMain.handle('preview:close', (_e, previewId: number) => closePreview(previewId))
-  ipcMain.handle('preview:open', (_e, id: string, url: string, title: string) =>
-    openPreview({ ticket: id, url, title, phase: '' }),
-  )
   /**
    * What a ticket's two sessions receive BEFORE they start.
    *

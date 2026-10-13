@@ -49,13 +49,6 @@ export const TEMPLATES: Template[] = [
 
 export const model = (id: TicketType): Template => TEMPLATES.find((m) => m.id === id) ?? TEMPLATES[0]
 
-/** A ticket's type, read from its labels. */
-export function typeFromLabels(labels: string[]): TicketType | null {
-  if (labels.includes('bug')) return 'bug'
-  if (labels.includes('enhancement')) return 'feature'
-  return null
-}
-
 /**
  * The title lives in the file, on the first line, as markdown. That is what
  * lets the agent write it with the same tools as the body: if it were a UI

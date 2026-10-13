@@ -328,11 +328,6 @@ const atelier = {
     ipcRenderer.invoke('figma:looking', ticket, url, account),
   /** Each ticket's column and progress, by id. */
   board: (): Promise<Record<string, BoardStatus>> => ipcRenderer.invoke('tickets:board'),
-  /** Put away a preview. It comes back if a session reopens it. */
-  closePreview: (previewId: number): Promise<void> => ipcRenderer.invoke('preview:close', previewId),
-  /** Open one by hand, from the address bar. */
-  openPreview: (id: string, url: string, title: string): Promise<void> =>
-    ipcRenderer.invoke('preview:open', id, url, title),
   /** Attach an image to a ticket. Returns the path the agent can read. */
   attachImage: (id: string, name: string, data: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('draft:image', id, name, data),
@@ -389,10 +384,6 @@ const atelier = {
   writeTerminal: (id: string, text: string): void => ipcRenderer.send('term:write', id, text),
   /** A dropped file's path on disk (Electron no longer puts it on the File). */
   pathForFile: (f: File): string => webUtils.getPathForFile(f),
-  /** Talk to the session: the text is pasted then submitted, in one go. */
-  sendTerminal: (id: string, text: string): void => ipcRenderer.send('term:send', id, text),
-  /** Interrupt what it's doing without killing it — the terminal's escape key. */
-  interruptTerminal: (id: string): void => ipcRenderer.send('term:interrupt', id),
   resizeTerminal: (id: string, cols: number, rows: number): void =>
     ipcRenderer.send('term:resize', id, cols, rows),
   closeTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:close', id),
@@ -405,16 +396,6 @@ const atelier = {
   /** For each terminal: is its process alive, and is it REALLY working? */
   terminalStates: (): Promise<{ id: string; alive: boolean; busy: boolean }[]> =>
     ipcRenderer.invoke('term:states'),
-  /** A project repo's state: branch, ahead/behind, changed files. */
-  repoState: (
-    cwd: string,
-  ): Promise<{
-    branch: string
-    ahead: number
-    behind: number
-    upstream: string | null
-    changes: { path: string; code: string; added: number; removed: number }[]
-  } | null> => ipcRenderer.invoke('repo:state', cwd),
   /** What the ticket's branch adds since its base: commits, +N −M. */
   repoBranch: (
     cwd: string,
@@ -456,19 +437,6 @@ const atelier = {
 
   /** A ticket as it is in the database. */
   ticket: (id: string): Promise<TicketRow | null> => ipcRenderer.invoke('ticket:get', id),
-
-  /** Create — or find — a ticket's worktree. */
-  ticketWorktree: (
-    id: string,
-  ): Promise<
-    | {
-        ok: true
-        path: string
-        branch: string
-        graft: { files: number; folders: number; errors: string[] }
-      }
-    | { ok: false; reason: string }
-  > => ipcRenderer.invoke('ticket:worktree', id),
 
   /** Answer an agent's question, from the interface. */
   replyAsk: (id: string, qid: string, answer: string): Promise<void> =>

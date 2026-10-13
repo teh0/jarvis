@@ -112,10 +112,6 @@ export type DemoStepRow = {
   screenshot: boolean
 }
 
-/** A verification plan fits in 3 to 6 steps: enough for the flow, not a full test spec. */
-export const MIN_DEMO_STEPS = 3
-export const MAX_DEMO_STEPS = 6
-
 /**
  * A demo's outcome, once ALL its steps are reported. Null before that, or
  * without a plan. A blocked step wins over a failure: a demo that couldn't

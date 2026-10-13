@@ -54,19 +54,6 @@ export function textWith(repo: string, servers: Record<string, McpServer>): stri
   return JSON.stringify({ ...rest, mcpServers: servers }, null, 2) + '\n'
 }
 
-/**
- * Put one server in the file — or take it out with `null` — reading the file
- * fresh: what was changed by hand meanwhile stays.
- */
-export function put(repo: string, name: string, server: McpServer | null): string {
-  const { servers, raw } = read(repo)
-  if (server === null && !(name in servers)) return raw
-  const next = { ...servers }
-  if (server === null) delete next[name]
-  else next[name] = server
-  return write(repo, next)
-}
-
 /** The packages a sub-project depends on: package.json, then pubspec.yaml. */
 function dependenciesIn(dir: string): string[] {
   const out: string[] = []

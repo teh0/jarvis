@@ -8,8 +8,6 @@
  */
 export type ProjectSessionKind = 'discussion' | 'setup'
 
-export const DISCUSSION_PHASE = 'discussion' as const
-
 /** Its folder id: drafts, questions, MCP file. */
 export const PROJECT_SESSION_FOLDER_ID = (kind: ProjectSessionKind, slug: string): string =>
   `${kind}-${slug.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`

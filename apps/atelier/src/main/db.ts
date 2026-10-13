@@ -1508,34 +1508,6 @@ export function previews(ticket: string): Preview[] {
     .all(ticket) as Preview[]
 }
 
-/** Open a preview. The same URL twice makes a single tab. */
-export function openPreview(d: {
-  ticket: string
-  url: string
-  title: string
-  phase: string
-}): void {
-  const db = open(dbPath())
-  const existing = db
-    .prepare('select id from preview where ticket = ? and url = ?')
-    .get(d.ticket, d.url) as { id: number } | undefined
-  if (existing) {
-    db.prepare('update preview set title = ?, opened_at = ? where id = ?').run(
-      d.title,
-      new Date().toISOString(),
-      existing.id,
-    )
-    return
-  }
-  db.prepare(
-    'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
-  ).run(d.ticket, d.url, d.title, d.phase, new Date().toISOString())
-}
-
-export function closePreview(id: number): void {
-  open(dbPath()).prepare('delete from preview where id = ?').run(id)
-}
-
 // ── Figma: a project's files, a ticket's screen ─────────────────────────────
 
 export function figmaFiles(project: string): FigmaFile[] {
