@@ -9,9 +9,6 @@ import {
   FileText,
   Flag,
   FlaskConical,
-  GitBranch,
-  GitCommitHorizontal,
-  GitMerge,
   Globe,
   Hammer,
   KeyRound,
@@ -19,7 +16,6 @@ import {
   ListChecks,
   Map as MapIcon,
   MessageCircleQuestion,
-  MessageSquareReply,
   Play,
   Search,
   Smartphone,
@@ -32,21 +28,18 @@ import {
 import { cn } from 'cn'
 import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
-import type { ThreadEvent } from '../../shared/thread'
 import type { Chapter } from '../../shared/readable'
-import { buildGraph, type GraphRow, type LaneColor } from '../../shared/graph'
-import { fillByPhase, phaseColor, type FillShare } from '../../shared/phases'
+import { fillByPhase, phaseColor, PHASES, type FillShare } from '../../shared/phases'
+import { phaseTrack, type Passage } from '../../shared/passages'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { PHASES, phaseOf } from './AgentsAtWork'
 import { dollars, useContextWindow, useSessionUsage } from './SessionUsage'
 
 /*
  * A ticket session's tab, read like a game screen (Dofus): the character — its life (the context
- * window), its points, its spells, its experience (the ticket's progress) —, the quest map (the
- * phases), the party (the fresh subagents) and the quest log (what happened that matters). Every
- * part answers a question a dev asks; the raw commands are one click away.
+ * window), its spells —, and the quest's line (the phases it went through, back-and-forths
+ * included). Every part answers a question a dev asks; the terminal says the rest.
  */
 
 export type Top = Awaited<ReturnType<Window['atelier']['ticketSpells']>>
@@ -70,27 +63,15 @@ export function useTop(ticket: string, enabled = true): Top | null {
 
 /*
  * A ticket session's screen, around its terminal (Theo: the terminal is how one talks to the
- * session, it stays in the middle): on top the phases and what the session says of itself; in the
- * middle the terminal, or the log in « Lisible »; docked at the bottom the spells and the tokens.
+ * session, it is the whole middle): on top the phases and what the session says of itself; docked
+ * at the bottom the spells and the tokens.
  */
 
-/** The top: the phases (a click filters the log) and the session's own sentence. */
-export function QuestTop({
-  top,
-  chapters,
-  now,
-  phase,
-  onPhase,
-}: {
-  top: Top | null
-  chapters: Chapter[]
-  now: number
-  phase: string | null
-  onPhase: (label: string) => void
-}): React.JSX.Element {
+/** The top: the phases on the session's line, then the session's own sentence. */
+export function QuestTop({ top, chapters, now }: { top: Top | null; chapters: Chapter[]; now: number }): React.JSX.Element {
   return (
     <div className="shrink-0">
-      <QuestMap chapters={chapters} now={now} selected={phase} onSelect={onPhase} />
+      <PhaseLine chapters={chapters} now={now} />
       <Status top={top} />
     </div>
   )
@@ -316,211 +297,100 @@ function Slot({ Icon, name, detail, use }: { Icon: LucideIcon; name: string; det
   )
 }
 
-// ── The quest map ───────────────────────────────────────────────────────────
+// ── The phases' line ───────────────────────────────────────────────────────
 
-const span = (c: Chapter, now: number): number => Math.max(0, (c.inProgress ? now : Date.parse(c.endedAt)) - Date.parse(c.startedAt))
+/** An arch's height: one above the line, and one below when subagents were sent together. */
+const ARCH = 24
 
-function QuestMap({
-  chapters,
-  now,
-  selected,
-  onSelect,
-}: {
-  chapters: Chapter[]
-  now: number
-  selected: string | null
-  onSelect: (label: string) => void
-}): React.JSX.Element {
+/**
+ * The session's phases on its line: the line is the session (grey), each passage through a phase an
+ * arch in its colour that leaves it and comes back, left to right in time order — « Code ⟳2 » when
+ * the session comes back to a phase. The width follows the time spent (`passages.ts`); narrow, the
+ * names truncate, the durations go, the number stays, and the oldest arches slip off the left.
+ */
+function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): React.JSX.Element {
+  const { slots, stacked } = phaseTrack(chapters, now)
   return (
-    <nav className="grid grid-cols-5 gap-1 border-b px-2 py-2" aria-label={t('quest.map')}>
-      {PHASES.map((p) => {
-        const own = chapters.filter((c) => phaseOf(chapters, c) === p.label)
-        const state: StateName = own.some((c) => c.inProgress) ? 'active' : own.length > 0 ? 'done' : 'pending'
-        const took = own.reduce((n, c) => n + span(c, now), 0)
-        return (
-          <div key={p.step} className="flex min-w-0">
-            <button
-              onClick={() => onSelect(p.label)}
-              aria-pressed={selected === p.label}
-              className={cn(
-                'flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-md border px-1.5 py-1 text-left transition-colors',
-                selected === p.label ? 'border-foreground/50 bg-accent' : 'border-transparent hover:bg-accent/50',
-              )}
-            >
-              <span className="flex w-full min-w-0 items-center gap-1 text-note font-medium">
-                <StateIcon state={state} />
-                <span className="truncate">{p.label}</span>
-                {own.length > 1 && <span className="font-mono text-micro text-muted-foreground">⟳{own.length}</span>}
-              </span>
-              <span className="truncate font-mono text-micro tabular-nums text-muted-foreground">{own.length > 0 ? formatDuration(took) : t('agentsAtWork.toCome')}</span>
-            </button>
-          </div>
-        )
-      })}
+    <nav className="border-b px-4 py-2.5" aria-label={t('quest.map')}>
+      {slots.length === 0 ? (
+        <p className="flex h-6 items-center text-note text-muted-foreground">{t('quest.noPhase')}</p>
+      ) : (
+        <ol className="relative flex justify-end gap-1 overflow-hidden px-2" style={{ height: stacked ? 2 * ARCH : ARCH + 1 }}>
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 h-[1.5px] bg-trait" style={{ top: ARCH - 0.75 }} />
+          {slots.map((s) => (
+            <li key={s.above.key} className="relative min-w-11 basis-0" style={{ flexGrow: s.weight }}>
+              <Arch p={s.above} now={now} />
+              {s.below && <Arch p={s.below} now={now} below />}
+            </li>
+          ))}
+        </ol>
+      )}
     </nav>
   )
 }
 
-// ── The quest log ───────────────────────────────────────────────────────────
+const clock = (ms: number): string => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-/** What a dev reads; the rest (commands, reads, writes, texts) shows with « Tout ». */
-const LOG_KINDS = new Set(['commit', 'test', 'question', 'answer', 'verification', 'finished', 'launched', 'skill'])
-
-const LOG_ICONS: Partial<Record<ThreadEvent['kind'], LucideIcon>> = {
-  commit: GitCommitHorizontal,
-  test: FlaskConical,
-  question: MessageCircleQuestion,
-  answer: MessageSquareReply,
-  verification: ListChecks,
-  launched: Users,
-  finished: Users,
-  skill: Sparkles,
-  bash: SquareTerminal,
-  wrote: FilePen,
-  activity: FileText,
-}
-
-export function QuestLog({
-  events,
-  chapters,
-  phase,
-  everything,
-  onEverything,
-}: {
-  events: ThreadEvent[]
-  chapters: Chapter[]
-  phase: string | null
-  everything: boolean
-  onEverything: () => void
-}): React.JSX.Element {
-  const descriptions = new Map(events.filter((e) => e.kind === 'launched').map((e) => [e.agent, e.description ?? e.agent]))
-  const shown = events
-    .filter((e) => (everything ? e.kind !== 'text' || e.agent === 'main' : LOG_KINDS.has(e.kind)))
-    .filter((e) => e.kind !== 'skill' || e.text !== 'jarvis:ticket')
-  // Newest on top, each chapter and subagent a branch of the session's graph.
-  const { rows, lanes } = buildGraph(shown, chapters, { phase, limit: 300 })
-  const line = (e: ThreadEvent): { text: string; state?: StateName } => {
-    switch (e.kind) {
-      case 'test':
-        return { text: e.text, state: e.ok ? 'done' : 'error' }
-      case 'question':
-        return { text: t('quest.log.question', { text: e.text }), state: 'waitingOnYou' }
-      case 'answer':
-        return { text: t('quest.log.answer', { text: e.text }) }
-      case 'verification':
-        return e.n
-          ? { text: t('quest.log.step', { n: e.n, text: e.text }), state: e.status === 'ok' ? 'done' : e.status === 'failed' ? 'error' : 'waitingOnYou' }
-          : { text: t('quest.log.plan', { count: e.stepCount ?? 0 }) }
-      case 'launched':
-        return { text: t('quest.log.launched', { who: descriptions.get(e.agent) || e.agent, model: e.model || '' }) }
-      case 'finished':
-        return {
-          text: t('quest.log.finished', { who: descriptions.get(e.agent) || e.agent, result: e.status || e.result || '' }),
-          state: e.status ? 'error' : 'done',
-        }
-      case 'skill':
-        return { text: t('quest.log.skill', { skill: e.text.split(':').pop() ?? e.text }) }
-      default:
-        return { text: e.text }
-    }
-  }
+/** One passage: its arch, its name, its number, its duration; the rest on hover. */
+function Arch({ p, now, below = false }: { p: Passage; now: number; below?: boolean }): React.JSX.Element {
+  const color = phaseColor(p.step)
+  const name = p.round > 1 ? `${p.label} ⟳${p.round}` : p.label
   return (
-    <section className="flex min-h-0 flex-1 flex-col px-4 py-2">
-      <div className="mb-1.5 flex items-center gap-2">
-        <h3 className="flex-1 text-note font-medium text-muted-foreground">
-          {t('quest.log.title')}
-          {phase ? ` · ${phase}` : ''}
-        </h3>
-        <button onClick={onEverything} aria-pressed={everything} className={cn('rounded px-1.5 text-note text-muted-foreground hover:text-foreground', everything && 'bg-accent text-foreground')}>
-          {t('quest.log.everything')}
-        </button>
-      </div>
-      {rows.length === 0 && <p className="py-2 text-ui text-muted-foreground">{t('quest.log.empty')}</p>}
-      <ol className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {rows.map((r, i) => {
-          const item = r.item
-          // The time, the graph, the icon, the line: the cells carry the padding, so the graph's
-          // cell runs the row's full height and its lanes meet the next row's.
-          const cells = 'grid items-start gap-x-2 text-ui'
-          const columns = { gridTemplateColumns: `40px ${lanes * LANE}px 16px minmax(0,1fr)` }
-          const time = (
-            <span className="pt-[5px] pb-1 font-mono text-micro tabular-nums text-muted-foreground">
-              {new Date(item.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div
+          tabIndex={0}
+          aria-label={t('quest.passage.label', { name, duration: formatDuration(p.duration) })}
+          className={cn(
+            '@container absolute inset-x-0 flex items-center gap-1 border-[1.5px] px-2 text-note outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+            below ? 'rounded-b-[10px] border-t-0' : 'rounded-t-[10px] border-b-0',
+          )}
+          style={{
+            top: below ? ARCH : 0,
+            height: ARCH,
+            borderColor: color,
+            backgroundColor: `color-mix(in oklch, ${color} 9%, transparent)`,
+          }}
+        >
+          {p.inProgress && <StateIcon state="active" size={12} className="shrink-0" />}
+          <span className="min-w-0 truncate font-medium">{p.label}</span>
+          {p.round > 1 && <span className="shrink-0 font-mono text-micro text-muted-foreground">⟳{p.round}</span>}
+          {!p.inProgress && (
+            <span className="ml-auto shrink-0 font-mono text-micro tabular-nums text-muted-foreground @max-[7.5rem]:hidden">
+              {formatDuration(p.duration)}
             </span>
-          )
-          if (item.kind !== 'event') {
-            const Icon = item.kind === 'open' ? GitBranch : GitMerge
-            return (
-              <li key={`${item.kind}-${item.chapter.key}`} className={cells} style={columns}>
-                {time}
-                <GraphCell row={r} />
-                <span className="flex pt-1.5 pb-1">
-                  <Icon className="size-3.5 text-trait" />
-                </span>
-                <span className="min-w-0 py-1 text-muted-foreground">
-                  {t(item.kind === 'open' ? 'quest.log.opens' : 'quest.log.closes', { phase: item.title })}
-                </span>
-              </li>
-            )
-          }
-          const e = item.event
-          const Icon = LOG_ICONS[e.kind] ?? FileText
-          const l = line(e)
-          return (
-            <li key={`${e.at}-${i}`} className={cells} style={columns}>
-              {time}
-              <GraphCell row={r} />
-              <span className="flex pt-1.5 pb-1">{l.state ? <StateIcon state={l.state} muted={l.state === 'done'} /> : <Icon className="size-3.5 text-trait" />}</span>
-              <span className={cn('min-w-0 break-words py-1', ['bash', 'wrote', 'activity'].includes(e.kind) && 'font-mono text-note text-muted-foreground')}>
-                {e.agent !== 'main' && !['launched', 'finished'].includes(e.kind) && (
-                  <span className="mr-1.5 font-mono text-micro text-muted-foreground">{descriptions.get(e.agent) || e.agent}</span>
-                )}
-                {l.text}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-    </section>
-  )
-}
-
-// ── The session's graph ─────────────────────────────────────────────────────
-
-/** A lane's width, and the dot's height in its row: the middle of the row's first line. */
-const LANE = 10
-const DOT_Y = 14
-const laneX = (lane: number): number => LANE / 2 + lane * LANE
-const stroke = (c: LaneColor): string => (c === 'main' ? 'var(--trait)' : phaseColor(c))
-const phaseName = (c: LaneColor): string => (c === 'main' ? t('quest.log.title') : (PHASES.find((p) => p.step === c)?.label ?? ''))
-
-/**
- * One row of the graph, stretched to the row's height: the lanes that cross it, the dot, and the
- * curve where a branch leaves its parent (just below the dot) or comes back to it (at the top).
- */
-function GraphCell({ row }: { row: GraphRow }): React.JSX.Element {
-  const x = laneX(row.lane)
-  const synthetic = row.item.kind !== 'event'
-  const curve = (x1: number, y1: number, x2: number, y2: number): string => `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`
-  return (
-    <span className="relative self-stretch" aria-hidden>
-      <svg className="absolute inset-0 h-full w-full overflow-visible" fill="none" strokeWidth={1.5}>
-        <title>{phaseName(row.color)}</title>
-        {row.through.map((l) => (
-          <line key={l.lane} x1={laneX(l.lane)} x2={laneX(l.lane)} y1="0" y2="100%" stroke={stroke(l.color)} />
-        ))}
-        {row.up && <line x1={x} x2={x} y1="0" y2={DOT_Y} stroke={stroke(row.color)} />}
-        {row.down && <line x1={x} x2={x} y1={DOT_Y} y2="100%" stroke={stroke(row.color)} />}
-        {row.fork && <path d={curve(laneX(row.fork.from), DOT_Y + 12, x, DOT_Y)} stroke={stroke(row.color)} />}
-        {row.merge && <path d={curve(x, DOT_Y, laneX(row.merge.to), 0)} stroke={stroke(row.color)} />}
-        <circle
-          cx={x}
-          cy={DOT_Y}
-          r={synthetic ? 3.5 : 3}
-          fill={synthetic ? 'var(--surface-panneau)' : stroke(row.color)}
-          stroke={stroke(row.color)}
-        />
-      </svg>
-    </span>
+          )}
+        </div>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" className="max-w-80">
+        <p className="font-medium">
+          {name}
+          {p.inProgress && <span className="font-normal opacity-80"> · {t('quest.atWork')}</span>}
+        </p>
+        <p className="mt-0.5 font-mono opacity-80">
+          {formatDuration(p.duration)} · {clock(p.start)} → {p.inProgress ? clock(now) : clock(p.end)}
+        </p>
+        {p.cards.length > 0 && (
+          <ul className="mt-1.5 flex flex-col gap-1">
+            {p.cards.map((c) => {
+              const outcome = c.status || c.result.split('\n')[0]
+              return (
+                <li key={c.name}>
+                  <p>
+                    <span className="font-mono">{c.description || c.name}</span>
+                    {c.model && <span className="opacity-70"> · {c.model}</span>}
+                    {c.tokens != null && <span className="opacity-70"> · {t('quest.tokens', { n: formatTokens(c.tokens) })}</span>}
+                  </p>
+                  <p className="opacity-80">{c.endedAt ? outcome || t('quest.finished') : t('quest.atWork')}</p>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {p.tokens != null && p.cards.length > 1 && (
+          <p className="mt-1.5 font-mono opacity-80">{t('quest.passage.tokens', { n: formatTokens(p.tokens) })}</p>
+        )}
+      </TooltipContent>
+    </Tooltip>
   )
 }

@@ -2,26 +2,19 @@ import { t } from './i18n/index.js'
 import type { ThreadEvent } from './thread.js'
 
 /**
- * A session's readable view: its thread (`events`) laid out on three levels.
+ * A session's thread (`events`) laid out in chapters: a skill invoked by the
+ * main session opens a chapter; whatever comes before the first one goes into
+ * "Préparation". Each chapter keeps the subagents launched in it. A ticket's
+ * screen draws its phases from them (the graph on top, the tokens gauge).
  *
- * 1. **Chapters**: a skill invoked by the main session opens a chapter;
- *    whatever comes before the first one goes into "Préparation".
- * 2. **Cards**: a subagent, in the chapter where it was launched.
- * 3. **Detail**: commands, reads, files, collapsed under its chapter or
- *    under its card.
- *
- * What matters surfaces without expanding: questions, commits, the demo's
- * steps. Nothing here knows a workflow: Claude Code knows skills and
- * subagents for all of them. The ticket session only brings labels
- * (`stageLabels`, `subagentStages`), both optional.
+ * Nothing here knows a workflow: Claude Code knows skills and subagents for
+ * all of them. The ticket session only brings labels (`stageLabels`,
+ * `subagentStages`), both optional.
  */
 
-export type Role = 'implementation' | 'review' | 'other'
-
-/** A subagent, as its card shows it. */
+/** A subagent, as a phase's hover shows it. */
 export type SubagentCard = {
   name: string
-  role: Role
   agentType: string
   model: string
   description: string
@@ -34,25 +27,7 @@ export type SubagentCard = {
   result: string
   duration: number | null
   tokens: number | null
-  /** the files it wrote, without duplicates */
-  files: string[]
-  /** its tests: `ok` if the last test command shows no visible failure, `neutre` otherwise */
-  tests: 'ok' | 'neutre' | null
-  /** its commits' short hashes */
-  commits: string[]
-  /** everything it did, for the detail */
-  actions: ThreadEvent[]
-  /** what it did last, newest last (reads included): the live view's feed */
-  recent: ThreadEvent[]
 }
-
-/** What surfaces in a chapter without expanding, in time order. */
-export type Highlight =
-  | { kind: 'card'; at: string; card: SubagentCard }
-  | { kind: 'question'; at: string; text: string; answer: string | null }
-  | { kind: 'commit'; at: string; hash: string; text: string }
-  /** the demo: the plan (`n` = 0, `stepCount`), then each reported step with its outcome */
-  | { kind: 'verification'; at: string; n: number; status: string; text: string; stepCount: number }
 
 export type Chapter = {
   /** stable across refreshes: the rank and the skill */
@@ -64,33 +39,8 @@ export type Chapter = {
   startedAt: string
   endedAt: string
   inProgress: boolean
-  highlights: Highlight[]
-  /** the main session's detail: commands, reads, files, texts */
-  actions: ThreadEvent[]
-  /** the main session's last sentence in this chapter */
-  lastText: string | null
-  /** what the main session did last in this chapter, newest last: the live view's feed */
-  recent: ThreadEvent[]
-}
-
-/** What the live view keeps of an agent's last moves. */
-const RECENT = 4
-const LIVE_KINDS = new Set(['activity', 'bash', 'wrote', 'commit', 'test', 'verification'])
-const keepRecent = (l: ThreadEvent[], e: ThreadEvent): void => {
-  if (!LIVE_KINDS.has(e.kind)) return
-  // A test is the command just run, read again: it takes its place, not a second line.
-  if (e.kind === 'test' && l.at(-1)?.kind === 'bash' && l.at(-1)?.text === e.text) l.pop()
-  l.push(e)
-  if (l.length > RECENT) l.shift()
-}
-
-/** A subagent's role, from its type or description. */
-export function role(agentType: string, description: string): Role {
-  const t = `${agentType} ${description}`.toLowerCase()
-  if (/review|relec|relis|verif|vérif|audit|check|critique/.test(t)) return 'review'
-  if (/implement|impl[ée]ment|code|coder|fix|corrig|build|écri|write|refactor|task|tâche/.test(t))
-    return 'implementation'
-  return 'other'
+  /** the subagents launched in it, in launch order */
+  cards: SubagentCard[]
 }
 
 /** "jarvis:plan" → "Plan" per the stage table, else "plan". */
@@ -121,8 +71,9 @@ export function structureChapters(
     .map((x) => x.e)
 
   const chapters: Chapter[] = []
+  // The last moment the main session worked in each chapter, by key.
+  const lastAt = new Map<string, string>()
   const cards = new Map<string, SubagentCard>()
-  const questions = new Map<string, Extract<Highlight, { kind: 'question' }>>()
 
   const openChapter = (at: string, skill: string | null, label?: string): Chapter => {
     const c: Chapter = {
@@ -132,10 +83,7 @@ export function structureChapters(
       startedAt: at,
       endedAt: at,
       inProgress: false,
-      highlights: [],
-      actions: [],
-      lastText: null,
-      recent: [],
+      cards: [],
     }
     chapters.push(c)
     return c
@@ -143,8 +91,6 @@ export function structureChapters(
   const currentChapter = (at: string): Chapter => chapters.at(-1) ?? openChapter(at, null)
 
   for (const e of thread) {
-    const card = e.agent === 'main' ? undefined : cards.get(e.agent)
-
     if (e.kind === 'skill' && e.agent === 'main' && o.orchestrators?.includes(e.text)) continue
     if (e.kind === 'skill' && e.agent === 'main') {
       const c = chapters.at(-1)
@@ -152,7 +98,10 @@ export function structureChapters(
       if (o.orchestrators?.length && c && chapters.length === 1 && c.skill === null && c.label === t('readable.preparation')) {
         c.skill = e.text
         c.label = stageLabel(e.text, o.stageLabels)
+        const last = lastAt.get(c.key)
+        lastAt.delete(c.key)
         c.key = `0:${e.text}`
+        if (last) lastAt.set(c.key, last)
         continue
       }
       // A phase a named subagent opened: the skill loaded next joins it rather than opening another.
@@ -161,9 +110,8 @@ export function structureChapters(
       continue
     }
     if (e.kind === 'launched') {
-      const c: SubagentCard = {
+      const card: SubagentCard = {
         name: e.agent,
-        role: role(e.agentType ?? '', e.description ?? ''),
         agentType: e.agentType ?? '',
         model: e.model ?? '',
         description: e.description ?? '',
@@ -173,18 +121,14 @@ export function structureChapters(
         result: '',
         duration: null,
         tokens: null,
-        files: [],
-        tests: null,
-        commits: [],
-        actions: [],
-        recent: [],
       }
-      cards.set(e.agent, c)
+      cards.set(e.agent, card)
       const stage = o.subagentStages?.[(e.description ?? '').trim()]
       if (stage) openChapter(e.at, null, stage)
-      currentChapter(e.at).highlights.push({ kind: 'card', at: e.at, card: c })
+      currentChapter(e.at).cards.push(card)
       continue
     }
+    const card = e.agent === 'main' ? undefined : cards.get(e.agent)
     if (e.kind === 'finished' && card) {
       card.endedAt = e.at
       card.status = e.status ?? ''
@@ -194,70 +138,17 @@ export function structureChapters(
       card.result = e.result ?? ''
       continue
     }
-    if (e.kind === 'answer') {
-      const q = e.callId ? questions.get(e.callId) : undefined
-      if (q) q.answer = e.text
-      continue
-    }
-    if (e.kind === 'question') {
-      const q = { kind: 'question' as const, at: e.at, text: e.text, answer: null }
-      if (e.callId) questions.set(e.callId, q)
-      currentChapter(e.at).highlights.push(q)
-      continue
-    }
-
-    if (card) {
-      keepRecent(card.recent, e)
-      if (e.kind === 'activity') continue
-      // What a subagent does stays under its card, summarized.
-      if (e.kind === 'test') card.tests = e.ok ? 'ok' : 'neutre'
-      else if (e.kind === 'wrote') {
-        if (!card.files.includes(e.text)) card.files.push(e.text)
-        card.actions.push(e)
-      } else {
-        if (e.kind === 'commit' && e.hash) card.commits.push(e.hash)
-        card.actions.push(e)
-      }
-      continue
-    }
-
-    // A read says what the session is doing; it never opens a chapter of its own.
-    if (e.kind === 'activity') {
-      const last = chapters.at(-1)
-      if (last) keepRecent(last.recent, e)
-      continue
-    }
-    const ch = currentChapter(e.at)
-    keepRecent(ch.recent, e)
-    if (e.kind === 'commit') {
-      ch.highlights.push({ kind: 'commit', at: e.at, hash: e.hash ?? e.text.split(' ')[0], text: e.text })
-    } else if (e.kind === 'verification') {
-      ch.highlights.push({
-        kind: 'verification',
-        at: e.at,
-        n: e.n ?? 0,
-        status: e.status ?? '',
-        text: e.text,
-        stepCount: e.stepCount ?? 0,
-      })
-    } else if (e.kind !== 'test') {
-      ch.actions.push(e)
-      if (e.kind === 'text' && e.agent === 'main') ch.lastText = e.text
-    }
+    // What a subagent does stays its own; a read never opens a chapter.
+    if (card || e.kind === 'activity') continue
+    lastAt.set(currentChapter(e.at).key, e.at)
   }
 
   // Each chapter's times and state.
   chapters.forEach((c, i) => {
     const next = chapters[i + 1]
-    const times = [
-      c.startedAt,
-      ...c.actions.map((a) => a.at),
-      ...c.highlights.flatMap((f) => (f.kind === 'card' ? [f.at, f.card.endedAt ?? f.at] : [f.at])),
-    ].filter(Boolean)
-    const lastAt = times.reduce((a, b) => (b > a ? b : a), c.startedAt)
-    c.endedAt = next ? next.startedAt : lastAt
-    const hasActiveCard = c.highlights.some((f) => f.kind === 'card' && f.card.endedAt === null)
-    c.inProgress = hasActiveCard || (!next && o.busy === true)
+    const times = [lastAt.get(c.key) ?? c.startedAt, ...c.cards.map((x) => x.endedAt ?? x.startedAt)]
+    c.endedAt = next ? next.startedAt : times.reduce((a, b) => (b > a ? b : a), c.startedAt)
+    c.inProgress = c.cards.some((x) => x.endedAt === null) || (!next && o.busy === true)
   })
   return chapters
 }

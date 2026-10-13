@@ -36,7 +36,6 @@ import {
   type LucideIcon,
   GitCommitHorizontal,
   Clock,
-  AlignLeft,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -95,8 +94,8 @@ import { mustWait, type Preparation } from '../../shared/preparation'
 import Browser from './Browser'
 import Document from './Document'
 import PlanView from './PlanView'
-import ReadableView, { useSessionThread } from './ReadableView'
-import { QuestBottom, QuestLog, QuestTop, useTop } from './QuestView'
+import { useSessionThread } from './useSessionThread'
+import { QuestBottom, QuestTop, useTop } from './QuestView'
 import { RepoTree } from './RepoPanel'
 import Changes from './Changes'
 import Demo from './Demo'
@@ -325,16 +324,9 @@ export default function TicketCapture({
     [rawAsks, sessions],
   )
   const [sessionTab, setSessionTab] = useState<SessionPhase | string>(CLEANUP)
-  // Each atelier session shows in plain words (« Lisible ») or raw
-  // (« Terminal »): the same session, two readings. Readable by default, and
-  // the choice holds per session while the screen is open. A shell only has
-  // its terminal.
-  const [modes, setModes] = useState<Partial<Record<SessionPhase, 'readable' | 'terminal'>>>({})
   // The free terminals open on this ticket: shells in its worktree, for
   // everything done by hand.
   const [shells, setShells] = useState<number[]>([])
-  // Two readings of the same session: what is displayed, and what was said. The
-  // second is summarised, the first hides nothing. The choice is remembered.
   /**
    * Where the session sits: below the ticket, beside it, or depending on room.
    *
@@ -679,14 +671,9 @@ export default function TicketCapture({
   // it reopens its conversation at its prompt, and the kickoff is only set
   // for a new session. One more button for that protected against nothing.
   const isShell = typeof sessionTab === 'string' && sessionTab.startsWith('shell')
-  // The terminal by default: it is how one talks to the session (Theo). « Lisible » shows its log
-  // instead; the phases, the spells and the tokens stay around either way.
-  const mode = isShell ? 'terminal' : (modes[sessionTab as SessionPhase] ?? 'terminal')
   const ticketTab = sessionTab === TICKET && !!id
   const ticketThread = useSessionThread(id ?? '', TICKET, isBusy(TICKET), ticketTab)
   const questTop = useTop(id ?? '', ticketTab)
-  const [questPhase, setQuestPhase] = useState<string | null>(null)
-  const [questAll, setQuestAll] = useState(false)
   const terminalShown =
     isShell ||
     (sessionTab === TICKET
@@ -1788,11 +1775,10 @@ export default function TicketCapture({
                 <div className="flex h-full flex-col overflow-hidden bg-surface-panneau">
                   {/* The session tab bar: one tab per session, its state with
                       the design language's component; then the gauge,
-                      Lisible / Terminal, Arrêter and the menu. A tab never
-                      wraps: it truncates, and the row scrolls if it
-                      overflows. On the right, when room runs out (container
-                      queries on the bar), the gauge switches to a percentage,
-                      then the labels to icons. */}
+                      Arrêter and the menu. A tab never wraps: it truncates,
+                      and the row scrolls if it overflows. On the right, when
+                      room runs out (container queries on the bar), the gauge
+                      switches to a percentage, then the labels to icons. */}
                   <div className="@container flex h-9 shrink-0 items-stretch bg-surface-cadre pr-1.5 shadow-[inset_0_-1px_0_var(--border)]">
                     <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
                     {sessionTabs.map((p) => {
@@ -1857,41 +1843,8 @@ export default function TicketCapture({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5 pl-2">
-                      {/* The ticket session's readable view carries it as its life bar: one place for the number. */}
+                      {/* The ticket session carries it as its life bar, at the bottom: one place for the number. */}
                       {!isShell && sessionTab !== TICKET && <ContextGauge c={tabContext} />}
-
-                      {/* Lisible or Terminal: the same session, plain or raw.
-                          Toggling does not touch the terminal, which stays
-                          mounted underneath. A shell only has its terminal. */}
-                      {!isShell && (
-                        <div className="flex h-7 items-center rounded-md border p-0.5 text-note">
-                          {(
-                            [
-                              { id: 'readable', name: t('ticketCapture.sessionBar.readable'), Icon: AlignLeft },
-                              { id: 'terminal', name: t('ticketCapture.sessionBar.terminalMode'), Icon: TerminalIcon },
-                            ] as const
-                          ).map((x) => (
-                            <button
-                              key={x.id}
-                              title={x.name}
-                              aria-label={x.name}
-                              onClick={() =>
-                                setModes((s) => ({ ...s, [sessionTab as SessionPhase]: x.id }))
-                              }
-                              aria-pressed={mode === x.id}
-                              className={cn(
-                                'flex h-full items-center whitespace-nowrap rounded px-2 transition-colors @max-[640px]:px-1.5',
-                                mode === x.id
-                                  ? 'bg-accent font-medium text-foreground'
-                                  : 'text-muted-foreground hover:text-foreground',
-                              )}
-                            >
-                              <x.Icon className="hidden size-3.5 @max-[640px]:block" />
-                              <span className="@max-[640px]:hidden">{x.name}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
 
                       {!isShell &&
                         isAlive(sessionTab as SessionPhase) &&
@@ -1978,15 +1931,9 @@ export default function TicketCapture({
                   )}
 
                   {ticketTab && hasSession(TICKET) && (
-                    <QuestTop
-                      top={questTop}
-                      chapters={ticketThread.chapters}
-                      now={ticketThread.now}
-                      phase={questPhase}
-                      onPhase={(p) => setQuestPhase((x) => (x === p ? null : p))}
-                    />
+                    <QuestTop top={questTop} chapters={ticketThread.chapters} now={ticketThread.now} />
                   )}
-                  {/* One OR the other, full width: we toggle, we don't crop. */}
+                  {/* The terminal, full width: how one talks to the session. */}
                   <div className="relative min-h-0 min-w-0 flex-1">
                     {id && !terminalShown && !stopNotice && (
                       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
@@ -2012,9 +1959,6 @@ export default function TicketCapture({
                         )}
                       </div>
                     )}
-                    {/* The readable view COVERS the terminal, which stays
-                        mounted underneath: unmounting it would detach the
-                        pseudo-terminal on every toggle. */}
                     {id && terminalShown && (
                       <div className="h-full">
                         <Terminal
@@ -2031,28 +1975,6 @@ export default function TicketCapture({
                         />
                       </div>
                     )}
-                    {id &&
-                      !isShell &&
-                      mode === 'readable' &&
-                      (terminalShown || hasSession(sessionTab as SessionPhase)) && (
-                        <div className="absolute inset-0 z-10 flex flex-col bg-surface-panneau">
-                          {ticketTab ? (
-                            <QuestLog
-                              events={ticketThread.events}
-                              chapters={ticketThread.chapters}
-                              phase={questPhase}
-                              everything={questAll}
-                              onEverything={() => setQuestAll((x) => !x)}
-                            />
-                          ) : (
-                            <ReadableView
-                              ticket={id}
-                              phase={sessionTab as SessionPhase}
-                              working={isBusy(sessionTab as SessionPhase)}
-                            />
-                          )}
-                        </div>
-                      )}
                   </div>
                   {ticketTab && hasSession(TICKET) && <QuestBottom top={questTop} chapters={ticketThread.chapters} />}
                 </div>

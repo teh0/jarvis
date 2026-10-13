@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readEvents, linkSubagent, newThreadState, type ThreadEvent } from './thread.js'
-import { stageLabel, role, structureChapters, type SubagentCard, type Chapter } from './readable.js'
+import { stageLabel, structureChapters, type SubagentCard, type Chapter } from './readable.js'
 
 const readFixture = (n: string): string[] =>
   readFileSync(join(import.meta.dirname, '__fixtures__', n), 'utf8').split('\n').filter(Boolean)
@@ -19,7 +19,7 @@ function thread(): ThreadEvent[] {
   linkSubagent(e, 'a8586ee19847a7bbb', meta.toolUseId)
   return [...out, ...readEvents(readFixture('agent-implementer.jsonl'), e)]
 }
-const cards = (c: Chapter): SubagentCard[] => c.highlights.flatMap((f) => (f.kind === 'card' ? [f.card] : []))
+const cards = (c: Chapter): SubagentCard[] => c.cards
 
 describe('structureChapters, on the real session', () => {
   const chapters = structureChapters(thread(), { stageLabels: STAGE_LABELS })
@@ -48,38 +48,14 @@ describe('structureChapters, on the real session', () => {
     expect(chapters.map((c) => cards(c).map((x) => x.name))).toEqual([[], [], ['implement·1', 'review·1']])
     const [impl, review] = cards(chapters[2])
     expect(impl).toMatchObject({
-      role: 'implementation',
       model: 'sonnet',
       description: 'Implement Task 1: provider fix',
       duration: 53457,
       tokens: 42351,
     })
     expect(impl.endedAt).not.toBeNull()
-    expect(review).toMatchObject({ role: 'review', model: 'opus' })
+    expect(review).toMatchObject({ model: 'opus' })
   })
-
-  it('a card’s summary: files written, tests, commits', () => {
-    const [impl] = cards(chapters[2])
-    expect(impl.files).toEqual(['app/test/session_creation_provider_test.dart'])
-    expect(impl.tests).toBe('ok')
-    expect(impl.commits).toEqual(['a6e2b4dc'])
-    // Its detail, collapsed: what it did, under its name only.
-    expect(impl.actions.length).toBeGreaterThan(0)
-    expect(impl.actions.every((a) => a.agent === 'implement·1')).toBe(true)
-  })
-
-  it('surface without expanding: the question and its answer', () => {
-    expect(chapters[0].highlights).toMatchObject([{ kind: 'question', text: 'Spec', answer: 'Oui, go' }])
-    expect(chapters[1].highlights).toEqual([])
-  })
-
-  it('the rest of the main session is collapsed in its chapter', () => {
-    const kinds = new Set(chapters.flatMap((c) => c.actions.map((a) => a.kind)))
-    expect([...kinds].every((g) => ['bash', 'wrote', 'text'].includes(g))).toBe(true)
-    expect(chapters.flatMap((c) => c.actions).every((a) => a.agent === 'main')).toBe(true)
-    expect(chapters[0].lastText).toMatch(/^Je tiens la cause/)
-  })
-
 })
 
 describe('structureChapters, edge cases', () => {
@@ -94,7 +70,7 @@ describe('structureChapters, edge cases', () => {
   it('what comes before the first skill goes into "Préparation"', () => {
     const c = structureChapters([ev('01', 'main', 'bash', 'ls'), ev('02', 'main', 'skill', 'x:un')])
     expect(c.map((x) => x.label)).toEqual(['Préparation', 'un'])
-    expect(c[0].actions).toHaveLength(1)
+    expect(c[0].endedAt).toBe(c[1].startedAt)
   })
 
   it('a working subagent keeps its chapter in progress, even a past one', () => {
@@ -105,7 +81,6 @@ describe('structureChapters, edge cases', () => {
       ev('04', 'impl·1', 'bash', 'npm test'),
     ])
     expect(cards(c[0]).map((x) => x.name)).toEqual(['impl·1'])
-    expect(cards(c[0])[0].actions.map((a) => a.text)).toEqual(['npm test'])
     expect(c.map((x) => x.inProgress)).toEqual([true, false])
     expect(structureChapters([ev('01', 'main', 'skill', 'x:un')], { busy: true })[0].inProgress).toBe(true)
   })
@@ -140,42 +115,10 @@ describe('structureChapters, edge cases', () => {
       ],
       { stageLabels: { plan: 'Plan' }, orchestrators: ['jarvis:ticket'] },
     )
-    expect(c.map((x) => x.label)).toEqual(['Plan'])
-    expect(c[0].actions.map((a) => a.text)).toEqual(['git log', 'flutter test'])
+    expect(c.map((x) => [x.label, x.startedAt, x.endedAt])).toEqual([['Plan', '2026-10-10T10:00:02Z', '2026-10-10T10:00:04Z']])
   })
 
-  it('a failing test leaves the summary neutral', () => {
-    const c = structureChapters([
-      ev('01', 'a·1', 'launched', 'lancé'),
-      ev('02', 'a·1', 'test', 'npm test', { ok: true }),
-      ev('03', 'a·1', 'test', 'npm test', { ok: false }),
-    ])
-    expect(cards(c[0])[0].tests).toBe('neutre')
-  })
-
-  it('the role is read from the type or the description', () => {
-    expect(role('code-reviewer', '')).toBe('review')
-    expect(role('general-purpose', 'Implement Task 2')).toBe('implementation')
-    expect(role('Explore', 'Find the router')).toBe('other')
+  it('a stage label from the workflow sheet', () => {
     expect(stageLabel('superpowers:writing-plans', STAGE_LABELS)).toBe('Plan')
-  })
-})
-
-describe('structureChapters, on a demo session', () => {
-  const toolCall = (id: string, name: string, input: Record<string, unknown>, at: string): string =>
-    JSON.stringify({ type: 'assistant', timestamp: at, message: { content: [{ type: 'tool_use', id, name, input }] } })
-  const lines = [
-    toolCall('a1', 'mcp__atelier__demo_plan', { steps: [{}, {}, {}] }, '2026-10-10T10:00:00Z'),
-    toolCall('a2', 'mcp__atelier__demo_step', { n: 1, status: 'ok', note: 'la liste est juste' }, '2026-10-10T10:01:00Z'),
-    toolCall('a3', 'mcp__atelier__demo_step', { n: 2, status: 'failed', note: 'une ligne à 0\nencore' }, '2026-10-10T10:02:00Z'),
-  ]
-
-  it('the verification plan and each step surface, without expanding', () => {
-    const [c] = structureChapters(readEvents(lines), {})
-    expect(c.highlights).toEqual([
-      { kind: 'verification', at: '2026-10-10T10:00:00Z', n: 0, status: '', text: 'Plan de vérification', stepCount: 3 },
-      { kind: 'verification', at: '2026-10-10T10:01:00Z', n: 1, status: 'ok', text: 'la liste est juste', stepCount: 0 },
-      { kind: 'verification', at: '2026-10-10T10:02:00Z', n: 2, status: 'failed', text: 'une ligne à 0', stepCount: 0 },
-    ])
   })
 })
