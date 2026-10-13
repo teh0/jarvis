@@ -1,161 +1,58 @@
 ---
 name: ticket
-description: Carry one ticket from its plan to "to test", then through the person's feedback until it's ready for its PR — in this one session, handing every fresh-eyes job to a fresh subagent. Use in a ticket's session, as soon as Jarvis says the ticket is ready, and again on every message the person sends about it.
+description: Carry one ticket from its plan to "to test", then through the person's feedback until it's ready for its PR — in this one session, with every tool and skill you have, and fresh subagents for every judgement on your own work. Use in a ticket's session, as soon as Jarvis says the ticket is ready, and again on every message the person sends about it.
 ---
 
 # Carry a ticket
 
-One job: a ticket comes in, a proven result comes out, and the person is called once, late, with
-everything ready to test. You are the ticket's lead. You plan it and drive the building yourself;
-you send every judgement on your own work to a **fresh subagent**, because whoever wrote the code
-reads their intent instead of the screen. You decide where the ticket goes next. Nothing in Jarvis
-chains the steps for you: this skill does.
+A ticket comes in, a proven result comes out, and the person is called once, late, with
+everything ready to test. You are the ticket's lead: you decide what to do next, with whatever
+helps. Nothing in Jarvis chains the steps for you.
 
-## Where you are: the ticket, not your memory
+## What doesn't bend
 
-Your conversation forgets (it gets compacted, the session restarts). The ticket doesn't. **Every
-time you start or receive a message**, before anything else:
+- **Where you are is in the ticket and git, not in your memory.** Every time you start or get a
+  message: `ticket_read`, `git log`, `git status`, then go on from what's written there. A result
+  already written isn't redone unless the person's feedback asks for it.
+- **Fresh eyes judge your work.** Review, foundation update, test scenario and demo are each done by
+  a fresh subagent that didn't write the code; you send them with the briefs beside this file and
+  check their claims against the ticket and git. You never fix what they find yourself: it goes
+  back through the code, test first.
+- **Say where the ticket is** with `ticket_state`, on every change and always before you stop.
+- **Nothing leaves the branch**: no push, no merge, no PR, no production write. `.jarvis/guardrails.md`
+  and the studio's guardrails hold.
 
-1. `ticket_read`: the request, the plan and its boxes, each step's hand-back, the reviews, the
-   test results the person sent back.
-2. `git log --oneline` on the branch, and `git status`.
-3. Find the **first phase below with no written result**, and resume there. A phase with a written
-   result is never redone, unless the person's feedback sends you back to it.
+## The usual path
 
-Say once, at the start: "Using jarvis:ticket to carry ticket n°N." Then keep one todo per phase
-(Plan, Code, Review, Foundation + scenario, To test). Tick one only on its result, never on intent.
+Plan (`jarvis:plan`) → code (`jarvis:implement`) → review → foundation update and test scenario,
+sent together → **to test**. It's a direction, not a cage: go back when something shows the plan or
+the code was wrong, skip what doesn't apply, and say why in the ticket.
 
-## The phases
+**To test** means: the hand-off is written at the end of the ticket — what changed, the proof so
+far, every `Choice:` made without the person, what can't be undone, the parts to launch — and
+`ticket_state` is `to_test`. Then you stop: the person tests by hand or sends the AI demo, and
+their gesture comes back to you as a message. All good: `ready`.
 
-| Phase | Who does it | Its result, written | Done when |
-|---|---|---|---|
-| **1. Plan** | you, with the `jarvis:plan` skill | the plan, with `plan_write`; its verdict in the ticket | the verdict is written |
-| **2. Code** | you as lead, with the `jarvis:implement` skill (its implementers are subagents) | the commits; its hand-back in the ticket | every box ticked, or stopped with why |
-| **3. Review** | a fresh subagent, [review-brief.md](review-brief.md) | `## Review (round N)` in the ticket | its verdict is written |
-| **4. Foundation + scenario** | two fresh subagents, sent **in the same message**: [foundation-brief.md](foundation-brief.md) and [scenario-brief.md](scenario-brief.md) | a `docs(jarvis)` commit or "nothing"; the test plan, with `demo_plan` | both answered, and the plan has 3 to 6 steps |
-| **5. To test** | you | `ticket_state` → `to_test`, and the hand-off in the ticket | then you stop |
+## When something blocks
 
-**1 → 2.** Plan's verdict "ready for the AI" goes to Code. "Missing information" or "not for the
-AI": ask the person (below), then plan again with the answer. "Already done": `ticket_state` →
-`waiting`, with where it lives.
+It's yours to unblock. A subagent's block comes back to you, not to the person. Use what you have:
 
-**2 → 3.** Code stopped because the plan's cause doesn't hold: back to Plan, with what was found.
-Stopped for anything else: ask the person.
-
-**3 → 4.** "Accepted" goes on. "To fix": the findings become `Task N: fixes from review (round R)`
-and go back through Code, then a new review round. **Two fix rounds at most.** Still "To fix" at
-round 3, or "To rule on": ask the person, with the review's questions.
-
-**4 → 5.** Before declaring "to test", check the subagents' claims yourself: the `docs(jarvis)`
-commit is in `git log` (or they said "nothing"), and the ticket shows the scenario's steps. A
-subagent's "done" is a claim; the ticket and git are the proof.
-
-## 5. To test: the hand-off, then stop
-
-Write it at the end of the ticket with `ticket_write`, in the ticket's language, for a person who
-hasn't followed:
-
-```
-## To test
-What changed: <one or two sentences, what the person will see>
-Proof so far: <the test commands run and their counts, the review verdict>
-Choices made without you: <every `Choice:` line from plan, code and review, verbatim, or "none">
-Door: <reversible, or what can't be undone (a migration, a data change)>
-To launch: <the parts the ticket touched, from .jarvis/jarvis.yaml, e.g. app, bo>
-```
-
-Then `ticket_state` with `to_test`, a one-sentence note, and those parts. The test plan is already
-in Jarvis: the person sees it as a checklist. **Then stop.** No question, no "shall I go on". The
-person has two gestures, and each comes back to you as a message.
-
-## When the person comes back
-
-Read the ticket first, as always. Then, by what arrives:
-
-**"Démo IA" (the person sends the AI).** Dispatch a fresh demo subagent with
-[demo-brief.md](demo-brief.md) and the screenshot folder the message gives. `ticket_state` →
-`working` while it runs. When it answers: every step `ok` → `ticket_state` → `ready`. A `failed`
-step → handle it as test feedback (below), with the subagent's notes as the person's. A `blocked`
-step → it's yours to unblock (below), then send the demo again.
-
-**"Test" (the person tested by hand).** The message lists each step: works, or doesn't with what
-they saw. All work → `ticket_state` → `ready`. Otherwise:
-
-1. Read every note. Restate each one in a line, in the ticket, under `## Test feedback (attempt N)`.
-2. Check each against the code and the scenario. Their observation is a fact; your reading of
-   the code is not.
-3. Sort each one, first match wins:
-
-| What the note shows | Where you go |
+| You have | For |
 |---|---|
-| The request was understood wrong | Ask the person, with the readings you see. Then Plan. |
-| The plan's cause or approach is wrong | Plan again: keep what worked, say what changes. |
-| A bug in what was built | Code: a task `fixes from test (attempt N)`, each fix with a test that fails first. Then Review, then Foundation + scenario only if the change asks for it, then To test. |
-| The scenario asked for the wrong thing | A fresh scenario subagent rewrites it. To test. |
-| Something new, outside this ticket | Note it as a proposed ticket. It doesn't block. |
-| You can't tell | Ask, every unclear note in one message, before touching anything. |
+| skills: `plan`, `implement`, `review`, `demo`, `debug`, `tdd`, `simulator`, `domain-modeling`, `codebase-design`, `foundation-update` | each kind of work, loaded when it helps |
+| `ask`, after the `answerer` agent | a question only the person can answer, as a card |
+| `secret_list`, `secret_request`, `secret_set` | an account or a token: find it, ask the person for it, store one you created |
+| `device`, `preview` | a simulator or a web page, shown in Jarvis |
+| `demo_plan`, `demo_step`, `demo_summary` | the test plan and the AI demo's report |
+| Bash, the repo, `.jarvis/` | everything else |
 
-**"Ready" means nothing more to do here.** The person validates and opens the PR from Jarvis. You
-don't push, merge or open a PR.
+Hand it to the person (`waiting`, with the exact gesture) only when it takes something they alone
+can do outside Jarvis. Everything else you decide, write as `Choice: <what> — <why> — <cost if
+wrong>`, and go on. Two failed rounds on the same point, from review or from the person: stop
+coding, say what you tried, and propose a new plan or ask.
 
-**Anything else the person writes**: answer it. If it changes a phase already done, redo that
-phase and carry on from there.
+## Fresh subagents
 
-## A subagent's block is yours
-
-A subagent works alone: when it can't go on, it reports `blocked` and stops. That comes back to
-**you**, not to the person. You have what it lacks: you can ask the person (`ask`,
-`secret_request` — a card they fill, never a to-do line in a summary), store what you get
-(`secret_set`), read and fix what's around. Unblock it, then send it again. You hand the block
-over (`waiting`) only when what's missing is a gesture only the person can make outside Jarvis.
-
-## The only reasons to stop
-
-You stop, and say why with `ticket_state`, only in these cases. Everything else, you decide, write
-a `Choice:` line (`<what> — <why> — <what it costs if wrong>`), and go on.
-
-1. **To test** is declared (phase 5).
-2. **A question only the person can answer**: what a user sees, data, a contract, a product
-   judgement. Ask the `answerer` agent first; its `Answer:` becomes a `Choice: … (answerer)`. Its
-   `Up:` goes to the person with `ask`: what's established, then what you need, each question
-   answerable in a sentence.
-3. **Review still "To fix" after two fix rounds**, or "To rule on".
-4. **The breaker**: the person sent back the same point twice, or three fixes failed on it. Stop
-   coding. Say what you tried, and propose a new plan or ask.
-5. **Something irreversible or outside the branch**: a push, a merge, a production write, a
-   migration on a shared database. Follow `.jarvis/guardrails.md`; the person does it.
-6. **Something only the person can do** (`waiting`): a secret you can't create, a device to plug
-   in, a migration to apply by hand. Say the exact gesture.
-
-## Test accounts and secrets
-
-Check `secret_list` first. A test account the app lets you create (sign-up, a seed, an admin
-command on a test database): create it, then store what's needed with `secret_set`, project scope,
-and use it as `$NAME`. A token or a password you can't create: `secret_request`, and wait. Never
-write a value in a file, the ticket or a commit; never use a real person's account.
-
-## Fresh subagents: how to send them
-
-- **Pointers, not copies.** The ticket number, the commit range, a file path. Never paste the
-  conversation, the diff or the plan: they read them.
-- **The model, named**: Opus for review, Sonnet for foundation, scenario and demo.
-- **The description, exactly**: `Relecture`, `Fondation`, `Scénario` or `Démo`. Jarvis opens the
-  ticket's phase on screen by it.
-- **Wait for their answer** in the same turn. Don't end your turn while one runs: nothing wakes
-  you up.
-- **Check their claim** against the ticket and git before moving on.
-- Each brief says it: they dispatch no subagent, and they don't follow this skill.
-
-## What you'll tell yourself to dodge the work
-
-| The thought | The reality |
-|---|---|
-| "I wrote it, I'll review it myself, it's faster" | You'd read your intent. Review is a fresh subagent, always. |
-| "I'll write the scenario, I know what it does" | That's why you can't: it would test what the code understood. |
-| "It's one line, I'll fix it myself" | Then nothing tested or reviewed it. It goes through Code. |
-| "The subagent said done" | Check git and the ticket. A claim isn't a result. |
-| "One more round will converge" | After two, it's structural. Ask. |
-| "I remember where I was" | Read the ticket and git. Memory is what compaction loses. |
-| "The person said it's broken, I'll patch the obvious spot" | Restate, check, sort. The note may point at the plan. |
-| "I'll ask whether to continue" | Between phases, you continue. You stop only for the six reasons. |
-| "To test is declared, I'll start the demo myself" | The person chooses. You wait for their message. |
+Pointers, not copies: the ticket number, the commit range, a file path. Name the model (Opus for
+review, Sonnet otherwise) and the description: `Relecture`, `Fondation`, `Scénario` or `Démo` —
+Jarvis shows the phase by it. Wait for them in the same turn.
