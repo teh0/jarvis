@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import Markdown, { type Components } from 'react-markdown'
+import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import {
@@ -189,10 +189,13 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
   }
 }
 
+/** Markdown drops links it doesn't know: Jarvis's own (`jarvis://ticket/…`) are kept. */
+const keepJarvisLinks = (url: string): string => (url.startsWith('jarvis://') ? url : defaultUrlTransform(url))
+
 function Prose({ text, links }: { text: string; links: Components }): React.JSX.Element {
   return (
     <div className="prose prose-sm max-w-none text-lecture text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-lecture prose-h3:text-lecture prose-p:my-2 prose-li:my-0.5 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
-      <Markdown remarkPlugins={[remarkGfm]} components={links}>
+      <Markdown remarkPlugins={[remarkGfm]} components={links} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
     </div>
