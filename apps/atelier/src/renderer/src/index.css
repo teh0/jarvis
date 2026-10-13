@@ -334,18 +334,19 @@
 
 /* ───────────────────────────────────────────────────────────────────────────
    Un document — ticket, plan, journal — en typographie de documentation dense,
-   comme le Markdown de GitHub ou une issue Linear : des titres à 15 / 14 / 13 px
-   semi-gras qui structurent sans crier, un corps à 14 px, du mono propre pour
+   comme le Markdown de GitHub ou une issue Linear : des titres à 18 / 16 / 14 px
+   semi-gras, une section ouverte par un filet, qui se lisent à part du corps sans crier, un corps à 14 px, du mono propre pour
    le code. Voir docs/design/langage.md, « Document ».
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
   .doc { font-size: var(--text-lecture); line-height: var(--text-lecture--line-height); color: var(--foreground); overflow-wrap: anywhere; }
   .doc > :first-child, .doc .ProseMirror > :first-child { margin-top: 0; }
   .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--foreground); }
-  .doc h1 { font-size: 15px; line-height: 22px; margin: 24px 0 8px; }
-  .doc h2 { font-size: 14px; line-height: 20px; margin: 20px 0 6px; }
-  .doc h3, .doc h4 { font-size: 13px; line-height: 20px; margin: 16px 0 4px; }
-  .doc h4 { color: var(--muted-foreground); }
+  .doc h1 { font-size: 18px; line-height: 26px; margin: 28px 0 10px; }
+  /* A section opens on a hairline, as on GitHub: the title reads apart from the body without shouting. */
+  .doc h2 { font-size: 16px; line-height: 24px; margin: 28px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .doc h3 { font-size: 14px; line-height: 20px; margin: 20px 0 4px; }
+  .doc h4 { font-size: 13px; line-height: 20px; margin: 16px 0 4px; color: var(--muted-foreground); }
   .doc p { margin: 8px 0; }
   .doc ul, .doc ol { margin: 8px 0; padding-left: 20px; }
   .doc ul { list-style: disc; }

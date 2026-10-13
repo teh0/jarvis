@@ -307,7 +307,8 @@ dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
 
 **Document** — classe `.doc` (`index.css`), posée par `Document.tsx` sur le ticket, le plan et le
 journal. Typographie de documentation dense, comme le Markdown de GitHub et une issue Linear :
-h1 / h2 / h3 à 15 / 14 / 13 px semi-gras (marges 24 / 20 / 16 px au-dessus), corps `text-lecture`
+h1 / h2 / h3 à 18 / 16 / 14 px semi-gras (marges 28 / 28 / 20 px au-dessus), un h2 ouvre sa section
+sur un filet en dessous — un titre à la taille du corps ne se distinguait pas —, corps `text-lecture`
 14 / 22, paragraphes espacés de 8 px, listes serrées (2 px), code en mono 12 px sur `muted` avec un
 filet, blocs de code à 12 / 18. Largeur de lecture `.mesure` : 72 ch, alignée à gauche (Primer :
 80 caractères au plus [29]). Un document n'a jamais de titre d'affiche.
