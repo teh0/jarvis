@@ -266,9 +266,12 @@ function finish(
 
 /** A test output with no visible failure. A "0 failed" isn't one. */
 export function testOk(output: string, isError: boolean): boolean {
+  // A non-zero exit, as Claude Code reports it, is the surest sign.
   if (isError) return false
+  // Then only the runners' own verdicts: a word like « error » in a test name or an analyzer's
+  // info line said nothing, and drew a red cross on a command that had passed.
   const t = output.replace(/\b0\s+(failed|failures?|errors?|failing)\b/gi, '')
-  return !/\bfail(s|ed|ing|ures?)?\b|\berrors?\b|✗|✘|\s-[1-9]\d*:/i.test(t)
+  return !/\bsome tests failed\b|\b[1-9]\d*\s+(failed|failing|failures?)\b|\bFAILED\b|\btests? failed\b|✗|✘|\s-[1-9]\d*:/i.test(t)
 }
 
 /** The answer a question's result carries: its "Réponse : …" lines, or AskUserQuestion's answers. */

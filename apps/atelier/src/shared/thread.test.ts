@@ -149,6 +149,13 @@ describe('readEvents', () => {
     expect(testOk('ok', true)).toBe(false)
   })
 
+  it('a word in passing is no failure: only the runner verdict or the exit code', () => {
+    expect(testOk('Analyzing app...\n  info • Avoid print • lib/x.dart\nNo errors in 3 files\n00:02 +12: All tests passed!', false)).toBe(true)
+    expect(testOk('handles the error case\n00:01 +4: All tests passed!', false)).toBe(true)
+    expect(testOk('00:03 +3 -1: Some tests failed.', false)).toBe(false)
+    expect(testOk(' Tests  2 failed | 10 passed (12)', false)).toBe(false)
+  })
+
 
 })
 
