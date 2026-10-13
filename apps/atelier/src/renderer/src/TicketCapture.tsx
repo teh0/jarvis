@@ -673,7 +673,8 @@ export default function TicketCapture({
   const isShell = typeof sessionTab === 'string' && sessionTab.startsWith('shell')
   const ticketTab = sessionTab === TICKET && !!id
   const ticketThread = useSessionThread(id ?? '', TICKET, isBusy(TICKET), ticketTab)
-  const questTop = useTop(id ?? '', ticketTab)
+  // Read whatever the tab: its « waiting » sentence goes in the header's banner.
+  const questTop = useTop(id ?? '', !!id)
   const terminalShown =
     isShell ||
     (sessionTab === TICKET
@@ -1000,6 +1001,26 @@ export default function TicketCapture({
             {t('ticketCapture.questions.answer')}
           </Button>
         )
+      }
+    />
+  ) : questTop?.life?.state === 'waiting' && questTop.life.note ? (
+    /* The session waits on a gesture only you can make (deploy, plug a phone, apply a migration):
+       its own sentence, where one acts, whatever the tab. */
+    <Banner
+      title={t('ticketCapture.waitingOnYou')}
+      detail={questTop.life.note}
+      action={
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7"
+          onClick={() => {
+            setSessionTab(TICKET)
+            setSessionVisible(true)
+          }}
+        >
+          {t('ticketCapture.openSession')}
+        </Button>
       }
     />
   ) : demoFacts?.state === 'blocked' ? (

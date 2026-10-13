@@ -61,6 +61,8 @@
       "send": "Envoyer les réponses",
       "answer": "Répondre"
     },
+    "waitingOnYou": "La session t’attend",
+    "openSession": "Voir la session",
     "demo": {
       "blocked": "La démo est bloquée",
       "step": "Étape {{n}} — {{text}}",
