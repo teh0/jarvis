@@ -31,7 +31,6 @@ export function ticketSkillRole(d: { number: number | null; hasFoundation: boole
     "  secret_list, secret_request, secret_set   the project's or the studio's secrets, never shown",
     '  ask            ask the person a question: only after the answerer agent',
     '',
-    'When a step skill says "mark the phase done" or "give the verdict", write its result in the ticket: that is your own record.',
     'Fresh eyes (review, foundation, scenario, demo) are subagents: their briefs are in the skill.',
     "You don't push anything and you don't open a PR.",
     "Write in the ticket in the ticket's language.",

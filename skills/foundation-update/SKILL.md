@@ -76,8 +76,8 @@ Nothing to change: no commit. That is a full and common answer.
 
 ## Handing back
 
-When the session gives you tools to write to the ticket and give a verdict, use them. Otherwise
-add to the ticket, in the ticket's language, and end with the same as your final message:
+Inside a ticket session, write the result in the ticket with `ticket_write`. Otherwise add to
+the ticket, in the ticket's language, and end with the same as your final message:
 
 ```
 ## Foundation

@@ -107,8 +107,8 @@ you write yours.
 
 ## Handing back
 
-When the session gives you tools to write to the ticket and mark the phase done, use them.
-Your account goes in the ticket, not the plan. Otherwise, add to the ticket after the plan, in the ticket's language, and end with the same as
+Inside a ticket session, write the result in the ticket with `ticket_write`: your account goes
+in the ticket, not the plan. Otherwise, add to the ticket after the plan, in the ticket's language, and end with the same as
 your final message:
 
 - **Outcome**: done, or stopped (and the one-line reason).

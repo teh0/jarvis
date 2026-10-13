@@ -31,11 +31,11 @@ question, your guess first. Nothing else starts before this statement.
 
 - **The ticket** whole: the request, the plan, `Choice:` lines, hand-backs, every review round,
   the verdicts, and what the user wrote.
-- **The transcripts** of its sessions, one per step (`~/.claude/projects/<folder>/<session>.jsonl`,
-  plus the subagents' and any `continued-in` file). Jarvis knows each session's id. A transcript
+- **The transcripts** of its ticket session (`~/.claude/projects/<folder>/<session>.jsonl`), plus
+  its subagents' and any `continued-in` file. Jarvis knows each session's id. A transcript
   line can be huge: measure first (`wc -lc`), find line numbers with `grep -n` or `jq`, then read
   only the fields you need from those lines. Never `cat` one whole.
-- **What the session was given**: the skill it ran (`skills/<step>/SKILL.md`), `chain.yaml`,
+- **What the session was given**: the skills it ran (`skills/ticket/SKILL.md`, `skills/<step>/SKILL.md`),
   `.jarvis/` and `AGENTS.md` as they were then (`git show <commit>:<path>`).
 
 Tell the user's words apart from tool output, hook output and injected text. In a subagent's
@@ -52,7 +52,7 @@ do right and didn't, or didn't have it. Then classify:
 | The project had a rule nobody wrote | `.jarvis/<piece>`: one prescriptive line, with its why |
 | A mistake a machine could catch (a pattern, a file, a format) | a check: a lint rule, a test, a refusal in a Jarvis tool. Better than a sentence |
 | The session lacked information or a tool | the tool or the access to add, described; a ticket on Jarvis |
-| The chain sent it the wrong way, or looped | `chain.yaml`: the verdict or the round count |
+| The session took the wrong way, or looped | `skills/ticket/SKILL.md`: the usual path, or what doesn't bend |
 
 A style rule belongs to `review`, not to `implement`: the reviewer has the least context pressure.
 If the evidence points to the model ignoring a clear, present instruction, say so; the fix is then
