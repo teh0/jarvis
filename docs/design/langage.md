@@ -330,7 +330,8 @@ description. Au survol : ce qu'il faisait, sa durée, ses jetons.
 pages hors surfaces de travail (Livraisons, Projets, Budget, Réglages) : les marges de la page, puis
 le contenu centré à 960 px ; `wide` (1 280 px, centré aussi) pour un tableau de données qui a besoin
 de place (l'inventaire MCP). Le tableau des tickets, la discussion et l'écran d'un ticket sont des
-surfaces de travail : pleine largeur.
+surfaces de travail : pleine largeur. Les colonnes du tableau ont une largeur fixe (300 px) ; une
+fenêtre trop étroite fait défiler le tableau horizontalement, à l'intérieur.
 
 **Discussion** — `Chat.tsx`. Sous l'en-tête, les onglets et les moitiés **du ticket**, même logique
 (`shared/layout.ts`) et même écran (`TabPane` de `Dock.tsx`) : deux vues, Session (le terminal, jamais
@@ -378,9 +379,8 @@ en segments de 20 px, sans couleur, une icône possible devant le mot. Un état 
 droit manquant, skill absent, identifiant en clair) passe par `Etat`. Un fichier de configuration
 (le `.mcp.json` d'un projet) n'est pas un bloc brut : ses entrées sont des lignes de réglage, et
 le fichier une dernière ligne dont l'action « Modifier le fichier » l'ouvre dans l'éditeur.
-Deux largeurs : une page de réglages simples (Apparence, Éditeurs, Compte…) garde une largeur de
-lecture de 720 px, calée à gauche contre la navigation ; une page de données (un projet :
-sous-projets, serveurs MCP, fiche, Figma) prend toute la largeur, comme un tableau.
+La largeur est celle du conteneur de page (voir « Conteneur de page ») : 960 px centrés, et le
+conteneur large pour l'inventaire MCP.
 
 **Tableau de données** — l'inventaire des serveurs MCP (la page « MCP » de la barre latérale). Une barre d'outils collante de 44 px en haut
 (filtres en `Segments` avec leur nombre, recherche, âge du relevé à droite), puis un `Cadre` : un

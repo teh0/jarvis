@@ -357,7 +357,8 @@ export default function Tickets({
         </Button>
       </div>
 
-      {visible.length === 0 ? (
+      {/* Empty, the list says so; the board stays drawn, its columns empty: its shape is the point. */}
+      {visible.length === 0 && layout === 'list' ? (
         <EmptyState
           title={t('tickets.noTicket')}
           text={t('tickets.noTicketText')}
@@ -431,13 +432,13 @@ export default function Tickets({
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto p-3">
-          {/* Five columns sharing the width: none overflows the screen, the
-              last no more than the others. */}
-          <div className="grid min-h-full min-w-[1100px] grid-cols-5 gap-2">
+          {/* Five columns of a fixed width, like Linear's: a card reads the same whatever the
+              window; a window too narrow scrolls the board sideways, inside it. */}
+          <div className="flex min-h-full w-max gap-2">
             {BOARD_COLUMNS.map((c) => {
               const inColumn = visible.filter((t) => !isToShip(t) && boardStateOf(t) === c.id)
               return (
-                <section key={c.id} className="flex min-w-0 flex-col rounded-md bg-surface-panneau">
+                <section key={c.id} className="flex w-[300px] shrink-0 flex-col rounded-md bg-surface-panneau">
                   <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
                     <StateLabel state={c.id} large ink />
                     <span className="font-mono text-note text-muted-foreground">{inColumn.length}</span>
@@ -450,7 +451,7 @@ export default function Tickets({
                 </section>
               )
             })}
-            <section className="flex min-w-0 flex-col rounded-md bg-surface-panneau">
+            <section className="flex w-[300px] shrink-0 flex-col rounded-md bg-surface-panneau">
               <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
                 <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
                 <span className="text-ui font-medium">{t('tickets.toShip')}</span>
