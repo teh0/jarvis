@@ -206,6 +206,8 @@ const atelier = {
     ipcRenderer.invoke('discussion:open', project, session),
   /** « Nouvelle discussion »: the next message starts a fresh conversation. */
   newDiscussion: (project: string): Promise<void> => ipcRenderer.invoke('discussion:new', project),
+  deleteDiscussion: (project: string, session: string): Promise<void> =>
+    ipcRenderer.invoke('discussion:delete', project, session),
   /** One piece of the foundation, as text (null if not written). */
   foundationFile: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('foundation:file', project, file),
   projectSession: (

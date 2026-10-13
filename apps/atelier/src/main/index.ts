@@ -15,7 +15,7 @@ import {
   previews,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketType,
-  recordVerdict, recordDiscussion, discussionsAll, markVerdictHandled, pendingScreenRequests,
+  recordVerdict, recordDiscussion, discussionsAll, forgetDiscussion, markVerdictHandled, pendingScreenRequests,
   openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
   setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
   acceptDecision,
@@ -1382,6 +1382,22 @@ app.whenReady().then(() => {
       out.push({ session: r.session, project: r.project, title, updated_at: updated, alive: live.has(key) && projectSessions.get(key) === r.session })
     }
     return out.sort((x, y) => y.updated_at.localeCompare(x.updated_at))
+  })
+
+  /**
+   * Delete a discussion: it leaves Jarvis's history, and stops if it is the one running. Its
+   * transcript stays in Claude Code's own folder: Jarvis only forgets it.
+   */
+  ipcMain.handle('discussion:delete', (_e, project: string, session: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (p) {
+      const key = PROJECT_SESSION_KEY('discussion', p.slug)
+      if (projectSessions.get(key) === session) {
+        terminal.close(key)
+        rmSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), { force: true })
+      }
+    }
+    forgetDiscussion(session)
   })
 
   /** Open a past discussion: the project's running one stops, this one resumes in its terminal. */

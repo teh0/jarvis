@@ -1383,6 +1383,11 @@ export function recordDiscussion(session: string, project: string): void {
   open(dbPath()).prepare('insert or ignore into discussion (session, project, created_at) values (?, ?, ?)').run(session, project, new Date().toISOString())
 }
 
+/** A discussion deleted: it leaves the history. */
+export function forgetDiscussion(session: string): void {
+  open(dbPath()).prepare('delete from discussion where session = ?').run(session)
+}
+
 /** Every discussion, newest first. */
 export function discussionsAll(): { session: string; project: string; created_at: string }[] {
   return open(dbPath()).prepare('select session, project, created_at from discussion order by created_at desc').all() as {

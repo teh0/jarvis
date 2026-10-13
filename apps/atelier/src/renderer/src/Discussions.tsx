@@ -1,14 +1,26 @@
 import { useEffect, useState } from 'react'
-import { Check, ListFilter, Plus } from 'lucide-react'
+import { Check, ListFilter, Plus, Trash2 } from 'lucide-react'
 import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Shortcut } from '@/components/design/misc'
+import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
@@ -59,6 +71,16 @@ export default function Discussions({
     const timer = setInterval(read, 4000)
     return () => clearInterval(timer)
   }, [])
+  // A discussion to delete, confirmed first like a ticket: it can't be brought back from Jarvis.
+  const [doomed, setDoomed] = useState<PastDiscussion | null>(null)
+  const confirmDelete = async (): Promise<void> => {
+    if (!doomed) return
+    await window.atelier.deleteDiscussion(doomed.project, doomed.session)
+    setList((l) => l.filter((x) => x.session !== doomed.session))
+    // The one on screen is gone: a fresh one takes its place.
+    if (doomed.session === current) onNew(doomed.project)
+    setDoomed(null)
+  }
   const filtered = projects.find((p) => p.path === filter) ?? null
   const shown = list.filter((d) => !filtered || d.project === filtered.path)
 
@@ -117,12 +139,34 @@ export default function Discussions({
                   <span className="truncate">{d.title}</span>
                   {d.alive && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-etat-actif" aria-label={t('discussions.running')} />}
                 </SidebarMenuButton>
+                <SidebarMenuAction showOnHover onClick={() => setDoomed(d)} title={t('discussions.delete')} aria-label={t('discussions.delete')}>
+                  <Trash2 />
+                </SidebarMenuAction>
               </SidebarMenuItem>
             )
           })}
           {shown.length === 0 && <p className="px-2 py-1.5 text-note text-muted-foreground">{t('discussions.none')}</p>}
         </SidebarMenu>
       </SidebarGroupContent>
+
+      <AlertDialog open={doomed !== null} onOpenChange={(o) => !o && setDoomed(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('discussions.deleteTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('discussions.deleteDescription', { title: doomed?.title ?? '' })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-7 text-ui">
+              {t('common.cancel')}
+              <Shortcut keys="Esc" className="text-muted-foreground" />
+            </AlertDialogCancel>
+            {/* Plain red: deleting destroys, it's the only red action. */}
+            <AlertDialogAction variant="destructive" className="h-7 text-ui" onClick={() => void confirmDelete()}>
+              {t('discussions.delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SidebarGroup>
   )
 }

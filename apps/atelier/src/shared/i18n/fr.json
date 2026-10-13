@@ -323,6 +323,9 @@
     "untitled": "Nouvelle discussion"
   },
   "discussions": {
+    "delete": "Supprimer la discussion",
+    "deleteTitle": "Supprimer cette discussion ?",
+    "deleteDescription": "« {{title}} » disparaît de Jarvis. Si elle tourne, elle s'arrête.",
     "title": "Discussions",
     "filter": "Filtrer par projet",
     "all": "Tous les projets",
