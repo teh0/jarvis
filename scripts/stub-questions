@@ -8,7 +8,8 @@
 #   scripts/stub-questions <id>       → ce ticket-là
 #   scripts/stub-questions --clean    → efface les fausses questions
 set -euo pipefail
-root="$HOME/Library/Application Support/ignobles-atelier/tickets"
+data="${ATELIER_DATA:-$HOME/.jarvis-dev/data}"
+root="$data/tickets"
 
 clean=false
 id=""
@@ -28,7 +29,7 @@ if $clean; then echo "fausses questions effacées pour $id"; exit 0; fi
 
 # La vraie session de la phase courante : une fausse question doit appartenir à
 # quelqu'un, sinon on ne teste pas le rattachement qu'on vient d'écrire.
-db="$HOME/Library/Application Support/ignobles-atelier/atelier.db"
+db="$data/atelier.db"
 sid="$(sqlite3 "$db" "select s.id from session s join ticket t on t.id = s.ticket where t.id = '$id' order by s.started_at desc limit 1" 2>/dev/null || true)"
 sid="${sid:-00000000-0000-0000-0000-000000000000}"
 

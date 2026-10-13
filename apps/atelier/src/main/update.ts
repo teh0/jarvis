@@ -4,18 +4,19 @@ import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { newer, type BuildInfo } from '../shared/update.js'
+import { buildFolder } from './dataFolder.js'
 
 export type { BuildInfo, UpdateState } from '../shared/update.js'
 
 /**
  * Updating Jarvis.app on this Mac (« version locale »). A version is a
  * `jarvis-v*` tag on the repo: Jarvis sees a newer one, builds it in a clone
- * of its own (`~/.ignobles/jarvis-build`, never the repo you work in), then
+ * of its own (`~/.jarvis/build`, never the repo you work in), then
  * swaps the app in Applications and reopens it. Nothing is signed by Apple: a
  * build made on this machine needs no notarisation.
  */
 
-const BUILD_DIR = join(homedir(), '.ignobles', 'jarvis-build')
+const BUILD_DIR = buildFolder(homedir())
 const TAG_PREFIX = 'jarvis-v'
 
 const run = (cmd: string, args: string[], cwd?: string): Promise<string> =>

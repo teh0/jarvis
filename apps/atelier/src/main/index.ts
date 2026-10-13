@@ -78,7 +78,7 @@ import { importOldCopies } from './legacyCopies.js'
 import * as thread from './thread.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
-import { APP_NAME, dataFolder } from './dataFolder.js'
+import { APP_NAME, adoptLegacyData, dataFolder, worktreesFolder } from './dataFolder.js'
 import {
   figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView, figmaAccountOfData,
 } from './db.js'
@@ -118,7 +118,15 @@ app.setName(APP_NAME)
 // A separate data folder (`ATELIER_DATA`): a second Jarvis with its own base,
 // lock and drafts, to try a change — or a freshly built Jarvis.app — without
 // touching the one in use.
-app.setPath('userData', process.env.ATELIER_DATA ? process.env.ATELIER_DATA : dataFolder(app.getPath('appData')))
+app.setPath(
+  'userData',
+  process.env.ATELIER_DATA
+    ? process.env.ATELIER_DATA
+    : app.isPackaged
+      ? // Jarvis.app: ~/.jarvis/data, where an older one's data moves on first launch.
+        adoptLegacyData(app.getPath('appData'), dataFolder(homedir()))
+      : dataFolder(homedir(), true),
+)
 
 /** The repo as a single path segment: "Les-Ignobles/basta" → "basta". */
 const folderSlug = (slug: string): string =>
@@ -134,7 +142,7 @@ const folderSlug = (slug: string): string =>
  * `join` wouldn't understand it.
  */
 const worktreesRoot = (): string => {
-  const raw = setting('worktrees', '').trim() || join(homedir(), '.ignobles', 'worktrees')
+  const raw = setting('worktrees', '').trim() || worktreesFolder(homedir(), !app.isPackaged)
   return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
 }
 import {

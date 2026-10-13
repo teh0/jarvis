@@ -329,7 +329,7 @@ function WorktreesSection(): React.JSX.Element {
               setValue(e.target.value)
               setDirty(true)
             }}
-            placeholder="~/.ignobles/worktrees"
+            placeholder="~/.jarvis/worktrees"
             aria-label={t('settings.worktrees.folder')}
             className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
           />

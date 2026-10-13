@@ -1,23 +1,44 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { APP_NAME, DATA_FOLDER, dataFolder } from './dataFolder.js'
+import { adoptLegacyData, buildFolder, dataFolder, worktreesFolder } from './dataFolder.js'
 
-describe('the data folder', () => {
-  it('stays where the base already is, whatever the app is called', () => {
-    expect(DATA_FOLDER).toBe('ignobles-atelier')
-    expect(dataFolder('/Users/x/Library/Application Support')).toBe(
-      '/Users/x/Library/Application Support/ignobles-atelier',
-    )
-    expect(dataFolder('/a')).not.toContain(APP_NAME)
+describe('where Jarvis writes on the Mac', () => {
+  it('under a folder that carries its name, the dev Jarvis apart', () => {
+    expect(dataFolder('/h')).toBe('/h/.jarvis/data')
+    expect(worktreesFolder('/h')).toBe('/h/.jarvis/worktrees')
+    expect(buildFolder('/h')).toBe('/h/.jarvis/build')
+    expect(dataFolder('/h', true)).toBe('/h/.jarvis-dev/data')
+    expect(worktreesFolder('/h', true)).toBe('/h/.jarvis-dev/worktrees')
+  })
+})
+
+describe('adoptLegacyData', () => {
+  const setup = () => {
+    const root = mkdtempSync(join(tmpdir(), 'jarvis-data-'))
+    const appData = join(root, 'Application Support')
+    const target = join(root, 'home', '.jarvis', 'data')
+    return { appData, target }
+  }
+
+  it('moves an older Jarvis’s data, once, all of it', () => {
+    const { appData, target } = setup()
+    mkdirSync(join(appData, 'ignobles-atelier', 'tickets'), { recursive: true })
+    writeFileSync(join(appData, 'ignobles-atelier', 'atelier.db'), 'base')
+    expect(adoptLegacyData(appData, target)).toBe(target)
+    expect(readFileSync(join(target, 'atelier.db'), 'utf8')).toBe('base')
+    expect(existsSync(join(target, 'tickets'))).toBe(true)
+    expect(existsSync(join(appData, 'ignobles-atelier'))).toBe(false)
   })
 
-  it('is pinned before the single-instance lock and the database read it', () => {
-    const src = readFileSync(join(import.meta.dirname, 'index.ts'), 'utf8')
-    // The default folder, or a separate one in development (ATELIER_DATA).
-    const pinned = src.search(/app\.setPath\(\s*'userData',[^)]*dataFolder\(/)
-    expect(pinned).toBeGreaterThan(-1)
-    expect(pinned).toBeLessThan(src.indexOf('requestSingleInstanceLock'))
-    expect(pinned).toBeLessThan(src.indexOf("app.getPath('userData')"))
+  it('leaves both alone once the new folder exists, and starts fresh without an old one', () => {
+    const { appData, target } = setup()
+    mkdirSync(join(appData, 'ignobles-atelier'), { recursive: true })
+    mkdirSync(target, { recursive: true })
+    expect(adoptLegacyData(appData, target)).toBe(target)
+    expect(existsSync(join(appData, 'ignobles-atelier'))).toBe(true)
+    const fresh = setup()
+    expect(adoptLegacyData(fresh.appData, fresh.target)).toBe(fresh.target)
   })
 })

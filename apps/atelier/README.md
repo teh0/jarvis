@@ -19,7 +19,8 @@ Electron 43 · React 19 · Vite 7 · Tailwind 4 · TypeScript, aligné sur
 
 La base est **`node:sqlite`**, pas `better-sqlite3` : elle marche dans le Node 24 que transporte
 Electron 43, donc aucun module natif à recompiler. Elle se trouve dans le dossier de données de
-l'app (`~/Library/Application Support/ignobles-atelier/atelier.db`).
+l'app : `~/.jarvis/data/atelier.db` pour Jarvis.app, `~/.jarvis-dev/data/atelier.db` pour le
+Jarvis lancé depuis le dépôt — les deux ne partagent rien.
 
 Le dossier de données garde son ancien nom, même si l'app s'appelle Jarvis : Electron le déduit du
 nom de l'app, et le renommer ferait démarrer sur une base vide. Il est fixé à la main dans
@@ -39,12 +40,13 @@ nom de l'app, et le renommer ferait démarrer sur une base vide. Il est fixé à
 `pnpm run dist:mac` fabrique `dist/mac-arm64/Jarvis.app` : l'appli, le plugin (skills,
 `chain.yaml`, méthodes, workflows) et le serveur MCP en un seul fichier. Elle n'est pas signée
 par Apple (signature ad hoc) : fabriquée sur cette machine, macOS l'ouvre sans notarisation. Elle
-lit les mêmes données que le Jarvis de développement (`~/Library/Application Support/ignobles-atelier`) :
-n'ouvrir que l'un des deux à la fois.
+a ses fichiers sous `~/.jarvis` (`data/`, `worktrees/`, `build/`), le Jarvis de développement sous
+`~/.jarvis-dev` : les deux tournent en même temps sans se toucher. Une Jarvis.app d'avant 1.0.2
+déplace seule ses données de `Application Support/ignobles-atelier` au premier lancement.
 
 **Une version** est un tag `jarvis-v<version>` poussé sur le dépôt. Jarvis.app regarde au
 lancement puis toutes les six heures ; une version plus récente se voit à côté de « Réglages » et
-dans Réglages › Jarvis. « Mettre à jour » la fabrique dans `~/.ignobles/jarvis-build` (un clone à
+dans Réglages › Jarvis. « Mettre à jour » la fabrique dans `~/.jarvis/build` (un clone à
 part, jamais le dépôt où l'on travaille), puis « Redémarrer pour installer » remplace l'appli et la
 rouvre.
 
