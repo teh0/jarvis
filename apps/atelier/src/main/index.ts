@@ -976,7 +976,7 @@ app.whenReady().then(() => {
                it before displaying anything, and the session starts on it.
                It goes LAST: `--allowedTools` is variadic and would swallow an
                argument that followed it. Checked on the real command line. */
-            ...(initialPrompt ? [initialPrompt] : []),
+            ...(initialPrompt ? [draft.openingMessage(id, initialPrompt)] : []),
           ],
           cols: d.cols,
           rows: d.rows,

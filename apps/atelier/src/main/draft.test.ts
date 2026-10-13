@@ -11,6 +11,7 @@ import {
   folderOf,
   init,
   mcpConfig,
+  openingMessage,
   pendingAsks,
   settingsFile,
 } from './draft.js'
@@ -106,5 +107,23 @@ describe('the questions of a closed session', () => {
     expect(pendingAsks('t4', new Set(['tuee'])).map((a) => a.qid)).toEqual(['b'])
     expect(existsSync(join(folderOf('t4'), 'ask-a.json'))).toBe(false)
     expect(existsSync(join(folderOf('t4'), 'ask-b.json'))).toBe(true)
+  })
+})
+
+describe('openingMessage: what a session is told at launch, on its command line', () => {
+  beforeEach(() => {
+    init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
+    create('t9')
+  })
+  it('one line goes as it is', () => {
+    expect(openingMessage('t9', 'The ticket is ready.')).toBe('The ticket is ready.')
+  })
+  it('several lines go into a file the session reads whole: Claude Code keeps only the first line', () => {
+    const text = 'Voici ma demande, mets-la au propre :\n\nAjouter une section « recettes similaires ».'
+    const line = openingMessage('t9', text)
+    expect(line).not.toContain('\n')
+    const path = join(folderOf('t9'), 'opening.md')
+    expect(line).toContain(path)
+    expect(readFileSync(path, 'utf8')).toBe(text)
   })
 })

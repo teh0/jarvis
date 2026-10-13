@@ -552,6 +552,19 @@ export function setResumeNote(id: string, session: string, text: string): void {
   writeFileSync(resumeNotePath(id, session), text, 'utf8')
 }
 
+/**
+ * What a session is told at launch, passed on its command line. Claude Code keeps only the first
+ * line of that argument: a request typed in the new-ticket dialog, a resume note, lost everything
+ * after their first line. Several lines go into a file of the ticket's folder (open to the
+ * session), and the session is told, in one line, to read it whole.
+ */
+export function openingMessage(id: string, text: string): string {
+  if (!text.includes('\n')) return text
+  const path = join(folderOf(id), 'opening.md')
+  writeFileSync(path, text, 'utf8')
+  return `Your opening message is in ${path}: read it whole with Read, then act on it.`
+}
+
 /** A session's resume note, consumed along the way. */
 export function takeResumeNote(id: string, session: string): string | null {
   const path = resumeNotePath(id, session)
