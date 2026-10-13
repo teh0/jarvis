@@ -285,7 +285,8 @@ function TokenDialog({
   useEffect(() => {
     for (const n of names) {
       const kind = fieldOf(n)?.detect
-      if (kind)
+      // A Jarvis not restarted since the update has no detectMcp yet: the field stays empty.
+      if (kind && typeof window.atelier.detectMcp === 'function')
         void window.atelier.detectMcp(project, kind).then((v) => v && setValues((x) => (x[n] ? x : { ...x, [n]: v })))
     }
   }, [names, project])
