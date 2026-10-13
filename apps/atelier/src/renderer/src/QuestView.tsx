@@ -68,12 +68,12 @@ export function useTop(ticket: string, enabled = true): Top | null {
  */
 
 /** The top: the phases on the session's line, then the session's own sentence. */
-export function QuestTop({ chapters, now }: { chapters: Chapter[]; now: number }): React.JSX.Element {
+export function QuestTop({ chapters, now, state = '' }: { chapters: Chapter[]; now: number; state?: string }): React.JSX.Element {
   // No status line under it: the header and the Démo tab say the state, the banner says what waits
   // on you, and the terminal right below holds the session's own words.
   return (
     <div className="shrink-0">
-      <PhaseLine chapters={chapters} now={now} />
+      <PhaseLine chapters={chapters} now={now} state={state} />
     </div>
   )
 }
@@ -296,8 +296,20 @@ const CURVE = 12
  * weaving between the lines, and passages sent together run side by side. Time goes left to right
  * (`swimlanes`); it scrolls inside, held on the latest.
  */
-function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): React.JSX.Element {
+function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: number; state?: string }): React.JSX.Element {
   const ps = passages(chapters, now)
+  // Where the ticket stands: the passages at work, or else the last one — the phase it waits in.
+  const current = ((): Passage[] => {
+    const working = ps.filter((p) => p.inProgress)
+    if (working.length > 0) return working
+    const last = ps.reduce<Passage | null>((a, p) => (!a || p.end > a.end ? p : a), null)
+    return last ? ps.filter((p) => p.end === last.end) : []
+  })()
+  const isCurrent = (p: Passage): boolean => current.includes(p)
+  const where =
+    current.length > 0
+      ? `${current.map((p) => (p.round > 1 ? `${p.label} ⟳${p.round}` : p.label)).join(' · ')}${state ? ` · ${t(`quest.state.${state}` as 'quest.state.working')}` : ''}`
+      : ''
   // In time (the line grows with the clock) or flattened (every passage the same width): the
   // person's choice, kept for the next tickets.
   const [flat, setFlat] = useState(() => {
@@ -334,7 +346,8 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
     )
   const yOf = (row: number): number => MAIN_Y + ROW_GAP * (row + 1)
   const height = yOf(lanes.rows.length - 1) + 12
-  const width = lanes.width + 2 * PAD + CURVE + 8
+  // Room after the line for where the ticket stands.
+  const width = lanes.width + 2 * PAD + CURVE + 8 + (where ? 8 * where.length + 24 : 0)
   return (
     <nav className="flex border-b py-1.5" aria-label={t('quest.map')}>
       {/* The lines' names, fixed while the time scrolls. */}
@@ -353,7 +366,10 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
         {lanes.rows.map((step, i) => (
           <span
             key={step}
-            className="absolute left-4 flex -translate-y-1/2 items-center gap-1.5 text-note text-muted-foreground"
+            className={cn(
+              'absolute left-4 flex -translate-y-1/2 items-center gap-1.5 text-note',
+              current.some((p) => p.step === step) ? 'font-semibold text-foreground' : 'text-muted-foreground',
+            )}
             style={{ top: yOf(i) }}
           >
             <span className="size-2 rounded-full" style={{ backgroundColor: phaseColor(step) }} />
@@ -379,6 +395,12 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
           {/* Jarvis's line, up to now: it grows with the session. */}
           <line x1={PAD - 6} x2={PAD + lanes.now} y1={MAIN_Y} y2={MAIN_Y} strokeWidth={7} strokeLinecap="round" className="stroke-foreground/55" />
           {running && !flat && <circle cx={PAD + lanes.now} cy={MAIN_Y} r={6} className="animate-pulse fill-foreground/70" />}
+          {/* Where the ticket stands, at the end of Jarvis's line. */}
+          {where && (
+            <text x={PAD + lanes.now + 14} y={MAIN_Y + 4} className="fill-foreground text-note font-medium">
+              {where}
+            </text>
+          )}
           {lanes.segments.map((seg) => {
             const p = ps.find((x) => x.key === seg.key)!
             const y = yOf(seg.row)
@@ -392,10 +414,18 @@ function PhaseLine({ chapters, now }: { chapters: Chapter[]; now: number }): Rea
                     {/* A wide, invisible band: the hover target. */}
                     <rect x={x1} y={MAIN_Y} width={Math.max(x2 - x1, CURVE * 2)} height={y - MAIN_Y + 6} fill="transparent" />
                     <path d={`M ${x1} ${MAIN_Y} C ${x1 + CURVE} ${MAIN_Y}, ${x1} ${y}, ${x1 + CURVE} ${y}`} fill="none" stroke={color} strokeWidth={3} />
-                    <line x1={x1 + CURVE} x2={p.inProgress ? x2 : x2 - CURVE} y1={y} y2={y} stroke={color} strokeWidth={5} strokeLinecap="round" />
-                    {p.inProgress ? (
-                      <circle cx={x2} cy={y} r={5} fill={color} />
-                    ) : (
+                    <line
+                      x1={x1 + CURVE}
+                      x2={p.inProgress ? x2 : x2 - CURVE}
+                      y1={y}
+                      y2={y}
+                      stroke={color}
+                      strokeWidth={isCurrent(p) ? 7 : 5}
+                      strokeLinecap="round"
+                    />
+                    {/* The current passage ends on a dot: pulsing at work, still while it waits. */}
+                    {isCurrent(p) && <circle cx={p.inProgress ? x2 : x2 - CURVE} cy={y} r={6} fill={color} />}
+                    {p.inProgress ? null : (
                       <path d={`M ${x2 - CURVE} ${y} C ${x2} ${y}, ${x2 - CURVE} ${MAIN_Y}, ${x2} ${MAIN_Y}`} fill="none" stroke={color} strokeWidth={3} />
                     )}
                     {p.round > 1 && (
