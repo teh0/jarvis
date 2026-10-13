@@ -21,6 +21,23 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
   const [d, setD] = useState<BranchDiff | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [picked, setPicked] = useState('')
+  // The commits fold away to leave the diff the room; the choice is kept for the next screens.
+  const [commitsOpen, setCommitsOpen] = useState(() => {
+    try {
+      return localStorage.getItem('jarvis.changes.commits') !== 'closed'
+    } catch {
+      return true
+    }
+  })
+  const toggleCommits = (): void =>
+    setCommitsOpen((x) => {
+      try {
+        localStorage.setItem('jarvis.changes.commits', x ? 'closed' : 'open')
+      } catch {
+        /* not kept */
+      }
+      return !x
+    })
 
   useEffect(() => {
     if (!cwd) return
@@ -57,8 +74,14 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
     <div className="flex min-h-0 w-full flex-1 flex-col">
       {d.commits.length > 0 && (
         <div className="max-h-[35%] shrink-0 overflow-y-auto border-b">
-          <Section title={t('changes.commits')} n={d.commits.length} note={t('changes.since', { base: d.base })}>
-            {d.commits.map((c) => (
+          <Section
+            title={t('changes.commits')}
+            n={d.commits.length}
+            note={t('changes.since', { base: d.base })}
+            open={commitsOpen}
+            onToggle={toggleCommits}
+          >
+            {commitsOpen && d.commits.map((c) => (
               <div key={c.hash} className="flex h-8 items-center gap-2.5 px-4 hover:bg-accent/50">
                 <GitCommitHorizontal className="size-3.5 shrink-0 text-trait" aria-hidden />
                 <Copyable text={c.hash} title={t('changes.copyHash')} className="-mx-1 shrink-0">
@@ -107,21 +130,41 @@ function Section({
   title,
   n,
   note,
+  open,
+  onToggle,
   children,
 }: {
   title: string
   n: number
   /** right of the header: the base being compared to */
   note?: string
+  /** a section that folds: its state, and the click on its header */
+  open?: boolean
+  onToggle?: () => void
   children: React.ReactNode
 }): React.JSX.Element {
+  const heading = (
+    <>
+      {onToggle && (
+        <ChevronRight className={cn('size-3.5 shrink-0 text-trait transition-transform', open && 'rotate-90')} aria-hidden />
+      )}
+      {title}
+      <span className="font-mono font-normal tabular-nums text-muted-foreground">{n}</span>
+      {note && <span className="ml-auto font-normal text-muted-foreground">{note}</span>}
+    </>
+  )
+  const header = 'sticky top-0 z-10 flex h-8 w-full items-center gap-2 border-b bg-muted px-4 text-note font-medium'
   return (
     <section>
-      <h3 className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4 text-note font-medium">
-        {title}
-        <span className="font-mono font-normal tabular-nums text-muted-foreground">{n}</span>
-        {note && <span className="ml-auto font-normal text-muted-foreground">{note}</span>}
-      </h3>
+      {onToggle ? (
+        <h3>
+          <button type="button" onClick={onToggle} aria-expanded={open} className={cn(header, 'text-left hover:bg-accent')}>
+            {heading}
+          </button>
+        </h3>
+      ) : (
+        <h3 className={header}>{heading}</h3>
+      )}
       <div className="flex flex-col">{children}</div>
     </section>
   )
