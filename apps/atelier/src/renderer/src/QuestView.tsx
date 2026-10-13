@@ -345,6 +345,19 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
       </nav>
     )
   const yOf = (row: number): number => MAIN_Y + ROW_GAP * (row + 1)
+  /**
+   * Where a passage runs flat on its phase's line, on screen: after its curve down, up to its curve
+   * back (or its end, still open). The curve widens with the drop, so a deep line is reached as
+   * gently as a near one; a closed passage keeps it within its half, an open one has no way back to
+   * share it with, so a short last passage still comes down gently instead of in a spike.
+   */
+  const flatOf = (seg: { row: number; x1: number; x2: number }, p: Passage): [number, number] => {
+    const x1 = PAD + seg.x1
+    const x2 = PAD + seg.x2
+    const gentle = Math.min(Math.max((yOf(seg.row) - MAIN_Y) * 0.5, 12), CURVE)
+    const c = open(p) ? gentle : Math.min(gentle, (x2 - x1) / 2)
+    return [x1 + c, open(p) ? Math.max(x2, x1 + c) : x2 - c]
+  }
   const height = yOf(lanes.rows.length - 1) + 12
   const width = lanes.width + 2 * PAD + CURVE + 8
   return (
@@ -401,8 +414,13 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
               done, at its end, by a stroke with a dot at each end. The passage stays the phase at work. */}
           {lanes.delegations.map((dl) => {
             const own = phaseColor(lanes.rows[dl.row])
-            const x1 = PAD + dl.x1
-            const x2 = PAD + dl.x2
+            // Held on the passage's flat stretch, between its curves: launched in a curve, the link
+            // would hang off the line.
+            const seg = lanes.segments.find((g) => g.key === dl.passage)
+            const sent = ps.find((x) => x.key === dl.passage)
+            const [lo, hi] = seg && sent ? flatOf(seg, sent) : [PAD + dl.x1, PAD + dl.x2]
+            const x1 = Math.min(Math.max(PAD + dl.x1, lo), hi)
+            const x2 = Math.max(Math.min(PAD + dl.x2, hi), x1 + 4)
             const yFrom = yOf(dl.from)
             const yTo = yOf(dl.row)
             return (
@@ -440,12 +458,8 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
             const x1 = PAD + seg.x1
             const x2 = PAD + seg.x2
             const color = phaseColor(p.step)
-            // The curve widens with the drop, so a deep line is reached as gently as a near one. A
-            // closed passage keeps it within its half; an open one has no way back to share it with,
-            // so a short last passage still comes down gently instead of in a spike.
-            const gentle = Math.min(Math.max((y - MAIN_Y) * 0.5, 12), CURVE)
-            const c = open(p) ? gentle : Math.min(gentle, (x2 - x1) / 2)
-            const end = open(p) ? Math.max(x2, x1 + c) : x2 - c
+            const [flat, end] = flatOf(seg, p)
+            const c = flat - x1
             // One stroke, one width: down from Jarvis's line, along the phase's, and back up.
             const d =
               `M ${x1} ${MAIN_Y} C ${x1 + c / 2} ${MAIN_Y}, ${x1 + c / 2} ${y}, ${x1 + c} ${y} L ${end} ${y}` +

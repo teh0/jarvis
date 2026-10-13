@@ -79,6 +79,8 @@ export type Segment = { key: string; row: number; x1: number; x2: number }
 export type Delegation = {
   key: string
   card: SubagentCard
+  /** the passage that sent it */
+  passage: string
   /** the passage's line and phase */
   from: number
   fromStep: PhaseStep
@@ -148,7 +150,7 @@ export function swimlanes(ps: Passage[], o: { now?: number; flat?: boolean } = {
     const at = (t: number): number => seg.x1 + Math.min(1, Math.max(0, (t - p.start) / span)) * (seg.x2 - seg.x1)
     const x1 = at(Date.parse(card.startedAt))
     const x2 = Math.max(at(card.endedAt ? Date.parse(card.endedAt) : p.end), x1 + 6)
-    return { key: `${p.key}:${card.name}`, card, from: seg.row, fromStep: p.step, row: rows.indexOf(step as PhaseStep), x1, x2, inProgress: card.endedAt === null }
+    return { key: `${p.key}:${card.name}`, card, passage: p.key, from: seg.row, fromStep: p.step, row: rows.indexOf(step as PhaseStep), x1, x2, inProgress: card.endedAt === null }
   })
   return { rows, ...laid, delegations }
 }
