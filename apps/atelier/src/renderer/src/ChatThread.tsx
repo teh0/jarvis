@@ -594,6 +594,25 @@ function Working({ since }: { since: number | null }): React.JSX.Element {
 
 type Pasted = { mediaType: string; data: string; url: string }
 
+/** An image in full, over everything: a click or Escape closes it. */
+function Lightbox({ url, onClose }: { url: string; onClose: () => void }): React.JSX.Element {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [onClose])
+  return (
+    <div className="anim-apparait fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/75 p-8" onClick={onClose}>
+      <img src={url} alt="" className="max-h-full max-w-full rounded-lg shadow-2xl ring-1 ring-white/25" />
+    </div>
+  )
+}
+
 function Composer({
   busy,
   onSend,
@@ -630,6 +649,8 @@ function Composer({
     const timer = setTimeout(() => setOffer(null), 60_000)
     return () => clearTimeout(timer)
   }, [offer])
+  // An image looked at in full: the capture offered, or one already attached.
+  const [enlarged, setEnlarged] = useState<string | null>(null)
   const takeOffer = (): void => {
     if (!offer) return
     setImages((x) => [...x, offer])
@@ -658,9 +679,12 @@ function Composer({
 
   return (
     <div className="shrink-0 px-6 pb-4">
+      {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
       {offer && (
         <div className="anim-apparait mx-auto mb-2 flex w-full max-w-[760px] items-center gap-3 rounded-lg border bg-surface-elevee px-2 py-2 shadow-sm">
-          <img src={offer.url} alt="" className="h-12 w-20 shrink-0 rounded border object-cover" />
+          <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
+            <img src={offer.url} alt="" className="h-12 w-20 rounded border object-cover" />
+          </button>
           <span className="min-w-0 flex-1 text-ui">
             <span className="font-medium">{t('chatView.screenshotTitle')}</span>
             <span className="block text-note text-muted-foreground">{t('chatView.screenshotHint')}</span>
@@ -686,7 +710,9 @@ function Composer({
           <div className="flex flex-wrap gap-2 px-3 pt-3">
             {images.map((img, k) => (
               <div key={k} className="relative">
-                <img src={img.url} alt="" className="size-14 rounded-md border object-cover" />
+                <button type="button" onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
+                  <img src={img.url} alt="" className="size-14 rounded-md border object-cover" />
+                </button>
                 <button
                   type="button"
                   title={t('chatView.removeImage')}

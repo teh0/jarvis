@@ -1649,7 +1649,8 @@
     "remembered": "Mémorisé :",
     "screenshotTitle": "Nouvelle capture",
     "screenshotHint": "Tu viens de la prendre : l'ajouter au message ?",
-    "screenshotAdd": "Ajouter"
+    "screenshotAdd": "Ajouter",
+    "enlarge": "Voir en grand"
   },
   "boardSummary": {
     "waitingOnYou_one": "{{count}} ticket t’attend",
