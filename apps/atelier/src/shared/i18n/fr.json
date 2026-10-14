@@ -934,11 +934,11 @@
     }
   },
   "quest": {
-    "gauge": "Tokens",
+    "gauge": "Contexte",
     "timeOn": "Remettre le temps : chaque phase aussi longue que sa durée",
     "timeOff": "Aplatir le temps : une vue d'ensemble des allers-retours",
     "fillTitle": "Contexte de la session : {{used}} utilisés sur {{size}}. Plein, elle se résume et oublie le détail.",
-    "spent": "{{total}} consommés",
+    "spent": "{{total}} consommés en tout, sous-agents compris",
     "share": "{{phase}} · {{tokens}} · {{percent}} % du rempli",
     "map": "La carte du ticket",
     "atWork": "au travail…",

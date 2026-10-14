@@ -2291,7 +2291,7 @@ function SessionTab({
   return (
     <div
       className={cn(
-        'group/onglet relative flex shrink-0 items-center px-0.5 pb-px first:pl-1',
+        'group/onglet relative flex shrink-0 items-center px-0.5 pb-px transition-colors first:pl-1 hover:bg-accent',
         isActive && 'bg-surface-panneau shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)] first:shadow-[inset_-1px_0_0_var(--border)]',
       )}
     >
@@ -2302,7 +2302,7 @@ function SessionTab({
         aria-current={isActive}
         title={name}
         className={cn(
-          'flex h-7 min-w-0 max-w-[180px] items-center gap-1.5 whitespace-nowrap rounded px-2 text-ui leading-none transition-colors hover:bg-accent',
+          'flex h-7 min-w-0 max-w-[180px] items-center gap-1.5 whitespace-nowrap px-2 text-ui leading-none',
           isActive ? 'font-medium text-foreground' : dimmed ? 'text-muted-foreground/60' : 'text-muted-foreground',
           onClose && 'pr-1',
         )}

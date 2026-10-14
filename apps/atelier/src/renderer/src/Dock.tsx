@@ -335,7 +335,8 @@ export function TabPane({
                 // Middle click closes, like in a browser.
                 onAuxClick={(e) => e.button === 1 && canClose && close(v)}
                 className={cn(
-                  'group/onglet relative flex shrink-0 items-center px-0.5 pb-px',
+                  // The hover lights the whole tab, not a part of it.
+                  'group/onglet relative flex shrink-0 items-center px-0.5 pb-px transition-colors hover:bg-accent',
                   // The first tab has no left rule: the edge (or the divider)
                   // stands in for it, with no double line.
                   isActive &&
@@ -355,7 +356,7 @@ export function TabPane({
                   aria-current={isActive}
                   title={d.shortcut ? `${d.name}  ${d.shortcut}` : d.name}
                   className={cn(
-                    'flex h-7 max-w-[220px] items-center gap-1.5 rounded px-2 text-ui leading-none transition-colors hover:bg-accent',
+                    'flex h-7 max-w-[220px] items-center gap-1.5 px-2 text-ui leading-none',
                     isActive
                       ? 'font-medium text-foreground'
                       : d.dimmed
