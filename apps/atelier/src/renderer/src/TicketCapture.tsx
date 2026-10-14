@@ -100,6 +100,7 @@ import Changes from './Changes'
 import Demo from './Demo'
 import FigmaView from './FigmaView'
 import { Dock, TabPane, type ViewDef, type MenuEntry, type Tool } from './Dock'
+import { TabNotice } from '@/components/design/tabNotice'
 import { useFigmaFiles, useFigmaAccounts, isFigmaAvailable } from './lib/figma'
 import {
   DOCUMENTS,
@@ -1435,23 +1436,14 @@ export default function TicketCapture({
         shortcut: documentShortcut(d),
         category: 'document',
         dimmed,
-        // Where one acts: a plan to test, or a blocked demo, is said in colour and in words on the tab
-        // itself — it's where the ticket gets unblocked. Otherwise a grey reminder.
+        // Where one acts — a demo to test, or blocked — a dot under the tab's name makes the eye come
+        // back to it (Theo, 2026-10-14); otherwise a grey reminder of where the demo stands.
         badge:
-          d === 'demo' && demoFacts && demoFacts.state !== 'none' ? (
-            demoFacts.state === 'toTest' || demoFacts.state === 'blocked' ? (
-              <StateLabel
-                state={DEMO_TAB_STATES[demoFacts.state]}
-                label={
-                  demoFacts.state === 'toTest'
-                    ? t('ticketCapture.demo.toTestTab', { done: demoFacts.done, total: demoFacts.total })
-                    : t('ticketCapture.demo.blockedTab')
-                }
-              />
-            ) : (
-              <StateLabel state={DEMO_TAB_STATES[demoFacts.state]} showWord={false} muted />
-            )
+          d === 'demo' && demoFacts && demoFacts.state !== 'none' && demoFacts.state !== 'toTest' && demoFacts.state !== 'blocked' ? (
+            <StateLabel state={DEMO_TAB_STATES[demoFacts.state]} showWord={false} muted />
           ) : undefined,
+        notice:
+          d === 'demo' && demoFacts && (demoFacts.state === 'toTest' || demoFacts.state === 'blocked') ? 'waitingOnYou' : undefined,
       }
     }
     if (v === 'figma') return { id: v, name: t('ticketCapture.tools.figma'), Icon: Frame, category: 'tool', keepMounted: true }
@@ -1860,6 +1852,7 @@ export default function TicketCapture({
                           onSelect={() => setSessionTab(p)}
                           name={SESSION_NAMES[p]}
                           icon={<StateLabel state={e} showWord={false} label={SESSION_LABELS[e]} muted />}
+                          notice={e === 'waitingOnYou' ? 'waitingOnYou' : undefined}
                           dimmed={!hasSession(p)}
                           closeTitle={t('ticketCapture.sessionBar.removeTab')}
                           onClose={() => {
@@ -2274,6 +2267,7 @@ function SessionTab({
   mono,
   onClose,
   closeTitle,
+  notice,
 }: {
   isActive: boolean
   onSelect: () => void
@@ -2285,6 +2279,8 @@ function SessionTab({
   /** stow this tab, if allowed */
   onClose?: () => void
   closeTitle?: string
+  /** something to do in it: a dot under its name */
+  notice?: StateName
 }): React.JSX.Element {
   // The active rule lives on the CONTAINER, not on the button: with the cross
   // beside it, it stopped short of it and looked offset.
@@ -2297,6 +2293,7 @@ function SessionTab({
     >
       {/* The active tab is underlined, as in an editor: read at a glance. */}
       {isActive && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />}
+      {notice && !isActive && <TabNotice state={notice} />}
       <button
         onClick={onSelect}
         aria-current={isActive}

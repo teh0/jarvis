@@ -183,7 +183,14 @@ export default function Chat({
 
   const viewDef = (v: View): ViewDef =>
     v === 'session'
-      ? { id: v, name: t('ticketCapture.session'), Icon: d?.mode === 'terminal' ? SquareTerminal : MessageSquare, category: 'document', keepMounted: true }
+      ? {
+          id: v,
+          name: t('ticketCapture.session'),
+          Icon: d?.mode === 'terminal' ? SquareTerminal : MessageSquare,
+          category: 'document',
+          keepMounted: true,
+          notice: pendingAsk ? 'waitingOnYou' : undefined,
+        }
       : v === 'browser'
         ? { id: v, name: t('ticketCapture.tools.browser'), Icon: Globe, category: 'tool', keepMounted: true }
         : {

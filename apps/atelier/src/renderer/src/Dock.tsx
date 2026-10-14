@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Check, Columns2, Plus, RotateCcw, Square, X, type LucideIcon } from 'lucide-react'
 import { cn } from 'cn'
+import type { StateName } from '@/components/design/state'
+import { TabNotice } from '@/components/design/tabNotice'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -87,6 +89,8 @@ export type ViewDef = {
   dimmed?: boolean
   /** the state of what the view shows (the demo), as an icon only */
   badge?: React.ReactNode
+  /** something to do in it: a dot under its name (components/design/tabNotice) */
+  notice?: StateName
   /** the view stays mounted while it is open: a web page keeps its history */
   keepMounted?: boolean
   /** « documents » or « outils », to sort the « + » menu */
@@ -350,6 +354,7 @@ export function TabPane({
                 )}
                 {/* The active tab is underlined, as in an editor (Theo, 2026-10-14): read at a glance. */}
                 {isActive && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />}
+                {d.notice && !isActive && <TabNotice state={d.notice} />}
                 <button
                   type="button"
                   onClick={() => activate(v)}

@@ -212,7 +212,7 @@ export default function Release({
       case 'recap':
         return { id: v, name, Icon: ScrollText, category: 'document', dimmed: !l.progress.recap }
       default:
-        return { id: v, name, Icon: MessageSquare, category: 'tool', keepMounted: true }
+        return { id: v, name, Icon: MessageSquare, category: 'tool', keepMounted: true, notice: pendingAsk ? 'waitingOnYou' : undefined }
     }
   }
   const openSet = new Set(disp.panes.flatMap((g) => g.tabs))

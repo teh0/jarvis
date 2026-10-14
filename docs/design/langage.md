@@ -639,6 +639,11 @@ l'air entre les paragraphes : une longue réponse se lit en paragraphes, pas en 
 doux (l'encre à 8 %), sans bordure — vingt dans un paragraphe ne font pas un damier —, coins de 5 px ; coupée en fin de ligne, chaque morceau garde
 ses bords. Une règle pour le chat et les documents (`.prose code`) ; les blocs ont `.code-shiki`.
 
+**Point d'onglet** — un onglet qui garde quelque chose à faire porte un petit point sous son nom,
+dans la couleur de l'état (`TabNotice`) : orange quand il t'attend (une question dans la Session, une
+démo à tester ou bloquée), rouge en erreur, avec un léger halo. Il disparaît sur l'onglet actif : on
+y est. Le reste de l'onglet ne change pas (d'après une barre d'onglets v3 que Theo a aimée).
+
 ## Rédaction
 
 Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, pas de « je » pour
