@@ -673,7 +673,8 @@ type TicketLine = {
  */
 function Activity({ l }: { l: TicketLine }): React.JSX.Element | null {
   if (l.waitingOnYou) return <StateLabel state="waitingOnYou" label={t('tickets.question')} muted />
-  if (l.interrupted) return <StateLabel state="stopped" label={t('tickets.interrupted')} muted />
+  // In red: nothing will resume it but you.
+  if (l.interrupted) return <StateLabel state="error" label={t('tickets.interrupted')} />
   if (l.working)
     return (
       <StateLabel
