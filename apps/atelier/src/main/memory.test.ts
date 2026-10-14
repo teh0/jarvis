@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { parseMemory, readMemories, removeMemory, writeMemory } from './memory.js'
+import { changedSince, parseMemory, readMemories, removeMemory, writeMemory } from './memory.js'
 
 const remark = (name: string, type: string, body: string): string =>
   `---\nname: ${name}\ndescription: "about ${name}"\nmetadata:\n  type: ${type}\n---\n\n${body}\n`
@@ -38,5 +38,13 @@ describe("a project's memory", () => {
     expect(removeMemory(dir, 'b.md')).toBe(true)
     expect(existsSync(join(dir, 'b.md'))).toBe(false)
     expect(readFileSync(join(dir, 'MEMORY.md'), 'utf8')).toBe('- [A](a.md) — prod only\n')
+  })
+})
+
+describe('what changed in a memory', () => {
+  it('a new remark, or one changed; never one seen as it was', () => {
+    const before = new Map([['a.md', 1], ['b.md', 2]])
+    const now = new Map([['a.md', 1], ['b.md', 3], ['c.md', 4]])
+    expect(changedSince(before, now)).toEqual(['b.md', 'c.md'])
   })
 })

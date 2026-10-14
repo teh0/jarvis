@@ -37,6 +37,8 @@ export type ChatItem =
   | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string }[] }
   | { kind: 'todos'; id: string; todos: Todo[] }
   | { kind: 'note'; id: string; text: string; tone: 'info' | 'error' }
+  /** a remark written to the project's memory: what it says, in one line */
+  | { kind: 'memory'; id: string; text: string }
 
 export type ChatState = {
   items: ChatItem[]
@@ -139,6 +141,13 @@ function addCall(s: ChatState, into: ChatItem[], block: Json): void {
     call.status = 'done'
     return
   }
+  // A remark Claude Code keeps in the project's memory: said in one line, its index in none.
+  const remembered = memoryWrite(call)
+  if (remembered !== null) {
+    call.status = 'done'
+    if (remembered) into.push({ kind: 'memory', id: call.id, text: remembered })
+    return
+  }
   // Claude Code's task list: one card, updated as tasks are added and done.
   if (call.name === 'TaskCreate' || call.name === 'TaskUpdate') {
     call.status = 'done'
@@ -170,6 +179,23 @@ function addCall(s: ChatState, into: ChatItem[], block: Json): void {
   const last = into.at(-1)
   if (last?.kind === 'tools') last.calls.push(call)
   else into.push({ kind: 'tools', id: nextId(), calls: [call] })
+}
+
+/** Claude Code's memory folder: `~/.claude/projects/<folder>/memory/<remark>.md`. */
+const MEMORY_FILE = /\/\.claude\/projects\/[^/]+\/memory\/([^/]+\.md)$/
+
+/**
+ * A write to the project's memory: what the remark says (its description, else its name), '' for
+ * its index (MEMORY.md), null for any other call.
+ */
+export function memoryWrite(call: { name: string; input: Json }): string | null {
+  if (call.name !== 'Write' && call.name !== 'Edit') return null
+  const m = MEMORY_FILE.exec(String(call.input.file_path ?? ''))
+  if (!m) return null
+  if (m[1] === 'MEMORY.md') return ''
+  const text = String(call.input.content ?? call.input.new_string ?? '')
+  const description = /^\s*description:\s*["']?(.*?)["']?\s*$/m.exec(text)?.[1]
+  return description || m[1].replace(/\.md$/, '').replace(/[-_]/g, ' ')
 }
 
 /** One record into the conversation. Mutates and returns `s`. */

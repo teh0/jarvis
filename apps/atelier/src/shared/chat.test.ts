@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chatOf, newChat, reduceChat } from './chat.js'
+import { memoryWrite, chatOf, newChat, reduceChat } from './chat.js'
 
 const you = (text: string, uuid = Math.random().toString()) => ({ type: 'user', uuid, message: { role: 'user', content: text } })
 const ai = (content: unknown[], parent: string | null = null) => ({ type: 'assistant', uuid: Math.random().toString(), parent_tool_use_id: parent, message: { content } })
@@ -99,5 +99,17 @@ describe('the chat, from transcript or live records', () => {
   it("drops Claude Code's trailer from a report", async () => {
     const { reportOf } = await import('./chat.js')
     expect(reportOf("Done.\n- calc.js agentId: ae51 (use SendMessage with to: 'ae51', summary: '<5-10 word recap>' to continue this agent)\n<usage>subagent_tokens: 1 tool_uses: 3</usage>")).toBe('Done.\n- calc.js')
+  })
+})
+
+describe('a remark kept in the memory', () => {
+  const dir = '/Users/t/.claude/projects/-Users-t-basta/memory'
+  it('says what it is about, from its description', () => {
+    expect(memoryWrite({ name: 'Write', input: { file_path: `${dir}/prod-only.md`, content: '---\nname: prod-only\ndescription: "Prod is the only environment"\n---\nbody' } })).toBe('Prod is the only environment')
+  })
+  it('falls back on its name, keeps its index quiet, and leaves other writes alone', () => {
+    expect(memoryWrite({ name: 'Edit', input: { file_path: `${dir}/ask_first.md`, new_string: 'x' } })).toBe('ask first')
+    expect(memoryWrite({ name: 'Edit', input: { file_path: `${dir}/MEMORY.md`, new_string: '- [A](a.md)' } })).toBe('')
+    expect(memoryWrite({ name: 'Write', input: { file_path: '/repo/docs/memory/notes.md', content: '' } })).toBeNull()
   })
 })

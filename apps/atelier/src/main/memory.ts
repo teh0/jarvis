@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { Memory } from '../shared/types.js'
 
@@ -64,3 +64,21 @@ export function removeMemory(dir: string, file: string): boolean {
   }
   return true
 }
+
+/** Each remark's last change, by file: to tell a new or changed remark from one already seen. */
+export function memoryStamps(dir: string): Map<string, number> {
+  const stamps = new Map<string, number>()
+  if (!existsSync(dir)) return stamps
+  for (const f of readdirSync(dir).filter(safe)) {
+    try {
+      stamps.set(f, statSync(join(dir, f)).mtimeMs)
+    } catch {
+      /* gone meanwhile */
+    }
+  }
+  return stamps
+}
+
+/** The remarks written since `before`: new files, or files changed. */
+export const changedSince = (before: Map<string, number>, now: Map<string, number>): string[] =>
+  [...now].filter(([f, t]) => before.get(f) !== t).map(([f]) => f)

@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import {
   ArrowUp,
+  BookmarkCheck,
   Bot,
   Brain,
   Check,
@@ -187,6 +188,15 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
       return <Asked item={item} />
     case 'todos':
       return <Todos item={item} />
+    case 'memory':
+      return (
+        <div className="flex items-start gap-2 text-note text-muted-foreground">
+          <BookmarkCheck className="mt-[2px] size-3.5 shrink-0" />
+          <span>
+            <span className="font-medium text-foreground/80">{t('chatView.remembered')}</span> {item.text}
+          </span>
+        </div>
+      )
     case 'note':
       return (
         <div className={cn('flex items-center gap-2 text-note', item.tone === 'error' ? 'text-danger' : 'text-muted-foreground')}>

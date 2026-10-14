@@ -1056,7 +1056,8 @@
     "expandPanel": "Déplier le panneau",
     "togglePanel": "Replier ou déplier le panneau",
     "readFailed": "La lecture a échoué",
-    "loadingMcp": "Relevé des serveurs MCP…"
+    "loadingMcp": "Relevé des serveurs MCP…",
+    "remembered": "Mémorisé · {{project}}"
   },
   "appSidebar": {
     "chat": "Discussion",
@@ -1644,7 +1645,8 @@
     },
     "agentTools_one": "{{count}} outil",
     "agentTools_other": "{{count}} outils",
-    "agentStarting": "Démarre…"
+    "agentStarting": "Démarre…",
+    "remembered": "Mémorisé :"
   },
   "boardSummary": {
     "waitingOnYou_one": "{{count}} ticket t’attend",

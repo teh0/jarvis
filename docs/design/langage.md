@@ -600,6 +600,9 @@ travaillant (la mémoire de Claude Code, une par projet, partagée par toutes se
 des Décisions : la liste à gauche — la description de la remarque en titre, son type en rappel
 (Toi, Consigne, Projet, Référence) —, la remarque à droite ; « Modifier » ouvre son fichier entier,
 « Supprimer » demande une seconde fois sur le même bouton (« Supprimer pour de bon »).
+Quand une session retient quelque chose : dans son chat, une ligne discrète « Mémorisé : … » (la
+description de la remarque, icône signet) ; ailleurs, une notification dans Jarvis, « Mémorisé ·
+projet », qui part seule. L'index (`MEMORY.md`) ne se montre jamais.
 
 ## Rédaction
 

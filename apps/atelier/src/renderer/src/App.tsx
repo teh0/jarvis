@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
+import { toast } from 'sonner'
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
 import Projects from './Projects'
 import Budget from './Budget'
@@ -134,6 +135,14 @@ export default function App(): React.JSX.Element {
     session?: string
     phase?: TicketPhase
   } | null>(null)
+  // A session kept a remark in a project's memory: said wherever you are, quietly (Theo, 2026-10-14).
+  useEffect(
+    () =>
+      window.atelier.onMemoryWritten?.((m) =>
+        toast(t('app.remembered', { project: m.projectName }), { description: m.text, duration: 6000 }),
+      ),
+    [],
+  )
   /** Open a ticket from anywhere (⌘K, a shipped ticket on the Livraisons page). */
   const openTicket = (t: TicketRow): void => {
     setSettingsOpen(false)

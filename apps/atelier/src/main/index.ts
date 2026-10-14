@@ -1644,9 +1644,32 @@ app.whenReady().then(() => {
   }
   /** A project's memory (main/memory.ts): what its sessions learnt, to read, correct, remove. */
   ipcMain.handle('memory:list', (_e, project: string) => memory.readMemories(transcript.projectMemoryDir(project)))
-  ipcMain.handle('memory:write', (_e, project: string, file: string, text: string) =>
-    memory.writeMemory(transcript.projectMemoryDir(project), file, text),
-  )
+  ipcMain.handle('memory:write', (_e, project: string, file: string, text: string) => {
+    const ok = memory.writeMemory(transcript.projectMemoryDir(project), file, text)
+    // The person's own correction: not news to tell them.
+    memorySeen.set(project, memory.memoryStamps(transcript.projectMemoryDir(project)))
+    return ok
+  })
+
+  /**
+   * A remark a session keeps, told wherever the person is (Theo, 2026-10-14): every few seconds,
+   * each project's memory is compared with what was seen; a new or changed remark shows as a
+   * notification in Jarvis. The first look only records: what was there before isn't news.
+   */
+  const memorySeen = new Map<string, Map<string, number>>()
+  setInterval(() => {
+    for (const p of declaredProjects()) {
+      const dir = transcript.projectMemoryDir(p.path)
+      const now = memory.memoryStamps(dir)
+      const before = memorySeen.get(p.path)
+      memorySeen.set(p.path, now)
+      if (!before) continue
+      for (const file of memory.changedSince(before, now)) {
+        const m = memory.readMemories(dir).find((x) => x.file === file)
+        if (m) toAllWindows('memory:written', { project: p.path, projectName: p.name, file, text: m.description || m.name })
+      }
+    }
+  }, 4000)
   ipcMain.handle('memory:remove', (_e, project: string, file: string) => memory.removeMemory(transcript.projectMemoryDir(project), file))
 
   ipcMain.handle('decisions:list', (_e, project: string) => {

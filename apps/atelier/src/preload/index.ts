@@ -384,6 +384,12 @@ const atelier = {
     return () => ipcRenderer.off('setup:open', h)
   },
   /** A session puts something in front of the person: a ticket, the board, the releases, a web page. */
+  /** A session kept a remark in a project's memory. */
+  onMemoryWritten: (f: (m: { project: string; projectName: string; file: string; text: string }) => void): (() => void) => {
+    const h = (_e: unknown, m: { project: string; projectName: string; file: string; text: string }): void => f(m)
+    ipcRenderer.on('memory:written', h)
+    return () => ipcRenderer.off('memory:written', h)
+  },
   onScreenOpen: (f: (r: ScreenRequest) => void): (() => void) => {
     const h = (_e: unknown, r: ScreenRequest): void => f(r)
     ipcRenderer.on('screen:open', h)
