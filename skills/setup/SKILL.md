@@ -68,7 +68,7 @@ with the tidy-up.
 Produit, Mots du métier, Règles, Technique, Faire tourner, Livrer, Outils — and Créer for a creation.
 Drop one the project doesn't need; mark one the repo fully answers as done ("lu dans le dépôt").
 
-**The product first, with its design.** Ask early whether there is a mockup (Figma or other). If so,
+**The product first, with its design.** Ask early for the mockup's link (Figma or other), with a field. If so,
 read it **lightly** with the Figma tools — the screens and the flows, not the details — to understand
 the product and the **stakes that will decide the technique**: how one signs in (Google, Apple,
 e-mail), payments or a subscription, working offline, notifications, roles, files and photos, an
@@ -79,6 +79,10 @@ question.
 `jarvis:grilling` and follow it — the whole frontier in one `ask`, every
 question with your recommendation and its cost. In an import, a fact read in the code isn't asked:
 say it in one line ("Je lis Flutter et Supabase, je pars de là").
+
+**A piece of information, not a choice** (the Figma link, the site's address, the client's name):
+give the question an `input` (`{"kind": "link", "placeholder": "Colle le lien de la maquette"}`) — the
+screen shows a field — and keep the options for the other ways out ("Pas de maquette", "Plus tard").
 
 **A choice of technology** (a part's stack, a service): give each option its `stacks`
 (`["Flutter"]`, `["Next.js", "TypeScript"]`) — the screen shows their logos, side by side. Recommend

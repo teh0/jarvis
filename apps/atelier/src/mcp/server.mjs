@@ -412,9 +412,20 @@ const TOOLS = [
                   'Optional, in Markdown: the detail behind the lead, shown on demand — what ships, the code or SQL, the constraints. A list rather than a paragraph; code in fenced blocks.',
               },
               multiSelect: { type: 'boolean' },
+              input: {
+                type: 'object',
+                description:
+                  'when the answer is a piece of information rather than a choice (the Figma link, a site\'s address, a name): the screen shows a field for it, and the options become the other ways out ("Pas de maquette", "Plus tard"). Never for a secret: secret_request.',
+                properties: {
+                  kind: { type: 'string', enum: ['link', 'text'] },
+                  placeholder: { type: 'string', description: 'what goes in, in a few words: "Colle le lien de la maquette"' },
+                },
+                required: ['kind'],
+                additionalProperties: false,
+              },
               options: {
                 type: 'array',
-                minItems: 2,
+                minItems: 1,
                 items: {
                   type: 'object',
                   properties: {

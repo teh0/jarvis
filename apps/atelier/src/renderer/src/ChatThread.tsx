@@ -25,7 +25,8 @@ import {
   X,
 } from 'lucide-react'
 import type { Ask } from '../../shared/entities'
-import { chatOf, reduceChat, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
+import { chatOf, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
+import { useChat } from './useChat'
 import { formatDuration } from '../../shared/format'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -66,51 +67,8 @@ export default function ChatThread({
   /** in place of the composer, when the session can't be written to */
   footer?: React.ReactNode
 }): React.JSX.Element {
-  const state = useRef<ChatState>(chatOf([]))
-  const [, setTick] = useState(0)
-  const frame = useRef(0)
-  // One render per frame at most: the text streams in many small pieces.
-  const redraw = (): void => {
-    if (frame.current) return
-    frame.current = requestAnimationFrame(() => {
-      frame.current = 0
-      setTick((n) => n + 1)
-    })
-  }
+  const { s, known, loads } = useChat(chatKey, project, closed)
   const [busySince, setBusySince] = useState<number | null>(null)
-  /** The items there when the conversation opened: they don't animate in. */
-  const known = useRef(new Set<string>())
-
-  useEffect(() => {
-    let alive = true
-    state.current = chatOf([])
-    const early: unknown[] = []
-    let loaded = false
-    const off = window.atelier.chat.onRecord((key, r) => {
-      if (key !== chatKey) return
-      if (!loaded) return void early.push(r)
-      reduceChat(state.current, r)
-      redraw()
-    })
-    void window.atelier.chat.read(chatKey, project, closed).then(({ records, busy }) => {
-      if (!alive) return
-      const s = chatOf(records)
-      for (const r of early) reduceChat(s, r as Record<string, unknown>)
-      if (busy) s.busy = true
-      state.current = s
-      // What was already said shows at once; only what arrives from now on comes in (anim-arrive).
-      known.current = new Set(s.items.map((i) => i.id))
-      jumped.current = false
-      loaded = true
-      redraw()
-    })
-    return () => {
-      alive = false
-      off()
-    }
-  }, [chatKey, project])
-
-  const s = state.current
   useEffect(() => setBusySince(s.busy ? (busySince ?? Date.now()) : null), [s.busy])
 
   // Stuck to the bottom until you scroll up to read. What arrives pushes the conversation up
@@ -120,6 +78,10 @@ export default function ChatThread({
   const scroller = useRef<HTMLDivElement>(null)
   const stuck = useRef(true)
   const jumped = useRef(false)
+  // A fresh reading opens at its end.
+  useEffect(() => {
+    jumped.current = false
+  }, [loads])
   const following = useRef(0)
   useEffect(() => {
     const z = scroller.current
@@ -189,9 +151,9 @@ export default function ChatThread({
           {s.items.length === 0 && !s.streaming && !ask && <p className="py-10 text-center text-ui text-muted-foreground">{t('chatView.empty')}</p>}
           {stepsOf(s.items).map((b) =>
             b.kind === 'step' ? (
-              <Step key={b.id} block={b} ctx={ctx} fresh={(id) => !known.current.has(id)} />
+              <Step key={b.id} block={b} ctx={ctx} fresh={(id) => !known.has(id)} />
             ) : (
-              <div key={b.id} className={cn('flex min-w-0 flex-col', !known.current.has(b.id) && 'anim-arrive')}>
+              <div key={b.id} className={cn('flex min-w-0 flex-col', !known.has(b.id) && 'anim-arrive')}>
                 <Item item={b.item} ctx={ctx} />
               </div>
             ),
@@ -429,7 +391,7 @@ function categoryOf(name: string): Category {
 const ICONS: Record<Category, typeof FileText> = { read: FileText, edit: Pencil, bash: SquareTerminal, search: Search, web: Globe, jarvis: Sparkles, other: Wrench }
 
 /** A call's verb, in French when we know it. */
-function verbOf(name: string): string {
+export function verbOf(name: string): string {
   const key = `chatView.tool.${isJarvis(name) ? shortName(name) : name}` as MessageKey
   const v = t(key)
   if (v !== key) return v
@@ -439,7 +401,7 @@ function verbOf(name: string): string {
 }
 
 /** What a call worked on, in a few characters. */
-function targetOf(c: ToolCall, cwd: string): string {
+export function targetOf(c: ToolCall, cwd: string): string {
   const i = c.input
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
   const rel = (p: string): string => (cwd && p.startsWith(`${cwd}/`) ? p.slice(cwd.length + 1) : p)
@@ -671,7 +633,7 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
 }
 
 /** The person's answer, without the question repeated in front of it. */
-const answerOf = (result: string): string => {
+export const answerOf = (result: string): string => {
   const said = [...result.matchAll(/R[ée]ponse\s*:\s*(.+)/g)].map((m) => m[1].trim())
   return said.length ? said.join(' · ') : result.trim()
 }

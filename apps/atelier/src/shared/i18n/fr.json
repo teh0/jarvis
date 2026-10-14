@@ -282,7 +282,11 @@
       "parts": "Parties",
       "structure": "Structure",
       "todo": "À compléter"
-    }
+    },
+    "conversation": "Conversation",
+    "reading": "Je lis le dépôt avant la première question…",
+    "ready": "Le projet est prêt.",
+    "toProject": "Ouvrir le projet"
   },
   "projectPiece": {
     "missing": "{{title}} : pas encore écrit",

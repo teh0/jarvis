@@ -1,24 +1,29 @@
 import { useEffect, useState } from 'react'
-import { FileText, Folder, RotateCcw, Square, X } from 'lucide-react'
+import { Check, FileText, Folder, MessageSquare, PanelRight, RotateCcw, Square, X } from 'lucide-react'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
-import { EMPTY_SKETCH, sketchStarted, type ProjectSketch, type SketchChapter } from '../../shared/sketch'
+import type { ChatItem } from '../../shared/chat'
+import { EMPTY_SKETCH, sketchStarted, type ProjectSketch } from '../../shared/sketch'
 import { stackInfo } from '../../shared/stacks'
 import { t } from '../../shared/i18n'
-import { ProjectIcon } from '@/components/design/projectIcon'
 import { PropertyGroup } from '@/components/design/properties'
 import { EmptyRow } from '@/components/design/settings'
-import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
+import { StateIcon } from '@/components/design/state'
+import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
-import ChatThread from './ChatThread'
+import ChatThread, { answerOf, targetOf, verbOf } from './ChatThread'
+import { AskView, Inline, optionLabel, questionParts } from './AskView'
+import Blob from './Blob'
 import StackLogo from './StackLogo'
+import { useChat } from './useChat'
 
 /**
- * The setup of a project (Theo, 2026-10-14): an interview led by Jarvis. The conversation on the
- * left — its questions as cards, a choice of technologies with their logos —, and on the right the
- * project as it takes shape, the chapters across the top. The map is what the session declares
- * with project_sketch, drawn as it is written: Jarvis decides nothing of it.
+ * The setup of a project, as an interview (Theo, 2026-10-15): a black screen, a living blob, one
+ * question at a time — a question that wants a piece of information (the Figma link) has its field.
+ * The chapters run along the top; the conversation (⌘J) and the project as it takes shape open at
+ * the side. The questions come by rounds and show one by one; the project is what the session
+ * declares with project_sketch: Jarvis decides nothing of what is drawn.
  */
 export default function SetupView({
   project,
@@ -34,6 +39,7 @@ export default function SetupView({
   const [failure, setFailure] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
   const [sketch, setSketch] = useState<ProjectSketch>(EMPTY_SKETCH)
+  const [side, setSide] = useState<'conversation' | 'project' | null>(null)
 
   const readSession = (): void =>
     void window.atelier.projectSession(project.path, 'setup').then((d) => d && setSession({ key: d.key, folder: d.folder, cwd: d.cwd, alive: d.alive }))
@@ -42,7 +48,7 @@ export default function SetupView({
 
   useEffect(() => {
     start()
-    // Whether it still runs: the footer offers to resume once it stopped.
+    // Whether it still runs: the screen offers to resume once it stopped.
     const timer = setInterval(readSession, 3000)
     return () => clearInterval(timer)
   }, [project.path])
@@ -60,24 +66,52 @@ export default function SetupView({
     return window.atelier.onDraftChange((which, d) => which === session.folder && setAsks(d.asks))
   }, [session?.folder])
 
+  // ⌘J opens the conversation, as everywhere a session talks.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'j' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        setSide((x) => (x === 'conversation' ? null : 'conversation'))
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   const done = sketch.chapters.length > 0 && sketch.chapters.every((c) => c.state === 'done' || c.state === 'skipped')
-  const state: 'done' | 'ask' | 'work' | 'idle' = done ? 'done' : asks.length ? 'ask' : session?.alive ? 'work' : 'idle'
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-surface-travail">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
+    <div className="dark absolute inset-0 z-30 flex flex-col overflow-hidden bg-[#050505] text-foreground">
+      <header className="relative z-20 flex h-11 shrink-0 items-center gap-2 px-3">
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
           <X className="size-4" />
         </Button>
-        <ProjectIcon project={project.path} name={project.name} size={16} />
-        <span className="text-page font-medium">{t('setupSession.title')}</span>
-        <span className="text-page text-muted-foreground">· {project.name}</span>
-        <span className="ml-2 inline-flex items-center">
-          <StateLabel muted state={state === 'done' ? 'done' : state === 'ask' ? 'waitingOnYou' : state === 'work' ? 'active' : 'stopped'} label={t(`setupView.state.${state}`)} />
+        <span className="min-w-0 truncate text-ui text-muted-foreground">
+          {t('setupSession.title')} · {project.name}
         </span>
-        <span className="flex-1" />
+        <nav className="mx-auto flex min-w-0 items-center gap-4 overflow-hidden text-note">
+          {sketch.chapters.map((c, i) => (
+            <span
+              key={`${i}:${c.name}`}
+              className={cn('flex shrink-0 items-center gap-1.5', c.state === 'active' ? 'text-foreground' : c.state === 'done' ? 'text-muted-foreground' : 'text-muted-foreground/50')}
+              title={c.note || undefined}
+            >
+              {c.state === 'active' && <StateIcon state="active" muted size={11} />}
+              {c.state === 'done' && <Check className="size-3" />}
+              {c.name}
+            </span>
+          ))}
+        </nav>
+        <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => setSide((x) => (x === 'conversation' ? null : 'conversation'))}>
+          <MessageSquare className="size-3.5" />
+          {t('setupView.conversation')} <Shortcut keys="⌘J" className="text-muted-foreground" />
+        </Button>
+        <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => setSide((x) => (x === 'project' ? null : 'project'))}>
+          <PanelRight className="size-3.5" />
+          {t('setupView.map.title')}
+        </Button>
         {session?.alive ? (
-          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.stopProjectSession(project.path, 'setup').then(readSession)}>
+          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => void window.atelier.stopProjectSession(project.path, 'setup').then(readSession)}>
             <Square className="size-3" />
             {t('discussion.stop')}
           </Button>
@@ -87,68 +121,192 @@ export default function SetupView({
             {t('setupView.resume')}
           </Button>
         )}
-      </div>
+      </header>
 
-      {sketch.chapters.length > 0 && <Chapters s={sketch} />}
+      <div className="relative flex min-h-0 flex-1">
+        {failure ? (
+          <p className="m-auto max-w-[600px] text-ui text-etat-danger-texte">{failure}</p>
+        ) : session ? (
+          <Interview
+            chatKey={session.key}
+            project={project.path}
+            cwd={session.cwd}
+            folder={session.folder}
+            ask={asks[0] ?? null}
+            alive={session.alive}
+            done={done}
+            onSent={(qid) => setAsks((l) => l.filter((x) => x.qid !== qid))}
+            onResume={start}
+            onClose={onClose}
+          />
+        ) : null}
 
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
-          {failure ? (
-            <p className="p-6 text-ui text-etat-danger-texte">{failure}</p>
-          ) : session ? (
-            <ChatThread
-              chatKey={session.key}
-              project={project.path}
-              cwd={session.cwd}
-              folder={session.folder}
-              ask={asks[0] ?? null}
-              onOpenInside={(u) => window.open(u, '_blank')}
-              footer={
-                session.alive ? undefined : (
-                  <div className="flex flex-col items-start gap-2 border-t p-3">
-                    <p className="text-ui text-muted-foreground">{t('setupView.stopped')}</p>
-                    <Button size="sm" variant="outline" className="gap-1.5" onClick={start}>
-                      <RotateCcw className="size-3.5" />
-                      {t('setupView.resume')}
-                    </Button>
-                  </div>
-                )
-              }
-            />
-          ) : null}
-        </div>
-        <div className="w-[340px] shrink-0 border-l bg-sidebar">
-          <ProjectMap s={sketch} root={session?.cwd ?? project.path} />
-        </div>
+        {/* The two doors open at the side, over the interview. */}
+        {session && side === 'conversation' && (
+          <aside className="anim-arrive flex w-[480px] shrink-0 flex-col border-l bg-surface-panneau">
+            <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => window.open(u, '_blank')} />
+          </aside>
+        )}
+        {side === 'project' && (
+          <aside className="anim-arrive w-[340px] shrink-0 border-l bg-surface-panneau">
+            <ProjectMap s={sketch} root={session?.cwd ?? project.path} />
+          </aside>
+        )}
       </div>
     </div>
   )
 }
 
-/**
- * The interview's chapters, as the session named them — the Livraison's stage band: each its state
- * icon, its name, a few words once done.
- */
-function Chapters({ s }: { s: ProjectSketch }): React.JSX.Element {
-  const stateOf = (c: SketchChapter): StateName => (c.state === 'done' ? 'done' : c.state === 'active' ? 'active' : c.state === 'skipped' ? 'stopped' : 'pending')
+/** The blob's mood, from what Jarvis does: it listens, it works, it waits, it's done. */
+const MOODS = {
+  listen: { energy: 0.15, tint: '#d9a35b' },
+  work: { energy: 0.7, tint: '#6f8cff' },
+  idle: { energy: 0.25, tint: '#8a8f98' },
+  done: { energy: 0.1, tint: '#4fbf7f' },
+} as const
+
+/** The last thing Jarvis said, and what it does right now. */
+function nowOf(items: ChatItem[], cwd: string): { said: string; doing: string } {
+  const said = [...items].reverse().find((i) => i.kind === 'ai')
+  const tools = [...items].reverse().find((i) => i.kind === 'tools' || i.kind === 'agent')
+  let doing = ''
+  if (tools?.kind === 'tools') {
+    const c = tools.calls.find((x) => x.status === 'running') ?? tools.calls.at(-1)
+    if (c) doing = [verbOf(c.name), targetOf(c, cwd)].filter(Boolean).join(' ')
+  } else if (tools?.kind === 'agent') doing = String((tools.call.input as Record<string, unknown>).description ?? '')
+  return { said: said?.kind === 'ai' ? said.text : '', doing }
+}
+
+/** The last answer given: a line at the foot, the thread you came along. */
+function lastAnswer(items: ChatItem[]): string {
+  const q = [...items].reverse().find((i) => i.kind === 'question' && i.call.status !== 'running' && i.call.result)
+  if (!q || q.kind !== 'question') return ''
+  const header = q.questions.at(-1)?.header ?? ''
+  const answer = answerOf(q.call.result).split(' · ').at(-1) ?? ''
+  return header ? `${header} : ${answer}` : answer
+}
+
+function Interview({
+  chatKey,
+  project,
+  cwd,
+  folder,
+  ask,
+  alive,
+  done,
+  onSent,
+  onResume,
+  onClose,
+}: {
+  chatKey: string
+  project: string
+  cwd: string
+  folder: string
+  ask: Ask | null
+  alive: boolean
+  done: boolean
+  onSent: (qid: string) => void
+  onResume: () => void
+  onClose: () => void
+}): React.JSX.Element {
+  const { s } = useChat(chatKey, project)
+  const [i, setI] = useState(0)
+  const [answers, setAnswers] = useState<Record<number, string>>({})
+  useEffect(() => {
+    setI(0)
+    setAnswers({})
+  }, [ask?.qid])
+
+  const q = ask?.questions[i] ?? null
+  const answer = (r: string): void => {
+    if (!ask || !r) return
+    const all = { ...answers, [i]: r }
+    setAnswers(all)
+    const next = ask.questions.findIndex((_, k) => !all[k])
+    if (next >= 0) return setI(next)
+    // The round goes out whole, as everywhere.
+    const text = ask.questions.map((x, k) => `${x.header || `Q${k + 1}`} — ${x.question}\nRéponse : ${all[k]}`).join('\n\n')
+    void window.atelier.replyAsk(folder, ask.qid, text)
+    onSent(ask.qid)
+  }
+
+  const mood = done ? 'done' : q ? 'listen' : s.busy ? 'work' : alive ? 'idle' : 'idle'
+  const { said, doing } = nowOf(s.items, cwd)
+  const first = said.split(/\n\s*\n/)[0] ?? ''
+  const thread = lastAnswer(s.items)
+
   return (
-    <div className="flex shrink-0 items-start border-b px-6 pt-3 pb-2.5">
-      {s.chapters.map((c, i) => (
-        <div key={`${i}:${c.name}`} className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <StateIcon state={stateOf(c)} className={cn(c.state === 'done' && 'anim-pop')} />
-            {i < s.chapters.length - 1 && (
-              <span className="relative h-px flex-1 overflow-hidden bg-border">
-                {c.state === 'done' && <span className="absolute inset-0 bg-etat-succes/70" />}
-                {c.state === 'active' && <span className="phase-en-cours absolute inset-y-0 left-0 w-1/3 bg-etat-actif" />}
+    <main className="relative flex min-h-0 min-w-0 flex-1 flex-col items-center overflow-y-auto">
+      <div className="mt-[3vh] h-[34vh] w-[34vh] shrink-0">
+        <Blob energy={MOODS[mood].energy} tint={MOODS[mood].tint} />
+      </div>
+
+      <div key={q ? `${ask?.qid}:${i}` : 'now'} className="anim-arrive flex w-full max-w-[640px] flex-col gap-5 px-6 pb-16">
+        {q ? (
+          <>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <span className="font-mono text-note text-muted-foreground">
+                {[q.header, ask && ask.questions.length > 1 ? `${i + 1}/${ask.questions.length}` : ''].filter(Boolean).join(' · ')}
+              </span>
+              <p className="text-[22px] leading-[30px] font-semibold">
+                <Inline text={questionParts(q).question} />
+              </p>
+              {questionParts(q).lead && (
+                <p className="text-lecture text-muted-foreground">
+                  <Inline text={questionParts(q).lead} />
+                </p>
+              )}
+            </div>
+            <AskView
+              key={`${ask?.qid}:${i}`}
+              bare
+              q={q}
+              position={i + 1}
+              total={ask?.questions.length ?? 1}
+              initial={answers[i] ?? ''}
+              onAnswer={answer}
+              secondary={{
+                label: t('creation.question.skip'),
+                run: () => answer(t('creation.question.skipped', { answer: optionLabel((q.options.find((o) => o.recommended) ?? q.options[0])?.label ?? '') })),
+              }}
+            />
+          </>
+        ) : done ? (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <p className="text-[22px] leading-[30px] font-semibold">{t('setupView.ready')}</p>
+            {first && <p className="max-w-[72ch] text-lecture text-muted-foreground">{first}</p>}
+            <Button size="sm" className="mt-2" onClick={onClose}>
+              {t('setupView.toProject')}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-2 text-center">
+            <p className="max-w-[60ch] text-[17px] leading-[26px] font-medium whitespace-pre-line">{first || t('setupView.reading')}</p>
+            {s.busy && doing && (
+              <span className="flex items-center gap-2 text-ui text-muted-foreground">
+                <StateIcon state="active" muted size={12} />
+                <span className="truncate">{doing}</span>
               </span>
             )}
+            {!alive && (
+              <Button size="sm" variant="outline" className="mt-3 gap-1.5" onClick={onResume}>
+                <RotateCcw className="size-3.5" />
+                {t('setupView.resume')}
+              </Button>
+            )}
           </div>
-          <span className={cn('truncate pr-3 text-ui font-medium', c.state === 'pending' || c.state === 'skipped' ? 'text-muted-foreground' : 'text-foreground')}>{c.name}</span>
-          <span className="truncate pr-3 text-note text-muted-foreground">{c.note || ' '}</span>
+        )}
+      </div>
+
+      {thread && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
+          <span className="flex max-w-[80%] items-center gap-2 truncate text-note text-muted-foreground/70">
+            <Check className="size-3 shrink-0" />
+            <span className="truncate">{thread}</span>
+          </span>
         </div>
-      ))}
-    </div>
+      )}
+    </main>
   )
 }
 

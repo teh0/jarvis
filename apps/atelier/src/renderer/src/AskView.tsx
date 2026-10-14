@@ -3,7 +3,7 @@ import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { Check, ChevronRight, Scale } from 'lucide-react'
+import { Check, ChevronRight, Link2, PenLine, Scale } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { StateLabel } from '@/components/design/state'
@@ -18,6 +18,8 @@ export type AskQuestion = {
   context?: string
   header: string
   multiSelect?: boolean
+  /** a field for the answer, when it is a piece of information (a link) */
+  input?: { kind: 'link' | 'text'; placeholder?: string }
   options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[] }[]
 }
 
@@ -58,6 +60,12 @@ function splitContext(md: string): { lead: string; rest: string } {
   return { lead: blocks[0] ?? '', rest: blocks.slice(1).join('\n\n') }
 }
 
+/** The question alone and the sentence that says why it's asked: what a screen of its own shows above it. */
+export function questionParts(q: AskQuestion): { question: string; lead: string } {
+  const { question, context } = splitQuestion(q)
+  return { question, lead: q.lead?.trim() || splitContext(context).lead }
+}
+
 const PROSE =
   'prose prose-sm min-w-0 max-w-none text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-strong:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-muted prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 dark:prose-invert'
 
@@ -71,7 +79,7 @@ function RecommendedPill(): React.JSX.Element {
 }
 
 /** Inline Markdown (backticks, bold) in a label or an option's text. */
-function Inline({ text }: { text: string }): React.JSX.Element {
+export function Inline({ text }: { text: string }): React.JSX.Element {
   return (
     <Markdown
       remarkPlugins={[remarkGfm]}
@@ -99,6 +107,7 @@ export function AskView({
   onAnswer,
   secondary,
   autoFocus = true,
+  bare = false,
 }: {
   q: AskQuestion
   position: number
@@ -109,6 +118,8 @@ export function AskView({
   /** the way out: « Plus tard » in the dialog, « Passer » in the chat */
   secondary: { label: string; shortcut?: string; run: () => void }
   autoFocus?: boolean
+  /** without its header and its lead: the screen says them its own way (the setup's interview) */
+  bare?: boolean
 }): React.JSX.Element {
   // The recommended choice: the one the agent marked, else the first (the older convention).
   const recommended = Math.max(0, q.options.findIndex((o) => o.recommended === true))
@@ -121,7 +132,10 @@ export function AskView({
   const fromContext = splitContext(context)
   const lead = q.lead?.trim() || fromContext.lead
   const rest = q.lead?.trim() ? context : fromContext.rest
-  const answer = own.trim() || chosen
+  // A question that asks for a piece of information (the Figma link) has its field; its options are
+  // the other ways out, answered on a click (Theo, 2026-10-15).
+  const field = q.input
+  const answer = field ? own.trim() : own.trim() || chosen
   // A choice between technologies shows their logos, the choices side by side as cards (Theo, 2026-10-14).
   const cards = q.options.some((o) => (o.stacks ?? []).length > 0)
   const box = useRef<HTMLDivElement>(null)
@@ -144,7 +158,7 @@ export function AskView({
           onAnswer(answer)
           return
         }
-        if ((e.target as HTMLElement).tagName === 'TEXTAREA') return
+        if ((e.target as HTMLElement).tagName === 'TEXTAREA' || (e.target as HTMLElement).tagName === 'INPUT') return
         const n = Number(e.key)
         if (n >= 1 && n <= Math.min(9, q.options.length)) {
           setChosen(optionLabel(q.options[n - 1].label))
@@ -153,6 +167,7 @@ export function AskView({
         }
       }}
     >
+      {!bare && (
       <div className="flex flex-col gap-1.5">
         <span className="flex items-center gap-2 text-note text-muted-foreground">
           <StateLabel state="waitingOnYou" />
@@ -172,8 +187,36 @@ export function AskView({
           <Inline text={question} />
         </h2>
       </div>
+      )}
 
       {/* The choices, what one decides, come first: one under the other (Theo, 2026-10-14). */}
+      {field ? (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2 rounded-lg border bg-surface-travail px-3 focus-within:border-foreground/40">
+            {field.kind === 'link' ? <Link2 className="size-3.5 shrink-0 text-muted-foreground" /> : <PenLine className="size-3.5 shrink-0 text-muted-foreground" />}
+            <input
+              autoFocus={autoFocus}
+              value={own}
+              onChange={(e) => setOwn(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && own.trim()) {
+                  e.preventDefault()
+                  onAnswer(own.trim())
+                }
+              }}
+              placeholder={field.placeholder || t('questionDialog.freeText')}
+              className="h-10 min-w-0 flex-1 bg-transparent text-lecture outline-none placeholder:text-muted-foreground"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {q.options.map((o) => (
+              <Button key={o.label} variant="ghost" size="sm" className="h-7 text-ui text-muted-foreground" onClick={() => onAnswer(optionLabel(o.label))}>
+                <Inline text={optionLabel(o.label)} />
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : (
       <div role="radiogroup" className={cards ? 'grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2.5' : 'flex flex-col gap-2'}>
         {q.options.map((o, k) => {
           const name = optionLabel(o.label)
@@ -273,8 +316,10 @@ export function AskView({
         })}
       </div>
 
+      )}
+
       {/* The context: its first paragraph says why it's asked; the rest is there to check. */}
-      {lead && (
+      {lead && !bare && (
         <div className="rounded-lg border bg-muted/20 px-3 py-2.5">
           <div className={PROSE}>
             <Markdown remarkPlugins={[remarkGfm]} components={codeComponents}>{detail ? (q.lead?.trim() ? `${lead}\n\n${rest}` : context) : lead}</Markdown>
@@ -292,7 +337,7 @@ export function AskView({
         </div>
       )}
 
-      {writing ? (
+      {writing && !field ? (
         <Textarea
           autoFocus
           rows={2}
@@ -304,7 +349,7 @@ export function AskView({
       ) : null}
 
       <div className="flex items-center gap-2">
-        {!writing && (
+        {!writing && !field && (
           <Button variant="ghost" size="sm" className="h-7 px-2 text-ui text-muted-foreground" onClick={() => setWriting(true)}>
             {t('questionDialog.ownAnswer')}
           </Button>
