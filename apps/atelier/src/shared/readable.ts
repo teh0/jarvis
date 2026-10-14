@@ -1,5 +1,6 @@
 import { t } from './i18n/index.js'
 import type { ThreadEvent } from './thread.js'
+import { leadsPhase, stepOfSkill } from './phases.js'
 
 /**
  * A session's thread (`events`) laid out in chapters: a skill invoked by the
@@ -8,8 +9,11 @@ import type { ThreadEvent } from './thread.js'
  * screen draws its phases from them (the graph on top, the tokens gauge).
  *
  * Nothing here knows a workflow: Claude Code knows skills and subagents for
- * all of them. The ticket session only brings labels (`stageLabels`,
- * `subagentStages`), both optional.
+ * all of them. One rule for a ticket's phases: a phase is a skill. The session
+ * loads one: that's its phase. It sends fresh eyes (a subagent loading review,
+ * foundation-update or demo): their phase opens. Any other subagent helps the
+ * phase at work — drawn on its own line when its skill is another phase's
+ * (passages.ts), plain when it has none. Nothing reads words.
  */
 
 /** A subagent, as a phase's hover shows it. */
@@ -59,8 +63,8 @@ export function structureChapters(
   events: ThreadEvent[],
   o: {
     stageLabels?: Record<string, string>
-    /** a subagent launched under one of these descriptions opens that phase (a ticket carried by jarvis:ticket) */
-    subagentStages?: Record<string, string>
+    /** a ticket's phases (phases.ts): a subagent whose skill belongs to a later phase opens it */
+    phases?: boolean
     /** skills that drive the others (jarvis:ticket): they open no chapter, and what they do first goes to the next one */
     orchestrators?: string[]
     busy?: boolean
@@ -71,6 +75,10 @@ export function structureChapters(
     .map((e, i) => ({ e, i }))
     .sort((a, b) => a.e.at.localeCompare(b.e.at) || a.i - b.i)
     .map((x) => x.e)
+
+  // Each subagent's skill, known once it loads it: what phase its work is for.
+  const skillOf = new Map<string, string>()
+  for (const e of thread) if (e.kind === 'skill' && e.agent !== 'main' && !skillOf.has(e.agent)) skillOf.set(e.agent, e.text)
 
   const chapters: Chapter[] = []
   // The last moment the main session worked in each chapter, by key.
@@ -106,9 +114,7 @@ export function structureChapters(
         if (last) lastAt.set(c.key, last)
         continue
       }
-      // A phase a named subagent opened: the skill loaded next joins it rather than opening another.
-      if (c && c.skill === null && c.key.endsWith(`:${c.label}`) && c.label !== t('readable.preparation')) c.skill = e.text
-      else openChapter(e.at, e.text)
+      openChapter(e.at, e.text)
       continue
     }
     if (e.kind === 'launched') {
@@ -126,8 +132,9 @@ export function structureChapters(
         skill: '',
       }
       cards.set(e.agent, card)
-      const stage = o.subagentStages?.[(e.description ?? '').trim()]
-      if (stage) openChapter(e.at, null, stage)
+      // Fresh eyes lead their phase: the review during Code, or again after the person's test.
+      const skill = skillOf.get(e.agent) ?? ''
+      if (o.phases && leadsPhase(skill) && stepOfSkill(skill) !== stepOfSkill(chapters.at(-1)?.skill ?? '')) openChapter(e.at, skill)
       currentChapter(e.at).cards.push(card)
       continue
     }

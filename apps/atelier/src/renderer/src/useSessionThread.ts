@@ -36,7 +36,6 @@ export function useSessionThread(
 ): { chapters: Chapter[]; now: number } {
   const [events, setEvents] = useState<ThreadEvent[]>([])
   const [stageLabels, setStageLabels] = useState<Record<string, string>>({})
-  const [subagentStages, setSubagentStages] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!enabled || !ticket) return
@@ -48,8 +47,6 @@ export function useSessionThread(
       void window.atelier.readThread(ticket, received, phase).then((r) => {
         if (!alive) return
         setStageLabels((e) => (JSON.stringify(e) === JSON.stringify(r.stages) ? e : r.stages))
-        const sub = r.subagentStages ?? {}
-        setSubagentStages((e) => (JSON.stringify(e) === JSON.stringify(sub) ? e : sub))
         if (r.generation !== generation) {
           // The thread restarted from zero (rewritten, or another session):
           // reread everything from the start on the next poll.
@@ -83,11 +80,11 @@ export function useSessionThread(
     () =>
       structureChapters(events, {
         stageLabels: labels,
-        subagentStages,
+        phases: phase === 'ticket',
         orchestrators: phase === 'ticket' ? ['jarvis:ticket'] : [],
         busy: working,
       }),
-    [events, labels, subagentStages, phase, working],
+    [events, labels, phase, working],
   )
 
   const now = useNow(chapters.some((c) => c.inProgress))

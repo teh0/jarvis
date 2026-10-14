@@ -85,24 +85,35 @@ describe('structureChapters, edge cases', () => {
     expect(structureChapters([ev('01', 'main', 'skill', 'x:un')], { busy: true })[0].inProgress).toBe(true)
   })
 
-  it('a ticket carried by jarvis:ticket: a step skill and a named subagent open their phase', () => {
-    const stageLabels = { plan: 'Plan', implement: 'Code' }
-    const subagentStages = { Relecture: 'Relecture', Fondation: 'Fondation', Scénario: 'Démo' }
+  it('a ticket: a phase is a skill — loaded by the session, or by the fresh eyes it sends', () => {
+    const stageLabels = { plan: 'Plan', implement: 'Code', review: 'Relecture', 'foundation-update': 'Relecture', demo: 'Démo' }
     const c = structureChapters(
       [
         ev('01', 'main', 'skill', 'jarvis:ticket'),
         ev('02', 'main', 'skill', 'jarvis:plan'),
         ev('03', 'main', 'skill', 'jarvis:implement'),
+        // an implementer without a skill: it works for the phase it was sent in
         ev('04', 'implement·1', 'launched', 'lancé', { description: 'Implement task 1' }),
         ev('05', 'review·1', 'launched', 'lancé', { description: 'Relecture' }),
+        ev('05', 'review·1', 'skill', 'jarvis:review'),
+        // the same phase: no new one
         ev('06', 'foundation·1', 'launched', 'lancé', { description: 'Fondation' }),
+        ev('06', 'foundation·1', 'skill', 'jarvis:foundation-update'),
         ev('07', 'scenario·1', 'launched', 'lancé', { description: 'Scénario' }),
+        ev('07', 'scenario·1', 'skill', 'jarvis:demo'),
+        // a tool skill, during the demo: it helps the phase at work
+        ev('08', 'fix·1', 'launched', 'lancé', { description: 'Correction' }),
+        ev('08', 'fix·1', 'skill', 'jarvis:implement'),
+        // fresh eyes again after the person's test: back to the review
+        ev('09', 'review·2', 'launched', 'lancé', { description: 'Relecture' }),
+        ev('09', 'review·2', 'skill', 'jarvis:review'),
       ],
-      { stageLabels, subagentStages },
+      { stageLabels, phases: true },
     )
-    expect(c.map((x) => x.label)).toEqual(['ticket', 'Plan', 'Code', 'Relecture', 'Fondation', 'Démo'])
+    expect(c.map((x) => x.label)).toEqual(['ticket', 'Plan', 'Code', 'Relecture', 'Démo', 'Relecture'])
     expect(cards(c[2]).map((x) => x.name)).toEqual(['implement·1'])
-    expect(cards(c[5]).map((x) => x.name)).toEqual(['scenario·1'])
+    expect(cards(c[3]).map((x) => x.name)).toEqual(['review·1', 'foundation·1'])
+    expect(cards(c[4]).map((x) => x.name)).toEqual(['scenario·1', 'fix·1'])
   })
 
   it('the orchestrator skill opens no phase: what it does before the plan belongs to the plan', () => {

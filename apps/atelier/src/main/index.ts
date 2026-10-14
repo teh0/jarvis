@@ -2642,11 +2642,8 @@ app.whenReady().then(() => {
       t?.driver === 'skill'
         ? { plan: 'Plan', implement: 'Code', review: 'Relecture', 'foundation-update': 'Relecture', demo: 'Démo' }
         : {}
-    // Its fresh-eyes subagents, by the description the skill gives them.
-    const subagentStages =
-      t?.driver === 'skill' ? { Relecture: 'Relecture', Fondation: 'Relecture', Scénario: 'Démo', Démo: 'Démo' } : {}
-    if (!t || !s) return { generation: '', total: 0, events: [], stages, subagentStages }
-    return { ...redactDeep(thread.readThread(s.id, from, threadSettingsOf(t)), secretMask(t.project)), stages, subagentStages }
+    if (!t || !s) return { generation: '', total: 0, events: [], stages }
+    return { ...redactDeep(thread.readThread(s.id, from, threadSettingsOf(t)), secretMask(t.project)), stages }
   })
 
   /** Jarvis's skills and what each is for, read once from the plugin: the spell bar's catalogue. */

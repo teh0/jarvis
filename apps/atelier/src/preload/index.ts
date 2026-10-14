@@ -126,7 +126,6 @@ const atelier = {
     total: number
     events: ThreadEvent[]
     stages: Record<string, string>
-    subagentStages?: Record<string, string>
   }> => ipcRenderer.invoke('thread:read', ticket, from, phase),
   /** Change a ticket's type by hand. */
   setTicketType: (id: string, type: TicketType): Promise<void> =>

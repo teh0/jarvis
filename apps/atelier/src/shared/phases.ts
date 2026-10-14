@@ -32,20 +32,15 @@ const SKILL_STEP: Record<string, PhaseStep> = {
 export const stepOfSkill = (skill: string): PhaseStep | '' => SKILL_STEP[skill.replace(/^[\w-]+:/, '')] ?? ''
 
 /**
- * The phase a subagent works for: the skill it loaded, else the words of its description — an
- * implementer is often sent with a brief and no skill (« Correction tour 2 », « Implémentation
- * tâche 1 »). The review's words come first: « Relecture tâche 1 » is a review. '' when nothing says.
+ * The fresh eyes' skills: a subagent that loads one leads its phase — the review during Code, the
+ * review again after the person's test. Any other skill (debug, tdd, implement in a subagent)
+ * helps the phase at work.
  */
-export function stepOfSubagent(card: { skill: string; description: string }): PhaseStep | '' {
-  const bySkill = stepOfSkill(card.skill)
-  if (bySkill) return bySkill
-  const d = card.description.toLowerCase()
-  if (/relecture|review|fondation|foundation/.test(d)) return 'review'
-  if (/sc[ée]nario|d[ée]mo/.test(d)) return 'demo'
-  if (/correct|impl[ée]ment|fix|code|tâche|task/.test(d)) return 'implement'
-  if (/\bplan\b/.test(d)) return 'plan'
-  return ''
-}
+const LEADS = ['review', 'foundation-update', 'demo']
+export const leadsPhase = (skill: string): boolean => LEADS.includes(skill.replace(/^[\w-]+:/, ''))
+
+/** The phase a subagent works for: the skill it loaded; '' without one (it works for the phase it was sent in). */
+export const stepOfSubagent = (card: { skill: string }): PhaseStep | '' => stepOfSkill(card.skill)
 
 /** A phase's colour, as CSS: the token of its step. */
 export const phaseColor = (step: PhaseStep): string => `var(--phase-${step})`

@@ -56,5 +56,6 @@ coding, say what you tried, and propose a new plan or ask.
 ## Fresh subagents
 
 Pointers, not copies: the ticket number, the commit range, a file path. Name the model (Opus for
-review, Sonnet otherwise) and the description: `Relecture`, `Fondation`, `Scénario` or `Démo` —
-Jarvis shows the phase by it. Wait for them in the same turn.
+review, Sonnet otherwise) and the description: `Relecture`, `Fondation`, `Scénario` or `Démo`.
+Jarvis shows the phase by the skill each brief loads: keep that line in the brief. Wait for them in
+the same turn.

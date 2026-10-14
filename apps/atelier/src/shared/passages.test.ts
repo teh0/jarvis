@@ -24,10 +24,11 @@ const finished = (m: number, agent: string, result: string, tokens: number): Thr
   tokens,
 })
 
-const STAGES = { plan: 'Plan', implement: 'Code', review: 'Relecture', tdd: 'tdd' }
-const SUBAGENTS = { Relecture: 'Relecture', Fondation: 'Relecture', Scénario: 'Démo' }
+const STAGES = { plan: 'Plan', implement: 'Code', review: 'Relecture', 'foundation-update': 'Relecture', demo: 'Démo', tdd: 'tdd' }
+/** A subagent loading its skill. */
+const loads = (m: number, agent: string, name: string, s = 1): ThreadEvent => ({ at: at(m, s), agent, kind: 'skill', text: `jarvis:${name}` })
 const chaptersOf = (events: ThreadEvent[], busy = false) =>
-  structureChapters(events, { stageLabels: STAGES, subagentStages: SUBAGENTS, orchestrators: ['jarvis:ticket'], busy })
+  structureChapters(events, { stageLabels: STAGES, phases: true, orchestrators: ['jarvis:ticket'], busy })
 
 describe('passages', () => {
   it('one per passage through a phase, numbered when the session comes back to it', () => {
@@ -72,7 +73,13 @@ describe('passages', () => {
   })
 
   it('a subagent still at work keeps its passage open past the next one', () => {
-    const c = chaptersOf([skill(1, 'implement'), launched(40, 'foundation·1', 'Fondation'), launched(40, 'scenario·1', 'Scénario', 20)])
+    const c = chaptersOf([
+      skill(1, 'implement'),
+      launched(40, 'foundation·1', 'Fondation'),
+      loads(40, 'foundation·1', 'foundation-update', 5),
+      launched(40, 'scenario·1', 'Scénario', 20),
+      loads(40, 'scenario·1', 'demo', 25),
+    ])
     const p = passages(c, ms(50))
     expect(p.map((x) => [x.label, x.inProgress])).toEqual([
       ['Code', false],
@@ -182,11 +189,10 @@ describe('swimlanes: a subagent working for another phase', () => {
 })
 
 describe('stepOfSubagent', () => {
-  it('reads the skill first, else the description, the review before the code', async () => {
+  it('is the skill it loaded, and nothing else: no words read', async () => {
     const { stepOfSubagent } = await import('./phases.js')
-    expect(stepOfSubagent({ skill: 'jarvis:debug', description: 'Cause du saut' })).toBe('implement')
-    expect(stepOfSubagent({ skill: '', description: 'Correction tour 2' })).toBe('implement')
-    expect(stepOfSubagent({ skill: '', description: 'Relecture tâche 1' })).toBe('review')
-    expect(stepOfSubagent({ skill: '', description: 'Questions ouvertes du ticket' })).toBe('')
+    expect(stepOfSubagent({ skill: 'jarvis:debug' })).toBe('implement')
+    expect(stepOfSubagent({ skill: 'jarvis:review' })).toBe('review')
+    expect(stepOfSubagent({ skill: '' })).toBe('')
   })
 })
