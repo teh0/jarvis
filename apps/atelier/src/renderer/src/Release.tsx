@@ -54,7 +54,7 @@ export default function Release({
   onOpenTicket: (t: TicketRow) => void
 }): React.JSX.Element {
   const [l, setL] = useState<ReleaseView | null>(null)
-  const [tab, setTab] = useState<'journey' | 'tickets' | 'recap'>('journey')
+  const [tab, setTab] = useState<'journey' | 'recap'>('journey')
   // The part clicked in the drawing: the recap opens on its section.
   const [part, setPart] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
@@ -93,14 +93,10 @@ export default function Release({
   const projectName = project?.name ?? l.project.split('/').pop() ?? ''
   const shipping = tickets.filter((ticket) => l.tickets.includes(ticket.id))
   const pendingAsk = asks[0] ?? null
-  // Its tickets always; the drawing once there is something to draw (a release from before
-  // release_progress has none: its chat tells it); the recap once the session wrote it.
-  const tabs = [
-    ...(l.state === 'running' || l.progress.stage ? (['journey'] as const) : []),
-    'tickets' as const,
-    ...(l.progress.recap ? (['recap'] as const) : []),
-  ]
-  const shown = tabs.includes(tab as never) ? tab : tabs[0]
+  // The drawing — its tickets in its first column, each opening its page —, or, for a release from
+  // before release_progress with nothing to draw, its tickets as a list; the recap once written.
+  const drawn = l.state === 'running' || l.progress.stage !== ''
+  const shown = tab === 'recap' && l.progress.recap ? 'recap' : 'journey'
   const status: { state: StateName; label: string } =
     l.state === 'done'
       ? { state: 'done', label: t('releaseView.done') }
@@ -136,41 +132,45 @@ export default function Release({
               <Outcome l={l} count={shipping.length} />
             </div>
           )}
-          <div className="flex h-9 shrink-0 items-end gap-1 px-4 shadow-[inset_0_-1px_0_var(--border)]">
-            {tabs.map((x) => (
-              <button
-                key={x}
-                type="button"
-                onClick={() => setTab(x)}
-                className={cn(
-                  'relative flex h-9 items-center gap-1.5 rounded-t-md px-3 text-ui hover:bg-accent',
-                  shown === x ? 'font-medium text-foreground' : 'text-muted-foreground',
-                )}
-              >
-                {t(`releaseView.tabs.${x}`)}
-                {x === 'tickets' && <span className="font-mono text-note text-muted-foreground">{shipping.length}</span>}
-                {shown === x && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" />}
-              </button>
-            ))}
-          </div>
-          {shown === 'tickets' && <TicketList tickets={shipping} projects={projects} progress={l.progress} onOpen={onOpenTicket} />}
-          {shown === 'recap' && <Recap text={l.progress.recap} part={part} />}
-          {shown === 'journey' && (
-            <Journey
-              l={l}
-              tickets={shipping}
-              projectName={projectName}
-              waiting={pendingAsk !== null}
-              onPart={
-                l.progress.recap
-                  ? (name) => {
-                      setPart(name)
-                      setTab('recap')
-                    }
-                  : undefined
-              }
-            />
+          {l.progress.recap && (
+            <div className="flex h-9 shrink-0 items-end gap-1 px-4 shadow-[inset_0_-1px_0_var(--border)]">
+              {(['journey', 'recap'] as const).map((x) => (
+                <button
+                  key={x}
+                  type="button"
+                  onClick={() => setTab(x)}
+                  className={cn(
+                    'relative flex h-9 items-center rounded-t-md px-3 text-ui hover:bg-accent',
+                    shown === x ? 'font-medium text-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {t(`releaseView.tabs.${x}`)}
+                  {shown === x && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" />}
+                </button>
+              ))}
+            </div>
           )}
+          {shown === 'recap' && <Recap text={l.progress.recap} part={part} />}
+          {shown === 'journey' &&
+            (drawn ? (
+              <Journey
+                l={l}
+                tickets={shipping}
+                projectName={projectName}
+                waiting={pendingAsk !== null}
+                onTicket={onOpenTicket}
+                onPart={
+                  l.progress.recap
+                    ? (name) => {
+                        setPart(name)
+                        setTab('recap')
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              <TicketList tickets={shipping} projects={projects} progress={l.progress} onOpen={onOpenTicket} />
+            ))}
         </div>
 
         {/* On the right, the session: Jarvis in the chat, its questions in the thread. */}
@@ -313,6 +313,7 @@ function Journey({
   projectName,
   waiting,
   onPart,
+  onTicket,
 }: {
   l: ReleaseView
   tickets: TicketRow[]
@@ -320,6 +321,8 @@ function Journey({
   waiting: boolean
   /** a part clicked: its section of the recap, once there is one */
   onPart?: (name: string) => void
+  /** a ticket clicked: its page */
+  onTicket: (t: TicketRow) => void
 }): React.JSX.Element {
   const { W, COL, CARD } = geometry(980)
   const p = l.progress
@@ -383,7 +386,7 @@ function Journey({
       )}
 
       {tickets.map((ticket, i) => (
-        <Node key={ticket.id} x={COL.ticket} y={ticketY(i)} w={CARD.ticket}>
+        <Node key={ticket.id} x={COL.ticket} y={ticketY(i)} w={CARD.ticket} onClick={() => onTicket(ticket)}>
           <span className="flex items-center gap-2">
             <StateIcon state={reached('gather') ? 'done' : 'pending'} />
             <span className="font-mono text-note text-muted-foreground">{shortId(projectName, ticket.number)}</span>
