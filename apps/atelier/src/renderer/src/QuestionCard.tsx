@@ -82,7 +82,7 @@ export default function QuestionCard({ ask, folderId }: { ask: Ask; folderId: st
         <div className="mt-1 text-ui font-medium">{q.question}</div>
       </div>
       {context && (
-        <div className="prose prose-sm max-w-none border-b px-3 py-2 text-note text-muted-foreground prose-p:my-1 prose-li:my-0 prose-code:font-mono prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
+        <div className="prose prose-sm min-w-0 max-w-none border-b px-3 py-2 prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-note text-muted-foreground prose-p:my-1 prose-li:my-0 prose-code:font-mono prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
           <Markdown remarkPlugins={[remarkGfm]}>{context}</Markdown>
         </div>
       )}

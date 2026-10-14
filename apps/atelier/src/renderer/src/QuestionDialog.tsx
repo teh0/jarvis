@@ -116,7 +116,7 @@ export default function QuestionDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        className="max-h-[86vh] w-[min(760px,92vw)] max-w-none gap-0 overflow-y-auto p-0 sm:max-w-none"
+        className="max-h-[86vh] w-[min(760px,92vw)] max-w-none grid-cols-[minmax(0,1fr)] gap-0 overflow-x-hidden overflow-y-auto p-0 sm:max-w-none"
         onKeyDown={submitOnCmdEnter(() => {
           onAnswer(selected)
           onClose()
@@ -144,7 +144,7 @@ export default function QuestionDialog({
             In Markdown: a three-step breakdown is a LIST, not a fifteen-line
             sentence with numbers in the middle. */}
         {context !== '' && (
-          <div className="prose prose-sm max-w-none border-b px-4 py-3 text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
+          <div className="prose prose-sm min-w-0 max-w-none border-b px-4 py-3 prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none dark:prose-invert">
             <Markdown remarkPlugins={[remarkGfm]}>{context}</Markdown>
           </div>
         )}
