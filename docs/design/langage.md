@@ -584,14 +584,15 @@ ligne) —, les notes de version et ce qui reste à la main dépliables : le ré
 le chat, pas en double. Le schéma est posé sur un **plan de travail** (`Canvas`, comme une frame Figma) : il garde sa
 taille quelle que soit la fenêtre ; on s'y déplace en glissant ou à la molette, on zoome au pincer
 ou ⌘ + molette ; « Ajuster » le recadre. Il s'ouvre ajusté, jamais sous 75 %.
-Chacun dans son onglet (Theo) : **Trajet** (le schéma, s'il y a de quoi dessiner — pas pour une
+Chacun dans son onglet, en moitiés comme un ticket (`TabPane`, `shared/layout.ts` ; ⌘\\ scinde ou fusionne,
+l'agencement est gardé) — par défaut les documents à gauche, la **Session** à droite : **Trajet** (le schéma, s'il y a de quoi dessiner — pas pour une
 livraison d'avant `release_progress` ; ses cartes de tickets ouvrent leur ticket), **Tickets** (une
 ligne par ticket, ce qu'il change, sa PR ; elle ouvre le ticket), **Modifs** : le diff de la PR de release (main avant elle → sa fusion), dans la même vue
 que les Modifs d'un ticket — tous les tickets d'un coup —, et **Récap**, quand la session l'a écrit : tout ce qui est parti, en Markdown libre ;
 cliquer une partie du schéma ouvre sa section. La page Livraisons liste aussi les **tickets
 livrés** (ils ont quitté le board) : une ligne par ticket, sa livraison, sa PR ; elle ouvre le
 ticket.
-La session est à droite, en chat. Tout vient de `release_progress` : la
+Tout vient de `release_progress` : la
 vue ne calcule rien.
 
 ## Rédaction

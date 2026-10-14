@@ -450,10 +450,13 @@
       "journey": "Trajet",
       "tickets": "Tickets",
       "changes": "Modifs",
-      "recap": "Récap"
+      "recap": "Récap",
+      "session": "Session"
     },
     "shippedTickets": "Tickets livrés",
-    "noPr": "Pas encore de PR de release : les modifs apparaissent quand la session l'a ouverte."
+    "noPr": "Pas encore de PR de release : les modifs apparaissent quand la session l'a ouverte.",
+    "noJourney": "Cette livraison date d'avant le schéma : sa session n'a pas déclaré son avancée. Ses tickets et ses modifs sont dans leurs onglets.",
+    "noRecap": "La session écrit le récap à la fin de la livraison."
   },
   "newTicketDialog": {
     "description": "Titre, description, captures, projet et type. ⌘↵ pour créer.",
