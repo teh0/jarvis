@@ -156,11 +156,14 @@ export type Ask = {
   questions: {
     /** the question ALONE, one interrogative sentence */
     question: string
+    /** why it's asked, in one sentence: shown first, the context behind « Lire le détail » */
+    lead?: string
     /** what you need to know to decide, in Markdown. Optional. */
     context?: string
     header: string
     multiSelect?: boolean
-    options: { label: string; description?: string }[]
+    /** `why`, `cost`, `recommended` from Jarvis's ask tool; Claude Code's own tool gives `description` only */
+    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean }[]
   }[]
 }
 

@@ -317,7 +317,7 @@ const TOOLS = [
   {
     name: 'ask',
     description:
-      "Poser une ou plusieurs questions à l'utilisateur et ATTENDRE ses réponses. Elles s'affichent dans son interface, pas dans le terminal. Donne toujours ta recommandation en PREMIÈRE option, avec son coût dans la description. RÈGLE DE FORME, elle compte autant que le fond : « question » ne contient QUE la question, une phrase interrogative. Tout ce qu'il faut savoir pour trancher va dans « context », en Markdown, avec des listes et des sauts de ligne. Un paragraphe de quinze lignes où la question est noyée à la fin ne se lit pas, et on répond mal à ce qu'on n'a pas lu.",
+      "Ask the person one or more questions and WAIT for the answers. They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
     inputSchema: {
       type: 'object',
       properties: {
@@ -327,16 +327,19 @@ const TOOLS = [
           items: {
             type: 'object',
             properties: {
-              header: { type: 'string', description: 'deux ou trois mots : de quoi il s\'agit' },
+              header: { type: 'string', description: 'two or three words: what it is about' },
               question: {
                 type: 'string',
-                description:
-                  "LA QUESTION SEULE : une phrase interrogative, 20 mots au plus. Pas d'exposé, pas d'énumération, pas de proposition détaillée — tout ça va dans « context ».",
+                description: 'THE QUESTION ALONE: one interrogative sentence, 20 words at most. No explanation: that is lead and context.',
+              },
+              lead: {
+                type: 'string',
+                description: "One sentence: why you ask, what's at stake. Always shown, so the person can decide without opening the detail.",
               },
               context: {
                 type: 'string',
                 description:
-                  "Facultatif, en Markdown : ce qu'il faut savoir pour trancher. Une liste à puces plutôt qu'un paragraphe, un extrait de code en bloc clôturé, un tableau si on compare. C'est ici que va la découpe proposée, l'état des lieux, les contraintes.",
+                  'Optional, in Markdown: the detail behind the lead, shown on demand — what ships, the code or SQL, the constraints. A list rather than a paragraph; code in fenced blocks.',
               },
               multiSelect: { type: 'boolean' },
               options: {
@@ -345,11 +348,11 @@ const TOOLS = [
                 items: {
                   type: 'object',
                   properties: {
-                    label: { type: 'string' },
-                    description: {
-                      type: 'string',
-                      description: 'pourquoi, et « Coût : » ce que ça coûte si on la suit',
-                    },
+                    label: { type: 'string', description: 'the choice, in a few words' },
+                    why: { type: 'string', description: 'one sentence: why take it' },
+                    cost: { type: 'string', description: 'one sentence: what it costs if followed' },
+                    recommended: { type: 'boolean', description: 'true on your recommendation, and on one choice only' },
+                    description: { type: 'string', description: 'legacy: why and cost in one text; prefer why and cost' },
                   },
                   required: ['label'],
                 },

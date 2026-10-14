@@ -34,7 +34,8 @@ export default function QuestionCard({ ask, folderId }: { ask: Ask; folderId: st
         onAnswer={answer}
         secondary={{
           label: t('creation.question.skip'),
-          run: () => answer(t('creation.question.skipped', { answer: optionLabel(q.options[0]?.label ?? '') })),
+          run: () =>
+            answer(t('creation.question.skipped', { answer: optionLabel((q.options.find((o) => o.recommended) ?? q.options[0])?.label ?? '') })),
         }}
       />
     </div>

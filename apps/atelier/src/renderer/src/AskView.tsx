@@ -11,10 +11,12 @@ import { t } from '../../shared/i18n'
 
 export type AskQuestion = {
   question: string
+  /** why it's asked, in one sentence (Jarvis's ask tool) */
+  lead?: string
   context?: string
   header: string
   multiSelect?: boolean
-  options: { label: string; description?: string }[]
+  options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean }[]
 }
 
 /** The agent sticks "(recommandé)" in the label; the card says it its own way. */
@@ -106,12 +108,17 @@ export function AskView({
   secondary: { label: string; shortcut?: string; run: () => void }
   autoFocus?: boolean
 }): React.JSX.Element {
-  const [chosen, setChosen] = useState(initial || optionLabel(q.options[0]?.label ?? ''))
+  // The recommended choice: the one the agent marked, else the first (the older convention).
+  const recommended = Math.max(0, q.options.findIndex((o) => o.recommended === true))
+  const [chosen, setChosen] = useState(initial || optionLabel(q.options[recommended]?.label ?? ''))
   const [own, setOwn] = useState(initial && !q.options.some((o) => optionLabel(o.label) === initial) ? initial : '')
   const [writing, setWriting] = useState(own !== '')
   const [detail, setDetail] = useState(false)
   const { question, context } = splitQuestion(q)
-  const { lead, rest } = splitContext(context)
+  // Its fields when the agent filled them (lead, then the detail); else read from the context.
+  const fromContext = splitContext(context)
+  const lead = q.lead?.trim() || fromContext.lead
+  const rest = q.lead?.trim() ? context : fromContext.rest
   const answer = own.trim() || chosen
   const many = q.options.length > 4
   const columns = many ? 1 : q.options.length === 4 ? 2 : q.options.length
@@ -174,7 +181,9 @@ export function AskView({
         {q.options.map((o, k) => {
           const name = optionLabel(o.label)
           const picked = !own.trim() && chosen === name
-          const { why, cost } = splitCost(o.description ?? '')
+          const parsed = splitCost(o.description ?? '')
+          const why = o.why?.trim() || parsed.why
+          const cost = o.cost?.trim() || parsed.cost
           return (
             <button
               key={o.label}
@@ -204,9 +213,9 @@ export function AskView({
                 <span className="min-w-0 flex-1 text-ui font-medium text-foreground">
                   <Inline text={name} />
                 </span>
-                {many && k === 0 && <RecommendedPill />}
+                {many && k === recommended && <RecommendedPill />}
               </span>
-              {!many && k === 0 && (
+              {!many && k === recommended && (
                 <span className="self-start rounded-full bg-etat-succes/15 px-2 py-0.5 text-micro font-medium capitalize text-etat-succes-texte">
                   {t('questionDialog.recommended')}
                 </span>
@@ -243,7 +252,7 @@ export function AskView({
       {lead && (
         <div className="rounded-lg border bg-muted/20 px-3 py-2.5">
           <div className={PROSE}>
-            <Markdown remarkPlugins={[remarkGfm]}>{detail ? context : lead}</Markdown>
+            <Markdown remarkPlugins={[remarkGfm]}>{detail ? (q.lead?.trim() ? `${lead}\n\n${rest}` : context) : lead}</Markdown>
           </div>
           {rest && (
             <button
