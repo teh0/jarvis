@@ -68,30 +68,26 @@ export function useTop(ticket: string, enabled = true): Top | null {
  */
 
 /**
- * The ticket's band, under its header and across the whole view: the phases, in time, and the
- * context they filled. It tells the ticket's story, not the session's: it stays when the session is
- * hidden, and has the width a timeline needs.
+ * The ticket's band, under its header and across the whole view: its phases, in time. It tells the
+ * ticket's story, not the session's: it stays when the session is hidden, and has the width a
+ * timeline needs.
  */
-export function QuestBand({ top, chapters, now, state = '' }: { top: Top | null; chapters: Chapter[]; now: number; state?: string }): React.JSX.Element {
+export function QuestBand({ chapters, now, state = '' }: { chapters: Chapter[]; now: number; state?: string }): React.JSX.Element {
   return (
-    <div className="flex shrink-0 border-b">
-      <div className="min-w-0 flex-1">
-        <PhaseLine chapters={chapters} now={now} state={state} />
-      </div>
-      <div className="flex w-[300px] shrink-0 flex-col justify-center border-l">
-        <Tokens top={top} chapters={chapters} />
-      </div>
+    <div className="shrink-0 border-b">
+      <PhaseLine chapters={chapters} now={now} state={state} />
     </div>
   )
 }
 
-/** Under the session: the spells it used. */
-export function QuestBottom({ top }: { top: Top | null }): React.JSX.Element {
+/** Under the session: the spells it used, then the tokens it filled. */
+export function QuestBottom({ top, chapters }: { top: Top | null; chapters: Chapter[] }): React.JSX.Element {
   return (
     <div className="shrink-0">
       <section className="border-t bg-surface-cadre px-4 py-2">
         <SpellGrid used={top?.used ?? {}} skills={top?.skills ?? []} />
       </section>
+      <Tokens top={top} chapters={chapters} />
     </div>
   )
 }
@@ -113,7 +109,7 @@ function Tokens({ top, chapters }: { top: Top | null; chapters: Chapter[] }): Re
   if (!c || c.windowSize <= 0) return null
   const used = c.baseline + c.conversation
   return (
-    <section className="flex flex-col gap-1 px-4 py-2">
+    <section className="flex flex-col gap-1 border-t bg-surface-cadre px-4 pt-1.5 pb-2.5">
       <FillGauge
         filled={Math.min(1, used / c.windowSize)}
         used={formatTokens(used)}

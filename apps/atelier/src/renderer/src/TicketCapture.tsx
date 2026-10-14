@@ -1760,7 +1760,7 @@ export default function TicketCapture({
         {banner}
         {/* The ticket's band: its phases in time and the context they filled, across the whole view. */}
         {id && hasSession(TICKET) && (
-          <QuestBand top={questTop} chapters={ticketThread.chapters} now={ticketThread.now} state={questTop?.life?.state ?? ''} />
+          <QuestBand chapters={ticketThread.chapters} now={ticketThread.now} state={questTop?.life?.state ?? ''} />
         )}
 
         <ResizablePanelGroup
@@ -2059,7 +2059,7 @@ export default function TicketCapture({
                       </div>
                     )}
                   </div>
-                  {ticketTab && hasSession(TICKET) && <QuestBottom top={questTop} />}
+                  {ticketTab && hasSession(TICKET) && <QuestBottom top={questTop} chapters={ticketThread.chapters} />}
                 </div>
               </ResizablePanel>
             </>
