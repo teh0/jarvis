@@ -164,3 +164,18 @@ export type ScreenRequest = {
   /** the Claude session that asked: a page opens beside its own conversation */
   session?: string
 }
+
+/** A remark of a project's memory, as Claude Code keeps it (main/memory.ts). */
+export type Memory = {
+  /** its file name, in the memory folder */
+  file: string
+  name: string
+  /** one line: what it is about */
+  description: string
+  /** user, feedback, project, reference — or empty */
+  type: string
+  /** the whole file, front matter included: what one corrects */
+  text: string
+  /** the remark itself, without its front matter */
+  body: string
+}

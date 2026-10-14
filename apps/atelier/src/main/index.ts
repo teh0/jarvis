@@ -158,6 +158,7 @@ import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
+import * as memory from './memory.js'
 import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
 import { discussionTitle } from '../shared/discussionTitle.js'
@@ -1641,6 +1642,13 @@ app.whenReady().then(() => {
     const setupDir = p ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : ''
     return !existsSync(join(project, '.jarvis')) && setupDir && existsSync(join(setupDir, '.jarvis')) ? setupDir : project
   }
+  /** A project's memory (main/memory.ts): what its sessions learnt, to read, correct, remove. */
+  ipcMain.handle('memory:list', (_e, project: string) => memory.readMemories(transcript.projectMemoryDir(project)))
+  ipcMain.handle('memory:write', (_e, project: string, file: string, text: string) =>
+    memory.writeMemory(transcript.projectMemoryDir(project), file, text),
+  )
+  ipcMain.handle('memory:remove', (_e, project: string, file: string) => memory.removeMemory(transcript.projectMemoryDir(project), file))
+
   ipcMain.handle('decisions:list', (_e, project: string) => {
     const dir = docsDirOf(project)
     for (const sub of ['docs/adr', 'docs/decisions']) {

@@ -23,7 +23,7 @@ import SetupView from './SetupView'
 import { Banner } from '@/components/design/banner'
 import { PIECES, SETUP_PIECES, type SetupState } from '../../shared/setupPieces'
 import { Sparkles } from 'lucide-react'
-import { ProjectDecisions, ProjectGlossary } from './ProjectDocs'
+import { ProjectDecisions, ProjectGlossary, ProjectMemory } from './ProjectDocs'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
 import { Button } from '@/components/ui/button'
@@ -64,7 +64,7 @@ export default function ProjectPage({
 
   const moved = gitMoves(project.git)
 
-  type Tab = 'scopes' | 'guardrails' | 'product' | 'glossary' | 'architecture' | 'signin' | 'release' | 'decisions' | 'secrets' | 'mcp' | 'figma'
+  type Tab = 'scopes' | 'guardrails' | 'product' | 'glossary' | 'architecture' | 'signin' | 'release' | 'decisions' | 'memory' | 'secrets' | 'mcp' | 'figma'
   const [tab, setTab] = useState<Tab>('scopes')
   // The foundation's pieces are the tabs; a banner says when there's none yet, or a setup under way.
   const [f, setF] = useState<Awaited<ReturnType<typeof window.atelier.foundation>> | null>(null)
@@ -85,6 +85,10 @@ export default function ProjectPage({
   const [decisions, setDecisions] = useState<number | null>(null)
   useEffect(() => {
     void window.atelier.decisions(project.path).then((l) => setDecisions(l.length))
+  }, [project.path])
+  const [memories, setMemories] = useState<number | null>(null)
+  useEffect(() => {
+    void window.atelier.memories?.(project.path).then((l) => setMemories(l.length))
   }, [project.path])
 
   // The project's image: a file you pick, or drop onto the icon.
@@ -238,6 +242,7 @@ export default function ProjectPage({
               (p) => [p.id as Tab, p.name, null] as const,
             ),
             ['decisions', t('projectDocs.decisionsTab'), decisions],
+            ['memory', t('projectDocs.memoryTab'), memories],
             ['secrets', t('projectSecrets.tab'), null],
             ['mcp', t('projectPage.tabs.mcp'), servers],
             ['figma', t('projectPage.tabs.figma'), figmas],
@@ -313,6 +318,7 @@ export default function ProjectPage({
       {setupOpen && <SetupView project={project} revision={setupOpen.revision} onClose={() => setSetupOpen(null)} />}
 
       {tab === 'decisions' && <ProjectDecisions project={project} />}
+      {tab === 'memory' && <ProjectMemory project={project} onCount={setMemories} />}
 
       {tab === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
 

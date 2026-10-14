@@ -595,6 +595,12 @@ ticket.
 Tout vient de `release_progress` : la
 vue ne calcule rien.
 
+**Mémoire** — un onglet de la page projet, à côté de Décisions : ce que les sessions ont retenu en
+travaillant (la mémoire de Claude Code, une par projet, partagée par toutes ses sessions). Le motif
+des Décisions : la liste à gauche — la description de la remarque en titre, son type en rappel
+(Toi, Consigne, Projet, Référence) —, la remarque à droite ; « Modifier » ouvre son fichier entier,
+« Supprimer » demande une seconde fois sur le même bouton (« Supprimer pour de bon »).
+
 ## Rédaction
 
 Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, pas de « je » pour

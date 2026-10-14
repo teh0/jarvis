@@ -400,7 +400,20 @@
   "projectDocs": {
     "decisionsTab": "Décisions",
     "noDecisions": "Aucune décision écrite pour l’instant. Elles naissent dans docs/adr/ quand un choix difficile à défaire est fait.",
-    "noGlossary": "Pas encore de glossaire : il s’écrit au fil des tickets (.jarvis/glossary.md), au premier mot du métier qui manque au plan."
+    "noGlossary": "Pas encore de glossaire : il s’écrit au fil des tickets (.jarvis/glossary.md), au premier mot du métier qui manque au plan.",
+    "memoryTab": "Mémoire",
+    "noMemory": "Rien de mémorisé pour l'instant. Ce que les sessions retiennent en travaillant sur ce projet apparaîtra ici.",
+    "memoryHint": "Ce que les sessions ont retenu en travaillant sur ce projet. Toutes le lisent au démarrage : corrige ce qui est faux, supprime ce qui ne sert plus.",
+    "memoryTypes": {
+      "user": "Toi",
+      "feedback": "Consigne",
+      "project": "Projet",
+      "reference": "Référence"
+    },
+    "edit": "Modifier",
+    "save": "Enregistrer",
+    "remove": "Supprimer",
+    "confirmRemove": "Supprimer pour de bon"
   },
   "releaseView": {
     "done": "Faite",

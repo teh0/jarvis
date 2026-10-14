@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Usage, PickedFolder, FolderNode, ScreenRequest } from '../shared/types.js'
+import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, PickedFolder, FolderNode, ScreenRequest } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
@@ -268,6 +268,10 @@ const atelier = {
     answer: (id: number, value: string | null): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answer', id, value),
   },
   /** A project's decisions (ADRs) and its glossary, for its page. */
+  /** A project's memory: what its sessions learnt, as Claude Code keeps it. */
+  memories: (project: string): Promise<Memory[]> => ipcRenderer.invoke('memory:list', project),
+  writeMemory: (project: string, file: string, text: string): Promise<boolean> => ipcRenderer.invoke('memory:write', project, file, text),
+  removeMemory: (project: string, file: string): Promise<boolean> => ipcRenderer.invoke('memory:remove', project, file),
   decisions: (project: string): Promise<{ file: string; number: number; title: string; status: string; body: string }[]> =>
     ipcRenderer.invoke('decisions:list', project),
   glossary: (project: string): Promise<{ file: string; text: string } | null> => ipcRenderer.invoke('glossary:read', project),
