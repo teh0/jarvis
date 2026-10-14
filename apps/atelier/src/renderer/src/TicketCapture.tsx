@@ -13,7 +13,6 @@ import {
   Clipboard,
   EyeOff,
   FolderOpen,
-  GitBranch,
   Globe,
   Maximize2,
   MoreHorizontal,
@@ -1110,6 +1109,23 @@ export default function TicketCapture({
         <Ident className="text-ui" title={t('ticketCapture.header.ticketId')}>
           {shortId(project?.name ?? onResume.project.split('/').pop() ?? '', ticketNumber)}
         </Ident>
+        {/* Its state, the one fact kept beside the title (Theo, 2026-10-14); the rest is in the panel. */}
+        {pr ? (
+          <span className="flex shrink-0 items-center gap-2">
+            <StateLabel state={prStateOf(pr.state).state} label={prStateOf(pr.state).word} />
+            <a
+              href={pr.url}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 font-mono text-note text-foreground hover:underline"
+              title={t('ticketCapture.pr.openOnGithub', { url: pr.url })}
+            >
+              <GitPullRequest className="size-3 text-trait" aria-hidden />#{pr.number}
+            </a>
+          </span>
+        ) : (
+          <StateLabel state={boardState?.state ?? 'todo'} />
+        )}
         <h1 className="min-w-0 flex-1 truncate text-page font-medium" title={title}>
           {title.trim() || <span className="text-muted-foreground">{m.hint}</span>}
         </h1>
@@ -1138,76 +1154,49 @@ export default function TicketCapture({
           {workDir && <OpenMenu path={workDir} />}
         </div>
       </div>
-      {/* The facts row: the board state, the type, the project, the branch,
-          the progress, then the figures when they exist. One line, like a
-          GitHub PR's subtitle. */}
-      <div className="flex h-7 min-w-0 items-center gap-3 overflow-hidden pb-1 pl-[46px] pr-4 text-note text-muted-foreground">
-        {pr ? (
-          /* Shipped: the ticket has left the columns, what counts is the PR's
-             state, reread from GitHub. The number opens the PR in the browser. */
-          <>
-            <StateLabel state={prStateOf(pr.state).state} label={prStateOf(pr.state).word} />
-            <a
-              href={pr.url}
-              target="_blank"
-              rel="noreferrer"
-              className="flex shrink-0 items-center gap-1 font-mono text-foreground hover:underline"
-              title={t('ticketCapture.pr.openOnGithub', { url: pr.url })}
-            >
-              <GitPullRequest className="size-3 text-trait" aria-hidden />#{pr.number}
-            </a>
-          </>
-        ) : (
-          <StateLabel state={boardState?.state ?? 'todo'} />
-        )}
-        <TypeMenu
-          type={type}
-          initial={onResume.type}
-          onChange={(t) => {
-            if (!id || t === type) return
-            setType(t)
-            void window.atelier.setTicketType(id, t)
-          }}
-        />
-        {project && (
-          <span className="shrink-0 truncate" title={project.slug}>
-            {project.name}
-          </span>
-        )}
-        {worktree?.branch && (
-          <span className="flex min-w-0 items-center gap-0.5">
-            <GitBranch className="size-3 shrink-0 text-trait" aria-hidden />
-            <Copyable text={worktree.branch} className="max-w-[320px]" />
-          </span>
-        )}
-        {boardState?.progress && <StageProgress p={boardState.progress} />}
-        {stats.length > 0 && <span className="h-3 w-px shrink-0 bg-border" aria-hidden />}
-        {stats.map((c, i) => (
-          <span key={c.key} className="flex shrink-0 items-center gap-2">
-            {i > 0 && (
-              <span className="text-trait" aria-hidden>
-                ·
-              </span>
-            )}
-            <span className="font-mono tabular-nums" title={c.title}>
-              {c.content}
-            </span>
-          </span>
-        ))}
-      </div>
     </header>
   )
 
   /**
    * The properties panel, on the right (the top bar's button collapses it).
-   * What the header does not say, and nothing it does say: the sessions and
-   * their access, the subagents, the base, the worktree. The ticket's stage is
-   * in the header (the progress), the session's name in its tab, the repo in the
-   * project's tooltip. Linear style: grey label, value, mono for the machine.
+   * The header keeps the number, the state and the title; everything else is
+   * here: the ticket (type, project, progress, time, cost), its sessions, its
+   * mockup, its repository (branch, commits, diff, base, worktree). Linear
+   * style: grey label, value, mono for the machine.
    */
 
   const propertiesPanel = rightPanel ? (
     <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-surface-panneau">
+      <PropertyGroup title={t('ticketCapture.properties.ticket')}>
+        <Property name={t('ticketCapture.properties.type')}>
+          <TypeMenu
+            type={type}
+            initial={onResume.type}
+            onChange={(next) => {
+              if (!id || next === type) return
+              setType(next)
+              void window.atelier.setTicketType(id, next)
+            }}
+          />
+        </Property>
+        {project && (
+          <Property name={t('ticketCapture.properties.project')} title={project.slug}>
+            {project.name}
+          </Property>
+        )}
+        {boardState?.progress && (
+          <Property name={t('ticketCapture.properties.progress')}>
+            <StageProgress p={boardState.progress} />
+          </Property>
+        )}
+        {stats
+          .filter((c) => c.key === 'duree' || c.key === 'cout')
+          .map((c) => (
+            <Property key={c.key} name={c.key === 'duree' ? t('ticketCapture.properties.duration') : t('ticketCapture.properties.cost')} mono title={c.title}>
+              {c.content}
+            </Property>
+          ))}
+      </PropertyGroup>
       <PropertyGroup title={t('ticketCapture.properties.sessions')}>
         {([CLEANUP, TICKET] as SessionPhase[]).map((p) => {
           const openable = p === TICKET ? hasTicketSession : phase === 'raw' || hasSession(p)
@@ -1259,6 +1248,18 @@ export default function TicketCapture({
         </Property>
       </PropertyGroup>
       <PropertyGroup title={t('ticketCapture.properties.repository')}>
+        {worktree?.branch && (
+          <Property name={t('ticketCapture.properties.branch')} mono title={worktree.branch}>
+            <Copyable text={worktree.branch} className="-mx-1" />
+          </Property>
+        )}
+        {stats
+          .filter((c) => c.key === 'commits' || c.key === 'diff')
+          .map((c) => (
+            <Property key={c.key} name={c.key === 'commits' ? t('ticketCapture.properties.commits') : t('ticketCapture.properties.diff')} mono title={c.title}>
+              {c.content}
+            </Property>
+          ))}
         {branchInfo && (
           <Property name={t('ticketCapture.properties.base')} mono>
             {branchInfo.base}

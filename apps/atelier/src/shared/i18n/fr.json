@@ -97,7 +97,16 @@
       "repository": "Dépôt",
       "base": "Base",
       "worktree": "Worktree",
-      "error": "Erreur"
+      "error": "Erreur",
+      "ticket": "Ticket",
+      "type": "Type",
+      "project": "Projet",
+      "progress": "Avancement",
+      "duration": "Durée",
+      "cost": "Coût",
+      "branch": "Branche",
+      "commits": "Commits",
+      "diff": "Lignes"
     },
     "notice": {
       "stopped": "La session s’est arrêtée.",

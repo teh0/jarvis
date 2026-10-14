@@ -227,9 +227,10 @@ il n'y en a jamais deux.
 **Panneau de propriétés** — `<GroupeProprietes titre>` / `<Propriete nom mono>`, façon Linear :
 libellé gris 12 px (92 px de large), valeur 13 px, lignes de 28 px, groupes séparés d'un filet,
 mono pour chemins, branches et hashs. Le bouton du panneau droit de la barre du haut le replie.
-**Une information, un endroit par écran** : le panneau ne répète ni l'en-tête (étape, projet,
-chiffres) ni les onglets de session (nom du workflow) ; il garde les sessions et leur accès, les
-sous-agents, la base, le dossier de travail, l'identifiant de session.
+**Une information, un endroit par écran** : l'en-tête d'un ticket ne porte que son numéro, son état
+et son titre, puis les actions (Theo, 2026-10-14) ; tout le reste est dans le panneau — **Ticket**
+(type, projet, avancement, durée, coût), **Sessions** (leur accès, les sous-agents), **Maquette**,
+**Dépôt** (branche, commits, lignes, base, dossier de travail, identifiant de session).
 
 **Copiable** — `<Copiable texte />` : un identifiant mono qu'un clic copie ; l'icône de copie
 n'apparaît qu'au survol, « Copié » remplace le texte une seconde.
@@ -540,7 +541,7 @@ sous-niveau. L'ouverture à une ligne passe par le binaire de chaque éditeur (`
 `cursor -g`, `zed f:l`, `webstorm --line`, `xed --line` ; `shared/editors.ts`), sinon le fichier
 s'ouvre seul.
 
-**Jetons** — l'en-tête d'un ticket dit le **total consommé** par la session du workflow,
+**Jetons** — la jauge sous la session dit le **total consommé** par la session du ticket,
 sous-agents compris : entrée neuve, mise en cache et sortie, chaque message compté une fois
 (`transcript.consommation`). Les relectures du cache sont dans l'info-bulle, à part : chaque tour
 relit tout le contexte, et les compter ferait d'une heure de travail des millions qui ne disent
