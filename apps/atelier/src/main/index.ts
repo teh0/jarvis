@@ -895,7 +895,7 @@ app.whenReady().then(() => {
       tools: JARVIS_TOOLS.split(','),
       model: sessionAgents()[d.job.kind].model,
       effort: sessionAgents()[d.job.kind].effort,
-      settingsPath: draft.settingsFile(d.folderId, true, d.job.kind),
+      settingsPath: draft.settingsFile(d.folderId, true, d.job.kind, transcript.projectMemoryDir(d.project)),
       // The source of trust is the repo, not the machine: a project gets the servers it
       // declares, and ours. Measured on 2026-10-07: the system prompt drops from 31,131 to
       // 16,542 tokens, a turn from $0.22 to $0.04.

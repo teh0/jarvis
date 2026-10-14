@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fillPoints, lastText, spellsIn, sumUsage, windowSizeOf } from './transcript.js'
+import { claudeProjectDir, fillPoints, lastText, projectMemoryDir, spellsIn, sumUsage, windowSizeOf } from './transcript.js'
 
 const line = (id: string, u: Record<string, number>): string =>
   JSON.stringify({ type: 'assistant', message: { id, usage: u } })
@@ -76,5 +76,12 @@ describe('fillPoints: the main session\'s window over time', () => {
       { at: 't3', filled: 150 },
       { at: 't4', filled: 80 },
     ])
+  })
+})
+
+describe("a project's memory", () => {
+  it('is the one Claude Code keeps for the project folder, named as Claude Code names it', () => {
+    expect(claudeProjectDir('/Users/t/.jarvis-dev/worktrees/basta/release-3').endsWith('/.claude/projects/-Users-t--jarvis-dev-worktrees-basta-release-3')).toBe(true)
+    expect(projectMemoryDir('/Users/t/Sites/clients/basta/basta').endsWith('/.claude/projects/-Users-t-Sites-clients-basta-basta/memory')).toBe(true)
   })
 })

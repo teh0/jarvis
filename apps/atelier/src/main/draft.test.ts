@@ -55,6 +55,11 @@ describe('the session settings', () => {
     expect(settings(true).attribution).toEqual({ commit: '', pr: '' })
   })
 
+  it("a Jarvis session reads and writes its project's memory, wherever it works", () => {
+    expect(JSON.parse(readFileSync(settingsFile('t2', true, 'ticket', '/m/basta'), 'utf8')).autoMemoryDirectory).toBe('/m/basta')
+    expect(JSON.parse(readFileSync(settingsFile('t2', false), 'utf8')).autoMemoryDirectory).toBeUndefined()
+  })
+
   it('no session gets a write hook anymore', () => {
     const settings = (writes: boolean) => JSON.parse(readFileSync(settingsFile('t2', writes), 'utf8'))
     expect(settings(false).hooks.PostToolUse).toBeUndefined()

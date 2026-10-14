@@ -149,7 +149,7 @@ export const AFTER_COMPACT = [
 
 const afterCompactFile = (id: string): string => join(folderOf(id), 'after-compact.md')
 
-export function settingsFile(id: string, writes = false, suffix = ''): string {
+export function settingsFile(id: string, writes = false, suffix = '', memory = ''): string {
   if (suffix === 'ticket') writeFileSync(afterCompactFile(id), `${AFTER_COMPACT}\n`, 'utf8')
   // One file per session when needed: the ticket session keeps its own, with
   // its after-compaction note.
@@ -168,6 +168,9 @@ export function settingsFile(id: string, writes = false, suffix = ''): string {
       // The client's repo never names the tool: no « Co-Authored-By: Claude », no « Generated with
       // Claude Code », in a commit or a PR (Theo, 2026-10-13).
       attribution: { commit: '', pr: '' },
+      // One memory per project (Theo, 2026-10-14): a ticket's worktree, a release's folder and a
+      // discussion all read and write the memory of the project's own folder, not one each.
+      ...(memory ? { autoMemoryDirectory: memory } : {}),
       // The `AskUserQuestion` call is diverted to the UI. The timeout is long
       // because it waits for a human; past it, the hook hands back control and
       // the question shows in the terminal.
