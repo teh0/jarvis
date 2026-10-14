@@ -578,10 +578,6 @@
    Les animations disent ce que fait l'IA : elle lit, elle écrit, elle vérifie. Jamais pour décorer. */
 .mep-enter { animation: mep-enter .55s cubic-bezier(.22,1,.36,1) both; }
 @keyframes mep-enter { from { opacity: 0; transform: translateX(28px); filter: blur(6px); } }
-.mep-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--etat-actif); animation: mep-pulse 1.6s infinite; }
-.mep-pulse.mep-ask { background: var(--etat-attention); }
-.mep-pulse.mep-idle { background: var(--etat-neutre); animation: none; }
-@keyframes mep-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklch, currentColor 0%, var(--etat-actif)); } 70% { box-shadow: 0 0 0 7px transparent; } }
 @media (prefers-reduced-motion: reduce) {
   [class*="mep-"], [class*="mep-"]::before, [class*="mep-"]::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

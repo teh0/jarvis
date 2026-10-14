@@ -29,7 +29,7 @@ describe('the chat, from transcript or live records', () => {
   })
 
   it("hides what nobody typed, and never shows a record twice", () => {
-    const s = chatOf([you('<system-reminder>x</system-reminder>'), { ...you('hello', 'u1'), isMeta: true }, you('salut', 'u2'), you('salut', 'u2')])
+    const s = chatOf([you('<system-reminder>x</system-reminder>'), you('Load the jarvis:setup skill and run it on this project.'), { ...you('hello', 'u1'), isMeta: true }, you('salut', 'u2'), you('salut', 'u2')])
     expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'salut' })])
   })
 

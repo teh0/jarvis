@@ -90,6 +90,8 @@ const QUIET = ['ToolSearch', 'TaskList', 'TaskGet']
 
 /** Text Claude Code writes as the user without anyone typing it. */
 const NOT_SAID = /^\s*(<command-|<local-command|<task-notification>|<system-reminder>|<bash-|Caveat:|\[Request interrupted)/
+/** The words Jarvis opens a session with (main/jarvis.ts, the setup's revision): its, not the person's. */
+const KICKOFF = /Load the jarvis:\w+ skill|Lance le skill jarvis:\w+/
 
 const AGENT_TOOLS = ['Agent', 'Task']
 const isAsk = (name: string): boolean => name === 'AskUserQuestion' || /__ask$/.test(name)
@@ -256,7 +258,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       const said = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content)
       const images = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'image').length : 0
       if (r.parent_tool_use_id) return s
-      if ((said.trim() && !NOT_SAID.test(said)) || images > 0) s.items.push({ kind: 'you', id: nextId(), text: said.trim(), images })
+      if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images > 0) s.items.push({ kind: 'you', id: nextId(), text: said.trim(), images })
       if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(), text: 'interrupted', tone: 'info' })
       return s
     }

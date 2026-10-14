@@ -271,15 +271,17 @@
       "none": "rien à voir"
     },
     "map": {
-      "empty": "Jarvis dessine ici le projet au fil de tes réponses.",
-      "active": "en cours",
-      "stakes": "Les enjeux",
-      "stakesAside": "ce qui décide de la technique",
-      "parts": "Les parties",
-      "partsEmpty": "Elles apparaissent quand la technique se décide",
-      "repo": "Le dépôt",
-      "todo": "À compléter",
-      "todoAside": "personne ne sait encore"
+      "title": "Le projet",
+      "empty": "Jarvis remplit ce panneau au fil de tes réponses.",
+      "product": "Produit",
+      "name": "Nom",
+      "pitch": "En une phrase",
+      "audience": "Pour qui",
+      "source": "Lu dans",
+      "stakes": "Enjeux",
+      "parts": "Parties",
+      "structure": "Structure",
+      "todo": "À compléter"
     }
   },
   "projectPiece": {

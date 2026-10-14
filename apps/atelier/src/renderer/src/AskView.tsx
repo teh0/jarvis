@@ -195,14 +195,14 @@ export function AskView({
                 aria-checked={picked}
                 onClick={pick}
                 className={cn(
-                  'flex min-w-0 flex-col gap-2.5 rounded-lg border p-3.5 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5',
+                  'flex min-w-0 flex-col gap-2.5 rounded-lg border p-3.5 text-left transition-colors',
                   picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="flex items-center -space-x-1.5">
                     {(o.stacks ?? []).map((st) => (
-                      <span key={st} className="flex size-10 items-center justify-center rounded-lg border bg-background shadow-sm">
+                      <span key={st} className="flex size-10 items-center justify-center rounded-md border bg-background">
                         <StackLogo stack={st} size={22} />
                       </span>
                     ))}
