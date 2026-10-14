@@ -114,6 +114,44 @@ export async function availableModels(): Promise<ModelChoice[]> {
   }
 }
 
+/** One window of the Claude plan, as the usage endpoint gives it (`/usage`): its share used, when it resets. */
+export type PlanWindow = { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }
+
+let plan: { at: number; list: PlanWindow[] } | null = null
+
+/**
+ * The Claude plan's windows — the session's five hours, the week, a model's own week (Fable) — for
+ * the footer (Theo, 2026-10-14, after Orca). Read through the SDK, the way `/usage` reads them, without
+ * Jarvis touching the account's token; kept a minute. EXPERIMENTAL in the SDK: a failure gives the last
+ * reading, or nothing.
+ */
+export async function planUsage(): Promise<PlanWindow[]> {
+  if (plan && Date.now() - plan.at < 60_000) return plan.list
+  const bin = claudePath()
+  const silent: AsyncIterable<SDKUserMessage> = { async *[Symbol.asyncIterator]() { await new Promise(() => {}) } }
+  const q = query({ prompt: silent, options: { cwd: process.env.HOME, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) } })
+  try {
+    // Its declared type lags what it sends: the server's rows (`limits`) are read as they come.
+    type Row = { kind: string; percent: number; resets_at: string | null; severity: string; scope?: { model?: { display_name: string } | null; surface?: { display_name: string } | null } | null }
+    const u = (await q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true })) as unknown as {
+      rate_limits?: { limits?: Row[] | null } | null
+    }
+    const list = (u.rate_limits?.limits ?? []).map((l) => ({
+      kind: l.kind,
+      label: l.scope?.model?.display_name ?? l.scope?.surface?.display_name ?? l.kind,
+      percent: l.percent,
+      resetsAt: l.resets_at,
+      severity: l.severity,
+    }))
+    plan = { at: Date.now(), list }
+    return list
+  } catch {
+    return plan?.list ?? []
+  } finally {
+    q.close()
+  }
+}
+
 /** Register a chat. Nothing runs until its first message. */
 export function open(key: string, spec: ChatSpec, onRecord: (r: ChatRecord) => void, onExit: () => void): void {
   const was = live.get(key)

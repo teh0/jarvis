@@ -1739,8 +1739,6 @@
     "seeAll": "Tout voir",
     "releaseTickets_one": "{{count}} ticket",
     "releaseTickets_other": "{{count}} tickets",
-    "memory": "Mémorisé récemment",
-    "memoryEmpty": "Rien de mémorisé pour l'instant.",
     "discussions": "Discussions récentes",
     "discussionsEmpty": "Aucune discussion pour l'instant.",
     "ago": {
@@ -1753,5 +1751,17 @@
       "days_other": "il y a {{count}} j"
     },
     "today": "auj."
+  },
+  "footer": {
+    "planTitle": "Ton forfait Claude : ce qui est utilisé de chaque fenêtre, et quand elle repart à zéro",
+    "planUnavailable": "forfait indisponible",
+    "windowTitle": "{{name}} : {{percent}} % utilisé, repart à zéro dans {{reset}}",
+    "session": "Session",
+    "week": "Semaine",
+    "sessions_one": "session",
+    "sessions_other": "sessions",
+    "sessionsTitle": "Les sessions de Jarvis ouvertes en ce moment",
+    "memoryTitle": "La mémoire vive de Jarvis et de ses sessions Claude",
+    "versionTitle": "La version de Jarvis qui tourne, et le commit dont elle est construite"
   }
 }

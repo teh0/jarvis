@@ -4,6 +4,7 @@ import { BoardSummaryBadge } from '@/components/design/boardSummary'
 import type { BoardSummary } from '../../shared/board'
 import AppSidebar, { type Page } from './AppSidebar'
 import Home from './Home'
+import Footer from './Footer'
 import { Releases } from './Release'
 import { PageContainer } from '@/components/design/page'
 import { ThemeToggle } from '@/components/theme'
@@ -524,6 +525,8 @@ export default function App(): React.JSX.Element {
           </SidebarProvider>
         )}
       </div>
+
+      <Footer />
 
       <Toaster />
 

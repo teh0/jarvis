@@ -393,6 +393,9 @@ const atelier = {
   },
   /** Remove them: what was freed, and how many stayed (uncommitted work). */
   purge: (): Promise<{ count: number; bytes: number; kept: number }> => ipcRenderer.invoke('purge:run'),
+  /** The footer: the Claude plan's windows, the sessions at work, the memory Jarvis holds. */
+  footer: (): Promise<{ plan: { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }[]; sessions: number; memoryBytes: number; version: string; commit: string }> =>
+    ipcRenderer.invoke('footer:read'),
   /** The home page: every project's work in one read. */
   home: (): Promise<HomeData> => ipcRenderer.invoke('home:read'),
   /** A capture just taken (macOS's screenshot folder): offered to the conversation. */

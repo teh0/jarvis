@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
 import { join, extname, basename } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
@@ -2756,8 +2757,36 @@ app.whenReady().then(() => {
   })
   /**
    * The home page (shared/home.ts): every project's work in one read — tickets with their weight,
-   * releases, what waits on you, discussions, the last fortnight's activity, what was remembered.
+   * releases, what waits on you, discussions, the last fortnight's activity.
    */
+  /**
+   * The footer (Theo, 2026-10-14, after Orca): the Claude plan's windows, the sessions at work, and
+   * the memory Jarvis and its sessions hold — itself and every process it started.
+   */
+  ipcMain.handle('footer:read', async () => {
+    const working = sessions.alive().length
+    let rss = 0
+    try {
+      const rows = execFileSync('ps', ['-A', '-o', 'pid=,ppid=,rss='], { encoding: 'utf8' })
+        .split('\n')
+        .map((l) => l.trim().split(/\s+/).map(Number))
+        .filter((r) => r.length === 3 && !r.some(Number.isNaN))
+      const kids = new Map<number, number[]>()
+      for (const [pid, ppid] of rows) kids.set(ppid, [...(kids.get(ppid) ?? []), pid])
+      const size = new Map(rows.map(([pid, , kb]) => [pid, kb]))
+      const walk = (pid: number): void => {
+        rss += (size.get(pid) ?? 0) * 1024
+        for (const k of kids.get(pid) ?? []) walk(k)
+      }
+      walk(process.pid)
+    } catch {
+      /* no ps: no figure */
+    }
+    // Which Jarvis this is: its version, and the commit it was built from when known (a dev build: none).
+    const c = updateState.current
+    return { plan: await chat.planUsage(), sessions: working, memoryBytes: rss, version: c.version, commit: c.commit.slice(0, 7) }
+  })
+
   ipcMain.handle('home:read', (): HomeData => {
     const aliveKeys = new Set(sessions.alive())
     const shipped = new Set(releases.shippedTickets())
@@ -2831,20 +2860,6 @@ app.whenReady().then(() => {
       sessionsRead.map((x) => transcript.transcriptPath(x)).filter((x): x is string => !!x),
       since,
     )
-    const memoryOf = projects.map((p) => {
-      const dir = transcript.projectMemoryDir(p.path)
-      const stamps = memory.memoryStamps(dir)
-      const list = memory.readMemories(dir)
-      return {
-        project: p.path,
-        projectName: p.name,
-        count: list.length,
-        recent: list
-          .map((m) => ({ text: m.description || m.name, at: stamps.get(m.file) ?? 0 }))
-          .sort((a, b) => b.at - a.at)
-          .slice(0, 4),
-      }
-    })
     return {
       tickets,
       releases: allReleases.map((l) => ({
@@ -2861,7 +2876,6 @@ app.whenReady().then(() => {
       waiting,
       discussions: discussions.slice(0, 8),
       activity,
-      memory: memoryOf,
     }
   })
 

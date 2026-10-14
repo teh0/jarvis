@@ -652,9 +652,15 @@ chose ; En cours ; Livrés · 7 j ; Délai médian demande → prod ; Tokens et 
 à gauche : À toi ; Quand Jarvis travaille (14 jours × 24 h, une teinte en cinq pas, survol = jour,
 heure, nombre) ; Le poids de chaque ticket (une barre, sa session en encre, ses sous-agents en
 encre claire) ; Le chemin de chaque ticket (de la demande à la prod sur 7 jours). À droite :
-Discussions récentes (en tête), En cours, Livraisons, Mémorisé récemment. Chaque ligne mène là où ça se traite :
+Discussions récentes (en tête), En cours, Livraisons (avec le logo du projet). Chaque ligne mène là où ça se traite :
 rien ici n'est un second board. La palette des phases ne sert pas à distinguer des séries (elle
 échoue au contrôle daltonien) : les graphiques s'en passent.
+
+**Pied de page** — le long du bas de la fenêtre (d'après Orca), 32 px : à gauche le forfait Claude
+(logo Claude) — Session, Semaine, et la semaine d'un modèle (Fable) —, chacun une mini-jauge, son
+pourcentage et le temps avant sa remise à zéro, colorés comme le serveur les classe (normal, attention,
+critique) ; à droite les sessions ouvertes, la mémoire vive de Jarvis et de ses sessions, et la
+version de Jarvis avec son commit. Lu toutes les 10 s ; le forfait, toutes les minutes, par le SDK.
 
 ## Rédaction
 

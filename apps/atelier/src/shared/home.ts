@@ -36,5 +36,4 @@ export type HomeData = {
   discussions: { session: string; project: string; projectName: string; title: string; updatedAt: string; alive: boolean }[]
   /** Jarvis's answers by « YYYY-MM-DD|hour », over the last fourteen days */
   activity: Record<string, number>
-  memory: { project: string; projectName: string; count: number; recent: { text: string; at: number }[] }[]
 }

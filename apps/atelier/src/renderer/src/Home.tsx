@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, BookmarkCheck, MessagesSquare, Plus, Rocket } from 'lucide-react'
+import { ArrowRight, MessagesSquare, Plus, Rocket } from 'lucide-react'
 import { cn } from 'cn'
 import type { HomeData, HomeTicket } from '../../shared/home'
 import { formatDuration, formatTokens, shortId } from '../../shared/format'
@@ -155,23 +155,6 @@ export default function Home({
               )}
             </Card>
 
-            <Card title={t('home.memory')} count={d.memory.reduce((n, m) => n + m.count, 0)}>
-              {d.memory.every((m) => m.count === 0) ? (
-                <Empty icon="pending" text={t('home.memoryEmpty')} />
-              ) : (
-                d.memory
-                  .filter((m) => m.count > 0)
-                  .flatMap((m) =>
-                    m.recent.map((r) => (
-                      <div key={`${m.project}:${r.text}`} className="flex items-start gap-2.5 px-3 py-2">
-                        <BookmarkCheck className="mt-[3px] size-3.5 shrink-0 text-muted-foreground" />
-                        <span className="min-w-0 flex-1 text-ui leading-snug">{r.text}</span>
-                        <span className="shrink-0 text-note text-muted-foreground">{m.projectName}</span>
-                      </div>
-                    )),
-                  )
-              )}
-            </Card>
 
           </div>
         </div>
