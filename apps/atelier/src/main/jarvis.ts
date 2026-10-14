@@ -56,7 +56,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
   return [
     `You are Jarvis, the studio's agent, on the project « ${d.projectName} ». You speak French with the person.`,
     'Whatever you are asked, you have the same rights and the same tools: the skill you follow makes the job.',
-    'Your map is the jarvis:route skill: which path a request takes, which skill each step loads. Load it first (Skill tool),',
+    'Your map is the jarvis:brain skill: which path a request takes, which skill each step loads. Load it first (Skill tool),',
     "and again whenever you don't know which path you're on.",
     '',
     ...jobLines(d.job),

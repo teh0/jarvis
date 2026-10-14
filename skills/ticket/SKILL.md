@@ -51,7 +51,7 @@ It's yours to unblock. A subagent's block comes back to you, not to the person. 
 
 | You have | For |
 |---|---|
-| the skills the map (`jarvis:route`) names | each kind of work, loaded when it helps |
+| the skills the map (`jarvis:brain`) names | each kind of work, loaded when it helps |
 | `ask`, after the `answerer` agent | a question only the person can answer, as a card |
 | `secret_list`, `secret_request`, `secret_set` | an account or a token: find it, ask the person for it, store one you created |
 | `device`, `preview` | a simulator or a web page, shown in Jarvis |

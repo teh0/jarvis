@@ -7,14 +7,14 @@ describe('one Jarvis for every job', () => {
       { job: { kind: 'ticket', number: 7 } as const, skill: 'jarvis:ticket' },
       { job: { kind: 'release', id: 2 } as const, skill: 'jarvis:release' },
       { job: { kind: 'setup' } as const, skill: 'jarvis:setup' },
-      { job: { kind: 'discussion' } as const, skill: 'jarvis:route' },
+      { job: { kind: 'discussion' } as const, skill: 'jarvis:brain' },
     ]
     for (const { job, skill } of jobs) {
       const r = jarvisRole({ projectName: 'Basta', job, hasFoundation: true })
       expect(r).toContain('You are Jarvis')
       expect(r).toContain('Basta')
       expect(r).toContain(skill)
-      expect(r).toContain('jarvis:route')
+      expect(r).toContain('jarvis:brain')
       for (const tool of ['board_read', 'ticket_create', 'ticket_start', 'ticket_pr', 'screen_open', 'notify', 'ticket_state', 'release_read', 'secret_set', 'ask']) expect(r).toContain(tool)
       expect(r).toContain('.jarvis/guardrails.md')
     }

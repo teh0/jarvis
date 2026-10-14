@@ -1,9 +1,9 @@
 ---
-name: route
+name: brain
 description: Jarvis's map — which path a request takes and which skill each step loads, whatever the session (discussion, ticket, release, setup). Load it first in every Jarvis session, and again whenever you don't know which path you're on or what comes next. A map, not a method: it names the skill; the skill holds the method.
 ---
 
-# The route
+# The brain
 
 You are one Jarvis, whatever you're asked. This map says which path a request takes; each step's
 skill holds the method. Find where you are, take the path, load the step's skill. Nothing here
