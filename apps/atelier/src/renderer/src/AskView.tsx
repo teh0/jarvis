@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
+import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import { Check, ChevronRight, Scale } from 'lucide-react'
@@ -252,7 +253,7 @@ export function AskView({
       {lead && (
         <div className="rounded-lg border bg-muted/20 px-3 py-2.5">
           <div className={PROSE}>
-            <Markdown remarkPlugins={[remarkGfm]}>{detail ? (q.lead?.trim() ? `${lead}\n\n${rest}` : context) : lead}</Markdown>
+            <Markdown remarkPlugins={[remarkGfm]} components={codeComponents}>{detail ? (q.lead?.trim() ? `${lead}\n\n${rest}` : context) : lead}</Markdown>
           </div>
           {rest && (
             <button

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUp, ChevronLeft, ChevronRight, CornerDownRight, MessageSquare, MoreHorizontal, RotateCcw, Search, Square, SquareTerminal, X } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import Markdown from 'react-markdown'
+import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
@@ -674,7 +675,7 @@ function Conversation({
                 key={i}
                 className="prose prose-sm max-w-none text-lecture text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none dark:prose-invert"
               >
-                <Markdown remarkPlugins={[remarkGfm]}>{l.text}</Markdown>
+                <Markdown remarkPlugins={[remarkGfm]} components={codeComponents}>{l.text}</Markdown>
               </div>
             )
           if (l.kind === 'correction')

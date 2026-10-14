@@ -381,6 +381,12 @@ seul, « Lire le détail » pour le reste (un bloc de code y défile en lui-mêm
 autrement » ouvre un champ libre. À droite, « Plus tard » (`Esc`, la fenêtre) ou « Passer » (le
 fil : prend la recommandation), puis « Retenir cette réponse ⌘↵ ».
 
+**Bloc de code** — `components/design/code.tsx`, dans tout le Markdown que Jarvis affiche (chat,
+questions, plan, création) : coloré comme dans un éditeur par Shiki (grammaires de VS Code, thèmes
+GitHub clair et sombre selon le thème de Jarvis), dans notre cadre — fond `muted`, filet, 6 px
+d'arrondi, mono 12 px ; une ligne trop longue défile dans le bloc, jamais la page. Sans langage
+nommé, le bloc reste en mono sans couleur.
+
 **Lien dans un terminal** — `Terminal.tsx`. Un clic sur une adresse web (lien de Claude Code ou
 texte brut) ouvre une petite carte au pointeur, façon Orca : l'adresse en mono (copiable), puis
 « Navigateur système » (⌘ clic) et « Navigateur de Jarvis » (⇧⌘ clic) là où l'écran en a un — sur un

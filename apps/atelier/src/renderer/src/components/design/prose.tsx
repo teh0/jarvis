@@ -1,4 +1,5 @@
 import Markdown from 'react-markdown'
+import { codeComponents } from './code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 
@@ -14,7 +15,7 @@ export function Prose({ text, className }: { text: string; className?: string })
         className,
       )}
     >
-      <Markdown remarkPlugins={[remarkGfm]}>{withBreaks(text)}</Markdown>
+      <Markdown remarkPlugins={[remarkGfm]} components={codeComponents}>{withBreaks(text)}</Markdown>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
+import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
 import { Check, ChevronRight, Eye } from 'lucide-react'
 import { cn } from 'cn'
@@ -12,7 +13,7 @@ import { t } from '../../shared/i18n'
 function Md({ text, className }: { text: string; className?: string }): React.JSX.Element {
   return (
     <div className={cn('doc', className)}>
-      <Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
+      <Markdown remarkPlugins={[remarkGfm]} components={codeComponents}>{text}</Markdown>
     </div>
   )
 }
