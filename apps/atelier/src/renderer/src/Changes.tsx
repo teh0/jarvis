@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, Folder, GitCommitHorizontal, SquareArrowOutUpRight } from 'lucide-react'
 import { cn } from 'cn'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Copyable, RelativeTime } from '@/components/design/misc'
-import type { BranchDiff, ChangedFile } from '../../shared/types'
+import type { BranchDiff, ChangedFile, DiffRange } from '../../shared/types'
 import { openAtLine, useEditors } from './lib/editors'
 import { t } from '../../shared/i18n'
 
@@ -17,7 +17,19 @@ import { t } from '../../shared/i18n'
  * It's for VERIFYING: the plan says what it will touch, this screen says what
  * actually moved, read by `git` — the same truth the agent sees.
  */
-export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
+/** Two commits to compare instead of the branch against its base (a release): read by every file below. */
+const Range = createContext<DiffRange | undefined>(undefined)
+
+export default function Changes({ cwd, range }: { cwd: string; range?: DiffRange }): React.JSX.Element {
+  return (
+    <Range.Provider value={range}>
+      <BranchChanges cwd={cwd} />
+    </Range.Provider>
+  )
+}
+
+function BranchChanges({ cwd }: { cwd: string }): React.JSX.Element {
+  const range = useContext(Range)
   const [d, setD] = useState<BranchDiff | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [picked, setPicked] = useState('')
@@ -44,7 +56,7 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
     if (!cwd) return
     let alive = true
     const read = (): void => {
-      void window.atelier.repoBranchDiff(cwd).then((r) => {
+      void window.atelier.repoBranchDiff(cwd, range).then((r) => {
         if (!alive) return
         setD(r)
         setLoaded(true)
@@ -56,7 +68,7 @@ export default function Changes({ cwd }: { cwd: string }): React.JSX.Element {
       alive = false
       clearInterval(t)
     }
-  }, [cwd])
+  }, [cwd, range?.from, range?.to])
 
   if (!loaded) return <Notice>{t('changes.reading')}</Notice>
   if (!d) return <Notice>{t('changes.noRepo')}</Notice>
@@ -315,12 +327,13 @@ function FileDiffPane({
   source: 'branche' | 'travail'
   unfolded: boolean
 }): React.JSX.Element {
+  const range = useContext(Range)
   const [open, setOpen] = useState(unfolded && f.status !== 'D')
   const dir = f.path.split('/').slice(0, -1).join('/')
   const name = f.path.split('/').pop()
   // The line of the first change, read on demand.
   const openAtFirstChange = async (): Promise<void> => {
-    const r = await window.atelier.repoFileDiff(cwd, f.path, source)
+    const r = await window.atelier.repoFileDiff(cwd, f.path, source, range)
     const firstLine = parseDiff(r.text).find((l) => l.target !== undefined)?.target ?? 1
     void openAtLine(`${cwd}/${f.path}`, firstLine)
   }
@@ -447,10 +460,11 @@ function DiffBlock({
   /** changes when the file moves: we re-read */
   refreshKey: string
 }): React.JSX.Element {
+  const range = useContext(Range)
   const [r, setR] = useState<{ text: string; truncated: boolean } | null>(null)
   useEffect(() => {
     let alive = true
-    void window.atelier.repoFileDiff(cwd, path, source).then((x) => alive && setR(x))
+    void window.atelier.repoFileDiff(cwd, path, source, range).then((x) => alive && setR(x))
     return () => {
       alive = false
     }

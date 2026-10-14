@@ -148,7 +148,7 @@ import {
   githubSlug,
 } from './projects.js'
 import { foundRows, keptScopes, subProjectsRole, type FoundRow } from '../shared/setup.js'
-import type { Project, Scope } from '../shared/types.js'
+import type { DiffRange, Project, Scope } from '../shared/types.js'
 import * as projectIcons from './projectIcon.js'
 import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
@@ -714,9 +714,9 @@ app.whenReady().then(() => {
 
   // ── A repo's state, to check what the agent claims ───────────────────────
   ipcMain.handle('repo:branch', (_e, cwd: string) => repo.branchStats(cwd))
-  ipcMain.handle('repo:branchDiff', (_e, cwd: string) => repo.branchDiff(cwd))
-  ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branche' | 'travail') =>
-    repo.fileDiff(cwd, filePath, from),
+  ipcMain.handle('repo:branchDiff', (_e, cwd: string, range?: DiffRange) => repo.branchDiff(cwd, range))
+  ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branche' | 'travail', range?: DiffRange) =>
+    repo.fileDiff(cwd, filePath, from, range),
   )
 
   /**
@@ -2083,6 +2083,21 @@ app.whenReady().then(() => {
     })),
     shipped: releases.shippedTickets(),
   }))
+
+  /**
+   * What a release brings to main, for its Modifs: its PR's two commits, read in the project's
+   * folder (its own is gone once it's done). Its PR is the one the session declared, or else the
+   * one of its branch, `release/<date>`.
+   */
+  ipcMain.handle('release:diffRange', async (_e, id: number): Promise<{ cwd: string; range: DiffRange } | null> => {
+    const l = releases.release(id)
+    if (!l) return null
+    const p = progressOf(l.progress)
+    const pr = p.pr?.number ?? (await repo.prOfBranch(l.project, p.branch || `release/${l.created_at.slice(0, 10)}`))
+    if (!pr) return null
+    const range = await repo.prRange(l.project, pr)
+    return range ? { cwd: l.project, range } : null
+  })
 
   /** A release, for its view. */
   ipcMain.handle('release:read', (_e, id: number) => {

@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, lstatSync, rmSync, symlinkSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import type { Commit, BranchDiff, ChangedFile } from '../shared/types.js'
+import type { Commit, BranchDiff, ChangedFile, DiffRange } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 
 export type { BranchDiff }
@@ -184,10 +184,11 @@ function countLines(path: string): number {
  * the files they touch, and separately what's lying around uncommitted. Read
  * through `git`, like the rest: the agent's truth.
  */
-export async function branchDiff(cwd: string): Promise<BranchDiff | null> {
+export async function branchDiff(cwd: string, range?: DiffRange): Promise<BranchDiff | null> {
   try {
-    const { base, mergeBase } = await findMergeBase(cwd)
-    const log = (await git(cwd, ['log', '--format=%H%x09%h%x09%cI%x09%s', `${mergeBase}..HEAD`])).trim()
+    const { base, mergeBase } = range ? { base: range.from, mergeBase: range.from } : await findMergeBase(cwd)
+    const head = range?.to ?? 'HEAD'
+    const log = (await git(cwd, ['log', '--format=%H%x09%h%x09%cI%x09%s', `${mergeBase}..${head}`])).trim()
     const commits: Commit[] = log
       ? log.split('\n').map((l) => {
           const [hash, short, date, ...subject] = l.split('\t')
@@ -195,9 +196,11 @@ export async function branchDiff(cwd: string): Promise<BranchDiff | null> {
         })
       : []
     const files = mergeNumstat(
-      await git(cwd, ['diff', '--numstat', '--no-renames', mergeBase, 'HEAD']),
-      await git(cwd, ['diff', '--name-status', '--no-renames', mergeBase, 'HEAD']),
+      await git(cwd, ['diff', '--numstat', '--no-renames', mergeBase, head]),
+      await git(cwd, ['diff', '--name-status', '--no-renames', mergeBase, head]),
     )
+    // Two commits compared: nothing lying around concerns them.
+    if (range) return { base, commits, files, uncommitted: [] }
     const uncommitted = mergeNumstat(
       await git(cwd, ['diff', '--numstat', '--no-renames', 'HEAD']),
       await git(cwd, ['diff', '--name-status', '--no-renames', 'HEAD']),
@@ -225,10 +228,12 @@ export async function fileDiff(
   cwd: string,
   path: string,
   against: 'branche' | 'travail',
+  range?: DiffRange,
 ): Promise<{ text: string; truncated: boolean }> {
   let text = ''
   try {
-    if (against === 'branche') {
+    if (range) text = await git(cwd, ['diff', '--no-renames', range.from, range.to, '--', path])
+    else if (against === 'branche') {
       const { mergeBase } = await findMergeBase(cwd)
       text = await git(cwd, ['diff', '--no-renames', mergeBase, 'HEAD', '--', path])
     } else {
@@ -678,4 +683,32 @@ export async function setupWorktree(cwd: string, path: string, branch: string): 
   const merged = await git(cwd, ['rev-list', '--count', `${base}..${branch}`]).then((n) => n.trim() === '0').catch(() => false)
   if (merged) await git(cwd, ['branch', '-D', branch]).catch(() => undefined)
   await worktree(cwd, path, branch)
+}
+
+/**
+ * What a release PR brings to main, as two commits of the project's folder: merged, main before
+ * it → its merge commit (the tickets' commits come with it); still open, where it left main → its
+ * head. Its commits are fetched first; the folder's files are not touched.
+ */
+export async function prRange(cwd: string, pr: number): Promise<DiffRange | null> {
+  try {
+    const { stdout } = await run('gh', ['pr', 'view', String(pr), '--json', 'mergeCommit,headRefOid,baseRefName'], { cwd })
+    const v = JSON.parse(stdout) as { mergeCommit: { oid: string } | null; headRefOid: string; baseRefName: string }
+    await git(cwd, ['fetch', '-q', 'origin', v.baseRefName, `pull/${pr}/head`])
+    if (v.mergeCommit?.oid) return { from: `${v.mergeCommit.oid}^1`, to: v.mergeCommit.oid }
+    const from = (await git(cwd, ['merge-base', `origin/${v.baseRefName}`, v.headRefOid])).trim()
+    return { from, to: v.headRefOid }
+  } catch {
+    return null
+  }
+}
+
+/** A release's PR found by its branch, for a release that never declared it: `release/<date>`, the latest one. */
+export async function prOfBranch(cwd: string, branch: string): Promise<number | null> {
+  try {
+    const { stdout } = await run('gh', ['pr', 'list', '--state', 'all', '--head', branch, '--json', 'number', '--limit', '1'], { cwd })
+    return (JSON.parse(stdout) as { number: number }[])[0]?.number ?? null
+  } catch {
+    return null
+  }
 }

@@ -25,6 +25,8 @@ import { Prose } from '@/components/design/prose'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { ChevronRight } from 'lucide-react'
 import ChatThread from './ChatThread'
+import Changes from './Changes'
+import type { DiffRange } from '../../shared/types'
 
 type ReleaseView = ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress }
 
@@ -54,7 +56,7 @@ export default function Release({
   onOpenTicket: (t: TicketRow) => void
 }): React.JSX.Element {
   const [l, setL] = useState<ReleaseView | null>(null)
-  const [tab, setTab] = useState<'journey' | 'recap'>('journey')
+  const [tab, setTab] = useState<'journey' | 'changes' | 'recap'>('journey')
   // The part clicked in the drawing: the recap opens on its section.
   const [part, setPart] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
@@ -96,7 +98,8 @@ export default function Release({
   // The drawing — its tickets in its first column, each opening its page —, or, for a release from
   // before release_progress with nothing to draw, its tickets as a list; the recap once written.
   const drawn = l.state === 'running' || l.progress.stage !== ''
-  const shown = tab === 'recap' && l.progress.recap ? 'recap' : 'journey'
+  const tabs: ('journey' | 'changes' | 'recap')[] = ['journey', 'changes', ...(l.progress.recap ? (['recap'] as const) : [])]
+  const shown = tabs.includes(tab) ? tab : 'journey'
   const status: { state: StateName; label: string } =
     l.state === 'done'
       ? { state: 'done', label: t('releaseView.done') }
@@ -132,25 +135,24 @@ export default function Release({
               <Outcome l={l} count={shipping.length} />
             </div>
           )}
-          {l.progress.recap && (
-            <div className="flex h-9 shrink-0 items-end gap-1 px-4 shadow-[inset_0_-1px_0_var(--border)]">
-              {(['journey', 'recap'] as const).map((x) => (
-                <button
-                  key={x}
-                  type="button"
-                  onClick={() => setTab(x)}
-                  className={cn(
-                    'relative flex h-9 items-center rounded-t-md px-3 text-ui hover:bg-accent',
-                    shown === x ? 'font-medium text-foreground' : 'text-muted-foreground',
-                  )}
-                >
-                  {t(`releaseView.tabs.${x}`)}
-                  {shown === x && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" />}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex h-9 shrink-0 items-end gap-1 px-4 shadow-[inset_0_-1px_0_var(--border)]">
+            {tabs.map((x) => (
+              <button
+                key={x}
+                type="button"
+                onClick={() => setTab(x)}
+                className={cn(
+                  'relative flex h-9 items-center rounded-t-md px-3 text-ui hover:bg-accent',
+                  shown === x ? 'font-medium text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                {t(`releaseView.tabs.${x}`)}
+                {shown === x && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" />}
+              </button>
+            ))}
+          </div>
           {shown === 'recap' && <Recap text={l.progress.recap} part={part} />}
+          {shown === 'changes' && <ReleaseChanges id={id} />}
           {shown === 'journey' &&
             (drawn ? (
               <Journey
@@ -505,6 +507,30 @@ function Node({
         </span>
       )}
     </Tag>
+  )
+}
+
+// ── What it brings to main ─────────────────────────────────────────────────
+
+/**
+ * Every ticket's changes at once: the release PR's diff, in the Modifs view a ticket has — main
+ * before it to its merge (or to its head while it's open), read in the project's folder.
+ */
+function ReleaseChanges({ id }: { id: number }): React.JSX.Element {
+  const [d, setD] = useState<{ cwd: string; range: DiffRange } | null | undefined>(undefined)
+  useEffect(() => {
+    let alive = true
+    void window.atelier.releaseDiffRange(id).then((r) => alive && setD(r))
+    return () => {
+      alive = false
+    }
+  }, [id])
+  if (d === undefined) return <p className="p-6 text-ui text-muted-foreground">{t('changes.reading')}</p>
+  if (d === null) return <p className="p-6 text-ui text-muted-foreground">{t('releaseView.noPr')}</p>
+  return (
+    <div className="min-h-0 flex-1">
+      <Changes cwd={d.cwd} range={d.range} />
+    </div>
   )
 }
 

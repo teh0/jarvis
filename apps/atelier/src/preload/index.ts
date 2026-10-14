@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, Usage, PickedFolder, FolderNode, ScreenRequest } from '../shared/types.js'
+import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Usage, PickedFolder, FolderNode, ScreenRequest } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
@@ -299,6 +299,8 @@ const atelier = {
   /** The releases, the latest first: every project's, or one's. */
   releases: (project = ''): Promise<(ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress })[]> =>
     ipcRenderer.invoke('release:list', project),
+  /** What a release brings to main: the folder and the two commits its Modifs compare; null without a PR. */
+  releaseDiffRange: (id: number): Promise<{ cwd: string; range: DiffRange } | null> => ipcRenderer.invoke('release:diffRange', id),
   /** Come back to a release: its session resumed with its whole conversation. */
   resumeRelease: (id: number): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('release:resume', id),
   /** Stop a running release: marked failed, its session cut. */
@@ -453,15 +455,16 @@ const atelier = {
     lastCommitAt: string | null
   } | null> => ipcRenderer.invoke('repo:branch', cwd),
   /** The branch diff, "Files changed" style: commits, files, uncommitted. */
-  repoBranchDiff: (cwd: string): Promise<BranchDiff | null> =>
-    ipcRenderer.invoke('repo:branchDiff', cwd),
+  repoBranchDiff: (cwd: string, range?: DiffRange): Promise<BranchDiff | null> =>
+    ipcRenderer.invoke('repo:branchDiff', cwd, range),
   /** A file's diff, read when it's expanded. */
   repoFileDiff: (
     cwd: string,
     path: string,
     from: 'branche' | 'travail',
+    range?: DiffRange,
   ): Promise<{ text: string; truncated: boolean }> =>
-    ipcRenderer.invoke('repo:fileDiff', cwd, path, from),
+    ipcRenderer.invoke('repo:fileDiff', cwd, path, from, range),
 
   /** Where worktrees go: what's configured, and what applies. */
   worktreesRoot: (): Promise<{ value: string; effective: string }> =>

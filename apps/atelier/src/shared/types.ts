@@ -131,6 +131,9 @@ export type ChangedFile = {
 
 export type Commit = { hash: string; short: string; subject: string; date: string }
 
+/** Two commits to compare, in place of a branch against its base: a release PR, from main before it to its merge. */
+export type DiffRange = { from: string; to: string }
+
 /** What the branch carries since its base: its commits, its files, and what is uncommitted. */
 export type BranchDiff = {
   base: string

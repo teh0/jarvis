@@ -448,9 +448,11 @@
     "failedTitle": "Livraison échouée",
     "tabs": {
       "journey": "Trajet",
+      "changes": "Modifs",
       "recap": "Récap"
     },
-    "shippedTickets": "Tickets livrés"
+    "shippedTickets": "Tickets livrés",
+    "noPr": "Pas encore de PR de release : les modifs apparaissent quand la session l'a ouverte."
   },
   "newTicketDialog": {
     "description": "Titre, description, captures, projet et type. ⌘↵ pour créer.",
