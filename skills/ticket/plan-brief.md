@@ -1,7 +1,7 @@
 # Plan brief
 
-What the ticket's lead sends a fresh subagent, on the **plan** model `ticket_read` gives (Fable by
-default), to plan the ticket — first, or again when the person changes direction. Fill the
+What the ticket's lead sends a fresh subagent, as **`jarvis-plan`** (outside Jarvis: Fable), to
+plan the ticket — first, or again when the person changes direction. Fill the
 brackets.
 
 ```

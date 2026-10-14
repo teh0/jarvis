@@ -65,8 +65,9 @@ coding, say what you tried, and propose a new plan or ask.
 
 ## Fresh subagents
 
-Pointers, not copies: the ticket number, the commit range, a file path. Name the model of its
-phase, as `ticket_read` gives it, and the description: `Plan`, `Relecture`, `Fondation`, `Scénario`
+Pointers, not copies: the ticket number, the commit range, a file path. Send each as its phase's
+subagent type — `jarvis-plan`, `jarvis-code`, `jarvis-review`, `jarvis-demo` — whose model Jarvis
+sets (outside Jarvis, the model each brief names), and the description: `Plan`, `Relecture`, `Fondation`, `Scénario`
 or `Démo`.
 Jarvis shows the phase by the skill each brief loads: keep that line in the brief. Wait for them in
 the same turn.

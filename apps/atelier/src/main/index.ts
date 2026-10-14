@@ -27,9 +27,9 @@ import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../
 import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
 import { planProgress } from '../shared/progress.js'
 import { skillMessages, runCommands } from './route.js'
-import { jarvisRole, jarvisKickoff, JARVIS_TOOLS, JARVIS_MODEL, type JarvisJob } from './jarvis.js'
+import { jarvisRole, jarvisKickoff, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import * as chat from './chat.js'
-import { phaseModelsOf, type PhaseModels } from '../shared/models.js'
+import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
 import { foundationOf, commandsOf } from './foundation.js'
 import { setupState, skip as skipPiece } from './setupView.js'
 import * as secrets from './secrets.js'
@@ -277,6 +277,11 @@ const sessions = {
   /** Its process runs: a chat is open as soon as its screen is, but runs from its first message. */
   running: (key: string): boolean => terminal.alive().includes(key) || chat.isRunning(key),
 }
+
+/** Each phase's agent (Réglages › Agents), defaults included; an older setting held models only. */
+const phaseAgents = (): PhaseAgents => phaseAgentsOf(setting('phaseAgents', '') || setting('phaseModels', ''))
+/** The model and effort of each session Jarvis launches (Réglages › Agents). */
+const sessionAgents = (): SessionAgents => sessionAgentsOf(setting('sessionAgents', ''))
 
 /** Sessions the person moved to the terminal: they stay there until they come back to the chat. */
 const inTerminal = new Set<string>()
@@ -549,15 +554,19 @@ app.whenReady().then(() => {
     value: setting('worktrees', ''),
     effective: worktreesRoot(),
   }))
-  // The model of each phase (Réglages › Modèles). Stored whole, defaults included: the MCP server
-  // reads it as is and hands it to the ticket's session with ticket_read.
-  const phaseModels = (): PhaseModels => phaseModelsOf(setting('phaseModels', ''))
-  setSetting('phaseModels', JSON.stringify(phaseModels()))
-  ipcMain.handle('settings:phaseModels', () => phaseModels())
-  ipcMain.handle('settings:setPhaseModels', (_e, m: Partial<PhaseModels>) => {
-    setSetting('phaseModels', JSON.stringify(phaseModelsOf(JSON.stringify({ ...phaseModels(), ...m }))))
-    return phaseModels()
+  // Each phase's agent (Réglages › Agents): its model and effort, given to the sessions launched next.
+  ipcMain.handle('settings:phaseAgents', () => phaseAgents())
+  ipcMain.handle('settings:setPhaseAgents', (_e, m: Partial<PhaseAgents>) => {
+    setSetting('phaseAgents', JSON.stringify(phaseAgentsOf(JSON.stringify({ ...phaseAgents(), ...m }))))
+    return phaseAgents()
   })
+  ipcMain.handle('settings:sessionAgents', () => sessionAgents())
+  ipcMain.handle('settings:setSessionAgents', (_e, m: Partial<SessionAgents>) => {
+    setSetting('sessionAgents', JSON.stringify(sessionAgentsOf(JSON.stringify({ ...sessionAgents(), ...m }))))
+    return sessionAgents()
+  })
+  /** The models the account offers, as Claude Code lists them. */
+  ipcMain.handle('settings:models', () => chat.availableModels())
   ipcMain.handle('settings:graft', () => setting('graft', ''))
   ipcMain.handle('settings:setGraft', (_e, v: string) => setSetting('graft', v.trim()))
   ipcMain.handle('settings:setWorktrees', (_e, v: string) => {
@@ -883,7 +892,8 @@ app.whenReady().then(() => {
         .join('\n\n'),
       // The same rights for every job. AskUserQuestion: a hook diverts it to the screen.
       tools: JARVIS_TOOLS.split(','),
-      model: JARVIS_MODEL,
+      model: sessionAgents()[d.job.kind].model,
+      effort: sessionAgents()[d.job.kind].effort,
       settingsPath: draft.settingsFile(d.folderId, true, d.job.kind),
       // The source of trust is the repo, not the machine: a project gets the servers it
       // declares, and ours. Measured on 2026-10-07: the system prompt drops from 31,131 to
@@ -896,6 +906,8 @@ app.whenReady().then(() => {
       ),
       // Our skills, loaded explicitly: the project's settings don't see them.
       plugin: pluginDir(),
+      // One subagent type per phase, with the model and effort set in Réglages › Agents.
+      agents: agentDefinitions(phaseAgents()),
       addDirs: [draft.folderOf(d.folderId)],
       // A card question must BLOCK the session until answered (SESSION_ENV). The Figma tokens
       // and the project's secrets go to this process's environment, and only there.
@@ -924,10 +936,12 @@ app.whenReady().then(() => {
           ...s.addDirs.flatMap((x) => ['--add-dir', x]),
           '--settings', s.settingsPath,
           '--model', s.model,
+          ...(s.effort ? ['--effort', s.effort] : []),
           '--mcp-config', s.mcpConfigPath,
           '--strict-mcp-config',
           '--setting-sources', 'project',
           ...(s.plugin ? ['--plugin-dir', s.plugin] : []),
+          '--agents', JSON.stringify(s.agents),
           '--dangerously-skip-permissions',
           /* The first message as an argument, LAST: `--allowedTools` is variadic and would
              swallow an argument after it. Claude Code receives it before drawing anything. */

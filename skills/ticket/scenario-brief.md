@@ -1,6 +1,6 @@
 # Scenario brief
 
-What the ticket's lead sends a fresh subagent, on the **scenario and demo** model `ticket_read` gives, to write the test plan the person
+What the ticket's lead sends a fresh subagent, as **`jarvis-demo`** (outside Jarvis: Sonnet), to write the test plan the person
 will follow. Sent in the same message as the foundation brief. It must not see the code: send
 nothing but this.
 

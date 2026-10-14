@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { redactDeep } from '../shared/redact.js'
 import type { ChatRecord } from '../shared/chat.js'
+import type { Effort, ModelChoice } from '../shared/models.js'
 import { transcriptPath } from './transcript.js'
 
 /**
@@ -23,10 +24,14 @@ export type ChatSpec = {
   role: string
   tools: string[]
   model: string
+  /** '' for the model's own */
+  effort: Effort | ''
   settingsPath: string
   /** the MCP config file Jarvis wrote for the session (`draft.mcpConfig`) */
   mcpConfigPath: string
   plugin: string | null
+  /** one subagent type per phase (shared/models.ts) */
+  agents: Record<string, { description: string; prompt: string; model: string; effort?: Effort }>
   addDirs: string[]
   env: Record<string, string>
   /** secret values never shown */
@@ -85,6 +90,29 @@ const mcpServersOf = (path: string): Options['mcpServers'] => {
   }
 }
 
+/**
+ * The models the account offers: asked once of a Claude Code that receives no message (it costs
+ * nothing), then kept for the hour.
+ */
+let models: { at: number; list: ModelChoice[] } | null = null
+export async function availableModels(): Promise<ModelChoice[]> {
+  if (models && Date.now() - models.at < 3_600_000) return models.list
+  const bin = claudePath()
+  const silent: AsyncIterable<SDKUserMessage> = { async *[Symbol.asyncIterator]() { await new Promise(() => {}) } }
+  const q = query({ prompt: silent, options: { cwd: process.env.HOME, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) } })
+  try {
+    const list = (await q.supportedModels())
+      .filter((m) => m.value !== 'default')
+      .map((m) => ({ value: m.value, name: m.displayName, description: m.description, efforts: (m.supportedEffortLevels ?? []) as Effort[] }))
+    models = { at: Date.now(), list }
+    return list
+  } catch {
+    return models?.list ?? []
+  } finally {
+    q.close()
+  }
+}
+
 /** Register a chat. Nothing runs until its first message. */
 export function open(key: string, spec: ChatSpec, onRecord: (r: ChatRecord) => void, onExit: () => void): void {
   const was = live.get(key)
@@ -105,11 +133,13 @@ function start(key: string, c: Live): void {
       systemPrompt: { type: 'preset', preset: 'claude_code', append: s.role },
       allowedTools: s.tools,
       model: s.model,
+      ...(s.effort ? { effort: s.effort } : {}),
       settings: s.settingsPath,
       settingSources: ['project'],
       mcpServers: mcpServersOf(s.mcpConfigPath),
       strictMcpConfig: true,
       plugins: s.plugin ? [{ type: 'local', path: s.plugin }] : [],
+      agents: s.agents,
       additionalDirectories: s.addDirs,
       permissionMode: 'bypassPermissions',
       allowDangerouslySkipPermissions: true,

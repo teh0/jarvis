@@ -61,19 +61,19 @@ finding (what works once it's fixed) and `Committed`, and dispatch it like any t
 ## 2. Each task, in order, one at a time
 
 1. **Dispatch** a fresh implementer with [implementer-prompt.md](implementer-prompt.md), on
-   the **code** model `ticket_read` gives (Sonnet without one), model named explicitly. Note the commit before it (`BASE`). Give pointers, not
+   **`jarvis-code`** (outside Jarvis: Sonnet, named explicitly). Note the commit before it (`BASE`). Give pointers, not
    copies: the ticket path, the task number, your rulings that touch this task, and the report
    path. Never two implementers at once.
 2. **Read its status.** `DONE`: go on. `DONE_WITH_CONCERNS`: read them; a doubt on correctness or
    scope is settled before review. `BLOCKED` or `NEEDS_CONTEXT`: give what's missing, or rule, and
    dispatch again; never the same dispatch unchanged.
 3. **Review**, when the plan has two tasks or more: write the diff `BASE..HEAD` to a file and
-   dispatch a fresh reviewer with [reviewer-prompt.md](reviewer-prompt.md), on the same model. With one
+   dispatch a fresh reviewer with [reviewer-prompt.md](reviewer-prompt.md), as `jarvis-code` too. With one
    task, skip it: `review` reads the same diff right after.
 4. **Fix loop**, when the review finds something missing, extra, wrong, or Important. Three rounds
    at most, each one fix then one re-review of the fix only:
    - rounds 1 and 2: send the findings, word for word, back to the same implementer;
-   - round 3: a fresh implementer on **Opus**, told it owns the task now and to read the report;
+   - round 3: a fresh implementer, `jarvis-code` with the model `opus`, told it owns the task now and to read the report;
    - still open after round 3: rule on each finding yourself (the code stands, or the smallest
      change that unblocks the next task) and record it. Minor findings never enter the loop: list
      them in your hand-back for `review`.

@@ -19,9 +19,6 @@ export type JarvisJob =
 /** Every Jarvis session's tools: the same rights for every job. */
 export const JARVIS_TOOLS = 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion'
 
-/** Every Jarvis session's model: it plans and codes itself, its subagents name their own. */
-export const JARVIS_MODEL = 'opus'
-
 /** What this session is here for, in a few lines: its folder, what it's attached to, its skill. */
 function jobLines(job: JarvisJob): string[] {
   switch (job.kind) {
@@ -30,6 +27,8 @@ function jobLines(job: JarvisJob): string[] {
         `This session carries ticket${job.number ? ` n°${job.number}` : ''} end to end, in its own folder and branch.`,
         'Your method: the jarvis:ticket skill. Load it first (Skill tool), again on every message from the person, and follow it.',
         'Nobody chains the steps for you: you decide where the ticket goes.',
+        'Send every subagent as its phase\'s type — jarvis-plan, jarvis-code, jarvis-review (review, foundation update),',
+        'jarvis-demo (scenario, demo): their model and effort are set in Jarvis. Never a model of your own choosing.',
         "Write in the ticket in the ticket's language.",
       ]
     case 'release':

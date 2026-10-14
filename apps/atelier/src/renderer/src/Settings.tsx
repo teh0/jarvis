@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, ChevronRight, PenLine } from 'lucide-react'
+import { ArrowLeft, Brain, Check, ChevronDown, ChevronRight, PenLine } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
 import { STACKS } from '../../shared/stacks'
@@ -21,7 +22,7 @@ import { TypeIcon } from '@/components/design/type'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
 import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
-import { MODELS, MODEL_NAMES, type ModelId, type PhaseModels } from '../../shared/models'
+import { SESSION_KINDS, type Effort, type ModelChoice, type PhaseAgent, type PhaseAgents, type SessionAgents } from '../../shared/models'
 import { PHASES } from '../../shared/phases'
 
 type SectionId =
@@ -34,14 +35,14 @@ type SectionId =
   | 'folders'
   | 'editors'
   | 'jarvis'
-  | 'models'
+  | 'agents'
 
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
   { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
   { id: 'jarvis', title: t('settings.sections.jarvis'), group: t('settings.groups.atelier') },
   { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts') },
   { id: 'figma', title: t('settings.sections.figma'), group: t('settings.groups.accounts') },
-  { id: 'models', title: t('settings.sections.models'), group: t('settings.groups.agents') },
+  { id: 'agents', title: t('settings.sections.agents'), group: t('settings.groups.agents') },
   { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents') },
   { id: 'prompts', title: t('settings.sections.prompts'), group: t('settings.groups.agents') },
   { id: 'mcp', title: t('settings.sections.mcp'), group: t('settings.groups.agents') },
@@ -119,7 +120,7 @@ export default function Settings({
               <FigmaAccounts />
             </SettingsSection>
           )}
-          {section === 'models' && <ModelsSection />}
+          {section === 'agents' && <AgentsSection />}
           {section === 'skills' && <SkillsSection />}
           {section === 'prompts' && <Prompts />}
           {section === 'folders' && (
@@ -158,30 +159,116 @@ function AppearanceSection(): React.JSX.Element {
   )
 }
 
-/** The model each phase's subagents work with: Fable plans by default. */
-function ModelsSection(): React.JSX.Element {
-  const [models, setModels] = useState<PhaseModels | null>(null)
+/**
+ * Who works with which model: the sessions Jarvis launches (a ticket's, a discussion, a release, the
+ * setup), then the subagents a ticket's session sends for each phase. The models are the account's
+ * own list; the effort, what each model accepts. Fable plans by default.
+ */
+function AgentsSection(): React.JSX.Element {
+  const [phases, setPhases] = useState<PhaseAgents | null>(null)
+  const [sessions, setSessions] = useState<SessionAgents | null>(null)
+  const [models, setModels] = useState<ModelChoice[] | null>(null)
   useEffect(() => {
-    void window.atelier.phaseModels().then(setModels)
+    void window.atelier.phaseAgents().then(setPhases)
+    void window.atelier.sessionAgents().then(setSessions)
+    void window.atelier.models().then(setModels)
   }, [])
   return (
-    <SettingsSection title={t('settings.sections.models')}>
-      <p className="mb-3 text-ui text-muted-foreground">{t('settings.models.help')}</p>
-      <RowGroup>
-        {PHASES.map((p) => (
-          <SettingsRow key={p.step} label={p.label} description={t(`settings.models.phase.${p.step}`)}>
-            {models && (
-              <Segments
-                label={p.label}
-                value={models[p.step]}
-                options={MODELS.map((m) => ({ id: m, name: MODEL_NAMES[m] }))}
-                onChoose={(m: ModelId) => void window.atelier.setPhaseModels({ [p.step]: m }).then(setModels)}
-              />
-            )}
-          </SettingsRow>
-        ))}
-      </RowGroup>
-    </SettingsSection>
+    <>
+      <SettingsSection title={t('settings.agents.sessions')}>
+        <p className="mb-3 text-ui text-muted-foreground">{t('settings.agents.sessionsHelp')}</p>
+        <RowGroup>
+          {SESSION_KINDS.map((k) => (
+            <SettingsRow key={k} label={t(`settings.agents.session.${k}.label`)} description={t(`settings.agents.session.${k}.help`)}>
+              {sessions && (
+                <AgentChoice
+                  agent={sessions[k]}
+                  models={models}
+                  onChange={(a) => void window.atelier.setSessionAgents({ [k]: a }).then(setSessions)}
+                />
+              )}
+            </SettingsRow>
+          ))}
+        </RowGroup>
+      </SettingsSection>
+      <SettingsSection title={t('settings.agents.phases')}>
+        <p className="mb-3 text-ui text-muted-foreground">{t('settings.agents.phasesHelp')}</p>
+        <RowGroup>
+          {PHASES.map((p) => (
+            <SettingsRow key={p.step} label={p.label} description={t(`settings.agents.phase.${p.step}`)}>
+              {phases && (
+                <AgentChoice
+                  agent={phases[p.step]}
+                  models={models}
+                  onChange={(a) => void window.atelier.setPhaseAgents({ [p.step]: a }).then(setPhases)}
+                />
+              )}
+            </SettingsRow>
+          ))}
+        </RowGroup>
+      </SettingsSection>
+    </>
+  )
+}
+
+/** A model, from the account's list, and its effort when the model has one. */
+function AgentChoice({
+  agent,
+  models,
+  onChange,
+}: {
+  agent: PhaseAgent
+  models: ModelChoice[] | null
+  onChange: (a: PhaseAgent) => void
+}): React.JSX.Element {
+  const model = models?.find((m) => m.value === agent.model)
+  const efforts = model?.efforts ?? []
+  return (
+    <div className="flex items-center gap-2">
+      {efforts.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" title={t('settings.agents.effort')}>
+              <Brain className="size-3.5" />
+              {t(`settings.agents.efforts.${agent.effort || 'auto'}`)}
+              <ChevronDown className="size-3" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {(['', ...efforts] as (Effort | '')[]).map((e) => (
+              <DropdownMenuItem key={e || 'auto'} onSelect={() => onChange({ model: agent.model, effort: e })} className="justify-between gap-6">
+                {t(`settings.agents.efforts.${e || 'auto'}`)}
+                {e === agent.effort && <Check className="size-3.5" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm" className="h-7 w-[150px] justify-between gap-2 text-ui">
+            <span className="truncate">{model?.name ?? agent.model}</span>
+            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-h-[360px] w-72 overflow-y-auto">
+          {models === null && <div className="px-2 py-1.5 text-note text-muted-foreground">{t('settings.agents.loading')}</div>}
+          {models?.map((m) => (
+            <DropdownMenuItem
+              key={m.value}
+              onSelect={() => onChange({ model: m.value, effort: m.efforts.includes(agent.effort as Effort) ? agent.effort : '' })}
+              className="flex items-start gap-2"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-ui">{m.name}</span>
+                <span className="block text-note text-muted-foreground">{m.description}</span>
+              </span>
+              {m.value === agent.model && <Check className="mt-0.5 size-3.5 shrink-0" />}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   )
 }
 

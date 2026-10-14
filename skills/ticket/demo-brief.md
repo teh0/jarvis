@@ -1,6 +1,6 @@
 # Demo brief
 
-What the ticket's lead sends a fresh subagent, on the **scenario and demo** model `ticket_read` gives, when the person asks for the AI demo.
+What the ticket's lead sends a fresh subagent, as **`jarvis-demo`** (outside Jarvis: Sonnet), when the person asks for the AI demo.
 The test plan is already written: the subagent plays it.
 
 ```

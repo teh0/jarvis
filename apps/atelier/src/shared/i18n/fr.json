@@ -480,7 +480,7 @@
       "editors": "Éditeurs",
       "mcp": "MCP",
       "jarvis": "Jarvis",
-      "models": "Modèles"
+      "agents": "Agents"
     },
     "jarvis": {
       "version": "Version",
@@ -550,13 +550,44 @@
       "role": "Rôle (prompt système)",
       "tools": "Outils autorisés"
     },
-    "models": {
-      "help": "Le modèle de chaque phase d'un ticket : la session du ticket nomme celui-là sur chaque sous-agent qu'elle envoie. Un changement vaut dès son prochain message.",
+    "agents": {
+      "loading": "Lecture des modèles de ton compte…",
+      "effort": "Réflexion",
+      "efforts": {
+        "auto": "Réflexion par défaut",
+        "low": "Réflexion faible",
+        "medium": "Réflexion moyenne",
+        "high": "Réflexion haute",
+        "xhigh": "Réflexion très haute",
+        "max": "Réflexion max"
+      },
       "phase": {
         "plan": "Le plan et son découpage en tâches",
-        "implement": "Les implémenteurs, une tâche chacun",
+        "implement": "Les implémenteurs, une tâche chacun, et leur relecture",
         "review": "La relecture et la mise à jour de la fondation",
         "demo": "Le scénario de test et la démo IA"
+      },
+      "sessions": "Sessions",
+      "sessionsHelp": "La session que Jarvis lance pour chaque chose : son modèle et sa réflexion. Vaut pour les sessions lancées ensuite.",
+      "phases": "Sous-agents d'un ticket",
+      "phasesHelp": "Les yeux neufs que la session d'un ticket envoie à chaque phase, avec ce modèle et cette réflexion.",
+      "session": {
+        "ticket": {
+          "label": "Ticket",
+          "help": "La session qui mène un ticket et envoie ses sous-agents"
+        },
+        "discussion": {
+          "label": "Discussion",
+          "help": "Une discussion libre sur un projet"
+        },
+        "release": {
+          "label": "Livraison",
+          "help": "La mise en prod d’un lot de tickets"
+        },
+        "setup": {
+          "label": "Mise en place",
+          "help": "L’écriture de la fondation d’un projet"
+        }
       }
     }
   },

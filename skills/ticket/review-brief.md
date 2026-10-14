@@ -1,6 +1,6 @@
 # Review brief
 
-What the ticket's lead sends a fresh reviewer, on the **review** model `ticket_read` gives, once Code has handed back. Write the
+What the ticket's lead sends a fresh reviewer, as **`jarvis-review`** (outside Jarvis: Opus), once Code has handed back. Write the
 diff to a file first (`git diff [BASE]..HEAD > [DIFF_PATH]`); fill the brackets.
 
 ```
