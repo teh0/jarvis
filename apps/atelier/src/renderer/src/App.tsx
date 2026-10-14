@@ -528,7 +528,8 @@ export default function App(): React.JSX.Element {
 
       <Footer />
 
-      <Toaster />
+      {/* Above the footer (32 px), not over it. */}
+      <Toaster offset={{ bottom: 44, right: 16 }} />
 
       <Palette
         open={palette}
