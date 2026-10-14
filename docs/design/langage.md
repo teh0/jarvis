@@ -623,6 +623,10 @@ reste, et la confirmation le dit. Rouvrir un ticket recrée son dossier depuis s
 en glissant de 6 px (`anim-arrive`, 0,32 s) ; le fil, collé en bas, glisse jusqu'à la fin au lieu de
 sauter — chaque image parcourt un cinquième du chemin restant. Ce qui était déjà là à l'ouverture
 s'affiche d'un coup, et l'ouverture va droit à la fin. Remonter pour lire décolle le fil.
+**Étapes** — le fil se lit en étapes (d'après Factory) : ce que Jarvis dit, puis le travail qu'il fait
+pour ça (outils, sous-agents, réflexion, tâches, mémoire, questions) pendu dessous, le long d'un
+trait fin. Un point dans la marge marque chaque étape : bleu « actif », avec un halo, tant qu'un de
+ses outils tourne ; gris une fois fini. Sa réponse, sans travail derrière, reste un texte simple.
 
 ## Rédaction
 

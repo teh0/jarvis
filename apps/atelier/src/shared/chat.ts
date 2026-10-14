@@ -299,3 +299,42 @@ export function chatOf(records: ChatRecord[]): ChatState {
   for (const r of records) reduceChat(s, r)
   return s
 }
+
+/**
+ * The thread in steps (Theo, 2026-10-14, after Factory): what Jarvis says, then the work it does
+ * for it — tools, subagents, thinking, task list, memory, the questions it asks — hang together as
+ * one step, marked by a dot. What it says with no work after it (its answer) stays a plain message,
+ * and so does anything else (you, a note).
+ */
+export type Block =
+  | { kind: 'step'; id: string; text: Extract<ChatItem, { kind: 'ai' }> | null; work: ChatItem[] }
+  | { kind: 'item'; id: string; item: ChatItem }
+
+const WORK: ChatItem['kind'][] = ['tools', 'agent', 'thinking', 'todos', 'memory', 'question']
+
+export function stepsOf(items: readonly ChatItem[]): Block[] {
+  const out: Block[] = []
+  let step: Extract<Block, { kind: 'step' }> | null = null
+  items.forEach((item, i) => {
+    if (WORK.includes(item.kind)) {
+      if (!step) {
+        step = { kind: 'step', id: item.id, text: null, work: [] }
+        out.push(step)
+      }
+      step.work.push(item)
+      return
+    }
+    step = null
+    if (item.kind === 'ai' && items[i + 1] && WORK.includes(items[i + 1].kind)) {
+      step = { kind: 'step', id: item.id, text: item, work: [] }
+      out.push(step)
+      return
+    }
+    out.push({ kind: 'item', id: item.id, item })
+  })
+  return out
+}
+
+/** A step is at work while one of its tools or subagents runs. */
+export const stepRunning = (b: Extract<Block, { kind: 'step' }>): boolean =>
+  b.work.some((w) => (w.kind === 'tools' && w.calls.some((c) => c.status === 'running')) || (w.kind === 'agent' && w.call.status === 'running'))

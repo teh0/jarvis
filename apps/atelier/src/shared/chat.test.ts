@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memoryWrite, chatOf, newChat, reduceChat } from './chat.js'
+import { memoryWrite, chatOf, newChat, reduceChat, stepsOf, type ChatItem } from './chat.js'
 
 const you = (text: string, uuid = Math.random().toString()) => ({ type: 'user', uuid, message: { role: 'user', content: text } })
 const ai = (content: unknown[], parent: string | null = null) => ({ type: 'assistant', uuid: Math.random().toString(), parent_tool_use_id: parent, message: { content } })
@@ -111,5 +111,29 @@ describe('a remark kept in the memory', () => {
     expect(memoryWrite({ name: 'Edit', input: { file_path: `${dir}/ask_first.md`, new_string: 'x' } })).toBe('ask first')
     expect(memoryWrite({ name: 'Edit', input: { file_path: `${dir}/MEMORY.md`, new_string: '- [A](a.md)' } })).toBe('')
     expect(memoryWrite({ name: 'Write', input: { file_path: '/repo/docs/memory/notes.md', content: '' } })).toBeNull()
+  })
+})
+
+describe('the thread in steps', () => {
+  const ai = (id: string): ChatItem => ({ kind: 'ai', id, text: id })
+  const tools = (id: string): ChatItem => ({ kind: 'tools', id, calls: [] })
+  it('what Jarvis says and the work after it make a step; its answer, and you, stay plain', () => {
+    const blocks = stepsOf([
+      { kind: 'you', id: 'y', text: 'go', images: 0 },
+      tools('t0'),
+      ai('a1'),
+      tools('t1'),
+      { kind: 'thinking', id: 'th', text: '' },
+      ai('a2'),
+      tools('t2'),
+      ai('answer'),
+    ])
+    expect(blocks.map((b) => (b.kind === 'step' ? `step:${b.text?.id ?? '-'}:${b.work.map((w) => w.id).join('+')}` : `item:${b.id}`))).toEqual([
+      'item:y',
+      'step:-:t0',
+      'step:a1:t1+th',
+      'step:a2:t2',
+      'item:answer',
+    ])
   })
 })
