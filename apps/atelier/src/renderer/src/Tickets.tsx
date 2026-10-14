@@ -829,7 +829,8 @@ function TicketCard({ l, selection }: { l: TicketLine; selection?: Selection }):
         {ticket.pr != null ? (
           <span className="font-mono text-note text-muted-foreground">#{ticket.pr}</span>
         ) : (
-          <StageProgress p={l.progress} />
+          // Interrupted, its label takes the room: the progress keeps its segments, its words on hover.
+          <StageProgress p={l.progress} showWord={!l.interrupted} />
         )}
         <span className="flex-1" />
         <Activity l={l} />
