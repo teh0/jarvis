@@ -384,6 +384,14 @@ const atelier = {
     return () => ipcRenderer.off('setup:open', h)
   },
   /** A session puts something in front of the person: a ticket, the board, the releases, a web page. */
+  /** Working folders that could go: how many, and how much room they take. */
+  onPurgeOffer: (f: (o: { count: number; bytes: number }) => void): (() => void) => {
+    const h = (_e: unknown, o: { count: number; bytes: number }): void => f(o)
+    ipcRenderer.on('purge:offer', h)
+    return () => ipcRenderer.off('purge:offer', h)
+  },
+  /** Remove them: what was freed, and how many stayed (uncommitted work). */
+  purge: (): Promise<{ count: number; bytes: number; kept: number }> => ipcRenderer.invoke('purge:run'),
   /** A capture just taken (macOS's screenshot folder): offered to the conversation. */
   onScreenshot: (f: (s: { name: string; mediaType: string; data: string; copied?: boolean }) => void): (() => void) => {
     const h = (_e: unknown, s: { name: string; mediaType: string; data: string; copied?: boolean }): void => f(s)

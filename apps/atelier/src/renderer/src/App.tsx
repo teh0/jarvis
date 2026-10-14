@@ -11,6 +11,12 @@ import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
+
+/** « 8,2 Go », « 340 Mo »: a folder's room, as people say it. */
+const gigabytes = (bytes: number): string =>
+  bytes >= 1024 ** 3
+    ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
+    : `${Math.max(1, Math.round(bytes / 1024 ** 2))} Mo`
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
 import Projects from './Projects'
 import Budget from './Budget'
@@ -135,6 +141,26 @@ export default function App(): React.JSX.Element {
     session?: string
     phase?: TicketPhase
   } | null>(null)
+  // Ticket folders that could go: a warning with one click to free them (Theo, 2026-10-14).
+  useEffect(
+    () =>
+      window.atelier.onPurgeOffer?.((o) =>
+        toast.warning(t('app.purgeOffer', { count: o.count, size: gigabytes(o.bytes) }), {
+          description: t('app.purgeHint'),
+          duration: Infinity,
+          action: {
+            label: t('app.purgeRun', { size: gigabytes(o.bytes) }),
+            onClick: () =>
+              void window.atelier.purge().then((r) =>
+                toast.success(t('app.purged', { size: gigabytes(r.bytes) }), {
+                  description: r.kept > 0 ? t('app.purgeKept', { count: r.kept }) : undefined,
+                }),
+              ),
+          },
+        }),
+      ),
+    [],
+  )
   // A session kept a remark in a project's memory: said wherever you are, quietly (Theo, 2026-10-14).
   useEffect(
     () =>

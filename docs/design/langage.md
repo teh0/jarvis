@@ -611,6 +611,13 @@ presse-papier universel, ou ⌃⌘⇧4 — « Image copiée »), se pose au-dess
 minute. Un clic sur une miniature (proposée ou jointe) l'ouvre en grand par-dessus tout, sur un
 voile sombre ; un clic ou Échap la referme.
 
+**Dossiers libérables** — le dossier de travail d'un ticket (une copie du dépôt et de ses installs,
+1 à 4 Go) part de lui-même quand sa livraison est faite. Ceux qui restent (PR fusionnée à la main,
+livrés avant) sont signalés par une notification d'avertissement, une minute après le démarrage
+puis toutes les six heures, au-delà de 200 Mo : « 3 dossiers de tickets livrés prennent 8,1 Go »,
+pourquoi rien n'est perdu, et « Libérer 8,1 Go ». Un dossier qui garde du travail non commité
+reste, et la confirmation le dit. Rouvrir un ticket recrée son dossier depuis sa branche.
+
 ## Rédaction
 
 Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, pas de « je » pour

@@ -160,6 +160,7 @@ import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import * as memory from './memory.js'
 import { watchScreenshots } from './screenshots.js'
+import { purgeableTickets, sizeOf, type Purgeable } from './purge.js'
 import { watchClipboardImages } from './clipboardImages.js'
 import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
@@ -743,7 +744,8 @@ app.whenReady().then(() => {
     if (running) return running
     const t = localTicket(id)
     if (!t) return Promise.resolve({ ok: false, reason: tr('main.ticketNotFound') })
-    if (t.worktree) {
+    // A folder purged once its ticket shipped (main/purge.ts) is rebuilt from its branch.
+    if (t.worktree && existsSync(t.worktree)) {
       // An existing worktree: its `.env` links brought up to date (a new one in the repo, an old copy).
       void repo.linkEnvs(t.project, t.worktree).catch(() => undefined)
       return Promise.resolve({ ok: true, path: t.worktree, branch: t.branch })
@@ -769,7 +771,8 @@ app.whenReady().then(() => {
        the raw request — but nothing said so, so nothing could fix it.
        "ticket/" is the mark that triggers the rename as soon as the title
        exists. */
-    const branch = t.title.trim() === '' ? `ticket/${t.id}` : repo.branchName(t.type, t.title, t.id)
+    // A ticket rebuilding its purged folder keeps its branch.
+    const branch = t.branch || (t.title.trim() === '' ? `ticket/${t.id}` : repo.branchName(t.type, t.title, t.id))
     const path = join(worktreesRoot(), folderSlug(t.slug), t.id)
     try {
       move(0, 'running')
@@ -1975,6 +1978,51 @@ app.whenReady().then(() => {
     demos.closeDemo(d.id, 'blocked', tr('main.demo.stoppedEarly'))
   }
 
+  // ── The working folders that can go (main/purge.ts) ──────────────────────
+
+  /** The ticket folders in main, with no session on them, still on disk. */
+  const purgeableNow = (): Purgeable[] =>
+    purgeableTickets(localTickets(), {
+      shipped: new Set(releases.shippedTickets()),
+      busy: new Set(sessions.alive().map(termTicket)),
+      exists: existsSync,
+    })
+
+  /**
+   * Remove folders, and say what was freed. Git refuses a folder holding uncommitted work: it stays,
+   * counted as not freed — a folder too many beats lost work.
+   */
+  const purgeFolders = async (list: Purgeable[]): Promise<{ count: number; bytes: number; kept: number }> => {
+    let count = 0
+    let bytes = 0
+    for (const x of list) {
+      const size = await sizeOf(x.path)
+      const r = await repo.removeWorktree(x.project, x.path)
+      if (r.ok && !existsSync(x.path)) {
+        count++
+        bytes += size
+      }
+    }
+    return { count, bytes, kept: list.length - count }
+  }
+
+  /**
+   * Folders that could go, told as a warning (Theo, 2026-10-14): a minute after starting, then every
+   * six hours, if there are any — those of tickets merged by hand, or shipped before folders went
+   * by themselves. The person frees them with one click.
+   */
+  const offerPurge = async (): Promise<void> => {
+    const list = purgeableNow()
+    if (list.length === 0) return
+    let bytes = 0
+    for (const x of list) bytes += await sizeOf(x.path)
+    // Under a few hundred megabytes, it isn't worth a warning.
+    if (bytes >= 200 * 1024 ** 2) toAllWindows('purge:offer', { count: list.length, bytes })
+  }
+  setTimeout(() => void offerPurge(), 60_000)
+  setInterval(() => void offerPurge(), 6 * 3600_000)
+  ipcMain.handle('purge:run', () => purgeFolders(purgeableNow()))
+
   // ── The release (decisions in .scratch/livraison) ───────────────────────
 
   /**
@@ -1989,6 +2037,8 @@ app.whenReady().then(() => {
     draft.clearBusy(RELEASE_FOLDER_ID(id), l.session)
     draft.clearAsks(RELEASE_FOLDER_ID(id), l.session)
     if (l.worktree) void repo.removeWorktree(l.project, l.worktree, true).catch(() => {})
+    // Shipped, its tickets are in main: their folders go (Theo, 2026-10-14).
+    if (releases.release(id)?.state === 'done') void purgeFolders(purgeableNow().filter((x) => releases.ticketsOfRelease(id).includes(x.id)))
   }
 
   /**
