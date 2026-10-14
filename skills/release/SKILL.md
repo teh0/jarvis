@@ -40,7 +40,10 @@ on its way to production. They don't read your terminal, so the screen must neve
   the parts the release doesn't touch as `unchanged`. With it, `shipping`: what each ticket changes,
   one sentence for the people who use the product. Keep each part's name from then on.
 - **Each part as it moves**: `active` with what you watch, then `done`, or `error` with what you saw.
-- **At the end**, before `release_finish`: `release_notes`, ready to paste, and `left_by_hand`.
+- **At the end**, before `release_finish`: `release_notes`, ready to paste, and `recap`: everything
+  that went out, in Markdown — the release PR and the version, then a `##` section per part shipped,
+  named as in `parts`, with what you checked live (the migrations and their SQL, the commit, the
+  run, the address that answers) — and what's left by hand.
 
 ## 1. Read
 

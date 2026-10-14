@@ -97,7 +97,8 @@ export type ReleaseProgress = {
   shipping: { ticket: string; change: string }[]
   /** the release notes, ready to paste */
   releaseNotes: string
-  leftByHand: string
+  /** everything that went out, in Markdown, written by the session at the end: the Récap tab shows it as is */
+  recap: string
 }
 
 export const EMPTY_PROGRESS: ReleaseProgress = {
@@ -109,7 +110,7 @@ export const EMPTY_PROGRESS: ReleaseProgress = {
   parts: [],
   shipping: [],
   releaseNotes: '',
-  leftByHand: '',
+  recap: '',
 }
 
 /** The stored progress, read leniently: an old release has none, a missing field takes its default. */

@@ -320,7 +320,7 @@ export function mergeProgress(stored, a, at) {
   }
   if (a.shipping) out.shipping = a.shipping
   if (typeof a.release_notes === 'string') out.releaseNotes = a.release_notes
-  if (typeof a.left_by_hand === 'string') out.leftByHand = a.left_by_hand
+  if (typeof a.recap === 'string') out.recap = a.recap
   return out
 }
 
@@ -718,7 +718,11 @@ const TOOLS = [
           },
         },
         release_notes: { type: 'string', description: 'the release notes, ready to paste, at the end' },
-        left_by_hand: { type: 'string', description: 'what the person still has to do by hand, or "nothing", at the end' },
+        recap: {
+          type: 'string',
+          description:
+            "at the end, in Markdown and the person's language: everything that went out, as you checked it. Free form; a `##` section per part named as in `parts` lets the screen open it from the drawing. What's left by hand goes here too.",
+        },
       },
       additionalProperties: false,
     },

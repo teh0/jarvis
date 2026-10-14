@@ -445,8 +445,11 @@
     "releaseNotes": "Notes de version",
     "copy": "Copier",
     "copied": "Copié",
-    "leftByHand": "Reste à la main :",
-    "failedTitle": "Livraison échouée"
+    "failedTitle": "Livraison échouée",
+    "tabs": {
+      "journey": "Trajet",
+      "recap": "Récap"
+    }
   },
   "newTicketDialog": {
     "description": "Titre, description, captures, projet et type. ⌘↵ pour créer.",

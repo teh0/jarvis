@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Box, Check, Copy, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, RotateCcw, Server, Smartphone, Square, X, Zap } from 'lucide-react'
 import { cn } from 'cn'
 import type { Ask, TicketRow } from '../../shared/entities'
@@ -21,6 +21,7 @@ import { RelativeTime } from '@/components/design/misc'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Button } from '@/components/ui/button'
 import { Canvas } from '@/components/design/canvas'
+import { Prose } from '@/components/design/prose'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { ChevronRight } from 'lucide-react'
 import ChatThread from './ChatThread'
@@ -50,6 +51,9 @@ export default function Release({
   onClose: () => void
 }): React.JSX.Element {
   const [l, setL] = useState<ReleaseView | null>(null)
+  const [tab, setTab] = useState<'journey' | 'recap'>('journey')
+  // The part clicked in the drawing: the recap opens on its section.
+  const [part, setPart] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
   const draftFolder = RELEASE_FOLDER_ID(id)
   // Coming back to a finished release: its session resumed, with all it said and did.
@@ -121,9 +125,44 @@ export default function Release({
               <Outcome l={l} count={shipping.length} />
             </div>
           )}
-          {/* A release from before release_progress has nothing to draw: its chat tells it. */}
-          {(l.state === 'running' || l.progress.stage) && (
-            <Journey l={l} tickets={shipping} projectName={projectName} waiting={pendingAsk !== null} />
+          {l.progress.recap && (
+            <div className="flex h-9 shrink-0 items-end gap-1 px-4 shadow-[inset_0_-1px_0_var(--border)]">
+              {(['journey', 'recap'] as const).map((x) => (
+                <button
+                  key={x}
+                  type="button"
+                  onClick={() => setTab(x)}
+                  className={cn(
+                    'relative flex h-9 items-center rounded-t-md px-3 text-ui hover:bg-accent',
+                    tab === x ? 'font-medium text-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {t(`releaseView.tabs.${x}`)}
+                  {tab === x && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" />}
+                </button>
+              ))}
+            </div>
+          )}
+          {tab === 'recap' && l.progress.recap ? (
+            <Recap text={l.progress.recap} part={part} />
+          ) : (
+            /* A release from before release_progress has nothing to draw: its chat tells it. */
+            (l.state === 'running' || l.progress.stage) && (
+              <Journey
+                l={l}
+                tickets={shipping}
+                projectName={projectName}
+                waiting={pendingAsk !== null}
+                onPart={
+                  l.progress.recap
+                    ? (name) => {
+                        setPart(name)
+                        setTab('recap')
+                      }
+                    : undefined
+                }
+              />
+            )
           )}
         </div>
 
@@ -266,11 +305,14 @@ function Journey({
   tickets,
   projectName,
   waiting,
+  onPart,
 }: {
   l: ReleaseView
   tickets: TicketRow[]
   projectName: string
   waiting: boolean
+  /** a part clicked: its section of the recap, once there is one */
+  onPart?: (name: string) => void
 }): React.JSX.Element {
   const { W, COL, CARD } = geometry(980)
   const p = l.progress
@@ -385,7 +427,16 @@ function Journey({
       {parts.map((x, i) => {
         const Icon = partIcon(x.name)
         return (
-          <Node key={x.name} x={COL.parts} y={partY(i)} w={CARD.parts} dim={x.state === 'unchanged'} live={x.state === 'active'} tone={x.state === 'error' ? 'danger' : undefined}>
+          <Node
+            key={x.name}
+            x={COL.parts}
+            y={partY(i)}
+            w={CARD.parts}
+            dim={x.state === 'unchanged'}
+            live={x.state === 'active'}
+            tone={x.state === 'error' ? 'danger' : undefined}
+            onClick={onPart && (() => onPart(x.name))}
+          >
             <span className="flex items-center gap-2">
               <Icon className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate text-ui font-medium">{x.name}</span>
@@ -410,6 +461,7 @@ function Node({
   tone,
   dim = false,
   live = false,
+  onClick,
 }: {
   x: number
   y: number
@@ -418,10 +470,16 @@ function Node({
   tone?: 'attention' | 'danger'
   dim?: boolean
   live?: boolean
+  onClick?: () => void
 }): React.JSX.Element {
+  const Tag = onClick ? 'button' : 'div'
   return (
-    <div
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
       className={cn(
+        'text-left',
+        onClick && 'cursor-pointer hover:border-foreground/40',
         'absolute flex -translate-y-1/2 flex-col gap-1 overflow-hidden rounded-lg border bg-surface-panneau px-3 py-2 shadow-sm',
         tone === 'attention' && 'border-etat-attention/70 bg-etat-attention-fond ring-2 ring-etat-attention/25',
         tone === 'danger' && 'border-etat-danger/60',
@@ -436,6 +494,28 @@ function Node({
           <span className="phase-en-cours absolute inset-y-0 left-0 w-1/3 bg-etat-actif" />
         </span>
       )}
+    </Tag>
+  )
+}
+
+// ── The recap ──────────────────────────────────────────────────────────────
+
+/**
+ * Everything that went out, as the session wrote it at the end (Markdown, its own form). A part
+ * clicked in the drawing scrolls to the heading that names it, if there is one.
+ */
+function Recap({ text, part }: { text: string; part: string }): React.JSX.Element {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!part || !box.current) return
+    const heading = [...box.current.querySelectorAll('h1, h2, h3, h4')].find((h) => h.textContent?.toLowerCase().includes(part.toLowerCase()))
+    heading?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [part, text])
+  return (
+    <div ref={box} className="min-h-0 flex-1 overflow-auto">
+      <div className="mesure mx-auto px-8 py-8">
+        <Prose text={text} />
+      </div>
     </div>
   )
 }
@@ -452,7 +532,7 @@ function Outcome({ l, count }: { l: ReleaseView; count: number }): React.JSX.Ele
   const [open, setOpen] = useState(false)
   const done = l.state === 'done'
   const ended = l.ended_at ?? ''
-  const more = done && (p.releaseNotes || p.leftByHand)
+  const more = done && p.releaseNotes
   return (
     <section
       className={cn(
@@ -504,11 +584,6 @@ function Outcome({ l, count }: { l: ReleaseView; count: number }): React.JSX.Ele
                 {copied ? t('releaseView.copied') : t('releaseView.copy')}
               </Button>
             </div>
-          )}
-          {p.leftByHand && (
-            <p className="text-ui">
-              <span className="font-medium">{t('releaseView.leftByHand')}</span> <span className="text-muted-foreground">{p.leftByHand}</span>
-            </p>
           )}
         </div>
       )}
