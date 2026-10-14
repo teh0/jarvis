@@ -14,6 +14,7 @@ import {
   CornerDownRight,
   FileText,
   Globe,
+  ImagePlus,
   ListChecks,
   Pencil,
   Search,
@@ -616,6 +617,26 @@ function Composer({
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`
   }, [text])
 
+  // A capture just taken, offered above the box (Theo, 2026-10-14): one click attaches it, or it
+  // goes away by itself after a minute.
+  const [offer, setOffer] = useState<Pasted | null>(null)
+  useEffect(
+    () =>
+      window.atelier.onScreenshot?.((s) => setOffer({ mediaType: s.mediaType, data: s.data, url: `data:${s.mediaType};base64,${s.data}` })),
+    [],
+  )
+  useEffect(() => {
+    if (!offer) return
+    const timer = setTimeout(() => setOffer(null), 60_000)
+    return () => clearTimeout(timer)
+  }, [offer])
+  const takeOffer = (): void => {
+    if (!offer) return
+    setImages((x) => [...x, offer])
+    setOffer(null)
+    box.current?.focus()
+  }
+
   const ready = text.trim() !== '' || images.length > 0
   const go = (): void => {
     if (!ready) return
@@ -637,6 +658,22 @@ function Composer({
 
   return (
     <div className="shrink-0 px-6 pb-4">
+      {offer && (
+        <div className="anim-apparait mx-auto mb-2 flex w-full max-w-[760px] items-center gap-3 rounded-lg border bg-surface-elevee px-2 py-2 shadow-sm">
+          <img src={offer.url} alt="" className="h-12 w-20 shrink-0 rounded border object-cover" />
+          <span className="min-w-0 flex-1 text-ui">
+            <span className="font-medium">{t('chatView.screenshotTitle')}</span>
+            <span className="block text-note text-muted-foreground">{t('chatView.screenshotHint')}</span>
+          </span>
+          <Button size="sm" className="h-7 gap-1.5 text-ui" onClick={takeOffer}>
+            <ImagePlus className="size-3.5" />
+            {t('chatView.screenshotAdd')}
+          </Button>
+          <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={() => setOffer(null)} aria-label={t('common.close')}>
+            <X className="size-3.5" />
+          </Button>
+        </div>
+      )}
       <div
         className="mx-auto w-full max-w-[760px] rounded-xl border bg-surface-elevee shadow-sm focus-within:border-foreground/30"
         onDragOver={(e) => e.preventDefault()}

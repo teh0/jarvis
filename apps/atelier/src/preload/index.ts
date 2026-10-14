@@ -384,6 +384,12 @@ const atelier = {
     return () => ipcRenderer.off('setup:open', h)
   },
   /** A session puts something in front of the person: a ticket, the board, the releases, a web page. */
+  /** A capture just taken (macOS's screenshot folder): offered to the conversation. */
+  onScreenshot: (f: (s: { name: string; mediaType: string; data: string }) => void): (() => void) => {
+    const h = (_e: unknown, s: { name: string; mediaType: string; data: string }): void => f(s)
+    ipcRenderer.on('screenshot:new', h)
+    return () => ipcRenderer.off('screenshot:new', h)
+  },
   /** A session kept a remark in a project's memory. */
   onMemoryWritten: (f: (m: { project: string; projectName: string; file: string; text: string }) => void): (() => void) => {
     const h = (_e: unknown, m: { project: string; projectName: string; file: string; text: string }): void => f(m)

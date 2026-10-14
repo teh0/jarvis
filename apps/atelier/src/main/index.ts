@@ -159,6 +159,7 @@ import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import * as memory from './memory.js'
+import { watchScreenshots } from './screenshots.js'
 import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
 import { discussionTitle } from '../shared/discussionTitle.js'
@@ -2848,14 +2849,21 @@ app.whenReady().then(() => {
     return { ...inv, exposedBefore: before, exposedAfter: after }
   })
 
+  // A capture the person takes is offered to the conversation they're in (main/screenshots.ts).
+  stopScreenshots = watchScreenshots((s) => toAllWindows('screenshot:new', s))
+
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
 
+/** Stops following the captures (its Spotlight query): on quit. */
+let stopScreenshots = (): void => {}
+
 // A session left behind would keep consuming the quota.
 app.on('before-quit', () => {
+  stopScreenshots()
   // Close the rows BEFORE killing the terminals: `close` cuts the exit
   // callback, so nobody would do it afterwards. A session left open in the
   // database on a dead process would suggest, on the next launch, work in

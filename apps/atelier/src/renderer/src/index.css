@@ -656,3 +656,7 @@
 @media (prefers-reduced-motion: reduce) {
   .trajet-trace, .trajet-flux, .anim-pop { animation: none; }
 }
+
+/* Ce qui arrive se pose en douceur : une proposition au-dessus du champ de saisie. */
+.anim-apparait { animation: apparait 0.25s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .anim-apparait { animation: none; } }

@@ -1646,7 +1646,10 @@
     "agentTools_one": "{{count}} outil",
     "agentTools_other": "{{count}} outils",
     "agentStarting": "Démarre…",
-    "remembered": "Mémorisé :"
+    "remembered": "Mémorisé :",
+    "screenshotTitle": "Nouvelle capture",
+    "screenshotHint": "Tu viens de la prendre : l'ajouter au message ?",
+    "screenshotAdd": "Ajouter"
   },
   "boardSummary": {
     "waitingOnYou_one": "{{count}} ticket t’attend",

@@ -604,6 +604,11 @@ Quand une session retient quelque chose : dans son chat, une ligne discrète « 
 description de la remarque, icône signet) ; ailleurs, une notification dans Jarvis, « Mémorisé ·
 projet », qui part seule. L'index (`MEMORY.md`) ne se montre jamais.
 
+**Capture proposée** — une capture d'écran que tu viens de prendre (repérée par Spotlight, où que
+macOS la range) se pose au-dessus du champ de saisie du chat : sa miniature, « Nouvelle capture »,
+« Ajouter » qui la joint au message comme un ⌘V, et une croix ; sans geste, elle part après une
+minute.
+
 ## Rédaction
 
 Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, pas de « je » pour

@@ -1,0 +1,66 @@
+import { execFile } from 'node:child_process'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { extname } from 'node:path'
+
+/**
+ * The screenshots the person takes, offered to the conversation (Theo, 2026-10-14): it is the
+ * capture itself that counts, wherever macOS saves it. Spotlight marks every screen capture
+ * (`kMDItemIsScreenCapture`); the captures made in the last seconds are offered above the chat's input.
+ */
+
+export type Screenshot = { name: string; mediaType: string; data: string }
+
+const TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.heic': 'image/heic' }
+/** Made within this many milliseconds: just taken. */
+const FRESH = 30_000
+/** Past this, it isn't sent to the conversation (an API image limit). */
+const MAX_BYTES = 5 * 1024 * 1024
+const QUERY = 'kMDItemIsScreenCapture == 1'
+
+/** A capture's file, read, if it was just made and can go to the conversation. */
+export function freshCapture(path: string, now = Date.now()): Screenshot | null {
+  const mediaType = TYPES[extname(path).toLowerCase()]
+  if (!mediaType || mediaType === 'image/heic' || !existsSync(path)) return null
+  const st = statSync(path)
+  if (!st.isFile() || st.size === 0 || st.size > MAX_BYTES || now - st.birthtimeMs > FRESH) return null
+  return { name: path.split('/').pop() ?? '', mediaType, data: readFileSync(path).toString('base64') }
+}
+
+/** The captures Spotlight knows that were made in the last seconds. */
+function recentCaptures(): Promise<string[]> {
+  return new Promise((resolve) => {
+    execFile('mdfind', [`${QUERY} && kMDItemFSCreationDate >= $time.now(-${FRESH / 1000})`], { encoding: 'utf8' }, (e, out) =>
+      resolve(e ? [] : out.split('\n').filter(Boolean)),
+    )
+  })
+}
+
+/**
+ * Follow the captures: each new one goes to `onCapture` once. Spotlight is asked every two seconds
+ * for the captures of the last half-minute (a few milliseconds each time; `mdfind -live` would say
+ * when, but it holds its output back when it isn't a terminal). It indexes a file a moment after
+ * it is written — and, with the floating thumbnail on, macOS writes it once the thumbnail goes.
+ */
+export function watchScreenshots(onCapture: (s: Screenshot) => void): () => void {
+  const seen = new Set<string>()
+  let ready = false
+  const look = async (): Promise<void> => {
+    const paths = await recentCaptures()
+    // Those already there when Jarvis starts are not news.
+    if (!ready) {
+      paths.forEach((p) => seen.add(p))
+      ready = true
+      return
+    }
+    for (const path of paths) {
+      if (seen.has(path)) continue
+      const s = freshCapture(path)
+      if (!s) continue
+      seen.add(path)
+      onCapture(s)
+    }
+  }
+  void look()
+  const timer = setInterval(() => void look(), 2000)
+  return () => clearInterval(timer)
+}
