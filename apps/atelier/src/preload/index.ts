@@ -12,6 +12,7 @@ import type { ChatRecord } from '../shared/chat.js'
 import type { PhaseAgents, ModelChoice, SessionAgents } from '../shared/models.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { ReleaseProgress, ReleaseRow } from '../shared/release.js'
+import type { HomeData } from '../shared/home.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
 import type { CreationRow, Decision } from '../shared/creation.js'
 import type { ConversationLine } from '../shared/conversation.js'
@@ -392,6 +393,8 @@ const atelier = {
   },
   /** Remove them: what was freed, and how many stayed (uncommitted work). */
   purge: (): Promise<{ count: number; bytes: number; kept: number }> => ipcRenderer.invoke('purge:run'),
+  /** The home page: every project's work in one read. */
+  home: (): Promise<HomeData> => ipcRenderer.invoke('home:read'),
   /** A capture just taken (macOS's screenshot folder): offered to the conversation. */
   onScreenshot: (f: (s: { name: string; mediaType: string; data: string; copied?: boolean }) => void): (() => void) => {
     const h = (_e: unknown, s: { name: string; mediaType: string; data: string; copied?: boolean }): void => f(s)

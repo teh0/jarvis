@@ -1073,7 +1073,8 @@
     "closeTicket": "{{page}} — fermer le ticket",
     "projects": "Projets",
     "budget": "Budget",
-    "releases": "Livraisons"
+    "releases": "Livraisons",
+    "home": "Accueil"
   },
   "palette": {
     "title": "Palette de commandes",
@@ -1675,5 +1676,82 @@
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
     "fit": "Ajuster"
+  },
+  "home": {
+    "hello": {
+      "night": "Bonne nuit",
+      "morning": "Bonjour",
+      "afternoon": "Bon après-midi",
+      "evening": "Bonsoir"
+    },
+    "lead": {
+      "waiting_one": "Une chose t'attend. Le reste avance sans toi.",
+      "waiting_other": "{{count}} choses t'attendent. Le reste avance sans toi.",
+      "calm_one": "Rien ne t'attend. {{count}} ticket livré cette semaine.",
+      "calm_other": "Rien ne t'attend. {{count}} tickets livrés cette semaine."
+    },
+    "newDiscussion": "Nouvelle discussion",
+    "newTicket": "Nouveau ticket",
+    "stats": {
+      "waiting": "T'attend",
+      "waitingHint": "une question, une démo",
+      "waitingNone": "rien à faire",
+      "working": "En cours",
+      "shipped": "Livrés · 7 j",
+      "shippedHint": "sur {{count}} tickets en tout",
+      "lead": "Délai médian",
+      "leadHint": "de la demande à la prod",
+      "weight": "Tokens",
+      "weightHint": "valeur API {{cost}}",
+      "workingTickets_one": "{{count}} ticket",
+      "workingTickets_other": "{{count}} tickets",
+      "workingReleases_one": "{{count}} livraison",
+      "workingReleases_other": "{{count}} livraisons"
+    },
+    "waiting": "À toi",
+    "waitingEmpty": "Rien ne t'attend : Jarvis te le dira ici.",
+    "demoToTest": "Démo à tester",
+    "activity": "Quand Jarvis travaille",
+    "activityHint": "14 derniers jours, par heure",
+    "activityTotal_one": "{{count}} réponse de Jarvis sur la période",
+    "activityTotal_other": "{{count}} réponses de Jarvis sur la période",
+    "activityCell_one": "{{day}}, {{hour}} h : {{count}} réponse",
+    "activityCell_other": "{{day}}, {{hour}} h : {{count}} réponses",
+    "less": "Moins",
+    "more": "Plus",
+    "weight": "Le poids de chaque ticket",
+    "weightHint": "tokens lus et écrits",
+    "weightMain": "sa session",
+    "weightSub": "ses sous-agents",
+    "weightEmpty": "Aucun ticket n'a encore travaillé.",
+    "paths": "Le chemin de chaque ticket",
+    "pathsHint": "de la demande à la prod, 7 derniers jours",
+    "pathsEmpty": "Aucun ticket cette semaine.",
+    "pathShipped": "En prod en {{lead}}",
+    "pathOpen": "Pas encore en prod",
+    "pathRequest": "demande",
+    "pathProd": "en prod",
+    "pathNotYet": "pas encore",
+    "working": "En cours",
+    "workingEmpty": "Rien ne tourne en ce moment.",
+    "releases": "Livraisons",
+    "releasesEmpty": "Aucune livraison pour l'instant.",
+    "seeAll": "Tout voir",
+    "releaseTickets_one": "{{count}} ticket",
+    "releaseTickets_other": "{{count}} tickets",
+    "memory": "Mémorisé récemment",
+    "memoryEmpty": "Rien de mémorisé pour l'instant.",
+    "discussions": "Discussions récentes",
+    "discussionsEmpty": "Aucune discussion pour l'instant.",
+    "ago": {
+      "now": "à l'instant",
+      "minutes_one": "il y a {{count}} min",
+      "minutes_other": "il y a {{count}} min",
+      "hours_one": "il y a {{count}} h",
+      "hours_other": "il y a {{count}} h",
+      "days_one": "il y a {{count}} j",
+      "days_other": "il y a {{count}} j"
+    },
+    "today": "auj."
   }
 }

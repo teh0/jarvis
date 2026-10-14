@@ -161,6 +161,8 @@ import * as transcript from './transcript.js'
 import * as memory from './memory.js'
 import { watchScreenshots } from './screenshots.js'
 import { purgeableTickets, sizeOf, type Purgeable } from './purge.js'
+import { activityOfFiles } from './home.js'
+import type { HomeData, HomeTicket } from '../shared/home.js'
 import { watchClipboardImages } from './clipboardImages.js'
 import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
@@ -2752,6 +2754,117 @@ app.whenReady().then(() => {
     }
     return out
   })
+  /**
+   * The home page (shared/home.ts): every project's work in one read — tickets with their weight,
+   * releases, what waits on you, discussions, the last fortnight's activity, what was remembered.
+   */
+  ipcMain.handle('home:read', (): HomeData => {
+    const aliveKeys = new Set(sessions.alive())
+    const shipped = new Set(releases.shippedTickets())
+    const projects = declaredProjects()
+    const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path
+    const allReleases = releases.releasesOf('')
+    const usageTotal = (u: { input: number; cache: number; output: number }): number => u.input + u.cache + u.output
+    const sessionsRead: string[] = []
+    const tickets: HomeTicket[] = localTickets().map((t) => {
+      const s = sessionFor(t.id, TICKET)
+      if (s) sessionsRead.push(s.id)
+      const b = ticketBoardStatus(t, aliveKeys)
+      const use = s ? transcript.consumption(s.id) : null
+      const ctx = s ? transcript.contextUsage(s.id) : null
+      const shippedBy = allReleases
+        .filter((l) => l.state === 'done' && l.ended_at && releases.ticketsOfRelease(l.id).includes(t.id))
+        .map((l) => l.ended_at as string)
+        .sort()
+      return {
+        id: t.id,
+        number: t.number,
+        title: t.title,
+        type: t.type,
+        project: t.project,
+        projectName: nameOf(t.project),
+        board: b.state,
+        interrupted: !!b.interrupted,
+        demo: b.demo?.state ?? null,
+        prState: t.pr_state ?? '',
+        shipped: shipped.has(t.id),
+        shippedAt: shippedBy[0] ?? null,
+        createdAt: t.created_at,
+        lifeNote: t.life_note ?? '',
+        alive: aliveKeys.has(termKey(t.id, TICKET)),
+        tokens: use?.total ?? 0,
+        subagentTokens: use ? usageTotal(use.subagents) : 0,
+        cost: ctx?.cost ?? 0,
+      }
+    })
+    const waiting: HomeData['waiting'] = []
+    for (const t of tickets) {
+      const ask = pendingAsksOf(t.id)[0]
+      if (ask) waiting.push({ kind: 'question', where: 'ticket', id: t.id, label: t.title, project: t.projectName, detail: ask.questions[0]?.question ?? '' })
+      else if (t.demo === 'toTest' && !t.shipped) waiting.push({ kind: 'demo', where: 'ticket', id: t.id, label: t.title, project: t.projectName, detail: '' })
+    }
+    for (const l of allReleases) {
+      if (l.session) sessionsRead.push(l.session)
+      const ask = l.state === 'running' ? pendingAsksOf(RELEASE_FOLDER_ID(l.id))[0] : undefined
+      if (ask) waiting.push({ kind: 'question', where: 'release', id: String(l.id), label: releaseName(l.created_at), project: nameOf(l.project), detail: ask.questions[0]?.question ?? '' })
+    }
+    const discussions: HomeData['discussions'] = []
+    for (const r of discussionsAll()) {
+      const p = projects.find((x) => x.path === r.project)
+      const path = transcript.transcriptPath(r.session)
+      if (!p || !path) continue
+      sessionsRead.push(r.session)
+      let title = ''
+      let updated = r.created_at
+      try {
+        title = discussionTitle(readFileSync(path, 'utf8').split('\n'))
+        updated = statSync(path).mtime.toISOString()
+      } catch {
+        /* unreadable: its first date */
+      }
+      discussions.push({ session: r.session, project: p.path, projectName: p.name, title, updatedAt: updated, alive: aliveKeys.has(PROJECT_SESSION_KEY('discussion', p.slug)) })
+    }
+    discussions.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    const since = new Date(Date.now() - 14 * 24 * 3600_000)
+    since.setHours(0, 0, 0, 0)
+    const activity = activityOfFiles(
+      sessionsRead.map((x) => transcript.transcriptPath(x)).filter((x): x is string => !!x),
+      since,
+    )
+    const memoryOf = projects.map((p) => {
+      const dir = transcript.projectMemoryDir(p.path)
+      const stamps = memory.memoryStamps(dir)
+      const list = memory.readMemories(dir)
+      return {
+        project: p.path,
+        projectName: p.name,
+        count: list.length,
+        recent: list
+          .map((m) => ({ text: m.description || m.name, at: stamps.get(m.file) ?? 0 }))
+          .sort((a, b) => b.at - a.at)
+          .slice(0, 4),
+      }
+    })
+    return {
+      tickets,
+      releases: allReleases.map((l) => ({
+        id: l.id,
+        project: l.project,
+        projectName: nameOf(l.project),
+        name: releaseName(l.created_at),
+        state: l.state,
+        createdAt: l.created_at,
+        endedAt: l.ended_at,
+        tickets: releases.ticketsOfRelease(l.id).length,
+        stage: progressOf(l.progress).stage,
+      })),
+      waiting,
+      discussions: discussions.slice(0, 8),
+      activity,
+      memory: memoryOf,
+    }
+  })
+
   ipcMain.handle('tickets:board', () => {
     const aliveKeys = new Set(sessions.alive())
     const allTickets = localTickets()

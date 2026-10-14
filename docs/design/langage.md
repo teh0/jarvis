@@ -644,6 +644,18 @@ dans la couleur de l'état (`TabNotice`) : orange quand il t'attend (une questio
 démo à tester ou bloquée), rouge en erreur, avec un léger halo. Il disparaît sur l'onglet actif : on
 y est. Le reste de l'onglet ne change pas (d'après une barre d'onglets v3 que Theo a aimée).
 
+**Accueil** — la première page (Theo, 2026-10-14) : ce qui t'attend et ce qui avance sans toi, tous
+projets confondus, avec les données qui disent comment le travail va. En tête, le moment du jour,
+la date et une phrase (« Rien ne t'attend. 3 tickets livrés cette semaine. »), « Nouvelle
+discussion » et « Nouveau ticket ». Cinq chiffres en tuiles (T'attend, en attention s'il y a quelque
+chose ; En cours ; Livrés · 7 j ; Délai médian demande → prod ; Tokens et leur valeur API). Puis,
+à gauche : À toi ; Quand Jarvis travaille (14 jours × 24 h, une teinte en cinq pas, survol = jour,
+heure, nombre) ; Le poids de chaque ticket (une barre, sa session en encre, ses sous-agents en
+encre claire) ; Le chemin de chaque ticket (de la demande à la prod sur 7 jours). À droite : En
+cours, Livraisons, Mémorisé récemment, Discussions récentes. Chaque ligne mène là où ça se traite :
+rien ici n'est un second board. La palette des phases ne sert pas à distinguer des séries (elle
+échoue au contrôle daltonien) : les graphiques s'en passent.
+
 ## Rédaction
 
 Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, pas de « je » pour

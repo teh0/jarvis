@@ -3,6 +3,7 @@ import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import { BoardSummaryBadge } from '@/components/design/boardSummary'
 import type { BoardSummary } from '../../shared/board'
 import AppSidebar, { type Page } from './AppSidebar'
+import Home from './Home'
 import { Releases } from './Release'
 import { PageContainer } from '@/components/design/page'
 import { ThemeToggle } from '@/components/theme'
@@ -86,7 +87,8 @@ export default function App(): React.JSX.Element {
       : undefined
 
   // The first page is the discussion (« Lancer une discussion »): which one, and the one on screen.
-  const [page, setPage] = useState<Page>('chat')
+  // Jarvis opens on its home: what waits on you, what moves without you (Theo, 2026-10-14).
+  const [page, setPage] = useState<Page>('home')
   const [discussion, setDiscussion] = useState<DiscussionTarget | null>(() => {
     try {
       const project = localStorage.getItem('atelier.chat.project')
@@ -436,6 +438,33 @@ export default function App(): React.JSX.Element {
                 }}
               />
             </PageContainer>
+          )}
+
+          {page === 'home' && (
+            <Home
+              onOpenTicket={(id) =>
+                void window.atelier.localTickets().then((l) => {
+                  const x = l.find((y) => y.id === id)
+                  if (x) openTicket(x)
+                })
+              }
+              onOpenReleases={() => setPage('releases')}
+              onNewTicket={() => {
+                setPage('tickets')
+                setCreatingTicket(true)
+              }}
+              onNewDiscussion={() => {
+                let last = ''
+                try {
+                  last = localStorage.getItem('atelier.chat.project') ?? ''
+                } catch {
+                  /* private window */
+                }
+                const p = (projects ?? []).find((x) => x.path === last) ?? (projects ?? [])[0]
+                if (p) showDiscussion(p.path, null, true)
+              }}
+              onOpenDiscussion={(project, session) => showDiscussion(project, session)}
+            />
           )}
 
           {page === 'chat' && (

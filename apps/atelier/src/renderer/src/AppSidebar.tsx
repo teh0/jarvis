@@ -1,4 +1,4 @@
-import { FolderGit2, ListTodo, MessagesSquare, Settings, Wallet, Rocket } from 'lucide-react'
+import { FolderGit2, House, ListTodo, MessagesSquare, Settings, Wallet, Rocket } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -17,11 +17,12 @@ import { t } from '../../shared/i18n'
  * sessions came. A menu entry leading nowhere costs a click and some trust; it
  * will come back when it has something to show.
  */
-export type Page = 'chat' | 'tickets' | 'releases' | 'projects' | 'budget'
+export type Page = 'home' | 'chat' | 'tickets' | 'releases' | 'projects' | 'budget'
 
 /** Projects are configuration: they live in settings. This rail carries only
  *  the work. Neutral line icons, one per entry. */
 const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
+  { id: 'home', label: t('appSidebar.home'), Icon: House },
   { id: 'chat', label: t('appSidebar.chat'), Icon: MessagesSquare },
   { id: 'tickets', label: t('appSidebar.tickets'), Icon: ListTodo },
   { id: 'releases', label: t('appSidebar.releases'), Icon: Rocket },
