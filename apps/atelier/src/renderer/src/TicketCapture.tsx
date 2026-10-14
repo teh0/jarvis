@@ -1364,7 +1364,7 @@ export default function TicketCapture({
   const readingPane = (tab: 'ticket' | 'plan'): React.ReactNode => (
     <ScrollArea className="min-h-0 w-full flex-1">
       {/* The reading width, not the window's. */}
-      <div className="mesure min-w-0 px-6 py-5">
+      <div className="mesure mx-auto min-w-0 px-6 py-5">
         {tab === 'plan' && routePlan.trim() ? (
           <PlanView key={id} text={routePlan} document={<Document key="plan" text={routePlan} readOnly onChange={() => {}} />} />
         ) : tab === 'plan' ? (

@@ -617,3 +617,19 @@
 @keyframes mep-act { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
 .mep-now::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: var(--etat-actif); animation: mep-blink 1s ease-in-out infinite; }
 @keyframes mep-blink { 50% { opacity: .25; } }
+
+/* Le plan : une case qui se coche saute un peu, une tâche finie s'allume en vert une fois. */
+@keyframes coche {
+  0%   { transform: scale(0.6); }
+  60%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@keyframes tache-faite {
+  0%   { box-shadow: 0 0 0 0 var(--etat-succes); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-coche, .anim-tache-faite { animation: none !important; }
+}
+.anim-coche { animation: coche 0.32s ease-out; }
+.anim-tache-faite { animation: tache-faite 0.9s ease-out; }

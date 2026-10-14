@@ -52,7 +52,7 @@ const FENCE = /^\s*(```|~~~)/
 const FILES = /^\s*\*\*\s*(?:files?|fichiers?)\s*:?\s*\*\*\s*:?\s*(.*)$/i
 const SHOWS = /^\s*\*\*\s*(?:you'?ll see|you will see|on verra|tu verras)\s*:?\s*\*\*\s*:?\s*(.*)$/i
 const BLOCKED = /^\s*\*\*\s*(?:blocked by|bloqu[ée]e? par)\s*:?\s*\*\*\s*:?\s*(.*)$/i
-const BUILDER = /^\s*\*\*\s*(?:for the builder|pour l[’']impl[ée]menteur|pour le d[ée]veloppeur)\s*:?\s*\*\*\s*:?\s*$/i
+const BUILDER = /^\s*\*\*\s*(?:for the builder|pour le builder|pour l[’']impl[ée]menteur|pour le d[ée]veloppeur)\s*:?\s*\*\*\s*:?\s*$/i
 
 /** A step's line without its box: its label, then its text. */
 function splitLabel(line: string): { label: string; text: string } {
