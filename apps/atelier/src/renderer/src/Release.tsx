@@ -28,6 +28,8 @@ import ChatThread from './ChatThread'
 import Changes from './Changes'
 import type { DiffRange } from '../../shared/types'
 
+type Tab = 'journey' | 'tickets' | 'changes' | 'recap'
+
 type ReleaseView = ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress }
 
 /** "14:21": when a stage was reached. */
@@ -56,7 +58,7 @@ export default function Release({
   onOpenTicket: (t: TicketRow) => void
 }): React.JSX.Element {
   const [l, setL] = useState<ReleaseView | null>(null)
-  const [tab, setTab] = useState<'journey' | 'changes' | 'recap'>('journey')
+  const [tab, setTab] = useState<Tab>('journey')
   // The part clicked in the drawing: the recap opens on its section.
   const [part, setPart] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
@@ -95,11 +97,11 @@ export default function Release({
   const projectName = project?.name ?? l.project.split('/').pop() ?? ''
   const shipping = tickets.filter((ticket) => l.tickets.includes(ticket.id))
   const pendingAsk = asks[0] ?? null
-  // The drawing — its tickets in its first column, each opening its page —, or, for a release from
-  // before release_progress with nothing to draw, its tickets as a list; the recap once written.
+  // Each in its tab (Theo, 2026-10-14): the drawing, once there is something to draw (a release from
+  // before release_progress has none); its tickets; what it brings to main; the recap, once written.
   const drawn = l.state === 'running' || l.progress.stage !== ''
-  const tabs: ('journey' | 'changes' | 'recap')[] = ['journey', 'changes', ...(l.progress.recap ? (['recap'] as const) : [])]
-  const shown = tabs.includes(tab) ? tab : 'journey'
+  const tabs: Tab[] = [...(drawn ? (['journey'] as const) : []), 'tickets', 'changes', ...(l.progress.recap ? (['recap'] as const) : [])]
+  const shown = tabs.includes(tab) ? tab : tabs[0]
   const status: { state: StateName; label: string } =
     l.state === 'done'
       ? { state: 'done', label: t('releaseView.done') }
@@ -147,32 +149,31 @@ export default function Release({
                 )}
               >
                 {t(`releaseView.tabs.${x}`)}
+                {x === 'tickets' && <span className="ml-1.5 font-mono text-note text-muted-foreground">{shipping.length}</span>}
                 {shown === x && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" />}
               </button>
             ))}
           </div>
           {shown === 'recap' && <Recap text={l.progress.recap} part={part} />}
           {shown === 'changes' && <ReleaseChanges id={id} />}
-          {shown === 'journey' &&
-            (drawn ? (
-              <Journey
-                l={l}
-                tickets={shipping}
-                projectName={projectName}
-                waiting={pendingAsk !== null}
-                onTicket={onOpenTicket}
-                onPart={
-                  l.progress.recap
-                    ? (name) => {
-                        setPart(name)
-                        setTab('recap')
-                      }
-                    : undefined
-                }
-              />
-            ) : (
-              <TicketList tickets={shipping} projects={projects} progress={l.progress} onOpen={onOpenTicket} />
-            ))}
+          {shown === 'tickets' && <TicketList tickets={shipping} projects={projects} progress={l.progress} onOpen={onOpenTicket} />}
+          {shown === 'journey' && (
+            <Journey
+              l={l}
+              tickets={shipping}
+              projectName={projectName}
+              waiting={pendingAsk !== null}
+              onTicket={onOpenTicket}
+              onPart={
+                l.progress.recap
+                  ? (name) => {
+                      setPart(name)
+                      setTab('recap')
+                    }
+                  : undefined
+              }
+            />
+          )}
         </div>
 
         {/* On the right, the session: Jarvis in the chat, its questions in the thread. */}
