@@ -27,6 +27,21 @@ The user's own project folder is never touched.
   remote moved: look, then ask.
 - **You don't estimate.** "It should be live by now" isn't a check; the tool's API is.
 
+## Say where you are
+
+The person follows the release on a screen drawn from what you declare with `release_progress`
+(with Jarvis's tools): the stage, the release branch and PR, and each part of `.jarvis/jarvis.yaml`
+on its way to production. They don't read your terminal, so the screen must never lag behind:
+
+- **Each stage as you enter it**: `read`, `gather`, `check`, `plan`, `merge` (the PR is open and
+  waits on their merge), `ship` (what goes out after it), with a few words in `note` ("build · 44
+  tests", "watching deploy-bo").
+- **When the plan is written**, every part, once: `when` before or after the merge, `pending`, and
+  the parts the release doesn't touch as `unchanged`. With it, `shipping` (what each ticket changes,
+  one sentence for the people who use the product), `irreversible` and `compatibility`.
+- **Each part as it moves**: `active` with what you watch, then `done`, or `error` with what you saw.
+- **At the end**, before `release_finish`: `release_notes`, ready to paste, and `left_by_hand`.
+
 ## 1. Read
 
 1. **The release**: with Jarvis's tools, `release_read` (the project, the tickets, their PR and its

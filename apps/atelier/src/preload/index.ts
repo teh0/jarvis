@@ -11,7 +11,7 @@ import type { ThreadEvent } from '../shared/thread.js'
 import type { ChatRecord } from '../shared/chat.js'
 import type { PhaseAgents, ModelChoice, SessionAgents } from '../shared/models.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
-import type { ReleaseRow } from '../shared/release.js'
+import type { ReleaseProgress, ReleaseRow } from '../shared/release.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
 import type { CreationRow, Decision } from '../shared/creation.js'
 import type { ConversationLine } from '../shared/conversation.js'
@@ -218,7 +218,8 @@ const atelier = {
     ipcRenderer.invoke('projectSession:read', project, kind),
   /** Jarvis in the chat (main/chat.ts): its conversation so far, a message, stop, and each record live. */
   chat: {
-    read: (key: string, project: string): Promise<{ records: ChatRecord[]; busy: boolean }> => ipcRenderer.invoke('chat:read', key, project),
+    read: (key: string, project: string, closed = ''): Promise<{ records: ChatRecord[]; busy: boolean }> =>
+      ipcRenderer.invoke('chat:read', key, project, closed),
     send: (key: string, text: string, images: { mediaType: string; data: string }[] = []): Promise<boolean> =>
       ipcRenderer.invoke('chat:send', key, text, images),
     stop: (key: string): Promise<void> => ipcRenderer.invoke('chat:stop', key),
@@ -293,10 +294,10 @@ const atelier = {
     shipped: string[]
   }> => ipcRenderer.invoke('release:status'),
   /** A release, for its view; null if it doesn't exist. */
-  release: (id: number): Promise<(ReleaseRow & { name: string; tickets: string[]; alive: boolean }) | null> =>
+  release: (id: number): Promise<(ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress }) | null> =>
     ipcRenderer.invoke('release:read', id),
   /** The releases, the latest first: every project's, or one's. */
-  releases: (project = ''): Promise<(ReleaseRow & { name: string; tickets: string[]; alive: boolean })[]> =>
+  releases: (project = ''): Promise<(ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress })[]> =>
     ipcRenderer.invoke('release:list', project),
   /** Come back to a release: its session resumed with its whole conversation. */
   resumeRelease: (id: number): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('release:resume', id),

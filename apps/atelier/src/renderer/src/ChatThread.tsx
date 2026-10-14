@@ -44,6 +44,8 @@ export default function ChatThread({
   ask,
   onOpenInside,
   onToTerminal,
+  closed = '',
+  footer,
 }: {
   chatKey: string
   project: string
@@ -55,7 +57,12 @@ export default function ChatThread({
   ask: Ask | null
   /** a web link: in Jarvis's browser, beside the conversation */
   onOpenInside: (url: string) => void
-  onToTerminal: () => void
+  /** move the session to the terminal; without it, the chat offers no way there */
+  onToTerminal?: () => void
+  /** the session to read when it is closed (a finished release): its conversation is still there */
+  closed?: string
+  /** in place of the composer, when the session can't be written to */
+  footer?: React.ReactNode
 }): React.JSX.Element {
   const state = useRef<ChatState>(chatOf([]))
   const [, setTick] = useState(0)
@@ -81,7 +88,7 @@ export default function ChatThread({
       reduceChat(state.current, r)
       redraw()
     })
-    void window.atelier.chat.read(chatKey, project).then(({ records, busy }) => {
+    void window.atelier.chat.read(chatKey, project, closed).then(({ records, busy }) => {
       if (!alive) return
       const s = chatOf(records)
       for (const r of early) reduceChat(s, r as Record<string, unknown>)
@@ -150,7 +157,7 @@ export default function ChatThread({
           {s.busy && !ask && <Working since={busySince} />}
         </div>
       </div>
-      <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} />
+      {footer ?? <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} />}
     </div>
   )
 }
@@ -585,7 +592,7 @@ function Composer({
   busy: boolean
   onSend: (text: string, images: Pasted[]) => void
   onStop: () => void
-  onToTerminal: () => void
+  onToTerminal?: () => void
 }): React.JSX.Element {
   const [text, setText] = useState('')
   const [images, setImages] = useState<Pasted[]>([])
@@ -668,10 +675,12 @@ function Composer({
           className="block max-h-[240px] w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-lecture outline-none placeholder:text-muted-foreground"
         />
         <div className="flex items-center gap-1 px-2 pb-2">
-          <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note text-muted-foreground" onClick={onToTerminal}>
-            <SquareTerminal className="size-3.5" />
-            {t('chatView.toTerminal')}
-          </Button>
+          {onToTerminal && (
+            <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note text-muted-foreground" onClick={onToTerminal}>
+              <SquareTerminal className="size-3.5" />
+              {t('chatView.toTerminal')}
+            </Button>
+          )}
           <span className="flex-1" />
           {busy && !ready ? (
             <Button size="icon" variant="outline" className="size-7 rounded-full" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>

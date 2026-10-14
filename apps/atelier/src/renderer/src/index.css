@@ -640,3 +640,19 @@
 .code-shiki code { background: transparent; padding: 0; font-size: inherit; }
 .code-shiki .shiki span { color: var(--shiki-light); }
 .dark .code-shiki .shiki span { color: var(--shiki-dark); }
+
+/* Le trajet d'une livraison : ce qui est fait se trace une fois, ce qui travaille coule, le
+   point d'arrivée fait un petit saut quand il passe au vert. */
+@keyframes trajet-trace { from { stroke-dashoffset: 600; } to { stroke-dashoffset: 0; } }
+.trajet-trace { stroke-dasharray: 600; animation: trajet-trace 1.2s ease-out both; }
+@keyframes trajet-flux { to { stroke-dashoffset: -20; } }
+.trajet-flux { stroke-dasharray: 6 4; animation: trajet-flux 0.9s linear infinite; }
+@keyframes anim-pop {
+  0%   { transform: scale(0.6); opacity: 0; }
+  60%  { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.anim-pop { animation: anim-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+@media (prefers-reduced-motion: reduce) {
+  .trajet-trace, .trajet-flux, .anim-pop { animation: none; }
+}

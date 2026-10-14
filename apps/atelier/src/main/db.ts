@@ -930,6 +930,11 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `)
     },
   },
+  {
+    // A release told by its session (release_progress): its stage, its parts, what ships.
+    name: 'release: the progress its session declares',
+    run: (d) => addColumn(d, 'releases', 'progress', "text not null default ''"),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

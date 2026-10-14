@@ -23,6 +23,8 @@ export type ReleaseRow = {
   reason: string
   created_at: string
   ended_at: string | null
+  /** what its session declared with release_progress, as JSON (`progressOf`); missing from an old database */
+  progress?: string
 }
 
 /** What a ticket to ship must tell us to know whether it can go. */
@@ -60,4 +62,69 @@ export const RELEASE_FOLDER_ID = (id: number): string => `release-${id}`
 export function releaseIdFromKey(key: string): number | null {
   const m = /^release-(\d+):release$/.exec(key)
   return m ? Number(m[1]) : null
+}
+
+/**
+ * Where a release stands, as its session declares it with `release_progress` (Theo, 2026-10-14:
+ * a release told by what really moves, not read from a terminal). The order is the release
+ * skill's; the screen draws it, it computes nothing.
+ */
+export const RELEASE_STAGES = ['read', 'gather', 'check', 'plan', 'merge', 'ship', 'done'] as const
+export type ReleaseStage = (typeof RELEASE_STAGES)[number]
+
+/** A part of the project (`.jarvis/jarvis.yaml`) as this release sees it. */
+export type ReleasePartState = 'pending' | 'active' | 'done' | 'unchanged' | 'error'
+export type ReleasePart = {
+  /** as people say it: "Back-office", "API Firebase" */
+  name: string
+  /** shipped from the release branch before the merge, or from main after it */
+  when: 'before' | 'after'
+  state: ReleasePartState
+  /** one short line: what is shipping, the run being watched, why it failed */
+  line: string
+}
+
+export type ReleaseProgress = {
+  stage: ReleaseStage | ''
+  /** when each stage was reached */
+  at: Partial<Record<ReleaseStage, string>>
+  /** a few words under each stage: "build · 44 tests", "deploy-bo · watching" */
+  notes: Partial<Record<ReleaseStage, string>>
+  branch: string
+  pr: { number: number; url: string; merged: boolean } | null
+  parts: ReleasePart[]
+  /** what each ticket changes, for the people who use the product */
+  shipping: { ticket: string; change: string }[]
+  /** what can't be undone once shipped: a migration, a forced update */
+  irreversible: string[]
+  /** what breaks for versions already installed, or that nothing does */
+  compatibility: string
+  /** the release notes, ready to paste */
+  releaseNotes: string
+  leftByHand: string
+}
+
+export const EMPTY_PROGRESS: ReleaseProgress = {
+  stage: '',
+  at: {},
+  notes: {},
+  branch: '',
+  pr: null,
+  parts: [],
+  shipping: [],
+  irreversible: [],
+  compatibility: '',
+  releaseNotes: '',
+  leftByHand: '',
+}
+
+/** The stored progress, read leniently: an old release has none, a missing field takes its default. */
+export function progressOf(json: string | null | undefined): ReleaseProgress {
+  if (!json) return EMPTY_PROGRESS
+  try {
+    const p = JSON.parse(json) as Partial<ReleaseProgress>
+    return { ...EMPTY_PROGRESS, ...p, at: p.at ?? {}, notes: p.notes ?? {}, parts: p.parts ?? [], shipping: p.shipping ?? [], irreversible: p.irreversible ?? [] }
+  } catch {
+    return EMPTY_PROGRESS
+  }
 }

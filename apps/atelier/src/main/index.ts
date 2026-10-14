@@ -51,7 +51,7 @@ import {
 } from '../shared/preparation.js'
 import * as demos from './demo.js'
 import * as releases from './release.js'
-import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName } from '../shared/release.js'
+import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName, progressOf } from '../shared/release.js'
 import {
   stepDurations,
   demoFacts,
@@ -1531,8 +1531,9 @@ app.whenReady().then(() => {
   // ── The chat (main/chat.ts) ──────────────────────────────────────────────
 
   /** A chat's conversation so far, from its transcript, and whether a turn runs. */
-  ipcMain.handle('chat:read', (_e, key: string, project: string) => {
-    const session = chat.sessionOf(key)
+  ipcMain.handle('chat:read', (_e, key: string, project: string, closed = '') => {
+    // A closed session (a finished release) is still read: its conversation stays on disk.
+    const session = chat.sessionOf(key) || String(closed)
     return { records: session ? chat.history(session, secretMask(project)) : [], busy: chat.isBusy(key) }
   })
   ipcMain.handle('chat:send', (_e, key: string, text: string, images: { mediaType: string; data: string }[] = []) =>
@@ -1974,8 +1975,8 @@ app.whenReady().then(() => {
     const project = p.path
     const releaseFolderId = RELEASE_FOLDER_ID(id)
     const key = RELEASE_TERMINAL_KEY(id)
-    launchJarvis(key, {
-      job: { kind: 'release', id },
+    const launch = {
+      job: { kind: 'release', id } as const,
       folderId: releaseFolderId,
       cwd: folder,
       project,
@@ -1984,14 +1985,16 @@ app.whenReady().then(() => {
       resuming: resume,
       // A resumed one waits for the person.
       prompt: resume ? '' : jarvisKickoff({ kind: 'release', id }, p.name),
-      onData: (text) => toAllWindows('term:onData', key, text),
-      onExit: (code) => {
-        resumedReleases.delete(id)
-        draft.clearSecretsFile(releaseFolderId)
-        closeOutRelease(id, tr('main.release.sessionEnded'))
-        toAllWindows('term:onExit', key, code)
-      },
-    })
+    }
+    const ended = (code: number): void => {
+      resumedReleases.delete(id)
+      draft.clearSecretsFile(releaseFolderId)
+      closeOutRelease(id, tr('main.release.sessionEnded'))
+      toAllWindows('term:onExit', key, code)
+    }
+    // In the chat, like a ticket's session, unless the person moved it to the terminal.
+    if (inTerminal.has(key)) launchJarvis(key, { ...launch, onData: (text) => toAllWindows('term:onData', key, text), onExit: ended })
+    else chatJarvis(key, { ...launch, onExit: () => ended(0) })
   }
 
   const startRelease = async (
@@ -2034,6 +2037,7 @@ app.whenReady().then(() => {
       name: releaseName(l.created_at),
       tickets: releases.ticketsOfRelease(l.id),
       alive: sessions.alive().includes(RELEASE_TERMINAL_KEY(l.id)),
+      progress: progressOf(l.progress),
     })),
   )
 
@@ -2089,6 +2093,7 @@ app.whenReady().then(() => {
       name: releaseName(l.created_at),
       tickets: releases.ticketsOfRelease(id),
       alive: sessions.alive().includes(RELEASE_TERMINAL_KEY(id)),
+      progress: progressOf(l.progress),
     }
   })
 

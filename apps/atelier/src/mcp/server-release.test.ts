@@ -54,7 +54,7 @@ afterAll(async () => {
 describe('the MCP server, for a release session', () => {
   it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'release_finish', 'release_read', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
+    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'release_finish', 'release_progress', 'release_read', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
   })
 
   it('reads the board of its project, and creates a ticket there', async () => {
@@ -78,6 +78,29 @@ describe('the MCP server, for a release session', () => {
     const r = await callTool('secret_list')
     expect(r.isError).toBe(false)
     expect(r.text).not.toContain('Pas de projet')
+  })
+
+  it('records where the release stands, field by field, parts matched by name', async () => {
+    await callTool('release_progress', {
+      stage: 'plan',
+      note: 'build · 44 tests',
+      parts: [
+        { name: 'API', when: 'before', state: 'pending' },
+        { name: 'App', state: 'unchanged' },
+      ],
+      shipping: [{ ticket: 'BAS-44', change: 'Le minuteur repart.' }],
+    })
+    await callTool('release_progress', { stage: 'ship', parts: [{ name: 'API', state: 'done', line: 'deployed' }] })
+    await callTool('release_progress', { stage: 'plan' })
+    const p = JSON.parse(String((db.prepare('select progress from releases where id = 1').get() as { progress: string }).progress))
+    expect(p.stage).toBe('plan')
+    expect(Object.keys(p.at)).toEqual(['plan', 'ship'])
+    expect(p.notes).toEqual({ plan: 'build · 44 tests' })
+    expect(p.parts).toEqual([
+      { name: 'API', when: 'before', state: 'done', line: 'deployed' },
+      { name: 'App', when: 'after', state: 'unchanged', line: '' },
+    ])
+    expect(p.shipping).toEqual([{ ticket: 'BAS-44', change: 'Le minuteur repart.' }])
   })
 
   it('finishes the release, only once', async () => {

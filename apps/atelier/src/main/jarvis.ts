@@ -78,7 +78,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     '  plan_check      tick one box of the plan as soon as its output is seen: the person watches it move',
     '  demo_plan, demo_step, demo_summary   the test plan and the AI demo',
     '  preview, device, figma_current       show a web page, a simulator, a design in Jarvis',
-    'On the release this session ships: release_read, release_finish.',
+    'On the release this session ships: release_read, release_progress (where it stands, drawn for the person), release_finish.',
     'A ticket\'s or a release\'s tools answer only in a session attached to one.',
     '',
     d.hasFoundation ? "The project's rules are in AGENTS.md and in .jarvis/." : '',

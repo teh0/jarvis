@@ -570,6 +570,20 @@ sous-agents compris : entrée neuve, mise en cache et sortie, chaque message com
 relit tout le contexte, et les compter ferait d'une heure de travail des millions qui ne disent
 rien. La fenêtre de contexte reste dans la jauge : `contexte 97 k / 200 k`.
 
+**Livraison** — la vue d'une mise en prod se lit sans le terminal (Theo, 2026-10-14) : sous
+l'en-tête, la bande des étapes sur toute la largeur (Lire, Rassembler, Vérifier, Plan validé,
+Fusion, Mise en ligne, Livrée), chacune avec son icône d'état et quelques mots ou son heure ; au
+centre, **le trajet** — les tickets entrent dans la branche de release, qui envoie en ligne les
+parties « avant la fusion », puis la PR de release monte sur `main`, qui envoie les autres. Un
+lien fait est vert et se trace une fois, un lien qui travaille coule (`trajet-flux`), une partie
+que la livraison ne touche pas reste en pointillés, à demi effacée. À la fusion, la carte de la
+PR passe en attention (« À toi : fusionne-la », un bouton vers la PR) : c'est le seul geste
+demandé. Dessous, **Ce qui part** — une phrase par ticket pour ceux qui utilisent le produit, ce
+qui ne se défait pas en encadré d'attention, la rétrocompatibilité. À la fin, la **fiche
+Livrée** en tête : depuis quand c'est en ligne, combien de temps, les notes de version à copier,
+ce qui reste à la main. La session est à droite, en chat. Tout vient de `release_progress` : la
+vue ne calcule rien.
+
 ## Rédaction
 
 Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, pas de « je » pour

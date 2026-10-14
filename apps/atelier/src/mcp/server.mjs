@@ -289,6 +289,38 @@ const sectionKey = (line) => {
  * replaced, up to the next heading of its level or higher; a new part added at the end, a new task
  * after the last task. Code blocks are not read as headings.
  */
+/**
+ * A release's progress with what its session just declared: only the fields passed change, a
+ * stage reached keeps its first time, parts are matched by name (shared/release.ts reads it).
+ */
+export function mergeProgress(stored, a, at) {
+  let p = {}
+  try {
+    p = stored ? JSON.parse(stored) : {}
+  } catch {
+    p = {}
+  }
+  const out = { at: {}, notes: {}, parts: [], ...p }
+  if (a.stage) {
+    out.stage = a.stage
+    if (!out.at[a.stage]) out.at = { ...out.at, [a.stage]: at }
+  }
+  if (typeof a.note === 'string' && (a.stage || out.stage)) out.notes = { ...out.notes, [a.stage || out.stage]: a.note }
+  if (typeof a.branch === 'string') out.branch = a.branch
+  if (a.pr) out.pr = { url: '', merged: false, ...(out.pr ?? {}), ...a.pr }
+  for (const part of a.parts ?? []) {
+    const i = out.parts.findIndex((x) => x.name === part.name)
+    const merged = { when: 'after', line: '', ...(i >= 0 ? out.parts[i] : {}), ...part }
+    out.parts = i >= 0 ? out.parts.map((x, k) => (k === i ? merged : x)) : [...out.parts, merged]
+  }
+  if (a.shipping) out.shipping = a.shipping
+  if (a.irreversible) out.irreversible = a.irreversible
+  if (typeof a.compatibility === 'string') out.compatibility = a.compatibility
+  if (typeof a.release_notes === 'string') out.releaseNotes = a.release_notes
+  if (typeof a.left_by_hand === 'string') out.leftByHand = a.left_by_hand
+  return out
+}
+
 function mergeSection(plan, section) {
   const lines = plan.replace(/\r\n?/g, '\n').split('\n')
   const mine = sectionKey(section.split('\n')[0])
@@ -638,6 +670,55 @@ const TOOLS = [
         summary: { type: 'string', description: "ce qui est parti, où, et ce qui reste à faire à la main ; ou pourquoi ça a échoué" },
       },
       required: ['state', 'summary'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'release_progress',
+    description:
+      "Tell Jarvis where YOUR release stands, as you go: the screen draws it for the person (the stages, the code's way from the tickets to production, what ships). Call it at each stage, and each time a part changes state. Every field is optional and only what you pass changes; `parts` are matched by name.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        stage: { type: 'string', enum: ['read', 'gather', 'check', 'plan', 'merge', 'ship', 'done'], description: 'the stage you are in now (the release skill\'s order)' },
+        note: { type: 'string', description: 'a few words under the stage: "build · 44 tests · tsc", "watching deploy-bo"' },
+        branch: { type: 'string', description: 'the release branch' },
+        pr: {
+          type: 'object',
+          properties: { number: { type: 'number' }, url: { type: 'string' }, merged: { type: 'boolean' } },
+          required: ['number'],
+          additionalProperties: false,
+        },
+        parts: {
+          type: 'array',
+          description: 'the parts of .jarvis/jarvis.yaml, all of them once the plan is known (the untouched ones as `unchanged`)',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string', description: 'as people say it: "Back-office", "Supabase database"' },
+              when: { type: 'string', enum: ['before', 'after'], description: 'shipped from the release branch before the merge, or from main after' },
+              state: { type: 'string', enum: ['pending', 'active', 'done', 'unchanged', 'error'] },
+              line: { type: 'string', description: 'one short line: what ships, the run you watch, what failed' },
+            },
+            required: ['name', 'state'],
+            additionalProperties: false,
+          },
+        },
+        shipping: {
+          type: 'array',
+          description: "what each ticket changes, in one sentence for the people who use the product (the person's language), not for developers",
+          items: {
+            type: 'object',
+            properties: { ticket: { type: 'string', description: 'its id, "BAS-3"' }, change: { type: 'string' } },
+            required: ['ticket', 'change'],
+            additionalProperties: false,
+          },
+        },
+        irreversible: { type: 'array', items: { type: 'string' }, description: "what can't be undone once shipped, one line each (a migration: what it does)" },
+        compatibility: { type: 'string', description: 'what breaks for versions already installed, or that nothing does' },
+        release_notes: { type: 'string', description: 'the release notes, ready to paste, at the end' },
+        left_by_hand: { type: 'string', description: 'what the person still has to do by hand, or "nothing", at the end' },
+      },
       additionalProperties: false,
     },
   },
@@ -1108,7 +1189,7 @@ const JARVIS_TOOLS = [
   'ask', 'board_read', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
-  'demo_plan', 'demo_step', 'demo_summary', 'release_read', 'release_finish',
+  'demo_plan', 'demo_step', 'demo_summary', 'release_read', 'release_progress', 'release_finish',
 ]
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
@@ -1127,7 +1208,7 @@ const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
 /** The tools that work on THE ticket or THE release this session is attached to. */
 const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'device', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
-const RELEASE_BOUND = ['release_read', 'release_finish']
+const RELEASE_BOUND = ['release_read', 'release_progress', 'release_finish']
 const ATTACHED_TICKET = PHASE === 'ticket' || PHASE === 'cleanup'
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: SESSION_TOOLS }))
@@ -1379,6 +1460,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       )
     }
 
+    case 'release_progress': {
+      const row = db.prepare('select state, progress from releases where id = ?').get(RELEASE_ID)
+      if (!row) return textResult("This release doesn't exist.", true)
+      if (row.state !== 'running') return textResult('This release is already finished.', true)
+      const p = mergeProgress(row.progress, a, now())
+      db.prepare('update releases set progress = ? where id = ?').run(JSON.stringify(p), RELEASE_ID)
+      return textResult(`On screen: stage ${p.stage || '—'}, ${p.parts.length} part(s).`)
+    }
+
     case 'release_finish': {
       const state = String(a.state ?? '')
       const summary = String(a.summary ?? '').trim()
@@ -1388,6 +1478,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         .prepare("update releases set state = ?, reason = ?, ended_at = ? where id = ? and state = 'running'")
         .run(state, summary, now(), RELEASE_ID)
       if (r.changes === 0) return textResult('Cette livraison est déjà finie.', true)
+      if (state === 'done') {
+        const row = db.prepare('select progress from releases where id = ?').get(RELEASE_ID)
+        db.prepare('update releases set progress = ? where id = ?').run(JSON.stringify(mergeProgress(row?.progress, { stage: 'done' }, now())), RELEASE_ID)
+      }
       return textResult(
         state === 'done'
           ? "Livraison faite. Jarvis range ses tickets et son dossier ; tu peux t'arrêter."
