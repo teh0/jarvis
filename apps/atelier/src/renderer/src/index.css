@@ -660,3 +660,11 @@
 /* Ce qui arrive se pose en douceur : une proposition au-dessus du champ de saisie. */
 .anim-apparait { animation: apparait 0.25s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .anim-apparait { animation: none; } }
+
+/* Ce qui arrive dans le chat entre en fondu, en glissant de quelques pixels (d'après Factory). */
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.anim-arrive { animation: arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .anim-arrive { animation: none; } }

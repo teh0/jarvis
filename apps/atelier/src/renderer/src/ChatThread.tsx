@@ -78,6 +78,8 @@ export default function ChatThread({
     })
   }
   const [busySince, setBusySince] = useState<number | null>(null)
+  /** The items there when the conversation opened: they don't animate in. */
+  const known = useRef(new Set<string>())
 
   useEffect(() => {
     let alive = true
@@ -96,6 +98,9 @@ export default function ChatThread({
       for (const r of early) reduceChat(s, r as Record<string, unknown>)
       if (busy) s.busy = true
       state.current = s
+      // What was already said shows at once; only what arrives from now on comes in (anim-arrive).
+      known.current = new Set(s.items.map((i) => i.id))
+      jumped.current = false
       loaded = true
       redraw()
     })
@@ -108,13 +113,35 @@ export default function ChatThread({
   const s = state.current
   useEffect(() => setBusySince(s.busy ? (busySince ?? Date.now()) : null), [s.busy])
 
-  // Stuck to the bottom until you scroll up to read.
+  // Stuck to the bottom until you scroll up to read. What arrives pushes the conversation up
+  // smoothly (Theo, 2026-10-14, after Factory's chat): each frame covers part of the way left, so a
+  // new message slides into place instead of the thread jumping. Opening a conversation goes
+  // straight to its end.
   const scroller = useRef<HTMLDivElement>(null)
   const stuck = useRef(true)
+  const jumped = useRef(false)
+  const following = useRef(0)
   useEffect(() => {
     const z = scroller.current
-    if (z && stuck.current) z.scrollTop = z.scrollHeight
+    if (!z || !stuck.current) return
+    if (!jumped.current) {
+      z.scrollTop = z.scrollHeight
+      if (s.items.length > 0) jumped.current = true
+      return
+    }
+    if (following.current) return
+    const step = (): void => {
+      const left = z.scrollHeight - z.clientHeight - z.scrollTop
+      if (!stuck.current || left < 1) {
+        following.current = 0
+        return
+      }
+      z.scrollTop += Math.max(1, left * 0.2)
+      following.current = requestAnimationFrame(step)
+    }
+    following.current = requestAnimationFrame(step)
   })
+  useEffect(() => () => cancelAnimationFrame(following.current), [])
 
   const send = (text: string, images: Pasted[]): void => {
     stuck.current = true
@@ -144,15 +171,26 @@ export default function ChatThread({
       <div
         ref={scroller}
         onScroll={(e) => {
+          // Our own glide down isn't the person scrolling: only a move away from the end unsticks.
+          if (following.current) return
           const z = e.currentTarget
           stuck.current = z.scrollHeight - z.scrollTop - z.clientHeight < 32
+        }}
+        onWheel={(e) => {
+          if (e.deltaY < 0) {
+            stuck.current = false
+            cancelAnimationFrame(following.current)
+            following.current = 0
+          }
         }}
         className="min-h-0 flex-1 overflow-y-auto"
       >
         <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-6 pt-6 pb-4">
           {s.items.length === 0 && !s.streaming && !ask && <p className="py-10 text-center text-ui text-muted-foreground">{t('chatView.empty')}</p>}
           {s.items.map((item) => (
-            <Item key={item.id} item={item} ctx={ctx} />
+            <div key={item.id} className={cn('flex min-w-0 flex-col', !known.current.has(item.id) && 'anim-arrive')}>
+              <Item item={item} ctx={ctx} />
+            </div>
           ))}
           {s.streaming && <Prose text={s.streaming} links={links} />}
           {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
@@ -358,6 +396,8 @@ function Tools({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
   const Icon = ICONS[categoryOf((lead ?? calls[0]).name)]
   return (
     <div className="-my-1.5">
+      {/* The call at work changes: its line comes in, like a new one. */}
+      <div key={lead?.id ?? 'summary'} className="anim-arrive">
       <Fold
         icon={<Icon className="size-3.5 shrink-0" />}
         label={lead ? verbOf(lead.name) : summary}
@@ -366,6 +406,7 @@ function Tools({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
         open={open}
         onToggle={() => setOpen(!open)}
       />
+      </div>
       {open && (
         <div className="ml-[13px] flex flex-col border-l pl-2">
           {only ? <Output call={only} /> : calls.map((c) => <CallLine key={c.id} call={c} cwd={ctx.cwd} />)}
@@ -379,7 +420,7 @@ function CallLine({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Ele
   const [open, setOpen] = useState(false)
   const Icon = ICONS[categoryOf(call.name)]
   return (
-    <div>
+    <div className="anim-arrive">
       <Fold
         icon={<Icon className="size-3.5 shrink-0" />}
         label={verbOf(call.name)}

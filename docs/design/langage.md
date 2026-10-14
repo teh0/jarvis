@@ -619,6 +619,11 @@ bordure et icône d'attention, ombre) — « 8,2 Go libérables », « 3 tickets
 perdu », « Libérer » et « Plus tard ». Un dossier qui garde du travail non commité
 reste, et la confirmation le dit. Rouvrir un ticket recrée son dossier depuis sa branche.
 
+**Arrivée dans le chat** — ce qui arrive (un message, une ligne d'outil, une carte) entre en fondu
+en glissant de 6 px (`anim-arrive`, 0,32 s) ; le fil, collé en bas, glisse jusqu'à la fin au lieu de
+sauter — chaque image parcourt un cinquième du chemin restant. Ce qui était déjà là à l'ouverture
+s'affiche d'un coup, et l'ouverture va droit à la fin. Remonter pour lire décolle le fil.
+
 ## Rédaction
 
 Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, pas de « je » pour
