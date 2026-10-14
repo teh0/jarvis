@@ -29,6 +29,11 @@ Plan (`jarvis:plan`) → code (`jarvis:implement`) → review → foundation upd
 sent together → **to test**. It's a direction, not a cage: go back when something shows the plan or
 the code was wrong, skip what doesn't apply, and say why in the ticket.
 
+**Going back is loading the step's skill again**: a new direction from the person is a new plan
+with `jarvis:plan`, then the code with `jarvis:implement` — never a plan rewritten by hand or
+implementers sent straight from where you are. The skill is the method, and Jarvis shows the
+ticket's phase by the skill loaded.
+
 **To test** means: the change is testable the way the project allows (what `.jarvis/release.md`
 asks before a test), the hand-off is written at the end of the ticket — what changed, the proof so
 far, every `Choice:` made without the person, what can't be undone, the parts to launch — and
