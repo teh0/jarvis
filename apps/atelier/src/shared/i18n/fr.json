@@ -767,7 +767,12 @@
     "ghInstall": "GitHub CLI : installe-le avec « brew install gh ».",
     "none": "Aucun projet.",
     "monorepo": "monorepo",
-    "toPush": "{{moved}} à pousser",
+    "changed_one": "{{count}} fichier modifié",
+    "changed_other": "{{count}} fichiers modifiés",
+    "toPush_one": "{{count}} commit à pousser",
+    "toPush_other": "{{count}} commits à pousser",
+    "toPull_one": "{{count}} commit à récupérer",
+    "toPull_other": "{{count}} commits à récupérer",
     "issues_one": "{{count}} issue",
     "issues_other": "{{count}} issues"
   },

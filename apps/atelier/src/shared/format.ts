@@ -82,3 +82,18 @@ export function formatTokens(n: number): string {
 export function diff(additions: number, deletions: number): string {
   return `+${additions} −${deletions}`
 }
+
+/**
+ * Where a folder stands against GitHub, in words: what is modified, to push, to pull. Three
+ * different things — a folder behind GitHub has nothing to push (Theo, 2026-10-14: Basta showed
+ * "18 à pousser" while it was 18 commits behind).
+ */
+export function gitMoves(git: { dirty: number; ahead: number; behind: number }): string {
+  return [
+    git.dirty > 0 && t('projects.changed', { count: git.dirty }),
+    git.ahead > 0 && t('projects.toPush', { count: git.ahead }),
+    git.behind > 0 && t('projects.toPull', { count: git.behind }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}

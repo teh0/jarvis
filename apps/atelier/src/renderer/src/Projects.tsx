@@ -1,3 +1,4 @@
+import { gitMoves } from '../../shared/format'
 import { useState } from 'react'
 import { ChevronRight, FolderPlus, Plus } from 'lucide-react'
 import type { Project, RepoLink, GhState } from '../../shared/types'
@@ -68,7 +69,7 @@ export default function Projects({
         {projects.length === 0 && <EmptyRow action={addButton}>{t('projects.none')}</EmptyRow>}
         {projects.map((p) => {
           const l = repoLinks.get(p.slug)
-          const moved = p.git.dirty + p.git.ahead + p.git.behind
+          const moved = gitMoves(p.git)
           return (
             <div key={p.path} className="flex min-h-11 items-center gap-4 pr-3 hover:bg-accent/50">
               <button
@@ -92,7 +93,7 @@ export default function Projects({
                 </span>
                 <span className="w-56 truncate text-right font-mono text-note text-muted-foreground">
                   {p.git.branch}
-                  {moved > 0 && ` · ${t('projects.toPush', { moved })}`}
+                  {moved && ` · ${moved}`}
                   {l?.openIssues ? ` · ${t('projects.issues', { count: l.openIssues })}` : ''}
                 </span>
               </button>

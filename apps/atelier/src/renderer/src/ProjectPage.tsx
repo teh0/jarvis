@@ -1,3 +1,4 @@
+import { gitMoves } from '../../shared/format'
 import { useEffect, useRef, useState } from 'react'
 import {
   ChevronRight,
@@ -61,7 +62,7 @@ export default function ProjectPage({
     void loadFigmaFiles(project.path).then((l) => setFigmas(l.length))
   }, [project.path])
 
-  const moved = project.git.dirty + project.git.ahead + project.git.behind
+  const moved = gitMoves(project.git)
 
   type Tab = 'scopes' | 'guardrails' | 'product' | 'glossary' | 'architecture' | 'signin' | 'release' | 'decisions' | 'secrets' | 'mcp' | 'figma'
   const [tab, setTab] = useState<Tab>('scopes')
@@ -204,7 +205,7 @@ export default function ProjectPage({
         <span className="flex min-w-0 items-center gap-1">
           <GitBranch className="size-3 shrink-0 text-trait" aria-hidden />
           <span className="truncate">{project.git.branch}</span>
-          {moved ? ` · ${t('projects.toPush', { moved })}` : ''}
+          {moved ? ` · ${moved}` : ''}
         </span>
         {/* Scope and server counts are on the tabs. */}
         {link?.openIssues != null && (
