@@ -605,7 +605,8 @@ description de la remarque, icône signet) ; ailleurs, une notification dans Jar
 projet », qui part seule. L'index (`MEMORY.md`) ne se montre jamais.
 
 **Capture proposée** — une capture d'écran que tu viens de prendre (repérée par Spotlight, où que
-macOS la range) se pose au-dessus du champ de saisie du chat : sa miniature, « Nouvelle capture »,
+macOS la range), ou une image qui arrive dans le presse-papier (copiée sur l'iPhone par le
+presse-papier universel, ou ⌃⌘⇧4 — « Image copiée »), se pose au-dessus du champ de saisie du chat : sa miniature, « Nouvelle capture »,
 « Ajouter » qui la joint au message comme un ⌘V, et une croix ; sans geste, elle part après une
 minute. Un clic sur une miniature (proposée ou jointe) l'ouvre en grand par-dessus tout, sur un
 voile sombre ; un clic ou Échap la referme.

@@ -638,10 +638,12 @@ function Composer({
 
   // A capture just taken, offered above the box (Theo, 2026-10-14): one click attaches it, or it
   // goes away by itself after a minute.
-  const [offer, setOffer] = useState<Pasted | null>(null)
+  const [offer, setOffer] = useState<(Pasted & { copied?: boolean }) | null>(null)
   useEffect(
     () =>
-      window.atelier.onScreenshot?.((s) => setOffer({ mediaType: s.mediaType, data: s.data, url: `data:${s.mediaType};base64,${s.data}` })),
+      window.atelier.onScreenshot?.((s) =>
+        setOffer({ mediaType: s.mediaType, data: s.data, url: `data:${s.mediaType};base64,${s.data}`, copied: s.copied }),
+      ),
     [],
   )
   useEffect(() => {
@@ -686,8 +688,8 @@ function Composer({
             <img src={offer.url} alt="" className="h-12 w-20 rounded border object-cover" />
           </button>
           <span className="min-w-0 flex-1 text-ui">
-            <span className="font-medium">{t('chatView.screenshotTitle')}</span>
-            <span className="block text-note text-muted-foreground">{t('chatView.screenshotHint')}</span>
+            <span className="font-medium">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</span>
+            <span className="block text-note text-muted-foreground">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
           </span>
           <Button size="sm" className="h-7 gap-1.5 text-ui" onClick={takeOffer}>
             <ImagePlus className="size-3.5" />
@@ -735,6 +737,8 @@ function Composer({
             if (files.some((f) => f.type.startsWith('image/'))) {
               e.preventDefault()
               addFiles(files)
+              // Pasted by hand: the offer of the same image has no more reason to be.
+              if (offer?.copied) setOffer(null)
             }
           }}
           onKeyDown={(e) => {

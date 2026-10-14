@@ -1650,7 +1650,9 @@
     "screenshotTitle": "Nouvelle capture",
     "screenshotHint": "Tu viens de la prendre : l'ajouter au message ?",
     "screenshotAdd": "Ajouter",
-    "enlarge": "Voir en grand"
+    "enlarge": "Voir en grand",
+    "copiedTitle": "Image copiée",
+    "copiedHint": "Depuis ton Mac ou ton iPhone : l'ajouter au message ?"
   },
   "boardSummary": {
     "waitingOnYou_one": "{{count}} ticket t’attend",

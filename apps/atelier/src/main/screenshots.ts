@@ -9,7 +9,7 @@ import { extname } from 'node:path'
  * (`kMDItemIsScreenCapture`); the captures made in the last seconds are offered above the chat's input.
  */
 
-export type Screenshot = { name: string; mediaType: string; data: string }
+export type Screenshot = { name: string; mediaType: string; data: string; /** an image copied rather than a capture saved */ copied?: boolean }
 
 const TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.heic': 'image/heic' }
 /** Made within this many milliseconds: just taken. */

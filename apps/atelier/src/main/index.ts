@@ -160,6 +160,7 @@ import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import * as memory from './memory.js'
 import { watchScreenshots } from './screenshots.js'
+import { watchClipboardImages } from './clipboardImages.js'
 import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
 import { discussionTitle } from '../shared/discussionTitle.js'
@@ -2850,7 +2851,13 @@ app.whenReady().then(() => {
   })
 
   // A capture the person takes is offered to the conversation they're in (main/screenshots.ts).
-  stopScreenshots = watchScreenshots((s) => toAllWindows('screenshot:new', s))
+  const stopFiles = watchScreenshots((s) => toAllWindows('screenshot:new', s))
+  // And an image copied, on the Mac or on the iPhone (main/clipboardImages.ts).
+  const stopClipboard = watchClipboardImages((s) => toAllWindows('screenshot:new', s))
+  stopScreenshots = () => {
+    stopFiles()
+    stopClipboard()
+  }
 
   createWindow()
   app.on('activate', () => {
@@ -2858,7 +2865,7 @@ app.whenReady().then(() => {
   })
 })
 
-/** Stops following the captures (its Spotlight query): on quit. */
+/** Stops following the captures (its Spotlight query, the clipboard's script): on quit. */
 let stopScreenshots = (): void => {}
 
 // A session left behind would keep consuming the quota.
