@@ -373,8 +373,8 @@ le disque. Une colonne de 760 px centrée :
 **Question** — `AskView.tsx`, la même dans la fenêtre (`QuestionDialog`, depuis la bannière) et
 dans le fil du chat (`QuestionCard`) (Theo, 2026-10-14 : « plus visuel »). **Ce qu'on décide
 d'abord** : l'`Etat` « T'attend » et l'en-tête de la question, puis la question en 17 px semi-gras ;
-dessous, **les choix en cartes côte à côte** (deux ou trois par ligne) — un rond qui se coche, le
-nom, son chiffre (1–4 au clavier), la pastille verte « Recommandé » sur le premier, sa raison en
+dessous, **les choix en cartes** — côte à côte jusqu'à trois, deux par deux pour quatre, en liste
+au-delà — un rond qui se coche, le nom (1–9 au clavier, sans chiffre affiché), la pastille verte « Recommandé » sur le premier, sa raison en
 gris, et **son coût à part**, dans un encadré gris avec la balance : c'est ce qui tranche. La carte
 choisie est cerclée d'encre. Puis **le contexte**, dans un cadre pâle : son premier paragraphe
 seul, « Lire le détail » pour le reste (un bloc de code y défile en lui-même). « Répondre

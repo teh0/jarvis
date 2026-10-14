@@ -57,6 +57,15 @@ function splitContext(md: string): { lead: string; rest: string } {
 const PROSE =
   'prose prose-sm min-w-0 max-w-none text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-strong:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-muted prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 dark:prose-invert'
 
+/** The recommended choice, marked. */
+function RecommendedPill(): React.JSX.Element {
+  return (
+    <span className="shrink-0 rounded-full bg-etat-succes/15 px-2 py-0.5 text-micro font-medium capitalize text-etat-succes-texte">
+      {t('questionDialog.recommended')}
+    </span>
+  )
+}
+
 /** Inline Markdown (backticks, bold) in a label or an option's text. */
 function Inline({ text }: { text: string }): React.JSX.Element {
   return (
@@ -104,6 +113,8 @@ export function AskView({
   const { question, context } = splitQuestion(q)
   const { lead, rest } = splitContext(context)
   const answer = own.trim() || chosen
+  const many = q.options.length > 4
+  const columns = many ? 1 : q.options.length === 4 ? 2 : q.options.length
   const box = useRef<HTMLDivElement>(null)
   // The keys work at once — unless one is typing elsewhere.
   useEffect(() => {
@@ -126,7 +137,7 @@ export function AskView({
         }
         if ((e.target as HTMLElement).tagName === 'TEXTAREA') return
         const n = Number(e.key)
-        if (n >= 1 && n <= Math.min(4, q.options.length)) {
+        if (n >= 1 && n <= Math.min(9, q.options.length)) {
           setChosen(optionLabel(q.options[n - 1].label))
           setOwn('')
           setWriting(false)
@@ -153,8 +164,13 @@ export function AskView({
         </h2>
       </div>
 
-      {/* The choices, side by side when they're two or three: what one decides comes first. */}
-      <div role="radiogroup" className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${q.options.length > 2 ? 200 : 260}px, 1fr))` }}>
+      {/* The choices, what one decides, come first: side by side up to three, two by two for four,
+          a list beyond — never a lone card on a line of its own. */}
+      <div
+        role="radiogroup"
+        className="grid gap-2.5"
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      >
         {q.options.map((o, k) => {
           const name = optionLabel(o.label)
           const picked = !own.trim() && chosen === name
@@ -171,7 +187,8 @@ export function AskView({
                 setWriting(false)
               }}
               className={cn(
-                'flex min-w-0 flex-col gap-2 rounded-lg border p-3 text-left transition-colors',
+                'flex min-w-0 flex-col rounded-lg border text-left transition-colors',
+                many ? 'gap-1 px-3 py-2' : 'gap-2 p-3',
                 picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',
               )}
             >
@@ -187,19 +204,28 @@ export function AskView({
                 <span className="min-w-0 flex-1 text-ui font-medium text-foreground">
                   <Inline text={name} />
                 </span>
-                {k < 4 && <span className="font-mono text-micro text-muted-foreground">{k + 1}</span>}
+                {many && k === 0 && <RecommendedPill />}
               </span>
-              {k === 0 && (
+              {!many && k === 0 && (
                 <span className="self-start rounded-full bg-etat-succes/15 px-2 py-0.5 text-micro font-medium capitalize text-etat-succes-texte">
                   {t('questionDialog.recommended')}
                 </span>
               )}
               {why && (
-                <span className="text-ui leading-[1.5] text-muted-foreground">
+                <span className={cn('text-ui leading-[1.5] text-muted-foreground', many && 'pl-6')}>
                   <Inline text={why} />
                 </span>
               )}
-              {cost && (
+              {cost && many && (
+                <span className="flex gap-1.5 pl-6 text-note leading-[1.45] text-muted-foreground">
+                  <Scale className="mt-[2px] size-3 shrink-0" />
+                  <span>
+                    <span className="font-medium text-foreground/80">{`${t('questionDialog.cost')} `}</span>
+                    <Inline text={cost} />
+                  </span>
+                </span>
+              )}
+              {cost && !many && (
                 <span className="mt-auto flex gap-1.5 rounded-md bg-muted/60 px-2 py-1.5 text-note leading-[1.45] text-muted-foreground">
                   <Scale className="mt-[2px] size-3 shrink-0" />
                   <span>
