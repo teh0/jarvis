@@ -1058,13 +1058,15 @@
     "readFailed": "La lecture a échoué",
     "loadingMcp": "Relevé des serveurs MCP…",
     "remembered": "Mémorisé · {{project}}",
-    "purgeOffer_one": "{{count}} dossier de ticket livré prend {{size}}",
-    "purgeOffer_other": "{{count}} dossiers de tickets livrés prennent {{size}}",
-    "purgeHint": "Leur code est dans main, leur conversation et leur plan restent dans Jarvis. Rouvrir un ticket recrée son dossier.",
-    "purgeRun": "Libérer {{size}}",
+    "purgeRun": "Libérer",
     "purged": "{{size}} libérés",
     "purgeKept_one": "{{count}} dossier gardé : il contient du travail non commité.",
-    "purgeKept_other": "{{count}} dossiers gardés : ils contiennent du travail non commité."
+    "purgeKept_other": "{{count}} dossiers gardés : ils contiennent du travail non commité.",
+    "purgeTitle": "{{size}} libérables",
+    "purgeLine_one": "{{count}} ticket livré · rien n'est perdu",
+    "purgeLine_other": "{{count}} tickets livrés · rien n'est perdu",
+    "purging": "Libération…",
+    "purgeLater": "Plus tard"
   },
   "appSidebar": {
     "chat": "Discussion",

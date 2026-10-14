@@ -8,9 +8,50 @@ import { PageContainer } from '@/components/design/page'
 import { ThemeToggle } from '@/components/theme'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { StateIcon } from '@/components/design/state'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
+
+/**
+ * The warning that ticket folders could go: what it frees, in a few words, and why nothing is lost —
+ * on the raised surface, with the attention tone, so it stands out of whatever is behind.
+ */
+function PurgeCard({ id, count, bytes }: { id: string | number; count: number; bytes: number }): React.JSX.Element {
+  const [freeing, setFreeing] = useState(false)
+  return (
+    <div className="flex w-[356px] items-start gap-3 rounded-lg border border-etat-attention/50 bg-surface-elevee p-3.5 shadow-xl ring-1 ring-black/20">
+      <StateIcon state="waitingOnYou" size={16} className="mt-0.5" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <div>
+          <p className="text-ui font-semibold">{t('app.purgeTitle', { size: gigabytes(bytes) })}</p>
+          <p className="text-note text-muted-foreground">{t('app.purgeLine', { count })}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            className="h-7 text-ui"
+            disabled={freeing}
+            onClick={() => {
+              setFreeing(true)
+              void window.atelier.purge().then((r) => {
+                toast.dismiss(id)
+                toast.success(t('app.purged', { size: gigabytes(r.bytes) }), {
+                  description: r.kept > 0 ? t('app.purgeKept', { count: r.kept }) : undefined,
+                })
+              })
+            }}
+          >
+            {freeing ? t('app.purging') : t('app.purgeRun')}
+          </Button>
+          <Button variant="ghost" size="sm" className="h-7 text-ui text-muted-foreground" onClick={() => toast.dismiss(id)}>
+            {t('app.purgeLater')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 /** « 8,2 Go », « 340 Mo »: a folder's room, as people say it. */
 const gigabytes = (bytes: number): string =>
@@ -141,23 +182,11 @@ export default function App(): React.JSX.Element {
     session?: string
     phase?: TicketPhase
   } | null>(null)
-  // Ticket folders that could go: a warning with one click to free them (Theo, 2026-10-14).
+  // Ticket folders that could go: a short card that stands out, one click to free them (Theo, 2026-10-14).
   useEffect(
     () =>
       window.atelier.onPurgeOffer?.((o) =>
-        toast.warning(t('app.purgeOffer', { count: o.count, size: gigabytes(o.bytes) }), {
-          description: t('app.purgeHint'),
-          duration: Infinity,
-          action: {
-            label: t('app.purgeRun', { size: gigabytes(o.bytes) }),
-            onClick: () =>
-              void window.atelier.purge().then((r) =>
-                toast.success(t('app.purged', { size: gigabytes(r.bytes) }), {
-                  description: r.kept > 0 ? t('app.purgeKept', { count: r.kept }) : undefined,
-                }),
-              ),
-          },
-        }),
+        toast.custom((id) => <PurgeCard id={id} count={o.count} bytes={o.bytes} />, { duration: Infinity }),
       ),
     [],
   )

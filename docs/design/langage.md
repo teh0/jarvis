@@ -614,8 +614,9 @@ voile sombre ; un clic ou Échap la referme.
 **Dossiers libérables** — le dossier de travail d'un ticket (une copie du dépôt et de ses installs,
 1 à 4 Go) part de lui-même quand sa livraison est faite. Ceux qui restent (PR fusionnée à la main,
 livrés avant) sont signalés par une notification d'avertissement, une minute après le démarrage
-puis toutes les six heures, au-delà de 200 Mo : « 3 dossiers de tickets livrés prennent 8,1 Go »,
-pourquoi rien n'est perdu, et « Libérer 8,1 Go ». Un dossier qui garde du travail non commité
+puis toutes les six heures, au-delà de 200 Mo : une carte courte qui se détache (surface élevée,
+bordure et icône d'attention, ombre) — « 8,2 Go libérables », « 3 tickets livrés · rien n'est
+perdu », « Libérer » et « Plus tard ». Un dossier qui garde du travail non commité
 reste, et la confirmation le dit. Rouvrir un ticket recrée son dossier depuis sa branche.
 
 ## Rédaction
