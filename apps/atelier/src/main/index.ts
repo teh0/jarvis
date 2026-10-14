@@ -690,7 +690,8 @@ app.whenReady().then(() => {
     // for three tickets.
     watchers.get(id)?.close()
     watchers.delete(id)
-    for (const key of terminal.states().map((x) => x.id))
+    // Its sessions stop, in a terminal or in the chat.
+    for (const key of new Set([...terminal.states().map((x) => x.id), ...sessions.alive()]))
       if (termTicket(key) === id) endSession(key)
     // And the worktree too. Since it's born WITH the ticket, a quickly jotted
     // idea would leave a copy of the repo behind. Git refuses if it holds
