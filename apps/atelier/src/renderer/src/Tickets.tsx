@@ -268,6 +268,7 @@ export default function Tickets({
       multipleProjects: projects.length > 1,
       subagents: boardStates[t.id]?.subagents ?? 0,
       working: works(t),
+      interrupted: boardStates[t.id]?.interrupted === true,
       waitingOnYou: waiting.has(t.id),
       open: () => openTicket(t),
       remove: () => setDoomed(t),
@@ -657,6 +658,8 @@ type TicketLine = {
   multipleProjects: boolean
   subagents: number
   working: boolean
+  /** « en cours » by what its session last said, but nothing runs: cut off */
+  interrupted: boolean
   /** the agent asked a question and won't proceed until answered */
   waitingOnYou: boolean
   open: () => void
@@ -670,6 +673,7 @@ type TicketLine = {
  */
 function Activity({ l }: { l: TicketLine }): React.JSX.Element | null {
   if (l.waitingOnYou) return <StateLabel state="waitingOnYou" label={t('tickets.question')} muted />
+  if (l.interrupted) return <StateLabel state="stopped" label={t('tickets.interrupted')} muted />
   if (l.working)
     return (
       <StateLabel

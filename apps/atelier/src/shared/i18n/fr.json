@@ -235,7 +235,8 @@
       "deletingFolder": "Suppression du dossier…",
       "deleteAnyway": "Supprimer quand même",
       "delete": "Supprimer"
-    }
+    },
+    "interrupted": "Interrompue"
   },
   "discussion": {
     "button": "Discuter",

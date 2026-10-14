@@ -45,7 +45,8 @@ session. Quand tout clignote, plus rien n'alerte. Donc :
 
 Partout ailleurs — onglets de documents et de sessions, dock, panneau de propriétés, tentatives
 et étapes de démo, étapes et sous-agents du fil de session, l'activité d'une ligne de la liste
-(« Question », « Actif ») — l'état est un **rappel** : même icône, même mot, en gris
+(« Question », « Actif », « Interrompue » : en cours d'après sa session, mais plus rien ne tourne ;
+le ticket garde sa colonne) — l'état est un **rappel** : même icône, même mot, en gris
 (`<Etat neutre />`, `<IconeEtat neutre />`). La forme suffit à le lire. Le rouge (erreur) et le
 bleu (actif) suivent la même règle : en couleur là où l'on décide, en neutre là où l'on rappelle.
 Un message d'échec qui demande une décision (une PR refusée, un lancement en panne) garde son rouge.

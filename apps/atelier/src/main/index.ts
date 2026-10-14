@@ -334,7 +334,10 @@ const ticketBoardStatus = (t: TicketRow, aliveKeys: Set<string>): BoardStatus =>
     : plan
       ? { stage: 'code' as const, done: plan.done, total: plan.total, label: tr('progress.codeOf', { done: plan.done, total: plan.total }) }
       : null
-  return { state: lifeBoardState(t.life_state ?? '', question), progress, subagents, demo }
+  const state = lifeBoardState(t.life_state ?? '', question)
+  // At work by what it last said, but nothing runs: it was cut off, and stays where it was.
+  const interrupted = state === 'inProgress' && !sessions.running(termKey(t.id, TICKET)) && !startingTickets.has(t.id)
+  return { state, progress, subagents, demo, interrupted }
 }
 
 /** What a ticket's latest demo tells its board state (decision 015); null without a demo. */

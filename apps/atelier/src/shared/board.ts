@@ -17,6 +17,8 @@ export type BoardStatus = {
   progress: Progress | null
   /** the subagents working for the ticket's live session */
   subagents: number
+  /** « en cours », but its session doesn't run: cut off (Jarvis restarted, stopped) — it stays in its column */
+  interrupted?: boolean
   /** what the ticket's demo says; null for a ticket without a demo (decision 015) */
   demo: DemoFacts | null
 }
