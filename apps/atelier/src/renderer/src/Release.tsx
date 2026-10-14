@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Box, Check, Copy, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, RotateCcw, Server, Smartphone, Square, X, Zap } from 'lucide-react'
 import { cn } from 'cn'
 import type { Ask, TicketRow } from '../../shared/entities'
@@ -20,6 +20,7 @@ import { TicketTypeLabel } from '@/components/design/type'
 import { RelativeTime } from '@/components/design/misc'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Button } from '@/components/ui/button'
+import { Canvas } from '@/components/design/canvas'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { ChevronRight } from 'lucide-react'
 import ChatThread from './ChatThread'
@@ -114,14 +115,16 @@ export default function Release({
       <StageBand l={l} waiting={pendingAsk !== null} />
 
       <div className="flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1 overflow-auto">
-          <div className="mx-auto flex max-w-[1100px] flex-col gap-8 px-8 pt-6 pb-12">
-            {l.state !== 'running' && <Outcome l={l} count={shipping.length} />}
-            {/* A release from before release_progress has nothing to draw: its chat tells it. */}
-            {(l.state === 'running' || l.progress.stage) && (
-              <Journey l={l} tickets={shipping} projectName={projectName} waiting={pendingAsk !== null} />
-            )}
-          </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          {l.state !== 'running' && (
+            <div className="shrink-0 border-b px-6 py-4">
+              <Outcome l={l} count={shipping.length} />
+            </div>
+          )}
+          {/* A release from before release_progress has nothing to draw: its chat tells it. */}
+          {(l.state === 'running' || l.progress.stage) && (
+            <Journey l={l} tickets={shipping} projectName={projectName} waiting={pendingAsk !== null} />
+          )}
         </div>
 
         {/* On the right, the session: Jarvis in the chat, its questions in the thread. */}
@@ -229,10 +232,12 @@ function partIcon(name: string): typeof Box {
   return Box
 }
 
+/** Room above the drawing for its columns' titles. */
+const TITLES = 32
 const PART_ROW = 70
 const TICKET_ROW = 104
 
-/** The four columns, spread over the width there is: the cards keep their size, the edges stretch. */
+/** The four columns over the drawing's width: the cards keep their size, the edges take the rest. */
 function geometry(width: number): { W: number; COL: Record<'ticket' | 'release' | 'main' | 'parts', number>; CARD: Record<'ticket' | 'release' | 'main' | 'parts', number> } {
   const W = Math.max(760, width)
   const CARD = { ticket: 210, release: 190, main: 170, parts: 220 }
@@ -267,19 +272,7 @@ function Journey({
   projectName: string
   waiting: boolean
 }): React.JSX.Element {
-  const box = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(940)
-  useLayoutEffect(() => {
-    const el = box.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth))
-    ro.observe(el)
-    setWidth(el.clientWidth)
-    return () => ro.disconnect()
-  }, [])
-  // Narrower than the journey needs: it shrinks whole rather than being cut.
-  const scale = Math.min(1, width / 760)
-  const { W, COL, CARD } = geometry(width / scale)
+  const { W, COL, CARD } = geometry(980)
   const p = l.progress
   const parts = p.parts
   const H = Math.max(parts.length * PART_ROW, tickets.length * TICKET_ROW, 220)
@@ -311,8 +304,8 @@ function Journey({
   )
   const before = parts.some((x) => x.when === 'before')
   return (
-    <div ref={box} className="w-full pt-7" style={{ height: H * scale + 28 }}>
-    <div className="relative origin-top-left" style={{ width: W, height: H, transform: scale < 1 ? `scale(${scale})` : undefined }}>
+    <Canvas width={W} height={H + TITLES} className="min-h-0 flex-1">
+    <div className="relative" style={{ top: TITLES, width: W, height: H }}>
       <svg width={W} height={H} className="absolute inset-0 overflow-visible">
         {tickets.map((ticket, i) => edge(curve(COL.ticket + CARD.ticket, ticketY(i), COL.release, releaseY), reached('gather') ? 'done' : 'idle', ticket.id))}
         {edge(curve(rx, releaseY + 8, COL.main, mainY), merged ? 'done' : yourMerge || (waiting && p.stage === 'merge') ? 'wait' : 'idle', 'r-m')}
@@ -405,7 +398,7 @@ function Journey({
         )
       })}
     </div>
-    </div>
+    </Canvas>
   )
 }
 

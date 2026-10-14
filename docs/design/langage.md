@@ -581,7 +581,9 @@ PR passe en attention (« À toi : fusionne-la », un bouton vers la PR) : c'est
 demandé. La carte d'un ticket dit ce qu'il change pour ceux qui utilisent le produit. Une fin
 tient sur **une ligne** en tête — Livrée (depuis quand, combien de temps) ou Échouée (sa première
 ligne) —, les notes de version et ce qui reste à la main dépliables : le récit complet est dans
-le chat, pas en double. Le schéma rétrécit d'un bloc quand la place manque, il n'est jamais coupé.
+le chat, pas en double. Le schéma est posé sur un **plan de travail** (`Canvas`, comme une frame Figma) : il garde sa
+taille quelle que soit la fenêtre ; on s'y déplace en glissant ou à la molette, on zoome au pincer
+ou ⌘ + molette ; « Ajuster » le recadre. Il s'ouvre ajusté, jamais sous 75 %.
 La session est à droite, en chat. Tout vient de `release_progress` : la
 vue ne calcule rien.
 

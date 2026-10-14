@@ -1632,5 +1632,10 @@
     "inProgress_other": "{{count}} tickets en cours",
     "toReview_one": "{{count}} ticket à vérifier",
     "toReview_other": "{{count}} tickets à vérifier"
+  },
+  "canvas": {
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "fit": "Ajuster"
   }
 }
