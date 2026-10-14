@@ -23,12 +23,8 @@ idea ─► ticket ─► plan ─► yes on the cut ─► code ─► review �
    decide): interview first, `grilling`. Settled and the person wants it built later, or by its
    own session: `to-ticket` puts it on the board, started when they say so.
 2. **A raw ticket** is cleaned by `cleanup`, in the background, on its own.
-3. **A ticket's session** carries it with `ticket`, from the plan to "ready": the plan by its own
-   subagent (`plan`), the person's yes on the cut, the code (`implement`, `tdd` for each task),
-   the review (`review`), the foundation update and the test scenario (`foundation-update`,
-   `demo` sections 1–2), then "to test". The person tests by hand or sends the AI demo (`demo`).
-   Their feedback comes back to the same session, which goes back along the path as far as it
-   must.
+3. **A ticket's session** carries it with `ticket`, from the plan to "ready" and through the
+   person's feedback: that skill holds the steps, and loads each step's skill.
 4. **Tickets waiting to ship**, the person starts a release: `release`, the project's way to ship
    (`.jarvis/release.md`), one release PR the person merges.
 
