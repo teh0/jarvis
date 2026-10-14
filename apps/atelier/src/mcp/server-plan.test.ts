@@ -64,3 +64,36 @@ describe('plan_write', () => {
     expect(row().plan).toContain('Tâche 1')
   })
 })
+
+describe('plan_check: one box ticked as its output is seen', () => {
+  const plan = [
+    '## Tâches',
+    '### Tâche 1 : le coupon',
+    '- [x] **Rouge**',
+    '- [x] **Vert**',
+    '### Tâche 2 : l’affichage',
+    '- [ ] **Rouge** : `coupon.test.ts`',
+    '- [ ] **Vert** :',
+    '- [ ] **Vérif** : `npm test`',
+    '- [ ] **Commité**',
+  ].join('\n')
+
+  it('ticks the box of the right task, adds the proof, says what is left', async () => {
+    await callTool('plan_write', { plan })
+    const r = await callTool('plan_check', { task: '2', box: 'Vert', note: '4 pass' })
+    expect(r.isError).toBe(false)
+    expect(r.text).toContain('3 box(es) left in task 2')
+    expect(row().plan).toContain('- [x] **Vert** : 4 pass')
+    expect(row().plan).toContain('- [ ] **Rouge** : `coupon.test.ts`')
+    // accents and case don't matter
+    expect((await callTool('plan_check', { task: 'Tâche 2', box: 'verif' })).isError).toBe(false)
+    expect(row().plan).toContain('- [x] **Vérif** : `npm test`')
+  })
+
+  it('refuses what is not in the plan, and never ticks twice', async () => {
+    expect((await callTool('plan_check', { task: '9', box: 'Rouge' })).isError).toBe(true)
+    expect((await callTool('plan_check', { task: '2', box: 'Relu' })).isError).toBe(true)
+    expect((await callTool('plan_check', { task: '1', box: 'Rouge' })).text).toBe('Already ticked.')
+  })
+})
+

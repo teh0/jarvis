@@ -1530,7 +1530,8 @@
       "demo_plan": "Plan de test",
       "demo_step": "Étape de démo",
       "demo_summary": "Bilan de démo",
-      "figma_current": "Écran Figma lu"
+      "figma_current": "Écran Figma lu",
+      "plan_check": "Case cochée"
     }
   }
 }

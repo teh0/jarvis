@@ -74,6 +74,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     "  setup_open      open the project's setup screen in Jarvis",
     'On the ticket this session carries:',
     '  ticket_read, ticket_write (the WHOLE ticket), plan_write, ticket_state (working, to_test, waiting, ready)',
+    '  plan_check      tick one box of the plan as soon as its output is seen: the person watches it move',
     '  demo_plan, demo_step, demo_summary   the test plan and the AI demo',
     '  preview, device, figma_current       show a web page, a simulator, a design in Jarvis',
     'On the release this session ships: release_read, release_finish.',

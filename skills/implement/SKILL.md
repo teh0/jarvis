@@ -35,9 +35,10 @@ Read the ticket with its plan, then the project's entry docs (`AGENTS.md`, `CLAU
 they point to). Run `git status`: the plan may have left a red test in the working tree. That is
 task 1's starting point.
 
-**The checklist is your memory.** It lives in the plan: when the session gives a tool to write the
-plan (`plan_write`), you tick a box in place (`- [ ]` → `- [x]`, nothing else changed) and write the
-whole plan back with it, never in the ticket. Each task in the plan has its steps as checkboxes. If a task has
+**The checklist is your memory.** It lives in the plan. With Jarvis's tools, a box is ticked with
+`plan_check` (task, box, proof) — the implementer ticks its own as it goes, you tick `Reviewed`
+and `Committed` — and the plan is rewritten with `plan_write` only to add steps or tasks, never
+in the ticket. Without them, you tick in place (`- [ ]` → `- [x]`, nothing else changed). Each task in the plan has its steps as checkboxes. If a task has
 none, write them under it before starting, the same for every task:
 
 ```

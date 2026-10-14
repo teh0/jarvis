@@ -505,6 +505,21 @@ const TOOLS = [
     },
   },
   {
+    name: 'plan_check',
+    description:
+      "Tick ONE box of the plan, as soon as you have seen its step's output: the person watches the plan move. Give the task's number and the box's first word as the plan writes it (Red/Rouge, Green/Vert, Check/Vérif, Reviewed/Relu, Committed/Commité). `note`: a few words of proof added after it (\"4 pass\", the commit hash). Never ahead of the output; one box per call. Rewriting the whole plan is plan_write.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        task: { type: 'string', description: 'the task number, e.g. 3' },
+        box: { type: 'string', description: "the box's first word, e.g. Rouge" },
+        note: { type: 'string', description: 'optional: the proof in a few words' },
+      },
+      required: ['task', 'box'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'plan_write',
     description:
       "Écrire le plan ENTIER du ticket, à sa place à lui (l'onglet Plan de Jarvis), jamais dans le ticket : où ça se passe, les choix tranchés, « Fini quand », la preuve, le hors périmètre, les tâches avec leurs cases. ticket_read le rend sous le ticket, après « # Plan ». Pour cocher des cases, réécris le plan entier avec les cases cochées.",
@@ -1041,7 +1056,7 @@ const server = new Server(
 const JARVIS_TOOLS = [
   'ask', 'board_read', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
-  'ticket_read', 'ticket_write', 'plan_write', 'ticket_state', 'preview', 'device', 'figma_current',
+  'ticket_read', 'ticket_write', 'plan_write', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
   'demo_plan', 'demo_step', 'demo_summary', 'release_read', 'release_finish',
 ]
 const TOOLS_BY_PHASE = {
@@ -1060,7 +1075,7 @@ const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? [])
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
 /** The tools that work on THE ticket or THE release this session is attached to. */
-const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'ticket_state', 'device', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
+const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'plan_check', 'ticket_state', 'device', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
 const RELEASE_BOUND = ['release_read', 'release_finish']
 const ATTACHED_TICKET = PHASE === 'ticket' || PHASE === 'cleanup'
 
@@ -1118,6 +1133,28 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (type && type !== previousType)
         db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, now(), target)
       return textResult(type && type !== previousType ? `Ticket écrit, type changé : ${previousType} → ${type}.` : 'Ticket écrit.')
+    }
+
+    case 'plan_check': {
+      const plan = String(db.prepare('select plan from ticket where id = ?').get(TICKET)?.plan ?? '')
+      if (!plan.trim()) return textResult('No plan yet: plan_write writes it.', true)
+      const fold = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[*_`]/g, '').trim().toLowerCase()
+      const n = String(a.task ?? '').trim().replace(/^\D*/, '')
+      const box = fold(a.box ?? '')
+      if (!n || !box) return textResult('Refused: a task number and a box.', true)
+      const lines = plan.split('\n')
+      const heading = lines.findIndex((l) => /^#{2,4}\s/.test(l) && new RegExp(`\\b(task|tache)\\s*${n}\\b`).test(fold(l)))
+      if (heading < 0) return textResult(`No task ${n} in the plan.`, true)
+      let end = lines.findIndex((l, i) => i > heading && /^#{1,4}\s/.test(l))
+      if (end < 0) end = lines.length
+      const i = lines.findIndex((l, k) => k > heading && k < end && /^\s*- \[[ xX]\]/.test(l) && fold(l.replace(/^\s*- \[[ xX]\]\s*/, '')).startsWith(box))
+      if (i < 0) return textResult(`No box « ${a.box} » under task ${n}.`, true)
+      if (/^\s*- \[[xX]\]/.test(lines[i])) return textResult('Already ticked.')
+      const note = String(a.note ?? '').trim()
+      lines[i] = lines[i].replace('- [ ]', '- [x]').replace(/\s*:\s*$/, '') + (note ? ` : ${note}` : '')
+      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(lines.join('\n'), now(), TICKET)
+      const left = lines.slice(heading, end).filter((l) => /^\s*- \[ \]/.test(l)).length
+      return textResult(left ? `Ticked. ${left} box(es) left in task ${n}.` : `Ticked. Task ${n} has every box ticked.`)
     }
 
     case 'plan_write': {
