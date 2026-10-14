@@ -628,6 +628,8 @@ pour ça (outils, sous-agents, réflexion, tâches, mémoire, questions) décal�
 le décalage suffit (Theo). Un point dans la marge marque chaque étape, centré sur sa première ligne, dans le vocabulaire
 des états : bleu « actif » avec un halo tant qu'un de ses outils tourne, orange « t'attend » tant que
 sa question n'a pas de réponse, vert « fait » une fois finie. Sa réponse, sans travail derrière, reste un texte simple.
+Sous un message (le tien, à droite ; celui de Jarvis, à gauche), une rangée d'icônes au survol,
+comme ChatGPT : copier. Sa place est réservée, elle ne recouvre jamais ce qui suit.
 
 ## Rédaction
 
