@@ -784,7 +784,9 @@
       "todo": "À faire",
       "inProgress": "En cours",
       "done": "Faite"
-    }
+    },
+    "blockedBy": "Après : {{tasks}}",
+    "builder": "Pour l'implémenteur"
   },
   "demo": {
     "attemptState": {

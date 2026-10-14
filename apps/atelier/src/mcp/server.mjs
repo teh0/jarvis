@@ -507,12 +507,12 @@ const TOOLS = [
   {
     name: 'plan_check',
     description:
-      "Tick ONE box of the plan, as soon as you have seen its step's output: the person watches the plan move. Give the task's number and the box's first word as the plan writes it (Red/Rouge, Green/Vert, Check/Vérif, Reviewed/Relu, Committed/Commité). `note`: a few words of proof added after it (\"4 pass\", the commit hash). Never ahead of the output; one box per call. Rewriting the whole plan is plan_write.",
+      "Tick ONE box of the plan, as soon as you have seen its step's output: the person watches the plan move. Give the task's number and the box's first words as the plan writes them (\"Sans recette utilisée\", \"Commité\"). `note`: a few words of proof added after it (\"4 pass\", the commit hash). Never ahead of the output; one box per call. Rewriting the whole plan is plan_write.",
     inputSchema: {
       type: 'object',
       properties: {
         task: { type: 'string', description: 'the task number, e.g. 3' },
-        box: { type: 'string', description: "the box's first word, e.g. Rouge" },
+        box: { type: 'string', description: "the box's first words, e.g. Sans recette utilisée" },
         note: { type: 'string', description: 'optional: the proof in a few words' },
       },
       required: ['task', 'box'],

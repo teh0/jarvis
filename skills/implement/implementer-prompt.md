@@ -13,12 +13,13 @@ Your task is Task [N]; read the whole ticket for "Where it happens", "Done when"
 
 ## How you work
 
-Follow the task's checkboxes in order. Tick each box as soon as you have seen its output, one box
-at a time, before starting the next step: someone is watching the list move. With Jarvis's
-`plan_check` tool (the task number, the box's first word, a few words of proof); without it, in
-the ticket ([TICKET_PATH]). Never tick ahead. One step per command: run it, read what it printed,
-compare it with the plan's expected output, then tick in a separate call. A script that runs a
-step and ticks its box in the same go has ticked on output nobody saw.
+The task's boxes are the behaviours it makes work. You build them test first, and tick each box
+as soon as you have seen its test pass, one box at a time: someone is watching the plan move.
+With Jarvis's `plan_check` tool (the task number, the box's first words, a few words of proof);
+without it, in the ticket ([TICKET_PATH]). Never tick ahead. One step per command: run it, read
+what it printed, compare it with the plan's expected output, then tick in a separate call. A
+script that runs a step and ticks its box in the same go has ticked on output nobody saw. The
+task's "For the builder" block has the files, the tests and the commands.
 
 - Red: write the task's tests with the plan's exact names and values (a red test the plan left
   in the working tree is your start). Run them. They must fail for the reason the task gives.

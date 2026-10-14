@@ -24,6 +24,12 @@ export type PlanTask = {
   files: string
   /** its other lines that aren't steps (Uses, Gives, a `Choice:` line), as Markdown */
   notes: string
+  /** what a person will see working once it's done (`**You'll see:**`); empty without one */
+  shows: string
+  /** the tasks that must be done first (`**Blocked by:**`), as written; empty without one */
+  blockedBy: string
+  /** what only the builder needs (`**For the builder**`): files, tests, commands, as Markdown */
+  builder: string
   steps: PlanStep[]
   done: number
   total: number
@@ -44,6 +50,9 @@ const HEADING = /^#{1,3}\s/
 const STEP = /^\s*[-*+]\s+\[([ xX])\]\s?(.*)$/
 const FENCE = /^\s*(```|~~~)/
 const FILES = /^\s*\*\*\s*(?:files?|fichiers?)\s*:?\s*\*\*\s*:?\s*(.*)$/i
+const SHOWS = /^\s*\*\*\s*(?:you'?ll see|you will see|on verra|tu verras)\s*:?\s*\*\*\s*:?\s*(.*)$/i
+const BLOCKED = /^\s*\*\*\s*(?:blocked by|bloqu[ée]e? par)\s*:?\s*\*\*\s*:?\s*(.*)$/i
+const BUILDER = /^\s*\*\*\s*(?:for the builder|pour l[’']impl[ée]menteur|pour le d[ée]veloppeur)\s*:?\s*\*\*\s*:?\s*$/i
 
 /** A step's line without its box: its label, then its text. */
 function splitLabel(line: string): { label: string; text: string } {
@@ -75,7 +84,16 @@ export function parsePlan(md: string): ParsedPlan {
   const lines = md.replace(/\r\n?/g, '\n').split('\n')
   const brief: string[] = []
   const after: string[] = []
-  type Draft = { n: number; title: string; files: string; notes: string[]; steps: { label: string; checked: boolean; lines: string[] }[] }
+  type Draft = {
+    n: number
+    title: string
+    files: string
+    shows: string
+    blockedBy: string
+    builder: string[] | null
+    notes: string[]
+    steps: { label: string; checked: boolean; lines: string[] }[]
+  }
   const tasks: Draft[] = []
   let zone: 'brief' | 'tasks' | 'after' = 'brief'
   let fence: string | null = null
@@ -92,7 +110,7 @@ export function parsePlan(md: string): ParsedPlan {
       if (task) {
         zone = 'tasks'
         step = null
-        tasks.push({ n: Number(task[1]), title: task[2], files: '', notes: [], steps: [] })
+        tasks.push({ n: Number(task[1]), title: task[2], files: '', shows: '', blockedBy: '', builder: null, notes: [], steps: [] })
         continue
       }
       if (zone === 'tasks' && HEADING.test(line)) zone = 'after'
@@ -107,6 +125,16 @@ export function parsePlan(md: string): ParsedPlan {
     }
 
     const cur = tasks.at(-1)!
+    // The builder's block: everything after it, to the next task, is theirs.
+    if (cur.builder) {
+      cur.builder.push(line)
+      continue
+    }
+    if (!inFence && BUILDER.test(line)) {
+      cur.builder = []
+      step = null
+      continue
+    }
     const box = inFence ? null : STEP.exec(line)
     if (box) {
       const { label, text } = splitLabel(box[2])
@@ -121,7 +149,11 @@ export function parsePlan(md: string): ParsedPlan {
     }
     step = null
     const files = cur.files === '' && cur.steps.length === 0 ? FILES.exec(line) : null
+    const shows = cur.shows === '' ? SHOWS.exec(line) : null
+    const blocked = cur.blockedBy === '' ? BLOCKED.exec(line) : null
     if (files) cur.files = files[1].trim()
+    else if (shows) cur.shows = shows[1].trim()
+    else if (blocked) cur.blockedBy = blocked[1].trim()
     else cur.notes.push(line)
   }
 
@@ -139,6 +171,9 @@ export function parsePlan(md: string): ParsedPlan {
         n: t.n,
         title: t.title,
         files: t.files,
+        shows: t.shows,
+        blockedBy: t.blockedBy,
+        builder: t.builder ? dedent(t.builder) : '',
         notes: dedent(t.notes),
         steps,
         done,

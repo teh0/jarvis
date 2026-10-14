@@ -25,8 +25,13 @@ helps. Nothing in Jarvis chains the steps for you.
 
 ## The usual path
 
-Plan (`jarvis:plan`) → code (`jarvis:implement`) → review → foundation update and test scenario,
-sent together → **to test**. It's a direction, not a cage: go back when something shows the plan or
+Plan (`jarvis:plan`) → **the person says yes to the cut** → code (`jarvis:implement`) → review →
+foundation update and test scenario, sent together → **to test**.
+
+**The cut, before any code.** Once the plan is written, one `ask` card: the tasks, numbered, each
+with its title and what the person will see working — nothing else. "Shall we build it this
+way?", your recommendation first; a correction is a new plan. A one-task bug skips it: the plan's
+"Done when" is enough. It's the cheapest moment to change direction. It's a direction, not a cage: go back when something shows the plan or
 the code was wrong, skip what doesn't apply, and say why in the ticket.
 
 **Going back is loading the step's skill again**: a new direction from the person is a new plan

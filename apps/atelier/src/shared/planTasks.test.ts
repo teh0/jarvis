@@ -138,4 +138,41 @@ describe('parsePlan', () => {
     expect(parsePlan('## Verdict\n\nMissing information.\n\n```\n### Task 1: x\n```').tasks).toEqual([])
     expect(parsePlan('').tasks).toEqual([])
   })
+
+  it('reads a vertical slice: what you will see, what blocks it, its behaviours, and the builder block folded apart', () => {
+    const md = [
+      '## Fini quand',
+      '- 3 recettes cuisinées cette semaine viennent en tête',
+      '',
+      '## Tâches',
+      '### Tâche 2 : la section des recettes récentes apparaît',
+      "**On verra :** en ouvrant le catalogue, la section en tête avec les recettes de la semaine.",
+      '**Bloquée par :** Tâche 1',
+      '',
+      '- [x] Avec 3 recettes cuisinées cette semaine, elles viennent en tête',
+      '- [ ] Sans recette utilisée, la section n’apparaît pas',
+      '- [ ] Commité',
+      '',
+      "**Pour l'implémenteur**",
+      '- Fichiers : `app/catalog.dart`',
+      '- Test :',
+      '  ```dart',
+      '  - [ ] not a box, inside the builder block',
+      '  ```',
+    ].join('\n')
+    const [task] = parsePlan(md).tasks
+    expect(task.title).toBe('la section des recettes récentes apparaît')
+    expect(task.shows).toBe('en ouvrant le catalogue, la section en tête avec les recettes de la semaine.')
+    expect(task.blockedBy).toBe('Tâche 1')
+    expect(task.steps.map((x) => [x.text, x.checked])).toEqual([
+      ['Avec 3 recettes cuisinées cette semaine, elles viennent en tête', true],
+      ['Sans recette utilisée, la section n’apparaît pas', false],
+      ['', false],
+    ])
+    expect(task.steps[2].label).toBe('Commité')
+    expect(task.builder).toContain('app/catalog.dart')
+    expect(task.notes).toBe('')
+    expect([task.done, task.total, task.state]).toEqual([1, 3, 'inProgress'])
+  })
 })
+

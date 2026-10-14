@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Turn a clean ticket into work an AI can build alone — situated in the code, with what "done" means, the proof expected, a verdict, and the tasks. Use after cleanup, on every ticket, bug or feature. Reads the code; doesn't build.
+description: Turn a clean ticket into work an AI can build alone — situated in the code, with what "done" means, a verdict, and the tasks as vertical slices someone can see working. Use after cleanup, on every ticket, bug or feature. Reads the code; doesn't build.
 ---
 
 # Plan a ticket
@@ -61,14 +61,15 @@ line and gets its test in the task that owns the code. None found is an answer, 
 
 ## 5. Write the brief
 
-In the language of the ticket, added under the existing content:
+Short: someone reads it in thirty seconds. In the language of the ticket:
 
 | Heading | What goes under it |
 |---|---|
 | Where it happens | the files and functions, one line each; for a bug, the cause in one or two sentences and the red test |
-| Done when | checkable sentences, each one true or false by looking: "choosing 1 breakfast gives 1 recipe", not "breakfasts work" |
-| Proof | the demo steps a person would follow in the app; the tests are in the tasks, not repeated here |
+| Done when | checkable sentences, each one true or false by looking: "choosing 1 breakfast gives 1 recipe", not "breakfasts work". Each becomes a box in one task |
 | Out of scope | what a builder might be tempted to touch and shouldn't |
+
+No account of your search, no restating of the request.
 
 ## 6. The verdict
 
@@ -82,50 +83,70 @@ One of four, with its reason in one line:
 
 ## 7. The tasks (ready only)
 
-The plan is the builder's notice: `implement` hands each task to a fresh session that reads only
-the ticket, and ticks the task's boxes as it goes. Write the boxes for it.
+The plan is read twice: by the person, who follows it on screen and must understand it at a
+glance, and by `implement`, which hands each task to a fresh session that knows only the ticket.
+Write the top of each task for the first, and its detail for the second.
 
-A task is the smallest piece that carries its own test and that a reviewer could reject on its
-own. A bug fix is usually one. Each task, in the ticket's language:
+**A task is a vertical slice**: a narrow path through every layer it needs (data, server, app,
+tests) that makes one behaviour work, and that someone could see working the moment it's done.
+Never a layer: "the server use case", "the route", "the screen" are three tasks that show nothing
+until the third. Ask of each task: *what will I see working when it's done?* No answer, it's a
+layer: cut again.
+
+- **Prepare the ground first.** When a change would be easier after a refactor, that refactor is
+  task 1, on its own, changing no behaviour ("make the change easy, then make the easy change").
+- **Each task fits one fresh session.** Too big to build in one go: split it by behaviour.
+- **Each task says what blocks it.** Usually the one before; none for a task that can start alone.
+- **A wide mechanical change** (a column renamed everywhere) can't be a slice: add the new beside
+  the old, move the callers in batches, then remove the old — one task each.
+- **A bug is usually one task.** A small feature, one or two. Twelve tasks for a small change is
+  over-cut: merge them.
+
+Each task, in the ticket's language:
 
 ````markdown
-### Task N: <what it delivers, in a few words>
+### Task N: <what works when it's done, in a few words>
 
-**Files:** `path/to/file` (change: `functionName`), `path/to/test` (create)
-**Uses:** <from an earlier task: exact name and signature>   (only with two tasks or more)
-**Gives:** <what a later task relies on: exact name and signature>   (only with two tasks or more)
+**You'll see:** <what a person sees working, in one sentence: the screen, the gesture, the result>
+**Blocked by:** <Task M>, or none
 
-- [ ] **Red**: <the tests, as code, with the exact values>
-      Run: `<command>` → fails: <the failure line it must print, and why that's the cause>
-- [ ] **Green**: <signature and file; one line on the approach if the test leaves a choice>
-      Run: `<command>` → <N> passed
-- [ ] **Check**: `<command>` → <what passing prints>; `<analyzer>` → nothing new on the touched files
-- [ ] **Reviewed**   (only with two tasks or more)
-- [ ] **Committed**: `<message, in the project's style>`
+- [ ] <a behaviour, checkable by looking: "with 3 recipes cooked this week, they come first">
+- [ ] <another, if the task has one: the empty case, the limit>
+- [ ] Committed
+
+**For the builder**
+- Files: `path/to/file` (change: `functionName`), `path/to/test` (create)
+- Uses / Gives: <exact names and signatures shared with another task>   (only when there are)
+- Test: <the test code, whole: names, setup, assertions, exact values>
+- Run: `<command>` → <what passing prints>; `<analyzer>` → nothing new
 ````
 
-Keep both forms as shown, whatever the language: the heading `### <Task> N: <title>`, and one
-`- [ ] **<Step>**: …` line per box with its detail indented under it. The app reads the tasks from
-them and shows the boxes ticking.
+Keep these forms as shown, whatever the language: the heading `### <Task> N: <title>`, the
+`**You'll see:**` and `**Blocked by:**` lines, the boxes, then the `**For the builder**` block,
+which the app folds away. What each part carries:
 
-What each step carries, and no more:
+- **The title** says what works, not what is done to the code: "the section shows the recipes of
+  the last 30 days", not "add getRecentRecipes".
+- **The boxes** are the task's behaviours, two or three, each a "Done when" line that this task
+  makes true, plus `Committed`. They are ticked when their test passes and someone saw it. No box
+  for a step of the method (red, green, check): the builder follows TDD anyway, the boxes say
+  what works. A task with no behaviour to see (the refactor of task 1) has one box: its check.
+- **For the builder** carries everything a fresh session needs and the person doesn't: the files,
+  the test as code with its exact values (the one place the plan writes code, because the test
+  is the decision), the commands with the output that means pass or fail. For a bug, task 1's
+  test is the one you left red in the tree: point to it, don't copy it. The body of the code is
+  the builder's, unless it's an algorithm the test doesn't determine or exact wording the ticket
+  fixes.
 
-- **Red**: the test code, whole: names, setup, assertions, exact values. It's the one place the
-  plan writes code, because the test is the decision. For a bug, task 1's Red starts from the
-  test you left in the tree: point to it, don't copy it, and write only the tests to add.
-- **Green**: the signature, the file, the values the request pins. The body is the builder's,
-  unless it's an algorithm the test doesn't determine or exact wording the ticket fixes.
-- **Every command** with the output that means it passed or failed for the right reason. A box
-  is ticked on that output.
-
-A plan longer than the code it describes has written the code; a line that decides nothing
+A plan longer than the code it describes has written the code; a box that decides nothing
 ("handle edge cases", "add tests") is a hole. Both are wrong.
 
 ## 8. Check the plan
 
 Read it once with the ticket beside it, and fix what you find in place:
 
-- Every "Done when" has a test that makes it true, in some task.
+- Every task answers "what will I see working?" in its title and its `You'll see` line.
+- Every "Done when" is a box in exactly one task, and every box has its test in that task.
 - Every step lets the builder write exactly one reasonable thing.
 - Names and signatures match across tasks and match the code.
 - Code blocks are tests, not bodies.
@@ -147,3 +168,5 @@ search beyond "Where it happens".
 | "I'll write the whole code in the plan, it's clearer" | Signatures, tests and values. The body is the builder's. |
 | "The test names are enough, the builder will write them" | Then the builder decides the values. Write the test. |
 | "It's a feature, there are no neighbours" | Empty, zero, one, the maximum, going back. Look. |
+| "Server first, then the route, then the screen: it's the natural order" | Three layers, nothing to see until the last. One slice through all three, then the next. |
+| "I'll add a box for red, green and check" | The builder does TDD anyway. Boxes say what works. |

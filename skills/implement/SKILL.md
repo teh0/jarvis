@@ -35,19 +35,13 @@ Read the ticket with its plan, then the project's entry docs (`AGENTS.md`, `CLAU
 they point to). Run `git status`: the plan may have left a red test in the working tree. That is
 task 1's starting point.
 
-**The checklist is your memory.** It lives in the plan. With Jarvis's tools, a box is ticked with
-`plan_check` (task, box, proof) — the implementer ticks its own as it goes, you tick `Reviewed`
-and `Committed` — and the plan is rewritten with `plan_write` only to add steps or tasks, never
-in the ticket. Without them, you tick in place (`- [ ]` → `- [x]`, nothing else changed). Each task in the plan has its steps as checkboxes. If a task has
-none, write them under it before starting, the same for every task:
-
-```
-- [ ] Red: the task's tests fail for the reason the task gives
-- [ ] Green: the smallest change, the task's tests pass
-- [ ] Check: the task's check command, analyzer clean on the touched files
-- [ ] Reviewed          (only when the plan has two tasks or more)
-- [ ] Committed
-```
+**The checklist is your memory.** It lives in the plan: each task's boxes are its behaviours,
+then `Committed`. A box is ticked when its test passes and someone saw it. With Jarvis's tools,
+with `plan_check` (task, the box's first words, the proof) — the implementer ticks its own as it
+goes, you tick `Committed` once the task is reviewed — and the plan is rewritten with `plan_write`
+only to add a task, never in the ticket. Without them, you tick in place (`- [ ]` → `- [x]`,
+nothing else changed). A task without boxes: write its behaviours under it before starting, from
+the plan's "Done when", then `Committed`.
 
 A box is ticked only on output someone saw. If you start on a ticket where boxes are already
 ticked, the work is done up to the first empty box: `git log` has the commits. Resume there; never
@@ -61,8 +55,8 @@ Read the tasks once against each other: a name one produces that another consume
 them touch. A mismatch is a ruling you make now, recorded, and carried into both dispatches.
 
 **Back from `review`.** If the ticket's last review says "To fix", its numbered findings are your
-next task: write it under the review as `Task N: fixes from review (round R)`, with the five boxes
-and one line per finding, and dispatch it like any task. Fix only those findings.
+next task: write it under the review as `Task N: fixes from review (round R)`, one box per
+finding (what works once it's fixed) and `Committed`, and dispatch it like any task. Fix only those findings.
 
 ## 2. Each task, in order, one at a time
 
@@ -83,7 +77,7 @@ and one line per finding, and dispatch it like any task. Fix only those findings
    - still open after round 3: rule on each finding yourself (the code stands, or the smallest
      change that unblocks the next task) and record it. Minor findings never enter the loop: list
      them in your hand-back for `review`.
-5. **Tick** `Reviewed` (if any), check the box `Committed` holds a commit, and go on.
+5. **Tick** `Committed` once the task is reviewed and its commit is there, and go on.
 
 ## 3. When the plan is wrong
 

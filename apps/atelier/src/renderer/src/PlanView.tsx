@@ -126,6 +126,10 @@ function TaskRow({ x, open, toggle }: { x: PlanTask; open: boolean; toggle: () =
       </button>
       {open && (
         <div className="flex flex-col gap-2 pb-3 pl-[calc(12px+14px+10px+14px+10px)] pr-3">
+          {x.shows && <p className="text-ui">{x.shows}</p>}
+          {x.blockedBy && !/^(none|aucune?)\.?$/i.test(x.blockedBy) && (
+            <p className="text-note text-muted-foreground">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>
+          )}
           {x.files && <p className="font-mono text-note text-muted-foreground">{x.files.replace(/`/g, '')}</p>}
           {x.notes && <Md text={x.notes} className="text-ui text-muted-foreground [&_p]:my-0.5" />}
           {x.steps.length > 0 && (
@@ -135,8 +139,27 @@ function TaskRow({ x, open, toggle }: { x: PlanTask; open: boolean; toggle: () =
               ))}
             </ul>
           )}
+          {x.builder && <Builder text={x.builder} />}
         </div>
       )}
+    </div>
+  )
+}
+
+/** What only the builder needs (files, tests, commands): folded, the person opens it if curious. */
+function Builder({ text }: { text: string }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <button
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="flex h-7 items-center gap-1.5 text-note text-muted-foreground hover:text-foreground"
+      >
+        <ChevronRight className={cn('size-3 transition-transform', open && 'rotate-90')} />
+        {t('planView.builder')}
+      </button>
+      {open && <Md text={text} className="pl-[18px] text-ui text-muted-foreground [&_pre]:my-1.5" />}
     </div>
   )
 }

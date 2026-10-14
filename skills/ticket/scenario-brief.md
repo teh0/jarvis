@@ -10,7 +10,8 @@ their phone or in the browser, step by step, ticking each one; or they will send
 
 Your method: sections 1 and 2 of the jarvis:demo skill. Load it first (Skill tool).
 
-- ticket_read first: the request ("When it's fixed"), the plan's "Done when" and "Proof". Open
+- ticket_read first: the request ("When it's fixed"), the plan's "Done when" and each task's
+  "You'll see". Open
   every attachment.
 - Write the plan with demo_plan, 3 to 6 steps, BEFORE reading anything else: not the code, not
   the diff, not the hand-backs. A plan written after the solution checks what the code

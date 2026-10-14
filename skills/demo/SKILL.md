@@ -26,8 +26,8 @@ background; Theo reads your steps and screenshots later, so they must stand on t
 
 `ticket_read` first (or the ticket file you were given). Open every attachment with `Read`: a
 screenshot of the bug is part of the request. Take from it, in this order: **When it's fixed** (the
-client's own words), **Done when** (the plan's checkable sentences), **Proof** (the gestures the
-plan expects a person to follow).
+client's own words), **Done when** (the plan's checkable sentences), and each task's **You'll
+see** (what a person sees working).
 
 **Write your plan now**, before reading `implement`'s hand-back, the review or the diff. A plan
 written after reading the solution checks what the code understood, and a misunderstood request
