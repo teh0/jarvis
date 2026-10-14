@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import * as pty from 'node-pty'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname } from 'node:path'
 
@@ -36,31 +37,49 @@ function recentCaptures(): Promise<string[]> {
 }
 
 /**
- * Follow the captures: each new one goes to `onCapture` once. Spotlight is asked every two seconds
- * for the captures of the last half-minute (a few milliseconds each time; `mdfind -live` would say
- * when, but it holds its output back when it isn't a terminal). It indexes a file a moment after
- * it is written — and, with the floating thumbnail on, macOS writes it once the thumbnail goes.
+ * Follow the captures: each new one goes to `onCapture` once. Spotlight says when (`mdfind -live`,
+ * pushed as soon as it indexes a capture), then is asked for those of the last half-minute. The
+ * live query runs under a pseudo-terminal (node-pty, as the terminals do): piped, it holds its
+ * output back and says nothing. A slow look every ten seconds covers a missed signal. Spotlight indexes a file a moment
+ * after it is written — and, with the floating thumbnail on, macOS writes it once the thumbnail goes.
  */
 export function watchScreenshots(onCapture: (s: Screenshot) => void): () => void {
   const seen = new Set<string>()
   let ready = false
+  let looking = false
   const look = async (): Promise<void> => {
-    const paths = await recentCaptures()
-    // Those already there when Jarvis starts are not news.
-    if (!ready) {
-      paths.forEach((p) => seen.add(p))
-      ready = true
-      return
-    }
-    for (const path of paths) {
-      if (seen.has(path)) continue
-      const s = freshCapture(path)
-      if (!s) continue
-      seen.add(path)
-      onCapture(s)
+    if (looking) return
+    looking = true
+    try {
+      const paths = await recentCaptures()
+      // Those already there when Jarvis starts are not news.
+      if (!ready) {
+        paths.forEach((p) => seen.add(p))
+        ready = true
+        return
+      }
+      for (const path of paths) {
+        if (seen.has(path)) continue
+        const s = freshCapture(path)
+        if (!s) continue
+        seen.add(path)
+        onCapture(s)
+      }
+    } finally {
+      looking = false
     }
   }
   void look()
-  const timer = setInterval(() => void look(), 2000)
-  return () => clearInterval(timer)
+  let live: pty.IPty | null = null
+  try {
+    live = pty.spawn('mdfind', ['-live', QUERY], { cols: 80, rows: 4, env: process.env as Record<string, string> })
+    live.onData(() => void look())
+  } catch {
+    /* no pseudo-terminal: the slow look alone */
+  }
+  const timer = setInterval(() => void look(), 10_000)
+  return () => {
+    clearInterval(timer)
+    live?.kill()
+  }
 }
