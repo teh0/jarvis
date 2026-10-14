@@ -662,14 +662,17 @@ pourcentage et le temps avant sa remise à zéro, colorés comme le serveur les 
 critique) ; à droite les sessions ouvertes, la mémoire vive de Jarvis et de ses sessions, et la
 version de Jarvis avec son commit. Lu toutes les 10 s ; le forfait, toutes les minutes, par le SDK.
 
-**La forêt** — sur l'accueil, sous les chiffres (Theo, 2026-10-14) : une île en low poly (Three.js,
-facettes plates, ombres douces, caméra qui tourne lentement, à faire tourner à la main). Unité de
-jeu assumée, pas un bilan carbone : 1 arbre = 100 000 tokens. Les arbres de chaque ticket brûlent en
-souches calcinées depuis un même foyer, le plus ancien d'abord ; un ticket dont la session tourne a
-deux arbres en feu (flammes, braises, lueur). Le ciel est le vrai : le soleil calculé pour la ville du
-fuseau horaire et l'heure (aube, lumière dorée, jour, crépuscule, nuit étoilée, lune), la météo
-d'Open-Meteo (pluie, ciel couvert). Boutons : Voir la journée (24 h en 20 s), Pluie, Son (bruit de
-pluie fabriqué sur place). Au survol d'un arbre : le ticket qui l'a brûlé.
+**La forêt** — la moitié droite de l'accueil, sur toute la hauteur, sans fondu (Theo, 2026-10-14) :
+un monde en low poly fait d'une graine, comme Minecraft — collines, lacs, bois serrés et prairies,
+sapins en hauteur et arbres ronds en bas, une chaîne de montagnes enneigées au loin ; « Graine
+846 619 » et son dé en tirent un autre. Vu d'en haut, en isométrique comme Age of Empires (caméra
+orthographique à 45°, immobile, la molette zoome). Unité de jeu assumée, pas un bilan : 1 arbre
+= 100 000 tokens ; chaque ticket coupe ses arbres — une souche, le tronc couché à côté — en une
+clairière au centre, le plus ancien d'abord ; une session au travail fait trembler l'arbre suivant
+et voler des copeaux. Le ciel est le vrai : le soleil de la ville du fuseau horaire à l'heure
+qu'il est, la météo d'Open-Meteo. Voir la journée, Pluie, Son. Léger : formes partagées, 30 images/s
+seulement quand quelque chose bouge (une par seconde sinon), rien quand la fenêtre est cachée, et la
+scène détruite (contexte WebGL rendu) dès qu'on quitte l'accueil.
 
 ## Rédaction
 

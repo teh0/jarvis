@@ -1766,8 +1766,6 @@
   },
   "forest": {
     "title": "La forêt",
-    "burnt_one": "{{count}} arbre brûlé",
-    "burnt_other": "{{count}} arbres brûlés",
     "unit": "1 arbre = {{tokens}} tokens",
     "heaviest_one": "{{ticket}}, le plus gourmand : {{count}} arbre",
     "heaviest_other": "{{ticket}}, le plus gourmand : {{count}} arbres",
@@ -1779,8 +1777,11 @@
     "rainToggle": "Pluie",
     "sound": "Son",
     "alive": "Un arbre encore debout",
-    "burningNow": "en train de brûler",
-    "burntBy": "brûlé",
-    "hint": "Une unité de jeu, pas un bilan carbone"
+    "hint": "Une unité de jeu, pas un bilan carbone",
+    "cut_one": "{{count}} arbre coupé",
+    "cut_other": "{{count}} arbres coupés",
+    "cuttingNow": "en train d'être coupé",
+    "cutBy": "coupé",
+    "seed": "Graine {{seed}}"
   }
 }

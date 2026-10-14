@@ -50,11 +50,14 @@ export default function Home({
   const cost = d.tickets.reduce((n, x) => n + x.cost, 0)
 
   return (
-    <div className="h-full overflow-y-auto bg-surface-travail">
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-8 pt-10 pb-16">
+    // Split in two (Theo, 2026-10-14): the data on the left, scrolling; the forest on the right, the
+    // window's full height.
+    <div className="flex h-full bg-surface-travail">
+      <div className="min-w-0 flex-[1.2] overflow-y-auto">
+      <div className="flex flex-col gap-6 px-8 pt-10 pb-16">
         <Hero waiting={d.waiting.length} shipped={shippedWeek.length} onNewTicket={onNewTicket} onNewDiscussion={onNewDiscussion} />
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-3 2xl:grid-cols-5">
           <Stat label={t('home.stats.waiting')} value={String(d.waiting.length)} hint={d.waiting.length ? t('home.stats.waitingHint') : t('home.stats.waitingNone')} tone={d.waiting.length ? 'attention' : undefined} />
           <Stat label={t('home.stats.working')} value={String(working.length + runningReleases.length)} hint={[t('home.stats.workingTickets', { count: working.length }), t('home.stats.workingReleases', { count: runningReleases.length })].join(' · ')} />
           <Stat label={t('home.stats.shipped')} value={String(shippedWeek.length)} hint={t('home.stats.shippedHint', { count: d.tickets.length })} />
@@ -62,9 +65,7 @@ export default function Home({
           <Stat label={t('home.stats.weight')} value={formatTokens(tokens)} hint={t('home.stats.weightHint', { cost: dollars(cost) })} />
         </div>
 
-        <Forest tickets={d.tickets} />
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-6">
             <Card title={t('home.waiting')} count={d.waiting.length}>
               {d.waiting.length === 0 ? (
@@ -161,6 +162,10 @@ export default function Home({
 
           </div>
         </div>
+      </div>
+      </div>
+      <div className="relative hidden min-w-0 flex-1 lg:block">
+        <Forest tickets={d.tickets} full />
       </div>
     </div>
   )

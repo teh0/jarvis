@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { CloudRain, Play, Volume2, VolumeX } from 'lucide-react'
+import { CloudRain, Dices, Play, Volume2, VolumeX } from 'lucide-react'
 import { cn } from 'cn'
 import type { HomeTicket } from '../../shared/home'
 import { sunPosition } from '../../shared/sun'
+import { fbm } from '../../shared/noise'
 import { assignTrees, TOKENS_PER_TREE, type TreeInfo } from '../../shared/forest'
 import { formatTokens, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 
 /**
- * The forest of the home page (Theo, 2026-10-14): what Jarvis burnt, as trees. A low-poly island;
- * each 100,000 tokens a ticket went through is a tree burnt down to its stump, the tickets' patches
- * spreading from one hearth, oldest first; a ticket whose session works has trees on fire. The sky
+ * The forest of the home page (Theo, 2026-10-14): what Jarvis took, as trees. A low-poly forest as far
+ * as the eye can see; each 100,000 tokens a ticket went through is a tree cut — a stump, its trunk
+ * lying beside it —, the cuts spreading into a clearing, oldest ticket first; a ticket whose session
+ * works has a tree being cut. The sky
  * is the real one: the sun where it stands for the place and the hour, the weather outside (rain,
  * clouds). A unit of play, not a carbon account: the hover says so.
  */
@@ -51,7 +53,7 @@ function skyColor(elevation: number, cloud: number, rain: boolean): THREE.Color 
   return c
 }
 
-export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JSX.Element {
+export default function Forest({ tickets, full = false }: { tickets: HomeTicket[]; /** the whole height, edge to edge (the home's right half) */ full?: boolean }): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const [weather, setWeather] = useState<Weather | null>(null)
   const [rainOn, setRainOn] = useState<boolean | null>(null)
@@ -60,9 +62,27 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
   // « Voir la journée »: the clock runs a whole day in twenty seconds.
   const [dayRun, setDayRun] = useState<number | null>(null)
   const state = useRef({ rain: false, dayRun: null as number | null, weather: null as Weather | null })
+  // The world's seed, as in Minecraft: the same seed, the same land; kept from one opening to the next.
+  const [seed, setSeedRaw] = useState<number>(() => {
+    try {
+      const v = Number(localStorage.getItem('jarvis.forest.seed'))
+      if (Number.isInteger(v) && v > 0) return v
+    } catch {
+      /* private window */
+    }
+    return 1 + Math.floor(Math.random() * 999_999)
+  })
+  const setSeed = (v: number): void => {
+    try {
+      localStorage.setItem('jarvis.forest.seed', String(v))
+    } catch {
+      /* not kept */
+    }
+    setSeedRaw(v)
+  }
 
-  const burnt = tickets.reduce((n, x) => n + (x.tokens > 0 ? Math.max(1, Math.round(x.tokens / TOKENS_PER_TREE)) : 0), 0)
-  const count = Math.min(260, Math.max(90, burnt + 50))
+  const cut = tickets.reduce((n, x) => n + (x.tokens > 0 ? Math.max(1, Math.round(x.tokens / TOKENS_PER_TREE)) : 0), 0)
+  const count = Math.min(300, Math.max(140, cut + 80))
   const heaviest = [...tickets].sort((a, b) => b.tokens - a.tokens)[0]
   const rainy = !!weather && ((weather.code !== null && RAINY.has(weather.code)) || weather.precipitation > 0)
   const raining = rainOn ?? rainy
@@ -78,127 +98,178 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
     return () => clearInterval(timer)
   }, [])
 
-  // The scene: built once per forest (its size and its trees), then it lives on its own.
-  const key = `${count}:${assignTrees(tickets, count).map((x) => x.kind[0] + (x.ticket?.id ?? '')).join('')}`
+  // The scene: built once per forest (its size and its cut trees), then it lives on its own.
+  const key = `${seed}:${count}:${assignTrees(tickets, count).map((x) => x.kind[0] + (x.ticket?.id ?? '')).join('')}`
   useEffect(() => {
     const el = host.current
     if (!el) return
     const renderer = new THREE.WebGLRenderer({ antialias: true })
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    // Light on the machine (Theo, 2026-10-14): a capped resolution, finer shadows not needed.
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
     renderer.outputColorSpace = THREE.SRGBColorSpace
     el.appendChild(renderer.domElement)
     const scene = new THREE.Scene()
-    scene.fog = new THREE.Fog('#9ccbe8', 38, 80)
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200)
-    camera.position.set(22, 15, 22)
+    // The fog swallows the far trees: the forest goes on past the horizon.
+    // Seen from above, isometric, as in Age of Empires (Theo, 2026-10-14): an orthographic camera at
+    // 45°, still; the wheel zooms, nothing turns.
+    scene.fog = new THREE.Fog('#9ccbe8', 150, 330)
+    const VIEW = 13
+    const camera = new THREE.OrthographicCamera(-VIEW, VIEW, VIEW, -VIEW, 0.1, 600)
+    camera.position.set(110, 92, 110)
+    camera.lookAt(0, 0, 0)
     const controls = new OrbitControls(camera, renderer.domElement)
+    controls.enableRotate = false
     controls.enablePan = false
     controls.enableDamping = true
-    controls.minDistance = 18
-    controls.maxDistance = 42
-    controls.maxPolarAngle = 1.32
-    controls.autoRotate = true
-    controls.autoRotateSpeed = 0.35
-    controls.target.set(0, 0.6, 0)
+    controls.minZoom = 0.6
+    controls.maxZoom = 2.4
+    controls.target.set(0, 0, 0)
 
-    const rand = seeded(42)
+    const rand = seeded(seed)
     const flat = (color: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}): THREE.MeshStandardMaterial =>
       new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.95, ...extra })
 
-    // ── The island and the water around it ──
-    const islandGeo = new THREE.CylinderGeometry(12, 8.5, 3.2, 22, 2).toNonIndexed()
-    const pos = islandGeo.attributes.position
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i)
-      if (y > 1.5) pos.setY(i, y + (Math.sin(pos.getX(i) * 1.3) + Math.cos(pos.getZ(i) * 1.1)) * 0.12)
+    // ── The land, made from the seed: hills, valleys, lakes; the clearing flattened at its heart ──
+    const WATER = -1.2
+    // Mountains rise with distance: sharp ridges (folded noise) that make a range on the horizon.
+    const ridge = (x: number, z: number): number => 1 - Math.abs(fbm(x / 38, z / 38, seed + 21) * 2 - 1)
+    const raw = (x: number, z: number): number => {
+      const r = Math.hypot(x, z)
+      const hills = (fbm(x / 48, z / 48, seed) - 0.47) * 18 + (fbm(x / 11, z / 11, seed + 7) - 0.5) * 1.6
+      const range = THREE.MathUtils.smoothstep(r, 60, 170) * ridge(x, z) ** 2 * 46
+      return hills + range
     }
-    islandGeo.computeVertexNormals()
-    const grass = flat('#6f9a4a')
-    const earth = flat('#7a5a3c')
-    const island = new THREE.Mesh(islandGeo, [earth, grass, earth])
-    island.position.y = -1.6
-    island.receiveShadow = true
-    scene.add(island)
-    const water = new THREE.Mesh(new THREE.CircleGeometry(70, 48), flat('#3f7ea6', { transparent: true, opacity: 0.92, roughness: 0.4, metalness: 0.1 }))
+    const lift = Math.max(0, WATER + 1.6 - raw(0, 0))
+    const heightAt = (x: number, z: number): number => {
+      const f = THREE.MathUtils.smoothstep(Math.hypot(x, z), 13, 26)
+      return (raw(0, 0) + (raw(x, z) - raw(0, 0)) * f + lift * (1 - f * 0.4)) * 1
+    }
+    const SIZE = 520
+    const SEG = 150
+    const groundGeo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG)
+    groundGeo.rotateX(-Math.PI / 2)
+    const gp = groundGeo.attributes.position
+    // Shared vertices take one height each: no cracks between the faces.
+    for (let i = 0; i < gp.count; i++) gp.setY(i, heightAt(gp.getX(i), gp.getZ(i)))
+    const faceted = groundGeo.toNonIndexed()
+    groundGeo.dispose()
+    // Each face coloured by its height: sand by the water, grass, darker up the slopes, rock on top.
+    const fp = faceted.attributes.position
+    const colors = new Float32Array(fp.count * 3)
+    const col = new THREE.Color()
+    for (let i = 0; i < fp.count; i += 3) {
+      const y = (fp.getY(i) + fp.getY(i + 1) + fp.getY(i + 2)) / 3
+      const jitter = (fbm(fp.getX(i) / 3, fp.getZ(i) / 3, seed + 3) - 0.5) * 0.06
+      if (y < WATER + 0.35) col.set('#cdb98a')
+      else if (y < WATER + 5) col.set('#6f9a4a')
+      else if (y < WATER + 9) col.set('#58823f')
+      else if (y < WATER + 13) col.set('#6d7064')
+      else if (y < WATER + 24) col.set('#8b8f86')
+      else col.set('#eef2f5')
+      col.offsetHSL(0, 0, jitter)
+      for (let k = 0; k < 3; k++) colors.set([col.r, col.g, col.b], (i + k) * 3)
+    }
+    faceted.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    faceted.computeVertexNormals()
+    const grass = flat('#ffffff', { vertexColors: true })
+    const ground = new THREE.Mesh(faceted, grass)
+    ground.receiveShadow = true
+    scene.add(ground)
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), flat('#3f7ea6', { transparent: true, opacity: 0.85, roughness: 0.35, metalness: 0.1 }))
     water.rotation.x = -Math.PI / 2
-    water.position.y = -2.4
+    water.position.y = WATER
     scene.add(water)
-    for (let i = 0; i < 9; i++) {
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + rand() * 0.4, 0), flat('#8a8d90'))
+    for (let i = 0; i < 14; i++) {
       const a = rand() * Math.PI * 2
-      const r = 4 + rand() * 6.5
-      rock.position.set(Math.cos(a) * r, 0.1, Math.sin(a) * r)
+      const r = 6 + rand() * 30
+      const x = Math.cos(a) * r
+      const z = Math.sin(a) * r
+      if (heightAt(x, z) < WATER + 0.3) continue
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + rand() * 0.6, 0), flat('#8a8d90'))
+      rock.position.set(x, heightAt(x, z) + 0.1, z)
       rock.rotation.set(rand() * 3, rand() * 3, rand() * 3)
       rock.castShadow = true
       scene.add(rock)
     }
 
-    // ── The trees: spread over the island, the hearth on one side ──
+    // ── The near trees, one by one: the clearing where the cut ones are ──
     const spots: THREE.Vector2[] = []
     let guard = 0
-    while (spots.length < count && guard++ < count * 60) {
+    while (spots.length < count && guard++ < count * 80) {
       const a = rand() * Math.PI * 2
-      const r = Math.sqrt(rand()) * 10.6
+      const r = Math.sqrt(rand()) * 17
       const p = new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)
-      if (spots.every((q) => q.distanceTo(p) > 0.95)) spots.push(p)
+      if (heightAt(p.x, p.y) > WATER + 0.4 && spots.every((q) => q.distanceTo(p) > 1.05)) spots.push(p)
     }
-    const hearth = new THREE.Vector2(-6, 4)
-    spots.sort((a, b) => a.distanceTo(hearth) - b.distanceTo(hearth))
+    spots.sort((a, b) => a.length() - b.length())
     const infos = assignTrees(tickets, spots.length)
     const pickables: THREE.Object3D[] = []
-    const fires: { group: THREE.Group; light: THREE.PointLight | null; seed: number }[] = []
-    const foliageGreen = ['#2f6b3a', '#3a7d43', '#2c5f36', '#467f3c']
+    const cutting: { group: THREE.Group; seed: number }[] = []
+    const greens = ['#2f6b3a', '#3a7d43', '#2c5f36', '#467f3c']
+    const bark = flat('#6b4a2f')
+    const wood = flat('#c9a46b')
+    // One set of shapes for every near tree, not one per tree.
+    const G = {
+      stump: new THREE.CylinderGeometry(0.17, 0.2, 0.32, 7),
+      face: new THREE.CylinderGeometry(0.165, 0.165, 0.02, 7),
+      log: new THREE.CylinderGeometry(0.13, 0.16, 1.6, 6),
+      end: new THREE.CylinderGeometry(0.155, 0.155, 0.02, 6),
+      trunk: new THREE.CylinderGeometry(0.11, 0.16, 0.6, 5),
+      crown: new THREE.IcosahedronGeometry(0.62, 0),
+      cones: [new THREE.ConeGeometry(0.72, 1.1, 6), new THREE.ConeGeometry(0.56, 0.95, 6), new THREE.ConeGeometry(0.38, 0.75, 6)],
+    }
+    const leaves = greens.map((c) => flat(c))
     spots.forEach((p, i) => {
       const info = infos[i]
       const g = new THREE.Group()
-      const s = 0.7 + rand() * 0.55
-      g.position.set(p.x, 0, p.y)
+      const s = 0.75 + rand() * 0.55
+      g.position.set(p.x, heightAt(p.x, p.y), p.y)
       g.scale.setScalar(s)
-      g.rotation.y = rand() * Math.PI
-      const round = rand() < 0.22
-      if (info.kind === 'burnt') {
-        const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, 0.55, 5), flat('#1d1814'))
-        stump.position.y = 0.27
+      g.rotation.y = rand() * Math.PI * 2
+      if (info.kind === 'cut') {
+        // A stump, its cut face light, and the trunk lying beside it.
+        const stump = new THREE.Mesh(G.stump, bark)
+        stump.position.y = 0.16
         stump.castShadow = true
         g.add(stump)
-        const husk = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.9, 5), flat('#2a2522'))
-        husk.position.y = 0.9
-        husk.rotation.z = (rand() - 0.5) * 0.4
-        husk.castShadow = true
-        g.add(husk)
+        const face = new THREE.Mesh(G.face, wood)
+        face.position.y = 0.33
+        g.add(face)
+        const log = new THREE.Mesh(G.log, bark)
+        log.rotation.z = Math.PI / 2
+        log.position.set(0.95, 0.14, 0.1)
+        log.castShadow = true
+        g.add(log)
+        const end = new THREE.Mesh(G.end, wood)
+        end.rotation.z = Math.PI / 2
+        end.position.set(1.76, 0.14, 0.1)
+        g.add(end)
       } else {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.6, 5), flat('#6b4a2f'))
+        const trunk = new THREE.Mesh(G.trunk, bark)
         trunk.position.y = 0.3
         trunk.castShadow = true
         g.add(trunk)
-        const leaf = info.kind === 'burning' ? flat('#ff7a22', { emissive: '#ff4a00', emissiveIntensity: 0.9 }) : flat(foliageGreen[Math.floor(rand() * foliageGreen.length)])
-        if (round) {
-          const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), leaf)
+        const leaf = leaves[Math.floor(rand() * leaves.length)]
+        if (rand() < 0.22) {
+          const crown = new THREE.Mesh(G.crown, leaf)
           crown.position.y = 1.05
           crown.castShadow = true
           g.add(crown)
         } else {
-          for (const [r, h, y] of [
-            [0.72, 1.1, 0.95],
-            [0.56, 0.95, 1.45],
-            [0.38, 0.75, 1.9],
+          for (const [k, y] of [
+            [0, 0.95],
+            [1, 1.45],
+            [2, 1.9],
           ] as const) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), leaf)
+            const cone = new THREE.Mesh(G.cones[k], leaf)
             cone.position.y = y
             cone.castShadow = true
             g.add(cone)
           }
         }
-        if (info.kind === 'burning') {
-          const light = fires.length < 4 ? new THREE.PointLight('#ff7a1a', 6, 6, 1.6) : null
-          if (light) {
-            light.position.y = 1.4
-            g.add(light)
-          }
-          fires.push({ group: g, light, seed: rand() * 10 })
-        }
+        if (info.kind === 'cutting') cutting.push({ group: g, seed: rand() * 10 })
       }
       g.userData.info = info
       g.traverse((o) => (o.userData.tree = g))
@@ -206,23 +277,79 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
       scene.add(g)
     })
 
-    // ── Fire: embers rising from the trees on fire, smoke above ──
-    const EMBERS = 60 * Math.max(1, fires.length)
-    const emberGeo = new THREE.BufferGeometry()
-    emberGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(EMBERS * 3), 3))
-    const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({ color: '#ffb35a', size: 0.12, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }))
-    embers.visible = fires.length > 0
-    scene.add(embers)
-    const emberLife = new Float32Array(EMBERS).map(() => rand())
+    // ── The forest beyond, from the seed: dense woods and open meadows, pines up high and round
+    // trees down low; thousands of trees, one draw per layer ──
+    const pines: THREE.Matrix4[] = []
+    const rounds: THREE.Matrix4[] = []
+    const pineTint: THREE.Color[] = []
+    const roundTint: THREE.Color[] = []
+    const q = new THREE.Quaternion()
+    for (let i = 0; i < 9000 && pines.length + rounds.length < 3200; i++) {
+      const a = rand() * Math.PI * 2
+      const r = 17.5 + Math.pow(rand(), 0.75) * 140
+      const x = Math.cos(a) * r
+      const z = Math.sin(a) * r
+      const y = heightAt(x, z)
+      if (y < WATER + 0.4 || y > WATER + 11) continue
+      const woods = fbm(x / 22, z / 22, seed + 99)
+      if (woods < 0.46 && rand() > 0.06) continue
+      const sc = 0.8 + rand() * 0.9
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI * 2)
+      const mat = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sc, sc * (0.9 + rand() * 0.4), sc))
+      const low = y < WATER + 3.5 && fbm(x / 9, z / 9, seed + 5) > 0.5
+      if (low) {
+        rounds.push(mat)
+        roundTint.push(new THREE.Color(['#4f8a3c', '#5c9444', '#467f3c'][i % 3]))
+      } else {
+        pines.push(mat)
+        pineTint.push(new THREE.Color(greens[i % greens.length]))
+      }
+    }
+    const farLeaf = flat('#ffffff')
+    const pineLayers = [
+      new THREE.ConeGeometry(0.72, 1.1, 6).translate(0, 0.95, 0),
+      new THREE.ConeGeometry(0.56, 0.95, 6).translate(0, 1.45, 0),
+      new THREE.ConeGeometry(0.38, 0.75, 6).translate(0, 1.9, 0),
+    ].map((geo) => new THREE.InstancedMesh(geo, farLeaf, pines.length))
+    const roundCrowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.66, 0).translate(0, 1.05, 0), farLeaf, rounds.length)
+    const trunkGeo = new THREE.CylinderGeometry(0.11, 0.16, 0.6, 5).translate(0, 0.3, 0)
+    const pineTrunks = new THREE.InstancedMesh(trunkGeo, bark, pines.length)
+    const roundTrunks = new THREE.InstancedMesh(trunkGeo, bark, rounds.length)
+    pines.forEach((mat, i) => {
+      for (const l of pineLayers) {
+        l.setMatrixAt(i, mat)
+        l.setColorAt(i, pineTint[i])
+      }
+      pineTrunks.setMatrixAt(i, mat)
+    })
+    rounds.forEach((mat, i) => {
+      roundCrowns.setMatrixAt(i, mat)
+      roundCrowns.setColorAt(i, roundTint[i])
+      roundTrunks.setMatrixAt(i, mat)
+    })
+    for (const l of [...pineLayers, roundCrowns, pineTrunks, roundTrunks]) {
+      l.castShadow = true
+      l.receiveShadow = true
+      scene.add(l)
+    }
+
+    // ── Wood chips flying from the tree being cut ──
+    const CHIPS = 50 * Math.max(1, cutting.length)
+    const chipGeo = new THREE.BufferGeometry()
+    chipGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CHIPS * 3), 3))
+    const chips = new THREE.Points(chipGeo, new THREE.PointsMaterial({ color: '#d8b27a', size: 0.09 }))
+    chips.visible = cutting.length > 0
+    scene.add(chips)
+    const chipLife = new Float32Array(CHIPS).map(() => rand())
 
     // ── Rain ──
-    const DROPS = 1400
+    const DROPS = 1800
     const rainGeo = new THREE.BufferGeometry()
     const rainPos = new Float32Array(DROPS * 6)
     for (let i = 0; i < DROPS; i++) {
-      const x = (rand() - 0.5) * 34
-      const y = rand() * 22
-      const z = (rand() - 0.5) * 34
+      const x = (rand() - 0.5) * 44
+      const y = rand() * 24
+      const z = (rand() - 0.5) * 44
       rainPos.set([x, y, z, x + 0.05, y - 0.55, z], i * 6)
     }
     rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3))
@@ -231,14 +358,14 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
 
     // ── Stars, for the night ──
     const starGeo = new THREE.BufferGeometry()
-    const starPos = new Float32Array(500 * 3)
-    for (let i = 0; i < 500; i++) {
+    const starPos = new Float32Array(600 * 3)
+    for (let i = 0; i < 600; i++) {
       const a = rand() * Math.PI * 2
-      const e = 0.15 + rand() * 1.3
-      starPos.set([Math.cos(a) * Math.cos(e) * 90, Math.sin(e) * 90, Math.sin(a) * Math.cos(e) * 90], i * 3)
+      const e = 0.12 + rand() * 1.3
+      starPos.set([Math.cos(a) * Math.cos(e) * 180, Math.sin(e) * 180, Math.sin(a) * Math.cos(e) * 180], i * 3)
     }
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3))
-    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.6, sizeAttenuation: false, transparent: true, opacity: 0 }))
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false }))
     scene.add(stars)
 
     // ── Light: the sky, the sun (or the moon) ──
@@ -246,12 +373,14 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
     scene.add(hemi)
     const sun = new THREE.DirectionalLight('#fff3dc', 2.2)
     sun.castShadow = true
-    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.mapSize.set(1024, 1024)
     const sc = sun.shadow.camera as THREE.OrthographicCamera
-    sc.left = sc.bottom = -16
-    sc.right = sc.top = 16
+    sc.left = sc.bottom = -40
+    sc.right = sc.top = 40
+    sc.far = 160
     sun.shadow.bias = -0.0005
     scene.add(sun)
+    scene.add(sun.target)
 
     const raycaster = new THREE.Raycaster()
     const pointer = new THREE.Vector2()
@@ -266,12 +395,19 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
     renderer.domElement.addEventListener('pointermove', onMove)
     renderer.domElement.addEventListener('pointerleave', () => setHover(null))
 
+    // Something changed since the last frame (a resize, a zoom): draw it at once.
+    let dirty = true
     const resize = (): void => {
       const w = el.clientWidth
       const h = el.clientHeight
       renderer.setSize(w, h)
-      camera.aspect = w / h
+      const aspect = w / h
+      camera.left = -VIEW * aspect
+      camera.right = VIEW * aspect
+      camera.top = VIEW
+      camera.bottom = -VIEW
       camera.updateProjectionMatrix()
+      dirty = true
     }
     const ro = new ResizeObserver(resize)
     ro.observe(el)
@@ -279,9 +415,17 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
 
     let frame = 0
     const clock = new THREE.Clock()
-    const loop = (): void => {
+    let last = 0
+    controls.addEventListener('change', () => (dirty = true))
+    const loop = (ms: number): void => {
       frame = requestAnimationFrame(loop)
-      const dt = Math.min(0.05, clock.getDelta())
+      // Thirty frames a second while something moves (rain, a tree being cut, the day running); one a
+      // second otherwise, for the sun; nothing at all while the window is hidden.
+      const moving = state.current.rain || state.current.dayRun !== null || cutting.length > 0
+      if (document.hidden || ms - last < (moving || dirty ? 32 : 1000)) return
+      last = ms
+      dirty = false
+      const dt = Math.min(0.08, clock.getDelta())
       const time = clock.elapsedTime
       const st = state.current
       const w = st.weather
@@ -301,47 +445,46 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
       const az = (azimuth * Math.PI) / 180
       const el2 = (Math.max(elevation, 8) * Math.PI) / 180
       if (elevation > -4) {
-        sun.position.set(Math.sin(az) * Math.cos(el2) * 30, Math.sin(el2) * 30, -Math.cos(az) * Math.cos(el2) * 30)
+        sun.position.set(Math.sin(az) * Math.cos(el2) * 50, Math.sin(el2) * 50, -Math.cos(az) * Math.cos(el2) * 50)
         sun.color.set(elevation < 10 ? '#ffc58a' : '#fff3dc')
         sun.intensity = 2.4 * daylight * (1 - Math.min(0.6, cloud / 160)) * (st.rain ? 0.55 : 1)
       } else {
         // The moon, opposite: a cold, faint light.
-        sun.position.set(-Math.sin(az) * 20, 18, Math.cos(az) * 20)
+        sun.position.set(-Math.sin(az) * 30, 30, Math.cos(az) * 30)
         sun.color.set('#9fb4ff')
         sun.intensity = 0.7
       }
       hemi.intensity = 0.45 + daylight * 0.55
       hemi.color.set(elevation < -6 ? '#3a4a7a' : '#cfe8ff')
       ;(stars.material as THREE.PointsMaterial).opacity = THREE.MathUtils.clamp((-elevation - 4) / 10, 0, 1) * (1 - cloud / 120)
-      water.material.color.set(elevation < -6 ? '#16304a' : '#3f7ea6')
-      grass.color.set(st.rain ? '#5f8a40' : '#6f9a4a')
+      grass.color.set(st.rain ? '#e4ece0' : '#ffffff')
 
-      // Fire: the burning trees flicker, their light breathes, embers rise.
-      for (const f of fires) {
-        const k = 0.85 + Math.sin(time * 9 + f.seed) * 0.08 + Math.sin(time * 23 + f.seed * 3) * 0.05
-        f.group.scale.y = f.group.scale.x * k
-        if (f.light) f.light.intensity = (5 + Math.sin(time * 13 + f.seed) * 1.8) * (st.rain ? 0.6 : 1)
+      // The tree being cut shivers at each blow; chips fly from its foot.
+      for (const c of cutting) {
+        const blow = Math.max(0, Math.sin(time * 6 + c.seed)) ** 8
+        c.group.rotation.z = blow * 0.06
       }
-      if (fires.length) {
-        const a = emberGeo.attributes.position as THREE.BufferAttribute
-        for (let i = 0; i < EMBERS; i++) {
-          emberLife[i] += dt * (0.5 + (i % 7) * 0.08)
-          const f = fires[i % fires.length].group
-          if (emberLife[i] > 1) emberLife[i] = 0
-          const l = emberLife[i]
-          a.setXYZ(i, f.position.x + Math.sin(i * 12.9 + time) * 0.35 * (1 - l), 1.2 + l * 3.2, f.position.z + Math.cos(i * 7.3 + time) * 0.35 * (1 - l))
+      if (cutting.length) {
+        const a = chipGeo.attributes.position as THREE.BufferAttribute
+        for (let i = 0; i < CHIPS; i++) {
+          chipLife[i] += dt * (0.9 + (i % 5) * 0.15)
+          if (chipLife[i] > 1) chipLife[i] = 0
+          const l = chipLife[i]
+          const g = cutting[i % cutting.length].group
+          const ang = i * 2.4
+          a.setXYZ(i, g.position.x + Math.cos(ang) * l * 1.2, g.position.y + 0.35 + Math.sin(l * Math.PI) * 0.9, g.position.z + Math.sin(ang) * l * 1.2)
         }
         a.needsUpdate = true
       }
 
-      // Rain falls, around the camera's island.
+      // Rain falls around the clearing.
       rain.visible = st.rain
       if (st.rain) {
         const a = rainGeo.attributes.position as THREE.BufferAttribute
         const arr = a.array as Float32Array
         for (let i = 0; i < DROPS; i++) {
           let y = arr[i * 6 + 1] - dt * 26
-          if (y < -2) y += 22
+          if (y < -2) y += 24
           arr[i * 6 + 1] = y
           arr[i * 6 + 4] = y - 0.55
         }
@@ -350,7 +493,7 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
       controls.update()
       renderer.render(scene, camera)
     }
-    loop()
+    frame = requestAnimationFrame(loop)
 
     return () => {
       cancelAnimationFrame(frame)
@@ -364,10 +507,12 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
         if (Array.isArray(mat)) mat.forEach((x) => x.dispose())
         else mat?.dispose()
       })
+      // The GPU gets its memory back at once, not when the page is collected.
       renderer.dispose()
+      renderer.forceContextLoss()
       el.removeChild(renderer.domElement)
     }
-    // The scene is rebuilt only when the forest changes (its size, its trees).
+    // The scene is rebuilt only when the forest changes (its size, its cut trees).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
@@ -400,12 +545,12 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
 
   const sunNow = weather ? sunPosition(new Date(), weather.lat, weather.lon) : null
   return (
-    <section className="relative h-[380px] overflow-hidden rounded-xl border bg-surface-panneau">
+    <section className={cn('relative overflow-hidden bg-surface-panneau', full ? 'h-full' : 'h-[380px] rounded-xl border')}>
       <div ref={host} className="absolute inset-0" />
-      <div className="pointer-events-none absolute top-4 left-4 flex max-w-[60%] flex-col gap-1 rounded-lg bg-black/35 px-3 py-2 text-white backdrop-blur-md">
+      <div className={cn('pointer-events-none absolute flex max-w-[60%] flex-col gap-1 rounded-lg bg-black/35 px-3 py-2 text-white backdrop-blur-md', full ? 'bottom-4 left-4' : 'top-4 left-4')}>
         <span className="text-ui font-semibold">{t('forest.title')}</span>
         <span className="text-note text-white/80">
-          {t('forest.burnt', { count: burnt })} · {t('forest.unit', { tokens: formatTokens(TOKENS_PER_TREE) })}
+          {t('forest.cut', { count: cut })} · {t('forest.unit', { tokens: formatTokens(TOKENS_PER_TREE) })}
         </span>
         {heaviest && heaviest.tokens > 0 && (
           <span className="text-note text-white/70">{t('forest.heaviest', { ticket: shortId(heaviest.projectName, heaviest.number), count: Math.max(1, Math.round(heaviest.tokens / TOKENS_PER_TREE)) })}</span>
@@ -423,6 +568,9 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
         </div>
       )}
       <div className="absolute right-4 bottom-4 flex gap-1.5">
+        <ForestButton active={false} onClick={() => setSeed(1 + Math.floor(Math.random() * 999_999))} label={t('forest.seed', { seed: seed.toLocaleString('fr-FR') })}>
+          <Dices className="size-3.5" />
+        </ForestButton>
         <ForestButton active={dayRun !== null} onClick={() => setDayRun(dayRun === null ? Date.now() : null)} label={t('forest.day')}>
           <Play className="size-3.5" />
         </ForestButton>
@@ -439,7 +587,7 @@ export default function Forest({ tickets }: { tickets: HomeTicket[] }): React.JS
             t('forest.alive')
           ) : (
             <>
-              <span className="font-medium">{shortId(hover.info.ticket!.projectName, hover.info.ticket!.number)}</span> · {hover.info.kind === 'burning' ? t('forest.burningNow') : t('forest.burntBy')}
+              <span className="font-medium">{shortId(hover.info.ticket!.projectName, hover.info.ticket!.number)}</span> · {hover.info.kind === 'cutting' ? t('forest.cuttingNow') : t('forest.cutBy')}
               <span className="block max-w-[260px] truncate text-white/70">{hover.info.ticket!.title}</span>
               <span className="block text-white/60">{t('forest.hint')}</span>
             </>
