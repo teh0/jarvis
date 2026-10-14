@@ -144,7 +144,12 @@ export default function Home({
                     lead={<StateIcon state={r.state === 'done' ? 'done' : r.state === 'failed' ? 'error' : 'active'} />}
                     title={r.name}
                     meta={[t('home.releaseTickets', { count: r.tickets }), r.endedAt ? formatDuration(Date.parse(r.endedAt) - Date.parse(r.createdAt)) : ''].filter(Boolean).join(' · ')}
-                    side={r.projectName}
+                    side={
+                      <span className="flex items-center gap-1.5">
+                        <ProjectIcon project={r.project} name={r.projectName} size={14} />
+                        {r.projectName}
+                      </span>
+                    }
                   />
                 ))
               )}
