@@ -177,6 +177,8 @@ export function close(key: string): void {
 }
 
 export const isOpen = (key: string): boolean => live.has(key)
+/** Its Claude Code process runs (it starts at the first message). */
+export const isRunning = (key: string): boolean => live.get(key)?.q != null
 export const isBusy = (key: string): boolean => live.get(key)?.busy ?? false
 export const sessionOf = (key: string): string => live.get(key)?.spec.session ?? ''
 export const keys = (): string[] => [...live.keys()]

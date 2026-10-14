@@ -5,10 +5,12 @@ import {
   linkSubagent,
   newThreadState,
   activeSubagents as activeSubagentsIn,
+  endOrphans as endOrphansIn,
   type ThreadState,
   type ThreadEvent,
 } from '../shared/thread.js'
 import { transcriptPath } from './transcript.js'
+import { t } from '../shared/i18n/index.js'
 
 /**
  * Reading a session as it goes: each file is resumed where we left it. The
@@ -148,6 +150,17 @@ export function track(session: string, d: ThreadSettings = {}): Tracking {
     if (s.state.continuedIn && !s.sessions.includes(s.state.continuedIn)) s.sessions.push(s.state.continuedIn)
   }
   return s
+}
+
+/**
+ * A session whose process is gone: the subagents still marked at work died with it. They end at
+ * the last thing the session wrote. A session that comes back writes after that.
+ */
+export function endOrphans(session: string, d: ThreadSettings = {}): void {
+  const s = track(session, d)
+  if (activeSubagentsIn(s.state) === 0) return
+  const last = s.events.reduce((a, e) => (e.at > a ? e.at : a), '')
+  s.events.push(...endOrphansIn(s.state, last, t('thread.stoppedWithSession')))
 }
 
 /** The number of subagents still working for a session. */

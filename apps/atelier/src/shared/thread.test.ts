@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ingestLine, commitOf, readEvents, linkSubagent, newThreadState, activeSubagents, testOk, type ThreadEvent } from './thread.js'
+import { ingestLine, commitOf, readEvents, linkSubagent, newThreadState, activeSubagents, endOrphans, testOk, type ThreadEvent } from './thread.js'
 
 /** A real superpowers session (Claude Code 2.1.287), trimmed and anonymized. */
 const session = readFileSync(join(import.meta.dirname, '__fixtures__', 'session.jsonl'), 'utf8')
@@ -38,6 +38,16 @@ describe('activeSubagents', () => {
     const e = newThreadState()
     for (const l of session) ingestLine(e, l)
     expect(activeSubagents(e)).toBe(0)
+  })
+
+  it('a session whose process is gone: its subagents at work end with it, once', () => {
+    const e = newThreadState()
+    ingestLine(e, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'x2', name: 'Agent', input: { description: 'Relecture' } }] } }))
+    expect(activeSubagents(e)).toBe(1)
+    const ended = endOrphans(e, '2026-10-14T00:31:09Z', 'arrêté avec la session')
+    expect(ended).toEqual([expect.objectContaining({ kind: 'finished', at: '2026-10-14T00:31:09Z', status: 'arrêté avec la session' })])
+    expect(activeSubagents(e)).toBe(0)
+    expect(endOrphans(e, '2026-10-14T00:32:00Z', 'x')).toEqual([])
   })
 
   it('a foreground subagent finishes with its tool result', () => {

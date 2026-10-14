@@ -273,6 +273,8 @@ const sessions = {
     terminal.close(key)
     chat.close(key)
   },
+  /** Its process runs: a chat is open as soon as its screen is, but runs from its first message. */
+  running: (key: string): boolean => terminal.alive().includes(key) || chat.isRunning(key),
 }
 
 /** Sessions the person moved to the terminal: they stay there until they come back to the chat. */
@@ -321,7 +323,9 @@ const ticketBoardStatus = (t: TicketRow, aliveKeys: Set<string>): BoardStatus =>
   if (!s) return { state: startingTickets.has(t.id) ? 'inProgress' : 'todo', progress: null, subagents: 0, demo: null }
   const alive = aliveKeys.has(termKey(t.id, TICKET))
   const question = pendingAsksOf(t.id).length > 0
-  const subagents = alive && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
+  // Only a running process has subagents at work: those of a session that stopped died with it.
+  const subagents =
+    alive && sessions.running(termKey(t.id, TICKET)) && s.ended_at === null ? thread.activeSubagents(s.id, threadSettingsOf(t)) : 0
   const demo = demoFactsOf(t.id)
   const plan = planProgress(t.plan?.trim() ? t.plan : (t.body ?? ''))
   const showDemo = demo && (demo.state === 'toTest' || demo.state === 'running') && t.life_state !== 'working'
@@ -2643,6 +2647,8 @@ app.whenReady().then(() => {
         ? { plan: 'Plan', implement: 'Code', review: 'Relecture', 'foundation-update': 'Relecture', demo: 'Démo' }
         : {}
     if (!t || !s) return { generation: '', total: 0, events: [], stages }
+    // A session that doesn't run: its subagents marked at work died with it.
+    if (!sessions.running(termKey(ticket, phase))) thread.endOrphans(s.id, threadSettingsOf(t))
     return { ...redactDeep(thread.readThread(s.id, from, threadSettingsOf(t)), secretMask(t.project)), stages }
   })
 

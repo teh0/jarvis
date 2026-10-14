@@ -236,6 +236,14 @@ export function commitOf(command: string, output: string): { hash: string; subje
 }
 
 /** A subagent's end, only once. Empty `status`: finished normally. */
+/**
+ * The subagents still marked at work when their session's process is gone: they died with it,
+ * without a notification (Jarvis restarted, the chat closed). Ended at `at`.
+ */
+export function endOrphans(state: ThreadState, at: string, status: string): ThreadEvent[] {
+  return [...state.launched.keys()].flatMap((callId) => finish(state, callId, at, status))
+}
+
 function finish(
   state: ThreadState,
   callId: string,
