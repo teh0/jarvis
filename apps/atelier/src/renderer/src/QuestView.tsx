@@ -67,25 +67,31 @@ export function useTop(ticket: string, enabled = true): Top | null {
  * at the bottom the spells and the tokens.
  */
 
-/** The top: the phases on the session's line, then the session's own sentence. */
-export function QuestTop({ chapters, now, state = '' }: { chapters: Chapter[]; now: number; state?: string }): React.JSX.Element {
-  // No status line under it: the header and the Démo tab say the state, the banner says what waits
-  // on you, and the terminal right below holds the session's own words.
+/**
+ * The ticket's band, under its header and across the whole view: the phases, in time, and the
+ * context they filled. It tells the ticket's story, not the session's: it stays when the session is
+ * hidden, and has the width a timeline needs.
+ */
+export function QuestBand({ top, chapters, now, state = '' }: { top: Top | null; chapters: Chapter[]; now: number; state?: string }): React.JSX.Element {
   return (
-    <div className="shrink-0">
-      <PhaseLine chapters={chapters} now={now} state={state} />
+    <div className="flex shrink-0 border-b">
+      <div className="min-w-0 flex-1">
+        <PhaseLine chapters={chapters} now={now} state={state} />
+      </div>
+      <div className="flex w-[300px] shrink-0 flex-col justify-center border-l">
+        <Tokens top={top} chapters={chapters} />
+      </div>
     </div>
   )
 }
 
-/** The bottom: the spells, then the tokens left. */
-export function QuestBottom({ top, chapters }: { top: Top | null; chapters: Chapter[] }): React.JSX.Element {
+/** Under the session: the spells it used. */
+export function QuestBottom({ top }: { top: Top | null }): React.JSX.Element {
   return (
     <div className="shrink-0">
       <section className="border-t bg-surface-cadre px-4 py-2">
         <SpellGrid used={top?.used ?? {}} skills={top?.skills ?? []} />
       </section>
-      <Tokens top={top} chapters={chapters} />
     </div>
   )
 }
@@ -107,7 +113,7 @@ function Tokens({ top, chapters }: { top: Top | null; chapters: Chapter[] }): Re
   if (!c || c.windowSize <= 0) return null
   const used = c.baseline + c.conversation
   return (
-    <section className="flex flex-col gap-1 border-t bg-surface-cadre px-4 pt-1.5 pb-2.5">
+    <section className="flex flex-col gap-1 px-4 py-2">
       <FillGauge
         filled={Math.min(1, used / c.windowSize)}
         used={formatTokens(used)}
@@ -340,7 +346,7 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
   }, [lanes.width, flat])
   if (ps.length === 0)
     return (
-      <nav className="border-b px-4 py-2.5" aria-label={t('quest.map')}>
+      <nav className="px-4 py-2.5" aria-label={t('quest.map')}>
         <p className="flex h-6 items-center text-note text-muted-foreground">{t('quest.noPhase')}</p>
       </nav>
     )
@@ -387,7 +393,7 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
   const height = yOf(lanes.rows.length - 1) + 12
   const width = lanes.width + 2 * PAD + CURVE + 8
   return (
-    <nav className="flex border-b py-1.5" aria-label={t('quest.map')}>
+    <nav className="flex py-1.5" aria-label={t('quest.map')}>
       {/* The lines' names, fixed while the time scrolls. */}
       <div className="relative w-28 shrink-0 border-r" style={{ height }}>
         <button

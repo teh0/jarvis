@@ -255,7 +255,10 @@ montre que son terminal : c'est par lui qu'on parle à la session (Theo, 2026-10
 onglet de session, « Session », à la place de Plan, Code, Relecture, Fondation et Démo. Ouvrir le
 ticket rouvre sa session (`--resume`) : on lui parle sans clic (Theo, 2026-10-12). Autour de son
 terminal :
-- **la ligne des phases**, en haut, toujours là (`shared/passages.ts`, testé) : une ligne grise, la
+- **la bande du ticket**, sous son en-tête et sur toute la largeur de la vue, documents et session
+  compris (Theo, 2026-10-14) : la ligne des phases à gauche, la jauge des tokens à droite. Elle
+  raconte le ticket, pas la session : elle reste quand la session est masquée.
+- **la ligne des phases**, dans la bande (`shared/passages.ts`, testé) : une ligne grise, la
   session ; chaque passage dans une phase est une arche à sa couleur qui la quitte et y revient,
   de gauche à droite dans l'ordre du temps. Un retour dans une phase se numérote (« Code ⟳2 ») :
   les allers-retours se lisent d'un coup d'œil. La largeur suit la racine carrée du temps passé,
@@ -266,7 +269,7 @@ terminal :
   première ligne de leur résultat, jetons). À l'étroit, les noms se tronquent, les durées
   partent, le ⟳N reste, et les plus anciennes arches sortent par la gauche.
 - **la phrase de la session** dessous, en gris : ce qu'elle dit d'elle-même.
-- **en bas**, les sorts et la jauge des tokens, coloriée par phase.
+- **sous la session**, les sorts ; la jauge des tokens, coloriée par phase, est dans la bande.
 - **dans le panneau de propriétés**, sous « Session », ses cinq phases en lignes, filet à gauche :
   le nom, puis l'`Etat` en rappel avec son mot (« prêt », « au travail », « 5/5 vérifiées »).
   C'est l'aperçu qui reste quand la session est masquée (Theo, 2026-10-13).

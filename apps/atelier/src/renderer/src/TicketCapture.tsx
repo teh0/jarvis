@@ -96,7 +96,7 @@ import Browser from './Browser'
 import Document from './Document'
 import PlanView from './PlanView'
 import { useSessionThread } from './useSessionThread'
-import { QuestBottom, QuestTop, useTop } from './QuestView'
+import { QuestBand, QuestBottom, useTop } from './QuestView'
 import Changes from './Changes'
 import Demo from './Demo'
 import FigmaView from './FigmaView'
@@ -677,7 +677,7 @@ export default function TicketCapture({
   // for a new session. One more button for that protected against nothing.
   const isShell = typeof sessionTab === 'string' && sessionTab.startsWith('shell')
   const ticketTab = sessionTab === TICKET && !!id
-  const ticketThread = useSessionThread(id ?? '', TICKET, isBusy(TICKET), ticketTab)
+  const ticketThread = useSessionThread(id ?? '', TICKET, isBusy(TICKET), !!id && hasSession(TICKET))
   // Read whatever the tab: its « waiting » sentence goes in the header's banner.
   const questTop = useTop(id ?? '', !!id)
   const terminalShown =
@@ -1758,6 +1758,10 @@ export default function TicketCapture({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {headerBar}
         {banner}
+        {/* The ticket's band: its phases in time and the context they filled, across the whole view. */}
+        {id && hasSession(TICKET) && (
+          <QuestBand top={questTop} chapters={ticketThread.chapters} now={ticketThread.now} state={questTop?.life?.state ?? ''} />
+        )}
 
         <ResizablePanelGroup
           orientation={sideBySide ? 'horizontal' : 'vertical'}
@@ -1990,9 +1994,6 @@ export default function TicketCapture({
                     </div>
                   )}
 
-                  {ticketTab && hasSession(TICKET) && (
-                    <QuestTop chapters={ticketThread.chapters} now={ticketThread.now} state={questTop?.life?.state ?? ''} />
-                  )}
                   {/* The terminal, full width: how one talks to the session. */}
                   <div className="relative min-h-0 min-w-0 flex-1">
                     {id && !terminalShown && !stopNotice && (
@@ -2058,7 +2059,7 @@ export default function TicketCapture({
                       </div>
                     )}
                   </div>
-                  {ticketTab && hasSession(TICKET) && <QuestBottom top={questTop} chapters={ticketThread.chapters} />}
+                  {ticketTab && hasSession(TICKET) && <QuestBottom top={questTop} />}
                 </div>
               </ResizablePanel>
             </>
