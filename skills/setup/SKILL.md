@@ -37,6 +37,9 @@ The pieces, their shape in `templates/` next to this file (follow it, never copy
 
 ## 1. Read first
 
+**Your very first call is `project_sketch` with the chapters** (the first one active): the person
+watches the screen while you read, and a long read behind a blank map feels like nothing happens.
+
 Read before the first question, and never ask what the repo answers:
 `git remote -v`, `git log --oneline -5`, `.jarvis/`, `AGENTS.md` and `CLAUDE.md` (root and
 sub-folders), `README`, `CONTEXT.md` or `GLOSSARY.md`, `MANDAT.md`, `docs/adr/`, package manifests,
