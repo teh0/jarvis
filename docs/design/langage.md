@@ -671,7 +671,8 @@ sans sortir du monde). Unité de jeu assumée, pas un bilan : 1 arbre
 = 100 000 tokens ; chaque ticket coupe ses arbres — une souche, le tronc couché à côté — en une
 clairière au centre, le plus ancien d'abord ; une session au travail fait trembler l'arbre suivant
 et voler des copeaux. Le ciel est le vrai : le soleil de la ville du fuseau horaire à l'heure
-qu'il est, la météo d'Open-Meteo. Voir la journée, Pluie, Son. Léger : formes partagées, chaque image
+qu'il est, la météo d'Open-Meteo. Par-dessus, rien qu'un compteur en haut, comme la barre de ressources d'un jeu (une bûche, « 35 arbres
+coupés ») ; en bas, Graine, Voir la journée, Pluie, Son. Léger : formes partagées, chaque image
 pendant qu'on bouge la vue, 30 images/s quand quelque chose bouge, une par seconde sinon, rien quand la fenêtre est cachée, et la
 scène détruite (contexte WebGL rendu) dès qu'on quitte l'accueil.
 

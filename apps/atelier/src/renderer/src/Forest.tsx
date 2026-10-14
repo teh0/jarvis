@@ -83,7 +83,6 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
 
   const cut = tickets.reduce((n, x) => n + (x.tokens > 0 ? Math.max(1, Math.round(x.tokens / TOKENS_PER_TREE)) : 0), 0)
   const count = Math.min(300, Math.max(140, cut + 80))
-  const heaviest = [...tickets].sort((a, b) => b.tokens - a.tokens)[0]
   const rainy = !!weather && ((weather.code !== null && RAINY.has(weather.code)) || weather.precipitation > 0)
   const raining = rainOn ?? rainy
   state.current.rain = raining
@@ -569,30 +568,24 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
     return () => void ctx.close()
   }, [sound, raining])
 
-  const sunNow = weather ? sunPosition(new Date(), weather.lat, weather.lon) : null
   return (
     <section className={cn('relative overflow-hidden bg-surface-panneau', full ? 'h-full' : 'h-[380px] rounded-xl border')}>
       <div ref={host} className="absolute inset-0" />
-      <div className={cn('pointer-events-none absolute flex max-w-[60%] flex-col gap-1 rounded-lg bg-black/35 px-3 py-2 text-white backdrop-blur-md', full ? 'bottom-4 left-4' : 'top-4 left-4')}>
-        <span className="text-ui font-semibold">{t('forest.title')}</span>
-        <span className="text-note text-white/80">
-          {t('forest.cut', { count: cut })} · {t('forest.unit', { tokens: formatTokens(TOKENS_PER_TREE) })}
-        </span>
-        {heaviest && heaviest.tokens > 0 && (
-          <span className="text-note text-white/70">{t('forest.heaviest', { ticket: shortId(heaviest.projectName, heaviest.number), count: Math.max(1, Math.round(heaviest.tokens / TOKENS_PER_TREE)) })}</span>
-        )}
+      {/* The counter, as a game's resource bar (Theo, 2026-10-14): the trees cut, nothing else over the land. */}
+      <div
+        className="pointer-events-none absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-black/45 py-1.5 pr-4 pl-2 text-white shadow-lg backdrop-blur-md"
+        title={t('forest.unit', { tokens: formatTokens(TOKENS_PER_TREE) })}
+      >
+        <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
+          <ellipse cx="7" cy="12" rx="4" ry="5" fill="#c9a46b" />
+          <ellipse cx="7" cy="12" rx="2.2" ry="3" fill="none" stroke="#8a6a3e" strokeWidth="1" />
+          <path d="M7 7h12c2.2 0 4 2.2 4 5s-1.8 5-4 5H7" fill="#7a5532" />
+          <ellipse cx="7" cy="12" rx="4" ry="5" fill="#d9b67d" />
+          <ellipse cx="7" cy="12" rx="2" ry="2.8" fill="none" stroke="#9a7444" strokeWidth="0.9" />
+        </svg>
+        <span className="font-mono text-[18px] leading-none font-semibold tabular-nums">{cut.toLocaleString('fr-FR')}</span>
+        <span className="text-note text-white/70">{t('forest.cutShort', { count: cut })}</span>
       </div>
-      {weather && (
-        <div className="pointer-events-none absolute top-4 right-4 rounded-lg bg-black/35 px-3 py-2 text-right text-note text-white/85 backdrop-blur-md">
-          <span className="block font-medium text-white">
-            {weather.name}
-            {weather.temperature !== null && ` · ${Math.round(weather.temperature)} °C`}
-          </span>
-          <span>
-            {raining ? t('forest.rain') : (weather.cloud ?? 0) > 70 ? t('forest.cloudy') : sunNow && sunNow.elevation < -6 ? t('forest.night') : t('forest.clear')}
-          </span>
-        </div>
-      )}
       <div className="absolute right-4 bottom-4 flex gap-1.5">
         <ForestButton active={false} onClick={() => setSeed(1 + Math.floor(Math.random() * 999_999))} label={t('forest.seed', { seed: seed.toLocaleString('fr-FR') })}>
           <Dices className="size-3.5" />

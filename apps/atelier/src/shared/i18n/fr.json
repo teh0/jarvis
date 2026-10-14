@@ -1765,23 +1765,16 @@
     "versionTitle": "La version de Jarvis qui tourne, et le commit dont elle est construite"
   },
   "forest": {
-    "title": "La forêt",
     "unit": "1 arbre = {{tokens}} tokens",
-    "heaviest_one": "{{ticket}}, le plus gourmand : {{count}} arbre",
-    "heaviest_other": "{{ticket}}, le plus gourmand : {{count}} arbres",
-    "rain": "Pluie",
-    "cloudy": "Couvert",
-    "night": "Nuit claire",
-    "clear": "Dégagé",
     "day": "Voir la journée",
     "rainToggle": "Pluie",
     "sound": "Son",
     "alive": "Un arbre encore debout",
     "hint": "Une unité de jeu, pas un bilan carbone",
-    "cut_one": "{{count}} arbre coupé",
-    "cut_other": "{{count}} arbres coupés",
     "cuttingNow": "en train d'être coupé",
     "cutBy": "coupé",
-    "seed": "Graine {{seed}}"
+    "seed": "Graine {{seed}}",
+    "cutShort_one": "arbre coupé",
+    "cutShort_other": "arbres coupés"
   }
 }
