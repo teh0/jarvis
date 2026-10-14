@@ -479,7 +479,8 @@
       "folders": "Dossiers",
       "editors": "Éditeurs",
       "mcp": "MCP",
-      "jarvis": "Jarvis"
+      "jarvis": "Jarvis",
+      "models": "Modèles"
     },
     "jarvis": {
       "version": "Version",
@@ -548,6 +549,15 @@
       "noKickoff": "Pas de consigne de départ.",
       "role": "Rôle (prompt système)",
       "tools": "Outils autorisés"
+    },
+    "models": {
+      "help": "Le modèle de chaque phase d'un ticket : la session du ticket nomme celui-là sur chaque sous-agent qu'elle envoie. Un changement vaut dès son prochain message.",
+      "phase": {
+        "plan": "Le plan et son découpage en tâches",
+        "implement": "Les implémenteurs, une tâche chacun",
+        "review": "La relecture et la mise à jour de la fondation",
+        "demo": "Le scénario de test et la démo IA"
+      }
     }
   },
   "mcpInventory": {

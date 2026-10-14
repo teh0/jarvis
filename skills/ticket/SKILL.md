@@ -25,7 +25,7 @@ helps. Nothing in Jarvis chains the steps for you.
 
 ## The usual path
 
-Plan (`jarvis:plan`) → **the person says yes to the cut** → code (`jarvis:implement`) → review →
+Plan (a fresh subagent with [plan-brief.md](plan-brief.md)) → **the person says yes to the cut** → code (`jarvis:implement`) → review →
 foundation update and test scenario, sent together → **to test**.
 
 **The cut, before any code.** Once the plan is written, one `ask` card: the tasks, numbered, each
@@ -34,8 +34,8 @@ way?", your recommendation first; a correction is a new plan. A one-task bug ski
 "Done when" is enough. It's the cheapest moment to change direction. It's a direction, not a cage: go back when something shows the plan or
 the code was wrong, skip what doesn't apply, and say why in the ticket.
 
-**Going back is loading the step's skill again**: a new direction from the person is a new plan
-with `jarvis:plan`, then the code with `jarvis:implement` — never a plan rewritten by hand or
+**Going back is doing the step again**: a new direction from the person is a new plan (the plan
+subagent again, told what changed), then the code with `jarvis:implement` — never a plan rewritten by hand or
 implementers sent straight from where you are. The skill is the method, and Jarvis shows the
 ticket's phase by the skill loaded.
 
@@ -65,7 +65,8 @@ coding, say what you tried, and propose a new plan or ask.
 
 ## Fresh subagents
 
-Pointers, not copies: the ticket number, the commit range, a file path. Name the model (Opus for
-review, Sonnet otherwise) and the description: `Relecture`, `Fondation`, `Scénario` or `Démo`.
+Pointers, not copies: the ticket number, the commit range, a file path. Name the model of its
+phase, as `ticket_read` gives it, and the description: `Plan`, `Relecture`, `Fondation`, `Scénario`
+or `Démo`.
 Jarvis shows the phase by the skill each brief loads: keep that line in the brief. Wait for them in
 the same turn.

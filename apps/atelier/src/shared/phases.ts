@@ -32,11 +32,11 @@ const SKILL_STEP: Record<string, PhaseStep> = {
 export const stepOfSkill = (skill: string): PhaseStep | '' => SKILL_STEP[skill.replace(/^[\w-]+:/, '')] ?? ''
 
 /**
- * The fresh eyes' skills: a subagent that loads one leads its phase — the review during Code, the
- * review again after the person's test. Any other skill (debug, tdd, implement in a subagent)
+ * The skills that lead a phase when a subagent loads them: the plan (written by its own subagent),
+ * the review during Code, the review again after the person's test. Any other skill (debug, tdd, implement in a subagent)
  * helps the phase at work.
  */
-const LEADS = ['review', 'foundation-update', 'demo']
+const LEADS = ['plan', 'review', 'foundation-update', 'demo']
 export const leadsPhase = (skill: string): boolean => LEADS.includes(skill.replace(/^[\w-]+:/, ''))
 
 /** The phase a subagent works for: the skill it loaded; '' without one (it works for the phase it was sent in). */

@@ -76,6 +76,19 @@ const ticketProject = () =>
     ? (db.prepare('select project from releases where id = ?').get(RELEASE_ID)?.project ?? '')
     : (db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '')
 
+/** The model each phase's subagents are sent with (Réglages › Modèles, stored whole by Jarvis). */
+const phaseModelsLine = () => {
+  let m = {}
+  try {
+    m = JSON.parse(db.prepare("select value from setting where key = 'phaseModels'").get()?.value ?? '{}')
+  } catch {
+    /* none: the skills' own */
+  }
+  const names = { plan: 'plan', implement: 'code', review: 'review and foundation', demo: 'scenario and demo' }
+  const parts = Object.entries(names).filter(([k]) => m[k]).map(([k, n]) => `${n} → ${m[k]}`)
+  return parts.length ? `Models for the subagents you send (name it on each): ${parts.join(', ')}` : ''
+}
+
 /** A ticket of the session's project, from « BAS-2 » or « 2 »; null if the board has none. */
 const projectTicket = (ref) => {
   const home = PROJECT || ticketProject()
@@ -1098,7 +1111,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
          decided alone, a feature keeps the interview). */
       const type = readTicket()?.type ?? 'feature'
       return textResult(
-        `Type du ticket : ${type}\n\n${renderTicket() || '(le ticket est vide)'}${attachments()}${designs()}`,
+        `Type du ticket : ${type}\n\n${renderTicket() || '(le ticket est vide)'}${attachments()}${designs()}${phaseModelsLine() ? `\n\n---\nJarvis, not part of the ticket — ${phaseModelsLine()}.` : ''}`,
       )
     }
 

@@ -21,6 +21,8 @@ import { TypeIcon } from '@/components/design/type'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
 import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
+import { MODELS, MODEL_NAMES, type ModelId, type PhaseModels } from '../../shared/models'
+import { PHASES } from '../../shared/phases'
 
 type SectionId =
   | 'mcp'
@@ -32,12 +34,14 @@ type SectionId =
   | 'folders'
   | 'editors'
   | 'jarvis'
+  | 'models'
 
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
   { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
   { id: 'jarvis', title: t('settings.sections.jarvis'), group: t('settings.groups.atelier') },
   { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts') },
   { id: 'figma', title: t('settings.sections.figma'), group: t('settings.groups.accounts') },
+  { id: 'models', title: t('settings.sections.models'), group: t('settings.groups.agents') },
   { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents') },
   { id: 'prompts', title: t('settings.sections.prompts'), group: t('settings.groups.agents') },
   { id: 'mcp', title: t('settings.sections.mcp'), group: t('settings.groups.agents') },
@@ -115,6 +119,7 @@ export default function Settings({
               <FigmaAccounts />
             </SettingsSection>
           )}
+          {section === 'models' && <ModelsSection />}
           {section === 'skills' && <SkillsSection />}
           {section === 'prompts' && <Prompts />}
           {section === 'folders' && (
@@ -148,6 +153,33 @@ function AppearanceSection(): React.JSX.Element {
             onChoose={(v: Theme) => persist(v)}
           />
         </SettingsRow>
+      </RowGroup>
+    </SettingsSection>
+  )
+}
+
+/** The model each phase's subagents work with: Fable plans by default. */
+function ModelsSection(): React.JSX.Element {
+  const [models, setModels] = useState<PhaseModels | null>(null)
+  useEffect(() => {
+    void window.atelier.phaseModels().then(setModels)
+  }, [])
+  return (
+    <SettingsSection title={t('settings.sections.models')}>
+      <p className="mb-3 text-ui text-muted-foreground">{t('settings.models.help')}</p>
+      <RowGroup>
+        {PHASES.map((p) => (
+          <SettingsRow key={p.step} label={p.label} description={t(`settings.models.phase.${p.step}`)}>
+            {models && (
+              <Segments
+                label={p.label}
+                value={models[p.step]}
+                options={MODELS.map((m) => ({ id: m, name: MODEL_NAMES[m] }))}
+                onChoose={(m: ModelId) => void window.atelier.setPhaseModels({ [p.step]: m }).then(setModels)}
+              />
+            )}
+          </SettingsRow>
+        ))}
       </RowGroup>
     </SettingsSection>
   )

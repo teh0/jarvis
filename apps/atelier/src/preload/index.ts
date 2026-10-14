@@ -9,6 +9,7 @@ import type { BoardStatus } from '../shared/board.js'
 import type { Preparation } from '../shared/preparation.js'
 import type { ThreadEvent } from '../shared/thread.js'
 import type { ChatRecord } from '../shared/chat.js'
+import type { PhaseModels } from '../shared/models.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { ReleaseRow } from '../shared/release.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
@@ -227,6 +228,9 @@ const atelier = {
       return () => ipcRenderer.off('chat:record', h)
     },
   },
+  /** The model of each phase (Réglages › Modèles). */
+  phaseModels: (): Promise<PhaseModels> => ipcRenderer.invoke('settings:phaseModels'),
+  setPhaseModels: (m: Partial<PhaseModels>): Promise<PhaseModels> => ipcRenderer.invoke('settings:setPhaseModels', m),
   /** Where a session runs, or will: the chat or the terminal. */
   sessionMode: (key: string): Promise<'chat' | 'terminal'> => ipcRenderer.invoke('session:mode', key),
   /** Move a ticket's session between the chat and the terminal: it stops, the screen reopens it there. */

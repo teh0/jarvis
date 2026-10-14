@@ -1,6 +1,6 @@
 # Foundation brief
 
-What the ticket's lead sends a fresh subagent, on **Sonnet**, once review accepted the ticket. Sent
+What the ticket's lead sends a fresh subagent, on the **review** model `ticket_read` gives, once review accepted the ticket. Sent
 in the same message as the scenario brief: they share nothing.
 
 ```

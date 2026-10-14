@@ -29,6 +29,7 @@ import { planProgress } from '../shared/progress.js'
 import { skillMessages, runCommands } from './route.js'
 import { jarvisRole, jarvisKickoff, JARVIS_TOOLS, JARVIS_MODEL, type JarvisJob } from './jarvis.js'
 import * as chat from './chat.js'
+import { phaseModelsOf, type PhaseModels } from '../shared/models.js'
 import { foundationOf, commandsOf } from './foundation.js'
 import { setupState, skip as skipPiece } from './setupView.js'
 import * as secrets from './secrets.js'
@@ -548,6 +549,15 @@ app.whenReady().then(() => {
     value: setting('worktrees', ''),
     effective: worktreesRoot(),
   }))
+  // The model of each phase (Réglages › Modèles). Stored whole, defaults included: the MCP server
+  // reads it as is and hands it to the ticket's session with ticket_read.
+  const phaseModels = (): PhaseModels => phaseModelsOf(setting('phaseModels', ''))
+  setSetting('phaseModels', JSON.stringify(phaseModels()))
+  ipcMain.handle('settings:phaseModels', () => phaseModels())
+  ipcMain.handle('settings:setPhaseModels', (_e, m: Partial<PhaseModels>) => {
+    setSetting('phaseModels', JSON.stringify(phaseModelsOf(JSON.stringify({ ...phaseModels(), ...m }))))
+    return phaseModels()
+  })
   ipcMain.handle('settings:graft', () => setting('graft', ''))
   ipcMain.handle('settings:setGraft', (_e, v: string) => setSetting('graft', v.trim()))
   ipcMain.handle('settings:setWorktrees', (_e, v: string) => {

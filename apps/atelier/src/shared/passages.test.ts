@@ -44,6 +44,14 @@ describe('passages', () => {
     expect(p.every((x) => !x.inProgress)).toBe(true)
   })
 
+  it('a plan written by its own subagent is the Plan passage, what the session read before it included', () => {
+    const c = chaptersOf([skill(0, 'ticket'), bash(1), launched(2, 'plan·1', 'Plan'), loads(2, 'plan·1', 'plan', 5), finished(9, 'plan·1', 'Prêt', 1000), skill(10, 'implement'), bash(20)])
+    expect(passages(c, ms(59)).map((x) => [x.label, x.duration / 60_000])).toEqual([
+      ['Plan', 10],
+      ['Code', 10],
+    ])
+  })
+
   it('a skill loaded mid-step stays in its passage', () => {
     const c = chaptersOf([skill(1, 'plan'), skill(5, 'implement'), skill(8, 'tdd'), bash(12)])
     expect(passages(c, ms(59)).map((x) => [x.label, x.duration / 60_000])).toEqual([

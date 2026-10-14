@@ -65,6 +65,17 @@ describe('plan_write', () => {
   })
 })
 
+describe('ticket_read: the model of each phase, apart from the ticket', () => {
+  it('ends with the models Jarvis stored, never in the ticket body', async () => {
+    db.prepare("insert or replace into setting (key, value) values ('phaseModels', ?)").run(
+      JSON.stringify({ plan: 'fable', implement: 'sonnet', review: 'opus', demo: 'sonnet' }),
+    )
+    const text = (await callTool('ticket_read')).text
+    expect(text).toMatch(/---\nJarvis, not part of the ticket — Models for the subagents you send \(name it on each\): plan → fable, code → sonnet, review and foundation → opus, scenario and demo → sonnet\.$/)
+    db.prepare("delete from setting where key = 'phaseModels'").run()
+  })
+})
+
 describe('plan_check: one box ticked as its output is seen', () => {
   const plan = [
     '## Tâches',
