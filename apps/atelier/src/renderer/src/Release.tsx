@@ -25,6 +25,7 @@ import { Prose } from '@/components/design/prose'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { ChevronRight } from 'lucide-react'
 import ChatThread from './ChatThread'
+import QuestionDialog from './QuestionDialog'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import {
@@ -153,6 +154,31 @@ export default function Release({
       if (which === draftFolder) setAsks(d.asks)
     })
   }, [draftFolder])
+
+  // A question that arrives opens by itself, once, as on a ticket: the release waits on you, no need
+  // to look for it. Closed with « Plus tard », it stays in the chat until the next one.
+  const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
+  const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
+  const shownAsks = useRef(new Set<string>())
+  useEffect(() => {
+    if (openAsk) return
+    const fresh = asks.find((a) => !shownAsks.current.has(a.qid))
+    if (!fresh) return
+    shownAsks.current.add(fresh.qid)
+    const i = fresh.questions.findIndex((_, k) => !(answers[fresh.qid] ?? {})[k])
+    setOpenAsk({ qid: fresh.qid, i: Math.max(0, i) })
+  }, [asks, openAsk, answers])
+  /** A complete round goes out on its own: the session is waiting, there is nothing to confirm. */
+  const sendAnswers = (a: Ask, r: Record<number, string>): void => {
+    const text = a.questions.map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${r[i]}`).join('\n\n')
+    void window.atelier.replyAsk(draftFolder, a.qid, text)
+    setAsks((x) => x.filter((y) => y.qid !== a.qid))
+    setAnswers((m) => {
+      const n = { ...m }
+      delete n[a.qid]
+      return n
+    })
+  }
 
   if (!l) return <div className="absolute inset-0 z-30 bg-surface-travail" />
 
@@ -332,6 +358,34 @@ export default function Release({
           </>
         )}
       </ResizablePanelGroup>
+
+      {/* One question, alone, with all the room; keeping an answer opens the next one of the round. */}
+      {openAsk &&
+        (() => {
+          const a = asks.find((x) => x.qid === openAsk.qid)
+          const q = a?.questions[openAsk.i]
+          if (!a || !q) return null
+          return (
+            <QuestionDialog
+              key={`${a.qid}:${openAsk.i}`}
+              q={q}
+              position={openAsk.i + 1}
+              total={a.questions.length}
+              answer={answers[a.qid]?.[openAsk.i] ?? ''}
+              onAnswer={(r) => {
+                const soFar = { ...(answers[a.qid] ?? {}), [openAsk.i]: r }
+                setAnswers((x) => ({ ...x, [a.qid]: soFar }))
+                const next = a.questions.findIndex((_, i) => !soFar[i])
+                if (next >= 0) setTimeout(() => setOpenAsk({ qid: a.qid, i: next }), 0)
+                else {
+                  setOpenAsk(null)
+                  sendAnswers(a, soFar)
+                }
+              }}
+              onClose={() => setOpenAsk(null)}
+            />
+          )
+        })()}
     </div>
   )
 }
