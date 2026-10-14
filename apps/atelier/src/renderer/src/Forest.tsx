@@ -121,7 +121,11 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
     camera.lookAt(0, 0, 0)
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableRotate = false
-    controls.enablePan = false
+    // Grab the land and drag it, as on a strategy map; it slides along the ground, never up.
+    controls.enablePan = true
+    controls.screenSpacePanning = false
+    controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }
+    controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN }
     controls.enableDamping = true
     controls.minZoom = 0.6
     controls.maxZoom = 2.4
@@ -416,13 +420,35 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
     let frame = 0
     const clock = new THREE.Clock()
     let last = 0
-    controls.addEventListener('change', () => (dirty = true))
+    // While the person moves the view, and half a second after (the damping), every frame counts.
+    let touchedUntil = 0
+    const touched = (): void => {
+      touchedUntil = performance.now() + 600
+    }
+    controls.addEventListener('start', touched)
+    controls.addEventListener('change', () => {
+      touched()
+      // The world has an edge: the view stays well inside it.
+      const off = new THREE.Vector2(controls.target.x, controls.target.z)
+      if (off.length() > 110) {
+        off.setLength(110)
+        const dx = off.x - controls.target.x
+        const dz = off.y - controls.target.z
+        controls.target.x += dx
+        controls.target.z += dz
+        camera.position.x += dx
+        camera.position.z += dz
+      }
+    })
+    renderer.domElement.addEventListener('wheel', touched, { passive: true })
+    renderer.domElement.addEventListener('pointerdown', touched)
     const loop = (ms: number): void => {
       frame = requestAnimationFrame(loop)
       // Thirty frames a second while something moves (rain, a tree being cut, the day running); one a
       // second otherwise, for the sun; nothing at all while the window is hidden.
       const moving = state.current.rain || state.current.dayRun !== null || cutting.length > 0
-      if (document.hidden || ms - last < (moving || dirty ? 32 : 1000)) return
+      const handled = ms < touchedUntil
+      if (document.hidden || (!handled && ms - last < (moving || dirty ? 32 : 1000))) return
       last = ms
       dirty = false
       const dt = Math.min(0.08, clock.getDelta())
