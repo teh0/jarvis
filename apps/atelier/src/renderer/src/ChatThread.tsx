@@ -210,8 +210,8 @@ type Ctx = { cwd: string; links: Components; chatKey: string; project: string }
 
 /**
  * A step (shared/chat.ts `stepsOf`): a dot in the margin — at work while one of its tools runs, at
- * rest once done — what Jarvis said, and the work it did for it hanging under it along a line. The
- * thread reads in steps at a glance (Theo, 2026-10-14, after Factory).
+ * rest once done — what Jarvis said, and the work it did for it set in under it. No line: the dot
+ * and the indent say it (Theo, 2026-10-14, after Factory).
  */
 function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; ctx: Ctx; fresh: (id: string) => boolean }): React.JSX.Element {
   const running = stepRunning(block)
@@ -224,9 +224,9 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
           running ? 'bg-etat-actif shadow-[0_0_0_3px_color-mix(in_oklab,var(--etat-actif)_25%,transparent)]' : 'bg-foreground/60',
         )}
       />
-      <span aria-hidden className="absolute top-[22px] bottom-1 left-[5px] w-px bg-border" />
       {block.text && <Said text={block.text.text} links={ctx.links} />}
-      <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'mt-2')}>
+      {/* Its work, set in under what it said: it belongs to it. */}
+      <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'mt-2 pl-5')}>
         {block.work.map((w) => (
           <div key={w.id} className={cn('flex min-w-0 flex-col', fresh(w.id) && 'anim-arrive')}>
             <Item item={w} ctx={ctx} />
