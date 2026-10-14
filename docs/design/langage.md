@@ -270,7 +270,7 @@ terminal :
   première ligne de leur résultat, jetons). À l'étroit, les noms se tronquent, les durées
   partent, le ⟳N reste, et les plus anciennes arches sortent par la gauche.
 - **la phrase de la session** dessous, en gris : ce qu'elle dit d'elle-même.
-- **sous la session**, les sorts et la jauge des tokens, coloriée par phase.
+- **sous la session**, la jauge des tokens, coloriée par phase (la barre des sorts est partie : de trop, Theo, 2026-10-14).
 - **dans le panneau de propriétés**, sous « Session », ses cinq phases en lignes, filet à gauche :
   le nom, puis l'`Etat` en rappel avec son mot (« prêt », « au travail », « 5/5 vérifiées »).
   C'est l'aperçu qui reste quand la session est masquée (Theo, 2026-10-13).

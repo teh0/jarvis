@@ -1,45 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import {
-  BookOpen,
-  Boxes,
-  Bug,
-  CheckSquare,
-  Clock,
-  Eye,
-  FilePen,
-  FileText,
-  Flag,
-  FlaskConical,
-  Globe,
-  Hammer,
-  KeyRound,
-  Landmark,
-  ListChecks,
-  Map as MapIcon,
-  MessageCircleQuestion,
-  Play,
-  Search,
-  Smartphone,
-  Sparkles,
-  SquareTerminal,
-  Ticket,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
+import { Clock } from 'lucide-react'
 import { cn } from 'cn'
 import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import type { Chapter } from '../../shared/readable'
 import { fillByPhase, phaseColor, PHASES, type FillShare } from '../../shared/phases'
 import { passages, swimlanes, type Passage } from '../../shared/passages'
-import { RelativeTime } from '@/components/design/misc'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { dollars, useContextWindow, useSessionUsage } from './SessionUsage'
 
 /*
- * A ticket session's tab, read like a game screen (Dofus): the character — its life (the context
- * window), its spells —, and the quest's line (the phases it went through, back-and-forths
- * included). Every part answers a question a dev asks; the terminal says the rest.
+ * A ticket's session, around its conversation: the phases it went through (the band under the
+ * ticket's header, back-and-forths included) and the context it filled (under the session).
  */
 
 export type Top = Awaited<ReturnType<Window['atelier']['ticketSpells']>>
@@ -80,13 +52,10 @@ export function QuestBand({ chapters, now, state = '' }: { chapters: Chapter[]; 
   )
 }
 
-/** Under the session: the spells it used, then the tokens it filled. */
+/** Under the session: the tokens it filled. */
 export function QuestBottom({ top, chapters }: { top: Top | null; chapters: Chapter[] }): React.JSX.Element {
   return (
     <div className="shrink-0">
-      <section className="border-t bg-surface-cadre px-4 py-2">
-        <SpellGrid used={top?.used ?? {}} skills={top?.skills ?? []} />
-      </section>
       <Tokens top={top} chapters={chapters} />
     </div>
   )
@@ -176,109 +145,6 @@ function FillGauge({ filled, used, size, shares }: { filled: number; used: strin
         {used} / {size}
       </span>
     </div>
-  )
-}
-
-// ── The spells ──────────────────────────────────────────────────────────────
-
-const SKILL_SPELLS: { id: string; Icon: LucideIcon }[] = [
-  { id: 'plan', Icon: MapIcon },
-  { id: 'implement', Icon: Hammer },
-  { id: 'tdd', Icon: FlaskConical },
-  { id: 'debug', Icon: Bug },
-  { id: 'review', Icon: Eye },
-  { id: 'foundation-update', Icon: Landmark },
-  { id: 'demo', Icon: Play },
-  { id: 'simulator', Icon: Smartphone },
-  { id: 'domain-modeling', Icon: BookOpen },
-  { id: 'codebase-design', Icon: Boxes },
-]
-const TOOL_SPELLS: { id: string; Icon: LucideIcon }[] = [
-  { id: 'Agent', Icon: Users },
-  { id: 'Bash', Icon: SquareTerminal },
-  { id: 'Read', Icon: FileText },
-  { id: 'Edit', Icon: FilePen },
-  { id: 'Grep', Icon: Search },
-  { id: 'ticket_state', Icon: Flag },
-  { id: 'ticket_write', Icon: Ticket },
-  { id: 'demo_plan', Icon: ListChecks },
-  { id: 'demo_step', Icon: CheckSquare },
-  { id: 'ask', Icon: MessageCircleQuestion },
-  { id: 'secret_request', Icon: KeyRound },
-  { id: 'device', Icon: Smartphone },
-  { id: 'preview', Icon: Globe },
-]
-const ALIASES: Record<string, string> = {
-  Write: 'Edit',
-  MultiEdit: 'Edit',
-  Glob: 'Grep',
-  secret_set: 'secret_request',
-  secret_list: 'secret_request',
-  plan_write: 'ticket_write',
-  ticket_read: 'ticket_write',
-}
-const FRESH_MS = 6000
-
-function SpellGrid({ used, skills }: { used: Top['used']; skills: Top['skills'] }): React.JSX.Element {
-  const merged: Record<string, { count: number; last: string }> = {}
-  for (const [name, s] of Object.entries(used)) {
-    const id = name.startsWith('skill:') ? name : (ALIASES[name] ?? name)
-    const x = merged[id]
-    merged[id] = { count: (x?.count ?? 0) + s.count, last: x && x.last > s.last ? x.last : s.last }
-  }
-  const description = (id: string): string => skills.find((x) => x.name === id)?.description ?? ''
-  const extra = Object.entries(merged).filter(
-    ([id]) => id.startsWith('skill:') && id !== 'skill:ticket' && !SKILL_SPELLS.some((s) => `skill:${s.id}` === id),
-  )
-  return (
-    // One wrapping row: a wide screen lines them all up, a narrow one wraps them; a hairline
-    // between the skills and the tools.
-    <div className="flex flex-wrap items-center gap-1" aria-label={t('sessionHud.spells')}>
-      {SKILL_SPELLS.map((s) => (
-        <Slot key={s.id} Icon={s.Icon} name={t(`sessionHud.spell.${s.id}` as 'sessionHud.spell.plan')} detail={description(s.id)} use={merged[`skill:${s.id}`]} />
-      ))}
-      {extra.map(([id, use]) => (
-        <Slot key={id} Icon={Sparkles} name={id.slice(6)} detail="" use={use} />
-      ))}
-      <span className="mx-1 h-6 w-px bg-border" aria-hidden />
-      {TOOL_SPELLS.map((s) => (
-        <Slot key={s.id} Icon={s.Icon} name={t(`sessionHud.spell.${s.id}` as 'sessionHud.spell.plan')} detail="" use={merged[s.id]} />
-      ))}
-    </div>
-  )
-}
-
-function Slot({ Icon, name, detail, use }: { Icon: LucideIcon; name: string; detail: string; use?: { count: number; last: string } }): React.JSX.Element {
-  const fresh = use ? Date.now() - Date.parse(use.last) < FRESH_MS : false
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span
-          className={cn(
-            'relative flex size-10 items-center justify-center rounded-md border bg-card transition-colors',
-            use ? 'text-foreground hover:border-foreground/40' : 'border-dashed text-muted-foreground/35',
-            fresh && 'border-etat-actif ring-2 ring-etat-actif/30',
-          )}
-          aria-label={name}
-        >
-          <Icon className="size-[18px]" strokeWidth={1.5} />
-          {use && (
-            <span className="absolute right-1 bottom-0.5 font-mono text-[10px] leading-3 font-semibold tabular-nums text-muted-foreground">
-              {use.count}
-            </span>
-          )}
-        </span>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" className="max-w-72">
-        <p className="font-medium">{name}</p>
-        {detail && <p className="mt-0.5 opacity-80">{detail}</p>}
-        <p className="mt-1 font-mono opacity-70">
-          {use ? t('sessionHud.cast', { count: use.count }) : t('sessionHud.neverCast')}
-          {use && ' · '}
-          {use && <RelativeTime date={use.last} />}
-        </p>
-      </TooltipContent>
-    </Tooltip>
   )
 }
 
