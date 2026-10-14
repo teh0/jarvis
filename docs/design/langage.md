@@ -584,7 +584,7 @@ ligne) —, les notes de version et ce qui reste à la main dépliables : le ré
 le chat, pas en double. Le schéma est posé sur un **plan de travail** (`Canvas`, comme une frame Figma) : il garde sa
 taille quelle que soit la fenêtre ; on s'y déplace en glissant ou à la molette, on zoome au pincer
 ou ⌘ + molette ; « Ajuster » le recadre. Il s'ouvre ajusté, jamais sous 75 %.
-Chacun dans son onglet, en moitiés comme un ticket (`TabPane`, `shared/layout.ts` ; ⌘\\ scinde ou fusionne,
+Chacun dans son onglet, en moitiés comme un ticket (`TabPane`, `shared/layout.ts` ; ⌘\ scinde ou fusionne,
 l'agencement est gardé) — par défaut les documents à gauche, la **Session** à droite : **Trajet** (le schéma, s'il y a de quoi dessiner — pas pour une
 livraison d'avant `release_progress` ; ses cartes de tickets ouvrent leur ticket), **Tickets** (une
 ligne par ticket, ce qu'il change, sa PR ; elle ouvre le ticket), **Modifs** : le diff de la PR de release (main avant elle → sa fusion), dans la même vue
