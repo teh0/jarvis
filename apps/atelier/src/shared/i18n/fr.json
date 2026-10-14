@@ -1763,5 +1763,24 @@
     "sessionsTitle": "Les sessions de Jarvis ouvertes en ce moment",
     "memoryTitle": "La mémoire vive de Jarvis et de ses sessions Claude",
     "versionTitle": "La version de Jarvis qui tourne, et le commit dont elle est construite"
+  },
+  "forest": {
+    "title": "La forêt",
+    "burnt_one": "{{count}} arbre brûlé",
+    "burnt_other": "{{count}} arbres brûlés",
+    "unit": "1 arbre = {{tokens}} tokens",
+    "heaviest_one": "{{ticket}}, le plus gourmand : {{count}} arbre",
+    "heaviest_other": "{{ticket}}, le plus gourmand : {{count}} arbres",
+    "rain": "Pluie",
+    "cloudy": "Couvert",
+    "night": "Nuit claire",
+    "clear": "Dégagé",
+    "day": "Voir la journée",
+    "rainToggle": "Pluie",
+    "sound": "Son",
+    "alive": "Un arbre encore debout",
+    "burningNow": "en train de brûler",
+    "burntBy": "brûlé",
+    "hint": "Une unité de jeu, pas un bilan carbone"
   }
 }

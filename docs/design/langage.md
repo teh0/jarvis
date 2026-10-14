@@ -662,6 +662,15 @@ pourcentage et le temps avant sa remise à zéro, colorés comme le serveur les 
 critique) ; à droite les sessions ouvertes, la mémoire vive de Jarvis et de ses sessions, et la
 version de Jarvis avec son commit. Lu toutes les 10 s ; le forfait, toutes les minutes, par le SDK.
 
+**La forêt** — sur l'accueil, sous les chiffres (Theo, 2026-10-14) : une île en low poly (Three.js,
+facettes plates, ombres douces, caméra qui tourne lentement, à faire tourner à la main). Unité de
+jeu assumée, pas un bilan carbone : 1 arbre = 100 000 tokens. Les arbres de chaque ticket brûlent en
+souches calcinées depuis un même foyer, le plus ancien d'abord ; un ticket dont la session tourne a
+deux arbres en feu (flammes, braises, lueur). Le ciel est le vrai : le soleil calculé pour la ville du
+fuseau horaire et l'heure (aube, lumière dorée, jour, crépuscule, nuit étoilée, lune), la météo
+d'Open-Meteo (pluie, ciel couvert). Boutons : Voir la journée (24 h en 20 s), Pluie, Son (bruit de
+pluie fabriqué sur place). Au survol d'un arbre : le ticket qui l'a brûlé.
+
 ## Rédaction
 
 Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, pas de « je » pour

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { dollars } from './SessionUsage'
+import Forest from './Forest'
 
 /**
  * The home page (Theo, 2026-10-14): what waits on you and what moves without you, every project at
@@ -60,6 +61,8 @@ export default function Home({
           <Stat label={t('home.stats.lead')} value={leads.length ? formatDuration(median(leads)) : '—'} hint={t('home.stats.leadHint')} />
           <Stat label={t('home.stats.weight')} value={formatTokens(tokens)} hint={t('home.stats.weightHint', { cost: dollars(cost) })} />
         </div>
+
+        <Forest tickets={d.tickets} />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-6">
