@@ -1,0 +1,264 @@
+import { useEffect, useRef, useState } from 'react'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { cn } from 'cn'
+import { Check, ChevronRight, Scale } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { StateLabel } from '@/components/design/state'
+import { Shortcut } from '@/components/design/misc'
+import { t } from '../../shared/i18n'
+
+export type AskQuestion = {
+  question: string
+  context?: string
+  header: string
+  multiSelect?: boolean
+  options: { label: string; description?: string }[]
+}
+
+/** The agent sticks "(recommandé)" in the label; the card says it its own way. */
+export const optionLabel = (s: string): string => s.replace(/\s*\((recommand[ée]|recommended)\)\s*$/i, '')
+
+/**
+ * The cost deserves its own line: it's what settles the choice. The agent phrases it as it likes;
+ * a leading « Recommandé : » is dropped, the card already says it.
+ */
+function splitCost(d: string): { why: string; cost: string } {
+  const text = d.replace(/^\s*recommand[ée]\s*:\s*/i, '')
+  const m = text.match(/\s*(?:ce que ça co[uû]te|le co[uû]t|co[uû]t|cost)\s*:\s*/i)
+  if (!m || m.index === undefined) return { why: text.trim(), cost: '' }
+  return { why: text.slice(0, m.index).trim(), cost: text.slice(m.index + m[0].length).trim() }
+}
+
+/**
+ * The question pulled out of its explanation, when the agent lumped them together: the last
+ * interrogative sentence of a long text is the question, what comes before is its context.
+ */
+function splitQuestion(q: AskQuestion): { question: string; context: string } {
+  const raw = q.question.trim()
+  const given = q.context?.trim()
+  if (given) return { question: raw, context: given }
+  if (raw.length < 180) return { question: raw, context: '' }
+  const i = raw.lastIndexOf('?')
+  if (i === -1) return { question: raw, context: '' }
+  const before = raw.slice(0, i)
+  const d = Math.max(before.lastIndexOf('. '), before.lastIndexOf('» '), before.lastIndexOf('; '))
+  if (d === -1) return { question: raw, context: '' }
+  return { question: raw.slice(d + 2, i + 1).trim(), context: raw.slice(0, d + 1).trim() }
+}
+
+/** The context's first block, shown; the rest behind « Lire le détail ». */
+function splitContext(md: string): { lead: string; rest: string } {
+  const blocks = md.trim().split(/\n\s*\n/)
+  return { lead: blocks[0] ?? '', rest: blocks.slice(1).join('\n\n') }
+}
+
+const PROSE =
+  'prose prose-sm min-w-0 max-w-none text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-strong:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-muted prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 dark:prose-invert'
+
+/** Inline Markdown (backticks, bold) in a label or an option's text. */
+function Inline({ text }: { text: string }): React.JSX.Element {
+  return (
+    <Markdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        p: ({ children }) => <>{children}</>,
+        code: ({ children }) => <code className="rounded bg-muted px-1 py-0.5 font-mono text-note">{children}</code>,
+      }}
+    >
+      {text}
+    </Markdown>
+  )
+}
+
+/**
+ * One question, laid out to decide (Theo, 2026-10-14): the question, then its choices as cards —
+ * each with its words, its why, and its cost apart, the recommended one first and marked —, then
+ * the context, its first paragraph shown and the rest folded, and « Répondre autrement » for an
+ * answer of one's own. 1–4 picks, ⌘↵ answers. The same in the dialog and in the chat.
+ */
+export function AskView({
+  q,
+  position,
+  total,
+  initial = '',
+  onAnswer,
+  secondary,
+  autoFocus = true,
+}: {
+  q: AskQuestion
+  position: number
+  total: number
+  /** an answer already given to this question in the round */
+  initial?: string
+  onAnswer: (answer: string) => void
+  /** the way out: « Plus tard » in the dialog, « Passer » in the chat */
+  secondary: { label: string; shortcut?: string; run: () => void }
+  autoFocus?: boolean
+}): React.JSX.Element {
+  const [chosen, setChosen] = useState(initial || optionLabel(q.options[0]?.label ?? ''))
+  const [own, setOwn] = useState(initial && !q.options.some((o) => optionLabel(o.label) === initial) ? initial : '')
+  const [writing, setWriting] = useState(own !== '')
+  const [detail, setDetail] = useState(false)
+  const { question, context } = splitQuestion(q)
+  const { lead, rest } = splitContext(context)
+  const answer = own.trim() || chosen
+  const box = useRef<HTMLDivElement>(null)
+  // The keys work at once — unless one is typing elsewhere.
+  useEffect(() => {
+    if (!autoFocus) return
+    const el = document.activeElement
+    if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') && !box.current?.contains(el)) return
+    box.current?.focus()
+  }, [q.question, autoFocus])
+
+  return (
+    <div
+      ref={box}
+      tabIndex={-1}
+      className="flex min-w-0 flex-col gap-4 outline-none"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && answer) {
+          e.preventDefault()
+          onAnswer(answer)
+          return
+        }
+        if ((e.target as HTMLElement).tagName === 'TEXTAREA') return
+        const n = Number(e.key)
+        if (n >= 1 && n <= Math.min(4, q.options.length)) {
+          setChosen(optionLabel(q.options[n - 1].label))
+          setOwn('')
+          setWriting(false)
+        }
+      }}
+    >
+      <div className="flex flex-col gap-1.5">
+        <span className="flex items-center gap-2 text-note text-muted-foreground">
+          <StateLabel state="waitingOnYou" />
+          {q.header && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="truncate">{q.header}</span>
+            </>
+          )}
+          {total > 1 && (
+            <span className="font-mono tabular-nums">
+              {position}/{total}
+            </span>
+          )}
+        </span>
+        <h2 className="text-[17px] leading-[24px] font-semibold text-foreground">
+          <Inline text={question} />
+        </h2>
+      </div>
+
+      {/* The choices, side by side when they're two or three: what one decides comes first. */}
+      <div role="radiogroup" className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${q.options.length > 2 ? 200 : 260}px, 1fr))` }}>
+        {q.options.map((o, k) => {
+          const name = optionLabel(o.label)
+          const picked = !own.trim() && chosen === name
+          const { why, cost } = splitCost(o.description ?? '')
+          return (
+            <button
+              key={o.label}
+              type="button"
+              role="radio"
+              aria-checked={picked}
+              onClick={() => {
+                setChosen(name)
+                setOwn('')
+                setWriting(false)
+              }}
+              className={cn(
+                'flex min-w-0 flex-col gap-2 rounded-lg border p-3 text-left transition-colors',
+                picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',
+              )}
+            >
+              <span className="flex items-start gap-2">
+                <span
+                  className={cn(
+                    'mt-[2px] flex size-4 shrink-0 items-center justify-center rounded-full border',
+                    picked ? 'border-transparent bg-foreground text-background' : 'border-muted-foreground/50',
+                  )}
+                >
+                  {picked && <Check className="size-2.5" strokeWidth={3.5} />}
+                </span>
+                <span className="min-w-0 flex-1 text-ui font-medium text-foreground">
+                  <Inline text={name} />
+                </span>
+                {k < 4 && <span className="font-mono text-micro text-muted-foreground">{k + 1}</span>}
+              </span>
+              {k === 0 && (
+                <span className="self-start rounded-full bg-etat-succes/15 px-2 py-0.5 text-micro font-medium capitalize text-etat-succes-texte">
+                  {t('questionDialog.recommended')}
+                </span>
+              )}
+              {why && (
+                <span className="text-ui leading-[1.5] text-muted-foreground">
+                  <Inline text={why} />
+                </span>
+              )}
+              {cost && (
+                <span className="mt-auto flex gap-1.5 rounded-md bg-muted/60 px-2 py-1.5 text-note leading-[1.45] text-muted-foreground">
+                  <Scale className="mt-[2px] size-3 shrink-0" />
+                  <span>
+                    <span className="font-medium text-foreground/80">{`${t('questionDialog.cost')} `}</span>
+                    <Inline text={cost} />
+                  </span>
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* The context: its first paragraph says why it's asked; the rest is there to check. */}
+      {lead && (
+        <div className="rounded-lg border bg-muted/20 px-3 py-2.5">
+          <div className={PROSE}>
+            <Markdown remarkPlugins={[remarkGfm]}>{detail ? context : lead}</Markdown>
+          </div>
+          {rest && (
+            <button
+              type="button"
+              onClick={() => setDetail(!detail)}
+              className="mt-1 flex items-center gap-1 text-note text-muted-foreground hover:text-foreground"
+            >
+              <ChevronRight className={cn('size-3 transition-transform', detail && 'rotate-90')} />
+              {detail ? t('questionDialog.lessDetail') : t('questionDialog.moreDetail')}
+            </button>
+          )}
+        </div>
+      )}
+
+      {writing ? (
+        <Textarea
+          autoFocus
+          rows={2}
+          value={own}
+          onChange={(e) => setOwn(e.target.value)}
+          placeholder={t('questionDialog.freeText')}
+          className="text-ui"
+        />
+      ) : null}
+
+      <div className="flex items-center gap-2">
+        {!writing && (
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-ui text-muted-foreground" onClick={() => setWriting(true)}>
+            {t('questionDialog.ownAnswer')}
+          </Button>
+        )}
+        <span className="flex-1" />
+        <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={secondary.run}>
+          {secondary.label}
+          {secondary.shortcut && <Shortcut keys={secondary.shortcut} className="text-muted-foreground" />}
+        </Button>
+        <Button size="sm" className="h-7 text-ui" disabled={!answer} onClick={() => onAnswer(answer)}>
+          {t('questionDialog.keep')}
+          <Shortcut keys="⌘↵" />
+        </Button>
+      </div>
+    </div>
+  )
+}

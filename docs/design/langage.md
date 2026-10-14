@@ -361,7 +361,7 @@ le disque. Une colonne de 760 px centrée :
   Le chargement d'outils (ToolSearch) ne se montre pas.
 - **Un sous-agent** : une carte (sa description, son type, la première ligne de son compte rendu),
   qui s'ouvre sur ce qu'il a fait et son compte rendu entier.
-- **Une question** : la carte de question de la création (`QuestionCard.tsx`) dans le fil, au
+- **Une question** : la carte de question (`QuestionCard.tsx`, motif « Question ») dans le fil, au
   moment où elle est posée ; répondue, un cadre avec la question et `↳` ta réponse.
 - **Ses tâches** (TaskCreate, TaskUpdate) : une carte « Tâches 2/5 » qui se met à jour.
 - **La réflexion** : une ligne « Réflexion » repliée.
@@ -369,6 +369,17 @@ le disque. Une colonne de 760 px centrée :
   ou se glisse ; pendant qu'il travaille, ce qu'on écrit le rejoint en route, et le rond devient
   « Arrêter » (Esc). À gauche, « Ouvrir dans le terminal » : la même conversation y continue ;
   l'en-tête porte alors « Revenir au chat ».
+
+**Question** — `AskView.tsx`, la même dans la fenêtre (`QuestionDialog`, depuis la bannière) et
+dans le fil du chat (`QuestionCard`) (Theo, 2026-10-14 : « plus visuel »). **Ce qu'on décide
+d'abord** : l'`Etat` « T'attend » et l'en-tête de la question, puis la question en 17 px semi-gras ;
+dessous, **les choix en cartes côte à côte** (deux ou trois par ligne) — un rond qui se coche, le
+nom, son chiffre (1–4 au clavier), la pastille verte « Recommandé » sur le premier, sa raison en
+gris, et **son coût à part**, dans un encadré gris avec la balance : c'est ce qui tranche. La carte
+choisie est cerclée d'encre. Puis **le contexte**, dans un cadre pâle : son premier paragraphe
+seul, « Lire le détail » pour le reste (un bloc de code y défile en lui-même). « Répondre
+autrement » ouvre un champ libre. À droite, « Plus tard » (`Esc`, la fenêtre) ou « Passer » (le
+fil : prend la recommandation), puis « Retenir cette réponse ⌘↵ ».
 
 **Lien dans un terminal** — `Terminal.tsx`. Un clic sur une adresse web (lien de Claude Code ou
 texte brut) ouvre une petite carte au pointeur, façon Orca : l'adresse en mono (copiable), puis

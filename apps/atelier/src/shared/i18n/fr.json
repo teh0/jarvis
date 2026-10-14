@@ -451,7 +451,10 @@
     "cost": "Coût :",
     "freeText": "…ou réponds dans tes mots.",
     "later": "Plus tard",
-    "keep": "Retenir cette réponse"
+    "keep": "Retenir cette réponse",
+    "moreDetail": "Lire le détail",
+    "lessDetail": "Replier le détail",
+    "ownAnswer": "Répondre autrement"
   },
   "dialoguePR": {
     "untested": "Pas encore testé : le scénario en est à {{done}}/{{total}}. La PR part sans test.",
