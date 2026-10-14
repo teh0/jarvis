@@ -44,14 +44,17 @@ export default function Release({
   projects,
   tickets,
   onClose,
+  onOpenTicket,
 }: {
   id: number
   projects: Project[]
   tickets: TicketRow[]
   onClose: () => void
+  /** a ticket of the release clicked: its page */
+  onOpenTicket: (t: TicketRow) => void
 }): React.JSX.Element {
   const [l, setL] = useState<ReleaseView | null>(null)
-  const [tab, setTab] = useState<'journey' | 'recap'>('journey')
+  const [tab, setTab] = useState<'journey' | 'tickets' | 'recap'>('journey')
   // The part clicked in the drawing: the recap opens on its section.
   const [part, setPart] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
@@ -90,6 +93,14 @@ export default function Release({
   const projectName = project?.name ?? l.project.split('/').pop() ?? ''
   const shipping = tickets.filter((ticket) => l.tickets.includes(ticket.id))
   const pendingAsk = asks[0] ?? null
+  // Its tickets always; the drawing once there is something to draw (a release from before
+  // release_progress has none: its chat tells it); the recap once the session wrote it.
+  const tabs = [
+    ...(l.state === 'running' || l.progress.stage ? (['journey'] as const) : []),
+    'tickets' as const,
+    ...(l.progress.recap ? (['recap'] as const) : []),
+  ]
+  const shown = tabs.includes(tab as never) ? tab : tabs[0]
   const status: { state: StateName; label: string } =
     l.state === 'done'
       ? { state: 'done', label: t('releaseView.done') }
@@ -125,44 +136,40 @@ export default function Release({
               <Outcome l={l} count={shipping.length} />
             </div>
           )}
-          {l.progress.recap && (
-            <div className="flex h-9 shrink-0 items-end gap-1 px-4 shadow-[inset_0_-1px_0_var(--border)]">
-              {(['journey', 'recap'] as const).map((x) => (
-                <button
-                  key={x}
-                  type="button"
-                  onClick={() => setTab(x)}
-                  className={cn(
-                    'relative flex h-9 items-center rounded-t-md px-3 text-ui hover:bg-accent',
-                    tab === x ? 'font-medium text-foreground' : 'text-muted-foreground',
-                  )}
-                >
-                  {t(`releaseView.tabs.${x}`)}
-                  {tab === x && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" />}
-                </button>
-              ))}
-            </div>
-          )}
-          {tab === 'recap' && l.progress.recap ? (
-            <Recap text={l.progress.recap} part={part} />
-          ) : (
-            /* A release from before release_progress has nothing to draw: its chat tells it. */
-            (l.state === 'running' || l.progress.stage) && (
-              <Journey
-                l={l}
-                tickets={shipping}
-                projectName={projectName}
-                waiting={pendingAsk !== null}
-                onPart={
-                  l.progress.recap
-                    ? (name) => {
-                        setPart(name)
-                        setTab('recap')
-                      }
-                    : undefined
-                }
-              />
-            )
+          <div className="flex h-9 shrink-0 items-end gap-1 px-4 shadow-[inset_0_-1px_0_var(--border)]">
+            {tabs.map((x) => (
+              <button
+                key={x}
+                type="button"
+                onClick={() => setTab(x)}
+                className={cn(
+                  'relative flex h-9 items-center gap-1.5 rounded-t-md px-3 text-ui hover:bg-accent',
+                  shown === x ? 'font-medium text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                {t(`releaseView.tabs.${x}`)}
+                {x === 'tickets' && <span className="font-mono text-note text-muted-foreground">{shipping.length}</span>}
+                {shown === x && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" />}
+              </button>
+            ))}
+          </div>
+          {shown === 'tickets' && <TicketList tickets={shipping} projects={projects} progress={l.progress} onOpen={onOpenTicket} />}
+          {shown === 'recap' && <Recap text={l.progress.recap} part={part} />}
+          {shown === 'journey' && (
+            <Journey
+              l={l}
+              tickets={shipping}
+              projectName={projectName}
+              waiting={pendingAsk !== null}
+              onPart={
+                l.progress.recap
+                  ? (name) => {
+                      setPart(name)
+                      setTab('recap')
+                    }
+                  : undefined
+              }
+            />
           )}
         </div>
 
@@ -644,9 +651,55 @@ export function Releases({ projects, onOpenTicket }: { projects: Project[]; onOp
           )
         })}
       </RowGroup>
-      {open !== null && <Release id={open} projects={projects} tickets={tickets} onClose={() => setOpen(null)} />}
+      {open !== null && <Release id={open} projects={projects} tickets={tickets} onClose={() => setOpen(null)} onOpenTicket={onOpenTicket} />}
       <ShippedTickets releases={(list ?? []).filter((l) => l.state === 'done')} tickets={tickets} projects={projects} onOpen={onOpenTicket} />
     </SettingsSection>
+  )
+}
+
+/** A shipped ticket's line: its number, type, title, and on the right what situates it. */
+function TicketLine({ ticket, project, aside, onOpen }: { ticket: TicketRow; project?: Project; aside?: string; onOpen: () => void }): React.JSX.Element {
+  return (
+    <button type="button" onClick={onOpen} className="flex h-9 w-full items-center gap-3 px-3 text-left hover:bg-accent/50">
+      <StateIcon state={ticket.pr_state === 'MERGED' ? 'done' : 'inProgress'} muted />
+      {project && <ProjectIcon project={project.path} name={project.name} size={14} />}
+      <span className="w-14 shrink-0 font-mono text-note text-muted-foreground">{shortId(project?.name ?? '', ticket.number)}</span>
+      <span className="flex w-[72px] shrink-0">
+        <TicketTypeLabel type={ticket.type} />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-ui">{ticket.title.trim() || t('tickets.untitled')}</span>
+      {aside && <span className="max-w-[45%] shrink-0 truncate text-note text-muted-foreground">{aside}</span>}
+      {ticket.pr != null && <span className="w-12 shrink-0 text-right font-mono text-note text-muted-foreground">#{ticket.pr}</span>}
+    </button>
+  )
+}
+
+/** A release's tickets, in its view: each opens its page; under it, what it changes for people, when the session said. */
+function TicketList({
+  tickets,
+  projects,
+  progress,
+  onOpen,
+}: {
+  tickets: TicketRow[]
+  projects: Project[]
+  progress: ReleaseProgress
+  onOpen: (t: TicketRow) => void
+}): React.JSX.Element {
+  return (
+    <div className="min-h-0 flex-1 overflow-auto px-6 py-5">
+      <RowGroup>
+        {tickets.map((ticket) => (
+          <TicketLine
+            key={ticket.id}
+            ticket={ticket}
+            project={projects.find((x) => x.path === ticket.project)}
+            aside={progress.shipping.find((x) => ticketNumberOf(x.ticket) === ticket.number)?.change}
+            onOpen={() => onOpen(ticket)}
+          />
+        ))}
+      </RowGroup>
+    </div>
   )
 }
 
@@ -673,27 +726,15 @@ function ShippedTickets({
     <div className="mt-8">
       <h3 className="mb-2 text-ui font-semibold">{t('releaseView.shippedTickets')}</h3>
       <RowGroup>
-        {rows.map(({ ticket, release }) => {
-          const p = projects.find((x) => x.path === ticket.project)
-          return (
-            <button
-              key={`${release.id}:${ticket.id}`}
-              type="button"
-              onClick={() => onOpen(ticket)}
-              className="flex h-9 w-full items-center gap-3 px-3 text-left hover:bg-accent/50"
-            >
-              <StateIcon state="done" muted />
-              {p && <ProjectIcon project={p.path} name={p.name} size={14} />}
-              <span className="w-14 shrink-0 font-mono text-note text-muted-foreground">{shortId(p?.name ?? '', ticket.number)}</span>
-              <span className="flex w-[72px] shrink-0">
-                <TicketTypeLabel type={ticket.type} />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-ui">{ticket.title.trim() || t('tickets.untitled')}</span>
-              <span className="shrink-0 text-note text-muted-foreground">{release.name}</span>
-              {ticket.pr != null && <span className="w-12 shrink-0 text-right font-mono text-note text-muted-foreground">#{ticket.pr}</span>}
-            </button>
-          )
-        })}
+        {rows.map(({ ticket, release }) => (
+          <TicketLine
+            key={`${release.id}:${ticket.id}`}
+            ticket={ticket}
+            project={projects.find((x) => x.path === ticket.project)}
+            aside={release.name}
+            onOpen={() => onOpen(ticket)}
+          />
+        ))}
       </RowGroup>
     </div>
   )

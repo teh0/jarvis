@@ -527,6 +527,10 @@ export default function Tickets({
           projects={projects}
           tickets={tickets}
           onClose={() => setOpenRelease(null)}
+          onOpenTicket={(t) => {
+            setOpenRelease(null)
+            openTicket(t)
+          }}
         />
       )}
 

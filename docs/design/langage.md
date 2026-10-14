@@ -584,7 +584,8 @@ ligne) —, les notes de version et ce qui reste à la main dépliables : le ré
 le chat, pas en double. Le schéma est posé sur un **plan de travail** (`Canvas`, comme une frame Figma) : il garde sa
 taille quelle que soit la fenêtre ; on s'y déplace en glissant ou à la molette, on zoome au pincer
 ou ⌘ + molette ; « Ajuster » le recadre. Il s'ouvre ajusté, jamais sous 75 %.
-Un onglet **Récap**, quand la session l'a écrit : tout ce qui est parti, en Markdown libre ;
+Sous la fin, trois onglets : **Trajet** (le schéma), **Tickets** (toujours là, quoi que la session ait
+déclaré : un ticket par ligne, ce qu'il change, sa PR ; il ouvre le ticket) et **Récap**, quand la session l'a écrit : tout ce qui est parti, en Markdown libre ;
 cliquer une partie du schéma ouvre sa section. La page Livraisons liste aussi les **tickets
 livrés** (ils ont quitté le board) : une ligne par ticket, sa livraison, sa PR ; elle ouvre le
 ticket.

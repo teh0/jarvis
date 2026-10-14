@@ -448,6 +448,7 @@
     "failedTitle": "Livraison échouée",
     "tabs": {
       "journey": "Trajet",
+      "tickets": "Tickets",
       "recap": "Récap"
     },
     "shippedTickets": "Tickets livrés"
