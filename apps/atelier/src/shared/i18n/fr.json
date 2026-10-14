@@ -449,7 +449,8 @@
     "tabs": {
       "journey": "Trajet",
       "recap": "Récap"
-    }
+    },
+    "shippedTickets": "Tickets livrés"
   },
   "newTicketDialog": {
     "description": "Titre, description, captures, projet et type. ⌘↵ pour créer.",

@@ -26,7 +26,7 @@ import TicketCapture from './TicketCapture'
 import Palette from './Palette'
 import { Shortcut } from '@/components/design/misc'
 import type { TicketType } from '../../shared/templates'
-import type { TicketPhase } from '../../shared/entities'
+import type { TicketPhase, TicketRow } from '../../shared/entities'
 import { t } from '../../shared/i18n'
 
 export default function App(): React.JSX.Element {
@@ -134,6 +134,12 @@ export default function App(): React.JSX.Element {
     session?: string
     phase?: TicketPhase
   } | null>(null)
+  /** Open a ticket from anywhere (⌘K, a shipped ticket on the Livraisons page). */
+  const openTicket = (t: TicketRow): void => {
+    setSettingsOpen(false)
+    setPage('tickets')
+    setCapture({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase })
+  }
   // The small creation dialog. The ticket doesn't exist yet at this point.
   const [creatingTicket, setCreatingTicket] = useState(false)
   // The command palette, ⌘K.
@@ -344,7 +350,7 @@ export default function App(): React.JSX.Element {
           {/* A project is a work object, not a setting: it has its page in the rail. */}
           {page === 'releases' && (
             <PageContainer>
-              <Releases projects={projects ?? []} />
+              <Releases projects={projects ?? []} onOpenTicket={openTicket} />
             </PageContainer>
           )}
           {page === 'budget' && (
@@ -432,17 +438,7 @@ export default function App(): React.JSX.Element {
         open={palette}
         onClose={() => setPalette(false)}
         projects={projects ?? []}
-        onOpenTicket={(t) => {
-          setSettingsOpen(false)
-          setPage('tickets')
-          setCapture({
-            id: t.id,
-            type: t.type,
-            project: t.project,
-            session: t.session || undefined,
-            phase: t.phase,
-          })
-        }}
+        onOpenTicket={openTicket}
         onNewTicket={() => {
           setSettingsOpen(false)
           setPage('tickets')

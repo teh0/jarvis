@@ -595,8 +595,9 @@ function Outcome({ l, count }: { l: ReleaseView; count: number }): React.JSX.Ele
  * The Livraisons page, in the rail: every release, the latest first — the running ones and the
  * finished ones, to come back to one (a build that failed after it ended). A row opens the
  * release's view, where its session resumes. Releases start from the Tickets page, « À livrer ».
+ * Below, the tickets they shipped: they left the board, this is where one finds them again.
  */
-export function Releases({ projects }: { projects: Project[] }): React.JSX.Element {
+export function Releases({ projects, onOpenTicket }: { projects: Project[]; onOpenTicket: (t: TicketRow) => void }): React.JSX.Element {
   const [list, setList] = useState<ReleaseView[] | null>(null)
   const [tickets, setTickets] = useState<TicketRow[]>([])
   const [open, setOpen] = useState<number | null>(null)
@@ -644,6 +645,56 @@ export function Releases({ projects }: { projects: Project[] }): React.JSX.Eleme
         })}
       </RowGroup>
       {open !== null && <Release id={open} projects={projects} tickets={tickets} onClose={() => setOpen(null)} />}
+      <ShippedTickets releases={(list ?? []).filter((l) => l.state === 'done')} tickets={tickets} projects={projects} onOpen={onOpenTicket} />
     </SettingsSection>
+  )
+}
+
+/** The tickets of done releases, the latest release first: each opens its ticket. */
+function ShippedTickets({
+  releases,
+  tickets,
+  projects,
+  onOpen,
+}: {
+  releases: ReleaseView[]
+  tickets: TicketRow[]
+  projects: Project[]
+  onOpen: (t: TicketRow) => void
+}): React.JSX.Element | null {
+  const rows = releases.flatMap((l) =>
+    l.tickets
+      .map((id) => tickets.find((x) => x.id === id))
+      .filter((x): x is TicketRow => !!x)
+      .map((ticket) => ({ ticket, release: l })),
+  )
+  if (rows.length === 0) return null
+  return (
+    <div className="mt-8">
+      <h3 className="mb-2 text-ui font-semibold">{t('releaseView.shippedTickets')}</h3>
+      <RowGroup>
+        {rows.map(({ ticket, release }) => {
+          const p = projects.find((x) => x.path === ticket.project)
+          return (
+            <button
+              key={`${release.id}:${ticket.id}`}
+              type="button"
+              onClick={() => onOpen(ticket)}
+              className="flex h-9 w-full items-center gap-3 px-3 text-left hover:bg-accent/50"
+            >
+              <StateIcon state="done" muted />
+              {p && <ProjectIcon project={p.path} name={p.name} size={14} />}
+              <span className="w-14 shrink-0 font-mono text-note text-muted-foreground">{shortId(p?.name ?? '', ticket.number)}</span>
+              <span className="flex w-[72px] shrink-0">
+                <TicketTypeLabel type={ticket.type} />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-ui">{ticket.title.trim() || t('tickets.untitled')}</span>
+              <span className="shrink-0 text-note text-muted-foreground">{release.name}</span>
+              {ticket.pr != null && <span className="w-12 shrink-0 text-right font-mono text-note text-muted-foreground">#{ticket.pr}</span>}
+            </button>
+          )
+        })}
+      </RowGroup>
+    </div>
   )
 }
