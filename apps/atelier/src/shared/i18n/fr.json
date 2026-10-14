@@ -1570,7 +1570,9 @@
       "jarvis_one": "{{count}} action Jarvis",
       "jarvis_other": "{{count}} actions Jarvis",
       "other_one": "{{count}} outil",
-      "other_other": "{{count}} outils"
+      "other_other": "{{count}} outils",
+      "agent_one": "{{count}} agent",
+      "agent_other": "{{count}} agents"
     },
     "tool": {
       "Read": "Lu",

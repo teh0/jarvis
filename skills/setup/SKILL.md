@@ -46,7 +46,8 @@ sub-folders), `README`, `CONTEXT.md` or `GLOSSARY.md`, `MANDAT.md`, `docs/adr/`,
 CI files, `.mcp.json`, `.env.example`, version files. A large repo: send a subagent, keep your
 window for the interview.
 
-Then say in five lines what you found, and draw the first sketch (the chapters, the product as far as
+Then **say it in the conversation before any question** — what you found, in five lines at most —
+and draw the first sketch (the chapters, the product as far as
 you know it, the parts you read). Three cases:
 
 - **Existing code, no `.jarvis/`**: an import. The code answers the « what »; you ask the « why »,
@@ -74,7 +75,8 @@ e-mail), payments or a subscription, working offline, notifications, roles, file
 admin or back-office, languages. Put each stake in the sketch with what showed it; each becomes a
 question.
 
-**In rounds**: load `jarvis:grilling` and follow it — the whole frontier in one `ask`, every
+**In rounds**: one sentence first, in the conversation, on what this round settles; then load
+`jarvis:grilling` and follow it — the whole frontier in one `ask`, every
 question with your recommendation and its cost. In an import, a fact read in the code isn't asked:
 say it in one line ("Je lis Flutter et Supabase, je pars de là").
 

@@ -215,6 +215,10 @@ type Ctx = { cwd: string; links: Components; chatKey: string; project: string }
  */
 function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; ctx: Ctx; fresh: (id: string) => boolean }): React.JSX.Element {
   const state = stepState(block)
+  // Once the step stops working, what it did folds into one line: what's left is what it said and
+  // what it asks (Theo, 2026-10-14). While it works, every line shows.
+  const folded = block.work.filter((w) => FOLDABLE.includes(w.kind))
+  const fold = state !== 'active' && folded.length >= 2
   return (
     <div className={cn('relative min-w-0 pl-5', fresh(block.id) && 'anim-arrive')}>
       {/* Centred on its first line: a message's (22 px), or a tool line's. */}
@@ -231,11 +235,14 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
       {block.text && <Said text={block.text.text} links={ctx.links} />}
       {/* Its work, set in under what it said: it belongs to it. */}
       <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5')}>
-        {block.work.map((w) => (
-          <div key={w.id} className={cn('flex min-w-0 flex-col', fresh(w.id) && 'anim-arrive')}>
-            <Item item={w} ctx={ctx} />
-          </div>
-        ))}
+        {fold && <WorkFold items={folded} ctx={ctx} />}
+        {block.work
+          .filter((w) => !fold || !FOLDABLE.includes(w.kind))
+          .map((w) => (
+            <div key={w.id} className={cn('flex min-w-0 flex-col', fresh(w.id) && 'anim-arrive')}>
+              <Item item={w} ctx={ctx} />
+            </div>
+          ))}
       </div>
     </div>
   )
@@ -337,6 +344,31 @@ function MessageActions({ text, end = false }: { text: string; end?: boolean }):
 }
 
 /** A line you open: its icon, its words, a chevron. */
+const FOLDABLE: ChatItem['kind'][] = ['tools', 'thinking', 'agent']
+
+/** A finished step's work in one line — « 4 fichiers lus · 3 commandes · 1 agent » —, unfolded on a click. */
+function WorkFold({ items, ctx }: { items: ChatItem[]; ctx: Ctx }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const counts = new Map<string, number>()
+  for (const w of items) {
+    if (w.kind === 'tools') for (const c of w.calls) counts.set(categoryOf(c.name), (counts.get(categoryOf(c.name)) ?? 0) + 1)
+    if (w.kind === 'agent') counts.set('agent', (counts.get('agent') ?? 0) + 1)
+  }
+  const summary = [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n })).join(' · ') || t('chatView.thinking')
+  return (
+    <div className="-my-1.5">
+      <Fold icon={<ListChecks className="size-3.5 shrink-0" />} label={summary} open={open} onToggle={() => setOpen(!open)} />
+      {open && (
+        <div className="ml-[13px] flex flex-col gap-2 border-l py-1 pl-2">
+          {items.map((w) => (
+            <Item key={w.id} item={w} ctx={ctx} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Fold({
   icon,
   label,
