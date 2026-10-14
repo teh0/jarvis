@@ -8,7 +8,7 @@ import { survey, trackedByGit } from './inventory.js'
 import { catalogueForSessions, type McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
-  record, declaredProjects, declareProject, forgetProject, setting, setSetting,
+  record, declaredProjects, projectSketch, clearProjectSketch, declareProject, forgetProject, setting, setSetting,
   scopeChoices,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, writeBody,
@@ -32,9 +32,8 @@ import { jarvisRole, jarvisKickoff, JARVIS_TOOLS, type JarvisJob } from './jarvi
 import * as chat from './chat.js'
 import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
 import { foundationOf, commandsOf } from './foundation.js'
-import { setupState, skip as skipPiece } from './setupView.js'
+import { setupState } from './setupView.js'
 import * as secrets from './secrets.js'
-import { PIECES } from '../shared/setupPieces.js'
 import {
   PROJECT_SESSION_FOLDER_ID,
   PROJECT_SESSION_KEY,
@@ -53,6 +52,7 @@ import {
 import * as demos from './demo.js'
 import * as releases from './release.js'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName, progressOf } from '../shared/release.js'
+import { sketchOf } from '../shared/sketch.js'
 import {
   stepDurations,
   demoFacts,
@@ -1404,6 +1404,7 @@ app.whenReady().then(() => {
       if (kind === 'setup') {
         cwd = join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup')
         await repo.setupWorktree(project, cwd, SETUP_BRANCH)
+        clearProjectSketch(project)
       }
       // A project just added was never opened in Claude Code: without this it
       // would stop on "do you trust this folder?", out of sight of the chat.
@@ -1432,8 +1433,8 @@ app.whenReady().then(() => {
     }
     const launch = { job: { kind }, folderId, cwd, project, projectName: p.name, session, resuming, prompt: kickoff }
     try {
-      // A discussion is a chat, unless the person moved it to the terminal; the setup keeps its terminal.
-      if (kind === 'discussion' && !inTerminal.has(key)) chatJarvis(key, { ...launch, onExit: ended })
+      // A discussion and the setup are chats, unless the person moved one to the terminal.
+      if ((kind === 'discussion' || kind === 'setup') && !inTerminal.has(key)) chatJarvis(key, { ...launch, onExit: ended })
       else
         launchJarvis(key, {
           ...launch,
@@ -1601,42 +1602,11 @@ app.whenReady().then(() => {
     const s = setupSessionOf(project)
     return s && existsSync(s.cwd) ? redactDeep(await setupState(s, projectSecrets(project)), secretMask(project)) : null
   })
-  /** The person's three gestures, said to the session in words it acts on (the `setup` skill waits for them). */
-  ipcMain.handle('setupView:validate', async (_e, project: string, piece: string) => {
-    const s = setupSessionOf(project)
-    const p = PIECES.find((x) => x.id === piece)
-    if (!s?.alive || !p) return
-    // A one-file piece, Jarvis commits it on the click: the screen moves on at once, instead of
-    // waiting for the session to think its way to a 0.2 s commit. The tidy-up and AGENTS.md are
-    // work (removals, links), so the session still does them.
-    if (p.id === 'parts' || p.id === 'product') {
-      try {
-        await repo.commitFile(s.cwd, p.file, `docs(jarvis): ${p.id === 'parts' ? 'jarvis.yaml' : p.id}`)
-        sessions.send(s.key, tr('main.setup.committed', { file: p.file }))
-        return
-      } catch {
-        /* the session commits it, as before */
-      }
-    }
-    sessions.send(s.key, tr('main.setup.validated', { file: p.file }))
-  })
-  ipcMain.handle('setupView:fix', (_e, project: string, piece: string, text: string) => {
-    const s = setupSessionOf(project)
-    const p = PIECES.find((x) => x.id === piece)
-    if (s?.alive && p && text.trim()) sessions.send(s.key, tr('main.setup.fix', { file: p.file, text: text.trim() }))
-  })
+  ipcMain.handle('setupView:sketch', (_e, project: string) => sketchOf(projectSketch(project)))
   ipcMain.handle('setupView:say', (_e, project: string, text: string) => {
     const s = setupSessionOf(project)
     if (s?.alive && text.trim()) sessions.send(s.key, text.trim())
   })
-  ipcMain.handle('setupView:skip', (_e, project: string, piece: string) => {
-    const s = setupSessionOf(project)
-    const p = PIECES.find((x) => x.id === piece)
-    if (!s || !p) return
-    skipPiece(s.folder, p.id)
-    if (s.alive) sessions.send(s.key, tr('main.setup.skipped', { file: p.file }))
-  })
-
   ipcMain.handle('projectSession:stop', (_e, project: string, kind: ProjectSessionKind) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (p) sessions.close(PROJECT_SESSION_KEY(kind, p.slug))

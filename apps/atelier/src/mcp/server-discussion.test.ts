@@ -39,10 +39,24 @@ afterAll(async () => {
   await client.close()
 })
 
+describe('project_sketch, the map a setup draws', () => {
+  it('merges each declaration into the project: only what is passed changes, stakes and parts by name', async () => {
+    await callTool('project_sketch', { product: { name: 'Basta' }, stakes: [{ label: 'Compte', from: 'Écrans Apple / Google' }, { label: 'Paiement' }] })
+    await callTool('project_sketch', { product: { pitch: 'Le batch cooking' }, stakes: [{ label: 'Compte', decided: 'Apple + Google + e-mail' }, { label: 'Paiement', removed: true }] })
+    const r = await callTool('project_sketch', { parts: [{ name: 'App', stacks: ['Flutter'], decided: true }], todo: ['Le prix'] })
+    expect(r.isError).toBe(false)
+    const s = JSON.parse((db.prepare("select sketch from project where path = '/p/basta'").get() as { sketch: string }).sketch)
+    expect(s.product).toEqual({ name: 'Basta', pitch: 'Le batch cooking' })
+    expect(s.stakes).toEqual([{ label: 'Compte', from: 'Écrans Apple / Google', decided: 'Apple + Google + e-mail' }])
+    expect(s.parts).toEqual([{ name: 'App', stacks: ['Flutter'], decided: true }])
+    expect(s.todo).toEqual(['Le prix'])
+  })
+})
+
 describe('ticket_create, from a discussion', () => {
   it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'release_finish', 'release_progress', 'release_read', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
+    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_finish', 'release_progress', 'release_read', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
   })
 
   it("refuses a ticket's tool, attached to no ticket, and says where to look", async () => {

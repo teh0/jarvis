@@ -256,7 +256,6 @@
     "title": "Mise en place"
   },
   "setupView": {
-    "reading": "Je lis le dépôt avant de te poser la moindre question…",
     "state": {
       "work": "Jarvis travaille",
       "ask": "T’attend",
@@ -264,59 +263,24 @@
       "done": "Fini"
     },
     "resume": "Reprendre",
-    "optional": "facultative",
-    "revising": "Jarvis relit la fondation contre le code d’aujourd’hui",
-    "verb": {
-      "read": "Lit",
-      "search": "Cherche",
-      "run": "Lance",
-      "write": "Écrit",
-      "agent": "Délègue",
-      "skill": "Suit le skill",
-      "ask": "Te pose une question",
-      "ticket": "Crée le ticket",
-      "setup": "Ouvre la mise en place",
-      "secret": "Te demande le secret"
-    },
-    "pass": "Passer",
-    "fix": "Corriger",
-    "fixPlaceholder": "Ce qui ne va pas, en une phrase…",
-    "send": "Envoyer",
-    "validate": "Valider et suivant",
-    "validateLast": "Valider et finir",
-    "committing": "Commit…",
-    "conversation": "Conversation",
-    "freeAnswer": "…ou réponds dans tes mots, puis Entrée.",
-    "fold": "Replier",
-    "proving": "Jarvis lance chaque commande pour de vrai…",
-    "red": "Rouge sur le code d’aujourd’hui : {{list}}. Gardé tel quel ; ce sera un premier ticket.",
+    "stopped": "La mise en place est arrêtée. Reprends-la : Jarvis repart de ce qui est déjà écrit.",
     "see": {
       "simulator": "simulateur",
       "browser": "navigateur",
       "terminal": "terminal",
       "none": "rien à voir"
     },
-    "check": {
-      "pending": "en attente",
-      "running": "en cours",
-      "ok": "passée",
-      "red": "rouge",
-      "later": "prouvée à la première démo (il faut un appareil)"
-    },
-    "repo": "Le dépôt",
-    "new": "nouveau",
-    "draft": "brouillon",
-    "read": "lu par Jarvis",
-    "commits_one": "{{count}} commit · rien n’est poussé",
-    "commits_other": "{{count}} commits · rien n’est poussé",
-    "doneTitle": "La fondation est prête",
-    "doneText": "{{count}} pièces écrites, et les commandes vérifiées.",
-    "donePassed": "{{list}} : à la première occasion.",
-    "committed": "commité",
-    "openPr": "Ouvrir la PR « Mise en place de Jarvis »",
-    "prMessage": "Pousse la branche jarvis/setup et ouvre la PR « Mise en place de Jarvis ». Puis dis-moi son lien.",
-    "prOpened": "PR n°{{number}} ouverte : à fusionner pour que Jarvis lise la fondation.",
-    "seePr": "Voir la PR"
+    "map": {
+      "empty": "Jarvis dessine ici le projet au fil de tes réponses.",
+      "active": "en cours",
+      "stakes": "Les enjeux",
+      "stakesAside": "ce qui décide de la technique",
+      "parts": "Les parties",
+      "partsEmpty": "Elles apparaissent quand la technique se décide",
+      "repo": "Le dépôt",
+      "todo": "À compléter",
+      "todoAside": "personne ne sait encore"
+    }
   },
   "projectPiece": {
     "missing": "{{title}} : pas encore écrit",
@@ -1225,11 +1189,7 @@
     "ticketNotFound": "Ticket introuvable.",
     "unknownProject": "Projet inconnu.",
     "setup": {
-      "validated": "Validé : {{file}}. Commite-la seule, puis passe à la pièce suivante.",
-      "committed": "Validé : {{file}}, et déjà commité par Jarvis. Ne le recommite pas ; passe à la pièce suivante.",
-      "fix": "Correction sur {{file}} : {{text}}. Réécris la pièce dans son fichier, sans la commiter, puis attends que je valide.",
-      "skipped": "Passe {{file}} : on la fera plus tard. Ne l'écris pas ; passe à la pièce suivante.",
-      "revision": "Lance le skill jarvis:setup en révision : la fondation existe déjà. Relis chaque pièce contre le code d'aujourd'hui, dans l'ordre. Une pièce qui tient : dis-le en une ligne et passe. Une pièce qui a changé : réécris son fichier sans le commiter et attends que je valide."
+      "revision": "Lance le skill jarvis:setup en révision : la fondation existe déjà. Relis chaque pièce contre le code d'aujourd'hui. Ce qui tient : dis-le en une ligne. Ce qui a changé : demande-moi, puis réécris."
     },
     "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
     "noWorktree": "Le ticket n'a pas de dossier de travail.",

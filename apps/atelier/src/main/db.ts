@@ -935,6 +935,11 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'release: the progress its session declares',
     run: (d) => addColumn(d, 'releases', 'progress', "text not null default ''"),
   },
+  {
+    // The project's map, as its setup session declares it (project_sketch): the screen draws it.
+    name: 'project: the sketch its setup session declares',
+    run: (d) => addColumn(d, 'project', 'sketch', "text not null default ''"),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -1089,6 +1094,17 @@ export function declaredProjects(): Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
   return open(dbPath())
     .prepare('select path, slug, name from project order by name')
     .all() as Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
+}
+
+/** What the project's setup session declared (project_sketch), as JSON; '' before it does. */
+export function projectSketch(path: string): string {
+  const r = open(dbPath()).prepare('select sketch from project where path = ?').get(path) as { sketch?: string } | undefined
+  return r?.sketch ?? ''
+}
+
+/** A fresh setup starts from a blank map: the last one's may no longer hold. */
+export function clearProjectSketch(path: string): void {
+  open(dbPath()).prepare("update project set sketch = '' where path = ?").run(path)
 }
 
 export function declareProject(path: string, slug: string, name: string): void {

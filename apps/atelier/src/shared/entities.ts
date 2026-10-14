@@ -163,7 +163,7 @@ export type Ask = {
     header: string
     multiSelect?: boolean
     /** `why`, `cost`, `recommended` from Jarvis's ask tool; Claude Code's own tool gives `description` only */
-    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean }[]
+    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[] }[]
   }[]
 }
 

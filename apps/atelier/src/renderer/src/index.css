@@ -576,47 +576,16 @@
 
 /* ── La mise en place, pièce par pièce (docs/design/maquettes/mise-en-place-fondation.html) ──
    Les animations disent ce que fait l'IA : elle lit, elle écrit, elle vérifie. Jamais pour décorer. */
-.mep-bar { height: 6px; border-radius: 2px; background: oklch(0.6 0 0 / 0.14); position: relative; overflow: hidden; }
-.mep-bar::after { content: ""; position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: oklch(0.6 0 0 / 0.75); transition: transform .7s cubic-bezier(.22,1,.36,1); }
-.mep-done .mep-bar::after { transform: scaleX(1); }
-.mep-skip .mep-bar { background: repeating-linear-gradient(90deg, oklch(0.6 0 0 / 0.22) 0 4px, transparent 4px 7px); }
-.mep-on .mep-bar { outline: 1px solid var(--foreground); outline-offset: 2px; opacity: .9; }
-.mep-writing .mep-bar::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, oklch(0.9 0 0 / 0.4), transparent); animation: mep-sweep 1.4s linear infinite; }
-@keyframes mep-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .mep-enter { animation: mep-enter .55s cubic-bezier(.22,1,.36,1) both; }
 @keyframes mep-enter { from { opacity: 0; transform: translateX(28px); filter: blur(6px); } }
-.mep-block { animation: mep-write .6s cubic-bezier(.22,1,.36,1) both; }
-@keyframes mep-write { from { opacity: 0; filter: blur(5px); transform: translateY(4px); } }
-.mep-fresh { background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--etat-actif) 22%, transparent), transparent); background-size: 200% 100%; animation: mep-write .6s cubic-bezier(.22,1,.36,1) both, mep-fix 1.4s linear 1; border-radius: 3px; }
-@keyframes mep-fix { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.mep-chip-run .mep-ic::before { content: ""; display: block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid currentColor; border-right-color: transparent; animation: mep-spin .7s linear infinite; }
-.mep-pop { animation: mep-pop .35s cubic-bezier(.22,1,.36,1); }
-@keyframes mep-spin { to { transform: rotate(360deg); } }
-@keyframes mep-pop { from { transform: scale(.3); } 60% { transform: scale(1.25); } }
-.mep-read::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in oklch, var(--etat-actif) 20%, transparent), transparent 70%); animation: mep-fade 1.2s cubic-bezier(.22,1,.36,1) both; pointer-events: none; }
-@keyframes mep-fade { from { opacity: 1; } to { opacity: 0; } }
-.mep-new { animation: mep-born .9s cubic-bezier(.22,1,.36,1) both; }
-@keyframes mep-born { from { opacity: 0; transform: translateX(10px); } }
 .mep-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--etat-actif); animation: mep-pulse 1.6s infinite; }
 .mep-pulse.mep-ask { background: var(--etat-attention); }
 .mep-pulse.mep-idle { background: var(--etat-neutre); animation: none; }
 @keyframes mep-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklch, currentColor 0%, var(--etat-actif)); } 70% { box-shadow: 0 0 0 7px transparent; } }
-.mep-orb { animation: mep-orb 1.2s cubic-bezier(.22,1,.36,1) both; }
-.mep-orb svg { stroke-dasharray: 30; stroke-dashoffset: 30; animation: mep-draw .6s .5s cubic-bezier(.22,1,.36,1) forwards; }
-@keyframes mep-orb { from { transform: scale(.4); opacity: 0; } }
-@keyframes mep-draw { to { stroke-dashoffset: 0; } }
-.mep-rise { opacity: 0; transform: translateY(8px); animation: mep-rise .5s cubic-bezier(.22,1,.36,1) forwards; }
-@keyframes mep-rise { to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   [class*="mep-"], [class*="mep-"]::before, [class*="mep-"]::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 /* L'IA au travail : des lignes qui se dessinent, et ses dernières actions qui glissent. */
-.mep-skel { height: 10px; border-radius: 3px; background: linear-gradient(90deg, oklch(0.6 0 0 / .10), oklch(0.6 0 0 / .22), oklch(0.6 0 0 / .10)); background-size: 200% 100%; animation: mep-skel 1.6s ease-in-out infinite; }
-@keyframes mep-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.mep-act { animation: mep-act .45s cubic-bezier(.22,1,.36,1) both; }
-@keyframes mep-act { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
-.mep-now::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: var(--etat-actif); animation: mep-blink 1s ease-in-out infinite; }
-@keyframes mep-blink { 50% { opacity: .25; } }
 
 /* Le plan : une case qui se coche saute un peu, une tâche finie s'allume en vert une fois. */
 @keyframes coche {

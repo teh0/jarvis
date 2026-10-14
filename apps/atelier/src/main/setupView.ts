@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { SETUP_PIECES, currentPiece, settled, readEntries, activityOf, type Activity, type Check, type PieceStatus, type SetupState } from '../shared/setupPieces.js'
 import { foundationOf } from './foundation.js'
@@ -24,9 +24,6 @@ export function skipped(folder: string): string[] {
   } catch {
     return []
   }
-}
-export function skip(folder: string, piece: string): void {
-  writeFileSync(skippedFile(folder), JSON.stringify([...new Set([...skipped(folder), piece])]))
 }
 
 /**

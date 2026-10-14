@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { StateLabel } from '@/components/design/state'
 import { Shortcut } from '@/components/design/misc'
+import StackLogo from './StackLogo'
 import { t } from '../../shared/i18n'
 
 export type AskQuestion = {
@@ -17,7 +18,7 @@ export type AskQuestion = {
   context?: string
   header: string
   multiSelect?: boolean
-  options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean }[]
+  options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[] }[]
 }
 
 /** The agent sticks "(recommandé)" in the label; the card says it its own way. */
@@ -121,6 +122,8 @@ export function AskView({
   const lead = q.lead?.trim() || fromContext.lead
   const rest = q.lead?.trim() ? context : fromContext.rest
   const answer = own.trim() || chosen
+  // A choice between technologies shows their logos, the choices side by side as cards (Theo, 2026-10-14).
+  const cards = q.options.some((o) => (o.stacks ?? []).length > 0)
   const box = useRef<HTMLDivElement>(null)
   // The keys work at once — unless one is typing elsewhere.
   useEffect(() => {
@@ -171,24 +174,67 @@ export function AskView({
       </div>
 
       {/* The choices, what one decides, come first: one under the other (Theo, 2026-10-14). */}
-      <div role="radiogroup" className="flex flex-col gap-2">
+      <div role="radiogroup" className={cards ? 'grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2.5' : 'flex flex-col gap-2'}>
         {q.options.map((o, k) => {
           const name = optionLabel(o.label)
           const picked = !own.trim() && chosen === name
           const parsed = splitCost(o.description ?? '')
           const why = o.why?.trim() || parsed.why
           const cost = o.cost?.trim() || parsed.cost
+          const pick = (): void => {
+            setChosen(name)
+            setOwn('')
+            setWriting(false)
+          }
+          if (cards)
+            return (
+              <button
+                key={o.label}
+                type="button"
+                role="radio"
+                aria-checked={picked}
+                onClick={pick}
+                className={cn(
+                  'flex min-w-0 flex-col gap-2.5 rounded-lg border p-3.5 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5',
+                  picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="flex items-center -space-x-1.5">
+                    {(o.stacks ?? []).map((st) => (
+                      <span key={st} className="flex size-10 items-center justify-center rounded-lg border bg-background shadow-sm">
+                        <StackLogo stack={st} size={22} />
+                      </span>
+                    ))}
+                  </span>
+                  <span className="font-mono text-micro text-muted-foreground">{k + 1}</span>
+                </span>
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-ui font-semibold text-foreground">
+                    <Inline text={name} />
+                  </span>
+                  {k === recommended && <RecommendedPill />}
+                </span>
+                {why && (
+                  <span className="text-note leading-[18px] text-muted-foreground">
+                    <Inline text={why} />
+                  </span>
+                )}
+                {cost && (
+                  <span className="mt-auto border-t pt-2 text-note leading-[18px] text-foreground/80">
+                    <span className="text-muted-foreground">{`${t('questionDialog.cost')} `}</span>
+                    <Inline text={cost} />
+                  </span>
+                )}
+              </button>
+            )
           return (
             <button
               key={o.label}
               type="button"
               role="radio"
               aria-checked={picked}
-              onClick={() => {
-                setChosen(name)
-                setOwn('')
-                setWriting(false)
-              }}
+              onClick={pick}
               className={cn(
                 'flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors',
                 picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',

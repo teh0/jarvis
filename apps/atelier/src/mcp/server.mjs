@@ -324,6 +324,41 @@ export function mergeProgress(stored, a, at) {
   return out
 }
 
+/**
+ * The project's sketch with what its setup session just declared (shared/sketch.ts reads it): only
+ * the fields passed change; the product merges field by field; stakes and parts are matched by
+ * their label or name and `removed: true` takes one off; chapters, tree and todo are replaced whole.
+ */
+export function mergeSketch(stored, a) {
+  let p = {}
+  try {
+    p = stored ? JSON.parse(stored) : {}
+  } catch {
+    p = {}
+  }
+  const out = { chapters: [], product: {}, stakes: [], parts: [], tree: [], todo: [], ...p }
+  if (a.product) out.product = { ...out.product, ...a.product }
+  const byKey = (current, incoming, key) => {
+    let next = current
+    for (const item of incoming ?? []) {
+      const { removed, ...rest } = item
+      if (removed) {
+        next = next.filter((x) => x[key] !== item[key])
+        continue
+      }
+      const i = next.findIndex((x) => x[key] === item[key])
+      next = i >= 0 ? next.map((x, k) => (k === i ? { ...x, ...rest } : x)) : [...next, rest]
+    }
+    return next
+  }
+  out.stakes = byKey(out.stakes, a.stakes, 'label')
+  out.parts = byKey(out.parts, a.parts, 'name')
+  if (a.chapters) out.chapters = a.chapters
+  if (a.tree) out.tree = a.tree
+  if (a.todo) out.todo = a.todo
+  return out
+}
+
 function mergeSection(plan, section) {
   const lines = plan.replace(/\r\n?/g, '\n').split('\n')
   const mine = sectionKey(section.split('\n')[0])
@@ -387,6 +422,11 @@ const TOOLS = [
                     why: { type: 'string', description: 'one sentence: why take it' },
                     cost: { type: 'string', description: 'one sentence: what it costs if followed' },
                     recommended: { type: 'boolean', description: 'true on your recommendation, and on one choice only' },
+                    stacks: {
+                      type: 'array',
+                      items: { type: 'string' },
+                      description: 'when the choice is a technology: its stacks by name ("Flutter", "Supabase"); the screen shows their logos and lays the choices out as cards',
+                    },
                     description: { type: 'string', description: 'legacy: why and cost in one text; prefer why and cost' },
                   },
                   required: ['label'],
@@ -673,6 +713,84 @@ const TOOLS = [
         summary: { type: 'string', description: "ce qui est parti, où, et ce qui reste à faire à la main ; ou pourquoi ça a échoué" },
       },
       required: ['state', 'summary'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'project_sketch',
+    description:
+      "Draw the project's map beside the setup conversation, as you learn it: the screen shows it to the person while you ask. Call it after each answer that changes something — a chapter done, a stake decided, a part and its stacks, the repo's tree. Every field is optional and only what you pass changes. Free text in the person's language: it is drawn as you write it.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        chapters: {
+          type: 'array',
+          description: "the interview's chapters, all of them, in order (replaced whole); yours to choose for this project",
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string', description: 'two or three words: "Produit", "Technique"' },
+              state: { type: 'string', enum: ['pending', 'active', 'done', 'skipped'] },
+              note: { type: 'string', description: 'a few words once done: "5 enjeux", "14 mots"' },
+            },
+            required: ['name', 'state'],
+            additionalProperties: false,
+          },
+        },
+        product: {
+          type: 'object',
+          description: 'what the product is (merged field by field)',
+          properties: {
+            name: { type: 'string' },
+            pitch: { type: 'string', description: 'one sentence: what it does, for whom' },
+            audience: { type: 'string', description: 'who uses it, in a few words' },
+            source: { type: 'string', description: 'where you read it: "Figma · 38 écrans", "README"' },
+          },
+          additionalProperties: false,
+        },
+        stakes: {
+          type: 'array',
+          description: 'the product stakes that decide technical choices (sign-in, payments, offline, notifications, roles…), matched by label',
+          items: {
+            type: 'object',
+            properties: {
+              label: { type: 'string', description: 'the stake: "Compte", "Abonnement premium"' },
+              from: { type: 'string', description: 'what shows it: "Écrans Continuer avec Apple / Google"' },
+              decided: { type: 'string', description: 'once settled: "Apple + Google + e-mail"' },
+              removed: { type: 'boolean' },
+            },
+            required: ['label'],
+            additionalProperties: false,
+          },
+        },
+        parts: {
+          type: 'array',
+          description: 'the parts of the project (each folder that runs on its own), matched by name',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string', description: 'as people say it: "App mobile", "Back-office"' },
+              role: { type: 'string', description: 'what it is for, in a few words' },
+              stacks: { type: 'array', items: { type: 'string' }, description: 'its stacks by name: "Flutter", "Supabase", "Next.js"' },
+              decided: { type: 'boolean', description: 'true once its stack is settled' },
+              removed: { type: 'boolean' },
+            },
+            required: ['name'],
+            additionalProperties: false,
+          },
+        },
+        tree: {
+          type: 'array',
+          description: 'the repo as it will be, a line per folder or file that matters (replaced whole); indent with two spaces',
+          items: {
+            type: 'object',
+            properties: { path: { type: 'string' }, note: { type: 'string' } },
+            required: ['path'],
+            additionalProperties: false,
+          },
+        },
+        todo: { type: 'array', items: { type: 'string' }, description: 'what nobody knows yet, « à compléter » (replaced whole)' },
+      },
       additionalProperties: false,
     },
   },
@@ -1194,7 +1312,7 @@ const JARVIS_TOOLS = [
   'ask', 'board_read', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
-  'demo_plan', 'demo_step', 'demo_summary', 'release_read', 'release_progress', 'release_finish',
+  'demo_plan', 'demo_step', 'demo_summary', 'release_read', 'release_progress', 'release_finish', 'project_sketch',
 ]
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
@@ -1463,6 +1581,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           `Garde-fous : ${guardrails || '(non dit)'}`,
         ].join('\n'),
       )
+    }
+
+    case 'project_sketch': {
+      if (!PROJECT) return textResult('project_sketch draws a project being set up, and this session has no project.', true)
+      const row = db.prepare('select sketch from project where path = ?').get(PROJECT)
+      if (!row) return textResult("This project isn't in Jarvis.", true)
+      const p = mergeSketch(row.sketch, a)
+      db.prepare('update project set sketch = ? where path = ?').run(JSON.stringify(p), PROJECT)
+      return textResult(`On screen: ${p.chapters.length} chapter(s), ${p.stakes.length} stake(s), ${p.parts.length} part(s).`)
     }
 
     case 'release_progress': {

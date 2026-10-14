@@ -38,10 +38,10 @@ function jobLines(job: JarvisJob): string[] {
       ]
     case 'setup':
       return [
-        "This session writes the project's foundation (.jarvis/ and AGENTS.md) with the person, in its own folder",
-        'on the branch jarvis/setup: one commit per approved piece; you push and open the PR only after their yes.',
-        'Your method: the jarvis:setup skill. Load it after the map and follow it, with its part',
-        '« When Jarvis shows the setup screen ». The foundation is written in English.',
+        "This session sets the project up with the person: an interview, then its foundation (.jarvis/ and AGENTS.md),",
+        'in its own folder on the branch jarvis/setup; you push and open the PR only after their yes. Beside the',
+        'conversation, the screen draws the project from what you declare with project_sketch.',
+        'Your method: the jarvis:setup skill. Load it after the map and follow it. The foundation is written in English.',
       ]
     case 'discussion':
       return [
@@ -81,6 +81,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     '  demo_plan, demo_step, demo_summary   the test plan and the AI demo',
     '  preview, device, figma_current       show a web page, a simulator, a design in Jarvis',
     'On the release this session ships: release_read, release_progress (where it stands, drawn for the person), release_finish.',
+    'On the project being set up: project_sketch (its map, drawn for the person beside the interview).',
     'A ticket\'s or a release\'s tools answer only in a session attached to one.',
     '',
     d.hasFoundation ? "The project's rules are in AGENTS.md and in .jarvis/." : '',
