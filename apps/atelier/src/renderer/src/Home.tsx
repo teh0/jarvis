@@ -94,6 +94,23 @@ export default function Home({
           </div>
 
           <div className="flex min-w-0 flex-col gap-6">
+            <Card title={t('home.discussions')} count={d.discussions.length}>
+              {d.discussions.length === 0 ? (
+                <Empty icon="pending" text={t('home.discussionsEmpty')} />
+              ) : (
+                d.discussions.slice(0, 5).map((x) => (
+                  <Row
+                    key={x.session}
+                    onClick={() => onOpenDiscussion(x.project, x.session)}
+                    lead={<ProjectIcon project={x.project} name={x.projectName} size={14} />}
+                    title={x.title || t('chat.untitled')}
+                    meta={ago(x.updatedAt)}
+                    side={x.alive ? <span className="size-1.5 rounded-full bg-etat-actif" /> : null}
+                  />
+                ))
+              )}
+            </Card>
+
             <Card title={t('home.working')} count={working.length + runningReleases.length}>
               {working.length + runningReleases.length === 0 ? (
                 <Empty icon="stopped" text={t('home.workingEmpty')} />
@@ -151,22 +168,6 @@ export default function Home({
               )}
             </Card>
 
-            <Card title={t('home.discussions')} count={d.discussions.length}>
-              {d.discussions.length === 0 ? (
-                <Empty icon="pending" text={t('home.discussionsEmpty')} />
-              ) : (
-                d.discussions.slice(0, 5).map((x) => (
-                  <Row
-                    key={x.session}
-                    onClick={() => onOpenDiscussion(x.project, x.session)}
-                    lead={<ProjectIcon project={x.project} name={x.projectName} size={14} />}
-                    title={x.title || t('chat.untitled')}
-                    meta={ago(x.updatedAt)}
-                    side={x.alive ? <span className="size-1.5 rounded-full bg-etat-actif" /> : null}
-                  />
-                ))
-              )}
-            </Card>
           </div>
         </div>
       </div>

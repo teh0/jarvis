@@ -651,8 +651,8 @@ discussion » et « Nouveau ticket ». Cinq chiffres en tuiles (T'attend, en att
 chose ; En cours ; Livrés · 7 j ; Délai médian demande → prod ; Tokens et leur valeur API). Puis,
 à gauche : À toi ; Quand Jarvis travaille (14 jours × 24 h, une teinte en cinq pas, survol = jour,
 heure, nombre) ; Le poids de chaque ticket (une barre, sa session en encre, ses sous-agents en
-encre claire) ; Le chemin de chaque ticket (de la demande à la prod sur 7 jours). À droite : En
-cours, Livraisons, Mémorisé récemment, Discussions récentes. Chaque ligne mène là où ça se traite :
+encre claire) ; Le chemin de chaque ticket (de la demande à la prod sur 7 jours). À droite :
+Discussions récentes (en tête), En cours, Livraisons, Mémorisé récemment. Chaque ligne mène là où ça se traite :
 rien ici n'est un second board. La palette des phases ne sert pas à distinguer des séries (elle
 échoue au contrôle daltonien) : les graphiques s'en passent.
 
