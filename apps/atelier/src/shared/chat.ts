@@ -335,6 +335,13 @@ export function stepsOf(items: readonly ChatItem[]): Block[] {
   return out
 }
 
-/** A step is at work while one of its tools or subagents runs. */
-export const stepRunning = (b: Extract<Block, { kind: 'step' }>): boolean =>
-  b.work.some((w) => (w.kind === 'tools' && w.calls.some((c) => c.status === 'running')) || (w.kind === 'agent' && w.call.status === 'running'))
+/**
+ * Where a step stands, in Jarvis's state words: waiting on you while its question has no answer, at
+ * work while one of its tools or subagents runs, done otherwise.
+ */
+export function stepState(b: Extract<Block, { kind: 'step' }>): 'waitingOnYou' | 'active' | 'done' {
+  if (b.work.some((w) => w.kind === 'question' && w.call.status === 'running')) return 'waitingOnYou'
+  if (b.work.some((w) => (w.kind === 'tools' && w.calls.some((c) => c.status === 'running')) || (w.kind === 'agent' && w.call.status === 'running')))
+    return 'active'
+  return 'done'
+}

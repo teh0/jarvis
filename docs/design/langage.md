@@ -625,8 +625,9 @@ sauter — chaque image parcourt un cinquième du chemin restant. Ce qui était 
 s'affiche d'un coup, et l'ouverture va droit à la fin. Remonter pour lire décolle le fil.
 **Étapes** — le fil se lit en étapes (d'après Factory) : ce que Jarvis dit, puis le travail qu'il fait
 pour ça (outils, sous-agents, réflexion, tâches, mémoire, questions) décalé dessous — pas de trait,
-le décalage suffit (Theo). Un point dans la marge marque chaque étape : bleu « actif », avec un halo, tant qu'un de
-ses outils tourne ; gris une fois fini. Sa réponse, sans travail derrière, reste un texte simple.
+le décalage suffit (Theo). Un point dans la marge marque chaque étape, centré sur sa première ligne, dans le vocabulaire
+des états : bleu « actif » avec un halo tant qu'un de ses outils tourne, orange « t'attend » tant que
+sa question n'a pas de réponse, vert « fait » une fois finie. Sa réponse, sans travail derrière, reste un texte simple.
 
 ## Rédaction
 

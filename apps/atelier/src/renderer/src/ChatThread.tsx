@@ -25,7 +25,7 @@ import {
   X,
 } from 'lucide-react'
 import type { Ask } from '../../shared/entities'
-import { chatOf, reduceChat, stepRunning, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
+import { chatOf, reduceChat, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { formatDuration } from '../../shared/format'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -214,14 +214,18 @@ type Ctx = { cwd: string; links: Components; chatKey: string; project: string }
  * and the indent say it (Theo, 2026-10-14, after Factory).
  */
 function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; ctx: Ctx; fresh: (id: string) => boolean }): React.JSX.Element {
-  const running = stepRunning(block)
+  const state = stepState(block)
   return (
     <div className={cn('relative min-w-0 pl-5', fresh(block.id) && 'anim-arrive')}>
+      {/* Centred on its first line: a message's (22 px), or a tool line's. */}
       <span
         aria-hidden
         className={cn(
-          'absolute top-[8px] left-[1px] size-[9px] rounded-full transition-colors duration-500',
-          running ? 'bg-etat-actif shadow-[0_0_0_3px_color-mix(in_oklab,var(--etat-actif)_25%,transparent)]' : 'bg-foreground/60',
+          'absolute left-[1px] size-[9px] rounded-full transition-colors duration-500',
+          block.text ? 'top-[14px]' : 'top-[-1px]',
+          state === 'active' && 'bg-etat-actif shadow-[0_0_0_3px_color-mix(in_oklab,var(--etat-actif)_25%,transparent)]',
+          state === 'waitingOnYou' && 'bg-etat-attention shadow-[0_0_0_3px_color-mix(in_oklab,var(--etat-attention)_25%,transparent)]',
+          state === 'done' && 'bg-etat-succes',
         )}
       />
       {block.text && <Said text={block.text.text} links={ctx.links} />}
