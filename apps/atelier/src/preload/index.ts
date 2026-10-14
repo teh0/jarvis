@@ -5,7 +5,7 @@ import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask, SessionPhase } from '../shared/entities.js'
-import type { BoardStatus } from '../shared/board.js'
+import type { BoardStatus, BoardSummary } from '../shared/board.js'
 import type { Preparation } from '../shared/preparation.js'
 import type { ThreadEvent } from '../shared/thread.js'
 import type { ChatRecord } from '../shared/chat.js'
@@ -363,6 +363,8 @@ const atelier = {
     ipcRenderer.invoke('figma:looking', ticket, url, account),
   /** Each ticket's column and progress, by id. */
   board: (): Promise<Record<string, BoardStatus>> => ipcRenderer.invoke('tickets:board'),
+  /** The board at a glance, for the rail. */
+  boardSummary: (): Promise<BoardSummary> => ipcRenderer.invoke('tickets:summary'),
   /** Attach an image to a ticket. Returns the path the agent can read. */
   attachImage: (id: string, name: string, data: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('draft:image', id, name, data),

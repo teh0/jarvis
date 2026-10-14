@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
+import { BoardSummaryBadge } from '@/components/design/boardSummary'
+import type { BoardSummary } from '../../shared/board'
 import AppSidebar, { type Page } from './AppSidebar'
 import { Releases } from './Release'
 import { PageContainer } from '@/components/design/page'
@@ -79,6 +81,15 @@ export default function App(): React.JSX.Element {
       }),
     [],
   )
+  // The board at a glance, beside « Tickets » in the rail.
+  const [boardSummary, setBoardSummary] = useState<BoardSummary | null>(null)
+  useEffect(() => {
+    if (typeof window.atelier.boardSummary !== 'function') return
+    const read = (): void => void window.atelier.boardSummary().then(setBoardSummary)
+    read()
+    const timer = setInterval(read, 2000)
+    return () => clearInterval(timer)
+  }, [])
   // A ticket link clicked in a terminal (« jarvis://ticket/… », written by a discussion): its page opens.
   useEffect(() => {
     const open = (e: Event): void => {
@@ -303,6 +314,7 @@ export default function App(): React.JSX.Element {
                 setPage(p)
               }}
               badges={{}}
+              summaries={{ tickets: <BoardSummaryBadge s={boardSummary} /> }}
               onSettings={() => setSettingsOpen(true)}
               ticketOpen={!!capture}
             >

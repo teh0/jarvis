@@ -1576,5 +1576,15 @@
       "figma_current": "Écran Figma lu",
       "plan_check": "Case cochée"
     }
+  },
+  "boardSummary": {
+    "waitingOnYou_one": "{{count}} ticket t’attend",
+    "waitingOnYou_other": "{{count}} tickets t’attendent",
+    "interrupted_one": "{{count}} ticket interrompu",
+    "interrupted_other": "{{count}} tickets interrompus",
+    "inProgress_one": "{{count}} ticket en cours",
+    "inProgress_other": "{{count}} tickets en cours",
+    "toReview_one": "{{count}} ticket à vérifier",
+    "toReview_other": "{{count}} tickets à vérifier"
   }
 }

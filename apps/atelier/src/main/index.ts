@@ -41,7 +41,7 @@ import {
   isProjectSessionKey,
   type ProjectSessionKind,
 } from '../shared/discussion.js'
-import { lifeBoardState, type BoardStatus } from '../shared/board.js'
+import { lifeBoardState, type BoardStatus, type BoardSummary } from '../shared/board.js'
 import {
   newPreparation,
   withInstalls,
@@ -2626,6 +2626,24 @@ app.whenReady().then(() => {
    * every call — the database, live terminals, hook markers —
    * and never stored.
    */
+  /**
+   * The board at a glance, for the rail: the tickets on the board (not shipped, not waiting to
+   * ship) by what they ask of you.
+   */
+  ipcMain.handle('tickets:summary', (): BoardSummary => {
+    const aliveKeys = new Set(sessions.alive())
+    const shipped = new Set(releases.shippedTickets())
+    const out: BoardSummary = { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0 }
+    for (const t of localTickets()) {
+      if (shipped.has(t.id) || (t.pr != null && t.pr_state !== 'CLOSED')) continue
+      const b = ticketBoardStatus(t, aliveKeys)
+      if (b.state === 'waitingOnYou') out.waitingOnYou++
+      else if (b.interrupted) out.interrupted++
+      else if (b.state === 'inProgress') out.inProgress++
+      else if (b.state === 'toReview') out.toReview++
+    }
+    return out
+  })
   ipcMain.handle('tickets:board', () => {
     const aliveKeys = new Set(sessions.alive())
     const allTickets = localTickets()

@@ -23,6 +23,9 @@ export type BoardStatus = {
   demo: DemoFacts | null
 }
 
+/** What the rail shows beside « Tickets »: how many wait on you, were cut off, work, wait to be checked. */
+export type BoardSummary = { waitingOnYou: number; interrupted: number; inProgress: number; toReview: number }
+
 /**
  * The board's four columns. They never change, whatever the ticket goes
  * through: a new step doesn't add a column.

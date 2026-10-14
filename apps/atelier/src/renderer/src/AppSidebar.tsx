@@ -36,6 +36,7 @@ export default function AppSidebar({
   page,
   go,
   badges,
+  summaries = {},
   onSettings,
   ticketOpen,
   update,
@@ -48,6 +49,8 @@ export default function AppSidebar({
   page: Page
   go: (p: Page) => void
   badges: Partial<Record<Page, number>>
+  /** beside an entry, in place of its count: the board at a glance (« Tickets ») */
+  summaries?: Partial<Record<Page, React.ReactNode>>
   onSettings: () => void
   /** a ticket is open: clicking its page closes it */
   ticketOpen: boolean
@@ -75,7 +78,9 @@ export default function AppSidebar({
                     <Icon />
                     <span>{label}</span>
                   </SidebarMenuButton>
-                  {badges[id] ? (
+                  {summaries[id] ? (
+                    <SidebarMenuBadge className="top-1 h-5 gap-2 group-data-[collapsible=icon]:hidden">{summaries[id]}</SidebarMenuBadge>
+                  ) : badges[id] ? (
                     <SidebarMenuBadge className="top-1 h-5 font-mono text-note font-normal text-muted-foreground">
                       {badges[id]}
                     </SidebarMenuBadge>

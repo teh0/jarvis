@@ -49,6 +49,9 @@ et étapes de démo, étapes et sous-agents du fil de session, l'activité d'une
 (`<Etat neutre />`, `<IconeEtat neutre />`). La forme suffit à le lire. Le rouge (erreur) et le
 bleu (actif) suivent la même règle : en couleur là où l'on décide, en neutre là où l'on rappelle.
 Un message d'échec qui demande une décision (une PR refusée, un lancement en panne) garde son rouge.
+Le résumé du tableau, à côté de « Tickets » dans la barre latérale, est en couleur lui aussi : il
+est là pour être remarqué — une icône d'état et son compte par état qui a des tickets (t'attend,
+interrompus, en cours, à vérifier), rien quand le tableau est calme.
 « Interrompue » aussi, sur la carte d'un ticket en cours dont plus rien ne tourne (Jarvis redémarré,
 session arrêtée) : il garde sa colonne, et rien ne le relancera sans toi.
 
