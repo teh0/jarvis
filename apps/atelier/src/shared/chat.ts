@@ -21,6 +21,9 @@ export type ToolCall = {
   result: string
 }
 
+/** Where a subagent stands while it works (the SDK's task_progress). */
+export type AgentProgress = { tools: number; tokens: number; durationMs: number; lastTool: string; summary: string }
+
 export type Todo = { content: string; status: 'pending' | 'in_progress' | 'completed'; activeForm?: string }
 
 export type ChatItem =
@@ -29,8 +32,8 @@ export type ChatItem =
   | { kind: 'thinking'; id: string; text: string }
   /** tool calls in a row, between two things said */
   | { kind: 'tools'; id: string; calls: ToolCall[] }
-  /** a subagent: its call, and what it did (live only: the transcript keeps it apart) */
-  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[] }
+  /** a subagent: its call, what it did (live, when it runs in the foreground), and its progress */
+  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null }
   | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string }[] }
   | { kind: 'todos'; id: string; todos: Todo[] }
   | { kind: 'note'; id: string; text: string; tone: 'info' | 'error' }
@@ -65,9 +68,14 @@ export const newChat = (): ChatState => ({
 
 /** A subagent's report, without the frame Claude Code puts around it. */
 export function reportOf(result: string): string {
-  const m = /^\[Subagent hand-back\][\s\S]*?The report follows:\n/.exec(result)
-  if (!m) return result
-  return result
+  // Claude Code's trailer: how to reach the agent again, and what it spent.
+  const bare = result
+    .replace(/<usage>[\s\S]*?<\/usage>/g, '')
+    .replace(/\s*agentId: \S+ \(use SendMessage[^)]*\)\s*$/, '')
+    .trimEnd()
+  const m = /^\[Subagent hand-back\][\s\S]*?The report follows:\n/.exec(bare)
+  if (!m) return bare
+  return bare
     .slice(m[0].length)
     .split('\n')
     .map((l) => l.replace(/^ {2}/, ''))
@@ -112,7 +120,7 @@ function addCall(s: ChatState, into: ChatItem[], block: Json): void {
   }
   s.calls.set(call.id, call)
   if (AGENT_TOOLS.includes(call.name)) {
-    const item = { kind: 'agent' as const, id: call.id, call, items: [] }
+    const item = { kind: 'agent' as const, id: call.id, call, items: [], progress: null }
     s.agents.set(call.id, item)
     into.push(item)
     return
@@ -227,6 +235,20 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       return s
     }
     case 'system': {
+      // A subagent's progress while it works: its last tool, its tools, its tokens, its time.
+      if (r.subtype === 'task_progress' || r.subtype === 'task_started') {
+        const agent = s.agents.get(String(r.tool_use_id ?? ''))
+        const u = (r.usage as Json | undefined) ?? {}
+        if (agent)
+          agent.progress = {
+            tools: Number(u.tool_uses ?? agent.progress?.tools ?? 0),
+            tokens: Number(u.total_tokens ?? agent.progress?.tokens ?? 0),
+            durationMs: Number(u.duration_ms ?? agent.progress?.durationMs ?? 0),
+            lastTool: String(r.last_tool_name ?? agent.progress?.lastTool ?? ''),
+            summary: String(r.summary ?? agent.progress?.summary ?? ''),
+          }
+        return s
+      }
       if (r.subtype === 'compact_boundary') s.items.push({ kind: 'note', id: nextId(), text: 'compacted', tone: 'info' })
       return s
     }

@@ -1539,6 +1539,11 @@ app.whenReady().then(() => {
     chat.send(key, String(text ?? ''), images),
   )
   ipcMain.handle('chat:stop', (_e, key: string) => chat.interrupt(key))
+  /** What a subagent of this chat did, from its own transcript: shown in its card as it goes. */
+  ipcMain.handle('chat:agent', (_e, key: string, callId: string, project: string) => {
+    const session = chat.sessionOf(key)
+    return session ? chat.agentHistory(session, callId, secretMask(project)) : []
+  })
   /**
    * Where a session runs, or will: the chat for a ticket's session and a discussion, unless the
    * person moved it to the terminal; the terminal for the others.

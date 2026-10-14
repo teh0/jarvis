@@ -1584,7 +1584,10 @@
       "demo_summary": "Bilan de démo",
       "figma_current": "Écran Figma lu",
       "plan_check": "Case cochée"
-    }
+    },
+    "agentTools_one": "{{count}} outil",
+    "agentTools_other": "{{count}} outils",
+    "agentStarting": "Démarre…"
   },
   "boardSummary": {
     "waitingOnYou_one": "{{count}} ticket t’attend",

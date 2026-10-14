@@ -127,7 +127,7 @@ export default function ChatThread({
       </a>
     ),
   }
-  const ctx: Ctx = { cwd, links }
+  const ctx: Ctx = { cwd, links, chatKey, project }
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface-travail">
@@ -154,7 +154,7 @@ export default function ChatThread({
   )
 }
 
-type Ctx = { cwd: string; links: Components }
+type Ctx = { cwd: string; links: Components; chatKey: string; project: string }
 
 // ── What the thread shows ──────────────────────────────────────────────────
 
@@ -434,28 +434,63 @@ function editLines(before: string, after: string): { sign: ' ' | '-' | '+'; text
 
 // ── Subagents, questions, tasks ────────────────────────────────────────────
 
+/**
+ * A subagent: its card says what it does right now (its last call, from its own transcript), how
+ * many tools it used and for how long; opened, its whole thread as the chat shows any other. Read
+ * from its transcript every two seconds while it works: it runs apart, and the chat's stream
+ * doesn't carry it.
+ */
 function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const c = item.call
+  const running = c.status === 'running'
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
   const first = c.result.split('\n').find((l) => l.trim()) ?? ''
+  const [log, setLog] = useState<ChatState | null>(null)
+  useEffect(() => {
+    if (typeof window.atelier.chat.agent !== 'function') return
+    let alive = true
+    const read = (): void =>
+      void window.atelier.chat.agent(ctx.chatKey, c.id, ctx.project).then((records) => {
+        if (alive && records.length > 0) setLog(chatOf(records))
+      })
+    // While it works, as it goes; once done, when opened.
+    if (!running && !open) return
+    read()
+    if (!running) return
+    const timer = setInterval(read, 2000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [running, open, ctx.chatKey, c.id])
+  const items = log?.items ?? item.items
+  // What it does right now: its last call, else its last words.
+  const lastCall = [...(log?.calls.values() ?? [])].at(-1)
+  const p = item.progress
+  const now = lastCall ? `${verbOf(lastCall.name)} ${targetOf(lastCall, ctx.cwd)}`.trim() : p?.lastTool ? verbOf(p.lastTool) : ''
+  const figures = p && p.tools > 0 ? [t('chatView.agentTools', { count: p.tools }), p.durationMs > 0 ? formatDuration(p.durationMs) : ''] : []
   return (
     <div className="rounded-lg border bg-card">
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left">
-        {c.status === 'running' ? <StateIcon state="active" size={14} /> : c.status === 'error' ? <StateIcon state="error" size={14} /> : <Bot className="size-3.5 shrink-0 text-muted-foreground" />}
+        {running ? <StateIcon state="active" size={14} /> : c.status === 'error' ? <StateIcon state="error" size={14} /> : <Bot className="size-3.5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-ui font-medium">{s(c.input.description) || 'Agent'}</span>
+          <span className="flex items-baseline gap-2">
+            <span className="truncate text-ui font-medium">{s(c.input.description) || 'Agent'}</span>
+            <span className="shrink-0 font-mono text-micro text-muted-foreground">{s(c.input.subagent_type)}</span>
+          </span>
           <span className="block truncate text-note text-muted-foreground">
-            {[s(c.input.subagent_type), c.status !== 'running' ? first : ''].filter(Boolean).join(' · ')}
+            {running ? [now || t('chatView.agentStarting'), ...figures].filter(Boolean).join(' · ') : first}
           </span>
         </span>
         <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
       </button>
       {open && (
         <div className="flex flex-col gap-3 border-t px-3 py-3">
-          {item.items.map((x) => (
+          {items.map((x) => (
             <Item key={x.id} item={x} ctx={ctx} />
           ))}
+          {running && <Working since={null} />}
           {c.result && (
             <div>
               <div className="mb-1 text-note text-muted-foreground">{t('chatView.agentResult')}</div>

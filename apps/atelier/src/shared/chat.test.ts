@@ -95,4 +95,9 @@ describe('the chat, from transcript or live records', () => {
     const a = s.items[1]
     expect(a.kind === 'agent' && a.call.result).toBe('Two functions.\n- add')
   })
+
+  it("drops Claude Code's trailer from a report", async () => {
+    const { reportOf } = await import('./chat.js')
+    expect(reportOf("Done.\n- calc.js agentId: ae51 (use SendMessage with to: 'ae51', summary: '<5-10 word recap>' to continue this agent)\n<usage>subagent_tokens: 1 tool_uses: 3</usage>")).toBe('Done.\n- calc.js')
+  })
 })
