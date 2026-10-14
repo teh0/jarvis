@@ -26,3 +26,18 @@ La sécurité tient aux garde-fous du studio et du projet, et aux skills — un 
 
 Restent à part : la mise au propre d'un ticket (quelques secondes en fond, sans toucher au dépôt)
 et la création de projet (elle écrit des décisions dans un dossier vide).
+
+## La carte (complément du 2026-10-14)
+
+Inspirée de `ask-matt` (Matt Pocock), une troisième couche entre le rôle et les skills : **le skill
+`jarvis:route`**, la carte. Elle dit quel chemin prend une demande (de l'idée à la mise en prod), les
+entrées (un bug, un projet neuf, un ticket raté), les outils à côté, et quoi faire à la fin d'une
+étape (continuer, un sous-agent neuf, passer la main). Elle nomme les skills, ne répète pas leur
+méthode. Toute session Jarvis la charge en premier.
+
+- **Le rôle** : qui tu es, où tu travailles, tes outils, les garde-fous.
+- **La carte** (`jarvis:route`) : où tu en es, quel chemin.
+- **Les skills** : la méthode de chaque étape.
+
+Contrairement à `ask-matt`, qui recommande et s'arrête, Jarvis prend le chemin lui-même et ne
+demande que quand il n'est pas clair, ou devant une porte à sens unique.

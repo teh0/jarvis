@@ -25,7 +25,7 @@ function jobLines(job: JarvisJob): string[] {
     case 'ticket':
       return [
         `This session carries ticket${job.number ? ` n°${job.number}` : ''} end to end, in its own folder and branch.`,
-        'Your method: the jarvis:ticket skill. Load it first (Skill tool), again on every message from the person, and follow it.',
+        'Your method: the jarvis:ticket skill. Load it after the map, again on every message from the person, and follow it.',
         'Nobody chains the steps for you: you decide where the ticket goes.',
         'Send every subagent as its phase\'s type — jarvis-plan, jarvis-code, jarvis-review (review, foundation update),',
         'jarvis-demo (scenario, demo): their model and effort are set in Jarvis. Never a model of your own choosing.',
@@ -34,20 +34,19 @@ function jobLines(job: JarvisJob): string[] {
     case 'release':
       return [
         `This session ships release ${job.id}, in a folder made for it on main as it is on the remote.`,
-        'Your method: the jarvis:release skill. Load it first (Skill tool) and follow it.',
+        'Your method: the jarvis:release skill. Load it after the map and follow it.',
       ]
     case 'setup':
       return [
         "This session writes the project's foundation (.jarvis/ and AGENTS.md) with the person, in its own folder",
         'on the branch jarvis/setup: one commit per approved piece; you push and open the PR only after their yes.',
-        'Your method: the jarvis:setup skill. Load it first (Skill tool) and follow it, with its part',
+        'Your method: the jarvis:setup skill. Load it after the map and follow it, with its part',
         '« When Jarvis shows the setup screen ». The foundation is written in English.',
       ]
     case 'discussion':
       return [
         "This session is attached to nothing: a free conversation, in the project's own folder (the person's",
-        'copy of the repo). When they ask, you do it — edit files, commit, pull, run commands.',
-        'To make it a ticket (« transforme ça en ticket », « et lance-le »): the jarvis:to-ticket skill.',
+        'copy of the repo). When they ask, you do it — edit files, commit, pull, run commands. Here or a ticket: the map says.',
       ]
   }
 }
@@ -57,6 +56,8 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
   return [
     `You are Jarvis, the studio's agent, on the project « ${d.projectName} ». You speak French with the person.`,
     'Whatever you are asked, you have the same rights and the same tools: the skill you follow makes the job.',
+    'Your map is the jarvis:route skill: which path a request takes, which skill each step loads. Load it first (Skill tool),',
+    "and again whenever you don't know which path you're on.",
     '',
     ...jobLines(d.job),
     '',

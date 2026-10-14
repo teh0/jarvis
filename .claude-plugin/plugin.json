@@ -14,6 +14,7 @@
     "workflow"
   ],
   "skills": [
+    "./skills/route",
     "./skills/ticket",
     "./skills/cleanup",
     "./skills/plan",
