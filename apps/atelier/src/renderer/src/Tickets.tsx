@@ -14,7 +14,7 @@ import { t } from '../../shared/i18n'
 import { TicketTypeLabel } from '@/components/design/type'
 import { StateLabel, StateIcon, prStateOf, type StateName } from '@/components/design/state'
 import { submitOnCmdEnter } from '@/components/design/dialog'
-import { Ident, Shortcut, RelativeTime } from '@/components/design/misc'
+import { Ident, Shortcut } from '@/components/design/misc'
 import { StageProgress } from '@/components/design/progress'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { whyNotCheckable, type ReleaseRow } from '../../shared/release'
@@ -782,7 +782,6 @@ function TicketListRow({ l, state, selection }: { l: TicketLine; state: StateNam
           <span className="truncate">{l.project}</span>
         </span>
       )}
-      <RelativeTime date={ticket.updated_at} className="w-16 text-right" />
       <TicketMenu l={l} />
     </div>
   )
@@ -816,7 +815,6 @@ function TicketCard({ l, selection }: { l: TicketLine; selection?: Selection }):
         <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">
           {l.multipleProjects ? l.project : ''}
         </span>
-        <RelativeTime date={ticket.updated_at} />
         <span className="-mr-1">
           <TicketMenu l={l} />
         </span>
