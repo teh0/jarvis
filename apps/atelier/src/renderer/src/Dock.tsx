@@ -347,6 +347,8 @@ export function TabPane({
                 {dropIndex === k && (
                   <span aria-hidden className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded bg-foreground/60" />
                 )}
+                {/* The active tab is underlined, as in an editor (Theo, 2026-10-14): read at a glance. */}
+                {isActive && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />}
                 <button
                   type="button"
                   onClick={() => activate(v)}

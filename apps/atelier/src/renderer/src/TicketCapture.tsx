@@ -2291,10 +2291,12 @@ function SessionTab({
   return (
     <div
       className={cn(
-        'group/onglet flex shrink-0 items-center px-0.5 pb-px first:pl-1',
+        'group/onglet relative flex shrink-0 items-center px-0.5 pb-px first:pl-1',
         isActive && 'bg-surface-panneau shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)] first:shadow-[inset_-1px_0_0_var(--border)]',
       )}
     >
+      {/* The active tab is underlined, as in an editor: read at a glance. */}
+      {isActive && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />}
       <button
         onClick={onSelect}
         aria-current={isActive}
