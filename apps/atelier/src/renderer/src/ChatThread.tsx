@@ -230,7 +230,7 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
       />
       {block.text && <Said text={block.text.text} links={ctx.links} />}
       {/* Its work, set in under what it said: it belongs to it. */}
-      <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'mt-2 pl-5')}>
+      <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5')}>
         {block.work.map((w) => (
           <div key={w.id} className={cn('flex min-w-0 flex-col', fresh(w.id) && 'anim-arrive')}>
             <Item item={w} ctx={ctx} />
@@ -247,9 +247,12 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
   switch (item.kind) {
     case 'you':
       return (
-        <div className="ml-16 self-end whitespace-pre-wrap rounded-lg border bg-card px-3.5 py-2.5 text-lecture">
-          {item.images > 0 && <div className="mb-1 text-note text-muted-foreground">{t('chatView.images', { count: item.images })}</div>}
-          {item.text}
+        <div className="group/msg ml-16 flex flex-col self-end">
+          <div className="whitespace-pre-wrap rounded-lg border bg-card px-3.5 py-2.5 text-lecture">
+            {item.images > 0 && <div className="mb-1 text-note text-muted-foreground">{t('chatView.images', { count: item.images })}</div>}
+            {item.text}
+          </div>
+          <MessageActions text={item.text} end />
         </div>
       )
     case 'ai':
@@ -298,22 +301,34 @@ function Prose({ text, links }: { text: string; links: Components }): React.JSX.
 
 /** What Jarvis said: its text, and « Copier » on hover. */
 function Said({ text, links }: { text: string; links: Components }): React.JSX.Element {
+  return (
+    <div className="group/msg flex min-w-0 flex-col">
+      <Prose text={text} links={links} />
+      <MessageActions text={text} />
+    </div>
+  )
+}
+
+/**
+ * What one does with a message, under it, as ChatGPT does: copy, as an icon, shown on hover. Its
+ * row keeps its room, so it never covers what follows. `end` puts it under your messages, on the right.
+ */
+function MessageActions({ text, end = false }: { text: string; end?: boolean }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
   return (
-    <div className="group/said relative">
-      <Prose text={text} links={links} />
+    <div className={cn('flex h-6 items-center opacity-0 transition-opacity group-hover/msg:opacity-100', end ? 'justify-end' : '-ml-1')}>
       <button
         type="button"
-        title={t('chatView.copy')}
+        title={copied ? t('chatView.copied') : t('chatView.copy')}
+        aria-label={t('chatView.copy')}
         onClick={() => {
           void navigator.clipboard.writeText(text)
           setCopied(true)
           setTimeout(() => setCopied(false), 1200)
         }}
-        className="absolute -bottom-5 left-0 flex h-5 items-center gap-1 rounded px-1 text-micro text-muted-foreground opacity-0 transition-opacity group-hover/said:opacity-100 hover:text-foreground"
+        className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
       >
-        {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
-        {copied ? t('chatView.copied') : t('chatView.copy')}
+        {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
       </button>
     </div>
   )
