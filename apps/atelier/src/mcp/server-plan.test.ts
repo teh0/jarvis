@@ -97,3 +97,29 @@ describe('plan_check: one box ticked as its output is seen', () => {
   })
 })
 
+describe('plan_section: the plan written part by part, as each is settled', () => {
+  it('adds parts in order, a task after the last task, and replaces one by its heading or number', async () => {
+    await callTool('plan_write', { plan: '## Où ça se passe\n\nLe catalogue.' })
+    expect((await callTool('plan_section', { section: '## Fini quand\n\n- 5 cartes' })).isError).toBe(false)
+    await callTool('plan_section', { section: '## Tâches' })
+    await callTool('plan_section', { section: '### Tâche 1 : la section\n\n- [ ] 5 cartes\n- [ ] Commité' })
+    await callTool('plan_section', { section: '### Tâche 2 : le squelette\n\n- [ ] Commité' })
+    await callTool('plan_section', { section: '## Hors périmètre\n\n- le BO' })
+    // the place changes: replaced where it stands, its old text gone
+    await callTool('plan_section', { section: '## Où ça se passe\n\nL’onglet Nos recettes.' })
+    // a task rewritten by its number, even with another title
+    await callTool('plan_section', { section: '### Tâche 1 : la section des recettes récentes\n\n- [x] 5 cartes\n- [ ] Commité' })
+    const plan = row().plan
+    expect(plan).not.toContain('Le catalogue.')
+    expect(plan.indexOf('L’onglet Nos recettes.')).toBeLessThan(plan.indexOf('## Fini quand'))
+    expect(plan.indexOf('### Tâche 1 : la section des recettes récentes')).toBeLessThan(plan.indexOf('### Tâche 2'))
+    expect(plan.match(/### Tâche 1/g)).toHaveLength(1)
+    expect(plan).toContain('- [x] 5 cartes')
+    expect(plan.indexOf('### Tâche 2')).toBeLessThan(plan.indexOf('## Hors périmètre'))
+  })
+
+  it('refuses a part without its heading', async () => {
+    expect((await callTool('plan_section', { section: 'juste du texte' })).isError).toBe(true)
+  })
+})
+

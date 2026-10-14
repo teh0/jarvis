@@ -276,6 +276,43 @@ function attachments() {
   )
 }
 
+/** A heading's key: a task by its number, a part by its words. */
+const sectionKey = (line) => {
+  const m = /^(#{2,3})\s+(.+?)\s*#*\s*$/.exec(line)
+  if (!m) return null
+  const task = /^\S+\s+(\d+)\s*[:\-–—]/.exec(m[2])
+  return { level: m[1].length, key: task ? `task:${task[1]}` : `part:${m[2].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()}` }
+}
+
+/**
+ * The plan with one part written in: the part under the same heading (or the same task number)
+ * replaced, up to the next heading of its level or higher; a new part added at the end, a new task
+ * after the last task. Code blocks are not read as headings.
+ */
+function mergeSection(plan, section) {
+  const lines = plan.replace(/\r\n?/g, '\n').split('\n')
+  const mine = sectionKey(section.split('\n')[0])
+  const heads = []
+  let fence = false
+  lines.forEach((l, i) => {
+    if (/^\s*(```|~~~)/.test(l)) fence = !fence
+    if (fence) return
+    const k = sectionKey(l)
+    if (k) heads.push({ i, ...k })
+  })
+  const endOf = (h) => heads.find((x) => x.i > h.i && x.level <= h.level)?.i ?? lines.length
+  const same = heads.find((h) => h.key === mine.key)
+  const body = section.split('\n')
+  let out
+  if (same) out = [...lines.slice(0, same.i), ...body, '', ...lines.slice(endOf(same))]
+  else if (mine.level === 3) {
+    const tasks = heads.filter((h) => h.key.startsWith('task:'))
+    const at = tasks.length ? endOf(tasks.at(-1)) : lines.length
+    out = [...lines.slice(0, at), ...(at > 0 && lines[at - 1]?.trim() ? [''] : []), ...body, '', ...lines.slice(at)]
+  } else out = [...lines, ...(lines.at(-1)?.trim() ? [''] : []), ...body]
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n'
+}
+
 const TOOLS = [
   {
     name: 'ask',
@@ -516,6 +553,17 @@ const TOOLS = [
         note: { type: 'string', description: 'optional: the proof in a few words' },
       },
       required: ['task', 'box'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'plan_section',
+    description:
+      "Write ONE part of the plan as soon as it's settled, so the person watches the plan grow: its whole Markdown, heading line first — \"## Where it happens\" (or the plan's own heading in the ticket's language), or one task \"### Task 2: …\". A part already there with that heading (or that task number) is replaced, the rest kept; a new one is added at the end, a task after the last task. plan_write is for the whole plan at once.",
+    inputSchema: {
+      type: 'object',
+      properties: { section: { type: 'string', description: 'the part, heading line first (## for a part, ### for a task)' } },
+      required: ['section'],
       additionalProperties: false,
     },
   },
@@ -1056,7 +1104,7 @@ const server = new Server(
 const JARVIS_TOOLS = [
   'ask', 'board_read', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
-  'ticket_read', 'ticket_write', 'plan_write', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
+  'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
   'demo_plan', 'demo_step', 'demo_summary', 'release_read', 'release_finish',
 ]
 const TOOLS_BY_PHASE = {
@@ -1075,7 +1123,7 @@ const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? [])
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
 /** The tools that work on THE ticket or THE release this session is attached to. */
-const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'plan_check', 'ticket_state', 'device', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
+const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'device', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
 const RELEASE_BOUND = ['release_read', 'release_finish']
 const ATTACHED_TICKET = PHASE === 'ticket' || PHASE === 'cleanup'
 
@@ -1133,6 +1181,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (type && type !== previousType)
         db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, now(), target)
       return textResult(type && type !== previousType ? `Ticket écrit, type changé : ${previousType} → ${type}.` : 'Ticket écrit.')
+    }
+
+    case 'plan_section': {
+      const section = String(a.section ?? '').replace(/\r\n?/g, '\n').trim()
+      const head = /^(#{2,3})\s+(.+)$/.exec(section.split('\n')[0] ?? '')
+      if (!head) return textResult('Refused: the part starts with its heading, "## …" or "### Task N: …".', true)
+      const plan = mergeSection(String(db.prepare('select plan from ticket where id = ?').get(TICKET)?.plan ?? ''), section)
+      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(plan, now(), TICKET)
+      return textResult(`« ${head[2].trim()} » is in the plan.`)
     }
 
     case 'plan_check': {

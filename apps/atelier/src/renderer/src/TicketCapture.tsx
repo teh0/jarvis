@@ -147,6 +147,7 @@ const hostOf = (url: string): string => {
 
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
+import { stepOfSkill } from '../../shared/phases'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -1360,13 +1361,23 @@ export default function TicketCapture({
     return null
   })()
 
+  // The plan is being written (its phase at work): it grows on screen, part by part.
+  const planWriting = ticketThread.chapters.some((c) => c.inProgress && stepOfSkill(c.skill ?? '') === 'plan')
+
   /** The ticket or the plan, at reading width. */
   const readingPane = (tab: 'ticket' | 'plan'): React.ReactNode => (
     <ScrollArea className="min-h-0 w-full flex-1">
       {/* The reading width, not the window's. */}
       <div className="mesure mx-auto min-w-0 px-6 py-5">
         {tab === 'plan' && routePlan.trim() ? (
-          <PlanView key={id} text={routePlan} document={<Document key="plan" text={routePlan} readOnly onChange={() => {}} />} />
+          <PlanView
+            key={id}
+            text={routePlan}
+            writing={planWriting}
+            document={<Document key="plan" text={routePlan} readOnly onChange={() => {}} />}
+          />
+        ) : tab === 'plan' && planWriting ? (
+          <WritingPlaceholder label={t('planView.writing')} />
         ) : tab === 'plan' ? (
           <p className="text-ui text-muted-foreground">
             {phase === 'raw'

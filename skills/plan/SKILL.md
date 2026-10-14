@@ -153,8 +153,14 @@ Read it once with the ticket beside it, and fix what you find in place:
 
 ## Handing back
 
-Inside a ticket session, write the result in the ticket: the plan with `plan_write`, the brief
-and the verdict with `ticket_write`, the request untouched. Otherwise your final message is: the brief, the verdict, the tasks. No account of your
+**Write as you go.** The person watches the plan grow on screen: inside a ticket session, write
+each part with `plan_section` as soon as it's settled, in the order of this method — "Where it
+happens" once situated, "Done when" and "Out of scope" once the cases are found, the verdict,
+then a "Tasks" heading and each task as you write it. A part you settle later replaces itself
+(same heading, same task number). Your check (8) still reads the whole and rewrites what it must,
+part by part. Never write a part before it's settled: the screen shows thinking done, not
+thinking out loud. The request stays untouched; the verdict also goes in the ticket with
+`ticket_write`. Otherwise your final message is: the brief, the verdict, the tasks. No account of your
 search beyond "Where it happens".
 
 ## What you'll tell yourself to dodge the work

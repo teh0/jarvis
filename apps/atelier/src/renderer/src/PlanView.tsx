@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm'
 import { Check, ChevronRight, Eye } from 'lucide-react'
 import { cn } from 'cn'
 import { Segments } from '@/components/design/settings'
+import { StateIcon } from '@/components/design/state'
 import { parsePlan, type PlanStep, type PlanTask, type PlanTaskState } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 
@@ -22,7 +23,16 @@ function Md({ text, className }: { text: string; className?: string }): React.JS
  * green line, once with a small glow. Above, the brief, folded; « Texte » shows the plan as written.
  * A plan without tasks (a verdict, missing information) stays a document.
  */
-export default function PlanView({ text, document }: { text: string; document: React.ReactNode }): React.JSX.Element {
+export default function PlanView({
+  text,
+  document,
+  writing = false,
+}: {
+  text: string
+  document: React.ReactNode
+  /** the plan's subagent is writing it: the plan grows on screen, part by part */
+  writing?: boolean
+}): React.JSX.Element {
   const plan = parsePlan(text)
   const [mode, setMode] = useState<'tasks' | 'text'>('tasks')
   const [open, setOpen] = useState<Record<number, boolean>>({})
@@ -39,7 +49,13 @@ export default function PlanView({ text, document }: { text: string; document: R
     const timer = setTimeout(() => setJustDone(new Set()), 1000)
     return () => clearTimeout(timer)
   }, [text])
-  if (plan.tasks.length === 0) return <>{document}</>
+  if (plan.tasks.length === 0)
+    return (
+      <>
+        {document}
+        {writing && <Writing />}
+      </>
+    )
 
   const done = plan.tasks.filter((x) => x.state === 'done').length
   const current = plan.tasks.findIndex((x) => x.state !== 'done')
@@ -87,6 +103,7 @@ export default function PlanView({ text, document }: { text: string; document: R
               />
             ))}
           </ol>
+          {writing && <Writing />}
 
           {plan.brief && (
             <section className="rounded-lg border">
@@ -130,7 +147,7 @@ function TaskCard({
   const done = x.state === 'done'
   const blocked = x.blockedBy && !/^(none|aucune?|rien)\.?$/i.test(x.blockedBy.trim())
   return (
-    <li className="relative flex gap-3 pb-3">
+    <li className="relative flex animate-[apparait_.35s_ease-out] gap-3 pb-3">
       {/* The path: a number, a line down to the next. */}
       <div className="flex w-7 shrink-0 flex-col items-center">
         <span
@@ -188,6 +205,16 @@ function TaskCard({
         )}
       </div>
     </li>
+  )
+}
+
+/** The plan's subagent is at work: the next part is on its way. */
+function Writing(): React.JSX.Element {
+  return (
+    <p className="flex items-center gap-2 py-2 text-note text-muted-foreground">
+      <StateIcon state="active" muted size={12} />
+      {t('planView.writing')}
+    </p>
   )
 }
 

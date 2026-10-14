@@ -836,7 +836,8 @@
       "done": "Faite"
     },
     "blockedBy": "Après : {{tasks}}",
-    "builder": "Pour l'implémenteur"
+    "builder": "Pour l'implémenteur",
+    "writing": "Le plan s’écrit…"
   },
   "demo": {
     "attemptState": {
@@ -1583,7 +1584,8 @@
       "demo_step": "Étape de démo",
       "demo_summary": "Bilan de démo",
       "figma_current": "Écran Figma lu",
-      "plan_check": "Case cochée"
+      "plan_check": "Case cochée",
+      "plan_section": "Partie du plan écrite"
     },
     "agentTools_one": "{{count}} outil",
     "agentTools_other": "{{count}} outils",
