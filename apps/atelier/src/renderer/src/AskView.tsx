@@ -85,8 +85,8 @@ function Inline({ text }: { text: string }): React.JSX.Element {
 }
 
 /**
- * One question, laid out to decide (Theo, 2026-10-14): the question, then its choices as cards —
- * each with its words, its why, and its cost apart, the recommended one first and marked —, then
+ * One question, laid out to decide (Theo, 2026-10-14): the question, then its choices one under the
+ * other — each with its words, its why, and its cost apart, the recommended one first and marked —, then
  * the context, its first paragraph shown and the rest folded, and « Répondre autrement » for an
  * answer of one's own. 1–4 picks, ⌘↵ answers. The same in the dialog and in the chat.
  */
@@ -121,8 +121,6 @@ export function AskView({
   const lead = q.lead?.trim() || fromContext.lead
   const rest = q.lead?.trim() ? context : fromContext.rest
   const answer = own.trim() || chosen
-  const many = q.options.length > 4
-  const columns = many ? 1 : q.options.length === 4 ? 2 : q.options.length
   const box = useRef<HTMLDivElement>(null)
   // The keys work at once — unless one is typing elsewhere.
   useEffect(() => {
@@ -172,13 +170,8 @@ export function AskView({
         </h2>
       </div>
 
-      {/* The choices, what one decides, come first: side by side up to three, two by two for four,
-          a list beyond — never a lone card on a line of its own. */}
-      <div
-        role="radiogroup"
-        className="grid gap-2.5"
-        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-      >
+      {/* The choices, what one decides, come first: one under the other (Theo, 2026-10-14). */}
+      <div role="radiogroup" className="flex flex-col gap-2">
         {q.options.map((o, k) => {
           const name = optionLabel(o.label)
           const picked = !own.trim() && chosen === name
@@ -197,8 +190,7 @@ export function AskView({
                 setWriting(false)
               }}
               className={cn(
-                'flex min-w-0 flex-col rounded-lg border text-left transition-colors',
-                many ? 'gap-1 px-3 py-2' : 'gap-2 p-3',
+                'flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors',
                 picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',
               )}
             >
@@ -214,29 +206,15 @@ export function AskView({
                 <span className="min-w-0 flex-1 text-ui font-medium text-foreground">
                   <Inline text={name} />
                 </span>
-                {many && k === recommended && <RecommendedPill />}
+                {k === recommended && <RecommendedPill />}
               </span>
-              {!many && k === recommended && (
-                <span className="self-start rounded-full bg-etat-succes/15 px-2 py-0.5 text-micro font-medium capitalize text-etat-succes-texte">
-                  {t('questionDialog.recommended')}
-                </span>
-              )}
               {why && (
-                <span className={cn('text-ui leading-[1.5] text-muted-foreground', many && 'pl-6')}>
+                <span className="pl-6 text-ui leading-[1.5] text-muted-foreground">
                   <Inline text={why} />
                 </span>
               )}
-              {cost && many && (
+              {cost && (
                 <span className="flex gap-1.5 pl-6 text-note leading-[1.45] text-muted-foreground">
-                  <Scale className="mt-[2px] size-3 shrink-0" />
-                  <span>
-                    <span className="font-medium text-foreground/80">{`${t('questionDialog.cost')} `}</span>
-                    <Inline text={cost} />
-                  </span>
-                </span>
-              )}
-              {cost && !many && (
-                <span className="mt-auto flex gap-1.5 rounded-md bg-muted/60 px-2 py-1.5 text-note leading-[1.45] text-muted-foreground">
                   <Scale className="mt-[2px] size-3 shrink-0" />
                   <span>
                     <span className="font-medium text-foreground/80">{`${t('questionDialog.cost')} `}</span>
