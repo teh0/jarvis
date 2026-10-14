@@ -631,6 +631,10 @@ sa question n'a pas de réponse, vert « fait » une fois finie. Sa réponse, sa
 Sous un message (le tien, à droite ; celui de Jarvis, à gauche), une rangée d'icônes au survol,
 comme ChatGPT : copier. Sa place est réservée, elle ne recouvre jamais ce qui suit.
 
+**Code dans une phrase** — `calc.js`, `divide` : une pastille mono, 0,86 em, graisse 450, fond et
+bordure doux (l'encre à 7 % et 11 %), coins de 5 px ; coupée en fin de ligne, chaque morceau garde
+ses bords. Une règle pour le chat et les documents (`.prose code`) ; les blocs ont `.code-shiki`.
+
 ## Rédaction
 
 Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, pas de « je » pour

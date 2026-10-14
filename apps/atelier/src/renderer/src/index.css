@@ -668,3 +668,24 @@
 }
 .anim-arrive { animation: arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .anim-arrive { animation: none; } }
+
+/* Le code dans une phrase (`calc.js`, `divide`) : une pastille mono, fine et douce — repérable d'un
+   coup d'œil sans peser plus que le texte autour. Une seule règle pour le chat et les documents ;
+   les blocs de code ont la leur (.code-shiki). */
+.prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  font-weight: 450;
+  padding: 0.1em 0.38em;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 11%, transparent);
+  color: color-mix(in oklab, var(--foreground) 88%, transparent);
+  overflow-wrap: anywhere;
+  /* Cut at a line's end, each piece keeps its edges. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.prose code:not(pre code)::before,
+.prose code:not(pre code)::after { content: none; }
+.prose a code:not(pre code) { color: inherit; }
