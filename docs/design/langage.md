@@ -631,8 +631,12 @@ sa question n'a pas de réponse, vert « fait » une fois finie. Sa réponse, sa
 Sous un message (le tien, à droite ; celui de Jarvis, à gauche), une rangée d'icônes au survol,
 comme ChatGPT : copier. Sa place est réservée, elle ne recouvre jamais ce qui suit.
 
-**Code dans une phrase** — `calc.js`, `divide` : une pastille mono, 0,86 em, graisse 450, fond et
-bordure doux (l'encre à 7 % et 11 %), coins de 5 px ; coupée en fin de ligne, chaque morceau garde
+**Lire un message** — dans le chat, une mesure d'environ 72 caractères, une ligne de 1,65 et de
+l'air entre les paragraphes : une longue réponse se lit en paragraphes, pas en pavé. Et Jarvis
+écrit pour être survolé (son rôle) : l'essentiel d'abord, des listes, des titres quand c'est long.
+
+**Code dans une phrase** — `calc.js`, `divide` : une pastille mono, 0,86 em, graisse 450, un fond
+doux (l'encre à 8 %), sans bordure — vingt dans un paragraphe ne font pas un damier —, coins de 5 px ; coupée en fin de ligne, chaque morceau garde
 ses bords. Une règle pour le chat et les documents (`.prose code`) ; les blocs ont `.code-shiki`.
 
 ## Rédaction

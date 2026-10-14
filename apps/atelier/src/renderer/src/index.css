@@ -678,8 +678,8 @@
   font-weight: 450;
   padding: 0.1em 0.38em;
   border-radius: 5px;
-  background: color-mix(in oklab, var(--foreground) 7%, transparent);
-  border: 1px solid color-mix(in oklab, var(--foreground) 11%, transparent);
+  /* A tint, no border: twenty in a paragraph must not make a grid. */
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
   color: color-mix(in oklab, var(--foreground) 88%, transparent);
   overflow-wrap: anywhere;
   /* Cut at a line's end, each piece keeps its edges. */
