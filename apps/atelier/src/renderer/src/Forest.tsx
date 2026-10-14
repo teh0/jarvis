@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { CloudRain, Dices, Play, Volume2, VolumeX } from 'lucide-react'
+import { CloudRain, Dices, Leaf, Play, Volume2, VolumeX } from 'lucide-react'
 import { cn } from 'cn'
 import type { HomeTicket } from '../../shared/home'
 import { sunPosition } from '../../shared/sun'
 import { fbm } from '../../shared/noise'
-import { assignTrees, TOKENS_PER_TREE, type TreeInfo } from '../../shared/forest'
+import { assignTrees, seasonOf, stageOf, SEASONS, TOKENS_PER_TREE, type Season, type TreeInfo } from '../../shared/forest'
+import { building, questMark, villageMaterials, villager } from './forestVillage'
+import { dollars } from './SessionUsage'
 import { formatTokens, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 
@@ -24,6 +26,21 @@ type Weather = Awaited<ReturnType<Window['atelier']['weather']>>
 
 /** WMO weather codes that mean rain (drizzle, rain, showers, storms). */
 const RAINY = new Set([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99])
+
+/** The ground's colours by season: by the water, the grass, higher up. */
+const GROUND: Record<Season, { sand: string; grass: string; high: string }> = {
+  spring: { sand: '#d4c08f', grass: '#7cb24f', high: '#64994a' },
+  summer: { sand: '#cdb98a', grass: '#6f9a4a', high: '#58823f' },
+  autumn: { sand: '#c9b07c', grass: '#9a9a4a', high: '#857f3e' },
+  winter: { sand: '#e9eef2', grass: '#eef3f6', high: '#e3e9ee' },
+}
+/** The round trees' leaves by season: blossom in spring, red and gold in autumn, bare in winter. */
+const ROUND: Record<Season, string[]> = {
+  spring: ['#6fb04a', '#86c25a', '#f0b6c9', '#7bb851'],
+  summer: ['#4f8a3c', '#5c9444', '#467f3c'],
+  autumn: ['#c8642c', '#d99a2b', '#b5452f', '#e0b43a', '#a8552a'],
+  winter: ['#8a7a6a', '#7b6c5e', '#968676'],
+}
 
 /** A random stream that gives the same island every time. */
 function seeded(seed: number): () => number {
@@ -53,12 +70,31 @@ function skyColor(elevation: number, cloud: number, rain: boolean): THREE.Color 
   return c
 }
 
-export default function Forest({ tickets, full = false }: { tickets: HomeTicket[]; /** the whole height, edge to edge (the home's right half) */ full?: boolean }): React.JSX.Element {
+export default function Forest({
+  tickets,
+  full = false,
+  discussionsAlive = 0,
+  onOpenTicket,
+}: {
+  tickets: HomeTicket[]
+  /** the whole height, edge to edge (the home's right half) */
+  full?: boolean
+  /** discussions open right now: villagers strolling on the square */
+  discussionsAlive?: number
+  /** a building clicked: its ticket */
+  onOpenTicket?: (id: string) => void
+}): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const [weather, setWeather] = useState<Weather | null>(null)
   const [rainOn, setRainOn] = useState<boolean | null>(null)
   const [sound, setSound] = useState(false)
-  const [hover, setHover] = useState<{ x: number; y: number; info: TreeInfo } | null>(null)
+  const [hover, setHover] = useState<{ x: number; y: number; info: TreeInfo | { kind: 'building'; ticket: HomeTicket } } | null>(null)
+  // The season: the real one by default, or one picked to look at.
+  const [seasonPick, setSeasonPick] = useState<Season | null>(null)
+  // What is left of the week's plan, for the resource bar.
+  const [reserve, setReserve] = useState<number | null>(null)
+  const open = useRef(onOpenTicket)
+  open.current = onOpenTicket
   // « Voir la journée »: the clock runs a whole day in twenty seconds.
   const [dayRun, setDayRun] = useState<number | null>(null)
   const state = useRef({ rain: false, dayRun: null as number | null, weather: null as Weather | null })
@@ -81,6 +117,9 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
     setSeedRaw(v)
   }
 
+  const season: Season = seasonPick ?? seasonOf(new Date(), weather?.lat ?? 48)
+  const gold = tickets.reduce((n, x) => n + x.cost, 0)
+  const population = tickets.filter((x) => x.alive).reduce((n, x) => n + 1 + x.subagents, 0) + discussionsAlive
   const cut = tickets.reduce((n, x) => n + (x.tokens > 0 ? Math.max(1, Math.round(x.tokens / TOKENS_PER_TREE)) : 0), 0)
   const count = Math.min(300, Math.max(140, cut + 80))
   const rainy = !!weather && ((weather.code !== null && RAINY.has(weather.code)) || weather.precipitation > 0)
@@ -88,6 +127,21 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
   state.current.rain = raining
   state.current.dayRun = dayRun
   state.current.weather = weather
+
+  useEffect(() => {
+    if (typeof window.atelier.footer !== 'function') return
+    const read = (): void =>
+      void window.atelier
+        .footer()
+        .then((f) => {
+          const week = f.plan.find((w) => w.kind === 'weekly_all')
+          setReserve(week ? Math.max(0, 100 - week.percent) : null)
+        })
+        .catch(() => undefined)
+    read()
+    const timer = setInterval(read, 60_000)
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     if (typeof window.atelier.weather !== 'function') return
@@ -98,7 +152,8 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
   }, [])
 
   // The scene: built once per forest (its size and its cut trees), then it lives on its own.
-  const key = `${seed}:${count}:${assignTrees(tickets, count).map((x) => x.kind[0] + (x.ticket?.id ?? '')).join('')}`
+  const village = tickets.map((x) => `${x.id}${stageOf(x)}${x.alive ? 1 : 0}${x.board}${Math.min(3, x.subagents)}`).join(',')
+  const key = `${seed}:${season}:${discussionsAlive}:${village}:${count}:${assignTrees(tickets, count).map((x) => x.kind[0] + (x.ticket?.id ?? '')).join('')}`
   useEffect(() => {
     const el = host.current
     if (!el) return
@@ -165,11 +220,12 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
     for (let i = 0; i < fp.count; i += 3) {
       const y = (fp.getY(i) + fp.getY(i + 1) + fp.getY(i + 2)) / 3
       const jitter = (fbm(fp.getX(i) / 3, fp.getZ(i) / 3, seed + 3) - 0.5) * 0.06
-      if (y < WATER + 0.35) col.set('#cdb98a')
-      else if (y < WATER + 5) col.set('#6f9a4a')
-      else if (y < WATER + 9) col.set('#58823f')
-      else if (y < WATER + 13) col.set('#6d7064')
-      else if (y < WATER + 24) col.set('#8b8f86')
+      const pal = GROUND[season]
+      if (y < WATER + 0.35) col.set(pal.sand)
+      else if (y < WATER + 5) col.set(pal.grass)
+      else if (y < WATER + 9) col.set(pal.high)
+      else if (y < WATER + 13) col.set(season === 'winter' ? '#e6ecf1' : '#6d7064')
+      else if (y < WATER + 24) col.set(season === 'winter' ? '#eef2f5' : '#8b8f86')
       else col.set('#eef2f5')
       col.offsetHSL(0, 0, jitter)
       for (let k = 0; k < 3; k++) colors.set([col.r, col.g, col.b], (i + k) * 3)
@@ -180,7 +236,13 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
     const ground = new THREE.Mesh(faceted, grass)
     ground.receiveShadow = true
     scene.add(ground)
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), flat('#3f7ea6', { transparent: true, opacity: 0.85, roughness: 0.35, metalness: 0.1 }))
+    // Frozen in winter: pale and still.
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(SIZE, SIZE),
+      season === 'winter'
+        ? flat('#c4dbe6', { roughness: 0.3, metalness: 0.05 })
+        : flat('#3f7ea6', { transparent: true, opacity: 0.85, roughness: 0.35, metalness: 0.1 }),
+    )
     water.rotation.x = -Math.PI / 2
     water.position.y = WATER
     scene.add(water)
@@ -197,12 +259,32 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
       scene.add(rock)
     }
 
-    // ── The near trees, one by one: the clearing where the cut ones are ──
+    // ── The village: a building per ticket, oldest at the heart, on a spiral; the stumps around ──
+    const vm = villageMaterials()
+    const houses = [...tickets].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    const placed = houses.map((tk, i) => {
+      const r = 3.1 * Math.sqrt(i + 0.6)
+      const a = i * 2.39996
+      const x = Math.cos(a) * r
+      const z = Math.sin(a) * r
+      const size = 1 + Math.min(0.7, Math.log10(1 + tk.tokens / TOKENS_PER_TREE) * 0.45)
+      const b = building(tk.type === 'bug' ? 'bug' : 'feature', stageOf(tk), size, vm)
+      b.position.set(x, heightAt(x, z), z)
+      // Facing the heart of the village.
+      b.rotation.y = Math.atan2(-x, -z)
+      b.userData.building = tk
+      b.traverse((o) => (o.userData.home = b))
+      scene.add(b)
+      return { tk, x, z, b }
+    })
+    const villageR = placed.reduce((n, p) => Math.max(n, Math.hypot(p.x, p.z)), 0) + 2.4
+
+    // ── The near trees, one by one: the clearing where the cut ones are, around the village ──
     const spots: THREE.Vector2[] = []
     let guard = 0
     while (spots.length < count && guard++ < count * 80) {
       const a = rand() * Math.PI * 2
-      const r = Math.sqrt(rand()) * 17
+      const r = villageR + Math.sqrt(rand()) * Math.max(9, 19 - villageR * 0.4)
       const p = new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)
       if (heightAt(p.x, p.y) > WATER + 0.4 && spots.every((q) => q.distanceTo(p) > 1.05)) spots.push(p)
     }
@@ -224,6 +306,8 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
       cones: [new THREE.ConeGeometry(0.72, 1.1, 6), new THREE.ConeGeometry(0.56, 0.95, 6), new THREE.ConeGeometry(0.38, 0.75, 6)],
     }
     const leaves = greens.map((c) => flat(c))
+    const roundLeaves = ROUND[season].map((c) => flat(c))
+    const snowCap = flat('#f3f6f9')
     spots.forEach((p, i) => {
       const info = infos[i]
       const g = new THREE.Group()
@@ -256,7 +340,8 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
         g.add(trunk)
         const leaf = leaves[Math.floor(rand() * leaves.length)]
         if (rand() < 0.22) {
-          const crown = new THREE.Mesh(G.crown, leaf)
+          const crown = new THREE.Mesh(G.crown, roundLeaves[Math.floor(rand() * roundLeaves.length)])
+          if (season === 'winter') crown.scale.setScalar(0.75)
           crown.position.y = 1.05
           crown.castShadow = true
           g.add(crown)
@@ -266,7 +351,8 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
             [1, 1.45],
             [2, 1.9],
           ] as const) {
-            const cone = new THREE.Mesh(G.cones[k], leaf)
+            // In winter, snow on the pines' tops.
+            const cone = new THREE.Mesh(G.cones[k], season === 'winter' && k === 2 ? snowCap : leaf)
             cone.position.y = y
             cone.castShadow = true
             g.add(cone)
@@ -302,7 +388,7 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
       const low = y < WATER + 3.5 && fbm(x / 9, z / 9, seed + 5) > 0.5
       if (low) {
         rounds.push(mat)
-        roundTint.push(new THREE.Color(['#4f8a3c', '#5c9444', '#467f3c'][i % 3]))
+        roundTint.push(new THREE.Color(ROUND[season][i % ROUND[season].length]))
       } else {
         pines.push(mat)
         pineTint.push(new THREE.Color(greens[i % greens.length]))
@@ -319,10 +405,10 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
     const pineTrunks = new THREE.InstancedMesh(trunkGeo, bark, pines.length)
     const roundTrunks = new THREE.InstancedMesh(trunkGeo, bark, rounds.length)
     pines.forEach((mat, i) => {
-      for (const l of pineLayers) {
+      pineLayers.forEach((l, k) => {
         l.setMatrixAt(i, mat)
-        l.setColorAt(i, pineTint[i])
-      }
+        l.setColorAt(i, season === 'winter' && k === 2 ? new THREE.Color('#f3f6f9') : pineTint[i])
+      })
       pineTrunks.setMatrixAt(i, mat)
     })
     rounds.forEach((mat, i) => {
@@ -345,7 +431,40 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
     scene.add(chips)
     const chipLife = new Float32Array(CHIPS).map(() => rand())
 
-    // ── Rain ──
+    // ── The villagers: each working session goes between the forest and its building, one more per
+    // subagent; one waiting on you stands at its door under a « ! »; open discussions stroll ──
+    type Walker = { g: THREE.Group; from: THREE.Vector2; to: THREE.Vector2; speed: number; phase: number; mark?: THREE.Sprite; still?: boolean; wander?: boolean }
+    const walkers: Walker[] = []
+    let tunic = 0
+    const edge = (x: number, z: number): THREE.Vector2 => {
+      const a = Math.atan2(z, x) + (rand() - 0.5) * 0.9
+      return new THREE.Vector2(Math.cos(a) * (villageR + 1.5), Math.sin(a) * (villageR + 1.5))
+    }
+    for (const p of placed) {
+      if (!p.tk.alive || p.tk.shipped) continue
+      const door = new THREE.Vector2(p.x * 0.82, p.z * 0.82)
+      if (p.tk.board === 'waitingOnYou') {
+        const g = villager(vm, tunic++)
+        const mark = questMark()
+        mark.position.y = 1.0
+        g.add(mark)
+        scene.add(g)
+        walkers.push({ g, from: door, to: door, speed: 0, phase: rand() * 6, mark, still: true })
+        continue
+      }
+      for (let k = 0; k < 1 + Math.min(3, p.tk.subagents); k++) {
+        const g = villager(vm, tunic++)
+        scene.add(g)
+        walkers.push({ g, from: door, to: edge(p.x, p.z), speed: 0.12 + rand() * 0.05, phase: rand() })
+      }
+    }
+    for (let i = 0; i < Math.min(4, discussionsAlive); i++) {
+      const g = villager(vm, tunic++)
+      scene.add(g)
+      walkers.push({ g, from: new THREE.Vector2(0, 0), to: new THREE.Vector2(0, 0), speed: 0.05, phase: rand() * 10, wander: true })
+    }
+
+    // ── Rain (snow in winter) ──
     const DROPS = 1800
     const rainGeo = new THREE.BufferGeometry()
     const rainPos = new Float32Array(DROPS * 6)
@@ -356,7 +475,10 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
       rainPos.set([x, y, z, x + 0.05, y - 0.55, z], i * 6)
     }
     rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3))
-    const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#b9cfe0', transparent: true, opacity: 0.45 }))
+    const snow = season === 'winter'
+    const rain = snow
+      ? new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.12, transparent: true, opacity: 0.9 }))
+      : new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#b9cfe0', transparent: true, opacity: 0.45 }))
     scene.add(rain)
 
     // ── Stars, for the night ──
@@ -391,12 +513,33 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
       const r = renderer.domElement.getBoundingClientRect()
       pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
       raycaster.setFromCamera(pointer, camera)
-      const hit = raycaster.intersectObjects(pickables, true)[0]
+      const hit = raycaster.intersectObjects([...pickables, ...placed.map((p) => p.b)], true)[0]
+      const home = hit?.object.userData.home as THREE.Group | undefined
       const tree = hit?.object.userData.tree as THREE.Group | undefined
-      setHover(tree ? { x: e.clientX - r.left, y: e.clientY - r.top, info: tree.userData.info as TreeInfo } : null)
+      const at = { x: e.clientX - r.left, y: e.clientY - r.top }
+      renderer.domElement.style.cursor = home ? 'pointer' : ''
+      setHover(home ? { ...at, info: { kind: 'building', ticket: home.userData.building as HomeTicket } } : tree ? { ...at, info: tree.userData.info as TreeInfo } : null)
     }
     renderer.domElement.addEventListener('pointermove', onMove)
     renderer.domElement.addEventListener('pointerleave', () => setHover(null))
+    // A click (not a drag) on a building opens its ticket.
+    let down: { x: number; y: number } | null = null
+    const onDown = (e: PointerEvent): void => {
+      down = { x: e.clientX, y: e.clientY }
+    }
+    const onUp = (e: PointerEvent): void => {
+      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return
+      const r = renderer.domElement.getBoundingClientRect()
+      pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+      raycaster.setFromCamera(pointer, camera)
+      const hit = raycaster.intersectObjects([...placed.map((p) => p.b), ...pickables], true)[0]
+      const home = hit?.object.userData.home as THREE.Group | undefined
+      const tree = hit?.object.userData.tree as THREE.Group | undefined
+      const tk = (home?.userData.building as HomeTicket | undefined) ?? (tree?.userData.info as TreeInfo | undefined)?.ticket
+      if (tk) open.current?.(tk.id)
+    }
+    renderer.domElement.addEventListener('pointerdown', onDown)
+    renderer.domElement.addEventListener('pointerup', onUp)
 
     // Something changed since the last frame (a resize, a zoom): draw it at once.
     let dirty = true
@@ -445,7 +588,7 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
       frame = requestAnimationFrame(loop)
       // Thirty frames a second while something moves (rain, a tree being cut, the day running); one a
       // second otherwise, for the sun; nothing at all while the window is hidden.
-      const moving = state.current.rain || state.current.dayRun !== null || cutting.length > 0
+      const moving = state.current.rain || state.current.dayRun !== null || cutting.length > 0 || walkers.length > 0
       const handled = ms < touchedUntil
       if (document.hidden || (!handled && ms - last < (moving || dirty ? 32 : 1000))) return
       last = ms
@@ -502,16 +645,40 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
         a.needsUpdate = true
       }
 
-      // Rain falls around the clearing.
+      // The villagers: there and back between their building and the forest's edge, a pause at
+      // each end (chopping, unloading); the waiting one bobs under its « ! »; the idle ones stroll.
+      for (const w of walkers) {
+        let p: THREE.Vector2
+        if (w.still) p = w.from
+        else if (w.wander) {
+          const t2 = time * w.speed + w.phase
+          p = new THREE.Vector2(Math.cos(t2) * (villageR * 0.45) + Math.sin(t2 * 2.3) * 0.8, Math.sin(t2 * 1.3) * (villageR * 0.45))
+        } else {
+          const cycle = (time * w.speed + w.phase) % 1
+          // 0–0.4 out, 0.4–0.5 chopping, 0.5–0.9 back, 0.9–1 at the door.
+          const k = cycle < 0.4 ? cycle / 0.4 : cycle < 0.5 ? 1 : cycle < 0.9 ? 1 - (cycle - 0.5) / 0.4 : 0
+          p = w.from.clone().lerp(w.to, k)
+          const ahead = cycle < 0.4 ? w.to : w.from
+          w.g.rotation.y = Math.atan2(ahead.x - p.x, ahead.y - p.y)
+        }
+        const walking = !w.still
+        w.g.position.set(p.x, heightAt(p.x, p.y) + (walking ? Math.abs(Math.sin(time * 9 + w.phase * 7)) * 0.05 : 0), p.y)
+        if (w.mark) w.mark.position.y = 1.0 + Math.sin(time * 3 + w.phase) * 0.08
+      }
+      // At night, the windows of the buildings where a session works are lit.
+      vm.window.emissiveIntensity = THREE.MathUtils.clamp((-elevation + 2) / 10, 0, 1) * 1.4
+
+      // Rain (snow in winter) falls around the clearing.
       rain.visible = st.rain
       if (st.rain) {
         const a = rainGeo.attributes.position as THREE.BufferAttribute
         const arr = a.array as Float32Array
         for (let i = 0; i < DROPS; i++) {
-          let y = arr[i * 6 + 1] - dt * 26
+          let y = arr[i * 6 + 1] - dt * (snow ? 3.5 : 26)
           if (y < -2) y += 24
           arr[i * 6 + 1] = y
-          arr[i * 6 + 4] = y - 0.55
+          arr[i * 6 + 4] = y - (snow ? 2.7 : 0.55)
+          if (snow) arr[i * 6] += Math.sin(time * 1.5 + i) * dt * 0.4
         }
         a.needsUpdate = true
       }
@@ -525,6 +692,8 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
       ro.disconnect()
       controls.dispose()
       renderer.domElement.removeEventListener('pointermove', onMove)
+      renderer.domElement.removeEventListener('pointerdown', onDown)
+      renderer.domElement.removeEventListener('pointerup', onUp)
       scene.traverse((o) => {
         const m = o as THREE.Mesh
         m.geometry?.dispose()
@@ -571,22 +740,22 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
   return (
     <section className={cn('relative overflow-hidden bg-surface-panneau', full ? 'h-full' : 'h-[380px] rounded-xl border')}>
       <div ref={host} className="absolute inset-0" />
-      {/* The counter, as a game's resource bar (Theo, 2026-10-14): the trees cut, nothing else over the land. */}
-      <div
-        className="pointer-events-none absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-black/45 py-1.5 pr-4 pl-2 text-white shadow-lg backdrop-blur-md"
-        title={t('forest.unit', { tokens: formatTokens(TOKENS_PER_TREE) })}
-      >
-        <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
-          <ellipse cx="7" cy="12" rx="4" ry="5" fill="#c9a46b" />
-          <ellipse cx="7" cy="12" rx="2.2" ry="3" fill="none" stroke="#8a6a3e" strokeWidth="1" />
-          <path d="M7 7h12c2.2 0 4 2.2 4 5s-1.8 5-4 5H7" fill="#7a5532" />
-          <ellipse cx="7" cy="12" rx="4" ry="5" fill="#d9b67d" />
-          <ellipse cx="7" cy="12" rx="2" ry="2.8" fill="none" stroke="#9a7444" strokeWidth="0.9" />
-        </svg>
-        <span className="font-mono text-[18px] leading-none font-semibold tabular-nums">{cut.toLocaleString('fr-FR')}</span>
-        <span className="text-note text-white/70">{t('forest.cutShort', { count: cut })}</span>
+      {/* The resource bar, as a strategy game's (Theo, 2026-10-14): wood cut, gold spent, the people at
+          work, what is left of the week's plan. Nothing else over the land. */}
+      <div className="pointer-events-none absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-black/50 px-2 py-1 text-white shadow-lg backdrop-blur-md">
+        <Resource icon="🪵" value={cut.toLocaleString('fr-FR')} label={t('forest.res.wood', { tokens: formatTokens(TOKENS_PER_TREE) })} />
+        <Resource icon="🪙" value={dollars(gold)} label={t('forest.res.gold')} />
+        <Resource icon="👥" value={String(population)} label={t('forest.res.people')} />
+        {reserve !== null && <Resource icon="🌾" value={`${reserve} %`} label={t('forest.res.reserve')} />}
       </div>
       <div className="absolute right-4 bottom-4 flex gap-1.5">
+        <ForestButton
+          active={seasonPick !== null}
+          onClick={() => setSeasonPick(seasonPick === null ? SEASONS[(SEASONS.indexOf(season) + 1) % 4] : SEASONS.indexOf(seasonPick) === 3 ? null : SEASONS[SEASONS.indexOf(seasonPick) + 1])}
+          label={t(`forest.seasons.${season}`)}
+        >
+          <Leaf className="size-3.5" />
+        </ForestButton>
         <ForestButton active={false} onClick={() => setSeed(1 + Math.floor(Math.random() * 999_999))} label={t('forest.seed', { seed: seed.toLocaleString('fr-FR') })}>
           <Dices className="size-3.5" />
         </ForestButton>
@@ -602,7 +771,14 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
       </div>
       {hover && (
         <div className="pointer-events-none absolute z-10 rounded-md bg-black/75 px-2.5 py-1.5 text-note text-white shadow-lg" style={{ left: hover.x + 14, top: hover.y + 10 }}>
-          {hover.info.kind === 'alive' ? (
+          {hover.info.kind === 'building' ? (
+            <>
+              <span className="font-medium">{shortId(hover.info.ticket.projectName, hover.info.ticket.number)}</span> ·{' '}
+              {t(`forest.stage.${stageOf(hover.info.ticket)}`)}
+              <span className="block max-w-[260px] truncate text-white/70">{hover.info.ticket.title}</span>
+              <span className="block text-white/60">{t('forest.openHint')}</span>
+            </>
+          ) : hover.info.kind === 'alive' ? (
             t('forest.alive')
           ) : (
             <>
@@ -614,6 +790,15 @@ export default function Forest({ tickets, full = false }: { tickets: HomeTicket[
         </div>
       )}
     </section>
+  )
+}
+
+function Resource({ icon, value, label }: { icon: string; value: string; label: string }): React.JSX.Element {
+  return (
+    <span className="pointer-events-auto flex items-center gap-1.5 rounded-full px-2.5 py-1 hover:bg-white/10" title={label}>
+      <span className="text-[15px] leading-none">{icon}</span>
+      <span className="font-mono text-[15px] leading-none font-semibold tabular-nums">{value}</span>
+    </span>
   )
 }
 

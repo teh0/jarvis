@@ -165,7 +165,7 @@ export default function Home({
       </div>
       </div>
       <div className="relative hidden min-w-0 flex-1 lg:block">
-        <Forest tickets={d.tickets} full />
+        <Forest tickets={d.tickets} full discussionsAlive={d.discussions.filter((x) => x.alive).length} onOpenTicket={onOpenTicket} />
       </div>
     </div>
   )

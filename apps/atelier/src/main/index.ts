@@ -2845,6 +2845,7 @@ app.whenReady().then(() => {
         createdAt: t.created_at,
         lifeNote: t.life_note ?? '',
         alive: aliveKeys.has(termKey(t.id, TICKET)),
+        subagents: b.subagents,
         tokens: use?.total ?? 0,
         subagentTokens: use ? usageTotal(use.subagents) : 0,
         cost: ctx?.cost ?? 0,

@@ -19,6 +19,8 @@ export type HomeTicket = {
   createdAt: string
   lifeNote: string
   alive: boolean
+  /** the subagents working for its live session */
+  subagents: number
   /** tokens it went through, its subagents' included, and theirs alone */
   tokens: number
   subagentTokens: number

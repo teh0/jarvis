@@ -671,8 +671,17 @@ sans sortir du monde). Unité de jeu assumée, pas un bilan : 1 arbre
 = 100 000 tokens ; chaque ticket coupe ses arbres — une souche, le tronc couché à côté — en une
 clairière au centre, le plus ancien d'abord ; une session au travail fait trembler l'arbre suivant
 et voler des copeaux. Le ciel est le vrai : le soleil de la ville du fuseau horaire à l'heure
-qu'il est, la météo d'Open-Meteo. Par-dessus, rien qu'un compteur en haut, comme la barre de ressources d'un jeu (une bûche, « 35 arbres
-coupés ») ; en bas, Graine, Voir la journée, Pluie, Son. Léger : formes partagées, chaque image
+qu'il est, la météo d'Open-Meteo. Au centre, le village : un bâtiment par ticket, construit avec son bois — une maison au toit rouge
+pour une feature, un atelier au toit d'ardoise et sa cheminée pour un bug, plus grand quand le
+ticket a pesé —, fondations et tas de bois quand il est à faire, murs à mi-hauteur et échafaudages
+en cours, toit posé à la relecture ou à la démo, fini (porte, fenêtres) une fois livré ; un clic
+l'ouvre. Les villageois sont les sessions : chacune va et vient entre la forêt et son chantier, un
+de plus par sous-agent ; celle qui t'attend reste à sa porte sous un « ! » orange ; les discussions
+ouvertes flânent sur la place. La nuit, les fenêtres s'allument. Les saisons suivent le mois
+(printemps en fleurs, été, automne roux, hiver sous la neige : lacs gelés, neige sur les sapins,
+arbres ronds nus, flocons au lieu de la pluie) ; un bouton en fait le tour. En haut, la barre de
+ressources d'un jeu de stratégie : 🪵 bois (arbres coupés), 🪙 or (valeur API), 👥 population (sessions
+au travail), 🌾 réserves (ce qui reste du forfait de la semaine) ; en bas, Saison, Graine, Voir la journée, Pluie, Son. Léger : formes partagées, chaque image
 pendant qu'on bouge la vue, 30 images/s quand quelque chose bouge, une par seconde sinon, rien quand la fenêtre est cachée, et la
 scène détruite (contexte WebGL rendu) dès qu'on quitte l'accueil.
 

@@ -1774,7 +1774,24 @@
     "cuttingNow": "en train d'être coupé",
     "cutBy": "coupé",
     "seed": "Graine {{seed}}",
-    "cutShort_one": "arbre coupé",
-    "cutShort_other": "arbres coupés"
+    "res": {
+      "wood": "Bois : les arbres coupés (1 arbre = {{tokens}} tokens)",
+      "gold": "Or : la valeur API des tokens",
+      "people": "Population : les sessions au travail, sous-agents compris",
+      "reserve": "Réserves : ce qui reste du forfait de la semaine"
+    },
+    "seasons": {
+      "spring": "Printemps",
+      "summer": "Été",
+      "autumn": "Automne",
+      "winter": "Hiver"
+    },
+    "stage": {
+      "foundation": "fondations",
+      "walls": "en chantier",
+      "roof": "toit posé, à finir",
+      "done": "bâti"
+    },
+    "openHint": "Cliquer pour ouvrir le ticket"
   }
 }
