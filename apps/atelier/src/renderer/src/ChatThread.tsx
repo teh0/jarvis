@@ -222,7 +222,7 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
         aria-hidden
         className={cn(
           'absolute left-[1px] size-[9px] rounded-full transition-colors duration-500',
-          block.text ? 'top-[14px]' : 'top-[-1px]',
+          block.text ? 'top-[7px]' : 'top-[-1px]',
           state === 'active' && 'bg-etat-actif shadow-[0_0_0_3px_color-mix(in_oklab,var(--etat-actif)_25%,transparent)]',
           state === 'waitingOnYou' && 'bg-etat-attention shadow-[0_0_0_3px_color-mix(in_oklab,var(--etat-attention)_25%,transparent)]',
           state === 'done' && 'bg-etat-succes',
@@ -293,7 +293,7 @@ function Prose({ text, links }: { text: string; links: Components }): React.JSX.
   return (
     // A readable measure (about 72 characters), air between paragraphs, a slightly taller line: a
     // long answer reads as paragraphs, not as a block (Theo, 2026-10-14).
-    <div className="prose prose-sm min-w-0 max-w-[72ch] text-lecture leading-[1.65] prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-lecture prose-h3:text-lecture prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
+    <div className="prose prose-sm min-w-0 max-w-[72ch] text-lecture leading-[1.65] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-lecture prose-h3:text-lecture prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
       <Markdown remarkPlugins={[remarkGfm]} components={{ ...links, ...codeComponents }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
